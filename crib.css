@@ -1,0 +1,355 @@
+/* CyberCritters Digital Crib - room, windows, retro Y2K desktop.
+   Extracted from the digital-crib reference; values are unchanged. */
+
+:root {
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff00a0;
+            --neon-lime: #39ff14;
+            --neon-yellow: #fff01f;
+            --crib-wall-1: #19102c;
+            --crib-wall-2: #0f172a;
+            --crib-floor: #120924;
+            --crib-grid: rgba(0, 243, 255, 0.22);
+            --win-bg: #c0c7d0;
+            --win-dark: #1e1b2e;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #07040e;
+            font-family: 'VT323', monospace;
+            color: #e2e8f0;
+        }
+
+        .font-pixel {
+            font-family: 'Press Start 2P', monospace;
+        }
+
+        .font-silk {
+            font-family: 'Silkscreen', monospace;
+        }
+
+        /* CRT Scanline & Flicker Overlay */
+        .crt-overlay {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.28) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 3px, 6px 100%;
+        }
+
+        /* Retro Y2K OS Bevel Windows */
+        .y2k-window {
+            background: rgba(16, 14, 28, 0.94);
+            border: 2px solid #00f3ff;
+            box-shadow: 
+                0 0 0 2px #090514,
+                6px 6px 0px rgba(255, 0, 160, 0.7),
+                0 0 25px rgba(0, 243, 255, 0.25);
+            backdrop-filter: blur(6px);
+            transition: transform 0.12s ease, opacity 0.12s ease;
+        }
+
+        .y2k-titlebar {
+            background: linear-gradient(90deg, #ff00a0 0%, #7928ca 50%, #00f3ff 100%);
+            cursor: grab;
+            padding: 6px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #00f3ff;
+        }
+
+        .y2k-titlebar:active {
+            cursor: grabbing;
+        }
+
+        .y2k-btn {
+            background: #1e1836;
+            border-top: 2px solid #63b3ed;
+            border-left: 2px solid #63b3ed;
+            border-right: 2px solid #090514;
+            border-bottom: 2px solid #090514;
+            color: #00f3ff;
+            transition: all 0.1s;
+        }
+
+        .y2k-btn:hover {
+            background: #2d2352;
+            color: #fff01f;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+        }
+
+        .y2k-btn:active {
+            border-top: 2px solid #090514;
+            border-left: 2px solid #090514;
+            border-right: 2px solid #63b3ed;
+            border-bottom: 2px solid #63b3ed;
+            transform: translate(1px, 1px);
+        }
+
+        /* Hotspot Glow & Hover animations in the Room */
+        .room-hotspot {
+            cursor: pointer;
+            transition: filter 0.2s ease, transform 0.2s ease;
+        }
+
+        .room-hotspot:hover {
+            filter: drop-shadow(0 0 12px var(--neon-cyan)) brightness(1.18);
+        }
+
+        .room-hotspot-pink:hover {
+            filter: drop-shadow(0 0 14px var(--neon-pink)) brightness(1.18);
+        }
+
+        .room-hotspot-lime:hover {
+            filter: drop-shadow(0 0 14px var(--neon-lime)) brightness(1.18);
+        }
+
+        .room-hotspot-yellow:hover {
+            filter: drop-shadow(0 0 14px var(--neon-yellow)) brightness(1.18);
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes bounceCritter {
+            0%, 100% { transform: translateY(0) scaleY(1); }
+            40% { transform: translateY(-10px) scaleY(1.06); }
+            60% { transform: translateY(-10px) scaleY(1.04); }
+            80% { transform: translateY(0) scaleY(0.94); }
+        }
+
+        @keyframes speakerThump {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
+        @keyframes spawnPulse {
+            0% { transform: translate(540px, 482px) scale(0.1) rotate(-20deg); filter: brightness(4) drop-shadow(0 0 30px #39ff14); opacity: 0; }
+            60% { transform: translate(540px, 465px) scale(1.28) rotate(5deg); filter: brightness(2.2) drop-shadow(0 0 22px #00f3ff); opacity: 1; }
+            100% { transform: translate(540px, 482px) scale(1) rotate(0deg); filter: brightness(1); opacity: 1; }
+        }
+
+        .critter-spawning {
+            animation: spawnPulse 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards !important;
+        }
+
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+
+        .animate-critter {
+            animation: bounceCritter 1.4s ease-in-out infinite;
+            transform-origin: center bottom;
+        }
+
+        .speaker-active {
+            animation: speakerThump 0.45s ease-in-out infinite;
+            transform-origin: center;
+        }
+
+        /* Playful Physical Pet & Cyber-Toy Animations */
+        @keyframes playWalk {
+            0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+            25% { transform: translate(-14px, -6px) rotate(-5deg); }
+            50% { transform: translate(6px, 0px) rotate(3deg); }
+            75% { transform: translate(16px, -8px) rotate(6deg); }
+        }
+
+        @keyframes toyBounce {
+            0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+            30% { transform: translate(12px, -16px) rotate(140deg); }
+            60% { transform: translate(-10px, -4px) rotate(260deg); }
+            85% { transform: translate(8px, -10px) rotate(330deg); }
+        }
+
+        @keyframes wheelSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes miniPlayPod1 {
+            0%, 100% { transform: translate(0px, 0px); }
+            50% { transform: translate(10px, -5px); }
+        }
+
+        @keyframes miniPlayPod2 {
+            0%, 100% { transform: translate(0px, 0px); }
+            50% { transform: translate(-10px, -6px); }
+        }
+
+        .animate-pet-play {
+            animation: playWalk 2.6s ease-in-out infinite;
+            transform-origin: center bottom;
+        }
+
+        .animate-toy-bounce {
+            animation: toyBounce 2.2s ease-in-out infinite;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+
+        .animate-wheel-spin {
+            animation: wheelSpin 1.4s linear infinite;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+
+        .animate-pod-play-1 {
+            animation: miniPlayPod1 1.8s ease-in-out infinite;
+        }
+
+        .animate-pod-play-2 {
+            animation: miniPlayPod2 2.1s ease-in-out infinite;
+        }
+
+        @keyframes spinRgbFan {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .rgb-fan-spin {
+            animation: spinRgbFan 1.8s linear infinite;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+
+        @keyframes rgbCycle {
+            0% { stroke: #00f3ff; }
+            33% { stroke: #ff00a0; }
+            66% { stroke: #39ff14; }
+            100% { stroke: #00f3ff; }
+        }
+
+        .rgb-border-cycle {
+            animation: rgbCycle 4s linear infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d091a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00f3ff;
+            border: 1px solid #ff00a0;
+        }
+
+        /* Marquee Ticker */
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .marquee-text {
+            display: inline-block;
+            white-space: nowrap;
+            animation: marquee 24s linear infinite;
+        }
+
+/* Tailwind's display utilities (flex/grid/block) outrank the UA stylesheet's
+   [hidden] rule, so an admin-only element would stay visible. Pin it. */
+[hidden] {
+    display: none !important;
+}
+
+/* Mobile header fit.
+   The three quick-launch buttons in the status bar force the layout wider
+   than a phone screen, which makes the browser shrink the whole page and
+   hurts readability. Hide them under 640px -- every one of them is still
+   reachable from the taskbar and the desktop icons. */
+@media (max-width: 640px) {
+    header .crib-quicknav {
+        display: none;
+    }
+
+    /* Press Start 2P is wide; at 10px the brand alone eats half a phone. */
+    header .crib-brand-text {
+        font-size: 7px;
+        letter-spacing: 0;
+    }
+
+    /* The mascot icon still shows; only its name is dropped. */
+    #topBarCritterName {
+        display: none;
+    }
+}
+
+/* ============================================================
+   CYBERCRITTERS ARCADE  (arcade.js)
+   Full-screen retro cabinet overlay. Hidden until opened.
+   ============================================================ */
+#cyber-arcade{position:fixed;inset:0;z-index:120;display:none;
+  background:radial-gradient(ellipse at 50% 35%,#132036 0%,#060910 70%,#03050a 100%);
+  align-items:center;justify-content:center;padding:12px;
+  font-family:'Press Start 2P','Courier New',monospace;}
+#cyber-arcade.on{display:flex;}
+#cyber-arcade .ca-frame{width:min(96vw,760px);max-height:96vh;display:flex;flex-direction:column;gap:8px;}
+#cyber-arcade .ca-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:linear-gradient(90deg,#1a0d2e,#15293f);border:2px solid #ff5fa2;border-radius:6px;
+  padding:7px 10px;box-shadow:0 0 18px rgba(255,95,162,.35);}
+#cyber-arcade .ca-logo{font-size:10px;color:#ffe14d;text-shadow:0 0 8px #ff5fa2;letter-spacing:1px;}
+#cyber-arcade .ca-aud{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+#cyber-arcade .ca-aud label{font-size:7px;color:#7df9ff;display:flex;align-items:center;gap:3px;}
+#cyber-arcade .ca-aud input[type=range]{width:54px;accent-color:#7df9ff;height:12px;}
+#cyber-arcade .ca-ab{background:#0b1626;color:#7df9ff;border:1px solid #2f6f90;border-radius:4px;
+  font-size:10px;padding:3px 7px;cursor:pointer;font-family:inherit;}
+#cyber-arcade .ca-ab:hover{background:#13293f;color:#fff;}
+#cyber-arcade .ca-ab.off{color:#5a6a7a;border-color:#2a3a48;}
+#cyber-arcade .ca-x{color:#ff5fa2;border-color:#ff5fa2;}
+#cyber-arcade .ca-screen{position:relative;border:3px solid #2f6f90;border-radius:8px;overflow:hidden;
+  background:#05070f;box-shadow:0 0 28px rgba(125,249,255,.22),inset 0 0 40px rgba(0,0,0,.65);}
+#cyber-arcade canvas{display:block;width:100%;height:auto;image-rendering:pixelated;}
+#cyber-arcade .ca-scan{position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);
+  mix-blend-mode:multiply;}
+#cyber-arcade .ca-screen::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%,transparent 58%,rgba(0,0,0,.42) 100%);}
+#cyber-arcade .ca-pad{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#0a1322;border:2px solid #2f6f90;border-radius:6px;padding:8px 10px;}
+/* explicit cells: display:contents alone let the browser flow them wrongly */
+#cyber-arcade .ca-dpad{display:grid;grid-template-columns:repeat(3,auto);
+  grid-template-rows:repeat(2,auto);gap:3px;justify-items:center;}
+#cyber-arcade .ca-dpad>div{display:contents;}
+#cyber-arcade .ca-dpad button[data-k="up"]{grid-column:2;grid-row:1;}
+#cyber-arcade .ca-dpad button[data-k="left"]{grid-column:1;grid-row:2;}
+#cyber-arcade .ca-dpad button[data-k="down"]{grid-column:2;grid-row:2;}
+#cyber-arcade .ca-dpad button[data-k="right"]{grid-column:3;grid-row:2;}
+#cyber-arcade .ca-pad button{background:#13293f;color:#7df9ff;border:1px solid #2f6f90;border-radius:5px;
+  min-width:38px;min-height:34px;font-size:9px;font-family:inherit;cursor:pointer;
+  touch-action:none;user-select:none;-webkit-user-select:none;}
+#cyber-arcade .ca-pad button:active{background:#7df9ff;color:#06111c;}
+#cyber-arcade .ca-acts{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;}
+#cyber-arcade .ca-acts button{min-width:52px;}
+@media (max-width:640px){
+  #cyber-arcade .ca-logo{font-size:7px;}
+  #cyber-arcade .ca-aud label{display:none;}
+  #cyber-arcade .ca-pad button{min-width:44px;min-height:40px;}
+}

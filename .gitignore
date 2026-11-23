@@ -1,3 +1,10 @@
 .DS_Store
 **/.DS_Store
 
+
+# Blender toolchain for the critter generator (736MB, rebuildable)
+tools/critter-gen/venv/
+
+# Test artefacts (screenshots from the browser harnesses)
+tools/pc-test/shots/
+tools/pc-test/*report*.json

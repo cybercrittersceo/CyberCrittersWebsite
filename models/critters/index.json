@@ -1,0 +1,11 @@
+{
+  "_comment": "List the realistic animal model files you have installed here. The 3D room loads exactly these and nothing else, so there are no 404s for models you have not downloaded yet. See MANIFEST.md.",
+  "installed": {
+    "iggybyte": "iggybyte.glb",
+    "kodavolt": "kodavolt.glb",
+    "bramcore": "bramcore.glb",
+    "spikenode": "spikenode.glb"
+  },
+  "version": "147dc03c66",
+  "_version_note": "Appended to each model URL as ?v=. Bump it (or just rebuild, tools/critter-gen writes it) whenever a .glb changes, or browsers keep serving the cached copy."
+}

@@ -21,6 +21,51 @@
   />
 </head>
 <body class="blog-page article-editor-page-body">
+  <!-- When the Article Builder is opened inside the 3D room it runs in a frame.
+       Drop the site chrome so it reads as a panel of the room rather than a
+       second website. Opened on its own, nothing changes. -->
+  <script>
+    (function () {
+      try {
+        if (!window.parent || window.parent === window) { return; }
+        document.documentElement.classList.add("is-embedded");
+
+        // "Back to blog" must close the room window, not navigate the frame
+        // out of the 3D site. Standalone, these links are left alone.
+        document.addEventListener("click", function (event) {
+          var link = event.target.closest && event.target.closest('a[href="blog.html"]');
+          if (!link) { return; }
+          event.preventDefault();
+          try {
+            if (typeof window.parent.closeArticleEditor === "function") {
+              window.parent.closeArticleEditor();
+              return;
+            }
+          } catch (e) { /* fall through */ }
+          window.location.href = "blog.html";
+        });
+      } catch (e) { /* cross-origin parent: stay standalone */ }
+    })();
+  </script>
+  <style>
+    html.is-embedded .site-header,
+    html.is-embedded .footer { display: none !important; }
+    html.is-embedded body { background: #0b0718; }
+    html.is-embedded .article-editor-page { padding-top: 12px; }
+    html.is-embedded .container { max-width: none; }
+    /* the page's own light theme is dark-on-dark against the room, so lift
+       the headings, copy and labels back to a readable contrast */
+    html.is-embedded h1,
+    html.is-embedded h2,
+    html.is-embedded h3,
+    html.is-embedded .article-editor-page-title,
+    html.is-embedded .article-editor-page-title--workspace { color: #eaf4ff !important; }
+    html.is-embedded p,
+    html.is-embedded label,
+    html.is-embedded .article-editor-page-copy,
+    html.is-embedded .article-editor-eyebrow { color: #b9c9dd !important; }
+    html.is-embedded .article-editor-eyebrow { color: #5ad8ff !important; }
+  </style>
   <header class="site-header">
     <button class="menu-toggle hamburger" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Open navigation menu">
       <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">

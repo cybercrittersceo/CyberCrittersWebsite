@@ -17,6 +17,56 @@
   />
 </head>
 <body class="blog-page">
+  <!-- Opened inside the 3D room the article runs in a frame. Drop the site
+       chrome so it reads as a panel of the room, and report the content
+       height up so the room window can show the whole piece without a
+       second scrollbar. Opened on its own, nothing changes. -->
+  <script>
+    (function () {
+      try {
+        if (!window.parent || window.parent === window) { return; }
+        document.documentElement.classList.add("is-embedded");
+
+        function reportHeight() {
+          try {
+            var h = Math.max(
+              document.body.scrollHeight,
+              document.documentElement.scrollHeight
+            );
+            window.parent.postMessage({ cribArticleHeight: h }, window.location.origin);
+          } catch (e) { /* ignore */ }
+        }
+        window.addEventListener("load", reportHeight);
+        document.addEventListener("DOMContentLoaded", reportHeight);
+        if (window.ResizeObserver) {
+          new ResizeObserver(reportHeight).observe(document.documentElement);
+        }
+        setInterval(reportHeight, 1200);
+
+        // in-article links back to the blog should return to the room
+        document.addEventListener("click", function (event) {
+          var link = event.target.closest && event.target.closest('a[href="blog.html"]');
+          if (!link) { return; }
+          event.preventDefault();
+          try {
+            if (typeof window.parent.closeRoomArticle === "function") {
+              window.parent.closeRoomArticle();
+              return;
+            }
+          } catch (e) { /* fall through */ }
+          window.location.href = "blog.html";
+        });
+      } catch (e) { /* cross-origin parent: stay standalone */ }
+    })();
+  </script>
+  <style>
+    html.is-embedded .site-header,
+    html.is-embedded .footer { display: none !important; }
+    html.is-embedded body { background: transparent; }
+    html.is-embedded .article-page-container { padding-top: 8px; }
+    /* the room already provides a back control above the frame */
+    html.is-embedded .article-back-link { display: none !important; }
+  </style>
   <header class="site-header">
     <button class="menu-toggle hamburger" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Open navigation menu">
       <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">

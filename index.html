@@ -1,242 +1,1216 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>CyberCritters | News, Security Updates &amp; Practical Guidance</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" type="image/png" href="images/Favican.png" />
-  <meta
-    name="description"
-    content="CyberCritters delivers news, security updates, and practical guidance to keep all critters—and their devices—safe and connected."
-  />
-  <script>
-    document.documentElement.classList.add("js");
-  </script>
-  <link rel="stylesheet" href="styles.css?v=20261021images" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;family=Space+Grotesk:wght@500;700&amp;display=swap"
-    rel="stylesheet"
-  />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberCritters.net // Secure Your Paw! Digital Crib</title>
+    <meta name="description" content="CyberCritters delivers news, security updates, and practical guidance to help keep all critters and their devices safe and connected." />
+    <link rel="icon" type="image/png" href="images/Favican.png" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="crib.css?v=683371b2da" />
+    <link rel="stylesheet" href="pcos.css?v=f301940961" />
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+    </script>
+
 </head>
-<body>
-  <header class="site-header">
-    <button class="menu-toggle hamburger" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Open navigation menu">
-      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-        <path
-          class="line line-top-bottom"
-          d="M27 10 13 10C10.8 10 9 8.2 9 6 9 3.5 10.8 2 13 2 15.2 2 17 3.8 17 6L17 26C17 28.2 18.8 30 21 30 23.2 30 25 28.2 25 26 25 23.8 23.2 22 21 22L7 22"
-        ></path>
-        <path class="line" d="M7 16 27 16"></path>
-      </svg>
-    </button>
+<body class="h-screen w-screen flex flex-col justify-between select-none">
 
-    <div class="nav-backdrop" data-menu-close></div>
+    <!-- CRT Scanline Effect (Toggleable) -->
+    <div id="crtOverlay" class="crt-overlay"></div>
 
-    <nav id="site-menu" class="nav-links" aria-label="Primary">
-      <a href="#home" data-menu-link>Home</a>
-      <a href="history.html" data-menu-link>History</a>
-      <a href="team.html" data-menu-link>Team</a>
-      <a href="faq.html" data-menu-link>FAQ</a>
-      <a href="blog.html" data-menu-link>Blog and Research</a>
-    </nav>
-  </header>
-
-  <main class="page-shell">
-    <section id="home" class="hero-section">
-      <figure class="hero-banner-frame">
-        <img src="images/contact-banner.png" alt="CyberCritters banner" class="hero-banner-image" />
-        <div class="hero-banner-motion" aria-hidden="true">
-          <span class="hero-banner-wind hero-banner-wind--dog hero-banner-wind--primary"></span>
-          <span class="hero-banner-wind hero-banner-wind--dog hero-banner-wind--secondary"></span>
-          <span class="hero-banner-wind hero-banner-wind--dog hero-banner-wind--accent"></span>
-          <span class="hero-banner-glow hero-banner-glow--dog"></span>
-        </div>
-      </figure>
-    </section>
-
-    <section id="history" class="mission-section">
-      <div class="container mission-shell">
-        <div class="mission-header">
-          <img src="images/cyber-logo.png" alt="" class="hero-logo" aria-hidden="true" />
-          <p class="hero-label">Mission of the project:</p>
+    <!-- TOP Y2K STATUS BAR -->
+    <header class="h-11 bg-[#0d081d] border-b-2 border-[#00f3ff] px-3 flex items-center justify-between z-40 shadow-lg">
+        <div class="flex items-center gap-3">
+            <!-- Brand Logo Badge with images/cyber-logo.png + SVG Fallback -->
+            <button onclick="openWindow('win-habitat')" class="flex items-center gap-2 bg-[#1c1236] border border-[#00f3ff] hover:border-[#ff00a0] px-2.5 py-0.5 rounded transition">
+                <div class="w-7 h-7 rounded-full overflow-hidden border border-[#00f3ff] flex items-center justify-center bg-[#1e2631] shrink-0">
+                    <img src="images/cyber-logo.png" alt="CyberCritters Logo" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+                    <svg viewBox="0 0 100 100" class="w-6 h-6 hidden">
+                        <circle cx="50" cy="50" r="46" fill="#232b35" stroke="#5ef2e4" stroke-width="5"/>
+                        <polygon points="22,42 16,12 40,28" fill="#151922" stroke="#5ef2e4" stroke-width="3"/>
+                        <polygon points="24,38 20,17 36,28" fill="#e598a8"/>
+                        <polygon points="78,42 84,12 60,28" fill="#151922" stroke="#5ef2e4" stroke-width="3"/>
+                        <polygon points="76,38 80,17 64,28" fill="#e598a8"/>
+                        <path d="M26,70 L32,92 L68,92 L74,70 Z" fill="#151922" stroke="#5ef2e4" stroke-width="2"/>
+                        <line x1="40" y1="74" x2="40" y2="90" stroke="#00f3ff" stroke-width="2.5"/>
+                        <line x1="50" y1="74" x2="50" y2="90" stroke="#39ff14" stroke-width="2.5"/>
+                        <line x1="60" y1="74" x2="60" y2="90" stroke="#ff00a0" stroke-width="2.5"/>
+                        <ellipse cx="50" cy="48" rx="25" ry="22" fill="#151922" stroke="#5ef2e4" stroke-width="2"/>
+                        <path d="M45,28 L55,28 L58,64 L42,64 Z" fill="#ffffff"/>
+                        <circle cx="38" cy="46" r="6" fill="#3a2314" stroke="#fff" stroke-width="2"/>
+                        <circle cx="62" cy="46" r="6" fill="#3a2314" stroke="#fff" stroke-width="2"/>
+                        <circle cx="29" cy="54" r="4" fill="#f472b6"/>
+                        <circle cx="71" cy="54" r="4" fill="#f472b6"/>
+                        <ellipse cx="50" cy="55" rx="7" ry="5" fill="#0f172a"/>
+                    </svg>
+                </div>
+                <span class="crib-brand-text font-pixel text-[10px] sm:text-[11px] tracking-wider text-[#00f3ff]">CYBERCRITTERS.NET</span>
+            </button>
+            <span class="hidden xl:inline-block text-sm text-[#39ff14] font-silk">// SECURE YOUR PAW!</span>
         </div>
 
-        <p
-          class="hero-mission mission-text"
-          data-full-text="Delivering news, security updates, and practical guidance to help keep all critters—and their devices—safe and connected."
-          aria-label="Delivering news, security updates, and practical guidance to help keep all critters—and their devices—safe and connected."
-        >
-          Delivering news, security updates, and practical guidance to help keep all critters—and their devices—safe and connected.
-        </p>
-      </div>
-    </section>
-
-    <section id="services" class="services-section">
-      <div class="container">
-        <div class="services-grid">
-          <article id="blog" class="service-card service-card-news" tabindex="0">
-            <div class="service-card-face service-card-front">
-              <div class="service-card-front-copy">
-                <span class="service-card-index">01</span>
-                <h2 id="service-news-title" class="service-card-title-wide">Blog and Research</h2>
-                <p class="service-card-front-summary">
-                  Newsletters and readable research that turn digital developments into useful takeaways.
-                </p>
-              </div>
-              <div class="service-image-wrapper">
-                <img src="images/News.png" alt="News" class="service-image" />
-              </div>
+        <!-- Live Marquee Status -->
+        <div class="hidden lg:block w-1/3 overflow-hidden bg-black/60 border border-cyan-500/40 px-2 py-0.5 rounded">
+            <div class="marquee-text text-sm text-[#39ff14]">
+                ★ WELCOME TO CYBERCRITTERS.NET — "SECURE YOUR PAW!" ★ CLICK THE CRT MONITOR TO READ THE CYBERSECURITY INTEL BLOG ★ CLICK THE WALL PLAQUE FOR LOCAL OWNER CERTIFICATION & CREDENTIALS ★
             </div>
-            <div class="service-card-face service-card-back" aria-labelledby="service-news-title">
-              <div class="service-card-copy">
-                <span class="service-card-copy-label">Newsroom</span>
-                <h3 class="service-card-copy-title">Fresh briefings and research</h3>
-                <p>
-                  Visit the dedicated page to read newsletters, research notes, and team updates designed
-                  for practical digital safety.
-                </p>
-                <a class="service-card-cta" href="blog.html">Open Blog and Research</a>
-              </div>
-            </div>
-          </article>
-
-          <article class="service-card service-card-security" tabindex="0">
-            <div class="service-card-face service-card-front">
-              <div class="service-card-front-copy">
-                <span class="service-card-index">02</span>
-                <h2 id="service-security-title">Security Updates</h2>
-                <p class="service-card-front-summary">
-                  Critical alerts and platform changes worth acting on quickly.
-                </p>
-              </div>
-              <div class="service-image-wrapper">
-                <img src="images/Security.png" alt="Security Updates" class="service-image" />
-              </div>
-            </div>
-            <div class="service-card-face service-card-back" aria-labelledby="service-security-title">
-              <div class="service-card-copy">
-                <span class="service-card-copy-label">Alerts</span>
-                <h3 class="service-card-copy-title">Updates that matter</h3>
-                <p>
-                  The initiative provides critical technical updates to ensure that infrastructure and
-                  devices remain secure and operational.
-                </p>
-              </div>
-            </div>
-          </article>
-
-          <article class="service-card service-card-guidance" tabindex="0">
-            <div class="service-card-face service-card-front">
-              <div class="service-card-front-copy">
-                <span class="service-card-index">03</span>
-                <h2 id="service-guidance-title">Practical Guidance</h2>
-                <p class="service-card-front-summary">
-                  Clear next steps for safer homes, devices, and daily habits.
-                </p>
-              </div>
-              <div class="service-image-wrapper">
-                <img src="images/Practical Guidance.png" alt="Practical Guidance" class="service-image" />
-              </div>
-            </div>
-            <div class="service-card-face service-card-back" aria-labelledby="service-guidance-title">
-              <div class="service-card-copy">
-                <span class="service-card-copy-label">How-to</span>
-                <h3 class="service-card-copy-title">Advice you can use</h3>
-                <p>
-                  CyberCritters offers actionable advice to help users maintain the safety and stability of
-                  their homes and technology.
-                </p>
-              </div>
-            </div>
-          </article>
-
-          <article class="service-card service-card-awareness" tabindex="0">
-            <div class="service-card-face service-card-front">
-              <div class="service-card-front-copy">
-                <span class="service-card-index">04</span>
-                <h2 id="service-awareness-title">Awareness</h2>
-                <p class="service-card-front-summary">
-                  Community-focused education built to reduce risk and confusion.
-                </p>
-              </div>
-              <div class="service-image-wrapper">
-                <img src="images/Awareness.png" alt="Awareness" class="service-image" />
-              </div>
-            </div>
-            <div class="service-card-face service-card-back" aria-labelledby="service-awareness-title">
-              <div class="service-card-copy">
-                <span class="service-card-copy-label">Outreach</span>
-                <h3 class="service-card-copy-title">Education with reach</h3>
-                <p>
-                  This outreach program is committed to bringing vital services and education to communities
-                  in need of stability and protection.
-                </p>
-              </div>
-            </div>
-          </article>
         </div>
-      </div>
-    </section>
 
-    <section id="trust" class="trust-section">
-      <div class="container trust-shell">
-        <figure class="trust-badge-frame">
-          <img src="images/Badge.png" alt="Locally Owned &amp; Operated — Certified by American Operator" class="trust-badge-image" />
-        </figure>
-        <div class="trust-copy">
-          <p class="trust-label">Proudly independent</p>
-          <h2 class="trust-title">Locally owned &amp; operated</h2>
-          <p class="trust-text">
-            CyberCritters is a community-rooted initiative—built and run by people who care about keeping
-            their neighbors safe online. Certified as an American operator, every briefing and bit of
-            guidance comes straight from the team, not a distant corporation.
-          </p>
+        <!-- Right Stats: Quick Nav, CyberCoins, Active Mascot, CRT Toggle -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
+            <button onclick="openWindow('win-blog')" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#00f3ff]" title="Read Cybersecurity Blog">
+                <span>📡</span><span class="hidden sm:inline">BLOG</span>
+            </button>
+            <button onclick="openWindow('win-cert')" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#fff01f]" title="Local Owner Cert & Credentials">
+                <span>🏅</span><span class="hidden sm:inline">OWNER CERT</span>
+            </button>
+            <button onclick="openWindow('win-socials')" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#ff00a0]" title="Social Links & Comms">
+                <span>🌐</span><span class="hidden sm:inline">SOCIALS</span>
+            </button>
+
+            <!-- CyberCoins -->
+            <div class="flex items-center gap-1.5 bg-[#19102e] border border-[#fff01f] px-2 py-0.5 rounded" title="Earn CyberCoins by playing Orb Runner and checking blog security tips!">
+                <span class="text-[#fff01f] text-sm">◈</span>
+                <span id="coinCountDisplay" class="font-pixel text-[11px] text-[#fff01f]">250</span>
+                <span class="text-xs text-yellow-200 hidden md:inline">BITZ</span>
+            </div>
+
+            <!-- Active Critter Badge -->
+            <button onclick="openWindow('win-habitat')" class="y2k-btn px-2 py-0.5 text-sm flex items-center gap-1.5 rounded">
+                <span id="topBarCritterIcon">🐶</span>
+                <span id="topBarCritterName" class="font-silk text-xs text-cyan-300">IGGY-BYTE</span>
+            </button>
+
+            <!-- CRT Filter Toggle -->
+            <button onclick="toggleCRT()" id="crtBtn" class="y2k-btn px-2 py-0.5 text-xs font-silk rounded" title="Toggle Retro CRT Scanlines">
+                CRT: ON
+            </button>
         </div>
-      </div>
-    </section>
+    </header>
 
-  </main>
+    <!-- MAIN INTERACTIVE DIGITAL CRIB ROOM VIEWPORT -->
+    <main class="relative flex-1 w-full h-full overflow-hidden flex items-center justify-center bg-[#0d0806]" id="cribViewport">
+        
+        <!-- Warm Cozy Cyber-Wood Ambient Lighting Glow Behind SVG -->
+        <div id="ambientGlow" class="pointer-events-none absolute inset-0 transition-all duration-700"
+             style="background: radial-gradient(circle at 50% 45%, rgba(251, 146, 60, 0.18), rgba(0, 243, 255, 0.12), rgba(15, 8, 5, 0.92) 78%);">
+        </div>
 
-  <footer class="footer"><div class="footer-glitch-bar" aria-hidden="true"></div>
-    <div class="container footer-inner">
-      <div class="footer-copy">
-        <p class="footer-brand">CyberCritters</p>
-        <p class="footer-email-text">Email: CyberCrittersCEO@gmail.com</p>
-        <p class="footer-contact"><a href="https://docs.google.com/forms/d/e/1FAIpQLScG01qvbzuL1TJUGbQuSAB-mWb_0QX9uMf7QnUFSmRPn3S9rQ/viewform?usp=dialog" target="_blank" rel="noopener">Contact Us</a></p>
-      </div>
-      <div class="social-links">
-        <a href="https://discord.com/invite/MrxcFZxg7A" target="_blank" rel="noopener" aria-label="Discord">
-          <img class="social-icon" src="images/Discord.png" alt="Discord" />
-        </a>
-        <a
-          href="https://www.linkedin.com/company/cybercritters/posts/?feedView=all"
-          target="_blank"
-          rel="noopener"
-          aria-label="LinkedIn"
-        >
-          <img class="social-icon" src="images/Linkedln.png" alt="LinkedIn" />
-        </a>
-        <a href="https://www.reddit.com/r/CyberCritters/" target="_blank" rel="noopener" aria-label="Reddit">
-          <img class="social-icon" src="images/Reddit1.png" alt="Reddit" />
-        </a>
-        <a class="social-link--volunteer" href="https://docs.google.com/forms/d/e/1FAIpQLSdE4NfHdzFXl__W7p0G-Ibrvno_IBgtQWLG_mKsjw113AghgA/viewform" target="_blank" rel="noopener" aria-label="Volunteer with us">
-          <svg class="social-icon social-icon--volunteer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
-            <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
-            <path d="M17.5 6.5h4M19.5 4.5v4" />
-          </svg>
-          <span class="social-label">Volunteer with us</span>
-        </a>
-        <a class="social-link--coffee" href="https://buymeacoffee.com/cybercritters" target="_blank" rel="noopener" aria-label="Buy me a coffee">
-          <img class="social-icon social-icon--coffee" src="images/buy-me-a-coffee.svg" alt="Buy Me a Coffee" />
-          <span class="social-label">Buy me a coffee</span>
-        </a>
-      </div>
-    </div>
-  </footer>
+        <!-- Floating Desktop Quick-Launch Icons (Left Column, mydigitalcrib style) -->
+        <div class="absolute top-3 left-3 z-20 flex flex-col gap-2">
+            <div class="bg-black/80 border border-cyan-400/70 px-3 py-1 rounded text-xs sm:text-sm text-cyan-200 flex items-center gap-2 shadow-lg">
+                <span class="w-2 h-2 rounded-full bg-[#39ff14] animate-ping"></span>
+                <span>Click any room gadget or desktop icon to interact!</span>
+            </div>
+            <div class="flex flex-wrap sm:flex-col gap-2 mt-1 w-fit">
+                <button onclick="openWindow('win-blog')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#00f3ff] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#ff00a0] transition">
+                    <span class="text-lg group-hover:scale-110 transition">📡</span>
+                    <div class="text-left">
+                        <div class="font-pixel text-[9px] text-[#00f3ff]">CYBER_BLOG.EXE</div>
+                        <div class="text-[11px] text-gray-300 leading-none">4 Pillars & Security Intel</div>
+                    </div>
+                </button>
+                <button onclick="openWindow('win-cert')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#fff01f] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#00f3ff] transition">
+                    <span class="text-lg group-hover:scale-110 transition">🏅</span>
+                    <div class="text-left">
+                        <div class="font-pixel text-[9px] text-[#fff01f]">OWNER_CERT.CRT</div>
+                        <div class="text-[11px] text-gray-300 leading-none">Locally Owned & Operated</div>
+                    </div>
+                </button>
+                <button onclick="openWindow('win-socials')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#ff00a0] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#39ff14] transition">
+                    <span class="text-lg group-hover:scale-110 transition">🌐</span>
+                    <div class="text-left">
+                        <div class="font-pixel text-[9px] text-[#ff00a0]">SOCIAL_LINKS.URL</div>
+                        <div class="text-[11px] text-gray-300 leading-none">Discord, Reddit, Coffee & Form</div>
+                    </div>
+                </button>
+                <button onclick="openWindow('win-history')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#39ff14] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#00f3ff] transition">
+                    <span class="text-lg group-hover:scale-110 transition">📜</span>
+                    <div class="text-left">
+                        <div class="font-pixel text-[9px] text-[#39ff14]">ABOUT_US.TXT</div>
+                        <div class="text-[11px] text-gray-300 leading-none">Our History & Mission</div>
+                    </div>
+                </button>
+                <button onclick="openWindow('win-team')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#00f3ff] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#fff01f] transition">
+                    <span class="text-lg group-hover:scale-110 transition">👥</span>
+                    <div class="text-left">
+                        <div class="font-pixel text-[9px] text-[#00f3ff]">TEAM_ROSTER.DAT</div>
+                        <div class="text-[11px] text-gray-300 leading-none">Leadership & Crew</div>
+                    </div>
+                </button>
+                <button onclick="openWindow('win-faq')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#fff01f] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#ff00a0] transition">
+                    <span class="text-lg group-hover:scale-110 transition">❓</span>
+                    <div class="text-left">
+                        <div class="font-pixel text-[9px] text-[#fff01f]">FAQ.HLP</div>
+                        <div class="text-[11px] text-gray-300 leading-none">Questions & Answers</div>
+                    </div>
+                </button>
+                <a href="article-editor.html" data-admin-only hidden class="group flex items-center gap-2 bg-[#2a0b22]/90 hover:bg-[#3d1434] border border-[#ff00a0] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#fff01f] transition">
+                    <span class="text-lg group-hover:scale-110 transition">🛠️</span>
+                    <div class="text-left">
+                        <div class="font-pixel text-[9px] text-[#ff00a0]">ARTICLE_EDITOR.EXE</div>
+                        <div class="text-[11px] text-gray-300 leading-none">Admin: publish & edit</div>
+                    </div>
+                </a>
+            </div>
+        </div>
 
-  <script src="site.js?v=20261021images"></script>
+        <!-- Hover Tooltip Label Following Cursor -->
+        <div id="hotspotTooltip" class="pointer-events-none fixed hidden z-50 bg-[#0d071c] border-2 border-[#00f3ff] px-3 py-1 rounded shadow-[4px_4px_0px_#ff00a0] text-sm font-silk text-[#fff01f]">
+            [ CLICK TO OPEN ]
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- REAL-TIME 3D DIGITAL CRIB (Three.js / WebGL)                   -->
+        <!-- The room is a genuine 3D scene; crib3d.js builds and drives it -->
+        <!-- ============================================================== -->
+        <div id="crib3d" class="absolute inset-0 w-full h-full"></div>
+
+        <!-- Loading overlay with real progress -->
+        <div id="crib3dLoader" class="absolute inset-0 z-30 flex items-center justify-center bg-[#07040e] transition-opacity duration-500">
+            <div class="w-[min(86vw,420px)] text-center px-4">
+                <div class="font-pixel text-[11px] text-[#00f3ff] mb-1 animate-pulse">BOOTING DIGITAL CRIB</div>
+                <div class="font-silk text-[11px] text-[#39ff14] mb-3">// SECURE YOUR PAW!</div>
+                <div class="h-3 w-full border-2 border-[#00f3ff] bg-[#0d081d] rounded-sm overflow-hidden">
+                    <div id="crib3dBar" class="h-full w-0 bg-gradient-to-r from-[#ff00a0] via-[#7928ca] to-[#00f3ff] transition-all duration-200"></div>
+                </div>
+                <div id="crib3dStatus" class="mt-2 font-silk text-[11px] text-cyan-200">WARMING UP\u2026</div>
+            </div>
+        </div>
+
+
+        <!-- ============================================================== -->
+        <!-- DRAGGABLE Y2K POPUP WINDOWS (Z-INDEX MANAGED)                  -->
+        <!-- ============================================================== -->
+
+        <!-- 1. OFFICIAL MASCOT & CRITTER HABITAT WINDOW -->
+        <div id="win-habitat" class="y2k-window fixed top-14 right-4 sm:right-8 w-[94vw] sm:w-[450px] rounded-md z-30" onmousedown="bringToFront('win-habitat')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-habitat')" ontouchstart="startDrag(event, 'win-habitat')">
+                <div class="flex items-center gap-2">
+                    <span>🐶</span>
+                    <span class="font-pixel text-[10px] text-white tracking-wide">MASCOT_HABITAT // SECURE YOUR PAW!</span>
+                </div>
+                <button onclick="closeWindow('win-habitat')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded hover:bg-red-600">X</button>
+            </div>
+
+            <div class="p-3.5 space-y-3">
+                <!-- Official Hero Banner Preview (Uses images/Banner.png if in repo, or crisp SVG fallback) -->
+                <div class="relative rounded border-2 border-[#00f3ff] overflow-hidden bg-[#060f1e]">
+                    <img src="images/Banner.png" alt="Secure Your Paw Banner" class="w-full h-24 object-cover" onerror="this.style.display='none'; document.getElementById('svgHeroBannerFallback').style.display='flex';" />
+                    <div id="svgHeroBannerFallback" class="hidden w-full h-20 bg-gradient-to-r from-[#050b18] via-[#0d1f3a] to-[#050b18] items-center justify-between px-3 relative overflow-hidden">
+                        <div class="z-10">
+                            <div class="font-pixel text-[9px] text-[#00f3ff]">OFFICIAL CYBERCRITTERS MASCOT</div>
+                            <div class="font-silk text-sm text-white font-bold drop-shadow-[0_0_8px_#00f3ff]">"Secure Your Paw!"</div>
+                            <div class="text-[11px] text-[#39ff14]">Cyber-Boston Terrier Defender</div>
+                        </div>
+                        <div class="z-10 flex items-center gap-2">
+                            <span class="w-4 h-4 rounded-full bg-[#00f3ff] animate-ping"></span>
+                            <span class="text-xs font-pixel text-pink-400">ORB LOCKED</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Critter Display Screen -->
+                <div class="relative bg-[#071821] border-2 border-[#00f3ff] rounded p-3 flex flex-col items-center justify-center min-h-[160px] overflow-hidden shadow-inner">
+                    <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#00f3ff 1px, transparent 1px); background-size: 12px 12px;"></div>
+                    
+                    <div id="petActionToast" class="z-10 mb-1.5 px-3 py-0.5 rounded bg-black/80 border border-[#39ff14] text-[#39ff14] font-silk text-xs text-center">
+                        "Woof-byte! Perimeter secure — chasing glowing data orbs!"
+                    </div>
+
+                    <!-- Animated SVG Critter Preview -->
+                    <div id="habitatWindowSvgContainer" class="z-10 my-1 transform scale-125 animate-critter"></div>
+
+                    <!-- Critter Name & Type Badge -->
+                    <div class="z-10 mt-1.5 flex flex-wrap items-center justify-center gap-2">
+                        <span id="habCritterName" class="font-pixel text-xs text-[#fff01f]">IGGY-BYTE</span>
+                        <span id="habCritterType" class="text-xs bg-pink-600/80 border border-pink-300 px-2 py-0.2 rounded font-silk">CYBER BOSTON TERRIER</span>
+                        <span id="habCritterLevel" class="text-xs bg-cyan-800 border border-cyan-300 px-2 py-0.2 rounded font-silk">LV. 5</span>
+                    </div>
+                </div>
+
+                <!-- Vital Bars -->
+                <div class="grid grid-cols-2 gap-2.5 bg-black/50 p-2.5 rounded border border-cyan-500/40">
+                    <div>
+                        <div class="flex justify-between text-xs font-silk mb-1">
+                            <span class="text-pink-400">🦴 DATA TREATS</span>
+                            <span id="statHungerText">90%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-gray-900 border border-pink-500 rounded overflow-hidden">
+                            <div id="statHungerBar" class="h-full bg-gradient-to-r from-pink-500 to-yellow-400 transition-all duration-300" style="width: 90%"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-silk mb-1">
+                            <span class="text-cyan-400">⚡ CORE CHARGE</span>
+                            <span id="statEnergyText">95%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-gray-900 border border-cyan-400 rounded overflow-hidden">
+                            <div id="statEnergyBar" class="h-full bg-gradient-to-r from-cyan-400 to-lime-400 transition-all duration-300" style="width: 95%"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-silk mb-1">
+                            <span class="text-lime-400">🛡️ PAW SECURITY</span>
+                            <span id="statHappyText">100%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-gray-900 border border-lime-400 rounded overflow-hidden">
+                            <div id="statHappyBar" class="h-full bg-gradient-to-r from-lime-400 to-emerald-300 transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-silk mb-1">
+                            <span class="text-yellow-300">⭐ EXP TO NEXT LV</span>
+                            <span id="statXpText">60 / 100</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-gray-900 border border-yellow-400 rounded overflow-hidden">
+                            <div id="statXpBar" class="h-full bg-gradient-to-r from-purple-500 to-yellow-300 transition-all duration-300" style="width: 60%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Care Action Buttons -->
+                <div class="grid grid-cols-4 gap-2">
+                    <button onclick="interactCritter('feed')" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
+                        <span class="text-lg">🦴</span>
+                        <span class="font-pixel text-[8px]">TREAT</span>
+                        <span class="text-[10px] text-yellow-300">-10 BITZ</span>
+                    </button>
+                    <button onclick="interactCritter('play')" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
+                        <span class="text-lg">🔵</span>
+                        <span class="font-pixel text-[8px]">CHASE ORB</span>
+                        <span class="text-[10px] text-lime-300">+15 XP</span>
+                    </button>
+                    <button onclick="interactCritter('train')" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
+                        <span class="text-lg">🛡️</span>
+                        <span class="font-pixel text-[8px]">PATROL</span>
+                        <span class="text-[10px] text-cyan-300">+30 XP</span>
+                    </button>
+                    <button onclick="interactCritter('sleep')" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
+                        <span class="text-lg">⚡</span>
+                        <span class="font-pixel text-[8px]">RECHARGE</span>
+                        <span class="text-[10px] text-pink-300">FULL NRG</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. CYBERCRITTERS BLOG & RESEARCH WINDOW (4 CORE PILLARS) -->
+        <!-- ARTICLE BUILDER WINDOW -----------------------------------------
+             The admin writes, edits and publishes without leaving the room.
+             It frames the existing Article Builder, so the password check and
+             the GitHub publishing path are the ones already in use - there is
+             no second copy of that logic to drift out of step. -->
+        <div id="win-editor" class="y2k-window hidden fixed top-6 left-2 sm:left-10 w-[96vw] sm:w-[920px] rounded-md z-40" onmousedown="bringToFront('win-editor')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-editor')" ontouchstart="startDrag(event, 'win-editor')">
+                <div class="flex items-center gap-2">
+                    <span>✎</span>
+                    <span class="font-pixel text-[10px] text-white">ADMIN_CONSOLE // ARTICLE_BUILDER</span>
+                </div>
+                <button onclick="closeArticleEditor()" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+            </div>
+            <div class="p-1 bg-[#0b0718]">
+                <iframe id="articleEditorFrame" title="Article Builder"
+                        class="w-full rounded border border-cyan-500/40 bg-[#0b0718]"
+                        style="height:76vh;" src="about:blank"></iframe>
+            </div>
+        </div>
+
+        <div id="win-blog" class="y2k-window hidden fixed top-10 left-4 sm:left-14 w-[95vw] sm:w-[700px] rounded-md z-30" onmousedown="bringToFront('win-blog')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-blog')" ontouchstart="startDrag(event, 'win-blog')">
+                <div class="flex items-center gap-2">
+                    <span>🖥️</span>
+                    <span class="font-pixel text-[10px] text-white">CYBER_BLOG.exe // MISSION, 4 PILLARS &amp; RESEARCH BLOG</span>
+                </div>
+                <button onclick="closeWindow('win-blog')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+            </div>
+
+            <div class="p-4 space-y-3.5 max-h-[82vh] overflow-y-auto">
+                <!-- OFFICIAL MISSION OF THE PROJECT HEADER (Matches Uploaded Image) -->
+                <div class="bg-gradient-to-b from-[#0d1526] to-[#130c24] border-2 border-[#00f3ff] rounded-xl p-3.5 text-center relative shadow-lg">
+                    <div class="flex justify-center mb-1">
+                        <svg viewBox="0 0 95 82" class="w-9 h-9">
+                            <use href="#cyberPawEmblem" />
+                        </svg>
+                    </div>
+                    <div class="font-pixel text-[9px] tracking-widest text-[#fbbf24] uppercase">MISSION OF THE PROJECT:</div>
+                    <p class="text-sm sm:text-base text-cyan-100 max-w-xl mx-auto mt-1 leading-snug">
+                        Delivering news, security updates, and practical guidance to help keep all critters—and their devices—safe and connected.
+                    </p>
+                </div>
+
+                <!-- 4 ILLUSTRATED CYBERCRITTERS PILLAR CARDS (Matches Reference Image Badges) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- 01: Blog and Research -->
+                    <div onclick="setBlogCategory('01. BLOG & RESEARCH')" class="cursor-pointer group bg-gradient-to-br from-[#0e2238] to-[#0a1324] hover:from-[#132f4c] border-2 border-cyan-400/70 hover:border-[#00f3ff] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
+                        <div class="space-y-1">
+                            <span class="inline-block bg-cyan-950 border border-cyan-400 text-[#00f3ff] font-pixel text-[8px] px-2 py-0.5 rounded-md">01</span>
+                            <h3 class="font-pixel text-xs text-white group-hover:text-[#00f3ff]">Blog and Research</h3>
+                            <p class="text-xs text-gray-300 leading-tight">Newsletters and readable research that turn digital developments into useful takeaways.</p>
+                        </div>
+                        <!-- Circular Mascot News Anchor Badge -->
+                        <div class="w-16 h-16 rounded-full bg-[#092230] border-2 border-white shadow-[0_0_12px_#00f3ff] shrink-0 flex items-center justify-center overflow-hidden">
+                            <svg viewBox="0 0 80 80" class="w-full h-full">
+                                <rect width="80" height="80" fill="#0c2d3c"/>
+                                <text x="12" y="18" fill="#00f3ff" font-family="Silkscreen" font-size="7.5">CYBER NEWS</text>
+                                <circle cx="20" cy="30" r="7" fill="none" stroke="#00f3ff" stroke-width="1.2"/>
+                                <!-- Boston Terrier at News Desk -->
+                                <polygon points="28,34 25,18 36,28" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
+                                <polygon points="52,34 55,18 44,28" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
+                                <ellipse cx="40" cy="38" rx="13" ry="11" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
+                                <path d="M37,27 L43,27 L45,46 L35,46 Z" fill="#fff"/>
+                                <circle cx="34" cy="36" r="3" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <circle cx="46" cy="36" r="3" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <rect x="28" y="48" width="24" height="14" rx="3" fill="#0d4a5e" stroke="#00f3ff" stroke-width="1.5"/>
+                                <rect x="10" y="60" width="60" height="16" fill="#475569" stroke="#00f3ff" stroke-width="1.5"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- 02: Security Updates -->
+                    <div onclick="setBlogCategory('02. SECURITY UPDATES')" class="cursor-pointer group bg-gradient-to-br from-[#291d12] to-[#14101d] hover:from-[#382717] border-2 border-amber-400/70 hover:border-[#fff01f] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
+                        <div class="space-y-1">
+                            <span class="inline-block bg-amber-950 border border-amber-400 text-[#fff01f] font-pixel text-[8px] px-2 py-0.5 rounded-md">02</span>
+                            <h3 class="font-pixel text-xs text-white group-hover:text-[#fff01f]">Security Updates</h3>
+                            <p class="text-xs text-gray-300 leading-tight">Critical alerts and platform changes worth acting on quickly.</p>
+                        </div>
+                        <!-- Circular Mascot Server Padlock Badge -->
+                        <div class="w-16 h-16 rounded-full bg-[#092230] border-2 border-white shadow-[0_0_12px_#fff01f] shrink-0 flex items-center justify-center overflow-hidden">
+                            <svg viewBox="0 0 80 80" class="w-full h-full">
+                                <rect width="80" height="80" fill="#0c2633"/>
+                                <!-- Server Rack & Digital Padlock -->
+                                <rect x="42" y="16" width="28" height="50" rx="2" fill="#083847" stroke="#00f3ff" stroke-width="1.5"/>
+                                <rect x="50" y="28" width="12" height="10" rx="2" fill="#39ff14"/>
+                                <path d="M53,28 L53,23 C53,20 59,20 59,23 L59,28" fill="none" stroke="#39ff14" stroke-width="2"/>
+                                <text x="45" y="48" fill="#00f3ff" font-family="Silkscreen" font-size="5.5">SECURITY</text>
+                                <!-- Boston Terrier Guarding Server -->
+                                <polygon points="16,32 14,18 24,26" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
+                                <polygon points="34,32 36,18 28,26" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
+                                <ellipse cx="26" cy="36" rx="11" ry="10" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
+                                <path d="M24,26 L28,26 L30,44 L22,44 Z" fill="#fff"/>
+                                <circle cx="21" cy="35" r="2.5" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <circle cx="31" cy="35" r="2.5" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <path d="M18,46 L34,46 L36,68 L16,68 Z" fill="#151922" stroke="#00f3ff" stroke-width="1.5"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- 03: Practical Guidance -->
+                    <div onclick="setBlogCategory('03. PRACTICAL GUIDANCE')" class="cursor-pointer group bg-gradient-to-br from-[#12291e] to-[#0d1522] hover:from-[#193b2a] border-2 border-lime-400/70 hover:border-[#39ff14] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
+                        <div class="space-y-1">
+                            <span class="inline-block bg-lime-950 border border-lime-400 text-[#39ff14] font-pixel text-[8px] px-2 py-0.5 rounded-md">03</span>
+                            <h3 class="font-pixel text-xs text-white group-hover:text-[#39ff14]">Practical Guidance</h3>
+                            <p class="text-xs text-gray-300 leading-tight">Clear next steps for safer homes, devices, and daily habits.</p>
+                        </div>
+                        <!-- Circular Mascot How-To Guide Badge -->
+                        <div class="w-16 h-16 rounded-full bg-[#092230] border-2 border-white shadow-[0_0_12px_#39ff14] shrink-0 flex items-center justify-center overflow-hidden">
+                            <svg viewBox="0 0 80 80" class="w-full h-full">
+                                <rect width="80" height="80" fill="#0c2d33"/>
+                                <!-- Glowing Tablet Guide -->
+                                <rect x="12" y="30" width="24" height="30" rx="3" fill="#063e4f" stroke="#00f3ff" stroke-width="1.8"/>
+                                <text x="15" y="40" fill="#39ff14" font-family="Silkscreen" font-size="5">HOW TO</text>
+                                <text x="16" y="47" fill="#00f3ff" font-family="Silkscreen" font-size="5">GUIDE</text>
+                                <!-- Boston Terrier Instructor -->
+                                <polygon points="44,30 42,16 50,24" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
+                                <polygon points="62,30 64,16 56,24" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
+                                <ellipse cx="53" cy="35" rx="11" ry="10" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
+                                <path d="M51,25 L55,25 L57,43 L49,43 Z" fill="#fff"/>
+                                <circle cx="48" cy="34" r="2.5" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <circle cx="58" cy="34" r="2.5" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <rect x="42" y="45" width="22" height="20" rx="3" fill="#0d4a5e" stroke="#39ff14" stroke-width="1.5"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- 04: Awareness -->
+                    <div onclick="setBlogCategory('04. AWARENESS & OUTREACH')" class="cursor-pointer group bg-gradient-to-br from-[#24122e] to-[#0d1726] hover:from-[#331842] border-2 border-pink-400/70 hover:border-[#ff00a0] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
+                        <div class="space-y-1">
+                            <span class="inline-block bg-pink-950 border border-pink-400 text-[#ff00a0] font-pixel text-[8px] px-2 py-0.5 rounded-md">04</span>
+                            <h3 class="font-pixel text-xs text-white group-hover:text-[#ff00a0]">Awareness</h3>
+                            <p class="text-xs text-gray-300 leading-tight">Community-focused education built to reduce risk and confusion.</p>
+                        </div>
+                        <!-- Circular Mascot Awareness Podium Badge -->
+                        <div class="w-16 h-16 rounded-full bg-[#092230] border-2 border-white shadow-[0_0_12px_#ff00a0] shrink-0 flex items-center justify-center overflow-hidden">
+                            <svg viewBox="0 0 80 80" class="w-full h-full">
+                                <rect width="80" height="80" fill="#0d2638"/>
+                                <path d="M12,20 Q40,10 68,20" fill="none" stroke="#00f3ff" stroke-width="4"/>
+                                <text x="15" y="18" fill="#fff" font-family="Silkscreen" font-size="5">AWARENESS</text>
+                                <!-- Boston Terrier Speaker at Podium -->
+                                <polygon points="30,32 28,19 36,27" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
+                                <polygon points="50,32 52,19 44,27" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
+                                <ellipse cx="40" cy="36" rx="10" ry="9" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
+                                <path d="M38,27 L42,27 L44,43 L36,43 Z" fill="#fff"/>
+                                <circle cx="35" cy="35" r="2.2" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <circle cx="45" cy="35" r="2.2" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <!-- Audience Silhouettes -->
+                                <circle cx="18" cy="66" r="6" fill="#334155"/>
+                                <circle cx="32" cy="68" r="6" fill="#475569"/>
+                                <circle cx="48" cy="68" r="6" fill="#475569"/>
+                                <circle cx="62" cy="66" r="6" fill="#334155"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search & Filter Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-black/60 p-2 rounded border border-cyan-500/40">
+                    <div class="flex flex-wrap gap-1" id="blogCategoryBar">
+                        <button onclick="setBlogCategory('ALL')" class="y2k-btn px-2 py-1 rounded font-pixel text-[8px] text-[#39ff14]">ALL</button>
+                        <button onclick="setBlogCategory('01. BLOG & RESEARCH')" class="y2k-btn px-2 py-1 rounded font-pixel text-[8px]">01. BLOG</button>
+                        <button onclick="setBlogCategory('02. SECURITY UPDATES')" class="y2k-btn px-2 py-1 rounded font-pixel text-[8px]">02. UPDATES</button>
+                        <button onclick="setBlogCategory('03. PRACTICAL GUIDANCE')" class="y2k-btn px-2 py-1 rounded font-pixel text-[8px]">03. GUIDANCE</button>
+                        <button onclick="setBlogCategory('04. AWARENESS & OUTREACH')" class="y2k-btn px-2 py-1 rounded font-pixel text-[8px]">04. AWARENESS</button>
+                    </div>
+                    <input id="blogSearchInput" oninput="filterBlogPosts()" type="text" placeholder="Search articles..." 
+                           class="bg-black border border-cyan-400 px-2.5 py-1 rounded text-xs text-cyan-200 focus:outline-none w-40"/>
+                </div>
+
+                <!-- Admin strip. The editor page does the real password and
+                     GitHub-token checks; this only surfaces the way in so an
+                     admin does not have to leave the room to find it. -->
+                <div id="blogAdminBar"
+                     class="flex flex-wrap items-center justify-between gap-2 bg-[#1a0a16]/80 p-2 rounded border border-[#ff00a0]/50">
+                    <span class="font-pixel text-[8px] text-[#ff00a0]" id="blogAdminLabel">ADMIN</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <a id="blogAdminNew" href="article-editor.html"
+                           class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">+ NEW ARTICLE</a>
+                        <a id="blogAdminOpen" href="article-editor.html"
+                           class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">UNLOCK EDITOR ▶</a>
+                    </div>
+                </div>
+
+                <!-- Blog Post Feed OR Single Article Reader -->
+                <div id="blogListView" class="space-y-2.5">
+                    <!-- Populated dynamically by JS -->
+                </div>
+
+                <div id="blogReaderView" class="hidden bg-[#080d1a] border-2 border-[#ff00a0] rounded p-4 space-y-3">
+                    <!-- Populated when reading a full article -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. OFFICIAL LOCALLY OWNED & OPERATED CERTIFICATE WINDOW -->
+        <div id="win-cert" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[600px] rounded-md z-30" onmousedown="bringToFront('win-cert')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-cert')" ontouchstart="startDrag(event, 'win-cert')">
+                <div class="flex items-center gap-2">
+                    <span>🏅</span>
+                    <span class="font-pixel text-[10px] text-white">LOCALLY_OWNED_&_OPERATED_CERT.CRT</span>
+                </div>
+                <button onclick="closeWindow('win-cert')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+            </div>
+
+            <div class="p-4 space-y-3 max-h-[80vh] overflow-y-auto">
+                <!-- Mode Switcher Tabs -->
+                <div class="flex gap-2 border-b border-cyan-500/40 pb-2">
+                    <button onclick="switchCertTab('founder')" id="tabBtnFounder" class="y2k-btn flex-1 py-1.5 rounded font-pixel text-[9px] text-[#fff01f]">
+                        🛡️ LOCALLY OWNED & OPERATED SEAL
+                    </button>
+                    <button onclick="switchCertTab('adoptcert')" id="tabBtnAdoptCert" class="y2k-btn flex-1 py-1.5 rounded font-pixel text-[9px] text-cyan-300">
+                        📜 GENERATE CRITTER OWNER CERT
+                    </button>
+                </div>
+
+                <!-- TAB A: OFFICIAL CYBERCRITTERS LOCALLY OWNED & OPERATED CERTIFICATE PLAQUE -->
+                <div id="certTabFounder" class="space-y-3">
+                    <!-- PROUDLY INDEPENDENT // LOCALLY OWNED & OPERATED -->
+                    <div class="bg-gradient-to-r from-[#f8fafc] via-[#f1f5f9] to-[#fefce8] text-slate-900 border-4 border-[#c85a32] rounded-xl p-4 shadow-xl flex flex-col sm:flex-row items-center gap-4">
+                        <!-- Left Shield Emblem: decorative independence seal -->
+                        <div class="w-44 h-48 shrink-0 bg-white rounded-lg border border-slate-200 shadow-md flex items-center justify-center p-2">
+                            <svg viewBox="0 0 180 200" class="w-full h-full">
+                                <!-- Outer Rust-Orange Shield Frame -->
+                                <polygon points="90,8 168,32 154,154 90,192 26,154 12,32" fill="#ffffff" stroke="#c85a32" stroke-width="8"/>
+                                <polygon points="90,16 160,38 147,148 90,183 33,148 20,38" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+                                <!-- Waving American Flag Icon at Top -->
+                                <g transform="translate(72, 24)">
+                                    <path d="M2,2 Q10,0 18,3 Q26,6 34,2 L32,16 Q24,20 16,17 Q8,14 0,16 Z" fill="#1e293b"/>
+                                    <line x1="2" y1="6" x2="33" y2="6" stroke="#ffffff" stroke-width="1.5"/>
+                                    <line x1="1" y1="10" x2="32" y2="10" stroke="#ffffff" stroke-width="1.5"/>
+                                    <line x1="1" y1="14" x2="31" y2="14" stroke="#ffffff" stroke-width="1.5"/>
+                                    <rect x="2" y="2" width="12" height="8" fill="#0f172a"/>
+                                </g>
+                                <!-- Bold LOCALLY OWNED & OPERATED Typography -->
+                                <text x="90" y="76" text-anchor="middle" fill="#18181b" font-family="Impact, 'Press Start 2P', sans-serif" font-weight="900" font-size="31" letter-spacing="1">LOCALLY</text>
+                                <text x="90" y="96" text-anchor="middle" fill="#18181b" font-family="Impact, sans-serif" font-weight="bold" font-size="14" letter-spacing="0.8">OWNED &amp; OPERATED</text>
+                                <line x1="36" y1="106" x2="144" y2="106" stroke="#cbd5e1" stroke-width="2"/>
+                                <!-- Self-description, not a third-party certification -->
+                                <text x="90" y="120" text-anchor="middle" fill="#64748b" font-family="Silkscreen, sans-serif" font-size="6.5">PROUDLY</text>
+                                <text x="90" y="138" text-anchor="middle" fill="#18181b" font-family="Impact, sans-serif" font-weight="bold" font-size="13" letter-spacing="1">INDEPENDENT</text>
+                                <text x="90" y="153" text-anchor="middle" fill="#18181b" font-family="Impact, sans-serif" font-weight="bold" font-size="11" letter-spacing="1">INITIATIVE</text>
+                                <!-- 4 Rust-Orange Stars -->
+                                <text x="90" y="172" text-anchor="middle" fill="#c85a32" font-size="15">★★★★</text>
+                            </svg>
+                        </div>
+
+                        <!-- Right Description Copy (Verbatim from Uploaded Image) -->
+                        <div class="space-y-2 text-left">
+                            <div class="text-xs font-pixel tracking-wider text-[#0284c7] uppercase">PROUDLY INDEPENDENT</div>
+                            <h3 class="font-pixel text-base sm:text-lg text-slate-900 leading-snug">Locally owned &amp; operated</h3>
+                            <p class="text-sm sm:text-base text-slate-700 leading-relaxed font-sans">
+                                CyberCritters is a community-rooted initiative—built and run by people who care about keeping their neighbors safe online. Independent and community-rooted, every briefing and bit of guidance comes straight from the team, not a distant corporation.
+                            </p>
+                            <div class="pt-1 flex flex-wrap items-center gap-2">
+                                <span class="bg-slate-900 text-[#39ff14] font-silk text-xs px-2.5 py-1 rounded border border-cyan-400">🐾 SECURE YOUR PAW!</span>
+                                <span class="bg-amber-100 text-amber-900 font-silk text-xs px-2.5 py-1 rounded border border-amber-400">📧 CyberCrittersCEO@gmail.com</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4 Pillars Summary + Actions -->
+                    <div class="bg-[#120b24] border-2 border-[#00f3ff] rounded-lg p-3.5 space-y-2.5">
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-2">
+                            <div class="text-xs font-pixel text-cyan-300">🐾 EXPLORE OUR 4 CORE PILLARS &amp; COMMUNITY:</div>
+                            <div class="flex gap-2">
+                                <button onclick="closeWindow('win-cert'); openWindow('win-blog');" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">OPEN 4 PILLARS &amp; BLOG ▶</button>
+                                <button onclick="openWindow('win-socials')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">SOCIALS &amp; FORMS ▶</button>
+                                <button onclick="switchCertTab('adoptcert')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#fff01f]">CLAIM GUARDIAN CERT ▶</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB B: INTERACTIVE CRITTER ADOPTION & LOCAL OWNER CERTIFICATE GENERATOR -->
+                <div id="certTabAdopt" class="hidden space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-black/50 p-2.5 rounded border border-cyan-500/40">
+                        <div>
+                            <label class="block text-xs text-cyan-300 font-silk">YOUR CALLSIGN / NAME:</label>
+                            <input id="certOwnerInput" type="text" value="Cyber Defender" oninput="updateCustomCertPreview()"
+                                   class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-sm text-white"/>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-pink-300 font-silk">LOCAL COMMUNITY / SECTOR:</label>
+                            <input id="certCityInput" type="text" value="Local Community Node" oninput="updateCustomCertPreview()"
+                                   class="w-full bg-black border border-pink-400 px-2 py-1 rounded text-sm text-white"/>
+                        </div>
+                    </div>
+
+                    <!-- Printable Certificate Preview -->
+                    <div id="printableCertCard" class="bg-gradient-to-br from-[#0e0720] via-[#091d2e] to-[#1a0926] border-4 border-double border-[#00f3ff] p-4 rounded-lg text-center space-y-2 relative">
+                        <div class="font-pixel text-[10px] text-[#fff01f] tracking-widest">★ OFFICIAL CYBERCRITTERS.NET GUARDIAN CERTIFICATE ★</div>
+                        <div class="text-xs text-cyan-300 font-silk">LOCALLY OWNED & OPERATED COMMUNITY CHARTER</div>
+                        <div id="certPreviewName" class="font-pixel text-base text-white underline decoration-[#ff00a0]">CYBER DEFENDER</div>
+                        <div class="text-xs text-gray-300">of <span id="certPreviewCity" class="text-[#39ff14]">Local Community Node</span> is a certified guardian of</div>
+                        <div id="certPreviewCritter" class="font-pixel text-xs text-[#00f3ff]">🐶 IGGY-BYTE (CYBER BOSTON TERRIER)</div>
+                        <div class="flex items-center justify-around pt-2 border-t border-cyan-500/30 mt-2">
+                            <div class="text-left text-[11px] text-gray-400">
+                                <div>ISSUED BY: <span class="text-white">CYBERCRITTERS.NET</span></div>
+                                <div>CONTACT: <span class="text-[#00f3ff]">CyberCrittersCEO@gmail.com</span></div>
+                                <div>MOTTO: <span class="text-[#39ff14]">SECURE YOUR PAW!</span></div>
+                            </div>
+                            <svg viewBox="0 0 95 82" class="w-10 h-10">
+                                <use href="#cyberPawEmblem" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <button onclick="claimCertReward()" class="y2k-btn w-full py-2 rounded font-pixel text-[9px] text-[#39ff14]">
+                        🐾 STAMP & REGISTER LOCAL GUARDIAN CERTIFICATE (+25 BITZ)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. OFFICIAL CYBERCRITTERS SOCIALS, COMMUNITY & CONTACT FORM HUB -->
+        <div id="win-socials" class="y2k-window hidden fixed top-12 right-6 sm:right-10 w-[95vw] sm:w-[540px] rounded-md z-30" onmousedown="bringToFront('win-socials')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-socials')" ontouchstart="startDrag(event, 'win-socials')">
+                <div class="flex items-center gap-2">
+                    <span>🌐</span>
+                    <span class="font-pixel text-[10px] text-white">CYBERCRITTERS_SOCIALS_&_CONTACT.URL</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="toggleSocialUrlConfig()" class="bg-[#1e1836] text-cyan-300 font-pixel text-[8px] px-2 py-0.5 border border-cyan-400 rounded hover:text-yellow-300" title="Configure Custom Form/Invite URLs">⚙️ URLS</button>
+                    <button onclick="closeWindow('win-socials')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                </div>
+            </div>
+
+            <div class="p-4 space-y-3 max-h-[82vh] overflow-y-auto">
+                <!-- Header Banner -->
+                <div class="flex items-center justify-between gap-3 bg-black/60 p-2.5 rounded border border-cyan-400/50">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-full border-2 border-[#00f3ff] overflow-hidden shrink-0 bg-[#1e2631] flex items-center justify-center">
+                            <img src="images/cyber-logo.png" alt="Mascot" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+                            <span class="text-2xl hidden">🐶</span>
+                        </div>
+                        <div>
+                            <div class="font-pixel text-[10px] text-[#00f3ff]">OFFICIAL CYBERCRITTERS CHANNELS</div>
+                            <p class="text-xs text-gray-300">Join the squad on Discord & Reddit, follow our organization LinkedIn, support us on Buy Me a Coffee, or reach out via our Google Form & CEO email!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Copy / Action Toast Notification -->
+                <div id="socialCopyToast" class="hidden bg-lime-950 border border-[#39ff14] text-[#39ff14] text-xs font-silk px-3 py-1.5 rounded text-center">
+                    Copied to clipboard!
+                </div>
+
+                <!-- Optional URL Customizer Drawer (Allows setting exact Google Form / Discord invite URLs) -->
+                <div id="socialUrlConfigPanel" class="hidden bg-[#150d2a] border-2 border-[#fff01f] p-3 rounded space-y-2 text-xs">
+                    <div class="flex justify-between items-center">
+                        <span class="font-pixel text-[9px] text-[#fff01f]">⚙️ CONFIGURE OFFICIAL PORTAL URLS</span>
+                        <button onclick="resetSocialUrls()" class="text-pink-400 underline text-[11px]">Reset Defaults</button>
+                    </div>
+                    <p class="text-gray-300 text-[11px]">Paste your exact Google Form URL or invite code below (saved automatically in browser storage):</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-cyan-300 block">Contact Us Google Form URL:</label>
+                            <input id="cfgContactForm" type="text" class="w-full bg-black border border-cyan-500 px-2 py-1 rounded text-white text-xs"/>
+                        </div>
+                        <div>
+                            <label class="text-cyan-300 block">Volunteer Google Form URL:</label>
+                            <input id="cfgVolunteerForm" type="text" class="w-full bg-black border border-cyan-500 px-2 py-1 rounded text-white text-xs"/>
+                        </div>
+                        <div>
+                            <label class="text-cyan-300 block">Discord Invite URL:</label>
+                            <input id="cfgDiscordUrl" type="text" class="w-full bg-black border border-cyan-500 px-2 py-1 rounded text-white text-xs"/>
+                        </div>
+                        <div>
+                            <label class="text-cyan-300 block">Buy Me a Coffee URL:</label>
+                            <input id="cfgCoffeeUrl" type="text" class="w-full bg-black border border-cyan-500 px-2 py-1 rounded text-white text-xs"/>
+                        </div>
+                    </div>
+                    <button onclick="saveSocialUrls()" class="y2k-btn w-full py-1.5 rounded font-pixel text-[9px] text-[#39ff14]">💾 SAVE PORTAL LINKS</button>
+                </div>
+
+                <!-- Official Social Link Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- 1. Official Email: CyberCrittersCEO@gmail.com -->
+                    <div class="bg-[#120b24] border border-[#00f3ff] p-2.5 rounded flex flex-col justify-between gap-2 sm:col-span-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-2xl">📧</span>
+                                <div>
+                                    <div class="font-pixel text-[9px] text-[#00f3ff]">OFFICIAL EMAIL // CYBERCRITTERS CEO</div>
+                                    <div class="text-sm text-yellow-300 font-silk select-all">CyberCrittersCEO@gmail.com</div>
+                                </div>
+                            </div>
+                            <div class="flex gap-1.5 shrink-0">
+                                <a href="mailto:CyberCrittersCEO@gmail.com?subject=CyberCritters.net%20Inquiry" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-[#39ff14]">EMAIL ↗</a>
+                                <button onclick="copySocialLink('CyberCrittersCEO@gmail.com')" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-cyan-300" title="Copy Email Address">📋 COPY</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Buy Me a Coffee -->
+                    <div class="bg-[#120b24] border border-[#fff01f] p-2.5 rounded flex flex-col justify-between gap-2">
+                        <div class="flex items-start gap-2">
+                            <span class="text-xl">☕</span>
+                            <div>
+                                <div class="font-pixel text-[9px] text-[#fff01f]">BUY ME A COFFEE</div>
+                                <div class="text-xs text-gray-300">Fuel CyberCritters research, servers & community guides!</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5 justify-end">
+                            <a id="linkBuyMeACoffee" href="https://buymeacoffee.com/cybercritters" target="_blank" rel="noopener noreferrer" class="y2k-btn flex-1 text-center py-1 rounded font-pixel text-[8px] text-[#fff01f]">SUPPORT US ↗</a>
+                            <button onclick="copySocialLink(SOCIAL_CONFIG.coffee)" class="y2k-btn px-2 py-1 rounded text-xs">📋</button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Official Discord Community -->
+                    <div class="bg-[#120b24] border border-indigo-400 p-2.5 rounded flex flex-col justify-between gap-2">
+                        <div class="flex items-start gap-2">
+                            <span class="text-xl">💬</span>
+                            <div>
+                                <div class="font-pixel text-[9px] text-indigo-300">DISCORD COMMUNITY</div>
+                                <div class="text-xs text-gray-300">Live security alerts, critter hangouts & tech squad chat.</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5 justify-end">
+                            <a id="linkDiscord" href="https://discord.com/invite/MrxcFZxg7A" target="_blank" rel="noopener noreferrer" class="y2k-btn flex-1 text-center py-1 rounded font-pixel text-[8px] text-[#39ff14]">JOIN DISCORD ↗</a>
+                            <button onclick="copySocialLink(SOCIAL_CONFIG.discord)" class="y2k-btn px-2 py-1 rounded text-xs">📋</button>
+                        </div>
+                    </div>
+
+                    <!-- 4. Official Reddit Community -->
+                    <div class="bg-[#120b24] border border-orange-500 p-2.5 rounded flex flex-col justify-between gap-2">
+                        <div class="flex items-start gap-2">
+                            <span class="text-xl">👽</span>
+                            <div>
+                                <div class="font-pixel text-[9px] text-orange-400">REDDIT COMMUNITY</div>
+                                <div class="text-xs text-gray-300">r/CyberCritters — Discussions, threat tips & Q&A.</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5 justify-end">
+                            <a id="linkReddit" href="https://www.reddit.com/r/CyberCritters/" target="_blank" rel="noopener noreferrer" class="y2k-btn flex-1 text-center py-1 rounded font-pixel text-[8px] text-[#39ff14]">OPEN REDDIT ↗</a>
+                            <button onclick="copySocialLink(SOCIAL_CONFIG.reddit)" class="y2k-btn px-2 py-1 rounded text-xs">📋</button>
+                        </div>
+                    </div>
+
+                    <!-- 5. Official CyberCritters LinkedIn (Company Page, NOT personal) -->
+                    <div class="bg-[#120b24] border border-cyan-400 p-2.5 rounded flex flex-col justify-between gap-2">
+                        <div class="flex items-start gap-2">
+                            <span class="text-xl">💼</span>
+                            <div>
+                                <div class="font-pixel text-[9px] text-cyan-300">CYBERCRITTERS LINKEDIN</div>
+                                <div class="text-xs text-gray-300">Official CyberCritters Organization updates & outreach.</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5 justify-end">
+                            <a id="linkLinkedin" href="https://www.linkedin.com/company/cybercritters/posts/?feedView=all" target="_blank" rel="noopener noreferrer" class="y2k-btn flex-1 text-center py-1 rounded font-pixel text-[8px] text-[#39ff14]">COMPANY PAGE ↗</a>
+                            <button onclick="copySocialLink(SOCIAL_CONFIG.linkedin)" class="y2k-btn px-2 py-1 rounded text-xs">📋</button>
+                        </div>
+                    </div>
+
+                    <!-- 6. Contact Us Google Form + Volunteer Squad Form -->
+                    <div class="bg-[#120b24] border-2 border-[#ff00a0] p-2.5 rounded flex flex-col justify-between gap-2 sm:col-span-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="flex items-start gap-2.5">
+                                <span class="text-2xl">📝</span>
+                                <div>
+                                    <div class="font-pixel text-[9px] text-[#ff00a0]">CONTACT US & VOLUNTEER GOOGLE FORMS</div>
+                                    <div class="text-xs text-gray-300">Submit questions, feedback, or apply to join the CyberCritters Volunteer Squad!</div>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 shrink-0">
+                                <a id="linkContactForm" href="https://docs.google.com/forms/d/e/1FAIpQLScG01qvbzuL1TJUGbQuSAB-mWb_0QX9uMf7QnUFSmRPn3S9rQ/viewform?usp=dialog" target="_blank" rel="noopener noreferrer" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-[#fff01f]">CONTACT GOOGLE FORM ↗</a>
+                                <a id="linkVolunteerForm" href="https://docs.google.com/forms/d/e/1FAIpQLSdE4NfHdzFXl__W7p0G-Ibrvno_IBgtQWLG_mKsjw113AghgA/viewform" target="_blank" rel="noopener noreferrer" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-[#39ff14]">VOLUNTEER FORM ↗</a>
+                            </div>
+                        </div>
+
+                        <!-- Built-in Quick Dispatch to CyberCrittersCEO@gmail.com -->
+                        <form onsubmit="sendQuickContactMessage(event)" class="mt-1 pt-2 border-t border-pink-500/30 flex flex-col sm:flex-row gap-1.5">
+                            <input id="quickContactMsg" type="text" placeholder="Or type a quick message to dispatch to CyberCrittersCEO@gmail.com..." 
+                                   class="flex-1 bg-black border border-pink-400 px-2.5 py-1 rounded text-xs text-white focus:outline-none" required/>
+                            <button type="submit" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-pink-300 shrink-0">SEND TO CEO ✉️</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. CRITTER TELEPORTER ADOPTION POD WINDOW -->
+        <div id="win-adopt" class="y2k-window hidden fixed top-16 right-12 w-[92vw] sm:w-[460px] rounded-md z-30" onmousedown="bringToFront('win-adopt')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-adopt')" ontouchstart="startDrag(event, 'win-adopt')">
+                <div class="flex items-center gap-2">
+                    <span>🛸</span>
+                    <span class="font-pixel text-[10px] text-white">CRITTER_TELEPORTER_POD.EXE</span>
+                </div>
+                <button onclick="closeWindow('win-adopt')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+            </div>
+            <div class="p-4 space-y-3 max-h-[75vh] overflow-y-auto">
+                <p class="text-sm text-cyan-200 bg-black/50 p-2 rounded border border-cyan-500/30">
+                    Select your active <span class="text-[#39ff14]">Cyber-Critter Companion</span> (Boston Terrier, Cyber Husky, Cyber Bear Cub, or Cyber Hedgehog) to beam directly into the <span class="text-[#00f3ff]">Center Habitat Orb</span>!
+                </p>
+                <div id="adoptListContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. RETRO ARCADE CABINET MINI-GAME WINDOW -->
+        <div id="win-arcade" class="y2k-window hidden fixed top-12 left-1/2 -translate-x-1/2 w-[94vw] sm:w-[460px] rounded-md z-30" onmousedown="bringToFront('win-arcade')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-arcade')" ontouchstart="startDrag(event, 'win-arcade')">
+                <div class="flex items-center gap-2">
+                    <span>🕹️</span>
+                    <span class="font-pixel text-[10px] text-white">ARCADE // SECURE YOUR PAW: ORB RUNNER</span>
+                </div>
+                <button onclick="closeArcadeWindow()" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+            </div>
+            <div class="p-4 flex flex-col items-center space-y-3">
+                <div class="w-full flex justify-between items-center bg-black px-3 py-1.5 rounded border border-yellow-400">
+                    <span class="font-pixel text-[10px] text-cyan-300">SCORE: <span id="arcadeScore" class="text-yellow-300">0</span></span>
+                    <span class="font-pixel text-[10px] text-pink-400">HIGH: <span id="arcadeHigh">120</span></span>
+                    <span class="font-pixel text-[10px] text-lime-400">FIREWALL: <span id="arcadeLives">♥♥♥</span></span>
+                </div>
+
+                <!-- Playable HTML5 Canvas -->
+                <div class="relative w-full bg-[#060814] border-2 border-[#00f3ff] rounded overflow-hidden">
+                    <canvas id="arcadeCanvas" width="400" height="260" class="w-full h-[250px] block"></canvas>
+                    
+                    <!-- Start Game Overlay -->
+                    <div id="arcadeOverlay" class="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center">
+                        <h3 class="font-pixel text-xs sm:text-sm text-[#00f3ff] mb-2">SECURE YOUR PAW: ORB RUNNER</h3>
+                        <p class="text-sm text-cyan-200 mb-4 max-w-xs">
+                            Use your <span class="text-[#fff01f]">Arrow Keys (▲ ▼ ◀ ▶)</span> or <span class="text-[#39ff14]">WASD</span> to guide your active Cyber-Critter around the grid! Catch <span class="text-cyan-300">🔵 Data Orbs</span> & <span class="text-lime-400">🦴 Cyber Treats</span> while dodging <span class="text-red-500">👾 Malware Glitches</span>!
+                        </p>
+                        <button onclick="startArcadeGame()" class="y2k-btn px-5 py-2 font-pixel text-xs text-[#39ff14] rounded">
+                            INSERT COIN (START)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4-Way Arrow Key & Touch D-Pad Controls -->
+                <div class="w-full flex flex-col sm:flex-row justify-between items-center gap-2 bg-black/50 p-2 rounded border border-cyan-500/30">
+                    <div class="text-xs text-cyan-200 font-silk text-center sm:text-left">
+                        ⌨️ <span class="text-[#fff01f]">ARROW KEYS (▲▼◀▶)</span> or <span class="text-[#39ff14]">WASD</span> active!
+                    </div>
+                    <div class="grid grid-cols-3 gap-1 w-36">
+                        <div></div>
+                        <button onmousedown="setArcadeDir(0, -1)" onmouseup="setArcadeDir(0, 0)" ontouchstart="setArcadeDir(0, -1)" ontouchend="setArcadeDir(0, 0)" class="y2k-btn py-1.5 rounded font-pixel text-[10px]">▲</button>
+                        <div></div>
+                        <button onmousedown="setArcadeDir(-1, 0)" onmouseup="setArcadeDir(0, 0)" ontouchstart="setArcadeDir(-1, 0)" ontouchend="setArcadeDir(0, 0)" class="y2k-btn py-1.5 rounded font-pixel text-[10px]">◀</button>
+                        <button onmousedown="setArcadeDir(0, 1)" onmouseup="setArcadeDir(0, 0)" ontouchstart="setArcadeDir(0, 1)" ontouchend="setArcadeDir(0, 0)" class="y2k-btn py-1.5 rounded font-pixel text-[10px]">▼</button>
+                        <button onmousedown="setArcadeDir(1, 0)" onmouseup="setArcadeDir(0, 0)" ontouchstart="setArcadeDir(1, 0)" ontouchend="setArcadeDir(0, 0)" class="y2k-btn py-1.5 rounded font-pixel text-[10px]">▶</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW 8. CYBER-DECK RETRO PUZZLE CONSOLE WINDOW -->
+        <div id="win-deck" class="y2k-window hidden fixed top-16 left-20 w-[92vw] sm:w-[400px] rounded-md z-30" onmousedown="bringToFront('win-deck')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-deck')" ontouchstart="startDrag(event, 'win-deck')">
+                <div class="flex items-center gap-2">
+                    <span>🎮</span>
+                    <span class="font-pixel text-[10px] text-white">CYBER_DECK // HACK-THE-PACKET PUZZLE</span>
+                </div>
+                <button onclick="closeWindow('win-deck')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+            </div>
+            <div class="p-4 space-y-3 text-center">
+                <div class="bg-black border-2 border-[#39ff14] p-3 rounded space-y-2">
+                    <div class="font-pixel text-[9px] text-[#39ff14]">SECURE YOUR PAW: PACKET DECODER</div>
+                    <p class="text-xs text-cyan-200">Decrypt the encrypted security key to bypass the firewall and earn +30 BITZ!</p>
+                    <div id="deckPuzzleBox" class="bg-[#04120b] border border-cyan-400 p-3 rounded font-mono text-base text-[#fff01f] tracking-widest">
+                        [ 7 _ 4 _ 9 ]
+                    </div>
+                    <div class="text-xs text-gray-300">Enter correct missing hex digit:</div>
+                    <div class="flex justify-center gap-2">
+                        <button onclick="guessDeckDigit('A')" class="y2k-btn px-3 py-1 font-pixel text-xs text-[#00f3ff]">A</button>
+                        <button onclick="guessDeckDigit('B')" class="y2k-btn px-3 py-1 font-pixel text-xs text-[#39ff14]">B</button>
+                        <button onclick="guessDeckDigit('F')" class="y2k-btn px-3 py-1 font-pixel text-xs text-[#fff01f]">F</button>
+                        <button onclick="guessDeckDigit('C')" class="y2k-btn px-3 py-1 font-pixel text-xs text-pink-400">C</button>
+                    </div>
+                    <div id="deckResultMsg" class="text-xs text-lime-400 font-silk">Status: Ready to decode packet</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. BOOMBOX SYNTHWAVE / CHIPTUNE AUDIO PLAYER WINDOW -->
+        <div id="win-boombox" class="y2k-window hidden fixed bottom-16 right-8 w-[92vw] sm:w-[380px] rounded-md z-30" onmousedown="bringToFront('win-boombox')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-boombox')" ontouchstart="startDrag(event, 'win-boombox')">
+                <div class="flex items-center gap-2">
+                    <span>📻</span>
+                    <span class="font-pixel text-[10px] text-white">WINAMP_CRIB_SYNTH.EXE</span>
+                </div>
+                <button onclick="closeWindow('win-boombox')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <!-- Digital Visualizer Screen -->
+                <div class="bg-black border-2 border-[#39ff14] p-3 rounded flex flex-col gap-2">
+                    <div class="flex justify-between items-center">
+                        <span id="trackTitleDisplay" class="font-pixel text-[9px] text-[#39ff14]">01. Y2K CRIB ANTHEM (128 BPM)</span>
+                        <span id="trackStateBadge" class="text-xs bg-red-900 text-red-200 px-1.5 rounded font-silk">STOPPED</span>
+                    </div>
+                    <!-- Animated Visualizer Bars -->
+                    <div id="boomboxVisualizer" class="h-12 flex items-end gap-1 pt-2">
+                        <!-- Bars created by JS -->
+                    </div>
+                </div>
+
+                <!-- Track Selection Buttons -->
+                <div class="space-y-1.5">
+                    <div class="text-xs font-silk text-cyan-300">SELECT SYNTH TRACK:</div>
+                    <button onclick="selectTrack(0)" id="trackBtn0" class="w-full text-left px-3 py-1.5 rounded bg-[#1d1436] border border-cyan-400 text-sm flex justify-between items-center hover:bg-[#2a1d4d]">
+                        <span>01. Cyber-Crib Chiptune Groove</span>
+                        <span class="text-xs text-yellow-300">125 BPM</span>
+                    </button>
+                    <button onclick="selectTrack(1)" id="trackBtn1" class="w-full text-left px-3 py-1.5 rounded bg-[#120b22] border border-purple-700 text-sm flex justify-between items-center hover:bg-[#2a1d4d]">
+                        <span>02. Neon Arcade Nightdrive</span>
+                        <span class="text-xs text-pink-400">140 BPM</span>
+                    </button>
+                    <button onclick="selectTrack(2)" id="trackBtn2" class="w-full text-left px-3 py-1.5 rounded bg-[#120b22] border border-purple-700 text-sm flex justify-between items-center hover:bg-[#2a1d4d]">
+                        <span>03. Starlight Terrarium Lofi</span>
+                        <span class="text-xs text-lime-400">95 BPM</span>
+                    </button>
+                </div>
+
+                <!-- Transport Controls -->
+                <div class="flex gap-2">
+                    <button onclick="toggleMusicPlayback()" id="playPauseBtn" class="y2k-btn flex-1 py-2 rounded font-pixel text-[10px] text-[#39ff14]">
+                        ▶ PLAY SYNTH
+                    </button>
+                    <button onclick="stopMusicPlayback()" class="y2k-btn px-4 py-2 rounded font-pixel text-[10px] text-pink-400">
+                        ■ STOP
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. CRIB DECOR & LIGHTING CUSTOMIZER WINDOW -->
+        <div id="win-decor" class="y2k-window hidden fixed top-20 left-1/3 w-[90vw] sm:w-[380px] rounded-md z-30" onmousedown="bringToFront('win-decor')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-decor')" ontouchstart="startDrag(event, 'win-decor')">
+                <div class="flex items-center gap-2">
+                    <span>🎨</span>
+                    <span class="font-pixel text-[10px] text-white">CRIB_DECOR_STUDIO.EXE</span>
+                </div>
+                <button onclick="closeWindow('win-decor')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+            </div>
+            <div class="p-4 space-y-4">
+
+                <!-- 3D graphics quality. Low/Medium keep every object and
+                     interaction and only reduce rendering cost. -->
+                <div class="border border-[#39ff14]/50 rounded p-2 bg-black/40">
+                    <label class="block text-xs font-pixel text-[#39ff14] mb-2">3D GRAPHICS QUALITY:</label>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button data-quality="low"    onclick="window.setCrib3DQuality &amp;&amp; window.setCrib3DQuality('low')"    class="y2k-btn py-1 rounded font-pixel text-[7px]">LOW</button>
+                        <button data-quality="medium" onclick="window.setCrib3DQuality &amp;&amp; window.setCrib3DQuality('medium')" class="y2k-btn py-1 rounded font-pixel text-[7px]">MED</button>
+                        <button data-quality="high"   onclick="window.setCrib3DQuality &amp;&amp; window.setCrib3DQuality('high')"   class="y2k-btn py-1 rounded font-pixel text-[7px]">HIGH</button>
+                        <button data-quality="ultra"  onclick="window.setCrib3DQuality &amp;&amp; window.setCrib3DQuality('ultra')"  class="y2k-btn py-1 rounded font-pixel text-[7px]">ULTRA</button>
+                    </div>
+                    <button onclick="window.resetCrib3DCamera &amp;&amp; window.resetCrib3DCamera()" class="y2k-btn w-full mt-2 py-1 rounded font-pixel text-[7px] text-[#00f3ff]">↺ RESET CAMERA VIEW</button>
+                    <p class="text-[10px] text-gray-400 mt-1.5 leading-snug">Drag to orbit · scroll to zoom · click any object to interact.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-pixel text-cyan-300 mb-2">ROOM COLOR THEME:</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setRoomTheme('wood')" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-amber-400">
+                            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-amber-900 to-yellow-400 border border-white"></span>
+                            <span class="text-sm text-amber-200">Cozy Cyber-Wood</span>
+                        </button>
+                        <button onclick="setRoomTheme('cyber')" class="y2k-btn p-2 rounded text-left flex items-center gap-2">
+                            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-purple-900 to-cyan-400 border border-white"></span>
+                            <span class="text-sm">Y2K Cyber Violet</span>
+                        </button>
+                        <button onclick="setRoomTheme('matrix')" class="y2k-btn p-2 rounded text-left flex items-center gap-2">
+                            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-black to-lime-400 border border-white"></span>
+                            <span class="text-sm">Matrix Hacker</span>
+                        </button>
+                        <button onclick="setRoomTheme('sunset')" class="y2k-btn p-2 rounded text-left flex items-center gap-2">
+                            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-rose-900 to-amber-400 border border-white"></span>
+                            <span class="text-sm">Vapor Sunset</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-pixel text-pink-400 mb-2">FLOOR TRIM GLOW:</label>
+                    <div class="flex gap-2">
+                        <button onclick="setFloorStroke('#f59e0b')" class="y2k-btn flex-1 py-1.5 rounded text-xs text-amber-300">WARM AMBER</button>
+                        <button onclick="setFloorStroke('#00f3ff')" class="y2k-btn flex-1 py-1.5 rounded text-xs text-cyan-300">LASER CYAN</button>
+                        <button onclick="setFloorStroke('#39ff14')" class="y2k-btn flex-1 py-1.5 rounded text-xs text-lime-400">ACID LIME</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. PC TERMINAL & GUESTBOOK WINDOW -->
+        <div id="win-terminal" class="y2k-window hidden fixed top-16 left-16 w-[92vw] sm:w-[430px] rounded-md z-30" onmousedown="bringToFront('win-terminal')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-terminal')" ontouchstart="startDrag(event, 'win-terminal')">
+                <div class="flex items-center gap-2">
+                    <span>💻</span>
+                    <span class="font-pixel text-[10px] text-white">CRIB_TERMINAL_V2.04</span>
+                </div>
+                <button onclick="closeWindow('win-terminal')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <!-- Green Phosphor Terminal Output -->
+                <div id="terminalLog" class="bg-[#04120b] border-2 border-[#39ff14] p-3 rounded h-40 overflow-y-auto font-mono text-sm text-[#39ff14] space-y-1">
+                    <div>> BOOTING CYBERCRITTERS.NET OS...</div>
+                    <div>> CONNECTED TO NODE: MY_DIGITAL_CRIB_99</div>
+                    <div>> TYPE <span class="text-yellow-300">HELP</span> FOR COMMANDS OR SIGN GUESTBOOK BELOW!</div>
+                </div>
+
+                <!-- Command Input -->
+                <form onsubmit="handleTerminalCommand(event)" class="flex gap-2">
+                    <input id="terminalInput" type="text" placeholder="Type command (help, bitz, party, joke)..." 
+                           class="flex-1 bg-black border border-[#39ff14] px-3 py-1.5 rounded text-[#39ff14] text-sm focus:outline-none"/>
+                    <button type="submit" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[9px]">RUN</button>
+                </form>
+
+                <!-- Retro Webring & Guestbook Wall -->
+                <div class="border-t border-cyan-500/30 pt-2">
+                    <div class="text-xs font-pixel text-cyan-300 mb-1.5">🌐 RECENT CRIB VISITORS:</div>
+                    <div id="guestbookList" class="space-y-1 max-h-24 overflow-y-auto text-xs">
+                        <div class="bg-black/50 px-2 py-1 rounded border border-pink-500/30">
+                            <span class="text-pink-400 font-bold">@xX_CyberKid99_Xx:</span> Dope digital crib!! Volt-Kit is awesome ⚡
+                        </div>
+                        <div class="bg-black/50 px-2 py-1 rounded border border-cyan-500/30">
+                            <span class="text-cyan-300 font-bold">@PixelQueen2K:</span> Just scored 240 on the arcade cabinet!! 🕹️
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. HOLO-POSTERS & BADGE CODEX WINDOW -->
+        <div id="win-posters" class="y2k-window hidden fixed top-20 right-16 w-[90vw] sm:w-[400px] rounded-md z-30" onmousedown="bringToFront('win-posters')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-posters')" ontouchstart="startDrag(event, 'win-posters')">
+                <div class="flex items-center gap-2">
+                    <span>🖼️</span>
+                    <span class="font-pixel text-[10px] text-white">CRIB_TROPHIES_&_DEX.EXE</span>
+                </div>
+                <button onclick="closeWindow('win-posters')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div class="text-xs font-pixel text-yellow-300">🏆 YOUR DIGITAL CRIB BADGES:</div>
+                <div class="grid grid-cols-2 gap-2.5" id="badgeContainer">
+                    <div class="bg-black/60 border border-cyan-400 p-2.5 rounded flex items-center gap-2.5">
+                        <span class="text-2xl">🏠</span>
+                        <div>
+                            <div class="font-pixel text-[9px] text-cyan-300">CRIB OWNER</div>
+                            <div class="text-xs text-gray-300">Moved into Cybercritters.net</div>
+                        </div>
+                    </div>
+                    <div class="bg-black/60 border border-pink-400 p-2.5 rounded flex items-center gap-2.5">
+                        <span class="text-2xl">🐾</span>
+                        <div>
+                            <div class="font-pixel text-[9px] text-pink-400">TAMER v1.0</div>
+                            <div class="text-xs text-gray-300">Adopted your 1st Cyber-Critter</div>
+                        </div>
+                    </div>
+                    <div id="badgeArcade" class="bg-black/40 border border-gray-700 p-2.5 rounded flex items-center gap-2.5 opacity-60">
+                        <span class="text-2xl">🕹️</span>
+                        <div>
+                            <div class="font-pixel text-[9px] text-yellow-300">ARCADE ACE</div>
+                            <div class="text-xs text-gray-300">Score 100+ in Orb Runner</div>
+                        </div>
+                    </div>
+                    <div id="badgeRich" class="bg-black/40 border border-gray-700 p-2.5 rounded flex items-center gap-2.5 opacity-60">
+                        <span class="text-2xl">💎</span>
+                        <div>
+                            <div class="font-pixel text-[9px] text-lime-400">CYBER TYCOON</div>
+                            <div class="text-xs text-gray-300">Save 500+ Cyber-Bitz</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+
+        <!-- 12. ABOUT / HISTORY WINDOW (real CyberCritters history) -->
+        <div id="win-history" class="y2k-window absolute hidden rounded-md w-[min(94vw,640px)]" style="top: 9%; left: 16%; z-index: 30;" onmousedown="bringToFront('win-history')">
+            <div class="y2k-titlebar rounded-t" onmousedown="startDrag(event, 'win-history')" ontouchstart="startDrag(event, 'win-history')">
+                <span class="font-pixel text-[9px] text-white">📜 ABOUT_US // A_BRIEF_HISTORY.TXT</span>
+                <button onclick="closeWindow('win-history')" class="y2k-btn px-2 text-xs font-pixel rounded">X</button>
+            </div>
+            <div class="p-4 space-y-3 max-h-[66vh] overflow-y-auto text-sm">
+                <div class="font-pixel text-[11px] text-[#fff01f]">A BRIEF HISTORY</div>
+                <p class="text-cyan-100 leading-relaxed">Founded in 2026, this outreach initiative was created to address a growing need for clear, trustworthy technology guidance in an increasingly connected world. As digital tools became more deeply embedded in homes, infrastructure, and everyday life, many communities, especially those seeking stability and protection, were left without accessible, practical support.</p>
+                <blockquote class="border-l-2 border-[#39ff14] pl-3 text-[#39ff14] font-silk text-base">Technology should remain a reliable asset, not a vulnerability.</blockquote>
+                <p class="text-gray-300 leading-relaxed">What began as a focused effort to share timely security updates and technology news quickly evolved into a broader mission of delivering practical, easy to understand guidance that helps keep all critters and their devices safe, secure, and connected. Operating as a remote first organization, the initiative prioritizes flexibility, responsiveness, and respect for the customs and preferences of the communities it serves.</p>
+                <p class="text-gray-300 leading-relaxed">Today, the organization continues to provide awareness, resources, and actionable insights designed to strengthen digital resilience, protect critical systems, and ensure technology remains a reliable asset rather than a vulnerability.</p>
+            </div>
+        </div>
+
+        <!-- 13. TEAM / LEADERSHIP WINDOW (real roster) -->
+        <div id="win-team" class="y2k-window absolute hidden rounded-md w-[min(94vw,620px)]" style="top: 11%; left: 20%; z-index: 30;" onmousedown="bringToFront('win-team')">
+            <div class="y2k-titlebar rounded-t" onmousedown="startDrag(event, 'win-team')" ontouchstart="startDrag(event, 'win-team')">
+                <span class="font-pixel text-[9px] text-white">👥 LEADERSHIP // TEAM_ROSTER.DAT</span>
+                <button onclick="closeWindow('win-team')" class="y2k-btn px-2 text-xs font-pixel rounded">X</button>
+            </div>
+            <div class="p-4 space-y-3 max-h-[66vh] overflow-y-auto text-sm">
+                <div class="font-pixel text-[11px] text-[#fff01f]">THE PEOPLE BEHIND CYBERCRITTERS</div>
+                <p class="text-gray-300 leading-relaxed">The strength of CyberCritters lies in our diversity. Our team comes from all walks of life, bringing distinct skills to the table. Yet, we are driven by a shared, common purpose, fortifying the digital world and ensuring lasting security.</p>
+                <div class="flex flex-wrap gap-2 text-[10px] font-silk">
+                    <span class="border border-[#00f3ff] text-[#00f3ff] px-2 py-0.5 rounded">DIVERSE SKILLSETS</span>
+                    <span class="border border-[#ff00a0] text-[#ff00a0] px-2 py-0.5 rounded">SHARED PURPOSE</span>
+                    <span class="border border-[#39ff14] text-[#39ff14] px-2 py-0.5 rounded">LASTING SECURITY</span>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3 pt-1">
+                    <div class="bg-[#120b24] border border-cyan-500/50 rounded p-3 space-y-2">
+                        <img src="images/Jacob.png" alt="Jacob Weingardt" loading="lazy" class="w-full h-36 object-cover rounded border border-cyan-500/40"/>
+                        <div class="font-pixel text-[10px] text-[#fff01f]">Jacob Weingardt</div>
+                        <div class="text-[11px] text-[#39ff14] font-silk">CEO / FOUNDER</div>
+                        <p class="text-xs text-gray-300">Leads CyberCritters with the overall vision, direction, and mission behind the project.</p>
+                    </div>
+                    <div class="bg-[#120b24] border border-cyan-500/50 rounded p-3 space-y-2">
+                        <img src="images/Justin.png" alt="Justin Star" loading="lazy" class="w-full h-36 object-cover rounded border border-cyan-500/40"/>
+                        <div class="font-pixel text-[10px] text-[#fff01f]">Justin Star</div>
+                        <div class="text-[11px] text-[#39ff14] font-silk">VP OF COMMUNICATION</div>
+                        <p class="text-xs text-gray-300">Guides how CyberCritters speaks to its audience and helps the message land with clarity and impact.</p>
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-cyan-500/40">
+                    <a href="team.html" class="y2k-btn inline-block px-3 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">OPEN FULL TEAM PAGE ▶</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 14. FAQ WINDOW (real questions and answers) -->
+        <div id="win-faq" class="y2k-window absolute hidden rounded-md w-[min(94vw,620px)]" style="top: 10%; left: 24%; z-index: 30;" onmousedown="bringToFront('win-faq')">
+            <div class="y2k-titlebar rounded-t" onmousedown="startDrag(event, 'win-faq')" ontouchstart="startDrag(event, 'win-faq')">
+                <span class="font-pixel text-[9px] text-white">❓ FREQUENTLY_ASKED_QUESTIONS.HLP</span>
+                <button onclick="closeWindow('win-faq')" class="y2k-btn px-2 text-xs font-pixel rounded">X</button>
+            </div>
+            <div class="p-4 space-y-2 max-h-[66vh] overflow-y-auto text-sm">
+                <div class="font-pixel text-[11px] text-[#fff01f] mb-1">QUESTIONS &amp; ANSWERS</div>
+
+                <details class="bg-[#120b24] border border-cyan-500/50 rounded p-2 group">
+                    <summary class="cursor-pointer font-pixel text-[9px] text-[#00f3ff]">01 // What is the purpose of this initiative?</summary>
+                    <p class="text-xs text-gray-300 mt-2 leading-relaxed">Our purpose is to deliver reliable technology news, security updates, and practical guidance that help keep devices, systems, and communities safe and connected. We focus on making complex topics understandable and actionable for everyday use.</p>
+                </details>
+
+                <details class="bg-[#120b24] border border-cyan-500/50 rounded p-2">
+                    <summary class="cursor-pointer font-pixel text-[9px] text-[#00f3ff]">02 // Who do you serve?</summary>
+                    <p class="text-xs text-gray-300 mt-2 leading-relaxed">We serve individuals, households, and communities that need accessible technology support, especially those seeking stability, protection, and clarity in an increasingly digital world. Our guidance is designed to respect the customs and preferences of the people we support.</p>
+                </details>
+
+                <details class="bg-[#120b24] border border-cyan-500/50 rounded p-2">
+                    <summary class="cursor-pointer font-pixel text-[9px] text-[#00f3ff]">03 // What types of information do you provide?</summary>
+                    <p class="text-xs text-gray-300 mt-2 leading-relaxed">We provide cybersecurity awareness, technology news, best practices for device and infrastructure safety, and practical steps users can take to reduce risk and improve reliability.</p>
+                </details>
+
+                <details class="bg-[#120b24] border border-cyan-500/50 rounded p-2">
+                    <summary class="cursor-pointer font-pixel text-[9px] text-[#00f3ff]">04 // How is this organization structured?</summary>
+                    <p class="text-xs text-gray-300 mt-2 leading-relaxed">We operate as a remote-first organization, allowing us to remain flexible, responsive, and efficient while reaching people wherever they are. This structure helps us adapt quickly to emerging technology and security concerns.</p>
+                </details>
+
+                <details class="bg-[#120b24] border border-cyan-500/50 rounded p-2">
+                    <summary class="cursor-pointer font-pixel text-[9px] text-[#00f3ff]">05 // How do you ensure your guidance is trustworthy and relevant?</summary>
+                    <p class="text-xs text-gray-300 mt-2 leading-relaxed">Our guidance is based on current technology trends, security best practices, and real world needs. We focus on clarity, accuracy, and practicality, ensuring information is useful and applicable rather than overly technical or theoretical.</p>
+                </details>
+
+            </div>
+        </div>
+
+    <!-- BOTTOM Y2K START TASKBAR -->
+    <footer class="h-11 bg-[#0d081d] border-t-2 border-[#00f3ff] px-2.5 flex items-center justify-between z-40">
+        <div class="flex items-center gap-1.5 overflow-x-auto py-1">
+            <button onclick="openWindow('win-habitat')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[9px] text-[#39ff14] flex items-center gap-1.5 shrink-0">
+                <span>🐾</span><span>START_CRIB</span>
+            </button>
+            <button onclick="openWindow('win-blog')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+                <span>🖥️</span><span>4 Pillars &amp; Blog</span>
+            </button>
+            <button onclick="openWindow('win-cert')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+                <span>🏅</span><span>Local Owner Cert</span>
+            </button>
+            <button onclick="openWindow('win-socials')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+                <span>🌐</span><span>Socials &amp; Forms</span>
+            </button>
+            <button onclick="openWindow('win-adopt')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+                <span>🛸</span><span>Adopt Pod</span>
+            </button>
+            <button onclick="openWindow('win-arcade')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+                <span>🕹️</span><span>Arcade</span>
+            </button>
+            <button onclick="openWindow('win-boombox')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+                <span>📻</span><span>Boombox</span>
+            </button>
+            <button onclick="openWindow('win-decor')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+                <span>🎨</span><span>Decor</span>
+            </button>
+                <button onclick="openWindow('win-history')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+                <span>📜</span><span>About Us</span>
+            </button>
+                <button onclick="openWindow('win-team')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+                <span>👥</span><span>Team</span>
+            </button>
+                <button onclick="openWindow('win-faq')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+                <span>❓</span><span>FAQ</span>
+            </button>
+        </div>
+        <div class="hidden sm:flex items-center gap-2 bg-black/70 border border-cyan-500/40 px-2.5 py-0.5 rounded text-xs font-silk text-cyan-300 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-[#39ff14]"></span>
+            <span id="taskbarClock">12:00 PM</span>
+        </div>
+    </footer>
+
+    <script src="crib.js?v=5b4b49a014"></script>
+    <script src="arcade.js?v=818bf7f037"></script>
+    <script src="pcos.js?v=e32488f26e"></script>
+    <script type="module" src="crib3d.js?v=8f336ffbc3"></script>
 </body>
 </html>
