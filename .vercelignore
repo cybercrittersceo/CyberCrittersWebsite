@@ -1,0 +1,11 @@
+# Local tooling and test output - none of it is served by the site.
+# Without this the Blender venv alone is ~736MB of upload.
+tools/critter-gen/venv/
+tools/pc-test/shots/
+tools/pc-test/*report*.json
+node_modules/
+.DS_Store
+**/.DS_Store
+firebase-debug.log
+firestore-debug.log
+.firebase/
