@@ -4018,7 +4018,16 @@ function loadModels(onStep) {
     let done = 0;
     return Promise.all(MODEL_PLAN.map(function (spec) {
         const [id, pos, rotY, scale, tooltip, actionKey, glow, fitOffset] = spec;
+        /* GLTFLoader rejects the WHOLE model when any single texture of it
+           fails, and the room asks for forty-odd of them at once, so one
+           stalled image used to cost the entire prop. Two of these props carry
+           a way in -- CoffeeTable_01 is the Smart Lounge Table and gamepad is
+           the Cyber GP cockpit -- so losing one silently removes a feature,
+           not just a decoration. The failures this guards against are
+           transient, so try again before giving up on the prop. */
+        const TRIES = 3;
         return new Promise(function (resolve) {
+          const attempt = function (n) {
             loader.load('models/' + id + '/' + id + '_1k.gltf', function (gltf) {
                 const root = gltf.scene;
                 root.name = id;
@@ -4051,10 +4060,19 @@ function loadModels(onStep) {
                 done++; onStep && onStep(done, MODEL_PLAN.length, id);
                 resolve(root);
             }, undefined, function () {
+                if (n < TRIES) {
+                    // back off a little: the point is to miss the burst
+                    setTimeout(function () { attempt(n + 1); }, 350 * n);
+                    return;
+                }
                 // A missing model must never stop the room from rendering.
+                console.warn('[crib3d] prop "' + id + '" did not load in ' + TRIES +
+                             ' tries; the room is going up without it');
                 done++; onStep && onStep(done, MODEL_PLAN.length, id);
                 resolve(null);
             });
+          };
+          attempt(1);
         });
     }));
 }
