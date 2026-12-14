@@ -383,3 +383,38 @@ body.pc-open{overflow:hidden;}
 @media (prefers-reduced-motion:reduce){
   #cyber-pc .pc-toast{transition:none;}
 }
+
+/* ------------------------------------------------------------------
+   NOTEPAD  -  a note list beside the editor. Notes are the one thing a
+   visitor creates, and the one thing they can delete again.
+   ------------------------------------------------------------------ */
+#cyber-pc .pc-pad{display:flex;flex-direction:column;height:100%;}
+#cyber-pc .pc-pad-main{flex:1;min-height:0;display:flex;background:#fff;}
+#cyber-pc .pc-pad-list{
+  width:178px;flex:0 0 178px;min-height:0;overflow:auto;
+  border-right:1px solid var(--pc-chrome-d);background:#f6f8fb;
+}
+#cyber-pc .pc-pad-item{
+  display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+  width:100%;padding:6px 8px;border:0;border-bottom:1px solid #e3e8ef;
+  background:transparent;text-align:left;cursor:pointer;font:inherit;
+}
+#cyber-pc .pc-pad-item:hover{background:#eaf4ff;}
+#cyber-pc .pc-pad-item.sel{background:#cfe9ff;}
+#cyber-pc .pc-pad-item-nm{font-size:15px;word-break:break-word;}
+#cyber-pc .pc-pad-item-dt{font-size:13px;color:#5b6472;}
+#cyber-pc .pc-pad-text{
+  flex:1;min-width:0;border:0;outline:none;resize:none;padding:9px 11px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.45;
+  color:#10141c;background:#fff;
+}
+#cyber-pc .pc-pad-name{flex:1;}
+#cyber-pc .pc-pad-status{color:#4a5260;}
+
+/* Recycle Bin reuses the explorer list; only the empty state differs. */
+#cyber-pc .pc-bin{display:flex;flex-direction:column;height:100%;}
+
+@media (max-width:620px){
+  #cyber-pc .pc-pad-main{flex-direction:column;}
+  #cyber-pc .pc-pad-list{width:auto;flex:0 0 112px;border-right:0;border-bottom:1px solid var(--pc-chrome-d);}
+}

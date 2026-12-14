@@ -353,3 +353,110 @@
   #cyber-arcade .ca-aud label{display:none;}
   #cyber-arcade .ca-pad button{min-width:44px;min-height:40px;}
 }
+
+
+/* ------------------------------------------------------------------
+   PRINTING THE GUARDIAN CERTIFICATE
+
+   The crib is a full-screen 3D scene with floating windows, none of which
+   belongs on paper. While body carries .printing-cert, print hides
+   everything and shows the certificate card alone, centred on the page.
+   ------------------------------------------------------------------ */
+@media print {
+    body.printing-cert * { visibility: hidden !important; }
+    body.printing-cert #printableCertCard,
+    body.printing-cert #printableCertCard * { visibility: visible !important; }
+    body.printing-cert #printableCertCard {
+        position: fixed !important;
+        left: 50% !important;
+        top: 24mm !important;
+        transform: translateX(-50%) !important;
+        width: 165mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    body.printing-cert #crib3d,
+    body.printing-cert .y2k-window:not(#win-cert) { display: none !important; }
+    @page { margin: 12mm; }
+}
+
+/* ============================================================
+   3D LOUNGE ATTRACTIONS  (attract3d.js)
+   ------------------------------------------------------------
+   Deliberately not the arcade cabinet frame: no CRT bezel, no
+   scanline overlay and no pixel-snapped canvas, because these
+   five are equipment in the room rather than cabinet games.
+   The chrome is a thin equipment bar so the 3D view fills it.
+   ============================================================ */
+#attract3d{position:fixed;inset:0;z-index:125;display:none;
+    background:radial-gradient(circle at 50% 38%,rgba(10,18,34,.93),rgba(2,4,9,.985));
+    align-items:center;justify-content:center;padding:10px;
+    font-family:'VT323',monospace;backdrop-filter:blur(2px);}
+#attract3d.on{display:flex;}
+#attract3d .a3-frame{width:min(97vw,1120px);height:min(94vh,760px);
+    display:flex;flex-direction:column;gap:7px;}
+#attract3d .a3-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:linear-gradient(90deg,#0b1424,#121c30);border:2px solid #2f6f90;
+    border-radius:7px;padding:5px 9px;}
+#attract3d .a3-title{font-size:15px;color:#7df9ff;text-shadow:0 0 9px #00f3ff;
+    letter-spacing:1px;flex:1;min-width:150px;}
+#attract3d .a3-best{font-size:12px;color:#ffe14d;letter-spacing:1px;}
+#attract3d .a3-btns{display:flex;gap:5px;}
+#attract3d .a3-b{background:#0b1626;color:#7df9ff;border:1px solid #2f6f90;
+    border-radius:4px;font-family:inherit;font-size:14px;line-height:1;
+    padding:4px 8px;cursor:pointer;}
+#attract3d .a3-b:hover{background:#13293f;color:#fff;}
+#attract3d .a3-x{color:#ff5fa2;border-color:#ff5fa2;}
+#attract3d .a3-stage{position:relative;flex:1;min-height:0;border:3px solid #2f6f90;
+    border-radius:9px;overflow:hidden;background:#04070d;
+    box-shadow:0 0 28px rgba(0,243,255,.18) inset,0 10px 40px rgba(0,0,0,.6);
+    touch-action:none;cursor:crosshair;}
+#attract3d .a3-canvas{display:block;width:100%;height:100%;}
+
+/* readout over the scene */
+#attract3d .a3-hud{position:absolute;left:0;top:0;right:0;pointer-events:none;
+    padding:9px 11px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+#attract3d .a3-rows{display:flex;flex-wrap:wrap;gap:4px 14px;}
+#attract3d .a3-rows i{font-style:normal;font-size:10px;color:#9fc4dd;
+    letter-spacing:1px;display:block;}
+#attract3d .a3-rows b{font-size:17px;color:#fff;text-shadow:0 0 8px rgba(0,243,255,.7);
+    display:block;line-height:1;}
+#attract3d .a3-flash{margin-left:auto;font-size:19px;color:#ffe14d;
+    text-shadow:0 0 12px #ff5fa2;letter-spacing:1px;white-space:nowrap;}
+
+/* pause card and end-of-session card */
+#attract3d .a3-over{position:absolute;inset:0;display:none;flex-direction:column;
+    align-items:center;justify-content:center;gap:7px;pointer-events:none;
+    background:rgba(3,6,13,.76);text-align:center;padding:16px;}
+#attract3d .a3-over.on{display:flex;}
+#attract3d .a3-over strong{font-size:30px;letter-spacing:2px;}
+#attract3d .a3-over strong.win{color:#b4ff5a;text-shadow:0 0 16px #39ff14;}
+#attract3d .a3-over strong.lose{color:#ff5fa2;text-shadow:0 0 16px #ff00a0;}
+#attract3d .a3-over span{font-size:15px;color:#cfe9ff;}
+#attract3d .a3-over span b{color:#ffe14d;font-size:19px;}
+#attract3d .a3-over .rec{color:#b4ff5a;font-size:14px;letter-spacing:1px;}
+#attract3d .a3-over .sm{color:#7fa8c4;font-size:12px;margin-top:6px;}
+
+/* footer: the controls line, plus a touch pad for phones */
+#attract3d .a3-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:#0a1322;border:1px solid #243b55;border-radius:7px;padding:5px 9px;}
+#attract3d .a3-hint{flex:1;min-width:140px;font-size:12px;color:#7fa8c4;letter-spacing:.5px;}
+#attract3d .a3-pad{display:flex;gap:5px;}
+#attract3d .a3-pb{background:#101d31;color:#7df9ff;border:1px solid #2f6f90;
+    border-radius:5px;font-family:inherit;font-size:15px;line-height:1;
+    min-width:38px;padding:7px 9px;cursor:pointer;touch-action:none;
+    -webkit-user-select:none;user-select:none;}
+#attract3d .a3-pb:active{background:#1b3550;color:#fff;}
+#attract3d .a3-fire{color:#39ff14;border-color:#39ff14;min-width:58px;}
+
+/* the room keeps rendering behind the overlay; hide its own cursor hints */
+body.a3d-open #crib3d canvas{cursor:default;}
+
+@media (max-width:640px){
+    #attract3d .a3-frame{height:96vh;}
+    #attract3d .a3-title{font-size:13px;}
+    #attract3d .a3-rows b{font-size:15px;}
+    #attract3d .a3-hint{display:none;}
+}

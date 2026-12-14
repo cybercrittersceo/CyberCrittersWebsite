@@ -35,19 +35,24 @@ const uid = () => 'n' + Date.now().toString(36) + Math.random().toString(36).sli
 
 /* Built-in nodes. Their ids are fixed, so a corrupted record can always be
    repaired back to a known-good name instead of being recreated or dropped. */
-/* Removed features. Their records linger in desktops saved by an earlier
-   build, so the repair pass clears them out rather than leaving dead icons. */
-const RETIRED_IDS = ['trash', 'app-notepad'];
-const RETIRED_KINDS = ['note', 'trash'];
+/* Removed features. Nothing is retired at present: Notepad and the Recycle
+   Bin are part of the desktop again, so their records are kept, not cleared.
+   The lists stay here (empty) because the repair pass still consults them and
+   a future removal should go through the same audited path. */
+const RETIRED_IDS = [];
+const RETIRED_KINDS = [];
 const BUILTIN = {
     desktop:        { name: 'Desktop',             kind: 'folder', pid: null,      fixed: true },
     docs:           { name: 'Documents',           kind: 'folder', pid: 'desktop', fixed: false },
     'app-computer': { name: 'My Computer',         kind: 'app',    pid: 'desktop', fixed: true, app: 'computer' },
+    'app-notepad':  { name: 'Notepad',             kind: 'app',    pid: 'desktop', fixed: true, app: 'notepad' },
     'app-articles': { name: 'Articles',            kind: 'app',    pid: 'desktop', fixed: true, app: 'articles' },
     'app-about':    { name: 'About CyberCritters', kind: 'app',    pid: 'desktop', fixed: true, app: 'about' },
-    'app-settings': { name: 'Settings',            kind: 'app',    pid: 'desktop', fixed: true, app: 'settings' }
+    'app-settings': { name: 'Settings',            kind: 'app',    pid: 'desktop', fixed: true, app: 'settings' },
+    trash:          { name: 'Recycle Bin',         kind: 'trash',  pid: 'desktop', fixed: true }
 };
-const DELETE_REFUSAL = 'Items in CritterOS are kept \u2014 nothing here can be deleted.';
+/* Shown when a visitor tries to delete something that is not their own note. */
+const DELETE_REFUSAL = 'Only notes you created can be deleted. Documents, folders, article shortcuts and applications are kept.';
 const esc = (s) => String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -237,10 +242,22 @@ const VFS = {
             this.persist(n);
         });
 
-        // 3. the Recycle Bin is gone, so nothing may stay stranded inside it:
-        //    put every record it held back where it came from
+        // 3. the Recycle Bin holds deleted notes and nothing else. A note the
+        //    visitor deleted stays deleted; anything else that ever ended up in
+        //    there (an older build allowed a protected item to be dragged onto
+        //    the bin) is lifted back out, because only notes are deletable.
         [...this.nodes.values()].forEach(n => {
             if (!n.trashed && n.pid !== 'trash') return;
+            if (n.id === 'trash') return;
+            if (this.canDelete(n)) {
+                // a legitimately deleted note - leave it in the bin, but make
+                // sure both halves of its state agree
+                if (n.pid !== 'trash' || n.trashed !== true) {
+                    if (n.pid !== 'trash') { n.prevPid = n.pid; }
+                    n.pid = 'trash'; n.trashed = true; this.persist(n);
+                }
+                return;
+            }
             const home = (n.prevPid && this.nodes.has(n.prevPid) && n.prevPid !== 'trash')
                 ? n.prevPid : 'desktop';
             const un = (node, top) => {
@@ -310,15 +327,31 @@ const VFS = {
        It reads the record's type and origin, never its filename, so
        renaming a folder to "notes.txt" changes nothing.
        ---------------------------------------------------------------- */
-    /* What a visitor may add. Folders are fixed: the desktop ships with the
-       ones it has and no more. Filing an article shortcut is the one thing
-       that still creates a record, so that is the one kind allowed here. */
-    canCreate(kind) { return kind === 'link'; },
+    /* What a visitor may add: a note of their own, or an article shortcut
+       filed into a folder. Folders stay fixed - the desktop ships with the
+       ones it has and no more. */
+    canCreate(kind) { return kind === 'link' || kind === 'note'; },
 
-    /* Notes were the only thing a visitor could delete. With Notepad and the
-       Recycle Bin removed there is nothing deletable left, so this is the one
-       place that says so, and every delete path still asks it. */
-    canDelete() { return false; },
+    /* ----------------------------------------------------------------
+       THE deletion rule, in one place. Every delete, restore and purge
+       path asks this, and the UI only ever reflects it.
+
+       A visitor may delete exactly one thing: a note they created
+       themselves. It reads the record's kind and origin, never its
+       filename, so renaming a folder to "notes.txt" changes nothing, and
+       a built-in id can never qualify however its record is edited.
+
+       Everything else - Documents and other folders, article shortcuts,
+       applications, the Recycle Bin and the desktop itself - is kept.
+       ---------------------------------------------------------------- */
+    canDelete(idOrNode) {
+        const n = typeof idOrNode === 'string' ? this.get(idOrNode) : idOrNode;
+        if (!n) return false;
+        if (BUILTIN[n.id]) return false;        // never a built-in, by id
+        if (n.fixed || n.protected) return false;
+        if (n.kind !== 'note') return false;    // notes only
+        return n.origin === 'user';             // and only the visitor's own
+    },
     canMove(idOrNode) {
         const n = typeof idOrNode === 'string' ? this.get(idOrNode) : idOrNode;
         if (!n) return false;
@@ -386,6 +419,9 @@ const VFS = {
     move(id, pid) {
         const n = this.get(id); if (!n || !this.canMove(n)) return false;
         if (id === pid || this.isAncestor(id, pid)) return false;   // no loops
+        // Dropping something on the bin means "delete it", which only works
+        // for a note the visitor made. Everything else is refused here.
+        if (pid === 'trash') return this.trash(id);
         const dest = this.get(pid);
         if (!dest || dest.trashed) return false;
         n.pid = pid; n.name = this.uniqueName(pid, n.name); n.updatedAt = Date.now();
@@ -396,12 +432,67 @@ const VFS = {
         Object.assign(n, patch, { updatedAt: Date.now() });
         this.persist(n); return true;
     },
-    /* Kept as the single refusal point: every delete path in the desktop
-       still calls this, and it now always says no. */
-    trash() { return false; },
-    purge() { return false; }
+    /* ---- deletion, restore and permanent removal: notes only ---- */
+
+    /* Move a note to the Recycle Bin. Remembers where it came from so
+       Restore puts it back in the same place. */
+    trash(id) {
+        const n = this.get(id);
+        if (!this.canDelete(n)) return false;
+        if (n.trashed) return true;
+        n.prevPid = n.pid;
+        n.pid = 'trash';
+        n.trashed = true;
+        n.updatedAt = Date.now();
+        this.persist(n);
+        return true;
+    },
+
+    /* Put a deleted note back where it was. If its old home has gone, it
+       lands on the desktop rather than disappearing. */
+    restore(id) {
+        const n = this.get(id);
+        if (!n || !n.trashed) return false;
+        if (!this.canDelete(n)) return false;
+        const home = (n.prevPid && this.nodes.has(n.prevPid) && n.prevPid !== 'trash')
+            ? n.prevPid : 'desktop';
+        n.pid = home;
+        n.trashed = false;
+        delete n.prevPid;
+        n.name = this.uniqueName(home, n.name);
+        n.updatedAt = Date.now();
+        this.persist(n);
+        return true;
+    },
+
+    /* Permanent removal. Asks the same rule again rather than trusting that
+       the record reached the bin legitimately. */
+    purge(id) {
+        const n = this.get(id);
+        if (!this.canDelete(n)) return false;
+        this.nodes.delete(id);
+        this.dropRecord(id);
+        return true;
+    },
+
+    /* Empty the bin. Only ever removes records the rule allows, so anything
+       else sitting in there is left alone for repair() to lift back out. */
+    emptyTrash() {
+        let removed = 0;
+        [...this.nodes.values()]
+            .filter(n => n.trashed && this.canDelete(n))
+            .forEach(n => { if (this.purge(n.id)) removed++; });
+        return removed;
+    },
+
+    trashed() {
+        return [...this.nodes.values()]
+            .filter(n => n.trashed && this.canDelete(n))
+            .sort((a, b) => b.updatedAt - a.updatedAt);
+    },
+    trashCount() { return this.trashed().length; }
 };
-function rank(kind) { return kind === 'folder' ? 0 : kind === 'app' ? 1 : 2; }
+function rank(kind) { return kind === 'folder' ? 0 : kind === 'app' ? 1 : kind === 'trash' ? 3 : 2; }
 
 /* ------------------------------------------------------------------
    SOUND - original chimes, synthesised. Nothing copyrighted, nothing
@@ -707,9 +798,10 @@ const PILLARS = {
     guidance:  '03. PRACTICAL GUIDANCE',
     awareness: '04. AWARENESS & OUTREACH'
 };
-const ICON = { folder: '\u{1F4C1}', link: '\u{1F517}',
-               computer: '\u{1F5A5}', articles: '\u{1F4F0}',
-               about: 'ℹ', settings: '⚙', pillar: '\u{1F4D8}' };
+const ICON = { folder: '\u{1F4C1}', link: '\u{1F517}', note: '\u{1F4DD}',
+               computer: '\u{1F5A5}', articles: '\u{1F4F0}', notepad: '\u{1F4DD}',
+               about: 'ℹ', settings: '⚙', pillar: '\u{1F4D8}',
+               trash: '\u{1F5D1}', trashFull: '\u{1F5D1}' };
 
 /* real published articles - read from the site, never copied */
 function articles() {
@@ -746,7 +838,9 @@ function openExplorer(startId, title) {
         cur = node.id;
         pathEl.textContent = VFS.pathOf(cur).map(n => n.name).join(' › ');
         const q = searchEl.value.trim().toLowerCase();
-        let list = VFS.children(cur);
+        // Inside the Recycle Bin the trashed records are the point, so ask
+        // for them explicitly; everywhere else they stay hidden.
+        let list = VFS.children(cur, cur === 'trash');
         if (q) list = list.filter(n => n.name.toLowerCase().includes(q));
         const s = sortEl.value;
         list.sort((a, b) => s === 'date' ? b.updatedAt - a.updatedAt
@@ -799,6 +893,8 @@ function openExplorer(startId, title) {
         if (n.kind === 'folder') nav(n.id);
         else if (n.kind === 'link') openArticle(n.articleId);
         else if (n.kind === 'app') launch(n.app);
+        else if (n.kind === 'note') openNotepad(n.id);
+        else if (n.kind === 'trash') openRecycleBin();
     }
     box.querySelector('[data-a="back"]').onclick = () => { if (hi > 0) { hi--; cur = hist[hi]; render(); } };
     box.querySelector('[data-a="fwd"]').onclick = () => { if (hi < hist.length - 1) { hi++; cur = hist[hi]; render(); } };
@@ -810,7 +906,15 @@ function openExplorer(startId, title) {
     box.addEventListener('keydown', e => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
         const n = sel && VFS.get(sel);
-        if (e.key === 'Delete' && n) { Snd.ui('error'); PC.toast(PC.DELETE_REFUSAL, 'warn'); }
+        if (e.key === 'Delete' && n) {
+            if (VFS.canDelete(n)) {
+                if (VFS.trash(n.id)) {
+                    Snd.ui('trash');
+                    PC.toast('"' + n.name + '" moved to the Recycle Bin.');
+                    sel = null; render(); Desktop.refresh(); WM.refreshAll();
+                }
+            } else { Snd.ui('error'); PC.toast(PC.DELETE_REFUSAL, 'warn'); }
+        }
         if (e.key === 'F2' && n) {
             if (n.protected) { Snd.ui('error'); PC.toast('Built-in items keep their names.', 'warn'); return; }
             WM.prompt('Rename', 'New name:', n.name, v => { if (v) { VFS.rename(n.id, v); render(); Desktop.refresh(); } });
@@ -945,10 +1049,247 @@ function openSettings() {
     return WM.open({ key: 'settings', title: 'Settings', icon: ICON.settings, el: box, w: 460, h: 400 });
 }
 
+
+/* ---------------- NOTEPAD ----------------
+   The one place a visitor creates content of their own. A note is an
+   ordinary VFS record of kind 'note' with origin 'user', which is exactly
+   what VFS.canDelete() allows them to delete again.
+   ------------------------------------------------------------------ */
+function openNotepad(noteId) {
+    // Single instance: if it is already open, just show the requested note in
+    // the window that is actually on screen.
+    if (WM.has('notepad')) {
+        const live = WM.open({ key: 'notepad' });
+        if (noteId && live && typeof live.loadNote === 'function') { live.loadNote(noteId); }
+        return live;
+    }
+    const box = el('<div class="pc-pad">' +
+        '<div class="pc-exp-bar">' +
+          '<button class="pc-b" data-a="new">➕ New note</button>' +
+          '<button class="pc-b" data-a="save">💾 Save</button>' +
+          '<button class="pc-b" data-a="del">🗑 Delete</button>' +
+          '<span class="pc-path pc-pad-name"></span>' +
+        '</div>' +
+        '<div class="pc-pad-main">' +
+          '<div class="pc-pad-list"></div>' +
+          '<textarea class="pc-pad-text" spellcheck="true" placeholder="Write a note…"></textarea>' +
+        '</div>' +
+        '<div class="pc-exp-foot"><span class="pc-pad-status"></span></div></div>');
+
+    const listEl = box.querySelector('.pc-pad-list');
+    const textEl = box.querySelector('.pc-pad-text');
+    const nameEl = box.querySelector('.pc-pad-name');
+    const statusEl = box.querySelector('.pc-pad-status');
+    let curId = null;
+    let dirty = false;
+
+    const myNotes = () => [...VFS.nodes.values()]
+        .filter(n => VFS.canDelete(n) && !n.trashed)
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+
+    function status(msg) { statusEl.textContent = msg; }
+
+    function renderList() {
+        const notes = myNotes();
+        listEl.innerHTML = '';
+        if (!notes.length) {
+            listEl.appendChild(el('<div class="pc-empty">No notes yet.</div>'));
+        }
+        notes.forEach(n => {
+            const row = el('<button class="pc-pad-item"><span class="pc-pad-item-nm"></span>' +
+                           '<span class="pc-pad-item-dt"></span></button>');
+            row.querySelector('.pc-pad-item-nm').textContent = n.name;
+            row.querySelector('.pc-pad-item-dt').textContent =
+                new Date(n.updatedAt).toLocaleDateString();
+            row.classList.toggle('sel', n.id === curId);
+            row.onclick = () => { if (confirmDiscard()) load(n.id); };
+            listEl.appendChild(row);
+        });
+    }
+
+    function confirmDiscard() {
+        if (!dirty) return true;
+        return window.confirm('This note has unsaved changes. Discard them?');
+    }
+
+    function load(id) {
+        const n = VFS.get(id);
+        if (!n) { curId = null; textEl.value = ''; nameEl.textContent = ''; renderList(); return; }
+        curId = id;
+        textEl.value = typeof n.body === 'string' ? n.body : '';
+        nameEl.textContent = n.name;
+        dirty = false;
+        status('Opened ' + n.name);
+        renderList();
+    }
+
+    function newNote() {
+        if (!confirmDiscard()) return;
+        WM.prompt('New note', 'Name this note:', 'Untitled note', v => {
+            const name = String(v || '').trim();
+            if (!name) return;
+            const n = VFS.create('desktop', name.slice(0, 64), 'note', { body: '' });
+            if (!n) { Snd.ui('error'); PC.toast('That note could not be created.', 'warn'); return; }
+            Snd.ui('save');
+            load(n.id);
+            Desktop.refresh();
+            status('Created ' + n.name);
+        });
+    }
+
+    function save() {
+        if (!curId) { newNote(); return; }
+        const n = VFS.get(curId);
+        if (!n || !VFS.canDelete(n)) { Snd.ui('error'); PC.toast('That note is no longer available.', 'warn'); return; }
+        VFS.update(curId, { body: textEl.value });
+        dirty = false;
+        Snd.ui('save');
+        status('Saved ' + n.name + ' at ' + new Date().toLocaleTimeString());
+        renderList();
+        Desktop.refresh();
+    }
+
+    function del() {
+        const n = curId && VFS.get(curId);
+        if (!n) { Snd.ui('error'); PC.toast('Open a note first.', 'warn'); return; }
+        if (!VFS.canDelete(n)) { Snd.ui('error'); PC.toast(DELETE_REFUSAL, 'warn'); return; }
+        WM.dialog('Move to Recycle Bin?',
+            'This moves <b>' + esc(n.name) + '</b> to the Recycle Bin.<br><br>' +
+            'You can restore it from there, or delete it permanently.',
+            [{ label: 'Cancel' },
+             { label: 'Move to Recycle Bin', primary: true, fn: () => {
+                 if (VFS.trash(n.id)) {
+                     Snd.ui('trash');
+                     PC.toast('"' + n.name + '" moved to the Recycle Bin.');
+                     curId = null; textEl.value = ''; nameEl.textContent = ''; dirty = false;
+                     renderList(); Desktop.refresh(); refreshBin();
+                     status('Moved to the Recycle Bin');
+                 }
+             } }], { h: 240 });
+    }
+
+    textEl.addEventListener('input', () => { dirty = true; status('Unsaved changes'); });
+    box.querySelector('[data-a="new"]').onclick = newNote;
+    box.querySelector('[data-a="save"]').onclick = save;
+    box.querySelector('[data-a="del"]').onclick = del;
+    box.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+    });
+
+    if (noteId && VFS.get(noteId)) { load(noteId); } else { renderList(); status('Ready'); }
+
+    const rec = WM.open({ key: 'notepad', title: 'Notepad', icon: ICON.notepad,
+                          el: box, w: 620, h: 430 });
+    rec.refresh = renderList;
+    rec.loadNote = load;
+    return rec;
+}
+
+/* ---------------- RECYCLE BIN ----------------
+   Deleted notes, with Restore and permanent Delete. Both paths ask
+   VFS.canDelete() again rather than trusting that a record in here is
+   safe to remove.
+   ------------------------------------------------------------------ */
+function openRecycleBin() {
+    const box = el('<div class="pc-bin">' +
+        '<div class="pc-exp-bar">' +
+          '<button class="pc-b" data-a="restore">↩ Restore</button>' +
+          '<button class="pc-b" data-a="purge">✖ Delete permanently</button>' +
+          '<button class="pc-b" data-a="empty">🧹 Empty bin</button>' +
+        '</div>' +
+        '<div class="pc-exp-main"><div class="pc-items list"></div></div>' +
+        '<div class="pc-exp-foot"><span class="pc-count"></span></div></div>');
+    const items = box.querySelector('.pc-items');
+    let sel = null;
+
+    function render() {
+        const list = VFS.trashed();
+        items.innerHTML = '';
+        list.forEach(n => {
+            const d = el('<div class="pc-item" tabindex="0"><span class="pc-item-ic"></span>' +
+                         '<span class="pc-item-nm"></span></div>');
+            d.querySelector('.pc-item-ic').textContent = ICON.note;
+            d.querySelector('.pc-item-nm').textContent = n.name;
+            d.dataset.id = n.id;
+            d.classList.toggle('sel', n.id === sel);
+            d.onclick = () => { sel = n.id; render(); };
+            d.ondblclick = () => doRestore();
+            items.appendChild(d);
+        });
+        if (!list.length) {
+            items.appendChild(el('<div class="pc-empty">The Recycle Bin is empty.</div>'));
+            sel = null;
+        }
+        box.querySelector('.pc-count').textContent =
+            list.length + ' deleted note' + (list.length === 1 ? '' : 's');
+    }
+
+    function doRestore() {
+        const n = sel && VFS.get(sel);
+        if (!n) { Snd.ui('error'); PC.toast('Select a note to restore.', 'warn'); return; }
+        if (VFS.restore(n.id)) {
+            Snd.ui('restore');
+            PC.toast('"' + n.name + '" restored.');
+            sel = null; render(); Desktop.refresh(); refreshPad();
+        }
+    }
+
+    function doPurge() {
+        const n = sel && VFS.get(sel);
+        if (!n) { Snd.ui('error'); PC.toast('Select a note first.', 'warn'); return; }
+        WM.dialog('Delete permanently?',
+            '<b>' + esc(n.name) + '</b> will be removed for good.<br><br>This cannot be undone.',
+            [{ label: 'Cancel' },
+             { label: 'Delete permanently', primary: true, fn: () => {
+                 if (VFS.purge(n.id)) {
+                     Snd.ui('trash');
+                     PC.toast('"' + n.name + '" deleted permanently.');
+                     sel = null; render(); Desktop.refresh();
+                 } else { Snd.ui('error'); PC.toast(DELETE_REFUSAL, 'warn'); }
+             } }], { h: 230 });
+    }
+
+    function doEmpty() {
+        const count = VFS.trashCount();
+        if (!count) { Snd.ui('error'); PC.toast('The Recycle Bin is already empty.', 'warn'); return; }
+        WM.dialog('Empty the Recycle Bin?',
+            'This permanently removes ' + count + ' deleted note' + (count === 1 ? '' : 's') +
+            '.<br><br>This cannot be undone.',
+            [{ label: 'Cancel' },
+             { label: 'Empty bin', primary: true, fn: () => {
+                 const removed = VFS.emptyTrash();
+                 Snd.ui('trash');
+                 PC.toast(removed + ' note' + (removed === 1 ? '' : 's') + ' deleted permanently.');
+                 sel = null; render(); Desktop.refresh();
+             } }], { h: 230 });
+    }
+
+    box.querySelector('[data-a="restore"]').onclick = doRestore;
+    box.querySelector('[data-a="purge"]').onclick = doPurge;
+    box.querySelector('[data-a="empty"]').onclick = doEmpty;
+    box.addEventListener('keydown', e => {
+        if (e.key === 'Delete' && sel) { doPurge(); e.preventDefault(); }
+    });
+
+    render();
+    const rec = WM.open({ key: 'recycle', title: 'Recycle Bin', icon: ICON.trash,
+                          el: box, w: 520, h: 380 });
+    rec.refresh = render;
+    return rec;
+}
+
+/* Keep every open window in step when one of them changes the filesystem.
+   WM.refreshAll() calls the refresh hook on anything that exposes one, which
+   covers Notepad, the Recycle Bin and any open Explorer at once. */
+function refreshBin() { WM.refreshAll(); }
+function refreshPad() { WM.refreshAll(); }
+
 /* ---------------- launcher + context menu ---------------- */
 function launch(app) {
     switch (app) {
         case 'computer':  return openExplorer('desktop', 'My Computer');
+        case 'notepad':   return openNotepad();
+        case 'trash':     return openRecycleBin();
         case 'explorer':  return openExplorer('desktop', 'File Explorer');
         case 'articles':  return openArticles(null, 'CyberCritters Articles', 'articles');
         case 'research':  return openArticles(PILLARS.research, 'Research & Blog', 'pil-research');
@@ -976,12 +1317,32 @@ function ctxMenu(e, node, after) {
             if (node.kind === 'folder') openExplorer(node.id, node.name);
             else if (node.kind === 'link') openArticle(node.articleId);
             else if (node.kind === 'app') launch(node.app);
+            else if (node.kind === 'note') openNotepad(node.id);
+            else if (node.kind === 'trash') openRecycleBin();
         });
         add('Rename', () => WM.prompt('Rename', 'New name:', node.name, v => {
             if (v) { VFS.rename(node.id, v); after && after(); Desktop.refresh(); } }), node.protected);
-        add('Delete (protected)', () => {
-            Snd.ui('error'); PC.toast(PC.DELETE_REFUSAL, 'warn');
-        }, true);
+
+        // Delete is offered only for a note the visitor made. For anything
+        // else the entry stays visible but disabled, so the rule is legible
+        // rather than hidden.
+        if (VFS.canDelete(node)) {
+            add('Delete', () => {
+                if (VFS.trash(node.id)) {
+                    Snd.ui('trash');
+                    PC.toast('"' + node.name + '" moved to the Recycle Bin.');
+                    after && after(); Desktop.refresh(); WM.refreshAll();
+                }
+            });
+        } else {
+            add('Delete (protected)', () => {
+                Snd.ui('error'); PC.toast(PC.DELETE_REFUSAL, 'warn');
+            }, true);
+        }
+
+        if (node.id === 'trash') {
+            add('Open Recycle Bin', () => openRecycleBin());
+        }
     } else {
         add('Settings', () => launch('settings'));
         add('About CyberCritters', () => launch('about'));
@@ -994,7 +1355,8 @@ function ctxMenu(e, node, after) {
 }
 function closeMenus() { if (menuEl) { menuEl.remove(); menuEl = null; } Desktop.closeStart && Desktop.closeStart(); }
 
-PC.apps = { openExplorer, openArticles, openArticle, openAbout, openSettings, launch };
+PC.apps = { openExplorer, openArticles, openArticle, openAbout, openSettings,
+            openNotepad, openRecycleBin, launch };
 PC.ctxMenu = ctxMenu; PC.closeMenus = closeMenus; PC.PILLARS = PILLARS; PC.ICON = ICON;
 PC._articles = articles;
 let Desktop = { refresh() {}, applyTheme() {} };
@@ -1232,7 +1594,8 @@ function targetUnder(x, y, self) {
         const ico = el.closest && el.closest('.pc-ico');
         if (!ico || ico === self) continue;
         const node = VFS.get(ico.dataset.id);
-        if (node && node.kind === 'folder') return ico;
+        // A folder accepts a move; the bin accepts a delete.
+        if (node && (node.kind === 'folder' || node.kind === 'trash')) return ico;
         return null;
     }
     return null;
@@ -1243,27 +1606,54 @@ function openNode(n) {
     if (n.kind === 'app') apps.launch(n.app);
     else if (n.kind === 'folder') apps.openExplorer(n.id, n.name);
     else if (n.kind === 'link') apps.openArticle(n.articleId);
+    else if (n.kind === 'note') apps.openNotepad(n.id);
+    else if (n.kind === 'trash') apps.openRecycleBin();
 }
 /* The single delete entry point for the desktop. quiet=true is used by a
    drag, where the snap-back plus the toast already say what happened and a
    modal on top of it would be noise. */
 function tryTrash(n, quiet) {
-    Snd.ui('error');
-    toast(DELETE_REFUSAL, 'warn');
-    if (!quiet) WM.dialog('Nothing is deleted here',
-        'CritterOS keeps what you put in it.<br><br>' +
-        'Folders, applications, articles and article shortcuts all stay where ' +
-        'they are. You can still rename and move the ones you made.',
-        null, { h: 230 });
-    return false;
+    if (!n) return false;
+
+    // Only a note the visitor created can go. Everything else is kept, and
+    // says so rather than failing silently.
+    if (!VFS.canDelete(n)) {
+        Snd.ui('error');
+        toast(DELETE_REFUSAL, 'warn');
+        if (!quiet) WM.dialog('This item is kept',
+            '<b>' + PC.esc(n.name) + '</b> cannot be deleted.<br><br>' +
+            'Only notes you created can be deleted. Documents, folders, article ' +
+            'shortcuts and applications stay where they are \u2014 you can still ' +
+            'rename and move the ones you made.',
+            null, { h: 240 });
+        return false;
+    }
+
+    const done = () => {
+        if (VFS.trash(n.id)) {
+            Snd.ui('trash');
+            toast('"' + n.name + '" moved to the Recycle Bin.');
+            refresh(); WM.refreshAll();
+        }
+    };
+
+    if (quiet) { done(); return true; }
+
+    WM.dialog('Move to Recycle Bin?',
+        'This moves <b>' + PC.esc(n.name) + '</b> to the Recycle Bin.<br><br>' +
+        'You can restore it from there, or delete it permanently.',
+        [{ label: 'Cancel' }, { label: 'Move to Recycle Bin', fn: done }], { h: 240 });
+    return true;
 }
 
 /* ---------- start menu ---------- */
 const MENU = [
-    ['My Computer', 'computer'], ['File Explorer', 'explorer'], ['Articles', 'articles'],
+    ['My Computer', 'computer'], ['File Explorer', 'explorer'],
+    ['Notepad', 'notepad'], ['Articles', 'articles'],
     ['Research &amp; Blog', 'research'], ['Security Updates', 'security'],
     ['Practical Guidance', 'guidance'], ['Awareness &amp; Outreach', 'awareness'],
     ['About CyberCritters', 'about'],
+    ['Recycle Bin', 'trash'],
     ['Settings', 'settings']
 ];
 function buildStart() {

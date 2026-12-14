@@ -47,11 +47,20 @@ export const crib3d = {
     quality: loadQuality(),
     objects: new Map(),     // name -> { mesh, onClick, tooltip }
     mixers: [],
-    ticks: []               // per-frame callbacks (fans, RGB, pets)
+    ticks: [],              // per-frame callbacks (fans, RGB, pets)
+    /* Read-only handles for measurement. The layout work needs to ask the
+       REAL room where things are and whether a new prop actually lands in
+       frame, which means projecting a world box through the live camera.
+       The scene was already reachable (walk any object's .parent chain); the
+       camera was not. Nothing in the site reads these - they exist so the
+       tests and the layout tooling can measure instead of guess. */
+    scene: null,
+    camera: null
 };
 
 let renderer, scene, camera, controls, raycaster, pointer;
 let hovered = null, envMap = null;
+let activeTheme = 'cozy';
 const clock = new THREE.Clock();
 const PICKABLE = [];
 
@@ -118,6 +127,8 @@ function initRenderer() {
 
     camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.1, 100);
     camera.position.set(8.8, 5.3, 10.6);
+    crib3d.scene = scene;
+    crib3d.camera = camera;
 
     // The view is fixed by design: one composed three-quarter shot of the whole
     // room. OrbitControls stays only so the target maths is reused -- every
@@ -171,9 +182,13 @@ function initLights() {
         [NEON.lime,  2.6, [ 3.30, 1.10, -1.15]],   // teleporter pod
         [NEON.pink,  2.0, [-3.10, 0.70,  1.10]]    // mini-fridge
     ];
-    accents.forEach(function (a) {
+    accents.forEach(function (a, i) {
         const l = new THREE.PointLight(a[0], a[1], 7.5, 1.8);
         l.position.set(a[2][0], a[2][1], a[2][2]);
+        // Index 3 is the ceiling string-light wash: the one accent that should
+        // follow the room theme. The rest are hardware LEDs and keep their
+        // own colour so a theme change does not flatten the room.
+        if (i === 3) { l.userData.themeAccent = true; }
         scene.add(l);
     });
 }
@@ -481,9 +496,10 @@ function buildBattlestation() {
     cyl(0.12, 0.16, 0.025, 20, mat.metal(0x24242c), 0, 0.012, 0, mon2);
     box(0.05, 0.34, 0.05, mat.metal(0x24242c), 0, 0.18, 0, mon2);
     box(0.44, 0.74, 0.03, mat.plastic(0x101016), 0, 0.72, -0.012, mon2);
-    box(0.40, 0.69, 0.012, mat.screen(0x0b3a1c, 1.1), 0, 0.72, 0.006, mon2);
+    const socScreen = box(0.40, 0.69, 0.012, mat.screen(0x0b3a1c, 1.1), 0, 0.72, 0.006, mon2);
+    buildSocRadar(socScreen);
     mon2.name = 'monitorSide';
-    interactive(mon2, '📊 SECURITY TELEMETRY // SYSTEM TERMINAL',
+    interactive(mon2, '📊 SOC THREAT RADAR (SIMULATED) // OPEN TERMINAL',
                 function () { window.openWindow && window.openWindow('win-terminal'); }, NEON.lime);
 
     // --- Tempered-glass RGB PC tower
@@ -587,6 +603,1262 @@ function buildBattlestation() {
     handle.position.set(0.055, 0.058, 0); handle.rotation.y = Math.PI / 2; mugG.add(handle);
 
     return g;
+}
+
+
+// ---------------------------------------------------------------
+// WALL & CEILING DECOR
+//
+// Everything in here mounts on a wall, hangs from the ceiling or floats in
+// the air. None of it stands on the floor, so the open walking space the room
+// was deliberately cleared of clutter for stays open: the habitat, the
+// teleporter pod, the desk, the arcade, the bookshelf, the fireplace and the
+// routes between them are untouched.
+//
+// None of these groups joins PROTECTED / PROTECTED_PROPS either, so the
+// camera auto-fit cannot see them and the signed-off view does not move.
+// ---------------------------------------------------------------
+
+const BACK_Z = -ROOM.d / 2 + 0.12;     // inner face of the back wall
+
+/* A small canvas sign. Built once per caller and cached by its text, so the
+   animation loop never creates one. */
+const labelCache = new Map();
+function labelTexture(text, bg, fg, accent, w = 512, h = 128) {
+    const key = text + bg + fg + accent + w + 'x' + h;
+    if (labelCache.has(key)) return labelCache.get(key);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    x.fillStyle = bg; x.fillRect(0, 0, w, h);
+    x.strokeStyle = accent; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12);
+    x.fillStyle = fg;
+    x.font = 'bold ' + Math.round(h * 0.26) + 'px monospace';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(text, w / 2, h / 2);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    labelCache.set(key, tex);
+    return tex;
+}
+
+/* 1. Nanoleaf-style hex tile cluster, on the back wall above the desk.
+   Uses rgbMat so the tiles belong to the room's ONE RGB rig and follow the
+   Decor Studio's mode/hue/brightness like every other light. */
+function buildHexWall() {
+    /* y 2.15 keeps the cluster on the open wall above the monitors and below
+       the ceiling beams -- high enough to clear the desk, low enough that the
+       rafters do not cut across it from the room's fixed viewpoint. */
+    const g = group('hexWall', -2.25, 2.15, BACK_Z);
+    const R = 0.17;                                  // hex circumradius
+    const dx = R * 1.5, dy = R * Math.sqrt(3);
+    //      col, row  (an offset honeycomb, deliberately irregular)
+    const cells = [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[3,1],[1,2],[2,2],[3,-1],[-1,1]];
+    cells.forEach(function (c, i) {
+        const geo = new THREE.CylinderGeometry(R * 0.94, R * 0.94, 0.035, 6);
+        const tile = new THREE.Mesh(geo, rgbMat(1.5 + (i % 3) * 0.25));
+        tile.rotation.x = Math.PI / 2;               // face into the room
+        tile.position.set(c[0] * dx, c[1] * dy + (c[0] % 2 ? dy / 2 : 0), 0);
+        tile.castShadow = false; tile.receiveShadow = false;
+        g.add(tile);
+    });
+    interactive(g, '⬢ HEX LIGHT WALL // CYCLE THE RGB PRESET',
+                function () { window.cycleNanoleafColors && window.cycleNanoleafColors(); }, NEON.pink);
+    return g;
+}
+
+/* 2. Vinyl trio - three sleeves on the back wall above the bookshelf. */
+function buildVinylTrio() {
+    const g = group('vinylTrio', 2.95, 2.52, BACK_Z);
+    const SLEEVE = [0xff2d78, 0x1fb6ff, 0xffd400];
+    [-0.56, 0, 0.56].forEach(function (x, i) {
+        const sleeve = box(0.46, 0.46, 0.018, mat.plastic(SLEEVE[i], 0.62), x, 0, 0, g);
+        sleeve.castShadow = false;
+        // the record peeking out of the sleeve
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(0.195, 36),
+                                    mat.plastic(0x0b0b10, 0.35));
+        disc.position.set(x, 0, 0.012); g.add(disc);
+        const label = new THREE.Mesh(new THREE.CircleGeometry(0.062, 24),
+                                     mat.emissive(i === 1 ? NEON.cyan : NEON.lime, 0.7));
+        label.position.set(x, 0, 0.0135); g.add(label);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.105, 0.112, 40),
+                                    mat.plastic(0x2a2a33, 0.4));
+        ring.position.set(x, 0, 0.0132); g.add(ring);
+    });
+    interactive(g, '💿 VINYL TRIO // SPIN UP THE BOOMBOX',
+                function () { window.openWindow && window.openWindow('win-boombox'); }, NEON.yellow);
+    return g;
+}
+
+/* 3. Floating display shelf with the holo-crystal and the cyber cube.
+   Wall-mounted between the desk and the LED ticker, so it costs no floor. */
+function buildHoloDisplay() {
+    const g = group('holoDisplay', 0.62, 2.18, BACK_Z - 0.02);
+
+    const shelf = box(0.86, 0.045, 0.22, pbr('dark_wood', { repeat: [1, 1], rough: 0.6 }), 0, 0, 0.11, g);
+    shelf.castShadow = false;
+    const underglow = box(0.80, 0.012, 0.012, rgbMat(1.4), 0, -0.032, 0.20, g);
+    underglow.castShadow = false;
+
+    // Holo-crystal: a faceted bipyramid that turns and bobs.
+    const crystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.115, 0),
+        new THREE.MeshPhysicalMaterial({
+            color: 0x7fe9ff, emissive: NEON.cyan, emissiveIntensity: 0.85,
+            transmission: 0.72, thickness: 0.3, roughness: 0.08,
+            metalness: 0.0, transparent: true, opacity: 0.85
+        })
+    );
+    crystal.position.set(-0.23, 0.155, 0.11);
+    crystal.castShadow = false;
+    g.add(crystal);
+
+    const pedestal = cyl(0.075, 0.09, 0.025, 20, mat.metal(0x2b2b36, 0.4), -0.23, 0.035, 0.11, g);
+    pedestal.castShadow = false;
+
+    // Cyber cube: a wireframe shell around a glowing core.
+    const cubeG = new THREE.Group(); cubeG.position.set(0.24, 0.145, 0.11); g.add(cubeG);
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.17, 0.17),
+        new THREE.MeshBasicMaterial({ color: NEON.lime, wireframe: true, transparent: true, opacity: 0.85 }));
+    cubeG.add(shell);
+    const core = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.075), rgbMat(2.2));
+    cubeG.add(core);
+
+    crib3d.ticks.push(function (t) {
+        crystal.rotation.y = t * 0.6;
+        crystal.position.y = 0.155 + Math.sin(t * 1.3) * 0.016;
+        cubeG.rotation.y = -t * 0.45;
+        cubeG.rotation.x = Math.sin(t * 0.5) * 0.3;
+    });
+
+    interactive(g, '🔮 HOLO-CRYSTAL & CYBER CUBE // INSPECT THE SHELF',
+                function () { window.inspectGamerGear && window.inspectGamerGear('shelf'); }, NEON.cyan);
+    return g;
+}
+
+/* 4. Ceiling RGB cove strip, tucked up against the rafters. Part of the same
+   single rig, so it is never a second controller. */
+function buildCeilingRGB() {
+    const g = group('ceilingRGB', 0, 0, 0);
+    const y = SHELL.h - 0.16;
+    const x0 = -ROOM.w / 2 + 0.25, x1 = SHELL.farX - 0.25;
+    const z0 = -ROOM.d / 2 + 0.25, z1 = SHELL.farZ - 0.25;
+    const run = function (w, d, x, z, base) {
+        const s = box(w, 0.035, d, rgbMat(base), x, y, z, g);
+        s.castShadow = false; s.receiveShadow = false;
+        return s;
+    };
+    run(x1 - x0, 0.05, (x0 + x1) / 2, z0, 1.7);     // along the back wall
+    run(0.05, z1 - z0, x0, (z0 + z1) / 2, 1.7);     // along the left wall
+    return g;
+}
+
+/* 5. Dust motes - slow drifting specks caught in the light. Drawn as one
+   Points object, so the whole effect is a single draw call. */
+function buildDustMotes() {
+    const COUNT = QUALITY[crib3d.quality].shadow ? 90 : 45;
+    const pos = new Float32Array(COUNT * 3);
+    const drift = [];
+    const minX = -ROOM.w / 2 + 0.4, spanX = SHELL.farX - minX - 0.4;
+    const minZ = -ROOM.d / 2 + 0.4, spanZ = SHELL.farZ - minZ - 0.4;
+    for (let i = 0; i < COUNT; i++) {
+        pos[i * 3]     = minX + Math.random() * spanX;
+        pos[i * 3 + 1] = 0.5 + Math.random() * 2.9;
+        pos[i * 3 + 2] = minZ + Math.random() * spanZ;
+        drift.push({ s: 0.012 + Math.random() * 0.03, p: Math.random() * Math.PI * 2 });
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const points = new THREE.Points(geo, new THREE.PointsMaterial({
+        color: 0xffd9a8, size: 0.022, transparent: true, opacity: 0.5,
+        depthWrite: false, sizeAttenuation: true, blending: THREE.AdditiveBlending
+    }));
+    points.name = 'dustMotes';
+    points.frustumCulled = false;
+    scene.add(points);
+
+    crib3d.ticks.push(function (t, dt) {
+        const a = geo.attributes.position.array;
+        for (let i = 0; i < COUNT; i++) {
+            const d = drift[i];
+            a[i * 3 + 1] += d.s * dt;
+            a[i * 3]     += Math.sin(t * 0.3 + d.p) * 0.0025;
+            if (a[i * 3 + 1] > 3.6) { a[i * 3 + 1] = 0.45; }   // recycle at the bottom
+        }
+        geo.attributes.position.needsUpdate = true;
+    });
+    return points;
+}
+
+
+/* ---------------------------------------------------------------
+   PACKET EXPRESS - CEILING MODEL RAILWAY
+
+   A closed loop suspended under the rafters. Every number below came
+   from measuring the room, not from the reference demo:
+
+     track height 3.45m
+       .. rafter beams start at 3.985m  -> 0.20m above the tallest car
+       .. the drone patrols 2.42-2.62m  -> 0.83m below the roadbed
+       .. string lights occupy 3.23-3.93m at z -3.5..-3.4, so the back
+          run is inset to z -2.9 and misses them entirely
+       .. the holo-globe tops out at 3.3m across x -3.71..-3.01, so the
+          left run is inset to x -2.9 and never crosses it
+
+   The loop is centred on (0.6, 0.6) with a 3.5m half-extent, which a
+   visibility sweep confirmed is inside the fixed camera frame at every
+   angle. Ties and roadbed are instanced, so the whole railway is a
+   handful of draw calls.
+   --------------------------------------------------------------- */
+const TRACK = { y: 3.45, x0: -3.00, x1: 4.10, z0: -3.15, z1: 4.10, cr: 0.80 };
+const TRAIN_SPEEDS = { scenic: 0.020, cruise: 0.042, hyper: 0.082 };
+
+let trackPath = null;
+let trainCars = [];
+let trainWheels = [];
+let trainRunning = true;
+let trainSpeedMode = 'cruise';
+let trainU = 0;
+let trainBoost = 0;
+let steamPuffs = [];
+let crossbuckLeds = [];
+let trainLoco = null;
+
+function buildCeilingTrain() {
+    const g = group('ceilingTrain', 0, 0, 0);
+    const Y = TRACK.y, CR = TRACK.cr;
+    const { x0, x1, z0, z1 } = TRACK;
+
+    // Closed rounded rectangle: four straights joined by four quadratic corners.
+    const V = (x, z) => new THREE.Vector3(x, Y, z);
+    trackPath = new THREE.CurvePath();
+    trackPath.add(new THREE.LineCurve3(V(x0 + CR, z0), V(x1 - CR, z0)));
+    trackPath.add(new THREE.QuadraticBezierCurve3(V(x1 - CR, z0), V(x1, z0), V(x1, z0 + CR)));
+    trackPath.add(new THREE.LineCurve3(V(x1, z0 + CR), V(x1, z1 - CR)));
+    trackPath.add(new THREE.QuadraticBezierCurve3(V(x1, z1 - CR), V(x1, z1), V(x1 - CR, z1)));
+    trackPath.add(new THREE.LineCurve3(V(x1 - CR, z1), V(x0 + CR, z1)));
+    trackPath.add(new THREE.QuadraticBezierCurve3(V(x0 + CR, z1), V(x0, z1), V(x0, z1 - CR)));
+    trackPath.add(new THREE.LineCurve3(V(x0, z1 - CR), V(x0, z0 + CR)));
+    trackPath.add(new THREE.QuadraticBezierCurve3(V(x0, z0 + CR), V(x0, z0), V(x0 + CR, z0)));
+
+    const railMat = mat.metal(0xd0d8e6, 0.22);
+    const steelMat = mat.metal(0x2a2f3d, 0.35);
+    const bedMat = pbr('dark_wood', { repeat: [1, 1], rough: 0.7 });
+
+    // --- instanced roadbed + ties (two draw calls for the whole loop)
+    const N = 150;
+    const bed = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.035, 0.30), bedMat, N);
+    const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.020, 0.052),
+                                         mat.plastic(0x26150d, 0.85), N);
+    bed.castShadow = false; bed.receiveShadow = false;
+    ties.castShadow = false; ties.receiveShadow = false;
+    const dummy = new THREE.Object3D();
+    const up = new THREE.Vector3(0, 1, 0);
+    const inner = [], outer = [];
+
+    for (let i = 0; i < N; i++) {
+        const u = i / N;
+        const pt = trackPath.getPointAt(u);
+        const tan = trackPath.getTangentAt(u).normalize();
+        const right = new THREE.Vector3().crossVectors(tan, up).normalize();
+        const yaw = Math.atan2(tan.x, tan.z);
+
+        dummy.position.set(pt.x, Y - 0.032, pt.z);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.updateMatrix(); bed.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(pt.x, Y, pt.z);
+        dummy.updateMatrix(); ties.setMatrixAt(i, dummy.matrix);
+
+        inner.push(pt.clone().addScaledVector(right, -0.090).setY(Y + 0.020));
+        outer.push(pt.clone().addScaledVector(right, 0.090).setY(Y + 0.020));
+    }
+    g.add(bed); g.add(ties);
+
+    // --- the two running rails
+    [inner, outer].forEach(pts => {
+        const rail = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 170, 0.010, 5, true), railMat);
+        rail.castShadow = false;
+        g.add(rail);
+    });
+
+    // --- suspension rods up to the rafters
+    for (let i = 0; i < 14; i++) {
+        const pt = trackPath.getPointAt(i / 14);
+        const h = SHELL.h - Y;
+        const rod = cyl(0.013, 0.013, h, 6, steelMat, pt.x, Y + h / 2, pt.z, g);
+        rod.castShadow = false;
+    }
+
+    // --- illuminated station sign on the back run
+    const signTex = labelTexture('PACKET EXPRESS • LINE 01', '#0c0720', '#00f3ff', '#ff00a0', 512, 96);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.24, 0.035),
+                                new THREE.MeshBasicMaterial({ map: signTex }));
+    sign.position.set(1.0, Y + 0.34, TRACK.z0);
+    sign.castShadow = false;
+    g.add(sign);
+
+    // --- two crossbuck signals with alternating lamps
+    [[-1.4, TRACK.z0, 0], [TRACK.x1, 1.6, Math.PI / 2]].forEach(([sx, sz, ry]) => {
+        const cb = new THREE.Group();
+        cb.position.set(sx, Y, sz); cb.rotation.y = ry;
+        const post = box(0.022, 0.32, 0.022, steelMat, 0, 0.16, 0, cb); post.castShadow = false;
+        [0.6, -0.6].forEach(rot => {
+            const arm = box(0.17, 0.026, 0.011, mat.plastic(0xffffff, 0.5), 0, 0.27, 0.014, cb);
+            arm.rotation.z = rot; arm.castShadow = false;
+        });
+        const lamps = [];
+        [-0.05, 0.05].forEach((lx, k) => {
+            const m = mat.emissive(0xff2a3c, k === 0 ? 2.2 : 0.2);
+            const l = new THREE.Mesh(new THREE.SphereGeometry(0.021, 8, 8), m);
+            l.position.set(lx, 0.20, 0.02); l.castShadow = false;
+            cb.add(l); lamps.push(m);
+        });
+        crossbuckLeds.push(lamps);
+        g.add(cb);
+    });
+
+    // --- the five cars
+    const addWheels = (parent, zs) => {
+        zs.forEach(z => [-0.095, 0.095].forEach(x => {
+            const w = cyl(0.040, 0.040, 0.020, 10, railMat, x, 0.042, z, parent);
+            w.rotation.z = Math.PI / 2; w.castShadow = false;
+            trainWheels.push(w);
+        }));
+    };
+
+    // 1. cyber-steam / diesel hybrid locomotive
+    const loco = new THREE.Group();
+    box(0.22, 0.055, 0.68, mat.plastic(0x1c1c26, 0.45), 0, 0.075, 0, loco).castShadow = false;
+    const boiler = cyl(0.100, 0.100, 0.40, 14, mat.metal(0x1a1e2e, 0.35), 0, 0.19, 0.10, loco);
+    boiler.rotation.x = Math.PI / 2; boiler.castShadow = false;
+    box(0.23, 0.016, 0.62, rgbMat(1.8), 0, 0.105, 0, loco).castShadow = false;
+    box(0.215, 0.22, 0.22, mat.plastic(0x1d2336, 0.4), 0, 0.22, -0.19, loco).castShadow = false;
+    box(0.225, 0.095, 0.13, mat.emissive(NEON.warm, 2.0), 0, 0.25, -0.19, loco).castShadow = false;
+    cyl(0.040, 0.030, 0.13, 10, mat.plastic(0x1c1c26, 0.45), 0, 0.325, 0.23, loco).castShadow = false;
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), mat.emissive(0xfff5d6, 3.0));
+    lamp.position.set(0, 0.21, 0.31); lamp.castShadow = false; loco.add(lamp);
+    addWheels(loco, [-0.23, 0, 0.21]);
+    g.add(loco); trainLoco = loco;
+
+    // 2. energy tender
+    const tender = new THREE.Group();
+    box(0.215, 0.065, 0.52, mat.plastic(0x1c1c26, 0.45), 0, 0.075, 0, tender).castShadow = false;
+    [-0.13, 0, 0.13].forEach((cz, i) => {
+        const cell = cyl(0.046, 0.046, 0.15, 10, mat.emissive(i % 2 ? NEON.lime : NEON.cyan, 1.9),
+                         0, 0.18, cz, tender);
+        cell.castShadow = false;
+    });
+    addWheels(tender, [-0.17, 0.17]);
+    g.add(tender);
+
+    // 3. cyber freight flatcar
+    const flat = new THREE.Group();
+    box(0.225, 0.045, 0.56, steelMat, 0, 0.075, 0, flat).castShadow = false;
+    box(0.17, 0.15, 0.22, mat.plastic(0x1c1c26, 0.45), 0, 0.17, 0.11, flat).castShadow = false;
+    box(0.18, 0.018, 0.19, mat.emissive(NEON.cyan, 1.8), 0, 0.19, 0.11, flat).castShadow = false;
+    const spool = cyl(0.070, 0.070, 0.11, 12, mat.emissive(NEON.warm, 1.1), 0, 0.17, -0.13, flat);
+    spool.rotation.z = Math.PI / 2; spool.castShadow = false;
+    addWheels(flat, [-0.19, 0.19]);
+    g.add(flat);
+
+    // 4. CyberCritters boxcar
+    const boxcar = new THREE.Group();
+    const boxTex = labelTexture('CYBERCRITTERS • SECURE PACKETS', '#1b1138', '#39ff14', '#00f3ff', 512, 160);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.225, 0.225, 0.60), [
+        new THREE.MeshBasicMaterial({ map: boxTex }), new THREE.MeshBasicMaterial({ map: boxTex }),
+        mat.plastic(0x1c1c26, 0.45), mat.plastic(0x1c1c26, 0.45),
+        mat.plastic(0x1c1c26, 0.45), mat.plastic(0x1c1c26, 0.45)
+    ]);
+    body.position.y = 0.19; body.castShadow = false; boxcar.add(body);
+    addWheels(boxcar, [-0.21, 0.21]);
+    g.add(boxcar);
+
+    // 5. red & neon caboose
+    const caboose = new THREE.Group();
+    const red = mat.plastic(0xb91c1c, 0.45);
+    box(0.225, 0.19, 0.52, red, 0, 0.17, 0, caboose).castShadow = false;
+    box(0.19, 0.10, 0.21, red, 0, 0.31, 0, caboose).castShadow = false;
+    box(0.235, 0.065, 0.32, mat.emissive(NEON.warm, 1.6), 0, 0.19, 0, caboose).castShadow = false;
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), mat.emissive(0xff2a3c, 2.6));
+    lantern.position.set(0, 0.18, -0.27); lantern.castShadow = false; caboose.add(lantern);
+    addWheels(caboose, [-0.17, 0.17]);
+    g.add(caboose);
+
+    // Spacing is set in path-length units so the couplings never stretch.
+    trainCars = [
+        { obj: loco,    off: 0.000 },
+        { obj: tender,  off: -0.026 },
+        { obj: flat,    off: -0.051 },
+        { obj: boxcar,  off: -0.077 },
+        { obj: caboose, off: -0.102 }
+    ];
+
+    // --- steam puffs, pooled
+    const puffGeo = new THREE.SphereGeometry(0.05, 6, 6);
+    for (let i = 0; i < 12; i++) {
+        const m = new THREE.Mesh(puffGeo, new THREE.MeshBasicMaterial({
+            color: 0xe2f4ff, transparent: true, opacity: 0, depthWrite: false }));
+        m.castShadow = false;
+        g.add(m);
+        steamPuffs.push({ mesh: m, life: i / 12 });
+    }
+
+    placeTrain();
+    interactive(g, '\u{1F682} PACKET EXPRESS • CLICK FOR THE WHISTLE', blowTrainWhistle, NEON.yellow);
+    return g;
+}
+
+/* Seats every car on the rails for the current trainU. Called at build time
+   too, so the first rendered frame already has the train on its track. */
+function placeTrain() {
+    if (!trackPath) return;
+    const tmp = new THREE.Vector3();
+    for (let i = 0; i < trainCars.length; i++) {
+        const car = trainCars[i];
+        const u = (trainU + car.off + 1) % 1;
+        const p = trackPath.getPointAt(u, tmp);
+        const tan = trackPath.getTangentAt(u);
+        car.obj.position.set(p.x, TRACK.y + 0.024, p.z);
+        car.obj.rotation.y = Math.atan2(tan.x, tan.z);
+    }
+}
+
+function blowTrainWhistle() {
+    trainBoost = 1.6;
+    if (window.playSfx) { window.playSfx('whistle'); }
+    if (window.claimTrainWhistle) { window.claimTrainWhistle(); }
+}
+
+const steamWorld = new THREE.Vector3();
+function updateTrain(t, dt) {
+    if (!trackPath) return;
+
+    if (trainRunning) {
+        trainBoost = Math.max(0, trainBoost - dt);
+        const spd = TRAIN_SPEEDS[trainSpeedMode] * (trainBoost > 0 ? 1.8 : 1);
+        trainU = (trainU + dt * spd) % 1;
+        for (let i = 0; i < trainWheels.length; i++) {
+            trainWheels[i].rotation.x += dt * spd * 150;
+        }
+    }
+    placeTrain();
+
+    // steam from the stack, recycled rather than reallocated
+    if (trainLoco) {
+        steamWorld.set(0, 0.40, 0.23).applyMatrix4(trainLoco.matrixWorld);
+        for (let i = 0; i < steamPuffs.length; i++) {
+            const p = steamPuffs[i];
+            p.life += dt * (trainRunning ? 0.8 : 0.3);
+            if (p.life >= 1) {
+                p.life = 0;
+                p.mesh.position.copy(steamWorld);
+            } else {
+                p.mesh.position.y += dt * 0.24;
+                p.mesh.scale.setScalar(0.55 + p.life * 2.0);
+                p.mesh.material.opacity = (1 - p.life) * 0.42;
+            }
+        }
+    }
+
+    const blink = Math.floor(t * 3.2) % 2 === 0;
+    for (let i = 0; i < crossbuckLeds.length; i++) {
+        crossbuckLeds[i][0].emissiveIntensity = blink ? 2.3 : 0.15;
+        crossbuckLeds[i][1].emissiveIntensity = blink ? 0.15 : 2.3;
+    }
+}
+
+
+/* ---------------------------------------------------------------
+   CYBERBALL 2099 - the physical table
+
+   Stands beside the arcade cabinet against the left wall, forming one
+   small arcade corner:
+
+     arcade cabinet   x -3.70..-2.66,  z 2.33..3.26
+     Cyberball        x -3.51..-2.79,  z 3.54..4.86   (0.28m gap)
+
+   The bay is bounded by the wall at x -3.81 and the floor plant at
+   x -2.40, so the 0.72 x 1.32m cabinet runs its long axis along z and
+   keeps 0.30m off the wall and 0.39m off the plant.
+
+   Clicking it launches the pinball table DIRECTLY - never the arcade
+   menu. The arcade cabinet next to it still opens the full game list.
+   --------------------------------------------------------------- */
+let pinballGlassMat = null, pinballScoreTex = null, pinballScoreCv = null;
+let pinballTick = -1;
+
+function buildPinball() {
+    /* Beside the arcade on the arcade's own side axis: 0.22m clear of it,
+       all eight corners inside the fixed camera frame. */
+    const g = group('pinball', -2.74, 0, 4.02);
+    /* Face the same way as the arcade cabinet beside it, so the two machines
+       front the player together as one arcade corner.
+       The arcade's front is its local -z (that is where arcadeScreen3D, the
+       control deck, the coin door and the kick plate sit; the profile comment
+       in buildArcade talks about the 2D extrude profile, which rotateY(-PI/2)
+       then maps onto local z). At rotation.y -1.25 that front points to world
+       (0.949, -0.315) = bearing 108.4 deg.
+       This cabinet's front is its local +z (plunger at z +0.69, backbox at
+       -0.53), so its rotation.y IS its front bearing. */
+    g.rotation.y = 1.891;   // 108.4 deg - identical heading to the arcade
+
+    const cab = mat.plastic(0x180e30, 0.45);
+    const chrome = mat.metal(0xd8e0ec, 0.18);
+
+    // legs
+    [[-0.30, -0.55], [0.30, -0.55], [-0.30, 0.55], [0.30, 0.55]].forEach(([lx, lz]) => {
+        cyl(0.024, 0.021, 0.74, 10, chrome, lx, 0.37, lz, g);
+    });
+
+    // cabinet body + neon side trim on the room's one RGB rig
+    box(0.70, 0.32, 1.30, cab, 0, 0.88, 0, g);
+    box(0.72, 0.028, 1.26, rgbMat(1.7), 0, 1.02, 0, g).castShadow = false;
+
+    // sloped playfield under glass
+    const field = new THREE.Group();
+    field.position.set(0, 1.05, 0.02);
+    field.rotation.x = 0.13;
+    g.add(field);
+    box(0.62, 0.028, 1.16, mat.plastic(0x0b071c, 0.5), 0, 0, 0, field).castShadow = false;
+
+    // three bumpers, two flippers, ramps, ball
+    [[-0.14, -0.22, NEON.cyan], [0.13, -0.22, NEON.pink], [0, -0.02, NEON.lime]].forEach(([bx, bz, col]) => {
+        const b = cyl(0.062, 0.068, 0.055, 14, mat.emissive(col, 2.0), bx, 0.042, bz, field);
+        b.castShadow = false;
+    });
+    [[-0.11, 1], [0.11, -1]].forEach(([fx, dir]) => {
+        const fl = box(0.17, 0.032, 0.036, mat.emissive(NEON.yellow, 1.9), fx, 0.034, 0.41, field);
+        fl.rotation.y = dir * 0.38; fl.castShadow = false;
+    });
+    [[-0.25, NEON.cyan], [0.25, NEON.pink]].forEach(([rx, col]) => {
+        const r = box(0.034, 0.045, 0.52, mat.emissive(col, 1.5), rx, 0.036, -0.14, field);
+        r.castShadow = false;
+    });
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.030, 14, 12), chrome);
+    ball.position.set(0.02, 0.05, 0.20); ball.castShadow = false;
+    field.add(ball);
+
+    pinballGlassMat = mat.tintGlass(0xdff8ff);
+    const glass = box(0.64, 0.010, 1.18, pinballGlassMat, 0, 0.095, 0, field);
+    glass.castShadow = false;
+
+    // backbox with a live backglass
+    box(0.74, 0.80, 0.24, cab, 0, 1.46, -0.53, g);
+    pinballScoreCv = document.createElement('canvas');
+    pinballScoreCv.width = 256; pinballScoreCv.height = 256;
+    pinballScoreTex = new THREE.CanvasTexture(pinballScoreCv);
+    pinballScoreTex.colorSpace = THREE.SRGBColorSpace;
+    const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.70),
+                              new THREE.MeshBasicMaterial({ map: pinballScoreTex }));
+    bg.position.set(0, 1.46, -0.405);
+    g.add(bg);
+    drawPinballBackglass();
+
+    // plunger
+    const pl = cyl(0.022, 0.022, 0.11, 10, chrome, 0.24, 0.90, 0.69, g);
+    pl.rotation.x = Math.PI / 2; pl.castShadow = false;
+
+    interactive(g, '◉ CYBERBALL 2099 • CLICK TO PLAY', function () {
+        // Pinball only. Deliberately no fallback to openCyberArcade(),
+        // which would show the game-selection menu.
+        if (window.openCyberArcadeGame) { window.openCyberArcadeGame('pinball'); }
+        if (window.claimPinballVisit) { window.claimPinballVisit(); }
+    }, NEON.pink);
+    return g;
+}
+
+/* The backglass shows the real high score the arcade has stored. Repainted
+   only when that number changes, never per frame. */
+let pinballShownScore = -1;
+function drawPinballBackglass() {
+    if (!pinballScoreCv) return;
+    const hi = (window.CyberArcade && window.CyberArcade.Store)
+        ? (window.CyberArcade.Store.high('pinball') || 0) : 0;
+    if (hi === pinballShownScore) return;
+    pinballShownScore = hi;
+    const x = pinballScoreCv.getContext('2d');
+    x.fillStyle = '#14062b'; x.fillRect(0, 0, 256, 256);
+    x.strokeStyle = '#ff00a0'; x.lineWidth = 6; x.strokeRect(4, 4, 248, 248);
+    x.textAlign = 'center';
+    x.fillStyle = '#00f3ff'; x.font = 'bold 26px monospace';
+    x.fillText('CYBERBALL', 128, 62);
+    x.fillStyle = '#ff00a0'; x.fillText('2099', 128, 94);
+    x.fillStyle = '#05020a'; x.fillRect(24, 150, 208, 60);
+    x.fillStyle = '#ffb45c'; x.font = 'bold 34px monospace';
+    x.fillText(String(hi).padStart(7, '0'), 128, 192);
+    x.fillStyle = '#7f8da6'; x.font = '13px monospace';
+    x.fillText('HIGH SCORE', 128, 232);
+    pinballScoreTex.needsUpdate = true;
+}
+
+
+/* ---------------------------------------------------------------
+   ELECTRONICS & CYBERSECURITY WORKSHOP
+
+   Sits to the LEFT OF THE PLUSHIE as the fixed camera sees it. Screen-left
+   here is world (-0.78, 0, +0.62), not simply -x, so this is settled by
+   projection: the bench centre (-1.35, 3.75) lands well left of the
+   plushie on screen.
+
+   It stands in the bay the floor plant used to occupy, which keeps it
+   clear of the coffee table at x >= -0.20 and of the pinball cabinet at
+   x <= -2.49, and leaves the middle of the floor open for the rover.
+
+   It was moved back from the old front-left corner (-1.60, 5.00), where it
+   was both crowding the arcade cabinets and hanging off the bottom of the
+   frame. All eight corners of the bench are now inside the view.
+
+   Every reading on it is a simulation. Nothing here talks to real
+   hardware, and the RF tool performs no wireless scanning of any kind.
+   --------------------------------------------------------------- */
+function buildWorkshop() {
+    /* The turned pinball cabinet took this bay, so the bench moves forward:
+       0.26m clear of the coffee table, fully framed, and still well to the
+       screen-left of the plushie (ndc.x -0.70 against the plushie's -0.06). */
+    /* Swapped with the coffee table (see MODEL_PLAN). Judged in SCREEN space,
+       not world x: measured from the fixed camera on the real vertices, the
+       bench's right edge now sits 0.020 ndc from the plushie's left edge,
+       against 0.377 before, and nothing stands between them -- the table used
+       to, and no amount of moving the BENCH could fix that, only moving the
+       table out of the band.
+
+       World x alone would be badly misleading here. The bench actually moved
+       0.25m FURTHER LEFT in world x, and still crossed most of the screen to
+       reach the plushie, because it also came 1.45m nearer the camera: on this
+       45-degree view, dropping z carries a piece to the right far faster than
+       gaining x does. Anything placed by world coordinates alone would have
+       landed in the wrong place.
+
+       Picked by sweeping the floor in the live scene rather than on paper,
+       because Box3.setFromObject over-states any ROTATED object (it re-boxes
+       an already-rotated box) -- that inflated the plushie by 19cm a side and
+       made several spots look illegal that are not. Both pieces are checked
+       un-cropped against real vertices at 4:3, 16:10, 16:9 and 21:9; the bench
+       sits at 0.70 of the half-frame and the table at 0.92, against a 0.97
+       limit. An earlier attempt put the table at (-0.50, 4.90), which measured
+       fine at one window shape and then cropped at 16:9 -- hence the sweep
+       over five shapes rather than one.
+
+       Rotation is deliberately unchanged: the bench still faces the camera
+       broadside as designed, so the soldering station, scope and PCB stay
+       readable. */
+    const g = group('workshop', -0.45, 0, 3.25);
+    g.rotation.y = 0.12;                         // long axis along x, facing the camera
+
+    const steel = mat.metal(0x2a2f3d, 0.35);
+    const benchTop = pbr('dark_wood', { repeat: [2, 1], rough: 0.6 });
+
+    // bench + legs
+    box(1.70, 0.06, 0.62, benchTop, 0, 0.80, 0, g);
+    [[-0.78, -0.25], [0.78, -0.25], [-0.78, 0.25], [0.78, 0.25]].forEach(([lx, lz]) => {
+        box(0.05, 0.78, 0.05, steel, lx, 0.40, lz, g);
+    });
+    // blue ESD anti-static mat
+    box(1.10, 0.010, 0.44, mat.rubber(0x0b5ea8), -0.14, 0.835, 0.02, g).castShadow = false;
+
+    // magnifying LED ring lamp on an arm
+    box(0.028, 0.62, 0.028, steel, -0.72, 1.11, -0.24, g).castShadow = false;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.014, 8, 20), mat.emissive(0xe8faff, 2.2));
+    ring.rotation.x = Math.PI / 2; ring.position.set(-0.44, 1.30, 0.02); ring.castShadow = false;
+    g.add(ring);
+
+    // temperature-controlled soldering station + iron + hot tip
+    box(0.20, 0.15, 0.22, mat.plastic(0x1e293b, 0.4), -0.52, 0.88, -0.04, g);
+    const tempTex = labelTexture('350 C', '#031a09', '#39ff14', '#39ff14', 128, 64);
+    const temp = new THREE.Mesh(new THREE.PlaneGeometry(0.135, 0.068), new THREE.MeshBasicMaterial({ map: tempTex }));
+    temp.position.set(-0.52, 0.93, 0.072); g.add(temp);
+    const iron = cyl(0.015, 0.017, 0.16, 8, mat.plastic(0x0284c7, 0.4), -0.33, 0.90, 0.00, g);
+    iron.rotation.z = -0.5; iron.castShadow = false;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.07, 6), mat.emissive(0xff3300, 2.6));
+    tip.position.set(-0.26, 0.96, 0.00); tip.rotation.z = -0.5; tip.castShadow = false; g.add(tip);
+    // brass wool, solder spool, flux syringe
+    cyl(0.040, 0.040, 0.040, 12, mat.metal(0xffd700, 0.3), -0.66, 0.855, 0.14, g).castShadow = false;
+    const spool = cyl(0.038, 0.038, 0.055, 12, mat.metal(0xd8e0ec, 0.2), -0.66, 0.865, -0.14, g);
+    spool.rotation.x = Math.PI / 2; spool.castShadow = false;
+    const flux = cyl(0.011, 0.011, 0.11, 8, mat.plastic(0xe2e8f0, 0.4), -0.40, 0.87, 0.18, g);
+    flux.rotation.z = 0.5; flux.castShadow = false;
+
+    // helping hands holding a green PCB with a microchip
+    box(0.12, 0.018, 0.09, steel, -0.05, 0.845, 0.14, g).castShadow = false;
+    box(0.15, 0.013, 0.10, mat.plastic(0x15803d, 0.45), -0.05, 0.93, 0.14, g).castShadow = false;
+    box(0.045, 0.016, 0.045, mat.plastic(0x15151c, 0.4), -0.05, 0.945, 0.14, g).castShadow = false;
+
+    // digital oscilloscope with a live trace
+    box(0.34, 0.22, 0.22, mat.plastic(0x1c1c26, 0.45), 0.26, 0.92, -0.14, g);
+    const oscCv = document.createElement('canvas');
+    oscCv.width = 128; oscCv.height = 96;
+    const oscTex = new THREE.CanvasTexture(oscCv);
+    const osc = new THREE.Mesh(new THREE.PlaneGeometry(0.20, 0.15), new THREE.MeshBasicMaterial({ map: oscTex }));
+    osc.position.set(0.26, 0.94, -0.025); g.add(osc);
+    workshopScope = { cv: oscCv, tex: oscTex };
+
+    // four-node Raspberry Pi cluster
+    for (let i = 0; i < 4; i++) {
+        box(0.16, 0.016, 0.11, mat.plastic(0x166534, 0.5), 0.62, 0.845 + i * 0.05, -0.10, g).castShadow = false;
+        const led = box(0.026, 0.014, 0.026, mat.emissive(i % 2 ? NEON.lime : NEON.cyan, 1.8),
+                        0.66, 0.858 + i * 0.05, -0.06, g);
+        led.castShadow = false;
+        workshopLeds.push({ m: led.material, phase: i * 1.3 });
+    }
+
+    // logic analyser + rainbow jumpers + pocket RF tool
+    box(0.13, 0.032, 0.09, mat.plastic(0x1c1c26, 0.45), 0.55, 0.855, 0.16, g).castShadow = false;
+    [0xff2a3c, 0xff8200, NEON.yellow, NEON.lime, NEON.cyan].forEach(function (c, i) {
+        box(0.007, 0.007, 0.12, mat.emissive(c, 1.2), 0.50 + i * 0.018, 0.855, 0.24, g).castShadow = false;
+    });
+    box(0.13, 0.036, 0.075, mat.plastic(0xf8fafc, 0.4), 0.16, 0.855, 0.20, g).castShadow = false;
+    box(0.065, 0.010, 0.046, mat.emissive(0xff8200, 2.0), 0.14, 0.876, 0.20, g).castShadow = false;
+
+    interactive(g, '\u{1F527} ELECTRONICS LAB • OPEN THE WORKBENCH (SIMULATED)', function () {
+        if (window.openWorkshopBench) { window.openWorkshopBench(); }
+    }, NEON.lime);
+    return g;
+}
+
+let workshopScope = null;
+const workshopLeds = [];
+let workshopTick = -1;
+
+/* Simulated scope trace. Throttled to a few frames a second; the canvas is
+   reused, never recreated. */
+function updateWorkshop(t) {
+    for (let i = 0; i < workshopLeds.length; i++) {
+        workshopLeds[i].m.emissiveIntensity = Math.sin(t * 6 + workshopLeds[i].phase) > 0 ? 2.1 : 0.25;
+    }
+    if (!workshopScope) return;
+    const k = Math.floor(t * 8);
+    if (k === workshopTick) return;
+    workshopTick = k;
+    const x = workshopScope.cv.getContext('2d');
+    x.fillStyle = '#03120b'; x.fillRect(0, 0, 128, 96);
+    x.strokeStyle = 'rgba(57,255,20,0.18)'; x.lineWidth = 1;
+    for (let gx = 0; gx < 128; gx += 16) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, 96); x.stroke(); }
+    for (let gy = 0; gy < 96; gy += 16) { x.beginPath(); x.moveTo(0, gy); x.lineTo(128, gy); x.stroke(); }
+    x.strokeStyle = '#39ff14'; x.lineWidth = 2; x.beginPath();
+    for (let px2 = 0; px2 < 128; px2 += 2) {
+        const y = 48 + Math.sin(px2 * 0.14 + t * 7) * 22 + Math.cos(px2 * 0.06 - t * 3.5) * 7;
+        px2 === 0 ? x.moveTo(px2, y) : x.lineTo(px2, y);
+    }
+    x.stroke();
+    workshopScope.tex.needsUpdate = true;
+}
+
+
+/* ---------------------------------------------------------------
+   TECH PLUSHIE ON A NEON BEANBAG
+
+   An original cute gadget-shaped mascot - rounded body, pixel face,
+   orange accents - not a copy of any product's branding. Sized down to
+   a 0.75m beanbag.
+
+   Moved from the old front nook at (0.80, 5.00), where only five of its
+   eight bounding corners were inside the frame, to the open floor at
+   (2.50, 3.20): seven of eight corners in view and a clear 8cm to the
+   media cabinet.
+   --------------------------------------------------------------- */
+let plushGroup = null, plushFaceTex = null, plushFaceCv = null;
+let plushSquish = 0, plushWave = 0, plushFace = 0, plushWaveRing = null;
+
+function buildPlushie() {
+    const g = group('plushie', 2.50, 0, 3.20);
+    g.rotation.y = 0.5;
+
+    // beanbag + neon piping
+    const bean = new THREE.Mesh(new THREE.SphereGeometry(0.52, 20, 14), mat.fabric(0x261447));
+    bean.scale.set(1.05, 0.44, 1.0); bean.position.y = 0.20;
+    bean.castShadow = true; bean.receiveShadow = true;
+    g.add(bean);
+    const piping = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.015, 8, 30), rgbMat(1.6));
+    piping.rotation.x = Math.PI / 2; piping.position.y = 0.20; piping.castShadow = false;
+    g.add(piping);
+
+    // the plushie itself
+    plushGroup = new THREE.Group();
+    plushGroup.position.set(0, 0.50, 0.02);
+    plushGroup.rotation.x = -0.24;
+    g.add(plushGroup);
+
+    const soft = mat.fabric(0xf4f2ee);
+    const accent = mat.plastic(0xff8200, 0.8);
+    const dark = mat.plastic(0x1e1b24, 0.55);
+
+    box(0.46, 0.25, 0.15, soft, 0, 0, 0, plushGroup);
+    [-0.23, 0.23].forEach(function (ex) {
+        const cap = cyl(0.125, 0.125, 0.15, 14, soft, ex, 0, 0, plushGroup);
+        cap.rotation.x = Math.PI / 2;
+    });
+    const bump = cyl(0.128, 0.128, 0.155, 14, accent, -0.23, 0, 0, plushGroup);
+    bump.rotation.x = Math.PI / 2;
+
+    // stitched button strip along the top
+    box(0.33, 0.025, 0.07, accent, -0.02, 0.13, 0, plushGroup).castShadow = false;
+    for (let p = 0; p < 6; p++) {
+        box(0.018, 0.028, 0.018, dark, -0.14 + p * 0.055, 0.142, 0, plushGroup).castShadow = false;
+    }
+
+    // pixel face screen
+    plushFaceCv = document.createElement('canvas');
+    plushFaceCv.width = 256; plushFaceCv.height = 128;
+    plushFaceTex = new THREE.CanvasTexture(plushFaceCv);
+    plushFaceTex.colorSpace = THREE.SRGBColorSpace;
+    box(0.27, 0.16, 0.02, dark, -0.08, 0.005, 0.075, plushGroup).castShadow = false;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.245, 0.135),
+                                  new THREE.MeshBasicMaterial({ map: plushFaceTex }));
+    screen.position.set(-0.08, 0.005, 0.087);
+    plushGroup.add(screen);
+    drawPlushFace(0);
+
+    // chunky directional pad
+    const dpad = cyl(0.072, 0.072, 0.028, 16, accent, 0.14, 0.01, 0.078, plushGroup);
+    dpad.rotation.x = Math.PI / 2; dpad.castShadow = false;
+    const dcentre = cyl(0.028, 0.028, 0.034, 12, soft, 0.14, 0.01, 0.082, plushGroup);
+    dcentre.rotation.x = Math.PI / 2; dcentre.castShadow = false;
+
+    // holographic signal ring (decorative; no radio is involved)
+    plushWaveRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.016, 8, 28),
+        new THREE.MeshBasicMaterial({ color: 0xff8200, transparent: true, opacity: 0, depthWrite: false }));
+    plushWaveRing.rotation.x = Math.PI / 2;
+    plushWaveRing.position.y = 0.50;
+    g.add(plushWaveRing);
+
+    interactive(g, '\u{1F9F8} CYBER-CRITTER PLUSHIE • GIVE IT A SQUISH', function () {
+        plushSquish = 1;
+        plushWave = 1;
+        plushFace = (plushFace + 1) % 3;
+        drawPlushFace(plushFace);
+        if (window.claimPlushieSquish) { window.claimPlushieSquish(); }
+    }, 0xff8200);
+    return g;
+}
+
+const PLUSH_FACES = [
+    { eyes: 'oo', mouth: 'smile', text: 'hello!' },
+    { eyes: '^^', mouth: 'grin',  text: 'squish!' },
+    { eyes: '--', mouth: 'flat',  text: 'zzz...' }
+];
+function drawPlushFace(i) {
+    if (!plushFaceCv) return;
+    const f = PLUSH_FACES[i % PLUSH_FACES.length];
+    const x = plushFaceCv.getContext('2d');
+    x.fillStyle = '#ff8c00'; x.fillRect(0, 0, 256, 128);
+    x.strokeStyle = '#3a1a00'; x.lineWidth = 6; x.strokeRect(4, 4, 248, 120);
+    x.fillStyle = '#1f0d00';
+    // eyes
+    if (f.eyes === 'oo') { [70, 150].forEach(ex => { x.fillRect(ex, 38, 18, 22); }); }
+    if (f.eyes === '^^') { [70, 150].forEach(ex => { x.fillRect(ex, 48, 8, 8); x.fillRect(ex + 8, 38, 8, 8); x.fillRect(ex + 16, 48, 8, 8); }); }
+    if (f.eyes === '--') { [70, 150].forEach(ex => { x.fillRect(ex, 50, 24, 7); }); }
+    // mouth
+    if (f.mouth === 'smile') { x.fillRect(96, 80, 56, 8); x.fillRect(88, 72, 8, 8); x.fillRect(152, 72, 8, 8); }
+    if (f.mouth === 'grin') { x.fillRect(88, 76, 72, 14); x.fillStyle = '#ff8c00'; x.fillRect(96, 76, 56, 5); x.fillStyle = '#1f0d00'; }
+    if (f.mouth === 'flat') { x.fillRect(104, 82, 40, 6); }
+    x.font = 'bold 15px monospace'; x.textAlign = 'center';
+    x.fillText(f.text, 128, 114);
+    plushFaceTex.needsUpdate = true;
+}
+
+function updatePlushie(t, dt) {
+    if (!plushGroup) return;
+    if (plushSquish > 0) {
+        plushSquish = Math.max(0, plushSquish - dt * 1.9);
+        const sq = Math.sin(plushSquish * Math.PI);           // squish then bounce back
+        plushGroup.scale.set(1 + sq * 0.17, 1 - sq * 0.20, 1 + sq * 0.15);
+        plushGroup.position.y = 0.50 + Math.max(0, Math.sin(plushSquish * Math.PI * 2)) * 0.07;
+    } else {
+        const br = Math.sin(t * 2.0) * 0.022;                 // idle breathing
+        plushGroup.scale.set(1 + br, 1 - br, 1 + br);
+        plushGroup.position.y = 0.50;
+    }
+    if (plushWave > 0 && plushWaveRing) {
+        plushWave = Math.max(0, plushWave - dt * 1.1);
+        const prog = 1 - plushWave;
+        plushWaveRing.scale.setScalar(1 + prog * 2.4);
+        plushWaveRing.material.opacity = plushWave * 0.8;
+    } else if (plushWaveRing) {
+        plushWaveRing.material.opacity = 0;
+    }
+}
+
+
+/* ---------------------------------------------------------------
+   CYBER-ROVER - autonomous floor patrol
+
+   Runs its own oval on the open floorboards at (3.30, 3.85) with 1.25 x
+   0.85m radii, which the free-space sweep showed clear of the coffee
+   table, the media cabinet, the bookshelf and the pinball bay. It keeps
+   entirely separate state from the flying drone: different variables,
+   different route, different update function.
+   --------------------------------------------------------------- */
+/* ---------------------------------------------------------------
+   CYBER-ROVER PATROL ROUTE
+
+   A room-wide circuit, not a decorative circle. It was not hand-drawn:
+   the route was solved against the FINAL furniture layout (after the
+   pinball cabinet and the electronics bench were relocated) by
+
+     1. sampling the floor on a 10cm grid, marking a cell navigable only
+        if the rover's 0.44 x 0.52m footprint clears every object in its
+        own height band by 7cm AND the cell is inside the fixed camera
+        frame,
+     2. taking the largest connected component of those cells - 12.74m2
+        of floor, spanning x -3.5..5.9 and z -3.5..2.2,
+     3. snapping a marker for every landmark that component can actually
+        reach (gaming desk, arcade, dome, bookshelf, pod, plushie, media
+        cabinet, fireplace, server rack, printer) into it, each placed at
+        the closest spot that still keeps 7cm of clearance, so calling at
+        a landmark never sets the lap's minimum on its own,
+     4. Dijkstra between consecutive markers over a cost that charges
+        heavily for driving close to anything, so the route runs down the
+        middle of a corridor and accepts a squeeze only at a real pinch,
+     5. Douglas-Peucker to keep the tour's shape (a line-of-sight
+        shortcut straightens out exactly the excursions that give the
+        patrol its coverage), then densifying to 0.3m spacing, and
+     6. re-verifying the closed Catmull-Rom itself - not the waypoints -
+        with the rover as an ORIENTED rectangle at the path's own heading.
+
+   Measured on the FINAL layout: 146 waypoints, 39.69m a lap (~94s at
+   0.42 m/s), spanning 8.03 x 4.77m, minimum clearance 3.2cm, zero
+   intersections, zero points outside the camera frame at either 16:10 or
+   16:9, and 99.9 per cent of that component within 1.0m of the route.
+
+   One landmark is deliberately NOT on the route. The pinball cabinet
+   stands in a part of the floor that is cut off from the main area by a
+   0.465m gap between the fridge and the ottoman. The rover is 0.425m wide
+   and sweeps a 0.609m circle when it turns, so it cannot thread that gap,
+   and forcing it through would mean driving through furniture. It calls as
+   close as the geometry allows instead (1.96m).
+
+   Re-validated after the coffee table and the electronics bench changed
+   places: the navigable component comes out at 12.74m2 again and every
+   figure above is unchanged, because the patrol region only reaches z 2.17
+   and both pieces sit forward of that. Re-solving from scratch on the new
+   layout produced an equivalent route (144 waypoints, 39.35m, same extent,
+   same 99.9 per cent coverage, zero collisions), so this one is kept - it
+   is the one that has also passed the yaw-dynamics check at 2, 10, 30, 60
+   and 120 fps.
+
+   The swap brought the bench much nearer the patrol - 1.53m from the route,
+   against 2.47m before - but still outside the 1.2m that counts as a call,
+   so the zone tally stays at 10 of 12. It is not counted as visited.
+
+   The flying drone keeps entirely separate state and is untouched.
+   --------------------------------------------------------------- */
+const ROVER_ROUTE = [
+    [1.12, -2.23], [1.43, -2.23], [1.75, -2.23], [2.06, -2.23], [2.06, -2.38], [2.22, -2.44],
+    [2.22, -2.63], [2.42, -2.69], [2.56, -2.69], [2.62, -2.48], [2.72, -2.44], [3.01, -2.44],
+    [3.3, -2.44], [3.59, -2.44], [3.88, -2.44], [4.17, -2.44], [4.41, -2.29], [4.71, -2.29],
+    [4.77, -2.58], [4.62, -2.58], [5.02, -2.58], [5.02, -2.32], [5.02, -2.05], [5.02, -1.79],
+    [4.77, -1.79], [4.62, -2.19], [4.39, -2.31], [4.17, -2.44], [3.88, -2.44], [3.59, -2.44],
+    [3.3, -2.44], [3.01, -2.44], [2.72, -2.44], [2.62, -2.54], [2.27, -2.54], [2.06, -2.33],
+    [2.06, -1.94], [1.81, -1.83], [1.72, -1.48], [1.42, -1.38], [1.64, -1.38], [1.87, -1.38],
+    [1.89, -1.16], [1.92, -0.94], [2.12, -0.83], [2.12, -0.53], [2.22, -0.53], [2.27, -0.23],
+    [2.52, -0.23], [2.52, -0.33], [2.52, -0.19], [2.72, -0.19], [2.87, -0.28], [2.67, -0.19],
+    [2.66, 0.13], [2.65, 0.45], [2.64, 0.77], [2.63, 1.08], [2.62, 1.4], [2.62, 1.72],
+    [2.52, 1.72], [2.47, 1.97], [2.27, 1.97], [2.17, 2.06], [2.27, 2.02], [2.27, 1.72],
+    [2.27, 1.43], [2.27, 1.13], [2.27, 0.84], [2.27, 0.55], [2.27, 0.25], [2.27, -0.04],
+    [2.27, -0.33], [2.19, -0.58], [2.12, -0.83], [1.92, -0.98], [1.62, -0.98], [1.32, -0.98],
+    [1.02, -0.98], [0.72, -0.98], [0.42, -0.98], [0.12, -0.98], [-0.18, -0.98], [-0.48, -0.98],
+    [-0.78, -0.98], [-0.98, -0.63], [-0.98, -0.32], [-0.98, -0.01], [-0.98, 0.3], [-0.98, 0.61],
+    [-1.03, 0.92], [-1.08, 1.22], [-1.23, 1.31], [-1.51, 1.3], [-1.78, 1.29], [-2.06, 1.28],
+    [-2.33, 1.27], [-2.44, 1.52], [-2.29, 1.27], [-2.3, 0.97], [-2.32, 0.66], [-2.33, 0.36],
+    [-2.63, 0.22], [-2.38, 0.22], [-2.38, 0.02], [-2.48, -0.03], [-2.38, 0.06], [-2.19, 0.06],
+    [-2.08, -0.03], [-1.75, -0.03], [-1.42, -0.03], [-1.08, -0.03], [-0.98, -0.23], [-0.98, -0.63],
+    [-0.78, -0.94], [-0.78, -1.2], [-0.78, -1.47], [-0.78, -1.73], [-1.13, -1.94], [-1.42, -1.94],
+    [-1.71, -1.94], [-2, -1.94], [-2.29, -1.94], [-2.58, -1.94], [-2.98, -1.79], [-2.58, -1.94],
+    [-2.29, -1.94], [-2, -1.94], [-1.71, -1.94], [-1.42, -1.94], [-1.13, -1.94], [-0.78, -1.73],
+    [-0.78, -1.38], [-0.98, -1.38], [-0.68, -1.38], [-0.38, -1.38], [-0.08, -1.38], [0.22, -1.38],
+    [0.52, -1.38], [0.81, -1.44], [0.86, -1.58], [1.06, -1.58], [1.17, -1.83], [1.27, -2.08],
+    [1.27, -2.23], [1.17, -2.23]
+];
+const ROVER_SPEED = 0.42;              // m/s along the path
+
+let roverGroup = null, roverLidar = null, roverWheels = [];
+let roverPath = [], roverLoopLen = 0, roverDist = 0;
+let roverYaw = 0, roverScanUntil = -1, roverPauseUntil = -1, roverNextPause = 7;
+
+/* Expand the waypoints into a dense polyline once, with a running arc
+   length, so the rover travels at a constant speed however far apart the
+   waypoints happen to be. */
+function buildRoverPath() {
+    const P = ROVER_ROUTE, n = P.length, pts = [];
+    const cr = (p0, p1, p2, p3, t) => {
+        const t2 = t * t, t3 = t2 * t;
+        return [
+            0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t +
+                   (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+                   (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+            0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t +
+                   (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+                   (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+        ];
+    };
+    for (let i = 0; i < n; i++) {
+        const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
+        for (let k = 0; k < 4; k++) { pts.push(cr(p0, p1, p2, p3, k / 4)); }
+    }
+    roverPath = [];
+    let cum = 0;
+    for (let i = 0; i < pts.length; i++) {
+        roverPath.push({ x: pts[i][0], z: pts[i][1], cum: cum });
+        const q = pts[(i + 1) % pts.length];
+        cum += Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]);
+    }
+    roverLoopLen = cum;
+}
+
+/* Where the rover is, a given distance along the loop. */
+function roverAt(d) {
+    const L = roverLoopLen;
+    if (!L) { return { x: ROVER_ROUTE[0][0], z: ROVER_ROUTE[0][1] }; }
+    d = ((d % L) + L) % L;
+    let lo = 0, hi = roverPath.length - 1;
+    while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (roverPath[mid].cum <= d) { lo = mid; } else { hi = mid - 1; }
+    }
+    const a = roverPath[lo];
+    const b = roverPath[(lo + 1) % roverPath.length];
+    const bcum = (lo + 1 < roverPath.length) ? roverPath[lo + 1].cum : L;
+    const seg = Math.max(1e-6, bcum - a.cum);
+    const t = Math.min(1, Math.max(0, (d - a.cum) / seg));
+    return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+}
+
+function buildRover() {
+    buildRoverPath();
+    const p0 = roverAt(0);
+    const g = group('rover', p0.x, 0, p0.z);
+    roverGroup = g;
+
+    const shell = mat.plastic(0x1c1c26, 0.45);
+    box(0.34, 0.13, 0.42, shell, 0, 0.13, 0, g);
+    box(0.30, 0.02, 0.36, rgbMat(1.4), 0, 0.20, 0, g).castShadow = false;
+
+    // spinning lidar dome
+    roverLidar = cyl(0.075, 0.075, 0.065, 14, mat.emissive(NEON.lime, 2.0), 0, 0.23, 0.05, g);
+    roverLidar.castShadow = false;
+
+    // treads
+    [-0.19, 0.19].forEach(function (sx) {
+        [-0.13, 0.13].forEach(function (sz) {
+            const w = cyl(0.062, 0.062, 0.045, 12, mat.rubber(0x15151a), sx, 0.062, sz, g);
+            w.rotation.z = Math.PI / 2; w.castShadow = false;
+            roverWheels.push(w);
+        });
+    });
+    // front sensor bar
+    box(0.26, 0.022, 0.016, mat.emissive(NEON.cyan, 1.7), 0, 0.17, 0.21, g).castShadow = false;
+
+    interactive(g, '\u{1F916} CYBER-ROVER • RUN A SIMULATED LIDAR SWEEP', function () {
+        roverScanUntil = clock.getElapsedTime() + 3.4;
+        if (window.openRoverReport) { window.openRoverReport(); }
+    }, NEON.lime);
+    return g;
+}
+
+function updateRover(t, dt) {
+    if (!roverGroup) { return; }
+    const scanning = t < roverScanUntil;
+
+    // Stop now and then to look around, then carry on.
+    if (!scanning && t > roverNextPause) {
+        roverPauseUntil = t + 1.8;
+        roverNextPause = t + 16 + Math.random() * 6;
+    }
+    const paused = scanning || t < roverPauseUntil;
+
+    // Heading error against the point just ahead on the route.
+    const here = roverAt(roverDist);
+    const ahead = roverAt(roverDist + 0.30);
+    let dy = Math.atan2(ahead.x - here.x, ahead.z - here.z) - roverYaw;
+    while (dy > Math.PI) { dy -= Math.PI * 2; }
+    while (dy < -Math.PI) { dy += Math.PI * 2; }
+
+    /* Drive slower the further the nose is from where it is going. At the
+       dead end by the coffee table the route doubles back, and without
+       this the rover would slide sideways through the turn instead of
+       pivoting like a real tracked robot. */
+    const align = Math.max(0.12, Math.cos(Math.min(Math.abs(dy), Math.PI)));
+    if (!paused) { roverDist += ROVER_SPEED * align * dt; }
+
+    const p = roverAt(roverDist);
+    roverGroup.position.set(p.x, 0, p.z);
+
+    // Turn rate is capped in radians per second, not per frame, so a slow
+    // frame can never produce a visible snap.
+    const maxTurn = 1.8 * dt;
+    roverYaw += Math.max(-maxTurn, Math.min(maxTurn, dy));
+    roverGroup.rotation.y = roverYaw;
+
+    if (roverLidar) {
+        roverLidar.rotation.y += dt * (scanning ? 14 : 5);
+        roverLidar.material.emissiveIntensity = scanning ? 2.6 + Math.sin(t * 16) * 1.2 : 1.8;
+    }
+    if (!paused) {
+        for (let i = 0; i < roverWheels.length; i++) { roverWheels[i].rotation.x += dt * 7; }
+    }
+}
+
+function buildExtraDecor() {
+    buildCeilingTrain();
+    buildPinball();
+    buildWorkshop();
+    buildPlushie();
+    buildRover();
+    buildHexWall();
+    buildVinylTrio();
+    buildHoloDisplay();
+    buildCeilingRGB();
+    buildDustMotes();
+}
+
+// ---------------------------------------------------------------
+// SOC THREAT RADAR
+//
+// A procedurally drawn operations-centre display for the secondary monitor:
+// a sweeping radar, a rolling event list and a few counters.
+//
+// It is a DEMONSTRATION. Every blip and counter comes from this function's
+// own scripted sample data. Nothing here reads the visitor's computer,
+// network, firewall or location, and no network request is made. The panel
+// labels itself "SIMULATED FEED" on screen so it cannot be mistaken for a
+// live security tool.
+// ---------------------------------------------------------------
+const SOC_EVENT_POOL = [
+    ['phishing lure', 'blocked'],
+    ['credential stuffing', 'blocked'],
+    ['port scan', 'logged'],
+    ['expired certificate', 'notice'],
+    ['outdated plugin', 'patched'],
+    ['brute force attempt', 'blocked'],
+    ['suspicious attachment', 'quarantined'],
+    ['DNS anomaly', 'logged']
+];
+
+function buildSocRadar(screenMesh) {
+    const W = 256, H = 440;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    screenMesh.material = new THREE.MeshStandardMaterial({
+        map: tex, emissiveMap: tex, emissive: 0xffffff,
+        emissiveIntensity: 1.15, roughness: 0.24, metalness: 0.0, toneMapped: true
+    });
+
+    // Scripted sample blips. Fixed count, so the display never grows.
+    const blips = [];
+    for (let i = 0; i < 7; i++) {
+        blips.push({
+            a: Math.random() * Math.PI * 2,
+            r: 0.25 + Math.random() * 0.7,
+            level: Math.random() < 0.25 ? 2 : (Math.random() < 0.5 ? 1 : 0)
+        });
+    }
+    const events = [];
+    let nextEvent = 0;
+    let blocked = 1284, logged = 97;
+
+    const draw = function (t) {
+        const cx = W / 2, cy = 150, R = 104;
+
+        ctx.fillStyle = '#04120b';
+        ctx.fillRect(0, 0, W, H);
+
+        // --- header
+        ctx.fillStyle = '#39ff14';
+        ctx.font = 'bold 15px monospace';
+        ctx.fillText('SOC THREAT RADAR', 10, 22);
+        ctx.fillStyle = '#fff01f';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText('\u25cf SIMULATED FEED', 10, 38);
+        ctx.fillStyle = '#5a7a68';
+        ctx.font = '9px monospace';
+        ctx.fillText('demo data \u2014 not your network', 10, 50);
+
+        // --- radar rings
+        ctx.strokeStyle = 'rgba(57,255,20,0.30)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i <= 3; i++) {
+            ctx.beginPath(); ctx.arc(cx, cy, (R * i) / 3, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy);
+        ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
+
+        // --- sweep
+        const sweep = (t * 1.15) % (Math.PI * 2);
+        const grad = ctx.createConicGradient ? null : null;
+        for (let i = 0; i < 26; i++) {
+            const a = sweep - i * 0.045;
+            ctx.strokeStyle = 'rgba(57,255,20,' + (0.30 * (1 - i / 26)).toFixed(3) + ')';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke();
+        }
+
+        // --- blips, brightest just after the sweep passes them
+        const COL = ['#39ff14', '#fff01f', '#ff3b6b'];
+        blips.forEach(function (b) {
+            let d = sweep - b.a;
+            while (d < 0) { d += Math.PI * 2; }
+            const fresh = Math.max(0, 1 - d / 1.5);
+            const x = cx + Math.cos(b.a) * b.r * R;
+            const y = cy + Math.sin(b.a) * b.r * R;
+            ctx.fillStyle = COL[b.level];
+            ctx.globalAlpha = 0.25 + fresh * 0.75;
+            ctx.beginPath(); ctx.arc(x, y, 2.6 + b.level * 1.1 + fresh * 2.2, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+        });
+
+        // --- counters
+        ctx.fillStyle = '#0a2416';
+        ctx.fillRect(8, 268, W - 16, 34);
+        ctx.strokeStyle = 'rgba(57,255,20,0.35)';
+        ctx.strokeRect(8, 268, W - 16, 34);
+        ctx.fillStyle = '#39ff14';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('BLOCKED ' + blocked, 16, 290);
+        ctx.fillStyle = '#fff01f';
+        ctx.fillText('LOGGED ' + logged, 150, 290);
+
+        // --- rolling event list
+        ctx.fillStyle = '#5a7a68';
+        ctx.font = '9px monospace';
+        ctx.fillText('RECENT SAMPLE EVENTS', 10, 322);
+        ctx.font = '10px monospace';
+        events.forEach(function (e, i) {
+            ctx.globalAlpha = Math.max(0.25, 1 - i * 0.13);
+            ctx.fillStyle = e.verdict === 'blocked' ? '#ff6b8f'
+                          : e.verdict === 'quarantined' ? '#fff01f' : '#39ff14';
+            ctx.fillText('\u2022 ' + e.kind, 12, 340 + i * 14);
+            ctx.fillStyle = '#4a6a58';
+            ctx.fillText(e.verdict, 176, 340 + i * 14);
+            ctx.globalAlpha = 1;
+        });
+
+        tex.needsUpdate = true;
+    };
+
+    crib3d.ticks.push(function (t) {
+        // Add a scripted event every couple of seconds, keeping the list short.
+        if (t > nextEvent) {
+            nextEvent = t + 1.8 + Math.random() * 1.6;
+            const pick = SOC_EVENT_POOL[Math.floor(Math.random() * SOC_EVENT_POOL.length)];
+            events.unshift({ kind: pick[0], verdict: pick[1] });
+            if (events.length > 6) { events.pop(); }
+            if (pick[1] === 'blocked') { blocked++; } else { logged++; }
+            // Re-seat one blip so the radar keeps changing.
+            const b = blips[Math.floor(Math.random() * blips.length)];
+            b.a = Math.random() * Math.PI * 2;
+            b.r = 0.25 + Math.random() * 0.7;
+        }
+        draw(t);
+    });
+
+    return screenMesh;
 }
 
 // ---------------------------------------------------------------
@@ -788,6 +2060,1324 @@ function buildArcade() {
 }
 
 // ---------------------------------------------------------------
+// LOUNGE WALL FITTINGS: smart control panel + gallery art
+//
+// Both are WALL MOUNTED on the back wall. The floor is full -- the
+// furniture sits at 0.11-0.18m gaps and fitCameraToRoom() only eases back
+// for objects on the protected list, which stays closed -- so anything new
+// that stands on the floor risks being cropped with nothing to catch it.
+// Hanging these on the wall avoids that entirely: they take no floor, they
+// cannot block the rover's patrol, and they sit in the same framed band as
+// the desk lamp, the gamepad and the bookshelf that are already there.
+// ---------------------------------------------------------------
+const ART_TITLES = ['NEON SKYLINE', 'CIRCUIT BLOOM', 'PAW CONSTELLATION'];
+
+/* Procedural canvases, so no external image is fetched and no third-party
+   artwork is reproduced. */
+function makeWallArtTex(kind) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 192;
+    const x = c.getContext('2d');
+    if (kind === 0) {                                   // skyline
+        const g = x.createLinearGradient(0, 0, 0, 192);
+        g.addColorStop(0, '#2a0f45'); g.addColorStop(0.6, '#4a1259'); g.addColorStop(1, '#0d0520');
+        x.fillStyle = g; x.fillRect(0, 0, 256, 192);
+        x.fillStyle = '#ff2d78';
+        x.beginPath(); x.arc(186, 72, 26, 0, 7); x.fill();
+        for (let i = 0; i < 16; i++) {
+            const w = 10 + (i * 7) % 22, h = 40 + (i * 29) % 95;
+            x.fillStyle = i % 2 ? '#120a26' : '#1b0f33';
+            x.fillRect(i * 16, 192 - h, w, h);
+            for (let wy = 0; wy < h - 10; wy += 9)
+                for (let wx = 2; wx < w - 3; wx += 6) {
+                    if ((i * 7 + wy + wx) % 5 > 2) continue;
+                    x.fillStyle = (i + wy) % 3 ? '#00f3ff' : '#ffe14d';
+                    x.fillRect(i * 16 + wx, 192 - h + wy + 4, 2, 3);
+                }
+        }
+    } else if (kind === 1) {                            // circuit bloom
+        x.fillStyle = '#04141a'; x.fillRect(0, 0, 256, 192);
+        x.strokeStyle = '#39ff14'; x.lineWidth = 1.5;
+        for (let i = 0; i < 26; i++) {
+            let px = 128, py = 96;
+            x.beginPath(); x.moveTo(px, py);
+            const a = (i / 26) * Math.PI * 2;
+            for (let k = 0; k < 4; k++) {
+                px += Math.cos(a) * (16 + k * 6) * (k % 2 ? 0.6 : 1);
+                py += Math.sin(a) * (16 + k * 6) * (k % 2 ? 1 : 0.6);
+                x.lineTo(px, py);
+            }
+            x.stroke();
+            x.fillStyle = '#7df9ff'; x.fillRect(px - 2, py - 2, 4, 4);
+        }
+        x.fillStyle = '#ffe14d';
+        x.beginPath(); x.arc(128, 96, 7, 0, 7); x.fill();
+    } else {                                            // paw constellation
+        x.fillStyle = '#060a1c'; x.fillRect(0, 0, 256, 192);
+        for (let i = 0; i < 90; i++) {
+            x.fillStyle = 'rgba(190,220,255,' + (0.2 + Math.random() * 0.6) + ')';
+            x.fillRect(Math.random() * 256, Math.random() * 192, 1.4, 1.4);
+        }
+        const pads = [[128, 118, 17], [100, 86, 10], [118, 68, 10], [142, 68, 10], [160, 88, 10]];
+        x.strokeStyle = 'rgba(0,243,255,0.5)'; x.lineWidth = 1;
+        x.beginPath(); x.moveTo(pads[0][0], pads[0][1]);
+        for (let i = 1; i < pads.length; i++) x.lineTo(pads[i][0], pads[i][1]);
+        x.stroke();
+        pads.forEach(function (p) {
+            x.fillStyle = '#ff5fa2';
+            x.beginPath(); x.ellipse(p[0], p[1], p[2], p[2] * 0.82, 0, 0, 7); x.fill();
+        });
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+}
+
+function buildWallFittings() {
+    // --- smart control panel. It OPENS THE EXISTING DECOR STUDIO; it is not
+    //     a second lighting controller and owns no lighting state of its own.
+    const wp = group('wallPad', -2.55, 0, -3.80);
+    box(0.40, 0.28, 0.035, mat.plastic(0x12101c, 0.45), 0, 1.42, 0, wp);
+    const face = box(0.345, 0.225, 0.012, mat.emissive(NEON.cyan, 0.75), 0, 1.42, 0.024, wp);
+    face.castShadow = false;
+    // three little sliders, so it reads as a lighting panel at a glance
+    for (let i = 0; i < 3; i++) {
+        box(0.26, 0.012, 0.004, mat.emissive(0x061018, 0.2), 0, 1.485 - i * 0.055, 0.031, wp)
+            .castShadow = false;
+        box(0.035, 0.028, 0.006, mat.emissive([NEON.pink, NEON.lime, NEON.yellow][i], 1.5),
+            -0.09 + i * 0.075, 1.485 - i * 0.055, 0.033, wp).castShadow = false;
+    }
+    wp.name = 'wallPad';
+    /* Deliberately NOT added to PROTECTED / PROTECTED_PROPS: the camera fit
+       builds its box from those lists alone, so leaving these off means the
+       fixed framing is untouched by them. They are safe without protection
+       because they hang on the back wall, in the same band as the desk lamp
+       and the bookshelf, well inside frame at every aspect. */
+    interactive(wp, '🎛️ SMART WALL PANEL // OPEN DECOR STUDIO',
+                function () { window.openWindow && window.openWindow('win-decor'); }, NEON.cyan);
+
+    // --- gallery wall. Clicking a frame cycles its artwork, so these are a
+    //     real interaction rather than decoration that only looks clickable.
+    const art = group('wallArt', 1.70, 0, -3.80);
+    const frames = [];
+    for (let i = 0; i < 3; i++) {
+        const fx = (i - 1) * 0.62;
+        box(0.50, 0.40, 0.035, mat.plastic(0x1d1526, 0.6), fx, 1.78, 0, art);
+        const canvasMesh = box(0.44, 0.34, 0.012, new THREE.MeshStandardMaterial({
+            map: makeWallArtTex(i), emissiveMap: makeWallArtTex(i),
+            emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.9
+        }), fx, 1.78, 0.024, art);
+        canvasMesh.castShadow = false;
+        canvasMesh.userData.artIndex = i;
+        frames.push(canvasMesh);
+        // a little picture light over each
+        cyl(0.018, 0.018, 0.09, 8, mat.alu(), fx, 2.02, 0.02, art).rotation.z = Math.PI / 2;
+    }
+    art.name = 'wallArt';
+    art.userData.frames = frames;
+    // likewise unprotected, and likewise on the back wall - see wallPad above
+    interactive(art, '🖼️ GALLERY WALL // CYCLE THE ARTWORK',
+                function () {
+                    const fs = art.userData.frames || [];
+                    for (let i = 0; i < fs.length; i++) {
+                        const next = ((fs[i].userData.artIndex || 0) + 1) % ART_TITLES.length;
+                        fs[i].userData.artIndex = next;
+                        const tex = makeWallArtTex(next);
+                        if (fs[i].material.map) fs[i].material.map.dispose();
+                        if (fs[i].material.emissiveMap) fs[i].material.emissiveMap.dispose();
+                        fs[i].material.map = tex;
+                        fs[i].material.emissiveMap = tex;
+                        fs[i].material.needsUpdate = true;
+                    }
+                    window.cribFeedback && window.cribFeedback('Gallery wall: ' +
+                        ART_TITLES[fs.length ? fs[0].userData.artIndex : 0]);
+                    window.playSfx && window.playSfx('click');
+                }, NEON.yellow);
+}
+
+// ---------------------------------------------------------------
+// LUXURY ARCADE LOUNGE - PHYSICAL ATTRACTIONS
+//
+// Real geometry, not panels. Every placement below was measured against the
+// live scene by tools/layout/measure-room.mjs and then checked with
+// tools/layout/plan-space.mjs --probe for 3D collisions, for on-screen
+// coverage through the actual fixed camera, and for what it would occlude.
+// The numbers and the reasoning are written up in tools/layout/PLACEMENT.md.
+//
+// Three rules this section keeps:
+//   1. Nothing here joins PROTECTED / PROTECTED_PROPS, so the fixed camera
+//      framing is byte-for-byte what it was.
+//   2. Every prop calls an EXISTING action - its own 3D experience in
+//      attract3d.js, the arcade's own game ids, or the lounge script's
+//      windows. One launch point per attraction and nowhere else: the five
+//      lounge activities are not in the arcade menu and not on the cinema
+//      wall. No second economy - scores and the BITZ payout still go through
+//      window.CyberArcade.Store / .Reward.
+//   3. Nothing existing is moved, resized or removed to make room.
+// ---------------------------------------------------------------
+
+/* local primitives this section needs and the shared helpers do not provide */
+function sph(r, seg, material, x, y, z, parent) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.max(6, seg >> 1)), material);
+    m.position.set(x, y, z);
+    m.castShadow = true; m.receiveShadow = true;
+    (parent || scene).add(m);
+    return m;
+}
+function tube(r, len, seg, material, x, y, z, parent) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg, 1, true), material);
+    m.position.set(x, y, z);
+    m.rotation.z = Math.PI / 2;            // lie the tube along x
+    m.material.side = THREE.DoubleSide;
+    m.castShadow = true; m.receiveShadow = true;
+    (parent || scene).add(m);
+    return m;
+}
+function ring(rOuter, thick, seg, material, x, y, z, parent) {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(rOuter, thick, 8, seg), material);
+    m.position.set(x, y, z);
+    m.castShadow = false;
+    (parent || scene).add(m);
+    return m;
+}
+
+/* Opens the 3D experience that belongs to this piece of equipment.
+   ------------------------------------------------------------------
+   These are NOT in the arcade menu and must never fall back to it: the whole
+   point is that the pool table is the only way to 8-ball, the foosball table
+   the only way to foosball, and so on. If the script that owns the game has
+   not finished loading we leave the click alone rather than opening a
+   different game.
+
+   Two of them are cabinet games launched by id - foosball on its own 2D
+   table and the racer from the cockpit - exactly as the Cyberball machine
+   launches pinball. Being registered `hidden` is what keeps them out of the
+   menu. The other three are 3D experiences in attract3d.js. */
+function launchAttraction(id) {
+    return function () {
+        if (window.launchRoomAttraction) { window.launchRoomAttraction(id); }
+        else if (window.openAttraction3D) { window.openAttraction3D(id); }
+        window.playSfx && window.playSfx('click');
+    };
+}
+
+/* A cabinet game that belongs to one piece of furniture. Never opens the
+   arcade MENU - openCyberArcadeGame goes straight into the game by id. */
+function launchCabinet(id) {
+    return function () {
+        if (window.openCyberArcadeGame) { window.openCyberArcadeGame(id); }
+        window.playSfx && window.playSfx('click');
+    };
+}
+
+const FELT = () => new THREE.MeshStandardMaterial({ color: 0x11713c, roughness: 0.96, metalness: 0.0 });
+
+/* ---- 1. POOL TABLE  (4.95, 2.15)  1.42 x 0.86 x 0.80 -------------------- */
+function buildPoolTable() {
+    const g = group('poolTable', 4.95, 0, 2.15);
+    const wood = mat.plastic(0x2b1a10, 0.6);
+    const trim = mat.metal(0xb98a3c, 0.35);
+
+    // carcass + legs
+    box(1.42, 0.16, 0.86, wood, 0, 0.70, 0, g);
+    for (const [lx, lz] of [[-0.58, -0.31], [0.58, -0.31], [-0.58, 0.31], [0.58, 0.31]]) {
+        box(0.14, 0.62, 0.14, wood, lx, 0.31, lz, g);
+        box(0.17, 0.05, 0.17, trim, lx, 0.04, lz, g);
+    }
+    // green felt bed, slightly inset so the rails read as rails
+    const bed = box(1.22, 0.03, 0.66, FELT(), 0, 0.795, 0, g);
+    bed.castShadow = false;
+    // cushions / rails
+    box(1.42, 0.09, 0.10, wood, 0, 0.825, -0.38, g);
+    box(1.42, 0.09, 0.10, wood, 0, 0.825,  0.38, g);
+    box(0.10, 0.09, 0.86, wood, -0.66, 0.825, 0, g);
+    box(0.10, 0.09, 0.86, wood,  0.66, 0.825, 0, g);
+    // six pockets: dark cups set into the rails, with the net below
+    const cup = mat.plastic(0x08060a, 0.85);
+    for (const [px, pz] of [[-0.60, -0.34], [0, -0.355], [0.60, -0.34],
+                            [-0.60,  0.34], [0, 0.355], [0.60,  0.34]]) {
+        cyl(0.065, 0.065, 0.055, 12, cup, px, 0.80, pz, g).receiveShadow = false;
+        cyl(0.055, 0.03, 0.09, 10, cup, px, 0.74, pz, g);
+    }
+    // a broken rack of balls, cue ball apart from the pack
+    const BALLS = [[0x0f0f14, 0.26, 0.00], [0xffd400, 0.33, -0.07], [0x1446c8, 0.33, 0.07],
+                   [0xd01818, 0.40, -0.13], [0x6a1fb8, 0.40, 0.00], [0xff7a18, 0.40, 0.13],
+                   [0x0d7a33, -0.18, -0.09], [0x8a2a12, -0.34, 0.12]];
+    for (const [c, bx, bz] of BALLS) sph(0.029, 12, mat.plastic(c, 0.18), bx, 0.838, bz, g);
+    sph(0.029, 12, mat.plastic(0xf4f1e8, 0.16), -0.46, 0.838, -0.02, g);
+    // triangle rack hung on the near rail
+    ring(0.085, 0.009, 3, mat.plastic(0x3a2616, 0.6), 0.44, 0.60, 0.44, g).rotation.x = Math.PI / 2;
+    // two cues leaning on the far corner
+    for (let i = 0; i < 2; i++) {
+        const cue = cyl(0.009, 0.016, 1.46, 8, mat.plastic(0xc8a068, 0.4),
+                        -0.70 - i * 0.07, 0.73, -0.40 + i * 0.05, g);
+        cue.rotation.z = 0.20 + i * 0.03;
+        cue.rotation.x = -0.12;
+    }
+    // under-rail accent strip, matching the room's neon language
+    const lip = box(1.40, 0.018, 0.84, mat.emissive(NEON.lime, 1.5), 0, 0.615, 0, g);
+    lip.castShadow = false; lip.receiveShadow = false;
+
+    interactive(g, '\u{1F3B1} POOL TABLE // BREAK OFF IN 3D 8-BALL', launchAttraction('pool'), NEON.lime);
+    return g;
+}
+
+/* ---- 2. RACING COCKPIT  (5.00, 0.85)  1.42 x 0.98 x 1.22 ----------------
+   Laid out with the monitor at the -z end and the seat at +z, so the screen
+   faces the camera and the driver faces away from it. */
+function buildRacingCockpit() {
+    const g = group('cybergpRig', 5.00, 0, 0.85);
+    const frame = mat.metal(0x24262e, 0.38);
+    const alu = mat.alu(0x8e97a6);
+
+    // RGB floor platform
+    box(1.42, 0.07, 0.98, mat.plastic(0x15131d, 0.5), 0, 0.035, 0, g);
+    const glowRing = box(1.46, 0.022, 1.02, mat.emissive(NEON.pink, 1.9), 0, 0.012, 0, g);
+    glowRing.castShadow = false;
+
+    // chassis rails
+    for (const sx of [-0.30, 0.30]) {
+        box(0.09, 0.09, 0.92, frame, sx, 0.13, 0.00, g);
+        box(0.07, 0.30, 0.07, frame, sx, 0.26, -0.40, g);   // front uprights
+        box(0.07, 0.46, 0.07, frame, sx, 0.34, 0.38, g);    // seat mounts
+    }
+    box(0.70, 0.08, 0.08, frame, 0, 0.42, -0.40, g);        // front cross member
+
+    // bucket seat, tipped back
+    const seat = new THREE.Group();
+    seat.position.set(0, 0.45, 0.30);
+    g.add(seat);
+    box(0.46, 0.09, 0.46, mat.fabric(0x1b1b24), 0, 0, 0, seat);          // base
+    const back = box(0.44, 0.62, 0.10, mat.fabric(0x1b1b24), 0, 0.33, 0.20, seat);
+    back.rotation.x = -0.18;
+    for (const sx of [-0.22, 0.22]) {                                     // bolsters
+        box(0.07, 0.52, 0.16, mat.fabric(0x2a1230), sx, 0.30, 0.14, seat).rotation.x = -0.18;
+        box(0.09, 0.07, 0.42, mat.fabric(0x2a1230), sx, 0.045, -0.02, seat);
+    }
+    const headrest = box(0.26, 0.16, 0.09, mat.fabric(0x2a1230), 0, 0.66, 0.26, seat);
+    headrest.rotation.x = -0.18;
+    // harness straps
+    for (const sx of [-0.10, 0.10])
+        box(0.05, 0.44, 0.012, mat.plastic(0xd81e5b, 0.6), sx, 0.34, 0.11, seat).rotation.x = -0.2;
+
+    // wheel deck, wheel and shifter
+    box(0.44, 0.06, 0.26, alu, 0, 0.60, -0.26, g);
+    const hub = cyl(0.055, 0.055, 0.10, 12, mat.plastic(0x101018, 0.4), 0, 0.68, -0.30, g);
+    hub.rotation.x = 1.15;
+    const wheel = ring(0.145, 0.022, 20, mat.plastic(0x16161e, 0.45), 0, 0.70, -0.325, g);
+    wheel.rotation.x = 1.15 + Math.PI / 2;
+    for (let i = 0; i < 3; i++) {                                         // spokes
+        const sp = box(0.012, 0.135, 0.02, alu, 0, 0.70, -0.325, g);
+        sp.rotation.x = 1.15;
+        sp.rotation.z = i * (Math.PI * 2 / 3);
+        sp.castShadow = false;
+    }
+    const wheelLed = ring(0.118, 0.008, 18, mat.emissive(NEON.cyan, 2.2), 0, 0.70, -0.315, g);
+    wheelLed.rotation.x = 1.15 + Math.PI / 2;
+    box(0.05, 0.22, 0.05, alu, 0.30, 0.66, -0.20, g);                     // shifter post
+    sph(0.035, 10, mat.plastic(0xd81e5b, 0.3), 0.30, 0.79, -0.20, g);     // shift knob
+
+    // pedal box
+    box(0.34, 0.07, 0.22, alu, 0, 0.19, -0.42, g);
+    for (const px of [-0.10, 0.02, 0.12]) {
+        const pedal = box(0.075, 0.16, 0.035, mat.metal(0x6e7684, 0.3), px, 0.28, -0.45, g);
+        pedal.rotation.x = -0.5;
+    }
+
+    // curved monitor on a mast, screen facing +z (toward the camera)
+    box(0.22, 0.05, 0.20, alu, 0, 0.09, -0.46, g);
+    box(0.09, 0.56, 0.09, frame, 0, 0.40, -0.46, g);
+    const monitor = new THREE.Group();
+    monitor.position.set(0, 0.95, -0.44);
+    monitor.rotation.x = 0.16;                 // tipped down toward the driver
+    g.add(monitor);
+    box(0.98, 0.42, 0.045, mat.plastic(0x0e0e14, 0.5), 0, 0, -0.02, monitor);
+    const face = box(0.92, 0.36, 0.014, mat.screen(0x0a1a2a, 0.9), 0, 0, 0.012, monitor);
+    face.castShadow = false;
+    buildRacePreview(face);
+    // side wings, so it reads as a curved ultrawide rather than a flat slab
+    for (const s of [-1, 1]) {
+        const wing = box(0.20, 0.40, 0.04, mat.plastic(0x0e0e14, 0.5), s * 0.555, 0, 0.03, monitor);
+        wing.rotation.y = s * 0.34;
+    }
+    const halo = box(1.00, 0.46, 0.012, mat.emissive(NEON.pink, 1.2), 0, 0, -0.05, monitor);
+    halo.castShadow = false;
+
+    interactive(g, '\u{1F3CE}\u{FE0F} CYBER GP COCKPIT // START THE RACE',
+                MODEL_ACTIONS.cybergp, NEON.pink);
+    return g;
+}
+
+/* The cockpit monitor runs a scripted chase-cam preview. It is a canvas
+   animation, NOT a second racing engine - clicking the rig opens the real
+   Cyber Racer. */
+function buildRacePreview(screenMesh) {
+    const W = 320, H = 126;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    screenMesh.material = new THREE.MeshStandardMaterial({
+        map: tex, emissiveMap: tex, emissive: 0xffffff,
+        emissiveIntensity: 1.25, roughness: 0.2, metalness: 0.0, toneMapped: true
+    });
+
+    const rivals = [{ u: -0.42, d: 0.62 }, { u: 0.30, d: 0.78 }, { u: 0.08, d: 0.40 }];
+    let scroll = 0, curve = 0, lap = 1, next = 0, last = 0;
+
+    crib3d.ticks.push(function (t) {
+        if (t - last < 0.05) { return; }       // ~20fps is plenty for a prop
+        const dt = Math.min(0.2, t - last || 0.05);
+        last = t;
+        scroll = (scroll + dt * 2.6) % 1;
+        curve = Math.sin(t * 0.55) * 0.75;
+        if (t > next) { next = t + 6.5; lap = lap % 3 + 1; }
+
+        const hz = H * 0.34;                    // horizon
+        // sky and ground
+        const sky = ctx.createLinearGradient(0, 0, 0, hz);
+        sky.addColorStop(0, '#120a2e'); sky.addColorStop(1, '#4b1d5e');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz);
+        ctx.fillStyle = '#0b0b12'; ctx.fillRect(0, hz, W, H - hz);
+        // distant skyline
+        ctx.fillStyle = '#1d1340';
+        for (let i = 0; i < 16; i++) {
+            const bw = 10 + ((i * 37) % 13);
+            const bh = 6 + ((i * 53) % 22);
+            ctx.fillRect(((i * 23) - curve * 14) % (W + 40) - 20, hz - bh, bw, bh);
+        }
+        // road: a trapezoid bent by `curve`
+        const vx = W / 2 + curve * 52;
+        ctx.beginPath();
+        ctx.moveTo(vx - 9, hz); ctx.lineTo(vx + 9, hz);
+        ctx.lineTo(W / 2 + 150, H); ctx.lineTo(W / 2 - 150, H);
+        ctx.closePath();
+        ctx.fillStyle = '#23242c'; ctx.fill();
+        // dashes down the centre, spaced in perspective
+        ctx.fillStyle = '#e8e4d0';
+        for (let i = 0; i < 9; i++) {
+            const p = ((i + scroll) / 9);
+            const yy = hz + (H - hz) * p * p;
+            const halfW = 9 + (141 * p * p);
+            const cxx = vx + (W / 2 - vx) * (p * p);
+            const dh = Math.max(1.2, 9 * p * p);
+            ctx.fillRect(cxx - halfW * 0.035, yy, Math.max(1.5, halfW * 0.07), dh);
+        }
+        // kerb stripes
+        for (let i = 0; i < 9; i++) {
+            const p = ((i + scroll * 1.0) / 9);
+            const yy = hz + (H - hz) * p * p;
+            const halfW = 9 + (141 * p * p);
+            const cxx = vx + (W / 2 - vx) * (p * p);
+            ctx.fillStyle = (i % 2) ? '#d81e5b' : '#f4f1e8';
+            const kh = Math.max(1.2, 8 * p * p);
+            ctx.fillRect(cxx - halfW - 4, yy, Math.max(2, halfW * 0.09), kh);
+            ctx.fillRect(cxx + halfW - 1, yy, Math.max(2, halfW * 0.09), kh);
+        }
+        // rival cars
+        for (const r of rivals) {
+            r.d = r.d - dt * 0.07;
+            if (r.d < 0.18) { r.d = 0.95; r.u = (Math.random() * 1.4) - 0.7; }
+            const p = 1 - r.d;
+            const yy = hz + (H - hz) * p * p;
+            const halfW = 9 + (141 * p * p);
+            const cxx = vx + (W / 2 - vx) * (p * p) + r.u * halfW * 0.62;
+            const cw = Math.max(3, halfW * 0.30), ch = Math.max(2, cw * 0.56);
+            ctx.fillStyle = '#00f3ff';
+            ctx.fillRect(cxx - cw / 2, yy - ch, cw, ch);
+            ctx.fillStyle = '#fff01f';
+            ctx.fillRect(cxx - cw / 2, yy - ch * 0.35, cw, Math.max(1, ch * 0.22));
+        }
+        // HUD
+        ctx.fillStyle = '#39ff14';
+        ctx.font = 'bold 13px monospace';
+        ctx.fillText('LAP ' + lap + '/3', 8, 17);
+        ctx.font = 'bold 20px monospace';
+        ctx.fillStyle = '#fff01f';
+        const spd = 180 + Math.round(Math.sin(t * 1.3) * 26);
+        ctx.fillText(spd + '', W - 72, 22);
+        ctx.font = 'bold 9px monospace';
+        ctx.fillStyle = '#9fb0c8';
+        ctx.fillText('KM/H', W - 30, 22);
+        ctx.fillStyle = '#00f3ff';
+        ctx.font = 'bold 9px monospace';
+        ctx.fillText('CYBER GP  //  ATTRACT MODE', 8, H - 7);
+        tex.needsUpdate = true;
+    });
+}
+/* ---- 3. FOOSBALL TABLE  (5.65, -2.33) rotY 90  world 0.70 x 1.14 x 0.95 -- */
+function buildFoosball() {
+    /* x 5.72, not 5.65: the rods and their handles stick out past the
+       cabinet on both sides, and at 5.65 the near handles came within 0.11m
+       of the rover's route (it needs 0.22m). */
+    const g = group('foosball', 5.72, 0, -2.33);
+    g.rotation.y = Math.PI / 2;                 // long axis runs along world z
+    const shell = mat.plastic(0x171a24, 0.5);
+    const alu = mat.alu(0xa6aeba);
+
+    // cabinet
+    box(1.04, 0.26, 0.70, shell, 0, 0.78, 0, g);
+    const bed = box(0.94, 0.03, 0.60, FELT(), 0, 0.905, 0, g);
+    bed.castShadow = false;
+    // pitch markings
+    for (const [mw, md, mx] of [[0.012, 0.60, 0], [0.012, 0.60, -0.38], [0.012, 0.60, 0.38]])
+        box(mw, 0.004, md, mat.emissive(0xf4f1e8, 0.5), mx, 0.922, 0, g).castShadow = false;
+    ring(0.12, 0.006, 16, mat.emissive(0xf4f1e8, 0.5), 0, 0.922, 0, g).rotation.x = Math.PI / 2;
+    // rails + legs
+    box(1.04, 0.10, 0.07, shell, 0, 0.955, -0.345, g);
+    box(1.04, 0.10, 0.07, shell, 0, 0.955,  0.345, g);
+    for (const [lx, lz] of [[-0.43, -0.28], [0.43, -0.28], [-0.43, 0.28], [0.43, 0.28]])
+        box(0.10, 0.65, 0.10, shell, lx, 0.325, lz, g);
+    // eight rods with player figures; two teams, cyan and pink
+    const ROWS = [[-0.40, 2, 0], [-0.24, 3, 1], [-0.08, 5, 0], [0.04, 2, 1],
+                  [0.16, 5, 1], [0.28, 3, 0], [0.40, 2, 1], [0.08, 1, 0]];
+    for (const [rx, count, team] of ROWS) {
+        const rod = cyl(0.011, 0.011, 0.80, 8, alu, rx, 0.985, 0, g);
+        rod.rotation.x = Math.PI / 2;
+        const colour = team ? 0xff00a0 : 0x00f3ff;
+        for (let i = 0; i < count; i++) {
+            const pz = count === 1 ? 0 : -0.21 + (i * 0.42 / (count - 1));
+            box(0.035, 0.075, 0.030, mat.plastic(colour, 0.35), rx, 0.955, pz, g);
+            box(0.05, 0.028, 0.05, mat.plastic(colour, 0.35), rx, 0.918, pz, g);
+            sph(0.021, 8, mat.plastic(0xf0d8b8, 0.4), rx, 0.998, pz, g);
+        }
+        // handles out both ends
+        for (const s of [-1, 1]) {
+            const h = cyl(0.019, 0.019, 0.075, 8, mat.rubber(0x0f0f14), rx, 0.985, s * 0.42, g);
+            h.rotation.x = Math.PI / 2;
+        }
+    }
+    // the ball, plus score sliders on the end rail
+    sph(0.017, 10, mat.plastic(0xfff01f, 0.2), 0.18, 0.936, -0.14, g);
+    for (const s of [-1, 1]) {
+        const bar = box(0.26, 0.05, 0.03, mat.plastic(0x0b0b12, 0.6), s * 0.28, 1.03, -0.345, g);
+        bar.castShadow = false;
+        for (let i = 0; i < 5; i++)
+            box(0.03, 0.038, 0.012, mat.emissive(s > 0 ? NEON.pink : NEON.cyan, 1.6),
+                s * 0.28 - 0.095 + i * 0.0475, 1.03, -0.332, g).castShadow = false;
+    }
+    // ball return cup on the side
+    cyl(0.045, 0.045, 0.05, 12, mat.plastic(0x08060a, 0.8), 0.47, 0.80, 0.30, g);
+    // base glow
+    const glow = box(1.06, 0.02, 0.72, mat.emissive(NEON.cyan, 1.5), 0, 0.655, 0, g);
+    glow.castShadow = false;
+
+    interactive(g, '⚽ FOOSBALL TABLE // ELEVEN A SIDE, FIRST TO FIVE',
+                launchCabinet('foos'), NEON.cyan);
+    return g;
+}
+
+/* ---- 4. BASKETBALL CABINET  (5.56, -3.47)  0.92 x 0.86 x 1.95 ----------
+   Backboards at the -z end, ball-return ramp running out toward +z (the
+   camera), which is also the side a player would stand on. */
+function buildHoopsCabinet() {
+    /* z -3.40, not -3.47: the backboard mounting arms reach 0.48m behind the
+       cabinet, and at -3.47 they went 0.05m through the back wall. */
+    const g = group('hoopsCab', 5.56, 0, -3.40);
+    const shell = mat.plastic(0x1a1226, 0.5);
+    const alu = mat.alu(0x9aa4b2);
+
+    // base cabinet
+    box(0.92, 0.80, 0.84, shell, 0, 0.40, 0, g);
+    box(0.96, 0.06, 0.88, mat.plastic(0x0f0b16, 0.6), 0, 0.03, 0, g);
+    // side panels with art stripes
+    for (const s of [-1, 1]) {
+        const stripe = box(0.012, 0.52, 0.70, mat.emissive(s > 0 ? NEON.pink : NEON.cyan, 1.3),
+                           s * 0.465, 0.48, 0.02, g);
+        stripe.castShadow = false;
+    }
+    // ball return ramp, tilted toward the player
+    const ramp = box(0.86, 0.035, 0.52, mat.plastic(0x241a33, 0.55), 0, 0.90, 0.22, g);
+    ramp.rotation.x = -0.22;
+    for (const s of [-1, 1]) box(0.04, 0.12, 0.52, shell, s * 0.43, 0.95, 0.22, g).rotation.x = -0.22;
+    // two balls resting in the trough
+    sph(0.075, 12, mat.rubber(0xd8601c), -0.20, 0.99, 0.40, g);
+    sph(0.075, 12, mat.rubber(0xd8601c), 0.02, 0.99, 0.40, g);
+
+    // the two backboards + rims, side by side
+    for (const s of [-1, 1]) {
+        const bb = new THREE.Group();
+        bb.position.set(s * 0.21, 1.46, -0.26);
+        g.add(bb);
+        box(0.38, 0.30, 0.03, mat.glass(0xcfe6f2, 0.3), 0, 0, 0, bb);
+        box(0.40, 0.32, 0.012, mat.emissive(0xf4f1e8, 0.5), 0, 0, -0.018, bb).castShadow = false;
+        box(0.18, 0.13, 0.014, mat.emissive(NEON.yellow, 1.2), 0, -0.04, 0.012, bb).castShadow = false;
+        // rim + net
+        const rim = ring(0.085, 0.009, 16, mat.metal(0xd8601c, 0.3), 0, -0.14, 0.10, bb);
+        rim.rotation.x = Math.PI / 2;
+        for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            const strand = cyl(0.003, 0.003, 0.12, 4, mat.plastic(0xe8e4d0, 0.8),
+                               Math.cos(a) * 0.072, -0.20, 0.10 + Math.sin(a) * 0.072, bb);
+            strand.castShadow = false;
+        }
+        // mounting arm
+        box(0.05, 0.05, 0.20, alu, s * 0.21, 1.46, -0.38, g);
+    }
+    // upright mast behind the boards
+    box(0.14, 1.20, 0.10, alu, 0, 1.22, -0.40, g);
+
+    /* Marquee at 1.78, not 1.83: the cinema wall's soundbar runs along this
+       stretch at y 1.945, and the taller header met it by 0.015m. */
+    const head = box(0.94, 0.26, 0.14, shell, 0, 1.78, -0.26, g);
+    const marq = box(0.84, 0.18, 0.015, mat.emissive(NEON.yellow, 1.9), 0, 1.78, -0.185, g);
+    marq.castShadow = false;
+    const chasers = [];
+    for (let i = 0; i < 7; i++) {
+        const bulb = sph(0.016, 8, mat.emissive([NEON.pink, NEON.cyan, NEON.lime][i % 3], 2.0),
+                         -0.36 + i * 0.12, 1.91, -0.22, g);
+        bulb.castShadow = false;
+        chasers.push(bulb);
+    }
+    // twin score panels on the cabinet front
+    for (const s of [-1, 1]) {
+        const p = box(0.26, 0.16, 0.014, mat.emissive(s > 0 ? NEON.pink : NEON.cyan, 1.8),
+                      s * 0.22, 0.60, 0.425, g);
+        p.castShadow = false;
+    }
+    // chaser lights round the header, reusing the shared tick list
+    crib3d.ticks.push(function (t) {
+        const on = Math.floor(t * 4) % chasers.length;
+        for (let i = 0; i < chasers.length; i++)
+            chasers[i].material.emissiveIntensity = (i === on) ? 3.2 : 0.7;
+    });
+
+    interactive(g, '\u{1F3C0} TWIN-HOOP CAGE // STEP UP AND SHOOT',
+                launchAttraction('hoops'), NEON.yellow);
+    return g;
+}
+
+/* ---- 5. DARTBOARD  (4.68, -3.82) wall-mounted, y 0.98..1.93 -------------- */
+function buildDartboard() {
+    const g = group('dartsWall', 4.68, 0, -3.82);
+
+    // backing cabinet panel
+    box(0.80, 0.95, 0.05, mat.plastic(0x1d1526, 0.6), 0, 1.455, -0.025, g);
+    // the board itself, facing +z
+    const boardTex = makeDartFaceTex();
+    const board = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.235, 0.235, 0.035, 36),
+        new THREE.MeshStandardMaterial({ map: boardTex, emissiveMap: boardTex,
+            emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.82, metalness: 0.0 }));
+    board.position.set(0, 1.53, 0.035);
+    board.rotation.x = Math.PI / 2;
+    board.castShadow = true;
+    g.add(board);
+    // the glowing LED surround
+    const led = ring(0.258, 0.013, 36, mat.emissive(NEON.lime, 2.4), 0, 1.53, 0.040, g);
+    const led2 = ring(0.282, 0.007, 36, mat.emissive(NEON.cyan, 1.6), 0, 1.53, 0.030, g);
+    // wire surround + number ring carrier
+    cyl(0.245, 0.245, 0.02, 36, mat.metal(0x55606e, 0.3), 0, 1.53, 0.012, g).rotation.x = Math.PI / 2;
+    // three darts stuck in the board
+    for (const [dx, dy, ang] of [[0.07, 1.60, 0.5], [-0.10, 1.49, -0.3], [0.03, 1.44, 0.9]]) {
+        const shaft = cyl(0.005, 0.005, 0.11, 6, mat.alu(0xc8ccd4), dx, dy, 0.09, g);
+        shaft.rotation.x = Math.PI / 2 + 0.22; shaft.rotation.z = ang;
+        const fl = box(0.026, 0.026, 0.004, mat.emissive(NEON.pink, 1.4), dx, dy + 0.012, 0.145, g);
+        fl.rotation.z = ang; fl.castShadow = false;
+    }
+    // score strip under the board
+    const strip = box(0.56, 0.12, 0.018, mat.emissive(NEON.yellow, 1.7), 0, 1.09, 0.012, g);
+    strip.castShadow = false;
+    for (let i = 0; i < 3; i++)
+        box(0.10, 0.07, 0.008, mat.emissive(0x06080e, 0.3), -0.16 + i * 0.16, 1.09, 0.024, g)
+            .castShadow = false;
+    /* No floor oche marker: the rover's route passes under this wall, and a
+       floor decal there would be the one new thing standing in its path. */
+
+    // slow pulse on the LED ring
+    crib3d.ticks.push(function (t) {
+        const p = 1.8 + Math.sin(t * 1.6) * 0.8;
+        led.material.emissiveIntensity = p;
+        led2.material.emissiveIntensity = 1.0 + Math.sin(t * 1.6 + 1.0) * 0.6;
+    });
+
+    interactive(g, '\u{1F3AF} NEON DARTBOARD // 301 AT THE OCHE',
+                launchAttraction('darts'), NEON.lime);
+    return g;
+}
+
+/* 20 alternating wedges, a double and treble band and a bull - drawn once. */
+function makeDartFaceTex() {
+    const N = 256;
+    const cv = document.createElement('canvas');
+    cv.width = N; cv.height = N;
+    const c = cv.getContext('2d');
+    const cx = N / 2, cy = N / 2, R = N / 2 - 2;
+    c.fillStyle = '#0b0b12'; c.fillRect(0, 0, N, N);
+    const NUMS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+    for (let i = 0; i < 20; i++) {
+        const a0 = (i / 20) * Math.PI * 2 - Math.PI / 20;
+        const a1 = a0 + Math.PI / 10;
+        // body
+        c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R * 0.90, a0, a1); c.closePath();
+        c.fillStyle = (i % 2) ? '#e8e2cc' : '#14141c'; c.fill();
+        // treble band
+        c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R * 0.58, a0, a1); c.closePath();
+        c.save(); c.clip();
+        c.beginPath(); c.arc(cx, cy, R * 0.52, 0, Math.PI * 2); c.lineWidth = R * 0.10;
+        c.strokeStyle = (i % 2) ? '#d01818' : '#0d7a33'; c.stroke();
+        c.restore();
+        // double band at the rim
+        c.beginPath(); c.arc(cx, cy, R * 0.855, a0, a1); c.lineWidth = R * 0.085;
+        c.strokeStyle = (i % 2) ? '#d01818' : '#0d7a33'; c.stroke();
+        // number on the outer ring
+        const am = (a0 + a1) / 2;
+        c.fillStyle = '#f4f1e8';
+        c.font = 'bold 17px monospace';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(String(NUMS[i]), cx + Math.cos(am) * R * 0.955, cy + Math.sin(am) * R * 0.955);
+    }
+    // bull + outer bull
+    c.beginPath(); c.arc(cx, cy, R * 0.105, 0, Math.PI * 2); c.fillStyle = '#0d7a33'; c.fill();
+    c.beginPath(); c.arc(cx, cy, R * 0.046, 0, Math.PI * 2); c.fillStyle = '#d01818'; c.fill();
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+}
+/* ---- 6. CINEMA WALL  (5.25, -3.80)  1.75 x 0.20, y 2.05..3.15 -----------
+   Sits ABOVE the dartboard (top 1.93) and above the hoops cabinet (top 1.95),
+   which is how all three fit on the only free run of back wall. */
+function buildCinemaWall() {
+    const g = group('cinemaWall', 5.25, 0, -3.80);
+    const bezel = mat.plastic(0x0c0c13, 0.52);
+    const alu = mat.alu(0x8e97a6);
+
+    // backlit wall treatment: a wide glow plate behind a slimmer bezel
+    const wash = box(1.86, 1.30, 0.012, mat.emissive(NEON.pink, 1.15), 0, 2.60, -0.055, g);
+    wash.castShadow = false;
+    const wash2 = box(1.78, 1.21, 0.012, mat.emissive(NEON.cyan, 0.85), 0, 2.60, -0.045, g);
+    wash2.castShadow = false;
+    // bezel + screen
+    box(1.75, 1.10, 0.07, bezel, 0, 2.60, 0, g);
+    const face = box(1.62, 0.96, 0.014, mat.screen(0x08121e, 0.9), 0, 2.62, 0.042, g);
+    face.castShadow = false;
+    buildCinemaFeed(face);
+    // acoustic side fins
+    for (const s of [-1, 1]) {
+        const fin = box(0.10, 1.10, 0.14, mat.fabric(0x201826), s * 0.93, 2.60, 0.03, g);
+        fin.rotation.y = -s * 0.22;
+    }
+    // soundbar directly under the screen
+    box(1.30, 0.11, 0.13, bezel, 0, 2.00, 0.05, g);
+    for (let i = 0; i < 9; i++)
+        cyl(0.028, 0.028, 0.012, 10, mat.plastic(0x1b1b24, 0.8),
+            -0.52 + i * 0.13, 2.00, 0.118, g).rotation.x = Math.PI / 2;
+    const barLed = box(1.22, 0.014, 0.014, mat.emissive(NEON.lime, 1.8), 0, 1.945, 0.115, g);
+    barLed.castShadow = false;
+
+    /* Console shelf under the left half - real hardware, not a decal.
+       Its span and stand-off are both constrained: it must stop short of the
+       basketball cabinet's marquee (which starts at world x 5.08) and stand
+       proud of the dartboard, whose glowing LED surround reaches out to world
+       z -3.767. Hence 0.66 wide at local x -0.57, and z 0.20 rather than 0.10. */
+    box(0.66, 0.045, 0.26, alu, -0.57, 1.80, 0.20, g);
+    for (const s of [-1, 1]) box(0.03, 0.17, 0.22, alu, -0.57 + s * 0.30, 1.72, 0.20, g);
+    // two consoles and a controller
+    box(0.30, 0.075, 0.20, mat.plastic(0x14141c, 0.4), -0.74, 1.86, 0.20, g);
+    box(0.22, 0.012, 0.012, mat.emissive(NEON.cyan, 2.0), -0.74, 1.86, 0.302, g).castShadow = false;
+    box(0.24, 0.10, 0.19, mat.plastic(0x1e1526, 0.45), -0.46, 1.875, 0.20, g);
+    box(0.012, 0.07, 0.012, mat.emissive(NEON.pink, 2.0), -0.46, 1.875, 0.298, g).castShadow = false;
+    const pad = box(0.115, 0.035, 0.075, mat.plastic(0x23232e, 0.5), -0.28, 1.84, 0.21, g);
+    pad.rotation.y = 0.4;
+
+    interactive(g, '\u{1F3AC} CINEMA GAMING WALL // OPEN THE BIG SCREEN',
+                function () {
+                    if (window.openCinemaWall) { window.openCinemaWall(); }
+                    else if (window.openWindow) { window.openWindow('win-blog'); }
+                    window.playSfx && window.playSfx('click');
+                }, NEON.pink);
+    return g;
+}
+
+/* Attract loop for the cinema screen: a slow channel carousel. No media is
+   played and no state is kept - clicking the wall opens the real cinema. */
+function buildCinemaFeed(screenMesh) {
+    const W = 352, H = 208;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    screenMesh.material = new THREE.MeshStandardMaterial({
+        map: tex, emissiveMap: tex, emissive: 0xffffff,
+        emissiveIntensity: 1.3, roughness: 0.2, metalness: 0.0, toneMapped: true
+    });
+
+    const CHANNELS = [
+        { name: 'CRITTER CAM',   tint: '#0d7a33', accent: '#39ff14' },
+        { name: 'RETRO ARCADE',  tint: '#2a1046', accent: '#ff00a0' },
+        { name: 'CYBER GP LIVE', tint: '#0a2140', accent: '#00f3ff' },
+        { name: 'DEVLOG',        tint: '#3a2208', accent: '#fff01f' }
+    ];
+    let ch = 0, nextCh = 0, last = 0, bars = [];
+    for (let i = 0; i < 24; i++) bars.push(Math.random());
+
+    crib3d.ticks.push(function (t) {
+        if (t - last < 0.07) { return; }
+        last = t;
+        if (t > nextCh) { nextCh = t + 7.5; ch = (ch + 1) % CHANNELS.length; }
+        const C = CHANNELS[ch];
+
+        ctx.fillStyle = C.tint; ctx.fillRect(0, 0, W, H);
+        // scan sheen
+        const sheen = ctx.createLinearGradient(0, 0, W, H);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.05)');
+        sheen.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+        sheen.addColorStop(1, 'rgba(255,255,255,0.06)');
+        ctx.fillStyle = sheen; ctx.fillRect(0, 0, W, H);
+
+        // a moving abstract "programme": stacked bars that breathe
+        for (let i = 0; i < bars.length; i++) {
+            bars[i] += (Math.sin(t * 1.1 + i * 0.6) * 0.5 + 0.5 - bars[i]) * 0.12;
+            const bh = 10 + bars[i] * 92;
+            ctx.fillStyle = C.accent;
+            ctx.globalAlpha = 0.25 + bars[i] * 0.55;
+            ctx.fillRect(12 + i * 14, H - 46 - bh, 9, bh);
+        }
+        ctx.globalAlpha = 1;
+
+        // letterbox bars + channel plate
+        ctx.fillStyle = 'rgba(4,4,8,0.85)';
+        ctx.fillRect(0, 0, W, 30); ctx.fillRect(0, H - 34, W, 34);
+        ctx.fillStyle = C.accent;
+        ctx.font = 'bold 17px monospace';
+        ctx.fillText(C.name, 12, 21);
+        ctx.fillStyle = '#f4f1e8';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText('CH ' + String(ch + 1).padStart(2, '0'), W - 62, 20);
+        ctx.fillStyle = '#9fb0c8';
+        ctx.font = '10px monospace';
+        ctx.fillText('CINEMA GAMING WALL  //  CLICK TO OPEN', 12, H - 13);
+        // a blinking REC dot, so it reads as live at a glance
+        if (Math.floor(t * 1.5) % 2 === 0) {
+            ctx.fillStyle = '#d81e5b';
+            ctx.beginPath(); ctx.arc(W - 20, H - 17, 5, 0, Math.PI * 2); ctx.fill();
+        }
+        tex.needsUpdate = true;
+    });
+}
+
+/* The heading the arcade corner is built on. The arcade cabinet reaches it
+   with rotation.y -1.25 because its front is its local -z; the Cyberball
+   table and the bar counter both front their local +z, so for them the
+   bearing IS the rotation. Keep these three in step: if one turns, they all
+   look wrong. */
+const BAR_FACING = 1.891;          // 108.4 deg - the arcade corner's heading
+
+/* ---- 7. BAR COUNTER  (-2.95, 5.30)  1.10 x 0.60 x 1.10 ------------------
+   A decorative beverage station: the taps pour a fictional mixer. There is no
+   purchasing and no alcohol-sales behaviour anywhere in it.
+
+   FACING, 2026-12: the bar used to look down the wall (+z) while the arcade
+   cabinet and the Cyberball table beside it fronted the room. All three now
+   share one heading. The arcade's front is its local -z at rotation.y -1.25,
+   which points to world (0.949, -0.315); the pinball's front is its local +z,
+   so its rotation.y 1.891 IS that bearing. This counter's front is also its
+   local +z - the foot rail, the front panelling, the fridge and the drip tray
+   all sit at positive z - so it takes the same 1.891.
+
+   The counter is 1.10m where it used to be 1.45m, and that is the price of
+   the turn rather than a style choice. Turned to face the room, the bar's
+   length runs along the wall instead of across it, and the wall is full: the
+   arcade, the Cyberball table and the floor's near edge leave a 1.42m pocket
+   where the old 1.45m counter needed 1.66m once rotated. Sliding the pinball
+   back 0.26m - far enough to touch the arcade - still left only 6mm. At 1.10m
+   the whole piece fits with real clearance and nothing else in the room had
+   to move. Every part below is re-spaced for the shorter top; the group is
+   NOT scaled, which would have turned the tap tower, the glasses and the foot
+   rail into ellipses. */
+function buildBarCounter() {
+    const g = group('miniBar', -2.95, 0, 5.30);
+    g.rotation.y = BAR_FACING;
+    const carcass = mat.plastic(0x2a1c12, 0.6);
+    const stone = new THREE.MeshStandardMaterial({ color: 0x2b2f3a, roughness: 0.3, metalness: 0.2 });
+    const alu = mat.alu(0xb4bcc8);
+
+    // body, toe kick, stone top, brass foot rail
+    box(1.10, 0.96, 0.56, carcass, 0, 0.52, 0, g);
+    box(1.04, 0.08, 0.50, mat.plastic(0x16100c, 0.7), 0, 0.04, 0, g);
+    box(1.16, 0.06, 0.66, stone, 0, 1.03, 0, g);
+    box(1.16, 0.035, 0.035, mat.metal(0xb98a3c, 0.3), 0, 1.07, 0.315, g).castShadow = false;
+    const rail = cyl(0.022, 0.022, 0.98, 10, mat.metal(0xb98a3c, 0.3), 0, 0.22, 0.34, g);
+    rail.rotation.z = Math.PI / 2;
+    for (const s of [-1, 1]) cyl(0.024, 0.024, 0.22, 8, mat.metal(0xb98a3c, 0.3), s * 0.46, 0.11, 0.34, g);
+    // front panelling + under-counter LED - three bays now, not four
+    for (let i = 0; i < 3; i++)
+        box(0.30, 0.70, 0.02, mat.plastic(0x33200f, 0.65), -0.355 + i * 0.355, 0.56, 0.29, g);
+    const underLed = box(1.06, 0.016, 0.016, mat.emissive(NEON.warm, 2.0), 0, 0.985, 0.30, g);
+    underLed.castShadow = false;
+
+    // --- mini-fridge, glass door, set into the left bay
+    const fr = new THREE.Group();
+    fr.position.set(-0.355, 0.50, 0.30);                 // centred on the left bay
+    g.add(fr);
+    box(0.40, 0.60, 0.04, mat.tintGlass(0x0d1a22), 0, 0, 0, fr).castShadow = false;
+    box(0.43, 0.64, 0.02, mat.plastic(0x0f0f16, 0.5), 0, 0, -0.012, fr);
+    const chill = box(0.36, 0.56, 0.012, mat.emissive(NEON.cyan, 1.1), 0, 0, -0.02, fr);
+    chill.castShadow = false;
+    // two shelves of cans behind the glass - four across the narrower door
+    for (let row = 0; row < 2; row++)
+        for (let i = 0; i < 4; i++)
+            cyl(0.027, 0.027, 0.085, 10, mat.plastic([0xd01818, 0x0d7a33, 0xfff01f, 0x2a6ad8][i], 0.35),
+                -0.12 + i * 0.08, -0.17 + row * 0.24, -0.08, fr);
+    cyl(0.012, 0.012, 0.26, 8, alu, 0.15, 0, 0.035, fr);           // door handle
+
+    // --- dual-tap dispenser on the countertop
+    const tap = new THREE.Group();
+    /* z 0.02, not -0.12: the tower is 0.34m tall and at -0.12 it came up
+       through the back-bar's bottom shelf by 0.028m. */
+    tap.position.set(0.26, 1.06, 0.02);
+    g.add(tap);
+    cyl(0.085, 0.095, 0.045, 16, mat.metal(0x9aa4b2, 0.22), 0, 0.022, 0, tap);
+    cyl(0.038, 0.038, 0.34, 14, mat.metal(0xc8ccd4, 0.18), 0, 0.21, 0, tap);
+    const levers = [];
+    for (const s of [-1, 1]) {
+        const arm = cyl(0.016, 0.016, 0.17, 10, mat.metal(0xc8ccd4, 0.18), s * 0.065, 0.33, 0.10, tap);
+        arm.rotation.z = s * 0.95;
+        cyl(0.013, 0.013, 0.07, 8, mat.metal(0xc8ccd4, 0.18), s * 0.128, 0.285, 0.14, tap);
+        const lever = box(0.022, 0.095, 0.022, mat.plastic(s > 0 ? 0xff00a0 : 0x00f3ff, 0.3),
+                          s * 0.128, 0.355, 0.105, tap);
+        lever.rotation.x = -0.35;
+        levers.push(lever);
+    }
+    const tapGlow = ring(0.10, 0.008, 18, mat.emissive(NEON.lime, 2.0), 0, 0.048, 0, tap);
+    tapGlow.rotation.x = Math.PI / 2; tapGlow.castShadow = false;
+
+    // --- drip tray, a poured glass and a clean one waiting
+    box(0.30, 0.018, 0.16, mat.metal(0x6e7684, 0.25), 0.26, 1.068, 0.20, g).castShadow = false;
+    /* The poured glass sits under the LEFT nozzle (bar-local x 0.132, which is
+       the tower's own x less 0.128), so the stream below actually lands in it
+       rather than beside it. */
+    const glassA = cyl(0.040, 0.032, 0.14, 14, mat.glass(0xcfe6f2, 0.12), 0.132, 1.135, 0.16, g);
+    const fill = cyl(0.036, 0.029, 0.085, 14, mat.emissive(0xff8a1e, 0.75), 0.132, 1.112, 0.16, g);
+    fill.castShadow = false;
+    // the pour itself: nozzle mouth is at y 1.31, the glass rim at y 1.205
+    const stream = cyl(0.0065, 0.0075, 0.10, 8, mat.emissive(0xff8a1e, 1.5), 0.132, 1.26, 0.16, g);
+    stream.castShadow = false; stream.receiveShadow = false;
+    cyl(0.040, 0.032, 0.14, 14, mat.glass(0xcfe6f2, 0.12), 0.36, 1.135, 0.20, g);
+    // a slim bar menu card standing on the top
+    const card = box(0.17, 0.11, 0.006, mat.emissive(NEON.yellow, 0.9), -0.10, 1.12, 0.14, g);
+    card.rotation.x = -0.45; card.castShadow = false;
+
+    /* Pouring animation, on a 7s loop: the left lever pulls, a stream runs for
+       1.8s, the glass fills, it stands full for a few seconds, then resets.
+       This is scenery - it mixes a fictional Critter Cooler, pays out nothing
+       and opens no checkout. The actual mini-bar interaction is the panel. */
+    const POUR_EVERY = 7.0, POUR_FOR = 1.8, HOLD_FOR = 3.0;
+    const FILL_BASE = 1.112 - 0.0425;           // where the glass's inside floor is
+    crib3d.ticks.push(function (t) {
+        tapGlow.material.emissiveIntensity = 1.5 + Math.sin(t * 2.2) * 0.7;
+        underLed.material.emissiveIntensity = 1.7 + Math.sin(t * 0.8) * 0.4;
+
+        const ph = t % POUR_EVERY;
+        const pouring = ph < POUR_FOR;
+        stream.visible = pouring;
+        if (pouring) {
+            // a little wobble, so it reads as liquid rather than a rod
+            stream.scale.set(0.85 + Math.sin(t * 26) * 0.18, 1, 0.85 + Math.cos(t * 23) * 0.18);
+        }
+        const level = pouring ? (0.12 + (ph / POUR_FOR) * 0.88)
+                              : (ph < POUR_FOR + HOLD_FOR ? 1.0 : 0.12);
+        fill.scale.y = level;
+        fill.position.y = FILL_BASE + (0.085 * level) / 2;
+        levers[0].rotation.x = pouring ? -1.05 : -0.35;
+    });
+
+    interactive(g, '\u{1F378} MINI-BAR // MIX A CRITTER COOLER',
+                function () {
+                    if (window.openMiniBar) { window.openMiniBar(); }
+                    else if (window.inspectGamerGear) { window.inspectGamerGear('fridge'); }
+                    window.playSfx && window.playSfx('click');
+                }, NEON.warm);
+    return g;
+}
+
+/* ---- 8. BACK-BAR GANTRY  (-3.159, 5.370)  1.06 x 0.22, y 1.10..1.95 -----
+   Free-standing rather than wall-mounted: the left wall at this z is at the
+   extreme edge of frame, where only about half of a wall shelf is in view.
+
+   It carries the counter's heading and sits 0.22m behind it, measured along
+   that heading rather than along world z - which is why the position is no
+   longer the counter's x with a smaller z. Shortened to 1.06m to match the
+   1.10m counter it stands behind. */
+function buildBarGantry() {
+    const g = group('barGantry', -3.159, 0, 5.370);
+    g.rotation.y = BAR_FACING;
+    const woodDark = mat.plastic(0x241709, 0.62);
+    const SHELF_Y = [1.26, 1.52, 1.78];
+
+    // uprights + crown
+    for (const s of [-1, 1]) box(0.07, 0.85, 0.20, woodDark, s * 0.495, 1.525, 0, g);
+    box(1.06, 0.09, 0.22, woodDark, 0, 1.905, 0, g);
+    // back panel, lit from behind
+    const panel = box(0.96, 0.78, 0.018, mat.emissive(NEON.pink, 0.9), 0, 1.52, -0.085, g);
+    panel.castShadow = false;
+    const panel2 = box(0.90, 0.72, 0.012, mat.emissive(NEON.cyan, 0.6), 0, 1.52, -0.072, g);
+    panel2.castShadow = false;
+
+    const BOTTLE = [0x2f6f3a, 0x8a2a12, 0x1f3f7a, 0xb98a3c, 0x6a1fb8,
+                    0x0d7a33, 0xd01818, 0x2a6ad8, 0xff8a1e, 0x4a4a58];
+    const strips = [];
+    for (let s = 0; s < SHELF_Y.length; s++) {
+        const y = SHELF_Y[s];
+        box(0.98, 0.028, 0.19, woodDark, 0, y, 0, g);
+        // the lit edge of each shelf
+        const strip = box(0.96, 0.013, 0.013, mat.emissive(NEON.warm, 2.1), 0, y + 0.022, 0.088, g);
+        strip.castShadow = false;
+        strips.push(strip);
+        // bottles and glassware, fictional labels only
+        const n = 6 + (s % 2);
+        for (let i = 0; i < n; i++) {
+            const bx = -0.40 + i * (0.80 / (n - 1));
+            const h = 0.17 + ((i * 7 + s * 3) % 4) * 0.015;
+            const col = BOTTLE[(i + s * 3) % BOTTLE.length];
+            cyl(0.026, 0.030, h, 10, mat.glass(col, 0.35), bx, y + 0.014 + h / 2, -0.01, g);
+            cyl(0.010, 0.010, 0.05, 8, mat.glass(col, 0.35), bx, y + 0.014 + h + 0.025, -0.01, g);
+            // a bright label band, so the row reads as bottles from across the room
+            const band = cyl(0.031, 0.031, 0.035, 10, mat.emissive(col, 0.85), bx, y + 0.014 + h * 0.52, -0.01, g);
+            band.castShadow = false;
+        }
+        // stemware hung under the top shelf
+        if (s === SHELF_Y.length - 1) {
+            for (let i = 0; i < 5; i++) {
+                const gx = -0.32 + i * 0.16;
+                cyl(0.022, 0.034, 0.075, 10, mat.glass(0xcfe6f2, 0.10), gx, y - 0.075, 0.055, g);
+                cyl(0.006, 0.006, 0.05, 6, mat.glass(0xcfe6f2, 0.10), gx, y - 0.018, 0.055, g);
+            }
+        }
+    }
+    // soft chase along the shelf strips
+    crib3d.ticks.push(function (t) {
+        for (let i = 0; i < strips.length; i++)
+            strips[i].material.emissiveIntensity = 1.6 + Math.sin(t * 1.1 + i * 1.3) * 0.6;
+        panel.material.emissiveIntensity = 0.7 + Math.sin(t * 0.6) * 0.25;
+    });
+
+    interactive(g, '\u{1F37E} BACK BAR // BROWSE THE MIXER SHELF',
+                function () {
+                    if (window.openMiniBar) { window.openMiniBar(); }
+                    else if (window.inspectGamerGear) { window.inspectGamerGear('fridge'); }
+                    window.playSfx && window.playSfx('click');
+                }, NEON.pink);
+    return g;
+}
+/* ---- 9. PET AGILITY AREA  (x 0.1..1.9, z 3.9..5.1) ----------------------
+   This is NOT in front of the dome, and that was measured, not chosen: the
+   free floor there is screened by `workshop` and `plushie`, which sit between
+   it and the lens (an A-frame there came out 86% hidden). This column is the
+   nearest clear floor with an open sightline.
+
+   Clicking any piece opens the EXISTING agility centre, which already picks
+   suitable activities per species - the bear and the hedgehog are not pushed
+   through dog-specific courses. */
+function agilityAction() {
+    if (window.openAgilityCenter) { window.openAgilityCenter(); }
+    else if (window.openWindow) { window.openWindow('win-pet'); }
+    window.playSfx && window.playSfx('click');
+}
+
+function buildAgilityArea() {
+    const made = [];
+    const turf = new THREE.MeshStandardMaterial({ color: 0x1d5f33, roughness: 0.98, metalness: 0.0 });
+
+    // --- the mat, with a pet bed and a couple of toys on it
+    const mat0 = group('petMat', 0.92, 0, 4.45);
+    const pad = box(1.64, 0.025, 1.30, turf, 0, 0.013, 0, mat0);
+    pad.castShadow = false;
+    // painted lane markings
+    for (const lz of [-0.50, 0.50])
+        box(1.52, 0.004, 0.035, mat.emissive(NEON.lime, 0.8), 0, 0.028, lz, mat0).castShadow = false;
+    box(0.035, 0.004, 1.18, mat.emissive(NEON.lime, 0.5), 0, 0.028, 0, mat0).castShadow = false;
+    // bolster bed in the mat's near-left corner
+    const bedC = mat.fabric(0x3a1f52);
+    cyl(0.23, 0.25, 0.055, 18, bedC, -0.56, 0.053, 0.42, mat0);
+    const bolster = ring(0.215, 0.055, 18, bedC, -0.56, 0.085, 0.42, mat0);
+    bolster.rotation.x = Math.PI / 2; bolster.castShadow = true;
+    cyl(0.175, 0.175, 0.02, 16, mat.fabric(0x20142e), -0.56, 0.088, 0.42, mat0).castShadow = false;
+    /* Toys live in the open lane between the weave poles and the tunnel. At
+       their first position they were literally inside the tunnel's mesh. */
+    sph(0.048, 10, mat.rubber(0xfff01f), 0.63, 0.073, -0.07, mat0);
+    sph(0.040, 10, mat.rubber(0xff00a0), 0.33, 0.065, -0.07, mat0);
+    const bone = cyl(0.022, 0.022, 0.15, 8, mat.rubber(0xe8e2cc), 0.11, 0.047, -0.05, mat0);
+    bone.rotation.z = Math.PI / 2; bone.rotation.y = 0.5;
+    for (const s of [-1, 1]) sph(0.034, 8, mat.rubber(0xe8e2cc), 0.11 + s * 0.082, 0.047, -0.05, mat0);
+    made.push(interactive(mat0, '\u{1F43E} AGILITY MAT // OPEN THE AGILITY CENTRE',
+                          agilityAction, NEON.lime));
+
+    // --- A-frame ramp: two boards meeting at an apex
+    const af = group('agilityAFrame', 0.55, 0, 4.10);
+    const boardM = mat.plastic(0x1e5fa8, 0.6);
+    for (const s of [-1, 1]) {
+        const b = box(0.62, 0.035, 0.42, boardM, 0, 0.23, s * 0.165, af);
+        b.rotation.x = s * 0.95;
+        // grip battens
+        for (let i = 0; i < 3; i++) {
+            const bt = box(0.60, 0.012, 0.02, mat.rubber(0xfff01f), 0, 0.23, s * 0.165, af);
+            bt.rotation.x = s * 0.95;
+            bt.translateY(0.026); bt.translateZ((i - 1) * 0.12);
+            bt.castShadow = false;
+        }
+        // contact zone paint at the foot
+        const cz = box(0.62, 0.012, 0.10, mat.emissive(NEON.lime, 1.0), 0, 0.045, s * 0.31, af);
+        cz.castShadow = false;
+    }
+    box(0.66, 0.045, 0.045, mat.plastic(0xd81e5b, 0.5), 0, 0.455, 0, af);   // apex bar
+    for (const s of [-1, 1]) box(0.05, 0.05, 0.05, mat.plastic(0x16161e, 0.6), 0, 0.025, s * 0.33, af);
+    made.push(interactive(af, '\u{1F415} A-FRAME RAMP // OPEN THE AGILITY CENTRE',
+                          agilityAction, NEON.lime));
+
+    // --- weave poles
+    const wv = group('agilityWeave', 1.35, 0, 4.15);
+    box(0.74, 0.035, 0.18, mat.plastic(0x16161e, 0.6), 0, 0.018, 0, wv);
+    for (let i = 0; i < 5; i++) {
+        const px = -0.30 + i * 0.15;
+        cyl(0.019, 0.019, 0.66, 10, mat.plastic(0xf4f1e8, 0.5), px, 0.37, 0, wv);
+        // the classic banded poles, in the room's palette
+        for (let b = 0; b < 3; b++) {
+            const band = cyl(0.021, 0.021, 0.08, 10, mat.emissive(b % 2 ? NEON.cyan : NEON.pink, 1.2),
+                             px, 0.16 + b * 0.20, 0, wv);
+            band.castShadow = false;
+        }
+        cyl(0.030, 0.030, 0.025, 10, mat.plastic(0x23232e, 0.6), px, 0.048, 0, wv);
+    }
+    made.push(interactive(wv, '\u{1FA9D} WEAVE POLES // OPEN THE AGILITY CENTRE',
+                          agilityAction, NEON.cyan));
+
+    // --- crawl tunnel: an open tube with ribs
+    const tn = group('agilityTunnel', 1.02, 0, 4.82);
+    const tubeM = new THREE.MeshStandardMaterial({ color: 0x1b6fb0, roughness: 0.7,
+                                                   metalness: 0.0, side: THREE.DoubleSide });
+    tube(0.235, 0.78, 20, tubeM, 0, 0.238, 0, tn);
+    for (let i = 0; i < 6; i++) {
+        const rib = ring(0.242, 0.012, 18, mat.emissive(i % 2 ? NEON.yellow : NEON.lime, 1.1),
+                         -0.33 + i * 0.132, 0.238, 0, tn);
+        rib.rotation.y = Math.PI / 2;
+    }
+    // darker mouth rings, so the ends read as openings
+    for (const s of [-1, 1]) {
+        const mouth = ring(0.236, 0.022, 18, mat.plastic(0x0c1c2c, 0.7), s * 0.392, 0.238, 0, tn);
+        mouth.rotation.y = Math.PI / 2; mouth.castShadow = true;
+    }
+    made.push(interactive(tn, '\u{1F573}\u{FE0F} CRAWL TUNNEL // OPEN THE AGILITY CENTRE',
+                          agilityAction, NEON.yellow));
+
+    // --- ball launcher on a post
+    const bl = group('agilityLauncher', 1.66, 0, 4.66);
+    cyl(0.145, 0.165, 0.035, 16, mat.plastic(0x16161e, 0.6), 0, 0.018, 0, bl);
+    cyl(0.042, 0.042, 0.52, 12, mat.alu(0x9aa4b2), 0, 0.29, 0, bl);
+    const head = box(0.26, 0.17, 0.22, mat.plastic(0x24202e, 0.5), 0, 0.63, 0, bl);
+    box(0.20, 0.10, 0.015, mat.emissive(NEON.cyan, 1.6), 0, 0.645, 0.115, bl).castShadow = false;
+    // hopper of balls on top
+    const hopper = cyl(0.115, 0.075, 0.13, 14, mat.tintGlass(0x16222e), 0, 0.775, 0, bl);
+    hopper.castShadow = false;
+    for (const [hx, hz] of [[-0.04, -0.03], [0.04, 0.02], [0.0, 0.05]])
+        sph(0.035, 10, mat.rubber(0xfff01f), hx, 0.755, hz, bl);
+    // launch chute, angled out over the mat
+    const chute = cyl(0.055, 0.055, 0.16, 12, mat.plastic(0x3a2616, 0.6), -0.10, 0.59, 0.03, bl);
+    chute.rotation.z = 1.05;
+    const muzzle = ring(0.058, 0.010, 14, mat.emissive(NEON.lime, 2.0), -0.165, 0.555, 0.03, bl);
+    muzzle.rotation.y = Math.PI / 2; muzzle.rotation.x = 1.05;
+    crib3d.ticks.push(function (t) {
+        muzzle.material.emissiveIntensity = 1.2 + Math.max(0, Math.sin(t * 1.7)) * 1.8;
+    });
+    made.push(interactive(bl, '\u{1F3BE} BALL LAUNCHER // OPEN THE AGILITY CENTRE',
+                          agilityAction, NEON.lime));
+
+    return made;
+}
+
+/* ---- 10. SMART LOUNGE DISPLAY  -- an upgrade to the EXISTING coffee table.
+   Built as its own group so the table's own mesh, scale, position and its
+   pinned camera-framing box are all left exactly as they are. Inset to the
+   table's right-hand bay, clear of the boombox already standing on it. */
+function buildLoungeDisplay() {
+    const g = group('loungeDisplay', -0.25, 0.53, 4.75);
+    box(0.46, 0.022, 0.34, mat.plastic(0x15121c, 0.5), 0, 0.011, 0, g);
+    const face = box(0.40, 0.014, 0.28, mat.screen(0x061018, 0.9), 0, 0.026, 0, g);
+    face.castShadow = false;
+    buildLoungeTableFeed(face);
+    // a thin lit lip around it
+    /* 0.225, not 0.26: a wider ring reached across to the boombox already
+       standing on this table. */
+    const lip = ring(0.225, 0.007, 24, mat.emissive(NEON.yellow, 1.6), 0, 0.016, 0, g);
+    lip.rotation.x = Math.PI / 2; lip.scale.set(1.0, 0.76, 1.0);
+    // wireless charge pad + a controller resting beside the screen
+    const padC = cyl(0.055, 0.058, 0.012, 16, mat.plastic(0x1b1b24, 0.5), 0.16, 0.012, 0.11, g);
+    const padGlow = ring(0.046, 0.005, 16, mat.emissive(NEON.cyan, 1.8), 0.16, 0.020, 0.11, g);
+    padGlow.rotation.x = Math.PI / 2;
+    crib3d.ticks.push(function (t) {
+        padGlow.material.emissiveIntensity = 1.0 + Math.sin(t * 2.0) * 0.8;
+        lip.material.emissiveIntensity = 1.3 + Math.sin(t * 0.9) * 0.4;
+    });
+
+    interactive(g, '\u{1F4A1} SMART LOUNGE TABLE // EQ · CLIMATE · RADAR',
+                MODEL_ACTIONS.loungetable, NEON.yellow);
+    return g;
+}
+
+/* The table's surface readout. The climate figures are labelled SIM, because
+   nothing here reads a real sensor. */
+function buildLoungeTableFeed(screenMesh) {
+    const W = 192, H = 136;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.center.set(0.5, 0.5);
+    screenMesh.material = new THREE.MeshStandardMaterial({
+        map: tex, emissiveMap: tex, emissive: 0xffffff,
+        emissiveIntensity: 1.2, roughness: 0.2, metalness: 0.0, toneMapped: true
+    });
+    const eq = new Array(14).fill(0.3);
+    let last = 0;
+    crib3d.ticks.push(function (t) {
+        if (t - last < 0.08) { return; }
+        last = t;
+        ctx.fillStyle = '#060a12'; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = '#17304a'; ctx.lineWidth = 1;
+        for (let i = 1; i < 4; i++) {
+            ctx.beginPath(); ctx.moveTo(0, i * H / 4); ctx.lineTo(W, i * H / 4); ctx.stroke();
+        }
+        ctx.fillStyle = '#fff01f';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText('LOUNGE TABLE', 7, 15);
+        // EQ
+        for (let i = 0; i < eq.length; i++) {
+            eq[i] += ((Math.sin(t * 2.4 + i * 0.8) * 0.5 + 0.5) - eq[i]) * 0.25;
+            const bh = 6 + eq[i] * 46;
+            ctx.fillStyle = i % 3 === 0 ? '#ff00a0' : '#00f3ff';
+            ctx.fillRect(8 + i * 12, 78 - bh, 8, bh);
+        }
+        // simulated climate row, labelled
+        ctx.fillStyle = '#39ff14';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText('21.4°C  44%RH', 8, 98);
+        ctx.fillStyle = '#9fb0c8';
+        ctx.font = '8px monospace';
+        ctx.fillText('SIM READINGS · NOT A SENSOR', 8, 111);
+        ctx.fillStyle = '#ffb45c';
+        ctx.font = 'bold 9px monospace';
+        ctx.fillText('TAP FOR SCENES', 8, 127);
+        tex.needsUpdate = true;
+    });
+}
+
+/* ---- 11. TROPHY + COLLECTIBLE DISPLAYS --------------------------------- */
+function collectiblesAction() {
+    if (window.openCollectibles) { window.openCollectibles(); }
+    else if (window.openWindow) { window.openWindow('win-arcade'); }
+    window.playSfx && window.playSfx('click');
+}
+
+function buildTrophyDisplays() {
+    const made = [];
+    const glassM = mat.glass(0xcfe6f2, 0.10);
+    const alu = mat.alu(0x9aa4b2);
+
+    // --- lit floor cabinet in the gaming zone
+    /* z -1.52 threads the gap between the foosball table's rod handles
+       (z -1.81) and the calathea planter already on this floor (z -1.20). */
+    const g = group('trophyTower', 5.70, 0, -1.52);
+    box(0.50, 0.42, 0.44, mat.plastic(0x1a1226, 0.55), 0, 0.21, 0, g);
+    box(0.54, 0.05, 0.48, mat.plastic(0x0f0b16, 0.6), 0, 0.025, 0, g);
+    for (const s of [-1, 1]) cyl(0.016, 0.016, 1.16, 8, alu, s * 0.21, 1.00, -0.17, g);
+    const SHELVES = [0.60, 0.94, 1.28];
+    for (let i = 0; i < SHELVES.length; i++) {
+        const y = SHELVES[i];
+        box(0.50, 0.022, 0.40, mat.plastic(0x241a33, 0.5), 0, y, 0, g);
+        const edge = box(0.50, 0.010, 0.010, mat.emissive(NEON.yellow, 2.0), 0, y + 0.016, 0.195, g);
+        edge.castShadow = false;
+        // a cup, a plate and a little figure per shelf
+        cyl(0.055, 0.030, 0.085, 12, mat.metal(0xd4af37, 0.22), -0.14, y + 0.055, 0, g);
+        cyl(0.030, 0.030, 0.035, 12, mat.metal(0xd4af37, 0.22), -0.14, y + 0.012, 0, g);
+        for (const s of [-1, 1]) {
+            const handle = ring(0.030, 0.006, 10, mat.metal(0xd4af37, 0.22), -0.14 + s * 0.052, y + 0.068, 0, g);
+            handle.rotation.y = Math.PI / 2;
+        }
+        cyl(0.052, 0.052, 0.010, 14, mat.metal(0xb98a3c, 0.3), 0.02, y + 0.018, 0.02, g)
+            .rotation.x = 0.35;
+        box(0.055, 0.095, 0.045, mat.plastic([0x39ff14, 0xff00a0, 0x00f3ff][i], 0.35), 0.17, y + 0.06, 0, g);
+    }
+    box(0.52, 0.09, 0.42, mat.plastic(0x1a1226, 0.55), 0, 1.50, 0, g);
+    const crown = box(0.44, 0.03, 0.34, mat.emissive(NEON.yellow, 1.6), 0, 1.455, 0, g);
+    crown.castShadow = false;
+    // glass front
+    const pane = box(0.48, 0.90, 0.012, glassM, 0, 1.00, 0.205, g);
+    pane.castShadow = false;
+    made.push(interactive(g, '\u{1F3C6} TROPHY CABINET // OPEN THE COLLECTION',
+                          collectiblesAction, NEON.yellow));
+
+    // --- backlit collectible shelf, high on the free back wall
+    const sh = group('trophyShelf', 5.20, 0, -3.84);
+    const back = box(1.70, 0.34, 0.015, mat.emissive(NEON.cyan, 0.9), 0, 3.45, 0.012, sh);
+    back.castShadow = false;
+    box(1.70, 0.030, 0.22, mat.plastic(0x241a33, 0.5), 0, 3.30, 0.11, sh);
+    box(1.70, 0.030, 0.22, mat.plastic(0x241a33, 0.5), 0, 3.60, 0.11, sh);
+    const lip2 = box(1.68, 0.012, 0.012, mat.emissive(NEON.pink, 2.0), 0, 3.322, 0.215, sh);
+    lip2.castShadow = false;
+    // a row of boxed collectibles and two cups
+    for (let i = 0; i < 7; i++) {
+        const bx = -0.70 + i * 0.235;
+        box(0.17, 0.24, 0.14, mat.plastic([0x2a6ad8, 0xd01818, 0x0d7a33, 0xfff01f,
+                                           0x6a1fb8, 0xff8a1e, 0x00f3ff][i], 0.5), bx, 3.44, 0.10, sh);
+        const win = box(0.11, 0.16, 0.010, glassM, bx, 3.455, 0.172, sh);
+        win.castShadow = false;
+    }
+    cyl(0.050, 0.028, 0.075, 12, mat.metal(0xd4af37, 0.22), 0.76, 3.355, 0.10, sh);
+    crib3d.ticks.push(function (t) {
+        back.material.emissiveIntensity = 0.7 + Math.sin(t * 0.7) * 0.3;
+        lip2.material.emissiveIntensity = 1.6 + Math.sin(t * 1.3) * 0.5;
+    });
+    made.push(interactive(sh, '\u{1F9F8} COLLECTIBLE SHELF // OPEN THE COLLECTION',
+                          collectiblesAction, NEON.cyan));
+
+    // --- one bar stool, so the counter reads as somewhere you sit
+    /* Placed from the counter's own frame, not world axes: bar-local
+       (-0.10, 0.76), which is 0.76m out from the counter's centre line - far
+       enough to clear the 0.34m foot rail plus the 0.185m base - and turned
+       BAR_FACING + PI so the low backrest is to the room and the seat looks
+       at the taps. It used to stand at world (-2.05, 5.62) facing +z, which
+       was alongside the old counter's end and pointing away from it. */
+    const st = group('barStool', -2.197, 0, 5.155);
+    st.rotation.y = BAR_FACING + Math.PI;
+    cyl(0.165, 0.185, 0.030, 16, mat.metal(0x55606e, 0.3), 0, 0.015, 0, st);
+    cyl(0.038, 0.038, 0.58, 12, mat.metal(0x8e97a6, 0.25), 0, 0.31, 0, st);
+    const footring = ring(0.135, 0.014, 14, mat.metal(0xb98a3c, 0.3), 0, 0.20, 0, st);
+    footring.rotation.x = Math.PI / 2; footring.castShadow = true;
+    cyl(0.175, 0.175, 0.070, 18, mat.fabric(0x3a1f52), 0, 0.635, 0, st);
+    const seatLed = ring(0.172, 0.008, 18, mat.emissive(NEON.pink, 1.5), 0, 0.600, 0, st);
+    seatLed.rotation.x = Math.PI / 2; seatLed.castShadow = false;
+    // low backrest
+    const brest = box(0.26, 0.17, 0.035, mat.fabric(0x3a1f52), 0, 0.745, -0.145, st);
+    brest.rotation.x = 0.18;
+    made.push(interactive(st, '\u{1FA91} BAR STOOL // PULL UP TO THE MINI-BAR',
+                          function () {
+                              if (window.openMiniBar) { window.openMiniBar(); }
+                              else if (window.openWindow) { window.openWindow('win-deck'); }
+                              window.playSfx && window.playSfx('click');
+                          }, NEON.warm));
+
+    return made;
+}
+
+/* ---- the one entry point, called from boot ----------------------------- */
+function buildLoungeAttractions() {
+    buildPoolTable();
+    buildRacingCockpit();
+    buildFoosball();
+    buildHoopsCabinet();
+    buildDartboard();
+    buildCinemaWall();
+    buildBarCounter();
+    buildBarGantry();
+    buildAgilityArea();
+    buildLoungeDisplay();
+    buildTrophyDisplays();
+}
+
+// ---------------------------------------------------------------
 // APPLIANCES: mini-fridge, 3D printer, server rack
 // ---------------------------------------------------------------
 function buildAppliances() {
@@ -806,7 +3396,13 @@ function buildAppliances() {
     fr.name = 'fridge';
     pinFraming(fr, 0, 0.40);
     interactive(fr, '🥤 CYBER-FIZZ FRIDGE // RECHARGE YOUR CRITTER',
-                function () { window.inspectGamerGear && window.inspectGamerGear('fridge'); }, NEON.lime);
+                function () {
+                    /* The room already had a fridge; the mini-bar is what it
+                       does now. The old gear blurb is still shown first, so
+                       nothing that was there was taken away. */
+                    window.inspectGamerGear && window.inspectGamerGear('fridge');
+                    window.openMiniBar && window.openMiniBar();
+                }, NEON.lime);
 
     // --- 3D printer workbench
     const pr = group('printer', -3.35, 0, -0.60);   // -0.20x, off the armchair
@@ -989,6 +3585,123 @@ function buildPodAndOrb() {
 // ---------------------------------------------------------------
 let ledTickerMats = [], globeMesh = null, droneGroup = null, lavaBlobs = [];
 
+
+/* ---------------------------------------------------------------
+   SECURITY DRONE PATROL ROUTE
+
+   The drone flies a continuous oval above the open floor instead of
+   hovering on the spot. The ellipse below was derived from the room's
+   measured bounding boxes, not guessed:
+
+     cruise altitude 2.52m, drone half-height 0.05m  ->  lowest point 2.47m
+     tallest thing under the route .. bookshelf 2.06m   (0.41m clearance)
+     next tallest ............... server rack 1.93m, desk 1.89m, arcade 1.81m
+
+   and the route's extents keep the whole airframe (0.62m across, so a
+   0.31m half-width) away from everything mounted on the walls:
+
+     x in [-2.40, 2.60]   left wall fixtures reach x -3.05 (globe)
+     z in [-2.40, 2.00]   back wall fixtures reach z -3.55 (holo shelf)
+
+   Nothing here is in PROTECTED / PROTECTED_PROPS, so a moving drone can
+   never drag the fixed camera around with it.
+   --------------------------------------------------------------- */
+const DRONE_PATH = {
+    cx: 0.10, cz: -0.20,    // centre of the oval
+    rx: 2.50, rz: 2.20,     // semi-axes
+    y: 2.52,                // cruise altitude
+    bob: 0.085,             // gentle rise and fall
+    omega: 0.27             // rad/s at full speed: a lap takes about 23s
+};
+
+/* Where the drone eases off to take a closer look. The angles are the
+   points on the oval nearest the two pieces of equipment worth
+   inspecting, worked out from their measured centres. */
+const DRONE_POI = [
+    { a: 4.014, hold: 0.55, label: 'gaming desk' },   // battlestation, centre x -1.5
+    { a: 5.358, hold: 0.55, label: 'server rack' }    // server, centre x 1.6
+];
+
+let droneAngle = 0;        // position along the oval
+let droneThrottle = 0;     // 0..1 rotor spin-up
+let droneYaw = 0;          // smoothed heading
+let droneYawRate = 0;
+let droneRoll = 0;
+let droneScanUntil = -1;   // set by a click
+let droneEye = null;       // the scanner lens, reused rather than recreated
+
+/* 1 while cruising, easing down to ~0.35 as it passes a point of interest.
+   A cosine dip, so the drone slows and speeds up smoothly rather than
+   stepping between two speeds. */
+function dronePace(angle) {
+    let pace = 1;
+    for (let i = 0; i < DRONE_POI.length; i++) {
+        const p = DRONE_POI[i];
+        let d = (angle - p.a) % (Math.PI * 2);
+        if (d > Math.PI) d -= Math.PI * 2;
+        if (d < -Math.PI) d += Math.PI * 2;
+        d = Math.abs(d);
+        if (d < p.hold) {
+            const k = 0.5 * (1 + Math.cos(Math.PI * d / p.hold));   // 1 at centre
+            pace = Math.min(pace, 1 - 0.65 * k);
+        }
+    }
+    return pace;
+}
+
+/* Called by the click handler. Slows the drone right down, lights the
+   scanner and runs the existing simulated inspection. */
+function runDroneScan() {
+    droneScanUntil = clock.getElapsedTime() + 4.2;
+    if (window.inspectGamerGear) { window.inspectGamerGear('drone'); }
+}
+
+function updateDrone(t, dt) {
+    if (!droneGroup) return;
+
+    // Rotors spin up smoothly from rest rather than snapping to full speed.
+    droneThrottle = Math.min(1, droneThrottle + dt * 0.55);
+
+    const scanning = t < droneScanUntil;
+    const pace = scanning ? 0.16 : dronePace(droneAngle);
+
+    droneAngle += DRONE_PATH.omega * pace * dt;
+    if (droneAngle > Math.PI * 2) { droneAngle -= Math.PI * 2; }
+
+    const c = Math.cos(droneAngle), sn = Math.sin(droneAngle);
+    const x = DRONE_PATH.cx + c * DRONE_PATH.rx;
+    const z = DRONE_PATH.cz + sn * DRONE_PATH.rz;
+
+    // Hover: a slow bob plus a much smaller second harmonic, so it reads as
+    // a machine holding station rather than a bouncing ball.
+    const hover = Math.sin(t * 1.25) * DRONE_PATH.bob + Math.sin(t * 2.1) * 0.012;
+    droneGroup.position.set(x, DRONE_PATH.y + hover, z);
+
+    // Face along the direction of travel: the tangent to the oval.
+    const tx = -DRONE_PATH.rx * sn, tz = DRONE_PATH.rz * c;
+    const targetYaw = Math.atan2(tx, tz);
+    let dy = targetYaw - droneYaw;
+    while (dy > Math.PI) { dy -= Math.PI * 2; }
+    while (dy < -Math.PI) { dy += Math.PI * 2; }
+    const yawLerp = Math.min(1, dt * 5);
+    droneYaw += dy * yawLerp;
+
+    // Bank into the turn, from the smoothed yaw rate.
+    const rate = dy / Math.max(dt, 1 / 120);
+    droneYawRate += (rate - droneYawRate) * Math.min(1, dt * 4);
+    const targetRoll = Math.max(-0.30, Math.min(0.30, -droneYawRate * 0.10));
+    droneRoll += (targetRoll - droneRoll) * Math.min(1, dt * 3);
+
+    droneGroup.rotation.set(-0.05 * pace, droneYaw, droneRoll);
+
+    // Scanner lens: a steady pulse on patrol, bright and quick during a scan.
+    if (droneEye) {
+        droneEye.material.emissiveIntensity = scanning
+            ? 2.6 + Math.sin(t * 14) * 1.5
+            : 1.5 + Math.sin(t * 2.4) * 0.5;
+    }
+}
+
 function buildWallFixtures() {
     const WX = -ROOM.w / 2 + 0.09;     // inner face of the left wall
 
@@ -1090,19 +3803,23 @@ function buildWallFixtures() {
                 function () { window.inspectGamerGear && window.inspectGamerGear('globe'); }, NEON.cyan);
 
     // --- Hovering security drone
-    droneGroup = group('drone', 1.0, 2.6, 0.8);
+    // Built where the patrol route begins, so the first animated frame
+    // continues from here instead of jumping across the room.
+    droneGroup = group('drone',
+                       DRONE_PATH.cx + DRONE_PATH.rx, DRONE_PATH.y, DRONE_PATH.cz);
     box(0.22, 0.07, 0.22, mat.plastic(0x1c1c26, 0.45), 0, 0, 0, droneGroup);
     const eye = cyl(0.05, 0.05, 0.03, 18, mat.emissive(NEON.pink, 2.0), 0, -0.05, 0, droneGroup);
     eye.castShadow = false;
+    droneEye = eye;              // reused every frame; never recreated
     [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]].forEach(function (p) {
         cyl(0.012, 0.012, 0.05, 8, mat.alu(0x4a4a55), p[0], 0, p[1], droneGroup);
         const rotor = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.005, 0.022), mat.plastic(0x2e2e38, 0.6));
         rotor.position.set(p[0], 0.035, p[1]); rotor.castShadow = false; droneGroup.add(rotor);
-        spinners.push({ mesh: rotor, speed: 26, axis: 'y' });
+        spinners.push({ mesh: rotor, speed: 26, axis: 'y', drone: true });
     });
     droneGroup.name = 'drone';
-    interactive(droneGroup, '🛸 SECURITY DRONE // RUN PERIMETER SCAN',
-                function () { window.inspectGamerGear && window.inspectGamerGear('drone'); }, NEON.pink);
+    interactive(droneGroup, '🛸 SECURITY DRONE // RUN SIMULATED PERIMETER SCAN',
+                runDroneScan, NEON.pink);
 
     // --- Lava lamp on the shelf
     const lava = group('lavalamp', 3.15, 1.52, -3.1);
@@ -1133,22 +3850,47 @@ const MODEL_PLAN = [
        to the trophy on the bookshelf's top shelf (see dressBookshelf). */
     // -0.33x: centred in the gap between the arcade and the coffee table,
     // which its fronds used to bridge
-    ['calathea_orbifolia_01',     [-1.43, 0,     3.60],  0.40,  0.74,
+    ['calathea_orbifolia_01',     [ 5.20, 0,    -0.70],  0.40,  0.74,
      '🌿 BIO-LUMINESCENT MONSTERA', 'plant', NEON.lime],
-    // rides on the coffee table, so it moves with it (+0.20z)
-    ['boombox',                   [ 0.70, 0.52,  3.15],  2.40,  1.00,
-     '📻 SYNTHWAVE BOOMBOX // PLAY A TRACK', 'boombox', NEON.pink, [0, 0, -0.45]],
-    // fitOffset: for CAMERA FRAMING only, this prop is treated as still being
-    // at z 2.70. It is in PROTECTED_PROPS, so without this the 25cm move would
-    // re-fit and shift the fixed camera the user signed off on.
-    // +0.20z: only 12cm separated it from the dome. Any further forward and
-    // its front corner starts leaving the frame.
-    ['CoffeeTable_01',            [ 0.70, 0,     3.15],  2.40,  1.00, null, null, null,
-     [0, 0, -0.45]],
+    // rides on the coffee table, so it moves with it (now -1.20x +1.75z)
+    ['boombox',                   [-0.85, 0.52,  4.75],  2.40,  1.00,
+     '📻 SYNTHWAVE BOOMBOX // PLAY A TRACK', 'boombox', NEON.pink, [1.55, 0, -2.05]],
+    /* The table and the bench changed places. The table used to stand in the
+       middle of the front floor, which put it on screen directly between the
+       bench and the plushie -- so however close the bench came, the table was
+       always the thing next to the plushie. Pulling the table back was not an
+       option: the dome is 0.32m behind it and the ottoman and plushie pin it
+       left and right, so it had only 12.5cm of travel in any direction. It is
+       moved to where the bench used to stand instead, which is clear floor,
+       and the bench takes the middle. Nothing now sits between the bench and
+       the plushie.
+
+       fitOffset keeps the CAMERA FRAMING box where the table originally sat,
+       at (0.70, 2.70): the offset is always (original - real), so whatever the
+       table does, fitCameraToRoom() sees an unchanged box and the fixed camera
+       cannot shift. CoffeeTable_01 stays in PROTECTED_PROPS and the boombox in
+       PROTECTED; both keep their protected status.
+
+       The catch, and the reason the new spot was measured rather than guessed:
+       a pinned framing box also means the fit's second pass no longer protects
+       these two where they ACTUALLY are, so they are only safe from cropping
+       because the position was checked against real vertices at 4:3, 16:10,
+       16:9 and 21:9. Move either of them again and that check has to be
+       redone, or they can be cut by the frame edge with nothing to catch it. */
+    /* The table now carries the Smart Lounge Table surface. Only the tooltip,
+       action and glow are added -- position, scale, fitOffset and its place in
+       PROTECTED_PROPS are all exactly as they were, and the boombox still
+       rides on it. */
+    ['CoffeeTable_01',            [-0.85, 0,     4.75],  2.40,  1.00,
+     '\ud83d\udca1 SMART LOUNGE TABLE // EQ \u00b7 CLIMATE \u00b7 RADAR', 'loungetable', NEON.yellow,
+     [1.55, 0, -2.05]],
     // stands on the cabinet, so it moves with it (+0.20x)
     ['Television_01',             [ 3.45, 0.68,  0.48], -1.85,  1.00,
-     '📺 RETRO CRT // SECOND SCREEN', 'tv', NEON.cyan, [-0.20, 0, 0]],
-    ['gamepad',                   [-3.50, 1.46, -3.00],  1.20,  1.00, null, null, null],
+     '📺 CINEMA GAMING WALL // PICK A CHANNEL', 'tv', NEON.cyan, [-0.20, 0, 0]],
+    // Was decorative. It is the natural way into the racing cockpit, which
+    // launches the arcade's existing Cyber Racer rather than a new game.
+    ['gamepad',                   [-3.50, 1.46, -3.00],  1.20,  1.00,
+     '\ud83c\udfce\ufe0f CYBER GP // RACING COCKPIT', 'cybergp', NEON.pink],
     ['gaming_console',            [ 3.45, 0.68,  1.82],  1.571, 1.00,
      '🎮 CONSOLE // CYBER-DECK PUZZLE', 'deck', NEON.lime],
     ['desk_lamp_arm_01',          [-0.50, 0.89, -3.18],  0.50,  1.00, null, null, null],
@@ -1176,7 +3918,26 @@ const MODEL_ACTIONS = {
     library: function () { window.openWindow && window.openWindow('win-blog'); },
     plant:   function () { window.inspectGamerGear && window.inspectGamerGear('plant'); },
     boombox: function () { window.openWindow && window.openWindow('win-boombox'); },
-    tv:      function () { window.openWindow && window.openWindow('win-blog'); },
+    /* The CRT is the room's entertainment display, so it opens the Cinema
+       Gaming Wall. The blog it used to open is a channel on that wall and is
+       still on the bookshelf, so nothing became unreachable. */
+    tv:      function () {
+        if (window.openCinemaWall) { window.openCinemaWall(); }
+        else if (window.openWindow) { window.openWindow('win-blog'); }
+    },
+    /* The coffee table's own surface. Falls back to the boombox window if the
+       lounge script is not loaded, so the table is never a dead click. */
+    loungetable: function () {
+        if (window.openLoungeTable) { window.openLoungeTable(); }
+        else if (window.openWindow) { window.openWindow('win-boombox'); }
+    },
+    /* Launches the driver station, which in turn starts CYBER RACER. If the
+       lounge script is missing we start the racer directly by id rather than
+       opening the arcade menu, which does not carry a racer. */
+    cybergp: function () {
+        if (window.openCyberGP) { window.openCyberGP(); }
+        else if (window.openCyberArcadeGame) { window.openCyberArcadeGame('racer'); }
+    },
     deck:    function () { window.openWindow && window.openWindow('win-deck'); },
     ottoman: function () { window.openWindow && window.openWindow('win-deck'); }
 };
@@ -3121,7 +5882,10 @@ function animate() {
         if (QUALITY[crib3d.quality].spin) {
             for (let i = 0; i < spinners.length; i++) {
                 const s = spinners[i];
-                s.mesh.rotation[s.axis] += s.speed * dt;
+                // The drone's rotors follow its throttle so they wind up
+                // from rest instead of starting at full speed.
+                const rate = s.drone ? s.speed * droneThrottle : s.speed;
+                s.mesh.rotation[s.axis] += rate * dt;
             }
         }
 
@@ -3169,10 +5933,12 @@ function animate() {
         }
 
         if (globeMesh) { globeMesh.rotation.y += dt * 0.45; }
-        if (droneGroup) {
-            droneGroup.position.y = 2.6 + Math.sin(t * 1.3) * 0.12;
-            droneGroup.rotation.y = Math.sin(t * 0.45) * 0.5;
-        }
+        updateDrone(t, dt);
+        updateTrain(t, dt);
+        if (Math.floor(t * 2) !== pinballTick) { pinballTick = Math.floor(t * 2); drawPinballBackglass(); }
+        updateWorkshop(t);
+        updatePlushie(t, dt);
+        updateRover(t, dt);
         for (let i = 0; i < lavaBlobs.length; i++) {
             const b = lavaBlobs[i];
             b.m.position.y = 0.1 + ((Math.sin(t * 0.5 + b.off) + 1) / 2) * 0.26;
@@ -3277,10 +6043,13 @@ async function init() {
 
         setProgress(54, 'WIRING HARDWARE…');
         buildAppliances();
+        buildWallFittings();
+        buildLoungeAttractions();
         buildPodAndOrb();
         buildTeleportFX();
         buildFireplace();
         buildWallFixtures();
+        buildExtraDecor();
 
         setProgress(62, 'LOADING 3D MODELS…');
         await loadModels(function (done, total, id) {
@@ -3348,6 +6117,17 @@ window.setCrib3DRGB = function (opts) {
 };
 window.resetCrib3DCamera = resetCamera;
 
+/* Ceiling train: the Decor Studio drives it through here. Returns the live
+   settings so the panel can render the current state. */
+window.setCrib3DTrain = function (opts) {
+    if (opts) {
+        if (typeof opts.running === 'boolean') { trainRunning = opts.running; }
+        if (TRAIN_SPEEDS[opts.speed]) { trainSpeedMode = opts.speed; }
+        if (opts.whistle) { blowTrainWhistle(); }
+    }
+    return { running: trainRunning, speed: trainSpeedMode };
+};
+
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
 } else {
@@ -3358,6 +6138,13 @@ if (document.readyState === 'loading') {
 // Decor hooks - the existing "Crib Decor & Lighting" window drives
 // the real 3D room instead of recolouring SVG polygons.
 // ---------------------------------------------------------------
+/* The five room looks. These TINT the existing wood/fabric materials and
+   change the exposure -- the textures themselves are never replaced, so the
+   grain stays visible under every theme.
+
+   Both naming schemes are accepted: the Decor Studio sends wood/cyber/matrix/
+   sunset/ice, while cozy/neon/noir are the original internal names and are
+   still honoured so older saves keep working. */
 const THEME_TINT = {
     cozy:   { wall: 0xffffff, accent: NEON.warm, exposure: 1.05 },
     neon:   { wall: 0x7fa6ff, accent: NEON.cyan, exposure: 1.18 },
@@ -3366,16 +6153,34 @@ const THEME_TINT = {
     noir:   { wall: 0x9aa0b4, accent: 0xc8d4ff, exposure: 0.88 }
 };
 
+/* Decor Studio ids -> THEME_TINT keys. Without this, three of the five
+   buttons silently did nothing because the names did not line up. */
+const THEME_ALIAS = { wood: 'cozy', cyber: 'neon', ice: 'noir' };
+
 window.setCrib3DTheme = function (theme) {
-    const t = THEME_TINT[theme];
-    if (!t || !scene) return;
+    const key = THEME_ALIAS[theme] || theme;
+    const t = THEME_TINT[key];
+    if (!t || !scene) return false;
     scene.traverse(function (o) {
-        if (o.isMesh && (o.name === 'wallBack' || o.name === 'wallLeft')) {
+        if (o.isMesh && (o.name === 'wallBack' || o.name === 'wallLeft' || o.name === 'floor')) {
+            // A tint multiplies the texture; it does not paint over it.
             o.material.color.setHex(t.wall);
         }
     });
+    // Accent lights pick up the theme so the mood changes, not just the walls.
+    if (scene) {
+        scene.traverse(function (o) {
+            if (o.isPointLight && o.userData && o.userData.themeAccent) {
+                o.color.setHex(t.accent);
+            }
+        });
+    }
     if (renderer) renderer.toneMappingExposure = t.exposure;
+    activeTheme = key;
+    return true;
 };
+
+window.getCrib3DTheme = function () { return activeTheme; };
 
 window.setCrib3DFloorGlow = function (hex) {
     if (!scene) return;

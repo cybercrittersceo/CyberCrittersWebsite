@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arcade test fixture</title>
+<!--
+  A bare harness page for tests/lounge-games.test.mjs.
+
+  It loads arcade.js and nothing else. The full site pulls in Three.js and
+  the whole 3D crib before CyberArcade exists, which under a software
+  renderer made test runs slow and intermittently time out. The games do
+  not depend on any of that, so testing them against this page is both
+  faster and a truer unit boundary. It is a test file and is not linked
+  from the site.
+-->
+<style>
+  body { margin: 0; background: #05070e; color: #cfe9ff; font-family: monospace; }
+  #cyber-arcade { position: fixed; inset: 0; display: none; }
+  #cyber-arcade.on { display: block; }
+</style>
+</head>
+<body>
+<p id="status">arcade test fixture</p>
+<script src="../arcade.js"></script>
+<script>
+  // the site globals arcade.js probes for; absent here, and it guards them all
+  window.__fixture = true;
+  document.getElementById('status').textContent =
+      window.CyberArcade ? 'CyberArcade ready: ' + Object.keys(window.CyberArcade.games).length + ' games'
+                         : 'CyberArcade FAILED TO LOAD';
+</script>
+</body>
+</html>

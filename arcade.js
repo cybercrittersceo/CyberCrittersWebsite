@@ -119,6 +119,8 @@ const Audio = {
                     lead: [null,12,null,null,15,null,null,12,null,10,null,null,12,null,null,null], root: 123 },
         maze:     { bpm: 128, wave: 'square', bass: [0,3,5,3,0,3,5,7,0,3,5,3,8,7,5,3],
                     lead: [12,null,null,15,null,17,null,15,12,null,null,10,null,12,null,null], root: 110 },
+        pinball:  { bpm: 138, wave: 'square', bass: [0,0,5,5,7,7,5,5,3,3,7,7,10,10,7,5],
+                    lead: [12,null,16,null,19,16,null,12,14,null,17,null,19,null,null,null], root: 116 },
         menu:     { bpm: 100, wave: 'triangle', bass: [0,null,5,null,7,null,5,null,3,null,7,null,10,null,7,null],
                     lead: [null,19,null,17,null,15,null,17,null,19,null,22,null,19,null,null], root: 110 }
     },
@@ -565,6 +567,14 @@ class NeonInvaders extends Game {
     }
 }
 
+/* ------------------------------------------------------------
+   RESTORED FROM GIT (commit 2352b04). This is the original
+   pseudo-3D arcade racer, put back verbatim after the standalone
+   Three.js circuit replaced it. The circuit is gone; this is the
+   racing game again. It is NOT in the arcade menu - it is
+   registered hidden and the cockpit's IGNITION is its one way in,
+   the same arrangement pinball has with the Cyberball cabinet.
+   ------------------------------------------------------------ */
 /* ============================================================
    2. CYBER RACER  -  pseudo-3D projected road
    ------------------------------------------------------------
@@ -1165,7 +1175,10 @@ A.games = A.games || {};
 A.games.invaders = { cls: NeonInvaders, title: 'NEON INVADERS', icon: '▲',
     desc: 'Shoot the waves. Survive the boss.',
     diff: 'MEDIUM', keys: '← → move  ·  SPACE fire  ·  P pause' };
-A.games.racer = { cls: CyberRacer, title: 'CYBER RACER', icon: '▶',
+/* The racer is the same arrangement: the original arcade game, registered so
+   the cockpit can launch it by id, hidden so no menu lists it. Same 'racer'
+   score id it has always had, so every lap record still reads back. */
+A.games.racer = { cls: CyberRacer, title: 'CYBER RACER', icon: '▶', hidden: true,
     desc: 'Dodge traffic. Grab boosts. Keep speed.',
     diff: 'EASY/NORM/HARD', keys: '← → steer  ·  ↑ accelerate  ·  ↓ brake', levels: true };
 A.games.breaker = { cls: FirewallBreaker, title: 'FIREWALL BREAKER', icon: '■',
@@ -1542,6 +1555,1112 @@ A.games.pong = { cls: CyberPong, title: 'CYBER PONG', icon: '▌',
 A.games.maze = { cls: CircuitMaze, title: 'CIRCUIT MAZE', icon: '⌗',
     desc: 'Collect tokens, reach the exit.',
     diff: 'HARD', keys: '← ↑ ↓ → move  ·  P pause' };
+
+/* ============================================================
+   8. CYBERBALL 2099  -  pinball
+
+   A real table, not a decorative animation: the ball is simulated
+   under gravity, the flippers are swept line segments the player
+   controls, and bumpers, slingshots, ramps and the drain are all
+   solved as circle-vs-segment / circle-vs-circle collisions.
+
+   It registers like every other cabinet game, so the arcade's own
+   score table, high-score persistence, restart, game-over screen and
+   one-off BITZ reward all apply unchanged.
+   ============================================================ */
+class Cyberball extends Game {
+    constructor() {
+        super();
+        this.id = 'pinball'; this.music = 'pinball';
+        this.lives = 3;                    // three balls
+        this.level = 1;
+        /* --- Table geometry -------------------------------------------------
+           A pinball table is portrait, so the playfield is a tall narrow bay in
+           the middle of the 480x320 canvas and the side margins carry the
+           cabinet panels. Everything below is in playfield coordinates. */
+        this.LX = 150;                     // left wall, inner face
+        this.RX = 322;                     // right wall / shooter-lane divider
+        this.laneX = 336;                  // centre of the shooter lane
+        this.laneR = 350;                  // outer wall of the shooter lane
+        this.TY = 26; this.BY = 308;
+        this.LANE_TOP = 86;                // the divider stops here, so a launched
+                                           // ball is fed into the top of the table
+        const cx = (this.LX + this.RX) / 2;
+        this.cx = cx;
+
+        this.plunger = 0;                  // 0..1 pull
+        this.launched = false;
+        this.tilt = 0;
+        this.combo = 0;
+        this.msg = 'HOLD SPACE TO PULL, RELEASE TO LAUNCH';
+        this.msgT = 3;
+
+        /* Flippers sit side by side at the bottom centre, their tips TIP_GAP
+           apart - about two ball widths, as on a real table. The drain is that
+           narrow mouth and nothing else, rather than half the playfield. */
+        const FLEN = 44, REST = 0.50, TIP_GAP = 21;
+        const reach = Math.cos(REST) * FLEN;
+        const fy = 272;
+        this.flip = [
+            { x: cx - TIP_GAP / 2 - reach, y: fy, len: FLEN, rest: REST,
+              up: -0.45, a: REST, dir: 1, k: 'left' },
+            { x: cx + TIP_GAP / 2 + reach, y: fy, len: FLEN, rest: Math.PI - REST,
+              up: Math.PI + 0.45, a: Math.PI - REST, dir: -1, k: 'right' }
+        ];
+
+        this.bumpers = [
+            { x: cx - 24, y: 116, r: 14, lit: 0, pts: 150 },
+            { x: cx + 24, y: 116, r: 14, lit: 0, pts: 150 },
+            { x: cx,      y: 82,  r: 14, lit: 0, pts: 150 }
+        ];
+        /* Slingshots double as the lower side walls: each runs from the side
+           wall down to its flipper pivot, so nothing drains down the sides. A
+           fast ball is kicked away, a slow one rolls down onto the flipper. */
+        this.slings = [
+            { x1: this.LX, y1: 214, x2: this.flip[0].x - 3, y2: 266, lit: 0 },
+            { x1: this.RX, y1: 214, x2: this.flip[1].x + 3, y2: 266, lit: 0 }
+        ];
+        /* Upper shoulders: deflectors that steer a ball coming down either
+           side inwards, towards the flippers. Each meets its wall at its HIGH
+           end and slopes away downwards, so the wedge it forms with the wall
+           opens downwards instead of closing to a point. That orientation is
+           the whole trick: a wedge narrowing downwards is a permanent trap,
+           because gravity drives the ball into the point and nothing can lift
+           it back out. Sloping them this way, gravity always walks the ball
+           down the rail and off its free end.
+           They are kept short (18 across) on purpose: a longer, shallower rail
+           throws the ball so far inboard that it sails past the flipper tip
+           straight down the drain. Ending close to the wall drops it onto the
+           slingshot instead, which feeds it to the flipper. */
+        this.rails = [
+            { x1: this.LX, y1: 120, x2: this.LX + 18, y2: 184 },
+            { x1: this.RX, y1: 120, x2: this.RX - 18, y2: 184 }
+        ];
+        // The shooter lane's roof, which turns a launched ball left into the table.
+        this.laneRail = { x1: this.laneR, y1: 92, x2: this.RX - 22, y2: this.TY + 6 };
+        // Playfield/shooter-lane divider, solid from LANE_TOP down to the floor.
+        this.divider = { x1: this.RX, y1: this.LANE_TOP, x2: this.RX, y2: this.BY };
+
+        this.targets = [
+            { x: cx - 26, y: 170, w: 14, h: 8, hit: false },
+            { x: cx,      y: 162, w: 14, h: 8, hit: false },
+            { x: cx + 26, y: 170, w: 14, h: 8, hit: false }
+        ];
+        this.resetBall();
+    }
+
+    resetBall() {
+        // Parked in the launch lane on the right.
+        this.ball = { x: this.laneX, y: this.BY - 18, vx: 0, vy: 0, r: 5.2, stuck: 0 };
+        this.launched = false;
+        this.plunger = 0;
+        this.combo = 0;
+    }
+
+    say(m, secs) { this.msg = m; this.msgT = secs || 2; }
+
+    update(dt) {
+        this.t += dt;
+        if (dt > 0.05) dt = 0.05;                    // keep physics stable on a hitch
+        this.msgT = Math.max(0, this.msgT - dt);
+        this.bumpers.forEach(b => { b.lit = Math.max(0, b.lit - dt * 3); });
+        this.slings.forEach(s => { s.lit = Math.max(0, s.lit - dt * 4); });
+        this.tilt = Math.max(0, this.tilt - dt);
+
+        // ---- flippers follow the keys, easing rather than snapping
+        this.flip.forEach(f => {
+            const want = Input.isDown(f.k) ? f.up : f.rest;
+            f.a += (want - f.a) * Math.min(1, dt * 22);
+        });
+
+        // ---- plunger
+        if (!this.launched) {
+            if (Input.isDown('fire')) {
+                this.plunger = Math.min(1, this.plunger + dt * 1.5);
+            } else if (this.plunger > 0.04) {
+                this.ball.vy = -(190 + this.plunger * 330);
+                this.ball.vx = -4;
+                this.launched = true;
+                this.plunger = 0;
+                Audio.sfx('boost');
+                this.say('BALL IN PLAY', 1.2);
+            }
+            // sit in the lane until launched
+            this.ball.x = this.laneX;
+            this.ball.y = this.BY - 18 + this.plunger * 10;
+            return;
+        }
+
+        // ---- integrate
+        const b = this.ball;
+        b.vy += 430 * dt;                            // gravity
+        b.vx *= (1 - 0.18 * dt);                     // drag
+        b.vy *= (1 - 0.04 * dt);
+        // substep so a fast ball cannot tunnel through a flipper
+        const steps = Math.max(1, Math.ceil((Math.hypot(b.vx, b.vy) * dt) / 4));
+        for (let i = 0; i < steps; i++) this.step(dt / steps);
+
+        /* ---- rolled back down the shooter lane: hand it to the plunger again
+               rather than counting it as a lost ball. */
+        if (this.launched && b.x > this.RX && b.y > this.BY - 34 && Math.abs(b.vy) < 55) {
+            this.launched = false;
+            this.plunger = 0;
+            b.vx = 0; b.vy = 0;
+            this.say('SHOOT AGAIN', 1.4);
+        }
+
+        // ---- drained? Only through the mouth between the flippers.
+        if (b.y - b.r > this.BY && b.x < this.RX) {
+            this.lives--;
+            Audio.sfx('hurt');
+            this.fx.burst(b.x, this.BY, 16, '#ff5fa2', 120, 0.6);
+            if (this.lives <= 0) {
+                this.over = true;
+                this.won = this.score >= 8000;       // a respectable table
+            } else {
+                this.resetBall();
+                this.say('BALL ' + (4 - this.lives) + ' — HOLD SPACE', 2.2);
+            }
+        }
+    }
+
+    step(dt) {
+        const b = this.ball;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        // --- walls
+        if (b.x - b.r < this.LX) { b.x = this.LX + b.r; b.vx = Math.abs(b.vx) * 0.82; this.ping(); }
+        if (b.x + b.r > this.laneR) { b.x = this.laneR - b.r; b.vx = -Math.abs(b.vx) * 0.82; this.ping(); }
+        if (b.y - b.r < this.TY) { b.y = this.TY + b.r; b.vy = Math.abs(b.vy) * 0.82; this.ping(); }
+        /* The shooter lane is a real channel, walled off down its whole length
+           and open only above LANE_TOP, where its roof turns the launched ball
+           left into the top of the table. */
+        this.segBounce(this.divider, 0.55);
+        this.segBounce(this.laneRail, 0.80);
+        // the lane has a floor, so a ball rolling back down it is not lost
+        if (b.x > this.RX && b.y + b.r > this.BY) { b.y = this.BY - b.r; b.vy = -Math.abs(b.vy) * 0.25; }
+
+        // --- bumpers: elastic, and they pay
+        this.bumpers.forEach(p => {
+            const dx = b.x - p.x, dy = b.y - p.y;
+            const d = Math.hypot(dx, dy);
+            if (d < p.r + b.r && d > 0.001) {
+                const nx = dx / d, ny = dy / d;
+                b.x = p.x + nx * (p.r + b.r);
+                b.y = p.y + ny * (p.r + b.r);
+                const sp = Math.max(150, Math.hypot(b.vx, b.vy));
+                b.vx = nx * sp * 1.04;
+                b.vy = ny * sp * 1.04;
+                p.lit = 1;
+                this.combo++;
+                this.score += p.pts * Math.min(5, this.combo);
+                this.fx.burst(p.x, p.y, 10, '#7df9ff', 130, 0.4);
+                Audio.sfx('blip');
+                this.shake(0.12);
+            }
+        });
+
+        // --- slingshots and static rails. These faces are also the lower side
+        //     walls, so a fast ball is kicked away but a slow one must be able
+        //     to roll down them onto the flipper rather than be flung back up.
+        this.slings.forEach(sg => {
+            const sp = Math.hypot(b.vx, b.vy);
+            const hot = sp > 95;
+            if (this.segBounce(sg, hot ? 1.15 : 0.30) && hot) {
+                sg.lit = 1; this.score += 60; Audio.sfx('blip');
+                const k = Math.hypot(b.vx, b.vy) || 1;
+                b.vx += (b.vx / k) * 45; b.vy += (b.vy / k) * 45;
+            }
+        });
+        this.rails.forEach(rl => { this.segBounce(rl, 0.85); });
+
+        // --- drop targets
+        this.targets.forEach(tg => {
+            if (tg.hit) return;
+            if (b.x > tg.x - tg.w / 2 - b.r && b.x < tg.x + tg.w / 2 + b.r &&
+                b.y > tg.y - tg.h / 2 - b.r && b.y < tg.y + tg.h / 2 + b.r) {
+                tg.hit = true;
+                b.vy = Math.abs(b.vy) * 0.9;
+                this.score += 500;
+                Audio.sfx('brick');
+                this.fx.burst(tg.x, tg.y, 12, '#b4ff5a', 110, 0.4);
+                if (this.targets.every(x => x.hit)) {
+                    this.level++;
+                    this.score += 2500;
+                    this.targets.forEach(x => { x.hit = false; });
+                    this.say('TARGET BANK CLEARED — +2500', 2.4);
+                    Audio.sfx('power');
+                }
+            }
+        });
+
+        // --- flippers, as swept segments
+        this.flip.forEach(f => {
+            const seg = {
+                x1: f.x, y1: f.y,
+                x2: f.x + Math.cos(f.a) * f.len * (f.dir > 0 ? 1 : -1) * (f.dir > 0 ? 1 : 1),
+                y2: f.y + Math.sin(f.a) * f.len
+            };
+            // left flipper points right-ish, right flipper mirrors via its angle
+            if (f.dir < 0) { seg.x2 = f.x + Math.cos(f.a) * f.len; seg.y2 = f.y + Math.sin(f.a) * f.len; }
+            if (this.segBounce(seg, 1.0)) {
+                // a moving flipper adds energy, a still one just deflects
+                const moving = Math.abs(f.a - f.rest) > 0.12 && Input.isDown(f.k);
+                if (moving) {
+                    const sp = Math.hypot(b.vx, b.vy);
+                    b.vy = -Math.abs(b.vy) - 150;
+                    b.vx += f.dir * 60;
+                    b.vy -= Math.min(160, sp * 0.3);
+                    Audio.sfx('paddle');
+                } else {
+                    Audio.sfx('blip');
+                }
+                this.combo = 0;
+            }
+        });
+    }
+
+    ping() { Audio.sfx('wall'); }
+
+    /* Circle vs segment. Pushes the ball out and reflects it about the
+       segment normal. Returns true when it actually touched. */
+    segBounce(sg, restitution) {
+        const b = this.ball;
+        const ax = sg.x1, ay = sg.y1, bx = sg.x2, by = sg.y2;
+        const dx = bx - ax, dy = by - ay;
+        const L2 = dx * dx + dy * dy;
+        if (L2 < 0.0001) return false;
+        let t = ((b.x - ax) * dx + (b.y - ay) * dy) / L2;
+        t = Math.max(0, Math.min(1, t));
+        const px = ax + dx * t, py = ay + dy * t;
+        let nx = b.x - px, ny = b.y - py;
+        let d = Math.hypot(nx, ny);
+        if (d > b.r) return false;
+        if (d < 0.001) { nx = -dy; ny = dx; d = Math.hypot(nx, ny); }
+        nx /= d; ny /= d;
+        b.x = px + nx * b.r;
+        b.y = py + ny * b.r;
+        const vn = b.vx * nx + b.vy * ny;
+        if (vn < 0) {
+            b.vx -= (1 + restitution) * vn * nx;
+            b.vy -= (1 + restitution) * vn * ny;
+        }
+        return true;
+    }
+
+    draw(ctx) {
+        const LX = this.LX, RX = this.RX, TY = this.TY, BY = this.BY, laneR = this.laneR;
+        px(ctx, 0, 0, W, H, '#0b071c');
+
+        // cabinet side panels, in the margins the portrait table leaves free
+        px(ctx, 8, 24, LX - 20, H - 36, '#120a28');
+        px(ctx, laneR + 14, 24, W - laneR - 22, H - 36, '#120a28');
+
+        // playfield bed, side walls and neon trim
+        px(ctx, LX, TY, laneR - LX, BY - TY + 6, '#140b2e');
+        px(ctx, LX - 6, TY - 6, 6, BY - TY + 12, '#3a2060');
+        px(ctx, laneR, TY - 6, 6, BY - TY + 12, '#3a2060');
+        px(ctx, LX - 6, TY - 6, laneR - LX + 12, 6, '#3a2060');
+        px(ctx, LX - 6, TY - 2, laneR - LX + 12, 2, '#ff5fa2');
+
+        // the shooter-lane divider, solid from LANE_TOP down to the floor
+        px(ctx, RX - 2, this.LANE_TOP, 4, BY - this.LANE_TOP + 6, '#3a2060');
+
+        // rails, and the roof that turns a launched ball into the table
+        ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 3;
+        this.rails.forEach(r => { ctx.beginPath(); ctx.moveTo(r.x1, r.y1); ctx.lineTo(r.x2, r.y2); ctx.stroke(); });
+        ctx.beginPath();
+        ctx.moveTo(this.laneRail.x1, this.laneRail.y1);
+        ctx.lineTo(this.laneRail.x2, this.laneRail.y2);
+        ctx.stroke();
+
+        // drop targets
+        this.targets.forEach(t => {
+            px(ctx, t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, t.hit ? '#2b3348' : '#b4ff5a');
+        });
+
+        // bumpers
+        this.bumpers.forEach(p => {
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r + p.lit * 4, 0, Math.PI * 2);
+            ctx.fillStyle = p.lit > 0.3 ? '#ffffff' : '#7df9ff';
+            ctx.globalAlpha = 0.25 + p.lit * 0.6; ctx.fill(); ctx.globalAlpha = 1;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 2; ctx.stroke();
+        });
+
+        // slingshots
+        this.slings.forEach(s => {
+            ctx.strokeStyle = s.lit > 0.2 ? '#ffffff' : '#ff9f4d'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
+        });
+
+        // flippers
+        this.flip.forEach(f => {
+            const ex = f.x + Math.cos(f.a) * f.len, ey = f.y + Math.sin(f.a) * f.len;
+            ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.lineCap = 'butt';
+        });
+
+        // plunger
+        if (!this.launched) {
+            px(ctx, this.laneX - 5, this.BY - 8 + this.plunger * 10, 10, 14 - this.plunger * 8, '#b4ff5a');
+        }
+
+        // ball
+        ctx.beginPath(); ctx.arc(this.ball.x, this.ball.y, this.ball.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#e8eef9'; ctx.fill();
+        ctx.strokeStyle = '#9fb4d4'; ctx.lineWidth = 1; ctx.stroke();
+
+        this.fx.draw(ctx);
+
+        // cabinet panels either side of the portrait playfield
+        text(ctx, 'CYBERBALL', 16, 40, 8, '#ff5fa2');
+        text(ctx, '2099', 16, 52, 8, '#7df9ff');
+        text(ctx, 'BALL', 16, 84, 8, '#9fb4d4');
+        text(ctx, Math.min(3, 4 - this.lives) + ' OF 3', 16, 96, 8, '#ffe14d');
+        text(ctx, 'SCORE', 16, 124, 8, '#9fb4d4');
+        text(ctx, String(this.score), 16, 136, 8, '#ffe14d');
+        text(ctx, 'LEVEL', 16, 164, 8, '#9fb4d4');
+        text(ctx, String(this.level), 16, 176, 8, '#ffe14d');
+
+        text(ctx, 'HIGH', laneR + 22, 40, 8, '#9fb4d4');
+        text(ctx, String(Store.high('pinball') || 0), laneR + 22, 52, 8, '#7df9ff');
+        text(ctx, 'FLIP', laneR + 22, 84, 8, '#9fb4d4');
+        text(ctx, '<   >', laneR + 22, 96, 8, '#ffe14d');
+        text(ctx, 'SHOOT', laneR + 22, 124, 8, '#9fb4d4');
+        text(ctx, 'SPACE', laneR + 22, 136, 8, '#ffe14d');
+
+        this.hudTop(ctx, 'CYBERBALL 2099');
+        if (this.msgT > 0) {
+            px(ctx, 0, H - 15, W, 15, 'rgba(4,8,20,0.88)');
+            text(ctx, this.msg, W / 2, H - 11, 8, '#ffe14d', 'center');
+        }
+    }
+}
+
+/* Pinball stays a cabinet game and stays registered, because the Cyberball
+   machine in the room launches it by id - but it is deliberately NOT in the
+   menu order below, so the only way to reach a pinball table on this site is
+   to click the machine itself. `hidden` is the flag anything building a list
+   of games must respect. */
+A.games.pinball = { cls: Cyberball, title: 'CYBERBALL 2099', icon: '◉', hidden: true,
+    desc: 'Neon pinball. Flip, bank the bumpers, clear the target bank.',
+    diff: 'ARCADE', keys: '← → flippers · SPACE launch' };
+
+
+
+/* ============================================================
+   9. TABLE FOOSBALL  -  top-down, eleven a side
+
+   A 2D foosball table drawn from above: green baize, centre circle,
+   eight rods, twenty-two figures, two goal mouths, a scoreboard.
+
+   The formation is the real one and it is the whole point:
+
+       GK 1   DEF 2   MID 5   ATT 3   =  ELEVEN a side, 22 figures
+
+   The rods interleave the way they do on a real table, so between
+   you and the other goal there is always an opponent rod:
+
+       P-GK  P-DEF  C-ATT  P-MID  C-MID  P-ATT  C-DEF  C-GK
+
+   WHAT CAME ACROSS FROM THE 3D VERSION. The 3D table was thrown
+   away but four of its fixes were real and are kept here, because
+   every one of them was a bug that made the game unplayable:
+
+     1. THE RODS ARE SUB-STEPPED WITH THE BALL. A kick swings at
+        about 16 rad/s. While the rods advanced once per frame and
+        the ball five times, the foot jumped most of a ball width
+        between frames and a swing aimed at a stationary ball went
+        straight through it. driveRods() is inside the sub-step loop.
+
+     2. ONE REACH FOR DETECTION AND SEPARATION. They used to differ,
+        which left the ball permanently inside the detection band:
+        it re-collided every frame and was dribbled up the table
+        instead of being struck and released.
+
+     3. A FOOT CAN ONLY PUSH THE BALL AWAY FROM ITSELF. The moving
+        paddle formula on its own let a foot swinging BACKWARDS fling
+        the ball forwards, so the wind-up threw the ball off the man
+        before the strike ever landed.
+
+     4. NO ROD HOLDS A FRACTION OF THE BALL'S LINE. This is the one
+        that broke the opponent. Rods used to sit at ball.y * 0.75 -
+        permanently just INSIDE the ball - so every contact was
+        off-centre outward and added lateral speed away from the
+        middle. Four rods of it ratcheted the ball into the side
+        walls and kept it there: in a measured 4.5 minutes the ball
+        reached the goal line 29 times and not once arrived inside
+        the mouth. The opponent could not score at all.
+   ============================================================ */
+/* local maths helpers - this IIFE has none of its own */
+function clampN(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function lerpN(a, b, t) { return a + (b - a) * t; }
+
+const FB = {
+    X0: 34, X1: 446,            // playing field, in canvas pixels
+    Y0: 32, Y1: 304,
+    R: 5.2,                     // ball radius
+    MAN_W: 4.6,                 // half width of a figure, along the table
+    MAN_H: 5.7,                 /* half height of a figure, across the table.
+                                   Scaled from the real table: wider figures
+                                   block more, and with 22 of them a 20%
+                                   error compounds into a ball that cannot
+                                   cross the table at all. */
+    GOAL_H: 42,                 // half height of the goal mouth
+    FRICTION: 169,              // px/s^2
+    WALL: 0.74,                 // restitution off a side wall
+    MAN_E: 0.62,                // restitution off a figure
+    MAXV: 1216,                 // px/s
+    ROD_LEN: 27.7,              // how far a foot reaches when the rod turns
+    FOOT_HH: 2.7,
+    WIN: 5
+};
+FB.CX = (FB.X0 + FB.X1) / 2;
+FB.CY = (FB.Y0 + FB.Y1) / 2;
+FB.HW = (FB.X1 - FB.X0) / 2;
+FB.HH = (FB.Y1 - FB.Y0) / 2;
+
+/* Figure spacing along a rod, as a fraction of half the field height.
+   These are the real spacings: the five-bar is evenly spread, the
+   three-bar is wider than the two-bar. */
+const ROD_MEN = {
+    1: [0],
+    2: [-0.360, 0.360],
+    3: [-0.541, 0, 0.541],
+    5: [-0.663, -0.332, 0, 0.332, 0.663]
+};
+/* u is the position along the table, -1 at the player's end wall to
+   +1 at the opponent's. side P defends -x and attacks +x. */
+const ROD_PLAN = [
+    { u: -0.893, side: 'P', men: 1, role: 'GK'  },
+    { u: -0.697, side: 'P', men: 2, role: 'DEF' },
+    { u: -0.402, side: 'C', men: 3, role: 'ATT' },
+    { u: -0.139, side: 'P', men: 5, role: 'MID' },
+    { u:  0.139, side: 'C', men: 5, role: 'MID' },
+    { u:  0.402, side: 'P', men: 3, role: 'ATT' },
+    { u:  0.697, side: 'C', men: 2, role: 'DEF' },
+    { u:  0.893, side: 'C', men: 1, role: 'GK'  }
+];
+
+class TableFoosball extends Game {
+    constructor() {
+        super();
+        this.id = 'foos';
+        this.music = 'pong';
+        this.lives = 0;
+        this.goalsFor = 0;
+        this.goalsAgainst = 0;
+        this.touches = 0;
+        this.nudges = 0;
+        this.bumps = 0;
+        this.reserves = 0;
+        this.restT = 0;
+        this.rung = 0;
+        this.selected = 0;
+        this.manualT = 0;
+        this.msg = '';
+        this.msgT = 0;
+        this.celebrate = 0;
+
+        this.rods = ROD_PLAN.map((p, i) => {
+            const offs = ROD_MEN[p.men].map(f => f * FB.HH);
+            const span = Math.max.apply(null, offs.map(Math.abs)) + FB.MAN_H;
+            /* a rod can only slide until its outermost figure meets the wall;
+               the keeper is held near its own goal on top of that */
+            let limit = FB.HH - span;
+            if (p.role === 'GK') limit = Math.min(limit, FB.GOAL_H + 16);
+            return {
+                index: i, side: p.side, role: p.role,
+                x: FB.CX + p.u * FB.HW,
+                /* Where this rod rests when nobody is driving it. NOT the
+                   centre: every idle rod parked on the centre line puts its
+                   figures straight across the goal mouth, so the one lane
+                   that matters was the one lane always blocked. Staggering
+                   them opens shooting lanes and is also how a real table
+                   looks between points - rods sit where they were left. */
+                home: ((i % 3) - 1) * Math.max(6, limit) * 0.55,
+                men: offs, slide: 0, limit: Math.max(6, limit),
+                theta: 0, omega: 0, kickT: -1,
+                dir: p.side === 'P' ? 1 : -1,     // the way this side attacks
+                aiLag: 0, aiErr: 0
+            };
+        });
+        this.playerRods = this.rods.filter(r => r.side === 'P');
+        this.cpuRods = this.rods.filter(r => r.side === 'C');
+        this.selected = this.playerRods[2].index;        // the five-bar
+
+        this.ball = { x: FB.CX, y: FB.CY, vx: 0, vy: 0 };
+        this.serve(Math.random() < 0.5 ? 1 : -1);
+        this.bindPointer();
+    }
+
+    /* ---------------- pointer: mouse and touch on the table ----------------
+       The shell's virtual pad already drives every game from a touchscreen.
+       This is the direct version: drag anywhere on the table to slide the
+       rod you are holding, tap to kick. It reads the canvas the shell owns
+       and detaches again in destroy(), so nothing is left behind. */
+    bindPointer() {
+        const A = window.CyberArcade;
+        const cv = A && A.Shell && A.Shell.canvas;
+        if (!cv) return;
+        this.canvas = cv;
+        this.ptr = { active: false, y: 0, moved: 0 };
+        const toY = (e) => {
+            const r = cv.getBoundingClientRect();
+            return ((e.clientY - r.top) / Math.max(1, r.height)) * H;
+        };
+        this._dn = (e) => {
+            this.ptr.active = true; this.ptr.y = toY(e); this.ptr.moved = 0;
+            if (cv.setPointerCapture && e.pointerId != null) {
+                try { cv.setPointerCapture(e.pointerId); } catch (err) { /* not captured */ }
+            }
+        };
+        this._mv = (e) => {
+            if (!this.ptr.active) return;
+            const y = toY(e), dy = y - this.ptr.y;
+            this.ptr.y = y; this.ptr.moved += Math.abs(dy);
+            const rod = this.rods[this.selected];
+            if (rod && rod.side === 'P') {
+                rod.slide = clampN(rod.slide + dy, -rod.limit, rod.limit);
+                this.manualT = 2.2;
+            }
+        };
+        this._up = () => {
+            if (!this.ptr.active) return;
+            // a tap, not a drag, is a kick
+            if (this.ptr.moved < 5) this.kick(this.rods[this.selected]);
+            this.ptr.active = false;
+        };
+        cv.addEventListener('pointerdown', this._dn);
+        cv.addEventListener('pointermove', this._mv);
+        cv.addEventListener('pointerup', this._up);
+        cv.addEventListener('pointercancel', this._up);
+    }
+
+    destroy() {
+        const cv = this.canvas;
+        if (cv) {
+            cv.removeEventListener('pointerdown', this._dn);
+            cv.removeEventListener('pointermove', this._mv);
+            cv.removeEventListener('pointerup', this._up);
+            cv.removeEventListener('pointercancel', this._up);
+        }
+        this.fx.clear();
+    }
+
+    /* ---------------- serve ---------------- */
+    serve(dir) {
+        const b = this.ball;
+        b.x = FB.CX; b.y = FB.CY + (Math.random() - 0.5) * 40;
+        const sp = 150 + Math.random() * 90;
+        const ang = (Math.random() - 0.5) * 0.9;
+        b.vx = Math.cos(ang) * sp * dir;
+        b.vy = Math.sin(ang) * sp;
+        this.restT = 0;
+        this.rung = 0;
+        this.lastRecovery = '';
+    }
+
+    flash2(s, t) { this.msg = s; this.msgT = t; }
+}
+
+/* ---------------- the rest of TableFoosball ---------------- */
+Object.assign(TableFoosball.prototype, {
+
+    /* ---------------- frame ---------------- */
+    update(dt) {
+        if (this.over) return;
+        this.t += dt;
+        if (this.msgT > 0) this.msgT -= dt;
+        if (this.celebrate > 0) this.celebrate -= dt;
+        if (this.manualT > 0) this.manualT -= dt;
+        this.fx.update(dt);
+        if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 3);
+
+        this.playerControl(dt);
+        this.cpuControl(dt);
+
+        /* How fast each rod is sliding across the table this frame. A figure
+           that is moving sideways when it strikes drags the ball sideways
+           with it - that is how a real player angles a shot past a keeper,
+           and without it every shot left the foot straight down its own lane
+           where the keeper was already standing. */
+        for (const r of this.rods) {
+            r.slideV = dt > 0 ? (r.slide - (r.prevSlide == null ? r.slide : r.prevSlide)) / dt : 0;
+            r.prevSlide = r.slide;
+        }
+
+        /* Five sub-steps, and the RODS ADVANCE WITH THE BALL. This is the
+           fix that made a kick connect at all: a foot moving at 16 rad/s
+           crosses most of a ball width in one 60Hz frame, so a rod held
+           still for the whole frame while the ball moved five times could
+           swing clean through a stationary ball. */
+        const N = 5, h = dt / N;
+        for (let i = 0; i < N; i++) {
+            this.driveRods(h);
+            this.moveBall(h);
+            if (this.over) return;
+        }
+        this.settle(dt);
+    },
+
+    /* ---------------- the player ---------------- */
+    playerControl(dt) {
+        if (Input.hit('left')) this.cycle(-1);
+        if (Input.hit('right')) this.cycle(1);
+
+        /* Control follows play: you are holding the rod nearest the ball,
+           unless you picked one yourself a moment ago. */
+        if (this.manualT <= 0) {
+            let best = this.selected, bd = Infinity;
+            for (const r of this.playerRods) {
+                const d = Math.abs(r.x - this.ball.x);
+                if (d < bd) { bd = d; best = r.index; }
+            }
+            this.selected = best;
+        }
+
+        const rod = this.rods[this.selected];
+        if (!rod || rod.side !== 'P') return;
+
+        let ay = 0;
+        if (Input.isDown('up')) ay -= 1;
+        if (Input.isDown('down')) ay += 1;
+        if (ay) rod.slide = clampN(rod.slide + ay * dt * 230, -rod.limit, rod.limit);
+        if (Input.hit('fire')) this.kick(rod);
+
+        /* You have two hands, not eight. The rods you are NOT holding are
+           not being driven: they ease back to a neutral, centred line and
+           hold it. They used to shadow the ball at ball.y * 0.75, which is
+           bug 4 in the header - it parks every figure just inside the ball
+           so every touch pushes it further out, and four rods of that pin
+           the ball in the side netting where no goal can ever be scored. */
+        for (const r of this.playerRods) {
+            if (r.index === this.selected) continue;
+            r.slide += clampN(r.home - r.slide, -dt * 120, dt * 120);
+        }
+    },
+
+    cycle(d) {
+        const list = this.playerRods;
+        let at = list.findIndex(r => r.index === this.selected);
+        if (at < 0) at = 0;
+        at = (at + d + list.length) % list.length;
+        this.selected = list[at].index;
+        this.manualT = 2.6;
+        Audio.sfx('blip');
+    },
+
+    /* ---------------- the opponent ----------------
+       Four live rods, each responsible for a zone. Inside its zone it goes
+       for the ball; outside it holds the ball's LINE - not a fraction of
+       it, see bug 4. The lag and the aim error are what make it beatable,
+       and they average out instead of biasing the ball one way. */
+    cpuControl(dt) {
+        const b = this.ball;
+        /* TWO HANDS, like you. The opponent drives the rod nearest the ball
+           and its keeper; the rest hold a neutral line and cannot swing.
+           Driving all four at once is what made it unbeatable - it put 373
+           kicks into three minutes and won 5-0, while a player working one
+           rod managed a goal every seven minutes. */
+        let active = this.cpuRods[0], bd = Infinity;
+        for (const r of this.cpuRods) {
+            const d = Math.abs(r.x - b.x);
+            if (d < bd) { bd = d; active = r; }
+        }
+        for (const r of this.cpuRods) {
+            const hands = (r === active || r.role === 'GK');
+            if (!hands) {
+                r.slide += clampN(r.home - r.slide, -dt * 120, dt * 120);
+                continue;
+            }
+            r.aiLag -= dt;
+            if (r.aiLag <= 0) {
+                r.aiLag = 0.055 + Math.random() * 0.085;
+                r.aiErr = (Math.random() - 0.5) * 12;
+            }
+            const dx = b.x - r.x;                     // >0: the ball is behind this rod
+            const inZone = Math.abs(dx) < FB.HW * 0.27;
+            const attacking = (r.role === 'ATT' || r.role === 'MID' || r.role === 'DEF');
+            let want;
+            if (inZone && attacking && Math.abs(b.y - FB.CY) > FB.GOAL_H * 0.72) {
+                /* Wide. Squaring up and swinging just fires it down the
+                   table at the side netting, which is what the old opponent
+                   did every single time. Put the figure on the OUTSIDE of
+                   the ball instead, so the off-centre contact carries it
+                   back toward the middle: work it into the slot, then
+                   shoot. It is the same mechanism the player gets. */
+                const outward = (b.y > FB.CY) ? 1 : -1;
+                want = (b.y - FB.CY) + outward * (FB.MAN_H + FB.R) * 0.95 + r.aiErr * 0.4;
+            } else if (inZone) {
+                want = (b.y - FB.CY) + b.vy * 0.085 + r.aiErr;   // lead it a little
+            } else if (r.role === 'GK') {
+                /* The keeper REACTS; it does not shadow. Tracking the ball's
+                   line exactly makes the mouth unscorable: a competent player
+                   needed thirteen minutes to reach five, and most matches
+                   never finished at all. The lag is a real reaction time
+                   (about an eighth of a second) rather than a handicap, so a
+                   firm angled shot beats it and a slow one does not. */
+                r.lagY = (r.lagY == null) ? b.y : r.lagY + (b.y - r.lagY) * Math.min(1, dt * 7.5);
+                want = clampN(r.lagY - FB.CY, -FB.GOAL_H, FB.GOAL_H) + r.aiErr * 1.6;
+            } else {
+                want = (b.y - FB.CY) + r.aiErr;
+            }
+            want = clampN(want, -r.limit, r.limit);
+            const speed = (r.role === 'GK' ? 300 : 298);
+            r.slide += clampN(want - r.slide, -dt * speed, dt * speed);
+
+            /* Swing when a figure is actually lined up on the ball and the
+               ball is on the side the foot can reach. The old opponent slid
+               about and never swung at all. */
+            if (r.kickT < 0 && Math.abs(dx) < FB.HW * 0.14) {
+                let lined = false;
+                for (const m of r.men) {
+                    if (Math.abs(b.y - (FB.CY + r.slide + m)) < FB.MAN_H + FB.R + 4) { lined = true; break; }
+                }
+                if (lined && dx * r.dir < FB.HW * 0.09) this.kick(r);
+            }
+        }
+    },
+
+    kick(rod) {
+        if (!rod || rod.kickT >= 0) return;
+        rod.kickT = 0;
+        Audio.sfx('paddle');
+    },
+
+    /* ---------------- rod motion ---------------- */
+    driveRods(dt) {
+        for (const r of this.rods) {
+            const prev = r.theta;
+            if (r.kickT >= 0) {
+                r.kickT += dt;
+                /* lift back, swing through, settle - a real kick, so the
+                   angular speed at contact is what sends the ball */
+                const T1 = 0.075, T2 = 0.175, T3 = 0.33, d = r.dir;
+                if (r.kickT < T1) r.theta = lerpN(0, -0.85 * d, r.kickT / T1);
+                else if (r.kickT < T2) r.theta = lerpN(-0.85 * d, 0.72 * d, (r.kickT - T1) / (T2 - T1));
+                else if (r.kickT < T3) r.theta = lerpN(0.72 * d, 0, (r.kickT - T2) / (T3 - T2));
+                else { r.theta = 0; r.kickT = -1; }
+            }
+            r.omega = dt > 0 ? (r.theta - prev) / dt : 0;
+        }
+    },
+
+    /* ---------------- ball ---------------- */
+    moveBall(h) {
+        const b = this.ball;
+        const sp = Math.hypot(b.vx, b.vy);
+        if (sp > 0) {
+            const ns = Math.max(0, sp - FB.FRICTION * h);
+            b.vx *= ns / sp; b.vy *= ns / sp;
+        }
+        b.x += b.vx * h;
+        b.y += b.vy * h;
+
+        // side walls
+        const ly0 = FB.Y0 + FB.R, ly1 = FB.Y1 - FB.R;
+        if (b.y < ly0) { b.y = ly0; b.vy = Math.abs(b.vy) * FB.WALL; }
+        else if (b.y > ly1) { b.y = ly1; b.vy = -Math.abs(b.vy) * FB.WALL; }
+
+        // ends: the goal mouth, or the end wall
+        const lx0 = FB.X0 + FB.R, lx1 = FB.X1 - FB.R;
+        const inMouth = Math.abs(b.y - FB.CY) < FB.GOAL_H - FB.R * 0.4;
+        if (b.x > lx1) {
+            if (inMouth) { this.goal(true); return; }
+            b.x = lx1; b.vx = -Math.abs(b.vx) * FB.WALL;
+        } else if (b.x < lx0) {
+            if (inMouth) { this.goal(false); return; }
+            b.x = lx0; b.vx = Math.abs(b.vx) * FB.WALL;
+        }
+
+        this.hitMen();
+    },
+
+    hitMen() {
+        const b = this.ball;
+        for (const r of this.rods) {
+            /* How high this figure's foot has swung. The leg is ROD_LEN
+               long, so the foot rises by ROD_LEN*(1-cos theta); once its
+               underside clears the top of the ball the figure is genuinely
+               out of the way and the ball runs underneath. Real geometry
+               rather than a tuned angle. */
+            const lift = FB.ROD_LEN * (1 - Math.cos(r.theta));
+            if (lift - FB.FOOT_HH > FB.R * 2) continue;
+
+            const footX = r.x + Math.sin(r.theta) * FB.ROD_LEN;
+            /* ONE reach for both detection and separation. When they
+               differed the ball sat permanently inside the detection band,
+               re-collided every frame, and was carried up the table by the
+               figure instead of being struck and let go. */
+            const REACH = FB.MAN_W + FB.R;
+            if (Math.abs(b.x - footX) >= REACH) continue;
+
+            for (const m of r.men) {
+                const manY = FB.CY + r.slide + m;
+                if (Math.abs(b.y - manY) > FB.MAN_H + FB.R) continue;
+
+                const sign = (b.x - footX) >= 0 ? 1 : -1;
+                b.x = footX + sign * (REACH + 0.4);        // clear of the band, not merely to its edge
+
+                /* One collision rule for every case. The foot is
+                   effectively immovable, so in the foot's own frame the
+                   ball reverses with restitution MAN_E:
+                       v' = footV * (1 + e) - e * v
+                   A still foot gives a plain rebound; a swinging foot
+                   gives a strike that leaves FASTER than the foot, so the
+                   ball separates under its own speed instead of being
+                   dribbled along. */
+                const footVx = r.omega * FB.ROD_LEN * Math.cos(r.theta);
+                const closing = (b.vx - footVx) * sign < 0;
+                const vNew = clampN(footVx * (1 + FB.MAN_E) - FB.MAN_E * b.vx, -FB.MAXV, FB.MAXV);
+                /* A foot can only ever push the ball AWAY from itself.
+                   Without this the paddle formula let a foot swinging
+                   backwards fling the ball forwards, so the wind-up threw
+                   the ball off the figure before the strike landed. */
+                const pushesAway = (vNew - b.vx) * sign > 0;
+                if (pushesAway && (closing || Math.abs(footVx) > 70)) {
+                    b.vx = vNew;
+                    /* Where the angles come from: off-centre contact, plus
+                       the sideways speed of the figure itself. */
+                    b.vy += (b.y - manY) * 3.2 + (r.slideV || 0) * 0.55
+                            + (Math.random() - 0.5) * 48;
+                    b.vy = clampN(b.vy, -FB.MAXV, FB.MAXV);
+                    if (Math.abs(footVx) > 140) { this.touches++; Audio.sfx('wall'); }
+                }
+                this.restT = 0; this.rung = 0;
+                return;
+            }
+        }
+    },
+
+    /* ---------------- never let the ball die ----------------
+       A last-resort ladder, not a teleport: a nudge first, then a shove
+       off the wall, and only if the table is still dead does it re-serve.
+       The ball is never moved while it is actually in play. */
+    settle(dt) {
+        const b = this.ball;
+        const sp = Math.hypot(b.vx, b.vy);
+        /* The clock is cleared by a REAL touch - hitMen() and serve() do it -
+           and by nothing else. It must not be cleared just because the ball
+           is moving, because the rungs below are what moved it: a nudge lifts
+           the ball over the threshold for a quarter of a second, that reset
+           the clock, and the ladder could then never reach its higher rungs.
+           A ball parked in a corner behind the last rod, where no figure can
+           reach it, jittered there for the rest of the match - 199 nudges in
+           three minutes, a median ball speed of zero, and not one bump or
+           re-serve fired. */
+        if (sp >= 17) return;                  // moving: hold the clock, don't clear it
+        this.restT += dt;
+
+        /* Each rung fires ONCE per dead episode. Without the latch the test
+           above is true on every frame once the clock passes 0.9s, so the
+           nudge fired 592 times in three minutes and random-walked the ball
+           around the table instead of freeing it - and the higher rungs,
+           which are the ones that actually work, never got a turn. */
+        if (this.restT > 3.2 && this.rung < 3) {
+            this.rung = 3;
+            this.reserves++;
+            this.lastRecovery = 're-serve';
+            this.serve(Math.random() < 0.5 ? 1 : -1);
+            this.flash2('BALL RE-SERVED', 1.4);
+            Audio.sfx('alert');
+            return;
+        }
+        if (this.restT > 1.8 && this.rung < 2) {
+            this.rung = 2;
+            // pinned against a wall or stranded behind a rod: shove it back
+            // toward open table, away from whichever corner it died in
+            this.bumps++;
+            b.vy += ((b.y > FB.CY) ? -1 : 1) * 210;
+            b.vx += ((b.x > FB.CX) ? -1 : 1) * 150;
+            this.lastRecovery = 'table bump';
+            return;
+        }
+        if (this.restT > 0.9 && this.rung < 1) {
+            this.rung = 1;
+            this.nudges++;
+            b.vx += (Math.random() - 0.5) * 150;
+            b.vy += (Math.random() - 0.5) * 150;
+            this.lastRecovery = 'nudge';
+        }
+    },
+
+    /* ---------------- goals ---------------- */
+    goal(forPlayer) {
+        if (forPlayer) {
+            this.goalsFor++;
+            this.score += 100;
+            this.celebrate = 1.3;
+            Audio.sfx('coin');
+            this.flash2('GOAL!  ' + this.goalsFor + ' - ' + this.goalsAgainst, 1.8);
+        } else {
+            this.goalsAgainst++;
+            Audio.sfx('hurt');
+            this.shake(0.8);
+            this.flash2('CONCEDED  ' + this.goalsFor + ' - ' + this.goalsAgainst, 1.8);
+        }
+        this.level = this.goalsFor + 1;
+        this.fx.burst(this.ball.x, this.ball.y, 18,
+                      forPlayer ? '#b4ff5a' : '#ff5fa2', 130, 0.6);
+        if (this.goalsFor >= FB.WIN) {
+            this.score += 150;
+            this.won = true; this.over = true;
+            return;
+        }
+        if (this.goalsAgainst >= FB.WIN) {
+            this.won = false; this.over = true;
+            return;
+        }
+        // the side that conceded gets the ball
+        this.serve(forPlayer ? -1 : 1);
+        for (const r of this.rods) { r.slide = 0; r.theta = 0; r.kickT = -1; }
+    }
+});
+
+/* ---------------- drawing: a foosball table seen from above ---------------- */
+Object.assign(TableFoosball.prototype, {
+
+    draw(ctx) {
+        px(ctx, 0, 0, W, H, '#070d16');
+        this.drawField(ctx);
+        this.drawGoals(ctx);
+        this.drawRods(ctx);
+        this.drawBall(ctx);
+        this.fx.draw(ctx);
+        if (this.flash > 0) {
+            ctx.fillStyle = 'rgba(255,90,140,' + (this.flash * 0.45) + ')';
+            ctx.fillRect(0, 0, W, H);
+        }
+        this.hud(ctx);
+    },
+
+    drawField(ctx) {
+        // baize, with mown stripes down the table
+        px(ctx, FB.X0, FB.Y0, FB.X1 - FB.X0, FB.Y1 - FB.Y0, '#1d7a3c');
+        for (let i = 0; i < 8; i++) {
+            if (i % 2) continue;
+            px(ctx, FB.X0 + i * (FB.X1 - FB.X0) / 8, FB.Y0,
+               (FB.X1 - FB.X0) / 8, FB.Y1 - FB.Y0, 'rgba(255,255,255,0.045)');
+        }
+        // surround
+        ctx.strokeStyle = '#d7e7f2'; ctx.lineWidth = 2;
+        ctx.strokeRect(FB.X0 + 1, FB.Y0 + 1, FB.X1 - FB.X0 - 2, FB.Y1 - FB.Y0 - 2);
+
+        // halfway line and centre circle
+        ctx.beginPath();
+        ctx.moveTo(FB.CX, FB.Y0 + 2); ctx.lineTo(FB.CX, FB.Y1 - 2);
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(FB.CX, FB.CY, 42, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(FB.CX, FB.CY, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#d7e7f2'; ctx.fill();
+
+        // penalty areas
+        ctx.lineWidth = 2;
+        for (const s of [-1, 1]) {
+            const d = 54;
+            const x = s < 0 ? FB.X0 + 1 : FB.X1 - 1 - d;
+            ctx.strokeRect(x, FB.CY - FB.GOAL_H - 22, d, (FB.GOAL_H + 22) * 2);
+        }
+    },
+
+    drawGoals(ctx) {
+        for (const s of [-1, 1]) {
+            const x = s < 0 ? FB.X0 - 11 : FB.X1 + 1;
+            // the mouth is a real opening in the end wall
+            px(ctx, x, FB.CY - FB.GOAL_H, 10, FB.GOAL_H * 2, '#0a1724');
+            ctx.strokeStyle = s < 0 ? '#7df9ff' : '#ff5fa2';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 0.5, FB.CY - FB.GOAL_H + 0.5, 9, FB.GOAL_H * 2 - 1);
+            // netting
+            ctx.strokeStyle = 'rgba(215,231,242,0.30)'; ctx.lineWidth = 1;
+            for (let i = 1; i < 7; i++) {
+                const yy = FB.CY - FB.GOAL_H + i * (FB.GOAL_H * 2) / 7;
+                ctx.beginPath(); ctx.moveTo(x + 1, yy); ctx.lineTo(x + 9, yy); ctx.stroke();
+            }
+        }
+    },
+
+    drawRods(ctx) {
+        for (const r of this.rods) {
+            const held = (r.index === this.selected && r.side === 'P');
+            const footX = r.x + Math.sin(r.theta) * FB.ROD_LEN;
+
+            // the steel rod, right across the table and out past both walls
+            px(ctx, r.x - 1, FB.Y0 - 14, 2, (FB.Y1 - FB.Y0) + 28, held ? '#cfe9ff' : '#6d8296');
+            // handle, on the side that owns it
+            const hy = r.side === 'P' ? FB.Y1 + 2 : FB.Y0 - 14;
+            px(ctx, r.x - 4, hy, 8, 12, r.side === 'P' ? '#2bd6ff' : '#ff5fa2');
+
+            if (held) {
+                // a soft marker so you can see which rod you are holding
+                px(ctx, r.x - 7, FB.Y0 - 14, 14, (FB.Y1 - FB.Y0) + 28, 'rgba(45,214,255,0.10)');
+            }
+
+            for (const m of r.men) {
+                const y = FB.CY + r.slide + m;
+                this.drawMan(ctx, footX, y, r, held);
+            }
+        }
+    },
+
+    drawMan(ctx, x, y, r, held) {
+        const body = r.side === 'P' ? '#2bd6ff' : '#ff5fa2';
+        const dark = r.side === 'P' ? '#0b6f94' : '#9c2a5c';
+        // the figure foreshortens as the rod turns, which is how a kick reads from above
+        const w = FB.MAN_W * (0.55 + 0.45 * Math.cos(r.theta));
+        px(ctx, x - w, y - FB.MAN_H, w * 2, FB.MAN_H * 2, body);
+        px(ctx, x - w, y - FB.MAN_H, w * 2, 3, dark);                 // shoulders
+        px(ctx, x - w, y + FB.MAN_H - 3, w * 2, 3, dark);
+        // the boot, on the face this side attacks with
+        px(ctx, x + r.dir * w, y - 2.5, Math.max(1.6, w * 0.8) * r.dir, 5, '#f4f8fb');
+        px(ctx, x - w * 0.35, y - 2, w * 0.7, 4, held ? '#ffe14d' : dark);   // head
+    },
+
+    drawBall(ctx) {
+        const b = this.ball;
+        ctx.beginPath(); ctx.arc(b.x, b.y + 1.5, FB.R, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(b.x, b.y, FB.R, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffe14d'; ctx.fill();
+        ctx.strokeStyle = '#8a6a00'; ctx.lineWidth = 1; ctx.stroke();
+    },
+
+    hud(ctx) {
+        px(ctx, 0, 0, W, 16, 'rgba(4,8,20,0.88)');
+        text(ctx, 'YOU ' + this.goalsFor, 6, 4, 8, '#2bd6ff');
+        text(ctx, '11 v 11  FIRST TO ' + FB.WIN, W / 2, 4, 8, '#ffe14d', 'center');
+        text(ctx, this.goalsAgainst + ' CPU', W - 6, 4, 8, '#ff5fa2', 'right');
+
+        // which rod you are holding, and the squad count that is the point of this table
+        const rod = this.rods[this.selected];
+        const label = rod ? (rod.role + ' x' + rod.men.length) : '-';
+        px(ctx, 0, H - 14, W, 14, 'rgba(4,8,20,0.80)');
+        text(ctx, 'HOLDING ' + label, 6, H - 11, 7, '#cfe9ff');
+        text(ctx, '↑↓ slide  ←→ rod  SPACE kick  ·  drag / tap', W - 6, H - 11, 7, '#8fb6cf', 'right');
+
+        if (this.msgT > 0) {
+            const a = Math.min(1, this.msgT * 2);
+            ctx.save(); ctx.globalAlpha = a;
+            px(ctx, W / 2 - 92, FB.CY - 16, 184, 26, 'rgba(4,8,20,0.86)');
+            glowText(ctx, this.msg, W / 2, FB.CY - 11, 12,
+                     this.celebrate > 0 ? '#b4ff5a' : '#ffe14d', 'center');
+            ctx.restore();
+        }
+    }
+});
+
+/* Foosball belongs to the table in the room, the way pinball belongs to the
+   Cyberball cabinet: registered so the table can launch it by id, hidden so
+   no menu lists it. Same 'foos' score id as before, so old results read back
+   and the scoring is unchanged - 100 a goal, 150 for the win. */
+A.games.foos = { cls: TableFoosball, title: 'TABLE FOOSBALL', icon: '⚽', hidden: true,
+    desc: 'Eleven a side on a real table. First to five.',
+    diff: 'ARCADE', keys: '↑ ↓ slide · ← → change rod · SPACE kick · drag or tap the table' };
+
 })();
 
 /* ============================================================
@@ -1553,7 +2672,29 @@ const A = window.CyberArcade;
 const { px, text, glowText, mkStars, starfield } = A._helpers;
 const W = A.W, H = A.H, Audio = A.Audio, Input = A.Input, Store = A.Store, Reward = A.Reward;
 
-const ORDER = ['invaders', 'racer', 'breaker', 'snake', 'pong', 'maze', 'classic'];
+
+
+/* ------------------------------------------------------------------
+   THE ARCADE MENU
+
+   Only games that actually belong in an arcade cabinet are listed here.
+
+   Six activities used to be in this list and are not any more, because
+   each one now belongs to a single piece of physical equipment in the
+   3D room and is launched only by clicking that equipment:
+
+     pinball  ->  the Cyberball machine      (still a cabinet game,
+                                              registered but hidden)
+     racer    ->  the Cyber GP cockpit       (the original arcade racer,
+                                              registered but hidden)
+     pool     ->  the pool table             }  3D experiences in
+     hoops    ->  the twin-hoop cabinet      }  attract3d.js, not
+     darts    ->  the dartboard              }  cabinet games at all
+
+   Nothing was deleted from the player's record: the score store keys are
+   unchanged, so a high score set on any of them still reads back.
+   ------------------------------------------------------------------ */
+const ORDER = ['invaders', 'breaker', 'snake', 'pong', 'maze', 'classic'];
 
 /* The original cabinet game is kept exactly as it was - selecting it closes
    the arcade and opens the existing win-arcade window, so nothing about it
@@ -1566,6 +2707,7 @@ const Shell = {
     open: false, root: null, canvas: null, ctx: null,
     raf: null, last: 0, state: 'MENU', sel: 0, game: null, gameId: null,
     diff: 1, stars: mkStars(70), t: 0, toast: null, toastT: 0, scan: true,
+    menuScroll: 0,
 
     /* ---------- DOM ---------- */
     build() {
@@ -1637,15 +2779,21 @@ const Shell = {
 
     isOpen() { return this.open; },
 
-    show() {
+    show(directId) {
         Store.load();
         this.build();
         this.root.classList.add('on');
         this.open = true;
         Input.start(); Input.enabled = true;
         Audio.init(); Audio.resume(); Audio.applyVolumes();
-        this.state = 'MENU'; this.sel = 0;
-        Audio.playMusic('menu');
+        this.state = 'MENU'; this.sel = 0; this.menuScroll = 0;
+        if (directId && A.games[directId] && !A.games[directId].external) {
+            // Straight onto the table: no menu frame is ever drawn and the
+            // menu theme never starts.
+            this.startGame(directId);
+        } else {
+            Audio.playMusic('menu');
+        }
         this.last = performance.now();
         if (!this.raf) this.raf = requestAnimationFrame(this.tick.bind(this));
     },
@@ -1746,10 +2894,18 @@ const Shell = {
         }
         if (Input.hit('pause')) { Audio.sfx('select'); this.state = 'PROFILE'; }
 
-        const top = 56, rowH = 30;
-        for (let i = 0; i < ORDER.length; i++) {
+        /* The list scrolls: the cabinet count has outgrown one screen, so only
+           a window of rows is drawn and the selection is always kept inside
+           it. Nothing is dropped from ORDER to make room. */
+        const top = 56, rowH = 30, VIS = 8;
+        const maxScroll = Math.max(0, ORDER.length - VIS);
+        if (this.sel < this.menuScroll) this.menuScroll = this.sel;
+        if (this.sel > this.menuScroll + VIS - 1) this.menuScroll = this.sel - VIS + 1;
+        this.menuScroll = Math.max(0, Math.min(maxScroll, this.menuScroll));
+        for (let k = 0; k < VIS && k < ORDER.length; k++) {
+            const i = this.menuScroll + k;
             const id = ORDER[i], d = A.games[id], on = i === this.sel;
-            const y = top + i * rowH;
+            const y = top + k * rowH;
             px(ctx, 22, y, W - 44, rowH - 5, on ? 'rgba(125,249,255,0.16)' : 'rgba(12,22,38,0.75)');
             px(ctx, 22, y, 3, rowH - 5, on ? '#ffe14d' : '#2a4a66');
             text(ctx, d.icon, 34, y + 8, 12, on ? '#ffe14d' : '#5f87a6');
@@ -1761,7 +2917,17 @@ const Shell = {
             text(ctx, hs ? 'BEST ' + hs : 'BEST --', W - 34, y + 5, 7, '#ffe14d', 'right');
             text(ctx, d.levels ? ['EASY','NORMAL','HARD'][this.diff] : d.diff, W - 34, y + 18, 7, '#ff9f4d', 'right');
         }
-        text(ctx, '↑↓ select   ENTER play   P profile', W / 2, H - 14, 7, '#7fa8c4', 'center');
+        if (maxScroll > 0) {
+            // track and thumb, so it is obvious there is more below
+            const tH = VIS * rowH - 5;
+            px(ctx, W - 20, top, 4, tH, 'rgba(42,74,102,0.7)');
+            const thumb = Math.max(14, tH * VIS / ORDER.length);
+            px(ctx, W - 20, top + (tH - thumb) * (this.menuScroll / maxScroll), 4, thumb, '#7df9ff');
+            if (this.menuScroll > 0) text(ctx, '▲', W - 18, top - 9, 6, '#7fa8c4', 'center');
+            if (this.menuScroll < maxScroll) text(ctx, '▼', W - 18, top + tH + 2, 6, '#7fa8c4', 'center');
+        }
+        text(ctx, '↑↓ select   ENTER play   P profile   ·   ' + (this.sel + 1) + '/' + ORDER.length,
+             W / 2, H - 14, 7, '#7fa8c4', 'center');
     },
 
     info(ctx, dt) {
@@ -1846,4 +3012,34 @@ A.Shell = Shell;
 A.open = function () { Shell.show(); };
 A.close = function () { Shell.close(); };
 window.openCyberArcade = function () { Shell.show(); };
+
+/* The authoritative menu list. Anything that wants to offer "the games in the
+   arcade" - the cinema wall, a test, anything else - must read this and not
+   Object.keys(A.games), because A.games also holds the hidden pinball table
+   that belongs to the Cyberball machine. */
+A.menuOrder = function () { return ORDER.slice(); };
+
+/* The five lounge activities that moved out to their own equipment. Kept here
+   so a stale call by old id lands on the right experience instead of silently
+   doing nothing - there is no 2D version left to fall back to. */
+const MOVED_TO_ROOM = { pool: true, hoops: true, darts: true };
+A.movedToRoom = function (id) { return !!MOVED_TO_ROOM[id]; };
+
+/* Opens the arcade straight into one cabinet. The Cyberball machine in the
+   room uses this so clicking it drops you onto the table, not the menu. */
+window.openCyberArcadeGame = function (id) {
+    if (MOVED_TO_ROOM[id]) {
+        /* Not an arcade cabinet any more. Hand it to the equipment's own 3D
+           experience; never open the arcade menu as a consolation prize. */
+        if (typeof window.openAttraction3D === 'function') return window.openAttraction3D(id);
+        return false;
+    }
+    if (!A.games[id] || A.games[id].external) { return false; }
+    Shell.show(id);
+    return Shell.state === 'PLAYING' && Shell.gameId === id;
+};
+/* So a test (and the 3D cabinet) can tell the two entry points apart. */
+window.cyberArcadeState = function () {
+    return { open: Shell.open, state: Shell.state, gameId: Shell.gameId };
+};
 })();

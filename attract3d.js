@@ -1,0 +1,2790 @@
+/* ============================================================
+   CyberCritters - 3D LOUNGE ATTRACTIONS
+   ------------------------------------------------------------
+   Real WebGL experiences for the three lounge attractions that are
+   played in 3D at their own equipment: the pool table, the
+   twin-hoop cabinet and the dartboard.
+
+   Each one is a genuine Three.js scene with a perspective camera
+   placed where a player would stand at that piece of equipment, 3D
+   geometry that matches the prop in the room, and a simulation that
+   runs in three dimensions (the ball leaves the table surface in
+   hoops and darts; the pool balls are spheres on a felt plane).
+
+   The other equipment in the room launches a 2D cabinet game from
+   arcade.js instead, by id and never through the arcade menu: the
+   cockpit's ignition starts CYBER RACER, the foosball table starts
+   the 11-a-side table game, and the Cyberball machine starts
+   pinball. Those three are the games that read better flat, and
+   the room still only ever opens them from their own object.
+
+   All three of these engines open on a difficulty gate - BEGINNER,
+   SKILLED, EXPERT, or the three hoops rounds - and will not accept
+   aim or power until the visitor has picked one.
+
+   Three rules this module keeps:
+
+     1. ONE launch point per attraction. Each experience is opened
+        only by its own physical object in the room. They are not in
+        the arcade menu, not on the cinema wall and not reachable
+        from any second list. Pinball is the mirror image of this:
+        it stays an arcade cabinet game and belongs only to the
+        Cyberball machine.
+
+     2. NO second economy and NO second score table. High scores go
+        through window.CyberArcade.Store and the BITZ payout through
+        window.CyberArcade.Reward, which is the same capped,
+        once-per-win payout the arcade already used.
+
+     3. NO second renderer running at once. The room's renderer in
+        crib3d.js keeps its own loop; this module builds its own
+        renderer on first use, reuses it for every attraction, and
+        releases scene resources when a session closes.
+
+   Every engine is constructible and steppable without a WebGL
+   context so the suite can drive the simulation headlessly.
+   ============================================================ */
+
+import * as THREE from 'three';
+
+/* ------------------------------------------------------------------
+   Host bridges. Everything optional - the engines must run in a bare
+   page (that is how the tests drive them).
+   ------------------------------------------------------------------ */
+function arcade() { return window.CyberArcade || null; }
+
+function sfx(name) {
+    const a = arcade();
+    if (a && a.Audio && a.Audio.ctx) { try { a.Audio.sfx(name); return; } catch (e) {} }
+    if (typeof window.playSfx === 'function') { try { window.playSfx('click'); } catch (e) {} }
+}
+function resumeAudio() {
+    const a = arcade();
+    if (!a || !a.Audio) return;
+    try {
+        if (a.Audio.init) a.Audio.init();
+        if (a.Audio.resume) a.Audio.resume();
+        if (a.Audio.applyVolumes) a.Audio.applyVolumes();
+    } catch (e) {}
+}
+/* The attractions use the arcade's own sequencer and its own tunes - the same
+   tracks these five activities played before they moved out of the cabinet.
+   No new audio engine and no new assets. */
+const MUSIC_FOR = { pool: 'pong', hoops: 'breaker', darts: 'maze' };
+function startMusic(id) {
+    const a = arcade();
+    if (a && a.Audio && a.Audio.playMusic) { try { a.Audio.playMusic(MUSIC_FOR[id] || id); } catch (e) {} }
+}
+function stopMusic() {
+    const a = arcade();
+    if (a && a.Audio && a.Audio.stopMusic) { try { a.Audio.stopMusic(); } catch (e) {} }
+}
+function highScore(id) {
+    const a = arcade();
+    return (a && a.Store) ? (a.Store.high(id) || 0) : 0;
+}
+function submitScore(id, score, level) {
+    const a = arcade();
+    if (a && a.Store) { try { return a.Store.submit(id, Math.round(score), level); } catch (e) {} }
+    return false;
+}
+/* The arcade's own win payout. Not a new currency and not a new rule:
+   same function, same cap, same sync back into window.state.bitz. */
+function payWin(id) {
+    const a = arcade();
+    if (a && a.Reward) { try { return a.Reward.forWin(id); } catch (e) {} }
+    return 0;
+}
+function say(t) {
+    if (typeof window.cribFeedback === 'function') { try { window.cribFeedback(t); } catch (e) {} }
+}
+
+const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+
+/* Canvas text that fits the panel it is drawn on. The readouts are 512 px
+   wide and a difficulty blurb is a sentence, not a label. */
+function wrapText(ctx, str, x, y, maxW, lineH) {
+    const words = String(str).split(' ');
+    let line = '', ly = y;
+    for (const word of words) {
+        const test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width > maxW && line) {
+            ctx.fillText(line, x, ly); ly += lineH; line = word;
+        } else line = test;
+    }
+    if (line) ctx.fillText(line, x, ly);
+    return ly + lineH;
+}
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ------------------------------------------------------------------
+   INPUT
+
+   One edge-triggered keyboard/pointer map shared by every engine, with
+   the same key names the arcade used so the muscle memory carries over.
+   testInput() returns the same shape with no listeners attached, which
+   is what lets the suite step an engine without a browser event loop.
+   ------------------------------------------------------------------ */
+const KEYMAP = {
+    ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+    KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down',
+    Space: 'fire', Enter: 'start', KeyP: 'pause', Escape: 'back',
+    KeyQ: 'prev', KeyE: 'next', KeyV: 'view'
+};
+
+function makeInputCore() {
+    return {
+        _down: Object.create(null),
+        _hit: Object.create(null),
+        pointer: { x: 0, y: 0, dx: 0, dy: 0, active: false, clicked: false },
+        down(k) { return !!this._down[k]; },
+        hit(k) { if (this._hit[k]) { this._hit[k] = false; return true; } return false; },
+        set(k, v) {
+            if (v) { if (!this._down[k]) this._hit[k] = true; this._down[k] = true; }
+            else { this._down[k] = false; }
+        },
+        axisX() { return (this.down('right') ? 1 : 0) - (this.down('left') ? 1 : 0); },
+        axisY() { return (this.down('up') ? 1 : 0) - (this.down('down') ? 1 : 0); },
+        clearEdges() {
+            for (const k in this._hit) this._hit[k] = false;
+            this.pointer.dx = 0; this.pointer.dy = 0; this.pointer.clicked = false;
+        },
+        releaseAll() {
+            for (const k in this._down) this._down[k] = false;
+            this.clearEdges();
+        }
+    };
+}
+
+/* ------------------------------------------------------------------
+   Scene teardown. Three.js does not free GPU buffers on garbage
+   collection, so a session that is opened and closed repeatedly leaks
+   without this.
+   ------------------------------------------------------------------ */
+function disposeScene(root) {
+    if (!root) return;
+    const seenGeo = new Set(), seenMat = new Set(), seenTex = new Set();
+    root.traverse((o) => {
+        if (o.geometry && !seenGeo.has(o.geometry)) { seenGeo.add(o.geometry); o.geometry.dispose(); }
+        const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+        for (const m of mats) {
+            if (seenMat.has(m)) continue;
+            seenMat.add(m);
+            for (const key in m) {
+                const v = m[key];
+                if (v && v.isTexture && !seenTex.has(v)) { seenTex.add(v); v.dispose(); }
+            }
+            m.dispose();
+        }
+    });
+    while (root.children.length) root.remove(root.children[0]);
+}
+
+/* ------------------------------------------------------------------
+   Shared materials / small builders. Deliberately local to this module
+   so nothing here can mutate the room's material cache in crib3d.js.
+   ------------------------------------------------------------------ */
+const M = {
+    std(color, rough, metal) {
+        return new THREE.MeshStandardMaterial({
+            color, roughness: rough === undefined ? 0.6 : rough,
+            metalness: metal === undefined ? 0.05 : metal
+        });
+    },
+    felt(color) { return new THREE.MeshStandardMaterial({ color: color || 0x0f6b39, roughness: 0.98, metalness: 0 }); },
+    metal(color) { return new THREE.MeshStandardMaterial({ color: color || 0xb9c4d2, roughness: 0.3, metalness: 0.85 }); },
+    glow(color, i) {
+        return new THREE.MeshStandardMaterial({
+            color: 0x0a0d14, emissive: color, emissiveIntensity: i === undefined ? 1.6 : i,
+            roughness: 0.4, metalness: 0
+        });
+    },
+    flat(color) { return new THREE.MeshBasicMaterial({ color }); }
+};
+
+function mesh(geo, material, x, y, z, parent) {
+    const m = new THREE.Mesh(geo, material);
+    m.position.set(x || 0, y || 0, z || 0);
+    if (parent) parent.add(m);
+    return m;
+}
+function boxM(w, h, d, material, x, y, z, parent) {
+    return mesh(new THREE.BoxGeometry(w, h, d), material, x, y, z, parent);
+}
+function cylM(rt, rb, h, seg, material, x, y, z, parent) {
+    return mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 16), material, x, y, z, parent);
+}
+function sphM(r, material, x, y, z, parent, seg) {
+    return mesh(new THREE.SphereGeometry(r, seg || 20, (seg || 20) / 2 | 0), material, x, y, z, parent);
+}
+
+/* A canvas-backed emissive texture, used for the equipment's own screens
+   and signage so the attractions read as the same hardware as the room. */
+function canvasPanel(w, h, draw) {
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    if (draw) draw(ctx, w, h);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return { cv, ctx, tex };
+}
+
+/* Lighting rig shared by the attractions: a key light, a cool fill and a
+   neon rim, matching the room's palette so the equipment looks like it is
+   still standing in the lounge. */
+function lightRig(scene, opts) {
+    const o = opts || {};
+    const amb = new THREE.HemisphereLight(0x9fd8ff, 0x121722, o.amb === undefined ? 0.55 : o.amb);
+    scene.add(amb);
+    const key = new THREE.DirectionalLight(0xffffff, o.key === undefined ? 1.15 : o.key);
+    key.position.set(o.kx === undefined ? 2.4 : o.kx, o.ky === undefined ? 4.2 : o.ky,
+                     o.kz === undefined ? 2.8 : o.kz);
+    scene.add(key);
+    const rimA = new THREE.PointLight(0x00f3ff, o.rim === undefined ? 1.5 : o.rim, o.rimD || 14);
+    rimA.position.set(-3, 2.2, -2);
+    scene.add(rimA);
+    const rimB = new THREE.PointLight(0xff00a0, o.rim === undefined ? 1.2 : o.rim, o.rimD || 14);
+    rimB.position.set(3, 2.0, -2.5);
+    scene.add(rimB);
+    return { amb, key, rimA, rimB };
+}
+
+/* ------------------------------------------------------------------
+   BASE CLASS
+
+   Every attraction is a scene + a camera + a step(). The stage knows
+   nothing else about them, which is what keeps them independently
+   testable.
+   ------------------------------------------------------------------ */
+class Attraction {
+    constructor(id) {
+        this.id = id;
+        this.scene = new THREE.Scene();
+        this.camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 400);
+        this.score = 0;
+        this.level = 1;
+        this.over = false;
+        this.won = false;
+        this.paused = false;
+        this.msg = '';
+        this.msgT = 0;
+        this.t = 0;
+    }
+    flash(text, secs) { this.msg = text; this.msgT = secs === undefined ? 1.6 : secs; }
+
+    /* ---------------- difficulty gate ----------------
+
+       The attractions with difficulty settings share this. The scene is
+       built and on screen, but nothing simulates until a setting is chosen,
+       which is also where the rules get read. An engine opts in from its
+       constructor and starts its tick() with:
+
+           if (this.picking) { this.pickTick(input); return; }
+    */
+    offerDifficulty(list, startIdx) {
+        this.diffs = list;
+        this.diffIdx = startIdx === undefined ? 0 : startIdx;
+        this.picking = true;
+    }
+    get diff() { return this.diffs ? this.diffs[this.diffIdx] : null; }
+
+    pickTick(input) {
+        if (!input) return;
+        const n = this.diffs.length;
+        let moved = 0;
+        if (input.hit('left') || input.hit('prev') || input.hit('down')) moved = -1;
+        if (input.hit('right') || input.hit('next') || input.hit('up')) moved = 1;
+        if (moved) {
+            this.diffIdx = (this.diffIdx + moved + n) % n;
+            sfx('blip');
+            if (this.onPickMove) this.onPickMove();
+        }
+        const go = input.hit('fire') || input.hit('start') ||
+                   (input.pointer && input.pointer.clicked);
+        if (go) {
+            this.picking = false;
+            /* The same key press that confirmed must not also be read as the
+               start of a shot, so fire is ignored until it comes back up. */
+            this._fireLock = true;
+            sfx('select');
+            if (this.onPicked) this.onPicked(this.diff);
+        }
+    }
+
+    /* Use instead of input.down('fire') in engines behind a gate. */
+    fireHeld(input) {
+        if (!input) return false;
+        if (this._fireLock) {
+            if (input.down('fire')) return false;
+            this._fireLock = false;
+        }
+        return input.down('fire');
+    }
+
+    /* Called by the stage every frame; engines override tick(). */
+    step(dt, input) {
+        if (this.over) return;
+        this.t += dt;
+        if (this.msgT > 0) this.msgT = Math.max(0, this.msgT - dt);
+        this.tick(dt, input);
+    }
+    tick() {}
+    hud() { return { score: Math.round(this.score) }; }
+    resize(w, h) {
+        if (!this.camera.isPerspectiveCamera) return;
+        this.camera.aspect = Math.max(0.2, w / Math.max(1, h));
+        this.camera.updateProjectionMatrix();
+    }
+    finish(won) {
+        if (this.over) return;
+        this.over = true;
+        this.won = !!won;
+    }
+    dispose() { disposeScene(this.scene); }
+}
+
+/* ==================================================================
+   STAGE - the overlay that hosts one attraction at a time.
+
+   Deliberately NOT the arcade shell: there is no cabinet frame, no
+   scanline CRT and no pixel canvas, because the point of these five
+   is that they are not cabinet games. The chrome is a thin equipment
+   bar plus a readout, so the 3D scene fills the panel.
+   ================================================================== */
+const Stage = {
+    root: null, holder: null, renderer: null, hudEl: null, titleEl: null,
+    hintEl: null, bestEl: null, overEl: null,
+    input: null, open: false, engine: null, engineId: null,
+    _raf: null, _last: 0, _onKeyDown: null, _onKeyUp: null, _onResize: null,
+    _resultShown: false, _dpr: 1,
+
+    /* ---------------- DOM ---------------- */
+    build() {
+        if (this.root) return this.root;
+        const r = document.createElement('div');
+        r.id = 'attract3d';
+        r.setAttribute('role', 'dialog');
+        r.setAttribute('aria-label', '3D attraction');
+        r.innerHTML =
+          '<div class="a3-frame">' +
+            '<div class="a3-bar">' +
+              '<span class="a3-title"></span>' +
+              '<span class="a3-best"></span>' +
+              '<span class="a3-btns">' +
+                '<button class="a3-b" data-a="restart" title="Restart">↻</button>' +
+                '<button class="a3-b" data-a="pause" title="Pause">⏸</button>' +
+                '<button class="a3-b a3-x" data-a="close" title="Close">✕</button>' +
+              '</span>' +
+            '</div>' +
+            '<div class="a3-stage">' +
+              '<div class="a3-hud"></div>' +
+              '<div class="a3-over"></div>' +
+            '</div>' +
+            '<div class="a3-foot">' +
+              '<span class="a3-hint"></span>' +
+              '<span class="a3-pad">' +
+                '<button class="a3-pb" data-k="left">◀</button>' +
+                '<button class="a3-pb" data-k="up">▲</button>' +
+                '<button class="a3-pb" data-k="down">▼</button>' +
+                '<button class="a3-pb" data-k="right">▶</button>' +
+                '<button class="a3-pb a3-fire" data-k="fire">ACT</button>' +
+              '</span>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(r);
+        this.root = r;
+        this.holder = r.querySelector('.a3-stage');
+        this.hudEl = r.querySelector('.a3-hud');
+        this.overEl = r.querySelector('.a3-over');
+        this.titleEl = r.querySelector('.a3-title');
+        this.bestEl = r.querySelector('.a3-best');
+        this.hintEl = r.querySelector('.a3-hint');
+
+        r.querySelector('[data-a="close"]').addEventListener('click', () => this.close());
+        r.querySelector('[data-a="restart"]').addEventListener('click', () => this.restart());
+        r.querySelector('[data-a="pause"]').addEventListener('click', () => this.togglePause());
+
+        /* On-screen pad: pointer events so one path covers mouse and touch. */
+        r.querySelectorAll('[data-k]').forEach((btn) => {
+            const k = btn.getAttribute('data-k');
+            const dn = (e) => { e.preventDefault(); resumeAudio(); if (this.input) this.input.set(k, true); };
+            const up = (e) => { e.preventDefault(); if (this.input) this.input.set(k, false); };
+            btn.addEventListener('pointerdown', dn);
+            btn.addEventListener('pointerup', up);
+            btn.addEventListener('pointercancel', up);
+            btn.addEventListener('pointerleave', up);
+        });
+        return r;
+    },
+
+    /* Pointer aiming straight on the 3D view. Engines read
+       input.pointer.dx / .dy, so dragging aims and a tap acts. */
+    wirePointer() {
+        const h = this.holder;
+        let dragging = false, lx = 0, ly = 0, moved = 0;
+        h.addEventListener('pointerdown', (e) => {
+            dragging = true; moved = 0;
+            lx = e.clientX; ly = e.clientY;
+            const b = h.getBoundingClientRect();
+            this.input.pointer.x = (e.clientX - b.left) / Math.max(1, b.width) * 2 - 1;
+            this.input.pointer.y = -((e.clientY - b.top) / Math.max(1, b.height) * 2 - 1);
+            this.input.pointer.active = true;
+            resumeAudio();
+            try { h.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        h.addEventListener('pointermove', (e) => {
+            const b = h.getBoundingClientRect();
+            this.input.pointer.x = (e.clientX - b.left) / Math.max(1, b.width) * 2 - 1;
+            this.input.pointer.y = -((e.clientY - b.top) / Math.max(1, b.height) * 2 - 1);
+            if (!dragging) return;
+            const dx = (e.clientX - lx) / Math.max(1, b.width);
+            const dy = (e.clientY - ly) / Math.max(1, b.height);
+            this.input.pointer.dx += dx; this.input.pointer.dy += dy;
+            moved += Math.abs(dx) + Math.abs(dy);
+            lx = e.clientX; ly = e.clientY;
+        });
+        const end = (e) => {
+            if (!dragging) return;
+            dragging = false;
+            this.input.pointer.active = false;
+            /* A tap, not a drag, counts as the action button. */
+            if (moved < 0.012) this.input.pointer.clicked = true;
+            try { h.releasePointerCapture(e.pointerId); } catch (err) {}
+        };
+        h.addEventListener('pointerup', end);
+        h.addEventListener('pointercancel', end);
+    },
+
+    /* ---------------- lifecycle ---------------- */
+    show(id) {
+        const def = ATTRACTIONS[id];
+        if (!def) return false;
+        this.build();
+        if (!this.input) { this.input = makeInputCore(); this.wirePointer(); }
+
+        if (this.open && this.engineId === id) {        // already here: just restart
+            this.restart();
+            return true;
+        }
+        if (this.engine) this.teardown();
+
+        this.engineId = id;
+        this.engine = new def.cls();
+        this.titleEl.textContent = (def.icon ? def.icon + '  ' : '') + def.title;
+        this.hintEl.textContent = def.keys || '';
+        this.refreshBest();
+        this.overEl.textContent = '';
+        this.overEl.classList.remove('on');
+        this._resultShown = false;
+
+        this.root.classList.add('on');
+        this.open = true;
+        document.body.classList.add('a3d-open');
+        this.ensureRenderer();
+        this.layout();
+        this.bindKeys();
+        resumeAudio();
+        startMusic(id);
+        sfx('select');
+        this._last = 0;
+        this.loop();
+        return true;
+    },
+
+    ensureRenderer() {
+        if (this.renderer) {
+            if (this.renderer.domElement.parentNode !== this.holder) {
+                this.holder.insertBefore(this.renderer.domElement, this.hudEl);
+            }
+            return this.renderer;
+        }
+        let rd = null;
+        try {
+            rd = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+        } catch (e) {
+            /* No WebGL at all: say so rather than showing a dead black box. */
+            this.overEl.textContent = '3D is not available in this browser.';
+            this.overEl.classList.add('on');
+            return null;
+        }
+        this._dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        rd.setPixelRatio(this._dpr);
+        rd.shadowMap.enabled = false;              // the room owns the shadow budget
+        if ('outputColorSpace' in rd) rd.outputColorSpace = THREE.SRGBColorSpace;
+        rd.domElement.className = 'a3-canvas';
+        this.holder.insertBefore(rd.domElement, this.hudEl);
+        this.renderer = rd;
+        return rd;
+    },
+
+    layout() {
+        if (!this.holder) return;
+        const b = this.holder.getBoundingClientRect();
+        const w = Math.max(160, Math.round(b.width));
+        const h = Math.max(120, Math.round(b.height));
+        if (this.renderer) this.renderer.setSize(w, h, false);
+        if (this.engine) this.engine.resize(w, h);
+    },
+
+    bindKeys() {
+        if (this._onKeyDown) return;
+        this._onKeyDown = (e) => {
+            if (!this.open) return;
+            const k = KEYMAP[e.code];
+            if (!k) return;
+            e.preventDefault();
+            if (k === 'back') { this.close(); return; }
+            if (k === 'pause') { this.togglePause(); return; }
+            if (k === 'start' && this.engine && this.engine.over) { this.restart(); return; }
+            this.input.set(k, true);
+        };
+        this._onKeyUp = (e) => {
+            const k = KEYMAP[e.code];
+            if (!k) return;
+            e.preventDefault();
+            this.input.set(k, false);
+        };
+        this._onResize = () => this.layout();
+        window.addEventListener('keydown', this._onKeyDown);
+        window.addEventListener('keyup', this._onKeyUp);
+        window.addEventListener('resize', this._onResize);
+    },
+
+    unbindKeys() {
+        if (this._onKeyDown) window.removeEventListener('keydown', this._onKeyDown);
+        if (this._onKeyUp) window.removeEventListener('keyup', this._onKeyUp);
+        if (this._onResize) window.removeEventListener('resize', this._onResize);
+        this._onKeyDown = this._onKeyUp = this._onResize = null;
+    },
+
+    togglePause() {
+        if (!this.engine || this.engine.over) return;
+        this.engine.paused = !this.engine.paused;
+        this.overEl.textContent = this.engine.paused ? 'PAUSED' : '';
+        this.overEl.classList.toggle('on', this.engine.paused);
+        sfx('blip');
+    },
+
+    restart() {
+        if (!this.engineId) return;
+        const def = ATTRACTIONS[this.engineId];
+        if (this.engine) { this.engine.dispose(); }
+        this.engine = new def.cls();
+        this.overEl.textContent = '';
+        this.overEl.classList.remove('on');
+        this._resultShown = false;
+        this.input.releaseAll();
+        this.layout();
+        this.refreshBest();
+        startMusic(this.engineId);
+        sfx('select');
+    },
+
+    /* Which key a session's score is filed under. An engine whose rules
+       changed enough that an old record would flatter a new run sets its own
+       scoreId; everything historic stays in the save file under the old key,
+       it is simply no longer the number a new session is measured against. */
+    storeKey() {
+        const eng = this.engine;
+        return (eng && eng.scoreId) || this.engineId;
+    },
+
+    refreshBest() {
+        if (!this.bestEl || !this.engineId) return;
+        const hi = highScore(this.storeKey());
+        this.bestEl.textContent = hi ? ('BEST ' + hi) : 'BEST --';
+    },
+
+    loop() {
+        if (this._raf) return;
+        const frame = (ms) => {
+            if (!this.open) { this._raf = null; return; }
+            const t = ms / 1000;
+            let dt = this._last ? t - this._last : 1 / 60;
+            this._last = t;
+            /* A tab that was in the background hands back a huge dt; stepping
+               the physics with it would teleport the ball through a wall. */
+            dt = clamp(dt, 0, 1 / 20);
+            const eng = this.engine;
+            if (eng) {
+                if (!eng.paused) eng.step(dt, this.input);
+                this.input.clearEdges();
+                this.paintHud(eng);
+                if (eng.over && !this._resultShown) this.showResult(eng);
+                if (this.renderer) {
+                    try { this.renderer.render(eng.scene, eng.camera); } catch (e) {}
+                }
+            }
+            this._raf = requestAnimationFrame(frame);
+        };
+        this._raf = requestAnimationFrame(frame);
+    },
+
+    paintHud(eng) {
+        const h = eng.hud() || {};
+        const bits = [];
+        for (const k in h) {
+            if (h[k] === null || h[k] === undefined || h[k] === '') continue;
+            bits.push('<i>' + esc(k.replace(/_/g, ' ')) + '</i><b>' + esc(String(h[k])) + '</b>');
+        }
+        let html = '<div class="a3-rows">' + bits.join('') + '</div>';
+        if (eng.msgT > 0 && eng.msg) html += '<div class="a3-flash">' + esc(eng.msg) + '</div>';
+        this.hudEl.innerHTML = html;
+    },
+
+    /* The end-of-session card. Scores and the BITZ payout go through the
+       arcade's own Store/Reward, so there is one score table on the site. */
+    showResult(eng) {
+        this._resultShown = true;
+        const record = submitScore(this.storeKey(), eng.score, eng.level);
+        let bitz = 0;
+        if (eng.won) bitz = payWin(this.engineId);
+        this.refreshBest();
+        stopMusic();
+        sfx(eng.won ? 'victory' : 'gameover');
+        const lines = [
+            '<strong class="' + (eng.won ? 'win' : 'lose') + '">' + (eng.won ? 'WELL PLAYED' : 'SESSION OVER') + '</strong>',
+            '<span>SCORE <b>' + Math.round(eng.score) + '</b></span>'
+        ];
+        if (eng.resultLine) lines.push('<span>' + esc(eng.resultLine) + '</span>');
+        if (record) lines.push('<span class="rec">NEW PERSONAL BEST</span>');
+        if (bitz) lines.push('<span class="rec">+' + bitz + ' BITZ</span>');
+        lines.push('<span class="sm">ENTER play again  &middot;  ESC leave the ' + esc(ATTRACTIONS[this.engineId].noun || 'table') + '</span>');
+        this.overEl.innerHTML = lines.join('');
+        this.overEl.classList.add('on');
+        say(ATTRACTIONS[this.engineId].title + ': ' + (eng.won ? 'win' : 'session over') + ', ' + Math.round(eng.score) + ' points.');
+    },
+
+    teardown() {
+        if (this.engine) { this.engine.dispose(); this.engine = null; }
+    },
+
+    close() {
+        if (!this.open) return;
+        this.open = false;
+        if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; }
+        this.unbindKeys();
+        stopMusic();
+        if (this.input) this.input.releaseAll();
+        this.teardown();
+        this.engineId = null;
+        if (this.root) this.root.classList.remove('on');
+        document.body.classList.remove('a3d-open');
+        this.hudEl.innerHTML = '';
+        this.overEl.textContent = '';
+        this.overEl.classList.remove('on');
+        sfx('blip');
+    }
+};
+
+function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+}
+
+/* ==================================================================
+   1. POOL 3D  -  8-ball on the lounge's own table
+
+   A full 8-ball rack: sixteen spheres on a felt plane, six pockets,
+   real cushions and a cue stick that pulls back and strikes. The
+   camera sits behind the cue ball at cue height and swings with the
+   aim, which is the thing the flat version could not do - you are
+   looking down the shot, not at a diagram of one.
+
+   Rules, single player: pot the solids (1-7), then the 8. A stripe
+   is a foul. Potting the cue ball is a scratch and costs a life.
+   Potting the 8 early loses outright.
+   ================================================================== */
+const PT = {
+    X: 1.12, Z: 0.56,          // half extents of the playing surface (2.24 x 1.12 m)
+    R: 0.0286,                 // ball radius (57 mm)
+    SURF: 0.78,                // felt height above the floor
+    FRICTION: 0.58,            // m/s^2 of rolling resistance
+    REST: 0.013,               // below this a ball is at rest
+    /* A cushion at 0.93 gave the table almost no memory: a firm shot ran
+       four rails and finished anywhere, so where the cue ball stopped was
+       luck rather than a decision. Real cloth-covered rubber returns about
+       0.7, and it scrubs speed along the rail as well as into it. */
+    CUSHION: 0.72,
+    RAIL_DRAG: 0.94,           // speed kept ALONG the rail through a contact
+    BALL_E: 0.95,              // ball-to-ball restitution
+    MAXV: 5.4,                 // speed of a fully charged break
+    /* Pocket jaws. The capture point sits BEHIND the rail line, as a real
+       pocket does, and the cushion has a gap across the mouth. Without the
+       gap the rails ran unbroken past the middle pockets and any ball
+       rolling along a long rail was swallowed as it went by - the single
+       biggest source of baskets nobody aimed. */
+    JAW_OUT: 0.025,            // how far behind the rail line a pocket sits
+    MOUTH_C: 0.095,            // corner mouth half-width
+    MOUTH_S: 0.085,            // middle mouth half-width
+    /* A middle pocket is cut square into the rail, so it takes a ball
+       coming at it and turns away one running past. This is the share of
+       a ball's speed that has to be heading into the rail for a middle
+       pocket to accept it - about 17 degrees off the cushion. Corners
+       have no such test: a ball along either rail belongs to them. */
+    SIDE_BITE: 0.30
+};
+
+const BALL_COLOUR = {
+    1: 0xf2c200, 2: 0x1b47c4, 3: 0xd01f1f, 4: 0x6b2bb5, 5: 0xe8730c,
+    6: 0x118c3c, 7: 0x8a2b1f, 8: 0x101418,
+    9: 0xf2c200, 10: 0x1b47c4, 11: 0xd01f1f, 12: 0x6b2bb5, 13: 0xe8730c,
+    14: 0x118c3c, 15: 0x8a2b1f
+};
+/* Standard rack shape: apex on the foot spot, the 8 in the middle of the
+   third row, and one of each group in the back corners. */
+const RACK_ROWS = [[1], [9, 2], [10, 8, 11], [3, 12, 4, 13], [14, 5, 15, 6, 7]];
+
+const JO = PT.JAW_OUT;
+const POCKETS = [
+    { x: -(PT.X + JO), z: -(PT.Z + JO), mouth: PT.MOUTH_C, side: false },
+    { x: 0,            z: -(PT.Z + JO), mouth: PT.MOUTH_S, side: true },
+    { x:  (PT.X + JO), z: -(PT.Z + JO), mouth: PT.MOUTH_C, side: false },
+    { x: -(PT.X + JO), z:  (PT.Z + JO), mouth: PT.MOUTH_C, side: false },
+    { x: 0,            z:  (PT.Z + JO), mouth: PT.MOUTH_S, side: true },
+    { x:  (PT.X + JO), z:  (PT.Z + JO), mouth: PT.MOUTH_C, side: false }
+];
+
+/* Beginner still has to aim, pot in order and finish on the 8; what it gets
+   is a longer sight line, a ghost ball showing where the cue ball will make
+   contact, pockets cut a little wider and room to foul. Expert plays the
+   same table with pro-cut pockets, a stub of a sight line and almost no
+   margin for a bad shot. Nothing here is randomised: the difference is how
+   much the table forgives, which is how real handicapping works. */
+const POOL_DIFFS = [
+    { key: 'beginner', name: 'BEGINNER', jaw: 1.14, guide: 1.30, ghost: true,
+      fouls: 6, shots: 46, potPts: 10, foulPts: -8,
+      blurb: 'Wide pockets, a long sight line and a ghost ball. Six fouls.' },
+    { key: 'skilled',  name: 'SKILLED',  jaw: 1.00, guide: 0.55, ghost: false,
+      fouls: 4, shots: 38, potPts: 14, foulPts: -12,
+      blurb: 'Standard pockets, a short sight line, no ghost ball. Four fouls.' },
+    { key: 'expert',   name: 'EXPERT',   jaw: 0.86, guide: 0.22, ghost: false,
+      fouls: 3, shots: 32, potPts: 20, foulPts: -18,
+      blurb: 'Pro-cut pockets, a stub sight line, three fouls. Miss nothing.' }
+];
+
+class Pool3D extends Attraction {
+    constructor() {
+        super('pool');
+        /* Fouls and scratches share one budget now. A scratch used to be the
+           only thing that cost anything, so missing the object ball entirely,
+           or smashing a stripe in, was free. */
+        this.fouls = 0;
+        this.lives = 3;
+        /* The rack is laid out along +x from footX, and the cue ball sits
+           at x = -0.56, so aim 0 is straight down the table at the apex
+           ball. Anything else starts the player pointing at a cushion. */
+        this.aim = 0;                     // radians in the xz plane
+        this.power = 0;
+        this.charging = false;
+        this.state = 'AIM';               // AIM | ROLLING
+        this.shots = 0;
+        this.view = 'cue';                // cue | table
+        this.eightReady = false;
+        this.cueInHand = false;
+        this.balls = [];
+        /* The rules and the penalties both changed, so an old 'pool' record
+           would read as a better game than it was. New sessions file under
+           their own key and the historic table is left where it is. */
+        this.scoreId = 'pool2';
+        this.buildScene();
+        this.rack();
+        this.offerDifficulty(POOL_DIFFS, 1);
+        this.showJaws();
+        this.drawBoard();
+    }
+
+    onPickMove() { this.drawBoard(); this.showJaws(); }
+    onPicked(d) {
+        this.lives = d.fouls;
+        this.shotsLeft = d.shots;
+        this.level = this.diffIdx + 1;
+        this.showJaws();
+        this.flash(d.name + ' - clear the solids, then the 8', 2.6);
+        this.drawBoard();
+    }
+    /* The rail markers grow and shrink with the cut, so the difference
+       between a wide table and a pro-cut one is on the table, not in a menu. */
+    showJaws() {
+        if (!this.jawMarks) return;
+        const jaw = this.diff ? this.diff.jaw : 1;
+        for (const grp of this.jawMarks) grp.scale.set(jaw, 1, jaw);
+    }
+
+    /* ---------------- scene ---------------- */
+    buildScene() {
+        const s = this.scene;
+        s.background = new THREE.Color(0x070b12);
+        s.fog = new THREE.Fog(0x070b12, 5.5, 13);
+        lightRig(s, { key: 0.6, amb: 0.42 });
+
+        /* A dedicated low lamp over the table, the way a real table is lit. */
+        const lamp = new THREE.SpotLight(0xfff0d0, 90, 6, 0.85, 0.45, 1.6);
+        lamp.position.set(0, PT.SURF + 1.55, 0);
+        lamp.target.position.set(0, PT.SURF, 0);
+        s.add(lamp); s.add(lamp.target);
+
+        const table = new THREE.Group();
+        s.add(table);
+        this.table = table;
+
+        // felt
+        const felt = boxM(PT.X * 2, 0.04, PT.Z * 2, M.felt(0x11713c), 0, PT.SURF - 0.02, 0, table);
+        felt.receiveShadow = false;
+
+        // cushions
+        const rail = M.std(0x5a2d16, 0.65, 0.05);
+        const cush = M.felt(0x0d5c30);
+        const CH = 0.045, RW = 0.075;
+        for (const sz of [-1, 1]) {
+            boxM(PT.X * 2, CH, 0.03, cush, 0, PT.SURF + CH / 2, sz * (PT.Z + 0.015), table);
+            boxM(PT.X * 2 + RW * 2, 0.055, RW, rail, 0, PT.SURF + 0.02, sz * (PT.Z + 0.03 + RW / 2), table);
+        }
+        for (const sx of [-1, 1]) {
+            boxM(0.03, CH, PT.Z * 2, cush, sx * (PT.X + 0.015), PT.SURF + CH / 2, 0, table);
+            boxM(RW, 0.055, PT.Z * 2 + RW * 2, rail, sx * (PT.X + 0.03 + RW / 2), PT.SURF + 0.02, 0, table);
+        }
+
+        // pockets: a dark well plus a brass ring, so they read as holes
+        const well = new THREE.MeshBasicMaterial({ color: 0x04070c });
+        /* The pocket you can see IS the pocket the ball is tested against:
+           one radius drives the well, the brass ring and the capture, and
+           showJaws() scales all three together when the table changes. A
+           single number here was the only way to keep a pro-cut table from
+           looking exactly like a wide one. */
+        const brass = M.metal(0xc9a227);
+        this.jawMarks = POCKETS.map((p) => {
+            const px = clamp(p.x, -PT.X, PT.X), pz = clamp(p.z, -PT.Z, PT.Z);
+            const grp = new THREE.Group();
+            grp.position.set(px, 0, pz);
+            table.add(grp);
+            const w = cylM(p.mouth, p.mouth * 0.8, 0.14, 18, well, 0, PT.SURF - 0.075, 0, grp);
+            w.rotation.x = 0;
+            const r = mesh(new THREE.TorusGeometry(p.mouth, 0.008, 8, 20), brass, 0, PT.SURF + 0.002, 0, grp);
+            r.rotation.x = Math.PI / 2;
+            return grp;
+        });
+
+        // body and legs
+        boxM(PT.X * 2 + 0.16, 0.22, PT.Z * 2 + 0.16, M.std(0x3c1d0e, 0.7, 0.04),
+             0, PT.SURF - 0.16, 0, table);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+            boxM(0.11, PT.SURF - 0.27, 0.11, M.std(0x2b1409, 0.7, 0.05),
+                 sx * (PT.X - 0.08), (PT.SURF - 0.27) / 2, sz * (PT.Z - 0.08), table);
+        }
+        // neon under-rail strip: the same accent the prop in the room wears
+        const strip = boxM(PT.X * 2, 0.012, PT.Z * 2, M.glow(0x39ff14, 1.4), 0, PT.SURF - 0.055, 0, table);
+        strip.scale.set(0.98, 1, 0.98);
+
+        // floor so the table is not floating in a void
+        const floor = mesh(new THREE.PlaneGeometry(26, 26), M.std(0x0d1420, 0.9, 0.02), 0, 0, 0, s);
+        floor.rotation.x = -Math.PI / 2;
+
+        /* ---- cue stick ---- */
+        const cue = new THREE.Group();
+        const shaft = cylM(0.007, 0.013, 1.42, 12, M.std(0xc99b5e, 0.5, 0.06), 0, 0, 0, cue);
+        shaft.rotation.z = Math.PI / 2;
+        shaft.position.x = -0.71;
+        const tip = cylM(0.0068, 0.0068, 0.02, 10, M.std(0x2a6fb0, 0.6, 0.05), -0.005, 0, 0, cue);
+        tip.rotation.z = Math.PI / 2;
+        const wrap = cylM(0.0135, 0.0142, 0.30, 12, M.std(0x16181c, 0.75, 0.1), -1.25, 0, 0, cue);
+        wrap.rotation.z = Math.PI / 2;
+        s.add(cue);
+        this.cue = cue;
+
+        /* ---- aim line: a thin bar that stretches along the shot ---- */
+        const guide = boxM(1, 0.004, 0.004, M.glow(0x00f3ff, 2.0), 0, 0, 0, s);
+        guide.geometry.translate(0.5, 0, 0);     // grow forward from the ball
+        this.guide = guide;
+
+        /* ---- the beginner table's ghost ball: a hollow shell sitting where
+           the cue ball will be when it makes contact ---- */
+        const ghost = sphM(PT.R, new THREE.MeshStandardMaterial({
+            color: 0x9fe8ff, emissive: 0x2a86b8, emissiveIntensity: 0.9,
+            transparent: true, opacity: 0.30, wireframe: true
+        }), 0, -1, 0, s, 14);
+        ghost.visible = false;
+        this.ghost = ghost;
+
+
+        /* ---- a scoreboard on the wall behind the table ---- */
+        const sb = canvasPanel(512, 256);
+        this.sb = sb;
+        mesh(new THREE.PlaneGeometry(1.5, 0.75),
+            new THREE.MeshStandardMaterial({
+                map: sb.tex, emissiveMap: sb.tex, emissive: 0xffffff,
+                emissiveIntensity: 1.15, roughness: 0.3, metalness: 0
+            }), 0, 1.72, -2.45, s);
+        this.drawBoard();
+    }
+
+    rack() {
+        for (const b of this.balls) { if (b.mesh) this.scene.remove(b.mesh); }
+        this.balls = [];
+        const mk = (n, x, z) => {
+            const g = new THREE.Group();
+            const isStripe = n >= 9;
+            const base = isStripe ? 0xf4f1e8 : BALL_COLOUR[n];
+            const col = n === 0 ? 0xf7f5ee : base;
+            sphM(PT.R, M.std(col, 0.18, 0.02), 0, 0, 0, g, 22);
+            if (isStripe) {
+                const band = mesh(
+                    new THREE.CylinderGeometry(PT.R * 1.004, PT.R * 1.004, PT.R * 0.98, 20, 1, true),
+                    M.std(BALL_COLOUR[n], 0.2, 0.02), 0, 0, 0, g);
+                band.rotation.z = 0.5;
+            }
+            if (n > 0) {
+                /* the number patch - small, but it is what makes a rack read
+                   as a rack rather than coloured marbles */
+                const patch = sphM(PT.R * 0.42, M.std(0xf7f5ee, 0.25, 0.02), 0, PT.R * 0.93, 0, g, 12);
+                patch.scale.y = 0.22;
+            }
+            g.position.set(x, PT.SURF + PT.R, z);
+            this.scene.add(g);
+            const ball = {
+                n, mesh: g, x, z, vx: 0, vz: 0, potted: false,
+                group: n === 0 ? 'cue' : (n === 8 ? 'eight' : (n < 8 ? 'solid' : 'stripe'))
+            };
+            this.balls.push(ball);
+            return ball;
+        };
+
+        this.cueBall = mk(0, -0.56, 0);
+        const dx = PT.R * 2 * Math.cos(Math.PI / 6) + 0.0012;
+        const footX = 0.50;
+        for (let i = 0; i < RACK_ROWS.length; i++) {
+            const row = RACK_ROWS[i];
+            for (let j = 0; j < row.length; j++) {
+                mk(row[j], footX + i * dx, (-(row.length - 1) / 2 + j) * (PT.R * 2 + 0.0008));
+            }
+        }
+        this.state = 'AIM';
+        this.power = 0;
+    }
+
+    /* ---------------- helpers ---------------- */
+    liveBalls() { return this.balls.filter((b) => !b.potted); }
+    solidsLeft() { return this.balls.filter((b) => b.group === 'solid' && !b.potted).length; }
+    allRest() {
+        for (const b of this.liveBalls()) {
+            if (Math.hypot(b.vx, b.vz) > PT.REST) return false;
+        }
+        return true;
+    }
+
+    drawBoard() {
+        // buildScene paints the panel once before the gate exists
+        if (!this.diffs) return;
+        const { ctx, tex } = this.sb;
+        const w = 512, h = 256;
+        ctx.fillStyle = '#05080f'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#1d3a52'; ctx.lineWidth = 4; ctx.strokeRect(6, 6, w - 12, h - 12);
+
+        if (this.picking) {
+            /* The rules live here, on the cabinet, before the first shot -
+               not in a tooltip somebody has to go looking for. */
+            ctx.fillStyle = '#39ff14'; ctx.font = 'bold 24px monospace';
+            ctx.fillText('8-BALL  ·  PICK A TABLE', 22, 40);
+            const d = this.diff;
+            ctx.font = 'bold 30px monospace'; ctx.fillStyle = '#ffe14d';
+            ctx.fillText('◀  ' + d.name + '  ▶', 22, 80);
+            ctx.font = '15px monospace'; ctx.fillStyle = '#cfe9ff';
+            wrapText(ctx, d.blurb, 22, 104, w - 44, 19);
+            ctx.fillStyle = '#7fa8c4'; ctx.font = '14px monospace';
+            const rules = [
+                'Pot the SOLIDS (1-7). Stripes are not yours.',
+                'Hit a solid FIRST, or it is a foul.',
+                'After contact a ball must drop or reach a rail.',
+                'Scratch = foul. Fouls spend your budget.',
+                'The 8 only after the solids - early is a loss.'
+            ];
+            rules.forEach((r, i) => ctx.fillText('· ' + r, 22, 158 + i * 18));
+            ctx.fillStyle = '#39ff14'; ctx.font = 'bold 15px monospace';
+            ctx.fillText('SPACE / ENTER / tap to break', 22, 248);
+            tex.needsUpdate = true;
+            return;
+        }
+
+        const d = this.diff;
+        ctx.fillStyle = '#39ff14'; ctx.font = 'bold 26px monospace';
+        ctx.fillText('8-BALL  ·  ' + d.name, 26, 46);
+        ctx.font = 'bold 54px monospace'; ctx.fillStyle = '#ffe14d';
+        ctx.fillText(String(Math.round(this.score)), 26, 118);
+        ctx.font = '22px monospace'; ctx.fillStyle = '#9fe8ff';
+        ctx.fillText('SOLIDS LEFT  ' + this.solidsLeft(), 26, 156);
+        ctx.fillStyle = this.lives <= 1 ? '#ff5fa2' : '#9fe8ff';
+        ctx.fillText('FOULS LEFT  ' + this.lives, 26, 186);
+        ctx.fillStyle = this.shotsLeft <= 5 ? '#ff5fa2' : '#9fe8ff';
+        ctx.fillText('SHOTS  ' + this.shotsLeft, 240, 186);
+        ctx.fillStyle = this.eightReady ? '#ff5fa2' : '#4a6478';
+        ctx.font = 'bold 22px monospace';
+        ctx.fillText(this.eightReady ? '>> THE 8 IS ON <<' : 'clear the solids first', 26, 222);
+        tex.needsUpdate = true;
+    }
+
+    /* ---------------- simulation ---------------- */
+    tick(dt, input) {
+        if (this.picking) {
+            this.pickTick(input);
+            this.guide.visible = false; this.cue.visible = false;
+            if (this.ghost) this.ghost.visible = false;
+            this.updateCamera(dt);
+            return;
+        }
+        if (this.state === 'AIM') this.aimPhase(dt, input);
+        else this.rollPhase(dt);
+        this.syncMeshes();
+        this.updateCamera(dt);
+        if (Math.floor(this.t * 4) !== this._boardAt) { this._boardAt = Math.floor(this.t * 4); this.drawBoard(); }
+    }
+
+    aimPhase(dt, input) {
+        if (input) {
+            const ax = input.axisX();
+            /* Fine aim on a held key. One speed meant the only way to make a
+               thin cut was to tap the key and hope; holding now creeps. */
+            const fine = input.down('fire') ? 0.34 : 1.0;
+            if (ax) this.aim += ax * dt * 1.5 * fine;
+            if (input.pointer && input.pointer.dx) this.aim += input.pointer.dx * 3.2;
+
+            const held = this.fireHeld(input);
+            if (held) {
+                this.charging = true;
+                this.power = clamp(this.power + dt * 1.25, 0, 1);
+            } else if (this.charging && !this._tapCue) {
+                /* Only a charge begun on the KEY ends when the key comes up.
+                   Without this guard a tap started the cue going back and the
+                   very next frame read "fire is not held" and struck the ball
+                   at almost no power - a tap could not play a shot at all. */
+                this.charging = false;
+                this.shoot();
+            }
+            /* Touch and mouse: tap to start the cue going back, tap to strike.
+               The old build fired a FIXED 0.62 power on any tap, so a whole
+               side of the controls skipped the one decision a shot asks for. */
+            if (input.pointer && input.pointer.clicked) {
+                if (this.charging) { this.charging = false; this.shoot(); }
+                else { this.charging = true; this.power = 0; this._tapCue = true; }
+            }
+            if (this._tapCue && this.charging && !held) {
+                this.power = clamp(this.power + dt * 1.25, 0, 1);
+            }
+            if (input.hit('view')) this.view = this.view === 'cue' ? 'table' : 'cue';
+            /* After a foul the cue ball is in hand: slide it along the head
+               string before shooting, exactly as the real rule allows. */
+            if (this.cueInHand) {
+                const ay = input.axisY();
+                if (ay) {
+                    this.cueBall.z = clamp(this.cueBall.z + ay * dt * 0.5, -PT.Z + PT.R * 2, PT.Z - PT.R * 2);
+                }
+            }
+        }
+        // guide + cue stick follow the aim
+        const c = this.cueBall;
+        const dirx = Math.cos(this.aim), dirz = Math.sin(this.aim);
+        const d = this.diff;
+        this.guide.position.set(c.x, PT.SURF + PT.R, c.z);
+        this.guide.rotation.y = -this.aim;
+        /* The sight line is the handicap. It used to grow with power, which
+           told the player about the shot's strength and nothing about where
+           the cue ball was pointed; now its length is the table you chose. */
+        this.guide.scale.x = d.guide;
+        this.guide.visible = true;
+        this.showGhost(c, dirx, dirz);
+        const pull = 0.05 + this.power * 0.26;
+        this.cue.visible = true;
+        this.cue.position.set(c.x - dirx * (PT.R + pull), PT.SURF + PT.R + 0.012, c.z - dirz * (PT.R + pull));
+        this.cue.rotation.set(0, -this.aim, -0.07);
+    }
+
+    /* Beginner's ghost ball: where the cue ball will be at first contact.
+       It is a readout of the aim already on screen, not new information
+       about the shot - the cut angle still has to be judged. */
+    showGhost(c, dirx, dirz) {
+        if (!this.ghost) return;
+        if (!this.diff.ghost) { this.ghost.visible = false; return; }
+        const hit = this.firstHitAlong(c.x, c.z, dirx, dirz);
+        if (!hit) { this.ghost.visible = false; return; }
+        this.ghost.position.set(hit.x, PT.SURF + PT.R, hit.z);
+        this.ghost.visible = true;
+    }
+
+    /* March the cue-ball centre along the aim and report where it first
+       touches another ball. Pure geometry on the same radii the simulation
+       uses, so the ghost cannot disagree with what happens. */
+    firstHitAlong(x0, z0, dx, dz) {
+        let best = null;
+        for (const b of this.liveBalls()) {
+            if (b === this.cueBall) continue;
+            const ex = b.x - x0, ez = b.z - z0;
+            const along = ex * dx + ez * dz;
+            if (along <= 0) continue;
+            const perp2 = ex * ex + ez * ez - along * along;
+            const rr = (PT.R * 2) * (PT.R * 2);
+            if (perp2 >= rr) continue;
+            const t = along - Math.sqrt(rr - perp2);
+            if (t < 0) continue;
+            if (!best || t < best.t) best = { t, x: x0 + dx * t, z: z0 + dz * t, ball: b };
+        }
+        return best;
+    }
+
+    shoot() {
+        const p = this.power;
+        if (p < 0.045) { this.power = 0; this._tapCue = false; return; }
+        const c = this.cueBall;
+        const v = PT.MAXV * p;
+        c.vx = Math.cos(this.aim) * v;
+        c.vz = Math.sin(this.aim) * v;
+        this.power = 0;
+        this._tapCue = false;
+        this.shots++;
+        this.shotsLeft--;
+        this.cueInHand = false;
+        this.state = 'ROLLING';
+        this.pottedThisShot = [];
+        /* What the referee watches for: the first ball the cue ball touches,
+           and whether anything reached a rail afterwards. Neither was
+           recorded before, so a complete miss or a hit on the wrong group
+           cost nothing at all. */
+        this.firstHit = null;
+        this.railAfter = false;
+        this.cue.visible = false;
+        this.guide.visible = false;
+        if (this.ghost) this.ghost.visible = false;
+        sfx('paddle');
+    }
+
+    rollPhase(dt) {
+        /* Fixed sub-steps: a ball at full break speed covers 4.5 cm in a
+           60 Hz frame, nearly a ball radius, which is enough to miss a
+           cushion or pass through a neighbour. */
+        const steps = 6;
+        const h = dt / steps;
+        for (let s = 0; s < steps; s++) this.integrate(h);
+
+        if (this.allRest()) {
+            for (const b of this.liveBalls()) { b.vx = 0; b.vz = 0; }
+            this.resolveShot();
+        }
+    }
+
+    /* Which pocket mouth, if any, a ball is inside, at this table's cut. */
+    mouthAt(b) {
+        const jaw = this.diff ? this.diff.jaw : 1;
+        for (const p of POCKETS) {
+            const d = Math.hypot(b.x - p.x, b.z - p.z);
+            if (d < p.mouth * jaw) return { p, d, mouth: p.mouth * jaw };
+        }
+        return null;
+    }
+
+    integrate(h) {
+        const live = this.liveBalls();
+        for (const b of live) {
+            const sp = Math.hypot(b.vx, b.vz);
+            if (sp <= 0) continue;
+            // rolling resistance
+            const ns = Math.max(0, sp - PT.FRICTION * h);
+            const k = ns / sp;
+            b.vx *= k; b.vz *= k;
+            b.x += b.vx * h;
+            b.z += b.vz * h;
+        }
+
+        /* Pockets and cushions are one decision, in this order, because they
+           occupy the same place on the table. A ball inside a mouth is in the
+           gap between two cushions: it is not bounced, it either drops or
+           runs out the other side. Testing cushions first - as the first
+           build did - reversed every ball that drove at a pocket, and then
+           tested a receding ball for capture. */
+        const lim = { x: PT.X - PT.R, z: PT.Z - PT.R };
+        for (const b of live) {
+            const m = this.mouthAt(b);
+            if (m) {
+                const approach = (m.p.x - b.x) * b.vx + (m.p.z - b.z) * b.vz;
+                /* Dropping needs the ball to be going INTO the pocket, and a
+                   middle pocket needs it to be coming at the rail rather than
+                   running along it. The old capture circle asked for neither,
+                   so every ball that passed a middle pocket was swallowed. */
+                let bite = true;
+                if (m.p.side) {
+                    const sp = Math.hypot(b.vx, b.vz);
+                    bite = sp > 1e-6 && Math.abs(b.vz) / sp > PT.SIDE_BITE;
+                }
+                if (bite && approach > 0 && m.d < m.mouth * 0.74) { this.pot(b); continue; }
+                // gone past the rail line inside the gap: it has fallen in
+                if (Math.abs(b.x) > PT.X + 0.045 || Math.abs(b.z) > PT.Z + 0.045) { this.pot(b); continue; }
+                continue;                       // no cushion across a mouth
+            }
+            if (b.x < -lim.x) { b.x = -lim.x; if (b.vx < 0) { b.vx = -b.vx * PT.CUSHION; b.vz *= PT.RAIL_DRAG; this.bump(b); } }
+            else if (b.x > lim.x) { b.x = lim.x; if (b.vx > 0) { b.vx = -b.vx * PT.CUSHION; b.vz *= PT.RAIL_DRAG; this.bump(b); } }
+            if (b.z < -lim.z) { b.z = -lim.z; if (b.vz < 0) { b.vz = -b.vz * PT.CUSHION; b.vx *= PT.RAIL_DRAG; this.bump(b); } }
+            else if (b.z > lim.z) { b.z = lim.z; if (b.vz > 0) { b.vz = -b.vz * PT.CUSHION; b.vx *= PT.RAIL_DRAG; this.bump(b); } }
+        }
+
+        // ball-to-ball
+        for (let i = 0; i < live.length; i++) {
+            for (let j = i + 1; j < live.length; j++) {
+                const a = live[i], b = live[j];
+                let nx = b.x - a.x, nz = b.z - a.z;
+                let d = Math.hypot(nx, nz);
+                const min = PT.R * 2;
+                if (d >= min || d === 0) continue;
+                nx /= d; nz /= d;
+                const push = (min - d) / 2 + 1e-5;
+                a.x -= nx * push; a.z -= nz * push;
+                b.x += nx * push; b.z += nz * push;
+                const rvn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+                if (rvn <= 0) continue;                // separating already
+                // equal masses: the impulse along the line of centres
+                const jmp = (1 + PT.BALL_E) / 2 * rvn;
+                a.vx -= jmp * nx; a.vz -= jmp * nz;
+                b.vx += jmp * nx; b.vz += jmp * nz;
+                /* The referee's note: the first ball the cue ball touched. */
+                if (this.firstHit === null) {
+                    if (a === this.cueBall) this.firstHit = b;
+                    else if (b === this.cueBall) this.firstHit = a;
+                }
+                if (rvn > 0.3) sfx('blip');
+            }
+        }
+    }
+
+    bump(b) {
+        /* A rail contact after the first ball contact is what makes a shot
+           legal when nothing drops. */
+        if (this.firstHit) this.railAfter = true;
+        if (Math.hypot(b.vx, b.vz) > 0.6) sfx('wall');
+    }
+
+    pot(b) {
+        b.potted = true;
+        b.vx = 0; b.vz = 0;
+        if (b.mesh) b.mesh.visible = false;
+        (this.pottedThisShot || (this.pottedThisShot = [])).push(b);
+        sfx('coin');
+    }
+
+    /* Everything has stopped: apply the 8-ball rules to what went down.
+
+       A shot is legal when the cue ball strikes a ball of the group that is
+       ON first, and then something is potted or some ball reaches a rail.
+       Everything else is a foul, and a foul costs points, costs the shooter
+       the table and spends one of a small budget. */
+    resolveShot() {
+        const got = this.pottedThisShot || [];
+        const d = this.diff;
+        let scratched = false, gained = 0, sunkEight = false, potted = 0;
+        const wasReady = this.eightReady;
+
+        for (const b of got) {
+            if (b.group === 'cue') { scratched = true; }
+            else if (b.group === 'solid') { gained += d.potPts; potted++; }
+            else if (b.group === 'stripe') { potted++; }
+            else if (b.group === 'eight') { sunkEight = true; potted++; }
+        }
+
+        // --- what the referee saw
+        const legalTarget = wasReady ? 'eight' : 'solid';
+        let why = null;
+        if (!this.firstHit) why = 'NO CONTACT';
+        else if (this.firstHit.group !== legalTarget) {
+            why = wasReady ? 'WRONG BALL - THE 8 IS ON'
+                           : (this.firstHit.group === 'eight' ? 'WRONG BALL - THE 8 IS NOT YOURS'
+                                                              : 'WRONG BALL - THAT IS A STRIPE');
+        } else if (!potted && !this.railAfter) why = 'NO RAIL AFTER CONTACT';
+        if (scratched) why = 'SCRATCH';
+
+        /* A stripe going down is not a foul - in 8-ball an opponent's ball
+           stays down and the shooter simply gets nothing for it. It still
+           costs here, because clearing a table of balls you were never
+           asked to pot is not progress. */
+        const stripes = got.filter((b) => b.group === 'stripe').length;
+        if (stripes) gained -= Math.round(d.potPts * 0.5) * stripes;
+
+        this.score = Math.max(0, this.score + gained);
+        this.eightReady = this.solidsLeft() === 0;
+
+        // --- the 8 settles the game either way
+        if (sunkEight) {
+            if (wasReady && !scratched && !why) {
+                this.score += 60 + Math.max(0, this.shotsLeft) * 2;
+                this.resultLine = d.name + ': solids cleared, then the 8 - a legal finish in ' +
+                                  this.shots + ' shots with ' + this.lives + ' foul' +
+                                  (this.lives === 1 ? '' : 's') + ' to spare.';
+                this.flash('8-BALL - YOU WIN', 3);
+                this.finish(true);
+                return;
+            }
+            this.resultLine = wasReady
+                ? 'The 8 dropped, but the shot was a foul (' + (why || 'illegal') + '). That is a loss.'
+                : 'The 8 went down with ' + this.solidsLeft() + ' solid' +
+                  (this.solidsLeft() === 1 ? '' : 's') + ' still on the table. Loss on the spot.';
+            this.flash('THE 8 - GAME OVER', 3);
+            this.finish(false);
+            return;
+        }
+
+        if (why) {
+            this.fouls++;
+            this.lives--;
+            this.score = Math.max(0, this.score + d.foulPts);
+            /* Ball in hand behind the head string, which is the penalty that
+               actually matters: you give the table back in a worse place. */
+            this.cueBall.potted = false;
+            if (this.cueBall.mesh) this.cueBall.mesh.visible = true;
+            this.cueBall.x = -0.56; this.cueBall.z = 0;
+            this.cueBall.vx = this.cueBall.vz = 0;
+            this.cueInHand = true;
+            this.aim = 0;
+            this.flash('FOUL - ' + why + '  (' + Math.max(0, this.lives) + ' left)', 2.2);
+            sfx('hurt');
+            if (this.lives <= 0) {
+                this.resultLine = d.name + ': ' + this.fouls + ' fouls, last one - ' +
+                                  why.toLowerCase() + '. ' + (7 - this.solidsLeft()) +
+                                  ' of 7 solids potted.';
+                this.finish(false);
+                return;
+            }
+        } else if (gained > 0) {
+            this.flash('POTTED  +' + gained);
+            this.level = Math.max(this.level, this.diffIdx + 1);
+        } else if (stripes) {
+            this.flash('STRIPE DOWN - NO SCORE', 1.2);
+        } else {
+            this.flash('LEGAL SAFETY', 0.9);
+        }
+
+        if (this.shotsLeft <= 0) {
+            this.resultLine = d.name + ': out of shots with ' + this.solidsLeft() +
+                              ' solid' + (this.solidsLeft() === 1 ? '' : 's') + ' left.';
+            this.finish(false);
+            return;
+        }
+
+        this.state = 'AIM';
+        this.pottedThisShot = [];
+        this.drawBoard();
+    }
+
+    syncMeshes() {
+        for (const b of this.balls) {
+            if (!b.mesh || b.potted) continue;
+            b.mesh.position.set(b.x, PT.SURF + PT.R, b.z);
+            const sp = Math.hypot(b.vx, b.vz);
+            if (sp > 0.004) {
+                /* roll about the axis perpendicular to travel, so the number
+                   patch tumbles the way a struck ball does */
+                const ang = sp * 0.016 / PT.R;
+                const ax = -b.vz / sp, az = b.vx / sp;
+                b.mesh.rotateOnWorldAxis(new THREE.Vector3(ax, 0, az), ang);
+            }
+        }
+    }
+
+    updateCamera(dt) {
+        const c = this.cueBall;
+        if (this.picking) {
+            /* A three-quarter look down the rack while the rules are read.
+               The wall panel carries them too, but it is 2.4 m back and its
+               small type does not survive the distance - the HUD above the
+               view is the copy meant to be read. */
+            this.camera.position.set(0, PT.SURF + 1.42, 1.38);
+            this.camera.lookAt(0, PT.SURF, -0.12);
+            return;
+        }
+        if (this.view === 'table') {
+            this.camera.position.set(0, PT.SURF + 2.25, 0.9);
+            this.camera.lookAt(0, PT.SURF, -0.05);
+            return;
+        }
+        /* Stood behind the cue ball, chin over the shot. The eye height and
+           the pull-back are chosen together so the frame runs from just
+           behind the cue ball to the far cushion: 0.75 m up and 0.68 m back
+           puts the cue ball about a fifth from the bottom edge and the far
+           cushion about a fifth from the top. Dropping the eye towards the
+           cloth looks dramatic and is unplayable - the table collapses into
+           a band and the object balls vanish above the horizon. */
+        const dirx = Math.cos(this.aim), dirz = Math.sin(this.aim);
+        const want = new THREE.Vector3(
+            c.x - dirx * 0.68, PT.SURF + 0.75, c.z - dirz * 0.68);
+        if (!this._camInit) { this.camera.position.copy(want); this._camInit = true; }
+        else this.camera.position.lerp(want, clamp(dt * 7.5, 0, 1));
+        this.camera.lookAt(c.x + dirx * 0.49, PT.SURF, c.z + dirz * 0.49);
+    }
+
+    hud() {
+        if (this.picking) {
+            /* The whole rulebook, in the one place on screen that renders
+               as real text rather than a texture. */
+            return {
+                TABLE: '◀  ' + this.diff.name + '  ▶',
+                THIS_ONE: this.diff.blurb,
+                YOURS: 'the SOLIDS, 1 to 7. Stripes are not yours.',
+                TO_WIN: 'pot all seven, then pot the 8.',
+                FOUL: 'wrong ball struck first, no rail after contact, or a scratch.',
+                A_FOUL_COSTS: 'points, the cue ball in hand, and one of your few.',
+                INSTANT_LOSS: 'the 8 down early, or the 8 on a foul.',
+                ALSO_ENDS_IT: 'fouls all spent, or the shot count run out.',
+                START: 'SPACE / ENTER / tap to break'
+            };
+        }
+        return {
+            TABLE: this.diff.name,
+            SCORE: Math.round(this.score),
+            SOLIDS: this.solidsLeft(),
+            FOULS: this.lives + ' left',
+            SHOTS: this.shotsLeft,
+            SHOT: this.state === 'AIM' ? (Math.round(this.power * 100) + '%') : 'rolling',
+            ON: this.eightReady ? 'THE 8' : 'solids',
+            CUE: this.cueInHand ? '↑↓ in hand' : null
+        };
+    }
+}
+
+/* ==================================================================
+   3. HOOPS 3D  -  the twin-hoop cabinet in the lounge
+
+   The ball is a sphere with a real ballistic arc in three dimensions:
+   yaw across the cage, pitch up, and gravity pulling it down. It can
+   hit the front of the ring, kiss the backboard and drop in, or rattle
+   out - because the ring is collided against as a circle in 3D, not
+   tested as a rectangle on a flat canvas.
+
+   Two rings, as the cabinet in the room has: the near one is worth 10,
+   the deep one 20. They hold still for the first level and start
+   tracking sideways once it turns over.
+   ================================================================== */
+const HP = {
+    G: 9.81,
+    /* Cabinet proportions, not regulation ones. A 0.215 m ring with a 0.118 m
+       ball left no usable window at all; a twin-hoop cabinet uses an oversized
+       ring and an undersized ball for exactly that reason, so these follow it.
+       The ring the ball is TESTED against is the ring you see - see basket(). */
+    BALL: 0.105,
+    RING: 0.260,
+    TUBE: 0.016,
+    CAGE_W: 1.35,              // half width of the cabinet's cage
+    CAGE_H: 3.05,
+    HAND: new THREE.Vector3(0, 1.16, 0.08),
+    /* Rim and board are springy, not absorbent. The first version reflected
+       0.18 of the normal speed and then scaled the WHOLE vector by 0.62,
+       leaving an effective restitution near 0.11: iron swallowed the ball and
+       dropped it through. A shot that catches rim should mostly come back out.
+       Nothing here is random - the same contact always gives the same bounce. */
+    RIM_E: 0.48, RIM_T: 0.86,
+    BOARD_E: 0.56, BOARD_T: 0.88,
+    /* The launch-speed window. Solving the arc for the default 0.74 rad
+       release puts the near ring at 7.4 m/s and the deep ring at 8.1 m/s, so
+       this range lands them at roughly 59% and 72% of the power bar. */
+    MAXV: 9.6,
+    MINV: 4.2,
+    PIP_DT: 0.085           // seconds between aim pips; see showArc()
+};
+
+/* Three rounds, each on its own clock, scored cumulatively.
+
+   rim scales BOTH the ring you see and the ring the ball is tested against,
+   so "smaller scoring tolerance" is a visibly smaller hoop and never a hidden
+   number. move scales how far the rings track sideways, alt is how long one
+   ring stays live before the other takes over, and meter is how fast the
+   power bar sweeps - the later rounds ask for aim and timing together.
+   dz/dy push the DEEP ring further back and higher each round, which is what
+   makes the twenty-point basket the one you have to earn. */
+const HOOP_STAGES = [
+    { name: 'WARM-UP',       secs: 45, target:  70, rim: 1.00, move: 0.00, alt: 0,   meter: 0.60, dz:  0.00, dy: 0.00 },
+    { name: 'SHARPSHOOTER',  secs: 45, target: 100, rim: 0.94, move: 0.30, alt: 5.0, meter: 0.76, dz: -0.20, dy: 0.10 },
+    { name: 'PRO CHALLENGE', secs: 50, target: 115, rim: 0.90, move: 0.42, alt: 3.5, meter: 0.88, dz: -0.30, dy: 0.16 }
+];
+
+class Hoops3D extends Attraction {
+    constructor() {
+        super('hoops');
+        /* The rules changed enough that an old 'hoops' record would flatter a
+           new session, so new scores go to their own key. Nothing is deleted:
+           the historic 'hoops' table is still in the save file, untouched. */
+        this.scoreId = 'hoops2';
+        this.stageIdx = 0;
+        this.level = 1;
+        this.timeLeft = HOOP_STAGES[0].secs;
+        this.stageScore = 0;
+        this.shots = 0;
+        this.made = 0;
+        this.streak = 0;
+        this.bestStreak = 0;
+        this.power = 0;
+        this.charging = false;
+        this.tapHold = false;      // a charge begun by a tap waits for a second tap
+        this.chargeT = 0;
+        this.yaw = 0;
+        this.pitch = 0.74;
+        this.flight = null;            // null while the ball is in hand
+        this.lastScored = null;
+        this.lastHoop = null;          // the ring the last basket went through
+        this.liveIdx = 0;              // which ring is lit when the round alternates
+        this.altT = 0;
+        this.hoops = [
+            { z0: -2.62, y0: 2.42, x: 0, amp: 0.46, w: 0.85, pts: 10, phase: 0, deep: false },
+            { z0: -3.95, y0: 2.62, x: 0, amp: 0.66, w: 1.25, pts: 20, phase: Math.PI * 0.6, deep: true }
+        ];
+        /* A tighter lens than the other attractions. The shooting mark is
+           3.7 m off the near ring, and at the default 50 degrees the whole
+           cage shrank to a fifth of the frame with black all round it. */
+        this.pipDt = HP.PIP_DT;        // read by the preview-vs-flight test
+        this.camera.fov = 38;
+        this.camera.updateProjectionMatrix();
+        this.buildScene();
+        this.applyStage();
+    }
+
+    get stage() { return HOOP_STAGES[this.stageIdx]; }
+
+    /* The ring the ball must pass through, in metres, for this round. */
+    ringR() { return HP.RING * this.stage.rim; }
+
+    buildScene() {
+        const s = this.scene;
+        s.background = new THREE.Color(0x060a11);
+        s.fog = new THREE.Fog(0x060a11, 6, 15);
+        lightRig(s, { key: 1.0, amb: 0.5, kx: 1.2, ky: 4.0, kz: 2.0 });
+
+        // ---- cage floor, the way the cabinet's lane looks
+        const laneTex = canvasPanel(256, 1024, (ctx, w, h) => {
+            ctx.fillStyle = '#6b3a1c'; ctx.fillRect(0, 0, w, h);
+            for (let i = 0; i < 40; i++) {
+                ctx.fillStyle = i % 2 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.03)';
+                ctx.fillRect(0, i * (h / 40), w, h / 40);
+            }
+            ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 6;
+            ctx.strokeRect(14, 14, w - 28, h - 28);
+            ctx.beginPath(); ctx.arc(w / 2, h - 150, 86, Math.PI, 0); ctx.stroke();
+        });
+        const lane = mesh(new THREE.PlaneGeometry(HP.CAGE_W * 2, 6.4),
+            new THREE.MeshStandardMaterial({ map: laneTex.tex, roughness: 0.82, metalness: 0.03 }),
+            0, 0, -2.0, s);
+        lane.rotation.x = -Math.PI / 2;
+
+        /* ---- cage: side netting panels and a back wall, painted with a lit
+           mesh. Flat near-black planes against a near-black fog made the whole
+           cage vanish and the shot read as a hoop floating in a void. */
+        const meshTex = canvasPanel(512, 256, (ctx, w, h) => {
+            ctx.fillStyle = '#0d1826'; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(0,243,255,0.30)'; ctx.lineWidth = 2;
+            for (let x = 0; x <= w; x += 32) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y <= h; y += 32) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+            ctx.strokeStyle = 'rgba(0,243,255,0.75)'; ctx.lineWidth = 5;
+            ctx.strokeRect(2, 2, w - 4, h - 4);
+        });
+        const netMat = new THREE.MeshStandardMaterial({
+            map: meshTex.tex, color: 0x9fd8ff, roughness: 0.75, metalness: 0.2,
+            transparent: true, opacity: 0.62, side: THREE.DoubleSide
+        });
+        for (const sx of [-1, 1]) {
+            const p = mesh(new THREE.PlaneGeometry(6.4, HP.CAGE_H), netMat,
+                sx * HP.CAGE_W, HP.CAGE_H / 2, -2.0, s);
+            p.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
+        }
+        const backTex = canvasPanel(512, 512, (ctx, w, h) => {
+            const g = ctx.createLinearGradient(0, 0, 0, h);
+            g.addColorStop(0, '#16283d'); g.addColorStop(1, '#0a1119');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(0,243,255,0.16)'; ctx.lineWidth = 2;
+            for (let x = 0; x <= w; x += 64) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y <= h; y += 64) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+        });
+        mesh(new THREE.PlaneGeometry(HP.CAGE_W * 2, HP.CAGE_H),
+            new THREE.MeshStandardMaterial({ map: backTex.tex, roughness: 0.9, metalness: 0.05 }),
+            0, HP.CAGE_H / 2, -5.2, s);
+
+        /* Light strips down both sides of the lane at floor level, and a pair
+           of ribs overhead - they tell you where the walls and the floor are. */
+        for (const sx of [-1, 1]) {
+            boxM(0.05, 0.05, 6.3, M.glow(0x00f3ff, 1.5), sx * (HP.CAGE_W - 0.04), 0.03, -2.0, s);
+            boxM(0.04, 0.04, 6.3, M.glow(0x3a6ea8, 0.7), sx * (HP.CAGE_W - 0.04), HP.CAGE_H - 0.6, -2.0, s);
+        }
+        for (const z of [-1.4, -3.3, -5.0]) {
+            boxM(HP.CAGE_W * 2, 0.04, 0.04, M.glow(0x163a55, 0.55), 0, HP.CAGE_H - 0.6, z, s);
+        }
+
+        // frame rails in the room's neon
+        for (const sx of [-1, 1]) {
+            boxM(0.05, HP.CAGE_H, 0.05, M.std(0x1b2634, 0.5, 0.5), sx * HP.CAGE_W, HP.CAGE_H / 2, 0.2, s);
+            boxM(0.05, HP.CAGE_H, 0.05, M.std(0x1b2634, 0.5, 0.5), sx * HP.CAGE_W, HP.CAGE_H / 2, -5.1, s);
+        }
+        boxM(HP.CAGE_W * 2, 0.12, 0.06, M.glow(0xfff01f, 1.8), 0, HP.CAGE_H - 0.05, 0.2, s);
+
+        /* ---- the two hoops.
+
+           Everything in a hoop is built around a local origin AT THE RING,
+           so a round that raises or retreats a basket only has to move the
+           group. The first version baked h.y into every child's position and
+           could not move a basket at all. */
+        this.hoops.forEach((h, i) => {
+            const g = new THREE.Group();
+            s.add(g);
+            h.group = g;
+
+            // backboard, 0.30 behind the ring, centred 0.26 above it
+            mesh(new THREE.PlaneGeometry(1.08, 0.66),
+                new THREE.MeshStandardMaterial({
+                    color: 0xdfe9f3, roughness: 0.15, metalness: 0.0,
+                    transparent: true, opacity: 0.42, side: THREE.DoubleSide
+                }), 0, 0.26, -0.30, g);
+            // board outline + the square over the ring
+            const line = M.glow(i ? 0xff00a0 : 0x00f3ff, 1.5);
+            boxM(1.08, 0.02, 0.012, line, 0, 0.59, -0.305, g);
+            boxM(1.08, 0.02, 0.012, line, 0, -0.07, -0.305, g);
+            boxM(0.40, 0.015, 0.012, line, 0, 0.30, -0.302, g);
+            boxM(0.015, 0.26, 0.012, line, -0.20, 0.17, -0.302, g);
+            boxM(0.015, 0.26, 0.012, line, 0.20, 0.17, -0.302, g);
+
+            // ring - its own material so the live ring can be lit
+            const ringMat = new THREE.MeshStandardMaterial({
+                color: 0xff6a1f, roughness: 0.35, metalness: 0.6,
+                emissive: 0xff6a1f, emissiveIntensity: 0
+            });
+            const ring = mesh(new THREE.TorusGeometry(HP.RING, HP.TUBE, 10, 28), ringMat, 0, 0, 0, g);
+            ring.rotation.x = Math.PI / 2;
+            h.ring = ring; h.ringMat = ringMat;
+            boxM(0.05, 0.035, 0.30, M.std(0x22303f, 0.5, 0.6), 0, 0, -0.155, g);
+
+            // net: a short open cone, so a made basket is visibly through it
+            const net = mesh(new THREE.CylinderGeometry(HP.RING * 0.96, HP.RING * 0.46, 0.36, 18, 1, true),
+                new THREE.MeshStandardMaterial({
+                    color: 0xf2f5f8, roughness: 0.9, metalness: 0,
+                    transparent: true, opacity: 0.38, side: THREE.DoubleSide, wireframe: true
+                }), 0, -0.17, 0, g);
+            h.net = net;
+
+            // the points value, lit under the board
+            const tag = canvasPanel(128, 64, (ctx, w, hh) => {
+                ctx.fillStyle = '#05080f'; ctx.fillRect(0, 0, w, hh);
+                ctx.fillStyle = i ? '#ff5fa2' : '#7df9ff';
+                ctx.font = 'bold 40px monospace'; ctx.textAlign = 'center';
+                ctx.fillText(h.pts + 'PT', w / 2, 46);
+            });
+            mesh(new THREE.PlaneGeometry(0.34, 0.17),
+                new THREE.MeshStandardMaterial({
+                    map: tag.tex, emissiveMap: tag.tex, emissive: 0xffffff,
+                    emissiveIntensity: 1.5, roughness: 0.3, metalness: 0
+                }), 0, 0.70, -0.295, g);
+        });
+
+        // ---- the ball
+        const ballTex = canvasPanel(256, 128, (ctx, w, h) => {
+            ctx.fillStyle = '#d2691e'; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#20150c'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(w * 0.25, 0); ctx.lineTo(w * 0.25, h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(w * 0.75, 0); ctx.lineTo(w * 0.75, h); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(w * 0.5, h / 2, w * 0.22, h * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+        });
+        this.ball = sphM(HP.BALL, new THREE.MeshStandardMaterial({
+            map: ballTex.tex, roughness: 0.72, metalness: 0.02
+        }), HP.HAND.x, HP.HAND.y, HP.HAND.z, s, 24);
+
+        /* ---- the aim trail. Short, and it stops at the first basket plane it
+           would cross: a full solved arc drawn to the floor is a targeting
+           computer, and it was doing the aiming the player is here to do. */
+        this.pips = [];
+        for (let i = 0; i < 9; i++) {
+            const p = sphM(0.022, M.glow(0x39ff14, 2.2), 0, -5, 0, s, 8);
+            this.pips.push(p);
+        }
+
+        // ---- ball return ramp, as the cabinet in the room has
+        const ramp = boxM(0.70, 0.05, 2.0, M.std(0x24303f, 0.6, 0.2), 0, 0.30, -0.6, s);
+        ramp.rotation.x = 0.10;
+        for (const sx of [-1, 1]) boxM(0.04, 0.17, 2.0, M.std(0x39ff14, 0.5, 0.2), sx * 0.35, 0.40, -0.6, s);
+
+        // ---- the cabinet's own readout
+        const sb = canvasPanel(512, 256);
+        this.sb = sb;
+        mesh(new THREE.PlaneGeometry(1.1, 0.55),
+            new THREE.MeshStandardMaterial({
+                map: sb.tex, emissiveMap: sb.tex, emissive: 0xffffff,
+                emissiveIntensity: 1.25, roughness: 0.3, metalness: 0
+            }), 0, 2.30, -5.15, s);
+        this.drawBoard();
+    }
+
+    /* Put the rings where this round wants them and size them to its rim. */
+    applyStage() {
+        const st = this.stage;
+        for (const h of this.hoops) {
+            h.y = h.y0 + (h.deep ? st.dy : 0);
+            h.z = h.z0 + (h.deep ? st.dz : 0);
+            h.x = 0;
+            if (h.ring) h.ring.scale.set(st.rim, st.rim, 1);
+            if (h.net) h.net.scale.set(st.rim, 1, st.rim);
+            if (h.group) h.group.position.set(h.x, h.y, h.z);
+        }
+        this.liveIdx = 0;
+        this.altT = 0;
+        this.paintRings();
+    }
+
+    /* The lit ring is the one worth full points this round. */
+    paintRings() {
+        const alt = this.stage.alt > 0;
+        this.hoops.forEach((h, i) => {
+            if (!h.ringMat) return;
+            const live = !alt || i === this.liveIdx;
+            h.ringMat.emissiveIntensity = live ? 1.05 : 0;
+            h.ringMat.color.setHex(live ? 0xff6a1f : 0x5d4636);
+            if (h.net) h.net.material.opacity = live ? 0.38 : 0.16;
+        });
+    }
+
+    isLive(h) {
+        if (this.stage.alt <= 0) return true;
+        return this.hoops[this.liveIdx] === h;
+    }
+
+    drawBoard() {
+        const { ctx, tex } = this.sb;
+        const w = 512, h = 256;
+        const st = this.stage;
+        ctx.fillStyle = '#04070d'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#3a2c12'; ctx.lineWidth = 5; ctx.strokeRect(7, 7, w - 14, h - 14);
+        ctx.font = 'bold 22px monospace'; ctx.fillStyle = '#fff01f';
+        ctx.fillText('ROUND ' + (this.stageIdx + 1) + '/3  ' + st.name, 24, 44);
+        ctx.font = 'bold 70px monospace'; ctx.fillStyle = '#ffffff';
+        ctx.fillText(String(Math.round(this.score)), 24, 118);
+        ctx.font = '22px monospace';
+        ctx.fillStyle = this.stageScore >= st.target ? '#39ff14' : '#ff9d4d';
+        ctx.fillText('ROUND  ' + Math.round(this.stageScore) + ' / ' + st.target, 24, 156);
+        ctx.fillStyle = '#9fe8ff';
+        ctx.fillText('TIME  ' + Math.ceil(Math.max(0, this.timeLeft)) +
+                     '   MADE  ' + this.made + '/' + this.shots, 24, 188);
+        ctx.fillStyle = this.streak > 1 ? '#39ff14' : '#4a6478';
+        ctx.font = 'bold 22px monospace';
+        ctx.fillText(this.streak > 1 ? ('STREAK x' + this.streak) : 'no streak', 24, 222);
+        tex.needsUpdate = true;
+    }
+
+    /* ---------------- simulation ---------------- */
+    tick(dt, input) {
+        this.timeLeft -= dt;
+        if (this.timeLeft <= 0) { this.timeLeft = 0; this.endStage(); return; }
+
+        const st = this.stage;
+
+        // rings track sideways from round two
+        if (st.move > 0) {
+            for (const h of this.hoops) {
+                h.phase += dt * h.w;
+                const lim = HP.CAGE_W - this.ringR() - 0.1;
+                h.x = clamp(Math.sin(h.phase) * h.amp * st.move, -lim, lim);
+                if (h.group) h.group.position.x = h.x;
+            }
+        }
+
+        /* Alternating targets. Only the lit ring pays in full, so the same
+           shot taken over and over stops paying - the player has to re-aim
+           at whichever basket is live and get the shot away inside its
+           window. The ball already in flight keeps the ring it was aimed at,
+           so a switch mid-flight never steals a basket that was earned. */
+        if (st.alt > 0) {
+            this.altT += dt;
+            if (this.altT >= st.alt && !this.flight) {
+                this.altT = 0;
+                this.liveIdx = 1 - this.liveIdx;
+                this.paintRings();
+                sfx('blip');
+            }
+        }
+
+        if (!this.flight) this.aimPhase(dt, input);
+        else this.flyPhase(dt);
+
+        this.updateCamera(dt);
+        if (Math.floor(this.t * 5) !== this._boardAt) { this._boardAt = Math.floor(this.t * 5); this.drawBoard(); }
+    }
+
+    endStage() {
+        const st = this.stage;
+        if (this.stageScore < st.target) {
+            this.resultLine = 'Round ' + (this.stageIdx + 1) + ' (' + st.name + ') short: ' +
+                              Math.round(this.stageScore) + ' of ' + st.target + ' needed. ' +
+                              this.made + ' of ' + this.shots + ' fell.';
+            this.finish(false);
+            return;
+        }
+        if (this.stageIdx >= HOOP_STAGES.length - 1) {
+            this.resultLine = 'All three rounds cleared - ' + this.made + ' of ' + this.shots +
+                              ' from the cage, best streak ' + this.bestStreak + '.';
+            this.finish(true);
+            return;
+        }
+        this.stageIdx++;
+        this.level = this.stageIdx + 1;
+        this.stageScore = 0;
+        this.timeLeft = this.stage.secs;
+        this.streak = 0;
+        this.lastHoop = null;
+        this.flight = null;
+        this.charging = false; this.tapHold = false; this.power = 0; this.chargeT = 0;
+        this.ball.position.copy(HP.HAND);
+        for (const p of this.pips) p.visible = false;
+        this.applyStage();
+        this.flash('ROUND ' + (this.stageIdx + 1) + '  ' + this.stage.name, 2.2);
+        sfx('powerup');
+        this.drawBoard();
+    }
+
+    /* The power bar sweeps up and back down while you hold, so it has to be
+       released on the number you want. Holding to the top and letting go is
+       no longer a free maximum, and the sweep gets quicker each round. */
+    meterAt(tt) {
+        const u = (tt * this.stage.meter) % 1;
+        return u < 0.5 ? u * 2 : (1 - u) * 2;
+    }
+
+    aimPhase(dt, input) {
+        if (input) {
+            const ax = input.axisX(), ay = input.axisY();
+            if (ax) this.yaw = clamp(this.yaw + ax * dt * 0.42, -0.40, 0.40);
+            if (ay) this.pitch = clamp(this.pitch + ay * dt * 0.48, 0.34, 1.18);
+            if (input.pointer) {
+                if (input.pointer.dx) this.yaw = clamp(this.yaw + input.pointer.dx * 1.1, -0.40, 0.40);
+                if (input.pointer.dy) this.pitch = clamp(this.pitch - input.pointer.dy * 1.1, 0.34, 1.18);
+            }
+
+            // keyboard: hold to charge, let go to shoot
+            if (input.down('fire')) {
+                if (!this.charging) { this.charging = true; this.chargeT = 0; this.tapHold = false; }
+            } else if (this.charging && !this.tapHold) {
+                this.charging = false;
+                this.release();
+            }
+            /* Touch and mouse: tap once to start the bar, tap again to shoot.
+               The old build fired a FIXED 0.66 power on any tap, and 0.66 at
+               the default arc is the near ring's exact solution - a tap was a
+               guaranteed basket you could repeat all round. */
+            if (input.pointer && input.pointer.clicked) {
+                if (this.charging) { this.charging = false; this.release(); }
+                else { this.charging = true; this.chargeT = 0; this.tapHold = true; }
+            }
+        }
+        if (this.charging) { this.chargeT += dt; this.power = this.meterAt(this.chargeT); }
+        this.ball.position.copy(HP.HAND);
+        this.ball.position.y += Math.sin(this.t * 2.4) * 0.012;      // a held ball breathes
+        this.showArc();
+    }
+
+    launchVector() {
+        const sp = HP.MINV + (HP.MAXV - HP.MINV) * this.power;
+        const cp = Math.cos(this.pitch), sp2 = Math.sin(this.pitch);
+        return new THREE.Vector3(
+            Math.sin(this.yaw) * cp * sp,
+            sp2 * sp,
+            -Math.cos(this.yaw) * cp * sp
+        );
+    }
+
+    /* The pips show the first part of the arc only - enough to read the line
+       and the loft, not enough to tell you whether the shot goes in. */
+    showArc() {
+        const v = this.launchVector();
+        for (let i = 0; i < this.pips.length; i++) {
+            const tt = (i + 1) * HP.PIP_DT;
+            const pip = this.pips[i];
+            pip.position.set(
+                HP.HAND.x + v.x * tt,
+                HP.HAND.y + v.y * tt - 0.5 * HP.G * tt * tt,
+                HP.HAND.z + v.z * tt);
+            pip.visible = pip.position.y > 0.05 && this.power > 0.02;
+        }
+    }
+
+    release() {
+        if (this.power < 0.05) { this.power = 0; this.tapHold = false; return; }
+        this.shots++;
+        this.flight = {
+            v: this.launchVector(),
+            t: 0,
+            prevY: HP.HAND.y,
+            scored: false,
+            rim: false,
+            spin: 0
+        };
+        this.ball.position.copy(HP.HAND);
+        this.power = 0;
+        this.chargeT = 0;
+        this.tapHold = false;
+        for (const p of this.pips) p.visible = false;
+        sfx('paddle');
+    }
+
+    flyPhase(dt) {
+        const f = this.flight;
+        /* Eight sub-steps, not four. A 0.105 m ball at 8 m/s moves 0.13 m in a
+           sixtieth of a second, which is further than the ball is wide: at four
+           steps it could pass straight through the far side of the ring without
+           ever being tested against it. */
+        const steps = 8, h = dt / steps;
+        for (let s = 0; s < steps; s++) {
+            f.prevY = this.ball.position.y;
+            f.v.y -= HP.G * h;
+            this.ball.position.addScaledVector(f.v, h);
+            f.t += h;
+            this.collide(f);
+            if (f.done) break;
+        }
+        this.ball.rotation.x += dt * 5.5;
+        this.ball.rotation.z += dt * f.spin * 0.2;
+
+        const p = this.ball.position;
+        if (f.done || p.y < HP.BALL * 0.6 || p.z < -5.3 || f.t > 4.2) this.endFlight();
+    }
+
+    collide(f) {
+        const p = this.ball.position;
+        const R = this.ringR();
+
+        // cage sides and back
+        const lx = HP.CAGE_W - HP.BALL;
+        if (p.x < -lx) { p.x = -lx; f.v.x = Math.abs(f.v.x) * 0.55; }
+        else if (p.x > lx) { p.x = lx; f.v.x = -Math.abs(f.v.x) * 0.55; }
+
+        /* ---- the basket, judged on where the ball actually FLEW, before any
+           contact is resolved.
+
+           Resolving the rim first moved the ball to wherever it had to go to
+           stop overlapping the iron - which for a shot that caught the inside
+           of the ring was a shove of eleven centimetres straight into the
+           middle of the hoop. The old order then tested that corrected point
+           and counted the basket, so a ball whose centre was two millimetres
+           inside the rim scored instead of rattling out. The ball must cross
+           the ring plane, travelling down, inside (ring - ball), on the line
+           it was on - and only once per flight. */
+        if (!f.scored && f.v.y < 0) {
+            for (const h of this.hoops) {
+                if (f.prevY > h.y && p.y <= h.y &&
+                    Math.hypot(p.x - h.x, p.z - h.z) < R - HP.BALL) {
+                    this.basket(h, f);
+                    break;
+                }
+            }
+        }
+
+        for (const h of this.hoops) {
+            const hx = h.x, hy = h.y, hz = h.z;
+
+            // ---- backboard (a plane 0.30 behind the ring)
+            const bz = hz - 0.30;
+            if (Math.abs(p.x - hx) < 0.54 + HP.BALL && p.y > hy - 0.07 && p.y < hy + 0.59 + HP.BALL) {
+                if (p.z < bz + HP.BALL && p.z > bz - 0.25) {
+                    p.z = bz + HP.BALL;
+                    if (f.v.z < 0) {
+                        // reflect the component into the board, shave the rest
+                        f.v.z = -f.v.z * HP.BOARD_E;
+                        f.v.x *= HP.BOARD_T; f.v.y *= HP.BOARD_T;
+                        f.rim = true;
+                        sfx('wall');
+                    }
+                }
+            }
+
+            // ---- the ring, collided as a circle in 3D at this round's radius
+            const dx = p.x - hx, dz = p.z - hz;
+            const L = Math.hypot(dx, dz);
+            if (L > 1e-4 && Math.abs(p.y - hy) < HP.BALL + HP.TUBE + 0.02) {
+                const nx = hx + (dx / L) * R;
+                const nz = hz + (dz / L) * R;
+                let ox = p.x - nx, oy = p.y - hy, oz = p.z - nz;
+                const d = Math.hypot(ox, oy, oz);
+                const minD = HP.BALL + HP.TUBE;
+                if (d < minD && d > 1e-5) {
+                    ox /= d; oy /= d; oz /= d;
+                    p.x = nx + ox * minD; p.y = hy + oy * minD; p.z = nz + oz * minD;
+                    const vn = f.v.x * ox + f.v.y * oy + f.v.z * oz;
+                    if (vn < 0) {
+                        /* Split into the part along the contact normal and the
+                           part across it: bounce the first, shave the second.
+                           Iron now throws the ball back out the way real iron
+                           does, and it does it the same way every time. */
+                        const tx = f.v.x - vn * ox, ty = f.v.y - vn * oy, tz = f.v.z - vn * oz;
+                        f.v.set(tx * HP.RIM_T - vn * HP.RIM_E * ox,
+                                ty * HP.RIM_T - vn * HP.RIM_E * oy,
+                                tz * HP.RIM_T - vn * HP.RIM_E * oz);
+                        f.rim = true;
+                        sfx('blip');
+                    }
+                }
+            }
+
+        }
+    }
+
+    basket(h, f) {
+        f.scored = true;
+        this.made++;
+        const live = this.isLive(h);
+        /* A streak only builds when you move to the OTHER ring. Standing on
+           one spot and repeating a shot that works still scores, but it stops
+           compounding, so the multipliers belong to a player working the whole
+           cage - which is the point of a twin-hoop cabinet. */
+        if (live) {
+            if (this.lastHoop && this.lastHoop !== h) {
+                this.streak++;
+                this.bestStreak = Math.max(this.bestStreak, this.streak);
+            } else if (this.streak < 1) {
+                this.streak = 1;
+            }
+            this.lastHoop = h;
+        }
+        const mult = !live ? 1 : (this.streak >= 5 ? 3 : (this.streak >= 3 ? 2 : 1));
+        /* The dark ring still counts - a basket is a basket - but it pays a
+           quarter and builds no streak, so the round is won on the lit one. */
+        const pts = live ? h.pts * mult : Math.max(2, Math.round(h.pts * 0.25));
+        this.score += pts;
+        this.stageScore += pts;
+        this.lastScored = h.pts;
+        const tag = live ? ((h.pts === 20 ? 'DEEP ' : '') + '+' + pts + (mult > 1 ? '  x' + mult : ''))
+                         : ('DARK RING  +' + pts);
+        this.flash(tag, 1.3);
+        sfx(live ? 'coin' : 'blip');
+        if (h.net) h.net.material.opacity = 0.75;
+        this.drawBoard();
+    }
+
+    endFlight() {
+        const f = this.flight;
+        if (f && !f.scored) {
+            this.streak = 0;
+            this.lastHoop = null;
+            this.flash(f.rim ? 'OFF THE IRON' : 'MISS', 0.7);
+            sfx('hurt');
+        }
+        this.paintRings();
+        this.flight = null;
+        this.ball.position.copy(HP.HAND);
+        this.drawBoard();
+    }
+
+    updateCamera(dt) {
+        /* Over the shoulder from the shooting mark, rising a little with the
+           aim so a high lob still shows the ring. */
+        const want = new THREE.Vector3(Math.sin(this.yaw) * 0.25, 1.52 + this.pitch * 0.22, 1.05);
+        if (!this._camInit) { this.camera.position.copy(want); this._camInit = true; }
+        else this.camera.position.lerp(want, clamp(dt * 4.0, 0, 1));
+        const look = this.flight
+            ? new THREE.Vector3(this.ball.position.x * 0.5, clamp(this.ball.position.y, 1.2, 2.9), -2.4)
+            : new THREE.Vector3(Math.sin(this.yaw) * 1.4, 2.05, -2.9);
+        this.camera.lookAt(look);
+    }
+
+    hud() {
+        const st = this.stage;
+        return {
+            ROUND: (this.stageIdx + 1) + '/3  ' + st.name,
+            SCORE: Math.round(this.score),
+            NEED: Math.round(this.stageScore) + '/' + st.target,
+            TIME: Math.ceil(Math.max(0, this.timeLeft)),
+            MADE: this.made + '/' + this.shots,
+            TARGET: st.alt > 0 ? (this.hoops[this.liveIdx].pts + 'PT RING LIT') : 'both rings live',
+            STREAK: this.streak > 1 ? ('x' + this.streak) : '-',
+            POWER: this.flight ? 'in flight'
+                 : (this.charging ? Math.round(this.power * 100) + '%  ' + (this.tapHold ? '(tap to shoot)' : '(release)')
+                                  : 'hold SPACE / tap')
+        };
+    }
+}
+
+/* ==================================================================
+   5. DARTS 3D  -  the wall-mounted board in the lounge
+
+   A regulation board at regulation distance: 2.37 m from the oche, the
+   bull 1.73 m off the floor, and the real ring radii in millimetres.
+   The dart is an object that leaves your hand, arcs under gravity and
+   sticks where it lands, and the score comes from reading the 3D impact
+   point off the board - radius for the ring, angle for the sector.
+
+   Game: 301, straight in, and you must finish exactly on zero. Go below
+   and the round is a bust, which is the rule that makes the last few
+   darts worth thinking about.
+   ================================================================== */
+const DB = {
+    R_BULL: 0.00635,           // 50
+    R_OUTER: 0.0159,           // 25
+    R_TREB_IN: 0.0990,
+    R_TREB_OUT: 0.1070,
+    R_DBL_IN: 0.1620,
+    R_DBL_OUT: 0.1700,
+    R_BOARD: 0.2255,           // including the number ring
+    Z: -2.37,                  // the oche distance
+    Y: 1.73,                   // bull height
+    /* Held up at sighting height, not down by the hip. A thrower lines the
+       dart up with their eye and the bed; dropping it to 1.52 also put it
+       21 degrees below the view axis, which fell outside the frame once the
+       lens was tightened to make the beds legible. throwDart solves the
+       ballistic arc to the target, so the launch height does not move where
+       a dart lands - only how the throw looks. */
+    HAND: new THREE.Vector3(0.17, 1.66, -0.12),
+    START: 301,
+    DARTS: 27,
+    G: 9.81
+};
+/* Beginner has a steadier hand, a slower bar and a straight finish; expert
+   shakes more, times tighter, and has to land the last dart in a double.
+   The spread is governed by how settled the hand is and how far the throw is
+   from an easy pace - it is not a dice roll bolted onto a good aim. */
+const DART_DIFFS = [
+    { key: 'beginner', name: 'BEGINNER', sway: 0.020, spread: 0.0165, meter: 0.55,
+      settle: 1.9, darts: 24, doubleOut: false,
+      blurb: 'A steady hand, a slow power bar, and any finish that lands on zero.' },
+    { key: 'skilled',  name: 'SKILLED',  sway: 0.029, spread: 0.0215, meter: 0.82,
+      settle: 1.3, darts: 21, doubleOut: false,
+      blurb: 'More drift, a quicker bar, fewer darts. Still finishes on zero.' },
+    { key: 'expert',   name: 'EXPERT',   sway: 0.036, spread: 0.0265, meter: 1.08,
+      settle: 1.0, darts: 20, doubleOut: true,
+      blurb: 'Real drift, a fast bar, and a double or the bull to check out.' }
+];
+
+/* Standard board, clockwise from 20 at the top. */
+const SECTORS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+
+/* Score a point on the board face, in metres relative to the bull.
+   Exported on the module API so the suite can check the scoring rules
+   against the same function the game uses. */
+function scoreDartPoint(x, y) {
+    const r = Math.hypot(x, y);
+    if (r > DB.R_DBL_OUT) return { value: 0, ring: 'OUT', sector: 0 };
+    if (r <= DB.R_BULL) return { value: 50, ring: 'BULL', sector: 50 };
+    if (r <= DB.R_OUTER) return { value: 25, ring: 'OUTER', sector: 25 };
+    const ang = Math.atan2(y, x) * 180 / Math.PI;
+    let k = Math.round((90 - ang) / 18) % 20;
+    if (k < 0) k += 20;
+    const sector = SECTORS[k];
+    if (r >= DB.R_TREB_IN && r <= DB.R_TREB_OUT) return { value: sector * 3, ring: 'TREBLE', sector };
+    if (r >= DB.R_DBL_IN) return { value: sector * 2, ring: 'DOUBLE', sector };
+    return { value: sector, ring: 'SINGLE', sector };
+}
+
+class Darts3D extends Attraction {
+    constructor() {
+        super('darts');
+        this.remaining = DB.START;
+        this.dartsLeft = DB.DARTS;
+        this.round = 1;
+        this.inRound = 0;
+        this.roundStart = DB.START;
+        this.aimX = 0;
+        this.aimY = 0.02;
+        this.power = 0;
+        this.charging = false;
+        this.tapHold = false;
+        this.holdT = 0;
+        this.steady = 0;
+        this.flight = null;
+        this.landed = [];
+        this.lastHit = null;
+        this.thrown = 0;
+        this.turnLog = [];
+        /* A session is now scored on the finish, not on the pips thrown, so an
+           old 'darts' record is not comparable. The historic table stays. */
+        this.scoreId = 'darts2';
+        /* The oche is a real 2.37 m back, which at the default 50 degrees
+           left a 451 mm board filling a ninth of the frame - authentic and
+           unreadable. 36 keeps the distance honest and the beds legible. */
+        this.camera.fov = 36;
+        this.camera.updateProjectionMatrix();
+        this.buildScene();
+        this.offerDifficulty(DART_DIFFS, 1);
+        this.drawBoard();
+    }
+
+    onPickMove() { this.drawBoard(); }
+    onPicked(d) {
+        this.dartsLeft = d.darts;
+        this.level = this.diffIdx + 1;
+        this.flash(d.name + (d.doubleOut ? '  -  DOUBLE OUT' : '  -  straight out'), 2.6);
+        this.drawBoard();
+    }
+
+    /* ---------------- scene ---------------- */
+    buildScene() {
+        const s = this.scene;
+        s.background = new THREE.Color(0x06090f);
+        lightRig(s, { key: 0.75, amb: 0.42, kx: 0.6, ky: 2.8, kz: 1.4 });
+
+        // the board's own downlight, as a real setup has
+        const lamp = new THREE.SpotLight(0xfff4e0, 42, 4.2, 0.7, 0.4, 1.6);
+        lamp.position.set(0, DB.Y + 1.0, DB.Z + 0.75);
+        lamp.target.position.set(0, DB.Y, DB.Z);
+        s.add(lamp); s.add(lamp.target);
+
+        // ---- room shell: a back wall, a floor and the oche
+        mesh(new THREE.PlaneGeometry(7, 3.4), M.std(0x161d2a, 0.9, 0.03), 0, 1.7, DB.Z - 0.08, s);
+        const floor = mesh(new THREE.PlaneGeometry(9, 9), M.std(0x121a26, 0.88, 0.03), 0, 0, -1, s);
+        floor.rotation.x = -Math.PI / 2;
+        boxM(1.5, 0.035, 0.08, M.glow(0xfff01f, 1.3), 0, 0.018, 0.06, s);
+
+        // ---- surround and board
+        const surround = cylM(DB.R_BOARD + 0.055, DB.R_BOARD + 0.055, 0.035, 48,
+            M.std(0x14181f, 0.7, 0.08), 0, DB.Y, DB.Z - 0.004, s);
+        surround.rotation.x = Math.PI / 2;
+
+        const face = canvasPanel(1024, 1024, (ctx, w, h) => this.paintBoard(ctx, w, h));
+        this.boardFace = mesh(new THREE.PlaneGeometry(DB.R_BOARD * 2, DB.R_BOARD * 2),
+            new THREE.MeshStandardMaterial({ map: face.tex, roughness: 0.78, metalness: 0.02 }),
+            0, DB.Y, DB.Z + 0.016, s);
+
+        // the wire spider, in front of the face, so the board has depth
+        const wire = M.metal(0xd8dee8);
+        for (let k = 0; k < 20; k++) {
+            const a = (90 - (k * 18 + 9)) * Math.PI / 180;
+            const bar = boxM(DB.R_DBL_OUT - DB.R_OUTER, 0.0016, 0.0016, wire,
+                Math.cos(a) * (DB.R_OUTER + (DB.R_DBL_OUT - DB.R_OUTER) / 2),
+                DB.Y + Math.sin(a) * (DB.R_OUTER + (DB.R_DBL_OUT - DB.R_OUTER) / 2),
+                DB.Z + 0.019, s);
+            bar.rotation.z = a;
+        }
+        for (const r of [DB.R_OUTER, DB.R_TREB_IN, DB.R_TREB_OUT, DB.R_DBL_IN, DB.R_DBL_OUT]) {
+            mesh(new THREE.TorusGeometry(r, 0.0013, 6, 64), wire, 0, DB.Y, DB.Z + 0.019, s);
+        }
+
+        // the LED ring the prop in the room wears; it lights on a scoring hit
+        this.led = mesh(new THREE.TorusGeometry(DB.R_BOARD + 0.055, 0.009, 8, 56),
+            M.glow(0x39ff14, 0.35), 0, DB.Y, DB.Z + 0.004, s);
+
+        // ---- the dart in hand
+        this.dart = this.makeDart();
+        this.scene.add(this.dart);
+
+        // ---- the reticle: a ring sitting on the board plane where you are aiming
+        this.reticle = mesh(new THREE.TorusGeometry(0.019, 0.0028, 6, 20),
+            M.glow(0x00f3ff, 2.6), 0, DB.Y, DB.Z + 0.028, s);
+        this.reticleDot = sphM(0.0042, M.glow(0xff00a0, 2.8), 0, DB.Y, DB.Z + 0.030, s, 8);
+
+        // ---- scoreboard beside the board, the way a pub board has one
+        const sb = canvasPanel(512, 384);
+        this.sb = sb;
+        mesh(new THREE.PlaneGeometry(0.68, 0.51),
+            new THREE.MeshStandardMaterial({
+                map: sb.tex, emissiveMap: sb.tex, emissive: 0xffffff,
+                emissiveIntensity: 1.3, roughness: 0.3, metalness: 0
+            }), 0.80, DB.Y + 0.04, DB.Z - 0.05, s);
+        this.drawBoard();
+    }
+
+    paintBoard(ctx, w, h) {
+        const cx = w / 2, cy = h / 2;
+        const S = (w / 2) / DB.R_BOARD;             // metres -> pixels
+        ctx.fillStyle = '#0b0d11'; ctx.fillRect(0, 0, w, h);
+        // number ring backing
+        ctx.beginPath(); ctx.arc(cx, cy, DB.R_BOARD * S, 0, Math.PI * 2);
+        ctx.fillStyle = '#15181d'; ctx.fill();
+
+        const BLACK = '#17191c', CREAM = '#e4d7b4', RED = '#c6202a', GREEN = '#15803d';
+        const wedge = (r0, r1, k, colour) => {
+            const a0 = -(90 - (k * 18 - 9)) * Math.PI / 180;
+            const a1 = -(90 - (k * 18 + 9)) * Math.PI / 180;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r1 * S, a0, a1, true);
+            ctx.arc(cx, cy, r0 * S, a1, a0, false);
+            ctx.closePath();
+            ctx.fillStyle = colour; ctx.fill();
+        };
+        for (let k = 0; k < 20; k++) {
+            const dark = k % 2 === 0;
+            wedge(DB.R_OUTER, DB.R_TREB_IN, k, dark ? BLACK : CREAM);
+            wedge(DB.R_TREB_IN, DB.R_TREB_OUT, k, dark ? RED : GREEN);
+            wedge(DB.R_TREB_OUT, DB.R_DBL_IN, k, dark ? BLACK : CREAM);
+            wedge(DB.R_DBL_IN, DB.R_DBL_OUT, k, dark ? RED : GREEN);
+        }
+        // bulls
+        ctx.beginPath(); ctx.arc(cx, cy, DB.R_OUTER * S, 0, Math.PI * 2);
+        ctx.fillStyle = GREEN; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, DB.R_BULL * S, 0, Math.PI * 2);
+        ctx.fillStyle = RED; ctx.fill();
+
+        // the numbers round the outside
+        ctx.fillStyle = '#f4f1e6';
+        ctx.font = 'bold ' + Math.round(S * 0.034) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const rn = (DB.R_DBL_OUT + DB.R_BOARD) / 2;
+        for (let k = 0; k < 20; k++) {
+            const a = (90 - k * 18) * Math.PI / 180;
+            ctx.fillText(String(SECTORS[k]), cx + Math.cos(a) * rn * S, cy - Math.sin(a) * rn * S);
+        }
+    }
+
+    makeDart() {
+        const g = new THREE.Group();
+        const tip = cylM(0.0004, 0.0016, 0.030, 8, M.metal(0xb8c0cc), 0, 0, 0.015, g);
+        tip.rotation.x = Math.PI / 2;
+        const barrel = cylM(0.0038, 0.0034, 0.048, 10, M.std(0x2b2f36, 0.35, 0.7), 0, 0, 0.054, g);
+        barrel.rotation.x = Math.PI / 2;
+        const shaft = cylM(0.0017, 0.0017, 0.034, 8, M.std(0x11141a, 0.5, 0.2), 0, 0, 0.095, g);
+        shaft.rotation.x = Math.PI / 2;
+        for (let i = 0; i < 4; i++) {
+            const fl = mesh(new THREE.PlaneGeometry(0.022, 0.026),
+                new THREE.MeshStandardMaterial({
+                    color: i % 2 ? 0x39ff14 : 0x00f3ff, roughness: 0.6,
+                    side: THREE.DoubleSide
+                }), 0, 0, 0.122, g);
+            fl.rotation.z = i * Math.PI / 4;
+        }
+        return g;
+    }
+
+    drawBoard() {
+        if (!this.diffs) return;         // buildScene paints once before the gate
+        const { ctx, tex } = this.sb;
+        const w = 512, h = 384;
+        ctx.fillStyle = '#04070d'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#1d3a52'; ctx.lineWidth = 5; ctx.strokeRect(7, 7, w - 14, h - 14);
+
+        if (this.picking) {
+            const d = this.diff;
+            ctx.font = 'bold 24px monospace'; ctx.fillStyle = '#39ff14';
+            ctx.fillText('301  ·  PICK A GAME', 22, 44);
+            ctx.font = 'bold 34px monospace'; ctx.fillStyle = '#ffe14d';
+            ctx.fillText('◀  ' + d.name + '  ▶', 22, 92);
+            ctx.font = '16px monospace'; ctx.fillStyle = '#cfe9ff';
+            wrapText(ctx, d.blurb, 22, 120, w - 44, 21);
+            ctx.font = '15px monospace'; ctx.fillStyle = '#7fa8c4';
+            const rules = [
+                'Everyone starts on 301.',
+                'Three darts a turn. Each one comes off your total.',
+                'Finish EXACTLY on zero.',
+                d.doubleOut ? 'The last dart must be a double or the bull.'
+                            : 'Any bed may finish it.',
+                'Go below zero' + (d.doubleOut ? ', or to one,' : '') + ' and the turn busts:',
+                'the score goes back to where the turn began.',
+                d.darts + ' darts in all. Run out and the game is over.'
+            ];
+            rules.forEach((r, i) => ctx.fillText('· ' + r, 22, 190 + i * 22));
+            ctx.fillStyle = '#39ff14'; ctx.font = 'bold 16px monospace';
+            ctx.fillText('SPACE / ENTER / tap to step to the oche', 22, 362);
+            tex.needsUpdate = true;
+            return;
+        }
+
+        ctx.font = 'bold 24px monospace'; ctx.fillStyle = '#39ff14';
+        ctx.fillText('301  ·  ' + this.diff.name +
+                     (this.diff.doubleOut ? '  ·  DOUBLE OUT' : ''), 22, 44);
+        ctx.font = 'bold 110px monospace'; ctx.fillStyle = '#ffffff';
+        ctx.fillText(String(this.remaining), 22, 150);
+        ctx.font = '21px monospace'; ctx.fillStyle = '#9fe8ff';
+        ctx.fillText('ROUND ' + this.round + '    DART ' + (this.inRound + 1) + '/3', 22, 192);
+        ctx.fillText('DARTS LEFT  ' + this.dartsLeft, 22, 220);
+        ctx.font = 'bold 26px monospace';
+        ctx.fillStyle = this.lastHit ? '#ffe14d' : '#4a6478';
+        ctx.fillText(this.lastHit
+            ? (this.lastHit.ring + '  ' + (this.lastHit.sector || '') + '  =  ' + this.lastHit.value)
+            : 'throw to start', 22, 262);
+        ctx.font = '19px monospace'; ctx.fillStyle = '#7fa8c4';
+        ctx.fillText('this turn: ' + (this.turnLog.length ? this.turnLog.join('  ') : '-'), 22, 300);
+        ctx.fillStyle = '#5f7f96';
+        ctx.fillText(this.checkoutHint(), 22, 330);
+        tex.needsUpdate = true;
+    }
+
+    /* What is actually left to do, spelled out. Under double-out a total of
+       one cannot be finished at all, and that is worth saying before a player
+       throws themselves into it. */
+    checkoutHint() {
+        const dbl = this.diff.doubleOut;
+        if (this.remaining === 1 && dbl) return 'one left - every dart busts now';
+        if (!dbl) return this.remaining <= 60 ? ('needs ' + this.remaining + ' exactly') : 'keep the big beds';
+        if (this.remaining <= 40 && this.remaining % 2 === 0) return 'double ' + (this.remaining / 2) + ' finishes it';
+        if (this.remaining === 50) return 'the bull finishes it';
+        if (this.remaining <= 40) return 'odd - leave yourself an even number';
+        return this.remaining <= 100 ? 'set up a double' : 'keep the big beds';
+    }
+
+    /* ---------------- throwing ---------------- */
+    tick(dt, input) {
+        if (this.picking) {
+            this.pickTick(input);
+            this.reticle.visible = false; this.reticleDot.visible = false;
+            this.updateCamera(dt);
+            return;
+        }
+        const sway = this.swayNow();
+
+        if (!this.flight) {
+            if (input) {
+                const ax = input.axisX(), ay = input.axisY();
+                if (ax) this.aimX = clamp(this.aimX + ax * dt * 0.115, -DB.R_BOARD, DB.R_BOARD);
+                if (ay) this.aimY = clamp(this.aimY + ay * dt * 0.115, -DB.R_BOARD, DB.R_BOARD);
+                if (input.pointer) {
+                    if (input.pointer.dx) this.aimX = clamp(this.aimX + input.pointer.dx * 0.60, -DB.R_BOARD, DB.R_BOARD);
+                    if (input.pointer.dy) this.aimY = clamp(this.aimY - input.pointer.dy * 0.60, -DB.R_BOARD, DB.R_BOARD);
+                }
+                const held = this.fireHeld(input);
+                if (held) {
+                    if (!this.charging) { this.charging = true; this.holdT = 0; this.tapHold = false; }
+                } else if (this.charging && !this.tapHold) {
+                    this.charging = false;
+                    this.throwDart(sway);
+                }
+                /* Touch and mouse: tap to pick the dart up, tap to let it go.
+                   The old build threw at a FIXED 0.55 on any tap, which is a
+                   comfortable pace - a tap was a free, repeatable throw. */
+                if (input.pointer && input.pointer.clicked) {
+                    if (this.charging) { this.charging = false; this.throwDart(sway); }
+                    else { this.charging = true; this.holdT = 0; this.tapHold = true; }
+                }
+                if (this.charging) {
+                    this.holdT += dt;
+                    this.power = this.meterAt(this.holdT);
+                    this.steady = this.steadyAt(this.holdT);
+                } else {
+                    this.steady = Math.max(0, this.steady - dt * 1.4);
+                }
+            }
+            // dart held, just off the aim line
+            this.dart.position.set(DB.HAND.x, DB.HAND.y + Math.sin(this.t * 2.1) * 0.006, DB.HAND.z);
+            this.dart.rotation.set(-0.30, 0.22, 0);
+        } else {
+            this.flyDart(dt);
+        }
+
+        // reticle sits on the board plane where the dart is pointed
+        this.reticle.position.set(this.aimX + sway.x, DB.Y + this.aimY + sway.y, DB.Z + 0.028);
+        this.reticleDot.position.set(this.aimX + sway.x, DB.Y + this.aimY + sway.y, DB.Z + 0.030);
+        const vis = !this.flight;
+        this.reticle.visible = vis; this.reticleDot.visible = vis;
+        this.reticle.scale.setScalar(1 + (1 - this.steady) * 0.9);
+
+        // the LED ring fades back down after a hit
+        const li = this.led.material.emissiveIntensity;
+        if (li > 0.35) this.led.material.emissiveIntensity = Math.max(0.35, li - dt * 2.2);
+
+        this.updateCamera(dt);
+        if (Math.floor(this.t * 5) !== this._boardAt) { this._boardAt = Math.floor(this.t * 5); this.drawBoard(); }
+    }
+
+    swayNow() {
+        const amp = (this.diff ? this.diff.sway : 0.029) * (1 - this.steady * 0.78);
+        return {
+            x: Math.sin(this.t * 1.9) * amp + Math.sin(this.t * 4.3) * amp * 0.35,
+            y: Math.cos(this.t * 2.4) * amp + Math.cos(this.t * 5.1) * amp * 0.30
+        };
+    }
+
+    /* The power bar sweeps up and back down, so a throw has to be released on
+       a chosen pace rather than wound to the top and let go. */
+    meterAt(tt) {
+        const u = (tt * this.diff.meter) % 1;
+        return u < 0.5 ? u * 2 : (1 - u) * 2;
+    }
+
+    /* How settled the hand is after holding for tt seconds: it comes up over
+       the first three quarters of a second, sits in a window, and then goes
+       again, because nobody holds a dart up indefinitely. Holding used to be
+       free - more power AND less shake, forever - so there was no throw to
+       time and the right play was always to wait. */
+    steadyAt(tt) {
+        const hold = this.diff.settle;
+        if (tt < 0.75) return clamp(tt / 0.75, 0, 1);
+        if (tt < hold) return 1;
+        return clamp(1 - (tt - hold) / 0.85, 0, 1);
+    }
+
+    /* The pace that throws truest. Away from it the dart scatters - a lob and
+       a heave are both harder to put where you meant. */
+    paceError() {
+        const p = this.power;
+        return clamp(Math.abs(p - 0.62) / 0.38, 0, 1);
+    }
+
+    throwDart(sway) {
+        if (this.power < 0.05) { this.power = 0; this.tapHold = false; return; }
+        if (this.dartsLeft <= 0) return;
+
+        /* Where it actually lands: the aim, the sway at the instant of release,
+           and a spread set by how settled the hand was and how far off an easy
+           pace the throw was. Nothing snaps to a ring. Both terms are things
+           the player controls, which is the difference between a hard game and
+           an unfair one. */
+        const d = this.diff;
+        const spread = d.spread * (1 - this.steady * 0.62) * (1 + this.paceError() * 1.5)
+                     + d.spread * 0.22;
+        const tx = this.aimX + sway.x + (Math.random() - 0.5) * spread * 2;
+        const ty = this.aimY + sway.y + (Math.random() - 0.5) * spread * 2;
+
+        const target = new THREE.Vector3(tx, DB.Y + ty, DB.Z + 0.018);
+        const hand = DB.HAND.clone();
+        const speed = 7.2 + this.power * 6.0;
+        const T = hand.distanceTo(target) / speed;
+        const v = target.clone().sub(hand).divideScalar(T);
+        v.y += 0.5 * DB.G * T;                     // so gravity brings it to the target
+
+        this.dart.position.copy(hand);
+        this.flight = { v, t: 0, target: target.clone() };
+        this.power = 0;
+        this.holdT = 0;
+        this.tapHold = false;
+        this.steady = 0;
+        this.thrown++;
+        sfx('laser');
+    }
+
+    flyDart(dt) {
+        const f = this.flight;
+        const steps = 4, h = dt / steps;
+        for (let i = 0; i < steps; i++) {
+            const prevZ = this.dart.position.z;
+            f.v.y -= DB.G * h;
+            this.dart.position.addScaledVector(f.v, h);
+            f.t += h;
+            if (this.dart.position.z <= DB.Z + 0.018 && prevZ > DB.Z + 0.018) {
+                this.impact();
+                return;
+            }
+            if (f.t > 2.0) { this.impact(); return; }
+        }
+        // point the dart along its own flight
+        const d = f.v.clone().normalize();
+        this.dart.lookAt(this.dart.position.clone().sub(d));
+    }
+
+    impact() {
+        const p = this.dart.position;
+        const x = p.x, y = p.y - DB.Y;
+        const hit = scoreDartPoint(x, y);
+        this.lastHit = hit;
+        this.dartsLeft--;
+        this.inRound++;
+
+        /* A dart that misses the board does not hang in mid-air: it drops to
+           the floor at the foot of the wall, which is the clearest feedback
+           there is that the throw went nowhere near. */
+        const offBoard = Math.hypot(x, y) > DB.R_BOARD;
+        const stuck = this.makeDart();
+        if (offBoard) {
+            stuck.position.set(clamp(x, -1.4, 1.4), 0.03, DB.Z + 0.22);
+            stuck.rotation.set(-1.45, Math.random() * 6.28, 0);
+        } else {
+            stuck.position.set(x, DB.Y + y, DB.Z + 0.020);
+            stuck.rotation.set(-0.16 + (Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.14, Math.random() * 6.28);
+        }
+        this.scene.add(stuck);
+        this.landed.push(stuck);
+
+        /* A bright pip exactly where the point went in, so a near miss on a
+           treble reads as a near miss and not simply as a smaller number. */
+        if (!offBoard) {
+            if (!this.markers) this.markers = [];
+            const pip = sphM(0.0042, M.glow(hit.value > 0 ? 0x39ff14 : 0xff5fa2, 3.0),
+                             x, DB.Y + y, DB.Z + 0.026, this.scene, 8);
+            this.markers.push(pip);
+            this.landed.push(pip);
+        }
+
+        this.flight = null;
+        this.dart.position.copy(DB.HAND);
+
+        if (hit.value > 0) {
+            this.led.material.emissiveIntensity = 3.2;
+            sfx('coin');
+        } else {
+            sfx('hurt');
+        }
+
+        /* ---- 301.
+
+           Three darts a turn, each one off the total, and the game is won by
+           landing on exactly zero - never by piling up a big score. Under
+           double-out the last dart has to be a double or the bull, and a
+           total of one cannot be finished at all, so it busts. A bust puts
+           the score back to where the turn began and ends the turn, which is
+           what makes the last hundred the hard part. */
+        const dbl = this.diff.doubleOut;
+        const after = this.remaining - hit.value;
+        const finisher = !dbl || hit.ring === 'DOUBLE' || hit.ring === 'BULL';
+        const label = hit.ring + (hit.sector && hit.ring !== 'BULL' && hit.ring !== 'OUTER'
+                                  ? ' ' + hit.sector : '') + '  ' + hit.value;
+        this.turnLog.push(hit.value > 0 ? (hit.ring[0] + (hit.sector || '')) : 'miss');
+
+        let bust = null;
+        if (after === 0 && !finisher) bust = 'NOT A DOUBLE';
+        else if (after < 0) bust = 'TOO MANY';
+        else if (after === 1 && dbl) bust = 'LEFT ON ONE';
+
+        if (after === 0 && finisher) {
+            this.remaining = 0;
+            /* Scored on the finish, and on how few darts it took. A session
+               that never checks out cannot out-score one that did, however
+               many treble twenties went in on the way. */
+            this.score = 400 + this.dartsLeft * 14 + this.diffIdx * 120;
+            this.flash('CHECKOUT!  ' + label, 3);
+            this.resultLine = this.diff.name + ': checked out 301 in ' + this.thrown +
+                              ' darts' + (dbl ? ' on ' + label.trim() : '') + '.';
+            this.finish(true);
+            return;
+        }
+
+        if (bust) {
+            this.flash('BUST - ' + bust, 1.9);
+            sfx('explode');
+            this.dartsLeft -= (3 - this.inRound);       // the rest of the turn is gone
+            this.remaining = this.roundStart;
+            this.inRound = 3;
+            this.turnLog.push('BUST');
+        } else {
+            this.remaining = after;
+            if (hit.value > 0) this.flash(label, 1.1);
+            else this.flash('OFF THE BOARD', 1.1);
+        }
+
+        if (this.inRound >= 3) {
+            this.inRound = 0;
+            this.round++;
+            this.roundStart = this.remaining;
+            this.turnLog = [];
+            this.clearBoard();
+        }
+        this.level = this.diffIdx + 1;
+
+        if (this.dartsLeft <= 0) {
+            /* Not a win, and the score says so: a part-finished leg is worth
+               a fraction of a checkout, never more. */
+            this.score = Math.round((DB.START - this.remaining) * 0.35);
+            this.resultLine = this.diff.name + ': out of darts on ' + this.remaining +
+                              ' after ' + this.thrown + ' throws.';
+            this.finish(false);
+        }
+        this.drawBoard();
+    }
+
+    clearBoard() {
+        for (const d of this.landed) { this.scene.remove(d); }
+        this.landed = [];
+    }
+
+    updateCamera(dt) {
+        /* Stood at the oche. The camera drifts a little with the aim so the
+           board is read from where the dart is pointed. */
+        const want = new THREE.Vector3(this.aimX * 0.30, DB.Y + 0.02 + this.aimY * 0.20, 0.46);
+        if (!this._camInit) { this.camera.position.copy(want); this._camInit = true; }
+        else this.camera.position.lerp(want, clamp(dt * 3.4, 0, 1));
+        this.camera.lookAt(this.aimX * 0.6, DB.Y + this.aimY * 0.6, DB.Z);
+    }
+
+    hud() {
+        if (this.picking) {
+            const d = this.diff;
+            return {
+                GAME: '◀  ' + d.name + '  ▶',
+                THIS_ONE: d.blurb,
+                START_ON: '301. Three darts a turn, each one off your total.',
+                TO_WIN: d.doubleOut ? 'land exactly on zero with a double or the bull.'
+                                    : 'land exactly on zero.',
+                BUST: 'go under zero' + (d.doubleOut ? ', or leave one,' : '') +
+                      ' and the turn resets to where it began.',
+                DARTS: d.darts + ' in all',
+                START: 'SPACE / ENTER / tap'
+            };
+        }
+        return {
+            LEFT: this.remaining,
+            NEEDS: this.checkoutHint(),
+            ROUND: this.round,
+            DART: (this.inRound + 1) + '/3',
+            DARTS: this.dartsLeft,
+            LAST: this.lastHit ? (this.lastHit.ring + ' ' + this.lastHit.value) : '-',
+            HAND: this.flight ? '-' : (this.steady > 0.85 ? 'settled'
+                                     : (this.charging ? 'settling' : 'drifting')),
+            POWER: this.flight ? 'in flight'
+                 : (this.charging ? Math.round(this.power * 100) + '%  ' +
+                                    (this.tapHold ? '(tap to throw)' : '(release)')
+                                  : 'hold SPACE / tap')
+        };
+    }
+}
+
+/* ==================================================================
+   REGISTRY
+
+   One entry per piece of physical equipment in the room. The id is the
+   same id the arcade's score store already used for that activity, so
+   a high score set before this change is still the high score now -
+   nothing in window.CyberArcade.Store had to be migrated or reset.
+   ================================================================== */
+const ATTRACTIONS = {
+    pool: {
+        cls: Pool3D, title: 'LOUNGE 8-BALL', icon: '\u{1F3B1}', noun: 'table',
+        equipment: 'poolTable',
+        keys: '← → pick a table, SPACE to start  ·  ← → aim (hold SPACE for fine)  ·  release to strike  ·  V overhead'
+    },
+    hoops: {
+        cls: Hoops3D, title: 'TWIN-HOOP CAGE', icon: '\u{1F3C0}', noun: 'cage',
+        equipment: 'hoopsCab',
+        keys: '← → aim  ·  ↑ ↓ arc  ·  hold SPACE, the bar sweeps - release on your number  ·  touch: tap to start it, tap to shoot'
+    },
+    darts: {
+        cls: Darts3D, title: 'TUNGSTEN 301', icon: '\u{1F3AF}', noun: 'oche',
+        equipment: 'dartsWall',
+        keys: '← → pick a game, SPACE to start  ·  ← → ↑ ↓ aim  ·  hold SPACE - the hand settles, the bar sweeps - release to throw'
+    }
+};
+
+/* ==================================================================
+   PUBLIC API
+
+   window.openAttraction3D(id) is the ONLY way in. It is called by the
+   physical object in the room and by nothing else - there is no menu
+   of these five anywhere on the site, which is the whole point.
+   ================================================================== */
+window.openAttraction3D = function (id) {
+    if (!ATTRACTIONS[id]) return false;
+    const okay = Stage.show(id);
+    return okay && Stage.open && Stage.engineId === id;
+};
+
+window.closeAttraction3D = function () { Stage.close(); };
+
+/* Lets a test, and the room's props, see what is running. */
+window.attraction3DState = function () {
+    return {
+        open: Stage.open,
+        id: Stage.engineId,
+        over: Stage.engine ? !!Stage.engine.over : false,
+        score: Stage.engine ? Math.round(Stage.engine.score) : 0
+    };
+};
+
+window.CyberAttract3D = {
+    ids: Object.keys(ATTRACTIONS),
+    meta: ATTRACTIONS,
+    Stage,
+    /* The engines, for headless simulation in the suite. Each one can be
+       constructed and stepped with no renderer and no DOM events. */
+    classes: { Pool3D, Hoops3D, Darts3D },
+    /* Pure scoring function shared with the darts engine. */
+    scoreDartPoint,
+    sectors: SECTORS.slice(),
+    /* A detached input map with the same shape the Stage feeds the engines. */
+    testInput: makeInputCore,
+    open(id) { return window.openAttraction3D(id); },
+    close() { Stage.close(); }
+};
+
+/* A room prop calls this; it keeps the click from being dead if this module
+   has not finished loading, without ever opening a different game. */
+window.launchRoomAttraction = function (id) {
+    if (typeof window.openAttraction3D === 'function' && window.openAttraction3D(id)) return true;
+    if (typeof window.cribFeedback === 'function') {
+        const m = ATTRACTIONS[id];
+        window.cribFeedback((m ? m.title : 'That attraction') + ' is still loading - try again in a moment.');
+    }
+    return false;
+};

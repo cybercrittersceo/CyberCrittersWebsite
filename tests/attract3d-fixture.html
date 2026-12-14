@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>3D attractions test fixture</title>
+<!--
+  A bare harness page for tests/lounge-games.test.mjs.
+
+  It loads arcade.js and attract3d.js and nothing else. The full site builds
+  the whole 3D room first, which under a software rasteriser is slow and
+  intermittently times out, and none of the attraction engines depend on the
+  room: each one owns its own scene and camera. So this is both the faster
+  page and the truer unit boundary.
+
+  crib.css is pulled in so the overlay's own styles are exercised when a test
+  opens a session for real. It is a test file and is not linked from the site.
+-->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<link rel="stylesheet" href="../crib.css" />
+<style>
+  body { margin: 0; background: #05070e; color: #cfe9ff; font-family: monospace; }
+  #cyber-arcade { position: fixed; inset: 0; display: none; }
+  #cyber-arcade.on { display: block; }
+</style>
+</head>
+<body>
+<p id="status">3D attraction test fixture</p>
+<script src="../arcade.js"></script>
+<script type="module" src="../attract3d.js"></script>
+<script>
+  // the site globals both files probe for; absent here, and they guard them all
+  window.__fixture = true;
+</script>
+<script type="module">
+  const s = document.getElementById('status');
+  const n = window.CyberAttract3D ? window.CyberAttract3D.ids.length : 0;
+  s.textContent = 'arcade: ' + (window.CyberArcade ? Object.keys(window.CyberArcade.games).length : 0)
+                + ' cabinets  ·  attractions: ' + n;
+</script>
+</body>
+</html>

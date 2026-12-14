@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lounge test fixture</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<link rel="stylesheet" href="../crib.css">
+<!--
+  Harness page for tests/lounge.test.mjs.
+
+  Loads the real crib.css, the real arcade.js and the real lounge.js, but
+  stands in for crib.js and crib3d.js with the small set of globals lounge.js
+  actually calls. The full site runs a Three.js render loop that never idles,
+  which makes a page capture time out under a software renderer and makes
+  every timing assertion noisy. None of that is what the lounge panels are.
+
+  The stubs below RECORD what lounge.js asked for, so a test can assert that
+  a feature drove the real hook with the right argument instead of only
+  checking that a button exists.
+-->
+<style>
+  body { margin:0; background:#0a0618; color:#cfe9ff; font-family:monospace; min-height:100vh; }
+  #fixnote { padding:6px 10px; font-size:11px; color:#7a8ba3; }
+  .stubwin { display:none; }
+</style>
+</head>
+<body>
+<p id="fixnote">lounge fixture</p>
+
+<!-- the two panels lounge.js appends into; real ids, minimal bodies -->
+<div id="win-decor" class="y2k-window stubwin"><div data-body></div></div>
+<div id="win-habitat" class="y2k-window stubwin"><div class="habbody"></div></div>
+
+<script>
+/* ---- recorder ---------------------------------------------------- */
+window.__calls = [];
+const rec = (name) => function () {
+  window.__calls.push({ name, args: Array.prototype.slice.call(arguments) });
+};
+
+/* ---- the site globals lounge.js uses ----------------------------- */
+window.state = { bitz: 250, energy: 95, activeCritterId: 'iggybyte' };
+window.__claimed = {};
+window.claimOnce = function (id, amount) {
+  window.__calls.push({ name: 'claimOnce', args: [id, amount] });
+  if (window.__claimed[id]) return 0;
+  window.__claimed[id] = true;
+  window.state.bitz += amount;
+  return amount;
+};
+window.playSfx = rec('playSfx');
+window.cribFeedback = function (t) { window.__calls.push({ name: 'cribFeedback', args: [t] }); window.__say = t; };
+window.saveCribProgress = rec('saveCribProgress');
+window.updateStatsUI = rec('updateStatsUI');
+window.bringToFront = rec('bringToFront');
+window.startDrag = rec('startDrag');
+window.openWindow = function (id) {
+  window.__calls.push({ name: 'openWindow', args: [id] });
+  const w = document.getElementById(id);
+  if (w) { w.classList.remove('hidden'); w.classList.remove('stubwin'); }
+};
+window.closeWindow = function (id) {
+  window.__calls.push({ name: 'closeWindow', args: [id] });
+  const w = document.getElementById(id);
+  if (w) w.classList.add('hidden');
+};
+
+/* ---- the 3D hooks, recorded not performed ------------------------ */
+window.setCrib3DRGB = rec('setCrib3DRGB');
+window.setCrib3DTheme = rec('setCrib3DTheme');
+window.setCrib3DFloorGlow = rec('setCrib3DFloorGlow');
+window.syncDecorStudioUI = rec('syncDecorStudioUI');
+window.setCritter3D = rec('setCritter3D');
+window.playCritterAction = rec('playCritterAction');
+window.inspectGamerGear = rec('inspectGamerGear');
+
+/* ---- a stand-in room, with the same shape crib3d publishes -------
+   Positions are arbitrary but spread out, so the floorplan and the radar
+   have real geometry to lay out and a test can click a known blip. */
+const mkObj = (name, x, z, tip, act) => ({
+  name, position: { x: x, y: 0, z: z },
+  userData: { tooltip: tip, action: act, glow: 0x39ff14 }
+});
+window.__acted = [];
+const act = (n) => () => window.__acted.push(n);
+window.crib3d = {
+  ready: true,
+  ticks: [],
+  objects: new Map([
+    ['CoffeeTable_01', mkObj('CoffeeTable_01', -0.85, 4.75, 'SMART LOUNGE TABLE', act('table'))],
+    ['boombox',        mkObj('boombox',        -0.85, 4.75, 'SYNTHWAVE BOOMBOX',  act('boombox'))],
+    ['Television_01',  mkObj('Television_01',   3.45, 0.48, 'CINEMA GAMING WALL', act('tv'))],
+    ['gamepad',        mkObj('gamepad',        -3.50, -3.00, 'CYBER GP',          act('gp'))],
+    ['fridge',         mkObj('fridge',         -3.25, 1.65, 'CYBER-FIZZ FRIDGE',  act('fridge'))],
+    ['habitat',        mkObj('habitat',         0.55, 0.75, 'MASCOT HABITAT',     act('habitat'))],
+    ['ArmChair_01',    mkObj('ArmChair_01',    -1.85, -1.05, 'GAMING CHAIR',      act('chair'))],
+    ['decorOnly',      mkObj('decorOnly',       2.00, 3.00, 'DECOR', null)]
+  ])
+};
+
+/* boombox state the lounge table's EQ reads */
+window.__setPlaying = function (on) {
+  document.getElementById('trackStateBadge').textContent = on ? 'PLAYING' : 'STOPPED';
+};
+</script>
+<div style="display:none">
+  <span id="trackTitleDisplay">01. Y2K CRIB ANTHEM (128 BPM)</span>
+  <span id="trackStateBadge">STOPPED</span>
+  <span id="petActionToast"></span>
+</div>
+
+<script src="../arcade.js"></script>
+<script type="module" src="../attract3d.js"></script>
+<script src="../lounge.js"></script>
+<script>
+  document.getElementById('fixnote').textContent =
+    'lounge fixture ready · CribLounge ' + (window.CribLounge ? 'OK' : 'MISSING') +
+    ' · arcade ' + (window.CyberArcade ? Object.keys(window.CyberArcade.games).length + ' games' : 'MISSING');
+</script>
+</body>
+</html>

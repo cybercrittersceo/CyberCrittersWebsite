@@ -204,6 +204,39 @@
         window.state = state;
 
         // -----------------------------------------------------------------
+        // ONE-TIME REWARD LEDGER
+        //
+        // Several things in the crib used to pay BITZ on every click, so a
+        // visitor could hold a button down and mint currency forever. Every
+        // payout that is meant to happen once now goes through claimOnce(),
+        // which records the milestone id in the SAME save object the rest of
+        // the progress uses -- no second storage key for the same data.
+        // -----------------------------------------------------------------
+        const claimedRewards = Object.create(null);
+
+        function hasClaimed(id) {
+            return claimedRewards[id] === true;
+        }
+
+        /* Pays `amount` the first time `id` is seen and 0 every time after.
+           Returns what was actually paid so callers can word their message. */
+        function claimOnce(id, amount) {
+            if (claimedRewards[id]) { return 0; }
+            claimedRewards[id] = true;
+            state.bitz += amount;
+            updateStatsUI();
+            return amount;
+        }
+
+        /* The room's own feedback line. The old 2D room had a separate mood
+           caption; that element is gone, so everything lands on the habitat
+           toast, which is the one status line still on screen. */
+        function cribFeedback(detail) {
+            const toast = document.getElementById('petActionToast');
+            if (toast && detail) { toast.textContent = detail; }
+        }
+
+        // -----------------------------------------------------------------
         // 1B. CYBERCRITTERS BLOG & RESEARCH (4 OFFICIAL PILLARS)
         // -----------------------------------------------------------------
         // -----------------------------------------------------------------
@@ -269,6 +302,20 @@
         }
 
         let currentBlogCategory = 'ALL';
+
+        /* Shows how many published articles sit under each pillar. The feed is
+           the site's real articles.json; a pillar reads "none yet" when no
+           published article carries that category, rather than looking broken. */
+        function updatePillarCounts() {
+            ['01. BLOG & RESEARCH', '02. SECURITY UPDATES',
+             '03. PRACTICAL GUIDANCE', '04. AWARENESS & OUTREACH'].forEach(function (cat) {
+                const el = document.getElementById('pillarCount' + cat.slice(0, 2));
+                if (!el) { return; }
+                const n = BLOG_POSTS.filter(function (p) { return p.category === cat; }).length;
+                el.textContent = n ? n + (n === 1 ? ' post' : ' posts') : 'none yet';
+                el.className = 'inline-block ml-1 font-pixel text-[8px] ' + (n ? 'text-[#39ff14]' : 'text-gray-500');
+            });
+        }
 
         function renderBlogPosts() {
             revealAdminTools();
@@ -434,12 +481,121 @@
             if (critterEl) critterEl.textContent = `${critter.icon} ${critter.name} (${critter.type})`;
         }
 
-        function claimCertReward() {
-            playSfx('powerup');
-            state.bitz += 25;
-            updateStatsUI();
-            const btn = event?.currentTarget;
-            if (btn) btn.textContent = '✓ OFFICIAL PAW SEAL REGISTERED! (+25 BITZ)';
+        /* Printing: mark the body so the print stylesheet shows the
+           certificate alone, print, then put the page back as it was. */
+        function printGuardianCertificate() {
+            updateCustomCertPreview();
+            playSfx('click');
+            document.body.classList.add('printing-cert');
+            const restore = function () { document.body.classList.remove('printing-cert'); };
+            window.addEventListener('afterprint', restore, { once: true });
+            // Safety net for browsers that do not fire afterprint.
+            setTimeout(restore, 4000);
+            window.print();
+        }
+
+        /* Downloading: the certificate is redrawn on a canvas from the same
+           values shown on screen, so the PNG needs no third-party library and
+           always matches the preview. */
+        function downloadGuardianCertificate() {
+            updateCustomCertPreview();
+            playSfx('coin');
+
+            const name = (document.getElementById('certOwnerInput')?.value || 'CYBER DEFENDER').toUpperCase();
+            const city = document.getElementById('certCityInput')?.value || 'Local Community Node';
+            const critter = CRITTER_DB.find(function (c) { return c.id === state.activeCritterId; }) || CRITTER_DB[0];
+
+            const W = 1400, H = 990;
+            const cv = document.createElement('canvas');
+            cv.width = W; cv.height = H;
+            const g = cv.getContext('2d');
+
+            const bg = g.createLinearGradient(0, 0, W, H);
+            bg.addColorStop(0, '#0e0720'); bg.addColorStop(0.5, '#091d2e'); bg.addColorStop(1, '#1a0926');
+            g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+            g.strokeStyle = '#00f3ff'; g.lineWidth = 8;
+            g.strokeRect(26, 26, W - 52, H - 52);
+            g.lineWidth = 2;
+            g.strokeRect(46, 46, W - 92, H - 92);
+
+            const centre = function (text, y, font, colour) {
+                g.font = font; g.fillStyle = colour; g.textAlign = 'center';
+                g.fillText(text, W / 2, y);
+            };
+
+            centre('\u2605  OFFICIAL CYBERCRITTERS.NET GUARDIAN CERTIFICATE  \u2605', 130, 'bold 34px monospace', '#fff01f');
+            centre('LOCALLY OWNED & OPERATED COMMUNITY CHARTER', 180, '22px monospace', '#7fe9ff');
+
+            centre('This certifies that', 300, 'italic 26px Georgia, serif', '#cbd5e1');
+            centre(name, 380, 'bold 60px Georgia, serif', '#ffffff');
+            g.strokeStyle = '#ff00a0'; g.lineWidth = 4;
+            const nw = Math.min(W - 200, g.measureText(name).width + 80);
+            g.beginPath(); g.moveTo((W - nw) / 2, 398); g.lineTo((W + nw) / 2, 398); g.stroke();
+
+            centre('of ' + city, 450, '28px Georgia, serif', '#39ff14');
+            centre('is a certified guardian of', 510, 'italic 26px Georgia, serif', '#cbd5e1');
+            centre(critter.name + '  \u2014  ' + critter.type, 570, 'bold 36px monospace', '#00f3ff');
+
+            g.strokeStyle = 'rgba(0,243,255,0.35)'; g.lineWidth = 2;
+            g.beginPath(); g.moveTo(140, 660); g.lineTo(W - 140, 660); g.stroke();
+
+            g.textAlign = 'left'; g.font = '22px monospace';
+            g.fillStyle = '#94a3b8'; g.fillText('ISSUED BY:', 150, 720);
+            g.fillStyle = '#ffffff';  g.fillText('CYBERCRITTERS.NET', 330, 720);
+            g.fillStyle = '#94a3b8'; g.fillText('CONTACT:', 150, 762);
+            g.fillStyle = '#00f3ff';  g.fillText('CyberCrittersCEO@gmail.com', 330, 762);
+            g.fillStyle = '#94a3b8'; g.fillText('MOTTO:', 150, 804);
+            g.fillStyle = '#39ff14';  g.fillText('SECURE YOUR PAW!', 330, 804);
+            g.fillStyle = '#94a3b8'; g.fillText('ISSUED:', 150, 846);
+            g.fillStyle = '#e2e8f0';  g.fillText(new Date().toLocaleDateString(), 330, 846);
+
+            // Paw seal, drawn rather than traced from the page's SVG so the
+            // canvas is never tainted and the download always succeeds.
+            const sx = W - 260, sy = 760, r = 74;
+            g.beginPath(); g.arc(sx, sy, r, 0, Math.PI * 2);
+            g.strokeStyle = '#fff01f'; g.lineWidth = 5; g.stroke();
+            g.fillStyle = 'rgba(255,240,31,0.10)'; g.fill();
+            g.fillStyle = '#fff01f';
+            g.beginPath(); g.ellipse(sx, sy + 16, 26, 20, 0, 0, Math.PI * 2); g.fill();
+            [[-30, -16], [-11, -27], [11, -27], [30, -16]].forEach(function (p) {
+                g.beginPath(); g.ellipse(sx + p[0], sy + p[1], 10, 13, 0, 0, Math.PI * 2); g.fill();
+            });
+
+            centre('A community-rooted certificate. Not a government or industry credential.', H - 60, '18px monospace', '#64748b');
+
+            const a = document.createElement('a');
+            a.download = 'cybercritters-guardian-certificate-' +
+                         name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
+            a.href = cv.toDataURL('image/png');
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showSocialToast('\u2713 Guardian certificate downloaded as a PNG.');
+        }
+
+        function claimCertReward(ev) {
+            const btn = (ev && ev.currentTarget) || null;
+            const paid = claimOnce('cert:pawseal', 25);
+            if (paid) {
+                playSfx('powerup');
+                if (btn) btn.textContent = '✓ OFFICIAL PAW SEAL REGISTERED! (+25 BITZ)';
+            } else {
+                playSfx('click');
+                if (btn) btn.textContent = '✓ PAW SEAL ALREADY REGISTERED';
+            }
+            refreshClaimedButtons();
+        }
+
+        /* Re-label anything that can only be claimed once, so a restored save
+           does not offer a reward the visitor has already taken. */
+        function refreshClaimedButtons() {
+            const seal = document.getElementById('certClaimBtn');
+            if (seal && hasClaimed('cert:pawseal')) {
+                seal.textContent = '✓ PAW SEAL ALREADY REGISTERED';
+                seal.disabled = true;
+                seal.classList.add('opacity-60');
+            }
         }
 
         // -----------------------------------------------------------------
@@ -455,68 +611,50 @@
             volunteerForm: 'https://docs.google.com/forms/d/e/1FAIpQLSdE4NfHdzFXl__W7p0G-Ibrvno_IBgtQWLG_mKsjw113AghgA/viewform'
         };
 
-        let SOCIAL_CONFIG = { ...DEFAULT_SOCIAL_CONFIG };
+        /* The official links are fixed site content.
 
+           This site is statically hosted (no API, no server), so there is no
+           place that could authorise a change to them: a client-side flag in
+           sessionStorage is not authorisation, it is a UI hint anyone can set
+           from the console. Rather than pretend otherwise, in-page editing was
+           removed. DEFAULT_SOCIAL_CONFIG above is the single source of truth,
+           and changing a link means editing this file and redeploying - which
+           is governed by the repository's own access control.
+
+           SOCIAL_CONFIG is therefore frozen: nothing at runtime can rewrite it. */
+        const SOCIAL_CONFIG = Object.freeze({ ...DEFAULT_SOCIAL_CONFIG });
+
+        /* Earlier builds let any visitor save their own link overrides into
+           localStorage, and those saved values would otherwise keep shadowing
+           the official links in that browser forever. Clear the key once, on
+           load, so every visitor sees the real destinations again. This is the
+           only thing it touches; no other saved progress is affected. */
         function loadSocialConfig() {
             try {
-                const saved = localStorage.getItem('cybercritters_social_cfg');
-                if (saved) {
-                    SOCIAL_CONFIG = { ...DEFAULT_SOCIAL_CONFIG, ...JSON.parse(saved) };
+                if (window.localStorage.getItem('cybercritters_social_cfg') !== null) {
+                    window.localStorage.removeItem('cybercritters_social_cfg');
                 }
-            } catch (e) {}
-            applySocialConfigToDOM();
+            } catch (e) {
+                // Private windows and blocked storage are fine: with no
+                // override to clear, the official links apply anyway.
+            }
         }
 
         function applySocialConfigToDOM() {
             const setHref = (id, url) => {
                 const el = document.getElementById(id);
-                if (el) el.href = url;
+                if (el && url) { el.href = url; }
             };
-            setHref('linkBuyMeACoffee', SOCIAL_CONFIG.coffee);
             setHref('linkDiscord', SOCIAL_CONFIG.discord);
             setHref('linkReddit', SOCIAL_CONFIG.reddit);
+            // These two ids never matched the markup ('linkLinkedIn' vs
+            // 'linkLinkedin', 'linkCoffee' vs 'linkBuyMeACoffee'), so both
+            // calls were silently doing nothing. The links still worked only
+            // because the same URLs are hardcoded in index.html.
             setHref('linkLinkedin', SOCIAL_CONFIG.linkedin);
+            setHref('linkBuyMeACoffee', SOCIAL_CONFIG.coffee);
             setHref('linkContactForm', SOCIAL_CONFIG.contactForm);
             setHref('linkVolunteerForm', SOCIAL_CONFIG.volunteerForm);
-
-            const cfgContact = document.getElementById('cfgContactForm');
-            if (cfgContact) {
-                cfgContact.value = SOCIAL_CONFIG.contactForm;
-                document.getElementById('cfgVolunteerForm').value = SOCIAL_CONFIG.volunteerForm;
-                document.getElementById('cfgDiscordUrl').value = SOCIAL_CONFIG.discord;
-                document.getElementById('cfgCoffeeUrl').value = SOCIAL_CONFIG.coffee;
-            }
-        }
-
-        function toggleSocialUrlConfig() {
-            playSfx('click');
-            const panel = document.getElementById('socialUrlConfigPanel');
-            panel.classList.toggle('hidden');
-            applySocialConfigToDOM();
-        }
-
-        function saveSocialUrls() {
-            SOCIAL_CONFIG.contactForm = document.getElementById('cfgContactForm').value.trim() || DEFAULT_SOCIAL_CONFIG.contactForm;
-            SOCIAL_CONFIG.volunteerForm = document.getElementById('cfgVolunteerForm').value.trim() || DEFAULT_SOCIAL_CONFIG.volunteerForm;
-            SOCIAL_CONFIG.discord = document.getElementById('cfgDiscordUrl').value.trim() || DEFAULT_SOCIAL_CONFIG.discord;
-            SOCIAL_CONFIG.coffee = document.getElementById('cfgCoffeeUrl').value.trim() || DEFAULT_SOCIAL_CONFIG.coffee;
-            try {
-                localStorage.setItem('cybercritters_social_cfg', JSON.stringify(SOCIAL_CONFIG));
-            } catch (e) {}
-            applySocialConfigToDOM();
-            document.getElementById('socialUrlConfigPanel').classList.add('hidden');
-            showSocialToast('✓ Official Portal URLs saved!');
-            playSfx('powerup');
-        }
-
-        function resetSocialUrls() {
-            SOCIAL_CONFIG = { ...DEFAULT_SOCIAL_CONFIG };
-            try {
-                localStorage.removeItem('cybercritters_social_cfg');
-            } catch (e) {}
-            applySocialConfigToDOM();
-            showSocialToast('Reset to default CyberCritters URLs');
-            playSfx('click');
         }
 
         function showSocialToast(msg) {
@@ -554,34 +692,99 @@
         // 2. SOUND ENGINE (Web Audio API Retro Synth & SFX)
         // -----------------------------------------------------------------
         let audioCtx = null;
+        let masterGain = null;
         let isMusicPlaying = false;
         let currentTrackIndex = 0;
-        let musicInterval = null;
+        let musicTimer = null;
         let noteStep = 0;
+        let musicVolume = 0.5;
+        let musicShuffle = false;
+        let musicQuery = '';
+        let musicCategory = 'ALL';
+        let nextNoteTime = 0;
+        let lastNoteFreq = 0;
+
+        // -----------------------------------------------------------------
+        // BOOMBOX TRACK LIBRARY
+        //
+        // Every track below is an original melody written for CyberCritters as
+        // a short note sequence synthesised in the browser. There are no
+        // recordings and no transcriptions of commercial songs here, so
+        // nothing in this list needs a music licence.
+        //
+        // notes: frequencies in Hz, played as eighth notes at the track's BPM.
+        // A value of 0 is a rest.
+        // -----------------------------------------------------------------
+        const MUSIC_CATEGORIES = ['ALL', 'CHIPTUNE', 'SYNTHWAVE', 'LO-FI', 'ARCADE', 'AMBIENT'];
 
         const SYNTH_TRACKS = [
-            {
-                title: '01. CYBER-CRIB CHIPTUNE GROOVE (125 BPM)',
-                bpm: 125,
-                notes: [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 349.23]
-            },
-            {
-                title: '02. NEON ARCADE NIGHTDRIVE (140 BPM)',
-                bpm: 140,
-                notes: [220.00, 261.63, 329.63, 440.00, 329.63, 261.63, 196.00, 246.94]
-            },
-            {
-                title: '03. STARLIGHT TERRARIUM LOFI (95 BPM)',
-                bpm: 95,
-                notes: [196.00, 246.94, 293.66, 392.00, 329.63, 293.66, 246.94, 220.00]
-            }
+            { title: 'Cyber-Crib Chiptune Groove', cat: 'CHIPTUNE', bpm: 125, wave: 'square',
+              notes: [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 349.23] },
+            { title: 'Neon Arcade Nightdrive', cat: 'SYNTHWAVE', bpm: 140, wave: 'sawtooth',
+              notes: [220.00, 261.63, 329.63, 440.00, 329.63, 261.63, 196.00, 246.94] },
+            { title: 'Starlight Terrarium Lo-Fi', cat: 'LO-FI', bpm: 95, wave: 'triangle',
+              notes: [196.00, 246.94, 293.66, 392.00, 329.63, 293.66, 246.94, 220.00] },
+            { title: 'Packet Sniffer Shuffle', cat: 'CHIPTUNE', bpm: 132, wave: 'square',
+              notes: [293.66, 349.23, 440.00, 349.23, 293.66, 261.63, 329.63, 0] },
+            { title: 'Firewall Boogie', cat: 'CHIPTUNE', bpm: 118, wave: 'square',
+              notes: [174.61, 220.00, 261.63, 329.63, 261.63, 220.00, 196.00, 174.61] },
+            { title: 'Zero Trust Nocturne', cat: 'AMBIENT', bpm: 72, wave: 'sine',
+              notes: [164.81, 196.00, 246.94, 293.66, 246.94, 196.00, 0, 0] },
+            { title: 'Boston Terrier Bytebop', cat: 'CHIPTUNE', bpm: 148, wave: 'square',
+              notes: [329.63, 392.00, 493.88, 587.33, 493.88, 392.00, 440.00, 329.63] },
+            { title: 'Husky Frost Protocol', cat: 'SYNTHWAVE', bpm: 126, wave: 'sawtooth',
+              notes: [246.94, 311.13, 369.99, 493.88, 369.99, 311.13, 277.18, 233.08] },
+            { title: 'Honeypot Hearthlight', cat: 'LO-FI', bpm: 88, wave: 'triangle',
+              notes: [220.00, 277.18, 329.63, 415.30, 329.63, 277.18, 246.94, 207.65] },
+            { title: 'Quill Array Overdrive', cat: 'ARCADE', bpm: 155, wave: 'square',
+              notes: [392.00, 523.25, 659.25, 523.25, 440.00, 587.33, 440.00, 392.00] },
+            { title: 'Orb Runner Theme', cat: 'ARCADE', bpm: 150, wave: 'square',
+              notes: [523.25, 659.25, 784.00, 659.25, 523.25, 440.00, 493.88, 523.25] },
+            { title: 'Rafter Dust Daydream', cat: 'AMBIENT', bpm: 64, wave: 'sine',
+              notes: [130.81, 164.81, 196.00, 261.63, 196.00, 164.81, 0, 0] },
+            { title: 'Mechanical Keycap Mambo', cat: 'CHIPTUNE', bpm: 138, wave: 'square',
+              notes: [311.13, 369.99, 466.16, 369.99, 311.13, 277.18, 233.08, 277.18] },
+            { title: 'Teleporter Pod Ascent', cat: 'SYNTHWAVE', bpm: 120, wave: 'sawtooth',
+              notes: [196.00, 261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 261.63] },
+            { title: 'Patch Tuesday Parade', cat: 'CHIPTUNE', bpm: 128, wave: 'square',
+              notes: [261.63, 261.63, 392.00, 392.00, 440.00, 440.00, 392.00, 0] },
+            { title: 'Cold Storage Lullaby', cat: 'AMBIENT', bpm: 60, wave: 'sine',
+              notes: [146.83, 174.61, 220.00, 261.63, 220.00, 174.61, 0, 0] },
+            { title: 'Lava Lamp Slow Jam', cat: 'LO-FI', bpm: 82, wave: 'triangle',
+              notes: [185.00, 233.08, 277.18, 349.23, 277.18, 233.08, 207.65, 185.00] },
+            { title: 'Rack Fan Rhythm', cat: 'LO-FI', bpm: 92, wave: 'triangle',
+              notes: [207.65, 261.63, 311.13, 392.00, 311.13, 261.63, 233.08, 207.65] },
+            { title: 'Hex Tile Harmonics', cat: 'SYNTHWAVE', bpm: 134, wave: 'sawtooth',
+              notes: [277.18, 349.23, 415.30, 554.37, 415.30, 349.23, 311.13, 277.18] },
+            { title: 'Drone Patrol Pursuit', cat: 'ARCADE', bpm: 160, wave: 'square',
+              notes: [440.00, 587.33, 698.46, 587.33, 440.00, 523.25, 392.00, 440.00] },
+            { title: 'Guardian Certificate Fanfare', cat: 'ARCADE', bpm: 144, wave: 'square',
+              notes: [392.00, 392.00, 523.25, 659.25, 784.00, 659.25, 523.25, 392.00] },
+            { title: 'Skyline Window Serenade', cat: 'AMBIENT', bpm: 70, wave: 'sine',
+              notes: [174.61, 220.00, 261.63, 329.63, 261.63, 220.00, 0, 0] },
+            { title: 'Vinyl Crackle Cruise', cat: 'LO-FI', bpm: 86, wave: 'triangle',
+              notes: [196.00, 246.94, 311.13, 369.99, 311.13, 246.94, 220.00, 196.00] },
+            { title: 'Arcade Cabinet Afterhours', cat: 'SYNTHWAVE', bpm: 122, wave: 'sawtooth',
+              notes: [233.08, 293.66, 349.23, 466.16, 349.23, 293.66, 261.63, 233.08] }
         ];
+
+        /* Display label, built rather than stored, so numbering always matches
+           the real position in the library. */
+        function trackLabel(i) {
+            const t = SYNTH_TRACKS[i];
+            return String(i + 1).padStart(2, '0') + '. ' + t.title.toUpperCase() + ' (' + t.bpm + ' BPM)';
+        }
 
         function ensureAudio() {
             if (!audioCtx) {
                 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
                 if (AudioContextClass) {
                     audioCtx = new AudioContextClass();
+                    // One output stage for the whole crib, so the volume
+                    // slider governs everything the boombox plays.
+                    masterGain = audioCtx.createGain();
+                    masterGain.gain.value = musicVolume * 0.12;
+                    masterGain.connect(audioCtx.destination);
                 }
             }
             if (audioCtx && audioCtx.state === 'suspended') {
@@ -624,6 +827,48 @@
                     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
                     osc.start(now);
                     osc.stop(now + 0.25);
+                } else if (type === 'plush') {
+                    // a short soft squeak: a quick rise and fall, low gain
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(980, now + 0.07);
+                    osc.frequency.exponentialRampToValueAtTime(430, now + 0.19);
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(0.05, now + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.21);
+                } else if (type === 'whistle') {
+                    // A locomotive whistle is a chord, not one note. This
+                    // oscillator carries the fundamental; the harmonies are
+                    // added below so the chord decays together.
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(311.13, now);
+                    osc.frequency.linearRampToValueAtTime(318, now + 0.08);
+                    osc.frequency.setValueAtTime(318, now + 0.52);
+                    osc.frequency.linearRampToValueAtTime(302, now + 0.88);
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(0.05, now + 0.07);
+                    gain.gain.setValueAtTime(0.045, now + 0.52);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.9);
+                    osc.start(now);
+                    osc.stop(now + 0.92);
+                    [392.0, 466.16, 622.25].forEach(function (f, i) {
+                        const o2 = audioCtx.createOscillator();
+                        const g2 = audioCtx.createGain();
+                        o2.type = i % 2 ? 'sawtooth' : 'triangle';
+                        o2.frequency.setValueAtTime(f * 0.985, now);
+                        o2.frequency.linearRampToValueAtTime(f, now + 0.08);
+                        o2.frequency.linearRampToValueAtTime(f * 0.97, now + 0.88);
+                        g2.gain.setValueAtTime(0.0001, now);
+                        g2.gain.linearRampToValueAtTime(0.028, now + 0.07);
+                        g2.gain.setValueAtTime(0.024, now + 0.52);
+                        g2.gain.exponentialRampToValueAtTime(0.0008, now + 0.9);
+                        o2.connect(g2);
+                        g2.connect(masterGain || audioCtx.destination);
+                        o2.start(now);
+                        o2.stop(now + 0.92);
+                    });
                 } else if (type === 'hit') {
                     osc.type = 'sawtooth';
                     osc.frequency.setValueAtTime(160, now);
@@ -648,83 +893,248 @@
             }
         }
 
-        function selectTrack(index) {
-            playSfx('click');
-            currentTrackIndex = index;
-            const track = SYNTH_TRACKS[index];
-            document.getElementById('trackTitleDisplay').textContent = track.title;
+        /* Which tracks the search box and category filter leave visible. */
+        function visibleTrackIndexes() {
+            const q = musicQuery.trim().toLowerCase();
+            const out = [];
+            SYNTH_TRACKS.forEach(function (t, i) {
+                if (musicCategory !== 'ALL' && t.cat !== musicCategory) { return; }
+                if (q && t.title.toLowerCase().indexOf(q) === -1 && t.cat.toLowerCase().indexOf(q) === -1) { return; }
+                out.push(i);
+            });
+            return out;
+        }
 
-            [0, 1, 2].forEach(i => {
-                const btn = document.getElementById('trackBtn' + i);
-                if (btn) {
-                    btn.className = i === index
-                        ? 'w-full text-left px-3 py-1.5 rounded bg-[#1d1436] border border-cyan-400 text-sm flex justify-between items-center hover:bg-[#2a1d4d]'
-                        : 'w-full text-left px-3 py-1.5 rounded bg-[#120b22] border border-purple-700 text-sm flex justify-between items-center hover:bg-[#2a1d4d]';
-                }
+        function filterTracks(value) {
+            musicQuery = String(value || '');
+            renderTrackList();
+        }
+
+        function setMusicCategory(cat) {
+            musicCategory = MUSIC_CATEGORIES.indexOf(cat) === -1 ? 'ALL' : cat;
+            playSfx('click');
+            renderTrackList();
+        }
+
+        /* Builds the playlist. Track titles are our own constants, but they go
+           in with textContent anyway so the list is built one way only. */
+        function renderTrackList() {
+            const host = document.getElementById('trackList');
+            if (!host) { return; }
+            const shown = visibleTrackIndexes();
+            host.textContent = '';
+
+            const count = document.getElementById('trackCount');
+            if (count) {
+                count.textContent = shown.length + ' / ' + SYNTH_TRACKS.length + ' TRACKS';
+            }
+
+            if (!shown.length) {
+                const empty = document.createElement('div');
+                empty.className = 'text-xs text-gray-400 px-2 py-3 text-center';
+                empty.textContent = 'No tracks match that search.';
+                host.appendChild(empty);
+                return;
+            }
+
+            shown.forEach(function (i) {
+                const t = SYNTH_TRACKS[i];
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const active = i === currentTrackIndex;
+                btn.className = 'w-full text-left px-2.5 py-1.5 rounded text-xs flex justify-between items-center gap-2 border ' +
+                    (active ? 'bg-[#1d1436] border-cyan-400 text-cyan-100' : 'bg-[#120b22] border-purple-800 text-gray-200 hover:bg-[#1d1436]');
+                const left = document.createElement('span');
+                left.className = 'truncate';
+                left.textContent = String(i + 1).padStart(2, '0') + '. ' + t.title;
+                const right = document.createElement('span');
+                right.className = 'shrink-0 font-pixel text-[7px] ' + (active ? 'text-[#fff01f]' : 'text-gray-400');
+                right.textContent = t.cat + ' \u00b7 ' + t.bpm;
+                btn.appendChild(left);
+                btn.appendChild(right);
+                btn.addEventListener('click', function () { selectTrack(i); });
+                host.appendChild(btn);
             });
 
+            document.querySelectorAll('[data-music-cat]').forEach(function (b) {
+                const on = b.getAttribute('data-music-cat') === musicCategory;
+                b.classList.toggle('text-[#fff01f]', on);
+                b.classList.toggle('border-[#fff01f]', on);
+            });
+        }
+
+        function selectTrack(index) {
+            if (index < 0 || index >= SYNTH_TRACKS.length) { return; }
+            playSfx('click');
+            currentTrackIndex = index;
+            noteStep = 0;
+            const display = document.getElementById('trackTitleDisplay');
+            if (display) { display.textContent = trackLabel(index); }
+            renderTrackList();
+            saveCribProgress();
             if (isMusicPlaying) {
-                stopMusicPlayback();
+                // Restart the scheduler on the new tempo without tearing down
+                // the gain graph, so there is no click between tracks.
+                stopMusicPlayback(true);
                 toggleMusicPlayback();
             }
         }
 
+        /* Next/previous walk the filtered list when a filter is active, so the
+           buttons agree with what the visitor can see. Shuffle picks a random
+           other track from the same visible set. */
+        function stepTrack(delta) {
+            const shown = visibleTrackIndexes();
+            if (!shown.length) { return; }
+            if (musicShuffle && shown.length > 1) {
+                let pick = currentTrackIndex;
+                while (pick === currentTrackIndex) {
+                    pick = shown[Math.floor(Math.random() * shown.length)];
+                }
+                selectTrack(pick);
+                return;
+            }
+            const at = shown.indexOf(currentTrackIndex);
+            const next = at === -1 ? 0 : (at + delta + shown.length) % shown.length;
+            selectTrack(shown[next]);
+        }
+
+        function nextTrack() { stepTrack(1); }
+        function prevTrack() { stepTrack(-1); }
+
+        function toggleShuffle() {
+            musicShuffle = !musicShuffle;
+            playSfx('click');
+            const btn = document.getElementById('shuffleBtn');
+            if (btn) {
+                btn.classList.toggle('text-[#fff01f]', musicShuffle);
+                btn.classList.toggle('border-[#fff01f]', musicShuffle);
+                btn.setAttribute('aria-pressed', musicShuffle ? 'true' : 'false');
+            }
+            saveCribProgress();
+            cribFeedback('Shuffle ' + (musicShuffle ? 'on' : 'off'));
+        }
+
+        function setMusicVolume(value) {
+            musicVolume = Math.max(0, Math.min(1, Number(value) || 0));
+            if (masterGain && audioCtx) {
+                masterGain.gain.setTargetAtTime(musicVolume * 0.12, audioCtx.currentTime, 0.02);
+            }
+            const label = document.getElementById('volumeLabel');
+            if (label) { label.textContent = Math.round(musicVolume * 100) + '%'; }
+            saveCribProgress();
+        }
+
+        function setBoomboxBadge(text, playing) {
+            const badge = document.getElementById('trackStateBadge');
+            if (!badge) { return; }
+            badge.textContent = text;
+            badge.className = playing
+                ? 'text-xs bg-lime-900 text-lime-200 px-1.5 rounded font-silk'
+                : 'text-xs bg-red-900 text-red-200 px-1.5 rounded font-silk';
+        }
+
         function toggleMusicPlayback() {
             ensureAudio();
+            if (!audioCtx) { return; }
+            if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+
             if (isMusicPlaying) {
                 stopMusicPlayback();
                 return;
             }
             isMusicPlaying = true;
-            document.getElementById('playPauseBtn').textContent = '⏸ PAUSE SYNTH';
-            const badge = document.getElementById('trackStateBadge');
-            badge.textContent = 'PLAYING';
-            badge.className = 'text-xs bg-lime-900 text-lime-200 px-1.5 rounded font-silk';
+
+            const playBtn = document.getElementById('playPauseBtn');
+            if (playBtn) { playBtn.textContent = '\u23f8 PAUSE'; }
+            setBoomboxBadge('PLAYING', true);
 
             document.getElementById('svgSpeakerLeft')?.classList.add('speaker-active');
             document.getElementById('svgSpeakerRight')?.classList.add('speaker-active');
             document.getElementById('boomboxNotes')?.classList.remove('hidden');
 
             const track = SYNTH_TRACKS[currentTrackIndex];
-            const stepMs = (60 / track.bpm / 2) * 1000;
+            const step = 60 / track.bpm / 2;          // seconds per eighth note
+            nextNoteTime = audioCtx.currentTime + 0.06;
 
-            musicInterval = setInterval(() => {
-                if (!audioCtx || !isMusicPlaying) return;
-                const freq = track.notes[noteStep % track.notes.length];
-                noteStep++;
-
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = noteStep % 2 === 0 ? 'square' : 'triangle';
-                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
-
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.18);
-
-                // Animate visualizer bars
-                const bars = document.querySelectorAll('#boomboxVisualizer > div');
-                bars.forEach(bar => {
-                    bar.style.height = (15 + Math.floor(Math.random() * 85)) + '%';
-                });
-            }, stepMs);
+            /* Notes are scheduled slightly ahead against the audio clock
+               instead of being fired straight from a timer, so the beat does
+               not drift when the main thread is busy rendering the 3D room. */
+            const pump = function () {
+                if (!isMusicPlaying || !audioCtx) { return; }
+                while (nextNoteTime < audioCtx.currentTime + 0.25) {
+                    const freq = track.notes[noteStep % track.notes.length];
+                    noteStep++;
+                    if (freq > 0) {
+                        scheduleNote(freq, nextNoteTime, step * 0.9, track.wave);
+                        lastNoteFreq = freq;
+                    }
+                    nextNoteTime += step;
+                }
+                paintVisualizer();
+                musicTimer = setTimeout(pump, 60);
+            };
+            pump();
         }
 
-        function stopMusicPlayback() {
-            isMusicPlaying = false;
-            if (musicInterval) clearInterval(musicInterval);
-            document.getElementById('playPauseBtn').textContent = '▶ PLAY SYNTH';
-            const badge = document.getElementById('trackStateBadge');
-            if (badge) {
-                badge.textContent = 'STOPPED';
-                badge.className = 'text-xs bg-red-900 text-red-200 px-1.5 rounded font-silk';
+        function scheduleNote(freq, when, dur, wave) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = wave || 'square';
+            osc.frequency.setValueAtTime(freq, when);
+            gain.gain.setValueAtTime(0.0001, when);
+            gain.gain.exponentialRampToValueAtTime(0.35, when + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.08, dur));
+            osc.connect(gain);
+            gain.connect(masterGain || audioCtx.destination);
+            osc.start(when);
+            osc.stop(when + Math.max(0.1, dur) + 0.02);
+        }
+
+        /* Equalizer bars, weighted around the note actually sounding so the
+           display tracks the music rather than flickering at random. Also
+           pulses the 3D boombox cabinet if the room is up. */
+        function paintVisualizer() {
+            const bars = document.querySelectorAll('#boomboxVisualizer > div');
+            if (bars.length) {
+                const centre = Math.min(15, Math.max(0, Math.round((Math.log2((lastNoteFreq || 220) / 110) / 3) * 15)));
+                bars.forEach(function (bar, i) {
+                    const falloff = Math.max(0, 1 - Math.abs(i - centre) / 6);
+                    const h = 14 + falloff * 70 + Math.random() * 16;
+                    bar.style.height = Math.min(100, h) + '%';
+                });
             }
+            if (window.crib3d && window.crib3d.objects) {
+                const box = window.crib3d.objects.get('boombox');
+                const mesh = box && box.object ? box.object : box;
+                if (mesh && mesh.scale) {
+                    const pulse = 1 + Math.sin(Date.now() / 90) * 0.012;
+                    mesh.scale.y = pulse;
+                }
+            }
+        }
+
+        function stopMusicPlayback(keepBadge) {
+            isMusicPlaying = false;
+            if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+            const playBtn = document.getElementById('playPauseBtn');
+            if (playBtn) { playBtn.textContent = '\u25b6 PLAY'; }
+            if (!keepBadge) { setBoomboxBadge('STOPPED', false); }
             document.getElementById('svgSpeakerLeft')?.classList.remove('speaker-active');
             document.getElementById('svgSpeakerRight')?.classList.remove('speaker-active');
             document.getElementById('boomboxNotes')?.classList.add('hidden');
+            const bars = document.querySelectorAll('#boomboxVisualizer > div');
+            bars.forEach(function (bar) { bar.style.height = '18%'; });
+            const box = window.crib3d && window.crib3d.objects && window.crib3d.objects.get('boombox');
+            const mesh = box && box.object ? box.object : box;
+            if (mesh && mesh.scale) { mesh.scale.y = 1; }
+        }
+
+        /* Full stop: also rewinds to the start of the track. */
+        function haltMusicPlayback() {
+            noteStep = 0;
+            stopMusicPlayback();
+            playSfx('click');
         }
 
         // -----------------------------------------------------------------
@@ -1154,6 +1564,49 @@
             if (chosen) { state.activeCritterId = chosen.id; }
 
             if (typeof saved.roomTheme === 'string') { cribSavedTheme = saved.roomTheme; }
+
+            // Rewards already taken. Restoring these is what stops a reload
+            // from handing out every one-off bonus a second time.
+            if (Array.isArray(saved.claimed)) {
+                saved.claimed.forEach(function (id) {
+                    if (typeof id === 'string' && id.length < 120) { claimedRewards[id] = true; }
+                });
+            }
+
+            // Cyber-Deck progress. Score and streak are cosmetic; the payouts
+            // themselves are governed by the claimed ledger above.
+            if (saved.deck && typeof saved.deck === 'object') {
+                deckScore      = num(saved.deck.score,      0, 9999999, 0);
+                deckBestStreak = num(saved.deck.bestStreak, 0, 9999,    0);
+                deckAnswered   = num(saved.deck.answered,   0, 9999999, 0);
+                deckCorrect    = num(saved.deck.correct,    0, deckAnswered, 0);
+            }
+
+            // Lighting rig.
+            if (saved.rgb && typeof saved.rgb === 'object') {
+                if (['cycle', 'wave', 'static', 'off'].indexOf(saved.rgb.mode) !== -1) {
+                    rgbSavedConfig.mode = saved.rgb.mode;
+                }
+                rgbSavedConfig.brightness = num(saved.rgb.brightness, 0, 1.5, rgbSavedConfig.brightness);
+                rgbSavedConfig.hue        = num(saved.rgb.hue,        0, 1,   rgbSavedConfig.hue);
+                rgbSavedConfig.speed      = num(saved.rgb.speed,      0, 1,   rgbSavedConfig.speed);
+            }
+
+            // Ceiling train.
+            if (saved.train && typeof saved.train === 'object') {
+                if (typeof saved.train.running === 'boolean') { trainSavedConfig.running = saved.train.running; }
+                if (['scenic', 'cruise', 'hyper'].indexOf(saved.train.speed) !== -1) {
+                    trainSavedConfig.speed = saved.train.speed;
+                }
+            }
+
+            // Boombox.
+            if (saved.music && typeof saved.music === 'object') {
+                musicVolume = num(saved.music.volume, 0, 1, musicVolume);
+                musicShuffle = saved.music.shuffle === true;
+                const idx = num(saved.music.track, 0, 9999, 0);
+                if (idx < SYNTH_TRACKS.length) { currentTrackIndex = idx; }
+            }
         }
 
         let cribSavedTheme = '';
@@ -1173,7 +1626,29 @@
                     activeCritterId: state.activeCritterId,
                     unlocked: CRITTER_DB.filter(function (c) { return c.unlocked; })
                                         .map(function (c) { return c.id; }),
-                    roomTheme: cribSavedTheme
+                    roomTheme: cribSavedTheme,
+                    claimed: Object.keys(claimedRewards),
+                    deck: {
+                        score: deckScore,
+                        bestStreak: deckBestStreak,
+                        answered: deckAnswered,
+                        correct: deckCorrect
+                    },
+                    rgb: {
+                        mode: rgbSavedConfig.mode,
+                        brightness: rgbSavedConfig.brightness,
+                        hue: rgbSavedConfig.hue,
+                        speed: rgbSavedConfig.speed
+                    },
+                    music: {
+                        track: currentTrackIndex,
+                        volume: musicVolume,
+                        shuffle: musicShuffle
+                    },
+                    train: {
+                        running: trainSavedConfig.running,
+                        speed: trainSavedConfig.speed
+                    }
                 }));
             } catch (e) {
                 // Private windows and blocked storage are fine; the crib just
@@ -1368,197 +1843,1120 @@
         // -----------------------------------------------------------------
         // 6. ROOM DECOR CUSTOMIZER & TERMINAL COMMANDS
         // -----------------------------------------------------------------
+        /* The five room looks. The 2D SVG room these used to recolour is gone,
+           so this now only drives the real 3D scene, which TINTS the existing
+           wood and fabric materials rather than replacing their textures. */
+        const ROOM_THEMES = [
+            { id: 'wood',   label: 'Cozy Cyber-Wood' },
+            { id: 'cyber',  label: 'Y2K Cyber Violet' },
+            { id: 'matrix', label: 'Matrix Hacker' },
+            { id: 'sunset', label: 'Neon Sunset' },
+            { id: 'ice',    label: 'Arctic Noir' }
+        ];
+
         function setRoomTheme(theme) {
+            if (!ROOM_THEMES.some(function (t) { return t.id === theme; })) { return; }
             playSfx('click');
             cribSavedTheme = theme;
             saveCribProgress();
             if (window.setCrib3DTheme) { window.setCrib3DTheme(theme); }
-            const leftWall = document.getElementById('roomBackWallLeft');
-            const rightWall = document.getElementById('roomBackWallRight');
-            const floor = document.getElementById('roomFloor');
-
-            const palettes = {
-                wood: ['#2b1810', '#23130d', '#26140c'],
-                cyber: ['#170e29', '#120b22', '#0d071a'],
-                matrix: ['#051a0d', '#031208', '#020c06'],
-                sunset: ['#2b0d24', '#1f081a', '#140512'],
-                ice: ['#0a192f', '#071121', '#040b16']
-            };
-            const [w1, w2, fl] = palettes[theme] || palettes.wood;
-            if (leftWall) leftWall.setAttribute('fill', w1);
-            if (rightWall) rightWall.setAttribute('fill', w2);
-            if (floor) floor.setAttribute('fill', fl);
+            syncDecorStudioUI();
+            const entry = ROOM_THEMES.find(function (t) { return t.id === theme; });
+            cribFeedback('Room theme: ' + (entry ? entry.label : theme));
         }
 
         function setFloorStroke(color) {
             if (window.setCrib3DFloorGlow) { window.setCrib3DFloorGlow(color); }
             playSfx('click');
-            const floor = document.getElementById('roomFloor');
-            if (floor) floor.setAttribute('stroke', color);
+            cribSavedFloorGlow = color;
+            saveCribProgress();
         }
+        let cribSavedFloorGlow = '';
 
         // -----------------------------------------------------------------
         // 6B. INTERACTIVE GAMER & CYBER ROOM ACCESSORIES
         // -----------------------------------------------------------------
         let nanoleafPaletteIdx = 0;
+
+        /* Presets for the room's single RGB controller (crib3d.js owns the
+           materials and the animation; this only chooses a mode and a hue).
+           hue is 0..1 around the colour wheel, matching setCrib3DRGB. */
         const NANOLEAF_PALETTES = [
-            ['#00f3ff', '#ff00a0', '#39ff14', '#fff01f'],
-            ['#39ff14', '#00f3ff', '#39ff14', '#a855f7'],
-            ['#ff00a0', '#fb923c', '#fde047', '#ec4899'],
-            ['#60a5fa', '#38bdf8', '#818cf8', '#2dd4bf']
+            { name: 'LASER CYAN CYCLE', mode: 'cycle',  hue: 0.52, speed: 0.11 },
+            { name: 'ACID LIME WAVE',   mode: 'wave',   hue: 0.28, speed: 0.16 },
+            { name: 'HOT MAGENTA',      mode: 'static', hue: 0.90, speed: 0.11 },
+            { name: 'ARCTIC BLUE WAVE', mode: 'wave',   hue: 0.58, speed: 0.08 }
         ];
 
+        /* Mirrors the live RGB rig so the choice survives a reload. Saved in
+           the one crib save object, not a key of its own. */
+        const rgbSavedConfig = { mode: 'cycle', brightness: 1.0, hue: 0.52, speed: 0.11 };
+
+        /* Pushes the saved RGB values into the real room and repaints the
+           Decor Studio controls to match. */
+        function applyRgbConfig() {
+            if (window.setCrib3DRGB) {
+                window.setCrib3DRGB({
+                    mode: rgbSavedConfig.mode,
+                    brightness: rgbSavedConfig.brightness,
+                    hue: rgbSavedConfig.hue,
+                    speed: rgbSavedConfig.speed
+                });
+            }
+            syncDecorStudioUI();
+        }
+
+        /* ---------------------------------------------------------------
+           PACKET EXPRESS CEILING TRAIN
+
+           crib3d.js owns the railway and its animation; these only pass the
+           visitor's choices through and remember them in the one crib save.
+           --------------------------------------------------------------- */
+        const trainSavedConfig = { running: true, speed: 'cruise' };
+
+        function applyTrainConfig() {
+            if (window.setCrib3DTrain) {
+                window.setCrib3DTrain({ running: trainSavedConfig.running, speed: trainSavedConfig.speed });
+            }
+            syncTrainUI();
+        }
+
+        function toggleTrain() {
+            trainSavedConfig.running = !trainSavedConfig.running;
+            playSfx('click');
+            applyTrainConfig();
+            saveCribProgress();
+            cribFeedback('Packet Express ' + (trainSavedConfig.running ? 'departing' : 'held at the station'));
+        }
+
+        function setTrainSpeed(mode) {
+            if (['scenic', 'cruise', 'hyper'].indexOf(mode) === -1) { return; }
+            trainSavedConfig.speed = mode;
+            playSfx('click');
+            applyTrainConfig();
+            saveCribProgress();
+            cribFeedback('Train speed: ' + mode.toUpperCase());
+        }
+
+        function soundTrainWhistle() {
+            if (window.setCrib3DTrain) { window.setCrib3DTrain({ whistle: true }); }
+            else { playSfx('whistle'); }
+        }
+
+        /* Paid once, like every other one-off in the crib. Blowing the
+           whistle again is free, and still fun. */
+        /* First visit to the pinball table pays once, like every other
+           discovery in the crib. Playing it pays through the arcade's own
+           capped reward, not this. */
+        /* ---------------------------------------------------------------
+           ELECTRONICS & CYBERSECURITY WORKBENCH
+
+           Six tools behind one window. PCB and SOLDER are real activities
+           you can succeed or fail at; SCOPE and LOGIC are live simulated
+           instrument displays; PI CLUSTER and RF TOOL are educational
+           panels. Nothing here touches real hardware or any radio.
+           --------------------------------------------------------------- */
+        let benchTab = 'pcb';
+        let benchRaf = null;
+        let benchT = 0;
+        let benchLast = 0;
+
+        // --- PCB: connect each component to the correct pad
+        const PCB_PUZZLE = [
+            { from: 'MCU',      to: 'CRYSTAL',  hint: 'The clock source a microcontroller counts time from' },
+            { from: 'REGULATOR',to: 'CAPACITOR',hint: 'Smooths the ripple on a regulated supply rail' },
+            { from: 'UART',     to: 'HEADER',   hint: 'Where a serial console is broken out for debugging' }
+        ];
+        let pcbPicked = null, pcbSolved = [], pcbWrong = 0;
+
+        // --- SOLDER: hold the iron on each joint for the right dwell
+        let solderJoints = [], solderActive = -1, solderHeat = 0, solderDone = 0, solderStart = 0;
+
+        function openWorkshopBench() {
+            openWindow('win-bench');
+            setBenchTab(benchTab);
+            if (window.claimWorkshopVisit) { window.claimWorkshopVisit(); }
+        }
+
+        function setBenchTab(tab) {
+            benchTab = tab;
+            playSfx('click');
+            document.querySelectorAll('[data-bench-tab]').forEach(function (b) {
+                const on = b.getAttribute('data-bench-tab') === tab;
+                b.classList.toggle('text-[#fff01f]', on);
+                b.classList.toggle('border-[#fff01f]', on);
+            });
+            const title = document.getElementById('benchTitle');
+            const body = document.getElementById('benchBody');
+            const status = document.getElementById('benchStatus');
+            const cv = document.getElementById('benchCanvas');
+            if (!title || !body || !cv) { return; }
+            body.textContent = '';
+            status.textContent = '';
+            cv.style.display = 'block';
+
+            if (tab === 'pcb') {
+                title.textContent = 'PCB CHALLENGE — WIRE THE BOARD';
+                pcbPicked = null; pcbSolved = []; pcbWrong = 0;
+                renderPcb();
+            } else if (tab === 'solder') {
+                title.textContent = 'VIRTUAL SOLDERING — HOLD TO HEAT';
+                solderJoints = [0, 1, 2].map(function (i) { return { x: 120 + i * 136, y: 120, done: false }; });
+                solderActive = -1; solderHeat = 0; solderDone = 0;
+                renderSolder();
+            } else if (tab === 'scope') {
+                title.textContent = 'OSCILLOSCOPE — SIMULATED TRACE';
+                benchText(body, [
+                    'A scope plots voltage against time. The repeating shape below is generated in this page from a sine and a cosine, not measured from a probe.',
+                    'Engineers read period and amplitude off the grid to work out a signal’s frequency and strength.'
+                ]);
+            } else if (tab === 'logic') {
+                title.textContent = 'LOGIC ANALYSER — FOUR SIMULATED CHANNELS';
+                benchText(body, [
+                    'A logic analyser records many digital lines at once and shows each as high or low over time.',
+                    'The four traces below are a generated sample: a clock, a data line, a chip-select and an interrupt. Reading them together is how a bus protocol is decoded.'
+                ]);
+            } else if (tab === 'pi') {
+                title.textContent = 'FOUR-NODE PI CLUSTER';
+                cv.style.display = 'none';
+                benchText(body, [
+                    'Small single-board computers are cheap enough to own several, which makes them a good way to learn real infrastructure.',
+                    'A cluster like this is typically used to practise container orchestration, run a local DNS sinkhole, host an intrusion-detection sensor, or keep an isolated lab network for testing.',
+                    'Because each node is disposable, a mistake costs an SD card rather than a production outage — which is exactly why labs like this are a standard way into the field.'
+                ]);
+                status.textContent = 'Node status shown on the bench LEDs is simulated.';
+            } else if (tab === 'rf') {
+                title.textContent = 'RF MULTI-TOOL — LEARNING INTERFACE';
+                cv.style.display = 'none';
+                benchText(body, [
+                    'This panel explains how wireless security is studied. It transmits nothing, receives nothing, and scans nothing.',
+                    'Short-range radio protocols often trade security for battery life, so older garage remotes, doorbells and sensors may send a fixed code every time — a replay risk.',
+                    'The defence is a rolling code, where each press derives a new value both sides can verify, so a captured transmission cannot be reused.',
+                    'Testing radio equipment you do not own, or transmitting on licensed bands, is illegal in most countries. Learn on hardware you own, in a shielded setup.'
+                ]);
+                status.textContent = 'No radio hardware is accessed by this page.';
+            }
+            startBenchLoop();
+        }
+
+        function benchText(host, lines) {
+            lines.forEach(function (t) {
+                const p = document.createElement('p');
+                p.textContent = t;
+                host.appendChild(p);
+            });
+        }
+
+        /* One shared rAF for whichever instrument is on screen, stopped as
+           soon as the window closes. */
+        function startBenchLoop() {
+            if (benchRaf) { return; }
+            benchLast = 0;
+            const step = function () {
+                const win = document.getElementById('win-bench');
+                if (!win || win.classList.contains('hidden')) {
+                    cancelAnimationFrame(benchRaf); benchRaf = null; return;
+                }
+                const now = performance.now();
+                const dt = Math.min(0.1, benchLast ? (now - benchLast) / 1000 : 1 / 60);
+                benchLast = now;
+                benchT += dt;
+                if (benchTab === 'scope') { drawBenchScope(); }
+                else if (benchTab === 'logic') { drawBenchLogic(); }
+                else if (benchTab === 'solder') { tickSolder(); }
+                benchRaf = requestAnimationFrame(step);
+            };
+            benchRaf = requestAnimationFrame(step);
+        }
+
+        function benchCtx() {
+            const cv = document.getElementById('benchCanvas');
+            return cv ? cv.getContext('2d') : null;
+        }
+
+        function drawBenchGrid(x, w, h) {
+            x.fillStyle = '#04120b'; x.fillRect(0, 0, w, h);
+            x.strokeStyle = 'rgba(57,255,20,0.15)'; x.lineWidth = 1;
+            for (let gx = 0; gx <= w; gx += 32) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, h); x.stroke(); }
+            for (let gy = 0; gy <= h; gy += 25) { x.beginPath(); x.moveTo(0, gy); x.lineTo(w, gy); x.stroke(); }
+        }
+
+        function drawBenchScope() {
+            const x = benchCtx(); if (!x) return;
+            drawBenchGrid(x, 512, 200);
+            x.strokeStyle = '#39ff14'; x.lineWidth = 2; x.beginPath();
+            for (let p = 0; p <= 512; p += 2) {
+                const y = 100 + Math.sin(p * 0.035 + benchT * 4) * 48 + Math.cos(p * 0.014 - benchT * 2) * 16;
+                p === 0 ? x.moveTo(p, y) : x.lineTo(p, y);
+            }
+            x.stroke();
+            x.fillStyle = '#7f8da6'; x.font = '12px monospace';
+            x.fillText('SIMULATED — 1.0 kHz / 2.0 V per division', 10, 16);
+        }
+
+        function drawBenchLogic() {
+            const x = benchCtx(); if (!x) return;
+            drawBenchGrid(x, 512, 200);
+            const names = ['CLK', 'DATA', 'CS', 'IRQ'];
+            const period = [16, 32, 128, 96];
+            names.forEach(function (nm, i) {
+                const base = 40 + i * 42;
+                x.strokeStyle = ['#7df9ff', '#b4ff5a', '#ffe14d', '#ff5fa2'][i];
+                x.lineWidth = 2; x.beginPath();
+                let prev = null;
+                for (let p = 0; p <= 496; p += 4) {
+                    const phase = Math.floor((p + benchT * 60) / period[i]) % 2;
+                    const y = base - phase * 22;
+                    if (prev === null) { x.moveTo(p + 14, y); }
+                    else { if (y !== prev) { x.lineTo(p + 14, prev); } x.lineTo(p + 14, y); }
+                    prev = y;
+                }
+                x.stroke();
+                x.fillStyle = x.strokeStyle; x.font = 'bold 11px monospace';
+                x.fillText(nm, 2, base + 4);
+            });
+            x.fillStyle = '#7f8da6'; x.font = '12px monospace';
+            x.fillText('SIMULATED SAMPLE CAPTURE', 300, 16);
+        }
+
+        /* ---- PCB challenge ---- */
+        function renderPcb() {
+            const x = benchCtx(); if (!x) return;
+            drawBenchGrid(x, 512, 200);
+            x.fillStyle = '#7f8da6'; x.font = '12px monospace';
+            x.fillText('Click a component, then the pad it belongs to.', 10, 16);
+            PCB_PUZZLE.forEach(function (p, i) {
+                const y = 50 + i * 48;
+                const solved = pcbSolved.indexOf(i) !== -1;
+                x.fillStyle = solved ? '#15803d' : (pcbPicked === i ? '#fff01f' : '#1d2336');
+                x.fillRect(16, y - 14, 150, 28);
+                x.strokeStyle = '#39ff14'; x.lineWidth = 1; x.strokeRect(16, y - 14, 150, 28);
+                x.fillStyle = solved ? '#dffbe4' : (pcbPicked === i ? '#1b1b00' : '#cfe8d6');
+                x.font = 'bold 13px monospace'; x.fillText(p.from, 26, y + 5);
+                if (solved) {
+                    x.strokeStyle = '#39ff14'; x.lineWidth = 2;
+                    x.beginPath(); x.moveTo(166, y); x.lineTo(336, y); x.stroke();
+                }
+            });
+            // pads in a shuffled-but-stable order
+            const order = [1, 2, 0];
+            order.forEach(function (pi, slot) {
+                const y = 50 + slot * 48;
+                const solved = pcbSolved.indexOf(pi) !== -1;
+                x.fillStyle = solved ? '#15803d' : '#1d2336';
+                x.fillRect(336, y - 14, 160, 28);
+                x.strokeStyle = '#00f3ff'; x.lineWidth = 1; x.strokeRect(336, y - 14, 160, 28);
+                x.fillStyle = solved ? '#dffbe4' : '#cfe8d6';
+                x.font = 'bold 13px monospace'; x.fillText(PCB_PUZZLE[pi].to, 346, y + 5);
+            });
+            const st = document.getElementById('benchStatus');
+            if (st) {
+                st.textContent = pcbSolved.length === PCB_PUZZLE.length
+                    ? 'Board complete — every component routed correctly.'
+                    : (pcbPicked !== null ? 'Hint: ' + PCB_PUZZLE[pcbPicked].hint
+                                          : pcbSolved.length + ' of ' + PCB_PUZZLE.length + ' routed.');
+            }
+        }
+
+        function benchCanvasClick(ev) {
+            const cv = document.getElementById('benchCanvas');
+            if (!cv) { return; }
+            const r = cv.getBoundingClientRect();
+            const cx = (ev.clientX - r.left) * (512 / r.width);
+            const cy = (ev.clientY - r.top) * (200 / r.height);
+            if (benchTab === 'pcb') { pcbClick(cx, cy); }
+            else if (benchTab === 'solder') { solderClick(cx, cy); }
+        }
+
+        function pcbClick(cx, cy) {
+            const row = Math.round((cy - 50) / 48);
+            if (row < 0 || row > 2) { return; }
+            if (cx < 180) {
+                if (pcbSolved.indexOf(row) !== -1) { return; }
+                pcbPicked = row;
+                playSfx('click');
+            } else if (cx > 330 && pcbPicked !== null) {
+                const order = [1, 2, 0];
+                const padIdx = order[row];
+                if (padIdx === pcbPicked) {
+                    pcbSolved.push(pcbPicked);
+                    pcbPicked = null;
+                    playSfx('coin');
+                    if (pcbSolved.length === PCB_PUZZLE.length && window.claimPcbSolved) {
+                        window.claimPcbSolved();
+                    }
+                } else {
+                    pcbWrong++;
+                    pcbPicked = null;
+                    playSfx('hit');
+                }
+            }
+            renderPcb();
+        }
+
+        /* ---- virtual soldering ---- */
+        function renderSolder() {
+            const x = benchCtx(); if (!x) return;
+            drawBenchGrid(x, 512, 200);
+            x.fillStyle = '#7f8da6'; x.font = '12px monospace';
+            x.fillText('Press and hold on a pad until the joint flows. Too long burns it.', 10, 16);
+            solderJoints.forEach(function (j, i) {
+                x.beginPath(); x.arc(j.x, j.y, 26, 0, Math.PI * 2);
+                x.fillStyle = j.done === 'good' ? '#9fb4d4' : (j.done === 'burnt' ? '#5a3326' : '#2b3348');
+                x.fill();
+                x.strokeStyle = i === solderActive ? '#ff8200' : '#7f8da6';
+                x.lineWidth = i === solderActive ? 3 : 1.5; x.stroke();
+                if (i === solderActive && !j.done) {
+                    x.fillStyle = solderHeat > 0.75 ? '#ff3300' : '#ffb45c';
+                    x.fillRect(j.x - 26, j.y + 32, 52 * Math.min(1, solderHeat), 6);
+                    x.strokeStyle = '#7f8da6'; x.strokeRect(j.x - 26, j.y + 32, 52, 6);
+                }
+                x.fillStyle = '#cfe8d6'; x.font = 'bold 11px monospace'; x.textAlign = 'center';
+                x.fillText(j.done ? String(j.done).toUpperCase() : 'PAD ' + (i + 1), j.x, j.y + 4);
+                x.textAlign = 'left';
+            });
+            const st = document.getElementById('benchStatus');
+            if (st) {
+                st.textContent = solderDone >= 3
+                    ? 'All three joints flowed cleanly — nice work.'
+                    : solderDone + ' of 3 clean joints. (Simulation only.)';
+            }
+        }
+
+        function tickSolder() {
+            if (solderActive < 0) { renderSolder(); return; }
+            const j = solderJoints[solderActive];
+            if (!j || j.done) { solderActive = -1; renderSolder(); return; }
+            // Heat is derived from how long the pad has actually been held,
+            // so the dwell is identical at 10fps and at 120fps.
+            solderHeat = (performance.now() - solderStart) / 1000 / 1.1;
+            if (solderHeat > 1.35) {
+                j.done = 'burnt';
+                solderActive = -1; solderHeat = 0;
+                playSfx('hit');
+            }
+            renderSolder();
+        }
+
+        function solderClick(cx, cy) {
+            for (let i = 0; i < solderJoints.length; i++) {
+                const j = solderJoints[i];
+                if (j.done) { continue; }
+                if (Math.hypot(cx - j.x, cy - j.y) < 30) {
+                    solderActive = i; solderHeat = 0; solderStart = performance.now();
+                    return;
+                }
+            }
+        }
+
+        function solderRelease() {
+            if (solderActive < 0) { return; }
+            const j = solderJoints[solderActive];
+            if (j && !j.done) {
+                solderHeat = (performance.now() - solderStart) / 1000 / 1.1;
+                if (solderHeat > 0.55 && solderHeat <= 1.35) {
+                    j.done = 'good'; solderDone++;
+                    playSfx('coin');
+                    if (solderDone >= 3 && window.claimSolderDone) { window.claimSolderDone(); }
+                } else {
+                    j.done = false;
+                    playSfx('hit');
+                }
+            }
+            solderActive = -1; solderHeat = 0;
+            renderSolder();
+        }
+
+        /* ---- rover report ---- */
+        function openRoverReport() {
+            openWindow('win-bench');
+            setBenchTab('pi');
+            const title = document.getElementById('benchTitle');
+            const body = document.getElementById('benchBody');
+            const st = document.getElementById('benchStatus');
+            const cv = document.getElementById('benchCanvas');
+            if (cv) { cv.style.display = 'none'; }
+            if (title) { title.textContent = 'CYBER-ROVER — SIMULATED LIDAR SWEEP'; }
+            if (body) {
+                body.textContent = '';
+                benchText(body, [
+                    'The rover builds a picture of the room by timing how long light takes to bounce back from each direction, thousands of times a second. That gives a ring of distances — a point cloud.',
+                    'Software then matches each new scan against the last one to work out how far the robot moved, and stitches the scans into a map. The same idea, called SLAM, is how vacuum robots and warehouse robots navigate.',
+                    'Sensors can be fooled, which is why safety-critical robots combine several kinds — lidar, cameras, wheel odometry — and distrust any single one.',
+                    'The distances below are generated by this page for illustration. The rover is a 3D model in your browser; nothing is being measured.'
+                ]);
+            }
+            if (st) { st.textContent = 'Simulated point cloud — no sensor hardware is involved.'; }
+            if (window.claimRoverScan) { window.claimRoverScan(); }
+        }
+
+        window.openWorkshopBench = openWorkshopBench;
+        window.openRoverReport = openRoverReport;
+
+        /* ---- one-off rewards, through the same ledger as everything else ---- */
+        window.claimWorkshopVisit = function () {
+            const paid = claimOnce('bench:firstopen', 10);
+            if (paid) { cribFeedback('\u{1F527} Electronics bench powered up (+' + paid + ' BITZ)'); }
+        };
+        window.claimPcbSolved = function () {
+            const paid = claimOnce('bench:pcb', 25);
+            cribFeedback('✓ PCB routed correctly' + (paid ? ' (+' + paid + ' BITZ)' : ''));
+        };
+        window.claimSolderDone = function () {
+            const paid = claimOnce('bench:solder', 25);
+            cribFeedback('✓ Three clean solder joints' + (paid ? ' (+' + paid + ' BITZ)' : ''));
+        };
+        window.claimRoverScan = function () {
+            const paid = claimOnce('rover:firstscan', 15);
+            cribFeedback('\u{1F916} Rover sweep complete' + (paid ? ' (+' + paid + ' BITZ)' : ''));
+        };
+        window.claimPlushieSquish = function () {
+            const paid = claimOnce('plushie:firstsquish', 10);
+            playSfx('plush');
+            cribFeedback('\u{1F9F8} Squish!' + (paid ? ' (+' + paid + ' BITZ)' : ''));
+        };
+
+        window.claimPinballVisit = function () {
+            const paid = claimOnce('pinball:firstplay', 20);
+            cribFeedback('\u25C9 CYBERBALL 2099 booting' + (paid ? ' (+' + paid + ' BITZ)' : ''));
+        };
+
+        window.claimTrainWhistle = function () {
+            const paid = claimOnce('train:firstwhistle', 15);
+            cribFeedback('\u{1F682} PACKET EXPRESS \u2014 whistle sounded' + (paid ? ' (+' + paid + ' BITZ)' : ''));
+        };
+
+        function syncTrainUI() {
+            const badge = document.getElementById('trainRunBadge');
+            if (badge) {
+                badge.textContent = trainSavedConfig.running ? 'RUN' : 'STOP';
+                badge.className = 'font-pixel text-[7px] px-1 rounded ' +
+                    (trainSavedConfig.running ? 'text-[#39ff14]' : 'text-[#ff5da2]');
+            }
+            document.querySelectorAll('[data-train-speed]').forEach(function (b) {
+                const on = b.getAttribute('data-train-speed') === trainSavedConfig.speed;
+                b.classList.toggle('text-[#fff01f]', on);
+                b.classList.toggle('border-[#fff01f]', on);
+            });
+        }
+
+        function setRgbMode(mode) {
+            playSfx('click');
+            rgbSavedConfig.mode = mode;
+            applyRgbConfig();
+            saveCribProgress();
+            cribFeedback('RGB lighting mode: ' + mode.toUpperCase());
+        }
+
+        function setRgbBrightness(value) {
+            rgbSavedConfig.brightness = Math.max(0, Math.min(1.5, Number(value) || 0));
+            applyRgbConfig();
+            saveCribProgress();
+        }
+
+        function setRgbHue(value) {
+            rgbSavedConfig.hue = Math.max(0, Math.min(1, Number(value) || 0));
+            if (rgbSavedConfig.mode === 'off') { rgbSavedConfig.mode = 'static'; }
+            applyRgbConfig();
+            saveCribProgress();
+        }
+
+        /* Keeps the studio's sliders and mode buttons showing what the room is
+           actually doing -- including after a save is restored. */
+        function syncDecorStudioUI() {
+            const b = document.getElementById('rgbBrightness');
+            const h = document.getElementById('rgbHue');
+            if (b && document.activeElement !== b) { b.value = String(rgbSavedConfig.brightness); }
+            if (h && document.activeElement !== h) { h.value = String(rgbSavedConfig.hue); }
+            document.querySelectorAll('[data-rgb-mode]').forEach(function (btn) {
+                const on = btn.getAttribute('data-rgb-mode') === rgbSavedConfig.mode;
+                btn.classList.toggle('border-[#39ff14]', on);
+                btn.classList.toggle('text-[#39ff14]', on);
+            });
+            const label = document.getElementById('rgbModeLabel');
+            if (label) { label.textContent = rgbSavedConfig.mode.toUpperCase(); }
+            document.querySelectorAll('[data-theme-id]').forEach(function (btn) {
+                const on = btn.getAttribute('data-theme-id') === (cribSavedTheme || 'wood');
+                btn.classList.toggle('border-[#fff01f]', on);
+            });
+        }
+
+        /* The hex wall tiles live in the 3D room now, so this drives the real
+           lighting rig through the one RGB controller crib3d.js owns instead
+           of recolouring SVG polygons that no longer exist. */
         function cycleNanoleafColors() {
             playSfx('powerup');
             nanoleafPaletteIdx = (nanoleafPaletteIdx + 1) % NANOLEAF_PALETTES.length;
-            const colors = NANOLEAF_PALETTES[nanoleafPaletteIdx];
-            const hexes = document.querySelectorAll('.nanoleaf-hex');
-            hexes.forEach((poly, i) => {
-                poly.setAttribute('fill', colors[i % colors.length]);
+            const preset = NANOLEAF_PALETTES[nanoleafPaletteIdx];
+            if (window.setCrib3DRGB) {
+                window.setCrib3DRGB({ mode: preset.mode, hue: preset.hue, speed: preset.speed });
+            }
+            rgbSavedConfig.mode = preset.mode;
+            rgbSavedConfig.hue = preset.hue;
+            rgbSavedConfig.speed = preset.speed;
+            saveCribProgress();
+            syncDecorStudioUI();
+            const paid = claimOnce('decor:rgbfirstsync', 5);
+            cribFeedback('⬢ Hex wall + ceiling RGB set to ' + preset.name +
+                         (paid ? ' (+5 BITZ)' : ''));
+        }
+
+        // -----------------------------------------------------------------
+        // CYBER-DECK CHALLENGE
+        //
+        // A real quiz: the answer is checked, a wrong answer costs the streak,
+        // and every question explains itself afterwards. Each question pays
+        // out at most once ever (claimOnce), so replaying is for the streak
+        // and the knowledge, not for farming BITZ.
+        //
+        // Every fact below is standard, verifiable security guidance. Nothing
+        // here is invented, and nothing claims to inspect the visitor's own
+        // machine or network.
+        // -----------------------------------------------------------------
+        const DECK_CHALLENGES = [
+            {
+                id: 'q-mfa', diff: 'EASY', topic: 'ACCOUNT SECURITY',
+                q: 'Why does multi-factor authentication help even when your password has already leaked?',
+                choices: [
+                    'It changes your password automatically',
+                    'Signing in needs a second, separate factor the attacker does not have',
+                    'It hides your username from websites',
+                    'It encrypts the whole hard drive'
+                ],
+                ans: 1,
+                why: 'MFA adds a second independent step - a code, passkey or hardware key. A stolen password on its own is no longer enough to finish a sign-in.'
+            },
+            {
+                id: 'q-phish-link', diff: 'EASY', topic: 'PHISHING',
+                q: 'An email says your account will close today and links to "secure-login-verify.example.net". What is the strongest first move?',
+                choices: [
+                    'Click the link but type the password slowly',
+                    'Reply asking whether the message is genuine',
+                    'Ignore the link and open the service yourself from a bookmark or typed address',
+                    'Forward it to everyone as a warning'
+                ],
+                ans: 2,
+                why: 'Urgency plus a look-alike domain is the classic phishing pattern. Reaching the site through your own bookmark means the attacker never chooses where you land.'
+            },
+            {
+                id: 'q-updates', diff: 'EASY', topic: 'PATCHING',
+                q: 'What is the main security reason to install operating system and browser updates promptly?',
+                choices: [
+                    'They make the device run faster',
+                    'They close known vulnerabilities that attackers already have exploits for',
+                    'They free up disk space',
+                    'They reset all your passwords'
+                ],
+                ans: 1,
+                why: 'Once a patch ships, the flaw it fixes is public. Unpatched machines are the easiest targets because the exploit is already written.'
+            },
+            {
+                id: 'q-pwmgr', diff: 'MEDIUM', topic: 'PASSWORDS',
+                q: 'What is the biggest security benefit of a password manager?',
+                choices: [
+                    'It makes every password short enough to remember',
+                    'It lets every account have a long, unique password so one breach cannot spread',
+                    'It emails your passwords to you as a backup',
+                    'It removes the need for any kind of login'
+                ],
+                ans: 1,
+                why: 'Reused passwords let one breached site unlock the rest - credential stuffing. A manager makes unique, long passwords practical for every account.'
+            },
+            {
+                id: 'q-https', diff: 'MEDIUM', topic: 'WEB SAFETY',
+                q: 'A phishing site shows a padlock and a valid HTTPS certificate. What does that actually prove?',
+                choices: [
+                    'The site is owned by a trustworthy company',
+                    'Only that traffic to that domain is encrypted - not that the domain is honest',
+                    'The site has been checked for malware',
+                    'The site cannot collect your password'
+                ],
+                ans: 1,
+                why: 'Certificates are cheap and automated. HTTPS protects the data in transit; it says nothing about who is on the other end. Always read the domain itself.'
+            },
+            {
+                id: 'q-wifi', diff: 'MEDIUM', topic: 'NETWORKS',
+                q: 'On untrusted public Wi-Fi, which habit reduces risk the most?',
+                choices: [
+                    'Turning the screen brightness down',
+                    'Using HTTPS sites and a trusted VPN, and avoiding admin tasks',
+                    'Renaming your device to something anonymous',
+                    'Switching the Wi-Fi channel'
+                ],
+                ans: 1,
+                why: 'Shared networks let others see traffic patterns and attempt interception. Encryption in transit plus leaving sensitive admin work for a trusted network is what actually helps.'
+            },
+            {
+                id: 'q-backup', diff: 'MEDIUM', topic: 'RANSOMWARE',
+                q: 'Which backup arrangement best survives a ransomware attack?',
+                choices: [
+                    'A second folder on the same drive',
+                    'A permanently connected external disk',
+                    'An offline or versioned copy the live machine cannot silently overwrite',
+                    'Keeping the files open in a cloud editor'
+                ],
+                ans: 2,
+                why: 'Ransomware encrypts everything it can reach, including attached drives and synced folders. A copy that is offline, immutable or versioned is the one that comes back.'
+            },
+            {
+                id: 'q-social', diff: 'HARD', topic: 'SOCIAL ENGINEERING',
+                q: 'Someone calls claiming to be IT, knows your manager’s name, and asks for the code just sent to your phone. What is happening?',
+                choices: [
+                    'A routine support check - internal staff may ask for codes',
+                    'An MFA-fatigue or real-time phishing attempt; one-time codes are never given to callers',
+                    'A test that you should pass by reading only half the code',
+                    'A wrong number'
+                ],
+                ans: 1,
+                why: 'Knowing public details is easy and builds false trust. A one-time code is the second factor itself - legitimate support never needs it. Hang up and call back on a known number.'
+            },
+            {
+                id: 'q-lateral', diff: 'HARD', topic: 'DEFENCE IN DEPTH',
+                q: 'Why do defenders segment a network instead of relying on one strong perimeter firewall?',
+                choices: [
+                    'Segmentation makes the internet connection faster',
+                    'So one compromised machine cannot freely reach everything else',
+                    'Because firewalls expire after a year',
+                    'To avoid needing passwords inside the network'
+                ],
+                ans: 1,
+                why: 'Attackers expect to get one foothold. Segmentation and least privilege limit lateral movement, turning a single compromise into a contained one.'
+            },
+            {
+                id: 'q-leastpriv', diff: 'HARD', topic: 'ACCESS CONTROL',
+                q: 'What does the principle of least privilege mean in practice?',
+                choices: [
+                    'Everyone shares one administrator account for simplicity',
+                    'Each account and process gets only the access its job needs, and no more',
+                    'Privileges are granted once and never reviewed',
+                    'Only the newest employees get restricted accounts'
+                ],
+                ans: 1,
+                why: 'Least privilege shrinks the blast radius of any single mistake or compromise, and it is why daily work should not happen in an administrator account.'
+            }
+        ];
+
+        let deckCurrent = null;
+        let deckAsked = [];
+        let deckScore = 0;
+        let deckStreak = 0;
+        let deckBestStreak = 0;
+        let deckAnswered = 0;
+        let deckCorrect = 0;
+        let deckLocked = false;
+        const DECK_PAYOUT = { EASY: 10, MEDIUM: 20, HARD: 30 };
+
+        function deckPickQuestion() {
+            // Work through the bank before repeating anything.
+            let pool = DECK_CHALLENGES.filter(function (c) { return deckAsked.indexOf(c.id) === -1; });
+            if (!pool.length) { deckAsked = []; pool = DECK_CHALLENGES.slice(); }
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function startDeckChallenge() {
+            deckCurrent = deckPickQuestion();
+            deckAsked.push(deckCurrent.id);
+            deckLocked = false;
+            renderDeckChallenge();
+        }
+
+        function renderDeckChallenge() {
+            const host = document.getElementById('deckQuestionHost');
+            const choicesEl = document.getElementById('deckChoices');
+            const why = document.getElementById('deckWhy');
+            const next = document.getElementById('deckNextBtn');
+            if (!host || !choicesEl) { return; }
+
+            const c = deckCurrent;
+            host.textContent = '';
+
+            const meta = document.createElement('div');
+            meta.className = 'flex items-center justify-between gap-2 mb-2';
+            const diff = document.createElement('span');
+            const diffColour = c.diff === 'EASY' ? 'text-[#39ff14] border-[#39ff14]'
+                             : c.diff === 'MEDIUM' ? 'text-[#fff01f] border-[#fff01f]'
+                             : 'text-[#ff5da2] border-[#ff5da2]';
+            diff.className = 'font-pixel text-[8px] px-1.5 py-0.5 border rounded ' + diffColour;
+            diff.textContent = c.diff;
+            const topic = document.createElement('span');
+            topic.className = 'font-pixel text-[8px] text-cyan-300';
+            topic.textContent = c.topic;
+            meta.appendChild(diff);
+            meta.appendChild(topic);
+            host.appendChild(meta);
+
+            const qEl = document.createElement('p');
+            qEl.className = 'text-sm text-cyan-100 leading-snug text-left';
+            qEl.textContent = c.q;             // textContent: question text is never parsed as HTML
+            host.appendChild(qEl);
+
+            choicesEl.textContent = '';
+            c.choices.forEach(function (label, i) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'deck-choice w-full text-left px-3 py-2 rounded bg-[#120b22] border border-purple-700 ' +
+                              'text-xs text-gray-100 hover:bg-[#1d1436] hover:border-cyan-400 transition';
+                b.textContent = String.fromCharCode(65 + i) + '.  ' + label;
+                b.addEventListener('click', function () { answerDeckChallenge(i, b); });
+                choicesEl.appendChild(b);
             });
-            state.bitz += 5;
-            updateStatsUI();
-            const moodText = document.getElementById('roomCritterMoodText');
-            if (moodText) moodText.textContent = '⬢ RGB SYNCED! +5';
+
+            if (why) { why.classList.add('hidden'); why.textContent = ''; }
+            if (next) { next.classList.add('hidden'); }
+            updateDeckScoreboard('Select the best answer.');
         }
 
-        function guessDeckDigit(digit) {
-            playSfx('coin');
-            state.bitz += 30;
-            updateStatsUI();
-            const msg = document.getElementById('deckResultMsg');
-            const box = document.getElementById('deckPuzzleBox');
-            if (msg) msg.textContent = `✓ DECRYPTED SUCCESS! (+30 BITZ)`;
-            if (box) box.textContent = `[ 7 F 4 B 9 ]`;
-            setTimeout(() => {
-                if (msg) msg.textContent = 'Status: Ready for next packet';
-                if (box) box.textContent = `[ 3 _ 8 _ 1 ]`;
-            }, 3200);
+        function answerDeckChallenge(index, btn) {
+            if (deckLocked || !deckCurrent) { return; }
+            deckLocked = true;
+            const c = deckCurrent;
+            const right = index === c.ans;
+            deckAnswered++;
+
+            const buttons = document.querySelectorAll('#deckChoices .deck-choice');
+            buttons.forEach(function (b, i) {
+                b.disabled = true;
+                b.classList.remove('hover:bg-[#1d1436]', 'hover:border-cyan-400');
+                if (i === c.ans) {
+                    b.classList.remove('border-purple-700');
+                    b.classList.add('border-[#39ff14]', 'text-[#39ff14]', 'bg-[#04120b]');
+                } else if (i === index) {
+                    b.classList.remove('border-purple-700');
+                    b.classList.add('border-[#ff0055]', 'text-[#ff8fb0]', 'bg-[#1a0610]');
+                } else {
+                    b.classList.add('opacity-50');
+                }
+            });
+
+            let paid = 0;
+            if (right) {
+                deckCorrect++;
+                deckStreak++;
+                if (deckStreak > deckBestStreak) { deckBestStreak = deckStreak; }
+                deckScore += DECK_PAYOUT[c.diff];
+                // Each question pays once, ever. Replays still build the streak.
+                paid = claimOnce('deck:' + c.id, DECK_PAYOUT[c.diff]);
+                playSfx(paid ? 'coin' : 'click');
+            } else {
+                deckStreak = 0;
+                playSfx('hit');
+            }
+
+            const why = document.getElementById('deckWhy');
+            if (why) {
+                why.textContent = '';
+                const head = document.createElement('div');
+                head.className = 'font-pixel text-[9px] mb-1 ' + (right ? 'text-[#39ff14]' : 'text-[#ff5da2]');
+                head.textContent = right
+                    ? (paid ? '✓ CORRECT  (+' + paid + ' BITZ)' : '✓ CORRECT  (already banked)')
+                    : '✗ NOT QUITE';
+                const body = document.createElement('div');
+                body.className = 'text-xs text-gray-200 leading-snug';
+                body.textContent = c.why;
+                why.appendChild(head);
+                why.appendChild(body);
+                why.classList.remove('hidden');
+            }
+
+            const next = document.getElementById('deckNextBtn');
+            if (next) { next.classList.remove('hidden'); }
+
+            saveCribProgress();
+            updateDeckScoreboard(right ? 'Nice work.' : 'Read the explanation, then try the next packet.');
+
+            if (deckBestStreak >= 5) {
+                const badge = document.getElementById('badgeDeck');
+                if (badge) {
+                    badge.classList.remove('opacity-60');
+                    badge.classList.add('border-cyan-400');
+                }
+            }
         }
 
+        function updateDeckScoreboard(status) {
+            const set = function (id, value) {
+                const el = document.getElementById(id);
+                if (el) { el.textContent = value; }
+            };
+            set('deckScore', deckScore);
+            set('deckStreak', deckStreak);
+            set('deckBestStreak', deckBestStreak);
+            set('deckAccuracy', deckAnswered ? Math.round((deckCorrect / deckAnswered) * 100) + '%' : '--');
+            set('deckBanked', DECK_CHALLENGES.filter(function (c) {
+                return hasClaimed('deck:' + c.id);
+            }).length + ' / ' + DECK_CHALLENGES.length);
+            if (status) { set('deckResultMsg', status); }
+        }
+
+        /* Clicking a gadget in the room. The vitals effects repeat -- feeding
+           and resting your critter is the game -- but the BITZ bonus for each
+           gadget is paid only the first time it is discovered, so holding a
+           button down no longer mints currency. */
         function inspectGamerGear(itemType) {
-            const moodText = document.getElementById('roomCritterMoodText');
             const toast = document.getElementById('petActionToast');
             const critter = CRITTER_DB.find(c => c.id === state.activeCritterId) || CRITTER_DB[0];
+            const bonus = function (amount) {
+                const paid = claimOnce('gear:' + itemType, amount);
+                return paid ? ' (+' + paid + ' BITZ)' : '';
+            };
 
             if (itemType === 'globe') {
                 playSfx('powerup');
-                state.bitz += 5;
-                if (moodText) moodText.textContent = '🌐 GLOBAL NODE PING';
-                if (toast) toast.textContent = `Holographic World Node pinged successfully! All secure. (+5 BITZ)`;
+                if (toast) toast.textContent = 'Holo-globe threat map: a visualisation of published global incident reporting, not a live scan.' + bonus(5);
             } else if (itemType === 'pctower') {
                 playSfx('powerup');
-                state.bitz += 10;
-                if (moodText) moodText.textContent = '⚡ RTX OVERCLOCK!';
-                if (toast) toast.textContent = `${critter.name} boosted the liquid-cooled RTX Gaming Rig! (+10 BITZ)`;
+                if (toast) toast.textContent = critter.name + ' tuned the liquid-cooled rig\u2019s fan curve.' + bonus(10);
             } else if (itemType === 'server') {
                 playSfx('coin');
-                state.bitz += 10;
-                if (moodText) moodText.textContent = '🛡️ FIREWALL 100%';
-                if (toast) toast.textContent = `Home-Lab Server Rack & Hardware Firewall: Zero intrusions detected! (+10 BITZ)`;
+                // Simulated only. Nothing here touches the visitor's real
+                // machine, network or firewall, and the wording says so.
+                if (toast) toast.textContent = 'Home-lab rack: simulated firewall drill complete \u2014 a demonstration of log review, not a scan of your own network.' + bonus(10);
             } else if (itemType === 'pegboard') {
                 playSfx('click');
                 state.happy = Math.min(100, state.happy + 8);
-                if (moodText) moodText.textContent = '🎮 VR GEAR READY!';
-                if (toast) toast.textContent = `Checked DualSense controllers & Cyber VR Visor on the wall pegboard!`;
+                if (toast) toast.textContent = 'Checked the controllers and VR visor on the pegboard. ' + critter.name + ' approves. (+8 HAPPY)';
             } else if (itemType === 'chair') {
                 playSfx('coin');
                 state.energy = Math.min(100, state.energy + 10);
-                state.bitz += 5;
-                if (moodText) moodText.textContent = '💺 ERGO BOOST!';
-                if (toast) toast.textContent = `Pro Cyber-Racing Chair reclined! +10% Core Charge & +5 BITZ!`;
+                if (toast) toast.textContent = 'Reclined the racing chair. (+10 CORE CHARGE)' + bonus(5);
             } else if (itemType === 'fridge') {
                 playSfx('powerup');
                 state.hunger = Math.min(100, state.hunger + 15);
                 state.energy = Math.min(100, state.energy + 15);
-                if (moodText) moodText.textContent = '🧊 CYBER-FIZZ!';
-                if (toast) toast.textContent = `Grabbed an ice-cold Cyber-Fizz from the RGB Mini-Fridge! (+15 NRG & Hunger)`;
+                if (toast) toast.textContent = 'An ice-cold Cyber-Fizz from the mini-fridge. (+15 NRG, +15 HUNGER)';
             } else if (itemType === 'printer3d') {
                 playSfx('coin');
-                state.bitz += 10;
-                if (moodText) moodText.textContent = '🖨️ 3D PRINTED!';
-                if (toast) toast.textContent = `3D Printer fabricated a custom glowing Cyber-Bone & mechanical keycap! (+10 BITZ)`;
+                if (toast) toast.textContent = 'The 3D printer fabricated a glowing cyber-bone and a spare keycap.' + bonus(10);
             } else if (itemType === 'petfeeder') {
                 playSfx('powerup');
                 state.hunger = Math.min(100, state.hunger + 20);
                 state.happy = Math.min(100, state.happy + 15);
-                if (moodText) moodText.textContent = '🦴 HOLO-TREAT!';
-                if (toast) toast.textContent = `${critter.name} munched a Smart Dispenser Holo-Bone & chased the Tennis-Byte!`;
+                if (toast) toast.textContent = critter.name + ' munched a holo-bone from the smart feeder. (+20 HUNGER, +15 HAPPY)';
             } else if (itemType === 'drone') {
                 playSfx('powerup');
-                state.bitz += 10;
-                if (moodText) moodText.textContent = '🛸 DRONE SCAN OK!';
-                if (toast) toast.textContent = `Holo-Patrol Drone scanned the Digital Crib perimeter: 100% Secure! (+10 BITZ)`;
+                if (toast) toast.textContent = 'The patrol drone flew a simulated perimeter route around the crib \u2014 a room animation, not a real network check.' + bonus(10);
             } else if (itemType === 'ledboard') {
                 playSfx('click');
-                state.bitz += 5;
-                const msgs = ['PAW: SECURE!', 'CRITTERS HQ', 'ZERO TRUST!', '100% UPTIME'];
-                const wallText = document.getElementById('wallMatrixText');
-                if (wallText) {
-                    const next = msgs[Math.floor(Math.random() * msgs.length)];
-                    wallText.textContent = next;
-                }
-                if (moodText) moodText.textContent = '📟 MATRIX UPDATED';
+                if (toast) toast.textContent = 'The LED matrix scrolled a new slogan across the back wall.' + bonus(5);
             } else if (itemType === 'shelf') {
                 playSfx('coin');
-                state.bitz += 5;
-                if (moodText) moodText.textContent = '📚 LAVA LAMP ON!';
-                if (toast) toast.textContent = `Inspected the Cyber Collectibles Shelf & Lava Lamp! (+5 BITZ)`;
+                if (toast) toast.textContent = 'Browsed the collectibles shelf, the holo-crystal and the lava lamp.' + bonus(5);
             } else if (itemType === 'subwoofer') {
                 playSfx('powerup');
-                state.bitz += 5;
                 if (!isMusicPlaying) toggleMusicPlayback();
-                if (moodText) moodText.textContent = '🔊 BASS DROPPED!';
-                if (toast) toast.textContent = `RGB Subwoofer & Haptic Pad engaged — synth beats pumping! (+5 BITZ)`;
+                if (toast) toast.textContent = 'Subwoofer and haptic pad engaged \u2014 the boombox is running.' + bonus(5);
             }
             updateStatsUI();
         }
 
+        // -----------------------------------------------------------------
+        // CRIB TERMINAL
+        //
+        // A simulated console. It recognises a fixed list of commands and does
+        // nothing else: there is no shell, no eval, and no way to reach the
+        // visitor's machine. Everything a visitor types is written with
+        // textContent, never innerHTML, so a command like
+        // <img src=x onerror=...> is displayed as text rather than parsed.
+        // -----------------------------------------------------------------
+
+        /* Appends one line. `parts` is a list of strings or
+           { text, cls } chunks -- the class comes from this file, the text may
+           come from the visitor, and the two never swap places. */
+        function terminalLine(parts) {
+            const log = document.getElementById('terminalLog');
+            if (!log) { return; }
+            const div = document.createElement('div');
+            (Array.isArray(parts) ? parts : [parts]).forEach(function (part) {
+                if (part === null || part === undefined) { return; }
+                if (typeof part === 'string') {
+                    div.appendChild(document.createTextNode(part));
+                    return;
+                }
+                const span = document.createElement('span');
+                if (part.cls) { span.className = part.cls; }
+                span.textContent = String(part.text);
+                div.appendChild(span);
+            });
+            log.appendChild(div);
+            // Keep the log from growing without bound in a long session.
+            while (log.childElementCount > 200) { log.removeChild(log.firstElementChild); }
+            log.scrollTop = log.scrollHeight;
+        }
+
+        const TERMINAL_COMMANDS = {
+            help: {
+                blurb: 'list every command',
+                run: function () {
+                    terminalLine([{ text: 'AVAILABLE COMMANDS', cls: 'text-[#fff01f] font-bold' }]);
+                    Object.keys(TERMINAL_COMMANDS).sort().forEach(function (name) {
+                        terminalLine([
+                            { text: '  ' + name.toUpperCase().padEnd(10, ' '), cls: 'text-yellow-300' },
+                            TERMINAL_COMMANDS[name].blurb
+                        ]);
+                    });
+                }
+            },
+            bitz: {
+                blurb: 'show your BITZ balance',
+                run: function () {
+                    // A balance query, not a faucet. The one-off discovery
+                    // bonus is paid through the same ledger as everything else.
+                    const paid = claimOnce('terminal:firstbitz', 25);
+                    if (paid) {
+                        playSfx('coin');
+                        terminalLine([{ text: 'FIRST LOGIN BONUS: +25 BITZ', cls: 'text-[#39ff14]' }]);
+                    }
+                    terminalLine('BALANCE: ' + state.bitz + ' BITZ   LEVEL ' + state.level + '   XP ' + state.xp + '/100');
+                }
+            },
+            stats: {
+                blurb: 'show your critter\u2019s vitals',
+                run: function () {
+                    const critter = CRITTER_DB.find(function (c) { return c.id === state.activeCritterId; }) || CRITTER_DB[0];
+                    terminalLine([{ text: critter.name, cls: 'text-[#fff01f]' }, '  ' + critter.type]);
+                    terminalLine('HUNGER ' + state.hunger + '%   ENERGY ' + state.energy + '%   HAPPY ' + state.happy + '%');
+                }
+            },
+            pillars: {
+                blurb: 'the four CyberCritters pillars',
+                run: function () {
+                    ['01. Blog & Research', '02. Security Updates',
+                     '03. Practical Guidance', '04. Awareness & Outreach'].forEach(function (p) {
+                        terminalLine([{ text: '  ' + p, cls: 'text-cyan-300' }]);
+                    });
+                    terminalLine('Open the blog window to read the published articles behind each pillar.');
+                }
+            },
+            articles: {
+                blurb: 'list the latest published articles',
+                run: function () {
+                    if (!BLOG_POSTS.length) {
+                        terminalLine('No articles loaded yet \u2014 try again in a moment.');
+                        return;
+                    }
+                    terminalLine([{ text: 'LATEST PUBLISHED INTEL', cls: 'text-[#fff01f] font-bold' }]);
+                    BLOG_POSTS.slice(0, 5).forEach(function (p) {
+                        terminalLine([{ text: '  \u2022 ', cls: 'text-cyan-300' }, p.title]);
+                    });
+                    openWindow('win-blog');
+                }
+            },
+            socials: {
+                blurb: 'open the community portal',
+                run: function () {
+                    terminalLine('Opening the community portal\u2026');
+                    openWindow('win-socials');
+                }
+            },
+            deck: {
+                blurb: 'open the Cyber-Deck challenge',
+                run: function () {
+                    terminalLine('Loading the Cyber-Deck question bank\u2026');
+                    openWindow('win-deck');
+                }
+            },
+            arcade: {
+                blurb: 'open the arcade cabinet',
+                run: function () {
+                    terminalLine('Powering up the cabinet\u2026');
+                    if (window.openCyberArcade) { window.openCyberArcade(); }
+                    else { openWindow('win-arcade'); }
+                }
+            },
+            party: {
+                blurb: 'start the boombox',
+                run: function () {
+                    if (!isMusicPlaying) { toggleMusicPlayback(); }
+                    terminalLine([{ text: '\u266a Boombox running \u2014 original CyberCritters synth tracks.', cls: 'text-[#39ff14]' }]);
+                    openWindow('win-boombox');
+                }
+            },
+            scan: {
+                blurb: 'run the simulated SOC drill',
+                run: function () {
+                    // Explicitly a demonstration. It never touches the
+                    // visitor's computer, network or firewall.
+                    terminalLine([{ text: 'SIMULATED SOC DRILL', cls: 'text-[#fff01f] font-bold' }]);
+                    terminalLine('This is a training demonstration using scripted sample events.');
+                    terminalLine([{ text: 'It does NOT scan your computer, network or firewall.', cls: 'text-[#ff5da2]' }]);
+                    ['queued  \u2014 ingest sample log batch',
+                     'match   \u2014 2 events tagged "credential stuffing" (sample data)',
+                     'triage  \u2014 blocked at the simulated edge',
+                     'report  \u2014 drill complete'].forEach(function (line, i) {
+                        setTimeout(function () { terminalLine([{ text: '  ' + line, cls: 'text-cyan-300' }]); }, 350 * (i + 1));
+                    });
+                }
+            },
+            tip: {
+                blurb: 'one real security tip',
+                run: function () {
+                    const tips = [
+                        'Turn on multi-factor authentication for email first \u2014 it is the account used to reset all the others.',
+                        'A password manager matters because unique passwords stop one breach from unlocking everything.',
+                        'A padlock in the address bar means the connection is encrypted, not that the site is honest. Read the domain.',
+                        'Keep one backup copy offline or versioned, so ransomware cannot encrypt it along with the original.',
+                        'Nobody legitimate will ever ask you to read out a one-time code. That code IS the second factor.',
+                        'Install operating system and browser updates promptly \u2014 once a patch ships, the flaw it fixes is public.'
+                    ];
+                    terminalLine([{ text: tips[Math.floor(Math.random() * tips.length)], cls: 'text-[#39ff14]' }]);
+                }
+            },
+            whoami: {
+                blurb: 'show this session',
+                run: function () {
+                    terminalLine('guest@my-digital-crib \u2014 a local, per-browser session. Nothing you type here is sent anywhere.');
+                }
+            },
+            clear: {
+                blurb: 'clear the screen',
+                run: function () {
+                    const log = document.getElementById('terminalLog');
+                    if (log) { log.textContent = ''; }
+                    terminalLine([{ text: '> CRIB TERMINAL READY. TYPE HELP.', cls: 'text-cyan-300' }]);
+                }
+            }
+        };
+
         function handleTerminalCommand(e) {
             e.preventDefault();
             const input = document.getElementById('terminalInput');
-            const log = document.getElementById('terminalLog');
+            if (!input) { return; }
             const raw = input.value.trim();
-            if (!raw) return;
+            if (!raw) { return; }
+            input.value = '';
 
-            const cmd = raw.toLowerCase();
-            const appendLine = (html) => {
-                const div = document.createElement('div');
-                div.innerHTML = html;
-                log.appendChild(div);
-                log.scrollTop = log.scrollHeight;
-            };
-
-            appendLine(`<span class="text-cyan-300">> ${raw}</span>`);
+            // Echo exactly what was typed, as text.
+            terminalLine([{ text: '> ', cls: 'text-cyan-300' }, { text: raw, cls: 'text-cyan-100' }]);
             playSfx('click');
 
-            if (cmd === 'help') {
-                appendLine(`COMMANDS: <span class="text-yellow-300">HELP</span>, <span class="text-yellow-300">BITZ</span>, <span class="text-yellow-300">PILLARS</span>, <span class="text-yellow-300">SOCIALS</span>, <span class="text-yellow-300">PARTY</span>`);
-            } else if (cmd === 'bitz') {
-                state.bitz += 25;
-                updateStatsUI();
-                playSfx('coin');
-                appendLine(`+25 CYBER-BITZ GRANTED! BALANCE: ${state.bitz} BITZ.`);
-            } else if (cmd === 'pillars') {
-                appendLine(`01. Blog & Research | 02. Security Updates | 03. Practical Guidance | 04. Awareness & Outreach`);
-            } else if (cmd === 'socials') {
-                appendLine(`EMAIL: CyberCrittersCEO@gmail.com | DISCORD | REDDIT | BUYMEACOFFEE | LINKEDIN`);
-                openWindow('win-socials');
-            } else if (cmd === 'party') {
-                if (!isMusicPlaying) toggleMusicPlayback();
-                appendLine(`🎵 PARTY MODE ACTIVATED! SYNTH BEATS ENGAGED!`);
-            } else {
-                const gb = document.getElementById('guestbookList');
-                if (gb) {
-                    const entry = document.createElement('div');
-                    entry.className = 'bg-black/50 px-2 py-1 rounded border border-lime-500/30';
-                    entry.innerHTML = `<span class="text-lime-400 font-bold">@LocalGuardian:</span> ${raw}`;
-                    gb.prepend(entry);
-                }
-                appendLine(`Message posted to Digital Crib Guestbook!`);
-            }
+            const cmd = raw.toLowerCase().split(/\s+/)[0];
+            const entry = Object.prototype.hasOwnProperty.call(TERMINAL_COMMANDS, cmd)
+                ? TERMINAL_COMMANDS[cmd] : null;
 
-            input.value = '';
+            if (entry) {
+                entry.run();
+            } else {
+                // Anything unrecognised becomes a guestbook note rather than
+                // being executed. Still inserted as text, never as markup.
+                signGuestbook(raw);
+                terminalLine('Not a command \u2014 posted to the crib guestbook instead. Type HELP for the list.');
+            }
+        }
+
+        /* Guestbook entries are visitor input. Built from DOM nodes so the
+           text cannot become markup. */
+        function signGuestbook(message) {
+            const gb = document.getElementById('guestbookList');
+            if (!gb) { return; }
+            const entry = document.createElement('div');
+            entry.className = 'bg-black/50 px-2 py-1 rounded border border-lime-500/30';
+            const who = document.createElement('span');
+            who.className = 'text-lime-400 font-bold';
+            who.textContent = '@LocalGuardian: ';
+            entry.appendChild(who);
+            entry.appendChild(document.createTextNode(String(message).slice(0, 280)));
+            gb.prepend(entry);
+            while (gb.childElementCount > 30) { gb.removeChild(gb.lastElementChild); }
         }
 
         function updateClock() {
@@ -1581,10 +2979,40 @@
             const crtButton = document.getElementById('crtBtn');
             if (overlay) { overlay.style.display = state.crtEnabled ? 'block' : 'none'; }
             if (crtButton) { crtButton.textContent = state.crtEnabled ? 'CRT: ON' : 'CRT: OFF'; }
-            if (cribSavedTheme) { setRoomTheme(cribSavedTheme); }
+            // The 3D bridges are not ready yet; waitForRoomThenApply()
+            // below re-applies the saved theme once the room has booted.
+            if (cribSavedTheme) { syncDecorStudioUI(); }
 
             renderCritterEverywhere();
+
+            // Boombox: build the equalizer, paint the playlist and put the
+            // saved volume/shuffle choices back on the controls.
             createVisualizerBars();
+            renderTrackList();
+            const titleEl = document.getElementById('trackTitleDisplay');
+            if (titleEl) { titleEl.textContent = trackLabel(currentTrackIndex); }
+            const volEl = document.getElementById('musicVolume');
+            if (volEl) { volEl.value = String(musicVolume); }
+            setMusicVolume(musicVolume);
+            if (musicShuffle) {
+                const sb = document.getElementById('shuffleBtn');
+                if (sb) {
+                    sb.classList.add('text-[#fff01f]', 'border-[#fff01f]');
+                    sb.setAttribute('aria-pressed', 'true');
+                }
+            }
+
+            // Cyber-Deck: first question and the restored scoreboard.
+            startDeckChallenge();
+            updateDeckScoreboard('Select the best answer.');
+
+            // Anything already claimed must not offer its reward again.
+            refreshClaimedButtons();
+
+            // The lighting rig is restored once the 3D room has booted, since
+            // setCrib3DRGB only exists after crib3d.js initialises.
+            waitForRoomThenApply();
+
             updateClock();
             setInterval(updateClock, 10000);
 
@@ -1599,12 +3027,35 @@
                 // Only repaint if the reader already has the blog window open;
                 // otherwise openWindow('win-blog') renders it on demand and the
                 // article cover images are never fetched until then.
+                updatePillarCounts();
                 const blogWin = document.getElementById('win-blog');
                 if (blogWin && !blogWin.classList.contains('hidden')) { renderBlogPosts(); }
             });
 
             revealAdminTools();
         };
+
+        /* crib3d.js is a module, so it finishes booting after this script runs.
+           Hold the saved lighting and theme until its bridges exist, then
+           apply them once. Gives up quietly rather than polling forever. */
+        function waitForRoomThenApply() {
+            let tries = 0;
+            const tick = function () {
+                tries++;
+                if (window.crib3d && window.crib3d.ready && window.setCrib3DRGB) {
+                    applyRgbConfig();
+                    applyTrainConfig();
+                    if (cribSavedTheme) { window.setCrib3DTheme(cribSavedTheme); }
+                    if (cribSavedFloorGlow && window.setCrib3DFloorGlow) {
+                        window.setCrib3DFloorGlow(cribSavedFloorGlow);
+                    }
+                    syncDecorStudioUI();
+                    return;
+                }
+                if (tries < 200) { setTimeout(tick, 150); }
+            };
+            tick();
+        }
 
         // The article editor is admin-only. The crib just surfaces the link
         // when the blog admin console is already unlocked in this tab -- the

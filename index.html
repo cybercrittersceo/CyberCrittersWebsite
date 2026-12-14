@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=683371b2da" />
-    <link rel="stylesheet" href="pcos.css?v=f301940961" />
+    <link rel="stylesheet" href="crib.css?v=b8d0406461" />
+    <link rel="stylesheet" href="pcos.css?v=efc4a66577" />
     <script type="importmap">
     {
       "imports": {
@@ -357,6 +357,7 @@
                     <div onclick="setBlogCategory('01. BLOG & RESEARCH')" class="cursor-pointer group bg-gradient-to-br from-[#0e2238] to-[#0a1324] hover:from-[#132f4c] border-2 border-cyan-400/70 hover:border-[#00f3ff] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
                         <div class="space-y-1">
                             <span class="inline-block bg-cyan-950 border border-cyan-400 text-[#00f3ff] font-pixel text-[8px] px-2 py-0.5 rounded-md">01</span>
+                            <span id="pillarCount01" class="inline-block ml-1 font-pixel text-[8px] text-gray-400"></span>
                             <h3 class="font-pixel text-xs text-white group-hover:text-[#00f3ff]">Blog and Research</h3>
                             <p class="text-xs text-gray-300 leading-tight">Newsletters and readable research that turn digital developments into useful takeaways.</p>
                         </div>
@@ -383,6 +384,7 @@
                     <div onclick="setBlogCategory('02. SECURITY UPDATES')" class="cursor-pointer group bg-gradient-to-br from-[#291d12] to-[#14101d] hover:from-[#382717] border-2 border-amber-400/70 hover:border-[#fff01f] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
                         <div class="space-y-1">
                             <span class="inline-block bg-amber-950 border border-amber-400 text-[#fff01f] font-pixel text-[8px] px-2 py-0.5 rounded-md">02</span>
+                            <span id="pillarCount02" class="inline-block ml-1 font-pixel text-[8px] text-gray-400"></span>
                             <h3 class="font-pixel text-xs text-white group-hover:text-[#fff01f]">Security Updates</h3>
                             <p class="text-xs text-gray-300 leading-tight">Critical alerts and platform changes worth acting on quickly.</p>
                         </div>
@@ -411,6 +413,7 @@
                     <div onclick="setBlogCategory('03. PRACTICAL GUIDANCE')" class="cursor-pointer group bg-gradient-to-br from-[#12291e] to-[#0d1522] hover:from-[#193b2a] border-2 border-lime-400/70 hover:border-[#39ff14] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
                         <div class="space-y-1">
                             <span class="inline-block bg-lime-950 border border-lime-400 text-[#39ff14] font-pixel text-[8px] px-2 py-0.5 rounded-md">03</span>
+                            <span id="pillarCount03" class="inline-block ml-1 font-pixel text-[8px] text-gray-400"></span>
                             <h3 class="font-pixel text-xs text-white group-hover:text-[#39ff14]">Practical Guidance</h3>
                             <p class="text-xs text-gray-300 leading-tight">Clear next steps for safer homes, devices, and daily habits.</p>
                         </div>
@@ -438,6 +441,7 @@
                     <div onclick="setBlogCategory('04. AWARENESS & OUTREACH')" class="cursor-pointer group bg-gradient-to-br from-[#24122e] to-[#0d1726] hover:from-[#331842] border-2 border-pink-400/70 hover:border-[#ff00a0] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
                         <div class="space-y-1">
                             <span class="inline-block bg-pink-950 border border-pink-400 text-[#ff00a0] font-pixel text-[8px] px-2 py-0.5 rounded-md">04</span>
+                            <span id="pillarCount04" class="inline-block ml-1 font-pixel text-[8px] text-gray-400"></span>
                             <h3 class="font-pixel text-xs text-white group-hover:text-[#ff00a0]">Awareness</h3>
                             <p class="text-xs text-gray-300 leading-tight">Community-focused education built to reduce risk and confusion.</p>
                         </div>
@@ -615,9 +619,21 @@
                         </div>
                     </div>
 
-                    <button onclick="claimCertReward()" class="y2k-btn w-full py-2 rounded font-pixel text-[9px] text-[#39ff14]">
+                    <button id="certClaimBtn" onclick="claimCertReward(event)" class="y2k-btn w-full py-2 rounded font-pixel text-[9px] text-[#39ff14]">
                         🐾 STAMP & REGISTER LOCAL GUARDIAN CERTIFICATE (+25 BITZ)
                     </button>
+                    <div class="flex gap-2">
+                        <button onclick="printGuardianCertificate()" class="y2k-btn flex-1 py-2 rounded font-pixel text-[9px] text-[#00f3ff]">
+                            🖨️ PRINT CERTIFICATE
+                        </button>
+                        <button onclick="downloadGuardianCertificate()" class="y2k-btn flex-1 py-2 rounded font-pixel text-[9px] text-[#fff01f]">
+                            ⬇️ DOWNLOAD PNG
+                        </button>
+                    </div>
+                    <p class="text-[9px] text-gray-500 leading-snug text-center">
+                        This is the personal Guardian certificate you fill in yourself. The official
+                        <em>Locally Owned &amp; Operated</em> charter is the separate tab above and is issued by CyberCritters.
+                    </p>
                 </div>
             </div>
         </div>
@@ -630,7 +646,7 @@
                     <span class="font-pixel text-[10px] text-white">CYBERCRITTERS_SOCIALS_&_CONTACT.URL</span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <button onclick="toggleSocialUrlConfig()" class="bg-[#1e1836] text-cyan-300 font-pixel text-[8px] px-2 py-0.5 border border-cyan-400 rounded hover:text-yellow-300" title="Configure Custom Form/Invite URLs">⚙️ URLS</button>
+                    
                     <button onclick="closeWindow('win-socials')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
                 </div>
             </div>
@@ -655,33 +671,11 @@
                     Copied to clipboard!
                 </div>
 
-                <!-- Optional URL Customizer Drawer (Allows setting exact Google Form / Discord invite URLs) -->
-                <div id="socialUrlConfigPanel" class="hidden bg-[#150d2a] border-2 border-[#fff01f] p-3 rounded space-y-2 text-xs">
-                    <div class="flex justify-between items-center">
-                        <span class="font-pixel text-[9px] text-[#fff01f]">⚙️ CONFIGURE OFFICIAL PORTAL URLS</span>
-                        <button onclick="resetSocialUrls()" class="text-pink-400 underline text-[11px]">Reset Defaults</button>
-                    </div>
-                    <p class="text-gray-300 text-[11px]">Paste your exact Google Form URL or invite code below (saved automatically in browser storage):</p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div>
-                            <label class="text-cyan-300 block">Contact Us Google Form URL:</label>
-                            <input id="cfgContactForm" type="text" class="w-full bg-black border border-cyan-500 px-2 py-1 rounded text-white text-xs"/>
-                        </div>
-                        <div>
-                            <label class="text-cyan-300 block">Volunteer Google Form URL:</label>
-                            <input id="cfgVolunteerForm" type="text" class="w-full bg-black border border-cyan-500 px-2 py-1 rounded text-white text-xs"/>
-                        </div>
-                        <div>
-                            <label class="text-cyan-300 block">Discord Invite URL:</label>
-                            <input id="cfgDiscordUrl" type="text" class="w-full bg-black border border-cyan-500 px-2 py-1 rounded text-white text-xs"/>
-                        </div>
-                        <div>
-                            <label class="text-cyan-300 block">Buy Me a Coffee URL:</label>
-                            <input id="cfgCoffeeUrl" type="text" class="w-full bg-black border border-cyan-500 px-2 py-1 rounded text-white text-xs"/>
-                        </div>
-                    </div>
-                    <button onclick="saveSocialUrls()" class="y2k-btn w-full py-1.5 rounded font-pixel text-[9px] text-[#39ff14]">💾 SAVE PORTAL LINKS</button>
-                </div>
+                <!-- The official portal links are site content, not a visitor
+                     setting. This site is statically hosted with no backend that
+                     could authorise a change, so there is no in-page editor:
+                     the links live in DEFAULT_SOCIAL_CONFIG in crib.js and are
+                     changed by editing and redeploying the site. -->
 
                 <!-- Official Social Link Cards Grid -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -862,26 +856,48 @@
             <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-deck')" ontouchstart="startDrag(event, 'win-deck')">
                 <div class="flex items-center gap-2">
                     <span>🎮</span>
-                    <span class="font-pixel text-[10px] text-white">CYBER_DECK // HACK-THE-PACKET PUZZLE</span>
+                    <span class="font-pixel text-[10px] text-white">CYBER_DECK // SECURITY CHALLENGE</span>
                 </div>
                 <button onclick="closeWindow('win-deck')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
-            <div class="p-4 space-y-3 text-center">
-                <div class="bg-black border-2 border-[#39ff14] p-3 rounded space-y-2">
-                    <div class="font-pixel text-[9px] text-[#39ff14]">SECURE YOUR PAW: PACKET DECODER</div>
-                    <p class="text-xs text-cyan-200">Decrypt the encrypted security key to bypass the firewall and earn +30 BITZ!</p>
-                    <div id="deckPuzzleBox" class="bg-[#04120b] border border-cyan-400 p-3 rounded font-mono text-base text-[#fff01f] tracking-widest">
-                        [ 7 _ 4 _ 9 ]
+            <div class="p-4 space-y-3">
+                <!-- Live scoreboard: real score, real streak, real accuracy -->
+                <div class="grid grid-cols-4 gap-1.5">
+                    <div class="bg-black/60 border border-cyan-500/50 rounded px-1.5 py-1 text-center">
+                        <div class="font-pixel text-[6px] text-cyan-300">SCORE</div>
+                        <div id="deckScore" class="font-pixel text-[11px] text-[#fff01f]">0</div>
                     </div>
-                    <div class="text-xs text-gray-300">Enter correct missing hex digit:</div>
-                    <div class="flex justify-center gap-2">
-                        <button onclick="guessDeckDigit('A')" class="y2k-btn px-3 py-1 font-pixel text-xs text-[#00f3ff]">A</button>
-                        <button onclick="guessDeckDigit('B')" class="y2k-btn px-3 py-1 font-pixel text-xs text-[#39ff14]">B</button>
-                        <button onclick="guessDeckDigit('F')" class="y2k-btn px-3 py-1 font-pixel text-xs text-[#fff01f]">F</button>
-                        <button onclick="guessDeckDigit('C')" class="y2k-btn px-3 py-1 font-pixel text-xs text-pink-400">C</button>
+                    <div class="bg-black/60 border border-lime-500/50 rounded px-1.5 py-1 text-center">
+                        <div class="font-pixel text-[6px] text-lime-300">STREAK</div>
+                        <div id="deckStreak" class="font-pixel text-[11px] text-[#39ff14]">0</div>
                     </div>
-                    <div id="deckResultMsg" class="text-xs text-lime-400 font-silk">Status: Ready to decode packet</div>
+                    <div class="bg-black/60 border border-pink-500/50 rounded px-1.5 py-1 text-center">
+                        <div class="font-pixel text-[6px] text-pink-300">BEST</div>
+                        <div id="deckBestStreak" class="font-pixel text-[11px] text-[#ff5da2]">0</div>
+                    </div>
+                    <div class="bg-black/60 border border-amber-500/50 rounded px-1.5 py-1 text-center">
+                        <div class="font-pixel text-[6px] text-amber-300">ACCURACY</div>
+                        <div id="deckAccuracy" class="font-pixel text-[11px] text-amber-200">--</div>
+                    </div>
                 </div>
+
+                <div class="bg-black border-2 border-[#39ff14] p-3 rounded space-y-3">
+                    <div id="deckQuestionHost" class="space-y-1"></div>
+                    <div id="deckChoices" class="space-y-1.5"></div>
+                    <div id="deckWhy" class="hidden bg-[#04120b] border border-cyan-500/40 rounded p-2"></div>
+                    <button id="deckNextBtn" onclick="startDeckChallenge()" class="hidden y2k-btn w-full py-2 rounded font-pixel text-[9px] text-[#00f3ff]">
+                        NEXT PACKET &#9654;
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 text-[10px]">
+                    <span id="deckResultMsg" class="text-lime-400 font-silk">Loading question bank&hellip;</span>
+                    <span class="text-gray-400 font-silk">BANKED <span id="deckBanked">0 / 0</span></span>
+                </div>
+                <p class="text-[9px] text-gray-500 leading-snug">
+                    Each question pays BITZ the first time you answer it correctly. Replays still build your streak.
+                    All questions cover standard, published security guidance.
+                </p>
             </div>
         </div>
 
@@ -907,32 +923,47 @@
                     </div>
                 </div>
 
-                <!-- Track Selection Buttons -->
+                <!-- Search + category filter -->
                 <div class="space-y-1.5">
-                    <div class="text-xs font-silk text-cyan-300">SELECT SYNTH TRACK:</div>
-                    <button onclick="selectTrack(0)" id="trackBtn0" class="w-full text-left px-3 py-1.5 rounded bg-[#1d1436] border border-cyan-400 text-sm flex justify-between items-center hover:bg-[#2a1d4d]">
-                        <span>01. Cyber-Crib Chiptune Groove</span>
-                        <span class="text-xs text-yellow-300">125 BPM</span>
-                    </button>
-                    <button onclick="selectTrack(1)" id="trackBtn1" class="w-full text-left px-3 py-1.5 rounded bg-[#120b22] border border-purple-700 text-sm flex justify-between items-center hover:bg-[#2a1d4d]">
-                        <span>02. Neon Arcade Nightdrive</span>
-                        <span class="text-xs text-pink-400">140 BPM</span>
-                    </button>
-                    <button onclick="selectTrack(2)" id="trackBtn2" class="w-full text-left px-3 py-1.5 rounded bg-[#120b22] border border-purple-700 text-sm flex justify-between items-center hover:bg-[#2a1d4d]">
-                        <span>03. Starlight Terrarium Lofi</span>
-                        <span class="text-xs text-lime-400">95 BPM</span>
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <input id="trackSearch" type="search" oninput="filterTracks(this.value)"
+                               placeholder="Search tracks…" aria-label="Search tracks"
+                               class="flex-1 bg-black border border-cyan-500/60 px-2 py-1 rounded text-xs text-cyan-100 focus:outline-none focus:border-[#00f3ff]"/>
+                        <span id="trackCount" class="font-pixel text-[7px] text-gray-400 shrink-0">24 / 24 TRACKS</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1">
+                        <button data-music-cat="ALL"       onclick="setMusicCategory('ALL')"       class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">ALL</button>
+                        <button data-music-cat="CHIPTUNE"  onclick="setMusicCategory('CHIPTUNE')"  class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">CHIP</button>
+                        <button data-music-cat="SYNTHWAVE" onclick="setMusicCategory('SYNTHWAVE')" class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">SYNTH</button>
+                        <button data-music-cat="LO-FI"     onclick="setMusicCategory('LO-FI')"     class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">LO-FI</button>
+                        <button data-music-cat="ARCADE"    onclick="setMusicCategory('ARCADE')"    class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">ARCADE</button>
+                        <button data-music-cat="AMBIENT"   onclick="setMusicCategory('AMBIENT')"   class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">AMBIENT</button>
+                    </div>
                 </div>
 
-                <!-- Transport Controls -->
-                <div class="flex gap-2">
-                    <button onclick="toggleMusicPlayback()" id="playPauseBtn" class="y2k-btn flex-1 py-2 rounded font-pixel text-[10px] text-[#39ff14]">
-                        ▶ PLAY SYNTH
-                    </button>
-                    <button onclick="stopMusicPlayback()" class="y2k-btn px-4 py-2 rounded font-pixel text-[10px] text-pink-400">
-                        ■ STOP
-                    </button>
+                <!-- Playlist (built by crib.js) -->
+                <div id="trackList" class="space-y-1 max-h-40 overflow-y-auto pr-0.5"></div>
+
+                <!-- Transport -->
+                <div class="flex gap-1.5">
+                    <button onclick="prevTrack()" title="Previous track" aria-label="Previous track" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-cyan-300">&#9198;</button>
+                    <button onclick="toggleMusicPlayback()" id="playPauseBtn" class="y2k-btn flex-1 py-2 rounded font-pixel text-[10px] text-[#39ff14]">&#9654; PLAY</button>
+                    <button onclick="nextTrack()" title="Next track" aria-label="Next track" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-cyan-300">&#9197;</button>
+                    <button onclick="haltMusicPlayback()" title="Stop" aria-label="Stop" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-pink-400">&#9632;</button>
+                    <button id="shuffleBtn" onclick="toggleShuffle()" title="Shuffle" aria-label="Shuffle" aria-pressed="false" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-gray-300 border">&#128256;</button>
                 </div>
+
+                <!-- Volume -->
+                <div class="flex items-center gap-2">
+                    <span class="font-pixel text-[7px] text-cyan-300 shrink-0">VOL</span>
+                    <input id="musicVolume" type="range" min="0" max="1" step="0.01" value="0.5"
+                           oninput="setMusicVolume(this.value)" aria-label="Volume"
+                           class="flex-1 accent-cyan-400"/>
+                    <span id="volumeLabel" class="font-pixel text-[7px] text-gray-300 shrink-0 w-8 text-right">50%</span>
+                </div>
+                <p class="text-[9px] text-gray-500 leading-snug">
+                    All tracks are original CyberCritters melodies synthesised in your browser &mdash; no recordings, no licensing needed.
+                </p>
             </div>
         </div>
 
@@ -957,34 +988,83 @@
                         <button data-quality="high"   onclick="window.setCrib3DQuality &amp;&amp; window.setCrib3DQuality('high')"   class="y2k-btn py-1 rounded font-pixel text-[7px]">HIGH</button>
                         <button data-quality="ultra"  onclick="window.setCrib3DQuality &amp;&amp; window.setCrib3DQuality('ultra')"  class="y2k-btn py-1 rounded font-pixel text-[7px]">ULTRA</button>
                     </div>
-                    <button onclick="window.resetCrib3DCamera &amp;&amp; window.resetCrib3DCamera()" class="y2k-btn w-full mt-2 py-1 rounded font-pixel text-[7px] text-[#00f3ff]">↺ RESET CAMERA VIEW</button>
-                    <p class="text-[10px] text-gray-400 mt-1.5 leading-snug">Drag to orbit · scroll to zoom · click any object to interact.</p>
+                    <button onclick="window.resetCrib3DCamera &amp;&amp; window.resetCrib3DCamera()" class="y2k-btn w-full mt-2 py-1 rounded font-pixel text-[7px] text-[#00f3ff]">↺ REFRAME ROOM VIEW</button>
+                    <p class="text-[10px] text-gray-400 mt-1.5 leading-snug">The room uses one fixed camera. Click any object in the room to interact with it.</p>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-pixel text-cyan-300 mb-2">ROOM COLOR THEME:</label>
+                    <label class="block text-xs font-pixel text-cyan-300 mb-2">ROOM THEME:</label>
                     <div class="grid grid-cols-2 gap-2">
-                        <button onclick="setRoomTheme('wood')" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-amber-400">
+                        <button data-theme-id="wood" onclick="setRoomTheme('wood')" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-amber-400">
                             <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-amber-900 to-yellow-400 border border-white"></span>
                             <span class="text-sm text-amber-200">Cozy Cyber-Wood</span>
                         </button>
-                        <button onclick="setRoomTheme('cyber')" class="y2k-btn p-2 rounded text-left flex items-center gap-2">
+                        <button data-theme-id="cyber" onclick="setRoomTheme('cyber')" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent">
                             <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-purple-900 to-cyan-400 border border-white"></span>
                             <span class="text-sm">Y2K Cyber Violet</span>
                         </button>
-                        <button onclick="setRoomTheme('matrix')" class="y2k-btn p-2 rounded text-left flex items-center gap-2">
+                        <button data-theme-id="matrix" onclick="setRoomTheme('matrix')" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent">
                             <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-black to-lime-400 border border-white"></span>
                             <span class="text-sm">Matrix Hacker</span>
                         </button>
-                        <button onclick="setRoomTheme('sunset')" class="y2k-btn p-2 rounded text-left flex items-center gap-2">
+                        <button data-theme-id="sunset" onclick="setRoomTheme('sunset')" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent">
                             <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-rose-900 to-amber-400 border border-white"></span>
-                            <span class="text-sm">Vapor Sunset</span>
+                            <span class="text-sm">Neon Sunset</span>
+                        </button>
+                        <button data-theme-id="ice" onclick="setRoomTheme('ice')" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent col-span-2">
+                            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-slate-800 to-sky-300 border border-white"></span>
+                            <span class="text-sm text-sky-200">Arctic Noir</span>
                         </button>
                     </div>
+                    <p class="text-[9px] text-gray-500 mt-1.5 leading-snug">Themes re-light the room and tint its wood and fabric. The original textures stay.</p>
+                </div>
+
+                <!-- Packet Express ceiling railway -->
+                <div class="border border-[#fff01f]/40 rounded p-2 bg-black/40 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-pixel text-[#fff01f]">PACKET EXPRESS TRAIN:</label>
+                        <span id="trainRunBadge" class="font-pixel text-[7px] px-1 rounded text-[#39ff14]">RUN</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="toggleTrain()" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#00f3ff]">ENGINE ON / OFF</button>
+                        <button onclick="soundTrainWhistle()" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#fff01f]">&#128682; WHISTLE</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button data-train-speed="scenic" onclick="setTrainSpeed('scenic')" class="y2k-btn py-1 rounded font-pixel text-[7px] border">SCENIC</button>
+                        <button data-train-speed="cruise" onclick="setTrainSpeed('cruise')" class="y2k-btn py-1 rounded font-pixel text-[7px] border">CRUISE</button>
+                        <button data-train-speed="hyper"  onclick="setTrainSpeed('hyper')"  class="y2k-btn py-1 rounded font-pixel text-[7px] border">HYPER</button>
+                    </div>
+                    <p class="text-[9px] text-gray-500 leading-snug">Runs on a suspended loop under the rafters, clear of the drone's patrol.</p>
+                </div>
+
+                <!-- The room's one RGB rig: hex wall tiles, desk underglow,
+                     keyboard, case fans, ceiling strip and string lights. -->
+                <div class="border border-[#00f3ff]/40 rounded p-2 bg-black/40 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-pixel text-[#00f3ff]">RGB LIGHTING RIG:</label>
+                        <span id="rgbModeLabel" class="font-pixel text-[7px] text-[#39ff14]">CYCLE</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button data-rgb-mode="cycle"  onclick="setRgbMode('cycle')"  class="y2k-btn py-1 rounded font-pixel text-[7px] border">CYCLE</button>
+                        <button data-rgb-mode="wave"   onclick="setRgbMode('wave')"   class="y2k-btn py-1 rounded font-pixel text-[7px] border">WAVE</button>
+                        <button data-rgb-mode="static" onclick="setRgbMode('static')" class="y2k-btn py-1 rounded font-pixel text-[7px] border">STATIC</button>
+                        <button data-rgb-mode="off"    onclick="setRgbMode('off')"    class="y2k-btn py-1 rounded font-pixel text-[7px] border">OFF</button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-pixel text-[7px] text-cyan-300 w-10 shrink-0">HUE</span>
+                        <input id="rgbHue" type="range" min="0" max="1" step="0.01" value="0.52"
+                               oninput="setRgbHue(this.value)" aria-label="RGB hue" class="flex-1 accent-pink-400"/>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-pixel text-[7px] text-cyan-300 w-10 shrink-0">BRIGHT</span>
+                        <input id="rgbBrightness" type="range" min="0" max="1.5" step="0.05" value="1"
+                               oninput="setRgbBrightness(this.value)" aria-label="RGB brightness" class="flex-1 accent-cyan-400"/>
+                    </div>
+                    <button onclick="cycleNanoleafColors()" class="y2k-btn w-full py-1 rounded font-pixel text-[7px] text-[#fff01f]">&#11042; NEXT HEX-WALL PRESET</button>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-pixel text-pink-400 mb-2">FLOOR TRIM GLOW:</label>
+                    <label class="block text-xs font-pixel text-pink-400 mb-2">FLOOR RING GLOW:</label>
                     <div class="flex gap-2">
                         <button onclick="setFloorStroke('#f59e0b')" class="y2k-btn flex-1 py-1.5 rounded text-xs text-amber-300">WARM AMBER</button>
                         <button onclick="setFloorStroke('#00f3ff')" class="y2k-btn flex-1 py-1.5 rounded text-xs text-cyan-300">LASER CYAN</button>
@@ -1033,6 +1113,43 @@
             </div>
         </div>
 
+        <!-- 6C. ELECTRONICS & CYBERSECURITY WORKBENCH -->
+        <div id="win-bench" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[560px] rounded-md z-30" onmousedown="bringToFront('win-bench')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-bench')" ontouchstart="startDrag(event, 'win-bench')">
+                <div class="flex items-center gap-2">
+                    <span>&#128295;</span>
+                    <span class="font-pixel text-[10px] text-white">ELECTRONICS_LAB.EXE // SIMULATED BENCH</span>
+                </div>
+                <button onclick="closeWindow('win-bench')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+            </div>
+            <div class="p-3 space-y-2.5">
+                <div class="flex flex-wrap gap-1">
+                    <button data-bench-tab="pcb"    onclick="setBenchTab('pcb')"    class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">PCB</button>
+                    <button data-bench-tab="solder" onclick="setBenchTab('solder')" class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">SOLDER</button>
+                    <button data-bench-tab="scope"  onclick="setBenchTab('scope')"  class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">SCOPE</button>
+                    <button data-bench-tab="logic"  onclick="setBenchTab('logic')"  class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">LOGIC</button>
+                    <button data-bench-tab="pi"     onclick="setBenchTab('pi')"     class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">PI CLUSTER</button>
+                    <button data-bench-tab="rf"     onclick="setBenchTab('rf')"     class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">RF TOOL</button>
+                </div>
+
+                <div class="bg-black border-2 border-[#39ff14] rounded p-2.5 min-h-[230px]">
+                    <div id="benchTitle" class="font-pixel text-[9px] text-[#39ff14] mb-1.5">PCB CHALLENGE</div>
+                    <canvas id="benchCanvas" width="512" height="200"
+                            onpointerdown="benchCanvasClick(event)"
+                            onpointerup="solderRelease()"
+                            onpointerleave="solderRelease()"
+                            class="w-full rounded border border-cyan-500/40 bg-[#04120b] cursor-pointer touch-none"></canvas>
+                    <div id="benchBody" class="mt-2 text-xs text-gray-200 leading-snug space-y-1"></div>
+                    <div id="benchStatus" class="mt-1.5 font-silk text-[11px] text-cyan-300"></div>
+                </div>
+
+                <p class="text-[9px] text-gray-500 leading-snug">
+                    Everything on this bench is a browser simulation for learning. It is not connected to any real
+                    equipment, it does not control a soldering iron, and the RF tool performs no wireless scanning.
+                </p>
+            </div>
+        </div>
+
         <!-- 7. HOLO-POSTERS & BADGE CODEX WINDOW -->
         <div id="win-posters" class="y2k-window hidden fixed top-20 right-16 w-[90vw] sm:w-[400px] rounded-md z-30" onmousedown="bringToFront('win-posters')">
             <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-posters')" ontouchstart="startDrag(event, 'win-posters')">
@@ -1071,6 +1188,20 @@
                         <div>
                             <div class="font-pixel text-[9px] text-lime-400">CYBER TYCOON</div>
                             <div class="text-xs text-gray-300">Save 500+ Cyber-Bitz</div>
+                        </div>
+                    </div>
+                    <div id="badgeDeck" class="bg-black/40 border border-gray-700 p-2.5 rounded flex items-center gap-2.5 opacity-60">
+                        <span class="text-2xl">🧠</span>
+                        <div>
+                            <div class="font-pixel text-[9px] text-cyan-300">DECK ANALYST</div>
+                            <div class="text-xs text-gray-300">5-answer streak on the Cyber-Deck</div>
+                        </div>
+                    </div>
+                    <div id="badgeDecor" class="bg-black/40 border border-gray-700 p-2.5 rounded flex items-center gap-2.5 opacity-60">
+                        <span class="text-2xl">🎨</span>
+                        <div>
+                            <div class="font-pixel text-[9px] text-pink-400">INTERIOR HACKER</div>
+                            <div class="text-xs text-gray-300">Try every room theme</div>
                         </div>
                     </div>
                 </div>
@@ -1186,6 +1317,9 @@
             <button onclick="openWindow('win-arcade')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>🕹️</span><span>Arcade</span>
             </button>
+            <button onclick="openLoungeHub()" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+                <span>✨</span><span>Lounge</span>
+            </button>
             <button onclick="openWindow('win-boombox')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>📻</span><span>Boombox</span>
             </button>
@@ -1208,9 +1342,11 @@
         </div>
     </footer>
 
-    <script src="crib.js?v=5b4b49a014"></script>
-    <script src="arcade.js?v=818bf7f037"></script>
-    <script src="pcos.js?v=e32488f26e"></script>
-    <script type="module" src="crib3d.js?v=8f336ffbc3"></script>
+    <script src="crib.js?v=4c621bfedf"></script>
+    <script src="arcade.js?v=aabf9effbf"></script>
+    <script src="pcos.js?v=26132574c5"></script>
+    <script src="lounge.js?v=4dca733efe"></script>
+    <script type="module" src="attract3d.js?v=253626a819"></script>
+    <script type="module" src="crib3d.js?v=2258f5b892"></script>
 </body>
 </html>

@@ -8,4 +8,6 @@ tools/critter-gen/venv/
 # Test artefacts (screenshots from the browser harnesses)
 tools/pc-test/shots/
 tools/pc-test/*report*.json
+shots/
+tools/layout/*.json
 .vercel

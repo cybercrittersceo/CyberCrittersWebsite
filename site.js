@@ -1078,6 +1078,7 @@ document.addEventListener("DOMContentLoaded", function () {
           id: editingArticle && editingArticle.id ? editingArticle.id : "article-" + now.getTime(),
           title: title,
           author: author,
+          category: readEditorCategory(),
           body: bodyText,
           bodyHtml: sanitizedBody,
           imageSrc: currentCoverImage ? currentCoverImage.src : "",
@@ -1211,6 +1212,7 @@ document.addEventListener("DOMContentLoaded", function () {
         editingArticle = matchedArticle;
         if (titleInput) { titleInput.value = matchedArticle.title || ""; }
         if (authorInput) { authorInput.value = matchedArticle.author || ""; }
+        applyEditorCategory(matchedArticle.category);
         if (matchedArticle.imageSrc) {
           currentCoverImage = {
             src: matchedArticle.imageSrc,
@@ -1250,6 +1252,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       if (titleInput) { titleInput.value = draft.title || ""; }
       if (authorInput) { authorInput.value = draft.author || ""; }
+      applyEditorCategory(draft.category);
       if (draft.coverImageSrc) {
         currentCoverImage = {
           src: draft.coverImageSrc,
@@ -1273,6 +1276,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function resetEditor(clearFeedbackMessage) {
       if (titleInput) { titleInput.value = ""; }
       if (authorInput) { authorInput.value = ""; }
+      applyEditorCategory("");
       if (coverInput) { coverInput.value = ""; }
       if (coverUrlInput) { coverUrlInput.value = ""; }
       if (canvas) { canvas.innerHTML = ""; }
@@ -1360,10 +1364,49 @@ document.addEventListener("DOMContentLoaded", function () {
       draftTimer = window.setTimeout(saveDraft, 220);
     }
 
+    /* ----------------------------------------------------------------
+       PILLAR CATEGORY
+
+       Every article belongs to one of the four published pillars. The
+       selector is the single source of truth; anything without a stored
+       category falls back to the first pillar, which is how the ten
+       articles published before this field existed used to behave.
+       ---------------------------------------------------------------- */
+    var ARTICLE_CATEGORIES = [
+      "01. BLOG & RESEARCH",
+      "02. SECURITY UPDATES",
+      "03. PRACTICAL GUIDANCE",
+      "04. AWARENESS & OUTREACH"
+    ];
+
+    function categorySelect() {
+      return document.querySelector("[data-editor-category]");
+    }
+
+    function readEditorCategory() {
+      var el = categorySelect();
+      var value = el ? normalizeText(el.value) : "";
+      for (var i = 0; i < ARTICLE_CATEGORIES.length; i += 1) {
+        if (ARTICLE_CATEGORIES[i] === value) { return value; }
+      }
+      return ARTICLE_CATEGORIES[0];
+    }
+
+    function applyEditorCategory(value) {
+      var el = categorySelect();
+      if (!el) { return; }
+      var wanted = ARTICLE_CATEGORIES[0];
+      for (var i = 0; i < ARTICLE_CATEGORIES.length; i += 1) {
+        if (ARTICLE_CATEGORIES[i] === value) { wanted = value; break; }
+      }
+      el.value = wanted;
+    }
+
     function saveDraft() {
       var draft = {
         title: normalizeText(titleInput && titleInput.value),
         author: normalizeText(authorInput && authorInput.value),
+        category: readEditorCategory(),
         bodyHtml: serializeCanvasHtml(),
         blocks: serializeBlocksToDraft(),
         coverImageSrc: currentCoverImage ? currentCoverImage.src : "",
