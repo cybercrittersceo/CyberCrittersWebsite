@@ -125,23 +125,35 @@ function initRenderer() {
     scene.background = new THREE.Color(0x07040e);
     scene.fog = new THREE.Fog(0x07040e, 42, 96);
 
-    camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.1, 100);
+    camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.15, 140);
     camera.position.set(8.8, 5.3, 10.6);
     crib3d.scene = scene;
     crib3d.camera = camera;
 
-    // The view is fixed by design: one composed three-quarter shot of the whole
-    // room. OrbitControls stays only so the target maths is reused -- every
-    // user camera input is disabled, so the framing can never be dragged off,
-    // zoomed past the walls, or pushed inside a piece of furniture.
+    // Interactive 360° orbit + smooth zoom + bounded pan.
+    // Auto-cutaway walls keep the room fully visible from every azimuth angle.
     controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(ROOM_FOCUS.x, ROOM_FOCUS.y, ROOM_FOCUS.z);
-    controls.enableRotate = false;
-    controls.enableZoom = false;
-    controls.enablePan = false;
-    controls.enableDamping = false;
+    controls.enableRotate = true;
+    controls.enableZoom = true;
+    controls.enablePan = true;
+    controls.screenSpacePanning = false;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.075;
+    controls.rotateSpeed = 0.85;
+    controls.zoomSpeed = 1.05;
+    controls.panSpeed = 0.7;
+    controls.minAzimuthAngle = -Infinity;
+    controls.maxAzimuthAngle = Infinity;
+    controls.minPolarAngle = 0.14;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 2.2;
+    controls.maxDistance = 28;
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 1.8;
+    controls.addEventListener('start', function () { cancelCameraAnim(); });
     controls.update();
-    renderer.domElement.style.cursor = 'default';
+    renderer.domElement.style.cursor = 'grab';
 
     raycaster = new THREE.Raycaster();
     pointer = new THREE.Vector2();
@@ -335,9 +347,19 @@ const SHELL_D = SHELL.farZ + ROOM.d / 2;
 const SHELL_CX = (SHELL.farX - ROOM.w / 2) / 2;
 const SHELL_CZ = (SHELL.farZ - ROOM.d / 2) / 2;
 
+const cutaway = {
+    backShell: [],
+    leftShell: [],
+    backHidden: false,
+    leftHidden: false
+};
+const BACK_WALL_MOUNTS = ['hexWall', 'vinylTrio', 'holoDisplay', 'wallPad', 'wallArt', 'ledTicker', 'dartsWall', 'cinemaWall'];
+const LEFT_WALL_MOUNTS = ['skylineWindow', 'socialSign', 'plaque', 'pegboard'];
+
 function buildRoom() {
     const floorMat = pbr('wood_floor_deck', { repeat: [SHELL_W / 1.56, SHELL_D / 1.56], rough: 0.78, metal: 0.02 });
-    const wallMat  = pbr('dark_wood',       { repeat: [SHELL_W / 1.56, SHELL.h / 1.46], rough: 0.88, metal: 0.0 });
+    const wallBackMat = pbr('dark_wood',    { repeat: [SHELL_W / 1.56, SHELL.h / 1.46], rough: 0.88, metal: 0.0 });
+    const wallLeftMat = wallBackMat.clone();
 
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(SHELL_W, SHELL_D), floorMat);
     floor.rotation.x = -Math.PI / 2;
@@ -346,17 +368,20 @@ function buildRoom() {
     floor.name = 'floor';
     scene.add(floor);
 
-    const back = box(SHELL_W, SHELL.h, 0.18, wallMat, SHELL_CX, SHELL.h / 2, -ROOM.d / 2);
+    const back = box(SHELL_W, SHELL.h, 0.18, wallBackMat, SHELL_CX, SHELL.h / 2, -ROOM.d / 2);
     back.name = 'wallBack';
-    const left = box(0.18, SHELL.h, SHELL_D, wallMat, -ROOM.w / 2, SHELL.h / 2, SHELL_CZ);
+    const left = box(0.18, SHELL.h, SHELL_D, wallLeftMat, -ROOM.w / 2, SHELL.h / 2, SHELL_CZ);
     left.name = 'wallLeft';
 
     const trimMat = mat.plastic(0x2a1b33, 0.7);
-    box(SHELL_W, 0.22, 0.06, trimMat, SHELL_CX, 0.11, -ROOM.d / 2 + 0.12);
-    box(0.06, 0.22, SHELL_D, trimMat, -ROOM.w / 2 + 0.12, 0.11, SHELL_CZ);
+    const backTrim = box(SHELL_W, 0.22, 0.06, trimMat, SHELL_CX, 0.11, -ROOM.d / 2 + 0.12);
+    const leftTrim = box(0.06, 0.22, SHELL_D, trimMat, -ROOM.w / 2 + 0.12, 0.11, SHELL_CZ);
     const railMat = mat.plastic(0x3a2744, 0.65);
-    box(SHELL_W, 0.07, 0.07, railMat, SHELL_CX, 1.12, -ROOM.d / 2 + 0.13);
-    box(0.07, 0.07, SHELL_D, railMat, -ROOM.w / 2 + 0.13, 1.12, SHELL_CZ);
+    const backRail = box(SHELL_W, 0.07, 0.07, railMat, SHELL_CX, 1.12, -ROOM.d / 2 + 0.13);
+    const leftRail = box(0.07, 0.07, SHELL_D, railMat, -ROOM.w / 2 + 0.13, 1.12, SHELL_CZ);
+
+    cutaway.backShell = [back, backTrim, backRail];
+    cutaway.leftShell = [left, leftTrim, leftRail];
 
     const beamMat = pbr('dark_wood', { repeat: [1, 0.3], rough: 0.9 });
     const beamSpan = SHELL_D * 0.60;
@@ -5711,6 +5736,15 @@ function setEmissiveBoost(root, on) {
         }
     });
 }
+function isVisibleInScene(obj) {
+    let cur = obj;
+    while (cur) {
+        if (!cur.visible) return false;
+        cur = cur.parent;
+    }
+    return true;
+}
+
 function pick(ev) {
     const rect = renderer.domElement.getBoundingClientRect();
     const src = ev.touches ? ev.touches[0] : ev;
@@ -5718,11 +5752,45 @@ function pick(ev) {
     pointer.y = -((src.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(PICKABLE, false);
-    return hits.length ? hits[0].object.userData.pickRoot : null;
+    for (let i = 0; i < hits.length; i++) {
+        if (isVisibleInScene(hits[i].object)) {
+            return hits[i].object.userData.pickRoot;
+        }
+    }
+    return null;
+}
+
+const pointerState = { down: false, dragged: false, x: 0, y: 0 };
+
+function onPointerDown(ev) {
+    if (!crib3d.ready) return;
+    pointerState.down = true;
+    pointerState.dragged = false;
+    pointerState.x = ev.clientX;
+    pointerState.y = ev.clientY;
+    renderer.domElement.style.cursor = 'grabbing';
+}
+
+function onPointerUp() {
+    pointerState.down = false;
+    renderer.domElement.style.cursor = hovered ? 'pointer' : 'grab';
 }
 
 function onPointerMove(ev) {
     if (!crib3d.ready) return;
+    if (pointerState.down) {
+        const dx = ev.clientX - pointerState.x;
+        const dy = ev.clientY - pointerState.y;
+        if (dx * dx + dy * dy > 36) {
+            pointerState.dragged = true;
+            if (hovered) {
+                setEmissiveBoost(hovered, false);
+                hovered = null;
+                window.hideTooltip && window.hideTooltip();
+            }
+        }
+        return;
+    }
     const root = pick(ev);
     if (root === hovered) {
         if (root && window.moveTooltip) window.moveTooltip(ev);
@@ -5735,15 +5803,18 @@ function onPointerMove(ev) {
         renderer.domElement.style.cursor = 'pointer';
         window.showTooltip && window.showTooltip(ev, hovered.userData.tooltip || '[ CLICK TO OPEN ]');
     } else {
-        renderer.domElement.style.cursor = 'default';
+        renderer.domElement.style.cursor = 'grab';
     }
 }
 
 function onClick(ev) {
     if (!crib3d.ready) return;
+    if (pointerState.dragged) {
+        pointerState.dragged = false;
+        return;
+    }
     const root = pick(ev);
     if (!root || !root.userData.action) return;
-    // No camera move: the view is fixed, so clicking only runs the action.
     root.userData.action();
 }
 
@@ -5835,8 +5906,8 @@ function fitCameraToRoom() {
     const coreCorners = boxCorners(core);
     const place = function (d) {
         camera.position.copy(ROOM_FOCUS).addScaledVector(VIEW_DIR, d);
-        camera.near = Math.max(0.1, d - radius * 3);
-        camera.far = d + radius * 6 + 40;
+        camera.near = 0.15;
+        camera.far = Math.max(120, d + radius * 6 + 40);
         camera.lookAt(ROOM_FOCUS);
         camera.updateMatrixWorld(true);
         camera.updateProjectionMatrix();
@@ -5874,11 +5945,286 @@ function fitCameraToRoom() {
 
     place(dist);
     fittedDistance = dist;
-    if (controls) { controls.target.copy(ROOM_FOCUS); controls.update(); }
+    if (controls) {
+        controls.minDistance = 2.2;
+        controls.maxDistance = Math.max(24, dist * 1.85);
+        controls.target.copy(ROOM_FOCUS);
+        controls.update();
+    }
+    heroAzimuth = Math.atan2(VIEW_DIR.x, VIEW_DIR.z);
+    syncCameraHud(true);
+}
+
+// ---------------------------------------------------------------
+// 360° ORBIT, ZOOM, CUTAWAY WALLS & CAMERA PRESETS
+// ---------------------------------------------------------------
+let heroAzimuth = Math.atan2(VIEW_DIR.x, VIEW_DIR.z);
+let activePreset = 'room';
+let camAnim = null;
+const _offset = new THREE.Vector3();
+const _sph = new THREE.Spherical();
+const _tmpTarget = new THREE.Vector3();
+let lastHudSync = 0;
+
+function cancelCameraAnim() {
+    camAnim = null;
+}
+
+function currentSpherical() {
+    _offset.copy(camera.position).sub(controls.target);
+    return new THREE.Spherical().setFromVector3(_offset);
+}
+
+function clampDistance(d) {
+    const lo = controls ? controls.minDistance : 2.2;
+    const hi = controls ? controls.maxDistance : 28;
+    return Math.max(lo, Math.min(hi, d));
+}
+
+function startCameraAnim({ target, radius, phi, theta, duration = 0.55, preset = null }) {
+    if (!camera || !controls) return;
+    const cur = currentSpherical();
+    const toTarget = (target ? target.clone() : controls.target.clone());
+    const toRadius = clampDistance(radius != null ? radius : cur.radius);
+    const toPhi = Math.max(controls.minPolarAngle, Math.min(controls.maxPolarAngle, phi != null ? phi : cur.phi));
+    let toTheta = theta != null ? theta : cur.theta;
+    // Take the shortest angular path unless an explicit multi-step delta was requested.
+    if (theta != null && Math.abs(toTheta - cur.theta) > Math.PI) {
+        let diff = ((toTheta - cur.theta + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+        toTheta = cur.theta + diff;
+    }
+    camAnim = {
+        t: 0,
+        duration: Math.max(0.08, duration),
+        fromTarget: controls.target.clone(),
+        toTarget: toTarget,
+        fromR: cur.radius, toR: toRadius,
+        fromPhi: cur.phi,  toPhi: toPhi,
+        fromTheta: cur.theta, toTheta: toTheta
+    };
+    if (preset !== null) {
+        activePreset = preset;
+        updatePresetButtons();
+    }
+}
+
+function stepCameraAnim(dt) {
+    if (!camAnim || !camera || !controls) return;
+    camAnim.t += dt;
+    const raw = Math.min(1, camAnim.t / camAnim.duration);
+    const s = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+    _tmpTarget.lerpVectors(camAnim.fromTarget, camAnim.toTarget, s);
+    controls.target.copy(_tmpTarget);
+    _sph.set(
+        camAnim.fromR + (camAnim.toR - camAnim.fromR) * s,
+        camAnim.fromPhi + (camAnim.toPhi - camAnim.fromPhi) * s,
+        camAnim.fromTheta + (camAnim.toTheta - camAnim.fromTheta) * s
+    );
+    _offset.setFromSpherical(_sph);
+    camera.position.copy(controls.target).add(_offset);
+    camera.lookAt(controls.target);
+    if (raw >= 1) camAnim = null;
+}
+
+function clampPanBounds() {
+    if (!controls) return;
+    const t = controls.target;
+    const ox = t.x, oy = t.y, oz = t.z;
+    t.x = Math.max(-3.5, Math.min(5.2, t.x));
+    t.y = Math.max(0.35, Math.min(3.0, t.y));
+    t.z = Math.max(-3.5, Math.min(5.0, t.z));
+    if (t.x !== ox || t.y !== oy || t.z !== oz) {
+        camera.position.x += (t.x - ox);
+        camera.position.y += (t.y - oy);
+        camera.position.z += (t.z - oz);
+    }
+}
+
+function updateWallCutaway() {
+    if (!camera || !scene) return;
+    const hideBack = camera.position.z < (-ROOM.d / 2 + 0.05);
+    const hideLeft = camera.position.x < (-ROOM.w / 2 + 0.05);
+
+    if (hideBack !== cutaway.backHidden) {
+        cutaway.backHidden = hideBack;
+        for (let i = 0; i < cutaway.backShell.length; i++) {
+            cutaway.backShell[i].visible = !hideBack;
+        }
+        for (let i = 0; i < BACK_WALL_MOUNTS.length; i++) {
+            const obj = scene.getObjectByName(BACK_WALL_MOUNTS[i]);
+            if (obj) obj.visible = !hideBack;
+        }
+    }
+    if (hideLeft !== cutaway.leftHidden) {
+        cutaway.leftHidden = hideLeft;
+        for (let i = 0; i < cutaway.leftShell.length; i++) {
+            cutaway.leftShell[i].visible = !hideLeft;
+        }
+        for (let i = 0; i < LEFT_WALL_MOUNTS.length; i++) {
+            const obj = scene.getObjectByName(LEFT_WALL_MOUNTS[i]);
+            if (obj) obj.visible = !hideLeft;
+        }
+    }
+}
+
+function getZoomPercent() {
+    if (!camera || !controls || !fittedDistance) return 100;
+    const dist = camera.position.distanceTo(controls.target);
+    return Math.round((fittedDistance / Math.max(0.5, dist)) * 100);
+}
+
+function getOrbitDegrees() {
+    if (!camera || !controls) return 0;
+    const cur = currentSpherical();
+    let deg = Math.round(((cur.theta - heroAzimuth) * 180) / Math.PI);
+    deg = ((deg % 360) + 360) % 360;
+    return deg;
+}
+
+function updatePresetButtons() {
+    document.querySelectorAll('[data-cam-preset]').forEach(function (btn) {
+        const on = btn.dataset.camPreset === activePreset;
+        btn.classList.toggle('cam-preset-active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+}
+
+function syncAuto360Buttons() {
+    const on = !!(controls && controls.autoRotate);
+    document.querySelectorAll('[data-cam-auto360]').forEach(function (btn) {
+        btn.classList.toggle('cam-auto-active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        const label = btn.querySelector('.cam-auto-label');
+        if (label) label.textContent = on ? '360° ON' : '360° TOUR';
+    });
+}
+
+function syncCameraHud(force) {
+    const now = performance.now();
+    if (!force && now - lastHudSync < 65) return;
+    lastHudSync = now;
+    const pct = getZoomPercent();
+    const deg = getOrbitDegrees();
+
+    const zoomLabel = document.getElementById('camZoomLabel');
+    if (zoomLabel) zoomLabel.textContent = pct + '%';
+
+    const slider = document.getElementById('camZoomSlider');
+    if (slider && document.activeElement !== slider) {
+        slider.value = String(Math.max(Number(slider.min || 55), Math.min(Number(slider.max || 350), pct)));
+    }
+
+    const angleLabel = document.getElementById('camAngleLabel');
+    if (angleLabel) angleLabel.textContent = deg + '°';
+
+    const needle = document.getElementById('camCompassNeedle');
+    if (needle) needle.style.transform = 'rotate(' + deg + 'deg)';
+}
+
+export function zoomCamera(direction) {
+    if (!camera || !controls) return;
+    const cur = camAnim ? camAnim.toR : currentSpherical().radius;
+    const factor = direction > 0 ? 0.78 : 1.28;
+    const nextR = clampDistance(cur * factor);
+    startCameraAnim({ radius: nextR, duration: 0.32 });
+    window.playSfx && window.playSfx('click');
+}
+
+export function setZoomPercent(pct) {
+    if (!camera || !controls || !fittedDistance) return;
+    cancelCameraAnim();
+    const p = Math.max(50, Math.min(450, Number(pct) || 100));
+    const cur = currentSpherical();
+    cur.radius = clampDistance((fittedDistance * 100) / p);
+    _offset.setFromSpherical(cur);
+    camera.position.copy(controls.target).add(_offset);
+    controls.update();
+    syncCameraHud(true);
+}
+
+export function orbitCameraBy(deg) {
+    if (!camera || !controls) return;
+    const baseTheta = camAnim ? camAnim.toTheta : currentSpherical().theta;
+    const rad = (Number(deg) || 0) * (Math.PI / 180);
+    // Keep exact delta without shortest-path wrap clamping
+    const cur = currentSpherical();
+    camAnim = {
+        t: 0,
+        duration: 0.45,
+        fromTarget: controls.target.clone(),
+        toTarget: controls.target.clone(),
+        fromR: cur.radius,
+        toR: camAnim ? camAnim.toR : cur.radius,
+        fromPhi: cur.phi,
+        toPhi: camAnim ? camAnim.toPhi : cur.phi,
+        fromTheta: cur.theta,
+        toTheta: baseTheta + rad
+    };
+    activePreset = '';
+    updatePresetButtons();
+    window.playSfx && window.playSfx('click');
+}
+
+export function toggleAuto360(force) {
+    if (!controls) return false;
+    cancelCameraAnim();
+    controls.autoRotate = (typeof force === 'boolean') ? force : !controls.autoRotate;
+    syncAuto360Buttons();
+    window.playSfx && window.playSfx('click');
+    if (window.cribFeedback) {
+        window.cribFeedback(controls.autoRotate
+            ? '360° Auto-Tour active — drag or scroll anytime to explore!'
+            : '360° Auto-Tour paused — drag to orbit freely.');
+    }
+    return controls.autoRotate;
+}
+
+export function focusCameraView(preset) {
+    if (!camera || !controls) return;
+    if (preset === 'room') {
+        resetCamera();
+        return;
+    }
+    const PRESETS = {
+        critter: { target: new THREE.Vector3(0.55, 0.72, 0.75), radius: 3.5, phi: 1.12, theta: heroAzimuth + 0.08 },
+        pc:      { target: new THREE.Vector3(-1.65, 1.15, -2.70), radius: 4.3, phi: 1.16, theta: heroAzimuth - 0.25 },
+        lounge:  { target: new THREE.Vector3(3.40, 1.10, -1.55), radius: 5.8, phi: 1.10, theta: heroAzimuth + 0.18 },
+        top:     { target: ROOM_FOCUS.clone(), radius: Math.max(10.5, fittedDistance * 0.95), phi: 0.22, theta: heroAzimuth }
+    };
+    const p = PRESETS[preset];
+    if (!p) return;
+    startCameraAnim({
+        target: p.target,
+        radius: p.radius,
+        phi: p.phi,
+        theta: p.theta,
+        duration: 0.65,
+        preset: preset
+    });
+    window.playSfx && window.playSfx('click');
 }
 
 export function resetCamera() {
-    fitCameraToRoom();
+    if (!camera || !controls) {
+        fitCameraToRoom();
+        return;
+    }
+    if (controls.autoRotate) {
+        controls.autoRotate = false;
+        syncAuto360Buttons();
+    }
+    const heroSph = new THREE.Spherical().setFromVector3(
+        VIEW_DIR.clone().multiplyScalar(fittedDistance)
+    );
+    startCameraAnim({
+        target: ROOM_FOCUS.clone(),
+        radius: heroSph.radius,
+        phi: heroSph.phi,
+        theta: heroSph.theta,
+        duration: 0.6,
+        preset: 'room'
+    });
+    window.playSfx && window.playSfx('click');
 }
 
 
@@ -5893,7 +6239,14 @@ function animate() {
         const dt = Math.min(clock.getDelta(), 0.1);
         const t = clock.getElapsedTime();
 
-        controls.update();
+        if (camAnim) {
+            stepCameraAnim(dt);
+        } else {
+            controls.update();
+            clampPanBounds();
+        }
+        updateWallCutaway();
+        syncCameraHud(false);
 
 
         // Fans, rotors and anything else that spins
@@ -5973,14 +6326,13 @@ function animate() {
     });
 }
 
-// The one camera direction the room is composed for: a three-quarter view
-// from the open front-right corner, looking back into the two walls.
+// Keep the user's current 360° angle and zoom when the viewport resizes;
+// initial framing runs once on boot and on explicit Reset View.
 function onResize() {
     if (!renderer || !host.clientWidth) return;
     camera.aspect = host.clientWidth / host.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(host.clientWidth, host.clientHeight);
-    fitCameraToRoom();
 }
 
 
@@ -6087,16 +6439,37 @@ async function init() {
         }
 
         // Input
+        renderer.domElement.addEventListener('pointerdown', onPointerDown);
         renderer.domElement.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', onPointerUp);
         renderer.domElement.addEventListener('click', onClick);
+        renderer.domElement.addEventListener('dblclick', function (ev) {
+            if (!crib3d.ready) return;
+            const root = pick(ev);
+            if (!root) resetCamera();
+        });
         renderer.domElement.addEventListener('pointerleave', function () {
             if (hovered) { setEmissiveBoost(hovered, false); hovered = null; }
             window.hideTooltip && window.hideTooltip();
+        });
+        window.addEventListener('keydown', function (ev) {
+            if (!crib3d.ready) return;
+            const tag = (document.activeElement && document.activeElement.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            const arcadeEl = document.getElementById('cyber-arcade');
+            const attractEl = document.getElementById('attract3d');
+            if ((arcadeEl && arcadeEl.classList.contains('on')) || (attractEl && attractEl.classList.contains('on'))) return;
+            if (ev.key === '+' || ev.key === '=') { zoomCamera(1); }
+            else if (ev.key === '-' || ev.key === '_') { zoomCamera(-1); }
+            else if (ev.key === '0') { resetCamera(); }
         });
         window.addEventListener('resize', onResize);
         onResize();
 
         fitCameraToRoom();
+        updatePresetButtons();
+        syncAuto360Buttons();
         setQuality(crib3d.quality);
         animate();
         crib3d.ready = true;
@@ -6134,6 +6507,22 @@ window.setCrib3DRGB = function (opts) {
     return Object.assign({}, rgbConfig);
 };
 window.resetCrib3DCamera = resetCamera;
+window.crib3dZoom = zoomCamera;
+window.crib3dSetZoom = setZoomPercent;
+window.crib3dOrbit = orbitCameraBy;
+window.crib3dToggle360 = toggleAuto360;
+window.crib3dFocusView = focusCameraView;
+window.getCrib3DCameraState = function () {
+    return {
+        zoomPct: getZoomPercent(),
+        angleDeg: getOrbitDegrees(),
+        autoRotate: !!(controls && controls.autoRotate),
+        distance: (camera && controls) ? Number(camera.position.distanceTo(controls.target).toFixed(2)) : 0,
+        preset: activePreset,
+        backCutaway: cutaway.backHidden,
+        leftCutaway: cutaway.leftHidden
+    };
+};
 
 /* Ceiling train: the Decor Studio drives it through here. Returns the live
    settings so the panel can render the current state. */

@@ -460,3 +460,77 @@ body.a3d-open #crib3d canvas{cursor:default;}
     #attract3d .a3-rows b{font-size:15px;}
     #attract3d .a3-hint{display:none;}
 }
+
+/* ============================================================
+   360° ORBIT & ZOOM CAMERA CONTROL DECK (#cameraHud)
+   ============================================================ */
+.cam-hud {
+    background: rgba(13, 8, 29, 0.88);
+    border: 2px solid #00f3ff;
+    box-shadow:
+        0 0 0 2px #07040e,
+        4px 4px 0px rgba(255, 0, 160, 0.72),
+        0 0 20px rgba(0, 243, 255, 0.28);
+    backdrop-filter: blur(8px);
+}
+
+.cam-sep {
+    width: 1px;
+    height: 20px;
+    background: rgba(0, 243, 255, 0.35);
+}
+
+.cam-readout {
+    background: rgba(5, 8, 20, 0.85);
+    border: 1px solid rgba(0, 243, 255, 0.45);
+    border-radius: 4px;
+    padding: 2px 5px;
+    line-height: 1.2;
+}
+
+.cam-compass {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 9999px;
+    border: 1px solid #00f3ff;
+    background: rgba(0, 243, 255, 0.12);
+    font-size: 8px;
+    line-height: 1;
+}
+
+.cam-compass-needle {
+    display: inline-block;
+    color: #fff01f;
+    transition: transform 0.08s linear;
+}
+
+.cam-auto-active {
+    background: #0d2b1c !important;
+    color: #39ff14 !important;
+    border-color: #39ff14 !important;
+    box-shadow: 0 0 12px rgba(57, 255, 20, 0.65) !important;
+}
+
+.cam-preset-active {
+    background: #2c144a !important;
+    color: #fff01f !important;
+    border-color: #ff00a0 !important;
+    box-shadow: 0 0 10px rgba(255, 0, 160, 0.55) !important;
+}
+
+.cam-zoom-slider {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(0, 243, 255, 0.2);
+}
+
+@media (max-width: 640px) {
+    .cam-hud {
+        bottom: 6px;
+        padding: 4px 8px;
+        gap: 6px;
+    }
+}

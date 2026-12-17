@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=b8d0406461" />
+    <link rel="stylesheet" href="crib.css?v=zoom360v1" />
     <link rel="stylesheet" href="pcos.css?v=efc4a66577" />
     <script type="importmap">
     {
@@ -109,7 +109,7 @@
         <div class="absolute top-3 left-3 z-20 flex flex-col gap-2">
             <div class="bg-black/80 border border-cyan-400/70 px-3 py-1 rounded text-xs sm:text-sm text-cyan-200 flex items-center gap-2 shadow-lg">
                 <span class="w-2 h-2 rounded-full bg-[#39ff14] animate-ping"></span>
-                <span>Click any room gadget or desktop icon to interact!</span>
+                <span>Drag to orbit 360° • Scroll to zoom • Click any gadget to interact!</span>
             </div>
             <div class="flex flex-wrap sm:flex-col gap-2 mt-1 w-fit">
                 <button onclick="openWindow('win-blog')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#00f3ff] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#ff00a0] transition">
@@ -174,6 +174,46 @@
         <!-- The room is a genuine 3D scene; crib3d.js builds and drives it -->
         <!-- ============================================================== -->
         <div id="crib3d" class="absolute inset-0 w-full h-full"></div>
+
+        <!-- INTERACTIVE 360° & ZOOM CAMERA CONTROL DECK -->
+        <div id="cameraHud" class="cam-hud absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-md max-w-[96vw]" aria-label="3D Camera Zoom and 360 Controls">
+            <!-- 360° Orbit Controls -->
+            <div class="flex items-center gap-1">
+                <button onclick="window.crib3dOrbit &amp;&amp; window.crib3dOrbit(-45)" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[9px]" title="Rotate Left 45°" aria-label="Rotate left 45 degrees">⟲</button>
+                <button data-cam-auto360 onclick="window.crib3dToggle360 &amp;&amp; window.crib3dToggle360()" aria-pressed="false" class="y2k-btn cam-btn cam-auto-btn px-2.5 py-1 rounded font-pixel text-[8px] flex items-center gap-1.5" title="Toggle continuous 360° room tour">
+                    <span class="cam-compass" aria-hidden="true"><span id="camCompassNeedle" class="cam-compass-needle">▲</span></span>
+                    <span class="cam-auto-label">360° TOUR</span>
+                </button>
+                <button onclick="window.crib3dOrbit &amp;&amp; window.crib3dOrbit(45)" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[9px]" title="Rotate Right 45°" aria-label="Rotate right 45 degrees">⟳</button>
+                <span id="camAngleLabel" class="cam-readout font-silk text-[11px] text-[#00f3ff] min-w-[34px] text-center" title="Orbit Angle">0°</span>
+            </div>
+
+            <span class="cam-sep hidden sm:inline-block" aria-hidden="true"></span>
+
+            <!-- Zoom Controls -->
+            <div class="flex items-center gap-1.5">
+                <button onclick="window.crib3dZoom &amp;&amp; window.crib3dZoom(-1)" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[10px]" title="Zoom Out (-)" aria-label="Zoom out">−</button>
+                <input id="camZoomSlider" type="range" min="55" max="350" value="100" step="1"
+                       oninput="window.crib3dSetZoom &amp;&amp; window.crib3dSetZoom(this.value)"
+                       aria-label="Zoom level"
+                       class="cam-zoom-slider w-20 sm:w-24 accent-[#00f3ff] cursor-pointer" />
+                <button onclick="window.crib3dZoom &amp;&amp; window.crib3dZoom(1)" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[10px]" title="Zoom In (+)" aria-label="Zoom in">+</button>
+                <span id="camZoomLabel" class="cam-readout font-silk text-[11px] text-[#fff01f] min-w-[38px] text-center" title="Zoom Level">100%</span>
+            </div>
+
+            <span class="cam-sep hidden md:inline-block" aria-hidden="true"></span>
+
+            <!-- Quick View Presets & Reset -->
+            <div class="hidden md:flex items-center gap-1">
+                <button data-cam-preset="room"    onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('room')"    class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">ROOM</button>
+                <button data-cam-preset="critter" onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('critter')" class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">CRITTER</button>
+                <button data-cam-preset="pc"      onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('pc')"      class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">PC RIG</button>
+                <button data-cam-preset="lounge"  onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('lounge')"  class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">LOUNGE</button>
+                <button data-cam-preset="top"     onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('top')"     class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">TOP</button>
+            </div>
+
+            <button onclick="window.resetCrib3DCamera &amp;&amp; window.resetCrib3DCamera()" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#39ff14]" title="Reset Camera View (0)">↺ RESET</button>
+        </div>
 
         <!-- Loading overlay with real progress -->
         <div id="crib3dLoader" class="absolute inset-0 z-30 flex items-center justify-center bg-[#07040e] transition-opacity duration-500">
@@ -989,8 +1029,11 @@
                         <button data-quality="high"   onclick="window.setCrib3DQuality &amp;&amp; window.setCrib3DQuality('high')"   class="y2k-btn py-1 rounded font-pixel text-[7px]">HIGH</button>
                         <button data-quality="ultra"  onclick="window.setCrib3DQuality &amp;&amp; window.setCrib3DQuality('ultra')"  class="y2k-btn py-1 rounded font-pixel text-[7px]">ULTRA</button>
                     </div>
-                    <button onclick="window.resetCrib3DCamera &amp;&amp; window.resetCrib3DCamera()" class="y2k-btn w-full mt-2 py-1 rounded font-pixel text-[7px] text-[#00f3ff]">↺ REFRAME ROOM VIEW</button>
-                    <p class="text-[10px] text-gray-400 mt-1.5 leading-snug">The room uses one fixed camera. Click any object in the room to interact with it.</p>
+                    <div class="grid grid-cols-2 gap-1.5 mt-2">
+                        <button data-cam-auto360 onclick="window.crib3dToggle360 &amp;&amp; window.crib3dToggle360()" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#39ff14]"><span class="cam-auto-label">360° TOUR</span></button>
+                        <button onclick="window.resetCrib3DCamera &amp;&amp; window.resetCrib3DCamera()" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#00f3ff]">↺ RESET VIEW</button>
+                    </div>
+                    <p class="text-[10px] text-gray-400 mt-1.5 leading-snug">Drag to orbit 360°, scroll or pinch to zoom, right-drag to pan. Walls auto-cutaway when viewing from behind.</p>
                 </div>
 
                 <div>
@@ -1348,6 +1391,6 @@
     <script src="pcos.js?v=26132574c5"></script>
     <script src="lounge.js?v=4dca733efe"></script>
     <script type="module" src="attract3d.js?v=253626a819"></script>
-    <script type="module" src="crib3d.js?v=7a468b8363"></script>
+    <script type="module" src="crib3d.js?v=zoom360v1"></script>
 </body>
 </html>
