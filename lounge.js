@@ -263,10 +263,12 @@ window.openCyberGP = function () { CyberGP.open(); };
    repeatedly does nothing after the first serve.
    ===================================================================== */
 const DRINKS = [
-    { id: 'fizz',  name: 'NEON FIZZ',     colour: '#39ff14', foam: '#d6ffd0', note: 'citrus soda // zero proof', boost: 6 },
-    { id: 'cola',  name: 'CIRCUIT COLA',  colour: '#b4571f', foam: '#f0d2b0', note: 'cola // zero proof',       boost: 5 },
-    { id: 'punch', name: 'PIXEL PUNCH',   colour: '#ff2d78', foam: '#ffd3e6', note: 'berry punch // zero proof', boost: 7 },
-    { id: 'volt',  name: 'VOLT TONIC',    colour: '#00e5ff', foam: '#cdf6ff', note: 'citrus tonic // zero proof', boost: 8 }
+    { id: 'pawvolt',  name: 'PAW-VOLT ENERGY', colour: '#00f3ff', foam: '#cffafe', note: 'electric blue-razz // zero sugar', boost: 8 },
+    { id: 'bytefizz', name: 'BYTE-FIZZ LIME',  colour: '#39ff14', foam: '#dcfce7', note: 'cyber citrus-lime // zero proof',  boost: 7 },
+    { id: 'iggyberry',name: 'IGGY-BERRY BLAST',colour: '#ff00a0', foam: '#fce7f3', note: 'neon wild-berry // zero proof',    boost: 8 },
+    { id: 'critbrew', name: 'CRITTER-BREW',    colour: '#fff01f', foam: '#fef9c3', note: 'vanilla-ginger cola // zero proof',boost: 6 },
+    { id: 'glitchgp', name: 'GLITCH GRAPE',    colour: '#a855f7', foam: '#f3e8ff', note: 'holographic grape // zero proof',  boost: 7 },
+    { id: 'krnlcrm',  name: 'KERNEL CREAM',    colour: '#fb923c', foam: '#ffedd5', note: 'spiced amber cream // zero proof', boost: 6 }
 ];
 
 const MiniBar = {
@@ -274,14 +276,14 @@ const MiniBar = {
     sel: DRINKS[0], pouring: false, lastServe: 0, served: 0,
     glassFill: null, stream: null, fridgeLamp: null, raf: null, t: 0,
     build() {
-        const win = makeWindow(this.id, '🍹', 'SMART_MINIBAR.EXE',
-                               'top-16 right-4 sm:right-8 w-[94vw] sm:w-[440px]');
+        const win = makeWindow(this.id, '🥤', 'CYBERCRITTERS_DRINKS.EXE',
+                               'top-16 right-4 sm:right-8 w-[94vw] sm:w-[460px]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
 
-        b.appendChild(head('LUXURY SMART MINI-BAR', 'text-[#00f3ff]'));
+        b.appendChild(head('🐾 CYBERCRITTERS DRINK BAR', 'text-[#00f3ff]'));
 
-        /* --- illuminated fridge --------------------------------------- */
+        /* --- illuminated CyberCritters drink fridge -------------------- */
         const fridge = el('div', 'rounded border-2 p-2');
         fridge.style.cssText =
             'border-color:#00f3ff;background:linear-gradient(180deg,#041826,#020a12);' +
@@ -294,24 +296,24 @@ const MiniBar = {
         fridge.appendChild(lamp);
         this.fridgeLamp = lamp;
 
-        const shelf = el('div', 'relative grid grid-cols-4 gap-2');
+        const shelf = el('div', 'relative grid grid-cols-3 gap-2');
         DRINKS.forEach((d) => {
-            const slot = el('button', 'rounded border p-1 flex flex-col items-center gap-1 transition-transform');
+            const slot = el('button', 'rounded border p-1.5 flex flex-col items-center gap-1 transition-transform');
             slot.style.cssText = 'border-color:#13405c;background:#02111c;';
             slot.setAttribute('data-drink', d.id);
-            // a little bottle drawn from divs, tinted to the drink
-            const bottle = el('div');
-            bottle.style.cssText =
-                'width:16px;height:34px;border-radius:3px 3px 5px 5px;position:relative;' +
-                'background:linear-gradient(180deg,' + d.colour + '55,' + d.colour + 'dd);' +
-                'border:1px solid ' + d.colour + ';box-shadow:0 0 8px ' + d.colour + '66;';
-            const neck = el('div');
-            neck.style.cssText =
-                'position:absolute;left:50%;top:-7px;width:6px;height:8px;transform:translateX(-50%);' +
-                'background:' + d.colour + ';border-radius:2px;';
-            bottle.appendChild(neck);
-            slot.appendChild(bottle);
-            slot.appendChild(el('span', 'font-silk text-[7px] text-[#9fc4dd] text-center leading-tight', d.name));
+            // CyberCritters branded neon energy can with silver lid & paw icon
+            const can = el('div');
+            can.style.cssText =
+                'width:22px;height:36px;border-radius:4px;position:relative;display:flex;align-items:center;justify-content:center;' +
+                'background:linear-gradient(180deg,#091122 0%,' + d.colour + '55 50%,#091122 100%);' +
+                'border:1.5px solid ' + d.colour + ';box-shadow:0 0 9px ' + d.colour + '66;font-size:10px;';
+            can.textContent = '🐾';
+            const lid = el('div');
+            lid.style.cssText =
+                'position:absolute;left:2px;right:2px;top:-4px;height:4px;background:#cbd5e1;border-radius:2px 2px 0 0;';
+            can.appendChild(lid);
+            slot.appendChild(can);
+            slot.appendChild(el('span', 'font-silk text-[7px] text-[#e2f2ff] text-center leading-tight', d.name));
             slot.addEventListener('click', () => this.select(d.id));
             shelf.appendChild(slot);
         });
@@ -599,20 +601,22 @@ const Agility = {
             'animation controller — the same one the habitat buttons use. The bear and ' +
             'the hedgehog run enrichment circuits rather than dog agility equipment. ' +
             'A course pays its completion bonus once ever, costs energy, and has a cooldown.'));
-        this.choose(this.pet);
+        this.choose(this.pet, true);
         return win;
     },
     open() {
+        const wasBuilt = !!document.getElementById(this.id);
         this.build();
         const st = host.state();
-        if (st && st.activeCritterId && COURSES[st.activeCritterId]) this.choose(st.activeCritterId);
+        const want = (st && st.activeCritterId && COURSES[st.activeCritterId]) ? st.activeCritterId : this.pet;
+        if (!wasBuilt || this.pet !== want) this.choose(want, true);
         host.open(this.id);
     },
-    choose(id) {
+    choose(id, silent) {
         if (this.running) return;
         if (!COURSES[id]) return;
         this.pet = id;
-        host.sfx('click');
+        if (!silent) host.sfx('click');
         const c = COURSES[id];
         document.querySelectorAll('[data-pet]').forEach((p) => {
             const on = p.getAttribute('data-pet') === id;
@@ -626,8 +630,10 @@ const Agility = {
         if (s) s.textContent = 'Ready. ' + c.stations.length + ' stations.';
         const r = document.getElementById('agRunner');
         if (r) r.style.left = '0%';
-        // make this the active critter in the room so the run is visible
-        if (typeof window.setCritter3D === 'function') {
+        // only swap the 3D pet if a DIFFERENT species was chosen
+        const st = host.state();
+        if (typeof window.setCritter3D === 'function' && (!st || st.activeCritterId !== id)) {
+            if (st) st.activeCritterId = id;
             try { window.setCritter3D(id); } catch (e) { /* room may still be booting */ }
         }
     },
@@ -664,6 +670,7 @@ const Agility = {
         }
         const c = COURSES[this.pet];
         this.running = true; this.lastRun = now;
+        if (this._timer) { clearTimeout(this._timer); this._timer = null; }
         host.sfx('powerup');
         if (typeof window.setCritter3D === 'function') {
             try { window.setCritter3D(this.pet); } catch (e) {}
@@ -672,6 +679,7 @@ const Agility = {
         let i = 0;
         const runner = document.getElementById('agRunner');
         const nextStation = () => {
+            if (!this.running) return;
             if (i >= c.stations.length) return this.finish();
             const station = c.stations[i];
             this.paintStations(i);
@@ -683,7 +691,7 @@ const Agility = {
             }
             host.sfx('click');
             i++;
-            setTimeout(nextStation, station.t * 1000);
+            this._timer = setTimeout(nextStation, station.t * 1000);
         };
         nextStation();
     },
@@ -795,11 +803,15 @@ const LoungeTable = {
     },
     loop() {
         if (this.raf) return;
-        const step = () => {
+        let last = 0;
+        const step = (ts) => {
             const win = document.getElementById(this.id);
             if (!win || win.classList.contains('hidden')) { this.raf = null; return; }
-            this.t += 1 / 60;
-            this.draw();
+            if (ts - last >= 50) {
+                last = ts;
+                this.t += 1 / 20;
+                this.draw();
+            }
             this.raf = requestAnimationFrame(step);
         };
         this.raf = requestAnimationFrame(step);
@@ -1030,10 +1042,14 @@ const Cinema = {
     open() { this.build(); this.fillGames(); host.open(this.id); this.loop(); },
     loop() {
         if (this.raf) return;
-        const step = () => {
+        let last = 0;
+        const step = (ts) => {
             const win = document.getElementById(this.id);
             if (!win || win.classList.contains('hidden')) { this.raf = null; return; }
-            this.t += 1 / 60; this.draw();
+            if (ts - last >= 50) {
+                last = ts;
+                this.t += 1 / 20; this.draw();
+            }
             this.raf = requestAnimationFrame(step);
         };
         this.raf = requestAnimationFrame(step);
@@ -1165,11 +1181,15 @@ const Floorplan = {
     },
     loop() {
         if (this.raf) return;
-        const step = () => {
+        let last = 0;
+        const step = (ts) => {
             const win = document.getElementById(this.id);
             if (!win || win.classList.contains('hidden')) { this.raf = null; return; }
-            this.t += 1 / 60;
-            if (!this.collapsed) this.draw();
+            if (ts - last >= 60) {
+                last = ts;
+                this.t += 1 / 16;
+                if (!this.collapsed) this.draw();
+            }
             this.raf = requestAnimationFrame(step);
         };
         this.raf = requestAnimationFrame(step);
@@ -1442,11 +1462,1435 @@ const Collectibles = {
 window.openCollectibles = function () { Collectibles.open(); };
 
 /* =====================================================================
+   9. CRITTER CLAW MACHINE — PLAYABLE ARCADE MINI-GAME
+
+   Opened directly by clicking the 3D Cyber-Critter Claw Machine in the room
+   (or from the Lounge Hub). Real trolley motion, pendulum cable sway, 3-prong
+   claw grab physics, prize drop chute, and a collectible prize shelf. Each
+   unique prize pays a one-time discovery bonus through claimOnce (no farming).
+   ===================================================================== */
+const CLAW_PRIZES = [
+    { id: 'iggy',   name: 'MINI IGGY-BYTE',    icon: '🐶', col: '#00f3ff', rim: '#ff00a0', r: 17 },
+    { id: 'koda',   name: 'MINI KODA-VOLT',    icon: '🐺', col: '#38bdf8', rim: '#e0f2fe', r: 17 },
+    { id: 'bram',   name: 'MINI BRAM-CORE',    icon: '🐻', col: '#f59e0b', rim: '#39ff14', r: 18 },
+    { id: 'spike',  name: 'MINI SPIKE-NODE',   icon: '🦔', col: '#ec4899', rim: '#00f3ff', r: 16 },
+    { id: 'orb',    name: 'CYBER DATA ORB',    icon: '🔵', col: '#06b6d4', rim: '#a5f3fc', r: 16 },
+    { id: 'bone',   name: 'CYBER CHEW-BONE',   icon: '🦴', col: '#84cc16', rim: '#ecfccb', r: 16 },
+    { id: 'shield', name: 'ZERO-TRUST SHIELD', icon: '🛡️', col: '#10b981', rim: '#39ff14', r: 17 },
+    { id: 'trophy', name: 'GOLDEN PAW TROPHY', icon: '🏆', col: '#eab308', rim: '#fef08a', r: 17 },
+    { id: 'synth',  name: 'SYNTHWAVE HEADSET', icon: '🎧', col: '#a855f7', rim: '#f472b6', r: 16 },
+    { id: 'glitch', name: 'GLITCH CORE CUBE',  icon: '⚡', col: '#f43f5e', rim: '#fff01f', r: 16 }
+];
+
+const ClawGame = {
+    id: 'win-claw',
+    cv: null, raf: null, lastTs: 0,
+    state: 'idle',           // idle | lowering | grabbing | lifting | returning | dropping
+    clawX: 250, clawY: 46, clawOpen: 1, sway: 0, swayV: 0,
+    moveDir: 0,
+    prizes: [], caught: null, falling: null,
+    won: {}, particles: [],
+    statusText: 'Use ◀ ▶ (or A/D) to aim, then press DROP CLAW (Space)!',
+
+    resetPile() {
+        this.prizes = [];
+        // Two neat staggered rows of collectible capsules inside the pit (x 126..412)
+        CLAW_PRIZES.forEach((def, i) => {
+            const row = i < 6 ? 0 : 1;
+            const colIdx = row === 0 ? i : (i - 6);
+            const count = row === 0 ? 6 : 4;
+            const span = row === 0 ? 276 : 210;
+            const startX = row === 0 ? 132 : 164;
+            const x = startX + (count > 1 ? (colIdx / (count - 1)) * span : 0) + ((i * 17) % 9 - 4);
+            const y = row === 0 ? (262 - def.r) : (232 - def.r);
+            this.prizes.push({ ...def, x, y, vx: 0, vy: 0, collected: false });
+        });
+        this.caught = null;
+        this.falling = null;
+        this.state = 'idle';
+        this.clawY = 46;
+        this.clawOpen = 1;
+        this.setStatus('Machine restocked! Aim the claw and drop to win a Critter prize!');
+    },
+
+    setStatus(msg) {
+        this.statusText = msg;
+        const elMsg = document.getElementById('clawStatus');
+        if (elMsg) elMsg.textContent = msg;
+    },
+
+    renderShelf() {
+        const shelf = document.getElementById('clawShelf');
+        if (!shelf) return;
+        shelf.textContent = '';
+        const keys = Object.keys(this.won);
+        const countEl = document.getElementById('clawCount');
+        if (countEl) countEl.textContent = keys.length + ' / ' + CLAW_PRIZES.length + ' COLLECTED';
+        if (!keys.length) {
+            shelf.appendChild(el('span', 'font-silk text-[9px] text-[#7a8ba3]', 'No prizes won yet — drop the claw to grab your first Critter plush!'));
+            return;
+        }
+        keys.forEach((k) => {
+            const def = CLAW_PRIZES.find((p) => p.id === k);
+            if (!def) return;
+            const tag = el('span', 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9px] font-silk');
+            tag.style.cssText = 'border-color:' + def.col + ';background:#061220;color:#e2f8ff;';
+            tag.textContent = def.icon + ' ' + def.name;
+            shelf.appendChild(tag);
+        });
+    },
+
+    build() {
+        const win = makeWindow(this.id, '🧸', 'CRITTER_CLAW_MACHINE.EXE',
+                               'top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[500px]');
+        const b = bodyOf(win);
+        if (b.childElementCount) return win;
+
+        const topRow = el('div', 'flex items-center justify-between gap-2');
+        topRow.appendChild(head('CYBER-CRITTER CLAW MACHINE', 'text-[#ff5fa2]'));
+        const cnt = el('span', 'font-pixel text-[8px] text-[#ffe14d]', '0 / ' + CLAW_PRIZES.length + ' COLLECTED');
+        cnt.id = 'clawCount';
+        topRow.appendChild(cnt);
+        b.appendChild(topRow);
+
+        const frame = el('div', 'bg-black border-2 border-[#00f3ff] rounded p-1.5 shadow-[0_0_18px_rgba(0,243,255,0.22)]');
+        const cv = document.createElement('canvas');
+        cv.width = 440; cv.height = 285;
+        cv.style.cssText = 'width:100%;height:auto;display:block;border-radius:4px;';
+        frame.appendChild(cv);
+        b.appendChild(frame);
+        this.cv = cv;
+
+        const st = el('p', 'font-silk text-[10px] text-[#39ff14] min-h-[16px]', this.statusText);
+        st.id = 'clawStatus';
+        b.appendChild(st);
+
+        // Arcade controls row: holdable Left / Right + big DROP CLAW + Restock
+        const ctrls = el('div', 'flex flex-wrap items-center justify-between gap-2 bg-[#070d1c] border border-[#243b55] rounded p-2');
+        const moveWrap = el('div', 'flex items-center gap-1.5');
+        const mkHold = (label, dir) => {
+            const bt = btn(label, 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black px-3 py-1.5 select-none');
+            const start = (e) => { e.preventDefault(); this.moveDir = dir; };
+            const stop = () => { if (this.moveDir === dir) this.moveDir = 0; };
+            bt.addEventListener('pointerdown', start);
+            bt.addEventListener('pointerup', stop);
+            bt.addEventListener('pointerleave', stop);
+            bt.addEventListener('pointercancel', stop);
+            return bt;
+        };
+        moveWrap.appendChild(mkHold('◀ LEFT', -1));
+        moveWrap.appendChild(mkHold('RIGHT ▶', 1));
+        ctrls.appendChild(moveWrap);
+
+        const dropBtn = btn('▼ DROP CLAW', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black px-4 py-1.5');
+        dropBtn.id = 'clawDropBtn';
+        dropBtn.addEventListener('click', () => this.drop());
+        ctrls.appendChild(dropBtn);
+
+        const restock = btn('↻ RESTOCK', 'border-[#ffe14d] text-[#ffe14d] hover:bg-[#ffe14d] hover:text-black px-2.5 py-1.5');
+        restock.addEventListener('click', () => { host.sfx('click'); this.resetPile(); });
+        ctrls.appendChild(restock);
+        b.appendChild(ctrls);
+
+        const shelfBox = el('div', 'bg-black/70 border border-cyan-500/40 rounded p-2 space-y-1');
+        shelfBox.appendChild(el('div', 'font-pixel text-[8px] text-[#00f3ff]', 'YOUR PRIZE SHELF:'));
+        const shelf = el('div', 'flex flex-wrap gap-1.5');
+        shelf.id = 'clawShelf';
+        shelfBox.appendChild(shelf);
+        b.appendChild(shelfBox);
+
+        this.resetPile();
+        this.renderShelf();
+
+        // Keyboard controls active only while the Claw window is visible
+        if (!this._keyWired) {
+            this._keyWired = true;
+            window.addEventListener('keydown', (e) => {
+                const w = document.getElementById(this.id);
+                if (!w || w.classList.contains('hidden')) return;
+                const tag = (document.activeElement && document.activeElement.tagName) || '';
+                if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { this.moveDir = -1; e.preventDefault(); }
+                else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { this.moveDir = 1; e.preventDefault(); }
+                else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') { this.drop(); e.preventDefault(); }
+            });
+            window.addEventListener('keyup', (e) => {
+                if ((e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') && this.moveDir === -1) this.moveDir = 0;
+                if ((e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') && this.moveDir === 1) this.moveDir = 0;
+            });
+        }
+        return win;
+    },
+
+    open() {
+        this.build();
+        host.open(this.id);
+        this.loop();
+    },
+
+    drop() {
+        if (this.state !== 'idle') return;
+        const remaining = this.prizes.filter((p) => !p.collected);
+        if (!remaining.length) {
+            this.resetPile();
+            return;
+        }
+        this.state = 'lowering';
+        this.moveDir = 0;
+        this.clawOpen = 1;
+        host.sfx('click');
+        this.setStatus('Dropping claw…');
+    },
+
+    spawnSparkles(x, y, col) {
+        for (let i = 0; i < 18; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = 40 + Math.random() * 110;
+            this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, life: 1, col });
+        }
+    },
+
+    step(dt) {
+        const MIN_X = 122, MAX_X = 408, CHUTE_X = 56, TOP_Y = 46, FLOOR_Y = 264;
+
+        // Trolley motion & natural pendulum sway
+        let accel = 0;
+        if (this.state === 'idle' && this.moveDir !== 0) {
+            const prevX = this.clawX;
+            this.clawX = clamp(this.clawX + this.moveDir * 175 * dt, MIN_X, MAX_X);
+            accel = (this.clawX - prevX) / Math.max(dt, 0.01);
+        }
+        this.swayV += (-this.sway * 18 - this.swayV * 4.2 - accel * 0.015) * dt;
+        this.sway += this.swayV * dt;
+
+        if (this.state === 'lowering') {
+            this.clawY += 165 * dt;
+            // Check contact with highest prize directly underneath or floor
+            let hitY = FLOOR_Y - 18;
+            let best = null, bestDist = 26;
+            for (const p of this.prizes) {
+                if (p.collected) continue;
+                const dx = Math.abs(p.x - this.clawX);
+                if (dx < bestDist && this.clawY + 18 >= p.y - p.r * 0.6) {
+                    bestDist = dx; best = p; hitY = Math.min(hitY, p.y - 8);
+                }
+            }
+            if (this.clawY >= hitY) {
+                this.clawY = hitY;
+                this.state = 'grabbing';
+                this.grabTimer = 0.28;
+                // Catch prize if aligned nicely!
+                if (best && bestDist <= 22) {
+                    const edgeFactor = 1 - (bestDist / 26);
+                    if (Math.random() < 0.55 + edgeFactor * 0.42) {
+                        this.caught = best;
+                        this.setStatus('Got a grip on ' + best.icon + ' ' + best.name + '!');
+                        host.sfx('coin');
+                    } else {
+                        this.setStatus('Oof — slipped off the edge! Try lining up dead-center!');
+                        host.sfx('glitch');
+                    }
+                } else {
+                    this.setStatus('Missed! Line the claw right over a Critter capsule!');
+                    host.sfx('glitch');
+                }
+            }
+        } else if (this.state === 'grabbing') {
+            this.clawOpen = Math.max(0.15, this.clawOpen - dt * 4.5);
+            this.grabTimer -= dt;
+            if (this.grabTimer <= 0) {
+                this.state = 'lifting';
+            }
+        } else if (this.state === 'lifting') {
+            this.clawY -= 145 * dt;
+            if (this.caught) {
+                this.caught.x += (this.clawX - this.caught.x) * Math.min(1, dt * 14);
+                this.caught.y = this.clawY + 24;
+            }
+            if (this.clawY <= TOP_Y) {
+                this.clawY = TOP_Y;
+                this.state = this.caught ? 'returning' : 'idle';
+                if (!this.caught) this.clawOpen = 1;
+            }
+        } else if (this.state === 'returning') {
+            const dx = CHUTE_X - this.clawX;
+            const step = Math.sign(dx) * Math.min(Math.abs(dx), 165 * dt);
+            this.clawX += step;
+            if (this.caught) {
+                this.caught.x = this.clawX;
+                this.caught.y = this.clawY + 24;
+            }
+            if (Math.abs(this.clawX - CHUTE_X) < 2) {
+                this.clawX = CHUTE_X;
+                this.state = 'dropping';
+                this.falling = this.caught;
+                this.caught = null;
+                if (this.falling) { this.falling.vx = 0; this.falling.vy = 20; }
+            }
+        } else if (this.state === 'dropping') {
+            this.clawOpen = Math.min(1, this.clawOpen + dt * 5);
+            if (this.falling) {
+                this.falling.vy += 680 * dt;
+                this.falling.y += this.falling.vy * dt;
+                if (this.falling.y >= FLOOR_Y - 12) {
+                    const prize = this.falling;
+                    prize.collected = true;
+                    this.falling = null;
+                    this.won[prize.id] = (this.won[prize.id] || 0) + 1;
+                    this.spawnSparkles(CHUTE_X, FLOOR_Y - 26, prize.col);
+                    const paid = host.claim('claw-prize-' + prize.id, 10);
+                    host.sfx('powerup');
+                    this.setStatus(
+                        '★ WON ' + prize.icon + ' ' + prize.name + '!' +
+                        (paid ? ('  +' + paid + ' BITZ (new prize!)') : '  (Added to shelf!)')
+                    );
+                    host.say('Critter Claw: won ' + prize.name + '!');
+                    this.renderShelf();
+                    host.save();
+                    this.state = 'idle';
+                    this.clawX = 250;
+                }
+            } else {
+                this.state = 'idle';
+            }
+        }
+
+        // Update celebratory particles
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const pt = this.particles[i];
+            pt.vy += 260 * dt;
+            pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+            pt.life -= dt * 1.4;
+            if (pt.life <= 0) this.particles.splice(i, 1);
+        }
+    },
+
+    draw() {
+        const cv = this.cv; if (!cv) return;
+        const c = cv.getContext('2d'), W = cv.width, H = cv.height;
+
+        // Cyber cabinet interior background
+        const bg = c.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#100826'); bg.addColorStop(0.65, '#091224'); bg.addColorStop(1, '#050812');
+        c.fillStyle = bg; c.fillRect(0, 0, W, H);
+
+        // Subtle neon grid
+        c.strokeStyle = 'rgba(0, 243, 255, 0.08)'; c.lineWidth = 1;
+        for (let gx = 0; gx < W; gx += 28) { c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, H); c.stroke(); }
+        for (let gy = 0; gy < H; gy += 28) { c.beginPath(); c.moveTo(0, gy); c.lineTo(W, gy); c.stroke(); }
+
+        // Top chrome gantry rail
+        c.fillStyle = '#252a38'; c.fillRect(10, 14, W - 20, 10);
+        c.fillStyle = '#00f3ff'; c.fillRect(10, 24, W - 20, 2);
+
+        // Prize drop chute (left side) + neon glass divider
+        c.fillStyle = 'rgba(0, 243, 255, 0.08)';
+        c.fillRect(14, 178, 84, H - 186);
+        c.strokeStyle = '#ff00a0'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(100, 178); c.lineTo(100, H - 8); c.stroke();
+        c.fillStyle = '#00f3ff'; c.font = 'bold 10px monospace'; c.textAlign = 'center';
+        c.fillText('PRIZE', 56, 214);
+        c.fillText('CHUTE', 56, 228);
+
+        // Prize floor deck
+        c.fillStyle = '#18142b'; c.fillRect(102, 264, W - 112, 16);
+        c.fillStyle = '#39ff14'; c.fillRect(102, 264, W - 112, 2);
+
+        // Draw prizes
+        const drawPrize = (p) => {
+            c.save();
+            c.translate(p.x, p.y);
+            const g = c.createRadialGradient(-p.r * 0.3, -p.r * 0.3, 2, 0, 0, p.r);
+            g.addColorStop(0, '#ffffff'); g.addColorStop(0.28, p.col); g.addColorStop(1, '#0c1020');
+            c.fillStyle = g;
+            c.beginPath(); c.arc(0, 0, p.r, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = p.rim; c.lineWidth = 2; c.stroke();
+            c.font = '16px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText(p.icon, 0, 1);
+            c.restore();
+        };
+        for (const p of this.prizes) {
+            if (!p.collected && p !== this.caught && p !== this.falling) drawPrize(p);
+        }
+        if (this.caught) drawPrize(this.caught);
+        if (this.falling) drawPrize(this.falling);
+
+        // Trolley carriage + swaying cable + 3-prong chrome claw
+        c.fillStyle = '#ff00a0';
+        c.fillRect(this.clawX - 18, 12, 36, 16);
+        c.fillStyle = '#fff01f';
+        c.fillRect(this.clawX - 8, 16, 16, 6);
+
+        const tipX = this.clawX + Math.sin(this.sway) * Math.min(28, (this.clawY - 28) * 0.25);
+        c.strokeStyle = '#cbd5e1'; c.lineWidth = 2.5;
+        c.beginPath(); c.moveTo(this.clawX, 28); c.lineTo(tipX, this.clawY); c.stroke();
+
+        // Claw head + prongs
+        c.save();
+        c.translate(tipX, this.clawY);
+        c.rotate(this.sway * 0.35);
+        c.fillStyle = '#e2e8f0';
+        c.beginPath(); c.arc(0, 0, 7, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 2; c.stroke();
+
+        const spread = 0.28 + this.clawOpen * 0.58;
+        c.strokeStyle = '#cbd5e1'; c.lineWidth = 3.5; c.lineCap = 'round';
+        [-1, 1].forEach((s) => {
+            c.beginPath();
+            c.moveTo(0, 3);
+            c.lineTo(s * Math.sin(spread) * 20, 16);
+            c.lineTo(s * Math.sin(spread * 0.52) * 14, 28);
+            c.stroke();
+        });
+        // center back prong
+        c.strokeStyle = '#94a3b8'; c.lineWidth = 2.5;
+        c.beginPath(); c.moveTo(0, 4); c.lineTo(0, 26); c.stroke();
+        c.restore();
+
+        // Subtle laser aiming drop line when idle
+        if (this.state === 'idle') {
+            c.strokeStyle = 'rgba(255, 0, 160, 0.26)';
+            c.setLineDash([4, 5]); c.lineWidth = 1.5;
+            c.beginPath(); c.moveTo(this.clawX, this.clawY + 26); c.lineTo(this.clawX, 262); c.stroke();
+            c.setLineDash([]);
+        }
+
+        // Celebratory sparkles
+        for (const pt of this.particles) {
+            c.globalAlpha = Math.max(0, pt.life);
+            c.fillStyle = pt.col;
+            c.beginPath(); c.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2); c.fill();
+        }
+        c.globalAlpha = 1;
+    },
+
+    loop() {
+        if (this.raf) return;
+        this.lastTs = performance.now();
+        const tick = (ts) => {
+            const w = document.getElementById(this.id);
+            if (!w || w.classList.contains('hidden')) { this.raf = null; return; }
+            const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
+            this.lastTs = ts;
+            this.step(dt);
+            this.draw();
+            this.raf = requestAnimationFrame(tick);
+        };
+        this.raf = requestAnimationFrame(tick);
+    }
+};
+window.openClawGame = function () { ClawGame.open(); };
+
+/* =====================================================================
+   8. PCB SOLDER MASTER — INTERACTIVE SOLDERING STATION MINI-GAME
+   Hold the 350°C iron tip on each glowing copper pad until the thermal
+   gauge hits the green SWEET SPOT, then release for a shiny silver
+   solder fillet, sparks, smoke wisps, and energized neon PCB traces!
+   ===================================================================== */
+const SOLDER_BOARDS = [
+    {
+        name: 'LVL 1: CYBER-PAW LED BADGE',
+        bg: '#092619', trace: '#39ff14', speed: 0.72, sweetLo: 0.54, sweetHi: 0.85,
+        chip: { x: 185, y: 112, w: 90, h: 56, label: 'PAW-MCU' },
+        pads: [
+            { x: 96,  y: 72,  lbl: 'LED1' }, { x: 364, y: 72,  lbl: 'LED2' },
+            { x: 84,  y: 140, lbl: 'VCC'  }, { x: 376, y: 140, lbl: 'GND'  },
+            { x: 136, y: 212, lbl: 'PWM'  }, { x: 324, y: 212, lbl: 'DAT'  }
+        ]
+    },
+    {
+        name: 'LVL 2: FLIPPER GPIO SHIELD',
+        bg: '#0b1c36', trace: '#00f3ff', speed: 0.88, sweetLo: 0.58, sweetHi: 0.84,
+        chip: { x: 175, y: 108, w: 110, h: 64, label: 'SUB-GHZ' },
+        pads: [
+            { x: 90,  y: 62,  lbl: '3V3' }, { x: 170, y: 62,  lbl: 'TX'  },
+            { x: 290, y: 62,  lbl: 'RX'  }, { x: 370, y: 62,  lbl: 'SCK' },
+            { x: 90,  y: 216, lbl: 'MOSI'}, { x: 170, y: 216, lbl: 'MISO'},
+            { x: 290, y: 216, lbl: 'CS'  }, { x: 370, y: 216, lbl: 'GND' }
+        ]
+    },
+    {
+        name: 'LVL 3: CRITTER-CORE MOTHERBOARD',
+        bg: '#230b30', trace: '#ff00a0', speed: 1.05, sweetLo: 0.62, sweetHi: 0.84,
+        chip: { x: 176, y: 104, w: 108, h: 72, label: 'CRITTER-9' },
+        pads: [
+            { x: 76,  y: 66,  lbl: 'CLK' }, { x: 158, y: 56,  lbl: 'BUS0'},
+            { x: 302, y: 56,  lbl: 'BUS1'}, { x: 384, y: 66,  lbl: 'IRQ' },
+            { x: 64,  y: 140, lbl: '5V'  }, { x: 396, y: 140, lbl: '3V3' },
+            { x: 76,  y: 214, lbl: 'DMA' }, { x: 158, y: 224, lbl: 'RAM0'},
+            { x: 302, y: 224, lbl: 'RAM1'}, { x: 384, y: 214, lbl: 'RST' }
+        ]
+    }
+];
+
+const SolderGame = {
+    id: 'win-solder',
+    cv: null, ctx: null, raf: null, lastTs: 0,
+    level: 0, score: 0, combo: 0, perfects: 0, fluxCharges: 2, tipClean: 100,
+    pads: [], ironX: 230, ironY: 140, heatingIdx: -1, heat: 0, holding: false,
+    sparks: [], smoke: [], boardWon: false,
+    statusEl: null, hudEl: null,
+    build() {
+        const win = makeWindow(this.id, '🔥', 'PCB_SOLDER_MASTER.EXE',
+                               'top-12 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[530px]');
+        const b = bodyOf(win);
+        if (b.childElementCount) return win;
+
+        b.appendChild(head('🔥 PCB SOLDER MASTER // WORKBENCH CHALLENGE', 'text-[#39ff14]'));
+
+        const hud = el('div', 'flex flex-wrap items-center justify-between gap-2 bg-[#070f1e] border border-[#39ff14]/60 rounded px-2.5 py-1.5 font-pixel text-[8px] text-[#e2e8f0]');
+        this.hudEl = hud;
+        b.appendChild(hud);
+
+        const cv = document.createElement('canvas');
+        cv.width = 460; cv.height = 280;
+        cv.className = 'w-full rounded border-2 border-[#00f3ff] bg-[#06120c] block';
+        cv.style.cssText = 'cursor:crosshair;touch-action:none;max-height:300px;';
+        this.cv = cv;
+        this.ctx = cv.getContext('2d');
+        b.appendChild(cv);
+
+        const msg = el('p', 'font-pixel text-[8px] text-[#ffe14d] min-h-[16px]',
+                       'Aim at a pulsing copper pad, HOLD mouse/touch to heat into the GREEN sweet spot, then RELEASE!');
+        this.statusEl = msg;
+        b.appendChild(msg);
+
+        const row = el('div', 'flex flex-wrap gap-2 items-center');
+        const fluxBtn = btn('🧪 FLUX PEN (2)', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black');
+        fluxBtn.id = 'solderFluxBtn';
+        fluxBtn.addEventListener('click', () => this.useFlux());
+        const woolBtn = btn('✨ CLEAN TIP', 'border-[#ffe14d] text-[#ffe14d] hover:bg-[#ffe14d] hover:text-black');
+        woolBtn.addEventListener('click', () => {
+            this.tipClean = 100;
+            this.say('Tip dipped in brass wool — shiny & thermally stable!');
+            host.sfx('click');
+            this.updateHud();
+        });
+        const nextBtn = btn('▶ NEXT BOARD', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black');
+        nextBtn.addEventListener('click', () => {
+            this.loadLevel((this.level + 1) % SOLDER_BOARDS.length);
+            host.sfx('click');
+        });
+        const labBtn = btn('📟 LAB SCOPE', 'border-[#a855f7] text-[#a855f7] hover:bg-[#a855f7] hover:text-black');
+        labBtn.addEventListener('click', () => {
+            if (window.openWorkshopBench) { window.openWorkshopBench(); }
+        });
+        row.appendChild(fluxBtn); row.appendChild(woolBtn); row.appendChild(nextBtn); row.appendChild(labBtn);
+        b.appendChild(row);
+
+        const toBoard = (ev) => {
+            const r = cv.getBoundingClientRect();
+            return {
+                x: ((ev.clientX - r.left) / r.width) * cv.width,
+                y: ((ev.clientY - r.top) / r.height) * cv.height
+            };
+        };
+        cv.addEventListener('pointermove', (e) => {
+            const p = toBoard(e);
+            this.ironX = p.x; this.ironY = p.y;
+        });
+        cv.addEventListener('pointerdown', (e) => {
+            const p = toBoard(e);
+            this.ironX = p.x; this.ironY = p.y;
+            this.startHeat();
+            try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        const stop = () => { this.releaseHeat(); };
+        cv.addEventListener('pointerup', stop);
+        cv.addEventListener('pointercancel', stop);
+
+        this.loadLevel(0);
+        return win;
+    },
+    say(t) { if (this.statusEl) this.statusEl.textContent = t; },
+    useFlux() {
+        if (this.fluxCharges <= 0) { this.say('No flux charges left on this board!'); host.sfx('glitch'); return; }
+        this.fluxCharges--;
+        this.fluxBoost = 2;
+        this.say('Flux applied! Next 2 joints have a wider green sweet spot!');
+        host.sfx('powerup');
+        this.updateHud();
+    },
+    loadLevel(idx) {
+        this.level = idx;
+        const B = SOLDER_BOARDS[idx];
+        this.pads = B.pads.map((p) => ({ x: p.x, y: p.y, lbl: p.lbl, state: 'open', quality: '' }));
+        this.heatingIdx = -1; this.heat = 0; this.holding = false; this.boardWon = false;
+        this.fluxCharges = 2; this.fluxBoost = 0; this.tipClean = 100;
+        this.sparks = []; this.smoke = [];
+        this.say(B.name + ' — hold iron on pulsing copper pads & release in the GREEN zone!');
+        this.updateHud();
+    },
+    updateHud() {
+        if (!this.hudEl) return;
+        const B = SOLDER_BOARDS[this.level];
+        const done = this.pads.filter(p => p.state === 'good').length;
+        this.hudEl.textContent = B.name + '  |  JOINTS: ' + done + '/' + this.pads.length +
+            '  |  SCORE: ' + this.score + '  |  COMBO x' + Math.max(1, this.combo) +
+            '  |  TIP: ' + Math.round(this.tipClean) + '%';
+        const fb = document.getElementById('solderFluxBtn');
+        if (fb) fb.textContent = '🧪 FLUX PEN (' + this.fluxCharges + ')' + (this.fluxBoost > 0 ? ' ★' : '');
+    },
+    startHeat() {
+        if (this.boardWon) return;
+        let best = -1, bestD = 30;
+        for (let i = 0; i < this.pads.length; i++) {
+            if (this.pads[i].state === 'good') continue;
+            const d = Math.hypot(this.ironX - this.pads[i].x, this.ironY - this.pads[i].y);
+            if (d < bestD) { bestD = d; best = i; }
+        }
+        if (best >= 0) {
+            this.heatingIdx = best;
+            this.heat = 0;
+            this.holding = true;
+            host.sfx('click');
+        }
+    },
+    spawnBurst(x, y, col, n) {
+        for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = 40 + Math.random() * 110;
+            this.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.45 + Math.random() * 0.25, col });
+        }
+    },
+    releaseHeat() {
+        if (!this.holding || this.heatingIdx < 0) { this.holding = false; return; }
+        const pad = this.pads[this.heatingIdx];
+        const B = SOLDER_BOARDS[this.level];
+        const bonus = this.fluxBoost > 0 ? 0.08 : 0;
+        const lo = Math.max(0.42, B.sweetLo - bonus);
+        const hi = Math.min(0.92, B.sweetHi + bonus);
+        const h = this.heat;
+        this.holding = false;
+        this.heatingIdx = -1;
+        this.heat = 0;
+
+        if (h >= lo && h <= hi) {
+            pad.state = 'good';
+            this.combo++;
+            this.perfects++;
+            if (this.fluxBoost > 0) this.fluxBoost--;
+            this.tipClean = Math.max(35, this.tipClean - 12);
+            const pts = 100 * this.combo;
+            this.score += pts;
+            this.spawnBurst(pad.x, pad.y, '#39ff14', 14);
+            this.spawnBurst(pad.x, pad.y, '#ffe14d', 8);
+            this.say('✨ PERFECT SILVER FILLET on ' + pad.lbl + '! +' + pts + ' PTS (Combo x' + this.combo + ')');
+            host.sfx('powerup');
+            if (this.pads.every(p => p.state === 'good')) {
+                this.boardWon = true;
+                const bonusPts = 250 * (this.level + 1);
+                this.score += bonusPts;
+                const bitz = 12 + this.level * 6;
+                if (window.CyberArcade && window.CyberArcade.Reward) {
+                    window.CyberArcade.Reward.award(bitz, 'PCB Solder Master');
+                }
+                this.say('⚡ BOARD POWERED UP! +' + bonusPts + ' PTS & +' + bitz + ' BITZ! Click NEXT BOARD!');
+                host.say('Soldering Station: completed ' + B.name + '!');
+            }
+        } else if (h < lo) {
+            this.combo = 0;
+            pad.state = 'cold';
+            this.say('❄️ COLD JOINT on ' + pad.lbl + ' — hold a bit longer until the bar enters GREEN!');
+            host.sfx('glitch');
+        } else {
+            this.combo = 0;
+            pad.state = 'burnt';
+            this.tipClean = Math.max(20, this.tipClean - 22);
+            this.spawnBurst(pad.x, pad.y, '#ff3355', 12);
+            this.say('🔥 OVERHEATED ' + pad.lbl + '! Clean tip & retry before the red zone!');
+            host.sfx('glitch');
+        }
+        this.updateHud();
+    },
+    step(dt) {
+        const B = SOLDER_BOARDS[this.level];
+        if (this.holding && this.heatingIdx >= 0) {
+            const pad = this.pads[this.heatingIdx];
+            const cleanMul = 1 + (100 - this.tipClean) * 0.004;
+            this.heat += dt * B.speed * cleanMul;
+            if (Math.random() < 0.45) {
+                this.smoke.push({ x: pad.x + (Math.random() - 0.5) * 8, y: pad.y - 6, vy: -24 - Math.random() * 20, r: 4, life: 0.75 });
+            }
+            if (this.heat >= 1.02) {
+                this.releaseHeat();
+            }
+        }
+        for (let i = this.sparks.length - 1; i >= 0; i--) {
+            const s = this.sparks[i];
+            s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 180 * dt; s.life -= dt;
+            if (s.life <= 0) this.sparks.splice(i, 1);
+        }
+        for (let i = this.smoke.length - 1; i >= 0; i--) {
+            const sm = this.smoke[i];
+            sm.y += sm.vy * dt; sm.r += 14 * dt; sm.life -= dt;
+            if (sm.life <= 0) this.smoke.splice(i, 1);
+        }
+    },
+    draw() {
+        const x = this.ctx, W = this.cv.width, H = this.cv.height;
+        const B = SOLDER_BOARDS[this.level];
+        const t = performance.now() * 0.001;
+        // PCB Solder Mask
+        x.fillStyle = B.bg; x.fillRect(0, 0, W, H);
+        // Subtle silkscreen grid
+        x.strokeStyle = 'rgba(255,255,255,0.06)'; x.lineWidth = 1;
+        for (let gx = 20; gx < W; gx += 20) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+        for (let gy = 20; gy < H; gy += 20) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+        // Gold PCB mounting holes in corners
+        [[18,18],[W-18,18],[18,H-18],[W-18,H-18]].forEach(([mx, my]) => {
+            x.fillStyle = '#090d16'; x.beginPath(); x.arc(mx, my, 7, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = '#d4a44a'; x.lineWidth = 3; x.stroke();
+        });
+
+        // Copper / energized neon traces from each pad to central IC chip
+        const c = B.chip, ccx = c.x + c.w / 2, ccy = c.y + c.h / 2;
+        this.pads.forEach((p) => {
+            x.strokeStyle = p.state === 'good' ? B.trace : 'rgba(212,164,74,0.35)';
+            x.lineWidth = p.state === 'good' ? 3.5 : 2;
+            x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x, ccy); x.lineTo(ccx, ccy); x.stroke();
+        });
+
+        // Central Microchip IC
+        x.fillStyle = '#111622'; x.fillRect(c.x, c.y, c.w, c.h);
+        x.strokeStyle = this.boardWon ? '#39ff14' : B.trace;
+        x.lineWidth = this.boardWon ? 3 : 2;
+        x.strokeRect(c.x, c.y, c.w, c.h);
+        x.fillStyle = this.boardWon ? '#39ff14' : '#e2e8f0';
+        x.font = 'bold 12px monospace'; x.textAlign = 'center';
+        x.fillText(c.label, ccx, ccy + 4);
+
+        // Solder Pads
+        const bonus = this.fluxBoost > 0 ? 0.08 : 0;
+        const lo = Math.max(0.42, B.sweetLo - bonus);
+        const hi = Math.min(0.92, B.sweetHi + bonus);
+        this.pads.forEach((p, idx) => {
+            if (p.state === 'good') {
+                // Shiny metallic silver solder fillet!
+                const gr = x.createRadialGradient(p.x - 4, p.y - 4, 2, p.x, p.y, 15);
+                gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#cbd5e1'); gr.addColorStop(1, '#475569');
+                x.fillStyle = gr; x.beginPath(); x.arc(p.x, p.y, 14, 0, Math.PI * 2); x.fill();
+                x.strokeStyle = '#39ff14'; x.lineWidth = 2; x.stroke();
+            } else {
+                // Pulsing open copper pad
+                const pulse = 15 + Math.sin(t * 5 + idx) * 3;
+                x.strokeStyle = p.state === 'burnt' ? '#ff3355' : '#facc15';
+                x.lineWidth = 1.5; x.beginPath(); x.arc(p.x, p.y, pulse, 0, Math.PI * 2); x.stroke();
+                x.fillStyle = p.state === 'burnt' ? '#451a1a' : '#b87333';
+                x.beginPath(); x.arc(p.x, p.y, 13, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#070b12'; x.beginPath(); x.arc(p.x, p.y, 5, 0, Math.PI * 2); x.fill();
+            }
+            x.fillStyle = '#cbd5e1'; x.font = 'bold 9px monospace'; x.textAlign = 'center';
+            x.fillText(p.lbl, p.x, p.y + 26);
+
+            // Live circular thermal sweet-spot gauge while heating this pad!
+            if (this.holding && this.heatingIdx === idx) {
+                const bw = 64, bh = 10, bx = p.x - bw / 2, by = p.y - 34;
+                x.fillStyle = '#050914'; x.fillRect(bx, by, bw, bh);
+                x.fillStyle = 'rgba(57,255,20,0.45)'; x.fillRect(bx + bw * lo, by, bw * (hi - lo), bh);
+                x.fillStyle = 'rgba(255,40,80,0.55)'; x.fillRect(bx + bw * hi, by, bw * (1 - hi), bh);
+                const hc = this.heat > hi ? '#ff3355' : (this.heat >= lo ? '#39ff14' : '#38bdf8');
+                x.fillStyle = hc; x.fillRect(bx, by, Math.min(1, this.heat) * bw, bh);
+                x.strokeStyle = '#ffffff'; x.lineWidth = 1.2; x.strokeRect(bx, by, bw, bh);
+            }
+        });
+
+        // Rising smoke wisps & sparks
+        this.smoke.forEach((sm) => {
+            x.fillStyle = 'rgba(226,232,240,' + Math.max(0, sm.life * 0.45) + ')';
+            x.beginPath(); x.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2); x.fill();
+        });
+        this.sparks.forEach((s) => {
+            x.fillStyle = s.col; x.fillRect(s.x - 2, s.y - 2, 4, 4);
+        });
+
+        // Heated 350°C Soldering Iron Tip following cursor!
+        x.save();
+        x.translate(this.ironX, this.ironY);
+        x.rotate(-0.65);
+        // Handle
+        x.fillStyle = '#0284c7'; x.fillRect(28, -7, 56, 14);
+        x.fillStyle = '#38bdf8'; x.fillRect(34, -4, 44, 4);
+        // Metal barrel
+        x.fillStyle = '#94a3b8'; x.fillRect(10, -4, 18, 8);
+        // Glowing hot conical tip
+        x.fillStyle = this.holding ? '#ff5500' : '#fb923c';
+        x.beginPath(); x.moveTo(0, 0); x.lineTo(12, -4); x.lineTo(12, 4); x.closePath(); x.fill();
+        x.restore();
+    },
+    open() {
+        this.build();
+        host.open(this.id);
+        this.lastTs = performance.now();
+        if (!this.raf) {
+            const loop = (ts) => {
+                const w = document.getElementById(this.id);
+                if (!w || w.classList.contains('hidden')) { this.raf = null; return; }
+                const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
+                this.lastTs = ts;
+                this.step(dt);
+                this.draw();
+                this.raf = requestAnimationFrame(loop);
+            };
+            this.raf = requestAnimationFrame(loop);
+        }
+    }
+};
+window.openSolderGame = function () { SolderGame.open(); };
+
+/* =====================================================================
+   9. GLOBAL CYBER NEWS GLOBE — LIVE CONSTANTLY-UPDATING WORLD FEED
+   Opened by clicking the Holographic Globe on the fireplace mantel.
+   Draws an animated live world cyber map + fetches recent global
+   cybersecurity stories (auto-refreshing every 60 seconds with clean
+   offline fallback).
+   ===================================================================== */
+const GLOBE_REGIONS = [
+    { id: 'ALL',    label: '🌍 ALL REGIONS', x: 240, y: 78,  col: '#00f3ff' },
+    { id: 'NA',     label: '🌎 N. AMERICA',  x: 112, y: 58,  col: '#39ff14' },
+    { id: 'EU',     label: '🇪🇺 EUROPE',      x: 248, y: 50,  col: '#00f3ff' },
+    { id: 'APAC',   label: '🌏 ASIA-PAC',    x: 372, y: 66,  col: '#ff00a0' },
+    { id: 'GLOBAL', label: '🛰️ GLOBAL',      x: 292, y: 108, col: '#ffe14d' }
+];
+const FALLBACK_CYBER_NEWS = [
+    { title: 'CISA Adds Critical Edge-Router Zero-Day to Known Exploited Vulnerabilities Catalog', region: 'NA', tag: 'CVE / PATCH', source: 'CISA Advisory', url: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog', ts: Date.now() - 18 * 60000 },
+    { title: 'European CERT Issues Joint Guidance on Passkey Adoption & Phishing-Resistant MFA', region: 'EU', tag: 'ADVISORY', source: 'ENISA Brief', url: 'https://www.enisa.europa.eu/', ts: Date.now() - 47 * 60000 },
+    { title: 'APAC Cloud Providers Roll Out Automated Credential-Stuffing Defenses Across Edge Nodes', region: 'APAC', tag: 'INTEL', source: 'Global SOC', url: 'https://news.ycombinator.com/', ts: Date.now() - 95 * 60000 },
+    { title: 'Open-Source Maintainers Patch High-Severity TLS Certificate Parsing Flaw in Core Library', region: 'GLOBAL', tag: 'CVE / PATCH', source: 'Security Watch', url: 'https://nvd.nist.gov/', ts: Date.now() - 140 * 60000 },
+    { title: 'Browser Vendors Ship Out-of-Band Memory-Safety Patch — Immediate Restart Recommended', region: 'GLOBAL', tag: 'CVE / PATCH', source: 'Patch Digest', url: 'https://cybercritters.net/', ts: Date.now() - 210 * 60000 }
+];
+
+const CyberNewsGlobe = {
+    id: 'win-cybernews',
+    cv: null, ctx: null, raf: null, pollTimer: null, tickTimer: null,
+    region: 'ALL', items: [], lastSync: 0, nextRefresh: 60, isLive: false,
+    listEl: null, statusEl: null,
+    detectRegion(txt) {
+        const s = (txt || '').toLowerCase();
+        if (/\b(us|usa|cisa|fbi|nist|american|canada|texas|california)\b/.test(s)) return 'NA';
+        if (/\b(eu|uk|ncsc|germany|france|europe|gdpr|enisa|london|berlin)\b/.test(s)) return 'EU';
+        if (/\b(japan|korea|china|india|singapore|australia|taiwan|apac|tokyo)\b/.test(s)) return 'APAC';
+        return 'GLOBAL';
+    },
+    detectTag(txt) {
+        const s = (txt || '').toLowerCase();
+        if (/\b(cve|zero-day|0day|patch|vuln|rce|flaw|bug)\b/.test(s)) return 'CVE / PATCH';
+        if (/\b(breach|leak|ransomware|hack|stolen|extort)\b/.test(s)) return 'BREACH';
+        if (/\b(cisa|alert|warning|advisory|guidance)\b/.test(s)) return 'ADVISORY';
+        return 'INTEL';
+    },
+    ago(ts) {
+        const m = Math.max(1, Math.floor((Date.now() - ts) / 60000));
+        if (m < 60) return m + 'm ago';
+        const h = Math.floor(m / 60);
+        if (h < 24) return h + 'h ago';
+        return Math.floor(h / 24) + 'd ago';
+    },
+    build() {
+        const win = makeWindow(this.id, '🌍', 'GLOBAL_CYBER_NEWS.EXE',
+                               'top-12 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[580px]');
+        const b = bodyOf(win);
+        if (b.childElementCount) return win;
+
+        b.appendChild(head('🌍 GLOBAL CYBER NEWS GLOBE // LIVE WORLD SECURITY FEED', 'text-[#00f3ff]'));
+
+        // Live animated world telemetry map canvas
+        const cv = document.createElement('canvas');
+        cv.width = 480; cv.height = 148;
+        cv.className = 'w-full rounded border-2 border-[#00f3ff] bg-[#040c18] block';
+        this.cv = cv; this.ctx = cv.getContext('2d');
+        b.appendChild(cv);
+
+        // Region filter pills + live refresh bar
+        const bar = el('div', 'flex flex-wrap items-center justify-between gap-1.5');
+        const pills = el('div', 'flex flex-wrap gap-1');
+        GLOBE_REGIONS.forEach((rg) => {
+            const p = el('button', 'y2k-btn px-2 py-0.5 rounded font-silk text-[9px]');
+            p.textContent = rg.label;
+            p.setAttribute('data-gn-reg', rg.id);
+            p.addEventListener('click', () => {
+                this.region = rg.id;
+                host.sfx('click');
+                this.renderList();
+            });
+            pills.appendChild(p);
+        });
+        const refBtn = btn('🔄 REFRESH', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[8px] py-0.5 px-2');
+        refBtn.addEventListener('click', () => { host.sfx('click'); this.fetchLive(true); });
+        bar.appendChild(pills); bar.appendChild(refBtn);
+        b.appendChild(bar);
+
+        const st = el('div', 'font-pixel text-[8px] text-[#39ff14] bg-[#061224] border border-cyan-500/40 rounded px-2 py-1');
+        st.textContent = '● CONNECTING TO GLOBAL CYBER NEWS FEED...';
+        this.statusEl = st;
+        b.appendChild(st);
+
+        const list = el('div', 'space-y-2 max-h-[250px] overflow-y-auto pr-1');
+        this.listEl = list;
+        b.appendChild(list);
+
+        this.items = FALLBACK_CYBER_NEWS.slice();
+        this.renderList();
+        return win;
+    },
+    async fetchLive(manual) {
+        if (this.statusEl && manual) this.statusEl.textContent = '● SYNCING LATEST GLOBAL CYBER NEWS...';
+        this.nextRefresh = 60;
+        try {
+            const urls = [
+                'https://hn.algolia.com/api/v1/search_by_date?tags=story&query=cybersecurity&hitsPerPage=12',
+                'https://hn.algolia.com/api/v1/search_by_date?tags=story&query=vulnerability&hitsPerPage=10'
+            ];
+            const resps = await Promise.all(urls.map(u => fetch(u, { mode: 'cors' }).then(r => r.ok ? r.json() : { hits: [] }).catch(() => ({ hits: [] }))));
+            const seen = new Set();
+            const hits = [];
+            resps.forEach(d => {
+                (Array.isArray(d && d.hits) ? d.hits : []).forEach(h => {
+                    if (h && h.title && !seen.has(h.objectID)) { seen.add(h.objectID); hits.push(h); }
+                });
+            });
+            hits.sort((a, b) => (b.created_at_i || 0) - (a.created_at_i || 0));
+            const parsed = hits
+                .slice(0, 18)
+                .map(h => {
+                    const link = h.url || ('https://news.ycombinator.com/item?id=' + h.objectID);
+                    let hostName = 'Global Wire';
+                    try { hostName = new URL(link).hostname.replace(/^www\./, ''); } catch (e) {}
+                    return {
+                        title: h.title,
+                        region: this.detectRegion(h.title + ' ' + hostName),
+                        tag: this.detectTag(h.title),
+                        source: hostName,
+                        url: link,
+                        ts: h.created_at_i ? h.created_at_i * 1000 : Date.now()
+                    };
+                });
+            if (parsed.length) {
+                this.items = parsed;
+                this.isLive = true;
+                this.lastSync = Date.now();
+                this.renderList();
+                this.updateStatus();
+                return;
+            }
+        } catch (e) {
+            // Graceful fallback when offline or blocked by local network policy
+        }
+        this.isLive = false;
+        this.lastSync = Date.now();
+        this.renderList();
+        this.updateStatus();
+    },
+    updateStatus() {
+        if (!this.statusEl) return;
+        const ts = this.lastSync ? new Date(this.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '--';
+        this.statusEl.textContent = (this.isLive ? '● LIVE GLOBAL FEED' : '● CACHED GLOBAL BRIEFING (OFFLINE MODE)') +
+            '  |  UPDATED ' + ts + '  |  AUTO-SYNC IN ' + this.nextRefresh + 's';
+    },
+    renderList() {
+        if (!this.listEl) return;
+        document.querySelectorAll('[data-gn-reg]').forEach((b) => {
+            const on = b.getAttribute('data-gn-reg') === this.region;
+            b.style.borderColor = on ? '#00f3ff' : '';
+            b.style.color = on ? '#00f3ff' : '';
+        });
+        const shown = this.region === 'ALL' ? this.items : this.items.filter(i => i.region === this.region);
+        this.listEl.textContent = '';
+        if (!shown.length) {
+            this.listEl.appendChild(el('div', 'text-xs text-slate-400 p-3 text-center', 'No stories in this region right now — switch to ALL REGIONS or click Refresh.'));
+            return;
+        }
+        shown.forEach((it) => {
+            const row = el('a', 'block rounded border border-cyan-500/40 hover:border-[#00f3ff] bg-[#071122] p-2 transition');
+            row.href = it.url; row.target = '_blank'; row.rel = 'noopener noreferrer';
+            const tagCol = it.tag === 'BREACH' ? '#ff4fd8' : (it.tag === 'CVE / PATCH' ? '#facc15' : '#39ff14');
+            const top = el('div', 'flex items-center justify-between gap-2 mb-1');
+            const badge = el('span', 'font-pixel text-[7px] px-1.5 py-0.5 rounded border', it.tag + ' • ' + it.region);
+            badge.style.cssText = 'color:' + tagCol + ';border-color:' + tagCol + '66;background:' + tagCol + '15;';
+            const meta = el('span', 'font-silk text-[9px] text-slate-400', it.source + ' · ' + this.ago(it.ts));
+            top.appendChild(badge); top.appendChild(meta);
+            const title = el('div', 'text-xs text-slate-100 font-sans leading-snug', it.title);
+            row.appendChild(top); row.appendChild(title);
+            this.listEl.appendChild(row);
+        });
+    },
+    drawMap() {
+        const x = this.ctx, W = this.cv.width, H = this.cv.height;
+        const t = performance.now() * 0.001;
+        x.fillStyle = '#040c18'; x.fillRect(0, 0, W, H);
+        // Latitude / longitude cyber grid
+        x.strokeStyle = 'rgba(0,243,255,0.12)'; x.lineWidth = 1;
+        for (let gx = 0; gx <= W; gx += 40) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+        for (let gy = 0; gy <= H; gy += 24) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+
+        // Stylized glowing cyber continent silhouettes
+        const LAND = [
+            [[54,28],[146,24],[158,64],[126,86],[94,82],[64,58]],          // N. America
+            [[126,90],[162,96],[152,136],[128,132]],                        // S. America
+            [[218,32],[288,28],[296,62],[232,68],[214,52]],                 // Europe
+            [[224,72],[286,74],[278,128],[242,126],[220,96]],               // Africa
+            [[296,30],[426,34],[432,82],[356,92],[302,68]],                 // Asia
+            [[384,102],[432,102],[428,132],[386,128]]                       // Australia
+        ];
+        x.fillStyle = 'rgba(0,243,255,0.16)'; x.strokeStyle = 'rgba(0,243,255,0.42)'; x.lineWidth = 1.2;
+        LAND.forEach((poly) => {
+            x.beginPath();
+            poly.forEach((pt, i) => i === 0 ? x.moveTo(pt[0], pt[1]) : x.lineTo(pt[0], pt[1]));
+            x.closePath(); x.fill(); x.stroke();
+        });
+
+        // Animated telemetry arcs connecting global hotspots
+        const nodes = GLOBE_REGIONS.slice(1);
+        for (let i = 0; i < nodes.length; i++) {
+            const a = nodes[i], b = nodes[(i + 1) % nodes.length];
+            const mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - 18;
+            x.strokeStyle = 'rgba(255,0,160,0.32)'; x.lineWidth = 1.2;
+            x.beginPath(); x.moveTo(a.x, a.y); x.quadraticCurveTo(mx, my, b.x, b.y); x.stroke();
+            const u = (t * 0.45 + i * 0.27) % 1;
+            const px = (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x;
+            const py = (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y;
+            x.fillStyle = '#00f3ff'; x.beginPath(); x.arc(px, py, 2.8, 0, Math.PI * 2); x.fill();
+        }
+        // Pulsing regional cyber-news beacon dots
+        nodes.forEach((n, idx) => {
+            const active = (this.region === 'ALL' || this.region === n.id);
+            const r = 5 + ((t * 14 + idx * 5) % 12);
+            x.strokeStyle = n.col; x.globalAlpha = active ? (1 - (r - 5) / 12) * 0.85 : 0.2;
+            x.lineWidth = 1.5; x.beginPath(); x.arc(n.x, n.y, r, 0, Math.PI * 2); x.stroke();
+            x.globalAlpha = active ? 1 : 0.35;
+            x.fillStyle = n.col; x.beginPath(); x.arc(n.x, n.y, 4, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#e2e8f0'; x.font = 'bold 8px monospace'; x.textAlign = 'center';
+            x.fillText(n.id, n.x, n.y - 8);
+            x.globalAlpha = 1;
+        });
+    },
+    open() {
+        this.build();
+        host.open(this.id);
+        this.fetchLive(false);
+        if (!this.tickTimer) {
+            this.tickTimer = setInterval(() => {
+                const w = document.getElementById(this.id);
+                if (!w || w.classList.contains('hidden')) return;
+                this.nextRefresh--;
+                if (this.nextRefresh <= 0) this.fetchLive(false);
+                else this.updateStatus();
+            }, 1000);
+        }
+        if (!this.raf) {
+            const loop = () => {
+                const w = document.getElementById(this.id);
+                if (!w || w.classList.contains('hidden')) { this.raf = null; return; }
+                this.drawMap();
+                this.raf = requestAnimationFrame(loop);
+            };
+            this.raf = requestAnimationFrame(loop);
+        }
+    }
+};
+window.openCyberNewsGlobe = function () { CyberNewsGlobe.open(); };
+
+/* =====================================================================
+   10. CYBER 3D PRINTER LAB — INTERACTIVE LAYER-BY-LAYER MINI-GAME
+   Pick a CyberCritters STL model & neon filament spool, keep nozzle temp
+   in the green 200-215°C sweet spot, clear random filament clogs, and
+   fabricate glowing 3D collectibles for BITZ!
+   ===================================================================== */
+const PRINT_MODELS = [
+    { id: 'iggy',    name: 'IGGY-BYTE FIGURINE',   layers: 12, shape: 'dog' },
+    { id: 'paw',     name: 'CYBER-PAW KEYCHAIN',   layers: 10, shape: 'paw' },
+    { id: 'flipper', name: 'FLIPPER ZERO SHELL',   layers: 11, shape: 'box' },
+    { id: 'cube',    name: 'MINI GAMECUBE CHARM',  layers: 12, shape: 'cube' }
+];
+const PRINT_SPOOLS = [
+    { id: 'cyan', name: 'CYBER CYAN', col: '#00f3ff' },
+    { id: 'pink', name: 'HYPER PINK', col: '#ff00a0' },
+    { id: 'lime', name: 'VOLT LIME',  col: '#39ff14' },
+    { id: 'gold', name: 'SOLAR GOLD', col: '#facc15' }
+];
+
+const PrinterGame = {
+    id: 'win-printer3d',
+    cv: null, ctx: null, raf: null, lastTs: 0,
+    model: PRINT_MODELS[0], spool: PRINT_SPOOLS[0],
+    printing: false, layer: 0, progress: 0, temp: 207, tempDrift: 0,
+    quality: 100, clogged: false, clogTimer: 0, nozX: 0.5, nozDir: 1,
+    printedCount: 0, sparks: [], statusEl: null, hudEl: null,
+    build() {
+        const win = makeWindow(this.id, '🖨️', '3D_PRINTER_LAB.EXE',
+                               'top-12 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[530px]');
+        const b = bodyOf(win);
+        if (b.childElementCount) return win;
+
+        b.appendChild(head('🖨️ CYBER 3D PRINTER LAB // FABRICATE COLLECTIBLES', 'text-[#facc15]'));
+
+        // Model & Filament selectors
+        const selRow = el('div', 'flex flex-wrap gap-1.5 items-center justify-between');
+        const mWrap = el('div', 'flex flex-wrap gap-1');
+        PRINT_MODELS.forEach((m) => {
+            const bt = el('button', 'y2k-btn px-2 py-0.5 rounded font-silk text-[8px]', m.name);
+            bt.setAttribute('data-pm', m.id);
+            bt.addEventListener('click', () => {
+                if (this.printing) return;
+                this.model = m; host.sfx('click'); this.syncSelectors();
+            });
+            mWrap.appendChild(bt);
+        });
+        const sWrap = el('div', 'flex gap-1 items-center');
+        PRINT_SPOOLS.forEach((s) => {
+            const sw = el('button', 'w-5 h-5 rounded-full border-2 transition');
+            sw.title = s.name;
+            sw.style.background = s.col;
+            sw.setAttribute('data-ps', s.id);
+            sw.addEventListener('click', () => { this.spool = s; host.sfx('click'); this.syncSelectors(); });
+            sWrap.appendChild(sw);
+        });
+        selRow.appendChild(mWrap); selRow.appendChild(sWrap);
+        b.appendChild(selRow);
+
+        const hud = el('div', 'bg-[#070f1e] border border-[#facc15]/60 rounded px-2.5 py-1.5 font-pixel text-[8px] text-[#e2e8f0]');
+        this.hudEl = hud;
+        b.appendChild(hud);
+
+        const cv = document.createElement('canvas');
+        cv.width = 460; cv.height = 235;
+        cv.className = 'w-full rounded border-2 border-[#00f3ff] bg-[#060b16] block';
+        this.cv = cv; this.ctx = cv.getContext('2d');
+        b.appendChild(cv);
+
+        const st = el('p', 'font-pixel text-[8px] text-[#39ff14] min-h-[16px]',
+                      'Pick a model & neon spool, click START PRINT, and keep nozzle temp in 200-215°C!');
+        this.statusEl = st;
+        b.appendChild(st);
+
+        const ctrls = el('div', 'flex flex-wrap gap-2 items-center');
+        const startBtn = btn('▶ START PRINT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black');
+        startBtn.addEventListener('click', () => this.startPrint());
+        const heatBtn = btn('🔥 HEAT +', 'border-[#fb923c] text-[#fb923c] hover:bg-[#fb923c] hover:text-black');
+        heatBtn.addEventListener('click', () => { this.temp = Math.min(235, this.temp + 6.5); host.sfx('click'); });
+        const coolBtn = btn('❄️ COOL FAN -', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black');
+        coolBtn.addEventListener('click', () => { this.temp = Math.max(175, this.temp - 6.5); host.sfx('click'); });
+        const clogBtn = btn('🧹 CLEAR CLOG', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black');
+        clogBtn.id = 'printerClogBtn';
+        clogBtn.addEventListener('click', () => this.clearClog());
+        ctrls.appendChild(startBtn); ctrls.appendChild(heatBtn); ctrls.appendChild(coolBtn); ctrls.appendChild(clogBtn);
+        b.appendChild(ctrls);
+
+        this.syncSelectors();
+        this.updateHud();
+        return win;
+    },
+    syncSelectors() {
+        document.querySelectorAll('[data-pm]').forEach(b => {
+            const on = b.getAttribute('data-pm') === this.model.id;
+            b.style.borderColor = on ? '#facc15' : '';
+            b.style.color = on ? '#facc15' : '';
+        });
+        document.querySelectorAll('[data-ps]').forEach(b => {
+            const on = b.getAttribute('data-ps') === this.spool.id;
+            b.style.borderColor = on ? '#ffffff' : '#1e293b';
+            b.style.transform = on ? 'scale(1.18)' : '';
+        });
+    },
+    say(t) { if (this.statusEl) this.statusEl.textContent = t; },
+    startPrint() {
+        this.printing = true; this.layer = 0; this.progress = 0;
+        this.temp = 207; this.quality = 100; this.clogged = false;
+        this.clogTimer = 3.2 + Math.random() * 2.5;
+        this.tempDrift = (Math.random() > 0.5 ? 1 : -1) * 5.2;
+        this.say('Printing ' + this.model.name + ' in ' + this.spool.name + ' — balance temp in GREEN zone!');
+        host.sfx('powerup');
+        this.updateHud();
+    },
+    clearClog() {
+        if (!this.clogged) { this.say('Nozzle is flowing cleanly — no clog to clear!'); host.sfx('click'); return; }
+        this.clogged = false;
+        this.clogTimer = 4.0 + Math.random() * 3.0;
+        this.quality = Math.min(100, this.quality + 4);
+        this.say('✨ Nozzle unclogged! Smooth extrusion resumed (+4% quality)!');
+        host.sfx('powerup');
+    },
+    updateHud() {
+        if (!this.hudEl) return;
+        const pct = Math.round((this.progress / this.model.layers) * 100);
+        this.hudEl.textContent = 'TEMP: ' + Math.round(this.temp) + '°C (200-215°C)  |  LAYER: ' +
+            Math.min(this.model.layers, Math.floor(this.progress)) + '/' + this.model.layers +
+            ' (' + pct + '%)  |  QUALITY: ' + Math.round(this.quality) + '%  |  PRINTED: ' + this.printedCount;
+        const cb = document.getElementById('printerClogBtn');
+        if (cb) {
+            cb.style.boxShadow = this.clogged ? '0 0 14px #ff00a0' : '';
+            cb.textContent = this.clogged ? '⚠️ CLEAR CLOG NOW!' : '🧹 CLEAR CLOG';
+        }
+    },
+    step(dt) {
+        if (!this.printing) return;
+        // Gentle unpredictable thermal drift requiring HEAT+ / COOL- balance
+        if (Math.random() < dt * 0.45) this.tempDrift = (Math.random() - 0.5) * 13;
+        this.temp = Math.max(175, Math.min(238, this.temp + this.tempDrift * dt));
+        const inZone = (this.temp >= 200 && this.temp <= 215);
+        if (!inZone) this.quality = Math.max(25, this.quality - dt * 5.5);
+
+        this.clogTimer -= dt;
+        if (!this.clogged && this.clogTimer <= 0 && this.progress < this.model.layers - 1.2) {
+            this.clogged = true;
+            this.say('⚠️ FILAMENT CLOG DETECTED! Click CLEAR CLOG to resume smooth extrusion!');
+            host.sfx('glitch');
+        }
+        if (this.clogged) {
+            this.quality = Math.max(20, this.quality - dt * 7.5);
+        } else {
+            // Sweep nozzle across bed & build layers
+            this.nozX += this.nozDir * dt * 1.15;
+            if (this.nozX > 0.85) { this.nozX = 0.85; this.nozDir = -1; }
+            if (this.nozX < 0.15) { this.nozX = 0.15; this.nozDir = 1; }
+            this.progress += dt * (inZone ? 0.92 : 0.48);
+            if (Math.random() < 0.35) {
+                this.sparks.push({ x: 130 + this.nozX * 200, y: 188 - this.progress * 10, vy: -18 - Math.random() * 14, life: 0.4 });
+            }
+        }
+        for (let i = this.sparks.length - 1; i >= 0; i--) {
+            this.sparks[i].y += this.sparks[i].vy * dt; this.sparks[i].life -= dt;
+            if (this.sparks[i].life <= 0) this.sparks.splice(i, 1);
+        }
+        if (this.progress >= this.model.layers) {
+            this.progress = this.model.layers;
+            this.printing = false;
+            this.clogged = false;
+            this.printedCount++;
+            const q = Math.round(this.quality);
+            const bitz = q >= 85 ? 18 : 10;
+            if (window.CyberArcade && window.CyberArcade.Reward) {
+                window.CyberArcade.Reward.award(bitz, '3D Printer Lab');
+            }
+            this.say('🎉 PRINT COMPLETE! ' + this.model.name + ' (' + q + '% Quality) • +' + bitz + ' BITZ!');
+            host.say('3D Printer: fabricated ' + this.model.name + ' (' + q + '% quality)!');
+            host.sfx('powerup');
+        }
+        this.updateHud();
+    },
+    draw() {
+        const x = this.ctx, W = this.cv.width, H = this.cv.height;
+        x.fillStyle = '#060b16'; x.fillRect(0, 0, W, H);
+        // Printer aluminum gantry frame
+        x.strokeStyle = '#334155'; x.lineWidth = 5; x.strokeRect(72, 18, 316, 186);
+        // Heated build plate
+        x.fillStyle = '#1e293b'; x.fillRect(92, 194, 276, 14);
+        x.fillStyle = '#fb923c'; x.fillRect(102, 206, 256, 3);
+
+        // Temperature gauge bar on right side
+        const gx = 408, gy = 26, gw = 26, gh = 172;
+        x.fillStyle = '#0b1224'; x.fillRect(gx, gy, gw, gh);
+        // Green sweet spot (200-215°C out of 175-238°C)
+        const mapT = (t) => gy + gh - ((t - 175) / (238 - 175)) * gh;
+        const yHi = mapT(215), yLo = mapT(200);
+        x.fillStyle = 'rgba(57,255,20,0.38)'; x.fillRect(gx, yHi, gw, yLo - yHi);
+        const yCur = mapT(this.temp);
+        const inZone = (this.temp >= 200 && this.temp <= 215);
+        x.fillStyle = inZone ? '#39ff14' : (this.temp > 215 ? '#ff3355' : '#38bdf8');
+        x.fillRect(gx + 3, yCur, gw - 6, gy + gh - yCur);
+        x.strokeStyle = '#64748b'; x.lineWidth = 1.5; x.strokeRect(gx, gy, gw, gh);
+        x.fillStyle = '#cbd5e1'; x.font = 'bold 9px monospace'; x.textAlign = 'center';
+        x.fillText(Math.round(this.temp) + '°C', gx + gw / 2, gy + gh + 14);
+
+        // Filament spool spinning on left side
+        x.strokeStyle = this.spool.col; x.lineWidth = 7;
+        x.beginPath(); x.arc(36, 70, 20, 0, Math.PI * 2); x.stroke();
+        x.fillStyle = '#0f172a'; x.beginPath(); x.arc(36, 70, 9, 0, Math.PI * 2); x.fill();
+
+        // Layer-by-layer 3D printed model silhouette growing upward!
+        const builtLayers = Math.floor(this.progress);
+        const layerH = 10;
+        const baseY = 192;
+        for (let i = 0; i < builtLayers; i++) {
+            const ly = baseY - (i + 1) * layerH;
+            let lw = 110;
+            if (this.model.shape === 'dog') lw = i < 4 ? 116 : (i < 8 ? 84 : (i < 10 ? 96 : 64));
+            else if (this.model.shape === 'paw') lw = i < 5 ? 128 : (i < 8 ? 90 : 112);
+            else if (this.model.shape === 'box') lw = 136;
+            else lw = 106;
+            x.fillStyle = this.spool.col;
+            x.globalAlpha = 0.78 + (i % 2) * 0.16;
+            x.fillRect(230 - lw / 2, ly, lw, layerH - 1.5);
+        }
+        x.globalAlpha = 1;
+
+        // Moving X-gantry rail & heated brass extruder nozzle
+        const nozY = Math.max(46, baseY - this.progress * layerH - 14);
+        const nozPx = 130 + this.nozX * 200;
+        x.fillStyle = '#64748b'; x.fillRect(76, nozY - 12, 308, 6);
+        x.fillStyle = this.clogged ? '#ff0055' : '#38bdf8';
+        x.fillRect(nozPx - 14, nozY - 16, 28, 18);
+        x.fillStyle = '#facc15';
+        x.beginPath(); x.moveTo(nozPx - 6, nozY + 2); x.lineTo(nozPx + 6, nozY + 2); x.lineTo(nozPx, nozY + 13); x.closePath(); x.fill();
+
+        // Glow sparks under nozzle
+        this.sparks.forEach(s => {
+            x.fillStyle = this.spool.col; x.globalAlpha = Math.max(0, s.life * 2);
+            x.fillRect(s.x - 2, s.y - 2, 4, 4);
+        });
+        x.globalAlpha = 1;
+    },
+    open() {
+        this.build();
+        host.open(this.id);
+        this.lastTs = performance.now();
+        if (!this.raf) {
+            const loop = (ts) => {
+                const w = document.getElementById(this.id);
+                if (!w || w.classList.contains('hidden')) { this.raf = null; return; }
+                const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
+                this.lastTs = ts;
+                this.step(dt);
+                this.draw();
+                this.raf = requestAnimationFrame(loop);
+            };
+            this.raf = requestAnimationFrame(loop);
+        }
+    }
+};
+window.openPrinterGame = function () { PrinterGame.open(); };
+
+/* =====================================================================
+   11. GAMER MINI-FRIDGE — STOCKED WITH IGGY BEER & CHILLED CANS
+   Distinct from the Regular Tap Bar Counter! Features frosty craft
+   IGGY BEER (Boston Terrier root beer / brew), temperature dial, RGB
+   interior lighting switcher, and chilled can-pop animation.
+   ===================================================================== */
+const FRIDGE_STOCK = [
+    { id: 'iggybeer',  name: 'IGGY BEER',       tag: 'SIGNATURE CRAFT ROOT BEER', col: '#f59e0b', badge: '🍺', boost: 10, desc: 'Ice-cold amber craft cyber root beer brewed for the Iggy-Byte crew — frosty vanilla foam, zero proof!' },
+    { id: 'iggyzero',  name: 'IGGY BEER DARK',  tag: 'SPICED ZERO-SUGAR BREW',    col: '#d97706', badge: '🍻', boost: 9,  desc: 'Bold dark spiced sassafras & cyber-ginger root beer straight from the top shelf.' },
+    { id: 'pawvolt',   name: 'PAW-VOLT CHILL',  tag: 'FROSTED ENERGY CAN',        col: '#00f3ff', badge: '⚡', boost: 8,  desc: 'Sub-zero blue-raspberry energy can with crisp glowing pull-tab.' },
+    { id: 'bytefizz',  name: 'BYTE-FIZZ LIME',  tag: 'CITRUS SODA CAN',           col: '#39ff14', badge: '🧪', boost: 7,  desc: 'Neon lime-citrus fizz chilled to perfection at 36°F.' },
+    { id: 'iggyberry', name: 'IGGY-BERRY ICE',  tag: 'NEON BERRY SPARKLER',       col: '#ff00a0', badge: '🍓', boost: 8,  desc: 'Sparkling berry blast with icy mist condensation.' },
+    { id: 'h2o',       name: 'CYBER H2O',       tag: 'PURE HYDRATION',            col: '#38bdf8', badge: '🧊', boost: 6,  desc: 'Ultra-crisp filtered glacier water — stay hydrated while coding!' }
+];
+
+const MiniFridge = {
+    id: 'win-fridge',
+    sel: FRIDGE_STOCK[0], tempF: 36, ledCol: '#f59e0b', popped: 0, lastBoost: 0,
+    build() {
+        const win = makeWindow(this.id, '🍺', 'GAMER_MINI_FRIDGE.EXE',
+                               'top-14 left-1/2 -translate-x-1/2 w-[94vw] sm:w-[470px]');
+        const b = bodyOf(win);
+        if (b.childElementCount) return win;
+
+        b.appendChild(head('🍺 GAMER MINI-FRIDGE // IGGY BEER & CHILLED DRINKS', 'text-[#fbbf24]'));
+
+        // Glass-door illuminated fridge cavity
+        const cavity = el('div', 'rounded-lg border-2 p-3 relative overflow-hidden space-y-2.5');
+        cavity.id = 'fridgeCavity';
+        cavity.style.cssText = 'border-color:#f59e0b;background:linear-gradient(180deg,#081526,#040a14);box-shadow:inset 0 0 32px rgba(245,158,11,0.28);';
+
+        // Top digital thermostat strip inside fridge
+        const topBar = el('div', 'flex items-center justify-between text-[10px] font-pixel text-[#38bdf8] bg-black/60 border border-cyan-500/40 rounded px-2 py-1');
+        const tempSpan = el('span', '', '❄️ 36°F CHILLED');
+        tempSpan.id = 'fridgeTempRead';
+        const rgbRow = el('div', 'flex items-center gap-1.5');
+        rgbRow.appendChild(el('span', 'text-[8px] text-slate-400', 'RGB:'));
+        ['#f59e0b', '#00f3ff', '#39ff14', '#ff00a0'].forEach((c) => {
+            const dot = el('button', 'w-4 h-4 rounded-full border border-white/70');
+            dot.style.background = c;
+            dot.addEventListener('click', () => {
+                this.ledCol = c;
+                cavity.style.borderColor = c;
+                cavity.style.boxShadow = 'inset 0 0 34px ' + c + '55';
+                host.sfx('click');
+            });
+            rgbRow.appendChild(dot);
+        });
+        topBar.appendChild(tempSpan); topBar.appendChild(rgbRow);
+        cavity.appendChild(topBar);
+
+        // Two chilled glass shelves of IGGY BEER & neon cans
+        const shelf = el('div', 'grid grid-cols-3 gap-2');
+        FRIDGE_STOCK.forEach((item) => {
+            const card = el('button', 'rounded border p-2 flex flex-col items-center gap-1 transition hover:scale-[1.03]');
+            card.style.cssText = 'border-color:#1e3a5f;background:rgba(4,12,24,0.85);';
+            card.setAttribute('data-fridge-item', item.id);
+            const ico = el('div', 'text-2xl leading-none', item.badge);
+            const nm = el('div', 'font-pixel text-[8px] text-center leading-tight', item.name);
+            nm.style.color = item.col;
+            const tg = el('div', 'font-silk text-[7px] text-slate-400 text-center leading-tight', item.tag);
+            card.appendChild(ico); card.appendChild(nm); card.appendChild(tg);
+            card.addEventListener('click', () => this.select(item.id));
+            shelf.appendChild(card);
+        });
+        cavity.appendChild(shelf);
+        b.appendChild(cavity);
+
+        const desc = el('div', 'bg-[#071122] border border-amber-400/50 rounded p-2.5 text-xs text-slate-200 font-sans');
+        desc.id = 'fridgeDesc';
+        b.appendChild(desc);
+
+        const actions = el('div', 'flex flex-wrap gap-2 items-center');
+        const popBtn = btn('🍺 POP OPEN COLD ONE', 'border-[#fbbf24] text-[#fbbf24] hover:bg-[#fbbf24] hover:text-black');
+        popBtn.addEventListener('click', () => this.popDrink());
+        const chillBtn = btn('❄️ EXTRA FROST (-2°F)', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black');
+        chillBtn.addEventListener('click', () => {
+            this.tempF = this.tempF <= 33 ? 40 : this.tempF - 2;
+            const tr = document.getElementById('fridgeTempRead');
+            if (tr) tr.textContent = '❄️ ' + this.tempF + '°F ' + (this.tempF <= 35 ? 'SUB-ZERO!' : 'CHILLED');
+            host.sfx('click');
+        });
+        actions.appendChild(popBtn); actions.appendChild(chillBtn);
+        b.appendChild(actions);
+
+        const st = el('p', 'font-pixel text-[8px] text-[#39ff14]', 'Grab an ice-cold IGGY BEER or chilled cyber drink from the fridge!');
+        st.id = 'fridgeStatus';
+        b.appendChild(st);
+
+        this.select('iggybeer');
+        return win;
+    },
+    select(id) {
+        const it = FRIDGE_STOCK.find(x => x.id === id) || FRIDGE_STOCK[0];
+        this.sel = it;
+        host.sfx('click');
+        document.querySelectorAll('[data-fridge-item]').forEach(c => {
+            const on = c.getAttribute('data-fridge-item') === it.id;
+            c.style.borderColor = on ? it.col : '#1e3a5f';
+            c.style.boxShadow = on ? ('0 0 12px ' + it.col + '55') : '';
+        });
+        const d = document.getElementById('fridgeDesc');
+        if (d) d.innerHTML = '<b style="color:' + it.col + ';">' + it.badge + ' ' + it.name + '</b> — ' + it.desc;
+    },
+    popDrink() {
+        const it = this.sel;
+        this.popped++;
+        const paid = host.claim('gamer-fridge-iggy-beer', 15);
+        const st = host.state();
+        const now = Date.now();
+        let boostMsg = '';
+        if (st && typeof st.energy === 'number' && now - this.lastBoost > 45000) {
+            st.energy = clamp(st.energy + it.boost, 0, 100);
+            this.lastBoost = now;
+            host.stats(); host.save();
+            boostMsg = ' (+' + it.boost + ' Critter Energy!)';
+        }
+        const status = document.getElementById('fridgeStatus');
+        if (status) {
+            status.textContent = '*PSSSHT!* Cracked open an ice-cold ' + it.name + ' at ' + this.tempF + '°F!' +
+                (paid ? ' +' + paid + ' BITZ!' : '') + boostMsg;
+        }
+        host.say('Mini-Fridge: cracked open an ice-cold ' + it.name + '!');
+        host.sfx('powerup');
+    },
+    open() { this.build(); host.open(this.id); }
+};
+window.openMiniFridge = function () { MiniFridge.open(); };
+
+/* =====================================================================
    LOUNGE HUB - one launcher for everything above
    ===================================================================== */
 const ENTRIES = [
+    ['🛍️', 'OFFICIAL MERCH RACK',     'New CyberCritters Fourthwall merch shop',    () => window.openMerchShop && window.openMerchShop()],
+    ['🔥', 'PCB SOLDER MASTER',       'Solder CyberCritters circuit boards & earn Bitz', () => SolderGame.open()],
+    ['🖨️', 'CYBER 3D PRINTER LAB',    'Fabricate 3D CyberCritter collectibles',       () => PrinterGame.open()],
+    ['🍺', 'GAMER MINI-FRIDGE',       'Ice-cold IGGY BEER & frosted cyber cans',      () => MiniFridge.open()],
+    ['🌍', 'GLOBAL CYBER NEWS GLOBE', 'Live world cybersecurity news & threat feed',  () => CyberNewsGlobe.open()],
+    ['🧸', 'CRITTER CLAW MACHINE',    'Play the claw game & win CyberCritter prizes', () => ClawGame.open()],
     ['🏎️', 'CYBER GP',          'Racing cockpit — launches Cyber Racer', () => CyberGP.open()],
-    ['🍹', 'SMART MINI-BAR',          'Pour and serve a drink',                     () => MiniBar.open()],
+    ['🥤', 'CYBERCRITTERS DRINK BAR', 'Pour & serve CyberCritters neon drinks',     () => MiniBar.open()],
     ['🏅', 'AGILITY CENTER',          'Run a course with your animal',              () => Agility.open()],
     ['💡', 'LOUNGE TABLE',            'EQ, climate and holo radar',                 () => LoungeTable.open()],
     ['🎬', 'CINEMA WALL',             'Launch any cabinet or channel',              () => Cinema.open()],
@@ -1530,13 +2974,15 @@ else boot();
 
 /* Exposed so the 3D props and the tests can reach the lounge directly. */
 window.CribLounge = {
-    hub: Hub, gp: CyberGP, bar: MiniBar, agility: Agility,
+    hub: Hub, gp: CyberGP, bar: MiniBar, fridge: MiniFridge, printer: PrinterGame,
+    agility: Agility, claw: ClawGame, solder: SolderGame, globe: CyberNewsGlobe,
     table: LoungeTable, cinema: Cinema, map: Floorplan,
     light: SmartLight, trophy: Collectibles, habitatLink: HabitatLink,
-    DRINKS, COURSES, LIGHT_SCENES, PET_NAMES,
+    DRINKS, FRIDGE_STOCK, PRINT_MODELS, COURSES, LIGHT_SCENES, PET_NAMES, CLAW_PRIZES, SOLDER_BOARDS,
     open(which) {
-        const m = { hub: Hub, gp: CyberGP, bar: MiniBar, agility: Agility,
-                    table: LoungeTable, cinema: Cinema, map: Floorplan, trophy: Collectibles };
+        const m = { hub: Hub, gp: CyberGP, bar: MiniBar, fridge: MiniFridge, printer: PrinterGame,
+                    agility: Agility, claw: ClawGame, solder: SolderGame,
+                    globe: CyberNewsGlobe, table: LoungeTable, cinema: Cinema, map: Floorplan, trophy: Collectibles };
         if (m[which]) { m[which].open(); return true; }
         return false;
     }

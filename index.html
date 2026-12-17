@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="crib.css?v=zoom360v1" />
-    <link rel="stylesheet" href="pcos.css?v=efc4a66577" />
+    <link rel="stylesheet" href="pcos.css?v=mega3dv10" />
     <script type="importmap">
     {
       "imports": {
@@ -61,7 +61,7 @@
         <!-- Live Marquee Status -->
         <div class="hidden lg:block w-1/3 overflow-hidden bg-black/60 border border-cyan-500/40 px-2 py-0.5 rounded">
             <div class="marquee-text text-sm text-[#39ff14]">
-                ★ WELCOME TO CYBERCRITTERS.NET — "SECURE YOUR PAW!" ★ CLICK THE CRT MONITOR TO READ THE CYBERSECURITY INTEL BLOG ★ CLICK THE WALL PLAQUE FOR LOCAL OWNER CERTIFICATION & CREDENTIALS ★
+                ★ WELCOME TO CYBERCRITTERS.NET — "SECURE YOUR PAW!" ★ NEW OFFICIAL MERCH STORE LIVE — CLICK THE CLOTHES RACK BY THE OBSTACLE COURSE OR VISIT SOCIALS TO SHOP! ★ CLICK THE CRT MONITOR TO READ THE CYBERSECURITY INTEL BLOG ★
             </div>
         </div>
 
@@ -75,6 +75,9 @@
             </button>
             <button onclick="openWindow('win-socials')" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#ff00a0]" title="Social Links & Comms">
                 <span>🌐</span><span class="hidden sm:inline">SOCIALS</span>
+            </button>
+            <button onclick="openMerchShop()" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#39ff14]" title="New Official CyberCritters Merch Store">
+                <span>🛍️</span><span class="hidden sm:inline">MERCH</span>
             </button>
 
             <!-- CyberCoins -->
@@ -130,7 +133,7 @@
                     <span class="text-lg group-hover:scale-110 transition">🌐</span>
                     <div class="text-left">
                         <div class="font-pixel text-[9px] text-[#ff00a0]">SOCIAL_LINKS.URL</div>
-                        <div class="text-[11px] text-gray-300 leading-none">Discord, Reddit, Coffee & Form</div>
+                        <div class="text-[11px] text-gray-300 leading-none">Merch Store, Discord &amp; Reddit</div>
                     </div>
                 </button>
                 <button onclick="openWindow('win-history')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#39ff14] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#00f3ff] transition">
@@ -207,6 +210,7 @@
             <div class="hidden md:flex items-center gap-1">
                 <button data-cam-preset="room"    onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('room')"    class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">ROOM</button>
                 <button data-cam-preset="critter" onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('critter')" class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">CRITTER</button>
+                <button data-cam-preset="merch"   onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('merch')"   class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px] text-[#ff00a0]">MERCH</button>
                 <button data-cam-preset="pc"      onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('pc')"      class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">PC RIG</button>
                 <button data-cam-preset="lounge"  onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('lounge')"  class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">LOUNGE</button>
                 <button data-cam-preset="top"     onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('top')"     class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">TOP</button>
@@ -253,8 +257,8 @@
                             <div class="text-[11px] text-[#39ff14]">Cyber-Boston Terrier Defender</div>
                         </div>
                         <div class="z-10 flex items-center gap-2">
-                            <span class="w-4 h-4 rounded-full bg-[#00f3ff] animate-ping"></span>
-                            <span class="text-xs font-pixel text-pink-400">ORB LOCKED</span>
+                            <span class="w-4 h-4 rounded-full bg-[#c8ff1a] animate-ping"></span>
+                            <span class="text-xs font-pixel text-lime-300">TENNIS READY</span>
                         </div>
                     </div>
                 </div>
@@ -264,7 +268,7 @@
                     <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#00f3ff 1px, transparent 1px); background-size: 12px 12px;"></div>
                     
                     <div id="petActionToast" class="z-10 mb-1.5 px-3 py-0.5 rounded bg-black/80 border border-[#39ff14] text-[#39ff14] font-silk text-xs text-center">
-                        "Woof-byte! Perimeter secure — chasing glowing data orbs!"
+                        "Woof-byte! Perimeter secure — ready to chase the Cyber Tennis Ball!"
                     </div>
 
                     <!-- Animated SVG Critter Preview -->
@@ -329,8 +333,8 @@
                         <span class="text-[10px] text-yellow-300">-10 BITZ</span>
                     </button>
                     <button onclick="interactCritter('play')" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
-                        <span class="text-lg">🔵</span>
-                        <span class="font-pixel text-[8px]">CHASE ORB</span>
+                        <span class="text-lg">🎾</span>
+                        <span class="font-pixel text-[8px]">TENNIS BALL</span>
                         <span class="text-[10px] text-lime-300">+15 XP</span>
                     </button>
                     <button onclick="interactCritter('train')" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
@@ -567,60 +571,22 @@
                     </button>
                 </div>
 
-                <!-- TAB A: OFFICIAL CYBERCRITTERS LOCALLY OWNED & OPERATED CERTIFICATE PLAQUE -->
+                <!-- TAB A: OFFICIAL CYBERCRITTERS LOCALLY OWNED & OPERATED CERTIFICATE -->
                 <div id="certTabFounder" class="space-y-3">
-                    <!-- PROUDLY INDEPENDENT // LOCALLY OWNED & OPERATED -->
-                    <div class="bg-gradient-to-r from-[#f8fafc] via-[#f1f5f9] to-[#fefce8] text-slate-900 border-4 border-[#c85a32] rounded-xl p-4 shadow-xl flex flex-col sm:flex-row items-center gap-4">
-                        <!-- Left Shield Emblem: decorative independence seal -->
-                        <div class="w-44 h-48 shrink-0 bg-white rounded-lg border border-slate-200 shadow-md flex items-center justify-center p-2">
-                            <svg viewBox="0 0 180 200" class="w-full h-full">
-                                <!-- Outer Rust-Orange Shield Frame -->
-                                <polygon points="90,8 168,32 154,154 90,192 26,154 12,32" fill="#ffffff" stroke="#c85a32" stroke-width="8"/>
-                                <polygon points="90,16 160,38 147,148 90,183 33,148 20,38" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
-                                <!-- Waving American Flag Icon at Top -->
-                                <g transform="translate(72, 24)">
-                                    <path d="M2,2 Q10,0 18,3 Q26,6 34,2 L32,16 Q24,20 16,17 Q8,14 0,16 Z" fill="#1e293b"/>
-                                    <line x1="2" y1="6" x2="33" y2="6" stroke="#ffffff" stroke-width="1.5"/>
-                                    <line x1="1" y1="10" x2="32" y2="10" stroke="#ffffff" stroke-width="1.5"/>
-                                    <line x1="1" y1="14" x2="31" y2="14" stroke="#ffffff" stroke-width="1.5"/>
-                                    <rect x="2" y="2" width="12" height="8" fill="#0f172a"/>
-                                </g>
-                                <!-- Bold LOCALLY OWNED & OPERATED Typography -->
-                                <text x="90" y="76" text-anchor="middle" fill="#18181b" font-family="Impact, 'Press Start 2P', sans-serif" font-weight="900" font-size="31" letter-spacing="1">LOCALLY</text>
-                                <text x="90" y="96" text-anchor="middle" fill="#18181b" font-family="Impact, sans-serif" font-weight="bold" font-size="14" letter-spacing="0.8">OWNED &amp; OPERATED</text>
-                                <line x1="36" y1="106" x2="144" y2="106" stroke="#cbd5e1" stroke-width="2"/>
-                                <!-- Self-description, not a third-party certification -->
-                                <text x="90" y="120" text-anchor="middle" fill="#64748b" font-family="Silkscreen, sans-serif" font-size="6.5">PROUDLY</text>
-                                <text x="90" y="138" text-anchor="middle" fill="#18181b" font-family="Impact, sans-serif" font-weight="bold" font-size="13" letter-spacing="1">INDEPENDENT</text>
-                                <text x="90" y="153" text-anchor="middle" fill="#18181b" font-family="Impact, sans-serif" font-weight="bold" font-size="11" letter-spacing="1">INITIATIVE</text>
-                                <!-- 4 Rust-Orange Stars -->
-                                <text x="90" y="172" text-anchor="middle" fill="#c85a32" font-size="15">★★★★</text>
-                            </svg>
+                    <div class="bg-[#0e0a20] border-2 border-[#c85a32] rounded-xl p-5 shadow-xl flex flex-col sm:flex-row items-center gap-5">
+                        <!-- Picture of the Certificate Seal -->
+                        <div class="w-44 shrink-0 bg-[#fcf8ef] rounded-lg border-2 border-[#d4a44a] p-2.5 shadow-lg flex items-center justify-center">
+                            <img src="images/Badge.png" alt="Locally Owned and Operated Certified by American Operator"
+                                 class="w-40 h-auto select-none" />
                         </div>
-
-                        <!-- Right Description Copy (Verbatim from Uploaded Image) -->
-                        <div class="space-y-2 text-left">
-                            <div class="text-xs font-pixel tracking-wider text-[#0284c7] uppercase">PROUDLY INDEPENDENT</div>
-                            <h3 class="font-pixel text-base sm:text-lg text-slate-900 leading-snug">Locally owned &amp; operated</h3>
-                            <p class="text-sm sm:text-base text-slate-700 leading-relaxed font-sans">
+                        <!-- Simple Certified Statement + Our Message -->
+                        <div class="space-y-2.5 text-left flex-1">
+                            <div class="font-pixel text-xs sm:text-sm text-[#fff01f] leading-snug">
+                                🏅 WE ARE CERTIFIED LOCALLY OWNED &amp; OPERATED
+                            </div>
+                            <p class="text-sm sm:text-base text-slate-200 leading-relaxed font-sans">
                                 CyberCritters is a community-rooted initiative—built and run by people who care about keeping their neighbors safe online. Independent and community-rooted, every briefing and bit of guidance comes straight from the team, not a distant corporation.
                             </p>
-                            <div class="pt-1 flex flex-wrap items-center gap-2">
-                                <span class="bg-slate-900 text-[#39ff14] font-silk text-xs px-2.5 py-1 rounded border border-cyan-400">🐾 SECURE YOUR PAW!</span>
-                                <span class="bg-amber-100 text-amber-900 font-silk text-xs px-2.5 py-1 rounded border border-amber-400">📧 CyberCrittersCEO@gmail.com</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 4 Pillars Summary + Actions -->
-                    <div class="bg-[#120b24] border-2 border-[#00f3ff] rounded-lg p-3.5 space-y-2.5">
-                        <div class="flex flex-col sm:flex-row items-center justify-between gap-2">
-                            <div class="text-xs font-pixel text-cyan-300">🐾 EXPLORE OUR 4 CORE PILLARS &amp; COMMUNITY:</div>
-                            <div class="flex gap-2">
-                                <button onclick="closeWindow('win-cert'); openWindow('win-blog');" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">OPEN 4 PILLARS &amp; BLOG ▶</button>
-                                <button onclick="openWindow('win-socials')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">SOCIALS &amp; FORMS ▶</button>
-                                <button onclick="switchCertTab('adoptcert')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#fff01f]">CLAIM GUARDIAN CERT ▶</button>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -701,7 +667,7 @@
                         </div>
                         <div>
                             <div class="font-pixel text-[10px] text-[#00f3ff]">OFFICIAL CYBERCRITTERS CHANNELS</div>
-                            <p class="text-xs text-gray-300">Join the squad on Discord & Reddit, follow our organization LinkedIn, support us on Buy Me a Coffee, or reach out via our Google Form & CEO email!</p>
+                            <p class="text-xs text-gray-300">Shop our brand-new official Merch Store, join the squad on Discord &amp; Reddit, follow our LinkedIn, support us on Buy Me a Coffee, or reach out via our Google Form &amp; CEO email!</p>
                         </div>
                     </div>
                 </div>
@@ -719,6 +685,27 @@
 
                 <!-- Official Social Link Cards Grid -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- 0. NEW Official CyberCritters Merch Store (Fourthwall) -->
+                    <div class="bg-gradient-to-r from-[#1d0a2e] via-[#121630] to-[#082026] border-2 border-[#39ff14] p-3 rounded flex flex-col justify-between gap-2 sm:col-span-2 shadow-[0_0_16px_rgba(57,255,20,0.22)]">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div class="flex items-start gap-2.5">
+                                <span class="text-2xl">🛍️</span>
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="font-pixel text-[9px] text-[#39ff14]">OFFICIAL MERCH STORE</span>
+                                        <span class="bg-[#ff00a0] text-white font-pixel text-[7px] px-1.5 py-0.5 rounded">NEW STORE!</span>
+                                    </div>
+                                    <div class="text-xs text-cyan-100 mt-0.5">Ready to rep CyberCritters? Grab official hoodies, tees, hats &amp; gear from our brand-new Fourthwall shop!</div>
+                                    <div class="text-[11px] text-[#00f3ff] font-silk mt-0.5 select-all">cybercritters-shop.fourthwall.com</div>
+                                </div>
+                            </div>
+                            <div class="flex gap-1.5 shrink-0">
+                                <a id="linkMerchStore" href="https://cybercritters-shop.fourthwall.com/" target="_blank" rel="noopener noreferrer" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#39ff14] border border-[#39ff14]">SHOP MERCH ↗</a>
+                                <button onclick="copySocialLink(SOCIAL_CONFIG.merch)" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-cyan-300" title="Copy Merch Store Link">📋 COPY</button>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- 1. Official Email: CyberCrittersCEO@gmail.com -->
                     <div class="bg-[#120b24] border border-[#00f3ff] p-2.5 rounded flex flex-col justify-between gap-2 sm:col-span-2">
                         <div class="flex items-center justify-between gap-2">
@@ -819,6 +806,65 @@
                             <button type="submit" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-pink-300 shrink-0">SEND TO CEO ✉️</button>
                         </form>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4B. OFFICIAL CYBERCRITTERS MERCH RACK & FOURTHWALL STORE WINDOW -->
+        <div id="win-merch" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[540px] rounded-md z-30" onmousedown="bringToFront('win-merch')">
+            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-merch')" ontouchstart="startDrag(event, 'win-merch')">
+                <div class="flex items-center gap-2">
+                    <span>🛍️</span>
+                    <span class="font-pixel text-[10px] text-white">CYBERCRITTERS_MERCH_SHOP.EXE</span>
+                </div>
+                <button onclick="closeWindow('win-merch')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+            </div>
+
+            <div class="p-4 space-y-3 max-h-[82vh] overflow-y-auto">
+                <!-- New Merch Store Launch Banner -->
+                <div class="bg-gradient-to-r from-[#220a36] via-[#0c1a36] to-[#082428] border-2 border-[#00f3ff] rounded-lg p-3.5 space-y-2 shadow-[0_0_20px_rgba(0,243,255,0.2)]">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="bg-[#39ff14] text-black font-pixel text-[8px] px-2 py-0.5 rounded">★ NEW OFFICIAL STORE LIVE ★</span>
+                        <span class="font-silk text-xs text-[#fff01f]">POWERED BY FOURTHWALL</span>
+                    </div>
+                    <h3 class="font-pixel text-xs sm:text-sm text-[#00f3ff] leading-snug">REP THE SQUAD — SECURE YOUR PAW!</h3>
+                    <p class="text-xs sm:text-sm text-gray-200 leading-relaxed">
+                        Ready to rock official CyberCritters gear? Our brand-new merch store is now open! Every purchase supports our community-rooted cybersecurity outreach, guides, and livestreams.
+                    </p>
+                </div>
+
+                <!-- Featured Rack Lineup Preview -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="bg-[#120b24] border border-[#00f3ff]/70 rounded p-2.5 text-center space-y-1">
+                        <div class="text-2xl">🧥</div>
+                        <div class="font-pixel text-[8px] text-[#00f3ff]">CYBER HOODIES</div>
+                        <p class="text-[11px] text-gray-300 leading-snug">Cozy heavyweight hoodies with bold cyber-paw artwork.</p>
+                    </div>
+                    <div class="bg-[#120b24] border border-[#ff00a0]/70 rounded p-2.5 text-center space-y-1">
+                        <div class="text-2xl">👕</div>
+                        <div class="font-pixel text-[8px] text-[#ff00a0]">GRAPHIC TEES</div>
+                        <p class="text-[11px] text-gray-300 leading-snug">Official mascot prints for everyday techwear vibes.</p>
+                    </div>
+                    <div class="bg-[#120b24] border border-[#39ff14]/70 rounded p-2.5 text-center space-y-1">
+                        <div class="text-2xl">🧢</div>
+                        <div class="font-pixel text-[8px] text-[#39ff14]">HATS &amp; GEAR</div>
+                        <p class="text-[11px] text-gray-300 leading-snug">Caps, beanies, stickers &amp; desk accessories.</p>
+                    </div>
+                </div>
+
+                <!-- Direct Fourthwall Store Link CTA -->
+                <div class="bg-black/70 border-2 border-[#ff00a0] rounded p-3 space-y-2.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <div class="font-pixel text-[8px] text-[#fff01f]">OFFICIAL STORE URL:</div>
+                            <div class="text-xs sm:text-sm text-[#00f3ff] font-silk select-all">https://cybercritters-shop.fourthwall.com/</div>
+                        </div>
+                        <button onclick="copySocialLink(SOCIAL_CONFIG.merch); cribFeedback('Merch store link copied to clipboard!');" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-cyan-300 shrink-0">📋 COPY LINK</button>
+                    </div>
+                    <a id="linkMerchShopModal" href="https://cybercritters-shop.fourthwall.com/" target="_blank" rel="noopener noreferrer"
+                       class="y2k-btn block w-full text-center py-2.5 rounded font-pixel text-[10px] text-[#39ff14] border-2 border-[#39ff14] hover:bg-[#39ff14] hover:text-black transition">
+                        🛍️ VISIT CYBERCRITTERS MERCH STORE ↗
+                    </a>
                 </div>
             </div>
         </div>
@@ -972,13 +1018,25 @@
                         <span id="trackCount" class="font-pixel text-[7px] text-gray-400 shrink-0">159 / 159 TRACKS</span>
                     </div>
                     <div class="flex flex-wrap gap-1">
-                        <button data-music-cat="ALL"       onclick="setMusicCategory('ALL')"       class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">ALL</button>
-                        <button data-music-cat="CHIPTUNE"  onclick="setMusicCategory('CHIPTUNE')"  class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">CHIP</button>
-                        <button data-music-cat="SYNTHWAVE" onclick="setMusicCategory('SYNTHWAVE')" class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">SYNTH</button>
-                        <button data-music-cat="LO-FI"     onclick="setMusicCategory('LO-FI')"     class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">LO-FI</button>
-                        <button data-music-cat="ARCADE"    onclick="setMusicCategory('ARCADE')"    class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">ARCADE</button>
-                        <button data-music-cat="AMBIENT"   onclick="setMusicCategory('AMBIENT')"   class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">AMBIENT</button>
-                        <button data-music-cat="RETRO HITS" onclick="setMusicCategory('RETRO HITS')" class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">HITS</button>
+                        <button data-music-cat="ALL"           onclick="setMusicCategory('ALL')"           class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">ALL</button>
+                        <button data-music-cat="2000s TECHNO"  onclick="setMusicCategory('2000s TECHNO')"  class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border text-[#ff00a0]">TECHNO</button>
+                        <button data-music-cat="MY MP3s"       onclick="setMusicCategory('MY MP3s')"       class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border text-[#39ff14]">MY MP3s</button>
+                        <button data-music-cat="CHIPTUNE"      onclick="setMusicCategory('CHIPTUNE')"      class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">CHIP</button>
+                        <button data-music-cat="SYNTHWAVE"     onclick="setMusicCategory('SYNTHWAVE')"     class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">SYNTH</button>
+                        <button data-music-cat="LO-FI"         onclick="setMusicCategory('LO-FI')"         class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">LO-FI</button>
+                        <button data-music-cat="ARCADE"        onclick="setMusicCategory('ARCADE')"        class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">ARCADE</button>
+                        <button data-music-cat="RETRO HITS"    onclick="setMusicCategory('RETRO HITS')"    class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">HITS</button>
+                    </div>
+                    <!-- Local MP3 Uploader -->
+                    <div class="flex items-center gap-2 pt-0.5">
+                        <input id="mp3FileInput" type="file" accept="audio/mpeg,audio/mp3,audio/*" multiple onchange="loadMp3Files(this.files)" class="hidden"/>
+                        <button type="button" onclick="document.getElementById('mp3FileInput').click()" class="y2k-btn flex-1 py-1 px-2 rounded font-pixel text-[8px] text-[#39ff14] border border-[#39ff14]">
+                            📂 LOAD MP3 SONGS (ADD TO BOOMBOX)
+                        </button>
+                    </div>
+                    <div id="mp3TimeRow" class="hidden flex items-center justify-between text-[10px] font-silk text-cyan-300 bg-black/60 px-2 py-0.5 rounded border border-cyan-500/40">
+                        <span id="mp3TimeLabel">00:00 / 00:00</span>
+                        <span class="text-[#39ff14]">MP3 AUDIO ACTIVE</span>
                     </div>
                 </div>
 
@@ -1002,8 +1060,8 @@
                            class="flex-1 accent-cyan-400"/>
                     <span id="volumeLabel" class="font-pixel text-[7px] text-gray-300 shrink-0 w-8 text-right">50%</span>
                 </div>
-                <p class="text-[9px] text-gray-500 leading-snug">
-                    All tracks are original CyberCritters melodies synthesised in your browser &mdash; no recordings, no licensing needed.
+                <p class="text-[9px] text-gray-400 leading-snug">
+                    Includes built-in 2000s Techno / Basshunter / S3RL style chiptune synths + drop in any of your own <b class="text-[#39ff14]">.mp3</b> files!
                 </p>
             </div>
         </div>
@@ -1284,21 +1342,35 @@
                     <span class="border border-[#39ff14] text-[#39ff14] px-2 py-0.5 rounded">LASTING SECURITY</span>
                 </div>
                 <div class="grid sm:grid-cols-2 gap-3 pt-1">
-                    <div class="bg-[#120b24] border border-cyan-500/50 rounded p-3 space-y-2">
-                        <img src="images/Jacob.png" alt="Jacob Weingardt" loading="lazy" class="w-full h-36 object-cover rounded border border-cyan-500/40"/>
+                    <div class="bg-[#120b24] border border-cyan-500/50 rounded p-3 space-y-2.5">
+                        <div class="relative w-full h-44 rounded border border-cyan-400/70 overflow-hidden flex items-center justify-center"
+                             style="background:radial-gradient(circle at 50% 45%, rgba(0,243,255,0.24), rgba(168,85,247,0.16) 52%, #070b18 88%), repeating-linear-gradient(0deg, rgba(0,243,255,0.09) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(0,243,255,0.09) 0 1px, transparent 1px 16px);">
+                            <div class="w-36 h-36 rounded-full p-1 border-2 border-[#00f3ff] shadow-[0_0_20px_rgba(0,243,255,0.45)] overflow-hidden bg-[#0c1222]">
+                                <img src="images/Jacob-headshot.jpg?v=3" alt="Jacob Weingardt" loading="lazy" class="w-full h-full object-cover object-top rounded-full"/>
+                            </div>
+                            <span class="absolute top-1.5 left-2 font-pixel text-[7px] text-[#00f3ff]/80">ID // 001</span>
+                            <span class="absolute bottom-1.5 right-2 font-pixel text-[7px] text-[#39ff14]/80">● ACTIVE</span>
+                        </div>
                         <div class="font-pixel text-[10px] text-[#fff01f]">Jacob Weingardt</div>
-                        <div class="text-[11px] text-[#39ff14] font-silk">CEO / FOUNDER</div>
+                        <div class="text-[11px] text-[#39ff14] font-silk">FOUNDER</div>
                         <p class="text-xs text-gray-300">Leads CyberCritters with the overall vision, direction, and mission behind the project.</p>
                     </div>
-                    <div class="bg-[#120b24] border border-cyan-500/50 rounded p-3 space-y-2">
-                        <img src="images/Justin.png" alt="Justin Star" loading="lazy" class="w-full h-36 object-cover rounded border border-cyan-500/40"/>
+                    <div class="bg-[#120b24] border border-cyan-500/50 rounded p-3 space-y-2.5">
+                        <div class="relative w-full h-44 rounded border border-pink-400/70 overflow-hidden flex items-center justify-center"
+                             style="background:radial-gradient(circle at 50% 45%, rgba(255,0,160,0.24), rgba(0,243,255,0.14) 52%, #070b18 88%), repeating-linear-gradient(0deg, rgba(255,0,160,0.09) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(255,0,160,0.09) 0 1px, transparent 1px 16px);">
+                            <div class="w-36 h-36 rounded-full p-1 border-2 border-[#ff00a0] shadow-[0_0_20px_rgba(255,0,160,0.45)] overflow-hidden bg-[#0c1222]">
+                                <img src="images/Justin.png?v=3" alt="Justin Star" loading="lazy" class="w-full h-full object-cover object-top rounded-full"/>
+                            </div>
+                            <span class="absolute top-1.5 left-2 font-pixel text-[7px] text-[#ff00a0]/80">ID // 002</span>
+                            <span class="absolute bottom-1.5 right-2 font-pixel text-[7px] text-[#39ff14]/80">● ACTIVE</span>
+                        </div>
                         <div class="font-pixel text-[10px] text-[#fff01f]">Justin Star</div>
                         <div class="text-[11px] text-[#39ff14] font-silk">VP OF COMMUNICATION</div>
                         <p class="text-xs text-gray-300">Guides how CyberCritters speaks to its audience and helps the message land with clarity and impact.</p>
                     </div>
                 </div>
                 <div class="pt-2 border-t border-cyan-500/40">
-                    <a href="team.html" class="y2k-btn inline-block px-3 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">OPEN FULL TEAM PAGE ▶</a>
+                    <a href="team.html?v=5" class="y2k-btn inline-block px-3 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">OPEN FULL TEAM PAGE ▶</a>
                 </div>
             </div>
         </div>
@@ -1340,20 +1412,11 @@
             </div>
         </div>
 
-    <!-- BOTTOM Y2K START TASKBAR -->
+    <!-- BOTTOM Y2K START TASKBAR (Room Stations & Info — no duplicates of Top Bar!) -->
     <footer class="h-11 bg-[#0d081d] border-t-2 border-[#00f3ff] px-2.5 flex items-center justify-between z-40">
         <div class="flex items-center gap-1.5 overflow-x-auto py-1">
             <button onclick="openWindow('win-habitat')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[9px] text-[#39ff14] flex items-center gap-1.5 shrink-0">
                 <span>🐾</span><span>START_CRIB</span>
-            </button>
-            <button onclick="openWindow('win-blog')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
-                <span>🖥️</span><span>4 Pillars &amp; Blog</span>
-            </button>
-            <button onclick="openWindow('win-cert')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
-                <span>🏅</span><span>Local Owner Cert</span>
-            </button>
-            <button onclick="openWindow('win-socials')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
-                <span>🌐</span><span>Socials &amp; Forms</span>
             </button>
             <button onclick="openWindow('win-adopt')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>🛸</span><span>Adopt Pod</span>
@@ -1370,13 +1433,13 @@
             <button onclick="openWindow('win-decor')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>🎨</span><span>Decor</span>
             </button>
-                <button onclick="openWindow('win-history')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+            <button onclick="openWindow('win-history')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>📜</span><span>About Us</span>
             </button>
-                <button onclick="openWindow('win-team')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+            <button onclick="openWindow('win-team')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>👥</span><span>Team</span>
             </button>
-                <button onclick="openWindow('win-faq')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+            <button onclick="openWindow('win-faq')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>❓</span><span>FAQ</span>
             </button>
         </div>
@@ -1386,11 +1449,11 @@
         </div>
     </footer>
 
-    <script src="crib.js?v=a0ff4c8576"></script>
+    <script src="crib.js?v=mega3dv16"></script>
     <script src="arcade.js?v=aabf9effbf"></script>
-    <script src="pcos.js?v=26132574c5"></script>
-    <script src="lounge.js?v=4dca733efe"></script>
+    <script src="pcos.js?v=mega3dv16"></script>
+    <script src="lounge.js?v=mega3dv15"></script>
     <script type="module" src="attract3d.js?v=253626a819"></script>
-    <script type="module" src="crib3d.js?v=zoom360v1"></script>
+    <script type="module" src="crib3d.js?v=mega3dv16"></script>
 </body>
 </html>

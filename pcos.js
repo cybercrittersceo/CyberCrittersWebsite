@@ -47,6 +47,25 @@ const BUILTIN = {
     'app-computer': { name: 'My Computer',         kind: 'app',    pid: 'desktop', fixed: true, app: 'computer' },
     'app-notepad':  { name: 'Notepad',             kind: 'app',    pid: 'desktop', fixed: true, app: 'notepad' },
     'app-articles': { name: 'Articles',            kind: 'app',    pid: 'desktop', fixed: true, app: 'articles' },
+    'app-paint':    { name: 'Pixel Paint',         kind: 'app',    pid: 'desktop', fixed: true, app: 'paint' },
+    'app-passforge':{ name: 'PassForge Lab',       kind: 'app',    pid: 'desktop', fixed: true, app: 'passforge' },
+    'app-cipher':   { name: 'Cipher Lab',          kind: 'app',    pid: 'desktop', fixed: true, app: 'cipher' },
+    'app-synth':    { name: 'Beat Lab',            kind: 'app',    pid: 'desktop', fixed: true, app: 'synth' },
+    'app-sniffer':  { name: 'Packet Sniffer',      kind: 'app',    pid: 'desktop', fixed: true, app: 'sniffer' },
+    'app-terminal': { name: 'Critter Terminal',    kind: 'app',    pid: 'desktop', fixed: true, app: 'terminal' },
+    'app-logic':    { name: 'Logic Gate Lab',      kind: 'app',    pid: 'desktop', fixed: true, app: 'logic' },
+    'app-netcalc':  { name: 'Subnet & Binary',     kind: 'app',    pid: 'desktop', fixed: true, app: 'netcalc' },
+    'app-snake':    { name: 'Cyber Snake',         kind: 'app',    pid: 'desktop', fixed: true, app: 'snake' },
+    'app-phish':    { name: 'Phish Detector',      kind: 'app',    pid: 'desktop', fixed: true, app: 'phish' },
+    'app-ports':    { name: 'Port Guide & Quiz',   kind: 'app',    pid: 'desktop', fixed: true, app: 'ports' },
+    'app-chmod':    { name: 'Chmod Lab',           kind: 'app',    pid: 'desktop', fixed: true, app: 'chmod' },
+    'app-urlcheck': { name: 'URL Inspector',       kind: 'app',    pid: 'desktop', fixed: true, app: 'urlcheck' },
+    'app-dns':      { name: 'DNS & WHOIS',         kind: 'app',    pid: 'desktop', fixed: true, app: 'dns' },
+    'app-httpref':  { name: 'HTTP & Headers',      kind: 'app',    pid: 'desktop', fixed: true, app: 'httpref' },
+    'app-regex':    { name: 'Regex Tester',        kind: 'app',    pid: 'desktop', fixed: true, app: 'regex' },
+    'app-jsonlab':  { name: 'JSON Formatter',      kind: 'app',    pid: 'desktop', fixed: true, app: 'jsonlab' },
+    'app-raid':     { name: 'RAID Calc',           kind: 'app',    pid: 'desktop', fixed: true, app: 'raid' },
+    'app-sysmon':   { name: 'System Monitor',      kind: 'app',    pid: 'desktop', fixed: true, app: 'sysmon' },
     'app-about':    { name: 'About CyberCritters', kind: 'app',    pid: 'desktop', fixed: true, app: 'about' },
     'app-settings': { name: 'Settings',            kind: 'app',    pid: 'desktop', fixed: true, app: 'settings' },
     trash:          { name: 'Recycle Bin',         kind: 'trash',  pid: 'desktop', fixed: true }
@@ -800,6 +819,12 @@ const PILLARS = {
 };
 const ICON = { folder: '\u{1F4C1}', link: '\u{1F517}', note: '\u{1F4DD}',
                computer: '\u{1F5A5}', articles: '\u{1F4F0}', notepad: '\u{1F4DD}',
+               paint: '\u{1F3A8}', passforge: '\u{1F510}', cipher: '\u{1F9E9}',
+               synth: '\u{1F3B9}', sniffer: '\u{1F4E1}',
+               terminal: '\u{1F4BB}', logic: '\u{1F50C}', netcalc: '\u{1F9EE}', snake: '\u{1F40D}',
+               phish: '\u{1F3A3}', ports: '\u{1F4DA}', chmod: '\u{1F6E1}', urlcheck: '\u{1F50E}',
+               dns: '\u{1F310}', httpref: '\u{1F6A6}', regex: '\u{1F50D}', jsonlab: '\u{1F9FE}',
+               raid: '\u{1F4BE}', sysmon: '\u{1F4CA}',
                about: 'ℹ', settings: '⚙', pillar: '\u{1F4D8}',
                trash: '\u{1F5D1}', trashFull: '\u{1F5D1}' };
 
@@ -1284,6 +1309,1574 @@ function openRecycleBin() {
 function refreshBin() { WM.refreshAll(); }
 function refreshPad() { WM.refreshAll(); }
 
+/* ---------------- 1. PIXEL PAINT (16x16 Cyber Pixel Art Studio) ---------------- */
+function openPixelPaint() {
+    const N = 16;
+    const PALETTE = [
+        '#00f3ff', '#ff00a0', '#39ff14', '#fff01f', '#ffffff', '#0b0e18',
+        '#1e293b', '#38bdf8', '#a855f7', '#f472b6', '#fb923c', '#ef4444',
+        '#10b981', '#94a3b8'
+    ];
+    let grid = new Array(N * N).fill('');
+    const history = [];
+    let color = PALETTE[0], tool = 'draw', mirror = true, painting = false;
+
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;height:100%;box-sizing:border-box;font-family:monospace;color:#dbeafe;">' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
+          '<button class="pc-b" data-t="draw" style="border-color:#00f3ff;">✏️ Draw</button>' +
+          '<button class="pc-b" data-t="fill">🪣 Fill</button>' +
+          '<button class="pc-b" data-t="erase">🧽 Erase</button>' +
+          '<button class="pc-b" data-a="mirror" style="border-color:#39ff14;color:#39ff14;">🪞 Mirror: ON</button>' +
+          '<button class="pc-b" data-a="undo">↩ Undo</button>' +
+          '<button class="pc-b" data-a="tpl">🐾 Paw Stamp</button>' +
+          '<button class="pc-b" data-a="clear">Clear</button>' +
+          '<button class="pc-b" data-a="png" style="border-color:#fff01f;color:#fff01f;">⬇ Save PNG</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:12px;flex:1;min-height:0;align-items:flex-start;flex-wrap:wrap;">' +
+          '<canvas width="288" height="288" style="background:#080c16;border:2px solid #00f3ff;border-radius:4px;cursor:crosshair;image-rendering:pixelated;touch-action:none;"></canvas>' +
+          '<div style="display:flex;flex-direction:column;gap:8px;min-width:140px;flex:1;">' +
+            '<div style="font-size:11px;color:#7dd3fc;">NEON PALETTE</div>' +
+            '<div class="pp-pal" style="display:grid;grid-template-columns:repeat(7,22px);gap:4px;"></div>' +
+            '<label style="font-size:11px;display:flex;align-items:center;gap:6px;">Custom: <input type="color" value="#00f3ff" style="width:28px;height:22px;border:1px solid #334155;background:#0b1220;"></label>' +
+            '<div style="font-size:11px;color:#94a3b8;line-height:1.4;">Click or drag to paint pixel icons &amp; sprites. Toggle Mirror for symmetrical CyberCritter art, then export as PNG!</div>' +
+          '</div>' +
+        '</div>' +
+    '</div>');
+
+    const cv = wrap.querySelector('canvas');
+    const ctx = cv.getContext('2d');
+    const CELL = cv.width / N;
+
+    function pushHist() { history.push(grid.slice()); if (history.length > 25) history.shift(); }
+    function drawGrid() {
+        ctx.fillStyle = '#080c16'; ctx.fillRect(0, 0, cv.width, cv.height);
+        for (let y = 0; y < N; y++) {
+            for (let x = 0; x < N; x++) {
+                const c = grid[y * N + x];
+                if (c) { ctx.fillStyle = c; ctx.fillRect(x * CELL, y * CELL, CELL, CELL); }
+            }
+        }
+        ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 1;
+        for (let i = 0; i <= N; i++) {
+            ctx.beginPath(); ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, cv.height); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i * CELL); ctx.lineTo(cv.width, i * CELL); ctx.stroke();
+        }
+        if (mirror) {
+            ctx.strokeStyle = 'rgba(57,255,20,0.45)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(cv.width / 2, 0); ctx.lineTo(cv.width / 2, cv.height); ctx.stroke();
+        }
+    }
+    function flood(sx, sy, target, rep) {
+        if (target === rep) return;
+        const q = [[sx, sy]];
+        while (q.length) {
+            const [x, y] = q.pop();
+            if (x < 0 || y < 0 || x >= N || y >= N) continue;
+            if (grid[y * N + x] !== target) continue;
+            grid[y * N + x] = rep;
+            q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+        }
+    }
+    function stampPaw() {
+        pushHist();
+        grid.fill('');
+        const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < N && y < N) grid[y * N + x] = c; };
+        // Cute glowing CyberCritters paw template
+        [[4,4],[5,4],[4,5],[5,5],[7,3],[8,3],[7,4],[8,4],[10,4],[11,4],[10,5],[11,5],[3,7],[12,7]].forEach(([x,y]) => put(x,y,'#ff00a0'));
+        for (let y = 7; y <= 11; y++) for (let x = 5; x <= 10; x++) put(x, y, '#00f3ff');
+        put(5,7,''); put(10,7,''); put(5,11,''); put(10,11,'');
+        put(7,9,'#39ff14'); put(8,9,'#39ff14');
+        drawGrid();
+    }
+    function paintAt(ev) {
+        const r = cv.getBoundingClientRect();
+        const x = Math.floor(((ev.clientX - r.left) / r.width) * N);
+        const y = Math.floor(((ev.clientY - r.top) / r.height) * N);
+        if (x < 0 || y < 0 || x >= N || y >= N) return;
+        if (tool === 'fill') {
+            flood(x, y, grid[y * N + x], color);
+        } else {
+            const val = tool === 'erase' ? '' : color;
+            grid[y * N + x] = val;
+            if (mirror) grid[y * N + (N - 1 - x)] = val;
+        }
+        drawGrid();
+    }
+    cv.addEventListener('pointerdown', (e) => { pushHist(); painting = true; paintAt(e); });
+    cv.addEventListener('pointermove', (e) => { if (painting && tool !== 'fill') paintAt(e); });
+    window.addEventListener('pointerup', () => { painting = false; });
+
+    const palEl = wrap.querySelector('.pp-pal');
+    PALETTE.forEach((c) => {
+        const sw = document.createElement('button');
+        sw.style.cssText = 'width:22px;height:22px;border-radius:3px;border:2px solid ' + (c === color ? '#fff' : '#334155') + ';background:' + c + ';cursor:pointer;';
+        sw.onclick = () => {
+            color = c; tool = 'draw';
+            [...palEl.children].forEach(b => b.style.borderColor = '#334155');
+            sw.style.borderColor = '#fff';
+        };
+        palEl.appendChild(sw);
+    });
+    wrap.querySelector('input[type="color"]').oninput = (e) => { color = e.target.value; tool = 'draw'; };
+    wrap.querySelectorAll('[data-t]').forEach((b) => {
+        b.onclick = () => {
+            tool = b.dataset.t; Snd.ui('click');
+            wrap.querySelectorAll('[data-t]').forEach(x => x.style.borderColor = '');
+            b.style.borderColor = '#00f3ff';
+        };
+    });
+    wrap.querySelector('[data-a="mirror"]').onclick = (e) => {
+        mirror = !mirror;
+        e.target.textContent = '🪞 Mirror: ' + (mirror ? 'ON' : 'OFF');
+        e.target.style.color = mirror ? '#39ff14' : '#94a3b8';
+        drawGrid(); Snd.ui('click');
+    };
+    wrap.querySelector('[data-a="undo"]').onclick = () => { if (history.length) { grid = history.pop(); drawGrid(); Snd.ui('click'); } };
+    wrap.querySelector('[data-a="tpl"]').onclick = () => { stampPaw(); Snd.ui('click'); };
+    wrap.querySelector('[data-a="clear"]').onclick = () => { pushHist(); grid.fill(''); drawGrid(); Snd.ui('click'); };
+    wrap.querySelector('[data-a="png"]').onclick = () => {
+        const out = document.createElement('canvas'); out.width = 256; out.height = 256;
+        const oc = out.getContext('2d');
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (grid[y * N + x]) {
+            oc.fillStyle = grid[y * N + x]; oc.fillRect(x * 16, y * 16, 16, 16);
+        }
+        const a = document.createElement('a');
+        a.download = 'cybercritter-pixel-art.png'; a.href = out.toDataURL('image/png'); a.click();
+        PC.toast('Pixel art exported as PNG!'); Snd.ui('save');
+    };
+
+    stampPaw();
+    return WM.open({ key: 'paint', title: 'Pixel Paint Studio', icon: ICON.paint, el: wrap, w: 510, h: 400 });
+}
+
+/* ---------------- 2. PASSFORGE LAB (Password Strength & Diceware Generator) ---------------- */
+function openPassForge() {
+    const WORDS = ['cobalt','terrier','husky','cipher','orbit','prism','velvet','beacon','quartz','nebula','shield','circuit','matrix','harbor','falcon','zenith','vector','ember','spark','glacier','pixel','quantum','summit','radar'];
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:10px;padding:12px;font-family:monospace;color:#dbeafe;overflow-y:auto;height:100%;box-sizing:border-box;">' +
+        '<div style="font-size:12px;color:#00f3ff;font-weight:bold;">🔐 PASSFORGE // LOCAL PASSWORD STRENGTH &amp; GENERATOR</div>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<input class="pc-in pf-in" type="text" placeholder="Type any sample password to test entropy locally…" style="flex:1;font-family:monospace;">' +
+          '<button class="pc-b pf-copy">📋 Copy</button>' +
+        '</div>' +
+        '<div style="background:#070d1a;border:1px solid #1e3a5f;border-radius:4px;padding:10px;">' +
+          '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">' +
+            '<span class="pf-grade" style="font-weight:bold;color:#94a3b8;">ENTER A PASSWORD</span>' +
+            '<span class="pf-bits" style="color:#00f3ff;">0 bits</span>' +
+          '</div>' +
+          '<div style="height:10px;background:#0f172a;border-radius:4px;overflow:hidden;border:1px solid #1e293b;">' +
+            '<div class="pf-bar" style="height:100%;width:0%;background:#ef4444;transition:width .18s,background .18s;"></div>' +
+          '</div>' +
+          '<div class="pf-time" style="font-size:11px;color:#fbbf24;margin-top:6px;">Estimated offline crack time: --</div>' +
+          '<div class="pf-checks" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px;font-size:10px;color:#94a3b8;"></div>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
+          '<button class="pc-b pf-phrase" style="border-color:#39ff14;color:#39ff14;">🎲 Generate Passphrase</button>' +
+          '<button class="pc-b pf-rand" style="border-color:#00f3ff;color:#00f3ff;">⚡ Strong 18-Char Key</button>' +
+        '</div>' +
+        '<div style="font-size:10px;color:#64748b;line-height:1.4;">100% offline in your browser — nothing typed here is ever sent or saved anywhere.</div>' +
+    '</div>');
+
+    const inp = wrap.querySelector('.pf-in');
+    const gradeEl = wrap.querySelector('.pf-grade');
+    const bitsEl = wrap.querySelector('.pf-bits');
+    const barEl = wrap.querySelector('.pf-bar');
+    const timeEl = wrap.querySelector('.pf-time');
+    const chkEl = wrap.querySelector('.pf-checks');
+
+    function fmtTime(sec) {
+        if (sec < 1) return 'Instant (< 1 second)';
+        if (sec < 60) return Math.round(sec) + ' seconds';
+        if (sec < 3600) return Math.round(sec / 60) + ' minutes';
+        if (sec < 86400) return Math.round(sec / 3600) + ' hours';
+        if (sec < 31536000) return Math.round(sec / 86400) + ' days';
+        const yrs = sec / 31536000;
+        if (yrs < 1000) return Math.round(yrs) + ' years';
+        if (yrs < 1e6) return (yrs / 1e3).toFixed(1) + ' thousand years';
+        if (yrs < 1e9) return (yrs / 1e6).toFixed(1) + ' million years';
+        return 'Billions+ years';
+    }
+    function analyze() {
+        const v = inp.value || '';
+        const hasLow = /[a-z]/.test(v), hasUp = /[A-Z]/.test(v), hasNum = /[0-9]/.test(v), hasSym = /[^A-Za-z0-9]/.test(v);
+        const pool = (hasLow ? 26 : 0) + (hasUp ? 26 : 0) + (hasNum ? 10 : 0) + (hasSym ? 32 : 0);
+        const common = /^(password|123456|qwerty|admin|letmein|welcome)/i.test(v);
+        const bits = (!v || !pool) ? 0 : Math.max(0, Math.round(v.length * Math.log2(pool) - (common ? 35 : 0)));
+        const guessesPerSec = 1e10; // fast GPU cracking benchmark
+        const secs = bits > 0 ? Math.pow(2, Math.min(bits, 100)) / (2 * guessesPerSec) : 0;
+        const pct = Math.min(100, Math.round((bits / 90) * 100));
+        let label = 'ENTER A PASSWORD', col = '#64748b';
+        if (v) {
+            if (bits < 36) { label = 'WEAK — EASY TO CRACK'; col = '#ef4444'; }
+            else if (bits < 56) { label = 'FAIR — ADD LENGTH'; col = '#f59e0b'; }
+            else if (bits < 76) { label = 'STRONG — SOLID DEFENCE'; col = '#00f3ff'; }
+            else { label = 'FORTRESS — PAW SECURED!'; col = '#39ff14'; }
+        }
+        gradeEl.textContent = label; gradeEl.style.color = col;
+        bitsEl.textContent = bits + ' bits entropy';
+        barEl.style.width = pct + '%'; barEl.style.background = col;
+        timeEl.textContent = v ? ('Est. fast-GPU crack time: ' + fmtTime(secs)) : 'Estimated offline crack time: --';
+        const checks = [
+            [v.length >= 12, '12+ characters'],
+            [hasLow && hasUp, 'Upper & lowercase'],
+            [hasNum, 'Contains numbers'],
+            [hasSym, 'Contains symbols'],
+            [!common, 'No common word']
+        ];
+        chkEl.innerHTML = checks.map(([ok, t]) =>
+            '<span style="color:' + (ok ? '#39ff14' : '#64748b') + ';">' + (ok ? '✓ ' : '○ ') + t + '</span>'
+        ).join('');
+    }
+    const randInt = (max) => {
+        const a = new Uint32Array(1);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+        else a[0] = Math.floor(Math.random() * 1e9);
+        return a[0] % max;
+    };
+    wrap.querySelector('.pf-phrase').onclick = () => {
+        const picked = [];
+        for (let i = 0; i < 4; i++) picked.push(WORDS[randInt(WORDS.length)]);
+        inp.value = picked.join('-') + '-' + (10 + randInt(89)) + '!';
+        analyze(); Snd.ui('click');
+    };
+    wrap.querySelector('.pf-rand').onclick = () => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*_-+=';
+        let out = '';
+        for (let i = 0; i < 18; i++) out += chars[randInt(chars.length)];
+        inp.value = out; analyze(); Snd.ui('click');
+    };
+    wrap.querySelector('.pf-copy').onclick = () => {
+        if (!inp.value) return;
+        navigator.clipboard && navigator.clipboard.writeText(inp.value).catch(() => {});
+        PC.toast('Copied generated password!'); Snd.ui('save');
+    };
+    inp.oninput = analyze;
+    analyze();
+    return WM.open({ key: 'passforge', title: 'PassForge Lab', icon: ICON.passforge, el: wrap, w: 470, h: 350 });
+}
+
+/* ---------------- 3. CIPHER LAB (Caesar / Base64 / Morse + Audio / SHA-256) ---------------- */
+function openCipherLab() {
+    const MORSE = { A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.' };
+    let mode = 'caesar', shift = 7;
+
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:12px;font-family:monospace;color:#dbeafe;height:100%;box-sizing:border-box;overflow-y:auto;">' +
+        '<div style="display:flex;flex-wrap:wrap;gap:5px;">' +
+          '<button class="pc-b" data-m="caesar" style="border-color:#00f3ff;">Caesar</button>' +
+          '<button class="pc-b" data-m="b64">Base64</button>' +
+          '<button class="pc-b" data-m="hex">Hex</button>' +
+          '<button class="pc-b" data-m="morse">Morse + Audio</button>' +
+          '<button class="pc-b" data-m="sha256">SHA-256 Hash</button>' +
+        '</div>' +
+        '<div class="cl-shift-row" style="display:flex;align-items:center;gap:8px;font-size:11px;">' +
+          '<span>Shift: <b class="cl-sv">7</b></span>' +
+          '<input class="cl-sl" type="range" min="1" max="25" value="7" style="flex:1;">' +
+          '<button class="pc-b cl-brute" style="font-size:10px;">🔓 Brute-Force</button>' +
+        '</div>' +
+        '<textarea class="pc-in cl-in" rows="3" style="width:100%;box-sizing:border-box;font-family:monospace;resize:none;">Secure Your Paw!</textarea>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+          '<span style="font-size:11px;color:#39ff14;">OUTPUT:</span>' +
+          '<div style="display:flex;gap:5px;">' +
+            '<button class="pc-b cl-play" style="display:none;border-color:#fff01f;color:#fff01f;">🔊 Play Morse</button>' +
+            '<button class="pc-b cl-swap">⇅ Decode / Swap</button>' +
+          '</div>' +
+        '</div>' +
+        '<pre class="cl-out" style="margin:0;padding:8px;background:#070d1a;border:1px solid #00f3ff;border-radius:4px;min-height:72px;white-space:pre-wrap;word-break:break-all;font-size:11px;color:#a5f3fc;overflow-y:auto;flex:1;"></pre>' +
+    '</div>');
+
+    const inEl = wrap.querySelector('.cl-in');
+    const outEl = wrap.querySelector('.cl-out');
+    const slEl = wrap.querySelector('.cl-sl');
+    const svEl = wrap.querySelector('.cl-sv');
+    const shiftRow = wrap.querySelector('.cl-shift-row');
+    const playBtn = wrap.querySelector('.cl-play');
+
+    function caesar(str, k) {
+        return str.replace(/[a-z]/gi, (ch) => {
+            const base = ch <= 'Z' ? 65 : 97;
+            return String.fromCharCode(((ch.charCodeAt(0) - base + k + 26) % 26) + base);
+        });
+    }
+    async function compute() {
+        const txt = inEl.value || '';
+        shiftRow.style.display = mode === 'caesar' ? 'flex' : 'none';
+        playBtn.style.display = mode === 'morse' ? '' : 'none';
+        if (mode === 'caesar') {
+            outEl.textContent = caesar(txt, shift);
+        } else if (mode === 'b64') {
+            try { outEl.textContent = btoa(unescape(encodeURIComponent(txt))); } catch (e) { outEl.textContent = '(encoding error)'; }
+        } else if (mode === 'hex') {
+            outEl.textContent = [...txt].map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ').toUpperCase();
+        } else if (mode === 'morse') {
+            outEl.textContent = txt.toUpperCase().split('').map(c => c === ' ' ? '/' : (MORSE[c] || '')).filter(Boolean).join(' ');
+        } else if (mode === 'sha256') {
+            if (window.crypto && crypto.subtle) {
+                const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+                outEl.textContent = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+            } else {
+                outEl.textContent = 'WebCrypto SHA-256 requires a secure context.';
+            }
+        }
+    }
+    wrap.querySelectorAll('[data-m]').forEach((b) => {
+        b.onclick = () => {
+            mode = b.dataset.m; Snd.ui('click');
+            wrap.querySelectorAll('[data-m]').forEach(x => x.style.borderColor = '');
+            b.style.borderColor = '#00f3ff';
+            compute();
+        };
+    });
+    slEl.oninput = () => { shift = Number(slEl.value); svEl.textContent = shift; compute(); };
+    inEl.oninput = compute;
+    wrap.querySelector('.cl-brute').onclick = () => {
+        const txt = inEl.value || '';
+        const rows = [];
+        for (let s = 1; s <= 13; s++) rows.push('ROT-' + String(s).padStart(2, '0') + ': ' + caesar(txt, 26 - s));
+        outEl.textContent = rows.join('\n');
+        Snd.ui('click');
+    };
+    wrap.querySelector('.cl-swap').onclick = () => {
+        if (mode === 'caesar') { inEl.value = caesar(outEl.textContent, 26 - shift); }
+        else if (mode === 'b64') { try { inEl.value = decodeURIComponent(escape(atob(outEl.textContent.trim()))); } catch (e) {} }
+        compute(); Snd.ui('click');
+    };
+    playBtn.onclick = () => {
+        const code = outEl.textContent.trim();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC || !code) return;
+        const ac = new AC();
+        let t0 = ac.currentTime + 0.04;
+        for (const ch of code.slice(0, 60)) {
+            if (ch === '.' || ch === '-') {
+                const dur = ch === '.' ? 0.07 : 0.20;
+                const osc = ac.createOscillator(), g = ac.createGain();
+                osc.frequency.value = 680; osc.type = 'sine';
+                g.gain.setValueAtTime(0.12, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+                osc.connect(g); g.connect(ac.destination);
+                osc.start(t0); osc.stop(t0 + dur);
+                t0 += dur + 0.06;
+            } else if (ch === ' ') t0 += 0.14;
+            else if (ch === '/') t0 += 0.26;
+        }
+        setTimeout(() => { try { ac.close(); } catch (e) {} }, Math.min(8000, (t0 - ac.currentTime + 0.3) * 1000));
+    };
+    compute();
+    return WM.open({ key: 'cipher', title: 'Cipher Lab', icon: ICON.cipher, el: wrap, w: 500, h: 390 });
+}
+
+/* ---------------- 4. BEAT LAB (8-Step WebAudio Chiptune Sequencer) ---------------- */
+function openBeatLab() {
+    const STEPS = 8;
+    const TRACKS = [
+        { name: 'SYNTH', col: '#00f3ff', pat: [1,0,1,0,0,1,0,1] },
+        { name: 'HI-HAT',col: '#fff01f', pat: [1,1,1,1,1,1,1,1] },
+        { name: 'SNARE', col: '#ff00a0', pat: [0,0,1,0,0,0,1,0] },
+        { name: 'KICK',  col: '#39ff14', pat: [1,0,0,1,1,0,0,0] }
+    ];
+    const MELODY = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880.00, 659.25];
+    let playing = false, step = 0, bpm = 122, timer = null, ac = null;
+
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:10px;padding:12px;font-family:monospace;color:#dbeafe;height:100%;box-sizing:border-box;">' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;">' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button class="pc-b bl-play" style="border-color:#39ff14;color:#39ff14;">▶ PLAY</button>' +
+            '<button class="pc-b bl-p1">Cyber Funk</button>' +
+            '<button class="pc-b bl-p2">8-Bit Patrol</button>' +
+            '<button class="pc-b bl-clr">Clear</button>' +
+          '</div>' +
+          '<label style="font-size:11px;display:flex;align-items:center;gap:5px;">BPM <b class="bl-bpm">122</b> <input class="bl-sl" type="range" min="80" max="165" value="122" style="width:76px;"></label>' +
+        '</div>' +
+        '<div class="bl-grid" style="display:flex;flex-direction:column;gap:7px;background:#070d1a;border:1px solid #00f3ff;border-radius:4px;padding:10px;flex:1;justify-content:center;"></div>' +
+        '<div style="font-size:10px;color:#7dd3fc;">Click pads to compose live chiptune beats right inside CritterOS!</div>' +
+    '</div>');
+
+    const gridEl = wrap.querySelector('.bl-grid');
+    const padRefs = [];
+    TRACKS.forEach((tr, ti) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:grid;grid-template-columns:58px repeat(8,1fr);gap:5px;align-items:center;';
+        const lbl = document.createElement('span');
+        lbl.textContent = tr.name; lbl.style.cssText = 'font-size:10px;font-weight:bold;color:' + tr.col + ';';
+        row.appendChild(lbl);
+        padRefs[ti] = [];
+        for (let s = 0; s < STEPS; s++) {
+            const p = document.createElement('button');
+            p.style.cssText = 'height:32px;border-radius:4px;border:1px solid #1e3a5f;cursor:pointer;transition:transform .06s;';
+            p.onclick = () => { tr.pat[s] = tr.pat[s] ? 0 : 1; paintPads(); };
+            row.appendChild(p);
+            padRefs[ti].push(p);
+        }
+        gridEl.appendChild(row);
+    });
+
+    function paintPads(activeCol) {
+        TRACKS.forEach((tr, ti) => {
+            for (let s = 0; s < STEPS; s++) {
+                const on = !!tr.pat[s], cur = (activeCol === s);
+                const p = padRefs[ti][s];
+                p.style.background = on ? tr.col : (cur ? '#172554' : '#0f172a');
+                p.style.boxShadow = (on && cur) ? ('0 0 12px ' + tr.col) : (cur ? '0 0 6px #38bdf8' : 'none');
+                p.style.opacity = on ? '1' : '0.65';
+            }
+        });
+    }
+    function trigStep(s) {
+        if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
+        if (!ac) return;
+        const now = ac.currentTime;
+        // Kick
+        if (TRACKS[3].pat[s]) {
+            const o = ac.createOscillator(), g = ac.createGain();
+            o.frequency.setValueAtTime(140, now); o.frequency.exponentialRampToValueAtTime(38, now + 0.13);
+            g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+            o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.16);
+        }
+        // Snare
+        if (TRACKS[2].pat[s]) {
+            const o = ac.createOscillator(), g = ac.createGain();
+            o.type = 'triangle'; o.frequency.setValueAtTime(220, now); o.frequency.exponentialRampToValueAtTime(90, now + 0.08);
+            g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+            o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.11);
+        }
+        // Hi-Hat
+        if (TRACKS[1].pat[s]) {
+            const o = ac.createOscillator(), g = ac.createGain();
+            o.type = 'square'; o.frequency.setValueAtTime(4200, now);
+            g.gain.setValueAtTime(0.04, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+            o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.04);
+        }
+        // Cyber Synth Lead
+        if (TRACKS[0].pat[s]) {
+            const o = ac.createOscillator(), g = ac.createGain();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(MELODY[s % MELODY.length], now);
+            g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.19);
+        }
+    }
+    function stop() {
+        playing = false;
+        if (timer) { clearInterval(timer); timer = null; }
+        wrap.querySelector('.bl-play').textContent = '▶ PLAY';
+        paintPads(-1);
+    }
+    function start() {
+        stop(); playing = true; step = 0;
+        wrap.querySelector('.bl-play').textContent = '■ STOP';
+        const ms = Math.round((60 / bpm / 2) * 1000);
+        const tick = () => { paintPads(step); trigStep(step); step = (step + 1) % STEPS; };
+        tick();
+        timer = setInterval(tick, ms);
+    }
+    wrap.querySelector('.bl-play').onclick = () => { if (playing) stop(); else start(); };
+    wrap.querySelector('.bl-sl').oninput = (e) => {
+        bpm = Number(e.target.value); wrap.querySelector('.bl-bpm').textContent = bpm;
+        if (playing) start();
+    };
+    wrap.querySelector('.bl-p1').onclick = () => {
+        TRACKS[0].pat = [1,0,1,0,0,1,0,1]; TRACKS[1].pat = [1,1,1,1,1,1,1,1];
+        TRACKS[2].pat = [0,0,1,0,0,0,1,0]; TRACKS[3].pat = [1,0,0,1,1,0,0,0];
+        paintPads(playing ? step : -1);
+    };
+    wrap.querySelector('.bl-p2').onclick = () => {
+        TRACKS[0].pat = [1,1,0,1,1,0,1,0]; TRACKS[1].pat = [1,0,1,0,1,0,1,1];
+        TRACKS[2].pat = [0,0,1,0,0,1,0,1]; TRACKS[3].pat = [1,0,1,0,1,0,0,0];
+        paintPads(playing ? step : -1);
+    };
+    wrap.querySelector('.bl-clr').onclick = () => { TRACKS.forEach(t => t.pat.fill(0)); paintPads(-1); };
+    paintPads(-1);
+
+    return WM.open({
+        key: 'synth', title: 'Beat Lab Sequencer', icon: ICON.synth, el: wrap, w: 500, h: 320,
+        onClose: () => { stop(); if (ac) { try { ac.close(); } catch (e) {} ac = null; } }
+    });
+}
+
+/* ---------------- 5. PACKET SNIFFER (Simulated Firewall & Packet Inspector) ---------------- */
+function openPacketSniffer() {
+    const RULES = {
+        telnet: { label: 'Block Telnet (:23)', on: true },
+        ssh:    { label: 'Rate-Limit SSH (:22)', on: true },
+        phish:  { label: 'Drop Phishing DNS', on: false },
+        scan:   { label: 'Block Port Scans', on: false }
+    };
+    const TEMPLATES = [
+        { proto: 'TLS 1.3', src: '10.0.4.12', dst: 'cybercritters.net:443', rule: null, info: 'Encrypted HTTPS GET /articles.json', threat: false },
+        { proto: 'DNS',     src: '10.0.4.18', dst: '1.1.1.1:53',            rule: null, info: 'Query A cybercritters-shop.fourthwall.com', threat: false },
+        { proto: 'TELNET',  src: '198.51.100.44', dst: '10.0.4.1:23',       rule: 'telnet', info: 'Cleartext admin login attempt (root/1234)', threat: true },
+        { proto: 'SSH',     src: '203.0.113.77',  dst: '10.0.4.1:22',       rule: 'ssh', info: 'Rapid brute-force auth spray (42 tries/s)', threat: true },
+        { proto: 'DNS',     src: '10.0.4.22', dst: 'paypa1-verify.xyz:53',  rule: 'phish', info: 'Suspicious lookalike phishing beacon lookup', threat: true },
+        { proto: 'TCP SYN', src: '192.0.2.91', dst: '10.0.4.1:1-65535',     rule: 'scan', info: 'Sequential SYN stealth port scan detected', threat: true }
+    ];
+    let log = [], seq = 1, paused = false, blockedCount = 0, allowedCount = 0;
+
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;font-family:monospace;color:#dbeafe;height:100%;box-sizing:border-box;">' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;">' +
+          '<span style="font-size:11px;color:#00f3ff;font-weight:bold;">📡 SIMULATED FIREWALL SANDBOX</span>' +
+          '<div style="display:flex;gap:6px;align-items:center;">' +
+            '<span class="ps-stat" style="font-size:10px;color:#39ff14;">ALLOW: 0 | DROP: 0</span>' +
+            '<button class="pc-b ps-pause">⏸ Pause</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ps-rules" style="display:flex;flex-wrap:wrap;gap:5px;"></div>' +
+        '<div class="ps-list" style="flex:1;overflow-y:auto;background:#050a14;border:1px solid #1e3a5f;border-radius:4px;padding:4px;font-size:10px;"></div>' +
+        '<div class="ps-detail" style="background:#0a1222;border:1px solid #00f3ff;border-radius:4px;padding:6px 8px;font-size:10px;color:#a5f3fc;min-height:42px;">Click any packet above to inspect headers &amp; toggle firewall rules to drop threats. (100% simulated educational data.)</div>' +
+    '</div>');
+
+    const rulesEl = wrap.querySelector('.ps-rules');
+    const listEl = wrap.querySelector('.ps-list');
+    const detEl = wrap.querySelector('.ps-detail');
+    const statEl = wrap.querySelector('.ps-stat');
+
+    function renderRules() {
+        rulesEl.textContent = '';
+        Object.keys(RULES).forEach((k) => {
+            const r = RULES[k];
+            const b = document.createElement('button');
+            b.className = 'pc-b';
+            b.style.cssText = 'font-size:10px;border-color:' + (r.on ? '#39ff14' : '#475569') + ';color:' + (r.on ? '#39ff14' : '#94a3b8') + ';';
+            b.textContent = (r.on ? '🛡️ ' : '○ ') + r.label;
+            b.onclick = () => { r.on = !r.on; Snd.ui('click'); renderRules(); };
+            rulesEl.appendChild(b);
+        });
+    }
+    function pushPacket() {
+        if (paused) return;
+        const tpl = TEMPLATES[Math.floor(Math.random() * TEMPLATES.length)];
+        const dropped = !!(tpl.rule && RULES[tpl.rule] && RULES[tpl.rule].on);
+        if (dropped) blockedCount++; else allowedCount++;
+        const pkt = { id: seq++, ...tpl, dropped, ts: new Date().toLocaleTimeString([], { hour12: false }) };
+        log.unshift(pkt);
+        if (log.length > 26) log.pop();
+        statEl.textContent = 'ALLOW: ' + allowedCount + ' | DROP: ' + blockedCount;
+        listEl.textContent = '';
+        log.forEach((p) => {
+            const row = document.createElement('div');
+            const col = p.dropped ? '#ff5da2' : (p.threat ? '#fbbf24' : '#39ff14');
+            row.style.cssText = 'padding:3px 5px;border-bottom:1px solid #0f172a;cursor:pointer;display:flex;gap:8px;color:' + col + ';';
+            row.textContent = '#' + String(p.id).padStart(3, '0') + ' [' + (p.dropped ? 'DROP ' : 'ALLOW') + '] ' + p.proto.padEnd(7) + ' ' + p.src + ' → ' + p.dst;
+            row.onclick = () => {
+                detEl.textContent = 'PKT #' + p.id + ' (' + p.ts + ') • ' + p.proto + ' • ' + p.src + ' → ' + p.dst +
+                    '  |  ACTION: ' + (p.dropped ? 'DROPPED BY FIREWALL' : (p.threat ? 'ALLOWED (ENABLE RULE TO BLOCK!)' : 'SAFE TRAFFIC')) +
+                    '  |  PAYLOAD: ' + p.info;
+                Snd.ui('click');
+            };
+            listEl.appendChild(row);
+        });
+    }
+    wrap.querySelector('.ps-pause').onclick = (e) => {
+        paused = !paused;
+        e.target.textContent = paused ? '▶ Resume' : '⏸ Pause';
+        Snd.ui('click');
+    };
+    renderRules();
+    for (let i = 0; i < 6; i++) pushPacket();
+    const timer = setInterval(pushPacket, 1100);
+    return WM.open({
+        key: 'sniffer', title: 'Packet Sniffer Sandbox', icon: ICON.sniffer, el: wrap, w: 540, h: 380,
+        onClose: () => clearInterval(timer)
+    });
+}
+
+/* ---------------- 6. CRITTER TERMINAL (Interactive Cyber Shell) ---------------- */
+function openTerminal() {
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;height:100%;padding:8px;box-sizing:border-box;font-family:monospace;gap:6px;">' +
+        '<div class="tm-out" style="flex:1;overflow-y:auto;background:#040812;border:1px solid #00f3ff;border-radius:4px;padding:8px;font-size:12px;line-height:1.45;color:#39ff14;white-space:pre-wrap;"></div>' +
+        '<div style="display:flex;gap:6px;align-items:center;">' +
+          '<span style="color:#00f3ff;font-size:12px;font-weight:bold;">critter@os:~$</span>' +
+          '<input class="pc-in tm-in" type="text" placeholder="Type help, neofetch, ping, scan, ls, pet..." style="flex:1;font-family:monospace;font-size:12px;">' +
+          '<button class="pc-b tm-run">RUN</button>' +
+        '</div>' +
+    '</div>');
+
+    const out = wrap.querySelector('.tm-out');
+    const inp = wrap.querySelector('.tm-in');
+    const hist = []; let hi = -1;
+
+    function print(txt, col) {
+        const d = document.createElement('div');
+        if (col) d.style.color = col;
+        d.textContent = txt;
+        out.appendChild(d);
+        out.scrollTop = out.scrollHeight;
+    }
+
+    print('CritterOS CyberShell v3.0 — Type "help" for available commands.', '#00f3ff');
+
+    function exec(raw) {
+        const line = raw.trim();
+        if (!line) return;
+        hist.unshift(line); hi = -1;
+        print('critter@os:~$ ' + line, '#7dd3fc');
+        const parts = line.split(/\s+/);
+        const cmd = parts[0].toLowerCase();
+        const arg = parts.slice(1).join(' ');
+
+        if (cmd === 'help') {
+            print('Commands:\n  neofetch  — CyberCritters system info + ASCII paw\n  ls        — list virtual desktop files\n  ping <h>  — simulated latency ping\n  scan      — simulated local port check\n  pet       — send a high-five to your 3D critter\n  whoami    — show current operator\n  date      — current system clock\n  fortune   — cyber safety tip of the day\n  clear     — clear terminal screen', '#e2e8f0');
+        } else if (cmd === 'neofetch') {
+            print(
+                '   /\\   /\\      operator@CritterOS\n' +
+                '  (  o.o  )     -------------------\n' +
+                '   >  ^  <      OS: CritterOS 3.0 Cyber Edition\n' +
+                '  /| PAW |\\     Kernel: SecurePaw-64\n' +
+                '   |_   _|      Apps: 14 Built-in Cyber Labs\n' +
+                '                Shop: cybercritters-shop.fourthwall.com', '#00f3ff');
+        } else if (cmd === 'ls') {
+            const names = VFS.children('desktop').map(n => (n.kind === 'folder' ? '[DIR] ' : '      ') + n.name);
+            print(names.join('\n') || '(empty)', '#a5f3fc');
+        } else if (cmd === 'ping') {
+            const host = arg || 'cybercritters.net';
+            const ms = () => (8 + Math.random() * 11).toFixed(1);
+            print('PING ' + host + ' (10.0.4.42): 56 data bytes\n64 bytes: icmp_seq=1 ttl=64 time=' + ms() + ' ms\n64 bytes: icmp_seq=2 ttl=64 time=' + ms() + ' ms\n64 bytes: icmp_seq=3 ttl=64 time=' + ms() + ' ms\n--- 0% packet loss (simulated) ---', '#39ff14');
+        } else if (cmd === 'scan') {
+            print('Simulated Self-Check on 127.0.0.1:\n  443/tcp  OPEN   HTTPS (TLS 1.3)\n   22/tcp  FILTERED  SSH Rate-Limited\n   23/tcp  CLOSED Telnet Blocked by PawGuard\nStatus: ALL PAWS SECURE!', '#facc15');
+        } else if (cmd === 'pet') {
+            if (window.interactCritter) window.interactCritter('pet');
+            print('🐾 Sent a glowing cyber high-five to your critter in the dome!', '#ff4fd8');
+        } else if (cmd === 'whoami') {
+            print('Cyber Defender (Locally Owned & Operated Crew)', '#39ff14');
+        } else if (cmd === 'date') {
+            print(new Date().toString(), '#e2e8f0');
+        } else if (cmd === 'fortune') {
+            const tips = [
+                'Use a unique passphrase + MFA on every account that matters.',
+                'Updates patch real vulnerabilities — rebooting beats getting breached!',
+                'Never plug unknown USB drives into your daily machine.',
+                'Backups follow 3-2-1: 3 copies, 2 media types, 1 offline!'
+            ];
+            print('💡 TIP: ' + tips[Math.floor(Math.random() * tips.length)], '#facc15');
+        } else if (cmd === 'clear') {
+            out.textContent = '';
+        } else {
+            print('Command not found: ' + cmd + ' (type "help")', '#ff5da2');
+        }
+        Snd.ui('click');
+    }
+
+    wrap.querySelector('.tm-run').onclick = () => { exec(inp.value); inp.value = ''; inp.focus(); };
+    inp.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') { exec(inp.value); inp.value = ''; }
+        else if (e.key === 'ArrowUp' && hist.length) { hi = Math.min(hist.length - 1, hi + 1); inp.value = hist[hi]; e.preventDefault(); }
+        else if (e.key === 'ArrowDown') { hi = Math.max(-1, hi - 1); inp.value = hi >= 0 ? hist[hi] : ''; e.preventDefault(); }
+    });
+    setTimeout(() => inp.focus(), 40);
+    return WM.open({ key: 'terminal', title: 'Critter Terminal', icon: ICON.terminal, el: wrap, w: 520, h: 360 });
+}
+
+/* ---------------- 7. LOGIC GATE LAB (Interactive Digital Circuit Sandbox) ---------------- */
+function openLogicLab() {
+    const CHALLENGES = [
+        { desc: 'Make OUT = 1 only when BOTH A and B are 1 (Hint: AND gate)', check: (a, b, g, y) => g === 'AND' && a === 1 && b === 1 && y === 1 },
+        { desc: 'Make OUT = 1 when A and B are DIFFERENT (Hint: XOR gate)', check: (a, b, g, y) => g === 'XOR' && a !== b && y === 1 },
+        { desc: 'Make OUT = 0 using a NAND gate (Set both inputs ON)', check: (a, b, g, y) => g === 'NAND' && a === 1 && b === 1 && y === 0 },
+        { desc: 'Make OUT = 1 using a NOR gate (Set both inputs OFF)', check: (a, b, g, y) => g === 'NOR' && a === 0 && b === 0 && y === 1 }
+    ];
+    let A = 1, B = 0, gate = 'XOR', chIdx = 0, solved = 0;
+
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;height:100%;box-sizing:border-box;font-family:monospace;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">' +
+          '<span style="font-size:11px;color:#00f3ff;font-weight:bold;">🔌 DIGITAL LOGIC GATE SANDBOX</span>' +
+          '<span class="lg-score" style="font-size:11px;color:#39ff14;">SOLVED: 0/4</span>' +
+        '</div>' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+          '<button class="pc-b lg-a" style="border-color:#39ff14;color:#39ff14;">INPUT A: 1</button>' +
+          '<button class="pc-b lg-b">INPUT B: 0</button>' +
+          '<span style="width:8px;"></span>' +
+          '<button class="pc-b" data-g="AND">AND</button>' +
+          '<button class="pc-b" data-g="OR">OR</button>' +
+          '<button class="pc-b" data-g="XOR" style="border-color:#00f3ff;">XOR</button>' +
+          '<button class="pc-b" data-g="NAND">NAND</button>' +
+          '<button class="pc-b" data-g="NOR">NOR</button>' +
+        '</div>' +
+        '<canvas width="450" height="170" style="width:100%;background:#050a14;border:1px solid #00f3ff;border-radius:4px;"></canvas>' +
+        '<div class="lg-ch" style="background:#0c162b;border:1px solid #facc15;border-radius:4px;padding:7px 9px;font-size:11px;color:#fde047;"></div>' +
+    '</div>');
+
+    const cv = wrap.querySelector('canvas'), x = cv.getContext('2d');
+    const aBtn = wrap.querySelector('.lg-a'), bBtn = wrap.querySelector('.lg-b');
+    const chEl = wrap.querySelector('.lg-ch'), scEl = wrap.querySelector('.lg-score');
+
+    function evalGate(g, a, b) {
+        if (g === 'AND')  return (a & b);
+        if (g === 'OR')   return (a | b);
+        if (g === 'XOR')  return (a ^ b);
+        if (g === 'NAND') return (a & b) ? 0 : 1;
+        return (a | b) ? 0 : 1;
+    }
+    function render() {
+        const Y = evalGate(gate, A, B);
+        aBtn.textContent = 'INPUT A: ' + A;
+        aBtn.style.borderColor = A ? '#39ff14' : '#334155'; aBtn.style.color = A ? '#39ff14' : '#94a3b8';
+        bBtn.textContent = 'INPUT B: ' + B;
+        bBtn.style.borderColor = B ? '#39ff14' : '#334155'; bBtn.style.color = B ? '#39ff14' : '#94a3b8';
+
+        x.fillStyle = '#050a14'; x.fillRect(0, 0, cv.width, cv.height);
+        // Wires
+        const wire = (x1, y1, x2, y2, hi) => {
+            x.strokeStyle = hi ? '#39ff14' : '#334155';
+            x.lineWidth = hi ? 4 : 2.5;
+            x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
+        };
+        wire(64, 52, 175, 68, A);
+        wire(64, 118, 175, 102, B);
+        wire(275, 85, 376, 85, Y);
+
+        // Input nodes
+        [[50, 52, 'A', A], [50, 118, 'B', B]].forEach(([nx, ny, lbl, val]) => {
+            x.fillStyle = val ? '#14532d' : '#1e293b';
+            x.beginPath(); x.arc(nx, ny, 20, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = val ? '#39ff14' : '#64748b'; x.lineWidth = 2.5; x.stroke();
+            x.fillStyle = '#fff'; x.font = 'bold 13px monospace'; x.textAlign = 'center';
+            x.fillText(lbl + '=' + val, nx, ny + 5);
+        });
+        // Gate Chip Box
+        x.fillStyle = '#0f1c36'; x.fillRect(175, 48, 100, 74);
+        x.strokeStyle = '#00f3ff'; x.lineWidth = 2.5; x.strokeRect(175, 48, 100, 74);
+        x.fillStyle = '#00f3ff'; x.font = 'bold 18px monospace'; x.textAlign = 'center';
+        x.fillText(gate, 225, 91);
+        // Output LED
+        x.fillStyle = Y ? '#39ff14' : '#1e293b';
+        x.beginPath(); x.arc(396, 85, 22, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = Y ? '#bbf7d0' : '#475569'; x.lineWidth = 3; x.stroke();
+        x.fillStyle = Y ? '#052e16' : '#94a3b8'; x.font = 'bold 14px monospace';
+        x.fillText(Y ? 'ON 1' : 'OFF 0', 396, 90);
+
+        // Check active puzzle
+        const cur = CHALLENGES[chIdx];
+        if (cur && cur.check(A, B, gate, Y)) {
+            solved = Math.min(CHALLENGES.length, solved + 1);
+            chIdx = (chIdx + 1) % CHALLENGES.length;
+            Snd.ui('save');
+            PC.toast('⚡ Logic challenge solved!');
+        }
+        scEl.textContent = 'SOLVED: ' + solved + '/' + CHALLENGES.length;
+        chEl.textContent = 'CHALLENGE ' + (chIdx + 1) + ': ' + CHALLENGES[chIdx].desc;
+    }
+
+    aBtn.onclick = () => { A = A ? 0 : 1; Snd.ui('click'); render(); };
+    bBtn.onclick = () => { B = B ? 0 : 1; Snd.ui('click'); render(); };
+    wrap.querySelectorAll('[data-g]').forEach((b) => {
+        b.onclick = () => {
+            gate = b.dataset.g; Snd.ui('click');
+            wrap.querySelectorAll('[data-g]').forEach(el2 => el2.style.borderColor = '');
+            b.style.borderColor = '#00f3ff';
+            render();
+        };
+    });
+    render();
+    return WM.open({ key: 'logic', title: 'Logic Gate Lab', icon: ICON.logic, el: wrap, w: 495, h: 350 });
+}
+
+/* ---------------- 8. SUBNET & BINARY LAB (IPv4 CIDR + Base Converter) ---------------- */
+function openNetCalc() {
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:9px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
+        '<div style="font-size:11px;color:#00f3ff;font-weight:bold;">🧮 IPv4 SUBNET &amp; CIDR CALCULATOR</div>' +
+        '<div style="display:flex;gap:6px;align-items:center;">' +
+          '<input class="pc-in nc-ip" value="192.168.42.15" style="flex:1;font-family:monospace;">' +
+          '<span style="color:#00f3ff;">/</span>' +
+          '<input class="pc-in nc-cidr" type="number" min="8" max="30" value="24" style="width:54px;font-family:monospace;">' +
+        '</div>' +
+        '<pre class="nc-out" style="margin:0;padding:8px;background:#050a14;border:1px solid #00f3ff;border-radius:4px;font-size:11px;color:#39ff14;line-height:1.45;"></pre>' +
+        '<div style="font-size:11px;color:#ff4fd8;font-weight:bold;margin-top:2px;">⚡ LIVE NUMBER &amp; BINARY CONVERTER</div>' +
+        '<div style="display:flex;gap:6px;align-items:center;">' +
+          '<span style="font-size:11px;">DEC:</span><input class="pc-in nc-dec" type="number" min="0" max="65535" value="255" style="width:90px;font-family:monospace;">' +
+          '<span class="nc-conv" style="font-size:11px;color:#a5f3fc;flex:1;"></span>' +
+        '</div>' +
+    '</div>');
+
+    const ipIn = wrap.querySelector('.nc-ip'), cidrIn = wrap.querySelector('.nc-cidr'), out = wrap.querySelector('.nc-out');
+    const decIn = wrap.querySelector('.nc-dec'), convEl = wrap.querySelector('.nc-conv');
+
+    const toIp = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+    function calcNet() {
+        const octs = (ipIn.value || '').trim().split('.').map(Number);
+        const cidr = Math.max(8, Math.min(30, Number(cidrIn.value) || 24));
+        if (octs.length !== 4 || octs.some(o => isNaN(o) || o < 0 || o > 255)) {
+            out.textContent = 'Enter a valid IPv4 address (e.g., 10.0.4.12 / 24)';
+            return;
+        }
+        const ip = ((octs[0] << 24) | (octs[1] << 16) | (octs[2] << 8) | octs[3]) >>> 0;
+        const mask = cidr === 0 ? 0 : (0xffffffff << (32 - cidr)) >>> 0;
+        const net = (ip & mask) >>> 0;
+        const bcast = (net | (~mask >>> 0)) >>> 0;
+        const hosts = Math.max(0, (bcast - net) - 1);
+        out.textContent =
+            'Subnet Mask : ' + toIp(mask) + '\n' +
+            'Network ID  : ' + toIp(net) + '/' + cidr + '\n' +
+            'First Host  : ' + toIp(net + 1) + '\n' +
+            'Last Host   : ' + toIp(bcast - 1) + '\n' +
+            'Broadcast   : ' + toIp(bcast) + '\n' +
+            'Usable Hosts: ' + hosts.toLocaleString() + '\n' +
+            'Binary IP   : ' + octs.map(o => o.toString(2).padStart(8, '0')).join('.');
+    }
+    function calcConv() {
+        const v = Math.max(0, Math.min(65535, Math.floor(Number(decIn.value) || 0)));
+        const ch = (v >= 32 && v <= 126) ? ('  ASCII: "' + String.fromCharCode(v) + '"') : '';
+        convEl.textContent = 'HEX: 0x' + v.toString(16).toUpperCase().padStart(2, '0') + '  BIN: ' + v.toString(2).padStart(8, '0') + ch;
+    }
+    ipIn.oninput = calcNet; cidrIn.oninput = calcNet; decIn.oninput = calcConv;
+    calcNet(); calcConv();
+    return WM.open({ key: 'netcalc', title: 'Subnet & Binary Lab', icon: ICON.netcalc, el: wrap, w: 470, h: 330 });
+}
+
+/* ---------------- 9. CYBER SNAKE (Neon Arcade Mini-Game Inside CritterOS) ---------------- */
+function openSnake() {
+    const COLS = 20, ROWS = 14, CELL = 18;
+    const BEST_KEY = 'critteros_snake_best';
+    let best = Number(localStorage.getItem(BEST_KEY) || 0);
+    let snake = [{ x: 10, y: 7 }, { x: 9, y: 7 }, { x: 8, y: 7 }];
+    let dir = { x: 1, y: 0 }, nextDir = { x: 1, y: 0 };
+    let food = { x: 15, y: 7 }, score = 0, alive = true, timer = null;
+
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;height:100%;box-sizing:border-box;font-family:monospace;align-items:center;">' +
+        '<div style="width:100%;display:flex;justify-content:space-between;align-items:center;font-size:11px;">' +
+          '<span class="sn-sc" style="color:#39ff14;font-weight:bold;">SCORE: 0  |  BEST: ' + best + '</span>' +
+          '<button class="pc-b sn-rst">↻ Restart</button>' +
+        '</div>' +
+        '<canvas width="360" height="252" style="background:#050a14;border:2px solid #00f3ff;border-radius:4px;"></canvas>' +
+        '<div style="display:flex;gap:6px;align-items:center;">' +
+          '<button class="pc-b" data-d="L">◀</button>' +
+          '<button class="pc-b" data-d="U">▲</button>' +
+          '<button class="pc-b" data-d="D">▼</button>' +
+          '<button class="pc-b" data-d="R">▶</button>' +
+          '<span style="font-size:10px;color:#94a3b8;margin-left:6px;">Arrows / WASD or D-Pad</span>' +
+        '</div>' +
+    '</div>');
+
+    const cv = wrap.querySelector('canvas'), x = cv.getContext('2d'), scEl = wrap.querySelector('.sn-sc');
+
+    function placeFood() {
+        for (let tries = 0; tries < 50; tries++) {
+            const fx = Math.floor(Math.random() * COLS), fy = Math.floor(Math.random() * ROWS);
+            if (!snake.some(s => s.x === fx && s.y === fy)) { food = { x: fx, y: fy }; return; }
+        }
+    }
+    function reset() {
+        snake = [{ x: 10, y: 7 }, { x: 9, y: 7 }, { x: 8, y: 7 }];
+        dir = { x: 1, y: 0 }; nextDir = { x: 1, y: 0 };
+        score = 0; alive = true; placeFood(); draw();
+        scEl.textContent = 'SCORE: 0  |  BEST: ' + best;
+    }
+    function draw() {
+        x.fillStyle = '#050a14'; x.fillRect(0, 0, cv.width, cv.height);
+        x.strokeStyle = 'rgba(0,243,255,0.08)'; x.lineWidth = 1;
+        for (let c = 0; c <= COLS; c++) { x.beginPath(); x.moveTo(c * CELL, 0); x.lineTo(c * CELL, cv.height); x.stroke(); }
+        for (let r = 0; r <= ROWS; r++) { x.beginPath(); x.moveTo(0, r * CELL); x.lineTo(cv.width, r * CELL); x.stroke(); }
+        // Neon Cyber-Apple
+        x.fillStyle = '#ff00a0';
+        x.beginPath(); x.arc(food.x * CELL + CELL / 2, food.y * CELL + CELL / 2, CELL * 0.38, 0, Math.PI * 2); x.fill();
+        // Snake body
+        snake.forEach((s, i) => {
+            x.fillStyle = i === 0 ? '#00f3ff' : '#39ff14';
+            x.fillRect(s.x * CELL + 2, s.y * CELL + 2, CELL - 4, CELL - 4);
+        });
+        if (!alive) {
+            x.fillStyle = 'rgba(5,10,20,0.78)'; x.fillRect(0, 0, cv.width, cv.height);
+            x.fillStyle = '#ff4fd8'; x.font = 'bold 20px monospace'; x.textAlign = 'center';
+            x.fillText('GAME OVER — SCORE ' + score, cv.width / 2, cv.height / 2);
+            x.fillStyle = '#a5f3fc'; x.font = '12px monospace';
+            x.fillText('Click Restart to play again!', cv.width / 2, cv.height / 2 + 24);
+        }
+    }
+    function step() {
+        if (!alive) return;
+        dir = nextDir;
+        const head = { x: (snake[0].x + dir.x + COLS) % COLS, y: (snake[0].y + dir.y + ROWS) % ROWS };
+        if (snake.some(s => s.x === head.x && s.y === head.y)) {
+            alive = false; Snd.ui('error'); draw(); return;
+        }
+        snake.unshift(head);
+        if (head.x === food.x && head.y === food.y) {
+            score += 10;
+            if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} }
+            scEl.textContent = 'SCORE: ' + score + '  |  BEST: ' + best;
+            Snd.ui('save'); placeFood();
+        } else {
+            snake.pop();
+        }
+        draw();
+    }
+    function setDir(nx, ny) { if (nx !== -dir.x || ny !== -dir.y) nextDir = { x: nx, y: ny }; }
+    const onKey = (e) => {
+        if (!wrap.isConnected) return;
+        if (e.key === 'ArrowUp' || e.key === 'w') { setDir(0, -1); e.preventDefault(); }
+        else if (e.key === 'ArrowDown' || e.key === 's') { setDir(0, 1); e.preventDefault(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'a') { setDir(-1, 0); e.preventDefault(); }
+        else if (e.key === 'ArrowRight' || e.key === 'd') { setDir(1, 0); e.preventDefault(); }
+    };
+    window.addEventListener('keydown', onKey);
+    wrap.querySelector('.sn-rst').onclick = () => { reset(); Snd.ui('click'); };
+    wrap.querySelector('[data-d="U"]').onclick = () => setDir(0, -1);
+    wrap.querySelector('[data-d="D"]').onclick = () => setDir(0, 1);
+    wrap.querySelector('[data-d="L"]').onclick = () => setDir(-1, 0);
+    wrap.querySelector('[data-d="R"]').onclick = () => setDir(1, 0);
+
+    draw();
+    timer = setInterval(step, 130);
+    return WM.open({
+        key: 'snake', title: 'Cyber Snake', icon: ICON.snake, el: wrap, w: 404, h: 365,
+        onClose: () => { clearInterval(timer); window.removeEventListener('keydown', onKey); }
+    });
+}
+
+/* ---------------- 10. PHISH DETECTOR (Interactive Phishing Email Trainer) ---------------- */
+function openPhishLab() {
+    const CASES = [
+        {
+            from: 'security@paypa1-account-verify.xyz',
+            subj: 'URGENT: Your account will be SUSPENDED in 2 hours!',
+            body: 'Dear Valued Customer, unusual sign-in detected. Click below immediately to verify your SSN and password or lose access permanently.',
+            link: 'http://paypa1-account-verify.xyz/login?reset=1',
+            phish: true,
+            why: 'PHISHING! Lookalike domain ("paypa1" with a 1 + ".xyz"), unencrypted HTTP link, artificial 2-hour panic, and asks for SSN + password.'
+        },
+        {
+            from: 'updates@cybercritters.net',
+            subj: 'Monthly Community Patch Digest — No Action Needed',
+            body: 'Hi neighbors! Here is our plain-text summary of this month’s browser and router updates. You can always read the full guide by typing cybercritters.net directly in your browser.',
+            link: 'https://cybercritters.net',
+            phish: false,
+            why: 'LEGITIMATE! Matches the real domain over HTTPS, creates zero panic, requests no credentials, and encourages navigating directly.'
+        },
+        {
+            from: 'ceo-urgent-desk@gmail.com',
+            subj: 'Quick favor — need 5 gift cards right now',
+            body: 'I am stuck in a client meeting and cannot call. Please buy five $100 gift cards and email me the redemption codes ASAP. Keep this confidential!',
+            link: '(no link — reply with gift card codes)',
+            phish: true,
+            why: 'PHISHING (Business Email Compromise)! Free @gmail.com address impersonating leadership, insists on secrecy, and demands untraceable gift cards.'
+        },
+        {
+            from: 'no-reply@github.com',
+            subj: '[GitHub] A new SSH key was added to your account',
+            body: 'A new public SSH key was added to your account from Chrome on Windows. If you did not add this key, review your SSH settings in GitHub directly.',
+            link: 'https://github.com/settings/keys',
+            phish: false,
+            why: 'LEGITIMATE! Genuine HTTPS github.com domain, standard security notification, and points to the real /settings/keys page.'
+        },
+        {
+            from: 'delivery@usps-parcel-fee-track.info',
+            subj: 'Package #9400 held — $2.95 redelivery fee required',
+            body: 'Your address was incomplete. Pay $2.95 by midnight with your debit card to release your parcel.',
+            link: 'https://usps.com.parcel-fee-track.info/pay',
+            phish: true,
+            why: 'PHISHING! Classic subdomain spoof — "usps.com" is only a subdomain of the real host "parcel-fee-track.info"!'
+        },
+        {
+            from: 'it-helpdesk@company-portal-sso.net',
+            subj: 'Mandatory Password Sync Required Today',
+            body: 'Our mail server upgraded. Open the attached HTML file LoginForm.html to keep your inbox active.',
+            link: 'Attachment: LoginForm.html (14 KB)',
+            phish: true,
+            why: 'PHISHING! Legitimate IT never asks you to type your password into a downloaded .html attachment.'
+        }
+    ];
+    let idx = 0, score = 0, answered = false;
+
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+          '<span style="font-size:11px;color:#00f3ff;font-weight:bold;">🎣 PHISH DETECTOR // SPOT THE SCAM</span>' +
+          '<span class="ph-sc" style="font-size:11px;color:#39ff14;">CASE 1/6  |  SCORE: 0</span>' +
+        '</div>' +
+        '<div style="background:#050a14;border:1px solid #1e3a5f;border-radius:4px;padding:9px;font-size:11px;line-height:1.45;">' +
+          '<div><span style="color:#94a3b8;">FROM:</span> <b class="ph-from" style="color:#fde047;"></b></div>' +
+          '<div><span style="color:#94a3b8;">SUBJ:</span> <b class="ph-subj" style="color:#ffffff;"></b></div>' +
+          '<div class="ph-body" style="margin:7px 0;color:#cbd5e1;border-top:1px solid #1e293b;padding-top:6px;"></div>' +
+          '<div style="background:#0b1326;border:1px dashed #334155;padding:4px 6px;border-radius:3px;font-size:10px;color:#38bdf8;">LINK PREVIEW: <span class="ph-link"></span></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
+          '<button class="pc-b ph-ok" style="border-color:#39ff14;color:#39ff14;flex:1;">✅ LEGITIMATE</button>' +
+          '<button class="pc-b ph-bad" style="border-color:#ff4fd8;color:#ff4fd8;flex:1;">🚨 PHISHING</button>' +
+          '<button class="pc-b ph-next" style="display:none;border-color:#00f3ff;color:#00f3ff;">NEXT CASE ▶</button>' +
+        '</div>' +
+        '<div class="ph-fb" style="background:#0a1222;border:1px solid #334155;border-radius:4px;padding:7px 9px;font-size:11px;color:#a5f3fc;min-height:46px;">Inspect sender, urgency, and link preview, then make your call!</div>' +
+    '</div>');
+
+    const scEl = wrap.querySelector('.ph-sc'), fromEl = wrap.querySelector('.ph-from');
+    const subjEl = wrap.querySelector('.ph-subj'), bodyEl = wrap.querySelector('.ph-body');
+    const linkEl = wrap.querySelector('.ph-link'), fbEl = wrap.querySelector('.ph-fb');
+    const nextBtn = wrap.querySelector('.ph-next');
+
+    function show() {
+        const c = CASES[idx]; answered = false;
+        scEl.textContent = 'CASE ' + (idx + 1) + '/' + CASES.length + '  |  SCORE: ' + score;
+        fromEl.textContent = c.from; subjEl.textContent = c.subj;
+        bodyEl.textContent = c.body; linkEl.textContent = c.link;
+        fbEl.textContent = 'Inspect sender, urgency, and link preview, then make your call!';
+        fbEl.style.borderColor = '#334155'; fbEl.style.color = '#a5f3fc';
+        nextBtn.style.display = 'none';
+    }
+    function judge(guessPhish) {
+        if (answered) return;
+        answered = true;
+        const c = CASES[idx], right = (guessPhish === c.phish);
+        if (right) { score++; Snd.ui('save'); } else { Snd.ui('error'); }
+        scEl.textContent = 'CASE ' + (idx + 1) + '/' + CASES.length + '  |  SCORE: ' + score;
+        fbEl.textContent = (right ? '✓ CORRECT! ' : '✗ MISSED! ') + c.why;
+        fbEl.style.borderColor = right ? '#39ff14' : '#ef4444';
+        fbEl.style.color = right ? '#bbf7d0' : '#fecaca';
+        nextBtn.style.display = '';
+        nextBtn.textContent = idx + 1 < CASES.length ? 'NEXT CASE ▶' : '↻ PLAY AGAIN';
+    }
+    wrap.querySelector('.ph-ok').onclick = () => judge(false);
+    wrap.querySelector('.ph-bad').onclick = () => judge(true);
+    nextBtn.onclick = () => {
+        if (idx + 1 < CASES.length) { idx++; } else { idx = 0; score = 0; }
+        Snd.ui('click'); show();
+    };
+    show();
+    return WM.open({ key: 'phish', title: 'Phish Detector Trainer', icon: ICON.phish, el: wrap, w: 520, h: 375 });
+}
+
+/* ---------------- 11. PORT & PROTOCOL GUIDE + QUIZ ---------------- */
+function openPortGuide() {
+    const PORTS = [
+        { p: '21',   proto: 'FTP',        risk: 'HIGH',   desc: 'File Transfer Protocol — cleartext logins! Prefer SFTP (22).' },
+        { p: '22',   proto: 'SSH / SFTP', risk: 'SAFE',   desc: 'Encrypted remote shell & secure file transfer. Use key auth!' },
+        { p: '23',   proto: 'Telnet',     risk: 'HIGH',   desc: 'Unencrypted remote terminal — sends passwords in plaintext. Disable!' },
+        { p: '25',   proto: 'SMTP',       risk: 'MED',    desc: 'Mail server relay. Use TLS / port 587 for authenticated sending.' },
+        { p: '53',   proto: 'DNS',        risk: 'MED',    desc: 'Translates domains to IPs. Watch for DNS spoofing; consider DoH/DoT.' },
+        { p: '80',   proto: 'HTTP',       risk: 'HIGH',   desc: 'Unencrypted web traffic. Always redirect to HTTPS (443).' },
+        { p: '443',  proto: 'HTTPS',      risk: 'SAFE',   desc: 'TLS-encrypted web traffic (padlock). Standard for modern sites.' },
+        { p: '445',  proto: 'SMB',        risk: 'HIGH',   desc: 'Windows file sharing — never expose directly to the public internet!' },
+        { p: '3306', proto: 'MySQL',      risk: 'MED',    desc: 'Database port — bind to localhost/private VLAN, never public WAN.' },
+        { p: '3389', proto: 'RDP',        risk: 'HIGH',   desc: 'Remote Desktop — top brute-force target. Put behind a VPN + MFA.' },
+        { p: '5432', proto: 'PostgreSQL', risk: 'MED',    desc: 'PostgreSQL DB — keep restricted to internal app servers.' },
+        { p: '8080', proto: 'HTTP-Alt',   risk: 'MED',    desc: 'Common local dev server & proxy port.' }
+    ];
+    let quizMode = false, qItem = null, qScore = 0;
+
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;height:100%;box-sizing:border-box;font-family:monospace;">' +
+        '<div style="display:flex;gap:6px;align-items:center;">' +
+          '<input class="pc-in pg-q" placeholder="Filter port or protocol (e.g. 443, SSH, RDP)..." style="flex:1;font-family:monospace;font-size:11px;">' +
+          '<button class="pc-b pg-mode" style="border-color:#00f3ff;color:#00f3ff;">🎯 Quiz Mode</button>' +
+        '</div>' +
+        '<div class="pg-list" style="flex:1;overflow-y:auto;background:#050a14;border:1px solid #1e3a5f;border-radius:4px;padding:6px;font-size:11px;"></div>' +
+        '<div class="pg-quiz" style="display:none;flex:1;flex-direction:column;gap:10px;background:#050a14;border:1px solid #00f3ff;border-radius:4px;padding:12px;">' +
+          '<div class="pg-qhead" style="color:#fde047;font-size:12px;font-weight:bold;"></div>' +
+          '<div class="pg-opts" style="display:grid;grid-template-columns:1fr 1fr;gap:7px;"></div>' +
+          '<div class="pg-qfb" style="font-size:11px;color:#a5f3fc;"></div>' +
+        '</div>' +
+    '</div>');
+
+    const qIn = wrap.querySelector('.pg-q'), listEl = wrap.querySelector('.pg-list');
+    const quizEl = wrap.querySelector('.pg-quiz'), modeBtn = wrap.querySelector('.pg-mode');
+    const qHead = wrap.querySelector('.pg-qhead'), qOpts = wrap.querySelector('.pg-opts'), qFb = wrap.querySelector('.pg-qfb');
+
+    function renderList() {
+        const needle = (qIn.value || '').trim().toLowerCase();
+        listEl.textContent = '';
+        PORTS.filter(x => !needle || x.p.includes(needle) || x.proto.toLowerCase().includes(needle) || x.desc.toLowerCase().includes(needle))
+            .forEach(x => {
+                const col = x.risk === 'SAFE' ? '#39ff14' : (x.risk === 'MED' ? '#facc15' : '#ff4fd8');
+                const row = el('<div style="padding:5px 6px;border-bottom:1px solid #0f172a;display:flex;flex-direction:column;gap:2px;">' +
+                    '<div style="display:flex;justify-content:space-between;">' +
+                      '<span><b style="color:#00f3ff;">:' + x.p + '</b> — <b style="color:#fff;">' + x.proto + '</b></span>' +
+                      '<span style="color:' + col + ';font-size:10px;">[' + x.risk + ']</span>' +
+                    '</div>' +
+                    '<div style="font-size:10px;color:#94a3b8;">' + x.desc + '</div>' +
+                '</div>');
+                listEl.appendChild(row);
+            });
+    }
+    function nextQuiz() {
+        qItem = PORTS[Math.floor(Math.random() * PORTS.length)];
+        const pool = [qItem];
+        while (pool.length < 4) {
+            const pick = PORTS[Math.floor(Math.random() * PORTS.length)];
+            if (!pool.includes(pick)) pool.push(pick);
+        }
+        pool.sort(() => Math.random() - 0.5);
+        qHead.textContent = 'Which port is used by ' + qItem.proto + '?  (Streak: ' + qScore + ')';
+        qOpts.textContent = '';
+        pool.forEach(o => {
+            const b = document.createElement('button');
+            b.className = 'pc-b'; b.textContent = 'Port ' + o.p;
+            b.onclick = () => {
+                if (o.p === qItem.p) { qScore++; Snd.ui('save'); qFb.textContent = '✓ Correct! Port ' + qItem.p + ' = ' + qItem.proto + '. ' + qItem.desc; qFb.style.color = '#39ff14'; }
+                else { qScore = 0; Snd.ui('error'); qFb.textContent = '✗ Nope — ' + qItem.proto + ' uses Port ' + qItem.p + '.'; qFb.style.color = '#ff5da2'; }
+                setTimeout(nextQuiz, 950);
+            };
+            qOpts.appendChild(b);
+        });
+    }
+    qIn.oninput = renderList;
+    modeBtn.onclick = () => {
+        quizMode = !quizMode; Snd.ui('click');
+        listEl.style.display = quizMode ? 'none' : '';
+        quizEl.style.display = quizMode ? 'flex' : 'none';
+        modeBtn.textContent = quizMode ? '📖 Reference' : '🎯 Quiz Mode';
+        if (quizMode) { qFb.textContent = 'Pick the matching port number!'; nextQuiz(); }
+    };
+    renderList();
+    return WM.open({ key: 'ports', title: 'Port & Protocol Guide', icon: ICON.ports, el: wrap, w: 500, h: 370 });
+}
+
+/* ---------------- 12. CHMOD PERMISSIONS LAB (Linux Security Builder) ---------------- */
+function openChmodLab() {
+    const perms = { o: [1, 1, 1], g: [1, 0, 1], p: [1, 0, 1] }; // default 755
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:9px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
+        '<div style="font-size:11px;color:#00f3ff;font-weight:bold;">🛡️ LINUX FILE PERMISSIONS (CHMOD) BUILDER</div>' +
+        '<div class="cm-grid" style="display:grid;grid-template-columns:90px repeat(3,1fr);gap:6px;background:#050a14;border:1px solid #1e3a5f;border-radius:4px;padding:9px;font-size:11px;align-items:center;">' +
+          '<span></span><b style="color:#39ff14;text-align:center;">READ (4)</b><b style="color:#facc15;text-align:center;">WRITE (2)</b><b style="color:#ff4fd8;text-align:center;">EXEC (1)</b>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;background:#071226;border:1px solid #00f3ff;border-radius:4px;padding:8px 10px;">' +
+          '<div><div style="font-size:10px;color:#94a3b8;">OCTAL</div><b class="cm-oct" style="font-size:20px;color:#39ff14;">755</b></div>' +
+          '<div><div style="font-size:10px;color:#94a3b8;">SYMBOLIC</div><b class="cm-sym" style="font-size:15px;color:#00f3ff;">-rwxr-xr-x</b></div>' +
+          '<div><div style="font-size:10px;color:#94a3b8;">COMMAND</div><code class="cm-cmd" style="font-size:12px;color:#fde047;">chmod 755 file</code></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+          '<button class="pc-b" data-pre="600">🔐 SSH Key (600)</button>' +
+          '<button class="pc-b" data-pre="644">📄 Web File (644)</button>' +
+          '<button class="pc-b" data-pre="755">⚡ Script (755)</button>' +
+          '<button class="pc-b" data-pre="777" style="border-color:#ef4444;color:#fca5a5;">⚠️ Risky (777)</button>' +
+        '</div>' +
+        '<div class="cm-adv" style="font-size:11px;padding:7px 9px;border-radius:4px;background:#0a1222;border:1px solid #334155;"></div>' +
+    '</div>');
+
+    const grid = wrap.querySelector('.cm-grid');
+    const cbs = {};
+    [['o', 'OWNER'], ['g', 'GROUP'], ['p', 'PUBLIC']].forEach(([k, lbl]) => {
+        const l = document.createElement('b'); l.textContent = lbl; l.style.color = '#e2e8f0';
+        grid.appendChild(l);
+        cbs[k] = [];
+        for (let i = 0; i < 3; i++) {
+            const cell = document.createElement('label');
+            cell.style.cssText = 'display:flex;justify-content:center;cursor:pointer;';
+            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!perms[k][i];
+            cb.onchange = () => { perms[k][i] = cb.checked ? 1 : 0; Snd.ui('click'); update(); };
+            cell.appendChild(cb); grid.appendChild(cell);
+            cbs[k].push(cb);
+        }
+    });
+
+    function update() {
+        const d = (a) => a[0] * 4 + a[1] * 2 + a[2];
+        const s = (a) => (a[0] ? 'r' : '-') + (a[1] ? 'w' : '-') + (a[2] ? 'x' : '-');
+        const oct = '' + d(perms.o) + d(perms.g) + d(perms.p);
+        const sym = '-' + s(perms.o) + s(perms.g) + s(perms.p);
+        wrap.querySelector('.cm-oct').textContent = oct;
+        wrap.querySelector('.cm-sym').textContent = sym;
+        wrap.querySelector('.cm-cmd').textContent = 'chmod ' + oct + ' file';
+        const adv = wrap.querySelector('.cm-adv');
+        if (perms.p[1]) {
+            adv.textContent = '🚨 SECURITY WARNING: Public WRITE is enabled! Any user on the system could overwrite or tamper with this file. Never use 777 on production servers.';
+            adv.style.borderColor = '#ef4444'; adv.style.color = '#fecaca';
+        } else if (oct === '600') {
+            adv.textContent = '🔐 LOCKED DOWN (600): Only the owner can read or write — ideal for private SSH keys, API secrets, and config files!';
+            adv.style.borderColor = '#39ff14'; adv.style.color = '#bbf7d0';
+        } else if (oct === '644') {
+            adv.textContent = '✅ STANDARD FILE (644): Owner can edit; everyone else is read-only. Safe default for HTML/CSS/documents.';
+            adv.style.borderColor = '#00f3ff'; adv.style.color = '#a5f3fc';
+        } else if (oct === '755') {
+            adv.textContent = '✅ STANDARD EXECUTABLE (755): Owner can edit & run; group/public can run & read without modifying.';
+            adv.style.borderColor = '#00f3ff'; adv.style.color = '#a5f3fc';
+        } else {
+            adv.textContent = 'Principle of Least Privilege: Grant only the minimum Read/Write/Execute bits required.';
+            adv.style.borderColor = '#334155'; adv.style.color = '#cbd5e1';
+        }
+    }
+    wrap.querySelectorAll('[data-pre]').forEach(b => {
+        b.onclick = () => {
+            const p = b.dataset.pre;
+            ['o', 'g', 'p'].forEach((k, ki) => {
+                const n = Number(p[ki]);
+                perms[k] = [(n & 4) ? 1 : 0, (n & 2) ? 1 : 0, (n & 1) ? 1 : 0];
+                perms[k].forEach((v, i) => { cbs[k][i].checked = !!v; });
+            });
+            Snd.ui('click'); update();
+        };
+    });
+    update();
+    return WM.open({ key: 'chmod', title: 'Chmod Permissions Lab', icon: ICON.chmod, el: wrap, w: 480, h: 345 });
+}
+
+/* ---------------- 13. URL & TRICK-LINK INSPECTOR ---------------- */
+function openUrlLab() {
+    const SAMPLES = [
+        ['Safe HTTPS',    'https://cybercritters.net/articles?topic=security'],
+        ['Subdomain Trap','https://paypal.com.verify-login.xyz/account/reset'],
+        ['@ User Trick',  'https://google.com@198.51.100.44/signin'],
+        ['Encoded XSS',   'http://shop-demo.example/search?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E']
+    ];
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
+        '<div style="font-size:11px;color:#00f3ff;font-weight:bold;">🔎 URL ANATOMY &amp; SPOOF INSPECTOR</div>' +
+        '<input class="pc-in ul-in" value="https://paypal.com.verify-login.xyz/account/reset" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11px;">' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;"></div>' +
+        '<pre class="ul-out" style="margin:0;padding:8px;background:#050a14;border:1px solid #00f3ff;border-radius:4px;font-size:11px;color:#a5f3fc;white-space:pre-wrap;word-break:break-all;flex:1;overflow-y:auto;"></pre>' +
+        '<div class="ul-verdict" style="padding:7px 9px;border-radius:4px;font-size:11px;background:#0a1222;border:1px solid #334155;"></div>' +
+    '</div>');
+
+    const inp = wrap.querySelector('.ul-in'), out = wrap.querySelector('.ul-out'), verd = wrap.querySelector('.ul-verdict');
+    const bar = wrap.children[2];
+    SAMPLES.forEach(([lbl, url]) => {
+        const b = document.createElement('button'); b.className = 'pc-b'; b.textContent = lbl;
+        b.onclick = () => { inp.value = url; Snd.ui('click'); inspect(); };
+        bar.appendChild(b);
+    });
+
+    function inspect() {
+        const raw = (inp.value || '').trim();
+        let u;
+        try { u = new URL(raw); } catch (e) {
+            out.textContent = 'Enter a full URL starting with http:// or https://';
+            verd.textContent = 'Invalid URL syntax.'; verd.style.borderColor = '#64748b'; return;
+        }
+        const parts = u.hostname.split('.');
+        const regDom = parts.length >= 2 ? parts.slice(-2).join('.') : u.hostname;
+        const sub = parts.length > 2 ? parts.slice(0, -2).join('.') : '(none)';
+        let decodedQ = u.search || '(none)';
+        try { decodedQ = decodeURIComponent(decodedQ); } catch (e) {}
+
+        const flags = [];
+        if (u.protocol !== 'https:') flags.push('Unencrypted HTTP protocol');
+        if (u.username || u.password) flags.push('Contains "@" userinfo trick — browser actually connects to ' + u.hostname + '!');
+        if (/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)) flags.push('Raw IP address instead of a real domain name');
+        if (sub.includes('.com') || sub.includes('paypal') || sub.includes('bank')) flags.push('Suspicious brand name hidden inside subdomain ("' + sub + '")!');
+        if (/<script|javascript:/i.test(decodedQ)) flags.push('Encoded script/XSS payload detected in query string!');
+
+        out.textContent =
+            'Protocol    : ' + u.protocol + '\n' +
+            'UserInfo (@): ' + (u.username ? u.username + '  <-- DECOY!' : '(none)') + '\n' +
+            'Subdomain   : ' + sub + '\n' +
+            'TRUE DOMAIN : ' + regDom + '  <-- WHO ACTUALLY OWNS THIS SITE\n' +
+            'Path        : ' + u.pathname + '\n' +
+            'Decoded Qry : ' + decodedQ;
+
+        if (flags.length) {
+            verd.textContent = '🚨 RED FLAGS (' + flags.length + '): ' + flags.join(' • ');
+            verd.style.borderColor = '#ff4fd8'; verd.style.color = '#fbcfe8';
+        } else {
+            verd.textContent = '✅ CLEAN ANATOMY: Encrypted HTTPS with no obvious spoofing tricks. Always double-check the TRUE DOMAIN ("' + regDom + '")!';
+            verd.style.borderColor = '#39ff14'; verd.style.color = '#bbf7d0';
+        }
+    }
+    inp.oninput = inspect;
+    inspect();
+    return WM.open({ key: 'urlcheck', title: 'URL & Spoof Inspector', icon: ICON.urlcheck, el: wrap, w: 510, h: 365 });
+}
+
+/* ---------------- 14. DNS & WHOIS LAB ---------------- */
+function openDnsLab() {
+    const ZONES = {
+        'cybercritters.net': {
+            reg: 'Locally Owned Independent Registry', age: '3+ years (Established)',
+            a: '185.199.108.153', aaaa: '2606:50c0:8000::153',
+            mx: '10 mail.cybercritters.net',
+            txt: ['v=spf1 include:_spf.google.com ~all', 'v=DMARC1; p=quarantine; rua=mailto:dmarc@cybercritters.net'],
+            ns: 'ns1.cybercritters.net, ns2.cybercritters.net', safe: true
+        },
+        'fourthwall.com': {
+            reg: 'Cloudflare Registrar', age: '6+ years (Established)',
+            a: '104.18.22.41', aaaa: '2606:4700::6812:1629',
+            mx: '1 aspmx.l.google.com',
+            txt: ['v=spf1 include:_spf.google.com -all', 'v=DMARC1; p=reject; pct=100'],
+            ns: 'ada.ns.cloudflare.com, bob.ns.cloudflare.com', safe: true
+        },
+        'paypa1-login-alert.xyz': {
+            reg: 'Offshore Privacy Proxy', age: '2 days old (BRAND NEW!)',
+            a: '198.51.100.77', aaaa: '(none)',
+            mx: '(none)',
+            txt: ['(NO SPF RECORD!)', '(NO DMARC POLICY!)'],
+            ns: 'ns1.suspicious-host.xyz', safe: false
+        }
+    };
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
+        '<div style="font-size:11px;color:#00f3ff;font-weight:bold;">🌐 DNS RECORD &amp; WHOIS SIMULATOR</div>' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+          '<input class="pc-in dn-in" value="cybercritters.net" style="flex:1;font-family:monospace;font-size:11px;">' +
+          '<button class="pc-b dn-go" style="border-color:#00f3ff;color:#00f3ff;">LOOKUP</button>' +
+        '</div>' +
+        '<div class="dn-pre" style="display:flex;gap:5px;flex-wrap:wrap;"></div>' +
+        '<pre class="dn-out" style="margin:0;padding:8px;background:#050a14;border:1px solid #00f3ff;border-radius:4px;font-size:11px;color:#a5f3fc;white-space:pre-wrap;flex:1;overflow-y:auto;"></pre>' +
+        '<div class="dn-note" style="font-size:10px;padding:6px 8px;border-radius:4px;background:#0a1222;border:1px solid #334155;"></div>' +
+    '</div>');
+    const inp = wrap.querySelector('.dn-in'), out = wrap.querySelector('.dn-out'), note = wrap.querySelector('.dn-note'), pre = wrap.querySelector('.dn-pre');
+    Object.keys(ZONES).forEach(dom => {
+        const b = document.createElement('button'); b.className = 'pc-b'; b.textContent = dom;
+        b.onclick = () => { inp.value = dom; lookup(); };
+        pre.appendChild(b);
+    });
+    function lookup() {
+        const d = (inp.value || '').trim().toLowerCase();
+        const z = ZONES[d] || {
+            reg: 'Standard Public Registrar (Simulated)', age: '4 years',
+            a: '93.184.216.34', aaaa: '2606:2800:220:1::248', mx: '10 mail.' + (d || 'example.com'),
+            txt: ['v=spf1 mx -all', 'v=DMARC1; p=quarantine'], ns: 'ns1.' + (d || 'example.com'), safe: !/(xyz|login|verify|free-)/.test(d)
+        };
+        out.textContent =
+            'DOMAIN    : ' + (d || 'cybercritters.net') + '\n' +
+            'REGISTRAR : ' + z.reg + '\n' +
+            'AGE       : ' + z.age + '\n' +
+            'A Record  : ' + z.a + '\n' +
+            'AAAA      : ' + z.aaaa + '\n' +
+            'MX Record : ' + z.mx + '\n' +
+            'NS        : ' + z.ns + '\n' +
+            'TXT / SPF : ' + z.txt.join('\n            ');
+        note.textContent = z.safe
+            ? '✅ HEALTHY DNS: Established domain age + SPF & DMARC email authentication records protect against spoofing.'
+            : '🚨 HIGH RISK DNS: Brand-new domain registration + missing SPF/DMARC records — classic phishing infrastructure!';
+        note.style.borderColor = z.safe ? '#39ff14' : '#ff4fd8';
+        note.style.color = z.safe ? '#bbf7d0' : '#fbcfe8';
+        Snd.ui('click');
+    }
+    wrap.querySelector('.dn-go').onclick = lookup;
+    lookup();
+    return WM.open({ key: 'dns', title: 'DNS & WHOIS Lab', icon: ICON.dns, el: wrap, w: 515, h: 375 });
+}
+
+/* ---------------- 15. HTTP STATUS & SECURITY HEADERS GRADER ---------------- */
+function openHttpLab() {
+    const CODES = [
+        ['200', 'OK', 'Request succeeded cleanly.', '#39ff14'],
+        ['301', 'Moved Permanently', 'Redirect to new canonical URL (e.g. HTTP -> HTTPS).', '#00f3ff'],
+        ['400', 'Bad Request', 'Malformed syntax or invalid client payload.', '#facc15'],
+        ['401', 'Unauthorized', 'Authentication required (missing/expired token).', '#facc15'],
+        ['403', 'Forbidden', 'Authenticated, but access is denied by policy.', '#fb923c'],
+        ['404', 'Not Found', 'Requested resource does not exist on this server.', '#fb923c'],
+        ['418', 'I\'m a Teapot', 'Classic RFC 2324 Easter egg status code!', '#a855f7'],
+        ['429', 'Too Many Requests', 'Rate limiter engaged — blocks brute-force & scraping.', '#ff4fd8'],
+        ['500', 'Internal Server Error', 'Unhandled backend exception — check server logs.', '#ef4444'],
+        ['502', 'Bad Gateway', 'Reverse proxy/load balancer got an invalid upstream reply.', '#ef4444'],
+        ['503', 'Service Unavailable', 'Server overloaded or in maintenance mode.', '#ef4444']
+    ];
+    const HDRS = [
+        { k: 'Strict-Transport-Security', on: true,  desc: 'Forces HTTPS (HSTS)' },
+        { k: 'Content-Security-Policy',   on: true,  desc: 'Blocks injected XSS scripts' },
+        { k: 'X-Frame-Options',           on: true,  desc: 'Prevents clickjacking iframes' },
+        { k: 'X-Content-Type-Options',    on: false, desc: 'Stops MIME-sniffing attacks' },
+        { k: 'Referrer-Policy',           on: false, desc: 'Limits leaked URL paths' }
+    ];
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+          '<span style="font-size:11px;color:#00f3ff;font-weight:bold;">🚦 HTTP STATUS &amp; SECURITY HEADERS</span>' +
+          '<span class="ht-grade" style="font-size:12px;font-weight:bold;color:#39ff14;">GRADE: B</span>' +
+        '</div>' +
+        '<div class="ht-hdrs" style="display:flex;flex-wrap:wrap;gap:5px;"></div>' +
+        '<input class="pc-in ht-q" placeholder="Search status code (e.g. 403, 429, 502, teapot)..." style="font-family:monospace;font-size:11px;">' +
+        '<div class="ht-list" style="flex:1;overflow-y:auto;background:#050a14;border:1px solid #1e3a5f;border-radius:4px;padding:6px;font-size:11px;"></div>' +
+    '</div>');
+    const hdrEl = wrap.querySelector('.ht-hdrs'), gEl = wrap.querySelector('.ht-grade');
+    const qIn = wrap.querySelector('.ht-q'), listEl = wrap.querySelector('.ht-list');
+    function paintHdrs() {
+        hdrEl.textContent = '';
+        let cnt = 0;
+        HDRS.forEach(h => {
+            if (h.on) cnt++;
+            const b = document.createElement('button'); b.className = 'pc-b';
+            b.style.cssText = 'font-size:10px;border-color:' + (h.on ? '#39ff14' : '#475569') + ';color:' + (h.on ? '#39ff14' : '#94a3b8') + ';';
+            b.title = h.desc; b.textContent = (h.on ? '✓ ' : '○ ') + h.k;
+            b.onclick = () => { h.on = !h.on; Snd.ui('click'); paintHdrs(); };
+            hdrEl.appendChild(b);
+        });
+        const grades = ['F', 'D', 'C', 'B', 'A', 'A+'];
+        gEl.textContent = 'HEADER GRADE: ' + grades[cnt];
+        gEl.style.color = cnt >= 4 ? '#39ff14' : (cnt >= 2 ? '#facc15' : '#ef4444');
+    }
+    function paintList() {
+        const s = (qIn.value || '').trim().toLowerCase();
+        listEl.textContent = '';
+        CODES.filter(c => !s || c[0].includes(s) || c[1].toLowerCase().includes(s) || c[2].toLowerCase().includes(s))
+            .forEach(c => {
+                listEl.appendChild(el('<div style="padding:4px 5px;border-bottom:1px solid #0f172a;"><b style="color:' + c[3] + ';">' + c[0] + ' ' + c[1] + '</b> — <span style="color:#cbd5e1;">' + c[2] + '</span></div>'));
+            });
+    }
+    qIn.oninput = paintList;
+    paintHdrs(); paintList();
+    return WM.open({ key: 'httpref', title: 'HTTP & Security Headers', icon: ICON.httpref, el: wrap, w: 515, h: 375 });
+}
+
+/* ---------------- 16. REGEX TESTER LAB ---------------- */
+function openRegexLab() {
+    const PRESETS = [
+        ['IPv4',  '\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b', 'Login from 192.168.1.42 and blocked 203.0.113.99 on port 22.'],
+        ['Email', '[\\w.-]+@[\\w.-]+\\.\\w+', 'Contact CyberCrittersCEO@gmail.com or ops@cybercritters.net today!'],
+        ['CVE',   'CVE-\\d{4}-\\d{4,7}', 'Patched CVE-2026-1042 and CVE-2025-48120 in today\'s security update.'],
+        ['MAC',   '(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}', 'Switch port 4 learned MAC 00:1A:2B:3C:4D:5E and AA:BB:CC:11:22:33.']
+    ];
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;">' +
+        '<div style="font-size:11px;color:#00f3ff;font-weight:bold;">🔍 LIVE IT REGEX TESTER</div>' +
+        '<div class="rx-pre" style="display:flex;gap:5px;flex-wrap:wrap;"></div>' +
+        '<div style="display:flex;gap:5px;align-items:center;">' +
+          '<span style="color:#39ff14;">/</span><input class="pc-in rx-pat" style="flex:1;font-family:monospace;font-size:11px;"><span style="color:#39ff14;">/</span>' +
+          '<input class="pc-in rx-flg" value="gi" style="width:42px;font-family:monospace;font-size:11px;">' +
+        '</div>' +
+        '<textarea class="pc-in rx-txt" rows="3" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11px;resize:none;"></textarea>' +
+        '<div class="rx-out" style="flex:1;overflow-y:auto;background:#050a14;border:1px solid #00f3ff;border-radius:4px;padding:8px;font-size:11px;color:#39ff14;white-space:pre-wrap;"></div>' +
+    '</div>');
+    const patEl = wrap.querySelector('.rx-pat'), flgEl = wrap.querySelector('.rx-flg');
+    const txtEl = wrap.querySelector('.rx-txt'), outEl = wrap.querySelector('.rx-out'), pre = wrap.querySelector('.rx-pre');
+    function run() {
+        try {
+            const re = new RegExp(patEl.value, flgEl.value || 'g');
+            const m = txtEl.value.match(re) || [];
+            outEl.style.color = '#39ff14';
+            outEl.textContent = 'MATCHES (' + m.length + '):\n' + (m.length ? m.map((v, i) => '  [' + (i + 1) + '] ' + v).join('\n') : '  (no matches)');
+        } catch (e) {
+            outEl.style.color = '#ff5da2';
+            outEl.textContent = 'Regex Syntax Error: ' + e.message;
+        }
+    }
+    PRESETS.forEach(([lbl, p, t]) => {
+        const b = document.createElement('button'); b.className = 'pc-b'; b.textContent = lbl;
+        b.onclick = () => { patEl.value = p; txtEl.value = t; Snd.ui('click'); run(); };
+        pre.appendChild(b);
+    });
+    patEl.value = PRESETS[0][1]; txtEl.value = PRESETS[0][2];
+    patEl.oninput = run; flgEl.oninput = run; txtEl.oninput = run;
+    run();
+    return WM.open({ key: 'regex', title: 'IT Regex Tester', icon: ICON.regex, el: wrap, w: 500, h: 360 });
+}
+
+/* ---------------- 17. JSON VALIDATOR & FORMATTER ---------------- */
+function openJsonLab() {
+    const SAMPLE = '{"service":"pawguard-firewall","mode":"zero-trust","ports":[443,22],"blockTelnet":true,"owner":"CyberCritters"}';
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;">' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">' +
+          '<button class="pc-b js-fmt" style="border-color:#39ff14;color:#39ff14;">✨ Pretty Format</button>' +
+          '<button class="pc-b js-min">📦 Minify</button>' +
+          '<button class="pc-b js-smp">📋 Sample Config</button>' +
+          '<span class="js-st" style="font-size:10px;color:#39ff14;margin-left:auto;">READY</span>' +
+        '</div>' +
+        '<textarea class="pc-in js-in" style="flex:1;width:100%;box-sizing:border-box;font-family:monospace;font-size:11px;resize:none;line-height:1.45;"></textarea>' +
+    '</div>');
+    const ta = wrap.querySelector('.js-in'), st = wrap.querySelector('.js-st');
+    function parse(indent) {
+        try {
+            const obj = JSON.parse(ta.value);
+            ta.value = JSON.stringify(obj, null, indent);
+            const keys = typeof obj === 'object' && obj ? Object.keys(obj).length : 0;
+            st.textContent = '✓ VALID JSON (' + keys + ' top keys, ' + ta.value.length + ' chars)';
+            st.style.color = '#39ff14'; Snd.ui('save');
+        } catch (e) {
+            st.textContent = '✗ INVALID: ' + e.message;
+            st.style.color = '#ff5da2'; Snd.ui('error');
+        }
+    }
+    ta.value = JSON.stringify(JSON.parse(SAMPLE), null, 2);
+    wrap.querySelector('.js-fmt').onclick = () => parse(2);
+    wrap.querySelector('.js-min').onclick = () => parse(0);
+    wrap.querySelector('.js-smp').onclick = () => { ta.value = SAMPLE; parse(2); };
+    return WM.open({ key: 'jsonlab', title: 'JSON Formatter & Validator', icon: ICON.jsonlab, el: wrap, w: 500, h: 350 });
+}
+
+/* ---------------- 18. SYSADMIN RAID & STORAGE CALCULATOR ---------------- */
+function openRaidLab() {
+    let level = '5', drives = 4, sizeTb = 4;
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:9px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
+        '<div style="font-size:11px;color:#00f3ff;font-weight:bold;">💾 SYSADMIN RAID &amp; STORAGE CALCULATOR</div>' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+          '<button class="pc-b" data-r="0">RAID 0</button>' +
+          '<button class="pc-b" data-r="1">RAID 1</button>' +
+          '<button class="pc-b" data-r="5" style="border-color:#00f3ff;">RAID 5</button>' +
+          '<button class="pc-b" data-r="6">RAID 6</button>' +
+          '<button class="pc-b" data-r="10">RAID 10</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;">' +
+          '<label>Drives: <b class="rd-dc">4</b> <input class="rd-d" type="range" min="2" max="12" value="4"></label>' +
+          '<label>Drive Size: <b class="rd-sc">4 TB</b> <input class="rd-s" type="range" min="1" max="20" value="4"></label>' +
+        '</div>' +
+        '<div class="rd-disks" style="display:flex;gap:5px;flex-wrap:wrap;padding:8px;background:#050a14;border:1px solid #1e3a5f;border-radius:4px;"></div>' +
+        '<pre class="rd-out" style="margin:0;padding:8px;background:#071226;border:1px solid #00f3ff;border-radius:4px;font-size:11px;color:#39ff14;line-height:1.5;"></pre>' +
+    '</div>');
+    const dIn = wrap.querySelector('.rd-d'), sIn = wrap.querySelector('.rd-s');
+    const dc = wrap.querySelector('.rd-dc'), sc = wrap.querySelector('.rd-sc');
+    const disksEl = wrap.querySelector('.rd-disks'), outEl = wrap.querySelector('.rd-out');
+    function calc() {
+        let n = drives;
+        if (level === '5' && n < 3) n = 3;
+        if (level === '6' && n < 4) n = 4;
+        if (level === '10') { n = Math.max(4, n - (n % 2)); }
+        dc.textContent = n; sc.textContent = sizeTb + ' TB';
+        const raw = n * sizeTb;
+        let usable = raw, fault = '0 drives (NO REDUNDANCY!)', note = 'Pure striping — fastest, but 1 failed drive loses all data.';
+        if (level === '1')  { usable = sizeTb; fault = (n - 1) + ' drive(s)'; note = 'Full mirroring across all drives — high read speed & redundancy.'; }
+        if (level === '5')  { usable = (n - 1) * sizeTb; fault = '1 drive'; note = 'Striping + distributed parity — great balance of capacity & safety.'; }
+        if (level === '6')  { usable = (n - 2) * sizeTb; fault = '2 drives'; note = 'Dual distributed parity — survives two simultaneous drive failures!'; }
+        if (level === '10') { usable = (n / 2) * sizeTb; fault = '1 per mirror pair'; note = 'Striped mirrors — top IOPS & fast rebuilds for databases/VMs.'; }
+        const eff = Math.round((usable / raw) * 100);
+        disksEl.textContent = '';
+        for (let i = 0; i < n; i++) {
+            const isPar = (level === '5' && i === n - 1) || (level === '6' && i >= n - 2) || (level === '1' && i > 0) || (level === '10' && i % 2 === 1);
+            const col = isPar ? '#ff4fd8' : '#00f3ff';
+            disksEl.appendChild(el('<div style="padding:5px 7px;border:1px solid ' + col + ';border-radius:3px;font-size:10px;color:' + col + ';background:#091122;">HDD' + i + '<br>' + (isPar ? 'PAR/MIR' : 'DATA') + '</div>'));
+        }
+        outEl.textContent =
+            'RAID Level      : RAID ' + level + '\n' +
+            'Raw Capacity    : ' + raw + ' TB\n' +
+            'Usable Capacity : ' + usable + ' TB (' + eff + '% efficiency)\n' +
+            'Fault Tolerance : ' + fault + '\n' +
+            'Summary         : ' + note;
+    }
+    wrap.querySelectorAll('[data-r]').forEach(b => {
+        b.onclick = () => {
+            level = b.dataset.r; Snd.ui('click');
+            wrap.querySelectorAll('[data-r]').forEach(x => x.style.borderColor = '');
+            b.style.borderColor = '#00f3ff'; calc();
+        };
+    });
+    dIn.oninput = () => { drives = Number(dIn.value); calc(); };
+    sIn.oninput = () => { sizeTb = Number(sIn.value); calc(); };
+    calc();
+    return WM.open({ key: 'raid', title: 'RAID & Storage Calc', icon: ICON.raid, el: wrap, w: 500, h: 365 });
+}
+
+/* ---------------- 19. CRITTEROS SYSTEM MONITOR ---------------- */
+function openSysMon() {
+    const PROCS = [
+        { name: 'pawguard-fw',  cpu: 6.2,  mem: 48,  st: 'ACTIVE' },
+        { name: 'critter-3d',   cpu: 18.4, mem: 192, st: 'RUNNING' },
+        { name: 'dns-sinkhole', cpu: 2.1,  mem: 34,  st: 'ACTIVE' },
+        { name: 'techno-dsp',   cpu: 4.5,  mem: 28,  st: 'READY' },
+        { name: 'solder-ctrl',  cpu: 1.2,  mem: 16,  st: 'IDLE' }
+    ];
+    const hist = new Array(36).fill(28);
+    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;height:100%;box-sizing:border-box;font-family:monospace;">' +
+        '<div style="display:flex;justify-content:space-between;font-size:11px;">' +
+          '<span style="color:#00f3ff;font-weight:bold;">📊 CRITTEROS SYSTEM MONITOR</span>' +
+          '<span class="sm-stat" style="color:#39ff14;">CPU: 32% | RAM: 318 MB</span>' +
+        '</div>' +
+        '<canvas width="460" height="105" style="width:100%;background:#050a14;border:1px solid #00f3ff;border-radius:4px;"></canvas>' +
+        '<div class="sm-list" style="flex:1;overflow-y:auto;background:#050a14;border:1px solid #1e3a5f;border-radius:4px;padding:5px;font-size:11px;"></div>' +
+    '</div>');
+    const cv = wrap.querySelector('canvas'), x = cv.getContext('2d');
+    const stEl = wrap.querySelector('.sm-stat'), listEl = wrap.querySelector('.sm-list');
+    function tick() {
+        let totCpu = 0, totMem = 0;
+        PROCS.forEach(p => {
+            p.cpu = Math.max(0.5, Math.min(35, p.cpu + (Math.random() - 0.5) * 2.8));
+            totCpu += p.cpu; totMem += p.mem;
+        });
+        hist.push(Math.min(98, totCpu)); hist.shift();
+        stEl.textContent = 'CPU: ' + Math.round(totCpu) + '%  |  RAM: ' + totMem + ' / 1024 MB';
+        x.fillStyle = '#050a14'; x.fillRect(0, 0, cv.width, cv.height);
+        x.strokeStyle = 'rgba(0,243,255,0.14)'; x.lineWidth = 1;
+        for (let gy = 25; gy < cv.height; gy += 25) { x.beginPath(); x.moveTo(0, gy); x.lineTo(cv.width, gy); x.stroke(); }
+        x.strokeStyle = '#39ff14'; x.lineWidth = 2.2; x.beginPath();
+        hist.forEach((v, i) => {
+            const px = (i / (hist.length - 1)) * cv.width;
+            const py = cv.height - (v / 100) * (cv.height - 12) - 4;
+            i === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
+        });
+        x.stroke();
+        listEl.textContent = '';
+        PROCS.forEach(p => {
+            const row = el('<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px;border-bottom:1px solid #0f172a;">' +
+                '<span><b style="color:#00f3ff;">' + p.name + '</b> <span style="color:#64748b;">[' + p.st + ']</span></span>' +
+                '<span style="color:#39ff14;">' + p.cpu.toFixed(1) + '% CPU · ' + p.mem + 'MB</span>' +
+            '</div>');
+            const rst = document.createElement('button'); rst.className = 'pc-b';
+            rst.style.cssText = 'font-size:9px;padding:2px 6px;margin-left:8px;'; rst.textContent = '↻ Restart';
+            rst.onclick = () => { p.st = 'RESTARTED'; p.cpu = 1.5; Snd.ui('click'); PC.toast('Service ' + p.name + ' restarted!'); };
+            row.appendChild(rst);
+            listEl.appendChild(row);
+        });
+    }
+    tick();
+    const timer = setInterval(tick, 950);
+    return WM.open({ key: 'sysmon', title: 'System Monitor', icon: ICON.sysmon, el: wrap, w: 500, h: 350, onClose: () => clearInterval(timer) });
+}
+
 /* ---------------- launcher + context menu ---------------- */
 function launch(app) {
     switch (app) {
@@ -1296,6 +2889,25 @@ function launch(app) {
         case 'security':  return openArticles(PILLARS.security, 'Security Updates', 'pil-security');
         case 'guidance':  return openArticles(PILLARS.guidance, 'Practical Guidance', 'pil-guidance');
         case 'awareness': return openArticles(PILLARS.awareness, 'Awareness & Outreach', 'pil-awareness');
+        case 'paint':     return openPixelPaint();
+        case 'passforge': return openPassForge();
+        case 'cipher':    return openCipherLab();
+        case 'synth':     return openBeatLab();
+        case 'sniffer':   return openPacketSniffer();
+        case 'terminal':  return openTerminal();
+        case 'logic':     return openLogicLab();
+        case 'netcalc':   return openNetCalc();
+        case 'snake':     return openSnake();
+        case 'phish':     return openPhishLab();
+        case 'ports':     return openPortGuide();
+        case 'chmod':     return openChmodLab();
+        case 'urlcheck':  return openUrlLab();
+        case 'dns':       return openDnsLab();
+        case 'httpref':   return openHttpLab();
+        case 'regex':     return openRegexLab();
+        case 'jsonlab':   return openJsonLab();
+        case 'raid':      return openRaidLab();
+        case 'sysmon':    return openSysMon();
         case 'about':     return openAbout();
         case 'settings':  return openSettings();
     }
@@ -1356,7 +2968,11 @@ function ctxMenu(e, node, after) {
 function closeMenus() { if (menuEl) { menuEl.remove(); menuEl = null; } Desktop.closeStart && Desktop.closeStart(); }
 
 PC.apps = { openExplorer, openArticles, openArticle, openAbout, openSettings,
-            openNotepad, openRecycleBin, launch };
+            openNotepad, openRecycleBin, openPixelPaint, openPassForge,
+            openCipherLab, openBeatLab, openPacketSniffer,
+            openTerminal, openLogicLab, openNetCalc, openSnake,
+            openPhishLab, openPortGuide, openChmodLab, openUrlLab,
+            openDnsLab, openHttpLab, openRegexLab, openJsonLab, openRaidLab, openSysMon, launch };
 PC.ctxMenu = ctxMenu; PC.closeMenus = closeMenus; PC.PILLARS = PILLARS; PC.ICON = ICON;
 PC._articles = articles;
 let Desktop = { refresh() {}, applyTheme() {} };
@@ -1649,7 +3265,17 @@ function tryTrash(n, quiet) {
 /* ---------- start menu ---------- */
 const MENU = [
     ['My Computer', 'computer'], ['File Explorer', 'explorer'],
-    ['Notepad', 'notepad'], ['Articles', 'articles'],
+    ['Notepad', 'notepad'], ['Pixel Paint', 'paint'],
+    ['PassForge Lab', 'passforge'], ['Cipher Lab', 'cipher'],
+    ['Beat Lab', 'synth'], ['Packet Sniffer', 'sniffer'],
+    ['Critter Terminal', 'terminal'], ['Logic Gate Lab', 'logic'],
+    ['Subnet &amp; Binary', 'netcalc'], ['Cyber Snake', 'snake'],
+    ['Phish Detector', 'phish'], ['Port Guide &amp; Quiz', 'ports'],
+    ['Chmod Lab', 'chmod'], ['URL Inspector', 'urlcheck'],
+    ['DNS &amp; WHOIS', 'dns'], ['HTTP &amp; Headers', 'httpref'],
+    ['Regex Tester', 'regex'], ['JSON Formatter', 'jsonlab'],
+    ['RAID Calc', 'raid'], ['System Monitor', 'sysmon'],
+    ['Articles', 'articles'],
     ['Research &amp; Blog', 'research'], ['Security Updates', 'security'],
     ['Practical Guidance', 'guidance'], ['Awareness &amp; Outreach', 'awareness'],
     ['About CyberCritters', 'about'],
@@ -1714,9 +3340,17 @@ function build() {
 
     desk = document.createElement('div');
     desk.className = 'pc-desk';
+    const brandWall = document.createElement('div');
+    brandWall.className = 'pc-wall-brand';
+    brandWall.innerHTML =
+        '<div class="pc-wall-ring">' +
+          '<img class="pc-wall-logo" src="images/cyber-paw-logo.png" alt="CyberCritters Paw Logo">' +
+        '</div>' +
+        '<div class="pc-wall-caption">CYBERCRITTERS // CRITTEROS</div>' +
+        '<div class="pc-wall-sub">SECURE YOUR PAW!</div>';
     iconsEl = document.createElement('div'); iconsEl.className = 'pc-icons';
     const winLayer = document.createElement('div'); winLayer.className = 'pc-winlayer';
-    desk.appendChild(iconsEl); desk.appendChild(winLayer);
+    desk.appendChild(brandWall); desk.appendChild(iconsEl); desk.appendChild(winLayer);
 
     desk.addEventListener('click', () => { select(null); closeMenus(); });
     desk.addEventListener('contextmenu', e => {
@@ -1788,7 +3422,7 @@ function bindKeys() {
             if (top) { WM.close(top.id); return; }
             shutdown(); return;
         }
-        if (typing) { e.stopPropagation(); return; }
+        if (typing) { return; }
         if (e.key === 'Delete' && selId) { const n = VFS.get(selId); if (n) tryTrash(n); e.preventDefault(); }
         if (e.key === 'F2' && selId) {
             const n = VFS.get(selId);
@@ -1826,7 +3460,8 @@ async function boot() {
     bootEl.appendChild(pre);
     const logo = document.createElement('div');
     logo.className = 'pc-bootlogo';
-    logo.innerHTML = '<div class="pc-bl-mark">◈</div><div class="pc-bl-name">CritterOS</div>' +
+    logo.innerHTML = '<img src="images/cyber-paw-logo.png" alt="CyberCritters" style="width:92px;height:92px;object-fit:contain;margin:0 auto 6px;display:block;filter:drop-shadow(0 0 16px #00f3ff);">' +
+                     '<div class="pc-bl-name">CritterOS</div>' +
                      '<div class="pc-bl-bar"><i></i></div>';
     logo.hidden = true;
     bootEl.appendChild(logo);

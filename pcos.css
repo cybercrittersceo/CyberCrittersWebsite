@@ -418,3 +418,77 @@ body.pc-open{overflow:hidden;}
   #cyber-pc .pc-pad-main{flex-direction:column;}
   #cyber-pc .pc-pad-list{width:auto;flex:0 0 112px;border-right:0;border-bottom:1px solid var(--pc-chrome-d);}
 }
+
+/* ------------------------------------------------------------------
+   DARK CYBER LAB APPS (Pixel Paint, PassForge, Cipher Lab, Beat Lab,
+   Packet Sniffer) — crisp dark backdrop & high-contrast neon controls
+   ------------------------------------------------------------------ */
+#cyber-pc .pc-cyber{
+  background:#090f1e;
+  color:#e2e8f0;
+}
+#cyber-pc .pc-cyber .pc-b{
+  background:#121c33;
+  color:#e2e8f0;
+  border:1px solid #334155;
+  border-radius:3px;
+  padding:4px 9px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;
+  font-size:12px;
+  cursor:pointer;
+}
+#cyber-pc .pc-cyber .pc-b:hover{
+  background:#1b2a4a;
+  border-color:#00f3ff;
+  color:#ffffff;
+}
+#cyber-pc .pc-cyber .pc-in{
+  background:#050a14;
+  color:#e2e8f0;
+  border:1px solid #334155;
+  border-radius:3px;
+  padding:5px 8px;
+}
+#cyber-pc .pc-cyber .pc-in:focus{
+  outline:none;
+  border-color:#00f3ff;
+}
+
+/* ---------- CyberCritters Paw Logo Desktop Wallpaper Emblem ---------- */
+#cyber-pc .pc-wall-brand{
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;user-select:none;overflow:hidden;
+}
+#cyber-pc .pc-wall-ring{
+  position:relative;width:min(42vmin,300px);height:min(42vmin,300px);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle,rgba(0,243,255,0.20) 0%,rgba(168,85,247,0.12) 48%,transparent 72%);
+  box-shadow:0 0 60px rgba(0,243,255,0.16),inset 0 0 36px rgba(0,243,255,0.14);
+}
+#cyber-pc .pc-wall-ring::before{
+  content:'';position:absolute;inset:8px;border-radius:50%;
+  border:2px dashed rgba(0,243,255,0.34);
+  animation:pc-spin 42s linear infinite;
+}
+#cyber-pc .pc-wall-ring::after{
+  content:'';position:absolute;inset:22px;border-radius:50%;
+  border:1.5px solid rgba(255,0,160,0.28);
+}
+#cyber-pc .pc-wall-logo{
+  width:72%;height:72%;object-fit:contain;opacity:0.88;
+  filter:drop-shadow(0 0 18px rgba(0,243,255,0.55)) drop-shadow(0 0 36px rgba(168,85,247,0.35));
+}
+#cyber-pc .pc-wall-caption{
+  font-family:'Silkscreen','Press Start 2P',monospace;font-size:13px;letter-spacing:3px;
+  color:rgba(165,243,252,0.72);text-shadow:0 0 12px rgba(0,243,255,0.5);
+  text-transform:uppercase;
+}
+#cyber-pc .pc-wall-sub{
+  font-family:'VT323',monospace;font-size:17px;letter-spacing:2px;
+  color:rgba(244,114,182,0.68);margin-top:-6px;
+}
+@keyframes pc-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){
+  #cyber-pc .pc-wall-ring::before{animation:none;}
+}

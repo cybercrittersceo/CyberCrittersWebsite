@@ -18,7 +18,7 @@
                 type: 'CYBER BOSTON TERRIER',
                 cost: 0,
                 unlocked: true,
-                quote: 'Secure Your Paw! Perimeter firewall active & chasing glowing data orbs!',
+                quote: 'Secure Your Paw! Perimeter firewall active & chasing the Cyber Tennis Ball!',
                 svg: `
                     <g>
                         <!-- Outer Holo Ring -->
@@ -603,6 +603,7 @@
         // -----------------------------------------------------------------
         const DEFAULT_SOCIAL_CONFIG = {
             email: 'CyberCrittersCEO@gmail.com',
+            merch: 'https://cybercritters-shop.fourthwall.com/',
             coffee: 'https://buymeacoffee.com/cybercritters',
             discord: 'https://discord.com/invite/MrxcFZxg7A',
             reddit: 'https://www.reddit.com/r/CyberCritters/',
@@ -645,6 +646,8 @@
                 const el = document.getElementById(id);
                 if (el && url) { el.href = url; }
             };
+            setHref('linkMerchStore', SOCIAL_CONFIG.merch);
+            setHref('linkMerchShopModal', SOCIAL_CONFIG.merch);
             setHref('linkDiscord', SOCIAL_CONFIG.discord);
             setHref('linkReddit', SOCIAL_CONFIG.reddit);
             // These two ids never matched the markup ('linkLinkedIn' vs
@@ -656,6 +659,13 @@
             setHref('linkContactForm', SOCIAL_CONFIG.contactForm);
             setHref('linkVolunteerForm', SOCIAL_CONFIG.volunteerForm);
         }
+
+        function openMerchShop() {
+            openWindow('win-merch');
+            playSfx('coin');
+            cribFeedback('Official CyberCritters Merch Store is LIVE — check out the new drop!');
+        }
+        window.openMerchShop = openMerchShop;
 
         function showSocialToast(msg) {
             const toast = document.getElementById('socialCopyToast');
@@ -715,9 +725,46 @@
         // notes: frequencies in Hz, played as eighth notes at the track's BPM.
         // A value of 0 is a rest.
         // -----------------------------------------------------------------
-        const MUSIC_CATEGORIES = ['ALL', 'CHIPTUNE', 'SYNTHWAVE', 'LO-FI', 'ARCADE', 'AMBIENT', 'RETRO HITS'];
+        const MUSIC_CATEGORIES = ['ALL', '2000s TECHNO', 'MY MP3s', 'CHIPTUNE', 'SYNTHWAVE', 'LO-FI', 'ARCADE', 'AMBIENT', 'RETRO HITS'];
 
         const SYNTH_TRACKS = [
+            // --- 2000s TECHNO / EURODANCE / HAPPY HARDCORE (Basshunter, S3RL & 2000s Club Era Synths!) ---
+            { title: 'Basshunter - Boten Anna (2006 Techno Mix)', cat: '2000s TECHNO', bpm: 140, wave: 'sawtooth', techno: true,
+              notes: [293.66, 349.23, 440.00, 440.00, 392.00, 349.23, 392.00, 440.00,
+                      466.16, 440.00, 392.00, 349.23, 329.63, 349.23, 293.66, 0] },
+            { title: 'Basshunter - Now You\'re Gone (Eurodance 144)', cat: '2000s TECHNO', bpm: 144, wave: 'sawtooth', techno: true,
+              notes: [329.63, 392.00, 493.88, 493.88, 440.00, 392.00, 440.00, 493.88,
+                      523.25, 493.88, 440.00, 392.00, 369.99, 392.00, 329.63, 0] },
+            { title: 'Basshunter - I Can Walk On Water (Hands-Up)', cat: '2000s TECHNO', bpm: 142, wave: 'sawtooth', techno: true,
+              notes: [349.23, 440.00, 523.25, 587.33, 523.25, 440.00, 392.00, 440.00,
+                      349.23, 392.00, 440.00, 523.25, 466.16, 440.00, 392.00, 349.23] },
+            { title: 'S3RL - MTC (Happy Hardcore 170 BPM)', cat: '2000s TECHNO', bpm: 170, wave: 'square', techno: true,
+              notes: [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880.00, 783.99,
+                      659.25, 587.33, 523.25, 587.33, 659.25, 783.99, 659.25, 523.25] },
+            { title: 'S3RL - Pretty Rave Girl (170 BPM Core)', cat: '2000s TECHNO', bpm: 170, wave: 'sawtooth', techno: true,
+              notes: [440.00, 523.25, 659.25, 659.25, 587.33, 523.25, 587.33, 659.25,
+                      698.46, 659.25, 587.33, 523.25, 493.88, 523.25, 440.00, 523.25] },
+            { title: 'S3RL - Pika Girl (Rave Hardcore 172)', cat: '2000s TECHNO', bpm: 172, wave: 'square', techno: true,
+              notes: [587.33, 698.46, 880.00, 783.99, 698.46, 587.33, 659.25, 783.99,
+                      880.00, 783.99, 698.46, 659.25, 587.33, 659.25, 523.25, 587.33] },
+            { title: 'S3RL - Bass Slut (UK Hardcore 170)', cat: '2000s TECHNO', bpm: 170, wave: 'sawtooth', techno: true,
+              notes: [392.00, 466.16, 587.33, 587.33, 523.25, 466.16, 523.25, 587.33,
+                      622.25, 587.33, 523.25, 466.16, 440.00, 466.16, 392.00, 0] },
+            { title: 'Cascada - Everytime We Touch (2006 Techno)', cat: '2000s TECHNO', bpm: 142, wave: 'sawtooth', techno: true,
+              notes: [440.00, 493.88, 523.25, 587.33, 659.25, 587.33, 523.25, 493.88,
+                      440.00, 523.25, 493.88, 392.00, 440.00, 523.25, 587.33, 523.25] },
+            { title: 'Darude - Sandstorm (2000 Club Trance)', cat: '2000s TECHNO', bpm: 136, wave: 'sawtooth', techno: true,
+              notes: [493.88, 493.88, 493.88, 493.88, 493.88, 0, 493.88, 493.88,
+                      659.25, 659.25, 659.25, 587.33, 587.33, 587.33, 440.00, 493.88] },
+            { title: 'Alice Deejay - Better Off Alone (1999 Trance)', cat: '2000s TECHNO', bpm: 137, wave: 'sawtooth', techno: true,
+              notes: [493.88, 0, 493.88, 415.30, 0, 493.88, 0, 493.88,
+                      440.00, 0, 369.99, 329.63, 369.99, 415.30, 493.88, 0] },
+            { title: 'Scooter - Nessaja (2002 Hardcore 145)', cat: '2000s TECHNO', bpm: 145, wave: 'sawtooth', techno: true,
+              notes: [329.63, 392.00, 440.00, 523.25, 493.88, 440.00, 392.00, 329.63,
+                      349.23, 440.00, 523.25, 493.88, 440.00, 392.00, 329.63, 0] },
+            { title: 'Gigi D\'Agostino - L\'Amour Toujours (2000)', cat: '2000s TECHNO', bpm: 138, wave: 'sawtooth', techno: true,
+              notes: [392.00, 440.00, 493.88, 587.33, 523.25, 493.88, 440.00, 392.00,
+                      329.63, 392.00, 440.00, 523.25, 493.88, 440.00, 392.00, 0] },
             { title: 'Cyber-Crib Chiptune Groove', cat: 'CHIPTUNE', bpm: 125, wave: 'square',
               notes: [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 349.23] },
             { title: 'Neon Arcade Nightdrive', cat: 'SYNTHWAVE', bpm: 140, wave: 'sawtooth',
@@ -1698,11 +1745,45 @@
             cribFeedback('Shuffle ' + (musicShuffle ? 'on' : 'off'));
         }
 
+        // Real local MP3 audio element + helper
+        let mp3Audio = null;
+        let mp3VisTimer = null;
+        function fmtTimeSec(s) {
+            if (!isFinite(s) || s < 0) return '00:00';
+            const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+            return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+        }
+        function loadMp3Files(fileList) {
+            if (!fileList || !fileList.length) return;
+            let firstNewIdx = -1;
+            Array.from(fileList).forEach(function (file) {
+                const url = URL.createObjectURL(file);
+                const cleanTitle = file.name.replace(/\.[^.]+$/, '');
+                const idx = SYNTH_TRACKS.push({
+                    title: '🎵 ' + cleanTitle,
+                    cat: 'MY MP3s',
+                    bpm: 'MP3',
+                    isMp3: true,
+                    url: url
+                }) - 1;
+                if (firstNewIdx === -1) firstNewIdx = idx;
+            });
+            if (firstNewIdx >= 0) {
+                musicCategory = 'MY MP3s';
+                renderTrackList();
+                selectTrack(firstNewIdx);
+                if (!isMusicPlaying) toggleMusicPlayback();
+                cribFeedback('📂 Loaded ' + fileList.length + ' MP3 track(s) into Cyber Boombox!');
+            }
+        }
+        window.loadMp3Files = loadMp3Files;
+
         function setMusicVolume(value) {
             musicVolume = Math.max(0, Math.min(1, Number(value) || 0));
             if (masterGain && audioCtx) {
                 masterGain.gain.setTargetAtTime(musicVolume * 0.12, audioCtx.currentTime, 0.02);
             }
+            if (mp3Audio) { mp3Audio.volume = musicVolume; }
             const label = document.getElementById('volumeLabel');
             if (label) { label.textContent = Math.round(musicVolume * 100) + '%'; }
             saveCribProgress();
@@ -1737,6 +1818,33 @@
             document.getElementById('boomboxNotes')?.classList.remove('hidden');
 
             const track = SYNTH_TRACKS[currentTrackIndex];
+            const timeRow = document.getElementById('mp3TimeRow');
+            const timeLbl = document.getElementById('mp3TimeLabel');
+
+            // Real MP3 file playback branch
+            if (track && track.isMp3 && track.url) {
+                if (!mp3Audio) {
+                    mp3Audio = new Audio();
+                    mp3Audio.addEventListener('ended', function () { nextTrack(); });
+                }
+                mp3Audio.src = track.url;
+                mp3Audio.volume = musicVolume;
+                mp3Audio.play().catch(function () {});
+                if (timeRow) timeRow.classList.remove('hidden');
+                const tickMp3 = function () {
+                    if (!isMusicPlaying || !mp3Audio) return;
+                    if (timeLbl) {
+                        timeLbl.textContent = fmtTimeSec(mp3Audio.currentTime) + ' / ' + fmtTimeSec(mp3Audio.duration);
+                    }
+                    lastNoteFreq = 220 + Math.abs(Math.sin(Date.now() * 0.007)) * 420;
+                    paintVisualizer();
+                    mp3VisTimer = setTimeout(tickMp3, 85);
+                };
+                tickMp3();
+                return;
+            }
+            if (timeRow) timeRow.classList.add('hidden');
+
             const step = 60 / track.bpm / 2;          // seconds per eighth note
             nextNoteTime = audioCtx.currentTime + 0.06;
 
@@ -1746,11 +1854,32 @@
             const pump = function () {
                 if (!isMusicPlaying || !audioCtx) { return; }
                 while (nextNoteTime < audioCtx.currentTime + 0.25) {
-                    const freq = track.notes[noteStep % track.notes.length];
+                    const idx = noteStep;
+                    const freq = track.notes[idx % track.notes.length];
                     noteStep++;
                     if (freq > 0) {
                         scheduleNote(freq, nextNoteTime, step * 0.9, track.wave);
                         lastNoteFreq = freq;
+                    }
+                    // Add real 4-on-the-floor kick & bouncy offbeat Eurodance bass on 2000s TECHNO tracks!
+                    if (track.techno) {
+                        if (idx % 2 === 0) {
+                            const ko = audioCtx.createOscillator(), kg = audioCtx.createGain();
+                            ko.frequency.setValueAtTime(145, nextNoteTime);
+                            ko.frequency.exponentialRampToValueAtTime(42, nextNoteTime + 0.11);
+                            kg.gain.setValueAtTime(0.45, nextNoteTime);
+                            kg.gain.exponentialRampToValueAtTime(0.001, nextNoteTime + 0.12);
+                            ko.connect(kg); kg.connect(masterGain || audioCtx.destination);
+                            ko.start(nextNoteTime); ko.stop(nextNoteTime + 0.13);
+                        } else if (freq > 0) {
+                            const bo = audioCtx.createOscillator(), bg = audioCtx.createGain();
+                            bo.type = 'sawtooth';
+                            bo.frequency.setValueAtTime(Math.max(65, freq / 4), nextNoteTime);
+                            bg.gain.setValueAtTime(0.22, nextNoteTime);
+                            bg.gain.exponentialRampToValueAtTime(0.001, nextNoteTime + step * 0.85);
+                            bo.connect(bg); bg.connect(masterGain || audioCtx.destination);
+                            bo.start(nextNoteTime); bo.stop(nextNoteTime + step * 0.9);
+                        }
                     }
                     nextNoteTime += step;
                 }
@@ -1800,6 +1929,8 @@
         function stopMusicPlayback(keepBadge) {
             isMusicPlaying = false;
             if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+            if (mp3VisTimer) { clearTimeout(mp3VisTimer); mp3VisTimer = null; }
+            if (mp3Audio) { try { mp3Audio.pause(); } catch (e) {} }
             const playBtn = document.getElementById('playPauseBtn');
             if (playBtn) { playBtn.textContent = '\u25b6 PLAY'; }
             if (!keepBadge) { setBoomboxBadge('STOPPED', false); }
@@ -2055,8 +2186,8 @@
                 state.happy = Math.min(100, state.happy + 15);
                 gainXp(15);
                 playSfx('powerup');
-                if (toast) toast.textContent = `${critter.name} chased the glowing cyan data orb! (+15 XP)`;
-                if (moodText) moodText.textContent = '🔵 ORB LOCKED!';
+                if (toast) toast.textContent = `${critter.name} bounced & chased the Cyber Tennis Ball! (+15 XP)`;
+                if (moodText) moodText.textContent = '🎾 FETCH MODE!';
             } else if (action === 'train') {
                 if (state.energy < 20) {
                     playSfx('hit');

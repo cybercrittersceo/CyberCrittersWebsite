@@ -1567,6 +1567,33 @@ body.menu-open .nav-links {
   letter-spacing: -0.03em;
 }
 
+.cyber-portrait-stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  margin-top: 3rem;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(0, 243, 255, 0.24), rgba(168, 85, 247, 0.16) 52%, #070b18 88%),
+    repeating-linear-gradient(0deg, rgba(0, 243, 255, 0.09) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(90deg, rgba(0, 243, 255, 0.09) 0 1px, transparent 1px 18px);
+  border: 2px solid rgba(0, 243, 255, 0.6);
+  box-shadow: 0 14px 28px rgba(4, 12, 28, 0.38), inset 0 0 28px rgba(0, 243, 255, 0.16);
+  transform: translateZ(20px);
+}
+.cyber-portrait-stage--pink {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 0, 160, 0.24), rgba(0, 243, 255, 0.14) 52%, #070b18 88%),
+    repeating-linear-gradient(0deg, rgba(255, 0, 160, 0.09) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(90deg, rgba(255, 0, 160, 0.09) 0 1px, transparent 1px 18px);
+  border-color: rgba(255, 0, 160, 0.6);
+  box-shadow: 0 14px 28px rgba(4, 12, 28, 0.38), inset 0 0 28px rgba(255, 0, 160, 0.16);
+}
 .tilted-member-image {
   display: block;
   position: relative;
@@ -1576,9 +1603,25 @@ body.menu-open .nav-links {
   margin-top: 3rem;
   border-radius: 18px;
   object-fit: cover;
+  object-position: center 15%;
+  background: radial-gradient(circle at 50% 45%, rgba(0, 243, 255, 0.2), rgba(168, 85, 247, 0.14) 55%, #070b18 90%);
+  border: 2px solid rgba(0, 243, 255, 0.55);
   filter: none;
   transform: translateZ(20px);
-  box-shadow: 0 12px 24px rgba(15, 37, 50, 0.12);
+  box-shadow: 0 12px 24px rgba(15, 37, 50, 0.25);
+}
+.tilted-member-image--cyber {
+  width: 82%;
+  height: 82%;
+  margin-top: 0;
+  border-radius: 50%;
+  border: 3px solid #00f3ff;
+  box-shadow: 0 0 24px rgba(0, 243, 255, 0.48);
+  transform: none;
+}
+.cyber-portrait-stage--pink .tilted-member-image--cyber {
+  border-color: #ff00a0;
+  box-shadow: 0 0 24px rgba(255, 0, 160, 0.48);
 }
 
 .tilted-member-tooltip {
