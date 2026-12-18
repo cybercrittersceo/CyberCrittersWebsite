@@ -2097,7 +2097,7 @@ document.addEventListener("DOMContentLoaded", function () {
       titleEl.textContent = post.title;
       card.appendChild(titleEl);
 
-      if (post.imageSrc) {
+      if (post.imageSrc && isSafeUrl(post.imageSrc, "src")) {
         var figure = document.createElement("figure");
         var image = document.createElement("img");
         figure.className = "blog-post-media article-full-media";
@@ -2106,6 +2106,7 @@ document.addEventListener("DOMContentLoaded", function () {
         image.alt = post.imageAlt || post.title;
         image.loading = "eager";
         image.decoding = "async";
+        image.fetchPriority = "high";
         figure.appendChild(image);
         card.appendChild(figure);
       }
@@ -3859,6 +3860,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (sanitizedHtml) {
       target.innerHTML = sanitizedHtml;
+      target.querySelectorAll("img").forEach(function (imgEl) {
+        if (!imgEl.getAttribute("loading")) { imgEl.setAttribute("loading", "lazy"); }
+        if (!imgEl.getAttribute("decoding")) { imgEl.setAttribute("decoding", "async"); }
+      });
       return;
     }
 

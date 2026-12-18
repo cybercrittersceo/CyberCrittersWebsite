@@ -296,20 +296,54 @@ const mat = {
 };
 
 // ---------------------------------------------------------------
-// Scene graph helpers
+// Scene graph helpers (pooled immutable geometries for lower VRAM & faster boot)
 // ---------------------------------------------------------------
+const _boxGeoCache = new Map();
+const _cylGeoCache = new Map();
+const _sphGeoCache = new Map();
+const _torusGeoCache = new Map();
+
+function getBoxGeo(w, h, d) {
+    const k = w.toFixed(4) + '_' + h.toFixed(4) + '_' + d.toFixed(4);
+    let g = _boxGeoCache.get(k);
+    if (!g) { g = new THREE.BoxGeometry(w, h, d); _boxGeoCache.set(k, g); }
+    return g;
+}
+function getCylGeo(rt, rb, h, seg) {
+    const k = rt.toFixed(4) + '_' + rb.toFixed(4) + '_' + h.toFixed(4) + '_' + seg;
+    let g = _cylGeoCache.get(k);
+    if (!g) { g = new THREE.CylinderGeometry(rt, rb, h, seg); _cylGeoCache.set(k, g); }
+    return g;
+}
+function getSphGeo(r, seg) {
+    const hSeg = Math.max(6, seg >> 1);
+    const k = r.toFixed(4) + '_' + seg + '_' + hSeg;
+    let g = _sphGeoCache.get(k);
+    if (!g) { g = new THREE.SphereGeometry(r, seg, hSeg); _sphGeoCache.set(k, g); }
+    return g;
+}
+function getTorusGeo(rOuter, thick, seg) {
+    const k = rOuter.toFixed(4) + '_' + thick.toFixed(4) + '_' + seg;
+    let g = _torusGeoCache.get(k);
+    if (!g) { g = new THREE.TorusGeometry(rOuter, thick, 8, seg); _torusGeoCache.set(k, g); }
+    return g;
+}
+
 function box(w, h, d, material, x = 0, y = 0, z = 0, parent = null) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    const m = new THREE.Mesh(getBoxGeo(w, h, d), material);
     m.position.set(x, y, z);
-    m.castShadow = true; m.receiveShadow = true;
+    // Skip shadow casting on sub-4.5cm micro-details (invisible in shadow map, big GPU win)
+    m.castShadow = (w >= 0.045 || h >= 0.045 || d >= 0.045);
+    m.receiveShadow = true;
     (parent || scene).add(m);
     return m;
 }
 
 function cyl(rt, rb, h, seg, material, x = 0, y = 0, z = 0, parent = null) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), material);
+    const m = new THREE.Mesh(getCylGeo(rt, rb, h, seg), material);
     m.position.set(x, y, z);
-    m.castShadow = true; m.receiveShadow = true;
+    m.castShadow = (rt >= 0.025 || rb >= 0.025 || h >= 0.045);
+    m.receiveShadow = true;
     (parent || scene).add(m);
     return m;
 }
@@ -2843,7 +2877,7 @@ function updateWorkshop(t) {
     const k = Math.floor(t * 8);
     if (k === workshopTick) return;
     workshopTick = k;
-    const x = workshopScope.cv.getContext('2d');
+    const x = workshopScope.ctx || (workshopScope.ctx = workshopScope.cv.getContext('2d'));
     x.fillStyle = '#03120b'; x.fillRect(0, 0, 128, 96);
     x.strokeStyle = 'rgba(57,255,20,0.18)'; x.lineWidth = 1;
     for (let gx = 0; gx < 128; gx += 16) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, 96); x.stroke(); }
@@ -3410,7 +3444,11 @@ function buildSocRadar(screenMesh) {
         tex.needsUpdate = true;
     };
 
+    let lastSocDraw = -1;
     crib3d.ticks.push(function (t) {
+        // Throttle SOC threat radar canvas redraws to 12Hz (~80% less CPU/GPU texture upload!)
+        if (lastSocDraw >= 0 && (t - lastSocDraw) < 0.083) return;
+        lastSocDraw = t;
         // Add a scripted event every couple of seconds, keeping the list short.
         if (t > nextEvent) {
             nextEvent = t + 1.8 + Math.random() * 1.6;
@@ -3605,8 +3643,8 @@ function buildArcade() {
                     else if (window.openWindow) window.openWindow('win-arcade');
                 }, NEON.pink);
 
-    // Mirror the live game onto the cabinet screen (cached DOM lookups, zero per-frame query churn).
-    let cachedArcadeCanvas = null, cachedArcadeWin = null;
+    // Mirror the live game onto the cabinet screen (cached DOM lookups + 20Hz GPU upload throttle).
+    let cachedArcadeCanvas = null, cachedArcadeWin = null, lastArcadeMirror = 0;
     crib3d.ticks.push(function (t) {
         if (!cachedArcadeCanvas) cachedArcadeCanvas = document.getElementById('arcadeCanvas');
         if (!cachedArcadeWin) cachedArcadeWin = document.getElementById('win-arcade');
@@ -3620,7 +3658,10 @@ function buildArcade() {
                     map: tex, emissiveMap: tex, emissive: 0xffffff,
                     emissiveIntensity: 1.3, roughness: 0.25, toneMapped: true });
             }
-            screen.userData.tex.needsUpdate = true;
+            if (t - lastArcadeMirror >= 0.05) {
+                lastArcadeMirror = t;
+                screen.userData.tex.needsUpdate = true;
+            }
         } else if (!screen.userData.tex && screen.material.emissiveIntensity !== undefined) {
             screen.material.emissiveIntensity = 1.25 + Math.sin(t * 1.6) * 0.3;
         }
@@ -3976,9 +4017,9 @@ function buildWallFittings() {
 
 /* local primitives this section needs and the shared helpers do not provide */
 function sph(r, seg, material, x, y, z, parent) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.max(6, seg >> 1)), material);
+    const m = new THREE.Mesh(getSphGeo(r, seg), material);
     m.position.set(x, y, z);
-    m.castShadow = true; m.receiveShadow = true;
+    m.castShadow = (r >= 0.022); m.receiveShadow = true;
     (parent || scene).add(m);
     return m;
 }
@@ -3992,7 +4033,7 @@ function tube(r, len, seg, material, x, y, z, parent) {
     return m;
 }
 function ring(rOuter, thick, seg, material, x, y, z, parent) {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(rOuter, thick, 8, seg), material);
+    const m = new THREE.Mesh(getTorusGeo(rOuter, thick, seg), material);
     m.position.set(x, y, z);
     m.castShadow = false;
     (parent || scene).add(m);
@@ -4176,20 +4217,20 @@ function buildRacePreview(screenMesh) {
 
     const rivals = [{ u: -0.42, d: 0.62 }, { u: 0.30, d: 0.78 }, { u: 0.08, d: 0.40 }];
     let scroll = 0, curve = 0, lap = 1, next = 0, last = 0;
+    const hz = H * 0.34;
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, hz);
+    skyGrad.addColorStop(0, '#120a2e'); skyGrad.addColorStop(1, '#4b1d5e');
 
     crib3d.ticks.push(function (t) {
-        if (t - last < 0.05) { return; }       // ~20fps is plenty for a prop
-        const dt = Math.min(0.2, t - last || 0.05);
+        if (t - last < 0.083) { return; }      // ~12fps is crisp & cuts GPU texture uploads 40%
+        const dt = Math.min(0.2, t - last || 0.083);
         last = t;
         scroll = (scroll + dt * 2.6) % 1;
         curve = Math.sin(t * 0.55) * 0.75;
         if (t > next) { next = t + 6.5; lap = lap % 3 + 1; }
 
-        const hz = H * 0.34;                    // horizon
-        // sky and ground
-        const sky = ctx.createLinearGradient(0, 0, 0, hz);
-        sky.addColorStop(0, '#120a2e'); sky.addColorStop(1, '#4b1d5e');
-        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz);
+        // sky and ground (cached gradient)
+        ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, hz);
         ctx.fillStyle = '#0b0b12'; ctx.fillRect(0, hz, W, H - hz);
         // distant skyline
         ctx.fillStyle = '#1d1340';
@@ -4565,20 +4606,19 @@ function buildCinemaFeed(screenMesh) {
     ];
     let ch = 0, nextCh = 0, last = 0, bars = [];
     for (let i = 0; i < 24; i++) bars.push(Math.random());
+    const sheenGrad = ctx.createLinearGradient(0, 0, W, H);
+    sheenGrad.addColorStop(0, 'rgba(255,255,255,0.05)');
+    sheenGrad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+    sheenGrad.addColorStop(1, 'rgba(255,255,255,0.06)');
 
     crib3d.ticks.push(function (t) {
-        if (t - last < 0.07) { return; }
+        if (t - last < 0.10) { return; }
         last = t;
         if (t > nextCh) { nextCh = t + 7.5; ch = (ch + 1) % CHANNELS.length; }
         const C = CHANNELS[ch];
 
         ctx.fillStyle = C.tint; ctx.fillRect(0, 0, W, H);
-        // scan sheen
-        const sheen = ctx.createLinearGradient(0, 0, W, H);
-        sheen.addColorStop(0, 'rgba(255,255,255,0.05)');
-        sheen.addColorStop(0.5, 'rgba(255,255,255,0.0)');
-        sheen.addColorStop(1, 'rgba(255,255,255,0.06)');
-        ctx.fillStyle = sheen; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = sheenGrad; ctx.fillRect(0, 0, W, H);
 
         // a moving abstract "programme": stacked bars that breathe
         for (let i = 0; i < bars.length; i++) {
@@ -10022,8 +10062,14 @@ function isVisibleInScene(obj) {
     return true;
 }
 
+let cachedCanvasRect = null;
+function refreshCanvasRect() {
+    if (renderer && renderer.domElement) cachedCanvasRect = renderer.domElement.getBoundingClientRect();
+}
+
 function pick(ev) {
-    const rect = renderer.domElement.getBoundingClientRect();
+    const rect = cachedCanvasRect || (renderer && renderer.domElement.getBoundingClientRect());
+    if (!rect || !rect.width || !rect.height) return null;
     const src = ev.touches ? ev.touches[0] : ev;
     pointer.x = ((src.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((src.clientY - rect.top) / rect.height) * 2 + 1;
@@ -10865,6 +10911,7 @@ function animate() {
     let lastBgFrameTs = 0;
     let lastTickerStep = -1;
     let cachedPcOverlay = null;
+    let cachedArcadeOverlay = null;
 
     renderer.setAnimationLoop(function () {
         // Pause completely when the browser tab is hidden (0% background GPU/CPU!)
@@ -10873,11 +10920,13 @@ function animate() {
             return;
         }
         const now = performance.now();
-        // When a fullscreen app (CritterOS or 3D Attract Game) covers the room,
+        // When a fullscreen app (CritterOS, Arcade, or 3D Attract Game) covers the room,
         // drop background room rendering to ~6fps so the foreground app runs at silky 60fps!
         if (!cachedPcOverlay) cachedPcOverlay = document.getElementById('cyberpc-overlay');
+        if (!cachedArcadeOverlay) cachedArcadeOverlay = document.getElementById('cyber-arcade');
         const bgOccluded = document.body.classList.contains('a3d-open') ||
-                           (cachedPcOverlay && !cachedPcOverlay.classList.contains('hidden'));
+                           (cachedPcOverlay && !cachedPcOverlay.classList.contains('hidden')) ||
+                           (cachedArcadeOverlay && cachedArcadeOverlay.classList.contains('on'));
         if (bgOccluded && (now - lastBgFrameTs < 165)) return;
         lastBgFrameTs = now;
 
@@ -10971,8 +11020,8 @@ function animate() {
         animateTeleport(t);
         animateFireplace(t);
 
-        // Throttled shadow map refresh (~18Hz) slashes GPU shadow pass draw calls by ~70%
-        if (renderer.shadowMap.enabled && (now - lastShadowTs >= 55)) {
+        // Throttled shadow map refresh (~13Hz) slashes GPU shadow pass draw calls by ~78%
+        if (renderer.shadowMap.enabled && (now - lastShadowTs >= 75)) {
             lastShadowTs = now;
             renderer.shadowMap.needsUpdate = true;
         }
@@ -10992,6 +11041,7 @@ function onResize() {
         camera.aspect = host.clientWidth / host.clientHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(host.clientWidth, host.clientHeight);
+        refreshCanvasRect();
         if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
     });
 }
@@ -11058,21 +11108,26 @@ async function init() {
     }
 
     try {
-        setProgress(4, 'STARTING RENDERER…');
+        setProgress(6, 'STARTING RENDERER…');
         initRenderer();
         initLights();
 
-        setProgress(14, 'LOADING ENVIRONMENT LIGHT…');
-        await loadEnvironment();
+        // Start downloading the 1.44MB HDR environment AND all GLTF 3D props IN PARALLEL
+        // while the CPU constructs the procedural room — cuts startup waterfall dramatically!
+        setProgress(16, 'LOADING ENVIRONMENT & 3D MODELS…');
+        const envPromise = loadEnvironment();
+        const modelsPromise = loadModels(function (done, total, id) {
+            setProgress(52 + (done / total) * 42, 'MODEL ' + done + '/' + total + ' — ' + id);
+        });
 
-        setProgress(28, 'BUILDING THE CRIB…');
+        setProgress(24, 'BUILDING THE CRIB…');
         buildRoom();
 
-        setProgress(40, 'ASSEMBLING BATTLESTATION…');
+        setProgress(34, 'ASSEMBLING BATTLESTATION…');
         buildBattlestation();
         buildArcade();
 
-        setProgress(54, 'WIRING HARDWARE…');
+        setProgress(46, 'WIRING HARDWARE…');
         buildAppliances();
         buildWallFittings();
         buildLoungeAttractions();
@@ -11082,10 +11137,7 @@ async function init() {
         buildWallFixtures();
         buildExtraDecor();
 
-        setProgress(62, 'LOADING 3D MODELS…');
-        await loadModels(function (done, total, id) {
-            setProgress(62 + (done / total) * 32, 'MODEL ' + done + '/' + total + ' — ' + id);
-        });
+        await Promise.all([envPromise, modelsPromise]);
 
         setProgress(96, 'WAKING YOUR CRITTER…');
         reportHabitatFit();
@@ -11126,7 +11178,9 @@ async function init() {
             else if (ev.key === '0') { resetCamera(); }
         });
         window.addEventListener('resize', onResize);
+        window.addEventListener('scroll', refreshCanvasRect, { passive: true });
         onResize();
+        refreshCanvasRect();
 
         fitCameraToRoom();
         updatePresetButtons();
@@ -11135,7 +11189,7 @@ async function init() {
         animate();
         crib3d.ready = true;
         setProgress(100, 'READY');
-        setTimeout(hideLoader, 320);
+        setTimeout(hideLoader, 60);
     } catch (err) {
         console.error('[crib3d]', err);
         fail('The 3D room hit an error while loading: ' + (err && err.message ? err.message : err));
