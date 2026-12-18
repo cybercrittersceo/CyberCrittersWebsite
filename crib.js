@@ -352,7 +352,7 @@
                         <span class="bg-cyan-950 border border-cyan-400 text-[#00f3ff] px-2 py-0.5 rounded font-pixel text-[8px]">${escAttr(post.category)}</span>
                         <span class="text-gray-400 font-silk">${escAttr(post.dateLabel)} // ${escAttr(post.readTime)}</span>
                     </div>
-                    ${isSafeImageSrc(post.imageSrc) ? `<img src="${escAttr(post.imageSrc)}" alt="${escAttr(post.imageAlt)}" loading="lazy" class="w-full h-28 object-cover rounded border border-cyan-500/40"/>` : ''}
+                    ${isSafeImageSrc(post.imageSrc) ? `<img src="${escAttr(post.imageSrc)}" alt="${escAttr(post.imageAlt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full h-28 object-cover rounded border border-cyan-500/40"/>` : ''}
                     <h3 class="font-pixel text-xs text-[#fff01f] leading-snug">${escHtml(post.title)}</h3>
                     <div class="text-[11px] text-[#39ff14] font-silk">by ${escHtml(post.author)}</div>
                     <p class="text-sm text-gray-300">${escHtml(post.summary)}</p>
@@ -379,7 +379,13 @@
         function isSafeImageSrc(url) {
             const s = String(url || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
             if (!s || /^\/\//.test(s)) return false;
-            return /^(https?:\/\/|\/(?!\/)|\.\/|\.\.\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
+            if (/^https?:\/\//i.test(s)) {
+                try {
+                    const u = new URL(s);
+                    return u.protocol === 'https:' && !u.username && !u.password;
+                } catch (_) { return false; }
+            }
+            return /^(\/(?!\/)|\.\/|\.\.\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
         }
 
         function escHtml(value) {
@@ -3901,7 +3907,7 @@
             waitForRoomThenApply();
 
             updateClock();
-            setInterval(updateClock, 10000);
+            setInterval(function () { if (!document.hidden) updateClock(); }, 15000);
 
             // Real articles arrive asynchronously; paint the feed again once
             // they land so the monitor shows published intel, not placeholders.

@@ -4188,6 +4188,10 @@ const AdoptSpotlight = {
                     Object.keys(SPOTLIGHT_DEFAULT).forEach(k => {
                         if (typeof parsed[k] === 'string') clean[k] = parsed[k].slice(0, 1200);
                     });
+                    // Re-validate URL fields on load in case localStorage was modified.
+                    clean.url = safeUrl(clean.url);
+                    clean.imageUrl = safeUrl(clean.imageUrl);
+                    clean.previewImage = safeUrl(clean.previewImage);
                     return clean;
                 }
             }

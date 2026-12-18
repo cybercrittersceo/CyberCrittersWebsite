@@ -114,12 +114,12 @@ document.addEventListener("DOMContentLoaded", function () {
   // stay in the visitor's own browser (handy for local testing).
   // Setup steps live in FIREBASE_COMMENTS.md.
   var COMMENTS_REMOTE_CONFIG = {
-    projectId: "cyber-critters",
-    apiKey: "AIzaSyB2-Iw8frigF0nBV_JhJ69lUi5ckGEWwNo"
+    projectId: "cybercritters",
+    apiKey: "AIzaSyCeeuvnUgs8U_Nnm-Cbsar8RTtXuCS7HH0"
   };
   var COMMENTS_COLLECTION = "comments";
   var COMMENTS_STORAGE_KEY = "cybercritters_article_comments";
-  var COMMENT_AUTH_KEY = "cybercritters_comment_auth";
+  var COMMENT_AUTH_KEY = "cybercritters_comment_auth_v2";
   var COMMENT_IDENTITY_KEY = "cybercritters_anon_identity";
   var COMMENT_MAX_LENGTH = 1500;
   var COMMENT_MAX_ATTACHMENTS = 2;
@@ -2098,6 +2098,8 @@ document.addEventListener("DOMContentLoaded", function () {
     var articleId;
     var articles;
     var post;
+    var prefetchedIdentity;
+    var prefetchedComments;
 
     if (!shell) { return; }
 
@@ -2114,6 +2116,11 @@ document.addEventListener("DOMContentLoaded", function () {
       renderNotFound();
       return;
     }
+
+    // Start identity + comments fetch immediately in parallel with articles.json
+    // to eliminate the sequential network waterfall.
+    prefetchedIdentity = resolveCommentIdentity();
+    prefetchedComments = commentsStore.list(articleId).catch(function () { return null; });
 
     loadBlogFeedItems(BLOG_ARTICLES_STORAGE_KEY, fallbackArticles, isValidArticle).then(function (loadedArticles) {
       articles = loadedArticles;
@@ -2156,6 +2163,7 @@ document.addEventListener("DOMContentLoaded", function () {
         image.loading = "eager";
         image.decoding = "async";
         image.fetchPriority = "high";
+        if (/^https:\/\//i.test(post.imageSrc)) { image.referrerPolicy = "no-referrer"; }
         figure.appendChild(image);
         card.appendChild(figure);
       }
@@ -2182,7 +2190,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       shell.appendChild(card);
 
-      renderArticleComments(shell, articleId);
+      renderArticleComments(shell, articleId, prefetchedIdentity, prefetchedComments);
     }).catch(renderNotFound);
   }
 
@@ -2198,17 +2206,22 @@ document.addEventListener("DOMContentLoaded", function () {
    * be swapped for a shared backend without touching the rendering code.
    * ------------------------------------------------------------------- */
 
-  function renderArticleComments(shell, articleId) {
-    resolveCommentIdentity().then(function (identity) {
-      buildArticleComments(shell, articleId, identity);
+  function renderArticleComments(shell, articleId, identityPromise, initialCommentsPromise) {
+    (identityPromise || resolveCommentIdentity()).then(function (identity) {
+      buildArticleComments(shell, articleId, identity, initialCommentsPromise);
     }).catch(function () {
       // Signing in anonymously failed, so posting would fail too. Say so
       // rather than showing a composer that cannot work.
       var notice = document.createElement("section");
+      var title = document.createElement("h2");
+      var msg = document.createElement("p");
       notice.className = "article-comments";
-      notice.innerHTML =
-        '<h2 class="article-comments-title">Share your thoughts</h2>' +
-        '<p class="article-comments-identity">Comments are unavailable right now. Please try again later.</p>';
+      title.className = "article-comments-title";
+      title.textContent = "Share your thoughts";
+      msg.className = "article-comments-identity";
+      msg.textContent = "Comments are unavailable right now. Please try again later.";
+      notice.appendChild(title);
+      notice.appendChild(msg);
       shell.appendChild(notice);
     });
   }
@@ -2618,7 +2631,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  function buildArticleComments(shell, articleId, identity) {
+  function buildArticleComments(shell, articleId, identity, initialCommentsPromise) {
     var section = document.createElement("section");
     var heading = document.createElement("h2");
     var identityLine = document.createElement("p");
@@ -3328,7 +3341,17 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
 
-    refresh();
+    if (initialCommentsPromise) {
+      initialCommentsPromise.then(function (prefetched) {
+        if (Array.isArray(prefetched)) {
+          renderList(prefetched);
+        } else {
+          refresh();
+        }
+      });
+    } else {
+      refresh();
+    }
   }
 
   function createCommentItem(comment, identity, refresh) {
@@ -3849,11 +3872,16 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function firestoreRequest(suffix, options) {
-    return getCommentAuth().then(function (auth) {
-      var settings = options || {};
+    var settings = options || {};
+    var needsAuth = settings.publicRead !== true;
+    var authStep = needsAuth ? getCommentAuth() : Promise.resolve(null);
+
+    return authStep.then(function (auth) {
       var headers = { "Content-Type": "application/json" };
 
-      headers.Authorization = "Bearer " + auth.idToken;
+      if (auth && auth.idToken) {
+        headers.Authorization = "Bearer " + auth.idToken;
+      }
 
       return window.fetch(
         firestoreDocumentsUrl(suffix) +
@@ -3906,6 +3934,7 @@ document.addEventListener("DOMContentLoaded", function () {
   function fetchRemoteComments(articleId) {
     return firestoreRequest(":runQuery", {
       method: "POST",
+      publicRead: true,
       body: {
         structuredQuery: {
           from: [{ collectionId: COMMENTS_COLLECTION }],
@@ -4966,6 +4995,9 @@ document.addEventListener("DOMContentLoaded", function () {
       target.querySelectorAll("img").forEach(function (imgEl) {
         if (!imgEl.getAttribute("loading")) { imgEl.setAttribute("loading", "lazy"); }
         if (!imgEl.getAttribute("decoding")) { imgEl.setAttribute("decoding", "async"); }
+        if (/^https:\/\//i.test(imgEl.getAttribute("src") || "")) {
+          imgEl.setAttribute("referrerpolicy", "no-referrer");
+        }
       });
       return;
     }
@@ -5217,10 +5249,14 @@ document.addEventListener("DOMContentLoaded", function () {
     if (/^https?:\/\//i.test(value)) {
       try {
         parsed = new URL(value);
-        if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || parsed.username || parsed.password) {
+        if (parsed.username || parsed.password) {
           return false;
         }
-        return true;
+        // Require HTTPS for embedded images to prevent mixed content / MITM injection.
+        if (type === "src") {
+          return parsed.protocol === "https:";
+        }
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
       } catch (error) {
         return false;
       }

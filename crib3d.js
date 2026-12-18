@@ -11143,8 +11143,6 @@ function animate() {
     let lastRgbTs = 0;
     let lastBgFrameTs = 0;
     let lastTickerStep = -1;
-    let cachedPcOverlay = null;
-    let cachedArcadeOverlay = null;
 
     renderer.setAnimationLoop(function () {
         // Pause completely when the browser tab is hidden (0% background GPU/CPU!)
@@ -11153,14 +11151,14 @@ function animate() {
             return;
         }
         const now = performance.now();
-        // When a fullscreen app (CritterOS, Arcade, or 3D Attract Game) covers the room,
-        // drop background room rendering to ~6fps so the foreground app runs at silky 60fps!
-        if (!cachedPcOverlay) cachedPcOverlay = document.getElementById('cyberpc-overlay');
-        if (!cachedArcadeOverlay) cachedArcadeOverlay = document.getElementById('cyber-arcade');
+        // When a fullscreen app (CritterOS #cyber-pc, Arcade #cyber-arcade, or 3D Attract Game)
+        // covers the room, drop background room rendering to ~3fps so the foreground app runs at silky 60fps!
+        const pcOverlay = document.getElementById('cyber-pc');
+        const arcadeOverlay = document.getElementById('cyber-arcade');
         const bgOccluded = document.body.classList.contains('a3d-open') ||
-                           (cachedPcOverlay && !cachedPcOverlay.classList.contains('hidden')) ||
-                           (cachedArcadeOverlay && cachedArcadeOverlay.classList.contains('on'));
-        if (bgOccluded && (now - lastBgFrameTs < 165)) return;
+                           (!!pcOverlay && !pcOverlay.classList.contains('hidden')) ||
+                           (!!arcadeOverlay && arcadeOverlay.classList.contains('on'));
+        if (bgOccluded && (now - lastBgFrameTs < 330)) return;
         lastBgFrameTs = now;
 
         const dt = Math.min(clock.getDelta(), 0.1);
