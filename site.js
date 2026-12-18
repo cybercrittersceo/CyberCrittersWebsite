@@ -123,8 +123,13 @@ document.addEventListener("DOMContentLoaded", function () {
   var COMMENT_IDENTITY_KEY = "cybercritters_anon_identity";
   var COMMENT_MAX_LENGTH = 1500;
   var COMMENT_MAX_ATTACHMENTS = 2;
-  var COMMENT_DATA_URL_MAX_CHARS = 78000;
+  var COMMENT_MAX_UPLOAD_PHOTOS = 1;
+  var COMMENT_DATA_URL_MAX_CHARS = 64000;
   var COMMENT_MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+  var COMMENT_MAX_IMAGE_PIXELS = 40000000;
+  // Trusted media CDNs allowed in comment URL attachments so arbitrary third-party
+  // tracking pixels / IP grabbers can never execute against CyberCritters readers.
+  var COMMENT_TRUSTED_MEDIA_HOSTS = /^(?:upload\.wikimedia\.org|fonts\.gstatic\.com|(?:media\d*|i)\.giphy\.com|(?:static\d*|media|cdn)\.klipy\.com|(?:media\d*|c)\.tenor\.com|images\.unsplash\.com|i\.imgur\.com|(?:www\.)?cybercritters\.net)$/i;
   var COMMENT_GIF_CHIPS = [
     { label: "Trending", query: "" },
     { label: "Party", query: "party" },
@@ -2221,22 +2226,14 @@ document.addEventListener("DOMContentLoaded", function () {
       return trimmed.length <= COMMENT_DATA_URL_MAX_CHARS;
     }
 
-    if (trimmed.length > 450) { return false; }
+    if (trimmed.length > 500) { return false; }
 
     try {
       parsed = new URL(trimmed);
       if (parsed.protocol !== "https:") { return false; }
       if (parsed.username || parsed.password) { return false; }
       host = String(parsed.hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
-      if (
-        !host ||
-        host === "localhost" ||
-        host === "::1" ||
-        /\.local$|\.internal$/i.test(host) ||
-        /^(127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(1[6-9]|2\d|3[01])\.|(?:fc|fd)[0-9a-f]{2}:|fe80:)/i.test(host)
-      ) {
-        return false;
-      }
+      if (!COMMENT_TRUSTED_MEDIA_HOSTS.test(host)) { return false; }
       return true;
     } catch (error) {
       return false;
@@ -2247,6 +2244,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var lines = String(rawBody || "").replace(/\r\n/g, "\n").split("\n");
     var textLines = [];
     var attachments = [];
+    var embeddedPicCount = 0;
 
     lines.forEach(function (line) {
       var trimmed = line.trim();
@@ -2257,7 +2255,11 @@ document.addEventListener("DOMContentLoaded", function () {
       if (match && attachments.length < COMMENT_MAX_ATTACHMENTS) {
         kind = match[1];
         src = match[2].trim();
+        if (kind === "pic" && embeddedPicCount >= COMMENT_MAX_UPLOAD_PHOTOS) {
+          return;
+        }
         if (isSafeCommentMediaUrl(src, kind === "pic")) {
+          if (kind === "pic") { embeddedPicCount += 1; }
           attachments.push({ kind: kind, src: src });
           return;
         }
@@ -2267,34 +2269,51 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     return {
-      text: textLines.join("\n").replace(/\n{3,}/g, "\n\n").trim(),
+      text: textLines.join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, COMMENT_MAX_LENGTH),
       attachments: attachments
     };
   }
 
   function composeCommentBody(captionText, attachments) {
     var cleanText = normalizeCommentBody(captionText);
-    var safeAttachments = (attachments || []).filter(function (att) {
-      return att && (att.kind === "gif" || att.kind === "img" || att.kind === "pic") &&
-        isSafeCommentMediaUrl(att.src, att.kind === "pic");
-    }).slice(0, COMMENT_MAX_ATTACHMENTS);
+    var urlAttachments = [];
+    var picAttachments = [];
     var parts = [];
-    var hasEmbeddedPic = false;
-    var tokenChars = 0;
+    var urlTokenChars = 0;
+    var maxPrefixChars;
 
-    safeAttachments.forEach(function (att) {
-      var token = "[" + att.kind + ":" + att.src + "]";
-      if (att.kind === "pic") { hasEmbeddedPic = true; }
-      tokenChars += token.length + 1;
+    (attachments || []).forEach(function (att) {
+      if (!att || (att.kind !== "gif" && att.kind !== "img" && att.kind !== "pic")) { return; }
+      if (!isSafeCommentMediaUrl(att.src, att.kind === "pic")) { return; }
+      if (att.kind === "pic") {
+        if (picAttachments.length < COMMENT_MAX_UPLOAD_PHOTOS) {
+          picAttachments.push(att);
+        }
+      } else if (urlAttachments.length < COMMENT_MAX_ATTACHMENTS) {
+        urlAttachments.push(att);
+      }
     });
 
-    // Keep text + URL attachments within the 1500-char Firestore limit.
-    if (!hasEmbeddedPic && cleanText && cleanText.length + tokenChars > COMMENT_MAX_LENGTH) {
-      cleanText = cleanText.slice(0, Math.max(0, COMMENT_MAX_LENGTH - tokenChars)).trim();
+    // Cap total attachments to COMMENT_MAX_ATTACHMENTS; keep [pic:...] LAST so
+    // Firestore Security Rules can validate the caption prefix and photo payload cleanly.
+    if (urlAttachments.length + picAttachments.length > COMMENT_MAX_ATTACHMENTS) {
+      urlAttachments = urlAttachments.slice(0, Math.max(0, COMMENT_MAX_ATTACHMENTS - picAttachments.length));
+    }
+
+    urlAttachments.forEach(function (att) {
+      urlTokenChars += ("[" + att.kind + ":" + att.src + "]").length + 1;
+    });
+
+    maxPrefixChars = picAttachments.length ? 1550 : COMMENT_MAX_LENGTH;
+    if (cleanText && cleanText.length + urlTokenChars > maxPrefixChars) {
+      cleanText = cleanText.slice(0, Math.max(0, maxPrefixChars - urlTokenChars)).trim();
     }
 
     if (cleanText) { parts.push(cleanText); }
-    safeAttachments.forEach(function (att) {
+    urlAttachments.forEach(function (att) {
+      parts.push("[" + att.kind + ":" + att.src + "]");
+    });
+    picAttachments.forEach(function (att) {
       parts.push("[" + att.kind + ":" + att.src + "]");
     });
 
@@ -2418,6 +2437,11 @@ document.addEventListener("DOMContentLoaded", function () {
           window.URL.revokeObjectURL(objectUrl);
         } catch (e) { /* ignore */ }
 
+        if (w * h > COMMENT_MAX_IMAGE_PIXELS) {
+          reject(new Error("That image resolution is too large (over 40 MP). Please choose a smaller picture."));
+          return;
+        }
+
         try {
           for (dIdx = 0; dIdx < dims.length && !best; dIdx += 1) {
             maxDim = dims[dIdx];
@@ -2471,7 +2495,7 @@ document.addEventListener("DOMContentLoaded", function () {
       var timer;
 
       if (!isSafeCommentMediaUrl(url, false)) {
-        reject(new Error("Please enter a valid public https:// image or GIF link."));
+        reject(new Error("To protect visitors' privacy, links must use https:// from trusted hosts (GIPHY, KLIPY, Tenor, Wikimedia, Imgur, or Unsplash). You can upload any photo directly from your device!"));
         return;
       }
 
@@ -2680,9 +2704,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function addAttachment(att) {
+      var uploadedPhotoCount = pendingAttachments.filter(function (item) { return item.kind === "pic"; }).length;
       clearFeedback(feedback);
       if (pendingAttachments.length >= COMMENT_MAX_ATTACHMENTS) {
         setFeedback(feedback, "You can attach up to " + COMMENT_MAX_ATTACHMENTS + " GIFs or pictures per comment.", "error");
+        return false;
+      }
+      if (att.kind === "pic" && uploadedPhotoCount >= COMMENT_MAX_UPLOAD_PHOTOS) {
+        setFeedback(feedback, "You can upload 1 picture from your device per comment (plus an optional GIF).", "error");
         return false;
       }
       pendingAttachments.push(att);
@@ -2807,7 +2836,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
       headerTitle = document.createElement("div");
       headerTitle.className = "article-picker-title-wrap";
-      headerTitle.innerHTML = '<span class="article-picker-badge">GIF</span><strong class="article-picker-title">Search GIFs</strong>';
+      var gifHeaderBadge = document.createElement("span");
+      gifHeaderBadge.className = "article-picker-badge";
+      gifHeaderBadge.textContent = "GIF";
+      var gifHeaderLabel = document.createElement("strong");
+      gifHeaderLabel.className = "article-picker-title";
+      gifHeaderLabel.textContent = "Search GIFs";
+      headerTitle.appendChild(gifHeaderBadge);
+      headerTitle.appendChild(gifHeaderLabel);
 
       gifProviderEl = document.createElement("span");
       gifProviderEl.className = "article-picker-provider";
@@ -2880,7 +2916,7 @@ document.addEventListener("DOMContentLoaded", function () {
       urlInput = document.createElement("input");
       urlInput.type = "url";
       urlInput.className = "article-picker-input article-picker-input--compact";
-      urlInput.placeholder = "Or paste any https:// GIF link\u2026";
+      urlInput.placeholder = "Or paste a GIPHY / KLIPY / Wikimedia https:// GIF link\u2026";
       urlInput.setAttribute("aria-label", "Direct GIF URL");
 
       urlAddBtn = document.createElement("button");
@@ -2996,7 +3032,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
       headerTitle = document.createElement("div");
       headerTitle.className = "article-picker-title-wrap";
-      headerTitle.innerHTML = '<span class="article-picker-badge article-picker-badge--photo">IMG</span><strong class="article-picker-title">Attach a Picture</strong>';
+      var photoHeaderBadge = document.createElement("span");
+      photoHeaderBadge.className = "article-picker-badge article-picker-badge--photo";
+      photoHeaderBadge.textContent = "IMG";
+      var photoHeaderLabel = document.createElement("strong");
+      photoHeaderLabel.className = "article-picker-title";
+      photoHeaderLabel.textContent = "Attach a Picture";
+      headerTitle.appendChild(photoHeaderBadge);
+      headerTitle.appendChild(photoHeaderLabel);
 
       closeBtn = document.createElement("button");
       closeBtn.type = "button";
@@ -3075,7 +3118,7 @@ document.addEventListener("DOMContentLoaded", function () {
       urlInput = document.createElement("input");
       urlInput.type = "url";
       urlInput.className = "article-picker-input article-picker-input--compact";
-      urlInput.placeholder = "https://example.com/photo.jpg";
+      urlInput.placeholder = "https://upload.wikimedia.org/... or i.imgur.com/...";
       urlInput.setAttribute("aria-label", "Picture HTTPS URL");
 
       urlAddBtn = document.createElement("button");
@@ -3277,7 +3320,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }).catch(function (error) {
         var msg = getPublishErrorMessage(error, "Your comment could not be saved.");
         if (hasDevicePhoto && composedBody.length > COMMENT_MAX_LENGTH && /rejected/i.test(msg)) {
-          msg = "Device photo uploads need Firestore's comment rule size raised to 90000 (see FIREBASE_COMMENTS.md). GIF search and https:// image links work right now!";
+          msg = "Device photo uploads need the hardened Firestore comment rule published in Firebase Console (see FIREBASE_COMMENTS.md). GIF search and trusted https:// links work right now!";
         }
         setFeedback(feedback, msg, "error");
       }).then(function () {

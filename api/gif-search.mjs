@@ -376,25 +376,22 @@ const CURATED_GIFS = [
 // Keep public blog comments family-friendly even when querying open-media APIs.
 const UNSAFE_TITLE_PATTERN = /\b(fuck|shit|bitch|cunt|cock|dick|pussy|porn|nsfw|nude|naked|hentai|sex|whore|slut|nazi|hitler|gore|kill|suicide|boar\s+hunting)\b/i;
 
+// Strict trusted media CDN allowlist (matches client-side site.js allowlist so
+// zero untrusted tracking domains can leak visitor IPs).
+const TRUSTED_MEDIA_HOST_PATTERN = /^(?:upload\.wikimedia\.org|fonts\.gstatic\.com|(?:media\d*|i)\.giphy\.com|(?:static\d*|media|cdn)\.klipy\.com|(?:media\d*|c)\.tenor\.com|images\.unsplash\.com|i\.imgur\.com|(?:www\.)?cybercritters\.net)$/i;
+
+const ALLOWED_BROWSER_ORIGIN_PATTERN = /^https:\/\/(?:(?:www\.)?cybercritters\.net|[a-z0-9-]+\.vercel\.app)$|^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i;
+
 function isSafeHttpsUrl(raw) {
   if (typeof raw !== "string") return false;
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 450) return false;
+  if (!trimmed || trimmed.length > 500) return false;
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== "https:") return false;
     if (parsed.username || parsed.password) return false;
     const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    if (
-      !host ||
-      host === "localhost" ||
-      host === "::1" ||
-      host.endsWith(".local") ||
-      host.endsWith(".internal") ||
-      /^(127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(1[6-9]|2\d|3[01])\.|(?:fc|fd)[0-9a-f]{2}:|fe80:)/i.test(host)
-    ) {
-      return false;
-    }
+    if (!TRUSTED_MEDIA_HOST_PATTERN.test(host)) return false;
     return true;
   } catch {
     return false;
@@ -556,8 +553,27 @@ async function searchOpenverse(query, limit) {
 }
 
 export async function GET(request) {
+  const origin = (request.headers.get("origin") || "").trim();
+  if (origin && !ALLOWED_BROWSER_ORIGIN_PATTERN.test(origin)) {
+    return new Response(JSON.stringify({ error: "Forbidden origin" }), {
+      status: 403,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Content-Security-Policy": "default-src 'none'",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff"
+      }
+    });
+  }
+
   const { searchParams } = new URL(request.url);
-  const rawQuery = String(searchParams.get("q") || "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 80);
+  // Canonicalize query for Edge CDN cache efficiency & safe upstream querying.
+  const rawQuery = String(searchParams.get("q") || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 50);
   const limit = Math.max(4, Math.min(24, Number.parseInt(searchParams.get("limit") || "18", 10) || 18));
 
   const klipyKey = (process.env.KLIPY_API_KEY || "").trim();
@@ -575,17 +591,21 @@ export async function GET(request) {
       provider = "giphy";
     }
   } catch (err) {
-    console.error("[api/gif-search] upstream provider error:", err?.message || err);
+    // Never log raw error messages/URLs that could contain API keys.
+    const safeReason = /^KLIPY HTTP \d+|^GIPHY HTTP \d+/.test(String(err?.message || ""))
+      ? err.message
+      : (err?.name || "UpstreamError");
+    console.error("[api/gif-search] upstream provider failed:", safeReason);
   }
 
   if (!items.length) {
     const curated = matchCurated(rawQuery, limit);
     let openverse = [];
-    if (rawQuery && rawQuery.toLowerCase() !== "trending" && curated.length < limit) {
+    if (rawQuery && rawQuery !== "trending" && curated.length < limit) {
       try {
         openverse = await searchOpenverse(rawQuery, limit - curated.length);
       } catch (err) {
-        console.error("[api/gif-search] openverse fallback error:", err?.message || err);
+        console.error("[api/gif-search] openverse fallback failed:", err?.name || "FetchError");
       }
     }
     items = normalizeItems([...curated, ...openverse]).slice(0, limit);
@@ -606,6 +626,9 @@ export async function GET(request) {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        "Content-Security-Policy": "default-src 'none'",
+        "Referrer-Policy": "no-referrer",
+        "Vary": "Origin",
         "X-Content-Type-Options": "nosniff"
       }
     }

@@ -62,6 +62,21 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/moderators/$(request.auth.uid));
     }
 
+    function isValidPhotoBody(body) {
+      let parts = body.split('\\[pic:data:image/');
+      return body.size() <= 72000
+        && parts.size() == 2
+        && parts[0].size() <= 1600
+        && parts[1].size() <= 66000
+        && parts[1].matches('^(webp|jpeg|png|gif);base64,[A-Za-z0-9+/=]+\\]$');
+    }
+
+    function isValidCommentBody(body) {
+      return body is string
+        && body.size() > 0
+        && (body.size() <= 1500 || isValidPhotoBody(body));
+    }
+
     match /comments/{commentId} {
       // Anyone may read the conversation.
       allow read: if true;
@@ -78,9 +93,7 @@ service cloud.firestore {
         && request.resource.data.author is string
         && request.resource.data.author.size() > 0
         && request.resource.data.author.size() <= 60
-        && request.resource.data.body is string
-        && request.resource.data.body.size() > 0
-        && request.resource.data.body.size() <= 90000
+        && isValidCommentBody(request.resource.data.body)
         && request.resource.data.isoDate is string
         && request.resource.data.isoDate.size() <= 40;
 
@@ -96,9 +109,7 @@ service cloud.firestore {
         && request.resource.data.articleId == resource.data.articleId
         && request.resource.data.author == resource.data.author
         && request.resource.data.isoDate == resource.data.isoDate
-        && request.resource.data.body is string
-        && request.resource.data.body.size() > 0
-        && request.resource.data.body.size() <= 90000
+        && isValidCommentBody(request.resource.data.body)
         && request.resource.data.editedAt is string
         && request.resource.data.editedAt.size() <= 40;
 
@@ -173,10 +184,15 @@ Commenters can attach up to **2 GIFs or pictures** per comment:
   To upgrade to millions of pop-culture GIFs (the same style as Microsoft Teams),
   add a free `KLIPY_API_KEY` or `GIPHY_API_KEY` in **Vercel → Project Settings →
   Environment Variables** and redeploy. Never put API keys in client-side JS.
-- **Direct HTTPS image / GIF links:** Stored compactly inside `body` as
-  `[gif:https://...]` or `[img:https://...]` and rendered safely with `referrerPolicy="no-referrer"`.
-  These work immediately even under the original `1500`-character Firestore rule.
+- **Direct HTTPS image / GIF links:** Restricted to trusted media CDNs
+  (`upload.wikimedia.org`, `fonts.gstatic.com`, `*.giphy.com`, `*.klipy.com`,
+  `*.tenor.com`, `images.unsplash.com`, `i.imgur.com`, `cybercritters.net`) to
+  prevent IP-grabber / tracking-pixel abuse against blog readers. Stored compactly
+  inside `body` as `[gif:https://...]` or `[img:https://...]` and rendered safely
+  with `referrerPolicy="no-referrer"`.
 - **Device photo uploads (file picker, drag-and-drop, or Ctrl+V paste):** Automatically
   re-encoded on `<canvas>` to compressed WebP/JPEG (stripping EXIF GPS/camera metadata
-  and blocking SVG/script payloads). Raise `body.size() <= 90000` in the Firestore
-  Rules above so shared visitors can post uploaded device photos.
+  and blocking SVG/script payloads and >40 MP image bombs). The hardened
+  `isValidCommentBody()` Firestore rule above allows 1 compressed raster photo
+  (`<= 66 KB`) while keeping plain text comments strictly `<= 1500` characters
+  and blocking `svg+xml` or 70 KB text spam at the database layer.
