@@ -535,6 +535,56 @@ function buildBattlestation() {
                     else if (window.openWindow) window.openWindow('win-blog');
                 }, NEON.cyan);
 
+    // --- Small Tabletop Portrait of "The Real Life Iggy" right under the monitor beside the stand
+    const iggyPortrait = new THREE.Group();
+    iggyPortrait.position.set(0.60, 0.80, -0.24);
+    iggyPortrait.rotation.y = -0.18;
+    g.add(iggyPortrait);
+
+    const frameHolder = new THREE.Group();
+    frameHolder.position.set(0, 0.128, 0);
+    frameHolder.rotation.x = -0.15;
+    iggyPortrait.add(frameHolder);
+
+    const frameWood = mat.plastic(0x1b1528, 0.36);
+    const frameTrim = mat.emissive(NEON.cyan, 1.35);
+    const matBoard  = mat.plastic(0xf6f7fb, 0.72);
+    // Outer sleek dark frame + subtle neon edge rim
+    box(0.194, 0.252, 0.012, frameWood, 0, 0, -0.006, frameHolder);
+    box(0.198, 0.005, 0.014, frameTrim, 0,  0.126, -0.004, frameHolder).castShadow = false;
+    box(0.198, 0.005, 0.014, frameTrim, 0, -0.126, -0.004, frameHolder).castShadow = false;
+    box(0.005, 0.252, 0.014, frameTrim, -0.097, 0, -0.004, frameHolder).castShadow = false;
+    box(0.005, 0.252, 0.014, frameTrim,  0.097, 0, -0.004, frameHolder).castShadow = false;
+    // White inner portrait mat
+    box(0.176, 0.232, 0.004, matBoard, 0, 0, 0.001, frameHolder).castShadow = false;
+    // Real-life Iggy photo texture (771x1024 -> 3:4 portrait aspect)
+    const realIggyTex = texLoader.load('images/real-iggy.jpg');
+    realIggyTex.colorSpace = THREE.SRGBColorSpace;
+    realIggyTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const realIggyMat = new THREE.MeshStandardMaterial({
+        map: realIggyTex,
+        emissiveMap: realIggyTex,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: 0.34,
+        roughness: 0.24,
+        metalness: 0.02
+    });
+    const iggyPhotoMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.162, 0.216), realIggyMat);
+    iggyPhotoMesh.position.set(0, 0.002, 0.0045);
+    frameHolder.add(iggyPhotoMesh);
+    // Tiny brass nameplate strip at the bottom of the frame
+    box(0.072, 0.009, 0.004, mat.metal(0xeab308, 0.26), 0, -0.118, 0.003, frameHolder).castShadow = false;
+    // Rear easel kickstand resting on the desk
+    const easelLeg = box(0.036, 0.16, 0.007, mat.metal(0x23232e, 0.45), 0, 0.078, -0.044, iggyPortrait);
+    easelLeg.rotation.x = 0.42;
+
+    iggyPortrait.name = 'realIggyPortrait';
+    interactive(iggyPortrait, '🐾 THE REAL LIFE IGGY // CLICK TO VIEW PORTRAIT',
+                function () {
+                    window.playSfx && window.playSfx('click');
+                    window.openWindow && window.openWindow('win-real-iggy');
+                }, NEON.pink);
+
     // --- Vertical secondary telemetry monitor (SOC Threat Radar — shifted slightly right, crisp gap from ultrawide)
     const mon2 = new THREE.Group(); mon2.position.set(-1.16, 0.8, -0.28); mon2.rotation.y = 0.30; g.add(mon2);
     cyl(0.12, 0.16, 0.025, 20, mat.metal(0x24242c), 0, 0.012, 0, mon2);
@@ -577,44 +627,450 @@ function buildBattlestation() {
     interactive(pc, '⚡ LIQUID-COOLED RIG // CLICK TO OVERCLOCK',
                 function () { window.inspectGamerGear && window.inspectGamerGear('pc'); }, NEON.pink);
 
-    // --- Per-key RGB mechanical keyboard (individual keycaps)
-    const kb = new THREE.Group(); kb.position.set(0.18, 0.812, 0.3); g.add(kb);
-    box(0.92, 0.035, 0.32, mat.plastic(0x16161e, 0.55), 0, 0, 0, kb);
-    // Each cap carries its own emissive material, so the board can run a
-    // wave left-to-right instead of pulsing as one slab.
-    for (let r = 0; r < 5; r++) {
-        const cols = r === 4 ? 9 : 15;
-        for (let c = 0; c < cols; c++) {
-            const k = box(r === 4 && c === 4 ? 0.26 : 0.048, 0.016, 0.046, rgbKeyMat(c, r),
-                          -0.42 + c * 0.058 + (r === 4 && c > 4 ? 0.21 : 0), 0.026, -0.11 + r * 0.055, kb);
-            k.castShadow = false;
-        }
+    // --- Custom 75% / TKL RGB Mechanical Keyboard (CNC wedge chassis, sculpted PBT keycaps, volume knob, coiled aviator cable)
+    const kb = new THREE.Group();
+    kb.position.set(0.18, 0.812, 0.30);
+    g.add(kb);
+
+    const kbDeck = new THREE.Group();
+    kbDeck.rotation.x = 0.065; // ergonomic typing tilt toward the user
+    kb.add(kbDeck);
+
+    const kbCaseMat  = mat.metal(0x181b26, 0.34);
+    const kbTrimMat  = mat.metal(0x32374a, 0.24);
+    const kbKeyDark  = mat.plastic(0x1b1e2c, 0.42);
+    const kbKeyMod   = mat.plastic(0x2b3044, 0.40);
+    const kbKeyCyan  = mat.plastic(0x06b6d4, 0.32);
+    const kbKeyPink  = mat.plastic(0xec4899, 0.32);
+
+    // CNC dark aluminum angled wedge body + chamfered top bezel rails + perimeter RGB diffuser
+    box(0.95, 0.028, 0.34, kbCaseMat, 0, 0.012, 0, kbDeck);
+    box(0.96, 0.008, 0.348, rgbMat(1.25), 0, 0.003, 0, kbDeck).castShadow = false; // perimeter underglow bar
+    // Raised anodized aluminum top bezel frame around the recessed key well
+    box(0.95, 0.012, 0.018, kbTrimMat, 0, 0.028, -0.161, kbDeck);
+    box(0.95, 0.010, 0.018, kbTrimMat, 0, 0.026,  0.161, kbDeck);
+    box(0.018, 0.011, 0.34, kbTrimMat, -0.466, 0.027, 0, kbDeck);
+    box(0.018, 0.011, 0.34, kbTrimMat,  0.466, 0.027, 0, kbDeck);
+    // Glowing recessed RGB switch plate beneath the keycaps (shines through gaps!)
+    box(0.91, 0.004, 0.30, rgbMat(1.15), 0, 0.0265, 0, kbDeck).castShadow = false;
+
+    // 5-row sculpted PBT keycaps with per-key RGB under-glow legends, accent WASD/ESC/Enter & realistic key widths
+    const kbRows = [
+        // Row 0: Esc + numbers + Backspace + Del
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.8, 1],
+        // Row 1: Tab + QWERTY + \ + PgUp
+        [1.4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.4, 1],
+        // Row 2: Caps + ASDF + Enter + PgDn
+        [1.65, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.15, 1],
+        // Row 3: Shift + ZXCV + RShift + Up
+        [2.1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.7, 1, 1],
+        // Row 4: Ctrl Win Alt Spacebar Alt Fn Left Down Right
+        [1.25, 1.25, 1.25, 6.25, 1.15, 1.15, 1, 1, 1]
+    ];
+    const unitW = 0.055;
+    kbRows.forEach(function (row, r) {
+        let curX = -0.442;
+        const z = -0.118 + r * 0.058;
+        row.forEach(function (u, c) {
+            const w = u * unitW - 0.007;
+            const cx = curX + (u * unitW) / 2;
+            curX += u * unitW;
+            // Pick keycap color (ESC pink, Enter cyan, WASD cyan accent, modifiers slate, alphas charcoal)
+            let capMat = kbKeyDark;
+            if (r === 0 && c === 0) capMat = kbKeyPink;
+            else if (r === 2 && c === 12) capMat = kbKeyCyan;
+            else if ((r === 1 && c === 2) || (r === 2 && (c === 1 || c === 2 || c === 3))) capMat = kbKeyCyan;
+            else if (u > 1.2 || r === 4 || (r === 3 && c >= 12) || (r <= 2 && c === row.length - 1)) capMat = kbKeyMod;
+            // Sculpted tapered dark PBT keycap body
+            box(w, 0.015, 0.044, capMat, cx, 0.0355, z, kbDeck).castShadow = false;
+            // Per-key RGB backlit shine-through legend bar on top of each cap
+            box(Math.min(w * 0.56, 0.028), 0.0022, 0.008, rgbKeyMat(c, r), cx, 0.0436, z - 0.005, kbDeck).castShadow = false;
+        });
+    });
+
+    // Top-right CNC knurled aluminum volume knob + 3 micro status LEDs
+    cyl(0.017, 0.018, 0.020, 18, kbTrimMat, 0.432, 0.038, -0.118, kbDeck);
+    cyl(0.014, 0.014, 0.003, 18, mat.metal(0xcbd5e1, 0.22), 0.432, 0.049, -0.118, kbDeck).castShadow = false;
+    [NEON.cyan, NEON.pink, NEON.lime].forEach(function (col, i) {
+        box(0.009, 0.003, 0.004, mat.emissive(col, 2.0), 0.36 + i * 0.016, 0.0345, -0.158, kbDeck).castShadow = false;
+    });
+
+    // Coiled cyan/black aviator USB-C keyboard cable exiting the back-left edge
+    const kbCablePts = [new THREE.Vector3(-0.34, 0.016, -0.17)];
+    for (let i = 0; i < 24; i++) {
+        const a = i * 1.15;
+        kbCablePts.push(new THREE.Vector3(-0.34 + i * 0.0075, 0.013 + Math.sin(a) * 0.007, -0.23 + Math.cos(a) * 0.007));
     }
-    box(0.90, 0.006, 0.30, rgbMat(1.1), 0, 0.008, 0, kb).castShadow = false;  // underglow bleed
+    kbCablePts.push(new THREE.Vector3(-0.10, 0.010, -0.24), new THREE.Vector3(-0.08, 0.006, -0.38));
+    const kbCable = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kbCablePts), 44, 0.0032, 6, false),
+        mat.plastic(0x172536, 0.5)
+    );
+    kbCable.castShadow = false;
+    kb.add(kbCable);
+    // Silver GX16 metallic aviator connector barrel
+    const avConn = cyl(0.0075, 0.0075, 0.044, 12, mat.metal(0xb8c4d6, 0.22), -0.135, 0.012, -0.235, kb);
+    avConn.rotation.z = Math.PI / 2;
+
     kb.name = 'keyboard';
-    interactive(kb, '⌨️ PER-KEY RGB MECHANICAL // TYPE A COMMAND',
+    interactive(kb, '⌨️ CUSTOM RGB MECHANICAL KEYBOARD // TYPE A COMMAND',
                 function () { window.openWindow && window.openWindow('win-terminal'); }, NEON.lime);
 
-    // --- Gaming mouse
-    const mouse = new THREE.Group(); mouse.position.set(0.86, 0.812, 0.26); g.add(mouse);
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.052, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2),
-                                 mat.plastic(0x18181f, 0.5));
-    shell.scale.set(1, 0.72, 1.5); shell.castShadow = true; mouse.add(shell);
-    box(0.012, 0.016, 0.03, rgbMat(1.6), 0, 0.04, -0.02, mouse).castShadow = false;
+    // --- Futuristic Open-Frame Magnesium Exo-Skeleton Wireless Cyber Mouse (Finalmouse / GravaStar style + 8K wireless receiver puck)
+    const mouse = new THREE.Group();
+    mouse.position.set(0.86, 0.810, 0.25);
+    mouse.rotation.y = -0.10;
+    g.add(mouse);
 
-    // --- Logitech G435 LIGHTSPEED "Cotton Candy" (Blue & Raspberry) on sleek white stand
+    const exoMetal  = mat.metal(0x282d3a, 0.24);
+    const exoSilver = mat.metal(0x9aa6bd, 0.18);
+    const exoCarbon = mat.plastic(0x12141b, 0.38);
+    const exoCyan   = mat.emissive(NEON.cyan, 2.2);
+    const exoPink   = mat.emissive(NEON.pink, 2.0);
+
+    // Sculpted split base rails + PTFE skate runners
+    box(0.068, 0.004, 0.132, exoCarbon, 0, 0.0025, 0, mouse);
+    [-0.032, 0.032].forEach(function (sx) {
+        box(0.007, 0.008, 0.124, exoMetal, sx, 0.007, 0.002, mouse);
+    });
+    // Suspended glowing dual-tone Cyber Core & optical sensor PCB visible THROUGH the open exoskeleton!
+    const corePcb = box(0.044, 0.006, 0.088, mat.plastic(0x0b1624, 0.4), 0, 0.010, 0.008, mouse);
+    corePcb.castShadow = false;
+    const coreOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.017, 1), exoCyan);
+    coreOrb.scale.set(1.1, 0.65, 1.45);
+    coreOrb.position.set(0, 0.020, 0.020);
+    coreOrb.castShadow = false;
+    mouse.add(coreOrb);
+    // Subtle pink internal accent rail flanking the core
+    [-0.022, 0.022].forEach(function (sx) {
+        box(0.003, 0.005, 0.072, exoPink, sx, 0.015, 0.014, mouse).castShadow = false;
+    });
+
+    // Open-frame arched Magnesium-Titanium Exoskeleton Ribs curving over the glowing core
+    [-0.010, 0.008, 0.026, 0.044].forEach(function (rz, idx) {
+        const archR = [0.034, 0.037, 0.035, 0.028][idx];
+        const archH = [0.008, 0.010, 0.009, 0.007][idx];
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(archR, 0.0036, 7, 18, Math.PI), idx % 2 === 0 ? exoMetal : exoSilver);
+        rib.position.set(0, archH, rz);
+        rib.scale.set(1.0, 0.82, 1.0);
+        rib.castShadow = true;
+        mouse.add(rib);
+    });
+    // Central dorsal magnesium spine beam linking the exoskeleton ribs
+    const spine = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.030, -0.014),
+            new THREE.Vector3(0, 0.040,  0.016),
+            new THREE.Vector3(0, 0.030,  0.046),
+            new THREE.Vector3(0, 0.010,  0.066)
+        ]), 14, 0.0042, 7, false),
+        exoSilver
+    );
+    spine.castShadow = true;
+    mouse.add(spine);
+
+    // Floating cantilevered Left & Right split mechanical click blades + exposed cyan optical switches
+    [-1, 1].forEach(function (s) {
+        const blade = box(0.029, 0.006, 0.064, exoMetal, s * 0.019, 0.024, -0.036, mouse);
+        blade.rotation.x = 0.24;
+        blade.rotation.z = -s * 0.07;
+        // Exposed glowing optical micro-switch cube beneath each click blade
+        box(0.009, 0.008, 0.012, exoCyan, s * 0.018, 0.013, -0.042, mouse).castShadow = false;
+        // Sharp forward fang tip accent
+        box(0.006, 0.005, 0.016, exoSilver, s * 0.029, 0.012, -0.062, mouse).castShadow = false;
+    });
+    // Machined spoked silver-alloy scroll wheel with glowing cyan hub
+    const scrollWheel = cyl(0.0115, 0.0115, 0.009, 16, exoSilver, 0, 0.028, -0.038, mouse);
+    scrollWheel.rotation.z = Math.PI / 2;
+    const wheelHub = cyl(0.007, 0.007, 0.0105, 14, exoCyan, 0, 0.028, -0.038, mouse);
+    wheelHub.rotation.z = Math.PI / 2; wheelHub.castShadow = false;
+    // Sleek metallic left thumb rest + 2 angled chrome thumb buttons
+    box(0.014, 0.005, 0.056, exoMetal, -0.040, 0.005, 0.008, mouse);
+    box(0.005, 0.008, 0.020, exoSilver, -0.036, 0.020, -0.012, mouse).castShadow = false;
+    box(0.005, 0.008, 0.018, exoSilver, -0.036, 0.020,  0.012, mouse).castShadow = false;
+
+    mouse.name = 'exoCyberMouse';
+    interactive(mouse, '🖱️ EXO-MAGNESIUM 8K WIRELESS MOUSE // 26,000 DPI',
+                function () {
+                    window.playSfx && window.playSfx('click');
+                    window.showToast && window.showToast('🖱️ Exo-Magnesium 8K Mouse: 26,000 DPI • 8000Hz Hyper-Polling Active!');
+                }, NEON.cyan);
+
+    // (8K receiver dongle cleanly removed to keep Iggy's portrait area uncluttered!)
+
+    // --- 4-Tube Live Real-Time Glowing Nixie Desk Clock (under left side of curved monitor, synced to local time!)
+    const nixie = new THREE.Group();
+    nixie.position.set(-0.22, 0.80, -0.24);
+    nixie.rotation.y = 0.16;
+    g.add(nixie);
+    const nxBaseWood = mat.plastic(0x281810, 0.48);
+    const nxBrass    = mat.metal(0xd4a442, 0.25);
+    const nxBackMat  = mat.plastic(0x110c09, 0.80);
+    const nxGlass    = new THREE.MeshPhysicalMaterial({
+        color: 0xe6f6ff, transparent: true, opacity: 0.16,
+        roughness: 0.06, metalness: 0.05, clearcoat: 1.0, depthWrite: false
+    });
+    const nxAmber = mat.emissive(0xff6b1a, 2.8);
+    // Sleek walnut & brass plinth base
+    box(0.216, 0.022, 0.068, nxBaseWood, 0, 0.011, 0, nixie);
+    box(0.220, 0.005, 0.072, nxBrass, 0, 0.023, 0, nixie).castShadow = false;
+    // 4 vertical glass vacuum tubes displaying live real-time glowing orange Nixie digits
+    const nxTubeTxs = [-0.074, -0.026, 0.026, 0.074];
+    const nxCanvases = [];
+    const nxTextures = [];
+    nxTubeTxs.forEach(function (tx) {
+        // Brass tube socket collar + dark internal cathode backing so digits pop sharply!
+        cyl(0.0165, 0.018, 0.009, 16, nxBrass, tx, 0.029, 0, nixie);
+        box(0.022, 0.054, 0.003, nxBackMat, tx, 0.062, -0.005, nixie).castShadow = false;
+        // Clear glass vacuum tube dome (depthWrite: false so glowing digits shine crisp!)
+        const tCyl = cyl(0.016, 0.016, 0.060, 16, nxGlass, tx, 0.063, 0, nixie);
+        tCyl.castShadow = false; tCyl.renderOrder = 3;
+        const tDome = sph(0.016, 12, nxGlass, tx, 0.093, 0, nixie);
+        tDome.castShadow = false; tDome.renderOrder = 3;
+        // Live-updated glowing Nixie cathode digit plane inside the glass tube
+        const dc = document.createElement('canvas');
+        dc.width = 64; dc.height = 96;
+        const dt = new THREE.CanvasTexture(dc);
+        dt.colorSpace = THREE.SRGBColorSpace;
+        const dm = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.025, 0.048),
+            new THREE.MeshBasicMaterial({ map: dt, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+        );
+        dm.position.set(tx, 0.062, 0.003);
+        dm.renderOrder = 2;
+        nixie.add(dm);
+        nxCanvases.push(dc);
+        nxTextures.push(dt);
+        // Subtle warm base glow inside tube
+        cyl(0.010, 0.010, 0.004, 12, nxAmber, tx, 0.035, 0, nixie).castShadow = false;
+    });
+    // Twin pulsing amber neon colon bulbs between hours & minutes
+    const nxColonTop = sph(0.0036, 8, nxAmber.clone(), 0, 0.070, 0.003, nixie);
+    const nxColonBot = sph(0.0036, 8, nxAmber.clone(), 0, 0.052, 0.003, nixie);
+    nxColonTop.castShadow = false; nxColonBot.castShadow = false;
+
+    function drawNixieDigit(canvas, tex, ch) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, 64, 96);
+        // Dark warm tube halo backdrop
+        const rad = ctx.createRadialGradient(32, 50, 4, 32, 50, 34);
+        rad.addColorStop(0, 'rgba(255, 90, 0, 0.42)');
+        rad.addColorStop(1, 'rgba(255, 60, 0, 0)');
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, 64, 96);
+        // Outer fiery orange glow + blazing hot pale-amber cathode filament core
+        ctx.font = 'bold 78px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = '#ff4800';
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = '#ff6a00';
+        ctx.lineWidth = 5;
+        ctx.strokeText(ch, 32, 52);
+        ctx.fillStyle = '#fff0c8';
+        ctx.fillText(ch, 32, 52);
+        tex.needsUpdate = true;
+    }
+
+    nixie.name = 'nixieDeskClock';
+    interactive(nixie, '🕰️ LIVE NIXIE TUBE CLOCK // ACCURATE LOCAL TIME',
+                function () {
+                    const now = new Date();
+                    const ts = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    window.playSfx && window.playSfx('click');
+                    window.showToast && window.showToast('🕰️ Nixie Tube Clock: Live Local Time ' + ts);
+                }, 0xff7722);
+
+    // --- Google Pixel 9 Pro running GrapheneOS on Brushed Aluminum Wireless Stand
+    const phoneStand = new THREE.Group();
+    phoneStand.position.set(0.98, 0.80, -0.22);
+    phoneStand.rotation.y = -0.32;
+    g.add(phoneStand);
+    const alMat    = mat.metal(0x94a3b8, 0.22);
+    const pxFrame  = mat.metal(0x2a2d34, 0.20);   // Polished Obsidian/Hazel Pixel 9 Pro flat rail
+    const pxBack   = mat.plastic(0x1f2228, 0.48); // Matte silk obsidian back glass
+    const pxVisor  = mat.metal(0x525866, 0.18);   // Iconic Pixel 9 Pro floating pill camera bar!
+    const pxLens   = mat.plastic(0x06070a, 0.10);
+    // Weighted circular aluminum charging stand base + angled brushed riser neck
+    cyl(0.044, 0.048, 0.009, 22, alMat, 0, 0.0045, 0, phoneStand);
+    const stNeck = box(0.022, 0.115, 0.008, alMat, 0, 0.058, -0.014, phoneStand);
+    stNeck.rotation.x = 0.24;
+    // Pixel 9 Pro body docked at ergonomic viewing angle
+    const phoneBody = new THREE.Group();
+    phoneBody.position.set(0, 0.100, 0.008);
+    phoneBody.rotation.x = -0.34;
+    phoneStand.add(phoneBody);
+    box(0.068, 0.140, 0.0085, pxFrame, 0, 0, 0, phoneBody);
+    box(0.064, 0.136, 0.002, pxBack, 0, 0, -0.0045, phoneBody).castShadow = false;
+    // Signature Pixel 9 Pro horizontal pill-shaped rear camera visor bar + triple lenses + flash
+    box(0.048, 0.017, 0.0055, pxVisor, 0, 0.044, -0.007, phoneBody);
+    cyl(0.0085, 0.0085, 0.0055, 14, pxVisor, -0.024, 0.044, -0.007, phoneBody).rotation.x = Math.PI / 2;
+    cyl(0.0085, 0.0085, 0.0055, 14, pxVisor,  0.024, 0.044, -0.007, phoneBody).rotation.x = Math.PI / 2;
+    // Dark inner camera pill window + 3 pro lenses (Wide, Ultrawide, 5x Telephoto) + LED flash
+    box(0.036, 0.011, 0.002, pxLens, -0.005, 0.044, -0.0095, phoneBody).castShadow = false;
+    [-0.016, -0.004, 0.008].forEach(function (lx) {
+        cyl(0.0036, 0.0036, 0.0025, 12, mat.metal(0x1f2937, 0.12), lx, 0.044, -0.0102, phoneBody).rotation.x = Math.PI / 2;
+    });
+    cyl(0.0022, 0.0022, 0.002, 10, mat.emissive(0xfef3c7, 0.8), 0.020, 0.047, -0.0098, phoneBody).rotation.x = Math.PI / 2;
+
+    // Authentic Minimalist GrapheneOS Boot Splash Screen (pure OLED black + crisp white GrapheneOS logo ONLY!)
+    const phCanvas = document.createElement('canvas');
+    phCanvas.width = 180; phCanvas.height = 360;
+    const phTex = new THREE.CanvasTexture(phCanvas);
+    phTex.colorSpace = THREE.SRGBColorSpace;
+    (function drawGrapheneLogoOnly() {
+        const px = phCanvas.getContext('2d');
+        // Pure OLED black screen
+        px.fillStyle = '#050608';
+        px.fillRect(0, 0, 180, 360);
+        // Pixel 9 Pro subtle centered front punch-hole camera dot
+        px.fillStyle = '#000000';
+        px.beginPath(); px.arc(90, 16, 5.2, 0, Math.PI * 2); px.fill();
+        // Iconic Monochrome White GrapheneOS Carbon-Lattice Logo centered cleanly
+        const cx = 90, cy = 180, R = 48, rIn = 23;
+        px.strokeStyle = '#ffffff';
+        px.fillStyle = '#ffffff';
+        px.lineCap = 'round';
+        px.lineJoin = 'round';
+        // Outer hexagon lattice ring
+        px.lineWidth = 7;
+        px.beginPath();
+        for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * Math.PI * 2 - Math.PI / 2;
+            const hx = cx + Math.cos(a) * R, hy = cy + Math.sin(a) * R;
+            if (k === 0) px.moveTo(hx, hy); else px.lineTo(hx, hy);
+        }
+        px.closePath(); px.stroke();
+        // Inner hexagon ring
+        px.lineWidth = 5.5;
+        px.beginPath();
+        for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * Math.PI * 2 - Math.PI / 2;
+            const hx = cx + Math.cos(a) * rIn, hy = cy + Math.sin(a) * rIn;
+            if (k === 0) px.moveTo(hx, hy); else px.lineTo(hx, hy);
+        }
+        px.closePath(); px.stroke();
+        // Radial graphene bonds + circular carbon vertex nodes on outer & inner rings
+        for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * Math.PI * 2 - Math.PI / 2;
+            const ox = cx + Math.cos(a) * R, oy = cy + Math.sin(a) * R;
+            const ix = cx + Math.cos(a) * rIn, iy = cy + Math.sin(a) * rIn;
+            px.lineWidth = 5;
+            px.beginPath(); px.moveTo(ix, iy); px.lineTo(ox, oy); px.stroke();
+            px.beginPath(); px.arc(ox, oy, 7.5, 0, Math.PI * 2); px.fill();
+        }
+        phTex.needsUpdate = true;
+    })();
+
+    // Live sync function for the 4-Tube Nixie Desk Clock (accurate local time!)
+    let lastDeskClockStr = '';
+    function syncDeskClocks() {
+        const now = new Date();
+        let h = now.getHours() % 12;
+        if (h === 0) h = 12;
+        const hh = String(h).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const key = hh + mm;
+        if (key !== lastDeskClockStr) {
+            lastDeskClockStr = key;
+            for (let i = 0; i < 4; i++) {
+                drawNixieDigit(nxCanvases[i], nxTextures[i], key[i]);
+            }
+        }
+    }
+    syncDeskClocks();
+    crib3d.ticks.push(function (t) {
+        const blink = Math.floor(t * 2) % 2 === 0;
+        nxColonTop.material.emissiveIntensity = blink ? 2.8 : 0.45;
+        nxColonBot.material.emissiveIntensity = blink ? 2.8 : 0.45;
+        if (Math.floor(t) !== Math.floor(t - 0.03)) syncDeskClocks();
+    });
+
+    const phScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.062, 0.132),
+        new THREE.MeshStandardMaterial({
+            map: phTex, emissiveMap: phTex,
+            emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.78,
+            roughness: 0.10, metalness: 0.08
+        })
+    );
+    phScreen.position.z = 0.0046;
+    phoneBody.add(phScreen);
+    phoneStand.name = 'pixel9ProGraphene';
+    interactive(phoneStand, '📱 GOOGLE PIXEL 9 PRO // GRAPHENEOS HARDENED',
+                function () {
+                    window.playSfx && window.playSfx('click');
+                    window.showToast && window.showToast('📱 Pixel 9 Pro (GrapheneOS): Verified Boot Locked • Hardened Privacy Active!');
+                }, 0x38bdf8);
+
+    // --- Potted Miniature Sunflower in Geometric Hex Planter (back-left corner behind pink headset stand!)
+    const sunf = new THREE.Group();
+    sunf.position.set(-1.54, 0.80, -0.26);
+    sunf.rotation.y = 0.42;
+    g.add(sunf);
+    const potMat    = mat.plastic(0xeef2f7, 0.36);
+    const soilMat   = mat.plastic(0x2a1d15, 0.90);
+    const stemGreen = mat.plastic(0x2e8b3c, 0.56);
+    const leafGreen = mat.plastic(0x22c55e, 0.52);
+    const petalYel  = mat.plastic(0xfacc15, 0.40);
+    const petalGold = mat.plastic(0xeab308, 0.42);
+    const seedBrown = mat.plastic(0x3b1d0c, 0.78);
+    // Faceted 6-sided white ceramic geometric planter + cheerful golden-yellow rim stripe
+    cyl(0.056, 0.044, 0.082, 6, potMat, 0, 0.041, 0, sunf);
+    cyl(0.057, 0.055, 0.008, 6, mat.emissive(NEON.yellow, 0.85), 0, 0.072, 0, sunf).castShadow = false;
+    cyl(0.049, 0.048, 0.008, 6, soilMat, 0, 0.080, 0, sunf).castShadow = false;
+    // Sturdy green sunflower stalk rising cleanly from the soil
+    cyl(0.0055, 0.0075, 0.135, 10, stemGreen, 0, 0.145, 0, sunf);
+    // Two broad cheerful green sunflower leaves flanking the stem
+    [-1, 1].forEach(function (s, idx) {
+        const lf = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), leafGreen);
+        lf.scale.set(0.036, 0.008, 0.050);
+        lf.position.set(s * 0.028, 0.118 + idx * 0.018, 0.006);
+        lf.rotation.set(0.25, s * 0.35, -s * 0.42);
+        lf.castShadow = false;
+        sunf.add(lf);
+    });
+    // Radiant Sunflower Bloom tilted warmly toward the room/chair!
+    const bloom = new THREE.Group();
+    bloom.position.set(0, 0.214, 0.010);
+    bloom.rotation.x = 0.22;
+    sunf.add(bloom);
+    // Green sepal cup behind the bloom
+    const sepal = cyl(0.030, 0.012, 0.016, 12, stemGreen, 0, 0, -0.010, bloom);
+    sepal.rotation.x = Math.PI / 2;
+    // Textured rich dark chocolate-brown seed disk center
+    const disk = cyl(0.026, 0.028, 0.014, 18, seedBrown, 0, 0, 0.002, bloom);
+    disk.rotation.x = Math.PI / 2;
+    const diskRing = new THREE.Mesh(new THREE.TorusGeometry(0.023, 0.0035, 6, 18), mat.plastic(0x5c2e12, 0.72));
+    diskRing.position.z = 0.008; diskRing.castShadow = false;
+    bloom.add(diskRing);
+    // Double ring of 16 vibrant golden-yellow sunflower petals fanning out radially!
+    for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2;
+        const inner = i % 2 === 1;
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), inner ? petalGold : petalYel);
+        p.scale.set(0.013, 0.034, 0.0055);
+        const rad = inner ? 0.034 : 0.038;
+        p.position.set(Math.cos(ang) * rad, Math.sin(ang) * rad, inner ? 0.004 : -0.001);
+        p.rotation.z = ang - Math.PI / 2;
+        p.castShadow = false;
+        bloom.add(p);
+    }
+
+    // --- Logitech G435 LIGHTSPEED "Cotton Candy" (Blue & Raspberry) on sleek PINK headset stand
     const hs = new THREE.Group(); hs.position.set(-1.52, 0.8, 0.28); hs.rotation.y = 0.28; g.add(hs);
     const ccBlue = mat.fabric(0x4bc3f7);
     const ccBlueShell = mat.plastic(0x43b5ec, 0.42);
     const ccPink = mat.plastic(0xff3e9d, 0.36);
     const ccPinkFoam = mat.fabric(0xff4da6);
-    const ccWhite = mat.plastic(0xeef2f7, 0.35);
-    // Clean white desktop headset stand with cotton-candy glowing rim
-    cyl(0.082, 0.098, 0.018, 22, ccWhite, 0, 0.009, 0, hs);
-    const hsRing = new THREE.Mesh(new THREE.TorusGeometry(0.084, 0.0055, 6, 24), mat.emissive(0xff4da6, 1.8));
+    const hsStandPink = mat.plastic(0xff5cab, 0.26);
+    const hsStandDeep = mat.plastic(0xec2b8a, 0.30);
+    // Glossy pink desktop headset stand with glowing cotton-candy neon rim
+    cyl(0.082, 0.098, 0.018, 22, hsStandPink, 0, 0.009, 0, hs);
+    const hsRing = new THREE.Mesh(new THREE.TorusGeometry(0.084, 0.0055, 6, 24), mat.emissive(NEON.cyan, 1.8));
     hsRing.rotation.x = Math.PI / 2; hsRing.position.y = 0.020; hsRing.castShadow = false; hs.add(hsRing);
-    cyl(0.014, 0.016, 0.38, 12, ccWhite, 0, 0.20, 0, hs);
-    box(0.065, 0.014, 0.045, ccWhite, 0, 0.395, 0, hs);
+    cyl(0.014, 0.016, 0.38, 12, hsStandPink, 0, 0.20, 0, hs);
+    box(0.068, 0.016, 0.048, hsStandDeep, 0, 0.395, 0, hs);
     // Lightweight sky-blue fabric headband arch + soft pink inner cushion
     const band = new THREE.Mesh(new THREE.TorusGeometry(0.106, 0.020, 10, 26, Math.PI), ccBlue);
     band.position.set(0, 0.36, 0); band.castShadow = true; hs.add(band);
@@ -904,18 +1360,334 @@ function buildBattlestation() {
                     window.openWindow && window.openWindow('win-habitat');
                 }, NEON.cyan);
 
-    // --- Stream deck + steaming mug
-    const deck = box(0.17, 0.02, 0.12, mat.plastic(0x16161d), -0.95, 0.812, 0.3, g);
-    for (let i = 0; i < 15; i++) {
-        box(0.024, 0.006, 0.024, mat.screen([NEON.cyan, NEON.pink, NEON.lime][i % 3], 1.0),
-            -1.01 + (i % 5) * 0.031, 0.825, 0.265 + Math.floor(i / 5) * 0.032, g).castShadow = false;
+    // --- Detailed Cyber Stream Deck+ (15 LCD keys, OLED touch strip, 4 knurled rotary dials, angled stand & USB-C cable)
+    const sd = new THREE.Group();
+    sd.position.set(-0.96, 0.80, 0.27);
+    sd.rotation.y = 0.26;
+    g.add(sd);
+
+    const sdShell   = mat.plastic(0x13151d, 0.44);
+    const sdMetal   = mat.metal(0x2c303e, 0.28);
+    const sdSilver  = mat.metal(0x8c96aa, 0.22);
+    const sdRubber  = mat.rubber(0x0d0e14);
+    const sdLens    = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff, transparent: true, opacity: 0.22,
+        roughness: 0.08, metalness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.08
+    });
+
+    // Weighted non-slip desktop stand base + subtle RGB under-trim
+    box(0.200, 0.010, 0.136, sdRubber, 0, 0.005, -0.004, sd);
+    box(0.194, 0.004, 0.130, rgbMat(1.2), 0, 0.011, -0.004, sd).castShadow = false;
+    // Angled rear aluminum cradle wedge supporting the deck
+    const sdCradle = box(0.172, 0.068, 0.068, sdMetal, 0, 0.044, -0.036, sd);
+    sdCradle.rotation.x = 0.42;
+    // Recessed USB-C connector + braided cable routing cleanly toward desk rear
+    cyl(0.0055, 0.0055, 0.018, 10, sdMetal, 0, 0.026, -0.072, sd).rotation.x = Math.PI / 2;
+    const sdCable = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.025, -0.078),
+            new THREE.Vector3(0, 0.010, -0.14),
+            new THREE.Vector3(0.05, 0.005, -0.26),
+            new THREE.Vector3(0.02, 0.005, -0.42)
+        ]), 14, 0.0032, 6, false),
+        sdRubber
+    );
+    sdCable.castShadow = false;
+    sd.add(sdCable);
+
+    // Tilted Stream Deck+ main faceplate (angled ~33 deg toward the desk chair)
+    const sdFace = new THREE.Group();
+    sdFace.position.set(0, 0.064, 0.006);
+    sdFace.rotation.x = 0.58;
+    sd.add(sdFace);
+
+    // Matte beveled chassis + brushed gunmetal side trim rails
+    box(0.214, 0.020, 0.158, sdShell, 0, 0, 0, sdFace);
+    box(0.008, 0.022, 0.156, sdMetal, -0.107, 0.001, 0, sdFace);
+    box(0.008, 0.022, 0.156, sdMetal,  0.107, 0.001, 0, sdFace);
+    box(0.218, 0.005, 0.008, sdMetal, 0, 0.009, -0.078, sdFace).castShadow = false;
+    box(0.218, 0.005, 0.008, sdMetal, 0, 0.009,  0.078, sdFace).castShadow = false;
+    // Tiny illuminated status indicator LED in top-right corner
+    sph(0.0028, 8, mat.emissive(NEON.lime, 2.2), 0.094, 0.011, -0.070, sdFace).castShadow = false;
+
+    // Procedural high-res 5x3 LCD key icons canvas (15 iconic cyber/creator shortcuts)
+    const sdKeys = [
+        { lbl: 'LIVE', sym: '●', col: '#ff2a78', bg: '#2b091a' },
+        { lbl: 'MIC',  sym: '🎙', col: '#00f3ff', bg: '#07222e' },
+        { lbl: 'CAM',  sym: '🎥', col: '#39ff14', bg: '#0b2610' },
+        { lbl: 'VPN',  sym: '🛡', col: '#38bdf8', bg: '#0a1f36' },
+        { lbl: 'LOCK', sym: '🔒', col: '#fff01f', bg: '#2a2408' },
+        { lbl: 'SOC',  sym: '📡', col: '#39ff14', bg: '#092413' },
+        { lbl: 'SFX',  sym: '⚡', col: '#f472b6', bg: '#2b0e24' },
+        { lbl: 'RGB',  sym: '🌈', col: '#c084fc', bg: '#221036' },
+        { lbl: 'IGGY', sym: '🐾', col: '#00f3ff', bg: '#082630' },
+        { lbl: 'CLI',  sym: '>_', col: '#39ff14', bg: '#071f0e' },
+        { lbl: 'NET',  sym: '🔌', col: '#22d3ee', bg: '#07242b' },
+        { lbl: 'MUTE', sym: '🔇', col: '#fb7185', bg: '#2b0d17' },
+        { lbl: 'REC',  sym: '⏺', col: '#f97316', bg: '#2c1408' },
+        { lbl: 'CHAT', sym: '💬', col: '#a855f7', bg: '#1e1033' },
+        { lbl: 'BOSS', sym: '★', col: '#facc15', bg: '#2b2207' }
+    ];
+    const sdKeyCanvas = document.createElement('canvas');
+    sdKeyCanvas.width = 512; sdKeyCanvas.height = 312;
+    const skx = sdKeyCanvas.getContext('2d');
+    skx.fillStyle = '#07080d';
+    skx.fillRect(0, 0, 512, 312);
+    const cellW = 512 / 5, cellH = 312 / 3;
+    sdKeys.forEach(function (k, idx) {
+        const colIdx = idx % 5, rowIdx = Math.floor(idx / 5);
+        const x = colIdx * cellW + 7, y = rowIdx * cellH + 7;
+        const w = cellW - 14, h = cellH - 14;
+        // Rounded glowing LCD key tile
+        skx.fillStyle = k.bg;
+        skx.strokeStyle = k.col;
+        skx.lineWidth = 3;
+        skx.beginPath();
+        skx.roundRect(x, y, w, h, 10);
+        skx.fill();
+        skx.stroke();
+        // Top highlight gloss bar
+        skx.fillStyle = 'rgba(255,255,255,0.10)';
+        skx.fillRect(x + 6, y + 5, w - 12, 12);
+        // Center icon glyph
+        skx.fillStyle = k.col;
+        skx.font = 'bold 34px sans-serif';
+        skx.textAlign = 'center';
+        skx.textBaseline = 'middle';
+        skx.fillText(k.sym, x + w / 2, y + h * 0.42);
+        // Bottom crisp pixel label
+        skx.fillStyle = '#f8fafc';
+        skx.font = 'bold 16px monospace';
+        skx.fillText(k.lbl, x + w / 2, y + h * 0.80);
+    });
+    const sdKeyTex = new THREE.CanvasTexture(sdKeyCanvas);
+    sdKeyTex.colorSpace = THREE.SRGBColorSpace;
+    sdKeyTex.anisotropy = 4;
+    const sdKeyPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.184, 0.088),
+        new THREE.MeshStandardMaterial({
+            map: sdKeyTex, emissiveMap: sdKeyTex,
+            emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.92,
+            roughness: 0.18, metalness: 0.05
+        })
+    );
+    sdKeyPanel.rotation.x = -Math.PI / 2;
+    sdKeyPanel.position.set(0, 0.0112, -0.028);
+    sdFace.add(sdKeyPanel);
+
+    // Physical raised translucent glossy acrylic keycaps + dark bezel grid dividers over the 15 LCD tiles
+    for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 5; c++) {
+            const kx = -0.0736 + c * 0.0368;
+            const kz = -0.0573 + r * 0.0293;
+            const cap = box(0.0295, 0.0055, 0.0225, sdLens, kx, 0.0142, kz, sdFace);
+            cap.castShadow = false;
+        }
     }
-    const mugG = new THREE.Group(); mugG.position.set(1.05, 0.8, 0.34); g.add(mugG);
-    cyl(0.046, 0.040, 0.105, 24, mat.plastic(0xe8eef5, 0.35), 0, 0.055, 0, mugG);
-    cyl(0.040, 0.040, 0.006, 20, mat.plastic(0x4a2d1a, 0.3), 0, 0.106, 0, mugG);
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 8, 18, Math.PI * 1.3),
-                                  mat.plastic(0xe8eef5, 0.35));
-    handle.position.set(0.055, 0.058, 0); handle.rotation.y = Math.PI / 2; mugG.add(handle);
+    // Dark physical grid dividers between key columns & rows
+    for (let c = 1; c < 5; c++) {
+        box(0.0032, 0.0038, 0.090, sdShell, -0.092 + c * 0.0368, 0.0122, -0.028, sdFace).castShadow = false;
+    }
+    for (let r = 1; r < 3; r++) {
+        box(0.186, 0.0038, 0.0032, sdShell, 0, 0.0122, -0.072 + r * 0.0293, sdFace).castShadow = false;
+    }
+
+    // Dynamic OLED Touch Strip (Stream Deck+ style 4-channel telemetry bar!)
+    const sdOledCanvas = document.createElement('canvas');
+    sdOledCanvas.width = 512; sdOledCanvas.height = 64;
+    const ox = sdOledCanvas.getContext('2d');
+    ox.fillStyle = '#05070f';
+    ox.fillRect(0, 0, 512, 64);
+    const oledCh = [
+        { name: 'MIC GAIN', val: '82%', pct: 0.82, col: '#00f3ff' },
+        { name: 'SFX BUS',  val: '64%', pct: 0.64, col: '#ff00a0' },
+        { name: 'BOOMBOX',  val: '90%', pct: 0.90, col: '#39ff14' },
+        { name: 'ROOM RGB', val: '75%', pct: 0.75, col: '#fff01f' }
+    ];
+    oledCh.forEach(function (ch, idx) {
+        const bx = idx * 128;
+        if (idx > 0) {
+            ox.fillStyle = 'rgba(255,255,255,0.14)';
+            ox.fillRect(bx, 6, 2, 52);
+        }
+        ox.fillStyle = ch.col;
+        ox.font = 'bold 14px monospace';
+        ox.fillText(ch.name, bx + 10, 22);
+        ox.fillStyle = '#ffffff';
+        ox.font = 'bold 13px monospace';
+        ox.fillText(ch.val, bx + 92, 22);
+        // Channel level bar
+        ox.fillStyle = '#1b2030';
+        ox.fillRect(bx + 10, 34, 108, 16);
+        ox.fillStyle = ch.col;
+        ox.fillRect(bx + 10, 34, Math.round(108 * ch.pct), 16);
+    });
+    const sdOledTex = new THREE.CanvasTexture(sdOledCanvas);
+    sdOledTex.colorSpace = THREE.SRGBColorSpace;
+    const sdOled = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.184, 0.019),
+        new THREE.MeshStandardMaterial({
+            map: sdOledTex, emissiveMap: sdOledTex,
+            emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.05,
+            roughness: 0.12, metalness: 0.08
+        })
+    );
+    sdOled.rotation.x = -Math.PI / 2;
+    sdOled.position.set(0, 0.0114, 0.028);
+    sdFace.add(sdOled);
+
+    // 4 Knurled Metallic Rotary Encoder Dials with color-coded glowing halo rings
+    const dialColors = [NEON.cyan, NEON.pink, NEON.lime, NEON.yellow];
+    dialColors.forEach(function (dCol, i) {
+        const dx = -0.069 + i * 0.046;
+        const dz = 0.056;
+        // Glowing base halo ring around each dial
+        const dRing = new THREE.Mesh(new THREE.TorusGeometry(0.0145, 0.0018, 6, 20), mat.emissive(dCol, 1.9));
+        dRing.rotation.x = Math.PI / 2;
+        dRing.position.set(dx, 0.0115, dz);
+        dRing.castShadow = false;
+        sdFace.add(dRing);
+        // Knurled metallic rotary knob + brushed silver cap + indicator tick
+        cyl(0.0125, 0.0132, 0.016, 18, sdMetal, dx, 0.0185, dz, sdFace);
+        cyl(0.0108, 0.0112, 0.003, 18, sdSilver, dx, 0.0272, dz, sdFace).castShadow = false;
+        box(0.0022, 0.0018, 0.006, mat.emissive(dCol, 1.8), dx, 0.0290, dz - 0.004, sdFace).castShadow = false;
+    });
+
+    sd.name = 'cyberStreamDeck';
+    interactive(sd, '🎛️ CYBER STREAM DECK+ // MACRO & STUDIO LIGHTING',
+                function () {
+                    window.playSfx && window.playSfx('click');
+                    window.showToast && window.showToast('🎛️ Cyber Stream Deck+: Studio Macro & RGB Control ready!');
+                    window.openWindow && window.openWindow('win-decor');
+                }, NEON.cyan);
+
+    // --- Ultra-Accurate Extruded-Bevel Nintendo 64 (N64) 3-Prong Trident Controller on left side of desk
+    const n64 = new THREE.Group();
+    n64.position.set(-1.28, 0.80, 0.42);
+    n64.rotation.y = 0.28;
+    g.add(n64);
+
+    const n64Gray    = mat.plastic(0x9ea5b1, 0.38);
+    const n64BotGray = mat.plastic(0x7e8592, 0.44);
+    const n64Dark    = mat.plastic(0x4a505d, 0.46);
+    const n64Stick   = mat.plastic(0xd8dde6, 0.34);
+    const n64Blue    = mat.plastic(0x1d4ed8, 0.26);
+    const n64Green   = mat.plastic(0x15803d, 0.26);
+    const n64Yellow  = mat.plastic(0xfacc15, 0.26);
+    const n64Red     = mat.plastic(0xef4444, 0.26);
+
+    // Authentic unified M-shaped N64 silhouette via smooth bezier Shape + beveled ExtrudeGeometry
+    const n64Shape = new THREE.Shape();
+    n64Shape.moveTo(0, -0.068);
+    // Right top bridge -> sweeping right shoulder & rounded button pod
+    n64Shape.bezierCurveTo(0.052, -0.068, 0.098, -0.056, 0.100, -0.016);
+    // Right prong outer taper -> rounded tip -> inner edge
+    n64Shape.bezierCurveTo(0.102, 0.022, 0.088, 0.072, 0.074, 0.092);
+    n64Shape.bezierCurveTo(0.066, 0.102, 0.050, 0.100, 0.045, 0.086);
+    n64Shape.bezierCurveTo(0.039, 0.064, 0.038, 0.030, 0.034, 0.018);
+    // Deep smooth U-notch between right & center prongs
+    n64Shape.bezierCurveTo(0.030, 0.008, 0.024, 0.008, 0.022, 0.020);
+    // Center prong straight downward grip + rounded tip
+    n64Shape.bezierCurveTo(0.021, 0.054, 0.020, 0.086, 0.013, 0.098);
+    n64Shape.bezierCurveTo(0.006, 0.106, -0.006, 0.106, -0.013, 0.098);
+    n64Shape.bezierCurveTo(-0.020, 0.086, -0.021, 0.054, -0.022, 0.020);
+    // Deep smooth U-notch between center & left prongs
+    n64Shape.bezierCurveTo(-0.024, 0.008, -0.030, 0.008, -0.034, 0.018);
+    // Left prong inner edge -> rounded tip -> outer taper
+    n64Shape.bezierCurveTo(-0.038, 0.030, -0.039, 0.064, -0.045, 0.086);
+    n64Shape.bezierCurveTo(-0.050, 0.100, -0.066, 0.102, -0.074, 0.092);
+    n64Shape.bezierCurveTo(-0.088, 0.072, -0.102, 0.022, -0.100, -0.016);
+    // Left rounded shoulder -> back to top bridge center
+    n64Shape.bezierCurveTo(-0.098, -0.056, -0.052, -0.068, 0, -0.068);
+
+    const n64Geo = new THREE.ExtrudeGeometry(n64Shape, {
+        depth: 0.014,
+        bevelEnabled: true,
+        bevelThickness: 0.008,
+        bevelSize: 0.0065,
+        bevelSegments: 4,
+        curveSegments: 16
+    });
+    const n64Body = new THREE.Mesh(n64Geo, [n64Gray, n64BotGray]);
+    n64Body.rotation.x = Math.PI / 2;
+    n64Body.position.y = 0.022;
+    n64Body.castShadow = true;
+    n64Body.receiveShadow = true;
+    n64.add(n64Body);
+
+    // Subtle contoured L & R shoulder trigger bumpers hugging top-left and top-right curves
+    [-1, 1].forEach(function (s) {
+        const bumper = box(0.048, 0.011, 0.014, n64Dark, s * 0.062, 0.021, -0.069, n64);
+        bumper.rotation.y = -s * 0.24;
+    });
+    // Classic recessed oval "Nintendo" forehead emblem badge above START
+    cyl(0.016, 0.016, 0.003, 18, n64BotGray, 0, 0.0305, -0.046, n64).scale.set(1.35, 1, 0.55);
+    // Bright crimson-red circular START button centered right above the joystick well
+    cyl(0.0085, 0.0092, 0.008, 16, n64Red, 0, 0.032, -0.022, n64).castShadow = false;
+    // Authentic dark recessed octagonal analog gate + slender tall N64 gray joystick & concentric thumb cap
+    cyl(0.0165, 0.018, 0.005, 8, n64Dark, 0, 0.031, 0.020, n64).castShadow = false;
+    cyl(0.0045, 0.0058, 0.024, 14, n64Stick, 0, 0.042, 0.020, n64);
+    cyl(0.0118, 0.0095, 0.0055, 16, n64Stick, 0, 0.054, 0.020, n64);
+    const stickRing = new THREE.Mesh(new THREE.TorusGeometry(0.0075, 0.0012, 6, 16), n64BotGray);
+    stickRing.rotation.x = Math.PI / 2; stickRing.position.set(0, 0.0568, 0.020); stickRing.castShadow = false;
+    n64.add(stickRing);
+    // Left wing: raised circular D-pad dish + crisp dark-gray + D-pad cross
+    cyl(0.024, 0.026, 0.004, 18, n64BotGray, -0.066, 0.031, -0.016, n64).castShadow = false;
+    box(0.036, 0.008, 0.011, n64Dark, -0.066, 0.035, -0.016, n64).castShadow = false;
+    box(0.011, 0.008, 0.036, n64Dark, -0.066, 0.035, -0.016, n64).castShadow = false;
+    // Right wing: authentic N64 button layout — Green B (upper-left), Blue A (lower-right), 4 Yellow C-buttons diamond!
+    cyl(0.0092, 0.0096, 0.0085, 16, n64Green, 0.048, 0.033, -0.008, n64).castShadow = false; // B (green)
+    cyl(0.0092, 0.0096, 0.0085, 16, n64Blue,  0.062, 0.033,  0.007, n64).castShadow = false; // A (blue)
+    [[0.075, -0.036], [0.075, -0.014], [0.063, -0.025], [0.087, -0.025]].forEach(function (cp) {
+        cyl(0.0056, 0.0060, 0.008, 14, n64Yellow, cp[0], 0.033, cp[1], n64).castShadow = false;
+    });
+    // Top strain-relief collar + authentic gray N64 cord exiting center top
+    cyl(0.006, 0.0075, 0.016, 10, n64Dark, 0, 0.017, -0.078, n64).rotation.x = Math.PI / 2;
+    const n64Cord = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.016, -0.084),
+            new THREE.Vector3(-0.01, 0.006, -0.15),
+            new THREE.Vector3(0.05, 0.005, -0.23),
+            new THREE.Vector3(0.01, 0.005, -0.34)
+        ]), 14, 0.0028, 6, false),
+        n64Dark
+    );
+    n64Cord.castShadow = false;
+    n64.add(n64Cord);
+
+    n64.name = 'n64Controller';
+    interactive(n64, '🎮 NINTENDO 64 CONTROLLER // LAUNCH CYBER GP RACING',
+                function () {
+                    window.playSfx && window.playSfx('click');
+                    if (window.openCyberGP) window.openCyberGP();
+                    else if (window.openCyberArcadeGame) window.openCyberArcadeGame('racer');
+                }, NEON.pink);
+
+    // --- Handcrafted Wooden Coaster + Plain White Ceramic Coffee Mug
+    const mugG = new THREE.Group();
+    mugG.position.set(1.05, 0.80, 0.34);
+    mugG.rotation.y = 0.25;
+    g.add(mugG);
+    // Warm turned natural oak/walnut round wooden coaster beneath the mug
+    const woodCoasterOuter = mat.plastic(0xa97142, 0.62);
+    const woodCoasterInset = mat.plastic(0x7c4e29, 0.72);
+    cyl(0.060, 0.063, 0.008, 24, woodCoasterOuter, 0, 0.004, 0, mugG);
+    cyl(0.052, 0.052, 0.002, 24, woodCoasterInset, 0, 0.0082, 0, mugG).castShadow = false;
+    const mugCeramic = mat.plastic(0xf6f8fb, 0.22);
+    // Plain glossy white ceramic body + thick rounded lip torus (resting cleanly on wooden coaster!)
+    cyl(0.047, 0.043, 0.108, 24, mugCeramic, 0, 0.062, 0, mugG);
+    const mugLip = new THREE.Mesh(new THREE.TorusGeometry(0.0445, 0.0045, 8, 24), mugCeramic);
+    mugLip.rotation.x = Math.PI / 2; mugLip.position.y = 0.116; mugLip.castShadow = false; mugG.add(mugLip);
+    // Rich dark-roast espresso coffee surface cleanly visible right inside the ceramic lip + warm crema ring
+    cyl(0.0415, 0.0415, 0.004, 22, mat.plastic(0x2b160b, 0.14), 0, 0.1162, 0, mugG).castShadow = false;
+    const crema = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.0028, 6, 20), mat.plastic(0x9c6132, 0.40));
+    crema.rotation.x = Math.PI / 2; crema.position.y = 0.1185; crema.castShadow = false; mugG.add(crema);
+    // Properly oriented & fused plain white C-shaped ceramic handle
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.0072, 10, 22, Math.PI), mugCeramic);
+    handle.position.set(0.043, 0.064, 0);
+    handle.rotation.z = -Math.PI / 2;
+    handle.castShadow = true;
+    mugG.add(handle);
 
     // --- Cyber Ergonomic Mesh Office Chair (replaces ArmChair_01 with sleek cyber seating)
     const ch = group('ArmChair_01', -1.85, 0, -1.05);
@@ -5955,9 +6727,7 @@ const MODEL_PLAN = [
     // CRT TV front screen (local +Z) aimed directly at the floor seat cushion & Habitat Pod!
     ['Television_01',             [ 3.50, 0.68,  0.58], -1.51,  1.00,
      '📺 CRT TV + GAMECUBE // PLAY CRITTER SMASH MELEE', 'tv', NEON.cyan, [-0.25, 0, -0.10]],
-    // Gamepad rests cleanly on the left desk edge (moved clear of the new wall-mounted Network Rack)
-    ['gamepad',                   [-3.20, 0.82, -2.54],  0.40,  0.85,
-     '\ud83c\udfce\ufe0f CYBER GP // RACING COCKPIT', 'cybergp', NEON.pink],
+    // (Old SNES 'gamepad' GLB replaced by custom procedural Nintendo 64 3-prong controller on the desk!)
     // (desk_lamp_arm_01 replaced by custom John Deere Tractor Lamp on the PC desk!)
     ['modern_wooden_cabinet',     [ 3.50, 0,     1.25],  1.571, 1.00, null, null, null,
      [-0.25, 0, -0.10]],
