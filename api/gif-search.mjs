@@ -542,8 +542,8 @@ async function searchOpenverse(query, limit) {
     if (!url || !/\.gif$/i.test(url) || url.length > 260) continue;
     if (row?.mature) continue;
     const title = String(row?.title || "GIF").replace(/^File:/i, "").replace(/\.gif$/i, "").replace(/_/g, " ").trim();
-    // Skip political flags/maps/charts when searching reaction GIFs
-    if (/\b(flag of|map of|coat of arms|d[eé]partement|elections?)\b/i.test(title)) continue;
+    // Skip political flags, technical graphs, medical scans, and static-looking diagrams
+    if (/\b(flag of|map of|coat of arms|d[eé]partement|elections?|diagram|plot|graph|chart|query|screenshot|wikidata|ultrasound|mri|ct scan|algorithm|wigner|function of|distribution|equation|calendar|calendari)\b/i.test(title)) continue;
     filtered.push({
       id: `ov-${row.id || filtered.length}`,
       title,

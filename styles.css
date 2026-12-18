@@ -4816,10 +4816,12 @@ body.menu-open .nav-links {
 .article-gif-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.45rem;
-  max-height: 17.5rem;
+  grid-auto-rows: 124px;
+  align-content: start;
+  gap: 0.5rem;
+  max-height: 19rem;
   overflow-y: auto;
-  padding-right: 0.15rem;
+  padding: 0.15rem 0.25rem 0.15rem 0;
 }
 
 .article-gif-tile {
@@ -4827,12 +4829,14 @@ body.menu-open .nav-links {
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 4 / 3;
-  padding: 0;
+  width: 100%;
+  height: 124px;
+  min-height: 0;
+  padding: 0.25rem;
   border: 1px solid rgba(12, 44, 61, 0.1);
   border-radius: 12px;
   overflow: hidden;
-  background: #eef4f8;
+  background: #f1f6fa;
   cursor: pointer;
   transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
@@ -4848,7 +4852,7 @@ body.menu-open .nav-links {
 .article-gif-tile img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -5044,7 +5048,12 @@ body.menu-open .nav-links {
 @media (max-width: 560px) {
   .article-gif-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-height: 14.5rem;
+    grid-auto-rows: 108px;
+    max-height: 15.5rem;
+  }
+
+  .article-gif-tile {
+    height: 108px;
   }
 
   .article-comment-media-img {
