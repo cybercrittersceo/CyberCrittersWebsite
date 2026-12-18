@@ -3513,6 +3513,10 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function setUnlockedState(value) {
+    if (!value) {
+      clearPublishToken();
+    }
+
     if (!canUseSessionStorage) {
       fallbackUnlocked = value;
       return;
@@ -4096,16 +4100,29 @@ document.addEventListener("DOMContentLoaded", function () {
   function isSafeUrl(url, type) {
     var value = String(url || "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
     var relativePathPattern = /^[a-z0-9][a-z0-9._/-]*$/i;
+    var parsed;
 
     if (!value || /^\/\//.test(value)) {
       return false;
     }
 
-    if (type === "src") {
-      return /^(https?:\/\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,|\/(?!\/)|\.\/|\.\.\/)/i.test(value) || relativePathPattern.test(value);
+    if (/^https?:\/\//i.test(value)) {
+      try {
+        parsed = new URL(value);
+        if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || parsed.username || parsed.password) {
+          return false;
+        }
+        return true;
+      } catch (error) {
+        return false;
+      }
     }
 
-    return /^(https?:\/\/|mailto:|tel:|#|\/(?!\/)|\.\/|\.\.\/)/i.test(value) || relativePathPattern.test(value);
+    if (type === "src") {
+      return /^(data:image\/(?:png|jpe?g|gif|webp|avif);base64,|\/(?!\/)|\.\/|\.\.\/)/i.test(value) || relativePathPattern.test(value);
+    }
+
+    return /^(mailto:|tel:|#|\/(?!\/)|\.\/|\.\.\/)/i.test(value) || relativePathPattern.test(value);
   }
 
   function normalizeLegacyFontNode(fontNode) {
@@ -4215,21 +4232,26 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function insertHtmlAtCursor(editor, html) {
+    var safeHtml = sanitizeArticleMarkup(html);
     var selection = window.getSelection();
     var range;
     var fragment;
     var lastNode;
 
+    if (!safeHtml) {
+      return;
+    }
+
     focusEditor(editor);
 
     if (!selection || !selection.rangeCount || !editor.contains(selection.anchorNode)) {
-      editor.insertAdjacentHTML("beforeend", html);
+      editor.insertAdjacentHTML("beforeend", safeHtml);
       return;
     }
 
     range = selection.getRangeAt(0);
     range.deleteContents();
-    fragment = range.createContextualFragment(html);
+    fragment = range.createContextualFragment(safeHtml);
     lastNode = fragment.lastChild;
     range.insertNode(fragment);
 

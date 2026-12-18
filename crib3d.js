@@ -71,13 +71,25 @@ const host = document.getElementById('crib3d');
 
 function fail(msg) {
     if (!host) return;
-    host.innerHTML =
-        '<div class="absolute inset-0 flex items-center justify-center p-6 text-center">' +
-        '<div class="max-w-md border-2 border-[#ff00a0] bg-[#120b24]/95 p-5 rounded">' +
-        '<div class="font-pixel text-[11px] text-[#ff00a0] mb-2">3D ROOM UNAVAILABLE</div>' +
-        '<p class="text-sm text-cyan-100">' + msg + '</p>' +
-        '<p class="text-xs text-gray-400 mt-2">Everything else on this page still works — use the desktop icons and taskbar.</p>' +
-        '</div></div>';
+    host.textContent = '';
+    const outer = document.createElement('div');
+    outer.className = 'absolute inset-0 flex items-center justify-center p-6 text-center';
+    const card = document.createElement('div');
+    card.className = 'max-w-md border-2 border-[#ff00a0] bg-[#120b24]/95 p-5 rounded';
+    const title = document.createElement('div');
+    title.className = 'font-pixel text-[11px] text-[#ff00a0] mb-2';
+    title.textContent = '3D ROOM UNAVAILABLE';
+    const detail = document.createElement('p');
+    detail.className = 'text-sm text-cyan-100';
+    detail.textContent = String(msg == null ? '' : msg);
+    const hint = document.createElement('p');
+    hint.className = 'text-xs text-gray-400 mt-2';
+    hint.textContent = 'Everything else on this page still works — use the desktop icons and taskbar.';
+    card.appendChild(title);
+    card.appendChild(detail);
+    card.appendChild(hint);
+    outer.appendChild(card);
+    host.appendChild(outer);
     const bar = document.getElementById('crib3dLoader');
     if (bar) bar.style.display = 'none';
 }
@@ -5407,154 +5419,405 @@ function buildClawMachine() {
     return g;
 }
 
-/* ---- 9E. NINTENDO GAMECUBE + GAMECUBE GAMES (3.50, 0.68, 1.92) ----------
-   Replaces the generic console on the TV cabinet with an unmistakable Indigo
-   Purple GameCube, indigo controller, and a neat row & stack of GameCube game
-   cases right next to the CRT TV! */
+/* ---- 9E. NINTENDO GAMECUBE (DOL-001 INDIGO) + REAL GAMECUBE GAMES --------
+   Museum-accurate Indigo Nintendo GameCube beside the CRT TV & King of Red
+   Lions, complete with recessed controller faceplate, 4 ports (Port 1 plugged
+   into a detailed Indigo controller!), Memory Card 251 in Slot A, side vents,
+   Power/Reset/Open buttons, glowing amber LED, rear black carrying handle,
+   and 5 REAL GameCube games starring The Legend of Zelda: The Wind Waker! */
 function buildGameCubeStation() {
-    // Original spot on the wooden cabinet beside the CRT TV!
     const g = group('gameCubeStation', 3.48, 0.68, 1.92);
     g.rotation.y = -Math.PI / 2;
 
-    const indigo   = mat.plastic(0x4b3ea8, 0.36);
-    const indigoDk = mat.plastic(0x362c82, 0.44);
-    const faceGrey = mat.plastic(0xc8cdd8, 0.45);
-    const darkSlot = mat.plastic(0x16161e, 0.55);
-    const blackMat = mat.plastic(0x14141a, 0.38);
+    const indigo   = mat.plastic(0x4f43a8, 0.34); // Authentic DOL-001 Indigo Purple
+    const indigoDk = mat.plastic(0x372d80, 0.42); // Recessed lid & seam shadow
+    const indigoLt = mat.plastic(0x6357bf, 0.30); // Highlight trim & memory card
+    const faceGrey = mat.plastic(0xcbd0dc, 0.44); // Authentic cool light-grey faceplate & buttons
+    const midGrey  = mat.plastic(0x8e95a5, 0.46); // Port inner rings & memory flap edge
+    const darkSlot = mat.plastic(0x14151c, 0.56); // Deep recesses, vents & port sockets
+    const blackMat = mat.plastic(0x121218, 0.36); // DVD cases, rubber feet & rear handle
 
-    // Main Indigo GameCube chassis (slightly hero-scaled so details pop cleanly on the cabinet)
+    // === 1. MUSEUM-ACCURATE INDIGO NINTENDO GAMECUBE (DOL-001) ===
     const gc = new THREE.Group();
-    gc.position.set(-0.14, 0, 0.02);
+    gc.position.set(-0.15, 0, -0.02);
     g.add(gc);
 
-    // Base rubber feet + cube body
-    box(0.24, 0.19, 0.24, indigo, 0, 0.105, 0, gc);
-    // Side fan vent grilles (dark slats on left & right flanks)
-    for (const sx of [-0.121, 0.121]) {
-        box(0.008, 0.11, 0.14, darkSlot, sx, 0.105, -0.01, gc).castShadow = false;
-    }
-    // Iconic top disc lid circle + glossy black center jewel ("NINTENDO GAMECUBE")
-    cyl(0.098, 0.100, 0.010, 26, indigoDk, 0, 0.203, 0, gc);
+    // 4 rubber corner feet + stepped dark lower expansion skirt (Game Boy Player base lip)
+    [[-0.095, -0.095], [0.095, -0.095], [-0.095, 0.095], [0.095, 0.095]].forEach(function (ft) {
+        cyl(0.015, 0.017, 0.008, 12, blackMat, ft[0], 0.004, ft[1], gc).castShadow = false;
+    });
+    box(0.230, 0.016, 0.242, darkSlot, 0, 0.014, 0, gc);
+    // Main Indigo cube shell with subtle horizontal top-bezel seam & rounded vertical corner rails
+    box(0.242, 0.162, 0.252, indigo, 0, 0.102, 0, gc);
+    box(0.246, 0.005, 0.256, indigoDk, 0, 0.168, 0, gc).castShadow = false; // top lid seam groove
+    box(0.238, 0.016, 0.248, indigo, 0, 0.184, 0, gc);                     // upper cap tier
+
+    // Authentic recessed side cooling vents with individual horizontal louver slats!
+    [-1, 1].forEach(function (s) {
+        const sx = s * 0.122;
+        box(0.006, 0.104, 0.132, darkSlot, sx, 0.098, -0.012, gc).castShadow = false;
+        // 7 crisp horizontal indigo-dark vent louvers across each flank
+        for (let v = 0; v < 7; v++) {
+            box(0.009, 0.0055, 0.128, indigoDk, sx, 0.056 + v * 0.014, -0.012, gc).castShadow = false;
+        }
+    });
+
+    // Iconic Top Disc Lid Circle + Raised Bezel + Glossy Black Center Jewel ("NINTENDO GAMECUBE" + Isometric G-Cube!)
+    cyl(0.098, 0.101, 0.009, 32, indigoDk, 0, 0.195, -0.008, gc);
+    cyl(0.092, 0.094, 0.006, 32, indigo,   0, 0.199, -0.008, gc).castShadow = false;
+    // Glossy jet-black circular center jewel with real isometric purple G-cube logo!
     const jewelCv = document.createElement('canvas');
-    jewelCv.width = 128; jewelCv.height = 128;
+    jewelCv.width = 256; jewelCv.height = 256;
     const jx = jewelCv.getContext('2d');
-    jx.fillStyle = '#090910'; jx.fillRect(0, 0, 128, 128);
-    jx.strokeStyle = '#6c5ce7'; jx.lineWidth = 6;
-    jx.beginPath(); jx.arc(64, 64, 56, 0, Math.PI * 2); jx.stroke();
-    jx.fillStyle = '#e2e8f0'; jx.font = 'bold 15px monospace'; jx.textAlign = 'center';
-    jx.fillText('NINTENDO', 64, 54);
-    jx.fillStyle = '#a29bfe'; jx.font = 'bold 16px monospace';
-    jx.fillText('GAMECUBE', 64, 78);
+    jx.fillStyle = '#07070c'; jx.fillRect(0, 0, 256, 256);
+    jx.strokeStyle = '#5f52c7'; jx.lineWidth = 8;
+    jx.beginPath(); jx.arc(128, 128, 118, 0, Math.PI * 2); jx.stroke();
+    // Iconic isometric GameCube "G" cube emblem
+    jx.strokeStyle = '#7c6ff0'; jx.fillStyle = '#6c5ce7'; jx.lineWidth = 10;
+    jx.beginPath();
+    jx.moveTo(128, 42); jx.lineTo(176, 68); jx.lineTo(176, 124); jx.lineTo(128, 150);
+    jx.lineTo(80, 124); jx.lineTo(80, 68); jx.closePath();
+    jx.stroke();
+    // Inner cube faces for unmistakable G-cube silhouette
+    jx.fillStyle = '#a29bfe';
+    jx.beginPath(); jx.moveTo(128, 68); jx.lineTo(154, 82); jx.lineTo(128, 96); jx.lineTo(102, 82); jx.closePath(); jx.fill();
+    jx.fillStyle = '#5c4fd6';
+    jx.beginPath(); jx.moveTo(102, 84); jx.lineTo(126, 98); jx.lineTo(126, 126); jx.lineTo(102, 112); jx.closePath(); jx.fill();
+    jx.fillStyle = '#e2e8f0'; jx.font = 'bold 20px sans-serif'; jx.textAlign = 'center';
+    jx.fillText('NINTENDO', 128, 182);
+    jx.fillStyle = '#a29bfe'; jx.font = 'bold 24px sans-serif';
+    jx.fillText('GAMECUBE', 128, 210);
     const jewelTex = new THREE.CanvasTexture(jewelCv);
     jewelTex.colorSpace = THREE.SRGBColorSpace;
     const jewel = new THREE.Mesh(
-        new THREE.CircleGeometry(0.044, 22),
-        new THREE.MeshBasicMaterial({ map: jewelTex })
+        new THREE.CircleGeometry(0.046, 28),
+        new THREE.MeshStandardMaterial({ map: jewelTex, roughness: 0.12, metalness: 0.15 })
     );
     jewel.rotation.x = -Math.PI / 2;
-    jewel.position.set(0, 0.210, 0);
+    jewel.position.set(0, 0.2035, -0.008);
     gc.add(jewel);
 
-    // Power, Reset, and Open circular grey buttons + glowing amber Power LED on top!
-    cyl(0.016, 0.017, 0.014, 14, faceGrey, -0.088, 0.205,  0.072, gc).castShadow = false; // Power
-    cyl(0.011, 0.012, 0.012, 12, faceGrey, -0.088, 0.204,  0.030, gc).castShadow = false; // Reset
-    cyl(0.016, 0.017, 0.014, 14, faceGrey,  0.088, 0.205,  0.072, gc).castShadow = false; // Open
-    const pwrLed = box(0.018, 0.008, 0.014, mat.emissive(0xff8c00, 2.5), 0, 0.206, 0.092, gc);
+    // Authentic DOL-001 Top Buttons: Large POWER (front-left), smaller RESET (mid-left), Large OPEN (front-right) + Amber Power LED!
+    cyl(0.0175, 0.0185, 0.011, 18, faceGrey, -0.088, 0.196,  0.078, gc).castShadow = false; // POWER
+    cyl(0.014,  0.014,  0.002, 16, midGrey,  -0.088, 0.202,  0.078, gc).castShadow = false;
+    cyl(0.0105, 0.0115, 0.010, 14, faceGrey, -0.088, 0.196,  0.032, gc).castShadow = false; // RESET (smaller behind Power!)
+    cyl(0.0175, 0.0185, 0.011, 18, faceGrey,  0.088, 0.196,  0.078, gc).castShadow = false; // OPEN
+    cyl(0.014,  0.014,  0.002, 16, midGrey,   0.088, 0.202,  0.078, gc).castShadow = false;
+    // Iconic front-center glowing amber-orange Power LED prism!
+    box(0.022, 0.006, 0.014, darkSlot, 0, 0.195, 0.104, gc).castShadow = false;
+    const pwrLed = box(0.016, 0.005, 0.010, mat.emissive(0xff8400, 2.8), 0, 0.198, 0.104, gc);
     pwrLed.castShadow = false;
 
-    // Signature curved black carrying handle on the back (-Z)
-    box(0.16, 0.020, 0.022, blackMat, 0, 0.165, -0.145, gc);
-    for (const sx of [-0.070, 0.070]) {
-        box(0.022, 0.020, 0.048, blackMat, sx, 0.165, -0.125, gc);
-    }
+    // Iconic Molded Black Rear Carrying Handle (-Z) + Recessed Back AV/Power Port Panel
+    box(0.168, 0.018, 0.020, blackMat, 0, 0.158, -0.156, gc);
+    [-0.074, 0.074].forEach(function (sx) {
+        box(0.020, 0.018, 0.056, blackMat, sx, 0.158, -0.136, gc);
+    });
+    box(0.175, 0.058, 0.008, darkSlot, 0, 0.056, -0.126, gc).castShadow = false; // rear AV & DC port recess
 
-    // Light-grey front controller faceplate (+Z) with 4 controller ports & 2 Memory Card slots
-    box(0.215, 0.148, 0.014, faceGrey, 0, 0.105, 0.120, gc);
+    // === AUTHENTIC FRONT LIGHT-GREY CONTROLLER & MEMORY CARD FACEPLATE (+Z) ===
+    box(0.218, 0.154, 0.014, faceGrey, 0, 0.098, 0.125, gc);
+    // Crisp printed front faceplate canvas overlay (Top NINTENDO GAMECUBE logo -> 1-2-3-4 dots & 4 Controller Ports -> Bottom Slot A & Slot B Memory Cards!)
+    const fpCv = document.createElement('canvas');
+    fpCv.width = 256; fpCv.height = 180;
+    const fx = fpCv.getContext('2d');
+    fx.fillStyle = '#cfd4df'; fx.fillRect(0, 0, 256, 180);
+    fx.strokeStyle = '#9aa2b2'; fx.lineWidth = 4; fx.strokeRect(4, 4, 248, 172);
+    // Iconic embossed NINTENDO GAMECUBE wordmark across the top of the front faceplate
+    fx.fillStyle = '#3b2f8f'; fx.font = 'bold 13px sans-serif'; fx.textAlign = 'center';
+    fx.fillText('NINTENDO GAMECUBE', 128, 22);
+    // Classic 1, 2, 3, 4 raised dot markers directly above the 4 upper controller ports!
+    [40, 98, 158, 216].forEach(function (px, idx) {
+        for (let d = 0; d <= idx; d++) {
+            const dx = px + (d - idx / 2) * 8;
+            fx.fillStyle = '#475569';
+            fx.beginPath(); fx.arc(dx, 38, 2.6, 0, Math.PI * 2); fx.fill();
+        }
+    });
+    // Slot A & Slot B labels directly above the two lower Memory Card slots
+    fx.fillStyle = '#475569'; fx.font = 'bold 10px sans-serif'; fx.textAlign = 'center';
+    fx.fillText('SLOT A', 71, 114); fx.fillText('SLOT B', 185, 114);
+    const fpTex = new THREE.CanvasTexture(fpCv);
+    fpTex.colorSpace = THREE.SRGBColorSpace;
+    const fpDecal = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.214, 0.150),
+        new THREE.MeshStandardMaterial({ map: fpTex, roughness: 0.45, metalness: 0.04 })
+    );
+    fpDecal.position.set(0, 0.098, 0.1325);
+    gc.add(fpDecal);
+
+    // 4 Deeply Recessed Circular Controller Ports ON TOP (with Controller Plug in Port 1!)
     for (let i = 0; i < 4; i++) {
-        const px = -0.072 + i * 0.048;
-        const port = cyl(0.016, 0.016, 0.012, 14, darkSlot, px, 0.075, 0.126, gc);
-        port.rotation.x = Math.PI / 2; port.castShadow = false;
+        const px = -0.074 + i * 0.0493;
+        const rim = cyl(0.0165, 0.0165, 0.007, 18, midGrey, px, 0.118, 0.132, gc);
+        rim.rotation.x = Math.PI / 2; rim.castShadow = false;
+        const hole = cyl(0.013, 0.013, 0.009, 16, darkSlot, px, 0.118, 0.133, gc);
+        hole.rotation.x = Math.PI / 2; hole.castShadow = false;
     }
-    // Slot A & Slot B memory card bays (with a translucent purple memory card plugged into Slot A!)
-    box(0.072, 0.024, 0.010, darkSlot, -0.048, 0.144, 0.126, gc).castShadow = false;
-    box(0.072, 0.024, 0.010, darkSlot,  0.048, 0.144, 0.126, gc).castShadow = false;
-    box(0.056, 0.018, 0.028, mat.plastic(0x7c3aed, 0.28), -0.048, 0.144, 0.136, gc).castShadow = false;
+    // Real Indigo Controller Plug inserted into upper Port 1 + curved dark-grey cord draping down to the controller!
+    const plug = cyl(0.012, 0.013, 0.030, 14, indigo, -0.074, 0.118, 0.148, gc);
+    plug.rotation.x = Math.PI / 2;
+    const gcCord = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.074, 0.118, 0.162),
+            new THREE.Vector3(-0.095, 0.062, 0.205),
+            new THREE.Vector3(-0.068, 0.010, 0.258),
+            new THREE.Vector3( 0.042, 0.014, 0.245)
+        ]), 20, 0.0032, 7, false),
+        mat.rubber(0x2a2d38)
+    );
+    gcCord.castShadow = false;
+    gc.add(gcCord);
 
-    // Matching Indigo GameCube Controller resting in front-right of the cube!
+    // 2 Authentic Recessed Memory Card Bays ON BOTTOM (Slot A & Slot B) + Memory Card 251 plugged into Slot A!
+    [-0.048, 0.048].forEach(function (mx) {
+        box(0.072, 0.022, 0.008, darkSlot, mx, 0.056, 0.132, gc).castShadow = false;
+        box(0.068, 0.017, 0.004, midGrey,  mx, 0.056, 0.135, gc).castShadow = false; // spring flap door
+    });
+    // Authentic Black/Smoke Nintendo Memory Card 251 plugged into lower Slot A with white label strip!
+    box(0.056, 0.016, 0.032, mat.plastic(0x1f2230, 0.28), -0.048, 0.056, 0.146, gc);
+    box(0.044, 0.003, 0.016, mat.plastic(0xf1f5f9, 0.55), -0.048, 0.065, 0.150, gc).castShadow = false;
+
+    // === 2. DETAILED INDIGO GAMECUBE CONTROLLER (resting in front, wired to Port 1!) ===
     const pad = new THREE.Group();
-    pad.position.set(0.02, 0.026, 0.24);
-    pad.rotation.y = -0.35;
+    pad.position.set(-0.04, 0.022, 0.255);
+    pad.rotation.y = -0.32;
     g.add(pad);
-    box(0.11, 0.028, 0.064, indigo, 0, 0, 0, pad);
-    for (const s of [-1, 1]) {
-        const grip = cyl(0.018, 0.014, 0.078, 10, indigo, s * 0.048, -0.004, 0.036, pad);
-        grip.rotation.x = Math.PI / 2 - 0.12; grip.rotation.z = s * 0.25;
-    }
-    // Iconic GameCube buttons: green A, red B, yellow C-stick, grey thumbstick!
-    cyl(0.012, 0.012, 0.012, 12, mat.plastic(0x10b981, 0.3), 0.032, 0.018, -0.006, pad).castShadow = false; // Green A
-    cyl(0.008, 0.008, 0.010, 10, mat.plastic(0xef4444, 0.3), 0.015, 0.016,  0.006, pad).castShadow = false; // Red B
-    cyl(0.009, 0.009, 0.016, 10, mat.plastic(0xfacc15, 0.3), 0.022, 0.020,  0.022, pad).castShadow = false; // Yellow C-stick
-    cyl(0.012, 0.012, 0.018, 12, faceGrey,                  -0.032, 0.020, -0.006, pad).castShadow = false; // Grey control stick
+    // Contoured center deck + rounded twin wing pods + angled ergonomic grip prongs
+    const padBody = new THREE.Mesh(new THREE.SphereGeometry(0.046, 16, 12), indigo);
+    padBody.scale.set(1.38, 0.36, 0.78); padBody.castShadow = true; pad.add(padBody);
+    [-1, 1].forEach(function (s) {
+        const wing = new THREE.Mesh(new THREE.SphereGeometry(0.030, 14, 10), indigo);
+        wing.scale.set(1.05, 0.50, 1.05); wing.position.set(s * 0.048, 0.002, -0.004);
+        pad.add(wing);
+        const grip = cyl(0.015, 0.019, 0.082, 12, indigo, s * 0.056, -0.004, 0.038, pad);
+        grip.rotation.x = Math.PI / 2 - 0.10; grip.rotation.z = s * 0.24;
+        sph(0.015, 10, indigo, s * 0.065, -0.007, 0.076, pad);
+        // Analog L & R shoulder triggers
+        box(0.030, 0.009, 0.012, faceGrey, s * 0.044, 0.008, -0.038, pad).rotation.y = -s * 0.20;
+    });
+    box(0.022, 0.006, 0.008, indigoLt, 0.046, 0.015, -0.035, pad).castShadow = false; // Purple Z bumper!
+    // Iconic GameCube face buttons: Big Mint-Green A, Small Red B, Grey bean X & Y, Grey START, Grey Stick, Yellow C-Stick, + D-pad!
+    cyl(0.0105, 0.011, 0.009, 14, mat.plastic(0x10b981, 0.26),  0.046, 0.017, -0.004, pad).castShadow = false; // Big Green A
+    cyl(0.0065, 0.007, 0.008, 12, mat.plastic(0xef4444, 0.28),  0.030, 0.016,  0.006, pad).castShadow = false; // Small Red B
+    box(0.007,  0.007, 0.014, faceGrey, 0.060, 0.016, -0.005, pad).castShadow = false;                          // Grey X
+    box(0.014,  0.007, 0.007, faceGrey, 0.046, 0.016, -0.019, pad).castShadow = false;                          // Grey Y
+    cyl(0.0055, 0.0055,0.007, 12, faceGrey, 0, 0.016, -0.004, pad).castShadow = false;                          // START/PAUSE
+    cyl(0.008,  0.008, 0.014, 12, mat.plastic(0xfacc15, 0.28),  0.026, 0.018,  0.024, pad).castShadow = false; // Yellow C-Stick
+    cyl(0.0115, 0.012, 0.016, 14, faceGrey,                    -0.048, 0.019, -0.006, pad).castShadow = false; // Left Control Stick
+    box(0.020,  0.006, 0.006, faceGrey, -0.026, 0.016, 0.024, pad).castShadow = false;                          // D-pad H
+    box(0.006,  0.006, 0.020, faceGrey, -0.026, 0.016, 0.024, pad).castShadow = false;                          // D-pad V
 
-    // 5 GameCube Game Cases (4 standing upright in a neat row + 1 angled display case!)
-    const GC_GAMES = [
-        { title: 'MELEE',  col: '#ff004c', bg: '#180828' },
-        { title: 'KART',   col: '#00f3ff', bg: '#071b30' },
-        { title: 'PRIME',  col: '#ff8c00', bg: '#261006' },
-        { title: 'PAW-64', col: '#39ff14', bg: '#071e0f' },
-        { title: 'CYBER',  col: '#a855f7', bg: '#1a0a2e' }
-    ];
-    GC_GAMES.forEach(function (gm, i) {
+    // === 3. REAL ICONIC NINTENDO GAMECUBE GAME CASES (starring The Wind Waker!) ===
+    function makeGameCubeCoverTexture(game) {
         const cv = document.createElement('canvas');
-        cv.width = 128; cv.height = 180;
-        const cx = cv.getContext('2d');
-        cx.fillStyle = gm.bg; cx.fillRect(0, 0, 128, 180);
-        // Iconic black GameCube top banner strip
-        cx.fillStyle = '#09090f'; cx.fillRect(0, 0, 128, 30);
-        cx.fillStyle = '#a29bfe'; cx.font = 'bold 12px monospace'; cx.textAlign = 'center';
-        cx.fillText('GAMECUBE', 64, 20);
-        // Vibrant cover graphic
-        cx.strokeStyle = gm.col; cx.lineWidth = 4; cx.strokeRect(12, 42, 104, 122);
-        cx.fillStyle = gm.col; cx.font = 'bold 24px monospace';
-        cx.fillText(gm.title, 64, 108);
-        cx.fillStyle = '#ffffff'; cx.font = 'bold 10px monospace';
-        cx.fillText('CYBER EDITION', 64, 140);
-        const cTex = new THREE.CanvasTexture(cv);
-        cTex.colorSpace = THREE.SRGBColorSpace;
-        const cMat = new THREE.MeshStandardMaterial({ map: cTex, roughness: 0.35, metalness: 0.1 });
+        cv.width = 256; cv.height = 360;
+        const c = cv.getContext('2d');
+        // Official glossy black Nintendo GameCube top banner strip
+        c.fillStyle = '#090910'; c.fillRect(0, 0, 256, 48);
+        c.fillStyle = '#9b8cff'; c.font = 'bold 17px sans-serif'; c.textAlign = 'center';
+        c.fillText('NINTENDO GAMECUBE', 136, 30);
+        // Tiny purple cube icon in top-left of header
+        c.fillStyle = '#6c5ce7'; c.fillRect(16, 14, 18, 18);
+        c.strokeStyle = '#c4b5fd'; c.lineWidth = 2; c.strokeRect(16, 14, 18, 18);
+
+        // Cover art body (y = 48..360)
+        if (game.id === 'windwaker') {
+            // Iconic GOLD-FOIL "The Legend of Zelda: The Wind Waker" box art!
+            const gg = c.createLinearGradient(0, 48, 256, 360);
+            gg.addColorStop(0, '#f5d061'); gg.addColorStop(0.45, '#d49b27'); gg.addColorStop(1, '#9a6712');
+            c.fillStyle = gg; c.fillRect(0, 48, 256, 312);
+            // Ornate Wind Waker ocean-scroll gold corner border
+            c.strokeStyle = '#fff1b5'; c.lineWidth = 5; c.strokeRect(12, 60, 232, 288);
+            // Glowing Triforce crest in upper center!
+            c.fillStyle = '#fff4a3'; c.strokeStyle = '#7c4a03'; c.lineWidth = 3;
+            const tri = (tx, ty, s) => {
+                c.beginPath(); c.moveTo(tx, ty - s); c.lineTo(tx - s, ty + s * 0.7); c.lineTo(tx + s, ty + s * 0.7); c.closePath();
+                c.fill(); c.stroke();
+            };
+            tri(128, 92, 16); tri(112, 118, 16); tri(144, 118, 16);
+            // Bold ZELDA crimson & gold typography
+            c.fillStyle = '#5c1409'; c.font = 'bold 13px serif'; c.textAlign = 'center';
+            c.fillText('THE LEGEND OF', 128, 152);
+            c.fillStyle = '#b91c1c'; c.font = 'bold 42px serif';
+            c.fillText('ZELDA', 128, 192);
+            c.strokeStyle = '#fef08a'; c.lineWidth = 1.5; c.strokeText('ZELDA', 128, 192);
+            c.fillStyle = '#1e3a5f'; c.font = 'bold 20px serif';
+            c.fillText('THE WIND WAKER', 128, 218);
+            // Stylized Great Sea teal waves + tiny crimson King of Red Lions & white sail!
+            const sea = c.createLinearGradient(0, 235, 0, 344);
+            sea.addColorStop(0, '#0ea5e9'); sea.addColorStop(1, '#0369a1');
+            c.fillStyle = sea; c.fillRect(16, 238, 224, 106);
+            // Cel-shaded ocean wave curls
+            c.strokeStyle = '#bae6fd'; c.lineWidth = 3;
+            for (let wy = 264; wy <= 332; wy += 24) {
+                c.beginPath();
+                for (let wx = 20; wx <= 236; wx += 24) {
+                    c.arc(wx, wy, 12, Math.PI, 0);
+                }
+                c.stroke();
+            }
+            // Mini King of Red Lions silhouette & billowing sail on the Great Sea
+            c.fillStyle = '#fef3c7'; c.beginPath(); c.moveTo(116, 246); c.lineTo(154, 246); c.lineTo(148, 294); c.lineTo(112, 294); c.closePath(); c.fill();
+            c.strokeStyle = '#c81e1e'; c.lineWidth = 4; c.beginPath(); c.arc(132, 270, 10, 0, Math.PI * 1.6); c.stroke();
+            c.fillStyle = '#dc2626'; c.beginPath(); c.moveTo(92, 298); c.lineTo(170, 298); c.lineTo(156, 316); c.lineTo(106, 316); c.closePath(); c.fill();
+        } else if (game.id === 'melee') {
+            // Iconic "Super Smash Bros. Melee" fiery orange/indigo arena slash art!
+            const mg = c.createLinearGradient(0, 48, 256, 360);
+            mg.addColorStop(0, '#1e1b4b'); mg.addColorStop(0.5, '#7c2d12'); mg.addColorStop(1, '#0f172a');
+            c.fillStyle = mg; c.fillRect(0, 48, 256, 312);
+            // Iconic Smash Ball cross-slash flare behind title
+            c.strokeStyle = 'rgba(251, 146, 60, 0.85)'; c.lineWidth = 10;
+            c.beginPath(); c.arc(128, 178, 66, 0, Math.PI * 2); c.stroke();
+            c.fillStyle = '#fb923c'; c.fillRect(102, 102, 16, 152); c.fillRect(54, 190, 148, 12);
+            c.fillStyle = '#ffffff'; c.font = 'bold 20px sans-serif'; c.textAlign = 'center';
+            c.fillText('SUPER', 128, 114);
+            c.fillStyle = '#facc15'; c.font = 'bold 34px sans-serif';
+            c.fillText('SMASH BROS.', 128, 152);
+            c.fillStyle = '#ff3b30'; c.font = 'italic bold 42px sans-serif';
+            c.fillText('MELEE', 128, 212);
+            c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.strokeText('MELEE', 128, 212);
+        } else if (game.id === 'sunshine') {
+            // Iconic "Super Mario Sunshine" bright Isle Delfino ocean & sun!
+            const sg = c.createLinearGradient(0, 48, 0, 360);
+            sg.addColorStop(0, '#38bdf8'); sg.addColorStop(0.55, '#0ea5e9'); sg.addColorStop(1, '#0284c7');
+            c.fillStyle = sg; c.fillRect(0, 48, 256, 312);
+            // Radiant Shine Sprite sun burst
+            c.fillStyle = '#fde047'; c.beginPath(); c.arc(128, 196, 56, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#f97316'; c.beginPath(); c.arc(128, 196, 38, 0, Math.PI * 2); c.fill();
+            // Red Mario cap emblem + title
+            c.fillStyle = '#ef4444'; c.font = 'bold 28px sans-serif'; c.textAlign = 'center';
+            c.fillText('SUPER MARIO', 128, 114);
+            c.fillStyle = '#fef08a'; c.font = 'bold 34px sans-serif';
+            c.fillText('SUNSHINE', 128, 152);
+            c.strokeStyle = '#ea580c'; c.lineWidth = 2; c.strokeText('SUNSHINE', 128, 152);
+        } else if (game.id === 'prime') {
+            // Iconic "Metroid Prime" Samus crimson helmet + glowing emerald visor!
+            const pg = c.createLinearGradient(0, 48, 256, 360);
+            pg.addColorStop(0, '#1c0a0a'); pg.addColorStop(0.5, '#7f1d1d'); pg.addColorStop(1, '#09090b');
+            c.fillStyle = pg; c.fillRect(0, 48, 256, 312);
+            // Stylized Samus Varia helmet & glowing green visor
+            c.fillStyle = '#b91c1c'; c.beginPath(); c.arc(128, 186, 68, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#22c55e';
+            c.beginPath(); c.moveTo(74, 174); c.lineTo(182, 174); c.lineTo(160, 204); c.lineTo(96, 204); c.closePath(); c.fill();
+            c.fillStyle = '#fb923c'; c.font = 'bold 30px sans-serif'; c.textAlign = 'center';
+            c.fillText('METROID', 128, 108);
+            c.fillStyle = '#f8fafc'; c.font = 'bold 28px sans-serif';
+            c.fillText('PRIME', 128, 274);
+        } else {
+            // Iconic "Mario Kart: Double Dash!!" red racing & checkered flag cover!
+            const kg = c.createLinearGradient(0, 48, 0, 360);
+            kg.addColorStop(0, '#dc2626'); kg.addColorStop(0.55, '#b91c1c'); kg.addColorStop(1, '#1d4ed8');
+            c.fillStyle = kg; c.fillRect(0, 48, 256, 312);
+            // Racing checkered flag strip
+            for (let rx = 0; rx < 256; rx += 16) {
+                for (let ry = 0; ry < 2; ry++) {
+                    c.fillStyle = ((rx / 16 + ry) % 2 === 0) ? '#ffffff' : '#0f172a';
+                    c.fillRect(rx, 244 + ry * 16, 16, 16);
+                }
+            }
+            c.fillStyle = '#ffffff'; c.font = 'bold 30px sans-serif'; c.textAlign = 'center';
+            c.fillText('MARIO KART', 128, 126);
+            c.fillStyle = '#facc15'; c.font = 'italic bold 28px sans-serif';
+            c.fillText('DOUBLE DASH!!', 128, 170);
+            c.fillStyle = '#38bdf8'; c.font = 'bold 16px sans-serif';
+            c.fillText('2-PLAYER CO-OP RACING', 128, 212);
+        }
+
+        // Authentic yellow "ONLY FOR" top-left corner triangle + ESRB box + Nintendo oval seal!
+        c.fillStyle = '#facc15';
+        c.beginPath(); c.moveTo(0, 48); c.lineTo(66, 48); c.lineTo(0, 114); c.closePath(); c.fill();
+        c.fillStyle = '#111827'; c.font = 'bold 10px sans-serif'; c.textAlign = 'left';
+        c.fillText('ONLY', 6, 67); c.fillText('FOR', 8, 79);
+        // ESRB rating badge (bottom-left)
+        c.fillStyle = '#ffffff'; c.fillRect(14, 308, 30, 40);
+        c.strokeStyle = '#09090f'; c.lineWidth = 2; c.strokeRect(14, 308, 30, 40);
+        c.fillStyle = '#09090f'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center';
+        c.fillText(game.esrb, 29, 338);
+        // Red Nintendo oval badge (bottom-right)
+        c.fillStyle = '#dc2626'; c.beginPath(); c.roundRect(166, 322, 76, 22, 11); c.fill();
+        c.fillStyle = '#ffffff'; c.font = 'bold 11px sans-serif';
+        c.fillText('Nintendo', 204, 337);
+
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        return tex;
+    }
+
+    function makeGameCubeSpineTexture(game) {
+        const cv = document.createElement('canvas');
+        cv.width = 48; cv.height = 360;
+        const c = cv.getContext('2d');
+        c.fillStyle = game.spineBg; c.fillRect(0, 0, 48, 360);
+        // Authentic GameCube BLACK BOTTOM spine block with purple cube logo (North American GC standard!)
+        c.fillStyle = '#090910'; c.fillRect(0, 292, 48, 68);
+        c.fillStyle = '#7c6ff0'; c.fillRect(14, 304, 20, 20);
+        c.fillStyle = '#e2e8f0'; c.font = 'bold 8px sans-serif'; c.textAlign = 'center';
+        c.fillText('GC', 24, 344);
+        // Vertical game title along spine
+        c.save();
+        c.translate(24, 146);
+        c.rotate(Math.PI / 2);
+        c.fillStyle = game.spineCol;
+        c.font = 'bold 17px sans-serif';
+        c.textAlign = 'center';
+        c.fillText(game.spineTitle, 0, 6);
+        c.restore();
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    }
+
+    const GC_GAMES = [
+        { id: 'melee',     spineTitle: 'SMASH BROS MELEE', spineBg: '#181336', spineCol: '#fb923c', esrb: 'T' },
+        { id: 'sunshine',  spineTitle: 'MARIO SUNSHINE',   spineBg: '#0284c7', spineCol: '#fef08a', esrb: 'E' },
+        { id: 'prime',     spineTitle: 'METROID PRIME',    spineBg: '#3b0a0a', spineCol: '#fb923c', esrb: 'T' },
+        { id: 'doubledash',spineTitle: 'MARIO KART DD!!',  spineBg: '#b91c1c', spineCol: '#ffffff', esrb: 'E' },
+        { id: 'windwaker', spineTitle: 'THE WIND WAKER',   spineBg: '#b88219', spineCol: '#fff8d6', esrb: 'E' }
+    ];
+
+    GC_GAMES.forEach(function (gm, i) {
+        const cTex = makeGameCubeCoverTexture(gm);
+        const sTex = makeGameCubeSpineTexture(gm);
+        const cMat = new THREE.MeshStandardMaterial({ map: cTex, roughness: 0.28, metalness: 0.08 });
+        const sMat = new THREE.MeshStandardMaterial({ map: sTex, roughness: 0.34, metalness: 0.06 });
 
         if (i < 4) {
-            // Standing upright DVD-style GameCube cases beside the console
-            const gx = 0.14 + i * 0.036;
-            const caseMesh = box(0.022, 0.21, 0.15, blackMat, gx, 0.105, -0.01, g);
-            // Bright spine stripe facing +Z
-            box(0.018, 0.15, 0.006, mat.emissive(new THREE.Color(gm.col).getHex(), 0.9), gx, 0.115, 0.068, g).castShadow = false;
-            box(0.018, 0.038, 0.006, blackMat, gx, 0.025, 0.068, g).castShadow = false;
+            // 4 Standing upright GameCube cases with real printed spines facing the room (+Z)!
+            const gx = 0.09 + i * 0.032;
+            box(0.022, 0.215, 0.152, blackMat, gx, 0.1075, -0.02, g);
+            // Authentic printed spine strip facing +Z
+            const sp = new THREE.Mesh(new THREE.PlaneGeometry(0.021, 0.210), sMat);
+            sp.position.set(gx, 0.1075, 0.057);
+            g.add(sp);
             if (i === 3) {
-                // Outermost case shows full cover art on its right side
-                const cover = new THREE.Mesh(new THREE.PlaneGeometry(0.142, 0.198), cMat);
+                // Outermost standing case displays full Mario Kart: Double Dash!! cover art on its right flank
+                const cover = new THREE.Mesh(new THREE.PlaneGeometry(0.146, 0.208), cMat);
                 cover.rotation.y = Math.PI / 2;
-                cover.position.set(gx + 0.012, 0.105, -0.01);
+                cover.position.set(gx + 0.012, 0.1075, -0.02);
                 g.add(cover);
             }
-            void caseMesh;
         } else {
-            // 5th GameCube case lying flat with cover art facing up right next to the controller!
-            const flat = box(0.15, 0.022, 0.20, blackMat, 0.22, 0.011, 0.19, g);
-            flat.rotation.y = 0.24;
-            const topArt = new THREE.Mesh(new THREE.PlaneGeometry(0.142, 0.192), cMat);
-            topArt.rotation.x = -Math.PI / 2;
-            topArt.rotation.z = -0.24;
-            topArt.position.set(0.22, 0.023, 0.19);
-            g.add(topArt);
+            // 5th HERO DISPLAY CASE: The Legend of Zelda: The Wind Waker (angled proudly facing the viewer right beside the GameCube!)
+            const ww = new THREE.Group();
+            ww.position.set(0.20, 0.102, 0.21);
+            ww.rotation.set(-0.22, -0.28, 0);
+            g.add(ww);
+            box(0.152, 0.212, 0.020, blackMat, 0, 0, 0, ww);
+            const wwCover = new THREE.Mesh(new THREE.PlaneGeometry(0.146, 0.206), cMat);
+            wwCover.position.set(0, 0, 0.0108);
+            ww.add(wwCover);
+            // Mini display stand lip holding the Wind Waker case upright cleanly
+            box(0.11, 0.008, 0.055, blackMat, 0, -0.102, 0.005, ww).castShadow = false;
         }
     });
 
     crib3d.ticks.push(function (t) {
-        pwrLed.material.emissiveIntensity = 2.0 + Math.sin(t * 2.4) * 0.6;
+        pwrLed.material.emissiveIntensity = 2.2 + Math.sin(t * 2.4) * 0.6;
     });
 
-    interactive(g, '🎮 NINTENDO GAMECUBE // PLAY CRITTER SMASH MELEE', function () {
+    interactive(g, '🎮 NINTENDO GAMECUBE & WIND WAKER // PLAY CRITTER SMASH MELEE', function () {
         if (window.openSmashGame) { window.openSmashGame(); }
         else if (window.openWindow) { window.openWindow('win-arcade'); }
         window.playSfx && window.playSfx('click');
@@ -6015,11 +6278,12 @@ function buildAdoptSpotlightStand() {
     panelG.add(screenMesh);
 
     function drawSpotlightBoard(data) {
-        const d = data || {};
-        const headline = (d.headline || "THIS MONTH'S SPOTLIGHT FOR ADOPTABLE PET!").toUpperCase();
-        const petName  = d.name || 'LUCKY — FEATURED RESCUE PUP';
-        const meta     = [d.breed, d.age, d.location].filter(Boolean).join(' • ') || 'ADOPTABLE DOG • PASTE REAL LISTING LINK';
-        const desc     = d.description || 'Click to view the adoption link preview, meet this month\'s rescue dog, or edit with Crew Admin!';
+        const d = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
+        const strField = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
+        const headline = (strField(d.headline, 120) || "THIS MONTH'S SPOTLIGHT FOR ADOPTABLE PET!").toUpperCase();
+        const petName  = strField(d.name, 80) || 'LUCKY — FEATURED RESCUE PUP';
+        const meta     = [strField(d.breed, 60), strField(d.age, 40), strField(d.location, 60)].filter(Boolean).join(' • ') || 'ADOPTABLE DOG • PASTE REAL LISTING LINK';
+        const desc     = strField(d.description, 400) || 'Click to view the adoption link preview, meet this month\'s rescue dog, or edit with Crew Admin!';
 
         const grad = ctx.createLinearGradient(0, 0, 0, 640);
         grad.addColorStop(0, '#190b2e');

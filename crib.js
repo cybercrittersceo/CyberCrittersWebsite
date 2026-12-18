@@ -418,14 +418,16 @@
 
             readerEl.innerHTML = `
                 <div class="flex items-center justify-between border-b border-cyan-500/40 pb-2">
-                    <button onclick="closeRoomArticle()" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-cyan-300">\u25c0 BACK TO ALL POSTS</button>
+                    <button type="button" data-close-room-article="1" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-cyan-300">\u25c0 BACK TO ALL POSTS</button>
                     <span class="text-xs text-[#39ff14] font-silk">${escAttr(post.category)}</span>
                 </div>
                 <iframe id="cribArticleFrame" title="${escAttr(post.title)}"
                         class="w-full rounded border border-cyan-500/40 bg-white"
-                        style="height:70vh;" loading="lazy"
+                        style="height:70vh;" loading="lazy" referrerpolicy="same-origin"
                         src="article.html?id=${encodeURIComponent(post.id)}"></iframe>
             `;
+            const backBtn = readerEl.querySelector('[data-close-room-article]');
+            if (backBtn) backBtn.addEventListener('click', closeRoomArticle);
         }
 
         function closeRoomArticle() {
@@ -439,10 +441,11 @@
            the piece as one page instead of nesting a second scrollbar. */
         window.addEventListener('message', function (event) {
             if (event.origin !== window.location.origin) return;
-            const h = event.data && event.data.cribArticleHeight;
-            if (!h || typeof h !== 'number') return;
             const frame = document.getElementById('cribArticleFrame');
-            if (frame) frame.style.height = Math.max(320, Math.min(h + 24, 20000)) + 'px';
+            if (!frame || event.source !== frame.contentWindow) return;
+            const h = event.data && event.data.cribArticleHeight;
+            if (typeof h !== 'number' || !Number.isFinite(h) || h <= 0) return;
+            frame.style.height = Math.max(320, Math.min(h + 24, 20000)) + 'px';
         });
 
         function completeBlogChecklistItem(checkbox) {
@@ -1712,6 +1715,14 @@
         // Real local MP3 audio element + helper
         let mp3Audio = null;
         let mp3VisTimer = null;
+        const mp3ObjectUrls = [];
+        const MAX_MP3_FILE_BYTES = 50 * 1024 * 1024;
+        const MAX_CUSTOM_MP3_TRACKS = 30;
+        window.addEventListener('pagehide', function () {
+            while (mp3ObjectUrls.length) {
+                try { URL.revokeObjectURL(mp3ObjectUrls.pop()); } catch (_) {}
+            }
+        });
         function fmtTimeSec(s) {
             if (!isFinite(s) || s < 0) return '00:00';
             const m = Math.floor(s / 60), sec = Math.floor(s % 60);
@@ -1719,19 +1730,25 @@
         }
         function loadMp3Files(fileList) {
             if (!fileList || !fileList.length) return;
+            const remaining = Math.max(0, MAX_CUSTOM_MP3_TRACKS - mp3ObjectUrls.length);
+            if (!remaining) {
+                cribFeedback('⚠️ Boombox custom track limit (' + MAX_CUSTOM_MP3_TRACKS + ') reached for this session.');
+                return;
+            }
             const audioExt = /\.(mp3|wav|ogg|m4a|flac|aac)$/i;
             const validFiles = Array.from(fileList).filter(function (file) {
-                if (!file) return false;
+                if (!file || (typeof file.size === 'number' && file.size > MAX_MP3_FILE_BYTES)) return false;
                 const mime = String(file.type || '').toLowerCase();
                 return mime.indexOf('audio/') === 0 || audioExt.test(String(file.name || ''));
-            }).slice(0, 25);
+            }).slice(0, Math.min(25, remaining));
             if (!validFiles.length) {
-                cribFeedback('⚠️ Please choose valid audio files (.mp3, .wav, .ogg, .m4a).');
+                cribFeedback('⚠️ Please choose valid audio files under 50 MB (.mp3, .wav, .ogg, .m4a).');
                 return;
             }
             let firstNewIdx = -1;
             validFiles.forEach(function (file) {
                 const url = URL.createObjectURL(file);
+                mp3ObjectUrls.push(url);
                 const cleanTitle = String(file.name || 'Track').replace(/\.[^.]+$/, '').slice(0, 80);
                 const idx = SYNTH_TRACKS.push({
                     title: '🎵 ' + cleanTitle,
@@ -2244,16 +2261,25 @@
                             <div class="text-xs text-cyan-300 font-silk">${c.type}</div>
                         </div>
                         ${c.unlocked
-                            ? `<button onclick="selectCritter('${c.id}')" class="y2k-btn w-full py-1.5 rounded font-pixel text-[8px] ${isActive ? 'text-[#39ff14]' : 'text-cyan-300'}">
+                            ? `<button type="button" data-select-critter="${escAttr(c.id)}" class="y2k-btn w-full py-1.5 rounded font-pixel text-[8px] ${isActive ? 'text-[#39ff14]' : 'text-cyan-300'}">
                                 ${isActive ? '⚡ RE-BEAM TO CENTER ORB' : '🛸 BEAM TO CENTER ORB'}
                                </button>`
-                            : `<button onclick="unlockCritter('${c.id}')" class="y2k-btn w-full py-1.5 rounded font-pixel text-[8px] text-yellow-300">
+                            : `<button type="button" data-unlock-critter="${escAttr(c.id)}" class="y2k-btn w-full py-1.5 rounded font-pixel text-[8px] text-yellow-300">
                                 🛸 ADOPT & BEAM (${c.cost} BITZ)
                                </button>`
                         }
                     </div>
                 `;
             }).join('');
+            if (!container._adoptDelegated) {
+                container._adoptDelegated = true;
+                container.addEventListener('click', function (ev) {
+                    const sel = ev.target.closest && ev.target.closest('[data-select-critter]');
+                    if (sel) { selectCritter(sel.getAttribute('data-select-critter')); return; }
+                    const unl = ev.target.closest && ev.target.closest('[data-unlock-critter]');
+                    if (unl) { unlockCritter(unl.getAttribute('data-unlock-critter')); }
+                });
+            }
         }
 
         function triggerCenterOrbSpawnAnimation(critter) {

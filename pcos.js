@@ -81,20 +81,33 @@ const esc = (s) => String(s == null ? '' : s)
    ------------------------------------------------------------------ */
 const PREF_DEFAULTS = { wallpaper: 'grid', accent: '#5ad8ff', volume: 0.6, muted: false,
                         startupSound: true, iconSize: 'md', crt: true };
+const PREF_WALLPAPERS = new Set(['grid', 'sunset', 'deep', 'plain']);
+const PREF_ICON_SIZES = new Set(['sm', 'md', 'lg']);
+function sanitizePrefs(raw) {
+    const out = Object.assign({}, PREF_DEFAULTS);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    if (typeof raw.wallpaper === 'string' && PREF_WALLPAPERS.has(raw.wallpaper)) out.wallpaper = raw.wallpaper;
+    if (typeof raw.accent === 'string' && /^#[0-9a-f]{6}$/i.test(raw.accent)) out.accent = raw.accent;
+    if (typeof raw.volume === 'number' && Number.isFinite(raw.volume)) out.volume = Math.max(0, Math.min(1, raw.volume));
+    if (typeof raw.muted === 'boolean') out.muted = raw.muted;
+    if (typeof raw.startupSound === 'boolean') out.startupSound = raw.startupSound;
+    if (typeof raw.iconSize === 'string' && PREF_ICON_SIZES.has(raw.iconSize)) out.iconSize = raw.iconSize;
+    if (typeof raw.crt === 'boolean') out.crt = raw.crt;
+    return out;
+}
 const Prefs = {
     d: Object.assign({}, PREF_DEFAULTS),
     load() {
-        this.d = Object.assign({}, PREF_DEFAULTS);
         let raw = null;
         try { raw = JSON.parse(localStorage.getItem(scopePref()) || 'null'); } catch (e) {}
         // a desktop saved before accounts existed belongs to the guest here
         if (!raw) {
             try { raw = JSON.parse(localStorage.getItem(LEGACY_PREF) || 'null'); } catch (e) {}
         }
-        if (raw) Object.assign(this.d, raw);
+        this.d = sanitizePrefs(raw);
     },
     save() { try { localStorage.setItem(scopePref(), JSON.stringify(this.d)); } catch (e) {} },
-    replace(obj) { this.d = Object.assign({}, PREF_DEFAULTS, obj || {}); this.save(); }
+    replace(obj) { this.d = sanitizePrefs(obj); this.save(); }
 };
 
 /* ------------------------------------------------------------------
@@ -169,7 +182,13 @@ const VFS = {
         try {
             let raw = JSON.parse(localStorage.getItem(scopeLs()) || 'null');
             if (!raw) raw = JSON.parse(localStorage.getItem(LEGACY_NODES) || 'null');
-            (raw || []).forEach(n => this.nodes.set(n.id, n));
+            if (Array.isArray(raw)) {
+                raw.forEach(n => {
+                    if (n && typeof n === 'object' && !Array.isArray(n) && typeof n.id === 'string' && n.id && n.id !== '__proto__' && n.id !== 'constructor' && n.id !== 'prototype') {
+                        this.nodes.set(n.id, n);
+                    }
+                });
+            }
         } catch (e) {}
     },
     persist(node) {

@@ -2381,30 +2381,31 @@ const CyberNewsGlobe = {
                 'https://hn.algolia.com/api/v1/search_by_date?tags=story&query=cybersecurity&hitsPerPage=12',
                 'https://hn.algolia.com/api/v1/search_by_date?tags=story&query=vulnerability&hitsPerPage=10'
             ];
-            const resps = await Promise.all(urls.map(u => fetch(u, { mode: 'cors' }).then(r => r.ok ? r.json() : { hits: [] }).catch(() => ({ hits: [] }))));
+            const resps = await Promise.all(urls.map(u => fetchJsonWithTimeout(u, 8000).catch(() => ({ hits: [] }))));
             const seen = new Set();
             const hits = [];
             resps.forEach(d => {
                 (Array.isArray(d && d.hits) ? d.hits : []).forEach(h => {
-                    if (h && h.title && !seen.has(h.objectID)) { seen.add(h.objectID); hits.push(h); }
+                    if (h && typeof h.title === 'string' && h.title.trim() && !seen.has(h.objectID)) { seen.add(h.objectID); hits.push(h); }
                 });
             });
             hits.sort((a, b) => (b.created_at_i || 0) - (a.created_at_i || 0));
             const parsed = hits
                 .slice(0, 18)
                 .map(h => {
+                    const cleanTitle = String(h.title || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 200);
                     const rawLink = safeUrl(h.url);
-                    const safeId = String(h.objectID || '').replace(/[^a-zA-Z0-9_-]/g, '');
+                    const safeId = String(h.objectID || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
                     const link = rawLink || ('https://news.ycombinator.com/item?id=' + encodeURIComponent(safeId));
                     let hostName = 'Global Wire';
-                    try { hostName = new URL(link).hostname.replace(/^www\./, ''); } catch (e) {}
+                    try { hostName = new URL(link).hostname.replace(/^www\./, '').slice(0, 80); } catch (e) {}
                     return {
-                        title: h.title,
-                        region: this.detectRegion(h.title + ' ' + hostName),
-                        tag: this.detectTag(h.title),
+                        title: cleanTitle,
+                        region: this.detectRegion(cleanTitle + ' ' + hostName),
+                        tag: this.detectTag(cleanTitle),
                         source: hostName,
                         url: link,
-                        ts: h.created_at_i ? h.created_at_i * 1000 : Date.now()
+                        ts: Number.isFinite(h.created_at_i) ? h.created_at_i * 1000 : Date.now()
                     };
                 });
             if (parsed.length) {
@@ -4122,6 +4123,33 @@ const SPOTLIGHT_DEFAULT = {
     updatedAt: 'Featured Slot Ready'
 };
 
+function isPrivateOrLocalHost(hostname) {
+    const h = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+    if (!h) return true;
+    if (h === 'localhost' || h === '0.0.0.0' || h === '::1' || h === '::' || h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.localhost')) return true;
+    if (/^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) || /^169\.254\./.test(h) || /^0\./.test(h)) return true;
+    if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(h)) return true;
+    if (/^(fc|fd|fe8|fe9|fea|feb)/i.test(h)) return true;
+    return false;
+}
+
+async function fetchJsonWithTimeout(url, timeoutMs) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs || 8000) : null;
+    try {
+        const resp = await fetch(url, {
+            mode: 'cors',
+            credentials: 'omit',
+            referrerPolicy: 'no-referrer',
+            signal: ctrl ? ctrl.signal : undefined
+        });
+        if (!resp.ok) return null;
+        return await resp.json();
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
 function safeUrl(raw) {
     const s = String(raw || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
     if (!s) return '';
@@ -4134,6 +4162,7 @@ function safeUrl(raw) {
         const u = new URL(candidate);
         if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
         if (u.username || u.password) return '';
+        if (isPrivateOrLocalHost(u.hostname)) return '';
         return u.href;
     } catch (_) {
         return '';
@@ -4166,9 +4195,17 @@ const AdoptSpotlight = {
         return Object.assign({}, SPOTLIGHT_DEFAULT);
     },
     save(next) {
-        this.data = Object.assign({}, SPOTLIGHT_DEFAULT, next, {
-            updatedAt: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-        });
+        const clean = Object.assign({}, SPOTLIGHT_DEFAULT);
+        if (next && typeof next === 'object' && !Array.isArray(next)) {
+            Object.keys(SPOTLIGHT_DEFAULT).forEach(k => {
+                if (typeof next[k] === 'string') clean[k] = next[k].slice(0, 1200);
+            });
+        }
+        clean.url = safeUrl(clean.url);
+        clean.imageUrl = safeUrl(clean.imageUrl);
+        clean.previewImage = safeUrl(clean.previewImage);
+        clean.updatedAt = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        this.data = clean;
         try { localStorage.setItem(SPOTLIGHT_STORAGE_KEY, JSON.stringify(this.data)); } catch (_) {}
         if (window.updateSpotlightBoard3D) {
             try { window.updateSpotlightBoard3D(this.data); } catch (_) {}
@@ -4185,21 +4222,21 @@ const AdoptSpotlight = {
     },
     async fetchLinkPreview(rawUrl) {
         const clean = safeUrl(rawUrl);
-        if (!clean) return { ok: false, error: 'Please paste a valid https:// adoption website URL first.' };
+        if (!clean) return { ok: false, error: 'Please paste a valid public https:// adoption website URL first.' };
         const domain = hostOf(clean);
         try {
-            const resp = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(clean));
-            if (resp.ok) {
-                const json = await resp.json();
-                const d = (json && json.data) || {};
+            const json = await fetchJsonWithTimeout('https://api.microlink.io/?url=' + encodeURIComponent(clean), 8000);
+            if (json && typeof json === 'object') {
+                const d = (json.data && typeof json.data === 'object') ? json.data : {};
                 const img = safeUrl((d.image && d.image.url) || (d.logo && d.logo.url) || '');
+                const str = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : '';
                 return {
                     ok: true,
                     url: clean,
-                    previewTitle: d.title || ('Adoptable Pet Listing on ' + domain),
-                    previewDesc: d.description || ('View full adoption profile, photos, and application info on ' + domain + '.'),
+                    previewTitle: str(d.title, 200) || ('Adoptable Pet Listing on ' + domain),
+                    previewDesc: str(d.description, 400) || ('View full adoption profile, photos, and application info on ' + domain + '.'),
                     previewImage: img,
-                    previewSite: d.publisher || domain
+                    previewSite: str(d.publisher, 80) || domain
                 };
             }
         } catch (_) {}
