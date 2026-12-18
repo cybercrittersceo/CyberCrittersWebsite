@@ -1572,7 +1572,7 @@ body.menu-open .nav-links {
   z-index: 1;
   width: 100%;
   aspect-ratio: 1 / 1;
-  margin-top: 3rem;
+  margin-top: 0;
   border-radius: 20px;
   display: flex;
   align-items: center;

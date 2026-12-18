@@ -2894,7 +2894,14 @@ const MiniFridge = {
             c.style.boxShadow = on ? ('0 0 12px ' + it.col + '55') : '';
         });
         const d = document.getElementById('fridgeDesc');
-        if (d) d.innerHTML = '<b style="color:' + it.col + ';">' + it.badge + ' ' + it.name + '</b> — ' + it.desc;
+        if (d) {
+            d.textContent = '';
+            const b = document.createElement('b');
+            b.style.color = it.col;
+            b.textContent = it.badge + ' ' + it.name;
+            d.appendChild(b);
+            d.appendChild(document.createTextNode(' — ' + it.desc));
+        }
     },
     popDrink() {
         const it = this.sel;

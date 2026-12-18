@@ -455,7 +455,7 @@ document.addEventListener("DOMContentLoaded", function () {
       var rafId = null;
       var nextState = null;
 
-      if (!scene || !surface || !tooltip) {
+      if (!scene || !surface) {
         return;
       }
 
@@ -509,8 +509,8 @@ document.addEventListener("DOMContentLoaded", function () {
         var relY = (event.clientY - rect.top) / rect.height;
         var centeredX = relX - 0.5;
         var centeredY = relY - 0.5;
-        var tooltipWidth = tooltip.offsetWidth;
-        var tooltipHeight = tooltip.offsetHeight;
+        var tooltipWidth = tooltip ? tooltip.offsetWidth : 0;
+        var tooltipHeight = tooltip ? tooltip.offsetHeight : 0;
         var inset = 12;
         var pointerX = event.clientX - surfaceRect.left;
         var pointerY = event.clientY - surfaceRect.top;
@@ -850,10 +850,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
       card.className = "iggy-tip-card";
       img.className = "iggy-tip-image";
-      img.src = tip.imageSrc;
+      if (isSafeUrl(tip.imageSrc, "src")) {
+        img.src = tip.imageSrc;
+      }
       img.alt = tip.imageAlt || tip.caption;
       img.loading = "lazy";
       img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
 
       caption.className = "iggy-tip-caption";
       caption.textContent = tip.caption;
@@ -3734,6 +3737,9 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function createBlogPostImage(post) {
+    if (!post || !isSafeUrl(post.imageSrc, "src")) {
+      return null;
+    }
     var media = document.createElement("figure");
     var image = document.createElement("img");
 
@@ -3743,6 +3749,7 @@ document.addEventListener("DOMContentLoaded", function () {
     image.alt = post.imageAlt || post.title;
     image.loading = "lazy";
     image.decoding = "async";
+    image.referrerPolicy = "no-referrer";
     media.appendChild(image);
 
     return media;

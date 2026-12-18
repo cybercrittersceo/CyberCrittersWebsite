@@ -234,9 +234,22 @@ const Store = {
     load() {
         try {
             const raw = localStorage.getItem(SAVE_KEY);
-            if (raw) Object.assign(this.data, JSON.parse(raw));
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                    ['scores', 'plays', 'wins', 'best', 'ach', 'audio', 'paid'].forEach(k => {
+                        if (parsed[k] && typeof parsed[k] === 'object' && !Array.isArray(parsed[k])) {
+                            this.data[k] = parsed[k];
+                        }
+                    });
+                }
+            }
         } catch (e) { /* private mode: run without persistence */ }
-        if (this.data.audio) Object.assign(Audio.cfg, this.data.audio);
+        if (this.data.audio && typeof this.data.audio === 'object') {
+            ['muted', 'vol', 'sfx', 'music'].forEach(k => {
+                if (k in this.data.audio) Audio.cfg[k] = this.data.audio[k];
+            });
+        }
     },
     save() {
         this.data.audio = Audio.cfg;
