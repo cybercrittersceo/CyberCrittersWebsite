@@ -6177,63 +6177,282 @@ function collectiblesAction() {
 function buildTrophyDisplays() {
     const made = [];
     const glassM = mat.glass(0xcfe6f2, 0.10);
-    const alu = mat.alu(0x9aa4b2);
+    const alu    = mat.alu(0x9aa4b2);
+    const goldM  = mat.metal(0xe2b83a, 0.20);
+    const goldDk = mat.metal(0xb58624, 0.30);
+    const darkBase = mat.plastic(0x141020, 0.45);
+    const whiteM = mat.plastic(0xeef2f7, 0.36);
+    const crimsonM = mat.metal(0xc81e3a, 0.26);
+    const royalBlue = mat.plastic(0x1d4ed8, 0.32);
+    const spinningRelics = [];
 
-    // --- lit floor cabinet in the gaming zone
-    /* z -1.52 threads the gap between the foosball table's rod handles
-       (z -1.81) and the calathea planter already on this floor (z -1.20). */
+    // Helper: mini 3-pyramid Golden Triforce relic
+    function addTriforce(parent, cx, baseY, cz, scale) {
+        const triG = new THREE.Group();
+        triG.position.set(cx, baseY + 0.022 * scale, cz);
+        parent.add(triG);
+        const coneGeo = new THREE.ConeGeometry(0.032 * scale, 0.052 * scale, 4);
+        const triMat = new THREE.MeshStandardMaterial({
+            color: 0xffd700, emissive: 0xffae00, emissiveIntensity: 0.55,
+            metalness: 0.85, roughness: 0.18
+        });
+        [[-0.025 * scale, 0.026 * scale], [0.025 * scale, 0.026 * scale], [0, 0.074 * scale]].forEach(function (pt) {
+            const p = new THREE.Mesh(coneGeo, triMat);
+            p.position.set(pt[0], pt[1], 0);
+            p.rotation.y = Math.PI / 4;
+            p.castShadow = false;
+            triG.add(p);
+        });
+        spinningRelics.push(triG);
+        return triG;
+    }
+
+    // --- 1. LIT GLASS TROPHY CABINET IN THE GAMING ZONE (6.35, 0, -0.55) ---
+    // 3 shelves stocked with 9 handcrafted retro gaming & cybersecurity 3D models!
     const g = group('trophyTower', 6.35, 0, -0.55);
     box(0.50, 0.42, 0.44, mat.plastic(0x1a1226, 0.55), 0, 0.21, 0, g);
     box(0.54, 0.05, 0.48, mat.plastic(0x0f0b16, 0.6), 0, 0.025, 0, g);
-    for (const s of [-1, 1]) cyl(0.016, 0.016, 1.16, 8, alu, s * 0.21, 1.00, -0.17, g);
+    for (const s of [-1, 1]) {
+        cyl(0.016, 0.016, 1.16, 8, alu, s * 0.22, 1.00, -0.18, g);
+        cyl(0.012, 0.012, 1.06, 8, alu, s * 0.22, 0.96,  0.19, g);
+        // Interior vertical cyan showcase LED strip along each front corner
+        const vLed = box(0.008, 0.96, 0.008, mat.emissive(NEON.cyan, 1.7), s * 0.212, 0.96, 0.175, g);
+        vLed.castShadow = false;
+    }
+    // Dark velvet backing panel so glowing collectibles pop crisply
+    box(0.46, 1.04, 0.016, mat.plastic(0x100b1c, 0.8), 0, 0.96, -0.19, g);
+
     const SHELVES = [0.60, 0.94, 1.28];
     for (let i = 0; i < SHELVES.length; i++) {
         const y = SHELVES[i];
         box(0.50, 0.022, 0.40, mat.plastic(0x241a33, 0.5), 0, y, 0, g);
-        const edge = box(0.50, 0.010, 0.010, mat.emissive(NEON.yellow, 2.0), 0, y + 0.016, 0.195, g);
+        const edge = box(0.50, 0.010, 0.010, mat.emissive([NEON.lime, NEON.cyan, NEON.yellow][i], 2.0), 0, y + 0.016, 0.195, g);
         edge.castShadow = false;
-        // a cup, a plate and a little figure per shelf
-        cyl(0.055, 0.030, 0.085, 12, mat.metal(0xd4af37, 0.22), -0.14, y + 0.055, 0, g);
-        cyl(0.030, 0.030, 0.035, 12, mat.metal(0xd4af37, 0.22), -0.14, y + 0.012, 0, g);
-        for (const s of [-1, 1]) {
-            const handle = ring(0.030, 0.006, 10, mat.metal(0xd4af37, 0.22), -0.14 + s * 0.052, y + 0.068, 0, g);
-            handle.rotation.y = Math.PI / 2;
-        }
-        cyl(0.052, 0.052, 0.010, 14, mat.metal(0xb98a3c, 0.3), 0.02, y + 0.018, 0.02, g)
-            .rotation.x = 0.35;
-        box(0.055, 0.095, 0.045, mat.plastic([0x39ff14, 0xff00a0, 0x00f3ff][i], 0.35), 0.17, y + 0.06, 0, g);
     }
+
+    // === TOP SHELF (y = 1.28 -> surface 1.291): RETRO GAMING LEGENDS ===
+    const yTop = 1.291;
+    // Left (-0.15): Master Sword & Hylian Shield on display pedestal
+    box(0.10, 0.018, 0.09, darkBase, -0.15, yTop + 0.009, 0.01, g);
+    const shld = new THREE.Group();
+    shld.position.set(-0.15, yTop + 0.072, 0.032);
+    shld.rotation.x = -0.18;
+    g.add(shld);
+    box(0.080, 0.102, 0.012, alu, 0, 0, 0, shld);                         // silver shield trim
+    box(0.068, 0.088, 0.014, royalBlue, 0, 0, 0.001, shld);               // royal blue face
+    box(0.026, 0.022, 0.016, goldM, 0, 0.020, 0.002, shld);               // gold Triforce badge
+    box(0.032, 0.026, 0.016, crimsonM, 0, -0.018, 0.002, shld);           // crimson bird crest
+    // Master Sword rising cleanly behind the shield
+    box(0.014, 0.155, 0.006, mat.emissive(0x7beeff, 1.3), -0.15, yTop + 0.096, -0.004, g); // glowing blade
+    box(0.062, 0.012, 0.014, mat.plastic(0x4c36a8, 0.3), -0.15, yTop + 0.132, -0.004, g);  // winged purple guard
+    cyl(0.006, 0.006, 0.036, 8, mat.plastic(0x1b4d3e, 0.5), -0.15, yTop + 0.156, -0.004, g);// grip
+    sph(0.010, 8, goldM, -0.15, yTop + 0.176, -0.004, g);                                  // gold pommel
+
+    // Center (0.00): Rotating Golden Triforce Relic on glowing plinth
+    cyl(0.044, 0.052, 0.022, 16, darkBase, 0, yTop + 0.011, 0, g);
+    const triRing = ring(0.042, 0.005, 16, mat.emissive(NEON.yellow, 2.0), 0, yTop + 0.023, 0, g);
+    triRing.rotation.x = Math.PI / 2;
+    addTriforce(g, 0, yTop + 0.010, 0, 1.05);
+
+    // Right (+0.15): Classic Retro Handheld (Game Boy) tilted on a mini stand
+    const gb = new THREE.Group();
+    gb.position.set(0.15, yTop + 0.070, 0.01);
+    gb.rotation.set(-0.22, -0.18, 0);
+    g.add(gb);
+    box(0.078, 0.126, 0.024, mat.plastic(0xd5d7d0, 0.42), 0, 0, 0, gb);   // classic DMG grey shell
+    box(0.064, 0.052, 0.006, mat.plastic(0x484d58, 0.45), 0, 0.028, 0.011, gb); // bezel
+    box(0.050, 0.040, 0.004, mat.emissive(0x7ca132, 0.9), 0, 0.028, 0.014, gb); // backlit pea-green LCD
+    box(0.022, 0.007, 0.006, darkBase, -0.020, -0.022, 0.012, gb);        // D-pad H
+    box(0.007, 0.022, 0.006, darkBase, -0.020, -0.022, 0.012, gb);        // D-pad V
+    sph(0.0065, 8, mat.plastic(0x9b1854, 0.35), 0.014, -0.026, 0.013, gb);// B button
+    sph(0.0065, 8, mat.plastic(0x9b1854, 0.35), 0.027, -0.016, 0.013, gb);// A button
+    sph(0.0035, 6, mat.emissive(0xff2040, 2.2), -0.026, 0.032, 0.014, gb);// red battery LED
+
+    // === MIDDLE SHELF (y = 0.94 -> surface 0.951): CYBERCRITTERS & CONSOLE ICONS ===
+    const yMid = 0.951;
+    // Left (-0.15): Cyber Poké-Orb on illuminated pedestal
+    cyl(0.036, 0.044, 0.016, 14, darkBase, -0.15, yMid + 0.008, 0.01, g);
+    const orbG = new THREE.Group();
+    orbG.position.set(-0.15, yMid + 0.068, 0.01);
+    g.add(orbG);
+    const topHemi = new THREE.Mesh(new THREE.SphereGeometry(0.050, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), crimsonM);
+    const botHemi = new THREE.Mesh(new THREE.SphereGeometry(0.050, 18, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), whiteM);
+    orbG.add(topHemi, botHemi);
+    const eqBand = ring(0.049, 0.007, 18, darkBase, 0, 0, 0, orbG);
+    eqBand.rotation.x = Math.PI / 2;
+    cyl(0.014, 0.014, 0.008, 14, darkBase, 0, 0, 0.048, orbG).rotation.x = Math.PI / 2;
+    const orbBtn = cyl(0.009, 0.009, 0.010, 12, mat.emissive(NEON.cyan, 2.2), 0, 0, 0.050, orbG);
+    orbBtn.rotation.x = Math.PI / 2;
+
+    // Center (0.00): Grand Cyber Championship Trophy + Floating Hologram Core
+    box(0.072, 0.024, 0.072, darkBase, 0, yMid + 0.012, 0, g);
+    box(0.048, 0.012, 0.004, goldM, 0, yMid + 0.012, 0.037, g);           // gold plaque
+    cyl(0.024, 0.032, 0.036, 14, goldM, 0, yMid + 0.042, 0, g);
+    cyl(0.050, 0.024, 0.082, 16, goldM, 0, yMid + 0.098, 0, g);
+    for (const s of [-1, 1]) {
+        const hnd = ring(0.028, 0.0055, 12, goldM, s * 0.048, yMid + 0.106, 0, g);
+        hnd.rotation.y = Math.PI / 2;
+    }
+    const cupGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.024, 0), mat.emissive(NEON.cyan, 2.1));
+    cupGem.position.set(0, yMid + 0.165, 0); cupGem.castShadow = false;
+    g.add(cupGem); spinningRelics.push(cupGem);
+
+    // Right (+0.15): Gold 8-Bit Cartridge + Mini Neon Arcade Fightstick
+    const cart = new THREE.Group();
+    cart.position.set(0.15, yMid + 0.068, -0.02);
+    cart.rotation.x = -0.14;
+    g.add(cart);
+    box(0.092, 0.122, 0.018, goldM, 0, 0, 0, cart);                       // gleaming gold cart shell
+    box(0.020, 0.122, 0.020, goldDk, -0.026, 0, 0.001, cart);             // iconic ridge band
+    box(0.046, 0.064, 0.004, crimsonM, 0.014, 0.014, 0.009, cart);        // cartridge label art
+    // Mini fightstick resting right in front
+    box(0.095, 0.022, 0.056, darkBase, 0.15, yMid + 0.011, 0.065, g);
+    cyl(0.004, 0.004, 0.032, 8, alu, 0.125, yMid + 0.036, 0.065, g);
+    sph(0.012, 10, mat.emissive(NEON.pink, 1.8), 0.125, yMid + 0.054, 0.065, g);
+    [0, 1, 2, 3].forEach(function (bi) {
+        cyl(0.006, 0.006, 0.006, 8, mat.emissive([NEON.cyan, NEON.lime, NEON.yellow, NEON.pink][bi], 1.8),
+            0.152 + (bi % 2) * 0.018, yMid + 0.025, 0.056 + Math.floor(bi / 2) * 0.018, g);
+    });
+
+    // === BOTTOM SHELF (y = 0.60 -> surface 0.611): CYBERSECURITY & HACKER GEAR ===
+    const yBot = 0.611;
+    // Left (-0.15): Zero-Trust Glowing Padlock Vault Core
+    cyl(0.044, 0.050, 0.018, 14, darkBase, -0.15, yBot + 0.009, 0.01, g);
+    box(0.072, 0.072, 0.036, mat.plastic(0x10281c, 0.35), -0.15, yBot + 0.056, 0.01, g);
+    box(0.076, 0.012, 0.040, mat.emissive(NEON.lime, 2.0), -0.15, yBot + 0.088, 0.01, g);
+    box(0.014, 0.026, 0.006, mat.emissive(NEON.cyan, 2.2), -0.15, yBot + 0.052, 0.030, g); // glowing keyhole
+    const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0065, 8, 16, Math.PI), alu);
+    shackle.position.set(-0.15, yBot + 0.094, 0.01); g.add(shackle);
+
+    // Center (0.00): Armored Cyber-Visor Helmet Bust on chrome pedestal
+    cyl(0.036, 0.048, 0.018, 14, darkBase, 0, yBot + 0.009, 0, g);
+    cyl(0.016, 0.022, 0.042, 12, alu, 0, yBot + 0.038, 0, g);
+    const helmG = new THREE.Group();
+    helmG.position.set(0, yBot + 0.096, 0);
+    g.add(helmG);
+    sph(0.056, 16, mat.metal(0x2d6a4f, 0.28), 0, 0.008, 0, helmG);        // Spartan/cyber emerald armor dome
+    box(0.088, 0.036, 0.068, mat.metal(0x265942, 0.32), 0, -0.026, 0.012, helmG); // armored jaw guard
+    box(0.076, 0.032, 0.020, mat.emissive(0xffbe2e, 1.5), 0, 0.004, 0.048, helmG);// golden reflective visor
+    box(0.096, 0.016, 0.022, mat.metal(0x1f4736, 0.35), 0, 0.026, 0.042, helmG);  // brow brim
+
+    // Right (+0.15): Miniature Pocket Cyber Multi-Tool (Flipper-Style Deck) on angled stand
+    const deck = new THREE.Group();
+    deck.position.set(0.15, yBot + 0.056, 0.02);
+    deck.rotation.set(-0.34, -0.22, 0);
+    g.add(deck);
+    box(0.118, 0.052, 0.026, whiteM, 0, 0, 0, deck);                      // sleek white shell
+    box(0.054, 0.034, 0.005, mat.emissive(0xff8400, 1.8), -0.022, 0.002, 0.013, deck); // orange OLED screen
+    cyl(0.017, 0.017, 0.006, 14, mat.plastic(0xff7700, 0.35), 0.032, 0.002, 0.014, deck).rotation.x = Math.PI / 2;
+    box(0.012, 0.038, 0.022, mat.plastic(0x1c0808, 0.25), -0.058, 0, 0, deck); // dark IR window nose
+    sph(0.004, 6, mat.emissive(NEON.lime, 2.2), 0.048, 0.016, 0.014, deck);
+
     box(0.52, 0.09, 0.42, mat.plastic(0x1a1226, 0.55), 0, 1.50, 0, g);
     const crown = box(0.44, 0.03, 0.34, mat.emissive(NEON.yellow, 1.6), 0, 1.455, 0, g);
     crown.castShadow = false;
     // glass front
     const pane = box(0.48, 0.90, 0.012, glassM, 0, 1.00, 0.205, g);
     pane.castShadow = false;
-    made.push(interactive(g, '\u{1F3C6} TROPHY CABINET // OPEN THE COLLECTION',
+    made.push(interactive(g, '\u{1F3C6} TROPHY CABINET // GAMING & CYBER COLLECTIBLES',
                           collectiblesAction, NEON.yellow));
 
-    // --- backlit collectible shelf, high on the free back wall
+    // --- 2. BACKLIT COLLECTIBLE SHELF HIGH ON THE BACK WALL (5.75, 0, -3.84) ---
+    // Stocked with 7 unmistakable 3D gaming & cyber collectibles + windowed figure box!
     const sh = group('trophyShelf', 5.75, 0, -3.84);
-    const back = box(1.70, 0.34, 0.015, mat.emissive(NEON.cyan, 0.9), 0, 3.45, 0.012, sh);
+    const back = box(1.76, 0.34, 0.015, mat.emissive(NEON.cyan, 0.9), 0, 3.45, 0.012, sh);
     back.castShadow = false;
-    box(1.70, 0.030, 0.22, mat.plastic(0x241a33, 0.5), 0, 3.30, 0.11, sh);
-    box(1.70, 0.030, 0.22, mat.plastic(0x241a33, 0.5), 0, 3.60, 0.11, sh);
-    const lip2 = box(1.68, 0.012, 0.012, mat.emissive(NEON.pink, 2.0), 0, 3.322, 0.215, sh);
+    box(1.76, 0.030, 0.24, mat.plastic(0x241a33, 0.5), 0, 3.30, 0.12, sh);
+    box(1.76, 0.030, 0.24, mat.plastic(0x241a33, 0.5), 0, 3.60, 0.12, sh);
+    const lip2 = box(1.74, 0.012, 0.012, mat.emissive(NEON.pink, 2.0), 0, 3.322, 0.235, sh);
     lip2.castShadow = false;
-    // a row of boxed collectibles and two cups
-    for (let i = 0; i < 7; i++) {
-        const bx = -0.70 + i * 0.235;
-        box(0.17, 0.24, 0.14, mat.plastic([0x2a6ad8, 0xd01818, 0x0d7a33, 0xfff01f,
-                                           0x6a1fb8, 0xff8a1e, 0x00f3ff][i], 0.5), bx, 3.44, 0.10, sh);
-        const win = box(0.11, 0.16, 0.010, glassM, bx, 3.455, 0.172, sh);
-        win.castShadow = false;
+    const sy = 3.315;
+
+    // 1. (-0.70): Windowed Collector Box with miniature IGGY-BYTE Boston Terrier inside!
+    const igBox = new THREE.Group();
+    igBox.position.set(-0.70, sy, 0.12);
+    sh.add(igBox);
+    box(0.18, 0.016, 0.14, mat.plastic(0x0b162c, 0.45), 0, 0.008, 0, igBox);
+    box(0.18, 0.036, 0.14, mat.plastic(0x0b162c, 0.45), 0, 0.212, 0, igBox);
+    box(0.18, 0.010, 0.008, mat.emissive(NEON.cyan, 1.9), 0, 0.212, 0.070, igBox);
+    box(0.18, 0.22, 0.014, mat.plastic(0x132240, 0.5), 0, 0.115, -0.063, igBox);
+    for (const s of [-1, 1]) box(0.016, 0.22, 0.14, mat.plastic(0x0f1c38, 0.45), s * 0.082, 0.115, 0, igBox);
+    // Mini Boston Terrier figure visible inside the window
+    const miniDog = new THREE.Group(); miniDog.position.set(0, 0.016, 0); igBox.add(miniDog);
+    sph(0.036, 12, mat.plastic(0x181820, 0.5), 0, 0.042, 0, miniDog);     // dark body
+    sph(0.026, 10, whiteM, 0, 0.040, 0.018, miniDog);                     // white chest
+    sph(0.038, 12, mat.plastic(0x181820, 0.5), 0, 0.105, 0.006, miniDog); // head
+    box(0.018, 0.042, 0.014, whiteM, 0, 0.108, 0.036, miniDog);           // white blaze
+    box(0.034, 0.024, 0.024, whiteM, 0, 0.090, 0.030, miniDog);           // white muzzle
+    for (const s of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.038, 4), mat.plastic(0x181820, 0.5));
+        ear.position.set(s * 0.026, 0.148, 0.004); ear.rotation.z = -s * 0.22; miniDog.add(ear);
     }
-    cyl(0.050, 0.028, 0.075, 12, mat.metal(0xd4af37, 0.22), 0.76, 3.355, 0.10, sh);
+    const dogCol = ring(0.030, 0.006, 14, mat.emissive(NEON.cyan, 2.2), 0, 0.072, 0.004, miniDog);
+    dogCol.rotation.x = Math.PI / 2;
+    const igWin = box(0.148, 0.178, 0.006, glassM, 0, 0.105, 0.068, igBox); igWin.castShadow = false;
+
+    // 2. (-0.46): Large Rotating Golden Triforce Relic
+    cyl(0.056, 0.066, 0.024, 16, darkBase, -0.46, sy + 0.012, 0.12, sh);
+    addTriforce(sh, -0.46, sy + 0.016, 0.12, 1.45);
+
+    // 3. (-0.22): Mini Retro Console + Standing Gold Cartridge
+    box(0.165, 0.064, 0.125, mat.plastic(0xd1d5db, 0.42), -0.22, sy + 0.032, 0.12, sh); // light grey top
+    box(0.155, 0.028, 0.118, mat.plastic(0x6b7280, 0.48), -0.22, sy + 0.014, 0.122, sh);// dark bottom half
+    box(0.036, 0.066, 0.128, darkBase, -0.18, sy + 0.033, 0.12, sh);      // iconic black stripe
+    sph(0.006, 8, mat.emissive(0xff2040, 2.2), -0.27, sy + 0.026, 0.184, sh); // red power LED
+    // Standing gold cartridge right on top of the mini console
+    box(0.088, 0.115, 0.018, goldM, -0.22, sy + 0.120, 0.09, sh);
+    box(0.044, 0.062, 0.004, crimsonM, -0.21, sy + 0.124, 0.100, sh);
+
+    // 4. (+0.02): Crimson Cyber Bounty-Hunter Helmet (Metroid-Inspired) with Glowing Green T-Visor
+    cyl(0.044, 0.056, 0.022, 16, darkBase, 0.02, sy + 0.011, 0.12, sh);
+    cyl(0.018, 0.024, 0.044, 12, alu, 0.02, sy + 0.042, 0.12, sh);
+    sph(0.072, 16, crimsonM, 0.02, sy + 0.128, 0.12, sh);
+    box(0.096, 0.026, 0.022, mat.emissive(NEON.lime, 2.1), 0.02, sy + 0.130, 0.182, sh); // horizontal visor
+    box(0.026, 0.062, 0.022, mat.emissive(NEON.lime, 2.1), 0.02, sy + 0.110, 0.182, sh); // vertical T-visor
+    for (const s of [-1, 1]) box(0.018, 0.044, 0.030, goldM, 0.02 + s * 0.054, sy + 0.096, 0.155, sh);
+
+    // 5. (+0.26): Floating Holographic Cyber-Core Relic inside Tilted Energy Halo
+    cyl(0.052, 0.062, 0.024, 16, darkBase, 0.26, sy + 0.012, 0.12, sh);
+    const coreRelic = new THREE.Group();
+    coreRelic.position.set(0.26, sy + 0.128, 0.12);
+    sh.add(coreRelic);
+    const octa = new THREE.Mesh(new THREE.OctahedronGeometry(0.056, 0), mat.emissive(NEON.cyan, 1.9));
+    octa.castShadow = false; coreRelic.add(octa);
+    const halo = ring(0.082, 0.008, 20, mat.emissive(NEON.pink, 2.0), 0, 0, 0, coreRelic);
+    halo.rotation.set(0.7, 0.4, 0);
+    spinningRelics.push(coreRelic);
+
+    // 6. (+0.50): Classic Pac-Man & Neon Ghosts Arcade Diorama
+    box(0.20, 0.020, 0.14, darkBase, 0.50, sy + 0.010, 0.12, sh);
+    box(0.20, 0.008, 0.008, mat.emissive(0x2563eb, 2.0), 0.50, sy + 0.020, 0.188, sh); // arcade maze rail
+    sph(0.048, 16, mat.emissive(0xffea00, 1.3), 0.45, sy + 0.068, 0.12, sh); // Pac-Man!
+    box(0.045, 0.024, 0.045, darkBase, 0.482, sy + 0.068, 0.128, sh);         // chomp mouth
+    // Two glowing retro ghosts (Cyan Inky & Pink Pinky)
+    [[0.535, 0.10, NEON.cyan], [0.578, 0.14, NEON.pink]].forEach(function (gh) {
+        cyl(0.022, 0.024, 0.044, 12, mat.emissive(gh[2], 1.7), gh[0], sy + 0.042, gh[1], sh);
+        sph(0.022, 12, mat.emissive(gh[2], 1.7), gh[0], sy + 0.064, gh[1], sh);
+        sph(0.006, 8, whiteM, gh[0] - 0.008, sy + 0.066, gh[1] + 0.019, sh);
+        sph(0.006, 8, whiteM, gh[0] + 0.008, sy + 0.066, gh[1] + 0.019, sh);
+    });
+
+    // 7. (+0.74): Grand Cyber Championship Gold Cup
+    box(0.09, 0.026, 0.09, darkBase, 0.74, sy + 0.013, 0.12, sh);
+    cyl(0.026, 0.036, 0.040, 14, goldM, 0.74, sy + 0.046, 0.12, sh);
+    cyl(0.056, 0.028, 0.096, 16, goldM, 0.74, sy + 0.110, 0.12, sh);
+    for (const s of [-1, 1]) {
+        const ch = ring(0.032, 0.006, 12, goldM, 0.74 + s * 0.054, sy + 0.120, 0.12, sh);
+        ch.rotation.y = Math.PI / 2;
+    }
+    sph(0.020, 10, mat.emissive(NEON.lime, 2.0), 0.74, sy + 0.172, 0.12, sh);
+
     crib3d.ticks.push(function (t) {
         back.material.emissiveIntensity = 0.7 + Math.sin(t * 0.7) * 0.3;
         lip2.material.emissiveIntensity = 1.6 + Math.sin(t * 1.3) * 0.5;
+        for (let i = 0; i < spinningRelics.length; i++) {
+            spinningRelics[i].rotation.y = t * (0.9 + i * 0.15);
+        }
     });
-    made.push(interactive(sh, '\u{1F9F8} COLLECTIBLE SHELF // OPEN THE COLLECTION',
+    made.push(interactive(sh, '\u{1F9F8} COLLECTIBLE SHELF // RETRO GAMING & CYBER GEAR',
                           collectiblesAction, NEON.cyan));
 
     // --- one bar stool, so the counter reads as somewhere you sit
@@ -7173,17 +7392,27 @@ function buildWallFixtures() {
     interactive(droneGroup, '🛸 SECURITY DRONE // RUN SIMULATED PERIMETER SCAN',
                 runDroneScan, NEON.pink);
 
-    // --- Lava lamp on the shelf
-    const lava = group('lavalamp', 3.15, 1.52, -3.1);
-    cyl(0.09, 0.11, 0.06, 20, mat.metal(0x8a6a3a, 0.4), 0, 0, 0, lava);
-    const glassBody = cyl(0.055, 0.085, 0.34, 24, mat.glass(0xffb0e0, 0.1), 0, 0.2, 0, lava);
+    // --- Cyber Lava Lamp resting cleanly flush on Shelf 5 of wooden_bookshelf_worn (y = 1.66, clear headroom under roof at 2.02!)
+    const lava = group('lavalamp', 3.79, 1.66, -3.22);
+    // Flared chrome retro-cyber base sitting flush at local y = 0.00
+    cyl(0.044, 0.070, 0.052, 20, mat.metal(0xb8c2d0, 0.24), 0, 0.026, 0, lava);
+    const lavaRing = ring(0.050, 0.005, 18, mat.emissive(NEON.pink, 2.0), 0, 0.053, 0, lava);
+    lavaRing.rotation.x = Math.PI / 2;
+    // Tapered translucent magenta-tinted glass cone (spans y = 0.052..0.262)
+    const glassBody = cyl(0.036, 0.058, 0.210, 24, mat.glass(0xff8ee0, 0.18), 0, 0.157, 0, lava);
     glassBody.castShadow = false;
-    cyl(0.055, 0.03, 0.07, 20, mat.metal(0x8a6a3a, 0.4), 0, 0.40, 0, lava);
+    // Matching brushed chrome top cap (spans y = 0.262..0.306 — leaves 5cm clean air below bookshelf ceiling!)
+    cyl(0.022, 0.038, 0.044, 20, mat.metal(0xb8c2d0, 0.24), 0, 0.284, 0, lava);
+    // Glowing neon wax blobs strictly contained inside the glass cone (y = 0.082..0.228)
     for (let i = 0; i < 4; i++) {
-        const blob = new THREE.Mesh(new THREE.SphereGeometry(0.03 + i * 0.006, 14, 10),
-                                    mat.emissive(NEON.pink, 1.4));
-        blob.position.set(0, 0.1 + i * 0.07, 0); blob.castShadow = false;
-        lava.add(blob); lavaBlobs.push({ m: blob, off: i * 1.4 });
+        const rBlob = 0.017 + (i % 2) * 0.006;
+        const blob = new THREE.Mesh(getSphGeo(rBlob, 14),
+                                    mat.emissive(i % 2 === 0 ? NEON.pink : 0xff4fd8, 1.8));
+        blob.scale.set(1.0, 1.25, 1.0);
+        blob.position.set((i % 2 ? 1 : -1) * 0.008, 0.10 + i * 0.035, 0);
+        blob.castShadow = false;
+        lava.add(blob);
+        lavaBlobs.push({ m: blob, off: i * 1.55, baseY: 0.088, amp: 0.135 });
     }
 }
 
@@ -7297,13 +7526,8 @@ function dressBookshelf(root) {
                           0, y + gap - 0.035, 0.235, root);
         strip.castShadow = false;
 
-        if (s === 5) {                      // top shelf: collectibles
-            /* The trophy is parented to the SCENE, not the shelf, so the
-               raycaster treats it as its own object -- picking walks up to the
-               nearest scene child, so a nested one would just select the
-               bookshelf. This is what carries the trophy-case window that the
-               removed Shelf_01 used to open. */
-            const tw = new THREE.Vector3(-0.34, 0, 0.02).add(root.position);
+        if (s === 5) {                      // top shelf: collectibles (spaced cleanly beside fixed Lava Lamp at +0.44!)
+            const tw = new THREE.Vector3(-0.42, 0, 0.02).add(root.position);
             const trophyCase = group('trophyCase', tw.x, 0, tw.z);
             cyl(0.045, 0.07, 0.05, 16, mat.metal(0xd9a53a, 0.3), 0, y + 0.025, 0, trophyCase);
             cyl(0.022, 0.022, 0.09, 12, mat.metal(0xd9a53a, 0.3), 0, y + 0.095, 0, trophyCase);
@@ -7314,12 +7538,12 @@ function dressBookshelf(root) {
             interactive(trophyCase, '🏆 TROPHY CASE // CRIB BADGES & DEX',
                         function () { window.openWindow && window.openWindow('win-posters'); },
                         NEON.yellow);
-            // a small holo cube and a pot plant
-            const cube = box(0.085, 0.085, 0.085, mat.emissive(NEON.cyan, 0.9), 0.02, y + 0.045, 0.02, root);
+            // a small holo cube and a pot plant cleanly left of the Lava Lamp
+            const cube = box(0.085, 0.085, 0.085, mat.emissive(NEON.cyan, 0.9), -0.10, y + 0.045, 0.02, root);
             cube.castShadow = false;
-            cyl(0.055, 0.045, 0.07, 14, mat.plastic(0x7a4a2a, 0.8), 0.34, y + 0.035, 0.02, root);
-            const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), mat.plastic(0x2f6b33, 0.9));
-            leaf.position.set(0.34, y + 0.125, 0.02); leaf.scale.y = 1.25; root.add(leaf);
+            cyl(0.055, 0.045, 0.07, 14, mat.plastic(0x7a4a2a, 0.8), 0.16, y + 0.035, 0.02, root);
+            const leaf = new THREE.Mesh(getSphGeo(0.072, 12), mat.plastic(0x2f6b33, 0.9));
+            leaf.position.set(0.16, y + 0.122, 0.02); leaf.scale.y = 1.2; root.add(leaf);
             continue;
         }
 
@@ -11011,7 +11235,9 @@ function animate() {
         updateRover(t, dt);
         for (let i = 0; i < lavaBlobs.length; i++) {
             const b = lavaBlobs[i];
-            b.m.position.y = 0.1 + ((Math.sin(t * 0.5 + b.off) + 1) / 2) * 0.26;
+            const base = b.baseY != null ? b.baseY : 0.09;
+            const amp  = b.amp  != null ? b.amp  : 0.14;
+            b.m.position.y = base + ((Math.sin(t * 0.65 + b.off) + 1) / 2) * amp;
         }
 
         for (let i = 0; i < crib3d.ticks.length; i++) crib3d.ticks[i](t, dt);
