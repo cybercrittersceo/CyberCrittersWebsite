@@ -33,6 +33,10 @@
 const host = {
     sfx(n)        { if (typeof window.playSfx === 'function') window.playSfx(n); },
     say(t)        { if (typeof window.cribFeedback === 'function') window.cribFeedback(t); },
+    toast(t)      {
+        if (typeof window.showToast === 'function') window.showToast(t);
+        else if (typeof window.cribFeedback === 'function') window.cribFeedback(t);
+    },
     save()        { if (typeof window.saveCribProgress === 'function') window.saveCribProgress(); },
     stats()       { if (typeof window.updateStatsUI === 'function') window.updateStatsUI(); },
     front(id)     { if (typeof window.bringToFront === 'function') window.bringToFront(id); },
@@ -1378,6 +1382,18 @@ const SmartLight = {
             'floor-glow controls this studio already owns. No second lighting controller ' +
             'is created, and animal colours are never touched.'));
         host_.appendChild(wrap);
+        // Also attach an Adoptable Pet Spotlight banner button into #win-adopt
+        const adoptWin = document.getElementById('win-adopt');
+        if (adoptWin && !document.getElementById('adoptSpotlightLaunchRow')) {
+            const spotRow = el('div', 'mt-3 pt-3 border-t border-pink-500/40');
+            spotRow.id = 'adoptSpotlightLaunchRow';
+            const spotBtn = btn("❤️ THIS MONTH'S REAL-LIFE ADOPTABLE PET SPOTLIGHT ↗",
+                                'w-full py-2 border-[#ff00a0] bg-[#ff00a0]/20 text-[#fff01f] hover:bg-[#ff00a0] hover:text-white');
+            spotBtn.addEventListener('click', () => AdoptSpotlight.open());
+            spotRow.appendChild(spotBtn);
+            const adoptBody = adoptWin.lastElementChild;
+            (adoptBody || adoptWin).appendChild(spotRow);
+        }
         this.installed = true;
         return true;
     }
@@ -2880,11 +2896,1943 @@ const MiniFridge = {
 window.openMiniFridge = function () { MiniFridge.open(); };
 
 /* =====================================================================
+   12. CRITTER SMASH MELEE — SUPER SMASH BROS. KNOCKOFF (CRT TV & GAMECUBE)
+   True Smash Bros. percentage-based knockback, 3-stock battle, double jump,
+   Light Jab, Heavy Smash Launch, Up-B Recovery, falling Smash Orbs, and
+   Blast-Zone KO explosions!
+   ===================================================================== */
+const SMASH_FIGHTERS = [
+    { id: 'iggy',  name: 'IGGY-BYTE',  col: '#00f3ff', accent: '#ff00a0', spd: 215, jmp: 390, pwr: 1.05, icon: '🐶' },
+    { id: 'koda',  name: 'KODA-VOLT',  col: '#38bdf8', accent: '#facc15', spd: 235, jmp: 410, pwr: 0.98, icon: '🐺' },
+    { id: 'bram',  name: 'BRAM-CORE',  col: '#f59e0b', accent: '#39ff14', spd: 185, jmp: 365, pwr: 1.22, icon: '🐻' },
+    { id: 'spike', name: 'SPIKE-NODE', col: '#a855f7', accent: '#39ff14', spd: 225, jmp: 400, pwr: 1.08, icon: '🦔' }
+];
+const SMASH_PLATS = [
+    { x: 75,  y: 235, w: 330, h: 16, solid: true },   // Main Final-Cyber Stage
+    { x: 112, y: 162, w: 96,  h: 8,  solid: false },  // Left floating platform
+    { x: 272, y: 162, w: 96,  h: 8,  solid: false }   // Right floating platform
+];
+
+const CritterSmash = {
+    id: 'win-smash',
+    cv: null, ctx: null, raf: null, lastTs: 0,
+    rosterIdx: 0, keys: {}, p1: null, cpu: null,
+    fx: [], orbs: [], orbTimer: 5, winner: null, hitstop: 0,
+    hudEl: null, msgEl: null, keyDownFn: null, keyUpFn: null,
+    build() {
+        const win = makeWindow(this.id, '💥', 'CRITTER_SMASH_MELEE.EXE',
+                               'top-10 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[540px]');
+        const b = bodyOf(win);
+        if (b.childElementCount) return win;
+
+        b.appendChild(head('💥 CRITTER SMASH MELEE // GAMECUBE × CRT TV ARENA', 'text-[#ff00a0]'));
+
+        // Fighter select row
+        const pickRow = el('div', 'flex flex-wrap gap-1.5 items-center justify-between');
+        const fBtns = el('div', 'flex flex-wrap gap-1');
+        SMASH_FIGHTERS.forEach((f, idx) => {
+            const bt = el('button', 'y2k-btn px-2 py-0.5 rounded font-silk text-[8px]', f.icon + ' ' + f.name);
+            bt.setAttribute('data-sm-f', String(idx));
+            bt.addEventListener('click', () => { this.rosterIdx = idx; host.sfx('click'); this.resetMatch(); });
+            fBtns.appendChild(bt);
+        });
+        const rst = btn('↻ NEW MATCH', 'border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[8px] py-0.5 px-2');
+        rst.addEventListener('click', () => { host.sfx('click'); this.resetMatch(); });
+        pickRow.appendChild(fBtns); pickRow.appendChild(rst);
+        b.appendChild(pickRow);
+
+        const hud = el('div', 'bg-[#070f1e] border border-[#ff00a0]/60 rounded px-2.5 py-1.5 font-pixel text-[8px] text-[#e2e8f0] flex justify-between');
+        this.hudEl = hud;
+        b.appendChild(hud);
+
+        const cv = document.createElement('canvas');
+        cv.width = 480; cv.height = 285;
+        cv.className = 'w-full rounded border-2 border-[#00f3ff] bg-[#050816] block';
+        this.cv = cv; this.ctx = cv.getContext('2d');
+        b.appendChild(cv);
+
+        // On-screen GameCube-style controls + keyboard legend
+        const pad = el('div', 'flex flex-wrap gap-1.5 items-center justify-between');
+        const holdBtn = (label, key, cls) => {
+            const bt = btn(label, cls);
+            const dn = (e) => { e.preventDefault(); this.keys[key] = true; if (key === 'up') this.tryJump(this.p1); if (key === 'jab') this.attack(this.p1, this.cpu, 'jab'); if (key === 'smash') this.attack(this.p1, this.cpu, 'smash'); if (key === 'rec') this.upSpecial(this.p1); };
+            const up = () => { this.keys[key] = false; };
+            bt.addEventListener('pointerdown', dn);
+            bt.addEventListener('pointerup', up);
+            bt.addEventListener('pointerleave', up);
+            return bt;
+        };
+        const moveG = el('div', 'flex gap-1');
+        moveG.appendChild(holdBtn('◀', 'left', 'border-cyan-400 text-cyan-300 px-2.5'));
+        moveG.appendChild(holdBtn('▲ JUMP', 'up', 'border-cyan-400 text-cyan-300 px-2'));
+        moveG.appendChild(holdBtn('▶', 'right', 'border-cyan-400 text-cyan-300 px-2.5'));
+        const actG = el('div', 'flex gap-1');
+        actG.appendChild(holdBtn('A: JAB (J)', 'jab', 'border-[#39ff14] text-[#39ff14] px-2'));
+        actG.appendChild(holdBtn('B: SMASH (K)', 'smash', 'border-[#ff00a0] text-[#ff00a0] px-2'));
+        actG.appendChild(holdBtn('↑B: DASH (L)', 'rec', 'border-[#facc15] text-[#facc15] px-2'));
+        pad.appendChild(moveG); pad.appendChild(actG);
+        b.appendChild(pad);
+
+        const msg = el('p', 'font-pixel text-[8px] text-[#39ff14]',
+                       'A/D or ◀▶ Move • W/▲ Double Jump • J Jab • K Smash Launch • L Up-B Recovery — Knock Rival off stage!');
+        this.msgEl = msg;
+        b.appendChild(msg);
+
+        this.resetMatch();
+        return win;
+    },
+    makeFighter(spec, x, face, isCpu) {
+        return {
+            spec, x, y: 185, vx: 0, vy: 0, w: 28, h: 32, face, isCpu,
+            pct: 0, stocks: 3, jumps: 2, onGround: false,
+            atkCd: 0, atkAnim: 0, atkType: '', stun: 0, invuln: 0.8, superReady: false
+        };
+    },
+    resetMatch() {
+        const pSpec = SMASH_FIGHTERS[this.rosterIdx];
+        const cSpec = SMASH_FIGHTERS[(this.rosterIdx + 1) % SMASH_FIGHTERS.length];
+        this.p1 = this.makeFighter(pSpec, 155, 1, false);
+        this.cpu = this.makeFighter(cSpec, 325, -1, true);
+        this.fx = []; this.orbs = []; this.orbTimer = 5.5; this.winner = null; this.hitstop = 0;
+        document.querySelectorAll('[data-sm-f]').forEach(b => {
+            const on = Number(b.getAttribute('data-sm-f')) === this.rosterIdx;
+            b.style.borderColor = on ? '#00f3ff' : ''; b.style.color = on ? '#00f3ff' : '';
+        });
+        this.say('READY... GO!! Build damage % and launch ' + cSpec.name + ' into the blast zone!');
+        this.updateHud();
+    },
+    say(t) { if (this.msgEl) this.msgEl.textContent = t; },
+    updateHud() {
+        if (!this.hudEl || !this.p1 || !this.cpu) return;
+        const st = (n) => '●'.repeat(Math.max(0, n)) + '○'.repeat(Math.max(0, 3 - n));
+        this.hudEl.innerHTML =
+            '<span style="color:' + this.p1.spec.col + ';">P1 ' + this.p1.spec.name + ' [' + st(this.p1.stocks) + '] ' + Math.round(this.p1.pct) + '%</span>' +
+            '<span style="color:#ff4fd8;">CPU ' + this.cpu.spec.name + ' [' + st(this.cpu.stocks) + '] ' + Math.round(this.cpu.pct) + '%</span>';
+    },
+    tryJump(f) {
+        if (!f || this.winner || f.stun > 0) return;
+        if (f.jumps > 0) {
+            f.vy = -f.spec.jmp;
+            f.jumps--; f.onGround = false;
+            this.spawnFx(f.x, f.y + f.h / 2, '#00f3ff', 6);
+            host.sfx('click');
+        }
+    },
+    upSpecial(f) {
+        if (!f || this.winner || f.atkCd > 0) return;
+        f.vy = -440; f.vx = f.face * 170; f.atkCd = 0.75; f.atkAnim = 0.25; f.atkType = 'rec';
+        this.spawnFx(f.x, f.y, '#facc15', 10);
+        host.sfx('powerup');
+    },
+    attack(att, def, kind) {
+        if (!att || !def || this.winner || att.atkCd > 0 || att.stun > 0) return;
+        const isSmash = (kind === 'smash');
+        att.atkCd = isSmash ? 0.48 : 0.24;
+        att.atkAnim = isSmash ? 0.24 : 0.14;
+        att.atkType = kind;
+        const reach = isSmash ? 54 : 42;
+        const dx = def.x - att.x, dy = def.y - att.y;
+        const inFront = (dx * att.face) >= -14 && Math.abs(dx) <= reach && Math.abs(dy) <= 38;
+        if (inFront && def.invuln <= 0) {
+            const boost = att.superReady ? 1.45 : 1.0;
+            if (isSmash && att.superReady) att.superReady = false;
+            const dmg = (isSmash ? 18 : 9) * att.spec.pwr * boost;
+            def.pct += dmg;
+            // Classic Smash Bros. percentage knockback scaling!
+            const kb = (isSmash ? 165 : 95) + def.pct * (isSmash ? 3.2 : 1.75) * boost;
+            const dir = dx >= 0 ? 1 : -1;
+            def.vx = dir * kb * 0.92;
+            def.vy = -(isSmash ? 180 + def.pct * 2.15 : 115 + def.pct * 1.1) * boost;
+            def.stun = isSmash ? 0.28 : 0.14;
+            this.hitstop = isSmash ? 0.065 : 0.03;
+            this.spawnFx(def.x, def.y, isSmash ? '#ff00a0' : '#39ff14', isSmash ? 16 : 8);
+            host.sfx(isSmash ? 'powerup' : 'click');
+            this.updateHud();
+        } else {
+            host.sfx('click');
+        }
+    },
+    spawnFx(x, y, col, n) {
+        for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2, sp = 55 + Math.random() * 145;
+            this.fx.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col, life: 0.35 + Math.random() * 0.25 });
+        }
+    },
+    respawn(f) {
+        f.stocks--;
+        this.spawnFx(Math.max(20, Math.min(460, f.x)), Math.max(20, Math.min(265, f.y)), '#ff0055', 22);
+        host.sfx('glitch');
+        if (f.stocks <= 0) {
+            this.winner = f.isCpu ? 'P1' : 'CPU';
+            if (this.winner === 'P1') {
+                if (window.CyberArcade && window.CyberArcade.Reward) window.CyberArcade.Reward.award(25, 'Critter Smash Melee');
+                this.say('🏆 GAME!! ' + this.p1.spec.name + ' WINS! +25 BITZ! Click NEW MATCH to rematch!');
+                host.say('Critter Smash Melee: ' + this.p1.spec.name + ' won the match!');
+                host.sfx('powerup');
+            } else {
+                this.say('💥 GAME!! ' + this.cpu.spec.name + ' took the match — click NEW MATCH to rematch!');
+            }
+        } else {
+            f.x = f.isCpu ? 310 : 170; f.y = 65; f.vx = 0; f.vy = 0;
+            f.pct = 0; f.jumps = 2; f.stun = 0; f.invuln = 1.6;
+        }
+        this.updateHud();
+    },
+    stepFighter(f, dt, moveDir) {
+        f.atkCd = Math.max(0, f.atkCd - dt);
+        f.atkAnim = Math.max(0, f.atkAnim - dt);
+        f.stun = Math.max(0, f.stun - dt);
+        f.invuln = Math.max(0, f.invuln - dt);
+
+        if (f.stun <= 0) {
+            if (moveDir !== 0) {
+                f.face = moveDir > 0 ? 1 : -1;
+                f.vx += (moveDir * f.spec.spd - f.vx) * Math.min(1, dt * 11);
+            } else {
+                f.vx *= Math.exp(-8 * dt);
+            }
+        } else {
+            f.vx *= Math.exp(-1.8 * dt);
+        }
+        const prevBot = f.y + f.h / 2;
+        f.vy += 980 * dt;
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+        f.onGround = false;
+
+        if (f.vy >= 0) {
+            const newBot = f.y + f.h / 2;
+            for (const pl of SMASH_PLATS) {
+                if (f.x + 11 > pl.x && f.x - 11 < pl.x + pl.w && prevBot <= pl.y + 6 && newBot >= pl.y) {
+                    if (!pl.solid && !f.isCpu && this.keys.down) continue;
+                    f.y = pl.y - f.h / 2;
+                    f.vy = 0; f.onGround = true; f.jumps = 2;
+                    break;
+                }
+            }
+        }
+        // Blast zone KO check
+        if (f.x < -55 || f.x > 535 || f.y < -95 || f.y > 350) {
+            this.respawn(f);
+        }
+    },
+    step(dt) {
+        if (this.hitstop > 0) { this.hitstop -= dt; return; }
+        for (let i = this.fx.length - 1; i >= 0; i--) {
+            const p = this.fx[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+            if (p.life <= 0) this.fx.splice(i, 1);
+        }
+        if (this.winner) return;
+
+        // Player input
+        const pDir = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
+        this.stepFighter(this.p1, dt, pDir);
+
+        // Smart AI Rival (recovers back to stage, chases P1, throws jabs & smashes!)
+        const c = this.cpu, p = this.p1;
+        let cDir = 0;
+        if (c.x < 105) cDir = 1;
+        else if (c.x > 375) cDir = -1;
+        else if (Math.abs(p.x - c.x) > 34) cDir = p.x > c.x ? 1 : -1;
+        if (c.y > 225 && c.vy > 40) {
+            if (c.jumps > 0) this.tryJump(c);
+            else if (c.atkCd <= 0) this.upSpecial(c);
+        } else if (c.onGround && p.y < c.y - 45 && Math.random() < dt * 2.2) {
+            this.tryJump(c);
+        }
+        if (Math.abs(p.x - c.x) < 46 && Math.abs(p.y - c.y) < 34 && c.atkCd <= 0 && Math.random() < dt * 4.5) {
+            c.face = p.x >= c.x ? 1 : -1;
+            this.attack(c, p, p.pct > 55 ? 'smash' : 'jab');
+        }
+        this.stepFighter(c, dt, cDir);
+
+        // Falling Smash Power-Up Orbs
+        this.orbTimer -= dt;
+        if (this.orbTimer <= 0 && this.orbs.length < 1) {
+            this.orbs.push({ x: 130 + Math.random() * 220, y: 20, vy: 55 });
+            this.orbTimer = 8.5;
+        }
+        for (let i = this.orbs.length - 1; i >= 0; i--) {
+            const o = this.orbs[i]; o.y += o.vy * dt;
+            if (o.y > 224) o.y = 224;
+            for (const f of [this.p1, this.cpu]) {
+                if (Math.hypot(f.x - o.x, f.y - o.y) < 26) {
+                    f.pct = Math.max(0, f.pct - 20); f.superReady = true;
+                    this.spawnFx(o.x, o.y, '#facc15', 14);
+                    this.orbs.splice(i, 1); host.sfx('powerup'); this.updateHud();
+                    if (!f.isCpu) this.say('⭐ SMASH ORB! -20% Damage & Next Smash Supercharged!');
+                    break;
+                }
+            }
+        }
+    },
+    drawFighter(f) {
+        const x = this.ctx;
+        x.save();
+        x.translate(f.x, f.y);
+        if (f.invuln > 0 && Math.floor(performance.now() / 80) % 2 === 0) x.globalAlpha = 0.5;
+        // Super-ready aura
+        if (f.superReady) {
+            x.strokeStyle = '#facc15'; x.lineWidth = 2.5;
+            x.beginPath(); x.arc(0, 0, 22, 0, Math.PI * 2); x.stroke();
+        }
+        // Attack slash arc
+        if (f.atkAnim > 0) {
+            x.fillStyle = f.atkType === 'smash' ? 'rgba(255,0,160,0.55)' : 'rgba(57,255,20,0.45)';
+            x.beginPath();
+            x.arc(f.face * 18, 0, f.atkType === 'smash' ? 28 : 20, -1.1, 1.1);
+            x.fill();
+        }
+        // Critter fighter silhouette (body + ears + visor)
+        x.fillStyle = f.spec.col;
+        x.fillRect(-13, -14, 26, 28);
+        x.strokeStyle = f.spec.accent; x.lineWidth = 2; x.strokeRect(-13, -14, 26, 28);
+        // Pointy cyber ears
+        x.fillStyle = f.spec.accent;
+        x.beginPath(); x.moveTo(-11,-14); x.lineTo(-7,-24); x.lineTo(-2,-14); x.fill();
+        x.beginPath(); x.moveTo(11,-14);  x.lineTo(7,-24);  x.lineTo(2,-14);  x.fill();
+        // Glowing eyes facing direction
+        x.fillStyle = '#ffffff';
+        x.fillRect(f.face > 0 ? 1 : -9, -7, 8, 5);
+        // Overhead tag & %
+        x.fillStyle = f.isCpu ? '#ff4fd8' : '#39ff14';
+        x.font = 'bold 9px monospace'; x.textAlign = 'center';
+        x.fillText((f.isCpu ? 'CPU ' : 'P1 ') + Math.round(f.pct) + '%', 0, -28);
+        x.restore();
+    },
+    draw() {
+        const x = this.ctx, W = this.cv.width, H = this.cv.height;
+        const gr = x.createLinearGradient(0, 0, 0, H);
+        gr.addColorStop(0, '#07041c'); gr.addColorStop(1, '#120b34');
+        x.fillStyle = gr; x.fillRect(0, 0, W, H);
+        // Starfield cyber grid
+        x.strokeStyle = 'rgba(0,243,255,0.08)'; x.lineWidth = 1;
+        for (let gx = 0; gx < W; gx += 40) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+        for (let gy = 0; gy < H; gy += 40) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+
+        // Platforms
+        SMASH_PLATS.forEach(pl => {
+            x.fillStyle = pl.solid ? '#1a1238' : 'rgba(0,243,255,0.22)';
+            x.fillRect(pl.x, pl.y, pl.w, pl.h);
+            x.strokeStyle = pl.solid ? '#00f3ff' : '#ff00a0';
+            x.lineWidth = 2; x.strokeRect(pl.x, pl.y, pl.w, pl.h);
+            if (pl.solid) {
+                // Floating cyber stage under-keel
+                x.fillStyle = '#0c0820';
+                x.beginPath(); x.moveTo(pl.x + 20, pl.y + pl.h); x.lineTo(pl.x + pl.w - 20, pl.y + pl.h);
+                x.lineTo(pl.x + pl.w / 2, pl.y + pl.h + 26); x.closePath(); x.fill();
+            }
+        });
+        // Falling Smash Orbs
+        this.orbs.forEach(o => {
+            x.fillStyle = '#facc15'; x.beginPath(); x.arc(o.x, o.y, 10, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = '#ffffff'; x.lineWidth = 2;
+            x.beginPath(); x.moveTo(o.x - 10, o.y); x.lineTo(o.x + 10, o.y); x.moveTo(o.x, o.y - 10); x.lineTo(o.x, o.y + 10); x.stroke();
+        });
+        if (this.p1) this.drawFighter(this.p1);
+        if (this.cpu) this.drawFighter(this.cpu);
+        this.fx.forEach(p => {
+            x.fillStyle = p.col; x.globalAlpha = Math.max(0, p.life * 2);
+            x.fillRect(p.x - 3, p.y - 3, 6, 6);
+        });
+        x.globalAlpha = 1;
+    },
+    bindKeys() {
+        if (this.keyDownFn) return;
+        this.keyDownFn = (e) => {
+            const w = document.getElementById(this.id);
+            if (!w || w.classList.contains('hidden')) return;
+            const k = e.key.toLowerCase();
+            if (k === 'a' || e.key === 'ArrowLeft')  { this.keys.left = true; e.preventDefault(); }
+            if (k === 'd' || e.key === 'ArrowRight') { this.keys.right = true; e.preventDefault(); }
+            if (k === 's' || e.key === 'ArrowDown')  { this.keys.down = true; e.preventDefault(); }
+            if (k === 'w' || e.key === 'ArrowUp' || e.key === ' ') { if (!e.repeat) this.tryJump(this.p1); e.preventDefault(); }
+            if (k === 'j' || k === 'z') { this.attack(this.p1, this.cpu, 'jab'); e.preventDefault(); }
+            if (k === 'k' || k === 'x') { this.attack(this.p1, this.cpu, 'smash'); e.preventDefault(); }
+            if (k === 'l' || k === 'c') { this.upSpecial(this.p1); e.preventDefault(); }
+        };
+        this.keyUpFn = (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'a' || e.key === 'ArrowLeft')  this.keys.left = false;
+            if (k === 'd' || e.key === 'ArrowRight') this.keys.right = false;
+            if (k === 's' || e.key === 'ArrowDown')  this.keys.down = false;
+        };
+        window.addEventListener('keydown', this.keyDownFn);
+        window.addEventListener('keyup', this.keyUpFn);
+    },
+    open() {
+        this.build();
+        this.bindKeys();
+        host.open(this.id);
+        this.lastTs = performance.now();
+        if (!this.raf) {
+            const loop = (ts) => {
+                const w = document.getElementById(this.id);
+                if (!w || w.classList.contains('hidden')) { this.raf = null; return; }
+                const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
+                this.lastTs = ts;
+                this.step(dt);
+                this.draw();
+                this.raf = requestAnimationFrame(loop);
+            };
+            this.raf = requestAnimationFrame(loop);
+        }
+    }
+};
+window.openSmashGame = function () { CritterSmash.open(); };
+
+/* =====================================================================
+   13. FIREWALL TOWER DEFENSE — UNIQUE CINEMA GAMING WALL STRATEGY GAME
+   Deploy Laser Nodes, Frost Proxies, and Plasma Cannons along a glowing
+   cyber network path to defend your Core Server against 5 escalating
+   waves of Trojan Bots, Fast Worms, and Armored Ransomware Bosses!
+   ===================================================================== */
+const TD_COLS = 12, TD_ROWS = 7, TD_CELL = 40;
+const TD_PATH = [
+    [0,1],[1,1],[2,1],[2,2],[2,3],[2,4],[2,5],
+    [3,5],[4,5],[5,5],[5,4],[5,3],[5,2],[5,1],
+    [6,1],[7,1],[8,1],[8,2],[8,3],[8,4],[8,5],
+    [9,5],[10,5],[10,4],[10,3],[11,3]
+];
+const TD_TOWERS = {
+    laser:  { name: '⚡ LASER ($40)',  cost: 40, range: 98,  rate: 0.42, dmg: 16, col: '#00f3ff', splash: 0,  slow: 0 },
+    frost:  { name: '❄️ FROST ($60)',  cost: 60, range: 90,  rate: 0.90, dmg: 10, col: '#38bdf8', splash: 48, slow: 0.5 },
+    plasma: { name: '💥 PLASMA ($90)', cost: 90, range: 118, rate: 1.20, dmg: 44, col: '#ff00a0', splash: 44, slow: 0 }
+};
+
+const FirewallTD = {
+    id: 'win-cinema-td',
+    cv: null, ctx: null, raf: null, lastTs: 0,
+    selType: 'laser', credits: 140, hp: 10, wave: 0, maxWaves: 5,
+    towers: [], enemies: [], shots: [], spawnQ: [], spawnCd: 0,
+    won: false, lost: false, hudEl: null, msgEl: null,
+    isPath(c, r) { return TD_PATH.some(p => p[0] === c && p[1] === r); },
+    build() {
+        const win = makeWindow(this.id, '🛡️', 'FIREWALL_TOWER_DEFENSE.EXE',
+                               'top-10 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[540px]');
+        const b = bodyOf(win);
+        if (b.childElementCount) return win;
+
+        b.appendChild(head('🛡️ CINEMA WALL // FIREWALL TOWER DEFENSE', 'text-[#00f3ff]'));
+
+        const hud = el('div', 'bg-[#070f1e] border border-[#00f3ff]/60 rounded px-2.5 py-1.5 font-pixel text-[8px] text-[#e2e8f0]');
+        this.hudEl = hud;
+        b.appendChild(hud);
+
+        const cv = document.createElement('canvas');
+        cv.width = TD_COLS * TD_CELL; cv.height = TD_ROWS * TD_CELL;
+        cv.className = 'w-full rounded border-2 border-[#ff00a0] bg-[#040916] block cursor-crosshair';
+        this.cv = cv; this.ctx = cv.getContext('2d');
+        cv.addEventListener('click', (e) => {
+            const r = cv.getBoundingClientRect();
+            const col = Math.floor(((e.clientX - r.left) / r.width) * TD_COLS);
+            const row = Math.floor(((e.clientY - r.top) / r.height) * TD_ROWS);
+            this.placeTower(col, row);
+        });
+        b.appendChild(cv);
+
+        const bar = el('div', 'flex flex-wrap gap-1.5 items-center');
+        Object.keys(TD_TOWERS).forEach((k) => {
+            const bt = btn(TD_TOWERS[k].name, 'text-[8px] py-1 px-2');
+            bt.setAttribute('data-td-t', k);
+            bt.addEventListener('click', () => { this.selType = k; host.sfx('click'); this.syncSel(); });
+            bar.appendChild(bt);
+        });
+        const waveBtn = btn('▶ SEND WAVE', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[8px] py-1 px-2');
+        waveBtn.addEventListener('click', () => this.startWave());
+        const rstBtn = btn('↻ RESET', 'border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[8px] py-1 px-2');
+        rstBtn.addEventListener('click', () => { host.sfx('click'); this.reset(); });
+        const chBtn = btn('📺 CHANNELS', 'border-[#a855f7] text-[#a855f7] hover:bg-[#a855f7] hover:text-black text-[8px] py-1 px-2');
+        chBtn.addEventListener('click', () => { if (window.openCinemaWall) window.openCinemaWall(); });
+        bar.appendChild(waveBtn); bar.appendChild(rstBtn); bar.appendChild(chBtn);
+        b.appendChild(bar);
+
+        const msg = el('p', 'font-pixel text-[8px] text-[#39ff14]',
+                       'Click dark grid tiles beside the neon circuit to place Defense Turrets, then hit SEND WAVE!');
+        this.msgEl = msg;
+        b.appendChild(msg);
+
+        this.reset();
+        return win;
+    },
+    say(t) { if (this.msgEl) this.msgEl.textContent = t; },
+    syncSel() {
+        document.querySelectorAll('[data-td-t]').forEach(b => {
+            const on = b.getAttribute('data-td-t') === this.selType;
+            b.style.borderColor = on ? TD_TOWERS[this.selType].col : '';
+            b.style.color = on ? TD_TOWERS[this.selType].col : '';
+        });
+    },
+    reset() {
+        this.credits = 140; this.hp = 10; this.wave = 0;
+        this.towers = []; this.enemies = []; this.shots = []; this.spawnQ = [];
+        this.won = false; this.lost = false;
+        this.syncSel(); this.updateHud();
+        this.say('Place turrets on open tiles along the path, then click SEND WAVE (5 waves to win)!');
+    },
+    updateHud() {
+        if (!this.hudEl) return;
+        this.hudEl.textContent = 'WAVE: ' + this.wave + '/' + this.maxWaves +
+            '  |  CORE HP: ' + this.hp + '/10  |  CREDITS: $' + this.credits +
+            '  |  TURRETS: ' + this.towers.length;
+    },
+    placeTower(c, r) {
+        if (this.lost || this.won) return;
+        if (c < 0 || r < 0 || c >= TD_COLS || r >= TD_ROWS || this.isPath(c, r)) {
+            this.say('Cannot build on the active network cable — pick an open tile beside it!');
+            host.sfx('glitch'); return;
+        }
+        if (this.towers.some(t => t.c === c && t.r === r)) return;
+        const spec = TD_TOWERS[this.selType];
+        if (this.credits < spec.cost) {
+            this.say('Need $' + spec.cost + ' for ' + spec.name + ' (defeat malware packets to earn $!)');
+            host.sfx('glitch'); return;
+        }
+        this.credits -= spec.cost;
+        this.towers.push({ c, r, x: (c + 0.5) * TD_CELL, y: (r + 0.5) * TD_CELL, type: this.selType, spec, cd: 0 });
+        host.sfx('click');
+        this.updateHud();
+    },
+    startWave() {
+        if (this.lost || this.won) { this.reset(); return; }
+        if (this.spawnQ.length || this.enemies.length) {
+            this.say('Current wave is still active!'); return;
+        }
+        if (this.wave >= this.maxWaves) return;
+        this.wave++;
+        const n = 5 + this.wave * 3;
+        for (let i = 0; i < n; i++) {
+            const isBoss = (this.wave >= 3 && i === n - 1);
+            const isWorm = (!isBoss && i % 3 === 1);
+            this.spawnQ.push({
+                kind: isBoss ? 'BOSS' : (isWorm ? 'WORM' : 'TROJAN'),
+                hp: isBoss ? (160 + this.wave * 60) : (isWorm ? 28 + this.wave * 8 : 48 + this.wave * 14),
+                spd: isBoss ? 34 : (isWorm ? 78 : 52),
+                bounty: isBoss ? 55 : (isWorm ? 18 : 14),
+                col: isBoss ? '#ff0055' : (isWorm ? '#facc15' : '#fb923c')
+            });
+        }
+        this.spawnCd = 0.2;
+        this.say('🚨 WAVE ' + this.wave + ' INCOMING — ' + n + ' malware packets detected!');
+        host.sfx('powerup');
+        this.updateHud();
+    },
+    step(dt) {
+        if (this.lost || this.won) return;
+        // Spawn wave packets
+        if (this.spawnQ.length) {
+            this.spawnCd -= dt;
+            if (this.spawnCd <= 0) {
+                const q = this.spawnQ.shift();
+                this.enemies.push({
+                    ...q, maxHp: q.hp, seg: 0,
+                    x: (TD_PATH[0][0] + 0.5) * TD_CELL, y: (TD_PATH[0][1] + 0.5) * TD_CELL, slowT: 0
+                });
+                this.spawnCd = 0.65;
+            }
+        }
+        // Move enemies along path
+        for (let i = this.enemies.length - 1; i >= 0; i--) {
+            const e = this.enemies[i];
+            e.slowT = Math.max(0, e.slowT - dt);
+            const spd = e.spd * (e.slowT > 0 ? 0.5 : 1);
+            const nxt = TD_PATH[e.seg + 1];
+            if (!nxt) {
+                this.hp = Math.max(0, this.hp - (e.kind === 'BOSS' ? 3 : 1));
+                this.enemies.splice(i, 1);
+                host.sfx('glitch');
+                if (this.hp <= 0) { this.lost = true; this.say('💀 CORE BREACHED! Click RESET to rebuild your firewall!'); }
+                this.updateHud(); continue;
+            }
+            const tx = (nxt[0] + 0.5) * TD_CELL, ty = (nxt[1] + 0.5) * TD_CELL;
+            const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
+            if (d <= spd * dt) { e.x = tx; e.y = ty; e.seg++; }
+            else { e.x += (dx / d) * spd * dt; e.y += (dy / d) * spd * dt; }
+        }
+        // Turrets acquire leading target & fire
+        this.towers.forEach(tw => {
+            tw.cd = Math.max(0, tw.cd - dt);
+            if (tw.cd > 0) return;
+            let best = null;
+            for (const e of this.enemies) {
+                if (Math.hypot(e.x - tw.x, e.y - tw.y) <= tw.spec.range) {
+                    if (!best || e.seg > best.seg) best = e;
+                }
+            }
+            if (best) {
+                tw.cd = tw.spec.rate;
+                this.shots.push({ x1: tw.x, y1: tw.y, x2: best.x, y2: best.y, col: tw.spec.col, splash: tw.spec.splash, life: 0.16 });
+                const hitList = tw.spec.splash > 0
+                    ? this.enemies.filter(e => Math.hypot(e.x - best.x, e.y - best.y) <= tw.spec.splash)
+                    : [best];
+                hitList.forEach(e => {
+                    e.hp -= tw.spec.dmg;
+                    if (tw.spec.slow > 0) e.slowT = 2.0;
+                });
+            }
+        });
+        // Collect defeated enemies
+        for (let i = this.enemies.length - 1; i >= 0; i--) {
+            if (this.enemies[i].hp <= 0) {
+                this.credits += this.enemies[i].bounty;
+                this.enemies.splice(i, 1);
+                this.updateHud();
+            }
+        }
+        for (let i = this.shots.length - 1; i >= 0; i--) {
+            this.shots[i].life -= dt;
+            if (this.shots[i].life <= 0) this.shots.splice(i, 1);
+        }
+        // Wave cleared / victory check
+        if (this.wave > 0 && !this.spawnQ.length && !this.enemies.length) {
+            if (this.wave >= this.maxWaves) {
+                this.won = true;
+                if (window.CyberArcade && window.CyberArcade.Reward) window.CyberArcade.Reward.award(30, 'Firewall Tower Defense');
+                this.say('🏆 ALL 5 WAVES DEFENDED! CORE SECURE +30 BITZ!');
+                host.say('Cinema Gaming Wall: cleared Firewall Tower Defense!');
+                host.sfx('powerup');
+            }
+        }
+    },
+    draw() {
+        const x = this.ctx, W = this.cv.width, H = this.cv.height;
+        x.fillStyle = '#040916'; x.fillRect(0, 0, W, H);
+        // Buildable grid tiles
+        for (let r = 0; r < TD_ROWS; r++) {
+            for (let c = 0; c < TD_COLS; c++) {
+                const path = this.isPath(c, r);
+                x.fillStyle = path ? '#0d1b36' : '#061124';
+                x.fillRect(c * TD_CELL + 1, r * TD_CELL + 1, TD_CELL - 2, TD_CELL - 2);
+                x.strokeStyle = path ? 'rgba(0,243,255,0.28)' : 'rgba(57,255,20,0.12)';
+                x.lineWidth = 1; x.strokeRect(c * TD_CELL + 1, r * TD_CELL + 1, TD_CELL - 2, TD_CELL - 2);
+            }
+        }
+        // Neon circuit trace along path
+        x.strokeStyle = '#00f3ff'; x.lineWidth = 3; x.beginPath();
+        TD_PATH.forEach((p, i) => {
+            const px = (p[0] + 0.5) * TD_CELL, py = (p[1] + 0.5) * TD_CELL;
+            i === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
+        });
+        x.stroke();
+        // Core Server icon at end of path
+        const end = TD_PATH[TD_PATH.length - 1];
+        x.fillStyle = '#39ff14';
+        x.fillRect(end[0] * TD_CELL + 6, end[1] * TD_CELL + 6, TD_CELL - 12, TD_CELL - 12);
+        x.fillStyle = '#052e16'; x.font = 'bold 9px monospace'; x.textAlign = 'center';
+        x.fillText('CORE', (end[0] + 0.5) * TD_CELL, (end[1] + 0.5) * TD_CELL + 3);
+
+        // Towers
+        this.towers.forEach(tw => {
+            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(tw.x, tw.y, 14, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = tw.spec.col; x.lineWidth = 2.5; x.stroke();
+            x.fillStyle = tw.spec.col; x.beginPath(); x.arc(tw.x, tw.y, 6, 0, Math.PI * 2); x.fill();
+        });
+        // Shots & splash rings
+        this.shots.forEach(s => {
+            x.strokeStyle = s.col; x.lineWidth = 2.5;
+            x.beginPath(); x.moveTo(s.x1, s.y1); x.lineTo(s.x2, s.y2); x.stroke();
+            if (s.splash > 0) {
+                x.strokeStyle = s.col; x.globalAlpha = 0.45;
+                x.beginPath(); x.arc(s.x2, s.y2, s.splash * 0.7, 0, Math.PI * 2); x.stroke();
+                x.globalAlpha = 1;
+            }
+        });
+        // Malware enemies + health bars
+        this.enemies.forEach(e => {
+            const r = e.kind === 'BOSS' ? 12 : (e.kind === 'WORM' ? 7 : 9);
+            x.fillStyle = e.slowT > 0 ? '#38bdf8' : e.col;
+            x.beginPath(); x.arc(e.x, e.y, r, 0, Math.PI * 2); x.fill();
+            const bw = 22;
+            x.fillStyle = '#1e293b'; x.fillRect(e.x - bw / 2, e.y - r - 7, bw, 4);
+            x.fillStyle = '#39ff14'; x.fillRect(e.x - bw / 2, e.y - r - 7, bw * Math.max(0, e.hp / e.maxHp), 4);
+        });
+    },
+    open() {
+        this.build();
+        host.open(this.id);
+        this.lastTs = performance.now();
+        if (!this.raf) {
+            const loop = (ts) => {
+                const w = document.getElementById(this.id);
+                if (!w || w.classList.contains('hidden')) { this.raf = null; return; }
+                const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
+                this.lastTs = ts;
+                this.step(dt);
+                this.draw();
+                this.raf = requestAnimationFrame(loop);
+            };
+            this.raf = requestAnimationFrame(loop);
+        }
+    }
+};
+window.openCinemaGame = function () { FirewallTD.open(); };
+
+/* =====================================================================
+   CYBERSECURITY & ETHICAL HACKING OPEN-SOURCE PDF LIBRARY (#win-library)
+   Real, free, Creative Commons / Public Domain downloadable PDF books.
+   ===================================================================== */
+const CYBER_PDF_BOOKS = [
+    {
+        title: 'OWASP Web Security Testing Guide (WSTG v4.2)',
+        author: 'OWASP Foundation Community',
+        category: 'ETHICAL HACKING',
+        license: 'CC BY-SA 4.0',
+        pages: '490+ pp.',
+        accent: '#00f3ff',
+        desc: 'The gold-standard open-source manual for web app penetration testing — covers recon, auth bypass, SQLi, XSS, API testing, and reporting.',
+        pdfUrl: 'https://github.com/OWASP/wstg/releases/latest/download/wstg-v4.2.pdf',
+        homeUrl: 'https://owasp.org/www-project-web-security-testing-guide/'
+    },
+    {
+        title: 'OWASP Mobile Application Security Testing Guide (MASTG)',
+        author: 'OWASP MAS Project',
+        category: 'ETHICAL HACKING',
+        license: 'CC BY-SA 4.0',
+        pages: '600+ pp.',
+        accent: '#ff00a0',
+        desc: 'Comprehensive open-source handbook for reverse engineering, dynamic instrumentation, and ethical hacking of Android & iOS applications.',
+        pdfUrl: 'https://github.com/OWASP/owasp-mastg/releases/latest/download/OWASP_MASTG.pdf',
+        homeUrl: 'https://mas.owasp.org/MASTG/'
+    },
+    {
+        title: 'NIST SP 800-115: Technical Guide to Security Testing & Assessment',
+        author: 'NIST (U.S. Dept. of Commerce)',
+        category: 'ETHICAL HACKING',
+        license: 'PUBLIC DOMAIN',
+        pages: '80 pp.',
+        accent: '#39ff14',
+        desc: 'Official methodology for network discovery, vulnerability scanning, password cracking audits, social engineering tests, and ethical pentest planning.',
+        pdfUrl: 'https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-115.pdf',
+        homeUrl: 'https://csrc.nist.gov/pubs/sp/800/115/final'
+    },
+    {
+        title: 'NIST Cybersecurity Framework (CSF) 2.0',
+        author: 'NIST Cybersecurity Team',
+        category: 'DEFENSE & BLUE TEAM',
+        license: 'PUBLIC DOMAIN',
+        pages: '32 pp.',
+        accent: '#fff01f',
+        desc: 'Modern blueprint for defending organizations and home labs across Govern, Identify, Protect, Detect, Respond, and Recover functions.',
+        pdfUrl: 'https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf',
+        homeUrl: 'https://www.nist.gov/cyberframework'
+    },
+    {
+        title: 'CISA #StopRansomware Guide (v3)',
+        author: 'CISA, FBI, NSA & MS-ISAC',
+        category: 'DEFENSE & BLUE TEAM',
+        license: 'PUBLIC DOMAIN',
+        pages: '28 pp.',
+        accent: '#fb923c',
+        desc: 'Practical blue-team playbook for hardening endpoints, stopping ransomware lateral movement, building immutable backups, and incident response.',
+        pdfUrl: 'https://www.cisa.gov/sites/default/files/2023-10/StopRansomware-Guide-508C-v3_1.pdf',
+        homeUrl: 'https://www.cisa.gov/stopransomware/ransomware-guide'
+    },
+    {
+        title: 'MITRE ATT&CK: Design and Philosophy',
+        author: 'MITRE Corporation',
+        category: 'DEFENSE & BLUE TEAM',
+        license: 'FREE OPEN PDF',
+        pages: '44 pp.',
+        accent: '#a855f7',
+        desc: 'Learn how real-world adversary tactics, techniques, and procedures (TTPs) are mapped so red and blue teams speak one shared language.',
+        pdfUrl: 'https://attack.mitre.org/docs/ATTACK_Design_and_Philosophy_March_2020.pdf',
+        homeUrl: 'https://attack.mitre.org/'
+    },
+    {
+        title: 'The Linux Command Line (5th Internet Edition)',
+        author: 'William Shotts',
+        category: 'LINUX & NETWORKING',
+        license: 'CC BY-NC-ND',
+        pages: '544 pp.',
+        accent: '#39ff14',
+        desc: 'Beloved free book teaching bash shells, permissions, processes, networking utilities, regex, and shell scripting — essential for every ethical hacker.',
+        pdfUrl: 'https://sourceforge.net/projects/linuxcommand/files/TLCL/19.01/TLCL-19.01.pdf/download',
+        homeUrl: 'https://linuxcommand.org/tlcl.php'
+    },
+    {
+        title: "Beej's Guide to Network Programming",
+        author: 'Brian "Beej" Hall',
+        category: 'LINUX & NETWORKING',
+        license: 'CC BY-NC-ND 3.0',
+        pages: '160+ pp.',
+        accent: '#00f3ff',
+        desc: 'Classic open-source guide to TCP/IP sockets, IPv4/IPv6 packet flow, ports, and low-level network tools used in security research.',
+        pdfUrl: 'https://beej.us/guide/bgnet/pdf/bgnet_usl_c_1.pdf',
+        homeUrl: 'https://beej.us/guide/bgnet/'
+    },
+    {
+        title: 'Crypto 101 — Introductory Course on Cryptography',
+        author: 'Laurens Van Houtven (lvh)',
+        category: 'CRYPTOGRAPHY',
+        license: 'CC BY-NC-SA',
+        pages: '270+ pp.',
+        accent: '#ff5fa2',
+        desc: 'Hands-on open-source textbook breaking down XOR, AES block ciphers, RSA, TLS handshakes, password hashing, and common crypto implementation flaws.',
+        pdfUrl: 'https://www.crypto101.io/Crypto101.pdf',
+        homeUrl: 'https://www.crypto101.io/'
+    }
+];
+
+const CyberLibrary = {
+    id: 'win-library',
+    cat: 'ALL',
+    query: '',
+    build() {
+        const win = makeWindow(this.id, '📚', 'CYBER_LIBRARY.EXE // OPEN-SOURCE PDF SHELF',
+                               'top-12 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[720px]');
+        const b = bodyOf(win);
+        if (b.childElementCount) return win;
+
+        const topRow = el('div', 'flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-cyan-500/30');
+        const titleWrap = el('div', '');
+        titleWrap.appendChild(el('div', 'font-pixel text-[11px] text-[#00f3ff]', 'OPEN-SOURCE CYBERSECURITY & ETHICAL HACKING PDFs'));
+        titleWrap.appendChild(el('div', 'text-[11px] text-gray-300 mt-0.5', '100% free, legal Creative Commons & Public Domain manuals ready to read or download.'));
+        topRow.appendChild(titleWrap);
+
+        const blogBtn = btn('📡 OPEN CYBER BLOG', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black shrink-0');
+        blogBtn.addEventListener('click', () => { host.open('win-blog'); });
+        topRow.appendChild(blogBtn);
+        b.appendChild(topRow);
+
+        // Search + category filter bar
+        const ctrl = el('div', 'flex flex-wrap items-center gap-2');
+        const search = el('input', 'flex-1 min-w-[180px] bg-[#070c18] border border-cyan-500/50 rounded px-2.5 py-1.5 text-xs text-cyan-100 placeholder-gray-500 focus:outline-none focus:border-[#00f3ff]');
+        search.type = 'search';
+        search.placeholder = 'Search OWASP, NIST, Linux, Crypto, Pentesting...';
+        search.addEventListener('input', () => { this.query = search.value.trim().toLowerCase(); this.renderList(); });
+        ctrl.appendChild(search);
+        b.appendChild(ctrl);
+
+        const cats = ['ALL', 'ETHICAL HACKING', 'DEFENSE & BLUE TEAM', 'LINUX & NETWORKING', 'CRYPTOGRAPHY'];
+        const catRow = el('div', 'flex flex-wrap gap-1.5');
+        this.catBtns = [];
+        cats.forEach(c => {
+            const cb = btn(c, 'border-cyan-500/40 text-cyan-200 hover:border-[#00f3ff]');
+            cb.dataset.cat = c;
+            cb.addEventListener('click', () => { this.cat = c; this.renderList(); });
+            this.catBtns.push(cb);
+            catRow.appendChild(cb);
+        });
+        b.appendChild(catRow);
+
+        this.countEl = el('div', 'font-silk text-[10px] text-[#39ff14]');
+        b.appendChild(this.countEl);
+
+        this.listEl = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2.5');
+        b.appendChild(this.listEl);
+
+        const foot = el('div', 'text-[10px] text-gray-400 pt-1 border-t border-cyan-500/20');
+        foot.textContent = 'Tip: All links point directly to official open-source project releases (OWASP, NIST, CISA, MITRE, Creative Commons authors).';
+        b.appendChild(foot);
+
+        this.renderList();
+        return win;
+    },
+    renderList() {
+        if (!this.listEl) return;
+        this.catBtns.forEach(cb => {
+            const on = cb.dataset.cat === this.cat;
+            cb.style.background = on ? '#00f3ff' : '#081224';
+            cb.style.color = on ? '#050814' : '#a5f3fc';
+            cb.style.borderColor = on ? '#00f3ff' : 'rgba(0,243,255,0.35)';
+        });
+        const items = CYBER_PDF_BOOKS.filter(bk => {
+            if (this.cat !== 'ALL' && bk.category !== this.cat) return false;
+            if (!this.query) return true;
+            const hay = (bk.title + ' ' + bk.author + ' ' + bk.category + ' ' + bk.desc + ' ' + bk.license).toLowerCase();
+            return hay.includes(this.query);
+        });
+        this.countEl.textContent = `SHOWING ${items.length} OF ${CYBER_PDF_BOOKS.length} FREE OPEN-SOURCE PDF BOOKS`;
+        this.listEl.innerHTML = '';
+        if (!items.length) {
+            this.listEl.appendChild(el('div', 'col-span-full text-center text-xs text-gray-400 py-6', 'No books matched that filter. Try clearing the search!'));
+            return;
+        }
+        items.forEach(bk => {
+            const card = el('div', 'rounded-md border p-3 flex flex-col justify-between gap-2 bg-[#07101f]');
+            card.style.borderColor = bk.accent + '66';
+            card.style.boxShadow = `inset 3px 0 0 ${bk.accent}`;
+
+            const top = el('div', 'space-y-1');
+            const badges = el('div', 'flex flex-wrap items-center gap-1.5');
+            const catB = el('span', 'font-pixel text-[7px] px-1.5 py-0.5 rounded', bk.category);
+            catB.style.cssText = `background:${bk.accent}22;color:${bk.accent};border:1px solid ${bk.accent}66;`;
+            const licB = el('span', 'font-silk text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 text-[#39ff14] border border-emerald-500/40', bk.license);
+            const pgB = el('span', 'font-silk text-[9px] text-gray-400 ml-auto', bk.pages);
+            badges.appendChild(catB); badges.appendChild(licB); badges.appendChild(pgB);
+            top.appendChild(badges);
+
+            top.appendChild(el('div', 'font-pixel text-[9px] text-white leading-snug pt-0.5', bk.title));
+            top.appendChild(el('div', 'text-[10px] text-cyan-300 font-silk', 'By ' + bk.author));
+            top.appendChild(el('p', 'text-[11px] text-gray-300 leading-snug', bk.desc));
+            card.appendChild(top);
+
+            const actions = el('div', 'flex flex-wrap items-center gap-1.5 pt-1');
+            const dl = document.createElement('a');
+            dl.href = bk.pdfUrl;
+            dl.target = '_blank';
+            dl.rel = 'noopener noreferrer';
+            dl.className = 'flex-1 text-center font-pixel text-[8px] px-2.5 py-1.5 rounded border transition';
+            dl.style.cssText = `background:${bk.accent}22;border-color:${bk.accent};color:${bk.accent};`;
+            dl.textContent = '⬇ DOWNLOAD PDF ↗';
+            dl.addEventListener('click', () => { host.sfx('click'); host.toast('📚 Opening PDF: ' + bk.title); });
+            actions.appendChild(dl);
+
+            const src = document.createElement('a');
+            src.href = bk.homeUrl;
+            src.target = '_blank';
+            src.rel = 'noopener noreferrer';
+            src.className = 'font-silk text-[10px] px-2 py-1.5 rounded border border-gray-600 text-gray-300 hover:border-cyan-400 hover:text-white';
+            src.textContent = 'DOCS ↗';
+            actions.appendChild(src);
+
+            card.appendChild(actions);
+            this.listEl.appendChild(card);
+        });
+    },
+    open() { this.build(); host.open(this.id); }
+};
+window.openCyberLibrary = function () { CyberLibrary.open(); };
+
+/* =====================================================================
+   ADOPTABLE PET SPOTLIGHT (#win-adopt-spotlight)
+   Paste any real adoptable dog listing link, view a rich link preview,
+   and edit the spotlight headline/name/breed/description with Crew Admin!
+   ===================================================================== */
+const SPOTLIGHT_STORAGE_KEY = 'cybercritters_adopt_spotlight_v1';
+const SPOTLIGHT_ADMIN_PASS  = 'YearOfIggy2027';
+const SPOTLIGHT_UNLOCK_KEY  = 'cybercritters_blog_admin_unlocked';
+const SPOTLIGHT_DEFAULT = {
+    headline: "This Month's Spotlight For Adoptable Pet!",
+    name: 'Milo — Good Boy Looking For Home',
+    breed: 'Boston Terrier / Mixed Breed',
+    age: '2 Years Old • Medium (24 lbs)',
+    location: 'Local Rescue Partner • Ready for Adoption',
+    tags: 'Friendly, House-Trained, Loves Tennis Balls, Vaccinated',
+    description: 'Paste any real adoptable dog link from Petfinder, Adopt-a-Pet, or your local animal shelter! Crew can click "EDIT SPOTLIGHT" below to update the monthly featured dog, pull a live link preview, and share their story with the CyberCritters community.',
+    url: 'https://www.petfinder.com/search/dogs-for-adoption/',
+    imageUrl: '',
+    previewTitle: 'Adoptable Dogs Near You — Petfinder',
+    previewDesc: 'Browse real-life rescue dogs waiting for their forever home and copy a specific dog listing URL into the CyberCritters Spotlight editor.',
+    previewImage: '',
+    previewSite: 'petfinder.com',
+    updatedAt: 'Featured Slot Ready'
+};
+
+function safeUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(s)) return 'https://' + s;
+    return '';
+}
+
+function hostOf(u) {
+    try { return new URL(u).hostname.replace(/^www\./, ''); }
+    catch (_) { return 'adopt-listing'; }
+}
+
+const AdoptSpotlight = {
+    id: 'win-adopt-spotlight',
+    editing: false,
+    data: null,
+    load() {
+        try {
+            const raw = localStorage.getItem(SPOTLIGHT_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    return Object.assign({}, SPOTLIGHT_DEFAULT, parsed);
+                }
+            }
+        } catch (_) {}
+        return Object.assign({}, SPOTLIGHT_DEFAULT);
+    },
+    save(next) {
+        this.data = Object.assign({}, SPOTLIGHT_DEFAULT, next, {
+            updatedAt: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+        });
+        try { localStorage.setItem(SPOTLIGHT_STORAGE_KEY, JSON.stringify(this.data)); } catch (_) {}
+        if (window.updateSpotlightBoard3D) {
+            try { window.updateSpotlightBoard3D(this.data); } catch (_) {}
+        }
+    },
+    isAdminUnlocked() {
+        try { return sessionStorage.getItem(SPOTLIGHT_UNLOCK_KEY) === '1'; }
+        catch (_) { return false; }
+    },
+    setAdminUnlocked() {
+        try { sessionStorage.setItem(SPOTLIGHT_UNLOCK_KEY, '1'); } catch (_) {}
+    },
+    async fetchLinkPreview(rawUrl) {
+        const clean = safeUrl(rawUrl);
+        if (!clean) return { ok: false, error: 'Please paste a valid https:// adoption website URL first.' };
+        const domain = hostOf(clean);
+        try {
+            const resp = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(clean));
+            if (resp.ok) {
+                const json = await resp.json();
+                const d = (json && json.data) || {};
+                const img = (d.image && d.image.url) || (d.logo && d.logo.url) || '';
+                return {
+                    ok: true,
+                    url: clean,
+                    previewTitle: d.title || ('Adoptable Pet Listing on ' + domain),
+                    previewDesc: d.description || ('View full adoption profile, photos, and application info on ' + domain + '.'),
+                    previewImage: img,
+                    previewSite: d.publisher || domain
+                };
+            }
+        } catch (_) {}
+        // Graceful fallback when offline or blocked by shelter host
+        return {
+            ok: true,
+            fallback: true,
+            url: clean,
+            previewTitle: 'Adoptable Pet Listing — ' + domain,
+            previewDesc: 'Direct adoption link ready! Click below to open the shelter page and meet this adoptable pup.',
+            previewImage: '',
+            previewSite: domain
+        };
+    },
+    build() {
+        const win = makeWindow(this.id, '❤️', 'ADOPTABLE_PET_SPOTLIGHT.EXE',
+                               'top-12 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[680px]');
+        const b = bodyOf(win);
+        if (b.childElementCount) return win;
+        this.data = this.load();
+        this.container = el('div', 'space-y-3');
+        b.appendChild(this.container);
+        this.render();
+        return win;
+    },
+    render() {
+        if (!this.container) return;
+        const d = this.data || this.load();
+        this.data = d;
+        this.container.innerHTML = '';
+
+        // Top Neon Spotlight Banner
+        const banner = el('div', 'rounded-lg border-2 border-[#ff00a0] p-3 text-center relative overflow-hidden');
+        banner.style.background = 'linear-gradient(135deg, rgba(255,0,160,0.22), rgba(0,243,255,0.14) 55%, rgba(12,10,28,0.95))';
+        banner.appendChild(el('div', 'font-pixel text-[10px] sm:text-[11px] text-[#fff01f] tracking-wide', '❤️ ' + (d.headline || SPOTLIGHT_DEFAULT.headline)));
+        banner.appendChild(el('div', 'text-[11px] text-cyan-200 mt-1', 'Real-life rescue dogs looking for a loving home • Updated: ' + (d.updatedAt || 'Now')));
+        this.container.appendChild(banner);
+
+        if (!this.editing) {
+            // === PUBLIC SPOTLIGHT CARD ===
+            const hero = el('div', 'grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-3 bg-[#090f20] border border-cyan-500/40 rounded-lg p-3');
+
+            // Photo frame
+            const photoBox = el('div', 'w-full h-48 sm:h-full min-h-[180px] rounded-md border-2 border-[#00f3ff] overflow-hidden bg-[#0e172a] flex flex-col items-center justify-center relative');
+            const bestImg = safeUrl(d.imageUrl) || safeUrl(d.previewImage);
+            if (bestImg) {
+                const img = document.createElement('img');
+                img.src = bestImg;
+                img.alt = d.name || 'Adoptable Pet';
+                img.className = 'w-full h-full object-cover';
+                img.onerror = () => {
+                    photoBox.innerHTML = '<div class="text-5xl">🐶</div><div class="font-pixel text-[8px] text-[#00f3ff] mt-2">RESCUE PUP</div>';
+                };
+                photoBox.appendChild(img);
+            } else {
+                photoBox.innerHTML = '<div class="text-5xl">🐾</div><div class="font-pixel text-[8px] text-[#ff5fa2] mt-2 text-center px-2">PASTE PET PHOTO OR LINK</div>';
+            }
+            hero.appendChild(photoBox);
+
+            // Pet Details
+            const info = el('div', 'space-y-2');
+            info.appendChild(el('div', 'font-pixel text-sm text-[#39ff14]', d.name || 'Adoptable Dog'));
+
+            const metaGrid = el('div', 'grid grid-cols-1 gap-1 text-xs');
+            if (d.breed)    metaGrid.appendChild(el('div', 'text-cyan-200', '🐕 Breed: ' + d.breed));
+            if (d.age)      metaGrid.appendChild(el('div', 'text-yellow-200', '🎂 Age / Size: ' + d.age));
+            if (d.location) metaGrid.appendChild(el('div', 'text-pink-200', '📍 Shelter / Location: ' + d.location));
+            info.appendChild(metaGrid);
+
+            const tagList = String(d.tags || '').split(',').map(s => s.trim()).filter(Boolean);
+            if (tagList.length) {
+                const tagWrap = el('div', 'flex flex-wrap gap-1.5 pt-0.5');
+                tagList.forEach(t => {
+                    tagWrap.appendChild(el('span', 'font-silk text-[10px] px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-400/50 text-[#00f3ff]', t));
+                });
+                info.appendChild(tagWrap);
+            }
+            info.appendChild(el('p', 'text-xs text-gray-200 leading-relaxed pt-1', d.description || ''));
+            hero.appendChild(info);
+            this.container.appendChild(hero);
+
+            // === LIVE LINK PREVIEW CARD ===
+            const cleanUrl = safeUrl(d.url);
+            if (cleanUrl) {
+                const domain = d.previewSite || hostOf(cleanUrl);
+                const prevWrap = el('a', 'block rounded-lg border-2 border-[#39ff14]/70 hover:border-[#39ff14] bg-[#07151c] p-3 transition no-underline');
+                prevWrap.href = cleanUrl;
+                prevWrap.target = '_blank';
+                prevWrap.rel = 'noopener noreferrer';
+
+                const pHead = el('div', 'flex items-center justify-between gap-2 mb-2');
+                const domRow = el('div', 'flex items-center gap-2 min-w-0');
+                const fav = document.createElement('img');
+                fav.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(hostOf(cleanUrl)) + '&sz=64';
+                fav.alt = '';
+                fav.className = 'w-4 h-4 rounded-sm shrink-0';
+                fav.onerror = () => { fav.style.display = 'none'; };
+                domRow.appendChild(fav);
+                domRow.appendChild(el('span', 'font-pixel text-[8px] text-[#39ff14] truncate', 'LINK PREVIEW // ' + domain.toUpperCase()));
+                pHead.appendChild(domRow);
+                pHead.appendChild(el('span', 'font-pixel text-[8px] px-2 py-0.5 rounded bg-[#39ff14] text-black shrink-0', 'VISIT LISTING ↗'));
+                prevWrap.appendChild(pHead);
+
+                const pBody = el('div', 'flex items-start gap-3');
+                if (safeUrl(d.previewImage)) {
+                    const pImg = document.createElement('img');
+                    pImg.src = safeUrl(d.previewImage);
+                    pImg.alt = 'Listing preview';
+                    pImg.className = 'w-20 h-20 rounded border border-cyan-400/50 object-cover shrink-0';
+                    pImg.onerror = () => { pImg.style.display = 'none'; };
+                    pBody.appendChild(pImg);
+                }
+                const pTxt = el('div', 'min-w-0 space-y-1');
+                pTxt.appendChild(el('div', 'font-pixel text-[9px] text-white leading-snug', d.previewTitle || ('Adopt ' + (d.name || 'this pet') + ' on ' + domain)));
+                pTxt.appendChild(el('div', 'text-[11px] text-gray-300 leading-snug', d.previewDesc || 'Click to open the full real-life adoption profile.'));
+                pTxt.appendChild(el('div', 'text-[10px] text-cyan-400 truncate font-mono', cleanUrl));
+                pBody.appendChild(pTxt);
+                prevWrap.appendChild(pBody);
+
+                this.container.appendChild(prevWrap);
+            }
+
+            // Action Footer (Edit button + Copy link + Digital Adopt Pod)
+            const foot = el('div', 'flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-cyan-500/30');
+            const editBtn = btn('✏️ EDIT SPOTLIGHT (ADMIN)', 'border-[#fff01f] text-[#fff01f] hover:bg-[#fff01f] hover:text-black');
+            editBtn.addEventListener('click', () => {
+                if (!this.isAdminUnlocked()) {
+                    this.showUnlockPrompt();
+                } else {
+                    this.editing = true;
+                    this.render();
+                }
+            });
+            foot.appendChild(editBtn);
+
+            const podBtn = btn('🛸 VIRTUAL CRITTER POD', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black');
+            podBtn.addEventListener('click', () => { host.open('win-adopt'); });
+            foot.appendChild(podBtn);
+            this.container.appendChild(foot);
+            return;
+        }
+
+        // === ADMIN EDITOR MODE ===
+        const form = el('div', 'space-y-2.5 bg-[#090e1f] border border-[#fff01f]/60 rounded-lg p-3');
+        form.appendChild(el('div', 'font-pixel text-[9px] text-[#fff01f]', '🛠️ CREW SPOTLIGHT EDITOR // PASTE ADOPTION LINK & DETAILS'));
+
+        const makeField = (labelText, key, placeholder, isTextarea) => {
+            const wrap = el('div', 'space-y-1');
+            wrap.appendChild(el('label', 'block font-silk text-[10px] text-cyan-300', labelText));
+            const inp = document.createElement(isTextarea ? 'textarea' : 'input');
+            inp.className = 'w-full bg-[#050814] border border-cyan-500/50 rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#00f3ff]';
+            if (isTextarea) inp.rows = 3;
+            inp.placeholder = placeholder;
+            inp.value = d[key] || '';
+            wrap.appendChild(inp);
+            return { wrap, inp };
+        };
+
+        const fHeadline = makeField('Spotlight Banner Headline', 'headline', "This Month's Spotlight For Adoptable Pet!", false);
+        form.appendChild(fHeadline.wrap);
+
+        // URL row + Fetch Live Preview button
+        const urlWrap = el('div', 'space-y-1');
+        urlWrap.appendChild(el('label', 'block font-silk text-[10px] text-[#39ff14]', 'Adoption Website URL (Copy & Paste from Petfinder, Adopt-a-Pet, Local Rescue, etc.)'));
+        const urlRow = el('div', 'flex flex-wrap gap-1.5');
+        const urlInp = document.createElement('input');
+        urlInp.type = 'url';
+        urlInp.className = 'flex-1 min-w-[200px] bg-[#050814] border border-[#39ff14]/60 rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#39ff14]';
+        urlInp.placeholder = 'https://www.petfinder.com/dog/...';
+        urlInp.value = d.url || '';
+        const fetchBtn = btn('✨ FETCH LINK PREVIEW', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black shrink-0');
+        urlRow.appendChild(urlInp);
+        urlRow.appendChild(fetchBtn);
+        urlWrap.appendChild(urlRow);
+        const fetchStatus = el('div', 'text-[10px] text-cyan-200 min-h-[14px]');
+        urlWrap.appendChild(fetchStatus);
+        form.appendChild(urlWrap);
+
+        const row1 = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2');
+        const fName  = makeField('Pet Name', 'name', 'e.g. Bella', false);
+        const fBreed = makeField('Breed / Mix', 'breed', 'e.g. Boston Terrier Mix', false);
+        row1.appendChild(fName.wrap); row1.appendChild(fBreed.wrap);
+        form.appendChild(row1);
+
+        const row2 = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2');
+        const fAge = makeField('Age & Size', 'age', 'e.g. 1.5 Years • Small (18 lbs)', false);
+        const fLoc = makeField('Shelter / Rescue & Location', 'location', 'e.g. Paws Rescue • Austin, TX', false);
+        row2.appendChild(fAge.wrap); row2.appendChild(fLoc.wrap);
+        form.appendChild(row2);
+
+        const fImg  = makeField('Pet Photo URL (Optional — auto-fills from link preview if available)', 'imageUrl', 'https://.../dog-photo.jpg', false);
+        const fTags = makeField('Traits / Tags (comma-separated)', 'tags', 'Friendly, Good with Kids, House-Trained', false);
+        const fDesc = makeField('Description & Adoption Story', 'description', 'Tell visitors what makes this pup special and how to adopt them!', true);
+        form.appendChild(fImg.wrap);
+        form.appendChild(fTags.wrap);
+        form.appendChild(fDesc.wrap);
+
+        // Live preview metadata state inside editor
+        let draftPreview = {
+            previewTitle: d.previewTitle || '',
+            previewDesc: d.previewDesc || '',
+            previewImage: d.previewImage || '',
+            previewSite: d.previewSite || ''
+        };
+
+        fetchBtn.addEventListener('click', async () => {
+            fetchStatus.textContent = '⏳ Fetching live link preview...';
+            const res = await this.fetchLinkPreview(urlInp.value);
+            if (!res.ok) {
+                fetchStatus.textContent = '⚠️ ' + res.error;
+                return;
+            }
+            draftPreview = {
+                previewTitle: res.previewTitle,
+                previewDesc: res.previewDesc,
+                previewImage: res.previewImage,
+                previewSite: res.previewSite
+            };
+            if (!fImg.inp.value.trim() && res.previewImage) fImg.inp.value = res.previewImage;
+            fetchStatus.textContent = res.fallback
+                ? '✅ Link verified! (' + res.previewSite + ' — ready for custom photo & info)'
+                : '✅ Live preview fetched: "' + res.previewTitle.slice(0, 60) + '"';
+            host.sfx('click');
+        });
+
+        const btnRow = el('div', 'flex flex-wrap items-center gap-2 pt-2 border-t border-cyan-500/30');
+        const saveBtn = btn('💾 SAVE SPOTLIGHT', 'border-[#39ff14] bg-[#39ff14]/20 text-[#39ff14] hover:bg-[#39ff14] hover:text-black');
+        saveBtn.addEventListener('click', () => {
+            const clean = safeUrl(urlInp.value);
+            const next = {
+                headline: fHeadline.inp.value.trim() || SPOTLIGHT_DEFAULT.headline,
+                name: fName.inp.value.trim() || 'Featured Adoptable Dog',
+                breed: fBreed.inp.value.trim(),
+                age: fAge.inp.value.trim(),
+                location: fLoc.inp.value.trim(),
+                tags: fTags.inp.value.trim(),
+                description: fDesc.inp.value.trim(),
+                url: clean,
+                imageUrl: safeUrl(fImg.inp.value),
+                previewTitle: draftPreview.previewTitle || (clean ? 'Adopt ' + (fName.inp.value.trim() || 'this pet') + ' on ' + hostOf(clean) : ''),
+                previewDesc: draftPreview.previewDesc || fDesc.inp.value.trim().slice(0, 140),
+                previewImage: draftPreview.previewImage || safeUrl(fImg.inp.value),
+                previewSite: draftPreview.previewSite || (clean ? hostOf(clean) : '')
+            };
+            this.save(next);
+            this.editing = false;
+            this.render();
+            host.sfx('click');
+            host.toast('❤️ Adoptable Pet Spotlight updated & synced to 3D stand!');
+        });
+
+        const cancelBtn = btn('CANCEL', 'border-gray-500 text-gray-300 hover:border-white hover:text-white');
+        cancelBtn.addEventListener('click', () => { this.editing = false; this.render(); });
+
+        const resetBtn = btn('RESET SAMPLE', 'border-pink-500/60 text-pink-300 hover:bg-pink-500 hover:text-black ml-auto');
+        resetBtn.addEventListener('click', () => {
+            this.save(SPOTLIGHT_DEFAULT);
+            this.editing = false;
+            this.render();
+            host.toast('↺ Spotlight reset to default template.');
+        });
+
+        btnRow.appendChild(saveBtn);
+        btnRow.appendChild(cancelBtn);
+        btnRow.appendChild(resetBtn);
+        form.appendChild(btnRow);
+        this.container.appendChild(form);
+    },
+    showUnlockPrompt() {
+        if (!this.container) return;
+        if (this.container.querySelector('[data-spotlight-auth]')) return;
+        const box = el('div', 'rounded-lg border-2 border-[#fff01f] bg-[#140a24] p-3 space-y-2');
+        box.setAttribute('data-spotlight-auth', '1');
+        box.appendChild(el('div', 'font-pixel text-[9px] text-[#fff01f]', '🔒 ENTER ADMIN PASSWORD TO EDIT SPOTLIGHT'));
+        const row = el('div', 'flex flex-wrap gap-2');
+        const pw = document.createElement('input');
+        pw.type = 'password';
+        pw.placeholder = 'Admin password...';
+        pw.className = 'flex-1 min-w-[160px] bg-[#050814] border border-[#fff01f]/60 rounded px-2.5 py-1.5 text-xs text-white focus:outline-none';
+        const go = btn('UNLOCK', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black');
+        const msg = el('div', 'text-[10px] text-pink-400');
+        const submit = () => {
+            if (pw.value === SPOTLIGHT_ADMIN_PASS) {
+                this.setAdminUnlocked();
+                this.editing = true;
+                this.render();
+                host.sfx('click');
+            } else {
+                msg.textContent = 'Incorrect password. Please try again.';
+                pw.select();
+            }
+        };
+        go.addEventListener('click', submit);
+        pw.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+        row.appendChild(pw); row.appendChild(go);
+        box.appendChild(row); box.appendChild(msg);
+        this.container.appendChild(box);
+        pw.focus();
+    },
+    open() { this.build(); this.data = this.load(); this.render(); host.open(this.id); }
+};
+window.openAdoptSpotlight = function () { AdoptSpotlight.open(); };
+
+/* =====================================================================
+   NETWORK RACK CONFIG GAME (#win-netrack / NET_RACK_OPS.EXE)
+   Simple, tactile visual rack (NGFW-01 Firewall + CORE-SW-24 Switch +
+   Security Shields) with live animated packet-flow simulation & CLI output!
+   ===================================================================== */
+const NET_VLANS = [
+    { id: 10, label: 'V10:ADMIN', col: '#00f3ff' },
+    { id: 20, label: 'V20:GUEST', col: '#fff01f' },
+    { id: 30, label: 'V30:DMZ',   col: '#39ff14' },
+    { id: 40, label: 'V40:IoT',   col: '#ff5fa2' }
+];
+
+const NET_MISSIONS = [
+    {
+        id: 1,
+        code: 'M01',
+        title: 'PERIMETER LOCKDOWN',
+        brief: 'Block insecure TELNET (23) and exposed RDP (3389) on NGFW-01 while keeping HTTPS (443) and DNS (53) online!',
+        reward: 35,
+        showFirewall: true, showSwitch: false, showShields: false,
+        initAcl: { '443': 'ALLOW', '53': 'ALLOW', '23': 'ALLOW', '3389': 'ALLOW', '22': 'DENY', '445': 'DENY' },
+        initPorts: [
+            { p: 1, dev: 'ADMIN PC', vlan: 10, up: true },
+            { p: 2, dev: 'WEB SRV',  vlan: 30, up: true },
+            { p: 3, dev: 'IGGY POD', vlan: 40, up: true },
+            { p: 4, dev: 'GUEST AP', vlan: 20, up: true },
+            { p: 5, dev: 'KIOSK',    vlan: 20, up: true },
+            { p: 6, dev: 'WALL JCK', vlan: 10, up: false }
+        ],
+        initShields: { ddos: false, dhcp: false, portSec: false },
+        checks: [
+            { type: 'acl', port: '443',  want: 'ALLOW', msg: 'Allow HTTPS (443) so visitors can reach CyberCritters.net' },
+            { type: 'acl', port: '53',   want: 'ALLOW', msg: 'Allow DNS (53) so name resolution stays online' },
+            { type: 'acl', port: '23',   want: 'DENY',  msg: 'Deny TELNET (23) — plaintext remote login is unsafe!' },
+            { type: 'acl', port: '3389', want: 'DENY',  msg: 'Deny RDP (3389) — stop brute-force attacks from WAN!' }
+        ],
+        packets: [
+            { label: 'HTTPS:443', evil: false, check: (s) => s.acl['443'] === 'ALLOW', stopAt: 'fw' },
+            { label: 'DNS:53',    evil: false, check: (s) => s.acl['53']  === 'ALLOW', stopAt: 'fw' },
+            { label: 'TELNET:23', evil: true,  check: (s) => s.acl['23']  === 'DENY',  stopAt: 'fw' },
+            { label: 'RDP:3389',  evil: true,  check: (s) => s.acl['3389']=== 'DENY',  stopAt: 'fw' },
+            { label: 'HTTPS:443', evil: false, check: (s) => s.acl['443'] === 'ALLOW', stopAt: 'fw' },
+            { label: 'TELNET:23', evil: true,  check: (s) => s.acl['23']  === 'DENY',  stopAt: 'fw' }
+        ]
+    },
+    {
+        id: 2,
+        code: 'M02',
+        title: 'CRITTER IoT VLAN SEGMENTATION',
+        brief: 'A smart feeder on P3 is scanning Admin PC! Move P3 to V40:IoT, put Guest AP (P4) on V20:GUEST, keep P1 on V10:ADMIN, and SHUT down unused P6!',
+        reward: 40,
+        showFirewall: false, showSwitch: true, showShields: false,
+        initAcl: { '443': 'ALLOW', '53': 'ALLOW', '23': 'DENY', '3389': 'DENY', '22': 'ALLOW', '445': 'DENY' },
+        initPorts: [
+            { p: 1, dev: 'ADMIN PC',   vlan: 10, up: true },
+            { p: 2, dev: 'WEB SRV',    vlan: 30, up: true },
+            { p: 3, dev: 'SMART BOWL', vlan: 10, up: true },
+            { p: 4, dev: 'GUEST WIFI', vlan: 10, up: true },
+            { p: 5, dev: 'PRINTER',    vlan: 40, up: true },
+            { p: 6, dev: 'UNUSED JCK', vlan: 10, up: true }
+        ],
+        initShields: { ddos: false, dhcp: false, portSec: false },
+        checks: [
+            { type: 'portVlan', p: 1, want: 10,    msg: 'Keep P1 (ADMIN PC) UP on V10:ADMIN' },
+            { type: 'portUp',   p: 1, want: true,  msg: 'P1 (ADMIN PC) must stay UP' },
+            { type: 'portVlan', p: 3, want: 40,    msg: 'Move P3 (SMART BOWL) into isolated V40:IoT' },
+            { type: 'portVlan', p: 4, want: 20,    msg: 'Move P4 (GUEST WIFI) into V20:GUEST' },
+            { type: 'portUp',   p: 6, want: false, msg: 'Shut down unused wall jack P6 (SHUT)' }
+        ],
+        packets: [
+            { label: 'ADMIN LAN',  evil: false, check: (s) => s.ports[0].up && s.ports[0].vlan === 10, stopAt: 'sw' },
+            { label: 'IoT SCAN',   evil: true,  check: (s) => s.ports[2].vlan === 40,                  stopAt: 'sw' },
+            { label: 'GUEST WEB',  evil: false, check: (s) => s.ports[3].up && s.ports[3].vlan === 20, stopAt: 'sw' },
+            { label: 'ROGUE PLUG', evil: true,  check: (s) => !s.ports[5].up,                          stopAt: 'sw' },
+            { label: 'IoT TELEM',  evil: false, check: (s) => s.ports[2].up && s.ports[2].vlan === 40, stopAt: 'sw' }
+        ]
+    },
+    {
+        id: 3,
+        code: 'M03',
+        title: 'RANSOMWARE WORM CONTAINMENT',
+        brief: 'SMB worm spotted on Kiosk P5! Block SMB (445) & RDP (3389) at the firewall, SHUT down infected P5 on the switch, and keep HTTPS (443) + SSH (22) up!',
+        reward: 45,
+        showFirewall: true, showSwitch: true, showShields: false,
+        initAcl: { '443': 'ALLOW', '53': 'ALLOW', '22': 'ALLOW', '23': 'DENY', '3389': 'ALLOW', '445': 'ALLOW' },
+        initPorts: [
+            { p: 1, dev: 'ADMIN PC',   vlan: 10, up: true },
+            { p: 2, dev: 'WEB SRV',    vlan: 30, up: true },
+            { p: 3, dev: 'IGGY POD',   vlan: 40, up: true },
+            { p: 4, dev: 'GUEST WIFI', vlan: 20, up: true },
+            { p: 5, dev: 'INFECTED!',  vlan: 10, up: true },
+            { p: 6, dev: 'BACKUP NAS', vlan: 10, up: true }
+        ],
+        initShields: { ddos: false, dhcp: false, portSec: false },
+        checks: [
+            { type: 'acl',    port: '445',  want: 'DENY',  msg: 'Deny SMB (445) to halt lateral ransomware spread' },
+            { type: 'acl',    port: '3389', want: 'DENY',  msg: 'Deny RDP (3389) to stop remote hijacking' },
+            { type: 'acl',    port: '443',  want: 'ALLOW', msg: 'Keep HTTPS (443) ALLOWED for users' },
+            { type: 'acl',    port: '22',   want: 'ALLOW', msg: 'Keep SSH (22) ALLOWED for incident response' },
+            { type: 'portUp', p: 5,         want: false,   msg: 'Quarantine infected Kiosk P5 (toggle to SHUT)' },
+            { type: 'portUp', p: 6,         want: true,    msg: 'Keep Backup NAS (P6) UP for recovery' }
+        ],
+        packets: [
+            { label: 'SMB:445 WORM', evil: true,  check: (s) => s.acl['445'] === 'DENY',  stopAt: 'fw' },
+            { label: 'HTTPS:443',    evil: false, check: (s) => s.acl['443'] === 'ALLOW', stopAt: 'fw' },
+            { label: 'KIOSK SPREAD', evil: true,  check: (s) => !s.ports[4].up,           stopAt: 'sw' },
+            { label: 'SSH:22 OPS',   evil: false, check: (s) => s.acl['22']  === 'ALLOW', stopAt: 'fw' },
+            { label: 'RDP:3389',     evil: true,  check: (s) => s.acl['3389']=== 'DENY',  stopAt: 'fw' },
+            { label: 'NAS SYNC',     evil: false, check: (s) => s.ports[5].up,            stopAt: 'sw' }
+        ]
+    },
+    {
+        id: 4,
+        code: 'M04',
+        title: 'ZERO-TRUST DMZ LAUNCH',
+        brief: 'Publish our new Web Server (P2) safely in V30:DMZ! Allow HTTPS (443), deny plaintext HTTP (80) & TELNET (23), and enable DDoS Rate Limiting!',
+        reward: 50,
+        showFirewall: true, showSwitch: true, showShields: true,
+        initAcl: { '443': 'DENY', '80': 'ALLOW', '53': 'ALLOW', '23': 'ALLOW', '3389': 'DENY', '445': 'DENY' },
+        initPorts: [
+            { p: 1, dev: 'ADMIN PC',   vlan: 10, up: true },
+            { p: 2, dev: 'WEB SERVER', vlan: 10, up: true },
+            { p: 3, dev: 'IGGY POD',   vlan: 40, up: true },
+            { p: 4, dev: 'GUEST WIFI', vlan: 20, up: true },
+            { p: 5, dev: 'SOC SIEM',   vlan: 10, up: true },
+            { p: 6, dev: 'SPARE',      vlan: 20, up: false }
+        ],
+        initShields: { ddos: false, dhcp: true, portSec: false },
+        checks: [
+            { type: 'portVlan', p: 2, want: 30,     msg: 'Assign P2 (WEB SERVER) to V30:DMZ (never Admin VLAN!)' },
+            { type: 'portUp',   p: 2, want: true,   msg: 'Keep P2 (WEB SERVER) UP' },
+            { type: 'acl',      port: '443', want: 'ALLOW', msg: 'Allow encrypted HTTPS (443) traffic' },
+            { type: 'acl',      port: '80',  want: 'DENY',  msg: 'Deny unencrypted plaintext HTTP (80)' },
+            { type: 'acl',      port: '23',  want: 'DENY',  msg: 'Deny TELNET (23)' },
+            { type: 'shield',   key: 'ddos', want: true,    msg: 'Enable DDoS RATE LIMIT shield on NGFW-01' }
+        ],
+        packets: [
+            { label: 'HTTPS->DMZ', evil: false, check: (s) => s.acl['443'] === 'ALLOW' && s.ports[1].up && s.ports[1].vlan === 30, stopAt: 'sw' },
+            { label: 'HTTP:80',    evil: true,  check: (s) => s.acl['80'] === 'DENY',  stopAt: 'fw' },
+            { label: 'BOTNET DDoS',evil: true,  check: (s) => !!s.shields.ddos,        stopAt: 'fw' },
+            { label: 'TELNET:23',  evil: true,  check: (s) => s.acl['23'] === 'DENY',  stopAt: 'fw' },
+            { label: 'HTTPS->DMZ', evil: false, check: (s) => s.acl['443'] === 'ALLOW' && s.ports[1].vlan === 30, stopAt: 'sw' }
+        ]
+    },
+    {
+        id: 5,
+        code: 'M05',
+        title: 'ROGUE SWITCH & DHCP SPOOF',
+        brief: 'An attacker plugged a rogue router into P6 trying to spoof DHCP! Turn ON DHCP Snooping & Port Security (MAC Lock), SHUT P6, and deny SMB (445)!',
+        reward: 55,
+        showFirewall: true, showSwitch: true, showShields: true,
+        initAcl: { '443': 'ALLOW', '53': 'ALLOW', '23': 'DENY', '3389': 'DENY', '445': 'ALLOW', '22': 'ALLOW' },
+        initPorts: [
+            { p: 1, dev: 'ADMIN PC',   vlan: 10, up: true },
+            { p: 2, dev: 'WEB SERVER', vlan: 30, up: true },
+            { p: 3, dev: 'IGGY POD',   vlan: 40, up: true },
+            { p: 4, dev: 'GUEST WIFI', vlan: 20, up: true },
+            { p: 5, dev: 'DHCP SRV',   vlan: 10, up: true },
+            { p: 6, dev: 'ROGUE BOX!', vlan: 10, up: true }
+        ],
+        initShields: { ddos: true, dhcp: false, portSec: false },
+        checks: [
+            { type: 'shield', key: 'dhcp',    want: true,  msg: 'Enable DHCP SNOOPING on CORE-SW-24' },
+            { type: 'shield', key: 'portSec', want: true,  msg: 'Enable PORT SECURITY (MAC Lock) on CORE-SW-24' },
+            { type: 'portUp', p: 6,           want: false, msg: 'Shut down rogue jack P6 (SHUT)' },
+            { type: 'acl',    port: '445',    want: 'DENY',  msg: 'Deny SMB (445) across perimeter' },
+            { type: 'acl',    port: '53',     want: 'ALLOW', msg: 'Keep DNS (53) ALLOWED' }
+        ],
+        packets: [
+            { label: 'DHCP SPOOF', evil: true,  check: (s) => !!s.shields.dhcp,    stopAt: 'sw' },
+            { label: 'MAC FLOOD',  evil: true,  check: (s) => !!s.shields.portSec, stopAt: 'sw' },
+            { label: 'ROGUE P6',   evil: true,  check: (s) => !s.ports[5].up,      stopAt: 'sw' },
+            { label: 'DNS:53 OK',  evil: false, check: (s) => s.acl['53'] === 'ALLOW', stopAt: 'fw' },
+            { label: 'SMB:445',    evil: true,  check: (s) => s.acl['445'] === 'DENY', stopAt: 'fw' }
+        ]
+    },
+    {
+        id: 6,
+        code: 'M06',
+        title: 'SOC BOSS WAVE: FULL RACK OPS!',
+        brief: 'Red Team full-scale assault! Allow HTTPS (443) & DNS (53); Deny TELNET (23), RDP (3389) & SMB (445); Route P2->V30:DMZ, P3->V40:IoT, SHUT P6; Enable ALL 3 Shields!',
+        reward: 80,
+        showFirewall: true, showSwitch: true, showShields: true,
+        initAcl: { '443': 'DENY', '53': 'ALLOW', '23': 'ALLOW', '3389': 'ALLOW', '445': 'ALLOW', '22': 'ALLOW' },
+        initPorts: [
+            { p: 1, dev: 'ADMIN PC',   vlan: 10, up: true },
+            { p: 2, dev: 'WEB SERVER', vlan: 10, up: true },
+            { p: 3, dev: 'IGGY POD',   vlan: 10, up: true },
+            { p: 4, dev: 'GUEST WIFI', vlan: 20, up: true },
+            { p: 5, dev: 'SOC SIEM',   vlan: 10, up: true },
+            { p: 6, dev: 'INTRUDER!',  vlan: 10, up: true }
+        ],
+        initShields: { ddos: false, dhcp: false, portSec: false },
+        checks: [
+            { type: 'acl',      port: '443',  want: 'ALLOW', msg: 'Allow HTTPS (443)' },
+            { type: 'acl',      port: '53',   want: 'ALLOW', msg: 'Allow DNS (53)' },
+            { type: 'acl',      port: '23',   want: 'DENY',  msg: 'Deny TELNET (23)' },
+            { type: 'acl',      port: '3389', want: 'DENY',  msg: 'Deny RDP (3389)' },
+            { type: 'acl',      port: '445',  want: 'DENY',  msg: 'Deny SMB (445)' },
+            { type: 'portVlan', p: 2, want: 30,    msg: 'Move P2 (WEB SERVER) to V30:DMZ' },
+            { type: 'portVlan', p: 3, want: 40,    msg: 'Move P3 (IGGY POD) to V40:IoT' },
+            { type: 'portUp',   p: 6, want: false, msg: 'SHUT down Intruder Port P6' },
+            { type: 'shield',   key: 'ddos',    want: true, msg: 'Enable DDoS RATE LIMIT' },
+            { type: 'shield',   key: 'dhcp',    want: true, msg: 'Enable DHCP SNOOPING' },
+            { type: 'shield',   key: 'portSec', want: true, msg: 'Enable PORT SECURITY' }
+        ],
+        packets: [
+            { label: 'DDoS FLOOD', evil: true,  check: (s) => !!s.shields.ddos,        stopAt: 'fw' },
+            { label: 'HTTPS->DMZ', evil: false, check: (s) => s.acl['443'] === 'ALLOW' && s.ports[1].vlan === 30, stopAt: 'sw' },
+            { label: 'TELNET:23',  evil: true,  check: (s) => s.acl['23'] === 'DENY',  stopAt: 'fw' },
+            { label: 'SMB:445',    evil: true,  check: (s) => s.acl['445'] === 'DENY', stopAt: 'fw' },
+            { label: 'DHCP SPOOF', evil: true,  check: (s) => !!s.shields.dhcp && !!s.shields.portSec, stopAt: 'sw' },
+            { label: 'IoT ISOLAT', evil: true,  check: (s) => s.ports[2].vlan === 40 && !s.ports[5].up, stopAt: 'sw' },
+            { label: 'DNS:53 OK',  evil: false, check: (s) => s.acl['53'] === 'ALLOW', stopAt: 'fw' }
+        ]
+    }
+];
+
+const ACL_NAMES = {
+    '443':  'HTTPS (Web TLS)',
+    '80':   'HTTP (Plaintext)',
+    '53':   'DNS (Lookup)',
+    '22':   'SSH (Admin)',
+    '23':   'TELNET (Legacy)',
+    '3389': 'RDP (Remote)',
+    '445':  'SMB (File Share)'
+};
+
+const NetworkRackGame = {
+    id: 'win-netrack',
+    levelIdx: 0,
+    cleared: {},
+    state: null,
+    simPackets: [],
+    sparks: [],
+    simActive: false,
+    raf: null,
+    lastTs: 0,
+    cliLog: 'NGFW-01# show running-config // Ready for operator commands...',
+    loadMission(idx) {
+        this.levelIdx = clamp(idx, 0, NET_MISSIONS.length - 1);
+        const m = NET_MISSIONS[this.levelIdx];
+        this.state = {
+            acl: Object.assign({}, m.initAcl),
+            ports: m.initPorts.map(p => Object.assign({}, p)),
+            shields: Object.assign({}, m.initShields)
+        };
+        this.simPackets = [];
+        this.sparks = [];
+        this.simActive = false;
+        this.cliLog = `rack-ops(${m.code})# Mission loaded: ${m.title}`;
+        this.renderControls();
+        if (this.resultBox) {
+            this.resultBox.className = 'rounded border border-cyan-500/40 bg-[#060f1d] p-2.5 text-xs text-cyan-200';
+            this.resultBox.textContent = 'Configure the rack units above, then click ▶ DEPLOY & RUN PACKET TEST to verify live traffic!';
+        }
+    },
+    evaluate() {
+        const m = NET_MISSIONS[this.levelIdx];
+        const fails = [];
+        m.checks.forEach(c => {
+            if (c.type === 'acl' && this.state.acl[c.port] !== c.want) fails.push(c.msg);
+            if (c.type === 'portVlan') {
+                const pt = this.state.ports.find(x => x.p === c.p);
+                if (!pt || pt.vlan !== c.want) fails.push(c.msg);
+            }
+            if (c.type === 'portUp') {
+                const pt = this.state.ports.find(x => x.p === c.p);
+                if (!pt || pt.up !== c.want) fails.push(c.msg);
+            }
+            if (c.type === 'shield' && !!this.state.shields[c.key] !== c.want) fails.push(c.msg);
+        });
+        return fails;
+    },
+    runPacketTest() {
+        const m = NET_MISSIONS[this.levelIdx];
+        const fails = this.evaluate();
+        this.simPackets = [];
+        this.sparks = [];
+        this.simActive = true;
+        host.sfx('click');
+
+        m.packets.forEach((pk, i) => {
+            const ok = pk.check(this.state);
+            // X coordinates on 580px canvas: WAN=52, FW=205, SW=375, DEST=525
+            const targetX = pk.evil
+                ? (ok ? (pk.stopAt === 'fw' ? 195 : 365) : 520)
+                : (ok ? 520 : (pk.stopAt === 'fw' ? 195 : 365));
+            this.simPackets.push({
+                label: pk.label,
+                evil: pk.evil,
+                ok: ok,
+                x: 42 - i * 82,
+                y: 52 + (i % 3) * 18,
+                targetX: targetX,
+                speed: 235,
+                done: false
+            });
+        });
+
+        this.cliLog = 'NGFW-01# commit && test-packet-flow --live // ' + (fails.length ? fails.length + ' issue(s) found' : 'ALL CHECKS PASSED!');
+        if (this.cliEl) this.cliEl.textContent = this.cliLog;
+
+        if (!fails.length) {
+            this.cleared[m.id] = true;
+            const paid = host.claim('netrack_m' + m.id, m.reward);
+            const clearedCount = Object.keys(this.cleared).length;
+            this.resultBox.className = 'rounded border-2 border-[#39ff14] bg-[#082214] p-2.5 space-y-2';
+            this.resultBox.innerHTML = '';
+            const hdr = el('div', 'font-pixel text-[9px] text-[#39ff14]',
+                `✅ ${m.code} CLEARED! PACKET FLOW SECURE! ${paid ? '(+' + paid + ' BITZ!)' : '(ALREADY CLAIMED)'}`);
+            this.resultBox.appendChild(hdr);
+            this.resultBox.appendChild(el('div', 'text-xs text-cyan-100',
+                clearedCount === NET_MISSIONS.length
+                    ? '🏆 ALL 6 NETWORK RACK MISSIONS MASTERED! You earned Certified Critter Net-Eng status!'
+                    : `All legitimate traffic delivered and every attack blocked cleanly! (${clearedCount}/${NET_MISSIONS.length} missions complete)`));
+            if (this.levelIdx < NET_MISSIONS.length - 1) {
+                const nextB = btn('NEXT MISSION ▶', 'border-[#39ff14] bg-[#39ff14]/20 text-[#39ff14] hover:bg-[#39ff14] hover:text-black');
+                nextB.addEventListener('click', () => this.loadMission(this.levelIdx + 1));
+                this.resultBox.appendChild(nextB);
+            }
+            host.toast('🔌 Rack Mission ' + m.code + ' Cleared!');
+        } else {
+            this.resultBox.className = 'rounded border-2 border-[#ff2e63] bg-[#240a16] p-2.5 space-y-1';
+            this.resultBox.innerHTML = '';
+            this.resultBox.appendChild(el('div', 'font-pixel text-[9px] text-[#ff5fa2]', `⚠️ CONFIG NEEDS ${fails.length} FIX${fails.length > 1 ? 'ES' : ''}:`));
+            fails.slice(0, 4).forEach(f => {
+                this.resultBox.appendChild(el('div', 'text-xs text-yellow-200', '• ' + f));
+            });
+        }
+        this.renderMissionBar();
+    },
+    build() {
+        const win = makeWindow(this.id, '🔌', 'NET_RACK_OPS.EXE // FIREWALL & SWITCH LAB',
+                               'top-10 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[700px]');
+        const b = bodyOf(win);
+        if (b.childElementCount) return win;
+
+        // Top mission selector strip
+        this.missionBar = el('div', 'flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-cyan-500/30');
+        b.appendChild(this.missionBar);
+
+        // Mission briefing banner
+        this.briefBox = el('div', 'rounded border border-cyan-400/50 bg-[#071122] p-2.5');
+        b.appendChild(this.briefBox);
+
+        // Animated Live Packet Flow Canvas
+        const cvWrap = el('div', 'rounded border-2 border-[#00f3ff]/60 bg-[#040812] overflow-hidden');
+        this.cv = document.createElement('canvas');
+        this.cv.width = 580; this.cv.height = 132;
+        this.cv.className = 'w-full h-auto block';
+        cvWrap.appendChild(this.cv);
+        b.appendChild(cvWrap);
+
+        // Dynamic tactile rack controls (Firewall + Switch + Shields)
+        this.controlsWrap = el('div', 'space-y-2.5');
+        b.appendChild(this.controlsWrap);
+
+        // Live Cisco/FortiGate CLI echo strip
+        this.cliEl = el('div', 'rounded bg-black border border-[#39ff14]/50 px-2.5 py-1.5 font-mono text-[11px] text-[#39ff14] truncate', this.cliLog);
+        b.appendChild(this.cliEl);
+
+        // Action row
+        const actRow = el('div', 'flex flex-wrap items-center gap-2');
+        const testBtn = btn('▶ DEPLOY & RUN PACKET TEST', 'flex-1 py-2 border-[#39ff14] bg-[#39ff14]/20 text-[#39ff14] hover:bg-[#39ff14] hover:text-black');
+        testBtn.addEventListener('click', () => this.runPacketTest());
+        const resetBtn = btn('↺ RESET LEVEL', 'border-cyan-500/60 text-cyan-200 hover:border-white');
+        resetBtn.addEventListener('click', () => this.loadMission(this.levelIdx));
+        actRow.appendChild(testBtn); actRow.appendChild(resetBtn);
+        b.appendChild(actRow);
+
+        // Checklist feedback box
+        this.resultBox = el('div', 'rounded border border-cyan-500/40 bg-[#060f1d] p-2.5 text-xs text-cyan-200');
+        b.appendChild(this.resultBox);
+
+        this.loadMission(0);
+        return win;
+    },
+    renderMissionBar() {
+        if (!this.missionBar) return;
+        this.missionBar.innerHTML = '';
+        const pills = el('div', 'flex flex-wrap gap-1');
+        NET_MISSIONS.forEach((m, idx) => {
+            const on = idx === this.levelIdx;
+            const done = !!this.cleared[m.id];
+            const pb = btn((done ? '✓ ' : '') + m.code, 'text-[8px] px-2 py-1');
+            pb.style.cssText = on
+                ? 'background:#00f3ff;color:#050814;border-color:#00f3ff;'
+                : (done ? 'background:#0a2a18;color:#39ff14;border-color:#39ff14;' : 'background:#0b1224;color:#94a3b8;border-color:#334155;');
+            pb.addEventListener('click', () => this.loadMission(idx));
+            pills.appendChild(pb);
+        });
+        this.missionBar.appendChild(pills);
+        const prog = el('div', 'font-pixel text-[8px] text-[#fff01f]',
+            `CLEARED: ${Object.keys(this.cleared).length}/${NET_MISSIONS.length}`);
+        this.missionBar.appendChild(prog);
+    },
+    renderControls() {
+        this.renderMissionBar();
+        const m = NET_MISSIONS[this.levelIdx];
+        this.briefBox.innerHTML = '';
+        this.briefBox.appendChild(el('div', 'font-pixel text-[9px] text-[#fff01f]', `${m.code} // ${m.title}`));
+        this.briefBox.appendChild(el('div', 'text-xs text-cyan-100 mt-1 leading-snug', m.brief));
+
+        this.controlsWrap.innerHTML = '';
+        if (this.cliEl) this.cliEl.textContent = this.cliLog;
+
+        // 1U: NGFW-01 FIREWALL ACL PANEL
+        if (m.showFirewall) {
+            const fwBox = el('div', 'rounded border border-[#ff2e63]/60 bg-[#120918] p-2.5 space-y-2');
+            fwBox.appendChild(el('div', 'font-pixel text-[8px] text-[#ff5fa2]', '🔥 1U // NGFW-01 PERIMETER FIREWALL RULES (CLICK TO TOGGLE ALLOW / DENY)'));
+            const grid = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-1.5');
+            Object.keys(this.state.acl).forEach(port => {
+                const allow = this.state.acl[port] === 'ALLOW';
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'flex items-center justify-between gap-2 rounded border px-2.5 py-1.5 text-left transition';
+                card.style.cssText = allow
+                    ? 'background:#072418;border-color:#39ff14;color:#e2ffe9;'
+                    : 'background:#290915;border-color:#ff2e63;color:#ffd6e2;';
+                const lft = el('div', '');
+                lft.appendChild(el('div', 'font-pixel text-[8px]', 'PORT ' + port));
+                lft.appendChild(el('div', 'text-[10px] opacity-80', ACL_NAMES[port] || 'TCP/UDP'));
+                const badge = el('span', 'font-pixel text-[7px] px-1.5 py-0.5 rounded shrink-0', allow ? 'ALLOW' : 'DENY');
+                badge.style.background = allow ? '#39ff14' : '#ff2e63';
+                badge.style.color = '#050814';
+                card.appendChild(lft); card.appendChild(badge);
+                card.addEventListener('click', () => {
+                    this.state.acl[port] = allow ? 'DENY' : 'ALLOW';
+                    this.cliLog = `NGFW-01(config)# access-list 101 ${this.state.acl[port].toLowerCase()} tcp any any eq ${port}`;
+                    host.sfx('click');
+                    this.renderControls();
+                });
+                grid.appendChild(card);
+            });
+            fwBox.appendChild(grid);
+            this.controlsWrap.appendChild(fwBox);
+        }
+
+        // 2U: CORE-SW-24 MANAGED SWITCH PORT & VLAN BAY
+        if (m.showSwitch) {
+            const swBox = el('div', 'rounded border border-[#00f3ff]/60 bg-[#081322] p-2.5 space-y-2');
+            swBox.appendChild(el('div', 'font-pixel text-[8px] text-[#00f3ff]', '🔀 2U // CORE-SW-24 MANAGED SWITCH (TAP VLAN TO CYCLE • TAP UP/SHUT TO ISOLATE)'));
+            const grid = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-1.5');
+            this.state.ports.forEach(pt => {
+                const vInfo = NET_VLANS.find(v => v.id === pt.vlan) || NET_VLANS[0];
+                const card = el('div', 'rounded border p-2 space-y-1.5');
+                card.style.cssText = pt.up
+                    ? `background:#071929;border-color:${vInfo.col}88;`
+                    : 'background:#160b14;border-color:#64748b;opacity:0.78;';
+                const top = el('div', 'flex items-center justify-between gap-1');
+                top.appendChild(el('span', 'font-pixel text-[8px] text-white', `Gi0/${pt.p}`));
+                const stBtn = document.createElement('button');
+                stBtn.type = 'button';
+                stBtn.className = 'font-pixel text-[7px] px-1.5 py-0.5 rounded border';
+                stBtn.style.cssText = pt.up
+                    ? 'background:#0b2d1b;border-color:#39ff14;color:#39ff14;'
+                    : 'background:#330c18;border-color:#ff2e63;color:#ff5fa2;';
+                stBtn.textContent = pt.up ? '● UP' : '✕ SHUT';
+                stBtn.addEventListener('click', () => {
+                    pt.up = !pt.up;
+                    this.cliLog = `CORE-SW-24(config-if)# interface Gi0/${pt.p} -> ${pt.up ? 'no shutdown' : 'shutdown'}`;
+                    host.sfx('click');
+                    this.renderControls();
+                });
+                top.appendChild(stBtn);
+                card.appendChild(top);
+                card.appendChild(el('div', 'text-[10px] text-gray-300 truncate', pt.dev));
+
+                const vBtn = document.createElement('button');
+                vBtn.type = 'button';
+                vBtn.className = 'w-full font-pixel text-[7px] py-1 rounded border text-center';
+                vBtn.style.cssText = `background:${vInfo.col}22;border-color:${vInfo.col};color:${vInfo.col};`;
+                vBtn.textContent = vInfo.label + ' ↻';
+                vBtn.addEventListener('click', () => {
+                    const idx = NET_VLANS.findIndex(v => v.id === pt.vlan);
+                    const nextV = NET_VLANS[(idx + 1) % NET_VLANS.length];
+                    pt.vlan = nextV.id;
+                    this.cliLog = `CORE-SW-24(config-if)# int Gi0/${pt.p} -> switchport access vlan ${nextV.id}`;
+                    host.sfx('click');
+                    this.renderControls();
+                });
+                card.appendChild(vBtn);
+                grid.appendChild(card);
+            });
+            swBox.appendChild(grid);
+            this.controlsWrap.appendChild(swBox);
+        }
+
+        // 3U: IDS/IPS & SWITCH SECURITY SHIELDS
+        if (m.showShields) {
+            const shBox = el('div', 'rounded border border-[#fff01f]/60 bg-[#141122] p-2.5 space-y-2');
+            shBox.appendChild(el('div', 'font-pixel text-[8px] text-[#fff01f]', '🛡️ 3U // ACTIVE SECURITY SHIELDS (IPS / L2 PROTECTION)'));
+            const row = el('div', 'grid grid-cols-1 sm:grid-cols-3 gap-1.5');
+            const defs = [
+                { key: 'ddos',    name: 'DDoS RATE LIMIT', cli: 'ngfw dos-policy rate-limit enable' },
+                { key: 'dhcp',    name: 'DHCP SNOOPING',   cli: 'ip dhcp snooping vlan 10,20,30,40' },
+                { key: 'portSec', name: 'PORT SECURITY',   cli: 'switchport port-security mac-address sticky' }
+            ];
+            defs.forEach(d => {
+                const on = !!this.state.shields[d.key];
+                const b2 = document.createElement('button');
+                b2.type = 'button';
+                b2.className = 'rounded border px-2.5 py-2 font-pixel text-[8px] flex items-center justify-between gap-1';
+                b2.style.cssText = on
+                    ? 'background:#0b2a19;border-color:#39ff14;color:#39ff14;'
+                    : 'background:#1a1026;border-color:#475569;color:#94a3b8;';
+                b2.textContent = (on ? '🛡️ ' : '○ ') + d.name + (on ? ' [ON]' : ' [OFF]');
+                b2.addEventListener('click', () => {
+                    this.state.shields[d.key] = !on;
+                    this.cliLog = `IDS-02(config)# ${this.state.shields[d.key] ? '' : 'no '}${d.cli}`;
+                    host.sfx('click');
+                    this.renderControls();
+                });
+                row.appendChild(b2);
+            });
+            shBox.appendChild(row);
+            this.controlsWrap.appendChild(shBox);
+        }
+    },
+    drawCanvas(ts, dt) {
+        if (!this.cv) return;
+        const ctx = this.cv.getContext('2d');
+        const W = 580, H = 132;
+        ctx.fillStyle = '#040914';
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle grid
+        ctx.strokeStyle = 'rgba(0,243,255,0.08)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < W; gx += 28) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+        for (let gy = 0; gy < H; gy += 28) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+        // Connecting fiber links
+        ctx.strokeStyle = '#1e3a5f';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(58, 66); ctx.lineTo(520, 66);
+        ctx.stroke();
+
+        // Animated fiber pulse line
+        const pulseX = 58 + ((ts * 0.09) % 462);
+        const grad = ctx.createLinearGradient(pulseX - 30, 0, pulseX + 30, 0);
+        grad.addColorStop(0, 'rgba(0,243,255,0)');
+        grad.addColorStop(0.5, 'rgba(0,243,255,0.7)');
+        grad.addColorStop(1, 'rgba(0,243,255,0)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.max(58, pulseX - 30), 66);
+        ctx.lineTo(Math.min(520, pulseX + 30), 66);
+        ctx.stroke();
+
+        // 4 Topology Nodes
+        const nodes = [
+            { x: 52,  title: 'WAN / NET', sub: 'TRAFFIC',  col: '#94a3b8', ico: '🌐' },
+            { x: 205, title: 'NGFW-01',   sub: 'FIREWALL', col: '#ff2e63', ico: '🔥' },
+            { x: 375, title: 'CORE-SW24', sub: 'VLAN SW',  col: '#00f3ff', ico: '🔀' },
+            { x: 525, title: 'CRIB LAN',  sub: 'DMZ/IoT',  col: '#39ff14', ico: '🐾' }
+        ];
+        nodes.forEach(n => {
+            ctx.fillStyle = '#0a1426';
+            ctx.strokeStyle = n.col;
+            ctx.lineWidth = 2;
+            ctx.fillRect(n.x - 42, 34, 84, 64);
+            ctx.strokeRect(n.x - 42, 34, 84, 64);
+            ctx.font = '18px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(n.ico, n.x, 58);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px monospace';
+            ctx.fillText(n.title, n.x, 76);
+            ctx.fillStyle = n.col;
+            ctx.font = '9px monospace';
+            ctx.fillText(n.sub, n.x, 90);
+        });
+
+        // Step & draw live simulated packets
+        for (let i = 0; i < this.simPackets.length; i++) {
+            const p = this.simPackets[i];
+            if (!p.done) {
+                p.x += p.speed * dt;
+                if (p.x >= p.targetX) {
+                    p.x = p.targetX;
+                    p.done = true;
+                    const sparkCol = p.ok ? '#39ff14' : '#ff2e63';
+                    const tag = p.evil
+                        ? (p.ok ? '🛡️ BLOCKED!' : '💥 BREACH!')
+                        : (p.ok ? '✅ OK!' : '❌ CUT OFF!');
+                    this.sparks.push({ x: p.x, y: p.y - 8, life: 1.0, col: sparkCol, text: tag });
+                }
+            }
+            if (!p.done && p.x > 16) {
+                ctx.fillStyle = p.evil ? '#ff2e63' : '#00f3ff';
+                ctx.fillRect(p.x - 32, p.y - 9, 64, 18);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(p.x - 32, p.y - 9, 64, 18);
+                ctx.fillStyle = '#050814';
+                ctx.font = 'bold 9px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(p.label.slice(0, 10), p.x, p.y + 3);
+            }
+        }
+
+        // Floating sparks & result tags
+        for (let i = this.sparks.length - 1; i >= 0; i--) {
+            const sp = this.sparks[i];
+            sp.life -= dt * 0.9;
+            sp.y -= dt * 22;
+            if (sp.life <= 0) { this.sparks.splice(i, 1); continue; }
+            ctx.globalAlpha = Math.max(0, sp.life);
+            ctx.fillStyle = sp.col;
+            ctx.font = 'bold 11px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(sp.text, sp.x, sp.y);
+            ctx.globalAlpha = 1;
+        }
+    },
+    open() {
+        this.build();
+        host.open(this.id);
+        if (!this.raf) {
+            this.lastTs = performance.now();
+            const loop = (ts) => {
+                const w = document.getElementById(this.id);
+                if (!w || w.classList.contains('hidden')) { this.raf = null; return; }
+                const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
+                this.lastTs = ts;
+                this.drawCanvas(ts, dt);
+                this.raf = requestAnimationFrame(loop);
+            };
+            this.raf = requestAnimationFrame(loop);
+        }
+    }
+};
+window.openNetworkRackGame = function () { NetworkRackGame.open(); };
+
+/* =====================================================================
    LOUNGE HUB - one launcher for everything above
    ===================================================================== */
 const ENTRIES = [
+    ['🔌', 'NETWORK RACK CONFIG',     'Configure racked firewalls, VLANs & switches!', () => NetworkRackGame.open()],
+    ['❤️', 'ADOPTABLE PET SPOTLIGHT', "This Month's Real-Life Adoptable Dog + Link Preview", () => AdoptSpotlight.open()],
+    ['📚', 'CYBERSECURITY PDF LIBRARY', 'Free open-source cybersecurity & hacking PDF books', () => CyberLibrary.open()],
     ['🛍️', 'OFFICIAL MERCH RACK',     'New CyberCritters Fourthwall merch shop',    () => window.openMerchShop && window.openMerchShop()],
     ['🔥', 'PCB SOLDER MASTER',       'Solder CyberCritters circuit boards & earn Bitz', () => SolderGame.open()],
+    ['💥', 'CRITTER SMASH MELEE',     'Smash Bros. knockoff on CRT TV & GameCube',   () => CritterSmash.open()],
+    ['🛡️', 'FIREWALL TOWER DEFENSE',  'Unique strategy game on Cinema Gaming Wall',  () => FirewallTD.open()],
     ['🖨️', 'CYBER 3D PRINTER LAB',    'Fabricate 3D CyberCritter collectibles',       () => PrinterGame.open()],
     ['🍺', 'GAMER MINI-FRIDGE',       'Ice-cold IGGY BEER & frosted cyber cans',      () => MiniFridge.open()],
     ['🌍', 'GLOBAL CYBER NEWS GLOBE', 'Live world cybersecurity news & threat feed',  () => CyberNewsGlobe.open()],
@@ -2952,6 +4900,18 @@ const HabitatLink = {
         // the window's scrollable body is its last block child
         const body = win.lastElementChild;
         (body || win).appendChild(row);
+        // Also attach an Adoptable Pet Spotlight banner button into #win-adopt
+        const adoptWin = document.getElementById('win-adopt');
+        if (adoptWin && !document.getElementById('adoptSpotlightLaunchRow')) {
+            const spotRow = el('div', 'mt-3 pt-3 border-t border-pink-500/40');
+            spotRow.id = 'adoptSpotlightLaunchRow';
+            const spotBtn = btn("❤️ THIS MONTH'S REAL-LIFE ADOPTABLE PET SPOTLIGHT ↗",
+                                'w-full py-2 border-[#ff00a0] bg-[#ff00a0]/20 text-[#fff01f] hover:bg-[#ff00a0] hover:text-white');
+            spotBtn.addEventListener('click', () => AdoptSpotlight.open());
+            spotRow.appendChild(spotBtn);
+            const adoptBody = adoptWin.lastElementChild;
+            (adoptBody || adoptWin).appendChild(spotRow);
+        }
         this.installed = true;
         return true;
     }
@@ -2975,12 +4935,14 @@ else boot();
 /* Exposed so the 3D props and the tests can reach the lounge directly. */
 window.CribLounge = {
     hub: Hub, gp: CyberGP, bar: MiniBar, fridge: MiniFridge, printer: PrinterGame,
+    smash: CritterSmash, td: FirewallTD, library: CyberLibrary, spotlight: AdoptSpotlight, netrack: NetworkRackGame,
     agility: Agility, claw: ClawGame, solder: SolderGame, globe: CyberNewsGlobe,
     table: LoungeTable, cinema: Cinema, map: Floorplan,
     light: SmartLight, trophy: Collectibles, habitatLink: HabitatLink,
-    DRINKS, FRIDGE_STOCK, PRINT_MODELS, COURSES, LIGHT_SCENES, PET_NAMES, CLAW_PRIZES, SOLDER_BOARDS,
+    DRINKS, FRIDGE_STOCK, PRINT_MODELS, SMASH_FIGHTERS, CYBER_PDF_BOOKS, NET_MISSIONS, COURSES, LIGHT_SCENES, PET_NAMES, CLAW_PRIZES, SOLDER_BOARDS,
     open(which) {
         const m = { hub: Hub, gp: CyberGP, bar: MiniBar, fridge: MiniFridge, printer: PrinterGame,
+                    smash: CritterSmash, td: FirewallTD, library: CyberLibrary, spotlight: AdoptSpotlight, netrack: NetworkRackGame,
                     agility: Agility, claw: ClawGame, solder: SolderGame,
                     globe: CyberNewsGlobe, table: LoungeTable, cinema: Cinema, map: Floorplan, trophy: Collectibles };
         if (m[which]) { m[which].open(); return true; }

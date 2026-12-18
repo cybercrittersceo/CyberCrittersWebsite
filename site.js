@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var menuCloseTargets = document.querySelectorAll("[data-menu-close], [data-menu-link]");
   var body = document.body;
   var prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var BLOG_ADMIN_PASSWORD = "Critters2026";
+  var BLOG_ADMIN_PASSWORD = "YearOfIggy2027";
   var BLOG_ARTICLES_STORAGE_KEY = "cybercritters_articles";
   var BLOG_IGGY_STORAGE_KEY = "cybercritters_iggy_tips";
   var BLOG_UNLOCK_KEY = "cybercritters_blog_admin_unlocked";

@@ -728,7 +728,6 @@
         const MUSIC_CATEGORIES = ['ALL', '2000s TECHNO', 'MY MP3s', 'CHIPTUNE', 'SYNTHWAVE', 'LO-FI', 'ARCADE', 'AMBIENT', 'RETRO HITS'];
 
         const SYNTH_TRACKS = [
-            // --- 2000s TECHNO / EURODANCE / HAPPY HARDCORE (Basshunter, S3RL & 2000s Club Era Synths!) ---
             { title: 'Basshunter - Boten Anna (2006 Techno Mix)', cat: '2000s TECHNO', bpm: 140, wave: 'sawtooth', techno: true,
               notes: [293.66, 349.23, 440.00, 440.00, 392.00, 349.23, 392.00, 440.00,
                       466.16, 440.00, 392.00, 349.23, 329.63, 349.23, 293.66, 0] },
@@ -765,6 +764,17 @@
             { title: 'Gigi D\'Agostino - L\'Amour Toujours (2000)', cat: '2000s TECHNO', bpm: 138, wave: 'sawtooth', techno: true,
               notes: [392.00, 440.00, 493.88, 587.33, 523.25, 493.88, 440.00, 392.00,
                       329.63, 392.00, 440.00, 523.25, 493.88, 440.00, 392.00, 0] },
+            { title: 'Dragon Ball GT - Dan Dan Kokoro Hikareteku (Theme)', cat: 'RETRO HITS', bpm: 132, wave: 'sawtooth',
+              notes: [392.00, 440.00, 493.88, 523.25, 493.88, 440.00, 392.00, 329.63,
+                      349.23, 392.00, 440.00, 493.88, 440.00, 392.00, 349.23, 293.66,
+                      329.63, 392.00, 523.25, 587.33, 659.25, 587.33, 523.25, 493.88,
+                      440.00, 493.88, 523.25, 587.33, 523.25, 493.88, 440.00, 392.00] },
+            { title: 'Pac-Man - Classic Arcade Theme', cat: 'ARCADE', bpm: 156, wave: 'square',
+              notes: [493.88, 987.77, 739.99, 622.25, 987.77, 739.99, 622.25, 0.00,
+                      523.25, 1046.50, 783.99, 659.25, 1046.50, 783.99, 659.25, 0.00,
+                      493.88, 987.77, 739.99, 622.25, 987.77, 739.99, 622.25, 0.00,
+                      622.25, 659.25, 698.46, 0.00, 698.46, 739.99, 783.99, 0.00,
+                      783.99, 830.61, 880.00, 987.77] },
             { title: 'Cyber-Crib Chiptune Groove', cat: 'CHIPTUNE', bpm: 125, wave: 'square',
               notes: [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 349.23] },
             { title: 'Neon Arcade Nightdrive', cat: 'SYNTHWAVE', bpm: 140, wave: 'sawtooth',
@@ -813,12 +823,6 @@
               notes: [196.00, 246.94, 311.13, 369.99, 311.13, 246.94, 220.00, 196.00] },
             { title: 'Arcade Cabinet Afterhours', cat: 'SYNTHWAVE', bpm: 122, wave: 'sawtooth',
               notes: [233.08, 293.66, 349.23, 466.16, 349.23, 293.66, 261.63, 233.08] },
-
-            /* The retro covers that came in from the team upload. They were
-               a second flat list keyed only by title and BPM; they live in
-               the same library as everything else now so the search box and
-               the category filter reach them too. One voice each, which is
-               how a chiptune cover is meant to read. */
             { title: 'O-Zone - Dragostea Din Tei (Numa Numa)', cat: 'RETRO HITS', bpm: 130, wave: 'square',
               notes: [349.23, 392.00, 440.00, 440.00, 392.00, 349.23, 392.00, 0.00,
                       440.00, 523.25, 440.00, 392.00, 349.23, 392.00, 349.23, 0.00,
@@ -834,16 +838,6 @@
                       349.23, 440.00, 523.25, 587.33, 587.33, 523.25, 493.88, 392.00,
                       440.00, 523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25,
                       493.88, 587.33, 523.25, 493.88, 440.00, 440.00, 329.63, 440.00] },
-            { title: 'Basshunter - Boten Anna', cat: 'RETRO HITS', bpm: 140, wave: 'square',
-              notes: [440.00, 523.25, 587.33, 659.25, 587.33, 523.25, 440.00, 0.00,
-                      392.00, 440.00, 523.25, 587.33, 523.25, 493.88, 392.00, 0.00,
-                      349.23, 440.00, 523.25, 587.33, 659.25, 587.33, 523.25, 440.00,
-                      493.88, 523.25, 493.88, 392.00, 440.00, 440.00, 0.00, 0.00] },
-            { title: 'Cascada - Everytime We Touch', cat: 'RETRO HITS', bpm: 142, wave: 'square',
-              notes: [349.23, 415.30, 466.16, 523.25, 523.25, 466.16, 415.30, 466.16,
-                      415.30, 349.23, 349.23, 415.30, 466.16, 523.25, 554.37, 523.25,
-                      466.16, 415.30, 466.16, 523.25, 622.25, 554.37, 523.25, 466.16,
-                      415.30, 466.16, 415.30, 392.00, 349.23, 349.23, 0.00, 0.00] },
             { title: 'Benny Benassi - Satisfaction', cat: 'RETRO HITS', bpm: 130, wave: 'square',
               notes: [246.94, 0.00, 246.94, 261.63, 246.94, 0.00, 220.00, 246.94,
                       246.94, 0.00, 246.94, 293.66, 261.63, 0.00, 246.94, 220.00,
@@ -854,11 +848,6 @@
                       440.00, 392.00, 329.63, 392.00, 440.00, 392.00, 329.63, 0.00,
                       523.25, 523.25, 523.25, 493.88, 440.00, 392.00, 440.00, 493.88,
                       523.25, 587.33, 523.25, 493.88, 523.25, 0.00, 0.00, 0.00] },
-            { title: 'S3RL - Pika Girl', cat: 'RETRO HITS', bpm: 175, wave: 'square',
-              notes: [523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 523.25, 587.33,
-                      659.25, 783.99, 880.00, 987.77, 880.00, 783.99, 659.25, 587.33,
-                      698.46, 880.00, 783.99, 659.25, 587.33, 698.46, 659.25, 523.25,
-                      587.33, 659.25, 587.33, 493.88, 523.25, 523.25, 0.00, 0.00] },
             { title: 'Caramell - Caramelldansen', cat: 'RETRO HITS', bpm: 165, wave: 'square',
               notes: [369.99, 493.88, 554.37, 587.33, 493.88, 554.37, 587.33, 659.25,
                       739.99, 659.25, 587.33, 554.37, 493.88, 554.37, 493.88, 369.99,
@@ -909,21 +898,6 @@
                       349.23, 349.23, 415.30, 349.23, 349.23, 415.30, 466.16, 415.30,
                       311.13, 311.13, 392.00, 311.13, 311.13, 392.00, 415.30, 392.00,
                       293.66, 293.66, 349.23, 293.66, 392.00, 392.00, 0.00, 0.00] },
-            { title: 'Darude - Sandstorm', cat: 'RETRO HITS', bpm: 136, wave: 'square',
-              notes: [493.88, 493.88, 493.88, 493.88, 493.88, 0.00, 493.88, 493.88,
-                      493.88, 493.88, 493.88, 493.88, 493.88, 659.25, 659.25, 659.25,
-                      659.25, 659.25, 659.25, 659.25, 587.33, 587.33, 587.33, 587.33,
-                      587.33, 587.33, 587.33, 440.00, 493.88, 493.88, 493.88, 0.00] },
-            { title: 'Alice Deejay - Better Off Alone', cat: 'RETRO HITS', bpm: 137, wave: 'square',
-              notes: [493.88, 0.00, 415.30, 493.88, 0.00, 493.88, 440.00, 0.00,
-                      369.99, 0.00, 659.25, 659.25, 0.00, 622.25, 493.88, 0.00,
-                      493.88, 0.00, 415.30, 493.88, 0.00, 493.88, 440.00, 0.00,
-                      369.99, 0.00, 493.88, 493.88, 0.00, 440.00, 369.99, 0.00] },
-            { title: 'Gigi D\'Agostino - L\'Amour Toujours', cat: 'RETRO HITS', bpm: 139, wave: 'square',
-              notes: [369.99, 0.00, 587.33, 554.37, 493.88, 440.00, 493.88, 440.00,
-                      392.00, 369.99, 329.63, 293.66, 369.99, 329.63, 293.66, 0.00,
-                      369.99, 0.00, 587.33, 554.37, 493.88, 440.00, 493.88, 554.37,
-                      587.33, 659.25, 587.33, 554.37, 493.88, 493.88, 0.00, 0.00] },
             { title: 'ATC - Around the World (La La La La La)', cat: 'RETRO HITS', bpm: 132, wave: 'square',
               notes: [440.00, 523.25, 587.33, 587.33, 587.33, 659.25, 523.25, 440.00,
                       392.00, 440.00, 523.25, 523.25, 523.25, 587.33, 493.88, 392.00,
@@ -939,16 +913,6 @@
                       587.33, 587.33, 587.33, 0.00, 659.25, 783.99, 783.99, 0.00,
                       659.25, 587.33, 523.25, 587.33, 659.25, 659.25, 659.25, 0.00,
                       587.33, 587.33, 659.25, 587.33, 523.25, 523.25, 0.00, 0.00] },
-            { title: 'S3RL - Pretty Rave Girl', cat: 'RETRO HITS', bpm: 175, wave: 'square',
-              notes: [587.33, 466.16, 392.00, 466.16, 587.33, 622.25, 587.33, 523.25,
-                      466.16, 440.00, 466.16, 523.25, 587.33, 466.16, 392.00, 0.00,
-                      587.33, 466.16, 392.00, 466.16, 698.46, 622.25, 587.33, 523.25,
-                      466.16, 523.25, 466.16, 440.00, 392.00, 392.00, 0.00, 0.00] },
-            { title: 'S3RL - MTC', cat: 'RETRO HITS', bpm: 175, wave: 'square',
-              notes: [698.46, 659.25, 587.33, 523.25, 587.33, 659.25, 698.46, 880.00,
-                      783.99, 698.46, 659.25, 587.33, 659.25, 698.46, 783.99, 659.25,
-                      698.46, 659.25, 587.33, 523.25, 440.00, 523.25, 587.33, 698.46,
-                      659.25, 587.33, 523.25, 587.33, 698.46, 698.46, 0.00, 0.00] },
             { title: 'Nightcore - Rockefeller Street', cat: 'RETRO HITS', bpm: 162, wave: 'square',
               notes: [440.00, 440.00, 523.25, 493.88, 440.00, 392.00, 329.63, 392.00,
                       440.00, 440.00, 523.25, 493.88, 440.00, 392.00, 440.00, 0.00,
@@ -1159,11 +1123,6 @@
                       698.46, 587.33, 493.88, 587.33, 698.46, 783.99, 698.46, 587.33,
                       659.26, 523.25, 440.00, 523.25, 659.26, 783.99, 659.26, 523.25,
                       587.33, 659.26, 587.33, 493.88, 523.25, 523.25, 0.00, 0.00] },
-            { title: 'Scooter - Nessaja', cat: 'RETRO HITS', bpm: 144, wave: 'square',
-              notes: [329.63, 392.00, 493.88, 659.26, 587.33, 493.88, 440.00, 392.00,
-                      329.63, 392.00, 493.88, 587.33, 523.25, 493.88, 440.00, 392.00,
-                      369.99, 440.00, 587.33, 523.25, 493.88, 440.00, 392.00, 369.99,
-                      329.63, 369.99, 392.00, 369.99, 329.63, 329.63, 0.00, 0.00] },
             { title: 'Scooter - How Much Is the Fish?', cat: 'RETRO HITS', bpm: 142, wave: 'square',
               notes: [440.00, 440.00, 523.25, 587.33, 659.26, 659.26, 587.33, 523.25,
                       440.00, 440.00, 523.25, 587.33, 659.26, 783.99, 659.26, 587.33,
@@ -1179,11 +1138,6 @@
                       329.63, 329.63, 392.00, 329.63, 493.88, 440.00, 392.00, 329.63,
                       293.66, 293.66, 369.99, 293.66, 392.00, 392.00, 369.99, 293.66,
                       329.63, 369.99, 392.00, 369.99, 329.63, 329.63, 0.00, 0.00] },
-            { title: 'Basshunter - Now You\'re Gone', cat: 'RETRO HITS', bpm: 140, wave: 'square',
-              notes: [440.00, 523.25, 587.33, 659.26, 659.26, 587.33, 523.25, 440.00,
-                      349.23, 440.00, 523.25, 587.33, 587.33, 523.25, 493.88, 392.00,
-                      440.00, 523.25, 587.33, 659.26, 783.99, 659.26, 587.33, 523.25,
-                      493.88, 523.25, 493.88, 392.00, 440.00, 440.00, 0.00, 0.00] },
             { title: 'Basshunter - Saturday', cat: 'RETRO HITS', bpm: 132, wave: 'square',
               notes: [329.63, 392.00, 493.88, 493.88, 523.25, 493.88, 392.00, 329.63,
                       293.66, 369.99, 440.00, 440.00, 493.88, 440.00, 369.99, 293.66,
@@ -1365,11 +1319,6 @@
                       523.25, 523.25, 659.26, 523.25, 783.99, 523.25, 659.26, 523.25,
                       392.00, 392.00, 493.88, 392.00, 523.25, 392.00, 587.33, 523.25,
                       349.23, 349.23, 440.00, 349.23, 523.25, 349.23, 523.25, 493.88] },
-            { title: 'Toshio Kai - Pac-Man Intro Chiptune', cat: 'RETRO HITS', bpm: 135, wave: 'square',
-              notes: [493.88, 987.77, 739.99, 622.25, 987.77, 739.99, 622.25, 0.00,
-                      523.25, 1046.50, 783.99, 659.26, 1046.50, 783.99, 659.26, 0.00,
-                      493.88, 987.77, 739.99, 622.25, 987.77, 739.99, 622.25, 0.00,
-                      622.25, 659.26, 698.46, 698.46, 739.99, 783.99, 830.61, 880.00] },
             { title: 'C418 - Sweden (Minecraft Synth)', cat: 'RETRO HITS', bpm: 88, wave: 'square',
               notes: [440.00, 0.00, 659.26, 0.00, 739.99, 0.00, 554.37, 0.00,
                       587.33, 0.00, 440.00, 0.00, 493.88, 0.00, 369.99, 0.00,
@@ -1962,21 +1911,23 @@
             moveTooltip(e);
         }
 
+        let cachedTooltipEl = null;
         function moveTooltip(e) {
-            const tooltip = document.getElementById('hotspotTooltip');
-            if (!tooltip || tooltip.classList.contains('hidden')) return;
+            if (!cachedTooltipEl) cachedTooltipEl = document.getElementById('hotspotTooltip');
+            if (!cachedTooltipEl || cachedTooltipEl.classList.contains('hidden')) return;
             const x = Math.min(window.innerWidth - 280, e.clientX + 14);
             const y = Math.max(50, e.clientY - 36);
-            tooltip.style.left = x + 'px';
-            tooltip.style.top = y + 'px';
+            cachedTooltipEl.style.left = '0px';
+            cachedTooltipEl.style.top = '0px';
+            cachedTooltipEl.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
         }
 
         function hideTooltip() {
-            const tooltip = document.getElementById('hotspotTooltip');
-            if (tooltip) tooltip.classList.add('hidden');
+            if (!cachedTooltipEl) cachedTooltipEl = document.getElementById('hotspotTooltip');
+            if (cachedTooltipEl) cachedTooltipEl.classList.add('hidden');
         }
 
-        document.addEventListener('mousemove', moveTooltip);
+        document.addEventListener('mousemove', moveTooltip, { passive: true });
 
         function bringToFront(winId) {
             const win = document.getElementById(winId);
@@ -1985,10 +1936,32 @@
             win.style.zIndex = state.topZ;
         }
 
+        function toggleMobileDrawer(force) {
+            const drawer = document.getElementById('mobileAppDrawer');
+            const back = document.getElementById('mobileDrawerBackdrop');
+            if (!drawer || !back) return;
+            const open = typeof force === 'boolean' ? force : drawer.classList.contains('hidden');
+            drawer.classList.toggle('hidden', !open);
+            back.classList.toggle('hidden', !open);
+        }
+        window.toggleMobileDrawer = toggleMobileDrawer;
+        // On mobile phones only, start with the habitat popup closed so the 3D room is wide open!
+        if (window.innerWidth <= 768) {
+            const habInit = document.getElementById('win-habitat');
+            if (habInit) habInit.classList.add('hidden');
+        }
+
         function openWindow(winId) {
             playSfx('click');
+            toggleMobileDrawer(false);
             const win = document.getElementById(winId);
             if (!win) return;
+            // On mobile phones, keep one active modal cleanly in view at a time (desktop unchanged!)
+            if (window.innerWidth <= 768) {
+                document.querySelectorAll('.y2k-window:not(.hidden)').forEach(w => {
+                    if (w.id !== winId) w.classList.add('hidden');
+                });
+            }
             win.classList.remove('hidden');
             bringToFront(winId);
             clampWindowIntoView(win);
@@ -2054,19 +2027,28 @@
             dragOffsetY = point.clientY - rect.top;
         }
 
+        let dragRaf = 0, pendingDragX = 0, pendingDragY = 0;
         function moveDrag(clientX, clientY) {
             if (!dragTarget) return;
-            const newX = Math.max(4, Math.min(window.innerWidth - 120, clientX - dragOffsetX));
-            const newY = Math.max(44, Math.min(window.innerHeight - 80, clientY - dragOffsetY));
-            dragTarget.style.left = newX + 'px';
-            dragTarget.style.top = newY + 'px';
+            pendingDragX = clientX;
+            pendingDragY = clientY;
+            if (dragRaf) return;
+            dragRaf = requestAnimationFrame(function () {
+                dragRaf = 0;
+                if (!dragTarget) return;
+                const newX = Math.max(4, Math.min(window.innerWidth - 120, pendingDragX - dragOffsetX));
+                const newY = Math.max(44, Math.min(window.innerHeight - 80, pendingDragY - dragOffsetY));
+                dragTarget.style.left = newX + 'px';
+                dragTarget.style.top = newY + 'px';
+            });
         }
 
         function endDrag() {
             dragTarget = null;
+            if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
         }
 
-        document.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+        document.addEventListener('mousemove', (e) => { if (dragTarget) moveDrag(e.clientX, e.clientY); }, { passive: true });
         document.addEventListener('mouseup', endDrag);
 
         // Touch equivalents so title bars drag on phones and tablets too.

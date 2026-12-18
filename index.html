@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=zoom360v1" />
+    <link rel="stylesheet" href="crib.css?v=roam2027" />
     <link rel="stylesheet" href="pcos.css?v=mega3dv10" />
     <script type="importmap">
     {
@@ -109,7 +109,7 @@
         </div>
 
         <!-- Floating Desktop Quick-Launch Icons (Left Column, mydigitalcrib style) -->
-        <div class="absolute top-3 left-3 z-20 flex flex-col gap-2">
+        <div id="desktopQuickDock" class="absolute top-3 left-3 z-20 flex flex-col gap-2">
             <div class="bg-black/80 border border-cyan-400/70 px-3 py-1 rounded text-xs sm:text-sm text-cyan-200 flex items-center gap-2 shadow-lg">
                 <span class="w-2 h-2 rounded-full bg-[#39ff14] animate-ping"></span>
                 <span>Drag to orbit 360° • Scroll to zoom • Click any gadget to interact!</span>
@@ -167,6 +167,99 @@
             </div>
         </div>
 
+        <!-- MOBILE-ONLY QUICK BAR & APP DRAWER (hidden on desktop > 768px) -->
+        <div id="mobileQuickBar" class="mobile-only-ui" aria-label="Mobile Quick Menu">
+            <button type="button" onclick="window.toggleMobileDrawer && window.toggleMobileDrawer()" id="mobileMenuBtn" class="mob-pill mob-pill-primary">
+                <span>☰</span><span>APPS</span>
+            </button>
+            <button type="button" onclick="window.openAdoptSpotlight && window.openAdoptSpotlight()" class="mob-pill mob-pill-pink">
+                <span>❤️</span><span>ADOPT PET</span>
+            </button>
+            <button type="button" onclick="window.openCyberLibrary && window.openCyberLibrary()" class="mob-pill mob-pill-cyan">
+                <span>📚</span><span>PDFs</span>
+            </button>
+            <button type="button" onclick="window.openMerchShop && window.openMerchShop()" class="mob-pill mob-pill-lime">
+                <span>🛍️</span><span>MERCH</span>
+            </button>
+        </div>
+        <div id="mobileDrawerBackdrop" class="mobile-only-ui hidden" onclick="window.toggleMobileDrawer && window.toggleMobileDrawer(false)"></div>
+        <div id="mobileAppDrawer" class="mobile-only-ui hidden" role="dialog" aria-label="CyberCritters Mobile Apps">
+            <div class="mob-drawer-head">
+                <div>
+                    <div class="font-pixel text-[9px] text-[#00f3ff]">CYBERCRITTERS // MOBILE HUB</div>
+                    <div class="text-[11px] text-gray-300">Tap a station or pinch/drag the 3D room</div>
+                </div>
+                <button type="button" onclick="window.toggleMobileDrawer && window.toggleMobileDrawer(false)" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[9px] text-[#ff5fa2]">✕</button>
+            </div>
+            <div class="mob-drawer-grid">
+                <button type="button" onclick="window.openAdoptSpotlight && window.openAdoptSpotlight()" class="mob-tile mob-tile-pink">
+                    <span class="mob-tile-ico">❤️</span>
+                    <span class="mob-tile-name">ADOPT SPOTLIGHT</span>
+                    <span class="mob-tile-sub">Monthly Real Rescue Dog</span>
+                </button>
+                <button type="button" onclick="window.openCyberLibrary && window.openCyberLibrary()" class="mob-tile mob-tile-cyan">
+                    <span class="mob-tile-ico">📚</span>
+                    <span class="mob-tile-name">CYBER PDF LIBRARY</span>
+                    <span class="mob-tile-sub">Free Ethical Hacking PDFs</span>
+                </button>
+                <button type="button" onclick="window.openNetworkRackGame && window.openNetworkRackGame()" class="mob-tile mob-tile-cyan">
+                    <span class="mob-tile-ico">🔌</span>
+                    <span class="mob-tile-name">NETWORK RACK</span>
+                    <span class="mob-tile-sub">Firewall & Switch Config Game</span>
+                </button>
+                <button type="button" onclick="window.openCyberPC && window.openCyberPC()" class="mob-tile mob-tile-lime">
+                    <span class="mob-tile-ico">🖥️</span>
+                    <span class="mob-tile-name">CRITTER OS PC</span>
+                    <span class="mob-tile-sub">15 Cyber & IT Learning Apps</span>
+                </button>
+                <button type="button" onclick="openWindow('win-blog')" class="mob-tile mob-tile-cyan">
+                    <span class="mob-tile-ico">📡</span>
+                    <span class="mob-tile-name">CYBER BLOG</span>
+                    <span class="mob-tile-sub">4 Pillars & Security Intel</span>
+                </button>
+                <button type="button" onclick="openMerchShop()" class="mob-tile mob-tile-lime">
+                    <span class="mob-tile-ico">🛍️</span>
+                    <span class="mob-tile-name">MERCH SHOP</span>
+                    <span class="mob-tile-sub">Official Fourthwall Store</span>
+                </button>
+                <button type="button" onclick="openLoungeHub()" class="mob-tile mob-tile-pink">
+                    <span class="mob-tile-ico">✨</span>
+                    <span class="mob-tile-name">LOUNGE GAMES</span>
+                    <span class="mob-tile-sub">Smash, Claw, Solder & More</span>
+                </button>
+                <button type="button" onclick="openWindow('win-cert')" class="mob-tile mob-tile-yellow">
+                    <span class="mob-tile-ico">🏅</span>
+                    <span class="mob-tile-name">OWNER CERT</span>
+                    <span class="mob-tile-sub">Locally Owned & Certified</span>
+                </button>
+                <button type="button" onclick="openWindow('win-socials')" class="mob-tile mob-tile-pink">
+                    <span class="mob-tile-ico">🌐</span>
+                    <span class="mob-tile-name">SOCIALS</span>
+                    <span class="mob-tile-sub">Discord, Reddit & Links</span>
+                </button>
+                <button type="button" onclick="openWindow('win-team')" class="mob-tile mob-tile-cyan">
+                    <span class="mob-tile-ico">👥</span>
+                    <span class="mob-tile-name">TEAM ROSTER</span>
+                    <span class="mob-tile-sub">Founder & Crew</span>
+                </button>
+                <button type="button" onclick="openWindow('win-history')" class="mob-tile mob-tile-lime">
+                    <span class="mob-tile-ico">📜</span>
+                    <span class="mob-tile-name">ABOUT US</span>
+                    <span class="mob-tile-sub">History & Mission</span>
+                </button>
+                <button type="button" onclick="openWindow('win-faq')" class="mob-tile mob-tile-yellow">
+                    <span class="mob-tile-ico">❓</span>
+                    <span class="mob-tile-name">FAQ</span>
+                    <span class="mob-tile-sub">Questions & Answers</span>
+                </button>
+                <button type="button" onclick="openWindow('win-boombox')" class="mob-tile mob-tile-pink">
+                    <span class="mob-tile-ico">📻</span>
+                    <span class="mob-tile-name">BOOMBOX</span>
+                    <span class="mob-tile-sub">Techno, Synth & MP3s</span>
+                </button>
+            </div>
+        </div>
+
         <!-- Hover Tooltip Label Following Cursor -->
         <div id="hotspotTooltip" class="pointer-events-none fixed hidden z-50 bg-[#0d071c] border-2 border-[#00f3ff] px-3 py-1 rounded shadow-[4px_4px_0px_#ff00a0] text-sm font-silk text-[#fff01f]">
             [ CLICK TO OPEN ]
@@ -178,16 +271,87 @@
         <!-- ============================================================== -->
         <div id="crib3d" class="absolute inset-0 w-full h-full"></div>
 
+        <!-- FREE ROAM WALKING HUD (cleanly replaces #cameraHud at bottom-center while Free Roam is active) -->
+        <div id="freeRoamHud" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-[#0b071c]/95 border-2 border-[#39ff14] rounded-lg px-3 py-2 shadow-[0_0_24px_rgba(57,255,20,0.35)] flex flex-wrap items-center justify-center gap-2.5 max-w-[95vw]">
+            <div class="flex flex-col text-left">
+                <span class="font-pixel text-[8px] text-[#39ff14]">🚶 FREE ROAM WALK MODE</span>
+                <span class="text-[11px] text-cyan-200 hidden sm:inline">WASD / Arrows: Walk • Drag: Look 360° • Q/E: Height • Click any gadget!</span>
+            </div>
+            <!-- On-Screen Touch / Mouse Walk Pad -->
+            <div class="flex items-center gap-1">
+                <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', -1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" class="y2k-btn px-2 py-1 rounded font-pixel text-[9px]" title="Strafe Left (A)">◀</button>
+                <div class="flex flex-col gap-0.5">
+                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[8px]" title="Walk Forward (W)">▲</button>
+                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', -1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[8px]" title="Walk Backward (S)">▼</button>
+                </div>
+                <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" class="y2k-btn px-2 py-1 rounded font-pixel text-[9px]" title="Strafe Right (D)">▶</button>
+                <div class="flex flex-col gap-0.5 ml-1">
+                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] text-[#fff01f]" title="Raise Eye Height (E)">H+</button>
+                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', -1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] text-[#fff01f]" title="Lower Eye Height (Q)">H−</button>
+                </div>
+            </div>
+            <button type="button" onclick="window.crib3dToggleFreeRoam &amp;&amp; window.crib3dToggleFreeRoam(false)" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#ff5fa2] border-[#ff5fa2]">✕ EXIT</button>
+        </div>
+
+        <!-- EXTRA CAMERA VIEWS POPOVER MENU -->
+        <div id="camViewsPopover" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 z-30 bg-[#0d081d]/97 border-2 border-[#00f3ff] rounded-lg p-2.5 shadow-[0_10px_34px_rgba(0,0,0,0.85),0_0_20px_rgba(0,243,255,0.28)] w-[min(94vw,470px)]">
+            <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-cyan-500/35">
+                <span class="font-pixel text-[8px] text-[#00f3ff]">🎥 ROOM CAMERA MODES &amp; VIEWPOINTS</span>
+                <button type="button" onclick="window.toggleCamViewsMenu &amp;&amp; window.toggleCamViewsMenu(false)" class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[8px] text-[#ff5fa2]">✕</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                <button type="button" data-cam-preset="freeroam"   onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('freeroam')"   class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#39ff14]/70">
+                    <div class="font-pixel text-[8px] text-[#39ff14]">🚶 FREE ROAM</div>
+                    <div class="text-[10px] text-gray-300 mt-0.5">Walk inside (WASD)</div>
+                </button>
+                <button type="button" data-cam-preset="train"      onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('train')"      class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#fff01f]/70">
+                    <div class="font-pixel text-[8px] text-[#fff01f]">🚂 TRAIN CAM</div>
+                    <div class="text-[10px] text-gray-300 mt-0.5">Ride ceiling rails</div>
+                </button>
+                <button type="button" data-cam-preset="drone"      onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('drone')"      class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#ff00a0]/70">
+                    <div class="font-pixel text-[8px] text-[#ff5fa2]">🚁 DRONE CAM</div>
+                    <div class="text-[10px] text-gray-300 mt-0.5">Security patrol POV</div>
+                </button>
+                <button type="button" data-cam-preset="cinematic"  onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('cinematic')"  class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#00f3ff]/70">
+                    <div class="font-pixel text-[8px] text-[#00f3ff]">🎬 CINEMATIC</div>
+                    <div class="text-[10px] text-gray-300 mt-0.5">Smooth movie sweep</div>
+                </button>
+                <button type="button" data-cam-preset="crittereye" onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('crittereye')" class="y2k-btn cam-mode-tile p-2 rounded text-left">
+                    <div class="font-pixel text-[8px] text-cyan-200">🐶 PET EYE-LEVEL</div>
+                    <div class="text-[10px] text-gray-300 mt-0.5">Right beside Iggy!</div>
+                </button>
+                <button type="button" data-cam-preset="tv"         onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('tv')"         class="y2k-btn cam-mode-tile p-2 rounded text-left">
+                    <div class="font-pixel text-[8px] text-purple-300">⛵ TV &amp; RED LIONS</div>
+                    <div class="text-[10px] text-gray-300 mt-0.5">CRT, Cube &amp; Wind Waker</div>
+                </button>
+                <button type="button" data-cam-preset="netrack"    onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('netrack')"    class="y2k-btn cam-mode-tile p-2 rounded text-left">
+                    <div class="font-pixel text-[8px] text-[#39ff14]">🔌 NET RACK &amp; DESK</div>
+                    <div class="text-[10px] text-gray-300 mt-0.5">Firewalls, G435 &amp; Mic</div>
+                </button>
+                <button type="button" data-cam-preset="solder"     onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('solder')"     class="y2k-btn cam-mode-tile p-2 rounded text-left">
+                    <div class="font-pixel text-[8px] text-[#fff01f]">🔥 SOLDER &amp; ARCADE</div>
+                    <div class="text-[10px] text-gray-300 mt-0.5">Workbench &amp; boombox</div>
+                </button>
+                <button type="button" data-cam-preset="isometric"  onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('isometric')"  class="y2k-btn cam-mode-tile p-2 rounded text-left">
+                    <div class="font-pixel text-[8px] text-cyan-300">📐 DOLLHOUSE ISO</div>
+                    <div class="text-[10px] text-gray-300 mt-0.5">Wide diorama angle</div>
+                </button>
+            </div>
+        </div>
+
         <!-- INTERACTIVE 360° & ZOOM CAMERA CONTROL DECK -->
         <div id="cameraHud" class="cam-hud absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-md max-w-[96vw]" aria-label="3D Camera Zoom and 360 Controls">
-            <!-- 360° Orbit Controls -->
+            <!-- 360° Orbit & Free Roam Controls -->
             <div class="flex items-center gap-1">
                 <button onclick="window.crib3dOrbit &amp;&amp; window.crib3dOrbit(-45)" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[9px]" title="Rotate Left 45°" aria-label="Rotate left 45 degrees">⟲</button>
-                <button data-cam-auto360 onclick="window.crib3dToggle360 &amp;&amp; window.crib3dToggle360()" aria-pressed="false" class="y2k-btn cam-btn cam-auto-btn px-2.5 py-1 rounded font-pixel text-[8px] flex items-center gap-1.5" title="Toggle continuous 360° room tour">
+                <button data-cam-auto360 onclick="window.crib3dToggle360 &amp;&amp; window.crib3dToggle360()" aria-pressed="false" class="y2k-btn cam-btn cam-auto-btn px-2 py-1 rounded font-pixel text-[8px] flex items-center gap-1.5" title="Toggle continuous 360° room tour">
                     <span class="cam-compass" aria-hidden="true"><span id="camCompassNeedle" class="cam-compass-needle">▲</span></span>
                     <span class="cam-auto-label">360° TOUR</span>
                 </button>
                 <button onclick="window.crib3dOrbit &amp;&amp; window.crib3dOrbit(45)" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[9px]" title="Rotate Right 45°" aria-label="Rotate right 45 degrees">⟳</button>
+                <button data-cam-freeroam onclick="window.crib3dToggleFreeRoam &amp;&amp; window.crib3dToggleFreeRoam()" aria-pressed="false" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#39ff14]" title="Walk around inside the room (WASD / Arrows + Drag to look)">🚶 ROAM</button>
+                <button type="button" onclick="window.toggleCamViewsMenu &amp;&amp; window.toggleCamViewsMenu()" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#fff01f]" title="More room camera modes: Train Cam, Drone Cam, Cinematic, Close-Ups">🎥 VIEWS ▾</button>
+                <span id="camModeBadge" class="hidden cam-readout font-pixel text-[7px] text-[#39ff14] px-1.5 py-0.5"></span>
                 <span id="camAngleLabel" class="cam-readout font-silk text-[11px] text-[#00f3ff] min-w-[34px] text-center" title="Orbit Angle">0°</span>
             </div>
 
@@ -207,7 +371,7 @@
             <span class="cam-sep hidden md:inline-block" aria-hidden="true"></span>
 
             <!-- Quick View Presets & Reset -->
-            <div class="hidden md:flex items-center gap-1">
+            <div class="cam-presets-row hidden md:flex items-center gap-1">
                 <button data-cam-preset="room"    onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('room')"    class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">ROOM</button>
                 <button data-cam-preset="critter" onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('critter')" class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">CRITTER</button>
                 <button data-cam-preset="merch"   onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('merch')"   class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px] text-[#ff00a0]">MERCH</button>
@@ -1449,11 +1613,11 @@
         </div>
     </footer>
 
-    <script src="crib.js?v=mega3dv16"></script>
+    <script src="crib.js?v=mega3dv19"></script>
     <script src="arcade.js?v=aabf9effbf"></script>
     <script src="pcos.js?v=mega3dv16"></script>
-    <script src="lounge.js?v=mega3dv15"></script>
+    <script src="lounge.js?v=mega3dv20"></script>
     <script type="module" src="attract3d.js?v=253626a819"></script>
-    <script type="module" src="crib3d.js?v=mega3dv16"></script>
+    <script type="module" src="crib3d.js?v=mega3dv33"></script>
 </body>
 </html>
