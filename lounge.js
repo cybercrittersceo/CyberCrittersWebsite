@@ -5243,10 +5243,791 @@ function boot() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 
+/* =====================================================================
+   INTERACTIVE CRITTERCO INDUSTRIES // PIP-IGGY 3000 (#win-pipboy3000)
+   Authentic Fallout-style wrist-computer themed 100% around CyberCritters:
+   STATS (Vault-Iggy Status, S.P.E.C.I.A.L., Cyber Skills, Critter Perks),
+   ITEMS (CyberCritters Weapons, Apparel, Aid, Misc with Equip/Use),
+   DATA (Fast-Travel Local Crib Map, Quests, CritterCo Holotapes, Live Radio),
+   plus Phosphor Color switcher synced live to the 3D desk Pip-Iggy 3000!
+   ===================================================================== */
+const PIP_THEMES = [
+    { id: 'green', name: 'GREEN', col: '#28ff4c', dim: 'rgba(40,255,76,0.22)',  bg: '#031708', glow: 'rgba(40,255,76,0.45)' },
+    { id: 'amber', name: 'AMBER', col: '#ffb000', dim: 'rgba(255,176,0,0.22)',  bg: '#180e02', glow: 'rgba(255,176,0,0.45)' },
+    { id: 'blue',  name: 'BLUE',  col: '#38bdf8', dim: 'rgba(56,189,248,0.22)', bg: '#03121c', glow: 'rgba(56,189,248,0.45)' },
+    { id: 'white', name: 'WHITE', col: '#e2f1ff', dim: 'rgba(226,241,255,0.22)',bg: '#0d1117', glow: 'rgba(226,241,255,0.42)' }
+];
+
+const PipBoy3000 = {
+    id: 'win-pipboy3000',
+    mode: 'STATS',
+    sub: { STATS: 'STATUS', ITEMS: 'WEAPONS', DATA: 'LOCAL MAP' },
+    themeIdx: 0,
+    lightOn: false,
+    hp: 92, maxHp: 100, ap: 95, maxAp: 95, rad: 12,
+    limbs: { head: 100, torso: 96, larm: 100, rarm: 88, lleg: 100, rleg: 94 },
+    bonusSpecial: 3,
+    special: [
+        { k: 'S', name: 'Strength',     val: 6,  desc: 'Raw CritterCo brawn. Boosts carry capacity for server racks, coffee mugs, and bench gear.' },
+        { k: 'P', name: 'Perception',   val: 9,  desc: 'Sharp Boston Terrier ears. Sniffs out phishing lures, rogue packets, and zero-days instantly.' },
+        { k: 'E', name: 'Endurance',    val: 7,  desc: 'Radiation & caffeine resistance for marathon SOC threat-hunting shifts in the Digital Crib.' },
+        { k: 'C', name: 'Charisma',     val: 8,  desc: 'CyberCritters outreach charm. Every rescue pup and community defender instantly rallies to you.' },
+        { k: 'I', name: 'Intelligence', val: 10, desc: 'Maxed Cyber-Defense mastery. Unlocks 6U firewall tuning, Linux forensics, and GrapheneOS ops.' },
+        { k: 'A', name: 'Agility',      val: 7,  desc: 'Zoomies-level reflexes for Critter Smash Melee, Orb Runner, and rapid incident containment.' },
+        { k: 'L', name: 'Luck',         val: 8,  desc: 'Boosts Claw Machine rare pulls and critical threat-radar hits across the Wasteland Web.' }
+    ],
+    selIdx: { SPECIAL: 4, SKILLS: 0, PERKS: 0, WEAPONS: 0, APPAREL: 0, AID: 0, MISC: 0, QUESTS: 0, NOTES: 0 },
+    skills: [
+        { name: 'Cyber Science',    val: 100, desc: 'Hardening CritterOS terminals, configuring 6U NGFW firewall racks, and decoding packet captures.' },
+        { name: 'Packet Lockpick',  val: 95,  desc: 'Auditing misconfigured ports, weak credentials, and exposed endpoints before raiders find them.' },
+        { name: 'Bench Repair',     val: 92,  desc: 'Precision PCB micro-soldering on the Hakko station and tuning the 3D printer.' },
+        { name: 'OpSec Sneak',      val: 88,  desc: 'Running hardened GrapheneOS on Pixel 9 Pro with sandboxed apps and zero telemetry.' },
+        { name: 'Community Speech', val: 84,  desc: 'Turning complex security alerts into clear, practical guidance everyone can use.' },
+        { name: 'Firewall Ops',     val: 80,  desc: 'Handling the PAW-9000 Cyber Laser Rifle and blocking DDoS waves in Firewall TD.' },
+        { name: 'Merch Barter',     val: 76,  desc: 'Scoring maximum Cyber-Bitz in the arcade and unlocking rare gear at the Merch Rack.' },
+        { name: 'Paw Medicine',     val: 74,  desc: 'Boosting Critter-Stimpak & Packet-RadAway recovery — keeping Iggy healthy at 100%.' }
+    ],
+    perks: [
+        { name: 'Critter Whiz',            req: 'INT 7, Cyber Science 70', desc: 'Instant mastery inside CritterOS PassForge, Phishing Spotter, Port Scanner, and Cipher labs.' },
+        { name: 'Good Boy Friend (Iggy)',  req: 'CHA 6',                   desc: 'Boston Terriers & rescue dogs always greet you with zoomies and +25% Paw Security.' },
+        { name: 'Open-Source Scholar',     req: 'INT 4',                   desc: 'Read 23 free open-source cybersecurity & ethical hacking PDF books from the Crib Library.' },
+        { name: 'Packet Express Conductor',req: 'Cyber Science 50',        desc: 'Grants 1st-person Train Cab clearance, turbo throttle, and priority whistle right-of-way.' },
+        { name: 'Zero-Day Rage!',          req: 'INT 5, Cyber Science 50', desc: 'When a critical CVE hits the Global News Globe, patching speed and espresso intake double.' },
+        { name: 'Workbench Rigging',       req: 'Bench Repair 90',         desc: 'Keep every retro console, N64 pad, GameCube, and Nixie clock running like mint.' }
+    ],
+    items: {
+        WEAPONS: [
+            { name: 'PAW-9000 Cyber Laser',   dmg: 32, wg: 7.5, val: 950, cnd: 96,  eq: true,  desc: 'CritterCo microfusion firewall disruptor. Vaporizes phishing domains on contact.' },
+            { name: 'Iggy Tennis Launcher',   dmg: 16, wg: 3.5, val: 420, cnd: 100, eq: false, desc: 'Fires glowing neon-lime cyber tennis balls inside the Habitat Pod for peak zoomies.' },
+            { name: 'Silenced Packet Blaster',dmg: 20, wg: 3.0, val: 340, cnd: 90,  eq: false, desc: 'Quietly drops spoofed SYN floods and rogue beacons on port 443.' },
+            { name: 'Hakko Soldering Iron +2',dmg: 14, wg: 1.5, val: 195, cnd: 98,  eq: false, desc: '400°C precision electronics rework iron straight from the Crib workbench.' },
+            { name: 'Malware EMP Grenade (x3)',dmg: 48,wg: 1.5, val: 260, cnd: 100, eq: false, desc: 'CritterCo electromagnetic pulse that nukes botnet C2 nodes in one flash.' }
+        ],
+        APPAREL: [
+            { name: 'CyberCritters Hoodie',   dr: 22, wg: 2.0, val: 280, cnd: 100, eq: true,  desc: 'Official Fourthwall CyberCritters armored hoodie. +2 Charisma, +10 Paw Defense.' },
+            { name: 'T-51b Iggy Power Armor', dr: 54, wg: 42.0,val: 2600,cnd: 98,  eq: false, desc: 'Custom CritterCo fusion power armor with Boston Terrier ear-antenna vents!' },
+            { name: 'Logitech G435 Headset',  dr: 8,  wg: 0.4, val: 160, cnd: 100, eq: true,  desc: 'Cotton Candy Blue & Raspberry wireless comms headset. +10 Radio Signal.' },
+            { name: 'Vault-27 Critter Suit',  dr: 12, wg: 1.0, val: 110, cnd: 95,  eq: false, desc: 'Official Year of Iggy 2027 CritterCo jumpsuit. +5 Cyber Science, +3 Repair.' }
+        ],
+        AID: [
+            { name: 'Critter-Stimpak',     qty: 8, wg: 0.0, val: 25, effect: 'HP +30, Heals Paws',   kind: 'stimpak', desc: 'CritterCo auto-injector that restores HP and mends tired paws & limbs.' },
+            { name: 'Packet-RadAway',      qty: 5, wg: 0.0, val: 30, effect: 'RAD -25, Purges Junk', kind: 'radaway', desc: 'Flushes tracking cookies, digital radiation, and bad packets cleanly out.' },
+            { name: 'Ice-Cold Iggy Beer',  qty: 4, wg: 1.0, val: 45, effect: 'HP +10, AP +20',       kind: 'beer',    desc: 'Frosted signature craft brew chilled inside the Crib Gamer Mini-Fridge.' },
+            { name: 'Cyber-Cola Quantum',  qty: 2, wg: 1.0, val: 85, effect: 'AP MAX, RAD +3',       kind: 'quantum', desc: 'Neon-cyan glowing CritterCo energy soda! Instant full Action Point recharge.' },
+            { name: 'Encrypted Paw Treat', qty: 6, wg: 0.2, val: 15, effect: 'Feeds Active Critter', kind: 'treat',   desc: 'AES-256 crunchy dog biscuit — tosses a real treat to Iggy in the 3D pod!' }
+        ],
+        MISC: [
+            { name: 'Pixel 9 Pro (GrapheneOS)', wg: 0.2, val: 999, desc: 'Verified Boot locked, sandboxed apps, zero telemetry — sitting right on your desk.' },
+            { name: 'CritterCo N64 Controller', wg: 0.4, val: 125, desc: 'Classic gray 3-prong trident controller ready for Cyber GP racing.' },
+            { name: 'CritterCo Holotape Drive', wg: 0.1, val: 175, desc: 'Encrypted tape packed with incident response guides & Year of Iggy logs.' },
+            { name: 'Iggy-Byte Bobblehead',     wg: 0.5, val: 500, desc: 'Rare Boston Terrier desk collectible. Permanently boosts Cyber Intelligence!' },
+            { name: 'FIDO2 Bobby Pins (x14)',   wg: 0.0, val: 28,  desc: 'Hardware security keys & physical lock-audit kit for CritterCo field work.' }
+        ]
+    },
+    activeQuest: 0,
+    quests: [
+        { title: 'Secure Your Paw!',           done: false, loc: 'PC RIG',      preset: 'pc',      steps: ['Boot CritterOS on the curved ultrawide desk monitor', 'Run PassForge & Phishing Spotter security labs', 'Keep all devices patched with phishing-resistant MFA'] },
+        { title: 'Fortify the 6U Firewall Rack',done: false, loc: 'NET RACK',   preset: 'netrack', steps: ['Inspect the wall-mounted 6U Network Rack left of desk', 'Configure NGFW-01 firewall policies & VLAN segmentation', 'Verify green zero-trust packet flow across all 6 missions'] },
+        { title: 'Rescue Pup of the Wasteland',done: false, loc: 'SPOTLIGHT',   action: () => AdoptSpotlight.open(), steps: ['Open ADOPT_SPOTLIGHT.PET from the dock or 3D kiosk', 'Meet this month\'s real-life adoptable rescue dog', 'Share their shelter link to help them find a forever home'] },
+        { title: 'Holotapes of the Library',   done: false, loc: 'BOOKSHELF',   action: () => CyberLibrary.open(), steps: ['Visit the wooden bookshelf beside the 3D printer', 'Explore 23 free open-source cybersecurity & hacking PDFs', 'Download a guide on Linux, networking, or forensics'] },
+        { title: 'All Aboard Packet Express',  done: false, loc: 'TRAIN CAB',   preset: 'train',   steps: ['Board the 1st-person Train Cab via VIEWS ▾', 'Sound the train whistle & test speed/brake throttle', 'Patrol the entire Digital Crib from the ceiling track'] },
+        { title: 'Chill at the Mini-Fridge',   done: false, loc: 'MINI-FRIDGE', action: () => MiniFridge.open(), steps: ['Crack open an Ice-Cold Iggy Beer from the Mini-Fridge', 'Spin 2000s techno or anime themes on the Cyber Boombox', 'Try a round of Critter Smash Melee on the CRT TV'] }
+    ],
+    notes: [
+        { title: 'CRITTERCO // FOUNDER LOG',     body: 'CRITTERCO INDUSTRIES HOLOTAPE #001\n\nWelcome to the CyberCritters Digital Crib! Founded in 2026 to deliver practical, approachable cybersecurity guidance so everyday people keep their paws, devices, and families safe.\n\n— Jacob Weingardt, Founder' },
+        { title: 'CRITTERCO // REAL LIFE IGGY',  body: 'CRITTERCO INDUSTRIES HOLOTAPE #002\n\nSUBJECT: THE REAL LIFE IGGY\nClick the framed desk photo beside your monitor stand to see the real-life Boston Terrier who inspired CyberCritters.\n\nGOOD BOY RATING: 100 / 100.' },
+        { title: 'CRITTERCO // GRAPHENEOS OPS',  body: 'CRITTERCO INDUSTRIES HOLOTAPE #003\n\nFIELD DEVICE: PIXEL 9 PRO (GRAPHENEOS)\n• Hardware Verified Boot: LOCKED\n• Hardened Malloc & Exploit Guards: ON\n• Per-App Network/Sensor Scopes: ARMED\n• Telemetry Leakage: 0 BYTES' },
+        { title: 'CRITTERCO // PIP-IGGY MANUAL', body: 'CRITTERCO INDUSTRIES (TM) PIP-IGGY 3000\n\n• Click the color switch on the left bezel to swap phosphor themes (GREEN, AMBER, BLUE, WHITE) — your 3D desk Pip-Iggy updates live too!\n• Click DATA → LOCAL MAP to Fast Travel around the 3D room.\n• Click DATA → RADIO for live Wasteland synth broadcasts.' }
+    ],
+    radioStation: -1,
+    radioAudio: null,
+    radioTimer: null,
+    rafId: null,
+    vbCanvas: null,
+    radioCanvas: null,
+    sfx(kind) {
+        try {
+            if (!this._ac) this._ac = new (window.AudioContext || window.webkitAudioContext)();
+            const ac = this._ac;
+            if (ac.state === 'suspended') ac.resume();
+            const now = ac.currentTime;
+            const o = ac.createOscillator();
+            const g = ac.createGain();
+            if (kind === 'tab') {
+                o.type = 'square'; o.frequency.setValueAtTime(620, now); o.frequency.exponentialRampToValueAtTime(980, now + 0.045);
+                g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+                o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.06);
+            } else if (kind === 'heal') {
+                o.type = 'sawtooth'; o.frequency.setValueAtTime(340, now); o.frequency.linearRampToValueAtTime(760, now + 0.16);
+                g.gain.setValueAtTime(0.07, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.23);
+            } else if (kind === 'equip') {
+                o.type = 'triangle'; o.frequency.setValueAtTime(420, now); o.frequency.setValueAtTime(640, now + 0.04);
+                g.gain.setValueAtTime(0.07, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+                o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.12);
+            } else {
+                o.type = 'square'; o.frequency.setValueAtTime(510, now);
+                g.gain.setValueAtTime(0.045, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+                o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.04);
+            }
+        } catch (_) {}
+    },
+    stopRadio() {
+        if (this.radioTimer) { clearInterval(this.radioTimer); this.radioTimer = null; }
+        this.radioStation = -1;
+    },
+    tuneRadio(idx) {
+        if (this.radioStation === idx) {
+            this.stopRadio();
+            this.sfx('click');
+            this.render();
+            return;
+        }
+        this.stopRadio();
+        this.radioStation = idx;
+        this.sfx('tab');
+        // Play distinct retro Web Audio broadcast per station!
+        const patterns = [
+            // 0: CyberCritters Wasteland Radio
+            { bpm: 128, wave: 'triangle', notes: [261.6, 329.6, 392.0, 440.0, 392.0, 329.6, 293.7, 349.2, 440.0, 493.9, 440.0, 349.2] },
+            // 1: Iggy's Mojave Lo-Fi Beacon
+            { bpm: 78,  wave: 'sine',     notes: [220.0, 261.6, 329.6, 293.7, 196.0, 246.9, 293.7, 220.0] },
+            // 2: CritterCo SOC Emergency Signal
+            { bpm: 150, wave: 'square',   notes: [880, 0, 880, 0, 660, 0, 0, 0, 880, 0, 660, 0] }
+        ];
+        const st = patterns[idx];
+        if (st) {
+            let step = 0;
+            const playNote = () => {
+                const win = document.getElementById(this.id);
+                if (!win || win.classList.contains('hidden')) { this.stopRadio(); return; }
+                const freq = st.notes[step % st.notes.length];
+                step++;
+                if (!freq) return;
+                try {
+                    if (!this._ac) this._ac = new (window.AudioContext || window.webkitAudioContext)();
+                    const ac = this._ac;
+                    if (ac.state === 'suspended') ac.resume();
+                    const now = ac.currentTime;
+                    const o = ac.createOscillator();
+                    const g = ac.createGain();
+                    o.type = st.wave;
+                    o.frequency.setValueAtTime(freq, now);
+                    const dur = 60 / st.bpm * 0.8;
+                    g.gain.setValueAtTime(0.035, now);
+                    g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+                    o.connect(g); g.connect(ac.destination);
+                    o.start(now); o.stop(now + dur + 0.02);
+                } catch (_) {}
+            };
+            playNote();
+            this.radioTimer = setInterval(playNote, Math.round((60 / st.bpm) * 1000));
+        }
+        this.render();
+    },
+    theme() { return PIP_THEMES[this.themeIdx]; },
+    sync3D() {
+        const th = this.theme();
+        if (window.setPipBoy3DState) {
+            try { window.setPipBoy3DState(this.mode, th.col, th.bg); } catch (_) {}
+        }
+    },
+    build() {
+        const win = makeWindow(this.id, '📟', 'CRITTERCO INDUSTRIES // PIP-IGGY 3000',
+                               'top-10 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[740px]');
+        const b = bodyOf(win);
+        if (b.childElementCount) return win;
+        b.style.padding = '8px';
+        b.style.background = '#171c19';
+        this.root = el('div', 'space-y-2');
+        b.appendChild(this.root);
+        // Stop radio cleanly if user closes the window
+        const closeBtn = win.querySelector('button');
+        if (closeBtn) closeBtn.addEventListener('click', () => { this.stopRadio(); });
+        this.render();
+        this.startAnim();
+        return win;
+    },
+    startAnim() {
+        if (this.rafId) return;
+        const loop = (ts) => {
+            this.rafId = requestAnimationFrame(loop);
+            const win = document.getElementById(this.id);
+            if (!win || win.classList.contains('hidden')) return;
+            const t = ts * 0.001;
+            const th = this.theme();
+            if (this.vbCanvas && this.vbCanvas.isConnected) this.drawVaultBoy(this.vbCanvas, t, th);
+            if (this.radioCanvas && this.radioCanvas.isConnected) this.drawRadioWave(this.radioCanvas, t, th);
+        };
+        this.rafId = requestAnimationFrame(loop);
+    },
+    drawVaultBoy(cv, t, th) {
+        const ctx = cv.getContext('2d');
+        const W = cv.width, H = cv.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = th.col; ctx.fillStyle = th.col;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        const bob = Math.sin(t * 4.4) * 2.5;
+        const wag = Math.sin(t * 10.0) * 4.5;
+        const cx = W / 2, cy = 66 + bob;
+
+        ctx.lineWidth = 2.5;
+        // Tall upright pointed Boston Terrier bat ears (with inner triangles!)
+        ctx.beginPath();
+        // Left bat ear
+        ctx.moveTo(cx - 17, cy - 8); ctx.lineTo(cx - 24, cy - 33); ctx.lineTo(cx - 6, cy - 16);
+        // Right bat ear
+        ctx.moveTo(cx + 17, cy - 8); ctx.lineTo(cx + 24, cy - 33); ctx.lineTo(cx + 6, cy - 16);
+        ctx.stroke();
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - 16, cy - 12); ctx.lineTo(cx - 21, cy - 26); ctx.lineTo(cx - 10, cy - 16);
+        ctx.moveTo(cx + 16, cy - 12); ctx.lineTo(cx + 21, cy - 26); ctx.lineTo(cx + 10, cy - 16);
+        ctx.stroke();
+
+        // Round expressive Boston Terrier head + forehead blaze stripe
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 20, 17, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Forehead tuxedo blaze outline
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cx - 4, cy - 16); ctx.lineTo(cx - 6, cy - 2);
+        ctx.moveTo(cx + 4, cy - 16); ctx.lineTo(cx + 6, cy - 2);
+        ctx.stroke();
+
+        // Big expressive blinking Boston Terrier eyes
+        ctx.lineWidth = 2.2;
+        const blink = (Math.floor(t * 2.4) % 9) === 0;
+        if (blink) {
+            ctx.beginPath();
+            ctx.moveTo(cx - 12, cy - 3); ctx.lineTo(cx - 5, cy - 3);
+            ctx.moveTo(cx + 5, cy - 3);  ctx.lineTo(cx + 12, cy - 3);
+            ctx.stroke();
+        } else {
+            ctx.beginPath(); ctx.arc(cx - 9, cy - 3, 4.2, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx + 9, cy - 3, 4.2, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx - 8.2, cy - 3.5, 2.0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(cx + 9.8, cy - 3.5, 2.0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Cute button nose, broad muzzle & happy panting Iggy tongue!
+        ctx.beginPath(); ctx.ellipse(cx, cy + 4, 4.5, 3.0, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(cx - 9, cy + 8); ctx.quadraticCurveTo(cx - 4, cy + 12, cx, cy + 9);
+        ctx.quadraticCurveTo(cx + 4, cy + 12, cx + 9, cy + 8);
+        ctx.stroke();
+        // Happy panting tongue bouncing gently
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 13.5 + Math.abs(Math.sin(t * 5.0)) * 1.4, 3.6, 4.6, 0, 0, Math.PI);
+        ctx.stroke();
+
+        // Cyber-Vault Collar + glowing medallion tag
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(cx - 14, cy + 19); ctx.quadraticCurveTo(cx, cy + 23, cx + 14, cy + 19); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy + 23, 3.2, 0, Math.PI * 2); ctx.fill();
+
+        // Standing Vault-Iggy body in Vault-Tec Cyber Jumpsuit + wagging stubby tail!
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(cx - 17, cy + 23, 34, 40, 8);
+        ctx.stroke();
+        // Vault jumpsuit vertical stripe + circuit traces on chest
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(cx - 4, cy + 27, 8, 32);
+        ctx.beginPath();
+        ctx.moveTo(cx - 11, cy + 34); ctx.lineTo(cx - 11, cy + 52);
+        ctx.moveTo(cx + 11, cy + 34); ctx.lineTo(cx + 11, cy + 52);
+        ctx.stroke();
+        // Cute wagging stubby Boston Terrier tail peeking on left hip!
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(cx - 17, cy + 54);
+        ctx.quadraticCurveTo(cx - 27, cy + 48 + wag * 0.5, cx - 25, cy + 42 + wag);
+        ctx.stroke();
+
+        // Animated front paws (left paw resting, right paw happily waving "Secure Your Paw!")
+        ctx.beginPath();
+        ctx.moveTo(cx - 17, cy + 31); ctx.lineTo(cx - 34, cy + 46 + Math.sin(t * 3) * 2);
+        ctx.moveTo(cx + 17, cy + 31); ctx.lineTo(cx + 35, cy + 34); ctx.lineTo(cx + 42, cy + 21 - bob * 0.8);
+        ctx.stroke();
+        // Cute rounded paw pads on hands
+        ctx.beginPath(); ctx.arc(cx - 35, cy + 47 + Math.sin(t * 3) * 2, 3.6, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + 43, cy + 19 - bob * 0.8, 4.2, 0, Math.PI * 2); ctx.stroke();
+
+        // Hind legs & planted Boston Terrier paws
+        ctx.beginPath();
+        ctx.moveTo(cx - 9, cy + 63); ctx.lineTo(cx - 14, cy + 92); ctx.lineTo(cx - 20, cy + 92);
+        ctx.moveTo(cx + 9, cy + 63); ctx.lineTo(cx + 14, cy + 92); ctx.lineTo(cx + 20, cy + 92);
+        ctx.stroke();
+
+        // 6 Iggy Limb Condition Bars (HD, LP, RP, TR, BL, BR)
+        const bars = [
+            { k: 'head',  x: cx - 18, y: 14,  w: 36, lbl: 'HD' },
+            { k: 'larm',  x: 10,      y: 88,  w: 32, lbl: 'LP' },
+            { k: 'rarm',  x: W - 42,  y: 88,  w: 32, lbl: 'RP' },
+            { k: 'torso', x: cx - 18, y: 178, w: 36, lbl: 'TR' },
+            { k: 'lleg',  x: 14,      y: 148, w: 32, lbl: 'BL' },
+            { k: 'rleg',  x: W - 46,  y: 148, w: 32, lbl: 'BR' }
+        ];
+        ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+        bars.forEach(b => {
+            const pct = Math.max(0, Math.min(100, this.limbs[b.k])) / 100;
+            ctx.strokeStyle = th.col; ctx.lineWidth = 1.4;
+            ctx.strokeRect(b.x, b.y, b.w, 7);
+            ctx.fillStyle = th.col;
+            ctx.fillRect(b.x + 1, b.y + 1, Math.round((b.w - 2) * pct), 5);
+            ctx.fillText(b.lbl + ' ' + Math.round(pct * 100) + '%', b.x + b.w / 2, b.y - 3);
+        });
+    },
+    drawRadioWave(cv, t, th) {
+        const ctx = cv.getContext('2d');
+        const W = cv.width, H = cv.height;
+        ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H);
+        // Retro oscilloscope grid
+        ctx.strokeStyle = th.dim; ctx.lineWidth = 1;
+        for (let x = 0; x <= W; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 0; y <= H; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        ctx.strokeStyle = th.col; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        const active = this.radioStation >= 0;
+        const freqA = this.radioStation === 0 ? 0.08 : (this.radioStation === 1 ? 0.045 : 0.14);
+        const spd   = this.radioStation === 0 ? 6.5  : (this.radioStation === 1 ? 2.4   : 9.0);
+        for (let x = 0; x <= W; x += 3) {
+            const env = Math.sin((x / W) * Math.PI);
+            const amp = active ? (22 + Math.sin(t * 3.1) * 10) * env : 2.5;
+            const y = H / 2 + (active
+                ? Math.sin(x * freqA + t * spd) * amp + Math.cos(x * freqA * 2.1 - t * spd * 0.7) * (amp * 0.35)
+                : (Math.sin(x * 0.2 + t * 5) * 1.5));
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.fillStyle = th.col; ctx.font = 'bold 10px monospace';
+        ctx.fillText(active ? 'SIGNAL LOCKED // ON AIR' : 'NO CARRIER // SELECT STATION', 10, H - 10);
+    },
+    render() {
+        if (!this.root) return;
+        const th = this.theme();
+        this.root.innerHTML = '';
+        this.sync3D();
+
+        // === OUTER WEATHERED METALLIC PIP-BOY 3000 CHASSIS SHELL ===
+        const shell = el('div', 'rounded-xl border-2 p-2.5 sm:p-3 transition-all');
+        shell.style.cssText = `background:linear-gradient(155deg,#3e463d,#272d28 55%,#1b201d);border-color:#687368;box-shadow:inset 0 2px 6px rgba(255,255,255,0.14),0 0 ${this.lightOn ? '36px ' + th.col : '14px rgba(0,0,0,0.75)'};`;
+
+        // Main horizontal frame: Left Hardware Bezel + Center CRT Display
+        const frame = el('div', 'grid grid-cols-1 sm:grid-cols-[88px_1fr] gap-2.5 items-stretch');
+
+        // --- LEFT HARDWARE CONTROL HOUSING (Geiger RAD dial, Color Dial, Flashlight!) ---
+        const leftHw = el('div', 'flex sm:flex-col items-center justify-between gap-2 rounded-lg p-2 border');
+        leftHw.style.cssText = 'background:linear-gradient(180deg,#2d332e,#1e2320);border-color:#535d54;box-shadow:inset 0 2px 6px rgba(0,0,0,0.65);';
+
+        // Analog RAD Geiger Gauge (needle angle reflects live RAD value!)
+        const radWrap = el('div', 'flex flex-col items-center');
+        const radDial = el('div', 'w-14 h-9 rounded-t-full border-2 relative overflow-hidden');
+        radDial.style.cssText = 'background:#d7cfa8;border-color:#646e66;box-shadow:inset 0 2px 5px rgba(0,0,0,0.5);';
+        const needle = el('div', '');
+        const deg = -68 + Math.min(100, this.rad) * 1.36;
+        needle.style.cssText = `position:absolute;bottom:0;left:50%;width:2px;height:26px;background:#dc2626;transform-origin:bottom center;transform:translateX(-50%) rotate(${deg}deg);transition:transform .25s;`;
+        radDial.appendChild(needle);
+        radWrap.appendChild(radDial);
+        radWrap.appendChild(el('div', 'font-mono text-[9px] text-[#d7cfa8] font-bold mt-0.5', `RAD ${this.rad}`));
+        leftHw.appendChild(radWrap);
+
+        // Status Bulbs Row (PWR, RAD, LGT)
+        const bulbs = el('div', 'flex items-center gap-1.5');
+        [
+            { col: th.col, on: true, tip: 'PWR' },
+            { col: '#ff2e2e', on: this.rad > 20, tip: 'RAD' },
+            { col: '#ffb000', on: this.lightOn, tip: 'LGT' }
+        ].forEach(b => {
+            const d = el('span', 'w-2.5 h-2.5 rounded-full inline-block border border-black/70');
+            d.title = b.tip;
+            d.style.cssText = `background:${b.on ? b.col : '#2a2e2b'};box-shadow:${b.on ? '0 0 8px ' + b.col : 'none'};`;
+            bulbs.appendChild(d);
+        });
+        leftHw.appendChild(bulbs);
+
+        // Phosphor Color Rotary Switch + Flashlight Toggle
+        const hwBtns = el('div', 'flex sm:flex-col gap-1.5 w-full');
+        const colBtn = el('button', 'w-full px-1.5 py-1 rounded font-mono text-[9px] font-bold border transition', `🎨 ${th.name}`);
+        colBtn.type = 'button';
+        colBtn.style.cssText = `background:#141816;border-color:${th.col};color:${th.col};`;
+        colBtn.onclick = () => {
+            this.themeIdx = (this.themeIdx + 1) % PIP_THEMES.length;
+            this.sfx('click');
+            this.render();
+        };
+        const lgtBtn = el('button', 'w-full px-1.5 py-1 rounded font-mono text-[9px] font-bold border transition', this.lightOn ? '🔦 LIGHT:ON' : '🔦 LIGHT');
+        lgtBtn.type = 'button';
+        lgtBtn.style.cssText = `background:${this.lightOn ? th.col : '#141816'};border-color:${th.col};color:${this.lightOn ? '#051008' : th.col};`;
+        lgtBtn.onclick = () => {
+            this.lightOn = !this.lightOn;
+            this.sfx('click');
+            this.render();
+        };
+        hwBtns.appendChild(colBtn); hwBtns.appendChild(lgtBtn);
+        leftHw.appendChild(hwBtns);
+        frame.appendChild(leftHw);
+
+        // --- CENTER RECESSED CURVED PHOSPHOR CRT DISPLAY ---
+        const crt = el('div', 'rounded-lg border-[3px] p-3 font-mono relative overflow-hidden flex flex-col justify-between min-h-[340px]');
+        crt.style.cssText = `background:${th.bg};border-color:#0b0e0d;color:${th.col};box-shadow:inset 0 0 28px rgba(0,0,0,0.88),inset 0 0 12px ${th.dim};text-shadow:0 0 6px ${th.glow};`;
+        // Scanline overlay inside CRT
+        const scan = el('div', 'pointer-events-none absolute inset-0');
+        scan.style.cssText = 'background:repeating-linear-gradient(0deg,rgba(0,0,0,0.22) 0 1px,transparent 1px 3px);opacity:0.55;';
+        crt.appendChild(scan);
+
+        // TOP CLASSIC PIP-BOY HEADER STRIP
+        const curSub = this.sub[this.mode];
+        const hdr = el('div', 'relative z-10 flex flex-wrap items-center justify-between gap-2 pb-1.5 mb-2 border-b-2');
+        hdr.style.borderColor = th.col;
+        hdr.appendChild(el('div', 'text-sm font-bold tracking-wider', `${this.mode} // ${curSub}`));
+        const bitz = (window.state && window.state.bitz != null) ? window.state.bitz : 250;
+        const lv   = (window.state && window.state.level != null) ? window.state.level : 5;
+        hdr.appendChild(el('div', 'text-[11px] font-bold flex flex-wrap gap-2.5',
+            `LVL ${lv}  │  HP ${this.hp}/${this.maxHp}  │  AP ${this.ap}/${this.maxAp}  │  BITZ ${bitz}`));
+        crt.appendChild(hdr);
+
+        // MAIN SCREEN BODY
+        const content = el('div', 'relative z-10 flex-1 overflow-y-auto max-h-[250px] pr-1');
+        this.vbCanvas = null;
+        this.radioCanvas = null;
+
+        if (this.mode === 'STATS') {
+            if (curSub === 'STATUS') {
+                const grid = el('div', 'grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-3 items-center');
+                const cv = document.createElement('canvas');
+                cv.width = 185; cv.height = 195;
+                cv.className = 'mx-auto block';
+                this.vbCanvas = cv;
+                grid.appendChild(cv);
+
+                const right = el('div', 'space-y-2 text-xs');
+                const petName = (window.state && window.state.activeCritterId) ? String(window.state.activeCritterId).toUpperCase() : 'IGGY-BYTE';
+                right.appendChild(el('div', 'font-bold text-sm', `PIP-IGGY 3000 // ${petName}`));
+                right.appendChild(el('div', 'opacity-90 leading-snug', `HP: ${this.hp}/${this.maxHp}  •  AP: ${this.ap}/${this.maxAp}  •  RAD: ${this.rad} rads`));
+                right.appendChild(el('div', 'opacity-85 leading-snug', 'CRITTERCO STATUS: ALL PAWS NOMINAL — FIREWALL ARMED'));
+
+                const stimCount = this.items.AID.find(i => i.kind === 'stimpak').qty;
+                const radCount  = this.items.AID.find(i => i.kind === 'radaway').qty;
+                const actRow = el('div', 'flex flex-wrap gap-1.5 pt-1');
+                const mkAction = (label, fn) => {
+                    const b = el('button', 'px-2 py-1 rounded border text-[11px] font-bold transition', label);
+                    b.type = 'button';
+                    b.style.cssText = `border-color:${th.col};background:${th.dim};color:${th.col};`;
+                    b.onclick = fn;
+                    return b;
+                };
+                actRow.appendChild(mkAction(`+ CRITTER-STIM (${stimCount})`, () => this.useAid('stimpak')));
+                actRow.appendChild(mkAction(`☢ RAD-PURGE (${radCount})`, () => this.useAid('radaway')));
+                actRow.appendChild(mkAction('⚡ TEST RADS', () => {
+                    this.hp = Math.max(35, this.hp - 14);
+                    this.rad = Math.min(85, this.rad + 12);
+                    this.limbs.rarm = Math.max(45, this.limbs.rarm - 18);
+                    this.limbs.lleg = Math.max(50, this.limbs.lleg - 14);
+                    this.sfx('click');
+                    this.render();
+                }));
+                right.appendChild(actRow);
+                grid.appendChild(right);
+                content.appendChild(grid);
+            } else if (curSub === 'S.P.E.C.I.A.L.') {
+                const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+                const list = el('div', 'space-y-1');
+                this.special.forEach((sp, i) => {
+                    const active = this.selIdx.SPECIAL === i;
+                    const row = el('div', 'flex items-center justify-between px-2 py-1 rounded cursor-pointer text-xs font-bold');
+                    row.style.cssText = active ? `background:${th.col};color:${th.bg};text-shadow:none;` : `border:1px solid ${th.dim};`;
+                    row.onclick = () => { this.selIdx.SPECIAL = i; this.sfx('click'); this.render(); };
+                    row.appendChild(el('span', '', `${sp.name}`));
+                    const rCtl = el('span', 'flex items-center gap-1.5');
+                    const minus = el('button', 'px-1.5 rounded border text-[10px]', '−');
+                    minus.type = 'button';
+                    minus.style.cssText = active ? `border-color:${th.bg};color:${th.bg};` : `border-color:${th.col};`;
+                    minus.onclick = (e) => { e.stopPropagation(); if (sp.val > 1) { sp.val--; this.bonusSpecial++; this.sfx('click'); this.render(); } };
+                    const plus = el('button', 'px-1.5 rounded border text-[10px]', '+');
+                    plus.type = 'button';
+                    plus.style.cssText = active ? `border-color:${th.bg};color:${th.bg};` : `border-color:${th.col};`;
+                    plus.onclick = (e) => { e.stopPropagation(); if (sp.val < 10 && this.bonusSpecial > 0) { sp.val++; this.bonusSpecial--; this.sfx('equip'); this.render(); } };
+                    rCtl.appendChild(minus); rCtl.appendChild(el('span', 'w-5 text-center', String(sp.val))); rCtl.appendChild(plus);
+                    row.appendChild(rCtl);
+                    list.appendChild(row);
+                });
+                const sp = this.special[this.selIdx.SPECIAL] || this.special[0];
+                const det = el('div', 'p-2.5 rounded border space-y-2 text-xs');
+                det.style.borderColor = th.dim;
+                det.appendChild(el('div', 'text-lg font-bold tracking-wider', `${sp.k} // ${sp.name.toUpperCase()} : ${sp.val}`));
+                det.appendChild(el('p', 'leading-relaxed opacity-90', sp.desc));
+                det.appendChild(el('div', 'pt-1 border-t text-[11px] font-bold', `UNSPENT SPECIAL POINTS: ${this.bonusSpecial}`));
+                grid.appendChild(list); grid.appendChild(det);
+                content.appendChild(grid);
+            } else if (curSub === 'SKILLS' || curSub === 'PERKS') {
+                const isSkills = curSub === 'SKILLS';
+                const arr = isSkills ? this.skills : this.perks;
+                const key = isSkills ? 'SKILLS' : 'PERKS';
+                const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+                const list = el('div', 'space-y-1');
+                arr.forEach((it, i) => {
+                    const active = this.selIdx[key] === i;
+                    const row = el('div', 'flex items-center justify-between px-2 py-1 rounded cursor-pointer text-xs font-bold');
+                    row.style.cssText = active ? `background:${th.col};color:${th.bg};text-shadow:none;` : `border:1px solid ${th.dim};`;
+                    row.onclick = () => { this.selIdx[key] = i; this.sfx('click'); this.render(); };
+                    row.appendChild(el('span', '', it.name));
+                    row.appendChild(el('span', '', isSkills ? String(it.val) : 'ACTIVE'));
+                    list.appendChild(row);
+                });
+                const cur = arr[this.selIdx[key]] || arr[0];
+                const det = el('div', 'p-2.5 rounded border space-y-2 text-xs');
+                det.style.borderColor = th.dim;
+                det.appendChild(el('div', 'text-sm font-bold', cur.name.toUpperCase()));
+                if (cur.req) det.appendChild(el('div', 'text-[10px] opacity-80', 'REQUIREMENT: ' + cur.req));
+                if (isSkills) det.appendChild(el('div', 'text-base font-bold', `SKILL LEVEL: ${cur.val} / 100`));
+                det.appendChild(el('p', 'leading-relaxed opacity-90', cur.desc));
+                grid.appendChild(list); grid.appendChild(det);
+                content.appendChild(grid);
+            }
+        } else if (this.mode === 'ITEMS') {
+            const cat = curSub;
+            const arr = this.items[cat] || [];
+            const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+            const list = el('div', 'space-y-1');
+            arr.forEach((it, i) => {
+                const active = (this.selIdx[cat] || 0) === i;
+                const row = el('div', 'flex items-center justify-between px-2 py-1 rounded cursor-pointer text-xs font-bold');
+                row.style.cssText = active ? `background:${th.col};color:${th.bg};text-shadow:none;` : `border:1px solid ${th.dim};`;
+                row.onclick = () => { this.selIdx[cat] = i; this.sfx('click'); this.render(); };
+                const prefix = it.eq ? '■ ' : '  ';
+                const suffix = it.qty != null ? ` (${it.qty})` : '';
+                row.appendChild(el('span', 'truncate', prefix + it.name + suffix));
+                row.appendChild(el('span', 'shrink-0 ml-1', it.dmg != null ? `DMG ${it.dmg}` : (it.dr != null ? `DR ${it.dr}` : `${it.val}c`)));
+                list.appendChild(row);
+            });
+            const cur = arr[this.selIdx[cat] || 0] || arr[0];
+            const det = el('div', 'p-2.5 rounded border space-y-2 text-xs');
+            det.style.borderColor = th.dim;
+            if (cur) {
+                det.appendChild(el('div', 'text-sm font-bold', cur.name.toUpperCase()));
+                const statsLine = [
+                    cur.dmg != null ? `DMG ${cur.dmg}` : null,
+                    cur.dr  != null ? `DR ${cur.dr}`   : null,
+                    cur.wg  != null ? `WG ${cur.wg}`   : null,
+                    cur.val != null ? `VAL ${cur.val}` : null
+                ].filter(Boolean).join('  │  ');
+                det.appendChild(el('div', 'text-[11px] font-bold', statsLine));
+                if (cur.cnd != null) {
+                    const barW = el('div', 'flex items-center gap-2 text-[10px]');
+                    barW.appendChild(el('span', '', 'CND'));
+                    const trk = el('div', 'flex-1 h-2 border'); trk.style.borderColor = th.col;
+                    const fl = el('div', 'h-full'); fl.style.cssText = `width:${cur.cnd}%;background:${th.col};`;
+                    trk.appendChild(fl); barW.appendChild(trk); barW.appendChild(el('span', '', cur.cnd + '%'));
+                    det.appendChild(barW);
+                }
+                if (cur.effect) det.appendChild(el('div', 'text-[11px] font-bold', 'EFFECT: ' + cur.effect));
+                det.appendChild(el('p', 'leading-relaxed opacity-90', cur.desc));
+                if (cat === 'WEAPONS' || cat === 'APPAREL') {
+                    const eqBtn = el('button', 'px-2.5 py-1 rounded border text-[11px] font-bold', cur.eq ? '[■ UNEQUIP]' : '[ EQUIP ]');
+                    eqBtn.type = 'button';
+                    eqBtn.style.cssText = `border-color:${th.col};background:${th.dim};color:${th.col};`;
+                    eqBtn.onclick = () => {
+                        if (cat === 'WEAPONS') arr.forEach(w => { if (w !== cur) w.eq = false; });
+                        cur.eq = !cur.eq;
+                        this.sfx('equip');
+                        host.toast(`📟 Pip-Iggy 3000: ${cur.eq ? 'Equipped' : 'Unequipped'} ${cur.name}`);
+                        this.render();
+                    };
+                    det.appendChild(eqBtn);
+                } else if (cat === 'AID') {
+                    const useBtn = el('button', 'px-2.5 py-1 rounded border text-[11px] font-bold', cur.qty > 0 ? `[ USE (${cur.qty}) ]` : '[ EMPTY ]');
+                    useBtn.type = 'button';
+                    useBtn.style.cssText = `border-color:${th.col};background:${th.dim};color:${th.col};`;
+                    useBtn.onclick = () => this.useAid(cur.kind);
+                    det.appendChild(useBtn);
+                }
+            }
+            grid.appendChild(list); grid.appendChild(det);
+            content.appendChild(grid);
+        } else if (this.mode === 'DATA') {
+            if (curSub === 'LOCAL MAP') {
+                const wrap = el('div', 'space-y-2 text-xs');
+                wrap.appendChild(el('div', 'font-bold text-[11px]', 'CRITTERCO LOCAL MAP // DIGITAL CRIB — CLICK ANY MARKER TO FAST TRAVEL'));
+                const mapBox = el('div', 'relative rounded border h-[185px] overflow-hidden');
+                mapBox.style.cssText = `border-color:${th.col};background:repeating-linear-gradient(0deg,${th.dim} 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,${th.dim} 0 1px,transparent 1px 22px);`;
+                const nodes = [
+                    { lbl: 'PC RIG & PIP-IGGY', x: 26, y: 20, preset: 'pc' },
+                    { lbl: '6U NET RACK',       x: 8,  y: 28, preset: 'netrack' },
+                    { lbl: 'CRITTER POD',       x: 50, y: 50, preset: 'critter' },
+                    { lbl: 'TV & RED LIONS',    x: 78, y: 52, preset: 'tv' },
+                    { lbl: 'MERCH RACK',        x: 42, y: 80, preset: 'merch' },
+                    { lbl: 'SOLDER & ARCADE',   x: 16, y: 74, preset: 'solder' },
+                    { lbl: 'TRAIN CAB POV',     x: 78, y: 20, preset: 'train' }
+                ];
+                nodes.forEach(n => {
+                    const m = el('button', 'absolute -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded border text-[9px] font-bold transition whitespace-nowrap', '◆ ' + n.lbl);
+                    m.type = 'button';
+                    m.style.cssText = `left:${n.x}%;top:${n.y}%;background:${th.bg};border-color:${th.col};color:${th.col};`;
+                    m.onclick = () => {
+                        this.sfx('equip');
+                        if (window.crib3dFocusView) window.crib3dFocusView(n.preset);
+                        host.toast('📟 Pip-Iggy Fast Travel → ' + n.lbl);
+                        if (window.closeWindow) window.closeWindow(this.id);
+                    };
+                    mapBox.appendChild(m);
+                });
+                wrap.appendChild(mapBox);
+                content.appendChild(wrap);
+            } else if (curSub === 'QUESTS') {
+                const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+                const list = el('div', 'space-y-1');
+                this.quests.forEach((q, i) => {
+                    const active = this.selIdx.QUESTS === i;
+                    const row = el('div', 'flex items-center justify-between px-2 py-1 rounded cursor-pointer text-xs font-bold');
+                    row.style.cssText = active ? `background:${th.col};color:${th.bg};text-shadow:none;` : `border:1px solid ${th.dim};`;
+                    row.onclick = () => { this.selIdx.QUESTS = i; this.activeQuest = i; this.sfx('click'); this.render(); };
+                    row.appendChild(el('span', 'truncate', (this.activeQuest === i ? '■ ' : '  ') + q.title));
+                    list.appendChild(row);
+                });
+                const q = this.quests[this.selIdx.QUESTS] || this.quests[0];
+                const det = el('div', 'p-2.5 rounded border space-y-2 text-xs');
+                det.style.borderColor = th.dim;
+                det.appendChild(el('div', 'text-sm font-bold', q.title.toUpperCase()));
+                const ul = el('div', 'space-y-1 text-[11px]');
+                q.steps.forEach(s => ul.appendChild(el('div', '', '▸ ' + s)));
+                det.appendChild(ul);
+                const goBtn = el('button', 'px-2.5 py-1 rounded border text-[11px] font-bold', `[ FAST TRAVEL: ${q.loc} ]`);
+                goBtn.type = 'button';
+                goBtn.style.cssText = `border-color:${th.col};background:${th.dim};color:${th.col};`;
+                goBtn.onclick = () => {
+                    this.sfx('equip');
+                    if (window.closeWindow) window.closeWindow(this.id);
+                    if (q.action) q.action();
+                    else if (q.preset && window.crib3dFocusView) window.crib3dFocusView(q.preset);
+                };
+                det.appendChild(goBtn);
+                grid.appendChild(list); grid.appendChild(det);
+                content.appendChild(grid);
+            } else if (curSub === 'NOTES') {
+                const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+                const list = el('div', 'space-y-1');
+                this.notes.forEach((n, i) => {
+                    const active = this.selIdx.NOTES === i;
+                    const row = el('div', 'px-2 py-1 rounded cursor-pointer text-xs font-bold truncate', (active ? '▶ ' : '  ') + n.title);
+                    row.style.cssText = active ? `background:${th.col};color:${th.bg};text-shadow:none;` : `border:1px solid ${th.dim};`;
+                    row.onclick = () => { this.selIdx.NOTES = i; this.sfx('click'); this.render(); };
+                    list.appendChild(row);
+                });
+                const cur = this.notes[this.selIdx.NOTES] || this.notes[0];
+                const det = el('pre', 'p-2.5 rounded border text-[11px] whitespace-pre-wrap leading-relaxed font-mono', cur.body);
+                det.style.borderColor = th.dim;
+                grid.appendChild(list); grid.appendChild(det);
+                content.appendChild(grid);
+            } else if (curSub === 'RADIO') {
+                const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3 items-center');
+                const list = el('div', 'space-y-1.5');
+                const stations = [
+                    { name: 'CyberCritters Wasteland Radio', idx: 0 },
+                    { name: "Iggy's Mojave Lo-Fi Beacon",    idx: 1 },
+                    { name: 'CritterCo SOC Emergency Signal',idx: 2 }
+                ];
+                stations.forEach(st => {
+                    const on = this.radioStation === st.idx;
+                    const row = el('button', 'w-full text-left px-2.5 py-1.5 rounded text-xs font-bold transition', (on ? '■ [ON AIR] ' : '  ') + st.name);
+                    row.type = 'button';
+                    row.style.cssText = on ? `background:${th.col};color:${th.bg};text-shadow:none;` : `border:1px solid ${th.dim};color:${th.col};`;
+                    row.onclick = () => this.tuneRadio(st.idx);
+                    list.appendChild(row);
+                });
+                const bbBtn = el('button', 'w-full text-left px-2.5 py-1.5 rounded text-xs font-bold border transition', '📻 Open Full Crib Boombox ↗');
+                bbBtn.type = 'button';
+                bbBtn.style.cssText = `border-color:${th.col};background:${th.dim};color:${th.col};`;
+                bbBtn.onclick = () => { this.stopRadio(); host.open('win-boombox'); };
+                list.appendChild(bbBtn);
+
+                const cv = document.createElement('canvas');
+                cv.width = 250; cv.height = 148;
+                cv.className = 'w-full rounded border';
+                cv.style.borderColor = th.col;
+                this.radioCanvas = cv;
+                grid.appendChild(list); grid.appendChild(cv);
+                content.appendChild(grid);
+            }
+        }
+        crt.appendChild(content);
+
+        // BOTTOM CRT SUB-TAB SELECTOR BAR
+        const subMap = {
+            STATS: ['STATUS', 'S.P.E.C.I.A.L.', 'SKILLS', 'PERKS'],
+            ITEMS: ['WEAPONS', 'APPAREL', 'AID', 'MISC'],
+            DATA:  ['LOCAL MAP', 'QUESTS', 'NOTES', 'RADIO']
+        };
+        const subBar = el('div', 'relative z-10 flex flex-wrap items-center justify-around gap-1 pt-2 mt-2 border-t-2');
+        subBar.style.borderColor = th.col;
+        subMap[this.mode].forEach(s => {
+            const on = curSub === s;
+            const b = el('button', 'px-2 py-0.5 rounded text-[11px] font-bold transition', on ? `[ ${s} ]` : s);
+            b.type = 'button';
+            b.style.cssText = on ? `background:${th.col};color:${th.bg};text-shadow:none;` : `color:${th.col};`;
+            b.onclick = () => { this.sub[this.mode] = s; this.sfx('click'); this.render(); };
+            subBar.appendChild(b);
+        });
+        crt.appendChild(subBar);
+        frame.appendChild(crt);
+        shell.appendChild(frame);
+
+        // === BOTTOM 3 PHYSICAL PIP-BOY 3000 HARDWARE MODE BUTTONS (STATS / ITEMS / DATA) ===
+        const hwFooter = el('div', 'grid grid-cols-3 gap-2 pt-2.5 mt-2 border-t border-[#525c53]');
+        ['STATS', 'ITEMS', 'DATA'].forEach(m => {
+            const on = this.mode === m;
+            const b = el('button', 'rounded-md py-1.5 px-2 font-mono font-bold text-xs tracking-widest border-2 flex flex-col items-center gap-1 transition');
+            b.type = 'button';
+            b.style.cssText = `background:linear-gradient(180deg,${on ? '#37423a' : '#252b27'},#171b18);border-color:${on ? th.col : '#4d574f'};color:${on ? th.col : '#98a69a'};box-shadow:${on ? '0 0 12px ' + th.dim : 'none'};`;
+            const led = el('span', 'w-10 h-1.5 rounded-full inline-block');
+            led.style.cssText = `background:${on ? th.col : '#2a302c'};box-shadow:${on ? '0 0 8px ' + th.col : 'none'};`;
+            b.appendChild(led);
+            b.appendChild(el('span', '', m));
+            b.onclick = () => { this.mode = m; this.sfx('tab'); this.render(); };
+            hwFooter.appendChild(b);
+        });
+        shell.appendChild(hwFooter);
+        this.root.appendChild(shell);
+    },
+    useAid(kind) {
+        const it = this.items.AID.find(i => i.kind === kind);
+        if (!it || it.qty <= 0) { host.toast('📟 Out of ' + (it ? it.name : 'item') + '!'); return; }
+        it.qty--;
+        this.sfx('heal');
+        if (kind === 'stimpak') {
+            this.hp = Math.min(this.maxHp, this.hp + 30);
+            Object.keys(this.limbs).forEach(k => { this.limbs[k] = Math.min(100, this.limbs[k] + 35); });
+            host.toast('💉 Critter-Stimpak applied! HP & paws restored.');
+        } else if (kind === 'radaway') {
+            this.rad = Math.max(0, this.rad - 25);
+            host.toast('☢️ Packet-RadAway administered! Junk & rads purged.');
+        } else if (kind === 'beer') {
+            this.hp = Math.min(this.maxHp, this.hp + 10);
+            this.ap = Math.min(this.maxAp, this.ap + 20);
+            host.toast('🍺 Ice-Cold Iggy Beer refreshed HP & AP!');
+        } else if (kind === 'quantum') {
+            this.ap = this.maxAp;
+            this.rad = Math.min(99, this.rad + 3);
+            host.toast('⚡ Cyber-Cola Quantum! AP maxed (+3 RAD).');
+        } else if (kind === 'treat') {
+            if (window.petAction) { try { window.petAction('treat'); } catch (_) {} }
+            host.toast('🦴 Encrypted Paw Treat tossed to your active critter!');
+        }
+        this.render();
+    },
+    open() { this.build(); this.render(); host.open(this.id); this.sfx('tab'); }
+};
+window.openPipBoy3000 = function () { PipBoy3000.open(); };
+
 /* Exposed so the 3D props and the tests can reach the lounge directly. */
 window.CribLounge = {
     hub: Hub, gp: CyberGP, bar: MiniBar, fridge: MiniFridge, printer: PrinterGame,
     smash: CritterSmash, td: FirewallTD, library: CyberLibrary, spotlight: AdoptSpotlight, netrack: NetworkRackGame,
+    pipboy: PipBoy3000,
     agility: Agility, claw: ClawGame, solder: SolderGame, globe: CyberNewsGlobe,
     table: LoungeTable, cinema: Cinema, map: Floorplan,
     light: SmartLight, trophy: Collectibles, habitatLink: HabitatLink,
@@ -5254,6 +6035,7 @@ window.CribLounge = {
     open(which) {
         const m = { hub: Hub, gp: CyberGP, bar: MiniBar, fridge: MiniFridge, printer: PrinterGame,
                     smash: CritterSmash, td: FirewallTD, library: CyberLibrary, spotlight: AdoptSpotlight, netrack: NetworkRackGame,
+                    pipboy: PipBoy3000,
                     agility: Agility, claw: ClawGame, solder: SolderGame,
                     globe: CyberNewsGlobe, table: LoungeTable, cinema: Cinema, map: Floorplan, trophy: Collectibles };
         if (m[which]) { m[which].open(); return true; }

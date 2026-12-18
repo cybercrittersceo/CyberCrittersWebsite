@@ -881,6 +881,209 @@ function buildBattlestation() {
                     window.showToast && window.showToast('🕰️ Nixie Tube Clock: Live Local Time ' + ts);
                 }, 0xff7722);
 
+    // --- Authentic Fallout 3 / New Vegas RobCo Pip-Boy 3000 on Angled Desk Display Stand (between Nixie Clock & SOC Monitor!)
+    const pip = new THREE.Group();
+    pip.position.set(-0.68, 0.80, -0.24);
+    pip.rotation.y = 0.24;
+    g.add(pip);
+
+    const pbBody   = mat.metal(0x4b5349, 0.48);   // Authentic weathered RobCo olive-gunmetal cast alloy
+    const pbCast   = mat.metal(0x3a403a, 0.54);   // Deeper gunmetal cast side bumper & hood
+    const pbSteel  = mat.metal(0x88918a, 0.28);   // Brushed steel bolts, dials, clamp & radio bezel
+    const pbBrass  = mat.metal(0xb89642, 0.30);   // Vintage brass latch & tube socket
+    const pbDark   = mat.metal(0x1b1f1e, 0.52);   // Deep recessed CRT frame & dark hardware
+    const pbRubber = mat.rubber(0x151817);        // Ribbed cuff padding & thick braided left conduit hose
+    const pbAmber  = mat.emissive(0xffaa22, 2.3); // Warm glowing left Geiger / vacuum tube bulb
+    const pbRedLed = mat.emissive(0xff2a2a, 1.8); // RAD warning LED
+    const pbPwrLed = mat.emissive(0x28ff4c, 2.2); // Phosphor power status LED
+
+    // Heavy matte-black RobCo Industries display stand with Vault-Tec yellow/blue trim plaque
+    box(0.194, 0.014, 0.138, pbDark, 0, 0.007, 0, pip);
+    box(0.196, 0.004, 0.010, mat.plastic(0xfacc15, 0.36), 0, 0.015, 0.065, pip).castShadow = false;
+    box(0.064, 0.004, 0.010, mat.plastic(0x1d4ed8, 0.38), 0, 0.0155, 0.0655, pip).castShadow = false;
+    box(0.156, 0.056, 0.054, pbDark, 0, 0.036, -0.024, pip);
+
+    // Main Pip-Boy 3000 Gauntlet tilted ~34 deg toward the viewer on the cradle!
+    const pbUnit = new THREE.Group();
+    pbUnit.position.set(0, 0.090, 0.004);
+    pbUnit.rotation.x = 0.58;
+    pip.add(pbUnit);
+
+    // Contoured asymmetrical wrist-cuff gauntlet barrel (tapers slightly wrist-to-forearm like the real Pip-Boy 3000!)
+    const cuffOuter = cyl(0.052, 0.062, 0.184, 24, pbBody, 0, -0.014, 0, pbUnit);
+    cuffOuter.rotation.z = Math.PI / 2;
+    const cuffPad = cyl(0.041, 0.049, 0.190, 20, pbRubber, 0, -0.014, 0, pbUnit);
+    cuffPad.rotation.z = Math.PI / 2; cuffPad.castShadow = false;
+    // Left & right thick contoured cuff collars + heavy brass/steel biometric hinge clasp on right!
+    [-0.082, 0.082].forEach(function (cx, idx) {
+        const r = idx === 0 ? 0.058 : 0.052;
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0075, 8, 22), pbCast);
+        collar.rotation.y = Math.PI / 2; collar.position.set(cx, -0.014, 0);
+        pbUnit.add(collar);
+    });
+    // Iconic right-side biometric latch clasp & bolts
+    box(0.018, 0.028, 0.044, pbSteel, 0.086, 0.012, 0.022, pbUnit);
+    box(0.012, 0.012, 0.026, pbBrass, 0.092, 0.014, 0.022, pbUnit).castShadow = false;
+
+    // Iconic asymmetrical Pip-Boy 3000 upper deck: chunky LEFT control turret + CENTER-RIGHT curved CRT hood!
+    box(0.168, 0.036, 0.112, pbBody, 0, 0.036, 0, pbUnit);
+    // Heavy cast-alloy left protective bumper guard rail (iconic Pip-Boy 3000 silhouette!)
+    box(0.024, 0.048, 0.118, pbCast, -0.078, 0.040, 0, pbUnit);
+    // Raised heavy beveled CRT screen hood framing the glowing curved phosphor display
+    box(0.110, 0.018, 0.082, pbCast, 0.020, 0.056, -0.008, pbUnit);
+    box(0.100, 0.010, 0.074, pbDark, 0.020, 0.061, -0.008, pbUnit);
+
+    // Live-Synced Phosphor CRT Screen on the 3D Pip-Boy 3000 (syncs tab & phosphor color with the interactive UI!)
+    const pbCanvas = document.createElement('canvas');
+    pbCanvas.width = 256; pbCanvas.height = 180;
+    const pbTex = new THREE.CanvasTexture(pbCanvas);
+    pbTex.colorSpace = THREE.SRGBColorSpace;
+    let pb3DState = { mode: 'STATS', color: '#28ff4c', bg: '#031908' };
+
+    function drawPipBoy3DScreen() {
+        const ctx = pbCanvas.getContext('2d');
+        const col = pb3DState.color || '#28ff4c';
+        const bg  = pb3DState.bg    || '#031908';
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 256, 180);
+        // Subtle CRT phosphor scanlines + corner vignette
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        for (let y = 0; y < 180; y += 4) ctx.fillRect(0, y, 256, 1.4);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(7, 7, 242, 166);
+        // Authentic Fallout 3 Pip-Boy header bar
+        ctx.fillStyle = col;
+        ctx.font = 'bold 17px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('PIP-IGGY ' + pb3DState.mode, 16, 28);
+        ctx.font = 'bold 12px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('HP 100/100  AP 95', 240, 27);
+        ctx.fillRect(12, 34, 232, 2);
+        // Iconic Pip-Boy Vault-Iggy (Boston Terrier!) status silhouette
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.8;
+        // Tall pointed Boston Terrier bat ears
+        ctx.beginPath();
+        ctx.moveTo(116, 56); ctx.lineTo(110, 38); ctx.lineTo(123, 50);
+        ctx.moveTo(140, 56); ctx.lineTo(146, 38); ctx.lineTo(133, 50);
+        ctx.stroke();
+        // Round head, expressive eyes, button nose & happy tongue
+        ctx.beginPath(); ctx.ellipse(128, 63, 15, 13, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillRect(121, 59, 3.5, 3.5); ctx.fillRect(132, 59, 3.5, 3.5);
+        ctx.fillRect(126, 65, 4, 3);
+        ctx.beginPath(); ctx.arc(128, 70, 4, 0, Math.PI); ctx.stroke();
+        // Vault-Iggy body, waving paw & legs
+        ctx.strokeRect(115, 78, 26, 30);
+        ctx.beginPath(); ctx.moveTo(115, 83); ctx.lineTo(97, 98); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(141, 83); ctx.lineTo(160, 72); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(121, 108); ctx.lineTo(115, 132); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(135, 108); ctx.lineTo(141, 132); ctx.stroke();
+        // Classic 6 limb condition bars
+        [[116, 36], [72, 86], [164, 86], [76, 122], [160, 122], [116, 114]].forEach(function (b) {
+            ctx.fillRect(b[0], b[1], 24, 5);
+        });
+        // Bottom classic Pip-Boy sub-tab bar
+        ctx.fillRect(12, 145, 232, 2);
+        ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('STATUS   S.P.E.C.I.A.L.   SKILLS   PERKS', 128, 165);
+        pbTex.needsUpdate = true;
+    }
+    drawPipBoy3DScreen();
+
+    const pbScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.094, 0.068),
+        new THREE.MeshStandardMaterial({
+            map: pbTex, emissiveMap: pbTex,
+            emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.08,
+            roughness: 0.12, metalness: 0.08
+        })
+    );
+    pbScreen.rotation.x = -Math.PI / 2;
+    pbScreen.position.set(0.020, 0.0666, -0.008);
+    pbUnit.add(pbScreen);
+
+    // === LEFT ICONIC PIP-BOY 3000 CONTROL CLUSTER ===
+    // 1. Chunky top-left cylindrical vacuum-tube / sensor turret + brass collar + warm amber bulb
+    cyl(0.012, 0.013, 0.022, 14, pbCast, -0.056, 0.056, -0.036, pbUnit);
+    cyl(0.009, 0.010, 0.006, 12, pbBrass, -0.056, 0.068, -0.036, pbUnit);
+    sph(0.0075, 10, pbAmber, -0.056, 0.075, -0.036, pbUnit).castShadow = false;
+    // 2. Iconic Analog Semi-Circular RAD / Geiger Gauge Dial right below the turret (warm cream dial + red needle!)
+    box(0.030, 0.012, 0.026, pbDark, -0.054, 0.056, -0.002, pbUnit);
+    const radCanvas = document.createElement('canvas');
+    radCanvas.width = 64; radCanvas.height = 64;
+    const rx = radCanvas.getContext('2d');
+    rx.fillStyle = '#d7cfa8'; rx.fillRect(0, 0, 64, 64);
+    rx.strokeStyle = '#1f2422'; rx.lineWidth = 4;
+    rx.beginPath(); rx.arc(32, 48, 24, Math.PI * 1.1, Math.PI * 1.9); rx.stroke();
+    rx.strokeStyle = '#dc2626'; rx.lineWidth = 4;
+    rx.beginPath(); rx.moveTo(32, 48); rx.lineTo(18, 22); rx.stroke();
+    rx.fillStyle = '#111'; rx.font = 'bold 12px monospace'; rx.textAlign = 'center';
+    rx.fillText('RAD', 32, 58);
+    const radTex = new THREE.CanvasTexture(radCanvas);
+    radTex.colorSpace = THREE.SRGBColorSpace;
+    const radDial = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.024, 0.020),
+        new THREE.MeshBasicMaterial({ map: radTex })
+    );
+    radDial.rotation.x = -Math.PI / 2;
+    radDial.position.set(-0.054, 0.0626, -0.002);
+    pbUnit.add(radDial);
+    // 3. Signature protruding horizontal ribbed thumb-scroll wheel on the far-left flank!
+    const thumbRoller = cyl(0.016, 0.016, 0.028, 16, pbSteel, -0.094, 0.034, 0.008, pbUnit);
+    thumbRoller.rotation.x = Math.PI / 2;
+    // 4. Lower-left status indicator bulbs (PWR green, RAD red, LIGHT amber)
+    sph(0.0036, 8, pbPwrLed, -0.062, 0.058, 0.026, pbUnit).castShadow = false;
+    sph(0.0036, 8, pbRedLed, -0.050, 0.058, 0.026, pbUnit).castShadow = false;
+    sph(0.0036, 8, pbAmber,  -0.038, 0.058, 0.026, pbUnit).castShadow = false;
+    // 5. Thick ribbed dark-rubber conduit tube looping around the left forearm cuff!
+    const pbHose = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.064, 0.044, 0.044),
+            new THREE.Vector3(-0.096, 0.016, 0.050),
+            new THREE.Vector3(-0.094, -0.018, 0.022),
+            new THREE.Vector3(-0.072, -0.030, -0.018)
+        ]), 14, 0.0056, 8, false),
+        pbRubber
+    );
+    pbUnit.add(pbHose);
+
+    // === BOTTOM 3 ILLUMINATED PIP-BOY 3000 MODE BUTTONS (STATS / ITEMS / DATA) ===
+    const pbBtnLedMats = [];
+    [-0.014, 0.020, 0.054].forEach(function (bx, idx) {
+        box(0.026, 0.010, 0.014, pbSteel, bx, 0.057, 0.044, pbUnit).castShadow = false;
+        const lm = mat.emissive(0x28ff4c, idx === 0 ? 2.4 : 0.45);
+        pbBtnLedMats.push(lm);
+        box(0.018, 0.0025, 0.004, lm, bx, 0.0628, 0.044, pbUnit).castShadow = false;
+    });
+    // Right-side tactile rotary radio/page tuning dial
+    const rightKnob = cyl(0.013, 0.013, 0.012, 16, pbSteel, 0.088, 0.036, -0.016, pbUnit);
+    rightKnob.rotation.z = Math.PI / 2;
+
+    // Allow the interactive Pip-Boy 3000 modal to live-sync the 3D desk Pip-Boy screen & button LEDs!
+    window.setPipBoy3DState = function (mode, colorHex, bgHex) {
+        if (mode) pb3DState.mode = mode;
+        if (colorHex) {
+            pb3DState.color = colorHex;
+            pbPwrLed.color.set(colorHex); pbPwrLed.emissive.set(colorHex);
+        }
+        if (bgHex) pb3DState.bg = bgHex;
+        const idxMap = { STATS: 0, ITEMS: 1, DATA: 2 };
+        const activeIdx = idxMap[pb3DState.mode] || 0;
+        pbBtnLedMats.forEach(function (m, i) {
+            if (colorHex) { m.color.set(colorHex); m.emissive.set(colorHex); }
+            m.emissiveIntensity = i === activeIdx ? 2.4 : 0.35;
+        });
+        drawPipBoy3DScreen();
+    };
+
+    pip.name = 'critterCoPipIggy';
+    interactive(pip, '📟 CRITTERCO INDUSTRIES // PIP-IGGY 3000',
+                function () {
+                    window.playSfx && window.playSfx('click');
+                    if (window.openPipBoy3000) window.openPipBoy3000();
+                }, 0x28ff4c);
+
     // --- Google Pixel 9 Pro running GrapheneOS on Brushed Aluminum Wireless Stand
     const phoneStand = new THREE.Group();
     phoneStand.position.set(0.98, 0.80, -0.22);
