@@ -2117,10 +2117,14 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    // Start identity + comments fetch immediately in parallel with articles.json
-    // to eliminate the sequential network waterfall.
-    prefetchedIdentity = resolveCommentIdentity();
-    prefetchedComments = commentsStore.list(articleId).catch(function () { return null; });
+    // Start identity + comments fetch on the microtask queue (after var commentsStore initializes)
+    // in parallel with articles.json to eliminate the sequential network waterfall.
+    prefetchedIdentity = Promise.resolve().then(function () {
+      return resolveCommentIdentity();
+    });
+    prefetchedComments = Promise.resolve().then(function () {
+      return commentsStore.list(articleId);
+    }).catch(function () { return null; });
 
     loadBlogFeedItems(BLOG_ARTICLES_STORAGE_KEY, fallbackArticles, isValidArticle).then(function (loadedArticles) {
       articles = loadedArticles;
