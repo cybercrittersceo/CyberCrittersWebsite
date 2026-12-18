@@ -1987,8 +1987,13 @@
             back.classList.toggle('hidden', !open);
         }
         window.toggleMobileDrawer = toggleMobileDrawer;
-        // On mobile phones only, start with the habitat popup closed so the 3D room is wide open!
-        if (window.innerWidth <= 768) {
+        function isMobileTouchMode() {
+            return window.innerWidth <= 768 ||
+                document.documentElement.classList.contains('cc-android-app') ||
+                (window.matchMedia && window.matchMedia('(max-width: 960px) and (max-height: 540px)').matches);
+        }
+        // On mobile phones (portrait & landscape), start with the habitat popup closed so the 3D room is wide open!
+        if (isMobileTouchMode()) {
             const habInit = document.getElementById('win-habitat');
             if (habInit) habInit.classList.add('hidden');
         }
@@ -1999,7 +2004,7 @@
             const win = document.getElementById(winId);
             if (!win) return;
             // On mobile phones, keep one active modal cleanly in view at a time (desktop unchanged!)
-            if (window.innerWidth <= 768) {
+            if (isMobileTouchMode()) {
                 document.querySelectorAll('.y2k-window:not(.hidden)').forEach(w => {
                     if (w.id !== winId) w.classList.add('hidden');
                 });

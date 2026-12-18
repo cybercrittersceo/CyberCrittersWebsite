@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "net.cybercritters.app",
+      "sha256_cert_fingerprints": [
+        "34:A6:30:16:25:E3:BB:DF:33:50:7C:0C:8E:EF:CB:C6:B8:21:5E:19:E8:CC:7B:C7:2F:19:28:81:A6:E7:10:D2"
+      ]
+    }
+  }
+]

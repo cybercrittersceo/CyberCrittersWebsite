@@ -3162,13 +3162,16 @@ function refresh() {
         lb.textContent = n.name;                                   /* textContent = safe */
         d.appendChild(ic); d.appendChild(lb);
 
+        const isTouchMobile = () => window.innerWidth <= 768 ||
+            document.documentElement.classList.contains('cc-android-app') ||
+            (window.matchMedia && window.matchMedia('(max-width: 960px) and (max-height: 540px)').matches);
         d.onclick = (e) => {
             e.stopPropagation();
             select(n.id);
-            // On mobile phones, single-tap opens CritterOS apps immediately (desktop keeps double-click!)
-            if (window.innerWidth <= 768) openNode(n);
+            // On mobile phones (portrait & landscape), single-tap opens CritterOS apps immediately (desktop keeps double-click!)
+            if (isTouchMobile()) openNode(n);
         };
-        d.ondblclick = () => { if (window.innerWidth > 768) openNode(n); };
+        d.ondblclick = () => { if (!isTouchMobile()) openNode(n); };
         d.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); select(n.id); ctxMenu(e, n, refresh); };
         d.onkeydown = (e) => {
             if (e.key === 'Enter') openNode(n);
@@ -3196,7 +3199,7 @@ function refresh() {
                 refresh(); WM.refreshAll && WM.refreshAll();
             });
         }
-        if (window.innerWidth > 768) makeDraggable(d, n);
+        if (!isTouchMobile()) makeDraggable(d, n);
         iconsEl.appendChild(d);
     });
 }

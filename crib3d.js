@@ -134,7 +134,16 @@ function initRenderer() {
     renderer.toneMappingExposure = 1.05;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.display = 'block';
+    renderer.domElement.style.background = '#07040e';
     renderer.domElement.style.touchAction = 'none';
+    renderer.domElement.addEventListener('webglcontextlost', function (ev) {
+        ev.preventDefault();
+        renderer.setAnimationLoop(null);
+    }, false);
+    renderer.domElement.addEventListener('webglcontextrestored', function () {
+        onResize();
+        animate();
+    }, false);
     host.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();

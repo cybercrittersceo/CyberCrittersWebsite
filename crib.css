@@ -286,7 +286,7 @@
    than a phone screen, which makes the browser shrink the whole page and
    hurts readability. Hide them under 640px -- every one of them is still
    reachable from the taskbar and the desktop icons. */
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-width: 960px) and (max-height: 540px) {
     header .crib-quicknav {
         display: none;
     }
@@ -356,7 +356,7 @@
   border:2px solid #e0faff;box-shadow:0 0 14px rgba(0,243,255,.75);pointer-events:none;}
 #cyber-arcade .ca-acts{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;}
 #cyber-arcade .ca-acts button{min-width:52px;}
-@media (max-width:768px){
+@media (max-width:768px), (max-width:960px) and (max-height:540px){
   #cyber-arcade{padding:6px;}
   #cyber-arcade .ca-frame{width:100%;max-height:100dvh;gap:6px;}
   #cyber-arcade .ca-bar{padding:6px 8px;}
@@ -474,7 +474,7 @@
 /* the room keeps rendering behind the overlay; hide its own cursor hints */
 body.a3d-open #crib3d canvas{cursor:default;}
 
-@media (max-width:768px){
+@media (max-width:768px), (max-width:960px) and (max-height:540px){
     #attract3d{padding:4px;}
     #attract3d .a3-frame{height:100dvh;max-height:100dvh;width:100%;gap:5px;}
     #attract3d .a3-title{font-size:12px;}
@@ -564,7 +564,7 @@ body.a3d-open #crib3d canvas{cursor:default;}
     background: rgba(0, 243, 255, 0.2);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-width: 960px) and (max-height: 540px) {
     .cam-hud {
         bottom: 6px;
         padding: 4px 8px;
@@ -645,11 +645,11 @@ body.a3d-open #crib3d canvas{cursor:default;}
         line-height: 1;
         white-space: nowrap;
         flex-shrink: 0;
-        background: rgba(13, 8, 29, 0.90);
+        background: rgba(13, 8, 29, 0.94);
         border: 1.5px solid #00f3ff;
         color: #e0f7ff;
         box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55);
-        backdrop-filter: blur(8px);
+        touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
     }
     .mob-pill:active { transform: scale(0.96); }
@@ -664,8 +664,7 @@ body.a3d-open #crib3d canvas{cursor:default;}
         position: fixed;
         inset: 0;
         z-index: 44;
-        background: rgba(5, 3, 14, 0.72);
-        backdrop-filter: blur(4px);
+        background: rgba(5, 3, 14, 0.78);
     }
     #mobileAppDrawer.mobile-only-ui:not(.hidden) {
         display: flex !important;
@@ -988,4 +987,119 @@ body.a3d-open #crib3d canvas{cursor:default;}
     #cyber-arcade .ca-joy { width: 92px; height: 92px; }
     #cyber-arcade .ca-joy-nub { width: 38px; height: 38px; }
     #cyber-arcade .ca-pad button { min-width: 48px; min-height: 44px; font-size: 9px; }
+}
+
+/* Landscape / horizontal phones (e.g. 844x390, 914x411) */
+@media (max-width: 960px) and (max-height: 540px) {
+    html, body {
+        width: 100vw;
+        height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    #desktopQuickDock,
+    #hotspotTooltip {
+        display: none !important;
+    }
+    header {
+        height: 36px !important;
+        padding-left: max(10px, env(safe-area-inset-left, 0px)) !important;
+        padding-right: max(10px, env(safe-area-inset-right, 0px)) !important;
+        gap: 6px !important;
+    }
+    header .crib-brand-text { font-size: 9px !important; }
+    footer {
+        height: 34px !important;
+        padding-left: max(8px, env(safe-area-inset-left, 0px)) !important;
+        padding-right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    }
+    footer .y2k-btn { padding: 3px 8px !important; min-height: 26px !important; font-size: 10px !important; }
+    #mobileQuickBar.mobile-only-ui {
+        display: flex !important;
+        position: absolute;
+        top: 6px;
+        left: max(10px, env(safe-area-inset-left, 0px));
+        z-index: 26;
+        gap: 6px;
+    }
+    #mobileDrawerBackdrop.mobile-only-ui:not(.hidden) {
+        display: block !important;
+        position: fixed;
+        inset: 0;
+        z-index: 44;
+        background: rgba(5, 3, 14, 0.78);
+    }
+    #mobileAppDrawer.mobile-only-ui:not(.hidden) {
+        display: flex !important;
+        flex-direction: column;
+        position: fixed;
+        top: 40px;
+        left: max(16px, env(safe-area-inset-left, 0px));
+        right: max(16px, env(safe-area-inset-right, 0px));
+        max-height: calc(100dvh - 80px);
+        z-index: 46;
+        background: #0b071a;
+        border: 2px solid #00f3ff;
+        border-radius: 10px;
+    }
+    #mobileAppDrawer .mob-drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 12px;
+        flex-shrink: 0;
+        background: linear-gradient(90deg, rgba(255, 0, 160, 0.22), rgba(0, 243, 255, 0.16));
+        border-bottom: 1px solid rgba(0, 243, 255, 0.45);
+    }
+    #mobileAppDrawer .mob-drawer-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        padding: 10px;
+        overflow-y: auto;
+    }
+    #mobileAppDrawer .mob-tile {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 8px 10px;
+        min-height: 62px;
+        border-radius: 8px;
+        background: #140d2b;
+        border: 1.5px solid rgba(0, 243, 255, 0.5);
+        text-align: left;
+    }
+    #mobileAppDrawer .mob-tile-ico { font-size: 16px; line-height: 1; }
+    #mobileAppDrawer .mob-tile-name { font-family: 'Press Start 2P', monospace; font-size: 7.5px; color: #ffffff; }
+    #mobileAppDrawer .mob-tile-sub { font-size: 11px; color: #94a3b8; line-height: 1.2; }
+    #cameraHud.cam-hud:not(.hidden) {
+        position: fixed !important;
+        bottom: 38px !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        max-width: calc(100vw - 24px) !important;
+        padding: 3px 8px !important;
+        gap: 4px !important;
+        z-index: 35 !important;
+    }
+    .y2k-window:not(.hidden) {
+        position: fixed !important;
+        top: 40px !important;
+        left: 50% !important;
+        right: auto !important;
+        bottom: auto !important;
+        transform: translateX(-50%) !important;
+        width: min(92vw, 760px) !important;
+        max-width: 92vw !important;
+        max-height: calc(100dvh - 80px) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+    }
+    .y2k-window > :last-child {
+        overflow-y: auto !important;
+        max-height: calc(100dvh - 118px) !important;
+    }
 }

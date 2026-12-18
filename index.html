@@ -4,10 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://hn.algolia.com https://api.microlink.io https://api.github.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://vitals.vercel-insights.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' mailto:;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://hn.algolia.com https://api.microlink.io https://api.github.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://vitals.vercel-insights.com; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests;">
     <title>CyberCritters.net // Secure Your Paw! Digital Crib</title>
     <meta name="description" content="CyberCritters delivers news, security updates, and practical guidance to help keep all critters and their devices safe and connected." />
+    <meta name="theme-color" content="#0d081d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="CyberCritters" />
     <link rel="icon" type="image/png" href="images/Favican.png" />
+    <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -269,6 +276,11 @@
                     <span class="mob-tile-name">BOOMBOX</span>
                     <span class="mob-tile-sub">Techno, Synth & MP3s</span>
                 </button>
+                <a href="privacy.html" class="mob-tile mob-tile-cyan">
+                    <span class="mob-tile-ico">🛡️</span>
+                    <span class="mob-tile-name">PRIVACY POLICY</span>
+                    <span class="mob-tile-sub">Data &amp; App Safety</span>
+                </a>
             </div>
         </div>
 
@@ -1614,6 +1626,11 @@
                     <p class="text-xs text-gray-300 mt-2 leading-relaxed">Our guidance is based on current technology trends, security best practices, and real world needs. We focus on clarity, accuracy, and practicality, ensuring information is useful and applicable rather than overly technical or theoretical.</p>
                 </details>
 
+                <div class="pt-2 border-t border-cyan-500/30 flex items-center justify-between text-xs text-gray-300">
+                    <span>Questions about privacy or data handling?</span>
+                    <a href="privacy.html" class="text-[#00f3ff] underline hover:text-[#fff01f] font-silk">Privacy Policy ↗</a>
+                </div>
+
             </div>
         </div>
 
@@ -1685,5 +1702,13 @@
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
+    <!-- Progressive Web App / Android TWA Service Worker -->
+    <script>
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("/sw.js").catch(function () {});
+        });
+      }
+    </script>
 </body>
 </html>
