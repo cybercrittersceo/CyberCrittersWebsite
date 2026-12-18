@@ -80,7 +80,7 @@ service cloud.firestore {
         && request.resource.data.author.size() <= 60
         && request.resource.data.body is string
         && request.resource.data.body.size() > 0
-        && request.resource.data.body.size() <= 1500
+        && request.resource.data.body.size() <= 90000
         && request.resource.data.isoDate is string
         && request.resource.data.isoDate.size() <= 40;
 
@@ -98,7 +98,7 @@ service cloud.firestore {
         && request.resource.data.isoDate == resource.data.isoDate
         && request.resource.data.body is string
         && request.resource.data.body.size() > 0
-        && request.resource.data.body.size() <= 1500
+        && request.resource.data.body.size() <= 90000
         && request.resource.data.editedAt is string
         && request.resource.data.editedAt.size() <= 40;
 
@@ -163,3 +163,20 @@ account is required to stay on the free tier.
 
 Blank out `projectId` and `apiKey` in `site.js`. Comments then live only in each
 visitor's browser again. Nothing else needs to change.
+
+## GIF search & picture attachments
+
+Commenters can attach up to **2 GIFs or pictures** per comment:
+
+- **GIF Search (`/api/gif-search`):** Works out of the box with zero API keys using
+  a family-friendly built-in reaction GIF library plus live Openverse GIF search.
+  To upgrade to millions of pop-culture GIFs (the same style as Microsoft Teams),
+  add a free `KLIPY_API_KEY` or `GIPHY_API_KEY` in **Vercel → Project Settings →
+  Environment Variables** and redeploy. Never put API keys in client-side JS.
+- **Direct HTTPS image / GIF links:** Stored compactly inside `body` as
+  `[gif:https://...]` or `[img:https://...]` and rendered safely with `referrerPolicy="no-referrer"`.
+  These work immediately even under the original `1500`-character Firestore rule.
+- **Device photo uploads (file picker, drag-and-drop, or Ctrl+V paste):** Automatically
+  re-encoded on `<canvas>` to compressed WebP/JPEG (stripping EXIF GPS/camera metadata
+  and blocking SVG/script payloads). Raise `body.size() <= 90000` in the Firestore
+  Rules above so shared visitors can post uploaded device photos.

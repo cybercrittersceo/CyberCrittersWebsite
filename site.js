@@ -122,6 +122,50 @@ document.addEventListener("DOMContentLoaded", function () {
   var COMMENT_AUTH_KEY = "cybercritters_comment_auth";
   var COMMENT_IDENTITY_KEY = "cybercritters_anon_identity";
   var COMMENT_MAX_LENGTH = 1500;
+  var COMMENT_MAX_ATTACHMENTS = 2;
+  var COMMENT_DATA_URL_MAX_CHARS = 78000;
+  var COMMENT_MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+  var COMMENT_GIF_CHIPS = [
+    { label: "Trending", query: "" },
+    { label: "Party", query: "party" },
+    { label: "LOL", query: "lol" },
+    { label: "Thumbs Up", query: "thumbs up" },
+    { label: "Cats", query: "cat" },
+    { label: "Pups", query: "dog" },
+    { label: "Cyber", query: "cyber" },
+    { label: "Applause", query: "applause" },
+    { label: "Mind Blown", query: "mind blown" },
+    { label: "Love", query: "love" },
+    { label: "Wave", query: "wave" },
+    { label: "Dance", query: "dance" }
+  ];
+  // Local fallback GIF catalog used only if /api/gif-search is unreachable (e.g. offline/static dev server).
+  var COMMENT_FALLBACK_GIFS = [
+    { id: "party-parrot", title: "Party Parrot", tags: "party celebrate happy dance parrot yay fun lol trending", url: "https://upload.wikimedia.org/wikipedia/commons/4/40/Original_Party_Parrot.gif" },
+    { id: "cat-laptop", title: "Cat on Laptop", tags: "cat laptop computer cyber hacker coding work pet critter trending", url: "https://upload.wikimedia.org/wikipedia/commons/d/d6/Cat_Laptop_-_Idil_Keysan_-_Wikimedia_Giphy_stickers_2019.gif" },
+    { id: "thumbs-up-blue", title: "Thumbs Up Cyber", tags: "thumbs up yes nice good approve agree great cyber ok trending", url: "https://upload.wikimedia.org/wikipedia/commons/1/1d/WP25_Thumbs_Up_-_blue.gif" },
+    { id: "confetti", title: "Confetti Celebration", tags: "celebrate confetti party congrats win happy yay trending", url: "https://upload.wikimedia.org/wikipedia/commons/f/fd/Wikipedia20_animated_Confetti.gif" },
+    { id: "funny-cat", title: "Funny Cat", tags: "cat kitty pet critter funny lol cute trending", url: "https://upload.wikimedia.org/wikipedia/commons/8/81/Cat_funny_gif.gif" },
+    { id: "running-pup", title: "Happy Running Pup", tags: "dog pup puppy pet critter happy fast zoomies trending", url: "https://upload.wikimedia.org/wikipedia/commons/9/91/Dog_galloping.gif" },
+    { id: "wave-hello", title: "Waving Hello", tags: "wave hi hello hey welcome bye trending", url: "https://upload.wikimedia.org/wikipedia/commons/a/a7/Man_Waving_Hand_GIF_Animation_Loop.gif" },
+    { id: "fireworks", title: "Fireworks", tags: "fireworks celebrate party boom wow congrats trending", url: "https://upload.wikimedia.org/wikipedia/commons/e/e1/Wikipedia20_animated_Fireworks_1MB.gif" },
+    { id: "cyber-tesseract", title: "Cyber 4D Tesseract", tags: "cyber tech matrix hacker 3d cool mind blown security trending", url: "https://upload.wikimedia.org/wikipedia/commons/5/55/8-cell-simple.gif" },
+    { id: "cat-kneading", title: "Cat Paws Kneading", tags: "cat paw paws cute cozy pet critter love trending", url: "https://upload.wikimedia.org/wikipedia/commons/1/12/Cat_paws_kneading.gif" },
+    { id: "noto-joy", title: "Tears of Joy LOL", tags: "lol laugh laughing funny haha lmao happy trending", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f602/512.gif" },
+    { id: "noto-fire", title: "Fire Lit", tags: "fire lit hot awesome amazing cool trending", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f525/512.gif" },
+    { id: "noto-party", title: "Party Celebration", tags: "party celebrate congrats yay happy trending", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f973/512.gif" },
+    { id: "noto-clap", title: "Applause Clapping", tags: "clap clapping applause bravo congrats nice trending", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f44f/512.gif" },
+    { id: "noto-mind-blown", title: "Mind Blown", tags: "mind blown wow whoa shocked amazed genius cyber trending", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f92f/512.gif" },
+    { id: "noto-cool", title: "Cool Sunglasses", tags: "cool sunglasses awesome boss nice trending", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f60e/512.gif" },
+    { id: "noto-rocket", title: "Rocket Launch", tags: "rocket launch space fast cyber tech win trending", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f680/512.gif" },
+    { id: "noto-robot", title: "Cyber Robot", tags: "robot bot ai cyber tech hacker security critter trending", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f916/512.gif" },
+    { id: "noto-heart", title: "Red Heart Love", tags: "heart love like thanks support sweet", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/2764_fe0f/512.gif" },
+    { id: "noto-dog", title: "Happy Pup Critter", tags: "dog pup puppy pet critter cute animal paw", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f415/512.gif" },
+    { id: "noto-cat", title: "Happy Cat Critter", tags: "cat kitty pet critter cute animal paw", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f431/512.gif" },
+    { id: "noto-fox", title: "Clever Fox Critter", tags: "fox critter cute animal clever cyber", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f98a/512.gif" },
+    { id: "noto-panda", title: "Panda Critter", tags: "panda bear critter cute animal", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f43c/512.gif" },
+    { id: "skeleton-dance", title: "Skeleton Dance", tags: "dance skeleton spooky funny lol party", url: "https://upload.wikimedia.org/wikipedia/commons/e/e6/The_Skeleton_Dance_animation.gif" }
+  ];
   var COMMENT_NAME_ADJECTIVES = [
     "Curious", "Silent", "Brave", "Clever", "Sunny", "Swift", "Cosmic", "Wandering",
     "Cheerful", "Quantum", "Pixel", "Neon", "Mellow", "Bold", "Lucky", "Rambling",
@@ -2164,6 +2208,392 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  function isSafeCommentMediaUrl(raw, allowDataPic) {
+    var trimmed;
+    var parsed;
+    var host;
+
+    if (typeof raw !== "string") { return false; }
+    trimmed = raw.trim();
+    if (!trimmed || /[\s\u0000-\u001f\u007f<>"]/.test(trimmed)) { return false; }
+
+    if (allowDataPic && /^data:image\/(?:webp|jpeg|png|gif);base64,[A-Za-z0-9+/]+=*$/i.test(trimmed)) {
+      return trimmed.length <= COMMENT_DATA_URL_MAX_CHARS;
+    }
+
+    if (trimmed.length > 450) { return false; }
+
+    try {
+      parsed = new URL(trimmed);
+      if (parsed.protocol !== "https:") { return false; }
+      if (parsed.username || parsed.password) { return false; }
+      host = String(parsed.hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+      if (
+        !host ||
+        host === "localhost" ||
+        host === "::1" ||
+        /\.local$|\.internal$/i.test(host) ||
+        /^(127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(1[6-9]|2\d|3[01])\.|(?:fc|fd)[0-9a-f]{2}:|fe80:)/i.test(host)
+      ) {
+        return false;
+      }
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function parseCommentContent(rawBody) {
+    var lines = String(rawBody || "").replace(/\r\n/g, "\n").split("\n");
+    var textLines = [];
+    var attachments = [];
+
+    lines.forEach(function (line) {
+      var trimmed = line.trim();
+      var match = trimmed.match(/^\[(gif|img|pic):([^\]]+)\]$/);
+      var kind;
+      var src;
+
+      if (match && attachments.length < COMMENT_MAX_ATTACHMENTS) {
+        kind = match[1];
+        src = match[2].trim();
+        if (isSafeCommentMediaUrl(src, kind === "pic")) {
+          attachments.push({ kind: kind, src: src });
+          return;
+        }
+      }
+
+      textLines.push(line);
+    });
+
+    return {
+      text: textLines.join("\n").replace(/\n{3,}/g, "\n\n").trim(),
+      attachments: attachments
+    };
+  }
+
+  function composeCommentBody(captionText, attachments) {
+    var cleanText = normalizeCommentBody(captionText);
+    var safeAttachments = (attachments || []).filter(function (att) {
+      return att && (att.kind === "gif" || att.kind === "img" || att.kind === "pic") &&
+        isSafeCommentMediaUrl(att.src, att.kind === "pic");
+    }).slice(0, COMMENT_MAX_ATTACHMENTS);
+    var parts = [];
+    var hasEmbeddedPic = false;
+    var tokenChars = 0;
+
+    safeAttachments.forEach(function (att) {
+      var token = "[" + att.kind + ":" + att.src + "]";
+      if (att.kind === "pic") { hasEmbeddedPic = true; }
+      tokenChars += token.length + 1;
+    });
+
+    // Keep text + URL attachments within the 1500-char Firestore limit.
+    if (!hasEmbeddedPic && cleanText && cleanText.length + tokenChars > COMMENT_MAX_LENGTH) {
+      cleanText = cleanText.slice(0, Math.max(0, COMMENT_MAX_LENGTH - tokenChars)).trim();
+    }
+
+    if (cleanText) { parts.push(cleanText); }
+    safeAttachments.forEach(function (att) {
+      parts.push("[" + att.kind + ":" + att.src + "]");
+    });
+
+    return parts.join("\n");
+  }
+
+  function searchFallbackGifs(query) {
+    var q = String(query || "").toLowerCase().trim();
+    var tokens;
+
+    if (!q || q === "trending") {
+      return COMMENT_FALLBACK_GIFS.filter(function (g) {
+        return g.tags.indexOf("trending") !== -1;
+      }).map(function (g) {
+        return { id: g.id, title: g.title, previewUrl: g.url, url: g.url };
+      });
+    }
+
+    tokens = q.split(/\s+/).filter(Boolean);
+    return COMMENT_FALLBACK_GIFS.filter(function (g) {
+      var hay = (g.title + " " + g.tags).toLowerCase();
+      return tokens.some(function (t) { return hay.indexOf(t) !== -1; });
+    }).map(function (g) {
+      return { id: g.id, title: g.title, previewUrl: g.url, url: g.url };
+    });
+  }
+
+  function fetchCommentGifSearch(query) {
+    var cleanQuery = String(query || "").trim().slice(0, 80);
+    var endpoint = "/api/gif-search?limit=18" + (cleanQuery ? "&q=" + encodeURIComponent(cleanQuery) : "");
+
+    return window.fetch(endpoint, { headers: { Accept: "application/json" } }).then(function (response) {
+      if (!response.ok) { throw new Error("GIF search unavailable"); }
+      return response.json();
+    }).then(function (payload) {
+      var rawItems = (payload && Array.isArray(payload.items)) ? payload.items : [];
+      var safeItems = rawItems.filter(function (item) {
+        return item && isSafeCommentMediaUrl(item.url, false);
+      }).map(function (item) {
+        return {
+          id: String(item.id || item.url),
+          title: String(item.title || "GIF").slice(0, 80),
+          previewUrl: isSafeCommentMediaUrl(item.previewUrl, false) ? item.previewUrl : item.url,
+          url: item.url
+        };
+      });
+      return {
+        provider: String((payload && payload.provider) || "builtin"),
+        items: safeItems
+      };
+    }).catch(function () {
+      return {
+        provider: "builtin",
+        items: searchFallbackGifs(cleanQuery)
+      };
+    });
+  }
+
+  function compressCommentImageFile(file) {
+    return new Promise(function (resolve, reject) {
+      var allowed = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+      var reader;
+      var objectUrl;
+      var img;
+
+      if (!file || allowed.indexOf(file.type) === -1) {
+        reject(new Error("Please choose a PNG, JPG, WebP, or GIF image."));
+        return;
+      }
+
+      if (file.size > COMMENT_MAX_UPLOAD_BYTES) {
+        reject(new Error("That image is larger than 8 MB. Please choose a smaller picture."));
+        return;
+      }
+
+      // Preserve small animated GIFs directly without flattening frames.
+      if (file.type === "image/gif") {
+        if (file.size <= 54000) {
+          reader = new FileReader();
+          reader.onload = function () {
+            var dataUrl = String(reader.result || "");
+            if (isSafeCommentMediaUrl(dataUrl, true)) {
+              resolve({ kind: "pic", src: dataUrl, label: file.name || "GIF" });
+            } else {
+              reject(new Error("That GIF could not be attached. Try the GIF search or paste an https:// GIF link."));
+            }
+          };
+          reader.onerror = function () { reject(new Error("Could not read that GIF file.")); };
+          reader.readAsDataURL(file);
+          return;
+        }
+        reject(new Error("Uploaded GIFs must be under 52 KB to stay animated. Use the GIF search button or paste an https:// GIF link instead!"));
+        return;
+      }
+
+      if (!window.URL || !window.URL.createObjectURL) {
+        reject(new Error("This browser cannot process local image uploads."));
+        return;
+      }
+
+      objectUrl = window.URL.createObjectURL(file);
+      img = new Image();
+
+      img.onload = function () {
+        var maxDim = 640;
+        var w = img.naturalWidth || img.width || 1;
+        var h = img.naturalHeight || img.height || 1;
+        var scale;
+        var canvas = document.createElement("canvas");
+        var ctx;
+        var qualities = [0.82, 0.7, 0.56, 0.44];
+        var mimeTypes = ["image/webp", "image/jpeg"];
+        var best = "";
+        var dIdx;
+        var mIdx;
+        var qIdx;
+        var candidate;
+        var dims = [640, 480, 360];
+
+        try {
+          window.URL.revokeObjectURL(objectUrl);
+        } catch (e) { /* ignore */ }
+
+        try {
+          for (dIdx = 0; dIdx < dims.length && !best; dIdx += 1) {
+            maxDim = dims[dIdx];
+            scale = Math.min(1, maxDim / Math.max(w, h));
+            canvas.width = Math.max(1, Math.round(w * scale));
+            canvas.height = Math.max(1, Math.round(h * scale));
+            ctx = canvas.getContext("2d");
+            if (!ctx) { break; }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            for (mIdx = 0; mIdx < mimeTypes.length && !best; mIdx += 1) {
+              for (qIdx = 0; qIdx < qualities.length; qIdx += 1) {
+                candidate = canvas.toDataURL(mimeTypes[mIdx], qualities[qIdx]);
+                if (candidate && candidate.indexOf("data:image/png") === 0 && mimeTypes[mIdx] === "image/webp") {
+                  break; // Browser does not encode WebP; fall through to JPEG.
+                }
+                if (candidate && candidate.length <= 58000 && isSafeCommentMediaUrl(candidate, true)) {
+                  best = candidate;
+                  break;
+                }
+              }
+            }
+          }
+        } catch (err) {
+          reject(new Error("Could not process that picture."));
+          return;
+        }
+
+        if (!best) {
+          reject(new Error("That picture is still too large after compression. Try a simpler photo or paste an https:// image link."));
+          return;
+        }
+
+        resolve({ kind: "pic", src: best, label: file.name || "Photo" });
+      };
+
+      img.onerror = function () {
+        try { window.URL.revokeObjectURL(objectUrl); } catch (e) { /* ignore */ }
+        reject(new Error("That file does not appear to be a valid image."));
+      };
+
+      img.src = objectUrl;
+    });
+  }
+
+  function verifyRemoteImageUrl(url) {
+    return new Promise(function (resolve, reject) {
+      var probe;
+      var settled = false;
+      var timer;
+
+      if (!isSafeCommentMediaUrl(url, false)) {
+        reject(new Error("Please enter a valid public https:// image or GIF link."));
+        return;
+      }
+
+      probe = new Image();
+      probe.referrerPolicy = "no-referrer";
+
+      function finish(ok, errMsg) {
+        if (settled) { return; }
+        settled = true;
+        clearTimeout(timer);
+        if (ok) { resolve(url.trim()); } else { reject(new Error(errMsg)); }
+      }
+
+      timer = window.setTimeout(function () {
+        finish(false, "That image link timed out or blocked hotlinking.");
+      }, 7000);
+
+      probe.onload = function () { finish(true); };
+      probe.onerror = function () { finish(false, "Could not load an image from that link."); };
+      probe.src = url.trim();
+    });
+  }
+
+  function openCommentMediaLightbox(src, altText, triggerEl) {
+    var existing = document.getElementById("article-media-lightbox");
+    var backdrop;
+    var dialog;
+    var closeBtn;
+    var img;
+    var rect;
+
+    if (existing) { existing.remove(); }
+
+    backdrop = document.createElement("div");
+    backdrop.id = "article-media-lightbox";
+    backdrop.className = "article-media-lightbox";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-label", altText || "Attached media preview");
+
+    dialog = document.createElement("div");
+    dialog.className = "article-media-lightbox-inner";
+
+    if (document.documentElement.classList.contains("is-embedded") && triggerEl && triggerEl.getBoundingClientRect) {
+      backdrop.classList.add("is-embedded-lightbox");
+      rect = triggerEl.getBoundingClientRect();
+      dialog.style.marginTop = Math.max(16, Math.round(rect.top + window.scrollY - 80)) + "px";
+    }
+
+    closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "article-media-lightbox-close";
+    closeBtn.setAttribute("aria-label", "Close preview");
+    closeBtn.textContent = "\u00d7";
+
+    img = document.createElement("img");
+    img.className = "article-media-lightbox-img";
+    img.src = src;
+    img.alt = altText || "Comment attachment";
+    img.referrerPolicy = "no-referrer";
+
+    dialog.appendChild(closeBtn);
+    dialog.appendChild(img);
+    backdrop.appendChild(dialog);
+    document.body.appendChild(backdrop);
+
+    function closeLightbox() {
+      document.removeEventListener("keydown", onKey);
+      backdrop.remove();
+    }
+
+    function onKey(event) {
+      if (event.key === "Escape" || event.key === "Esc") {
+        event.preventDefault();
+        closeLightbox();
+      }
+    }
+
+    closeBtn.addEventListener("click", closeLightbox);
+    backdrop.addEventListener("click", function (event) {
+      if (event.target === backdrop) { closeLightbox(); }
+    });
+    document.addEventListener("keydown", onKey);
+    closeBtn.focus();
+  }
+
+  function renderAttachmentPreviewStrip(container, attachments, onRemove) {
+    container.innerHTML = "";
+    container.hidden = !attachments.length;
+
+    attachments.forEach(function (att, index) {
+      var card = document.createElement("div");
+      var img = document.createElement("img");
+      var tag = document.createElement("span");
+      var removeBtn = document.createElement("button");
+
+      card.className = "article-comment-attachment-card";
+
+      img.className = "article-comment-attachment-thumb";
+      img.src = att.src;
+      img.alt = att.label || (att.kind === "gif" ? "Attached GIF" : "Attached picture");
+      img.referrerPolicy = "no-referrer";
+      img.decoding = "async";
+
+      tag.className = "article-comment-attachment-tag";
+      tag.textContent = att.kind === "gif" ? "GIF" : "PHOTO";
+
+      removeBtn.type = "button";
+      removeBtn.className = "article-comment-attachment-remove";
+      removeBtn.setAttribute("aria-label", "Remove attachment");
+      removeBtn.textContent = "\u00d7";
+      removeBtn.addEventListener("click", function () {
+        onRemove(index);
+      });
+
+      card.appendChild(img);
+      card.appendChild(tag);
+      card.appendChild(removeBtn);
+      container.appendChild(card);
+    });
+  }
+
   function buildArticleComments(shell, articleId, identity) {
     var section = document.createElement("section");
     var heading = document.createElement("h2");
@@ -2173,10 +2603,27 @@ document.addEventListener("DOMContentLoaded", function () {
     var textarea = document.createElement("textarea");
     var composer = document.createElement("div");
     var composerFields = document.createElement("div");
+    var attachmentsStrip = document.createElement("div");
     var formRow = document.createElement("div");
+    var toolbar = document.createElement("div");
+    var gifToggleBtn = document.createElement("button");
+    var photoToggleBtn = document.createElement("button");
     var submit = document.createElement("button");
+    var pickerHost = document.createElement("div");
     var feedback = document.createElement("p");
     var list = document.createElement("ul");
+    var pendingAttachments = [];
+    var activePicker = null; // "gif" | "photo" | null
+    var gifPickerEl = null;
+    var photoPickerEl = null;
+    var gifSearchInput = null;
+    var gifGridEl = null;
+    var gifStatusEl = null;
+    var gifProviderEl = null;
+    var gifChipsWrap = null;
+    var gifSearchTimer = null;
+    var gifRequestSeq = 0;
+    var gifInitialized = false;
 
     section.className = "article-comments";
     section.setAttribute("aria-labelledby", "article-comments-title");
@@ -2190,7 +2637,7 @@ document.addEventListener("DOMContentLoaded", function () {
     identityLine.appendChild(document.createTextNode("You are posting anonymously as "));
     identityName.textContent = identity.name;
     identityLine.appendChild(identityName);
-    identityLine.appendChild(document.createTextNode("."));
+    identityLine.appendChild(document.createTextNode(". Attach a GIF or picture if you like!"));
     section.appendChild(identityLine);
 
     if (getUnlockedState() && commentsBackendEnabled()) {
@@ -2214,15 +2661,564 @@ document.addEventListener("DOMContentLoaded", function () {
     textarea.className = "article-comment-input";
     textarea.setAttribute("aria-label", "Your comment");
     textarea.setAttribute("maxlength", String(COMMENT_MAX_LENGTH));
-    textarea.placeholder = "Write a comment\u2026";
+    textarea.placeholder = "Write a comment, search a GIF, or paste/attach a picture\u2026";
     composerFields.appendChild(textarea);
 
+    attachmentsStrip.className = "article-comment-attachments";
+    attachmentsStrip.hidden = true;
+    composerFields.appendChild(attachmentsStrip);
+
+    function syncAttachmentsUI() {
+      renderAttachmentPreviewStrip(attachmentsStrip, pendingAttachments, function (removeIdx) {
+        pendingAttachments.splice(removeIdx, 1);
+        syncAttachmentsUI();
+        window.dispatchEvent(new Event("resize"));
+      });
+      var atLimit = pendingAttachments.length >= COMMENT_MAX_ATTACHMENTS;
+      gifToggleBtn.classList.toggle("is-capped", atLimit);
+      photoToggleBtn.classList.toggle("is-capped", atLimit);
+    }
+
+    function addAttachment(att) {
+      clearFeedback(feedback);
+      if (pendingAttachments.length >= COMMENT_MAX_ATTACHMENTS) {
+        setFeedback(feedback, "You can attach up to " + COMMENT_MAX_ATTACHMENTS + " GIFs or pictures per comment.", "error");
+        return false;
+      }
+      pendingAttachments.push(att);
+      syncAttachmentsUI();
+      closePickers();
+      window.dispatchEvent(new Event("resize"));
+      return true;
+    }
+
+    function closePickers() {
+      activePicker = null;
+      if (gifPickerEl) { gifPickerEl.hidden = true; }
+      if (photoPickerEl) { photoPickerEl.hidden = true; }
+      gifToggleBtn.setAttribute("aria-expanded", "false");
+      photoToggleBtn.setAttribute("aria-expanded", "false");
+      gifToggleBtn.classList.remove("is-active");
+      photoToggleBtn.classList.remove("is-active");
+      document.removeEventListener("click", onOutsidePickerClick, true);
+      document.removeEventListener("keydown", onPickerKeyDown, true);
+      window.dispatchEvent(new Event("resize"));
+    }
+
+    function onOutsidePickerClick(event) {
+      if (!composerFields.contains(event.target)) {
+        closePickers();
+      }
+    }
+
+    function onPickerKeyDown(event) {
+      if (event.key === "Escape" || event.key === "Esc") {
+        var returnTo = activePicker === "gif" ? gifToggleBtn : photoToggleBtn;
+        event.preventDefault();
+        closePickers();
+        if (returnTo) { returnTo.focus(); }
+      }
+    }
+
+    function runGifQuery(queryText) {
+      var reqId = ++gifRequestSeq;
+      var q = String(queryText || "").trim();
+
+      gifStatusEl.textContent = q ? 'Searching GIFs for "' + q + '"\u2026' : "Loading trending GIFs\u2026";
+      gifStatusEl.hidden = false;
+
+      fetchCommentGifSearch(q).then(function (result) {
+        var providerLabel =
+          result.provider === "klipy" ? "Powered by KLIPY" :
+          result.provider === "giphy" ? "Powered by GIPHY" :
+          result.provider === "openverse" ? "CyberCritters + Openverse GIFs" :
+          "CyberCritters GIFs";
+
+        if (reqId !== gifRequestSeq) { return; }
+
+        gifProviderEl.textContent = providerLabel;
+        gifGridEl.innerHTML = "";
+
+        if (!result.items.length) {
+          gifStatusEl.textContent = 'No GIFs found for "' + q + '". Try another word or paste a direct .gif link below.';
+          gifStatusEl.hidden = false;
+          return;
+        }
+
+        gifStatusEl.hidden = true;
+
+        result.items.forEach(function (item) {
+          var tile = document.createElement("button");
+          var img = document.createElement("img");
+          var caption = document.createElement("span");
+
+          tile.type = "button";
+          tile.className = "article-gif-tile";
+          tile.title = item.title;
+          tile.setAttribute("aria-label", "Attach GIF: " + item.title);
+
+          img.src = item.previewUrl;
+          img.alt = item.title;
+          img.loading = "lazy";
+          img.decoding = "async";
+          img.referrerPolicy = "no-referrer";
+          img.addEventListener("error", function () {
+            tile.remove();
+          });
+
+          caption.className = "article-gif-tile-label";
+          caption.textContent = item.title;
+
+          tile.appendChild(img);
+          tile.appendChild(caption);
+
+          tile.addEventListener("click", function () {
+            addAttachment({ kind: "gif", src: item.url, label: item.title });
+          });
+
+          gifGridEl.appendChild(tile);
+        });
+
+        window.dispatchEvent(new Event("resize"));
+      });
+    }
+
+    function ensureGifPicker() {
+      var header;
+      var headerTitle;
+      var closeBtn;
+      var searchRow;
+      var searchBtn;
+      var urlRow;
+      var urlInput;
+      var urlAddBtn;
+      var urlFeedback;
+
+      if (gifPickerEl) { return gifPickerEl; }
+
+      gifPickerEl = document.createElement("div");
+      gifPickerEl.className = "article-comment-picker article-gif-picker";
+      gifPickerEl.setAttribute("role", "dialog");
+      gifPickerEl.setAttribute("aria-label", "GIF search");
+      gifPickerEl.hidden = true;
+
+      header = document.createElement("div");
+      header.className = "article-picker-header";
+
+      headerTitle = document.createElement("div");
+      headerTitle.className = "article-picker-title-wrap";
+      headerTitle.innerHTML = '<span class="article-picker-badge">GIF</span><strong class="article-picker-title">Search GIFs</strong>';
+
+      gifProviderEl = document.createElement("span");
+      gifProviderEl.className = "article-picker-provider";
+      gifProviderEl.textContent = "CyberCritters GIFs";
+      headerTitle.appendChild(gifProviderEl);
+
+      closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "article-picker-close";
+      closeBtn.setAttribute("aria-label", "Close GIF search");
+      closeBtn.textContent = "\u00d7";
+      closeBtn.addEventListener("click", closePickers);
+
+      header.appendChild(headerTitle);
+      header.appendChild(closeBtn);
+      gifPickerEl.appendChild(header);
+
+      searchRow = document.createElement("div");
+      searchRow.className = "article-gif-search-row";
+
+      gifSearchInput = document.createElement("input");
+      gifSearchInput.type = "search";
+      gifSearchInput.className = "article-picker-input";
+      gifSearchInput.placeholder = "Search GIFs (party, cat, mind blown, thumbs up)\u2026";
+      gifSearchInput.setAttribute("aria-label", "Search GIFs");
+      gifSearchInput.autocomplete = "off";
+
+      searchBtn = document.createElement("button");
+      searchBtn.type = "button";
+      searchBtn.className = "article-picker-go-btn";
+      searchBtn.textContent = "Search";
+
+      searchRow.appendChild(gifSearchInput);
+      searchRow.appendChild(searchBtn);
+      gifPickerEl.appendChild(searchRow);
+
+      gifChipsWrap = document.createElement("div");
+      gifChipsWrap.className = "article-gif-chips";
+      gifChipsWrap.setAttribute("aria-label", "Quick GIF categories");
+
+      COMMENT_GIF_CHIPS.forEach(function (chip, idx) {
+        var chipBtn = document.createElement("button");
+        chipBtn.type = "button";
+        chipBtn.className = "article-gif-chip" + (idx === 0 ? " is-selected" : "");
+        chipBtn.textContent = chip.label;
+        chipBtn.addEventListener("click", function () {
+          Array.prototype.forEach.call(gifChipsWrap.querySelectorAll(".article-gif-chip"), function (el) {
+            el.classList.remove("is-selected");
+          });
+          chipBtn.classList.add("is-selected");
+          gifSearchInput.value = chip.query;
+          runGifQuery(chip.query);
+        });
+        gifChipsWrap.appendChild(chipBtn);
+      });
+      gifPickerEl.appendChild(gifChipsWrap);
+
+      gifStatusEl = document.createElement("p");
+      gifStatusEl.className = "article-picker-status";
+      gifStatusEl.textContent = "Loading trending GIFs\u2026";
+      gifPickerEl.appendChild(gifStatusEl);
+
+      gifGridEl = document.createElement("div");
+      gifGridEl.className = "article-gif-grid";
+      gifPickerEl.appendChild(gifGridEl);
+
+      urlRow = document.createElement("div");
+      urlRow.className = "article-picker-url-row";
+
+      urlInput = document.createElement("input");
+      urlInput.type = "url";
+      urlInput.className = "article-picker-input article-picker-input--compact";
+      urlInput.placeholder = "Or paste any https:// GIF link\u2026";
+      urlInput.setAttribute("aria-label", "Direct GIF URL");
+
+      urlAddBtn = document.createElement("button");
+      urlAddBtn.type = "button";
+      urlAddBtn.className = "article-picker-go-btn";
+      urlAddBtn.textContent = "Add";
+
+      urlFeedback = document.createElement("p");
+      urlFeedback.className = "article-picker-error";
+      urlFeedback.hidden = true;
+
+      function attachGifFromUrl() {
+        var rawUrl = urlInput.value.trim();
+        urlFeedback.hidden = true;
+        if (!rawUrl) { return; }
+        urlAddBtn.disabled = true;
+        verifyRemoteImageUrl(rawUrl).then(function (safeUrl) {
+          urlInput.value = "";
+          addAttachment({ kind: "gif", src: safeUrl, label: "GIF" });
+        }).catch(function (err) {
+          urlFeedback.textContent = err.message || "Could not load that GIF link.";
+          urlFeedback.hidden = false;
+        }).then(function () {
+          urlAddBtn.disabled = false;
+        });
+      }
+
+      urlAddBtn.addEventListener("click", attachGifFromUrl);
+      urlInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          attachGifFromUrl();
+        }
+      });
+
+      urlRow.appendChild(urlInput);
+      urlRow.appendChild(urlAddBtn);
+      gifPickerEl.appendChild(urlRow);
+      gifPickerEl.appendChild(urlFeedback);
+
+      gifSearchInput.addEventListener("input", function () {
+        Array.prototype.forEach.call(gifChipsWrap.querySelectorAll(".article-gif-chip"), function (el) {
+          el.classList.remove("is-selected");
+        });
+        window.clearTimeout(gifSearchTimer);
+        gifSearchTimer = window.setTimeout(function () {
+          runGifQuery(gifSearchInput.value);
+        }, 280);
+      });
+
+      gifSearchInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          window.clearTimeout(gifSearchTimer);
+          runGifQuery(gifSearchInput.value);
+        }
+      });
+
+      searchBtn.addEventListener("click", function () {
+        window.clearTimeout(gifSearchTimer);
+        runGifQuery(gifSearchInput.value);
+      });
+
+      pickerHost.appendChild(gifPickerEl);
+      return gifPickerEl;
+    }
+
+    function handlePhotoFileSelection(file, statusTarget) {
+      if (!file) { return; }
+      if (statusTarget) {
+        statusTarget.textContent = "Optimizing picture & stripping EXIF metadata\u2026";
+        statusTarget.classList.remove("is-error");
+        statusTarget.hidden = false;
+      }
+      compressCommentImageFile(file).then(function (att) {
+        if (statusTarget) { statusTarget.hidden = true; }
+        addAttachment(att);
+      }).catch(function (err) {
+        if (statusTarget) {
+          statusTarget.textContent = err.message || "Could not attach that picture.";
+          statusTarget.classList.add("is-error");
+          statusTarget.hidden = false;
+        } else {
+          setFeedback(feedback, err.message || "Could not attach that picture.", "error");
+        }
+      });
+    }
+
+    function ensurePhotoPicker() {
+      var header;
+      var headerTitle;
+      var closeBtn;
+      var dropzone;
+      var fileInput;
+      var uploadBtn;
+      var dropHint;
+      var divider;
+      var urlRow;
+      var urlInput;
+      var urlAddBtn;
+      var photoStatus;
+
+      if (photoPickerEl) { return photoPickerEl; }
+
+      photoPickerEl = document.createElement("div");
+      photoPickerEl.className = "article-comment-picker article-photo-picker";
+      photoPickerEl.setAttribute("role", "dialog");
+      photoPickerEl.setAttribute("aria-label", "Attach a picture");
+      photoPickerEl.hidden = true;
+
+      header = document.createElement("div");
+      header.className = "article-picker-header";
+
+      headerTitle = document.createElement("div");
+      headerTitle.className = "article-picker-title-wrap";
+      headerTitle.innerHTML = '<span class="article-picker-badge article-picker-badge--photo">IMG</span><strong class="article-picker-title">Attach a Picture</strong>';
+
+      closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "article-picker-close";
+      closeBtn.setAttribute("aria-label", "Close picture picker");
+      closeBtn.textContent = "\u00d7";
+      closeBtn.addEventListener("click", closePickers);
+
+      header.appendChild(headerTitle);
+      header.appendChild(closeBtn);
+      photoPickerEl.appendChild(header);
+
+      dropzone = document.createElement("div");
+      dropzone.className = "article-photo-dropzone";
+
+      fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = "image/png,image/jpeg,image/webp,image/gif";
+      fileInput.className = "article-photo-file-input";
+      fileInput.setAttribute("aria-label", "Choose a picture from your device");
+
+      uploadBtn = document.createElement("button");
+      uploadBtn.type = "button";
+      uploadBtn.className = "article-picker-go-btn";
+      uploadBtn.textContent = "Choose picture from device";
+      uploadBtn.addEventListener("click", function () {
+        fileInput.value = "";
+        fileInput.click();
+      });
+
+      dropHint = document.createElement("p");
+      dropHint.className = "article-photo-drop-hint";
+      dropHint.textContent = "Drop a PNG, JPG, WebP, or paste an image (Ctrl+V). EXIF location data is stripped automatically.";
+
+      photoStatus = document.createElement("p");
+      photoStatus.className = "article-picker-status";
+      photoStatus.hidden = true;
+
+      fileInput.addEventListener("change", function () {
+        if (fileInput.files && fileInput.files[0]) {
+          handlePhotoFileSelection(fileInput.files[0], photoStatus);
+        }
+      });
+
+      dropzone.addEventListener("dragover", function (event) {
+        event.preventDefault();
+        dropzone.classList.add("is-dragover");
+      });
+
+      dropzone.addEventListener("dragleave", function () {
+        dropzone.classList.remove("is-dragover");
+      });
+
+      dropzone.addEventListener("drop", function (event) {
+        var dropped = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+        event.preventDefault();
+        dropzone.classList.remove("is-dragover");
+        if (dropped) {
+          handlePhotoFileSelection(dropped, photoStatus);
+        }
+      });
+
+      dropzone.appendChild(fileInput);
+      dropzone.appendChild(uploadBtn);
+      dropzone.appendChild(dropHint);
+      photoPickerEl.appendChild(dropzone);
+
+      divider = document.createElement("div");
+      divider.className = "article-picker-divider";
+      divider.textContent = "or paste an image link";
+      photoPickerEl.appendChild(divider);
+
+      urlRow = document.createElement("div");
+      urlRow.className = "article-picker-url-row";
+
+      urlInput = document.createElement("input");
+      urlInput.type = "url";
+      urlInput.className = "article-picker-input article-picker-input--compact";
+      urlInput.placeholder = "https://example.com/photo.jpg";
+      urlInput.setAttribute("aria-label", "Picture HTTPS URL");
+
+      urlAddBtn = document.createElement("button");
+      urlAddBtn.type = "button";
+      urlAddBtn.className = "article-picker-go-btn";
+      urlAddBtn.textContent = "Attach";
+
+      function attachPhotoFromUrl() {
+        var rawUrl = urlInput.value.trim();
+        photoStatus.hidden = true;
+        photoStatus.classList.remove("is-error");
+        if (!rawUrl) { return; }
+        urlAddBtn.disabled = true;
+        photoStatus.textContent = "Checking image link\u2026";
+        photoStatus.hidden = false;
+        verifyRemoteImageUrl(rawUrl).then(function (safeUrl) {
+          photoStatus.hidden = true;
+          urlInput.value = "";
+          addAttachment({ kind: "img", src: safeUrl, label: "Photo" });
+        }).catch(function (err) {
+          photoStatus.textContent = err.message || "Could not load that image link.";
+          photoStatus.classList.add("is-error");
+          photoStatus.hidden = false;
+        }).then(function () {
+          urlAddBtn.disabled = false;
+        });
+      }
+
+      urlAddBtn.addEventListener("click", attachPhotoFromUrl);
+      urlInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          attachPhotoFromUrl();
+        }
+      });
+
+      urlRow.appendChild(urlInput);
+      urlRow.appendChild(urlAddBtn);
+      photoPickerEl.appendChild(urlRow);
+      photoPickerEl.appendChild(photoStatus);
+
+      pickerHost.appendChild(photoPickerEl);
+      return photoPickerEl;
+    }
+
+    function openPicker(type) {
+      if (activePicker === type) {
+        closePickers();
+        return;
+      }
+
+      if (pendingAttachments.length >= COMMENT_MAX_ATTACHMENTS) {
+        setFeedback(feedback, "Remove an attachment first (max " + COMMENT_MAX_ATTACHMENTS + " per comment).", "error");
+        return;
+      }
+
+      closePickers();
+      activePicker = type;
+
+      if (type === "gif") {
+        ensureGifPicker().hidden = false;
+        gifToggleBtn.setAttribute("aria-expanded", "true");
+        gifToggleBtn.classList.add("is-active");
+        if (!gifInitialized) {
+          gifInitialized = true;
+          runGifQuery("");
+        }
+        gifSearchInput.focus();
+      } else {
+        ensurePhotoPicker().hidden = false;
+        photoToggleBtn.setAttribute("aria-expanded", "true");
+        photoToggleBtn.classList.add("is-active");
+      }
+
+      document.addEventListener("click", onOutsidePickerClick, true);
+      document.addEventListener("keydown", onPickerKeyDown, true);
+      window.dispatchEvent(new Event("resize"));
+    }
+
+    // Allow pasting screenshots or copied images straight into the comment box.
+    textarea.addEventListener("paste", function (event) {
+      var items = event.clipboardData && event.clipboardData.items;
+      var i;
+      var file;
+
+      if (!items) { return; }
+      for (i = 0; i < items.length; i += 1) {
+        if (items[i].type && items[i].type.indexOf("image/") === 0) {
+          file = items[i].getAsFile();
+          if (file) {
+            event.preventDefault();
+            handlePhotoFileSelection(file, null);
+            return;
+          }
+        }
+      }
+    });
+
     formRow.className = "article-comment-form-row";
+
+    toolbar.className = "article-comment-toolbar";
+
+    gifToggleBtn.type = "button";
+    gifToggleBtn.className = "article-comment-tool-btn";
+    gifToggleBtn.setAttribute("aria-expanded", "false");
+    gifToggleBtn.setAttribute("aria-label", "Search and attach a GIF");
+    gifToggleBtn.innerHTML =
+      '<span class="article-tool-gif-badge" aria-hidden="true">GIF</span>' +
+      '<span>GIF</span>';
+    gifToggleBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      openPicker("gif");
+    });
+
+    photoToggleBtn.type = "button";
+    photoToggleBtn.className = "article-comment-tool-btn";
+    photoToggleBtn.setAttribute("aria-expanded", "false");
+    photoToggleBtn.setAttribute("aria-label", "Attach a picture");
+    photoToggleBtn.innerHTML =
+      '<svg class="article-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="3" y="4" width="18" height="16" rx="3"></rect>' +
+      '<circle cx="9" cy="10" r="1.5"></circle>' +
+      '<path d="m21 16-5-5-6 6-2-2-5 5"></path>' +
+      "</svg>" +
+      '<span>Picture</span>';
+    photoToggleBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      openPicker("photo");
+    });
+
+    toolbar.appendChild(gifToggleBtn);
+    toolbar.appendChild(photoToggleBtn);
+    formRow.appendChild(toolbar);
+
     submit.className = "blog-button";
     submit.type = "submit";
     submit.textContent = "Post";
     formRow.appendChild(submit);
     composerFields.appendChild(formRow);
+
+    pickerHost.className = "article-comment-picker-host";
+    composerFields.appendChild(pickerHost);
+
     composer.appendChild(composerFields);
     form.appendChild(composer);
 
@@ -2250,13 +3246,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     form.addEventListener("submit", function (event) {
-      var text = normalizeCommentBody(textarea.value);
+      var composedBody = composeCommentBody(textarea.value, pendingAttachments);
+      var hasDevicePhoto = pendingAttachments.some(function (att) { return att.kind === "pic"; });
 
       event.preventDefault();
       clearFeedback(feedback);
 
-      if (!text) {
-        setFeedback(feedback, "Write something before posting.", "error");
+      if (!composedBody) {
+        setFeedback(feedback, "Write a comment or attach a GIF/picture before posting.", "error");
         textarea.focus();
         return;
       }
@@ -2268,14 +3265,21 @@ document.addEventListener("DOMContentLoaded", function () {
         articleId: articleId,
         author: identity.name,
         authorKey: identity.key,
-        body: text,
+        body: composedBody,
         isoDate: new Date().toISOString()
       }).then(function () {
         textarea.value = "";
+        pendingAttachments = [];
+        syncAttachmentsUI();
+        closePickers();
         setFeedback(feedback, "Comment posted.", "success");
         return refresh();
       }).catch(function (error) {
-        setFeedback(feedback, getPublishErrorMessage(error, "Your comment could not be saved."), "error");
+        var msg = getPublishErrorMessage(error, "Your comment could not be saved.");
+        if (hasDevicePhoto && composedBody.length > COMMENT_MAX_LENGTH && /rejected/i.test(msg)) {
+          msg = "Device photo uploads need Firestore's comment rule size raised to 90000 (see FIREBASE_COMMENTS.md). GIF search and https:// image links work right now!";
+        }
+        setFeedback(feedback, msg, "error");
       }).then(function () {
         submit.disabled = false;
       });
@@ -2290,7 +3294,9 @@ document.addEventListener("DOMContentLoaded", function () {
     var bubbleRow = document.createElement("div");
     var bubble = document.createElement("div");
     var author = document.createElement("p");
-    var bodyEl = document.createElement("p");
+    var parsed = parseCommentContent(comment.body);
+    var bodyEl;
+    var mediaList;
     var meta = document.createElement("div");
     var date = document.createElement("time");
     var isOwn = comment.authorKey === identity.key;
@@ -2318,9 +3324,51 @@ document.addEventListener("DOMContentLoaded", function () {
     bubble.appendChild(author);
 
     // textContent (never innerHTML) keeps visitor-written markup inert.
-    bodyEl.className = "article-comment-body";
-    bodyEl.textContent = comment.body;
-    bubble.appendChild(bodyEl);
+    if (parsed.text) {
+      bodyEl = document.createElement("p");
+      bodyEl.className = "article-comment-body";
+      bodyEl.textContent = parsed.text;
+      bubble.appendChild(bodyEl);
+    }
+
+    if (parsed.attachments.length) {
+      mediaList = document.createElement("div");
+      mediaList.className = "article-comment-media-list";
+
+      parsed.attachments.forEach(function (att) {
+        var figure = document.createElement("figure");
+        var zoomBtn = document.createElement("button");
+        var img = document.createElement("img");
+        var label = att.kind === "gif" ? "Attached GIF" : "Attached picture";
+
+        figure.className = "article-comment-media";
+
+        zoomBtn.type = "button";
+        zoomBtn.className = "article-comment-media-btn";
+        zoomBtn.setAttribute("aria-label", "View " + label.toLowerCase() + " larger");
+
+        img.className = "article-comment-media-img";
+        img.src = att.src;
+        img.alt = label;
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("load", function () {
+          window.dispatchEvent(new Event("resize"));
+        });
+
+        zoomBtn.appendChild(img);
+        zoomBtn.addEventListener("click", function () {
+          openCommentMediaLightbox(att.src, label, zoomBtn);
+        });
+
+        figure.appendChild(zoomBtn);
+        mediaList.appendChild(figure);
+      });
+
+      bubble.appendChild(mediaList);
+    }
+
     bubbleRow.appendChild(bubble);
 
     if (isOwn || isAdmin) {
@@ -2347,10 +3395,12 @@ document.addEventListener("DOMContentLoaded", function () {
     main.appendChild(meta);
 
     // Swaps the bubble for an inline editor. Cancelling restores the original
-    // text, so a mistyped edit never destroys what was there.
+    // text and attachments, so a mistyped edit never destroys what was there.
     function startEditing() {
       var editForm = document.createElement("form");
       var editInput = document.createElement("textarea");
+      var editAttachmentsStrip = document.createElement("div");
+      var editAttachments = parsed.attachments.slice();
       var editRow = document.createElement("div");
       var saveButton = document.createElement("button");
       var cancelButton = document.createElement("button");
@@ -2364,8 +3414,18 @@ document.addEventListener("DOMContentLoaded", function () {
       editInput.className = "article-comment-input";
       editInput.setAttribute("aria-label", "Edit your comment");
       editInput.setAttribute("maxlength", String(COMMENT_MAX_LENGTH));
-      editInput.value = comment.body;
+      editInput.value = parsed.text;
       editForm.appendChild(editInput);
+
+      editAttachmentsStrip.className = "article-comment-attachments";
+      function syncEditAttachments() {
+        renderAttachmentPreviewStrip(editAttachmentsStrip, editAttachments, function (idx) {
+          editAttachments.splice(idx, 1);
+          syncEditAttachments();
+        });
+      }
+      syncEditAttachments();
+      editForm.appendChild(editAttachmentsStrip);
 
       editRow.className = "article-comment-edit-actions";
 
@@ -2398,7 +3458,7 @@ document.addEventListener("DOMContentLoaded", function () {
       });
 
       editForm.addEventListener("submit", function (event) {
-        var nextBody = normalizeCommentBody(editInput.value);
+        var nextBody = composeCommentBody(editInput.value, editAttachments);
 
         event.preventDefault();
 

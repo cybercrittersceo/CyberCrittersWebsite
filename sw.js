@@ -1,6 +1,6 @@
 /* CyberCritters Service Worker — PWA & Android Trusted Web Activity support */
-const SHELL_CACHE = "cybercritters-shell-v1";
-const RUNTIME_CACHE = "cybercritters-runtime-v1";
+const SHELL_CACHE = "cybercritters-shell-v2";
+const RUNTIME_CACHE = "cybercritters-runtime-v2";
 const OFFLINE_URL = "/offline.html";
 
 const PRECACHE_URLS = [
@@ -15,7 +15,7 @@ const PRECACHE_URLS = [
 ];
 
 const LARGE_MEDIA_PATTERN = /\.(glb|gltf|bin|hdr|exr|mp3|ogg|wav|mp4|webm)$/i;
-const BYPASS_PATH_PREFIXES = ["/_vercel/", "/.well-known/", "/article-editor"];
+const BYPASS_PATH_PREFIXES = ["/_vercel/", "/.well-known/", "/article-editor", "/api/"];
 
 function isCacheableResponse(response) {
   if (!response || !response.ok || response.type !== "basic") return false;
