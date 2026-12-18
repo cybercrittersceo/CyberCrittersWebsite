@@ -1,0 +1,17 @@
+{
+  "name": "cybercritters-website",
+  "version": "1.0.0",
+  "description": "CyberCritters.net - Secure Your Paw! Digital Crib",
+  "scripts": {
+    "build": "echo 'Static site - no build required'",
+    "dev": "echo 'Development server - open index.html in browser'"
+  },
+  "keywords": [
+    "cybersecurity",
+    "cybercritters",
+    "static-site"
+  ],
+  "author": "CyberCritters",
+  "license": "UNLICENSED",
+  "private": true
+}
