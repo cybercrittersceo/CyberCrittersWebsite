@@ -2393,7 +2393,9 @@ const CyberNewsGlobe = {
             const parsed = hits
                 .slice(0, 18)
                 .map(h => {
-                    const link = h.url || ('https://news.ycombinator.com/item?id=' + h.objectID);
+                    const rawLink = safeUrl(h.url);
+                    const safeId = String(h.objectID || '').replace(/[^a-zA-Z0-9_-]/g, '');
+                    const link = rawLink || ('https://news.ycombinator.com/item?id=' + encodeURIComponent(safeId));
                     let hostName = 'Global Wire';
                     try { hostName = new URL(link).hostname.replace(/^www\./, ''); } catch (e) {}
                     return {
@@ -2442,7 +2444,7 @@ const CyberNewsGlobe = {
         }
         shown.forEach((it) => {
             const row = el('a', 'block rounded border border-cyan-500/40 hover:border-[#00f3ff] bg-[#071122] p-2 transition');
-            row.href = it.url; row.target = '_blank'; row.rel = 'noopener noreferrer';
+            row.href = safeUrl(it.url) || 'https://news.ycombinator.com/'; row.target = '_blank'; row.rel = 'noopener noreferrer';
             const tagCol = it.tag === 'BREACH' ? '#ff4fd8' : (it.tag === 'CVE / PATCH' ? '#facc15' : '#39ff14');
             const top = el('div', 'flex items-center justify-between gap-2 mb-1');
             const badge = el('span', 'font-pixel text-[7px] px-1.5 py-0.5 rounded border', it.tag + ' • ' + it.region);
@@ -4023,8 +4025,79 @@ window.openCyberLibrary = function () { CyberLibrary.open(); };
    and edit the spotlight headline/name/breed/description with Crew Admin!
    ===================================================================== */
 const SPOTLIGHT_STORAGE_KEY = 'cybercritters_adopt_spotlight_v1';
-const SPOTLIGHT_ADMIN_PASS  = 'YearOfIggy2027';
+const SPOTLIGHT_ADMIN_SALT  = 'cc-admin-v2::';
+const SPOTLIGHT_ADMIN_HASH  = 'e7852f702ad9fdad97b95b4f66e2d08380e2975e2ed7092353af869d33f744f6';
 const SPOTLIGHT_UNLOCK_KEY  = 'cybercritters_blog_admin_unlocked';
+let spotlightFailedAttempts = 0;
+let spotlightLockUntil = 0;
+
+function spotlightConstEq(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+}
+
+function spotlightSha256Fallback(ascii) {
+    const rr = (v, n) => (v >>> n) | (v << (32 - n));
+    const maxW = Math.pow(2, 32);
+    let res = '';
+    const words = [], hash = [], k = [], isComp = {};
+    const bitLen = ascii.length * 8;
+    for (let p = 0, cand = 2; p < 64; cand++) {
+        if (!isComp[cand]) {
+            for (let c = 0; c < 313; c += cand) isComp[c] = cand;
+            hash[p] = (Math.pow(cand, 0.5) * maxW) | 0;
+            k[p++] = (Math.pow(cand, 1 / 3) * maxW) | 0;
+        }
+    }
+    ascii += '\x80';
+    while ((ascii.length % 64) - 56) ascii += '\x00';
+    for (let i = 0; i < ascii.length; i++) words[i >> 2] |= ascii.charCodeAt(i) << (((3 - i) % 4) * 8);
+    words.push((bitLen / maxW) | 0, bitLen);
+    for (let j = 0; j < words.length;) {
+        const w = words.slice(j, j += 16), old = hash.slice(0);
+        hash.length = 8;
+        for (let i = 0; i < 64; i++) {
+            const w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+            const t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i] +
+                (w[i] = i < 16 ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+            const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+            hash.unshift((t1 + t2) | 0);
+            hash[4] = (hash[4] + t1) | 0;
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + old[i]) | 0;
+    }
+    for (let i = 0; i < 8; i++) for (let j = 3; j >= 0; j--) res += ((hash[i] >> (j * 8)) & 255).toString(16).padStart(2, '0');
+    return res;
+}
+
+async function verifySpotlightPass(entered) {
+    const now = Date.now();
+    if (now < spotlightLockUntil) return { ok: false, locked: true, waitSec: Math.ceil((spotlightLockUntil - now) / 1000) };
+    const payload = SPOTLIGHT_ADMIN_SALT + String(entered || '');
+    let hex = '';
+    try {
+        if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+            const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload));
+            hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        } else {
+            hex = spotlightSha256Fallback(unescape(encodeURIComponent(payload)));
+        }
+    } catch (_) {
+        hex = spotlightSha256Fallback(unescape(encodeURIComponent(payload)));
+    }
+    const ok = spotlightConstEq(hex, SPOTLIGHT_ADMIN_HASH);
+    if (ok) {
+        spotlightFailedAttempts = 0; spotlightLockUntil = 0;
+    } else {
+        spotlightFailedAttempts++;
+        if (spotlightFailedAttempts >= 5) {
+            spotlightLockUntil = Date.now() + Math.min(60000, 5000 * Math.pow(2, spotlightFailedAttempts - 5));
+        }
+    }
+    return { ok, locked: false, waitSec: 0 };
+}
 const SPOTLIGHT_DEFAULT = {
     headline: "This Month's Spotlight For Adoptable Pet!",
     name: 'Milo — Good Boy Looking For Home',
@@ -4043,11 +4116,21 @@ const SPOTLIGHT_DEFAULT = {
 };
 
 function safeUrl(raw) {
-    const s = String(raw || '').trim();
+    const s = String(raw || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
     if (!s) return '';
-    if (/^https?:\/\//i.test(s)) return s;
-    if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(s)) return 'https://' + s;
-    return '';
+    let candidate = s;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(candidate)) {
+        if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(candidate)) candidate = 'https://' + candidate;
+        else return '';
+    }
+    try {
+        const u = new URL(candidate);
+        if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+        if (u.username || u.password) return '';
+        return u.href;
+    } catch (_) {
+        return '';
+    }
 }
 
 function hostOf(u) {
@@ -4081,11 +4164,13 @@ const AdoptSpotlight = {
         }
     },
     isAdminUnlocked() {
-        try { return sessionStorage.getItem(SPOTLIGHT_UNLOCK_KEY) === '1'; }
-        catch (_) { return false; }
+        try {
+            const v = sessionStorage.getItem(SPOTLIGHT_UNLOCK_KEY);
+            return v === 'true' || v === '1';
+        } catch (_) { return false; }
     },
     setAdminUnlocked() {
-        try { sessionStorage.setItem(SPOTLIGHT_UNLOCK_KEY, '1'); } catch (_) {}
+        try { sessionStorage.setItem(SPOTLIGHT_UNLOCK_KEY, 'true'); } catch (_) {}
     },
     async fetchLinkPreview(rawUrl) {
         const clean = safeUrl(rawUrl);
@@ -4096,7 +4181,7 @@ const AdoptSpotlight = {
             if (resp.ok) {
                 const json = await resp.json();
                 const d = (json && json.data) || {};
-                const img = (d.image && d.image.url) || (d.logo && d.logo.url) || '';
+                const img = safeUrl((d.image && d.image.url) || (d.logo && d.logo.url) || '');
                 return {
                     ok: true,
                     url: clean,
@@ -4385,14 +4470,17 @@ const AdoptSpotlight = {
         pw.className = 'flex-1 min-w-[160px] bg-[#050814] border border-[#fff01f]/60 rounded px-2.5 py-1.5 text-xs text-white focus:outline-none';
         const go = btn('UNLOCK', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black');
         const msg = el('div', 'text-[10px] text-pink-400');
-        const submit = () => {
-            if (pw.value === SPOTLIGHT_ADMIN_PASS) {
+        const submit = async () => {
+            const res = await verifySpotlightPass(pw.value.trim());
+            if (res.ok) {
                 this.setAdminUnlocked();
                 this.editing = true;
                 this.render();
                 host.sfx('click');
             } else {
-                msg.textContent = 'Incorrect password. Please try again.';
+                msg.textContent = res.locked
+                    ? `Too many attempts. Try again in ${res.waitSec}s.`
+                    : 'Incorrect password. Please try again.';
                 pw.select();
             }
         };

@@ -352,19 +352,34 @@
                         <span class="bg-cyan-950 border border-cyan-400 text-[#00f3ff] px-2 py-0.5 rounded font-pixel text-[8px]">${escAttr(post.category)}</span>
                         <span class="text-gray-400 font-silk">${escAttr(post.dateLabel)} // ${escAttr(post.readTime)}</span>
                     </div>
-                    ${post.imageSrc ? `<img src="${escAttr(post.imageSrc)}" alt="${escAttr(post.imageAlt)}" loading="lazy" class="w-full h-28 object-cover rounded border border-cyan-500/40"/>` : ''}
+                    ${isSafeImageSrc(post.imageSrc) ? `<img src="${escAttr(post.imageSrc)}" alt="${escAttr(post.imageAlt)}" loading="lazy" class="w-full h-28 object-cover rounded border border-cyan-500/40"/>` : ''}
                     <h3 class="font-pixel text-xs text-[#fff01f] leading-snug">${escHtml(post.title)}</h3>
                     <div class="text-[11px] text-[#39ff14] font-silk">by ${escHtml(post.author)}</div>
                     <p class="text-sm text-gray-300">${escHtml(post.summary)}</p>
                     <div class="flex flex-wrap justify-end gap-1.5 pt-1">
-                        ${adminUnlocked() && post.id ? `<button onclick="openArticleEditor('${escAttr(post.id)}')"
+                        ${adminUnlocked() && post.id ? `<button type="button" data-blog-edit-id="${escAttr(post.id)}"
                             class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">EDIT</button>` : ''}
-                        <button onclick="openBlogArticle('${escAttr(post.id)}')" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#39ff14]">
+                        <button type="button" data-blog-read-id="${escAttr(post.id)}" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#39ff14]">
                             READ INTEL \u25b6
                         </button>
                     </div>
                 </div>
             `).join('');
+            if (!listEl._blogDelegated) {
+                listEl._blogDelegated = true;
+                listEl.addEventListener('click', function (ev) {
+                    const editBtn = ev.target.closest && ev.target.closest('[data-blog-edit-id]');
+                    if (editBtn) { openArticleEditor(editBtn.getAttribute('data-blog-edit-id')); return; }
+                    const readBtn = ev.target.closest && ev.target.closest('[data-blog-read-id]');
+                    if (readBtn) { openBlogArticle(readBtn.getAttribute('data-blog-read-id')); }
+                });
+            }
+        }
+
+        function isSafeImageSrc(url) {
+            const s = String(url || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
+            if (!s || /^\/\//.test(s)) return false;
+            return /^(https?:\/\/|\/(?!\/)|\.\/|\.\.\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
         }
 
         function escHtml(value) {
@@ -693,7 +708,7 @@
             playSfx('powerup');
             const subject = encodeURIComponent('CyberCritters.net Community Message');
             const body = encodeURIComponent(msg);
-            window.open(`mailto:CyberCrittersCEO@gmail.com?subject=${subject}&body=${body}`, '_blank');
+            window.open(`mailto:CyberCrittersCEO@gmail.com?subject=${subject}&body=${body}`, '_blank', 'noopener,noreferrer');
             input.value = '';
             showSocialToast('✉️ Opening email client to CyberCrittersCEO@gmail.com!');
         }

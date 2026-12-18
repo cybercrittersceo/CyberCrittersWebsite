@@ -4,7 +4,106 @@ document.addEventListener("DOMContentLoaded", function () {
   var menuCloseTargets = document.querySelectorAll("[data-menu-close], [data-menu-link]");
   var body = document.body;
   var prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var BLOG_ADMIN_PASSWORD = "YearOfIggy2027";
+  var BLOG_ADMIN_SALT = "cc-admin-v2::";
+  var BLOG_ADMIN_HASH = "e7852f702ad9fdad97b95b4f66e2d08380e2975e2ed7092353af869d33f744f6";
+  var adminFailedAttempts = 0;
+  var adminLockUntil = 0;
+
+  function constantTimeHexEqual(a, b) {
+    if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) {
+      return false;
+    }
+    var diff = 0;
+    for (var i = 0; i < a.length; i += 1) {
+      diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    }
+    return diff === 0;
+  }
+
+  function sha256Fallback(ascii) {
+    var rightRotate = function (value, amount) { return (value >>> amount) | (value << (32 - amount)); };
+    var mathPow = Math.pow;
+    var maxWord = mathPow(2, 32);
+    var result = "";
+    var words = [];
+    var asciiBitLength = ascii.length * 8;
+    var hash = [];
+    var k = [];
+    var primeCounter = 0;
+    var isComposite = {};
+    for (var candidate = 2; primeCounter < 64; candidate += 1) {
+      if (!isComposite[candidate]) {
+        for (var c = 0; c < 313; c += candidate) { isComposite[c] = candidate; }
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    ascii += "\x80";
+    while ((ascii.length % 64) - 56) { ascii += "\x00"; }
+    for (var i = 0; i < ascii.length; i += 1) {
+      var j = ascii.charCodeAt(i);
+      words[i >> 2] |= j << (((3 - i) % 4) * 8);
+    }
+    words[words.length] = (asciiBitLength / maxWord) | 0;
+    words[words.length] = asciiBitLength;
+    for (var j2 = 0; j2 < words.length;) {
+      var w = words.slice(j2, (j2 += 16));
+      var oldHash = hash.slice(0);
+      hash = hash.slice(0, 8);
+      for (var i2 = 0; i2 < 64; i2 += 1) {
+        var w15 = w[i2 - 15], w2 = w[i2 - 2];
+        var a = hash[0], e = hash[4];
+        var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i2] +
+          (w[i2] = i2 < 16 ? w[i2] : (w[i2 - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i2 - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+        var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+      }
+      for (var i3 = 0; i3 < 8; i3 += 1) { hash[i3] = (hash[i3] + oldHash[i3]) | 0; }
+    }
+    for (var i4 = 0; i4 < 8; i4 += 1) {
+      for (var j4 = 3; j4 + 1; j4 -= 1) {
+        var b = (hash[i4] >> (j4 * 8)) & 255;
+        result += (b < 16 ? "0" : "") + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  function verifyAdminPassword(entered) {
+    var now = Date.now();
+    if (now < adminLockUntil) {
+      var waitSec = Math.ceil((adminLockUntil - now) / 1000);
+      return Promise.resolve({ ok: false, locked: true, waitSec: waitSec });
+    }
+    var payload = BLOG_ADMIN_SALT + String(entered || "");
+    var checkHash = function (hex) {
+      var ok = constantTimeHexEqual(hex, BLOG_ADMIN_HASH);
+      if (ok) {
+        adminFailedAttempts = 0;
+        adminLockUntil = 0;
+      } else {
+        adminFailedAttempts += 1;
+        if (adminFailedAttempts >= 5) {
+          adminLockUntil = Date.now() + Math.min(60000, 5000 * Math.pow(2, adminFailedAttempts - 5));
+        }
+      }
+      return { ok: ok, locked: false, waitSec: 0 };
+    };
+    if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+      return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload)).then(function (buf) {
+        var bytes = new Uint8Array(buf);
+        var hex = "";
+        for (var i = 0; i < bytes.length; i += 1) {
+          hex += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16);
+        }
+        return checkHash(hex);
+      }).catch(function () {
+        return checkHash(sha256Fallback(unescape(encodeURIComponent(payload))));
+      });
+    }
+    return Promise.resolve(checkHash(sha256Fallback(unescape(encodeURIComponent(payload)))));
+  }
   var BLOG_ARTICLES_STORAGE_KEY = "cybercritters_articles";
   var BLOG_IGGY_STORAGE_KEY = "cybercritters_iggy_tips";
   var BLOG_UNLOCK_KEY = "cybercritters_blog_admin_unlocked";
@@ -492,16 +591,24 @@ document.addEventListener("DOMContentLoaded", function () {
         event.preventDefault();
         entered = unlockInput ? unlockInput.value.trim() : "";
 
-        if (entered !== BLOG_ADMIN_PASSWORD) {
-          setFeedback(adminFeedback, "Password incorrect. Admin access is still locked.", "error");
-          return;
-        }
+        verifyAdminPassword(entered).then(function (res) {
+          if (!res.ok) {
+            setFeedback(
+              adminFeedback,
+              res.locked
+                ? "Too many attempts. Try again in " + res.waitSec + "s."
+                : "Password incorrect. Admin access is still locked.",
+              "error"
+            );
+            return;
+          }
 
-        setUnlockedState(true);
-        syncAdminState();
-        unlockForm.reset();
-        clearFeedback(adminFeedback);
-        setFeedback(formFeedback, "Admin access unlocked. The article builder is ready on its own page.", "success");
+          setUnlockedState(true);
+          syncAdminState();
+          unlockForm.reset();
+          clearFeedback(adminFeedback);
+          setFeedback(formFeedback, "Admin access unlocked. The article builder is ready on its own page.", "success");
+        });
       });
     }
 
@@ -846,16 +953,24 @@ document.addEventListener("DOMContentLoaded", function () {
         event.preventDefault();
         entered = unlockInput ? unlockInput.value.trim() : "";
 
-        if (entered !== BLOG_ADMIN_PASSWORD) {
-          setFeedback(gateFeedback, "Password incorrect. Admin access is still locked.", "error");
-          return;
-        }
+        verifyAdminPassword(entered).then(function (res) {
+          if (!res.ok) {
+            setFeedback(
+              gateFeedback,
+              res.locked
+                ? "Too many attempts. Try again in " + res.waitSec + "s."
+                : "Password incorrect. Admin access is still locked.",
+              "error"
+            );
+            return;
+          }
 
-        setUnlockedState(true);
-        clearFeedback(gateFeedback);
-        unlockForm.reset();
-        syncEditorState();
-        if (titleInput) { titleInput.focus(); }
+          setUnlockedState(true);
+          clearFeedback(gateFeedback);
+          unlockForm.reset();
+          syncEditorState();
+          if (titleInput) { titleInput.focus(); }
+        });
       });
     }
 
@@ -3646,11 +3761,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function extractPlainTextFromHtml(value) {
     var source = String(value || "");
-    var container = document.createElement("div");
 
     if (source.indexOf("<") !== -1 && source.indexOf(">") !== -1) {
-      container.innerHTML = source;
-      return normalizeText(container.textContent || "");
+      try {
+        var parsedDoc = new DOMParser().parseFromString(source, "text/html");
+        return normalizeText((parsedDoc && parsedDoc.body && parsedDoc.body.textContent) || "");
+      } catch (e) {
+        return normalizeText(source.replace(/<[^>]*>/g, " "));
+      }
     }
 
     return normalizeText(source);
@@ -3732,7 +3850,11 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function sanitizeNode(node) {
-    var blockedTags = { SCRIPT: true, STYLE: true, IFRAME: true, OBJECT: true, EMBED: true, LINK: true, META: true };
+    var blockedTags = {
+      SCRIPT: true, STYLE: true, IFRAME: true, OBJECT: true, EMBED: true,
+      LINK: true, META: true, SVG: true, MATH: true, FORM: true, INPUT: true,
+      BUTTON: true, TEXTAREA: true, SELECT: true, BASE: true, NOSCRIPT: true, TEMPLATE: true
+    };
     var allowedTags = {
       A: true,
       B: true,
@@ -3934,18 +4056,18 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function isSafeUrl(url, type) {
-    var value = String(url || "").trim();
+    var value = String(url || "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
     var relativePathPattern = /^[a-z0-9][a-z0-9._/-]*$/i;
 
-    if (!value) {
+    if (!value || /^\/\//.test(value)) {
       return false;
     }
 
     if (type === "src") {
-      return /^(https?:|data:image\/|\/|\.\/|\.\.\/)/i.test(value) || relativePathPattern.test(value);
+      return /^(https?:\/\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,|\/(?!\/)|\.\/|\.\.\/)/i.test(value) || relativePathPattern.test(value);
     }
 
-    return /^(https?:|mailto:|tel:|#|\/|\.\/|\.\.\/)/i.test(value) || relativePathPattern.test(value);
+    return /^(https?:\/\/|mailto:|tel:|#|\/(?!\/)|\.\/|\.\.\/)/i.test(value) || relativePathPattern.test(value);
   }
 
   function normalizeLegacyFontNode(fontNode) {
@@ -4042,7 +4164,7 @@ document.addEventListener("DOMContentLoaded", function () {
   function insertEditorImage(editor, imageData) {
     var html;
 
-    if (!imageData || !imageData.src) {
+    if (!imageData || !imageData.src || !isSafeUrl(imageData.src, "src")) {
       return;
     }
 
@@ -4086,6 +4208,7 @@ document.addEventListener("DOMContentLoaded", function () {
     return String(value || "")
       .replace(/&/g, "&amp;")
       .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
   }
