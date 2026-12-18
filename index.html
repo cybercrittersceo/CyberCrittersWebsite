@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>CyberCritters.net // Secure Your Paw! Digital Crib</title>
     <meta name="description" content="CyberCritters delivers news, security updates, and practical guidance to help keep all critters and their devices safe and connected." />
     <link rel="icon" type="image/png" href="images/Favican.png" />
@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=roam2027" />
-    <link rel="stylesheet" href="pcos.css?v=mega3dv10" />
+    <link rel="stylesheet" href="crib.css?v=mobperfect38" />
+    <link rel="stylesheet" href="pcos.css?v=mobperfect38" />
     <script type="importmap">
     {
       "imports": {
@@ -273,24 +273,49 @@
 
         <!-- FREE ROAM WALKING HUD (cleanly replaces #cameraHud at bottom-center while Free Roam is active) -->
         <div id="freeRoamHud" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-[#0b071c]/95 border-2 border-[#39ff14] rounded-lg px-3 py-2 shadow-[0_0_24px_rgba(57,255,20,0.35)] flex flex-wrap items-center justify-center gap-2.5 max-w-[95vw]">
+            <!-- Mobile Virtual Walk Thumbstick (left thumb walks 360° while right thumb drags room to look!) -->
+            <div id="freeRoamJoy" class="mobile-only-ui free-roam-joy" aria-label="Touch Walk Joystick">
+                <div class="free-roam-joy-ring"></div>
+                <div id="freeRoamJoyNub" class="free-roam-joy-nub"></div>
+            </div>
             <div class="flex flex-col text-left">
-                <span class="font-pixel text-[8px] text-[#39ff14]">🚶 FREE ROAM WALK MODE</span>
+                <span class="font-pixel text-[8px] text-[#39ff14]">🚶 FREE ROAM</span>
                 <span class="text-[11px] text-cyan-200 hidden sm:inline">WASD / Arrows: Walk • Drag: Look 360° • Q/E: Height • Click any gadget!</span>
+                <span class="mobile-only-ui text-[10px] text-cyan-200">Thumbstick: Walk • Drag room: Look</span>
             </div>
-            <!-- On-Screen Touch / Mouse Walk Pad -->
-            <div class="flex items-center gap-1">
-                <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', -1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" class="y2k-btn px-2 py-1 rounded font-pixel text-[9px]" title="Strafe Left (A)">◀</button>
+            <!-- Desktop Clickable Walk Pad (hidden on mobile where virtual thumbstick takes over) -->
+            <div class="roam-kbd-pad flex items-center gap-1">
+                <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', -1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" onpointercancel="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" class="y2k-btn px-2 py-1 rounded font-pixel text-[9px]" title="Strafe Left (A)">◀</button>
                 <div class="flex flex-col gap-0.5">
-                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[8px]" title="Walk Forward (W)">▲</button>
-                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', -1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[8px]" title="Walk Backward (S)">▼</button>
+                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" onpointercancel="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[8px]" title="Walk Forward (W)">▲</button>
+                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', -1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" onpointercancel="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[8px]" title="Walk Backward (S)">▼</button>
                 </div>
-                <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" class="y2k-btn px-2 py-1 rounded font-pixel text-[9px]" title="Strafe Right (D)">▶</button>
-                <div class="flex flex-col gap-0.5 ml-1">
-                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] text-[#fff01f]" title="Raise Eye Height (E)">H+</button>
-                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', -1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] text-[#fff01f]" title="Lower Eye Height (Q)">H−</button>
+                <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" onpointercancel="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" class="y2k-btn px-2 py-1 rounded font-pixel text-[9px]" title="Strafe Right (D)">▶</button>
+            </div>
+            <!-- Height + Exit Controls -->
+            <div class="flex items-center gap-1.5">
+                <div class="flex flex-col gap-0.5">
+                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" onpointercancel="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-[#fff01f]" title="Raise Eye Height (E)">H+</button>
+                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', -1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" onpointercancel="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-[#fff01f]" title="Lower Eye Height (Q)">H−</button>
+                </div>
+                <button type="button" onclick="window.crib3dToggleFreeRoam &amp;&amp; window.crib3dToggleFreeRoam(false)" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[8px] text-[#ff5fa2] border-[#ff5fa2]">✕ EXIT</button>
+            </div>
+        </div>
+
+        <!-- FIRST-PERSON TRAIN CAB CONDUCTOR HUD (replaces #cameraHud while riding the Packet Express!) -->
+        <div id="trainCamHud" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-[#0b071c]/95 border-2 border-[#fff01f] rounded-lg px-3 py-2 shadow-[0_0_26px_rgba(255,240,31,0.35)] flex flex-wrap items-center justify-center gap-2 max-w-[96vw]">
+            <div class="flex items-center gap-2 bg-black/75 border border-yellow-400/60 rounded px-2.5 py-1">
+                <span class="text-base">🚂</span>
+                <div class="leading-tight text-left">
+                    <div id="trainCabMph" class="font-pixel text-[10px] text-[#39ff14]">045 MPH</div>
+                    <div id="trainCabMode" class="font-silk text-[10px] text-[#fff01f]">CRUISE</div>
                 </div>
             </div>
-            <button type="button" onclick="window.crib3dToggleFreeRoam &amp;&amp; window.crib3dToggleFreeRoam(false)" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#ff5fa2] border-[#ff5fa2]">✕ EXIT</button>
+            <button type="button" onclick="window.crib3dTrainControl &amp;&amp; window.crib3dTrainControl('whistle')" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#fff01f] border-[#fff01f]" title="Blow Train Whistle">📯 WHISTLE</button>
+            <button type="button" onclick="window.crib3dTrainControl &amp;&amp; window.crib3dTrainControl('speedup')" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#39ff14] border-[#39ff14]" title="Increase Train Speed">⚡ SPEED UP</button>
+            <button type="button" id="trainBrakeBtn" onclick="window.crib3dTrainControl &amp;&amp; window.crib3dTrainControl('brake')" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#ff5fa2] border-[#ff5fa2]" title="Apply Train Brake">🛑 BRAKE</button>
+            <button type="button" onclick="window.crib3dTrainControl &amp;&amp; window.crib3dTrainControl('center')" class="y2k-btn px-2 py-1.5 rounded font-pixel text-[8px] text-[#00f3ff]" title="Recenter Cab View">◎</button>
+            <button type="button" onclick="window.crib3dTrainControl &amp;&amp; window.crib3dTrainControl('exit')" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-white bg-[#50102e] border-[#ff00a0]">✕ EXIT CAB</button>
         </div>
 
         <!-- EXTRA CAMERA VIEWS POPOVER MENU -->
@@ -305,8 +330,8 @@
                     <div class="text-[10px] text-gray-300 mt-0.5">Walk inside (WASD)</div>
                 </button>
                 <button type="button" data-cam-preset="train"      onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('train')"      class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#fff01f]/70">
-                    <div class="font-pixel text-[8px] text-[#fff01f]">🚂 TRAIN CAM</div>
-                    <div class="text-[10px] text-gray-300 mt-0.5">Ride ceiling rails</div>
+                    <div class="font-pixel text-[8px] text-[#fff01f]">🚂 TRAIN CAB</div>
+                    <div class="text-[10px] text-gray-300 mt-0.5">1st-person conductor!</div>
                 </button>
                 <button type="button" data-cam-preset="drone"      onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('drone')"      class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#ff00a0]/70">
                     <div class="font-pixel text-[8px] text-[#ff5fa2]">🚁 DRONE CAM</div>
@@ -350,7 +375,7 @@
                 </button>
                 <button onclick="window.crib3dOrbit &amp;&amp; window.crib3dOrbit(45)" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[9px]" title="Rotate Right 45°" aria-label="Rotate right 45 degrees">⟳</button>
                 <button data-cam-freeroam onclick="window.crib3dToggleFreeRoam &amp;&amp; window.crib3dToggleFreeRoam()" aria-pressed="false" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#39ff14]" title="Walk around inside the room (WASD / Arrows + Drag to look)">🚶 ROAM</button>
-                <button type="button" onclick="window.toggleCamViewsMenu &amp;&amp; window.toggleCamViewsMenu()" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#fff01f]" title="More room camera modes: Train Cam, Drone Cam, Cinematic, Close-Ups">🎥 VIEWS ▾</button>
+                <button type="button" onclick="window.toggleCamViewsMenu &amp;&amp; window.toggleCamViewsMenu()" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#fff01f]" title="More room camera modes: Drone Cam, Cinematic, Close-Ups">🎥 VIEWS ▾</button>
                 <span id="camModeBadge" class="hidden cam-readout font-pixel text-[7px] text-[#39ff14] px-1.5 py-0.5"></span>
                 <span id="camAngleLabel" class="cam-readout font-silk text-[11px] text-[#00f3ff] min-w-[34px] text-center" title="Orbit Angle">0°</span>
             </div>
@@ -378,6 +403,7 @@
                 <button data-cam-preset="pc"      onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('pc')"      class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">PC RIG</button>
                 <button data-cam-preset="lounge"  onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('lounge')"  class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">LOUNGE</button>
                 <button data-cam-preset="top"     onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('top')"     class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">TOP</button>
+                <button onclick="window.resetCrib3DCamera &amp;&amp; window.resetCrib3DCamera()" class="mobile-only-ui y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px] text-[#39ff14]">↺ RESET</button>
             </div>
 
             <button onclick="window.resetCrib3DCamera &amp;&amp; window.resetCrib3DCamera()" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#39ff14]" title="Reset Camera View (0)">↺ RESET</button>
@@ -1084,18 +1110,21 @@
                     </div>
                 </div>
 
-                <!-- 4-Way Arrow Key & Touch D-Pad Controls -->
-                <div class="w-full flex flex-col sm:flex-row justify-between items-center gap-2 bg-black/50 p-2 rounded border border-cyan-500/30">
-                    <div class="text-xs text-cyan-200 font-silk text-center sm:text-left">
+                <!-- 4-Way Arrow Key & Mobile Touch D-Pad Controls -->
+                <div class="mob-game-pad w-full flex flex-col sm:flex-row justify-between items-center gap-2 bg-black/60 p-2.5 rounded border border-cyan-500/40">
+                    <div class="mob-hide-kbd-hint text-xs text-cyan-200 font-silk text-center sm:text-left">
                         ⌨️ <span class="text-[#fff01f]">ARROW KEYS (▲▼◀▶)</span> or <span class="text-[#39ff14]">WASD</span> active!
                     </div>
-                    <div class="grid grid-cols-3 gap-1 w-36">
+                    <div class="mob-show-touch-hint hidden text-xs text-[#39ff14] font-silk text-center">
+                        👆 DRAG FINGER ON SCREEN OR USE TOUCH D-PAD!
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 w-44 sm:w-36">
                         <div></div>
-                        <button onmousedown="setArcadeDir(0, -1)" onmouseup="setArcadeDir(0, 0)" ontouchstart="setArcadeDir(0, -1)" ontouchend="setArcadeDir(0, 0)" class="y2k-btn py-1.5 rounded font-pixel text-[10px]">▲</button>
+                        <button type="button" onpointerdown="event.preventDefault(); setArcadeDir(0, -1)" onpointerup="setArcadeDir(0, 0)" onpointerleave="setArcadeDir(0, 0)" onpointercancel="setArcadeDir(0, 0)" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">▲</button>
                         <div></div>
-                        <button onmousedown="setArcadeDir(-1, 0)" onmouseup="setArcadeDir(0, 0)" ontouchstart="setArcadeDir(-1, 0)" ontouchend="setArcadeDir(0, 0)" class="y2k-btn py-1.5 rounded font-pixel text-[10px]">◀</button>
-                        <button onmousedown="setArcadeDir(0, 1)" onmouseup="setArcadeDir(0, 0)" ontouchstart="setArcadeDir(0, 1)" ontouchend="setArcadeDir(0, 0)" class="y2k-btn py-1.5 rounded font-pixel text-[10px]">▼</button>
-                        <button onmousedown="setArcadeDir(1, 0)" onmouseup="setArcadeDir(0, 0)" ontouchstart="setArcadeDir(1, 0)" ontouchend="setArcadeDir(0, 0)" class="y2k-btn py-1.5 rounded font-pixel text-[10px]">▶</button>
+                        <button type="button" onpointerdown="event.preventDefault(); setArcadeDir(-1, 0)" onpointerup="setArcadeDir(0, 0)" onpointerleave="setArcadeDir(0, 0)" onpointercancel="setArcadeDir(0, 0)" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">◀</button>
+                        <button type="button" onpointerdown="event.preventDefault(); setArcadeDir(0, 1)" onpointerup="setArcadeDir(0, 0)" onpointerleave="setArcadeDir(0, 0)" onpointercancel="setArcadeDir(0, 0)" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">▼</button>
+                        <button type="button" onpointerdown="event.preventDefault(); setArcadeDir(1, 0)" onpointerup="setArcadeDir(0, 0)" onpointerleave="setArcadeDir(0, 0)" onpointercancel="setArcadeDir(0, 0)" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">▶</button>
                     </div>
                 </div>
             </div>
@@ -1613,11 +1642,11 @@
         </div>
     </footer>
 
-    <script src="crib.js?v=mega3dv19"></script>
-    <script src="arcade.js?v=aabf9effbf"></script>
-    <script src="pcos.js?v=mega3dv16"></script>
-    <script src="lounge.js?v=mega3dv20"></script>
+    <script src="crib.js?v=touchjoy2027"></script>
+    <script src="arcade.js?v=touchjoy2027"></script>
+    <script src="pcos.js?v=mobgame2027"></script>
+    <script src="lounge.js?v=lib23"></script>
     <script type="module" src="attract3d.js?v=253626a819"></script>
-    <script type="module" src="crib3d.js?v=mega3dv33"></script>
+    <script type="module" src="crib3d.js?v=mobperfect38"></script>
 </body>
 </html>

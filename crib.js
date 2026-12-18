@@ -2476,6 +2476,41 @@
             arcadeTouchDir.y = 0;
         }
 
+        // Direct touchscreen finger-follow steering on Orb Runner canvas!
+        (function bindOrbRunnerTouch() {
+            const wire = () => {
+                const cv = document.getElementById('arcadeCanvas');
+                if (!cv || cv._touchBound) return;
+                cv._touchBound = true;
+                cv.style.touchAction = 'none';
+                let active = false;
+                const guide = (clientX, clientY) => {
+                    if (!arcadeRunning) return;
+                    const rc = cv.getBoundingClientRect();
+                    const tx = ((clientX - rc.left) / Math.max(1, rc.width)) * cv.width;
+                    const ty = ((clientY - rc.top)  / Math.max(1, rc.height)) * cv.height;
+                    const dx = tx - (arcadePlayerX + 15);
+                    const dy = ty - (arcadePlayerY + 15);
+                    arcadeTouchDir.x = Math.abs(dx) > 10 ? (dx > 0 ? 1 : -1) : 0;
+                    arcadeTouchDir.y = Math.abs(dy) > 10 ? (dy > 0 ? 1 : -1) : 0;
+                };
+                cv.addEventListener('pointerdown', (e) => {
+                    e.preventDefault(); active = true;
+                    cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
+                    guide(e.clientX, e.clientY);
+                });
+                cv.addEventListener('pointermove', (e) => {
+                    if (!active) return;
+                    e.preventDefault(); guide(e.clientX, e.clientY);
+                });
+                const stop = () => { active = false; arcadeTouchDir.x = 0; arcadeTouchDir.y = 0; };
+                cv.addEventListener('pointerup', stop);
+                cv.addEventListener('pointercancel', stop);
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+            else wire();
+        })();
+
         document.addEventListener('keydown', (e) => {
             const arcadeWin = document.getElementById('win-arcade');
             const isArcadeVisible = arcadeWin && !arcadeWin.classList.contains('hidden');

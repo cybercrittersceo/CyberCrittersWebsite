@@ -338,20 +338,76 @@ body.pc-open{overflow:hidden;}
 }
 @keyframes pc-fade{from{opacity:0}to{opacity:1}}
 
-/* ---------- small screens ---------- */
-@media (max-width:760px){
+/* ---------- small screens (Mobile Phone CritterOS App Grid & Touch Windows — desktop > 768px untouched!) ---------- */
+@media (max-width:768px){
+  #cyber-pc{height:100dvh;}
+  #cyber-pc .pc-desk{overflow:hidden;}
+  /* Transform absolute desktop icons into a crisp scrollable 3-column mobile app launcher! */
+  #cyber-pc .pc-icons{
+    display:grid !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    gap:10px !important;
+    padding:12px 10px 24px !important;
+    overflow-y:auto !important;
+    align-content:start !important;
+    -webkit-overflow-scrolling:touch;
+  }
+  #cyber-pc .pc-ico{
+    position:static !important;
+    left:auto !important;
+    top:auto !important;
+    width:auto !important;
+    min-height:80px;
+    padding:10px 6px 8px !important;
+    border-radius:10px !important;
+    background:rgba(10,18,36,0.78) !important;
+    border:1px solid rgba(0,243,255,0.30) !important;
+    box-shadow:0 4px 14px rgba(0,0,0,0.45);
+    touch-action:manipulation !important;
+    justify-content:center;
+  }
+  #cyber-pc .pc-ico:active{transform:scale(0.96);border-color:#00f3ff !important;}
+  #cyber-pc .pc-ico-g{font-size:28px !important;}
+  #cyber-pc .pc-ico-l{font-size:14px !important;max-height:2.4em;}
+  #cyber-pc .pc-wall-ring{width:54vw;height:54vw;opacity:0.45;}
+  #cyber-pc .pc-wall-caption,#cyber-pc .pc-wall-sub{opacity:0.45;}
+
+  /* Full-screen touch-friendly app windows on phones */
   #cyber-pc .pc-win{
     left:0 !important;top:0 !important;width:100% !important;height:100% !important;
     border-width:0 0 2px 0;
   }
+  #cyber-pc .pc-tb{padding:7px 8px !important;font-size:11px !important;}
   #cyber-pc .pc-grip{display:none;}
-  #cyber-pc .pc-btns button{width:28px;height:26px;font-size:12px;}
-  #cyber-pc .pc-start{width:min(92vw,300px);}
-  #cyber-pc .pc-task{max-width:118px;}
+  #cyber-pc .pc-btns button{width:34px;height:30px;font-size:13px;}
+  #cyber-pc .pc-body{margin:2px;font-size:16px;-webkit-overflow-scrolling:touch;}
+  #cyber-pc .pc-b{min-height:34px;padding:4px 10px;}
+  #cyber-pc .pc-in{min-height:34px;font-size:16px;}
+
+  /* Clean mobile taskbar with always-visible EXIT button */
+  #cyber-pc .pc-bar{height:48px !important;padding:4px 6px !important;gap:6px !important;}
+  #cyber-pc .pc-startbtn{padding:0 10px !important;font-size:10px !important;}
+  #cyber-pc .pc-start{width:min(92vw,310px);bottom:50px;}
+  #cyber-pc .pc-start-list button{min-height:38px;font-size:18px;}
+  #cyber-pc .pc-task{max-width:118px;font-size:15px;}
   #cyber-pc .pc-hint{display:none;}
-  #cyber-pc .pc-item{width:78px;}
-  #cyber-pc .pc-quit .pc-quit-t{display:none;}
-  #cyber-pc .pc-post{font-size:15px;padding:14px;}
+  #cyber-pc .pc-item{width:82px;}
+  #cyber-pc .pc-quit{height:36px !important;padding:0 10px !important;font-size:9px !important;}
+  #cyber-pc .pc-quit .pc-quit-t{display:inline !important;}
+  #cyber-pc .pc-clock{display:none !important;}
+  #cyber-pc .pc-post{font-size:14px;padding:12px;white-space:pre-wrap;}
+
+  /* Mobile Cyber Snake D-pad touch sizing & zero horizontal overflow inside all CritterOS apps */
+  #cyber-pc .pc-snake-pad button{min-width:54px !important;min-height:46px !important;font-size:18px !important;border-radius:8px !important;touch-action:none !important;}
+  #cyber-pc .pc-cyber{overflow-x:hidden !important;max-width:100% !important;}
+  #cyber-pc .pc-cyber canvas{max-width:100% !important;height:auto !important;}
+  #cyber-pc .pc-cyber input,#cyber-pc .pc-cyber select,#cyber-pc .pc-cyber textarea{font-size:16px !important;max-width:100% !important;}
+}
+@media (max-width:380px){
+  #cyber-pc .pc-icons{gap:7px !important;padding:10px 7px 20px !important;}
+  #cyber-pc .pc-ico{min-height:72px;padding:7px 4px !important;}
+  #cyber-pc .pc-ico-g{font-size:24px !important;}
+  #cyber-pc .pc-ico-l{font-size:13px !important;}
 }
 @media (max-width:420px){
   #cyber-pc .pc-startbtn{padding:0 8px;font-size:9px;}

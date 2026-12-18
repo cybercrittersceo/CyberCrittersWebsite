@@ -2133,14 +2133,14 @@ function openSnake() {
           '<span class="sn-sc" style="color:#39ff14;font-weight:bold;">SCORE: 0  |  BEST: ' + best + '</span>' +
           '<button class="pc-b sn-rst">↻ Restart</button>' +
         '</div>' +
-        '<canvas width="360" height="252" style="background:#050a14;border:2px solid #00f3ff;border-radius:4px;"></canvas>' +
-        '<div style="display:flex;gap:6px;align-items:center;">' +
-          '<button class="pc-b" data-d="L">◀</button>' +
-          '<button class="pc-b" data-d="U">▲</button>' +
-          '<button class="pc-b" data-d="D">▼</button>' +
-          '<button class="pc-b" data-d="R">▶</button>' +
-          '<span style="font-size:10px;color:#94a3b8;margin-left:6px;">Arrows / WASD or D-Pad</span>' +
+        '<canvas width="360" height="252" style="width:100%;max-width:360px;height:auto;background:#050a14;border:2px solid #00f3ff;border-radius:4px;touch-action:none;"></canvas>' +
+        '<div class="pc-snake-pad" style="display:grid;grid-template-columns:repeat(3,auto);gap:6px;align-items:center;justify-items:center;margin-top:4px;">' +
+          '<div></div><button class="pc-b" data-d="U" style="min-width:46px;min-height:40px;font-size:15px;touch-action:none;">▲</button><div></div>' +
+          '<button class="pc-b" data-d="L" style="min-width:46px;min-height:40px;font-size:15px;touch-action:none;">◀</button>' +
+          '<button class="pc-b" data-d="D" style="min-width:46px;min-height:40px;font-size:15px;touch-action:none;">▼</button>' +
+          '<button class="pc-b" data-d="R" style="min-width:46px;min-height:40px;font-size:15px;touch-action:none;">▶</button>' +
         '</div>' +
+        '<div style="font-size:10px;color:#94a3b8;">Swipe canvas, tap D-Pad, or use Arrows / WASD</div>' +
     '</div>');
 
     const cv = wrap.querySelector('canvas'), x = cv.getContext('2d'), scEl = wrap.querySelector('.sn-sc');
@@ -2206,10 +2206,28 @@ function openSnake() {
     };
     window.addEventListener('keydown', onKey);
     wrap.querySelector('.sn-rst').onclick = () => { reset(); Snd.ui('click'); };
-    wrap.querySelector('[data-d="U"]').onclick = () => setDir(0, -1);
-    wrap.querySelector('[data-d="D"]').onclick = () => setDir(0, 1);
-    wrap.querySelector('[data-d="L"]').onclick = () => setDir(-1, 0);
-    wrap.querySelector('[data-d="R"]').onclick = () => setDir(1, 0);
+    const bindDir = (sel, dx, dy) => {
+        const b = wrap.querySelector(sel);
+        b.addEventListener('pointerdown', (e) => { e.preventDefault(); setDir(dx, dy); });
+    };
+    bindDir('[data-d="U"]', 0, -1);
+    bindDir('[data-d="D"]', 0, 1);
+    bindDir('[data-d="L"]', -1, 0);
+    bindDir('[data-d="R"]', 1, 0);
+    // Mobile touch swipe directly on the Snake canvas!
+    let swX = 0, swY = 0;
+    cv.addEventListener('touchstart', (e) => {
+        if (!e.touches.length) return;
+        swX = e.touches[0].clientX; swY = e.touches[0].clientY;
+    }, { passive: true });
+    cv.addEventListener('touchend', (e) => {
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - swX;
+        const dy = e.changedTouches[0].clientY - swY;
+        if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+        if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 1 : -1, 0);
+        else setDir(0, dy > 0 ? 1 : -1);
+    }, { passive: true });
 
     draw();
     timer = setInterval(step, 130);
@@ -3068,8 +3086,13 @@ function refresh() {
         lb.textContent = n.name;                                   /* textContent = safe */
         d.appendChild(ic); d.appendChild(lb);
 
-        d.onclick = (e) => { e.stopPropagation(); select(n.id); };
-        d.ondblclick = () => openNode(n);
+        d.onclick = (e) => {
+            e.stopPropagation();
+            select(n.id);
+            // On mobile phones, single-tap opens CritterOS apps immediately (desktop keeps double-click!)
+            if (window.innerWidth <= 768) openNode(n);
+        };
+        d.ondblclick = () => { if (window.innerWidth > 768) openNode(n); };
         d.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); select(n.id); ctxMenu(e, n, refresh); };
         d.onkeydown = (e) => {
             if (e.key === 'Enter') openNode(n);
@@ -3097,7 +3120,7 @@ function refresh() {
                 refresh(); WM.refreshAll && WM.refreshAll();
             });
         }
-        makeDraggable(d, n);
+        if (window.innerWidth > 768) makeDraggable(d, n);
         iconsEl.appendChild(d);
     });
 }

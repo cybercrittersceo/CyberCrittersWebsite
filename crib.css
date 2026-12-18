@@ -347,12 +347,31 @@
   min-width:38px;min-height:34px;font-size:9px;font-family:inherit;cursor:pointer;
   touch-action:none;user-select:none;-webkit-user-select:none;}
 #cyber-arcade .ca-pad button:active{background:#7df9ff;color:#06111c;}
+#cyber-arcade .ca-joy{display:none;position:relative;width:108px;height:108px;border-radius:50%;
+  background:radial-gradient(circle,#0d2238 0%,#06101e 75%);border:2px solid #00f3ff;
+  box-shadow:0 0 16px rgba(0,243,255,.28) inset;touch-action:none;user-select:none;flex-shrink:0;}
+#cyber-arcade .ca-joy-ring{position:absolute;inset:18px;border-radius:50%;border:1px dashed rgba(0,243,255,.35);pointer-events:none;}
+#cyber-arcade .ca-joy-nub{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;
+  transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 35%,#7df9ff,#0b6f9e);
+  border:2px solid #e0faff;box-shadow:0 0 14px rgba(0,243,255,.75);pointer-events:none;}
 #cyber-arcade .ca-acts{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;}
 #cyber-arcade .ca-acts button{min-width:52px;}
-@media (max-width:640px){
-  #cyber-arcade .ca-logo{font-size:7px;}
+@media (max-width:768px){
+  #cyber-arcade{padding:6px;}
+  #cyber-arcade .ca-frame{width:100%;max-height:100dvh;gap:6px;}
+  #cyber-arcade .ca-bar{padding:6px 8px;}
+  #cyber-arcade .ca-logo{font-size:8px;}
   #cyber-arcade .ca-aud label{display:none;}
-  #cyber-arcade .ca-pad button{min-width:44px;min-height:40px;}
+  #cyber-arcade .ca-screen{max-height:50dvh;display:flex;align-items:center;justify-content:center;}
+  #cyber-arcade canvas{max-height:48dvh;width:auto;max-width:100%;object-fit:contain;}
+  #cyber-arcade .ca-pad{padding:10px 12px;gap:12px;flex-wrap:nowrap;justify-content:space-between;}
+  /* On mobile phones, replace button D-pad with our smooth circular Touchscreen Virtual Thumbstick! */
+  #cyber-arcade .ca-joy{display:block;}
+  #cyber-arcade .ca-dpad{display:none;}
+  #cyber-arcade .ca-pad button{min-width:56px;min-height:50px;font-size:10px;border-radius:999px;border-width:2px;}
+  #cyber-arcade .ca-acts{display:grid;grid-template-columns:repeat(2,minmax(66px,1fr));gap:8px;}
+  #cyber-arcade .ca-acts button[data-k="fire"]{background:#300a28;color:#ff5fa2;border-color:#ff00a0;font-size:10px;box-shadow:0 0 12px rgba(255,0,160,.45);}
+  #cyber-arcade .ca-acts button[data-k="start"]{background:#0c2e1c;color:#39ff14;border-color:#39ff14;font-size:9px;box-shadow:0 0 12px rgba(57,255,20,.35);}
 }
 
 
@@ -455,11 +474,16 @@
 /* the room keeps rendering behind the overlay; hide its own cursor hints */
 body.a3d-open #crib3d canvas{cursor:default;}
 
-@media (max-width:640px){
-    #attract3d .a3-frame{height:96vh;}
-    #attract3d .a3-title{font-size:13px;}
-    #attract3d .a3-rows b{font-size:15px;}
+@media (max-width:768px){
+    #attract3d{padding:4px;}
+    #attract3d .a3-frame{height:100dvh;max-height:100dvh;width:100%;gap:5px;}
+    #attract3d .a3-title{font-size:12px;}
+    #attract3d .a3-rows b{font-size:14px;}
     #attract3d .a3-hint{display:none;}
+    #attract3d .a3-foot{justify-content:center;padding:6px;}
+    #attract3d .a3-pad{width:100%;justify-content:space-between;gap:6px;}
+    #attract3d .a3-pb{min-width:46px;min-height:44px;font-size:16px;border-radius:8px;flex:1;}
+    #attract3d .a3-fire{min-width:72px;flex:1.4;}
 }
 
 /* ============================================================
@@ -556,28 +580,41 @@ body.a3d-open #crib3d canvas{cursor:default;}
 }
 
 @media (max-width: 768px) {
-    body {
+    html, body {
+        width: 100vw;
+        max-width: 100vw;
         height: 100dvh;
         min-height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
     }
 
     /* Hide bulky desktop left quick-launch column so 3D room stays wide open */
     #desktopQuickDock {
         display: none !important;
     }
+    /* Never leave sticky desktop hover tooltips floating on mobile touchscreens */
+    #hotspotTooltip {
+        display: none !important;
+    }
 
-    /* Compact top bar on phones */
+    /* Compact top bar that fits cleanly on ANY phone width (320px to 430px+) */
     header {
-        height: 44px !important;
-        padding-left: 8px !important;
-        padding-right: 8px !important;
-        gap: 6px !important;
+        height: calc(44px + env(safe-area-inset-top, 0px)) !important;
+        padding-top: env(safe-area-inset-top, 0px) !important;
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+        gap: 4px !important;
+        max-width: 100vw !important;
+        overflow: hidden !important;
     }
     header .crib-brand-text {
-        font-size: 8px !important;
-        letter-spacing: 0.02em !important;
+        font-size: 7.5px !important;
+        letter-spacing: 0 !important;
     }
-    header #crtBtn {
+    header #crtBtn,
+    header #topBarCritterName {
         display: none !important;
     }
 
@@ -683,17 +720,35 @@ body.a3d-open #crib3d canvas{cursor:default;}
     .mob-tile-name { font-family: 'Press Start 2P', monospace; font-size: 8px; color: #ffffff; line-height: 1.3; margin-top: 2px; }
     .mob-tile-sub  { font-size: 11px; color: #94a3b8; line-height: 1.2; }
 
-    /* Mobile Camera Control Deck: compact 2-row thumb-friendly strip with View Presets! */
+    /* Mobile Camera Control Deck: crisp zero-cutoff 2-row strip + scrollable 360° & View options! */
     #cameraHud.cam-hud {
         bottom: 6px !important;
         left: 6px !important;
         right: 6px !important;
         transform: none !important;
         max-width: none !important;
-        padding: 5px 7px !important;
+        width: auto !important;
+        padding: 5px 6px !important;
         gap: 5px !important;
         border-radius: 10px !important;
-        justify-content: space-between !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        overflow: hidden !important;
+    }
+    #cameraHud > div:first-child {
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        scrollbar-width: none !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 5px !important;
+        width: 100% !important;
+        padding-bottom: 1px;
+    }
+    #cameraHud > div:first-child::-webkit-scrollbar { display: none; }
+    #cameraHud > div:nth-of-type(2) {
+        display: none !important;
     }
     #cameraHud .cam-zoom-slider,
     #cameraHud #camAngleLabel,
@@ -707,57 +762,192 @@ body.a3d-open #crib3d canvas{cursor:default;}
         overflow-x: auto;
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
-        gap: 4px !important;
-        padding-top: 2px;
-        border-top: 1px solid rgba(0, 243, 255, 0.22);
+        gap: 5px !important;
+        padding-top: 4px;
+        border-top: 1px solid rgba(0, 243, 255, 0.25);
     }
     #cameraHud .cam-presets-row::-webkit-scrollbar { display: none; }
     #cameraHud .cam-preset-btn {
         flex-shrink: 0;
-        padding: 5px 8px !important;
-        font-size: 7px !important;
-    }
-    #cameraHud .cam-btn {
-        padding: 5px 8px !important;
+        padding: 6px 9px !important;
+        font-size: 7.5px !important;
         min-height: 28px;
     }
+    #cameraHud .cam-btn {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        padding: 6px 9px !important;
+        min-height: 30px;
+        font-size: 8px !important;
+    }
+    #cameraHud > button[title*="Reset"] {
+        display: none !important;
+    }
+    #cameraHud .mobile-only-ui {
+        display: inline-flex !important;
+        align-items: center;
+    }
 
-    /* Full-width, clean, scrollable modal windows on phones (never cut off-screen!) */
+    /* Mobile Camera Views Popover: clean full-width floating sheet (never cut off!) */
+    #camViewsPopover:not(.hidden) {
+        position: fixed !important;
+        left: 8px !important;
+        right: 8px !important;
+        bottom: 142px !important;
+        width: auto !important;
+        max-width: none !important;
+        transform: none !important;
+        max-height: calc(100dvh - 208px) !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        z-index: 42 !important;
+    }
+    #camViewsPopover .cam-mode-tile {
+        padding: 9px 8px !important;
+        min-height: 52px;
+    }
+
+    /* Mobile Free Roam HUD: true multi-touch Virtual Thumbstick + H+/H− + EXIT fitting any phone! */
+    #freeRoamHud:not(.hidden) {
+        position: fixed !important;
+        left: 6px !important;
+        right: 6px !important;
+        bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
+        width: auto !important;
+        max-width: none !important;
+        transform: none !important;
+        padding: 8px 10px !important;
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        z-index: 42 !important;
+    }
+    #freeRoamHud .roam-kbd-pad {
+        display: none !important;
+    }
+    #freeRoamHud .mobile-only-ui {
+        display: block !important;
+    }
+    #freeRoamHud .free-roam-joy {
+        display: block !important;
+        position: relative;
+        width: 76px;
+        height: 76px;
+        border-radius: 50%;
+        background: radial-gradient(circle, #0d2b1c 0%, #05120c 75%);
+        border: 2px solid #39ff14;
+        box-shadow: 0 0 14px rgba(57, 255, 20, 0.30) inset;
+        touch-action: none;
+        user-select: none;
+        flex-shrink: 0;
+    }
+    .free-roam-joy-ring {
+        position: absolute;
+        inset: 14px;
+        border-radius: 50%;
+        border: 1px dashed rgba(57, 255, 20, 0.45);
+        pointer-events: none;
+    }
+    .free-roam-joy-nub {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(circle at 35% 35%, #9eff8a, #15803d);
+        border: 2px solid #e6ffe6;
+        box-shadow: 0 0 12px rgba(57, 255, 20, 0.7);
+        pointer-events: none;
+    }
+    #freeRoamHud button {
+        min-width: 38px;
+        min-height: 34px;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    /* Mobile First-Person Train Cab Conductor Bar (fits cleanly down to 360px!) */
+    #trainCamHud:not(.hidden) {
+        position: fixed !important;
+        left: 6px !important;
+        right: 6px !important;
+        bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
+        width: auto !important;
+        max-width: none !important;
+        transform: none !important;
+        padding: 7px 8px !important;
+        gap: 6px !important;
+        z-index: 42 !important;
+    }
+    #trainCamHud button {
+        min-height: 36px;
+        padding: 6px 8px !important;
+        font-size: 7.5px !important;
+        touch-action: manipulation;
+    }
+
+    /* Mobile-intended touch gamepads inside modal games (Smash, Claw, Orb Runner, etc.) */
+    .mob-game-pad button {
+        min-height: 44px !important;
+        touch-action: none !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+    }
+    .mob-hide-kbd-hint { display: none !important; }
+    .mob-show-touch-hint { display: block !important; }
+
+    /* Full-width, zero-overflow scrollable modal windows on ANY phone screen (320px–768px) */
     .y2k-window:not(.hidden) {
         position: fixed !important;
-        top: 50px !important;
-        left: 2vw !important;
-        right: 2vw !important;
+        top: calc(46px + env(safe-area-inset-top, 0px)) !important;
+        left: 4px !important;
+        right: 4px !important;
         bottom: auto !important;
-        width: 96vw !important;
-        max-width: 96vw !important;
-        max-height: calc(100dvh - 108px) !important;
+        width: calc(100vw - 8px) !important;
+        max-width: calc(100vw - 8px) !important;
+        max-height: calc(100dvh - 100px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
         transform: none !important;
         display: flex !important;
         flex-direction: column !important;
         border-radius: 10px !important;
         overflow: hidden !important;
     }
+    .y2k-window canvas {
+        max-width: 100% !important;
+        height: auto !important;
+    }
+    .y2k-window input:not([type="range"]):not([type="checkbox"]),
+    .y2k-window select,
+    .y2k-window textarea {
+        font-size: 16px !important; /* prevents iOS Safari auto-zoom on form focus */
+    }
     .y2k-window .y2k-titlebar {
-        padding: 9px 10px !important;
+        padding: 8px 10px !important;
         flex-shrink: 0;
     }
     .y2k-window .y2k-titlebar button {
-        min-width: 30px;
-        min-height: 28px;
+        min-width: 34px;
+        min-height: 30px;
         font-size: 11px !important;
     }
     .y2k-window > :last-child {
         overflow-y: auto !important;
+        overflow-x: hidden !important;
         -webkit-overflow-scrolling: touch;
-        max-height: calc(100dvh - 154px) !important;
+        max-height: calc(100dvh - 146px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
     }
 
-    /* Smooth touch-friendly bottom taskbar */
+    /* Smooth touch-friendly bottom taskbar with iPhone home-indicator safe area */
     footer {
-        height: 48px !important;
+        height: calc(48px + env(safe-area-inset-bottom, 0px)) !important;
+        padding-bottom: env(safe-area-inset-bottom, 0px) !important;
         padding-left: 6px !important;
         padding-right: 6px !important;
+        max-width: 100vw !important;
     }
     footer > div {
         scrollbar-width: none;
@@ -768,5 +958,17 @@ body.a3d-open #crib3d canvas{cursor:default;}
     footer .y2k-btn {
         padding: 6px 10px !important;
         font-size: 11px !important;
+        min-height: 34px;
     }
+}
+
+/* Extra-compact phones (360×640 / iPhone SE 375×667) */
+@media (max-width: 380px) {
+    header .crib-brand-text { font-size: 6.5px !important; }
+    .mob-pill { padding: 6px 9px; font-size: 7.5px; }
+    #freeRoamHud .free-roam-joy { width: 66px; height: 66px; }
+    .free-roam-joy-nub { width: 28px; height: 28px; }
+    #cyber-arcade .ca-joy { width: 92px; height: 92px; }
+    #cyber-arcade .ca-joy-nub { width: 38px; height: 38px; }
+    #cyber-arcade .ca-pad button { min-width: 48px; min-height: 44px; font-size: 9px; }
 }

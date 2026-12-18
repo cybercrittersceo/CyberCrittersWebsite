@@ -2729,6 +2729,7 @@ const Shell = {
             '<div class="ca-screen"><canvas width="' + W + '" height="' + H + '"></canvas>' +
               '<div class="ca-scan"></div></div>' +
             '<div class="ca-pad">' +
+              '<div class="ca-joy" aria-label="Touch Thumbstick"><div class="ca-joy-ring"></div><div class="ca-joy-nub"></div></div>' +
               '<div class="ca-dpad">' +
                 '<button data-k="up">▲</button>' +
                 '<div><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div>' +
@@ -2771,6 +2772,71 @@ const Shell = {
             btn.addEventListener('pointerleave', up);
             btn.addEventListener('pointercancel', up);
         });
+        // Touchscreen virtual thumb-joystick (drag thumb anywhere inside the circular arena)
+        const joy = r.querySelector('.ca-joy');
+        const nub = r.querySelector('.ca-joy-nub');
+        if (joy && nub) {
+            let joyActive = false, joyPid = null;
+            const clearJoy = () => {
+                joyActive = false; joyPid = null;
+                nub.style.transform = 'translate(-50%,-50%)';
+                ['left', 'right', 'up', 'down'].forEach(k => Input.setVirtual(k, false));
+            };
+            const updateJoy = (clientX, clientY) => {
+                const rc = joy.getBoundingClientRect();
+                const cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
+                const maxR = rc.width * 0.36;
+                let dx = clientX - cx, dy = clientY - cy;
+                const dist = Math.hypot(dx, dy);
+                if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+                nub.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px),calc(-50% + ' + dy.toFixed(1) + 'px))';
+                const dead = maxR * 0.28;
+                Input.setVirtual('left',  dx < -dead);
+                Input.setVirtual('right', dx >  dead);
+                Input.setVirtual('up',    dy < -dead);
+                Input.setVirtual('down',  dy >  dead);
+            };
+            joy.addEventListener('pointerdown', (e) => {
+                e.preventDefault(); Audio.resume();
+                joyActive = true; joyPid = e.pointerId;
+                joy.setPointerCapture && joy.setPointerCapture(e.pointerId);
+                updateJoy(e.clientX, e.clientY);
+            });
+            joy.addEventListener('pointermove', (e) => {
+                if (!joyActive || (joyPid !== null && e.pointerId !== joyPid)) return;
+                e.preventDefault(); updateJoy(e.clientX, e.clientY);
+            });
+            joy.addEventListener('pointerup', clearJoy);
+            joy.addEventListener('pointercancel', clearJoy);
+        }
+        // Direct canvas touch swipe / tap-to-fire support for touchscreen play
+        let cvSwX = 0, cvSwY = 0, cvMoved = false;
+        this.canvas.style.touchAction = 'none';
+        this.canvas.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'touch') return;
+            Audio.resume(); cvSwX = e.clientX; cvSwY = e.clientY; cvMoved = false;
+        });
+        this.canvas.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'touch' || !cvSwX) return;
+            const dx = e.clientX - cvSwX, dy = e.clientY - cvSwY;
+            if (Math.hypot(dx, dy) < 22) return;
+            cvMoved = true;
+            ['left', 'right', 'up', 'down'].forEach(k => Input.setVirtual(k, false));
+            if (Math.abs(dx) > Math.abs(dy)) Input.setVirtual(dx > 0 ? 'right' : 'left', true);
+            else Input.setVirtual(dy > 0 ? 'down' : 'up', true);
+            cvSwX = e.clientX; cvSwY = e.clientY;
+        });
+        const endCvTouch = (e) => {
+            if (e.pointerType !== 'touch') return;
+            if (!cvMoved) {
+                Input.setVirtual('fire', true);
+                setTimeout(() => Input.setVirtual('fire', false), 90);
+            }
+            ['left', 'right', 'up', 'down'].forEach(k => Input.setVirtual(k, false));
+            cvSwX = 0; cvSwY = 0;
+        };
+        this.canvas.addEventListener('pointerup', endCvTouch);
+        this.canvas.addEventListener('pointercancel', endCvTouch);
         this._vis = () => {
             if (document.hidden && this.state === 'PLAYING') this.pause(true);
         };

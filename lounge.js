@@ -1581,8 +1581,32 @@ const ClawGame = {
         st.id = 'clawStatus';
         b.appendChild(st);
 
+        // Direct touch-drag steering right on the Claw Machine glass canvas!
+        if (this.cv) {
+            this.cv.style.touchAction = 'none';
+            let draggingClaw = false;
+            const aimClaw = (clientX) => {
+                if (this.state !== 'idle') return;
+                const rc = this.cv.getBoundingClientRect();
+                const normX = ((clientX - rc.left) / Math.max(1, rc.width)) * this.cv.width;
+                this.clawX = clamp(normX, 122, 408);
+            };
+            this.cv.addEventListener('pointerdown', (e) => {
+                e.preventDefault(); draggingClaw = true;
+                this.cv.setPointerCapture && this.cv.setPointerCapture(e.pointerId);
+                aimClaw(e.clientX);
+            });
+            this.cv.addEventListener('pointermove', (e) => {
+                if (!draggingClaw) return;
+                e.preventDefault(); aimClaw(e.clientX);
+            });
+            const stopDrag = () => { draggingClaw = false; };
+            this.cv.addEventListener('pointerup', stopDrag);
+            this.cv.addEventListener('pointercancel', stopDrag);
+        }
+
         // Arcade controls row: holdable Left / Right + big DROP CLAW + Restock
-        const ctrls = el('div', 'flex flex-wrap items-center justify-between gap-2 bg-[#070d1c] border border-[#243b55] rounded p-2');
+        const ctrls = el('div', 'mob-game-pad flex flex-wrap items-center justify-between gap-2 bg-[#070d1c] border border-[#243b55] rounded p-2');
         const moveWrap = el('div', 'flex items-center gap-1.5');
         const mkHold = (label, dir) => {
             const bt = btn(label, 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black px-3 py-1.5 select-none');
@@ -2951,26 +2975,71 @@ const CritterSmash = {
         this.cv = cv; this.ctx = cv.getContext('2d');
         b.appendChild(cv);
 
-        // On-screen GameCube-style controls + keyboard legend
-        const pad = el('div', 'flex flex-wrap gap-1.5 items-center justify-between');
+        // Dual-thumb GameCube Touchscreen Controller (virtual thumbstick on left + round color-coded buttons on right!)
+        const pad = el('div', 'mob-game-pad smash-touch-pad flex flex-wrap gap-2 items-center justify-between bg-[#080f20] border border-cyan-500/40 rounded-lg p-2.5');
+
+        // Left: Touch Virtual Analog Thumbstick (drag left/right/down smoothly!)
+        const stickWrap = el('div', 'smash-joy relative w-24 h-24 rounded-full border-2 border-[#00f3ff]/80 bg-[#050c1d] touch-none select-none shrink-0 flex items-center justify-center');
+        stickWrap.setAttribute('aria-label', 'Touch Movement Stick');
+        stickWrap.appendChild(el('div', 'pointer-events-none text-[8px] font-pixel text-cyan-400/50', '◀  ▶'));
+        const stickNub = el('div', 'pointer-events-none absolute left-1/2 top-1/2 w-10 h-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#00f3ff] bg-[#133252] shadow-[0_0_12px_rgba(0,243,255,0.6)]');
+        stickWrap.appendChild(stickNub);
+        let stActive = false, stPid = null;
+        const resetStick = () => {
+            stActive = false; stPid = null;
+            this.keys.left = false; this.keys.right = false; this.keys.down = false;
+            stickNub.style.transform = 'translate(-50%,-50%)';
+        };
+        const moveStick = (cx, cy) => {
+            const rc = stickWrap.getBoundingClientRect();
+            const mx = rc.left + rc.width / 2, my = rc.top + rc.height / 2;
+            const maxR = rc.width * 0.34;
+            let dx = cx - mx, dy = cy - my;
+            const d = Math.hypot(dx, dy);
+            if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+            stickNub.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px),calc(-50% + ' + dy.toFixed(1) + 'px))';
+            this.keys.left  = dx < -10;
+            this.keys.right = dx >  10;
+            this.keys.down  = dy >  16;
+            if (dy < -22 && !this._joyJumped) { this._joyJumped = true; this.tryJump(this.p1); }
+            if (dy > -12) this._joyJumped = false;
+        };
+        stickWrap.addEventListener('pointerdown', (e) => {
+            e.preventDefault(); stActive = true; stPid = e.pointerId; this._joyJumped = false;
+            stickWrap.setPointerCapture && stickWrap.setPointerCapture(e.pointerId);
+            moveStick(e.clientX, e.clientY);
+        });
+        stickWrap.addEventListener('pointermove', (e) => {
+            if (!stActive || (stPid !== null && e.pointerId !== stPid)) return;
+            e.preventDefault(); moveStick(e.clientX, e.clientY);
+        });
+        stickWrap.addEventListener('pointerup', resetStick);
+        stickWrap.addEventListener('pointercancel', resetStick);
+
+        // Right: Round GameCube-style Touch Action Cluster (Green A, Red B, Cyan Jump, Yellow Up-B)
         const holdBtn = (label, key, cls) => {
-            const bt = btn(label, cls);
-            const dn = (e) => { e.preventDefault(); this.keys[key] = true; if (key === 'up') this.tryJump(this.p1); if (key === 'jab') this.attack(this.p1, this.cpu, 'jab'); if (key === 'smash') this.attack(this.p1, this.cpu, 'smash'); if (key === 'rec') this.upSpecial(this.p1); };
-            const up = () => { this.keys[key] = false; };
+            const bt = btn(label, cls + ' touch-none select-none rounded-full font-pixel');
+            const dn = (e) => {
+                e.preventDefault();
+                this.keys[key] = true;
+                if (key === 'up') this.tryJump(this.p1);
+                if (key === 'jab') this.attack(this.p1, this.cpu, 'jab');
+                if (key === 'smash') this.attack(this.p1, this.cpu, 'smash');
+                if (key === 'rec') this.upSpecial(this.p1);
+            };
+            const up = (e) => { if (e) e.preventDefault(); this.keys[key] = false; };
             bt.addEventListener('pointerdown', dn);
             bt.addEventListener('pointerup', up);
             bt.addEventListener('pointerleave', up);
+            bt.addEventListener('pointercancel', up);
             return bt;
         };
-        const moveG = el('div', 'flex gap-1');
-        moveG.appendChild(holdBtn('◀', 'left', 'border-cyan-400 text-cyan-300 px-2.5'));
-        moveG.appendChild(holdBtn('▲ JUMP', 'up', 'border-cyan-400 text-cyan-300 px-2'));
-        moveG.appendChild(holdBtn('▶', 'right', 'border-cyan-400 text-cyan-300 px-2.5'));
-        const actG = el('div', 'flex gap-1');
-        actG.appendChild(holdBtn('A: JAB (J)', 'jab', 'border-[#39ff14] text-[#39ff14] px-2'));
-        actG.appendChild(holdBtn('B: SMASH (K)', 'smash', 'border-[#ff00a0] text-[#ff00a0] px-2'));
-        actG.appendChild(holdBtn('↑B: DASH (L)', 'rec', 'border-[#facc15] text-[#facc15] px-2'));
-        pad.appendChild(moveG); pad.appendChild(actG);
+        const actG = el('div', 'grid grid-cols-2 gap-2');
+        actG.appendChild(holdBtn('▲ JUMP', 'up', 'border-cyan-300 bg-cyan-950/80 text-cyan-200 px-3 py-2.5'));
+        actG.appendChild(holdBtn('↑B DASH', 'rec', 'border-[#facc15] bg-amber-950/80 text-[#facc15] px-3 py-2.5'));
+        actG.appendChild(holdBtn('A • JAB', 'jab', 'border-[#39ff14] bg-emerald-950/85 text-[#39ff14] px-3.5 py-3'));
+        actG.appendChild(holdBtn('B • SMASH', 'smash', 'border-[#ff00a0] bg-pink-950/85 text-[#ff5fa2] px-3.5 py-3'));
+        pad.appendChild(stickWrap); pad.appendChild(actG);
         b.appendChild(pad);
 
         const msg = el('p', 'font-pixel text-[8px] text-[#39ff14]',
@@ -3670,6 +3739,160 @@ const CYBER_PDF_BOOKS = [
         desc: 'Hands-on open-source textbook breaking down XOR, AES block ciphers, RSA, TLS handshakes, password hashing, and common crypto implementation flaws.',
         pdfUrl: 'https://www.crypto101.io/Crypto101.pdf',
         homeUrl: 'https://www.crypto101.io/'
+    },
+    {
+        title: 'OWASP Application Security Verification Standard (ASVS 4.0.3)',
+        author: 'OWASP ASVS Project',
+        category: 'ETHICAL HACKING',
+        license: 'CC BY-SA 4.0',
+        pages: '115 pp.',
+        accent: '#00f3ff',
+        desc: 'Actionable checklist of security controls and pentest verification criteria for web apps, APIs, auth sessions, and cloud architectures.',
+        pdfUrl: 'https://github.com/OWASP/ASVS/raw/v4.0.3/4.0/OWASP%20Application%20Security%20Verification%20Standard%204.0.3-en.pdf',
+        homeUrl: 'https://owasp.org/www-project-application-security-verification-standard/'
+    },
+    {
+        title: 'Reverse Engineering for Beginners (RE4B)',
+        author: 'Dennis Yurichev',
+        category: 'ETHICAL HACKING',
+        license: 'CC BY-SA 4.0',
+        pages: '1,100+ pp.',
+        accent: '#ff00a0',
+        desc: 'Massive free textbook teaching x86/x64 & ARM assembly, compiler internals, binary disassembly, and malware reverse engineering from scratch.',
+        pdfUrl: 'https://beginners.re/RE4B-EN.pdf',
+        homeUrl: 'https://beginners.re/'
+    },
+    {
+        title: 'NIST SP 800-207: Zero Trust Architecture',
+        author: 'NIST (Scott Rose et al.)',
+        category: 'DEFENSE & BLUE TEAM',
+        license: 'PUBLIC DOMAIN',
+        pages: '59 pp.',
+        accent: '#39ff14',
+        desc: 'The foundational Zero Trust guide — never trust, always verify. Covers micro-segmentation, identity-aware proxies, and policy engines.',
+        pdfUrl: 'https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf',
+        homeUrl: 'https://csrc.nist.gov/pubs/sp/800/207/final'
+    },
+    {
+        title: 'NIST SP 800-63B: Digital Identity & Authentication Guidelines',
+        author: 'NIST Digital Identity Team',
+        category: 'DEFENSE & BLUE TEAM',
+        license: 'PUBLIC DOMAIN',
+        pages: '67 pp.',
+        accent: '#fff01f',
+        desc: 'Modern password rules, phishing-resistant FIDO2/WebAuthn MFA, passkeys, session timeouts, and stopping credential stuffing.',
+        pdfUrl: 'https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63b.pdf',
+        homeUrl: 'https://pages.nist.gov/800-63-3/'
+    },
+    {
+        title: 'CISA Phishing Guidance: Stopping the Attack Cycle',
+        author: 'CISA, NSA, FBI & MS-ISAC',
+        category: 'DEFENSE & BLUE TEAM',
+        license: 'PUBLIC DOMAIN',
+        pages: '24 pp.',
+        accent: '#fb923c',
+        desc: 'Real-world red/blue insights on modern phishing kits, adversary-in-the-middle (AiTM) MFA bypasses, DMARC/SPF/DKIM, and user defense.',
+        pdfUrl: 'https://www.cisa.gov/sites/default/files/2023-10/Phishing%20Guidance%20-%20Stopping%20the%20Attack%20Cycle%20at%20Phase%20One_508c.pdf',
+        homeUrl: 'https://www.cisa.gov/resources-tools/resources/phishing-guidance-stopping-attack-cycle-phase-one'
+    },
+    {
+        title: 'CISA Cyber Essentials Starter Kit',
+        author: 'CISA (Cybersecurity & Infrastructure Security Agency)',
+        category: 'DEFENSE & BLUE TEAM',
+        license: 'PUBLIC DOMAIN',
+        pages: '26 pp.',
+        accent: '#38bdf8',
+        desc: 'Beginner-friendly roadmap for securing households, small teams, backups, patching cadences, and everyday cyber hygiene.',
+        pdfUrl: 'https://www.cisa.gov/sites/default/files/publications/Cyber_Essentials_Starter_Kit_03.12.2021_508_FINAL.pdf',
+        homeUrl: 'https://www.cisa.gov/cyber-essentials'
+    },
+    {
+        title: 'NSA & CISA Kubernetes Hardening Guide (v1.2)',
+        author: 'NSA & CISA Cloud Security',
+        category: 'DEFENSE & BLUE TEAM',
+        license: 'PUBLIC DOMAIN',
+        pages: '60 pp.',
+        accent: '#a855f7',
+        desc: 'Deep-dive container & cloud security handbook covering pod isolation, RBAC least privilege, network policies, secrets, and audit logging.',
+        pdfUrl: 'https://media.defense.gov/2022/Aug/29/2003066362/-1/-1/0/CTR_KUBERNETES_HARDENING_GUIDANCE_1.2_20220829.PDF',
+        homeUrl: 'https://www.cisa.gov/news-events/alerts/2022/03/15/updated-kubernetes-hardening-guide'
+    },
+    {
+        title: 'NIST SP 800-61 Rev. 2: Computer Security Incident Handling Guide',
+        author: 'NIST Incident Response Group',
+        category: 'INCIDENT RESPONSE & FORENSICS',
+        license: 'PUBLIC DOMAIN',
+        pages: '79 pp.',
+        accent: '#ff2e63',
+        desc: 'Essential SOC playbook covering Preparation, Detection & Analysis, Containment, Eradication, Recovery, and Post-Incident Lessons Learned.',
+        pdfUrl: 'https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r2.pdf',
+        homeUrl: 'https://csrc.nist.gov/pubs/sp/800/61/r2/final'
+    },
+    {
+        title: 'NIST SP 800-86: Digital Forensics & Incident Response Guide',
+        author: 'NIST (Kent, Chevalier, Grance & Dang)',
+        category: 'INCIDENT RESPONSE & FORENSICS',
+        license: 'PUBLIC DOMAIN',
+        pages: '121 pp.',
+        accent: '#f43f5e',
+        desc: 'Step-by-step guide to forensic evidence collection, volatile RAM capture, disk imaging, log timeline analysis, and chain of custody.',
+        pdfUrl: 'https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-86.pdf',
+        homeUrl: 'https://csrc.nist.gov/pubs/sp/800/86/final'
+    },
+    {
+        title: 'CISA Cybersecurity Incident & Vulnerability Playbooks',
+        author: 'CISA Federal Cyber Defense',
+        category: 'INCIDENT RESPONSE & FORENSICS',
+        license: 'PUBLIC DOMAIN',
+        pages: '32 pp.',
+        accent: '#fb923c',
+        desc: 'Standardized response flowcharts and checklists for triaging zero-day vulnerabilities and active network intrusions.',
+        pdfUrl: 'https://www.cisa.gov/sites/default/files/publications/Federal_Government_Cybersecurity_Incident_and_Vulnerability_Response_Playbooks_508C.pdf',
+        homeUrl: 'https://www.cisa.gov/resources-tools/resources/cybersecurity-incident-and-vulnerability-response-playbooks'
+    },
+    {
+        title: "Wireshark User's Guide — Packet Capture & Analysis",
+        author: 'Wireshark Foundation Community',
+        category: 'LINUX & NETWORKING',
+        license: 'GNU GPL v2',
+        pages: '280+ pp.',
+        accent: '#00f3ff',
+        desc: 'Complete official manual for capturing packets, writing display filters, inspecting TCP streams, TLS handshakes, and spotting network anomalies.',
+        pdfUrl: 'https://www.wireshark.org/download/docs/Wireshark%20User%27s%20Guide.pdf',
+        homeUrl: 'https://www.wireshark.org/docs/'
+    },
+    {
+        title: 'Computer Networks: A Systems Approach',
+        author: 'Larry Peterson & Bruce Davie',
+        category: 'LINUX & NETWORKING',
+        license: 'CC BY 4.0',
+        pages: '800+ pp.',
+        accent: '#39ff14',
+        desc: 'Classic university networking textbook released open-source — explains Ethernet, IP routing, BGP, TCP congestion control, DNS, and firewalls.',
+        pdfUrl: 'https://book.systemsapproach.org/book.pdf',
+        homeUrl: 'https://book.systemsapproach.org/'
+    },
+    {
+        title: "The Debian Administrator's Handbook",
+        author: 'Raphaël Hertzog & Roland Mas',
+        category: 'LINUX & NETWORKING',
+        license: 'CC BY-SA 3.0 / GPL',
+        pages: '500+ pp.',
+        accent: '#fff01f',
+        desc: 'Comprehensive Linux sysadmin & hardening guide covering systemd, firewalls (nftables), SSH, SELinux/AppArmor, and server security.',
+        pdfUrl: 'https://debian-handbook.info/download/stable/debian-handbook.pdf',
+        homeUrl: 'https://debian-handbook.info/'
+    },
+    {
+        title: 'A Graduate Course in Applied Cryptography',
+        author: 'Dan Boneh (Stanford) & Victor Shoup (NYU)',
+        category: 'CRYPTOGRAPHY',
+        license: 'FREE OPEN TEXTBOOK',
+        pages: '850+ pp.',
+        accent: '#a855f7',
+        desc: 'World-renowned free cryptography textbook covering authenticated encryption, elliptic curves, zero-knowledge proofs, and TLS 1.3.',
+        pdfUrl: 'https://toc.cryptobook.us/book.pdf',
+        homeUrl: 'https://toc.cryptobook.us/'
     }
 ];
 
@@ -3703,7 +3926,7 @@ const CyberLibrary = {
         ctrl.appendChild(search);
         b.appendChild(ctrl);
 
-        const cats = ['ALL', 'ETHICAL HACKING', 'DEFENSE & BLUE TEAM', 'LINUX & NETWORKING', 'CRYPTOGRAPHY'];
+        const cats = ['ALL', 'ETHICAL HACKING', 'DEFENSE & BLUE TEAM', 'INCIDENT RESPONSE & FORENSICS', 'LINUX & NETWORKING', 'CRYPTOGRAPHY'];
         const catRow = el('div', 'flex flex-wrap gap-1.5');
         this.catBtns = [];
         cats.forEach(c => {

@@ -535,8 +535,8 @@ function buildBattlestation() {
                     else if (window.openWindow) window.openWindow('win-blog');
                 }, NEON.cyan);
 
-    // --- Vertical secondary telemetry monitor (generous ~38cm clear gap from curved ultrawide)
-    const mon2 = new THREE.Group(); mon2.position.set(-1.38, 0.8, -0.26); mon2.rotation.y = 0.34; g.add(mon2);
+    // --- Vertical secondary telemetry monitor (SOC Threat Radar — shifted slightly right, crisp gap from ultrawide)
+    const mon2 = new THREE.Group(); mon2.position.set(-1.16, 0.8, -0.28); mon2.rotation.y = 0.30; g.add(mon2);
     cyl(0.12, 0.16, 0.025, 20, mat.metal(0x24242c), 0, 0.012, 0, mon2);
     box(0.05, 0.34, 0.05, mat.metal(0x24242c), 0, 0.18, 0, mon2);
     box(0.44, 0.74, 0.03, mat.plastic(0x101016), 0, 0.72, -0.012, mon2);
@@ -1181,13 +1181,16 @@ function buildDustMotes() {
    handful of draw calls.
    --------------------------------------------------------------- */
 const TRACK = { y: 3.45, x0: -3.00, x1: 4.10, z0: -3.15, z1: 4.10, cr: 0.80 };
-const TRAIN_SPEEDS = { scenic: 0.020, cruise: 0.042, hyper: 0.082 };
+const TRAIN_SPEEDS = { stop: 0.000, scenic: 0.020, cruise: 0.042, fast: 0.068, hyper: 0.098 };
+const TRAIN_SPEED_ORDER = ['stop', 'scenic', 'cruise', 'fast', 'hyper'];
+const TRAIN_SPEED_MPH   = { stop: 0, scenic: 22, cruise: 45, fast: 76, hyper: 110 };
 
 let trackPath = null;
 let trainCars = [];
 let trainWheels = [];
 let trainRunning = true;
 let trainSpeedMode = 'cruise';
+let trainCurSpeed = TRAIN_SPEEDS.cruise;
 let trainU = 0;
 let trainBoost = 0;
 let steamPuffs = [];
@@ -1253,24 +1256,47 @@ function buildCeilingTrain() {
         g.add(rail);
     });
 
-    // --- suspension rods up to the rafters
+    // --- outside suspension rods + under-track steel L-brackets (zero rods in the train's path!)
+    const loopCenterX = (TRACK.x0 + TRACK.x1) * 0.5;
+    const loopCenterZ = (TRACK.z0 + TRACK.z1) * 0.5;
     for (let i = 0; i < 14; i++) {
-        const pt = trackPath.getPointAt(i / 14);
-        const h = SHELL.h - Y;
-        const rod = cyl(0.013, 0.013, h, 6, steelMat, pt.x, Y + h / 2, pt.z, g);
+        const u = i / 14;
+        const pt = trackPath.getPointAt(u);
+        const tan = trackPath.getTangentAt(u).normalize();
+        const out = new THREE.Vector3().crossVectors(tan, up).normalize();
+        // Ensure normal always points OUTSIDE the closed track loop
+        if (out.x * (pt.x - loopCenterX) + out.z * (pt.z - loopCenterZ) < 0) out.negate();
+        const off = 0.22; // well clear of both roadbed (0.13) & train cars (0.12)!
+        const rodX = pt.x + out.x * off;
+        const rodZ = pt.z + out.z * off;
+        const h = SHELL.h - (Y - 0.055);
+        // Vertical steel suspender rod on the OUTSIDE of the track
+        const rod = cyl(0.013, 0.013, h, 6, steelMat, rodX, (Y - 0.055) + h / 2, rodZ, g);
         rod.castShadow = false;
+        // Horizontal steel L-bracket arm supporting the roadbed cleanly from UNDERNEATH
+        const armMidX = pt.x + out.x * (off * 0.5);
+        const armMidZ = pt.z + out.z * (off * 0.5);
+        const arm = box(0.024, 0.022, off + 0.14, steelMat, armMidX, Y - 0.056, armMidZ, g);
+        arm.rotation.y = Math.atan2(out.x, out.z);
+        arm.castShadow = false;
     }
 
-    // --- illuminated station sign on the back run
+    // --- illuminated station sign aligned directly with the outside metal hanger rail (z = TRACK.z0 - 0.22)
     const signTex = labelTexture('PACKET EXPRESS • LINE 01', '#0c0720', '#00f3ff', '#ff00a0', 512, 96);
     const sign = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.24, 0.035),
                                 new THREE.MeshBasicMaterial({ map: signTex }));
-    sign.position.set(1.0, Y + 0.34, TRACK.z0);
+    sign.position.set(1.0, Y + 0.34, TRACK.z0 - 0.22);
     sign.castShadow = false;
     g.add(sign);
+    // Twin vertical steel mounting brackets hanging the sign cleanly from the rafters on the outside plane
+    [-0.52, 0.52].forEach(sx => {
+        const mh = SHELL.h - (Y + 0.44);
+        const br = cyl(0.011, 0.011, mh, 6, steelMat, 1.0 + sx, (Y + 0.44) + mh / 2, TRACK.z0 - 0.22, g);
+        br.castShadow = false;
+    });
 
-    // --- two crossbuck signals with alternating lamps
-    [[-1.4, TRACK.z0, 0], [TRACK.x1, 1.6, Math.PI / 2]].forEach(([sx, sz, ry]) => {
+    // --- two crossbuck signals aligned cleanly on the outside of the track (zero train clipping!)
+    [[-1.4, TRACK.z0 - 0.22, 0], [TRACK.x1 + 0.22, 1.6, Math.PI / 2]].forEach(([sx, sz, ry]) => {
         const cb = new THREE.Group();
         cb.position.set(sx, Y, sz); cb.rotation.y = ry;
         const post = box(0.022, 0.32, 0.022, steelMat, 0, 0.16, 0, cb); post.castShadow = false;
@@ -1401,19 +1427,47 @@ function blowTrainWhistle() {
     if (window.claimTrainWhistle) { window.claimTrainWhistle(); }
 }
 
+function syncTrainCabHud() {
+    const mphEl = document.getElementById('trainCabMph');
+    const modeEl = document.getElementById('trainCabMode');
+    const brakeBtn = document.getElementById('trainBrakeBtn');
+    const liveMph = Math.round((trainCurSpeed / TRAIN_SPEEDS.hyper) * 110);
+    if (mphEl) mphEl.textContent = String(liveMph).padStart(3, '0') + ' MPH';
+    if (modeEl) {
+        const tag = (!trainRunning || trainSpeedMode === 'stop') ? 'BRAKED'
+            : (trainBoost > 0.1 ? 'WHISTLE SURGE!' : trainSpeedMode.toUpperCase());
+        modeEl.textContent = tag;
+    }
+    if (brakeBtn) {
+        const stopped = !trainRunning || trainSpeedMode === 'stop';
+        brakeBtn.classList.toggle('cam-preset-active', stopped);
+    }
+}
+
+let lastTrainHudSync = 0;
 const steamWorld = new THREE.Vector3();
 function updateTrain(t, dt) {
     if (!trackPath) return;
 
-    if (trainRunning) {
-        trainBoost = Math.max(0, trainBoost - dt);
-        const spd = TRAIN_SPEEDS[trainSpeedMode] * (trainBoost > 0 ? 1.8 : 1);
-        trainU = (trainU + dt * spd) % 1;
+    const targetSpd = trainRunning ? (TRAIN_SPEEDS[trainSpeedMode] || 0) : 0;
+    trainBoost = Math.max(0, trainBoost - dt);
+    const goal = targetSpd * (trainBoost > 0 ? 1.55 : 1);
+    // Smooth acceleration & braking physics so Speed Up and Brake feel awesome in First-Person Cab view!
+    const accelRate = goal < trainCurSpeed ? 3.2 : 2.1;
+    trainCurSpeed += (goal - trainCurSpeed) * Math.min(1, dt * accelRate);
+    if (goal === 0 && trainCurSpeed < 0.0005) trainCurSpeed = 0;
+
+    if (trainCurSpeed > 0) {
+        trainU = (trainU + dt * trainCurSpeed) % 1;
         for (let i = 0; i < trainWheels.length; i++) {
-            trainWheels[i].rotation.x += dt * spd * 150;
+            trainWheels[i].rotation.x += dt * trainCurSpeed * 150;
         }
     }
     placeTrain();
+    if (cameraMode === 'train' && t - lastTrainHudSync > 0.12) {
+        lastTrainHudSync = t;
+        syncTrainCabHud();
+    }
 
     // steam from the stack, recycled rather than reallocated
     if (trainLoco) {
@@ -8746,25 +8800,30 @@ function pick(ev) {
     return null;
 }
 
-const pointerState = { down: false, dragged: false, x: 0, y: 0 };
+const pointerState = { down: false, dragged: false, pid: null, x: 0, y: 0, lastX: 0, lastY: 0 };
 
 function onPointerDown(ev) {
     if (!crib3d.ready) return;
+    if (ev.target !== renderer.domElement) return;
+    if (pointerState.down && pointerState.pid !== null && ev.pointerId !== pointerState.pid) return;
     pointerState.down = true;
+    pointerState.pid = ev.pointerId;
     pointerState.dragged = false;
     pointerState.x = ev.clientX;
     pointerState.y = ev.clientY;
     pointerState.lastX = ev.clientX;
     pointerState.lastY = ev.clientY;
-    // Dragging while in Train/Drone/Cinematic mode returns to free orbit smoothly
-    if (cameraMode === 'train' || cameraMode === 'drone' || cameraMode === 'cinematic') {
+    // Dragging while in Drone/Cinematic mode returns to free orbit smoothly
+    if (cameraMode === 'drone' || cameraMode === 'cinematic') {
         setCameraMode('orbit');
     }
     renderer.domElement.style.cursor = 'grabbing';
 }
 
-function onPointerUp() {
+function onPointerUp(ev) {
+    if (ev && pointerState.pid !== null && ev.pointerId !== pointerState.pid) return;
     pointerState.down = false;
+    pointerState.pid = null;
     renderer.domElement.style.cursor = hovered ? 'pointer' : 'grab';
 }
 
@@ -8773,9 +8832,12 @@ let lastHoverPickTs = 0;
 function onPointerMove(ev) {
     if (!crib3d.ready) return;
     if (pointerState.down) {
+        if (pointerState.pid !== null && ev.pointerId !== pointerState.pid) return;
         const dx = ev.clientX - pointerState.x;
         const dy = ev.clientY - pointerState.y;
-        if (dx * dx + dy * dy > 36) {
+        // Touch fingers naturally wiggle 8-12px on tap; generous 14px threshold makes tapping 3D props effortless!
+        const dragThreshSq = (ev.pointerType === 'touch') ? 196 : 36;
+        if (dx * dx + dy * dy > dragThreshSq) {
             pointerState.dragged = true;
             if (hovered) {
                 setEmissiveBoost(hovered, false);
@@ -8783,18 +8845,26 @@ function onPointerMove(ev) {
                 window.hideTooltip && window.hideTooltip();
             }
         }
-        // In Free Roam mode, click-drag smoothly pans yaw & pitch like a first-person look!
+        // In Free Roam mode, click/touch-drag smoothly pans yaw & pitch like a first-person look!
         if (cameraMode === 'freeroam') {
             const stepX = ev.clientX - (pointerState.lastX != null ? pointerState.lastX : ev.clientX);
             const stepY = ev.clientY - (pointerState.lastY != null ? pointerState.lastY : ev.clientY);
             freeRoam.yaw   -= stepX * 0.0052;
             freeRoam.pitch = Math.max(-1.18, Math.min(1.12, freeRoam.pitch - stepY * 0.0046));
             applyFreeRoamCamera();
+        } else if (cameraMode === 'train') {
+            // Inside the Train Cab, gentle drag lets the conductor glance left/right/down at the room!
+            const stepX = ev.clientX - (pointerState.lastX != null ? pointerState.lastX : ev.clientX);
+            const stepY = ev.clientY - (pointerState.lastY != null ? pointerState.lastY : ev.clientY);
+            trainLookYaw   = Math.max(-1.25, Math.min(1.25, trainLookYaw - stepX * 0.0045));
+            trainLookPitch = Math.max(-0.85, Math.min(0.45, trainLookPitch - stepY * 0.0040));
         }
         pointerState.lastX = ev.clientX;
         pointerState.lastY = ev.clientY;
         return;
     }
+    // Never stick hover tooltips on touchscreens
+    if (ev.pointerType === 'touch') return;
     // Skip 3D raycasting when pointer is over an open UI window/HUD
     if (ev.target !== renderer.domElement) {
         if (hovered) {
@@ -9202,9 +9272,10 @@ export function toggleAuto360(force) {
 }
 
 // ---------------------------------------------------------------
-// ENHANCED VIEWING MODES: FREE ROAM, TRAIN CAM, DRONE CAM, CINEMATIC
+// ENHANCED VIEWING MODES: FREE ROAM, FIRST-PERSON TRAIN CAB, DRONE CAM, CINEMATIC
 // ---------------------------------------------------------------
 let cameraMode = 'orbit'; // 'orbit' | 'freeroam' | 'train' | 'drone' | 'cinematic'
+let trainLookYaw = 0, trainLookPitch = -0.06;
 const freeRoam = {
     pos: new THREE.Vector3(0.45, 1.56, 4.55),
     yaw: 0.14,
@@ -9256,14 +9327,30 @@ function stepFreeRoam(dt) {
 }
 
 function stepDynamicCamera(t, dt) {
-    if (cameraMode === 'train' && trainLoco) {
-        trainLoco.getWorldPosition(_dynPos);
-        trainLoco.getWorldDirection(_dynDir);
-        // Smooth chase-cam perched right behind & above the moving locomotive looking ahead & slightly down!
-        const desired = _dynPos.clone().addScaledVector(_dynDir, -1.05).add(new THREE.Vector3(0, 0.52, 0));
-        _dynTarget.copy(_dynPos).addScaledVector(_dynDir, 1.85).add(new THREE.Vector3(0, -0.58, 0));
-        camera.position.lerp(desired, Math.min(1, dt * 6.5));
-        controls.target.lerp(_dynTarget, Math.min(1, dt * 6.5));
+    if (cameraMode === 'train' && trainLoco && trackPath) {
+        // True First-Person Train Conductor Cab View right at the nose of the locomotive!
+        const uNow = (trainU + 1) % 1;
+        const uAhead = (trainU + 0.045) % 1;
+        const pNow = trackPath.getPointAt(uNow, _dynPos);
+        const tan = trackPath.getTangentAt(uNow, _dynDir).normalize();
+        const pAhead = trackPath.getPointAt(uAhead, _dynTarget);
+
+        // Eye sits right in front of the locomotive cab window, completely clear of outside hanger bars!
+        const cabEye = new THREE.Vector3(
+            pNow.x + tan.x * 0.34,
+            TRACK.y + 0.30,
+            pNow.z + tan.z * 0.34
+        );
+        const baseYaw = Math.atan2(pAhead.x - pNow.x, pAhead.z - pNow.z);
+        const yaw = baseYaw + trainLookYaw;
+        const cp = Math.cos(trainLookPitch);
+        const lookAtPt = new THREE.Vector3(
+            cabEye.x + Math.sin(yaw) * cp * 3.0,
+            cabEye.y + Math.sin(trainLookPitch) * 3.0,
+            cabEye.z + Math.cos(yaw) * cp * 3.0
+        );
+        camera.position.lerp(cabEye, Math.min(1, dt * 14));
+        controls.target.lerp(lookAtPt, Math.min(1, dt * 10));
         camera.lookAt(controls.target);
     } else if (cameraMode === 'drone' && droneGroup) {
         droneGroup.getWorldPosition(_dynPos);
@@ -9297,19 +9384,23 @@ function stepDynamicCamera(t, dt) {
 
 function syncCameraModeHud() {
     const isRoam = cameraMode === 'freeroam';
+    const isTrain = cameraMode === 'train';
     document.querySelectorAll('[data-cam-freeroam]').forEach(function (btn) {
         btn.classList.toggle('cam-roam-active', isRoam);
         btn.setAttribute('aria-pressed', isRoam ? 'true' : 'false');
     });
     const hud = document.getElementById('freeRoamHud');
     if (hud) hud.classList.toggle('hidden', !isRoam);
+    const trainHud = document.getElementById('trainCamHud');
+    if (trainHud) trainHud.classList.toggle('hidden', !isTrain);
     const camHud = document.getElementById('cameraHud');
-    if (camHud) camHud.classList.toggle('hidden', isRoam);
+    if (camHud) camHud.classList.toggle('hidden', isRoam || isTrain);
+    if (isTrain) syncTrainCabHud();
     const modeTag = document.getElementById('camModeBadge');
     if (modeTag) {
         const LABELS = {
             freeroam:  '🚶 FREE ROAM',
-            train:     '🚂 TRAIN CAM',
+            train:     '🚂 TRAIN CAB',
             drone:     '🚁 DRONE CAM',
             cinematic: '🎬 CINEMATIC'
         };
@@ -9338,14 +9429,22 @@ export function setCameraMode(mode) {
         activePreset = 'freeroam';
         applyFreeRoamCamera();
         window.cribFeedback && window.cribFeedback('🚶 Free Roam active! WASD/Arrows to walk • Drag to look • Q/E height • ESC to exit');
-    } else if (cameraMode === 'train' || cameraMode === 'drone' || cameraMode === 'cinematic') {
+    } else if (cameraMode === 'train') {
+        controls.enabled = false;
+        activePreset = 'train';
+        trainLookYaw = 0;
+        trainLookPitch = -0.06;
+        if (!trainRunning || trainSpeedMode === 'stop') {
+            trainRunning = true;
+            trainSpeedMode = 'cruise';
+        }
+        window.cribFeedback && window.cribFeedback('🚂 First-Person Train Cab! Use Whistle, Speed Up & Brake — Drag to glance around!');
+    } else if (cameraMode === 'drone' || cameraMode === 'cinematic') {
         controls.enabled = false;
         activePreset = cameraMode;
-        const msg = cameraMode === 'train'
-            ? '🚂 Train Cam active — riding the Packet Express rails! Drag or click RESET to exit.'
-            : (cameraMode === 'drone'
-                ? '🚁 Drone Cam active — patrolling with the Cyber Security Drone! Drag or click RESET to exit.'
-                : '🎬 Cinematic Flythrough active — sit back & enjoy the tour! Drag or click RESET to exit.');
+        const msg = cameraMode === 'drone'
+            ? '🚁 Drone Cam active — patrolling with the Cyber Security Drone! Drag or click RESET to exit.'
+            : '🎬 Cinematic Flythrough active — sit back & enjoy the tour! Drag or click RESET to exit.';
         window.cribFeedback && window.cribFeedback(msg);
     } else {
         controls.enabled = true;
@@ -9388,6 +9487,11 @@ export function toggleFreeRoam(force) {
         if (code === 'ShiftLeft' || code === 'ShiftRight') freeRoam.keys.shift = down;
     }
     window.addEventListener('keydown', function (ev) {
+        if (ev.code === 'Escape' && cameraMode === 'train') {
+            setCameraMode('orbit');
+            resetCamera();
+            return;
+        }
         if (cameraMode !== 'freeroam') return;
         if (isTypingTarget(ev.target)) return;
         if (ev.code === 'Escape') {
@@ -9406,6 +9510,46 @@ export function toggleFreeRoam(force) {
         Object.keys(freeRoam.keys).forEach(k => { freeRoam.keys[k] = false; });
         freeRoam.pad.fwd = freeRoam.pad.strafe = freeRoam.pad.vert = freeRoam.pad.turn = 0;
     });
+
+    // Wire smooth multi-touch Virtual Thumbstick inside #freeRoamHud (left thumb walks while right thumb looks!)
+    function wireFreeRoamJoy() {
+        const joy = document.getElementById('freeRoamJoy');
+        const nub = document.getElementById('freeRoamJoyNub');
+        if (!joy || !nub || joy._wired) return;
+        joy._wired = true;
+        let active = false, pid = null;
+        const reset = () => {
+            active = false; pid = null;
+            freeRoam.pad.fwd = 0; freeRoam.pad.strafe = 0;
+            nub.style.transform = 'translate(-50%,-50%)';
+        };
+        const move = (cx, cy) => {
+            const rc = joy.getBoundingClientRect();
+            const mx = rc.left + rc.width / 2, my = rc.top + rc.height / 2;
+            const maxR = rc.width * 0.36;
+            let dx = cx - mx, dy = cy - my;
+            const d = Math.hypot(dx, dy);
+            if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+            nub.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px),calc(-50% + ' + dy.toFixed(1) + 'px))';
+            freeRoam.pad.strafe = Math.abs(dx) > 5 ? (dx / maxR) : 0;
+            freeRoam.pad.fwd    = Math.abs(dy) > 5 ? (-dy / maxR) : 0;
+        };
+        joy.addEventListener('pointerdown', (e) => {
+            e.preventDefault(); e.stopPropagation();
+            active = true; pid = e.pointerId;
+            joy.setPointerCapture && joy.setPointerCapture(e.pointerId);
+            move(e.clientX, e.clientY);
+        });
+        joy.addEventListener('pointermove', (e) => {
+            if (!active || (pid !== null && e.pointerId !== pid)) return;
+            e.preventDefault(); e.stopPropagation();
+            move(e.clientX, e.clientY);
+        });
+        joy.addEventListener('pointerup', reset);
+        joy.addEventListener('pointercancel', reset);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireFreeRoamJoy);
+    else wireFreeRoamJoy();
 })();
 
 export function focusCameraView(preset) {
@@ -9802,6 +9946,36 @@ window.toggleCamViewsMenu = function (force) {
     if (!m) return;
     const show = (typeof force === 'boolean') ? force : m.classList.contains('hidden');
     m.classList.toggle('hidden', !show);
+};
+window.crib3dTrainControl = function (action) {
+    if (action === 'whistle') {
+        blowTrainWhistle();
+        window.cribFeedback && window.cribFeedback('📯 CHOO-CHOO!! Packet Express whistle blown!');
+    } else if (action === 'speedup') {
+        trainRunning = true;
+        const curIdx = Math.max(0, TRAIN_SPEED_ORDER.indexOf(trainSpeedMode));
+        const nextIdx = Math.min(TRAIN_SPEED_ORDER.length - 1, curIdx + 1);
+        trainSpeedMode = TRAIN_SPEED_ORDER[nextIdx];
+        window.playSfx && window.playSfx('click');
+        window.cribFeedback && window.cribFeedback('⚡ Train throttle: ' + trainSpeedMode.toUpperCase() + ' (' + TRAIN_SPEED_MPH[trainSpeedMode] + ' MPH)');
+    } else if (action === 'brake') {
+        const curIdx = Math.max(0, TRAIN_SPEED_ORDER.indexOf(trainSpeedMode));
+        if (curIdx > 0) {
+            trainSpeedMode = TRAIN_SPEED_ORDER[curIdx - 1];
+            if (trainSpeedMode === 'stop') trainRunning = false;
+        } else {
+            trainRunning = false;
+        }
+        window.playSfx && window.playSfx('click');
+        window.cribFeedback && window.cribFeedback(trainRunning ? '🛑 Braking to ' + trainSpeedMode.toUpperCase() + ' (' + TRAIN_SPEED_MPH[trainSpeedMode] + ' MPH)' : '🛑 Train braked to full STOP!');
+    } else if (action === 'center') {
+        trainLookYaw = 0; trainLookPitch = -0.06;
+        window.playSfx && window.playSfx('click');
+    } else if (action === 'exit') {
+        setCameraMode('orbit');
+        resetCamera();
+    }
+    syncTrainCabHud();
 };
 window.getCrib3DCameraState = function () {
     return {
