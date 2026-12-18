@@ -2775,10 +2775,18 @@ function openRegexLab() {
     const txtEl = wrap.querySelector('.rx-txt'), outEl = wrap.querySelector('.rx-out'), pre = wrap.querySelector('.rx-pre');
     function run() {
         try {
-            const re = new RegExp(patEl.value, flgEl.value || 'g');
-            const m = txtEl.value.match(re) || [];
+            const pat = String(patEl.value || '');
+            const flg = String(flgEl.value || 'g').replace(/[^dgimsuvy]/g, '');
+            const txt = String(txtEl.value || '');
+            if (pat.length > 200 || txt.length > 4000) {
+                outEl.style.color = '#ff5da2';
+                outEl.textContent = 'Limit: max 200-char regex and 4,000-char test text (prevents ReDoS freeze).';
+                return;
+            }
+            const re = new RegExp(pat, flg || 'g');
+            const m = txt.match(re) || [];
             outEl.style.color = '#39ff14';
-            outEl.textContent = 'MATCHES (' + m.length + '):\n' + (m.length ? m.map((v, i) => '  [' + (i + 1) + '] ' + v).join('\n') : '  (no matches)');
+            outEl.textContent = 'MATCHES (' + m.length + '):\n' + (m.length ? m.slice(0, 100).map((v, i) => '  [' + (i + 1) + '] ' + v).join('\n') : '  (no matches)');
         } catch (e) {
             outEl.style.color = '#ff5da2';
             outEl.textContent = 'Regex Syntax Error: ' + e.message;

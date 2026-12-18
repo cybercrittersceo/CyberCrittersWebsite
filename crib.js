@@ -1719,10 +1719,20 @@
         }
         function loadMp3Files(fileList) {
             if (!fileList || !fileList.length) return;
+            const audioExt = /\.(mp3|wav|ogg|m4a|flac|aac)$/i;
+            const validFiles = Array.from(fileList).filter(function (file) {
+                if (!file) return false;
+                const mime = String(file.type || '').toLowerCase();
+                return mime.indexOf('audio/') === 0 || audioExt.test(String(file.name || ''));
+            }).slice(0, 25);
+            if (!validFiles.length) {
+                cribFeedback('⚠️ Please choose valid audio files (.mp3, .wav, .ogg, .m4a).');
+                return;
+            }
             let firstNewIdx = -1;
-            Array.from(fileList).forEach(function (file) {
+            validFiles.forEach(function (file) {
                 const url = URL.createObjectURL(file);
-                const cleanTitle = file.name.replace(/\.[^.]+$/, '');
+                const cleanTitle = String(file.name || 'Track').replace(/\.[^.]+$/, '').slice(0, 80);
                 const idx = SYNTH_TRACKS.push({
                     title: '🎵 ' + cleanTitle,
                     cat: 'MY MP3s',
@@ -1737,7 +1747,7 @@
                 renderTrackList();
                 selectTrack(firstNewIdx);
                 if (!isMusicPlaying) toggleMusicPlayback();
-                cribFeedback('📂 Loaded ' + fileList.length + ' MP3 track(s) into Cyber Boombox!');
+                cribFeedback('📂 Loaded ' + validFiles.length + ' audio track(s) into Cyber Boombox!');
             }
         }
         window.loadMp3Files = loadMp3Files;

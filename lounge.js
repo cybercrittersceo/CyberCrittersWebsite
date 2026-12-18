@@ -4147,8 +4147,12 @@ const AdoptSpotlight = {
             const raw = localStorage.getItem(SPOTLIGHT_STORAGE_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (parsed && typeof parsed === 'object') {
-                    return Object.assign({}, SPOTLIGHT_DEFAULT, parsed);
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                    const clean = Object.assign({}, SPOTLIGHT_DEFAULT);
+                    Object.keys(SPOTLIGHT_DEFAULT).forEach(k => {
+                        if (typeof parsed[k] === 'string') clean[k] = parsed[k].slice(0, 1200);
+                    });
+                    return clean;
                 }
             }
         } catch (_) {}
@@ -4238,6 +4242,7 @@ const AdoptSpotlight = {
                 const img = document.createElement('img');
                 img.src = bestImg;
                 img.alt = d.name || 'Adoptable Pet';
+                img.referrerPolicy = 'no-referrer';
                 img.className = 'w-full h-full object-cover';
                 img.onerror = () => {
                     photoBox.innerHTML = '<div class="text-5xl">🐶</div><div class="font-pixel text-[8px] text-[#00f3ff] mt-2">RESCUE PUP</div>';
@@ -4284,6 +4289,7 @@ const AdoptSpotlight = {
                 const fav = document.createElement('img');
                 fav.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(hostOf(cleanUrl)) + '&sz=64';
                 fav.alt = '';
+                fav.referrerPolicy = 'no-referrer';
                 fav.className = 'w-4 h-4 rounded-sm shrink-0';
                 fav.onerror = () => { fav.style.display = 'none'; };
                 domRow.appendChild(fav);
@@ -4297,6 +4303,7 @@ const AdoptSpotlight = {
                     const pImg = document.createElement('img');
                     pImg.src = safeUrl(d.previewImage);
                     pImg.alt = 'Listing preview';
+                    pImg.referrerPolicy = 'no-referrer';
                     pImg.className = 'w-20 h-20 rounded border border-cyan-400/50 object-cover shrink-0';
                     pImg.onerror = () => { pImg.style.display = 'none'; };
                     pBody.appendChild(pImg);

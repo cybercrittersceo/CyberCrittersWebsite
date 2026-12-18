@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Article Builder — CyberCritters</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" type="image/png" href="images/Favican.png" />
@@ -186,7 +188,7 @@
                     name="cover-image"
                     type="file"
                     class="blog-input blog-input-file"
-                    accept="image/*,.gif"
+                    accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
                     data-editor-cover
                   />
                 </div>
@@ -297,7 +299,7 @@
           </aside>
         </div>
 
-        <input type="file" accept="image/*,.gif" hidden data-editor-inline-image />
+        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden data-editor-inline-image />
       </div>
     </section>
   </main>
@@ -344,6 +346,6 @@
     </div>
   </footer>
 
-  <script src="site.js?v=secfix2027"></script>
+  <script src="site.js?v=secfix2028"></script>
 </body>
 </html>

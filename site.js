@@ -1781,13 +1781,24 @@ document.addEventListener("DOMContentLoaded", function () {
         scheduleDraftSave();
       });
 
-      editable.addEventListener("paste", function () {
-        window.setTimeout(function () {
-          editable.innerHTML = sanitizeArticleMarkup(editable.innerHTML);
-          setActiveEditable(editable);
-          rememberSelection();
-          scheduleDraftSave();
-        }, 0);
+      editable.addEventListener("paste", function (event) {
+        var clip = event && event.clipboardData;
+        if (!clip) {
+          return;
+        }
+        event.preventDefault();
+        var rawHtml = clip.getData("text/html");
+        var rawText = clip.getData("text/plain");
+        var safeHtml = rawHtml
+          ? sanitizeArticleMarkup(rawHtml)
+          : escapeHtml(rawText || "").replace(/\r\n?/g, "\n").replace(/\n/g, "<br>");
+        if (safeHtml) {
+          insertHtmlAtCursor(editable, safeHtml);
+        }
+        editable.innerHTML = sanitizeArticleMarkup(editable.innerHTML);
+        setActiveEditable(editable);
+        rememberSelection();
+        scheduleDraftSave();
       });
     }
 
@@ -1871,13 +1882,22 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      if (!src) {
-        frame.innerHTML = "<div class=\"editor-image-placeholder\">Choose an image or GIF for this block.</div>";
+      frame.textContent = "";
+
+      if (!src || !isSafeUrl(src, "src")) {
+        var placeholder = document.createElement("div");
+        placeholder.className = "editor-image-placeholder";
+        placeholder.textContent = "Choose an image or GIF for this block.";
+        frame.appendChild(placeholder);
         return;
       }
 
-      frame.innerHTML =
-        "<img class=\"editor-image-preview\" src=\"" + escapeHtmlAttribute(src) + "\" alt=\"" + escapeHtmlAttribute(alt) + "\" />";
+      var img = document.createElement("img");
+      img.className = "editor-image-preview";
+      img.src = src;
+      img.alt = alt;
+      img.referrerPolicy = "no-referrer";
+      frame.appendChild(img);
     }
 
     function serializeBlocksToDraft() {
@@ -3162,14 +3182,13 @@ document.addEventListener("DOMContentLoaded", function () {
    * ------------------------------------------------------------------- */
 
   var ARTICLE_IMAGE_DIR = "images/articles/";
-  var DATA_URI_PATTERN = /data:(image\/[a-zA-Z+]+);base64,([A-Za-z0-9+/=]+)/g;
+  var DATA_URI_PATTERN = /data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+)/g;
   var IMAGE_EXTENSIONS = {
     "image/png": "png",
     "image/jpeg": "jpg",
     "image/jpg": "jpg",
     "image/gif": "gif",
     "image/webp": "webp",
-    "image/svg+xml": "svg",
     "image/avif": "avif"
   };
 
@@ -3211,8 +3230,12 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function uploadArticleImage(mime, base64) {
+    var normalizedMime = String(mime || "").toLowerCase();
+    var extension = IMAGE_EXTENSIONS[normalizedMime];
+    if (!extension) {
+      return Promise.reject(new Error("Unsupported image format. Use PNG, JPG, GIF, WEBP, or AVIF."));
+    }
     return sha1Hex(base64).then(function (digest) {
-      var extension = IMAGE_EXTENSIONS[String(mime).toLowerCase()] || "bin";
       var path = ARTICLE_IMAGE_DIR + digest.slice(0, 16) + "." + extension;
       var token = getPublishToken();
       var apiUrl =
@@ -3550,8 +3573,10 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    if (typeof file.type === "string" && file.type.indexOf("image/") !== 0) {
-      callback("Choose an image file.", null);
+    var fileType = typeof file.type === "string" ? file.type.toLowerCase() : "";
+    var fileName = typeof file.name === "string" ? file.name.toLowerCase() : "";
+    if (!IMAGE_EXTENSIONS[fileType] || /\.svgz?$/i.test(fileName)) {
+      callback("Choose a PNG, JPG, GIF, WEBP, or AVIF image (SVG files are blocked for security).", null);
       return;
     }
 
@@ -3620,7 +3645,13 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (/^https?:\/\/[^?#]+\.(gif|webp|png|jpe?g)(\?[^#]*)?(#.*)?$/i.test(raw)) {
-      return raw;
+      try {
+        parsed = new URL(raw);
+        if ((parsed.protocol === "https:" || parsed.protocol === "http:") && !parsed.username && !parsed.password) {
+          return parsed.href;
+        }
+      } catch (err) {}
+      return "";
     }
 
     try {
