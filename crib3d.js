@@ -7728,7 +7728,7 @@ const CRITTER_LOOK = {
                  coat: 0xc89262, mark: 0xf1dfc4, muzzle: 0xffeee0, nose: 0x854d3d,
                  eye: 0x3a241b, kind: 'short', fluff: 0.08,
                  personality: 'curious', toy: 'puzzle',
-                 pace: 0.85, wag: 0.18, curious: 1.2, bounce: 0.38 },
+                 pace: 1.25, wag: 0.18, curious: 1.2, bounce: 0.38 },
     bramcore:  { species: 'bear',     accent: 0xffc24d,
                  coat: 0x5b3b21, mark: 0x7a5433, muzzle: 0xbb9767, nose: 0x1b1410,
                  eye: 0x22150c, kind: 'curly', fluff: 0.30,
@@ -8378,7 +8378,9 @@ function buildCritter(id) {
                           { kind: 'short', repeat: [5, 5], nScale: 0.25, rough: 0.88 });
     const cheekMat  = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.85, transparent: true, opacity: 0.42 });
     const tongueMat = new THREE.MeshStandardMaterial({ color: 0xf46c8e, roughness: 0.35, metalness: 0.0 });
-    const noseMat   = new THREE.MeshPhysicalMaterial({ color: look.nose, roughness: 0.18, metalness: 0.02, clearcoat: 0.85, clearcoatRoughness: 0.15 });
+    const noseMat   = sp === 'husky'
+        ? new THREE.MeshBasicMaterial({ color: look.nose })
+        : new THREE.MeshPhysicalMaterial({ color: look.nose, roughness: 0.18, metalness: 0.02, clearcoat: 0.85, clearcoatRoughness: 0.15 });
     const irisTex   = makeIrisTex(sp === 'husky' ? 0x22d3ee : sp === 'cat' ? 0xc8891a : sp === 'hamster' ? 0x5b3827 : sp === 'terrier' ? 0x6b3a1c : sp === 'bear' ? 0x5c3416 : 0x261a14,
                                   sp === 'hedgehog' ? 0.62 : sp === 'cat' ? 0.70 : sp === 'terrier' ? 0.60 : 0.44,
                                   sp === 'terrier');
@@ -9389,7 +9391,7 @@ export function playCritterAction(action) {
 const GAIT = {
     terrier:  { freq: 10.5, hip: 0.52, knee: 0.70, speed: 0.80, rock: 0.045, bob: 0.016, sway: 0.10 },
     husky:    { freq:  8.4, hip: 0.58, knee: 0.74, speed: 0.86, rock: 0.055, bob: 0.020, sway: 0.12 },
-    hamster:  { freq: 14.0, hip: 0.40, knee: 0.58, speed: 0.95, rock: 0.026, bob: 0.011, sway: 0.06 },
+    hamster:  { freq: 15.5, hip: 0.44, knee: 0.62, speed: 1.15, rock: 0.026, bob: 0.011, sway: 0.06 },
     bear:     { freq:  5.4, hip: 0.44, knee: 0.52, speed: 0.46, rock: 0.105, bob: 0.026, sway: 0.18 },
     hedgehog: { freq: 13.0, hip: 0.40, knee: 0.56, speed: 0.52, rock: 0.030, bob: 0.010, sway: 0.06 }
 };
@@ -9432,11 +9434,11 @@ const BEHAVIOUR = {
         patrolRate: 1.15, startle: null
     },
     hamster: {            // Hamster - high-energy scurries with brief pauses
-        speed: 0.62, turn: 4.8, clipRate: 1.95, stride: 0.45,
-        dwell: [0.2, 0.65], roam: 0.7,
-        idleMix: [['sniff', 0.16], ['idle', 0.10], ['walk', 0.60], ['look', 0.10], ['sleep', 0.04]],
-        playClip: 'walk', playRate: 1.75, eatClip: 'eat', restClip: 'sleep', sleepClip: 'sleep',
-        patrolRate: 1.1, startle: 'sleep'
+        speed: 1.0, turn: 5.2, clipRate: 2.25, stride: 0.45,
+        dwell: [0.12, 0.42], roam: 0.7,
+        idleMix: [['sniff', 0.11], ['idle', 0.07], ['walk', 0.72], ['look', 0.07], ['sleep', 0.03]],
+        playClip: 'walk', playRate: 2.0, eatClip: 'eat', restClip: 'sleep', sleepClip: 'sleep',
+        patrolRate: 1.6, startle: 'sleep'
     },
     bramcore: {           // Brown bear cub - slow, heavy, investigates by sitting up
         speed: 0.26, turn: 1.6, clipRate: 0.80, stride: 0.95,
@@ -9974,9 +9976,9 @@ function animateCritter(t, dt) {
         if (!critterState.idleUntil || t > critterState.idleUntil) {
             const roll = Math.random();
             const quick = sp === 'hamster';
-            const wanderCutoff = quick ? 0.68 : 0.36;
-            const standCutoff = quick ? 0.78 : 0.62;
-            const sniffCutoff = quick ? 0.92 : 0.82;
+            const wanderCutoff = quick ? 0.82 : 0.36;
+            const standCutoff = quick ? 0.90 : 0.62;
+            const sniffCutoff = quick ? 0.98 : 0.82;
             if (roll < wanderCutoff) {
                 critterState.idleMode = 'wander';
                 critterState.target = pickDomeRoamPoint(p.rad);
@@ -9999,12 +10001,13 @@ function animateCritter(t, dt) {
         if (m === 'wander' && critterState.target) {
             const tx = critterState.target.x - (critterGroup.position.x - HAB.CX);
             const tz = critterState.target.z - (critterGroup.position.z - HAB.CZ);
-            const nav = steerToward(tx, tz, 0.58, 0.14);
+            const nav = steerToward(tx, tz, sp === 'hamster' ? 0.85 : 0.58, 0.14);
             if (nav.arrived) {
                 critterState.idleMode = 'sniff';
                 critterState.idleUntil = t + (sp === 'hamster' ? 0.8 + Math.random() * 0.6 : 1.8);
             } else {
-                wantGait = 0.85; gaitMul = 0.88;
+                wantGait = sp === 'hamster' ? 1.0 : 0.85;
+                gaitMul = sp === 'hamster' ? 1.0 : 0.88;
                 tailWag = 0.65 * L.wag; tailLift = 0.14;
                 headPitch = Math.sin(t * 1.4) * 0.06;
             }
