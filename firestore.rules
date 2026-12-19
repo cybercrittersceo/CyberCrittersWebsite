@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /comments/{commentId} {
+      allow read: if true;
+      // All writes go through /api/comments, which uses Firebase Admin and
+      // checks moderation, author ownership, and moderator permissions.
+      allow create, update, delete: if false;
+    }
+
+    match /moderators/{uid} {
+      allow read, write: if false;
+    }
+
+    match /commentRateLimits/{uid} {
+      allow read, write: if false;
+    }
+  }
+}

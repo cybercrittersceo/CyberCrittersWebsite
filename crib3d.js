@@ -6888,7 +6888,9 @@ function buildPodAndOrb() {
 
     const CRITTER_LABELS = {
         iggybyte:  'IGGY-BYTE',
-        kodavolt:  'KODA-VOLT',
+        kodavolt:  'BLIZZARD-BOLT',
+        gettyspaghetti: 'GETTY-SPAGHETTI',
+        hamster: 'HAMSTER-EMILY',
         bramcore:  'BRAM-CORE',
         spikenode: 'SPIKE-NODE'
     };
@@ -7648,26 +7650,22 @@ function loadModels(onStep) {
 // ---------------------------------------------------------------
 // 3D CYBERCRITTERS
 //
-// The four mascots are bespoke brand characters with no free model
+// The six mascots are bespoke brand characters with no free model
 // anywhere, so they are built from geometry using each critter's own
 // palette from CRITTER_DB. Procedural skeletal-style animation gives
 // idle breathing, blinking, head turns, walking, eating and sleeping.
 // ---------------------------------------------------------------
 /* ---------------------------------------------------------------
-   THE FOUR CYBERCRITTERS
+   THE SIX CYBERCRITTERS
 
    Same roster as CRITTER_DB in crib.js -- same ids, names and species.
-   Four DIFFERENT animals, not four dog breeds: a Boston terrier, a husky
-   pup, a bear cub and a hedgehog.
+   The roster spans dogs, a tabby cat, a bear cub, a hedgehog and a hamster.
 
-   No free realistic model exists for any of them (see CREDITS-3D.md), so
-   each is sculpted here. The approach is organic rather than mechanical:
+   The mascots are sculpted here. The approach is organic rather than mechanical:
    bodies are built from overlapping, non-uniformly scaled ellipsoids so no
    seam reads as a joint, coats use real CC0 fur normal/roughness maps, and
-   the fluffy species carry a soft translucent fur shell that gives a hairy
-   silhouette instead of a hard edge. Eyes are wet dark spheres with a
-   catchlight -- never emissive. The only cyber parts are a thin lit collar
-   and a name tag.
+   fluffy species carry a soft translucent fur shell. Each species gets its
+   own cyber details, including circuits, accessories and the hamster's outfit.
    --------------------------------------------------------------- */
 
 /* Fur material from the CC0 coat textures. 'curly' is a deep fluffy pile for
@@ -7717,10 +7715,20 @@ const CRITTER_LOOK = {
                  personality: 'energetic',   toy: 'ball',
                  pace: 1.25, wag: 1.6, curious: 0.95, bounce: 1.25 },
     kodavolt:  { species: 'husky',    accent: 0x5ad8ff,
-                 coat: 0x5b6472, mark: 0xf2f6fa, muzzle: 0xf2f6fa, nose: 0x1a1a20,
+                 coat: 0xf5f8ff, mark: 0xffffff, muzzle: 0xf6f8fc, nose: 0x1a1a20,
                  eye: 0x2e86c7, kind: 'curly', fluff: 0.34,
                  personality: 'adventurous', toy: 'bone',
                  pace: 1.15, wag: 1.1, curious: 1.2, bounce: 1.0 },
+    gettyspaghetti: { species: 'cat', accent: 0xff9d24,
+                 coat: 0xe87516, mark: 0xf59e0b, muzzle: 0xffedd5, nose: 0x9a3412,
+                 eye: 0x93c923, kind: 'short', fluff: 0.04,
+                 personality: 'curious', toy: 'ball',
+                 pace: 1.00, wag: 0.75, curious: 1.45, bounce: 0.85 },
+    hamster: { species: 'hamster', accent: 0x39ff14,
+                 coat: 0xc89262, mark: 0xf1dfc4, muzzle: 0xffeee0, nose: 0x854d3d,
+                 eye: 0x3a241b, kind: 'short', fluff: 0.08,
+                 personality: 'curious', toy: 'puzzle',
+                 pace: 0.34, wag: 0.18, curious: 1.2, bounce: 0.38 },
     bramcore:  { species: 'bear',     accent: 0xffc24d,
                  coat: 0x5b3b21, mark: 0x7a5433, muzzle: 0xbb9767, nose: 0x1b1410,
                  eye: 0x22150c, kind: 'curly', fluff: 0.30,
@@ -7743,6 +7751,10 @@ const PLAN = {
                 snout: 0.046, earH: 0.130, tail: 0.046, scale: 1.26, eyeR: 0.0215 },
     husky:    { torso: 0.102, len: 0.162, legR: 0.029, legL: 0.200, headR: 0.099,
                 snout: 0.072, earH: 0.104, tail: 0.135, scale: 1.20, eyeR: 0.0195 },
+    cat:      { torso: 0.090, len: 0.150, legR: 0.023, legL: 0.155, headR: 0.092,
+                snout: 0.043, earH: 0.090, tail: 0.125, scale: 1.22, eyeR: 0.0185 },
+    hamster:  { torso: 0.080, len: 0.088, legR: 0.018, legL: 0.095, headR: 0.072,
+                snout: 0.031, earH: 0.045, tail: 0.012, scale: 1.48, eyeR: 0.0145 },
     bear:     { torso: 0.122, len: 0.148, legR: 0.035, legL: 0.160, headR: 0.110,
                 snout: 0.060, earH: 0.060, tail: 0.026, scale: 1.16, eyeR: 0.0170 },
     hedgehog: { torso: 0.112, len: 0.110, legR: 0.019, legL: 0.090, headR: 0.070,
@@ -7794,8 +7806,8 @@ const CRITTER_MODEL_DIR = 'models/critters/';
 
 /* ---- REAL-WORLD SIZING ----------------------------------------------------
    Models are NOT squeezed to a common height any more. Each species is scaled
-   to its own documented real-world size, so a hedgehog really is a fraction of
-   a bear cub and the four read as different animals standing in one room.
+   to its own approximate or documented real-world size, so the small pets
+   remain distinct beside the larger companions.
 
    witherCm   documented shoulder/withers height (or back height for the
               hedgehog, which has no withers to speak of)
@@ -7815,11 +7827,20 @@ const CRITTER_REAL = {
         source: 'Britannica / CKC breed standard: 15-17 in (38-43 cm) at withers, 5-11 kg'
     },
     kodavolt: {
-        species: 'Siberian Husky', age: 'puppy, ~4 months',
+        species: 'White Shepsky (German Shepherd × Siberian Husky)', age: 'puppy, ~4 months',
         witherCm: 36.0, lengthCm: 52, postureK: 1.24,
-        source: 'FCI Standard 270: adult 53.5-60 cm (male) / 50.5-56 cm (female) at ' +
-                'withers. A 4-month pup is ~65% of adult withers height -- the 65% ' +
-                'figure is an assumption, the adult range is documented.'
+        source: 'Approximate puppy proportions for a white German Shepherd–Siberian Husky mix; ' +
+                'individual size varies by parent breeds.'
+    },
+    gettyspaghetti: {
+        species: 'Domestic shorthair cat', age: 'adult',
+        witherCm: 25, lengthCm: 45, postureK: 1.35,
+        source: 'Approximate adult domestic-cat proportions; individual size varies.'
+    },
+    hamster: {
+        species: 'Syrian hamster', age: 'adult',
+        witherCm: 7, lengthCm: 16, postureK: 1.15,
+        source: 'Approximate adult Syrian-hamster proportions; individual size varies.'
     },
     bramcore: {
         species: 'Brown bear cub', age: 'spring cub, ~6 months',
@@ -8162,11 +8183,11 @@ function makeSpeciesTorsoTex(sp) {
     const e = em.getContext('2d');
 
     if (sp === 'husky') {
-        // Koda-Volt: Arctic charcoal-slate back, snowy white chest/belly, electric-blue/cyan cyber lightning traces
-        d.fillStyle = '#4c5666'; d.fillRect(0, 0, W, H);
+        // Blizzard-Bolt: bright white Shepsky coat with Iggy-style glowing cyber traces
+        d.fillStyle = '#f5f8fc'; d.fillRect(0, 0, W, H);
         e.fillStyle = '#000000'; e.fillRect(0, 0, W, H);
-        // snowy white belly & lower flanks
-        d.fillStyle = '#f2f6fb';
+        // Soft silver-white belly and chest keep the all-white coat dimensional
+        d.fillStyle = '#e8eef5';
         d.beginPath(); d.ellipse(W * 0.75, H * 0.50, W * 0.22, H * 0.46, 0, 0, Math.PI * 2); d.fill();
         d.fillRect(W * 0.48, 0, W * 0.50, H * 0.24);
         const drawBolt = (cx, s) => {
@@ -8191,6 +8212,62 @@ function makeSpeciesTorsoTex(sp) {
         };
         drawBolt(W * 0.05, 1);
         drawBolt(W * 0.45, -1);
+        // A small motherboard badge at the front of the chest
+        d.fillStyle = '#d7e2ee';
+        d.fillRect(W * 0.60, H * 0.08, W * 0.23, H * 0.12);
+        d.strokeStyle = '#00f3ff'; d.lineWidth = 3;
+        d.strokeRect(W * 0.61, H * 0.09, W * 0.21, H * 0.10);
+        e.strokeStyle = '#00f3ff'; e.lineWidth = 4;
+        e.beginPath(); e.moveTo(W * 0.64, H * 0.14); e.lineTo(W * 0.77, H * 0.14); e.stroke();
+    } else if (sp === 'cat') {
+        d.fillStyle = '#e87516'; d.fillRect(0, 0, W, H);
+        e.fillStyle = '#000000'; e.fillRect(0, 0, W, H);
+        d.fillStyle = '#ffedd5';
+        d.beginPath(); d.ellipse(W * 0.75, H * 0.52, W * 0.20, H * 0.44, 0, 0, Math.PI * 2); d.fill();
+        const drawTabby = function (cx, direction) {
+            [-22, 0, 22].forEach(function (offset, index) {
+                d.strokeStyle = index === 1 ? '#9a3412' : '#b45309';
+                d.lineWidth = index === 1 ? 7 : 5;
+                d.lineCap = 'round';
+                d.beginPath();
+                d.moveTo(cx + direction * offset, H * 0.28);
+                d.lineTo(cx + direction * (offset + 7), H * 0.38);
+                d.lineTo(cx + direction * (offset - 1), H * 0.48);
+                d.stroke();
+            });
+            [[0, 0.58], [18, 0.66]].forEach(function (trace) {
+                [d, e].forEach(function (ctx, index) {
+                    ctx.strokeStyle = index ? '#00f3ff' : '#00c7d4';
+                    ctx.lineWidth = index ? 5 : 3.5;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(cx + direction * (trace[0] - 9), H * trace[1]);
+                    ctx.lineTo(cx + direction * trace[0], H * (trace[1] + 0.04));
+                    ctx.lineTo(cx + direction * (trace[0] + 12), H * (trace[1] + 0.04));
+                    ctx.stroke();
+                });
+            });
+        };
+        drawTabby(W * 0.05, 1);
+        drawTabby(W * 0.45, -1);
+    } else if (sp === 'hamster') {
+        d.fillStyle = '#c89262'; d.fillRect(0, 0, W, H);
+        e.fillStyle = '#000000'; e.fillRect(0, 0, W, H);
+        d.fillStyle = '#f1dfc4';
+        d.beginPath(); d.ellipse(W * 0.75, H * 0.52, W * 0.23, H * 0.44, 0, 0, Math.PI * 2); d.fill();
+        d.beginPath(); d.ellipse(W * 0.17, H * 0.32, W * 0.15, H * 0.27, 0, 0, Math.PI * 2); d.fill();
+        [[W * 0.06, 1], [W * 0.44, -1]].forEach(function (side) {
+            [d, e].forEach(function (ctx, index) {
+                ctx.strokeStyle = index ? '#ff00a0' : '#e83e9b';
+                ctx.lineWidth = index ? 4 : 2.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(side[0] - side[1] * 12, H * 0.48);
+                ctx.lineTo(side[0], H * 0.54);
+                ctx.lineTo(side[0] + side[1] * 14, H * 0.54);
+                ctx.stroke();
+            });
+        });
     } else if (sp === 'bear') {
         // Bram-Core: rich chestnut-brown fur, warm caramel chest/belly, golden-amber & emerald hex-circuit traces
         d.fillStyle = '#5a3920'; d.fillRect(0, 0, W, H);
@@ -8287,8 +8364,8 @@ function buildCritter(id) {
     const cheekMat  = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.85, transparent: true, opacity: 0.42 });
     const tongueMat = new THREE.MeshStandardMaterial({ color: 0xf46c8e, roughness: 0.35, metalness: 0.0 });
     const noseMat   = new THREE.MeshPhysicalMaterial({ color: look.nose, roughness: 0.18, metalness: 0.02, clearcoat: 0.85, clearcoatRoughness: 0.15 });
-    const irisTex   = makeIrisTex(sp === 'husky' ? 0x22d3ee : sp === 'terrier' ? 0x6b3a1c : sp === 'bear' ? 0x5c3416 : 0x261a14,
-                                  sp === 'hedgehog' ? 0.62 : sp === 'terrier' ? 0.60 : 0.44,
+    const irisTex   = makeIrisTex(sp === 'husky' ? 0x22d3ee : sp === 'cat' ? 0xc8891a : sp === 'hamster' ? 0x5b3827 : sp === 'terrier' ? 0x6b3a1c : sp === 'bear' ? 0x5c3416 : 0x261a14,
+                                  sp === 'hedgehog' ? 0.62 : sp === 'cat' ? 0.70 : sp === 'terrier' ? 0.60 : 0.44,
                                   sp === 'terrier');
     const eyeIrisM  = new THREE.MeshPhysicalMaterial({
         map: irisTex,
@@ -8357,7 +8434,7 @@ function buildCritter(id) {
         rump = torso;
     } else {
         // Sculpted species-specific Lathe torso + glowing flank cyber-traces
-        // for Koda-Volt (Husky), Bram-Core (Bear Cub), and Spike-Node (Hedgehog)
+        // for Blizzard-Bolt (Shepsky), Bram-Core (Bear Cub), and Spike-Node (Hedgehog)
         const sTex = makeSpeciesTorsoTex(sp);
         const dir = look.kind === 'curly' ? 'curly_teddy_natural' : 'polar_fleece';
         const spBodyMat = new THREE.MeshStandardMaterial({
@@ -8382,6 +8459,29 @@ function buildCritter(id) {
                 new THREE.Vector2(P.torso * 1.04,  P.len * 0.64),
                 new THREE.Vector2(P.torso * 0.76,  P.len * 0.98),
                 new THREE.Vector2(0.001,           P.len * 1.10)
+            ];
+        } else if (sp === 'cat') {
+            // Nimble feline frame with a tucked waist and rounded shoulders
+            prof = [
+                new THREE.Vector2(0.001, -P.len * 1.12),
+                new THREE.Vector2(P.torso * 0.55, -P.len * 1.02),
+                new THREE.Vector2(P.torso * 0.82, -P.len * 0.64),
+                new THREE.Vector2(P.torso * 0.72, -P.len * 0.12),
+                new THREE.Vector2(P.torso * 0.88,  P.len * 0.34),
+                new THREE.Vector2(P.torso * 0.98,  P.len * 0.70),
+                new THREE.Vector2(P.torso * 0.72,  P.len * 0.98),
+                new THREE.Vector2(0.001,           P.len * 1.08)
+            ];
+        } else if (sp === 'hamster') {
+            // Compact, round-backed body beneath a large cheeky head
+            prof = [
+                new THREE.Vector2(0.001, -P.len * 1.10),
+                new THREE.Vector2(P.torso * 0.72, -P.len * 0.95),
+                new THREE.Vector2(P.torso * 1.04, -P.len * 0.60),
+                new THREE.Vector2(P.torso * 1.08, -P.len * 0.10),
+                new THREE.Vector2(P.torso * 1.04,  P.len * 0.46),
+                new THREE.Vector2(P.torso * 0.78,  P.len * 0.88),
+                new THREE.Vector2(0.001,           P.len * 1.04)
             ];
         } else if (sp === 'bear') {
             // Sturdy, plush spring bear cub: broad shoulders, full cozy midsection
@@ -8411,16 +8511,37 @@ function buildCritter(id) {
         latheGeo.rotateZ(Math.PI / 2);  // aligns u=0.75 to belly (-Y), u=0.0/0.5 to flanks (±X), u=0.25 to back (+Y)
         torso = new THREE.Mesh(latheGeo, spBodyMat);
         torso.position.set(0, HIP_Y, 0);
-        torso.scale.set(sp === 'husky' ? 0.94 : 1.02, sp === 'hedgehog' ? 0.92 : 1.00, 1.0);
+        torso.scale.set(sp === 'husky' ? 0.94 : sp === 'hamster' ? 1.08 : 1.02, sp === 'hedgehog' ? 0.92 : 1.00, 1.0);
         torso.castShadow = true; torso.receiveShadow = true;
         body.add(torso);
         chest = torso;
         rump = torso;
     }
+    if (sp === 'hamster') {
+        const denim = new THREE.MeshStandardMaterial({ color: 0x245b91, roughness: 0.78, metalness: 0.02 });
+        const seam = mat.alu(0x9cc8e7);
+        const bib = box(P.torso * 1.52, P.torso * 1.08, 0.008, denim,
+                        0, HIP_Y - P.torso * 0.02, P.len * 0.86, body);
+        bib.castShadow = true;
+        [-1, 1].forEach(function (side) {
+            const strap = box(P.torso * 0.20, P.torso * 1.18, 0.007, denim,
+                              side * P.torso * 0.46, HIP_Y + P.torso * 0.48, P.len * 0.76, body);
+            strap.rotation.z = side * -0.10;
+            box(P.torso * 0.22, 0.006, 0.004, seam,
+                side * P.torso * 0.46, HIP_Y + P.torso * 0.18, P.len * 0.91, body);
+            const button = new THREE.Mesh(new THREE.SphereGeometry(0.004, 10, 8), mat.emissive(0xffd34d, 0.5));
+            button.position.set(side * P.torso * 0.46, HIP_Y + P.torso * 0.19, P.len * 0.95);
+            body.add(button);
+            strap.castShadow = false;
+        });
+        const pocket = box(P.torso * 0.72, P.torso * 0.42, 0.004, mat.metal(0x173f68, 0.45),
+                           0, HIP_Y - P.torso * 0.02, P.len * 0.91, body);
+        pocket.castShadow = false;
+    }
     torso.userData.baseSX = torso.scale.x;
     torso.userData.baseSY = torso.scale.y;
 
-    // Husky plush double-coat neck ruff / chest mane
+    // Blizzard-Bolt's plush white double-coat neck ruff / chest mane
     if (sp === 'husky') {
         for (let i = 0; i < 6; i++) {
             const a = -0.9 + (i / 5) * 1.8;
@@ -8495,6 +8616,13 @@ function buildCritter(id) {
     } else if (sp === 'husky') {
         blob(muzMat, R * 0.44, 1.04, 0.84, 1.55, 0, 0, P.snout * 0.36, muz, 20);
         blob(muzMat, R * 0.30, 1.04, 0.78, 1.08, 0, -R * 0.08, P.snout * 0.74, muz, 16);
+    } else if (sp === 'cat') {
+        blob(muzMat, R * 0.37, 1.16, 0.76, 0.82, 0, -R * 0.02, P.snout * 0.26, muz, 18);
+        [-1, 1].forEach(function (side) {
+            blob(muzMat, R * 0.26, 1.18, 0.72, 0.76, side * R * 0.24, -R * 0.09, P.snout * 0.56, muz, 14);
+        });
+    } else if (sp === 'hamster') {
+        blob(muzMat, R * 0.34, 1.08, 0.86, 0.88, 0, -R * 0.03, P.snout * 0.25, muz, 18);
     } else if (sp === 'bear') {
         blob(muzMat, R * 0.52, 1.16, 0.86, 1.24, 0, -R * 0.02, P.snout * 0.36, muz, 20);
     } else {
@@ -8535,6 +8663,26 @@ function buildCritter(id) {
             blob(markMat, R * 0.26, 1.15, 0.78, 0.65, s * R * 0.84, -R * 0.16, R * 0.24, head, 12);
         });
         blob(markMat, R * 0.22, 0.58, 1.45, 0.52, 0, R * 0.30, R * 0.74, head, 14);
+    } else if (sp === 'cat') {
+        const tabbyMat = fur(0x9a3412, { kind: 'short', repeat: [4, 4], nScale: 0.25, rough: 0.86 });
+        [-1, 0, 1].forEach(function (stripe) {
+            const browStripe = box(R * 0.12, R * 0.34, 0.004, tabbyMat,
+                stripe * R * 0.20, R * 0.60, R * 0.78, head);
+            browStripe.rotation.z = stripe * -0.12;
+        });
+        [-1, 1].forEach(function (side) {
+            for (let whisker = 0; whisker < 3; whisker += 1) {
+                const line = box(R * 0.60, 0.002, 0.002, eyeRimM,
+                    side * R * 0.74, -R * (0.25 + whisker * 0.07), R * 0.78, head);
+                line.rotation.z = side * (whisker - 1) * 0.12;
+                line.castShadow = false;
+            }
+        });
+    } else if (sp === 'hamster') {
+        [-1, 1].forEach(function (side) {
+            blob(muzMat, R * 0.38, 1.12, 0.92, 0.72,
+                side * R * 0.56, -R * 0.20, R * 0.62, head, 16);
+        });
     } else if (sp === 'bear') {
         [-1, 1].forEach(function (s) {
             blob(cheekMat, R * 0.15, 1.1, 0.78, 0.5, s * R * 0.70, -R * 0.16, R * 0.56, head, 10).castShadow = false;
@@ -8571,6 +8719,31 @@ function buildCritter(id) {
         lid.castShadow = false;
         eyes.push(e); brows.push(lid);
     });
+
+    if (sp === 'hamster') {
+        const frames = new THREE.Group();
+        const frameMat = mat.metal(0x151923, 0.28);
+        const lensMat = new THREE.MeshBasicMaterial({
+            color: 0x9deafa, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false
+        });
+        [-1, 1].forEach(function (side) {
+            const x = eyeX * side;
+            const lens = new THREE.Mesh(new THREE.CircleGeometry(eyeR * 1.42, 24), lensMat);
+            lens.position.set(x, eyeY, eyeZ + eyeR * 0.72);
+            lens.castShadow = false;
+            frames.add(lens);
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(eyeR * 1.48, eyeR * 0.14, 6, 24), frameMat);
+            rim.position.copy(lens.position);
+            frames.add(rim);
+            const arm = box(eyeR * 1.2, eyeR * 0.16, eyeR * 0.16, frameMat,
+                side * (eyeX + eyeR * 1.35), eyeY, eyeZ + eyeR * 0.62, frames);
+            arm.rotation.y = side * 0.2;
+        });
+        box(eyeX * 0.72, eyeR * 0.18, eyeR * 0.16, frameMat,
+            0, eyeY, eyeZ + eyeR * 0.72, frames);
+        head.add(frames);
+
+    }
 
     // Bram-Core's signature neon-lime holographic cyber-monocle on the right eye
     if (sp === 'bear') {
@@ -8611,6 +8784,22 @@ function buildCritter(id) {
             e.position.y = P.earH * 0.44; e.scale.z = 0.54; e.castShadow = true; pivot.add(e);
             const inner = new THREE.Mesh(new THREE.ConeGeometry(R * 0.22, P.earH * 0.74, 14), markMat);
             inner.position.set(0, P.earH * 0.40, R * 0.08); inner.scale.z = 0.40; pivot.add(inner);
+        } else if (sp === 'cat') {
+            pivot.position.set(R * 0.56 * s, R * 0.70, -R * 0.02);
+            pivot.rotation.z = -0.14 * s;
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(R * 0.32, P.earH * 1.28, 16), coatMat);
+            ear.position.y = P.earH * 0.48;
+            ear.scale.z = 0.48;
+            ear.castShadow = true;
+            pivot.add(ear);
+            const inner = new THREE.Mesh(new THREE.ConeGeometry(R * 0.20, P.earH * 0.84, 14), earPinkM);
+            inner.position.set(0, P.earH * 0.42, R * 0.07);
+            inner.scale.z = 0.36;
+            pivot.add(inner);
+        } else if (sp === 'hamster') {
+            pivot.position.set(R * 0.62 * s, R * 0.56, -R * 0.08);
+            blob(coatMat, R * 0.31, 1, 1, 0.48, 0, R * 0.10, 0, pivot, 16);
+            blob(earPinkM, R * 0.19, 1, 1, 0.36, 0, R * 0.10, R * 0.10, pivot, 12);
         } else if (sp === 'bear') {
             pivot.position.set(R * 0.70 * s, R * 0.72, -R * 0.06);
             const e = blob(coatMat, R * 0.44, 1, 1, 0.42, 0, R * 0.16, 0, pivot, 18);
@@ -8704,6 +8893,14 @@ function buildCritter(id) {
         const t3 = blob(markMat, P.tail * 0.34, 0.9, 1.35, 0.9, 0, P.tail * 0.62, P.tail * 0.16, tailMid, 12);
         t3.rotation.x = 0.55;
         tailMid.rotation.x = -1.02; tailBase.rotation.x = -0.68;
+    } else if (sp === 'cat') {
+        const stripeMat = fur(0x9a3412, { kind: 'short', repeat: [3, 3], nScale: 0.22, rough: 0.86 });
+        const t1 = new THREE.Mesh(new THREE.CapsuleGeometry(P.tail * 0.25, P.tail * 0.54, 7, 12), coatMat);
+        t1.position.y = P.tail * 0.28; t1.castShadow = true; tailBase.add(t1);
+        tailMid.position.y = P.tail * 0.52; tailBase.add(tailMid);
+        const t2 = new THREE.Mesh(new THREE.CapsuleGeometry(P.tail * 0.24, P.tail * 0.42, 7, 12), stripeMat);
+        t2.position.y = P.tail * 0.24; tailMid.add(t2);
+        tailBase.rotation.x = -1.02; tailMid.rotation.x = -0.42;
     } else if (sp === 'bear') {
         blob(coatMat, P.tail * 1.65, 1, 1, 0.85, 0, P.tail * 0.3, 0, tailBase, 12);
         tailMid.position.y = P.tail * 0.4; tailBase.add(tailMid);
@@ -9225,12 +9422,26 @@ const BEHAVIOUR = {
         playClip: 'walk', playRate: 1.75, eatClip: 'eat', restClip: 'sit', sleepClip: 'sleep',
         patrolRate: 1.5, startle: null
     },
-    kodavolt: {           // Husky - exploratory, ranges further, heavy nose use
+    kodavolt: {           // Blizzard-Bolt - curious white Shepsky, ranges and sniffs
         speed: 0.54, turn: 2.8, clipRate: 1.10, stride: 0.70,
         dwell: [1.6, 3.4], roam: 0.86,
         idleMix: [['idle', 0.20], ['look', 0.22], ['walk', 0.34], ['sniff', 0.20], ['sit', 0.04]],
         playClip: 'walk', playRate: 1.55, eatClip: 'eat', restClip: 'sit', sleepClip: 'sleep',
         patrolRate: 1.3, startle: null
+    },
+    gettyspaghetti: {    // Orange tabby - agile, observant and keen to chase
+        speed: 0.42, turn: 3.2, clipRate: 1.12, stride: 0.52,
+        dwell: [1.4, 3.1], roam: 0.74,
+        idleMix: [['idle', 0.20], ['look', 0.28], ['walk', 0.30], ['sniff', 0.12], ['sit', 0.10]],
+        playClip: 'walk', playRate: 1.45, eatClip: 'eat', restClip: 'sit', sleepClip: 'sleep',
+        patrolRate: 1.15, startle: null
+    },
+    hamster: {            // Hamster - small, quick scurries with frequent pauses
+        speed: 0.19, turn: 3.8, clipRate: 1.45, stride: 0.30,
+        dwell: [0.8, 1.8], roam: 0.46,
+        idleMix: [['sniff', 0.28], ['idle', 0.24], ['walk', 0.30], ['look', 0.12], ['sleep', 0.06]],
+        playClip: 'walk', playRate: 1.20, eatClip: 'eat', restClip: 'sleep', sleepClip: 'sleep',
+        patrolRate: 1.1, startle: 'sleep'
     },
     bramcore: {           // Brown bear cub - slow, heavy, investigates by sitting up
         speed: 0.26, turn: 1.6, clipRate: 0.80, stride: 0.95,

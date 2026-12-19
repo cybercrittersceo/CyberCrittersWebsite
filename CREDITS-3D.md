@@ -78,13 +78,12 @@ No free photorealistic model exists for these, so they are modelled in code in
 - Room shell: floor, walls with thickness, skirting, dado rail, ceiling rafters,
   string fairy lights
 
-## The four CyberCritter mascots
+## The six CyberCritter mascots
 
-Iggy-Byte, Koda-Volt, Bram-Core and Spike-Node are bespoke brand characters.
-No free model of a "cyber Boston terrier" (or the other three) exists on any
-CC0 source, so each is built from geometry in `buildCritter()` using that
-critter's own palette, with procedural animation for breathing, blinking,
-head-turns, playing, eating and sleeping.
+Iggy-Byte, Blizzard-Bolt, Getty-Spaghetti, Hamster-Emily, Bram-Core and Spike-Node
+are bespoke brand characters. The site builds them from geometry in
+`buildCritter()` using individual species palettes and procedural animation.
+Hamster-Emily wears sculpted denim overalls and cyber glasses.
 
 A commissioned or Blender-authored rigged GLB would look better; the hook is
 already there — drop a `.glb` in `models/critters/` and load it in
@@ -99,20 +98,20 @@ purpose, including commercial work."* Verified 2026-11-12.
 
 ## Animal models: what was searched, and why none were used
 
-The four mascots are still built from geometry. This was not a shortcut -- these
+The mascots are still built from geometry. This was not a shortcut -- these
 sources were searched first, on 2026-11-13:
 
 | Source | Result |
 |---|---|
 | Poly Haven (521 CC0 models) | **No animals of any kind.** The only creature is `street_rat`; the rest are furniture, props and statues. |
-| Khronos glTF Sample Assets | One CC0 animal, `Fox` -- a stylised low-poly fox with Survey/Walk/Run clips. Wrong species for all four, and not realistic. |
+| Khronos glTF Sample Assets | One CC0 animal, `Fox` -- a stylised low-poly fox with Survey/Walk/Run clips. Wrong species for the six current mascots, and not realistic. |
 | Sketchfab | **Suitable CC-BY models do exist** (e.g. "Boston terrier dog." 15k tris, "Husky Puppy" 8.6k tris, "Beary cub" 10.7k tris). Downloading needs an authenticated account: `GET /v3/models/{uid}/download` returns **HTTP 401** without OAuth. |
 | Poly Pizza | API requires a key (`HTTP 401`). |
 | Quaternius / KayKit CC0 packs | No auth-free direct download endpoint found. |
 
-So no free, directly-downloadable, realistic model exists for a Boston terrier,
-husky, bear cub or hedgehog. The characters are sculpted in `crib3d.js` using
-the CC0 coat textures above for real fur normal/roughness detail.
+The existing search covered a Boston terrier, husky, bear cub and hedgehog;
+those legacy characters use sculpted geometry in `crib3d.js`. Getty-Spaghetti
+and the Hamster are also sculpted in code, not downloaded as external models.
 
 **These are stylised animals, not photoreal ones.** The honest route to
 photorealism is the Sketchfab CC-BY models listed above, which need the account
@@ -120,8 +119,9 @@ holder to download them (attribution would then be required in this file).
 
 ## Realistic animal models — pending manual download
 
-`models/critters/MANIFEST.md` lists verified CC0 / CC-BY realistic models for
-all four characters, with author, licence, triangle count and page URL.
+`models/critters/MANIFEST.md` lists verified CC0 / CC-BY realistic candidates
+for the legacy dog, bear and hedgehog models, with author, licence, triangle
+count and page URL.
 Sketchfab gates downloads behind a signed-in account, so those files must be
 fetched manually; `crib3d.js` picks them up automatically once present and
 falls back to the sculpted critters until then. **CC-BY models require the
@@ -132,7 +132,8 @@ author to be credited here once installed.**
 No free model exists for these, so they are built from geometry in `crib3d.js`
 with PBR materials:
 
-- **The four CyberCritters** (IGGY-BYTE, KODA-VOLT, BRAM-CORE, SPIKE-NODE) -
+- **The six CyberCritters** (IGGY-BYTE, BLIZZARD-BOLT, GETTY-SPAGHETTI,
+  HAMSTER-EMILY, BRAM-CORE, SPIKE-NODE) -
   bespoke brand characters, procedurally rigged.
 - **Personality toys** - tennis-byte ball, cyber chew-bone, plush rest pad,
   holo puzzle cube.

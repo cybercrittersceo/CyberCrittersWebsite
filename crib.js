@@ -8,7 +8,7 @@
    ============================================================ */
 
 // -----------------------------------------------------------------
-        // 1. CYBER-CRITTERS ROSTER (BOSTON TERRIER, HUSKY, BEAR CUB, HEDGEHOG)
+        // 1. CYBER-CRITTERS ROSTER
         // -----------------------------------------------------------------
         const CRITTER_DB = [
             {
@@ -67,39 +67,40 @@
             },
             {
                 id: 'kodavolt',
-                name: 'KODA-VOLT',
+                name: 'BLIZZARD-BOLT',
                 icon: '🐺',
-                type: 'CYBER HUSKY PUP',
+                type: 'WHITE CYBER SHEPSKY PUP',
                 cost: 100,
                 unlocked: true,
-                quote: 'Awooo-byte! Arctic frost-firewall online — tracking zero-day packets!',
+                quote: 'Awooo-byte! White-fur firewall online — tracking zero-day packets!',
                 svg: `
                     <g>
-                        <circle cx="45" cy="36" r="34" fill="rgba(12, 25, 46, 0.85)" stroke="#00f3ff" stroke-width="2.5"/>
-                        <!-- Pointed Fluffy Husky Ears -->
-                        <polygon points="20,26 15,3 35,16" fill="#334155" stroke="#00f3ff" stroke-width="2"/>
+                        <circle cx="45" cy="36" r="34" fill="rgba(15, 25, 44, 0.88)" stroke="#00f3ff" stroke-width="2.5"/>
+                        <!-- White Shepsky ears and soft silver inner fur -->
+                        <polygon points="20,26 15,3 35,16" fill="#f8fafc" stroke="#00f3ff" stroke-width="2"/>
                         <polygon points="22,23 19,8 31,17" fill="#cbd5e1"/>
-                        <polygon points="70,26 75,3 55,16" fill="#334155" stroke="#00f3ff" stroke-width="2"/>
+                        <polygon points="70,26 75,3 55,16" fill="#f8fafc" stroke="#00f3ff" stroke-width="2"/>
                         <polygon points="68,23 71,8 59,17" fill="#cbd5e1"/>
-                        <!-- Cyber Husky Chest & Fluff -->
-                        <path d="M25,46 L29,66 L61,66 L65,46 Z" fill="#334155" stroke="#00f3ff" stroke-width="2"/>
-                        <polygon points="35,47 45,63 55,47" fill="#f8fafc"/>
-                        <!-- Husky Head -->
-                        <ellipse cx="45" cy="30" rx="22" ry="18" fill="#334155" stroke="#00f3ff" stroke-width="2"/>
-                        <!-- Classic Husky White Facial Mask -->
-                        <path d="M28,30 C28,20 38,20 45,26 C52,20 62,20 62,30 C62,41 55,46 45,46 C35,46 28,41 28,30 Z" fill="#f8fafc"/>
-                        <!-- Piercing Ice-Blue Cyber Husky Eyes -->
+                        <!-- Snow-white cyber chest -->
+                        <path d="M25,46 L29,66 L61,66 L65,46 Z" fill="#f8fafc" stroke="#00f3ff" stroke-width="2"/>
+                        <path d="M35,49 L39,58 L45,53 L51,61 L56,49" fill="none" stroke="#39ff14" stroke-width="2.2"/>
+                        <circle cx="45" cy="58" r="2.5" fill="#ff00a0"/>
+                        <!-- White Shepsky head and pale mask -->
+                        <ellipse cx="45" cy="30" rx="22" ry="18" fill="#f8fafc" stroke="#00f3ff" stroke-width="2"/>
+                        <path d="M28,30 C28,20 38,20 45,26 C52,20 62,20 62,30 C62,41 55,46 45,46 C35,46 28,41 28,30 Z" fill="#e8eef5"/>
+                        <path d="M31,23 L38,25 L41,29 M59,23 L52,25 L49,29" fill="none" stroke="#00f3ff" stroke-width="1.8"/>
+                        <!-- Piercing ice-blue cyber eyes -->
                         <circle cx="35" cy="29" r="5" fill="#00f3ff" stroke="#0f172a" stroke-width="1.5"/>
                         <circle cx="35" cy="29" r="2.2" fill="#090414"/>
                         <circle cx="33.5" cy="27.5" r="1.2" fill="#ffffff"/>
                         <circle cx="55" cy="29" r="5" fill="#00f3ff" stroke="#0f172a" stroke-width="1.5"/>
                         <circle cx="55" cy="29" r="2.2" fill="#090414"/>
                         <circle cx="53.5" cy="27.5" r="1.2" fill="#ffffff"/>
-                        <!-- Nose & Happy Husky Grin -->
+                        <!-- Nose and happy grin -->
                         <polygon points="41,35 49,35 45,40" fill="#0f172a"/>
                         <path d="M38,41 Q45,46 52,41" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
                         <path d="M42,43 Q45,49 48,43" fill="#ff00a0"/>
-                        <!-- Glowing Neon Collar -->
+                        <!-- Glowing cyber collar -->
                         <path d="M27,46 Q45,52 63,46" fill="none" stroke="#39ff14" stroke-width="3.5"/>
                         <circle cx="45" cy="49" r="4" fill="#00f3ff" stroke="#ffffff" stroke-width="1.2"/>
                     </g>
@@ -181,6 +182,71 @@
                         <!-- Cute Little Paws -->
                         <ellipse cx="32" cy="49" rx="5" ry="3.5" fill="#fde68a" stroke="#00f3ff" stroke-width="1.2"/>
                         <ellipse cx="58" cy="49" rx="5" ry="3.5" fill="#fde68a" stroke="#00f3ff" stroke-width="1.2"/>
+                    </g>
+                `
+            },
+            {
+                id: 'gettyspaghetti',
+                name: 'GETTY-SPAGHETTI',
+                icon: '🐱',
+                type: 'CYBER ORANGE TABBY CAT',
+                cost: 250,
+                unlocked: true,
+                quote: 'Purr-otected! Tabby traces synced and whisker sensors online.',
+                svg: `
+                    <g>
+                        <circle cx="45" cy="36" r="34" fill="rgba(43, 21, 12, 0.88)" stroke="#ff9d24" stroke-width="2.5"/>
+                        <path d="M24,26 L19,4 L38,17 Z" fill="#f59e0b" stroke="#00f3ff" stroke-width="2"/>
+                        <path d="M66,26 L71,4 L52,17 Z" fill="#f59e0b" stroke="#00f3ff" stroke-width="2"/>
+                        <path d="M26,21 L23,10 L33,18 M64,21 L67,10 L57,18" fill="#f9a8d4"/>
+                        <ellipse cx="45" cy="32" rx="23" ry="20" fill="#f59e0b" stroke="#00f3ff" stroke-width="2"/>
+                        <path d="M31,24 L37,29 M45,20 L45,27 M59,24 L53,29" stroke="#9a3412" stroke-width="3" stroke-linecap="round"/>
+                        <ellipse cx="35" cy="31" rx="4.5" ry="5.5" fill="#a3e635" stroke="#422006" stroke-width="1.2"/>
+                        <ellipse cx="55" cy="31" rx="4.5" ry="5.5" fill="#a3e635" stroke="#422006" stroke-width="1.2"/>
+                        <ellipse cx="35" cy="31" rx="1.5" ry="3.8" fill="#090414"/>
+                        <ellipse cx="55" cy="31" rx="1.5" ry="3.8" fill="#090414"/>
+                        <path d="M37,37 Q45,33 53,37 L50,43 Q45,47 40,43 Z" fill="#fff1d6"/>
+                        <path d="M42,37 L48,37 L45,40 Z" fill="#422006"/>
+                        <path d="M45,40 Q41,45 37,42 M45,40 Q49,45 53,42" fill="none" stroke="#422006" stroke-width="1.5"/>
+                        <path d="M38,40 L17,36 M38,43 L16,45 M52,40 L73,36 M52,43 L74,45" stroke="#fef3c7" stroke-width="1.4"/>
+                        <path d="M29,51 Q45,58 61,51" fill="none" stroke="#00f3ff" stroke-width="3"/>
+                        <path d="M37,54 L41,60 L45,55 L49,60 L53,54" fill="none" stroke="#39ff14" stroke-width="2"/>
+                        <circle cx="45" cy="55" r="3" fill="#111827" stroke="#ff00a0" stroke-width="1.5"/>
+                    </g>
+                `
+            },
+            {
+                id: 'hamster',
+                name: 'HAMSTER-EMILY',
+                icon: '🐹',
+                type: 'CYBER HAMSTER',
+                cost: 300,
+                unlocked: true,
+                quote: 'Tunnel network secured. Specs and denim overalls all in spec.',
+                svg: `
+                    <g>
+                        <circle cx="45" cy="36" r="34" fill="rgba(35, 25, 18, 0.9)" stroke="#39ff14" stroke-width="2.5"/>
+                        <circle cx="27" cy="22" r="9" fill="#b77949" stroke="#00f3ff" stroke-width="1.8"/>
+                        <circle cx="27" cy="22" r="4.5" fill="#f9a8a8"/>
+                        <circle cx="63" cy="22" r="9" fill="#b77949" stroke="#00f3ff" stroke-width="1.8"/>
+                        <circle cx="63" cy="22" r="4.5" fill="#f9a8a8"/>
+                        <ellipse cx="45" cy="36" rx="21" ry="19" fill="#ead7bd" stroke="#f59e0b" stroke-width="1.8"/>
+                        <ellipse cx="34" cy="38" rx="8" ry="7" fill="#f5c5b5"/>
+                        <ellipse cx="56" cy="38" rx="8" ry="7" fill="#f5c5b5"/>
+                        <circle cx="36" cy="32" r="4" fill="#211711"/>
+                        <circle cx="54" cy="32" r="4" fill="#211711"/>
+                        <circle cx="35" cy="31" r="1.2" fill="#fff"/>
+                        <circle cx="53" cy="31" r="1.2" fill="#fff"/>
+                        <circle cx="45" cy="38" r="3" fill="#854d3d"/>
+                        <path d="M42,42 Q45,45 48,42" fill="none" stroke="#6b3f32" stroke-width="1.4"/>
+                        <circle cx="36" cy="32" r="6.3" fill="none" stroke="#161923" stroke-width="1.6"/>
+                        <circle cx="54" cy="32" r="6.3" fill="none" stroke="#161923" stroke-width="1.6"/>
+                        <path d="M42,32 L48,32 M29.7,30 L25,28 M60.3,30 L65,28" stroke="#161923" stroke-width="1.6"/>
+                        <path d="M30,51 L34,45 L56,45 L60,51 L58,68 L32,68 Z" fill="#2563a6" stroke="#00f3ff" stroke-width="2"/>
+                        <path d="M34,47 L37,55 L41,54 L45,59 L49,54 L53,55 L56,47" fill="none" stroke="#fbbf24" stroke-width="2"/>
+                        <rect x="39" y="57" width="12" height="7" rx="1" fill="#1e3a5f" stroke="#93c5fd" stroke-width="1"/>
+                        <circle cx="36" cy="49" r="1.7" fill="#fff01f"/>
+                        <circle cx="54" cy="49" r="1.7" fill="#fff01f"/>
                     </g>
                 `
             }
@@ -419,8 +485,11 @@
 
             const listEl = document.getElementById('blogListView');
             const readerEl = document.getElementById('blogReaderView');
+            const contentEl = document.getElementById('blog-window-content');
             listEl.classList.add('hidden');
             readerEl.classList.remove('hidden');
+            readerEl.classList.add('blog-window-reader');
+            contentEl.classList.add('blog-window-article-open');
 
             readerEl.innerHTML = `
                 <div class="flex items-center justify-between border-b border-cyan-500/40 pb-2">
@@ -429,7 +498,7 @@
                 </div>
                 <iframe id="cribArticleFrame" title="${escAttr(post.title)}"
                         class="w-full rounded border border-cyan-500/40 bg-white"
-                        style="height:70vh;" loading="lazy" referrerpolicy="same-origin"
+                        style="height:0;max-height:none;" loading="lazy" referrerpolicy="same-origin"
                         src="article.html?id=${encodeURIComponent(post.id)}"></iframe>
             `;
             const backBtn = readerEl.querySelector('[data-close-room-article]');
@@ -438,21 +507,20 @@
 
         function closeRoomArticle() {
             const frame = document.getElementById('cribArticleFrame');
-            if (frame) frame.src = 'about:blank';
+            if (frame) {
+                frame.src = 'about:blank';
+                frame.remove();
+            }
+            const contentEl = document.getElementById('blog-window-content');
+            const readerEl = document.getElementById('blogReaderView');
+            if (contentEl) contentEl.classList.remove('blog-window-article-open');
+            if (readerEl) {
+                readerEl.classList.remove('blog-window-reader');
+                readerEl.replaceChildren();
+            }
             renderBlogPosts();
         }
         window.closeRoomArticle = closeRoomArticle;
-
-        /* The framed article reports its own height so the room window scrolls
-           the piece as one page instead of nesting a second scrollbar. */
-        window.addEventListener('message', function (event) {
-            if (event.origin !== window.location.origin) return;
-            const frame = document.getElementById('cribArticleFrame');
-            if (!frame || event.source !== frame.contentWindow) return;
-            const h = event.data && event.data.cribArticleHeight;
-            if (typeof h !== 'number' || !Number.isFinite(h) || h <= 0) return;
-            frame.style.height = Math.max(320, Math.min(h + 24, 20000)) + 'px';
-        });
 
         function completeBlogChecklistItem(checkbox) {
             if (checkbox.checked && !checkbox.dataset.rewarded) {
@@ -2018,16 +2086,143 @@
             win.classList.remove('hidden');
             bringToFront(winId);
             clampWindowIntoView(win);
+            if (winId === 'win-blog') {
+                win.classList.remove('blog-window-minimized');
+                syncBlogWindowControls(win);
+            }
             if (winId === 'win-adopt') renderAdoptPodList();
             if (winId === 'win-blog') renderBlogPosts();
             if (winId === 'win-cert') updateCustomCertPreview();
         }
 
-        function closeWindow(winId) {
+        async function closeWindow(winId) {
             playSfx('click');
             const win = document.getElementById(winId);
-            if (win) win.classList.add('hidden');
+            if (win) {
+                if (winId === 'win-blog' && (blogFullscreenElement() === win || win.classList.contains('blog-window-fullscreen-fallback'))) {
+                    try {
+                        await leaveBlogFullscreen(win);
+                    } catch (error) {
+                        console.warn('[blog] Could not close while full-screen mode is active.', error);
+                        if (window.showToast) window.showToast('Press Escape to exit full-screen mode before closing.');
+                        return;
+                    }
+                }
+                if (winId === 'win-blog') closeRoomArticle();
+                win.classList.add('hidden');
+                if (winId === 'win-blog') {
+                    win.classList.remove('blog-window-minimized', 'blog-window-maximized', 'blog-window-fullscreen-fallback');
+                    syncBlogWindowControls(win);
+                }
+            }
         }
+
+        function syncBlogWindowControls(win) {
+            const target = win || document.getElementById('win-blog');
+            if (!target) return;
+            const minimize = target.querySelector('[data-blog-window-minimize]');
+            const maximize = target.querySelector('[data-blog-window-maximize]');
+            const fullscreen = target.querySelector('[data-blog-window-fullscreen]');
+            const isMinimized = target.classList.contains('blog-window-minimized');
+            const isMaximized = target.classList.contains('blog-window-maximized');
+            const isFullscreen = document.fullscreenElement === target
+                || document.webkitFullscreenElement === target
+                || target.classList.contains('blog-window-fullscreen-fallback');
+            if (minimize) {
+                minimize.setAttribute('aria-expanded', String(!isMinimized));
+                minimize.setAttribute('aria-label', isMinimized ? 'Restore blog window' : 'Minimize blog window');
+                minimize.title = isMinimized ? 'Restore' : 'Minimize';
+                minimize.textContent = isMinimized ? '□' : '_';
+            }
+            if (maximize) {
+                maximize.setAttribute('aria-pressed', String(isMaximized));
+                maximize.setAttribute('aria-label', isMaximized ? 'Restore blog window size' : 'Maximize blog window');
+                maximize.title = isMaximized ? 'Restore size' : 'Maximize';
+                maximize.textContent = isMaximized ? '❐' : '□';
+            }
+            if (fullscreen) {
+                fullscreen.setAttribute('aria-pressed', String(isFullscreen));
+                fullscreen.setAttribute('aria-label', isFullscreen ? 'Exit blog full-screen mode' : 'Enter blog full-screen mode');
+                fullscreen.title = isFullscreen ? 'Exit full screen' : 'Full screen';
+            }
+        }
+
+        function blogFullscreenElement() {
+            return document.fullscreenElement || document.webkitFullscreenElement || null;
+        }
+
+        async function leaveBlogFullscreen(win) {
+            if (blogFullscreenElement() === win) {
+                const exitFullscreen = document.exitFullscreen || document.webkitExitFullscreen;
+                if (!exitFullscreen) throw new Error('The browser cannot exit full-screen mode.');
+                await exitFullscreen.call(document);
+            }
+            win.classList.remove('blog-window-fullscreen-fallback');
+        }
+
+        async function toggleBlogWindowFullscreen() {
+            const win = document.getElementById('win-blog');
+            if (!win) return;
+            const nativeFullscreen = blogFullscreenElement() === win;
+            const fallbackFullscreen = win.classList.contains('blog-window-fullscreen-fallback');
+            if (nativeFullscreen || fallbackFullscreen) {
+                try {
+                    await leaveBlogFullscreen(win);
+                } catch (error) {
+                    console.warn('[blog] Could not exit browser full-screen mode.', error);
+                    if (window.showToast) window.showToast('Press Escape to exit full-screen mode.');
+                }
+            } else {
+                win.classList.remove('blog-window-minimized');
+                const requestFullscreen = win.requestFullscreen || win.webkitRequestFullscreen;
+                if (requestFullscreen) {
+                    try {
+                        await requestFullscreen.call(win);
+                    } catch (error) {
+                        console.warn('[blog] Browser full-screen was unavailable; using the full-screen window instead.', error);
+                        win.classList.add('blog-window-fullscreen-fallback');
+                        if (window.showToast) window.showToast('Using full-screen window mode.');
+                    }
+                } else {
+                    win.classList.add('blog-window-fullscreen-fallback');
+                }
+            }
+            bringToFront('win-blog');
+            syncBlogWindowControls(win);
+        }
+        window.toggleBlogWindowFullscreen = toggleBlogWindowFullscreen;
+
+        async function toggleBlogWindowMinimized() {
+            const win = document.getElementById('win-blog');
+            if (!win) return;
+            const minimizing = !win.classList.contains('blog-window-minimized');
+            if (minimizing && (blogFullscreenElement() === win || win.classList.contains('blog-window-fullscreen-fallback'))) {
+                try {
+                    await leaveBlogFullscreen(win);
+                } catch (error) {
+                    console.warn('[blog] Could not minimize while full-screen mode is active.', error);
+                    if (window.showToast) window.showToast('Press Escape to exit full-screen mode before minimizing.');
+                    return;
+                }
+            }
+            win.classList.toggle('blog-window-minimized', minimizing);
+            if (minimizing) win.classList.remove('blog-window-maximized');
+            syncBlogWindowControls(win);
+        }
+        window.toggleBlogWindowMinimized = toggleBlogWindowMinimized;
+
+        document.addEventListener('fullscreenchange', function () { syncBlogWindowControls(); });
+        document.addEventListener('webkitfullscreenchange', function () { syncBlogWindowControls(); });
+
+        function toggleBlogWindowMaximized() {
+            const win = document.getElementById('win-blog');
+            if (!win) return;
+            win.classList.remove('blog-window-minimized');
+            win.classList.toggle('blog-window-maximized');
+            bringToFront('win-blog');
+            syncBlogWindowControls(win);
+        }
+        window.toggleBlogWindowMaximized = toggleBlogWindowMaximized;
 
         // A window's CSS places it at a percentage of the viewport, which can
         // sit a 640px panel mostly off the side of a 390px phone. Pull any
@@ -2067,6 +2262,7 @@
             if (e.target.tagName === 'BUTTON') return;
             const win = document.getElementById(winId);
             if (!win) return;
+            if (winId === 'win-blog' && win.classList.contains('blog-window-maximized')) return;
             const point = e.touches ? e.touches[0] : e;
             bringToFront(winId);
             dragTarget = win;

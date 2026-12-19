@@ -267,7 +267,7 @@ window.openCyberGP = function () { CyberGP.open(); };
    repeatedly does nothing after the first serve.
    ===================================================================== */
 const DRINKS = [
-    { id: 'pawvolt',  name: 'PAW-VOLT ENERGY', colour: '#00f3ff', foam: '#cffafe', note: 'electric blue-razz // zero sugar', boost: 8 },
+    { id: 'pawvolt',  name: 'PAW-VOLT ENERGY', colour: '#00f3ff', foam: '#cffafe', note: 'electric blue-razz // zero sugar // zero proof', boost: 8 },
     { id: 'bytefizz', name: 'BYTE-FIZZ LIME',  colour: '#39ff14', foam: '#dcfce7', note: 'cyber citrus-lime // zero proof',  boost: 7 },
     { id: 'iggyberry',name: 'IGGY-BERRY BLAST',colour: '#ff00a0', foam: '#fce7f3', note: 'neon wild-berry // zero proof',    boost: 8 },
     { id: 'critbrew', name: 'CRITTER-BREW',    colour: '#fff01f', foam: '#fef9c3', note: 'vanilla-ginger cola // zero proof',boost: 6 },
@@ -509,7 +509,7 @@ const COURSES = {
         ]
     },
     kodavolt: {
-        label: 'HUSKY · DISTANCE & SCENT COURSE',
+        label: 'WHITE SHEPSKY · DISTANCE & SCENT COURSE',
         kind: 'agility',
         why: 'A working breed that ranges: longer legs between stations and real nose work.',
         action: 'train',
@@ -518,6 +518,30 @@ const COURSES = {
             { n: 'SCENT GATE',    t: 2.2, clip: 'train' },
             { n: 'A-FRAME CLIMB', t: 2.0, clip: 'play' },
             { n: 'HANDLER RECALL', t: 1.8, clip: 'pet' }
+        ]
+    },
+    gettyspaghetti: {
+        label: 'ORANGE TABBY · FELINE ENRICHMENT TRAIL',
+        kind: 'enrichment',
+        why: 'A cat-friendly route built around stalking, low platforms and toy chasing.',
+        action: 'play',
+        stations: [
+            { n: 'FEATHER-TOY STALK', t: 2.4, clip: 'play' },
+            { n: 'LOW PERCH HOP',    t: 2.0, clip: 'train' },
+            { n: 'TUNNEL INSPECTION',t: 2.2, clip: 'train' },
+            { n: 'TREAT PUZZLE',     t: 1.8, clip: 'feed' }
+        ]
+    },
+    hamster: {
+        label: 'HAMSTER-EMILY · FORAGE & TUNNEL CIRCUIT',
+        kind: 'enrichment',
+        why: 'A small-animal course focused on foraging, sheltered tunnels and gentle exploration.',
+        action: 'play',
+        stations: [
+            { n: 'SEED FORAGE',       t: 2.2, clip: 'feed' },
+            { n: 'WIDE TUNNEL RUN',   t: 2.0, clip: 'train' },
+            { n: 'NESTING CHECK',     t: 2.4, clip: 'rest' },
+            { n: 'SUNFLOWER REWARD',  t: 1.8, clip: 'feed' }
         ]
     },
     bramcore: {
@@ -546,7 +570,8 @@ const COURSES = {
     }
 };
 const PET_NAMES = {
-    iggybyte: 'IGGY-BYTE', kodavolt: 'KODA-VOLT',
+    iggybyte: 'IGGY-BYTE', kodavolt: 'BLIZZARD-BOLT',
+    gettyspaghetti: 'GETTY-SPAGHETTI', hamster: 'HAMSTER-EMILY',
     bramcore: 'BRAM-CORE', spikenode: 'SPIKE-NODE'
 };
 
@@ -561,7 +586,7 @@ const Agility = {
 
         b.appendChild(head('PET AGILITY & ENRICHMENT CENTER', 'text-[#b4ff5a]'));
 
-        // --- pick an animal (the four that already live in the room)
+        // --- pick an animal from the room roster
         const pick = el('div', 'grid grid-cols-2 sm:grid-cols-4 gap-2');
         Object.keys(COURSES).forEach((id) => {
             const p = el('button', 'rounded border p-2 font-pixel text-[8px] transition-colors');
@@ -1487,7 +1512,9 @@ window.openCollectibles = function () { Collectibles.open(); };
    ===================================================================== */
 const CLAW_PRIZES = [
     { id: 'iggy',   name: 'MINI IGGY-BYTE',    icon: '🐶', col: '#00f3ff', rim: '#ff00a0', r: 17 },
-    { id: 'koda',   name: 'MINI KODA-VOLT',    icon: '🐺', col: '#38bdf8', rim: '#e0f2fe', r: 17 },
+    { id: 'koda',   name: 'MINI BLIZZARD-BOLT', icon: '🐺', col: '#38bdf8', rim: '#e0f2fe', r: 17 },
+    { id: 'getty',  name: 'MINI GETTY-SPAGHETTI', icon: '🐱', col: '#f97316', rim: '#fde68a', r: 17 },
+    { id: 'hamster',name: 'MINI HAMSTER-EMILY',  icon: '🐹', col: '#39ff14', rim: '#00f3ff', r: 16 },
     { id: 'bram',   name: 'MINI BRAM-CORE',    icon: '🐻', col: '#f59e0b', rim: '#39ff14', r: 18 },
     { id: 'spike',  name: 'MINI SPIKE-NODE',   icon: '🦔', col: '#ec4899', rim: '#00f3ff', r: 16 },
     { id: 'orb',    name: 'CYBER DATA ORB',    icon: '🔵', col: '#06b6d4', rim: '#a5f3fc', r: 16 },
@@ -2937,7 +2964,9 @@ window.openMiniFridge = function () { MiniFridge.open(); };
    ===================================================================== */
 const SMASH_FIGHTERS = [
     { id: 'iggy',  name: 'IGGY-BYTE',  col: '#00f3ff', accent: '#ff00a0', spd: 215, jmp: 390, pwr: 1.05, icon: '🐶' },
-    { id: 'koda',  name: 'KODA-VOLT',  col: '#38bdf8', accent: '#facc15', spd: 235, jmp: 410, pwr: 0.98, icon: '🐺' },
+    { id: 'koda',  name: 'BLIZZARD-BOLT', col: '#e0f2fe', accent: '#00f3ff', spd: 235, jmp: 410, pwr: 0.98, icon: '🐺' },
+    { id: 'getty', name: 'GETTY-SPAGHETTI', col: '#f97316', accent: '#fff01f', spd: 250, jmp: 425, pwr: 0.92, icon: '🐱' },
+    { id: 'hamster', name: 'HAMSTER-EMILY', col: '#c89262', accent: '#39ff14', spd: 220, jmp: 390, pwr: 1.02, icon: '🐹' },
     { id: 'bram',  name: 'BRAM-CORE',  col: '#f59e0b', accent: '#39ff14', spd: 185, jmp: 365, pwr: 1.22, icon: '🐻' },
     { id: 'spike', name: 'SPIKE-NODE', col: '#a855f7', accent: '#39ff14', spd: 225, jmp: 400, pwr: 1.08, icon: '🦔' }
 ];

@@ -198,6 +198,91 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
     eq(r.rover, true, 'the rover scan hook is still there');
   });
 
+  await it('all six critters render in the habitat and appear in the adoption roster', async () => {
+    const r = await page.eval(() => {
+      const ids = ['iggybyte', 'kodavolt', 'gettyspaghetti', 'hamster', 'bramcore', 'spikenode'];
+      let scene = window.crib3d.objects.values().next().value;
+      while (scene && scene.parent) scene = scene.parent;
+      window.openWindow('win-adopt');
+      const roster = document.getElementById('adoptListContainer').textContent;
+      const rendered = ids.map(id => {
+        window.setCritter3D(id);
+        const group = scene && scene.getObjectByName('critter');
+        let meshes = 0;
+        if (group) group.traverse(o => { if (o.isMesh) meshes++; });
+        return { id, meshes };
+      });
+      return { roster, rendered };
+    });
+    for (const name of ['BLIZZARD-BOLT', 'GETTY-SPAGHETTI', 'HAMSTER-EMILY']) {
+      ok(r.roster.includes(name), 'missing from adoption roster: ' + name);
+    }
+    for (const pet of r.rendered) {
+      ok(pet.meshes > 20, pet.id + ' did not build a complete 3D critter');
+    }
+  });
+
+  await it('opening an article keeps the blog window bounded and the iframe inside it', async () => {
+    await page.waitFor(() => Array.isArray(window.cribArticles) && window.cribArticles.length > 0,
+                       { timeout: 120000, label: 'blog articles' });
+    const r = await page.eval(() => {
+      window.openWindow('win-blog');
+      const readButton = document.querySelector('#blogListView [data-blog-read-id]');
+      if (readButton) readButton.click();
+      const win = document.getElementById('win-blog');
+      const content = document.getElementById('blog-window-content');
+      const frame = document.getElementById('cribArticleFrame');
+      const rect = frame && frame.getBoundingClientRect();
+      const winRect = win.getBoundingClientRect();
+      return {
+        opened: !!frame,
+        frameHeight: rect ? rect.height : 0,
+        contentHeight: content.clientHeight,
+        contentScrollHeight: content.scrollHeight,
+        contentOverflow: getComputedStyle(content).overflowY,
+        windowFits: winRect.top >= 0 && winRect.bottom <= window.innerHeight + 1
+      };
+    });
+    eq(r.opened, true, 'the article iframe opened');
+    gt(r.frameHeight, 100, 'the article has a usable bounded reading viewport');
+    ok(r.frameHeight <= r.contentHeight, 'the iframe escaped its window');
+    ok(r.contentScrollHeight <= r.contentHeight + 1, 'article mode leaves content overflowing its window');
+    eq(r.contentOverflow, 'hidden', 'the outer window does not become the article scroller');
+    eq(r.windowFits, true, 'the blog window extends beyond the viewport');
+  });
+
+  await it('the blog close button unloads its article and reopens cleanly', async () => {
+    const r = await page.eval(() => {
+      document.querySelector('[aria-label="Close blog window"]').click();
+      const win = document.getElementById('win-blog');
+      const content = document.getElementById('blog-window-content');
+      const reader = document.getElementById('blogReaderView');
+      const closed = {
+        hidden: win.classList.contains('hidden'),
+        display: getComputedStyle(win).display,
+        frameRemoved: !document.getElementById('cribArticleFrame'),
+        articleModeRemoved: !content.classList.contains('blog-window-article-open'),
+        readerHidden: reader.classList.contains('hidden'),
+        readerEmpty: reader.childElementCount === 0
+      };
+      window.openWindow('win-blog');
+      return {
+        closed,
+        reopened: !win.classList.contains('hidden'),
+        reopenedWithoutReader: !document.getElementById('cribArticleFrame')
+          && reader.classList.contains('hidden')
+      };
+    });
+    eq(r.closed.hidden, true, 'X closes the entire blog window');
+    eq(r.closed.display, 'none', 'the closed blog window is no longer rendered');
+    eq(r.closed.frameRemoved, true, 'the article iframe was discarded');
+    eq(r.closed.articleModeRemoved, true, 'the article layout was reset');
+    eq(r.closed.readerHidden, true, 'the reader was hidden');
+    eq(r.closed.readerEmpty, true, 'the reader DOM was cleared');
+    eq(r.reopened, true, 'the blog window can be opened again');
+    eq(r.reopenedWithoutReader, true, 'reopening starts at the article list');
+  });
+
   /* Run while the page is still idle: no lounge panel has been opened yet, so
      the main thread is only carrying the 3D render loop. Walking the scene
      after eight panels are up times out under a software renderer. */
