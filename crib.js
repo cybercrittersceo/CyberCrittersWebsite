@@ -226,29 +226,39 @@
                 svg: `
                     <g>
                         <circle cx="45" cy="36" r="34" fill="rgba(35, 25, 18, 0.9)" stroke="#39ff14" stroke-width="2.5"/>
-                        <circle cx="27" cy="22" r="9" fill="#b77949" stroke="#00f3ff" stroke-width="1.8"/>
-                        <circle cx="27" cy="22" r="4.5" fill="#f9a8a8"/>
-                        <circle cx="63" cy="22" r="9" fill="#b77949" stroke="#00f3ff" stroke-width="1.8"/>
-                        <circle cx="63" cy="22" r="4.5" fill="#f9a8a8"/>
-                        <ellipse cx="45" cy="36" rx="21" ry="19" fill="#ead7bd" stroke="#f59e0b" stroke-width="1.8"/>
-                        <ellipse cx="34" cy="38" rx="8" ry="7" fill="#f5c5b5"/>
-                        <ellipse cx="56" cy="38" rx="8" ry="7" fill="#f5c5b5"/>
-                        <circle cx="36" cy="32" r="4" fill="#211711"/>
-                        <circle cx="54" cy="32" r="4" fill="#211711"/>
-                        <circle cx="35" cy="31" r="1.2" fill="#fff"/>
-                        <circle cx="53" cy="31" r="1.2" fill="#fff"/>
-                        <circle cx="45" cy="38" r="3" fill="#854d3d"/>
-                        <path d="M42,42 Q45,45 48,42" fill="none" stroke="#6b3f32" stroke-width="1.4"/>
-                        <circle cx="36" cy="32" r="6.3" fill="none" stroke="#161923" stroke-width="1.6"/>
-                        <circle cx="54" cy="32" r="6.3" fill="none" stroke="#161923" stroke-width="1.6"/>
-                        <path d="M42,32 L48,32 M29.7,30 L25,28 M60.3,30 L65,28" stroke="#161923" stroke-width="1.6"/>
-                        <ellipse cx="45" cy="58" rx="18" ry="10.5" fill="#c89262" stroke="#f59e0b" stroke-width="1.8"/>
-                        <ellipse cx="45" cy="58" rx="9" ry="7" fill="#f1dfc4"/>
-                        <ellipse cx="34" cy="66" rx="4.5" ry="2.5" fill="#b77949"/>
-                        <ellipse cx="56" cy="66" rx="4.5" ry="2.5" fill="#b77949"/>
-                        <path d="M28,57 L24,57 L24,62 M62,57 L66,57 L66,62" fill="none" stroke="#00f3ff" stroke-width="1.5"/>
-                        <circle cx="24" cy="64" r="1.4" fill="#39ff14"/>
-                        <circle cx="66" cy="64" r="1.4" fill="#39ff14"/>
+                        <!-- Compact ears tucked cleanly inside ring -->
+                        <circle cx="30.5" cy="22.5" r="6.8" fill="#b77949" stroke="#00f3ff" stroke-width="1.6"/>
+                        <circle cx="30.5" cy="22.5" r="3.4" fill="#f9a8a8"/>
+                        <circle cx="59.5" cy="22.5" r="6.8" fill="#b77949" stroke="#00f3ff" stroke-width="1.6"/>
+                        <circle cx="59.5" cy="22.5" r="3.4" fill="#f9a8a8"/>
+                        <!-- Plump body wearing denim overalls -->
+                        <ellipse cx="45" cy="52.5" rx="13.5" ry="9.5" fill="#c89262" stroke="#f59e0b" stroke-width="1.5"/>
+                        <path d="M32.5,51 Q45,53.5 57.5,51 L56.5,58.5 Q45,62.5 33.5,58.5 Z" fill="#2e598f" stroke="#1e3a5f" stroke-width="1.1"/>
+                        <rect x="38.5" y="47.2" width="13" height="6.8" rx="1.6" fill="#3566a3" stroke="#1e3a5f" stroke-width="1"/>
+                        <path d="M35.5,45.5 L39.5,48.5 M54.5,45.5 L50.5,48.5" fill="none" stroke="#3566a3" stroke-width="2.3" stroke-linecap="round"/>
+                        <circle cx="40.3" cy="49.2" r="1.1" fill="#e5b34b"/>
+                        <circle cx="49.7" cy="49.2" r="1.1" fill="#e5b34b"/>
+                        <path d="M41.8,54.2 L48.2,54.2 L47.6,57.5 Q45,58.6 42.4,57.5 Z" fill="#274c7a" stroke="#e2a84b" stroke-width="0.7"/>
+                        <!-- Cute paws tucked neatly inside ring -->
+                        <ellipse cx="36" cy="60.2" rx="3.6" ry="2.1" fill="#b77949" stroke="#7c4f2b" stroke-width="0.8"/>
+                        <ellipse cx="54" cy="60.2" rx="3.6" ry="2.1" fill="#b77949" stroke="#7c4f2b" stroke-width="0.8"/>
+                        <!-- Subtle cyber brackets safely inside the green circle -->
+                        <path d="M30.5,51.5 L28,51.5 L28,55.5 M59.5,51.5 L62,51.5 L62,55.5" fill="none" stroke="#00f3ff" stroke-width="1.3" stroke-linecap="round"/>
+                        <circle cx="28" cy="56.8" r="1.2" fill="#39ff14"/>
+                        <circle cx="62" cy="56.8" r="1.2" fill="#39ff14"/>
+                        <!-- Round cheeky head + cyber glasses -->
+                        <ellipse cx="45" cy="34.5" rx="17" ry="15" fill="#ead7bd" stroke="#f59e0b" stroke-width="1.6"/>
+                        <ellipse cx="36" cy="36.2" rx="6.2" ry="5.4" fill="#f5c5b5"/>
+                        <ellipse cx="54" cy="36.2" rx="6.2" ry="5.4" fill="#f5c5b5"/>
+                        <circle cx="37.8" cy="31.5" r="3.2" fill="#211711"/>
+                        <circle cx="52.2" cy="31.5" r="3.2" fill="#211711"/>
+                        <circle cx="37" cy="30.6" r="1" fill="#fff"/>
+                        <circle cx="51.4" cy="30.6" r="1" fill="#fff"/>
+                        <circle cx="45" cy="36.2" r="2.4" fill="#854d3d"/>
+                        <path d="M42.5,39.4 Q45,41.8 47.5,39.4" fill="none" stroke="#6b3f32" stroke-width="1.3" stroke-linecap="round"/>
+                        <circle cx="37.8" cy="31.5" r="5.1" fill="none" stroke="#161923" stroke-width="1.5"/>
+                        <circle cx="52.2" cy="31.5" r="5.1" fill="none" stroke="#161923" stroke-width="1.5"/>
+                        <path d="M42.9,31.5 L47.1,31.5 M32.7,30.2 L29.2,28.8 M57.3,30.2 L60.8,28.8" stroke="#161923" stroke-width="1.5" stroke-linecap="round"/>
                     </g>
                 `
             }
@@ -831,6 +841,7 @@
 
             const editIdEl = document.getElementById('tipEditIdInput');
             const captionEl = document.getElementById('tipCaptionInput');
+            const descEl = document.getElementById('tipDescInput');
             const imgUrlEl = document.getElementById('tipImageInput');
             const fileEl = document.getElementById('tipImageFileInput');
             const heading = document.getElementById('tipFormHeading');
@@ -839,6 +850,7 @@
 
             if (editIdEl) editIdEl.value = tip.id || '';
             if (captionEl) captionEl.value = tip.caption || '';
+            if (descEl) descEl.value = tip.description || '';
             if (fileEl) fileEl.value = '';
             if (heading) heading.textContent = 'EDIT IGGY TIP';
             if (submitBtn) submitBtn.textContent = 'SAVE CHANGES';
@@ -961,7 +973,9 @@
                     return;
                 }
                 const filtered = IGGY_TIPS.filter(function (tip) {
-                    return !query || String(tip.caption || '').toLowerCase().includes(query);
+                    return !query ||
+                        String(tip.caption || '').toLowerCase().includes(query) ||
+                        String(tip.description || '').toLowerCase().includes(query);
                 });
                 if (!filtered.length) {
                     tipsEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50">No Iggy Tips posted yet.</div>`;
@@ -975,6 +989,7 @@
                                     ${isSafeImageSrc(tip.imageSrc) ? `<img src="${escAttr(tip.imageSrc)}" alt="${escAttr(tip.imageAlt || tip.caption || 'Iggy Tip')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full aspect-[3/4] object-cover"/>` : ''}
                                     <figcaption class="p-2.5 space-y-1.5">
                                         <div class="font-pixel text-[10px] text-[#00f3ff] leading-snug">${escHtml(tip.caption || '')}</div>
+                                        ${tip.description ? `<p class="text-xs text-gray-300 leading-relaxed whitespace-pre-line">${escHtml(tip.description)}</p>` : ''}
                                         ${tip.dateLabel ? `<div class="text-[11px] text-gray-400 font-silk">${escHtml(tip.dateLabel)}</div>` : ''}
                                         ${adminUnlocked() && tip.id ? `
                                             <div class="flex flex-wrap justify-end gap-1.5 pt-1">
@@ -1159,6 +1174,7 @@
             if (!adminUnlocked()) return;
             const editId = (document.getElementById('tipEditIdInput')?.value || '').trim();
             const caption = (document.getElementById('tipCaptionInput')?.value || '').trim();
+            const description = (document.getElementById('tipDescInput')?.value || '').trim();
             const urlFieldVal = (document.getElementById('tipImageInput')?.value || '').trim();
             const fileInput = document.getElementById('tipImageFileInput');
             const photoFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
@@ -1211,6 +1227,7 @@
                 }
                 const updatedEntry = Object.assign({}, existing, {
                     caption: caption,
+                    description: description,
                     imageSrc: imageSrc,
                     imageAlt: caption
                 });
@@ -1220,6 +1237,7 @@
                 const entry = {
                     id: 'tip-' + Date.now(),
                     caption: caption,
+                    description: description,
                     imageSrc: imageSrc,
                     imageAlt: caption,
                     isoDate: now.toISOString().slice(0, 10),
