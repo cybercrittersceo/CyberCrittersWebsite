@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createCommentHandler, moderationContent, moderateComment, validCommentBody } from "../api/comments.mjs";
+import {
+  createCommentHandler,
+  moderationContent,
+  moderateComment,
+  parseFirebaseServiceAccount,
+  validCommentBody
+} from "../api/comments.mjs";
 
 function createFakeDatabase() {
   const records = new Map();
@@ -81,6 +87,22 @@ test("comment body limits retain the supported compact photo format", () => {
   assert.equal(validCommentBody("x".repeat(1501)), false);
   assert.equal(validCommentBody("Caption\n[pic:data:image/webp;base64,AAAA]"), true);
   assert.equal(validCommentBody("x".repeat(1601) + "\n[pic:data:image/webp;base64,AAAA]"), false);
+});
+
+test("Firebase service accounts accept JSON and base64 JSON with escaped private-key newlines", () => {
+  const credentials = {
+    project_id: "test-project",
+    client_email: "service@example.test",
+    private_key: "line one\\nline two"
+  };
+  const json = JSON.stringify(credentials);
+
+  assert.equal(parseFirebaseServiceAccount(json).private_key, "line one\nline two");
+  assert.equal(
+    parseFirebaseServiceAccount(Buffer.from(json).toString("base64")).private_key,
+    "line one\nline two"
+  );
+  assert.throws(() => parseFirebaseServiceAccount("not-json-or-base64"), /valid JSON or base64/);
 });
 
 test("the server rejects obvious repeated and link-heavy spam", async () => {
@@ -176,13 +198,13 @@ test("the server writes only after moderation and enforces per-identity rate lim
   });
   const res = responseStub();
 
-  await handler(request({
+  await handler(request(JSON.stringify({
     action: "create",
     id: "comment-123",
     articleId: "article-1",
     author: "CuriousOtter42",
     body: "A friendly comment."
-  }), res);
+  })), res);
   assert.equal(res.statusCode, 201);
   assert.equal(records.get("comments/comment-123").authorKey, "anonymous-reader");
   assert.equal(moderationCalls, 1);
@@ -269,7 +291,8 @@ test("a failed moderation attempt does not rate-limit a later valid comment", as
   });
 
   const previousErrorLogger = console.error;
-  console.error = () => {};
+  const loggedErrors = [];
+  console.error = (...args) => loggedErrors.push(args);
   try {
     const unavailable = responseStub();
     await handler(request({
@@ -281,6 +304,8 @@ test("a failed moderation attempt does not rate-limit a later valid comment", as
     }), unavailable);
     assert.equal(unavailable.statusCode, 503);
     assert.equal(records.has("commentRateLimits/anonymous-reader"), false);
+    assert.equal(loggedErrors[0][1], "provider unavailable");
+    assert.match(loggedErrors[0][2], /provider unavailable/);
 
     moderationAvailable = true;
     const retry = responseStub();
