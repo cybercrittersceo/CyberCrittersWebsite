@@ -549,13 +549,171 @@
         }
         window.setBlogCategory = setBlogCategory;
 
+        let dogFormUploadedDataUrl = '';
+        let dogFormProcessedFile = null;
+        let dogFormPhotoRemoved = false;
+
+        function updateDogPhotoPreview(src, note) {
+            const wrap = document.getElementById('dogPhotoPreviewWrap');
+            const img = document.getElementById('dogPhotoPreviewImg');
+            const noteEl = document.getElementById('dogPhotoPreviewNote');
+            const removeBtn = document.getElementById('dogRemovePhotoBtn');
+            if (!wrap || !img) return;
+            if (src && isSafeImageSrc(src)) {
+                img.src = src;
+                wrap.style.display = 'block';
+                if (noteEl) noteEl.textContent = note || 'Photo ready to show in post.';
+                if (removeBtn) removeBtn.style.display = 'inline-block';
+            } else {
+                img.removeAttribute('src');
+                wrap.style.display = 'none';
+                if (noteEl) noteEl.textContent = '';
+                if (removeBtn) removeBtn.style.display = 'none';
+            }
+        }
+
+        function clearDogFormPhoto() {
+            dogFormUploadedDataUrl = '';
+            dogFormProcessedFile = null;
+            dogFormPhotoRemoved = true;
+            const urlInput = document.getElementById('dogImageInput');
+            const fileInput = document.getElementById('dogImageFileInput');
+            if (urlInput) urlInput.value = '';
+            if (fileInput) fileInput.value = '';
+            updateDogPhotoPreview('', '');
+        }
+        window.clearDogFormPhoto = clearDogFormPhoto;
+
+        async function handleDogPhotoFileChange(ev) {
+            const file = ev && ev.target && ev.target.files && ev.target.files[0] ? ev.target.files[0] : null;
+            const status = document.getElementById('dogAdminStatus');
+            if (!file) return;
+            dogFormUploadedDataUrl = '';
+            dogFormProcessedFile = null;
+            if (status) status.textContent = 'Processing photo\u2026';
+            try {
+                const dataUrl = await readDogPhotoFileAsDataUrl(file);
+                dogFormUploadedDataUrl = dataUrl;
+                dogFormProcessedFile = file;
+                dogFormPhotoRemoved = false;
+                const urlInput = document.getElementById('dogImageInput');
+                if (urlInput) urlInput.value = '';
+                updateDogPhotoPreview(dataUrl, 'Uploaded photo attached — will display in post.');
+                if (status) status.textContent = '';
+            } catch (err) {
+                if (status) status.textContent = (err && err.message) || 'Could not process image.';
+            }
+        }
+        window.handleDogPhotoFileChange = handleDogPhotoFileChange;
+
+        function handleDogPhotoUrlInput() {
+            const url = (document.getElementById('dogImageInput')?.value || '').trim();
+            if (url) {
+                dogFormUploadedDataUrl = '';
+                dogFormProcessedFile = null;
+                dogFormPhotoRemoved = false;
+                const fileInput = document.getElementById('dogImageFileInput');
+                if (fileInput) fileInput.value = '';
+                if (isSafeImageSrc(url)) {
+                    updateDogPhotoPreview(url, 'Photo URL ready — will display in post.');
+                } else {
+                    updateDogPhotoPreview('', '');
+                }
+            } else if (!dogFormUploadedDataUrl) {
+                updateDogPhotoPreview('', '');
+            }
+        }
+        window.handleDogPhotoUrlInput = handleDogPhotoUrlInput;
+
+        function resetDogFormToNew() {
+            const form = document.getElementById('dogAdminForm');
+            if (form) form.reset();
+            const editIdEl = document.getElementById('dogEditIdInput');
+            const heading = document.getElementById('dogFormHeading');
+            const submitBtn = document.getElementById('dogFormSubmitBtn');
+            const status = document.getElementById('dogAdminStatus');
+            if (editIdEl) editIdEl.value = '';
+            if (heading) heading.textContent = 'NEW REAL-LIFE DOG ADOPTION LISTING';
+            if (submitBtn) submitBtn.textContent = 'PUBLISH DOG';
+            if (status) status.textContent = '';
+            dogFormUploadedDataUrl = '';
+            dogFormProcessedFile = null;
+            dogFormPhotoRemoved = false;
+            updateDogPhotoPreview('', '');
+        }
+
+        function openEditAdoptionDog(dogId) {
+            if (!adminUnlocked()) return;
+            const dog = ADOPTION_DOGS.find(function (d) { return d.id === dogId; });
+            if (!dog) return;
+            if (currentBlogTab !== 'adoptions') {
+                switchBlogTab('adoptions');
+            }
+            const form = document.getElementById('dogAdminForm');
+            if (!form) return;
+
+            const editIdEl = document.getElementById('dogEditIdInput');
+            const titleEl = document.getElementById('dogTitleInput');
+            const descEl = document.getElementById('dogDescInput');
+            const linkEl = document.getElementById('dogLinkInput');
+            const imgUrlEl = document.getElementById('dogImageInput');
+            const fileEl = document.getElementById('dogImageFileInput');
+            const adoptedEl = document.getElementById('dogAdoptedInput');
+            const heading = document.getElementById('dogFormHeading');
+            const submitBtn = document.getElementById('dogFormSubmitBtn');
+            const status = document.getElementById('dogAdminStatus');
+
+            if (editIdEl) editIdEl.value = dog.id || '';
+            if (titleEl) titleEl.value = dog.title || '';
+            if (descEl) descEl.value = dog.description || '';
+            if (linkEl) linkEl.value = dog.linkUrl || '';
+            if (fileEl) fileEl.value = '';
+            if (adoptedEl) adoptedEl.checked = Boolean(dog.adopted);
+            if (heading) heading.textContent = 'EDIT DOG ADOPTION LISTING';
+            if (submitBtn) submitBtn.textContent = 'SAVE CHANGES';
+            if (status) status.textContent = '';
+
+            dogFormProcessedFile = null;
+            dogFormPhotoRemoved = false;
+            const existingSrc = String(dog.imageSrc || '').trim();
+            if (/^data:image\//i.test(existingSrc)) {
+                dogFormUploadedDataUrl = existingSrc;
+                if (imgUrlEl) imgUrlEl.value = '';
+                updateDogPhotoPreview(existingSrc, 'Current uploaded photo — upload a new file, paste a URL, or click Remove.');
+            } else if (existingSrc) {
+                dogFormUploadedDataUrl = '';
+                if (imgUrlEl) imgUrlEl.value = existingSrc;
+                updateDogPhotoPreview(existingSrc, 'Current photo URL — replace or click Remove.');
+            } else {
+                dogFormUploadedDataUrl = '';
+                if (imgUrlEl) imgUrlEl.value = '';
+                updateDogPhotoPreview('', '');
+            }
+
+            form.classList.remove('hidden');
+            form.style.display = 'block';
+            try { form.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+        }
+        window.openEditAdoptionDog = openEditAdoptionDog;
+
         function toggleDogForm(force) {
             const form = document.getElementById('dogAdminForm');
             if (!form || !adminUnlocked()) return;
             const currentlyHidden = form.style.display === 'none' || form.classList.contains('hidden');
             const show = typeof force === 'boolean' ? force : currentlyHidden;
+            if (show) {
+                if (currentBlogTab !== 'adoptions') {
+                    switchBlogTab('adoptions');
+                }
+                resetDogFormToNew();
+            } else {
+                resetDogFormToNew();
+            }
             form.classList.remove('hidden');
             form.style.display = show ? 'block' : 'none';
+            if (show) {
+                try { form.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+            }
         }
         window.toggleDogForm = toggleDogForm;
 
@@ -679,13 +837,14 @@
                                 ${badge}
                                 ${dog.dateLabel ? `<span class="text-xs text-gray-400 font-silk">${escHtml(dog.dateLabel)}</span>` : ''}
                             </div>
-                            ${isSafeImageSrc(dog.imageSrc) ? `<img src="${escAttr(dog.imageSrc)}" alt="${escAttr(dog.imageAlt || dog.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full max-h-56 object-cover rounded border border-cyan-500/40"/>` : ''}
+                            ${isSafeImageSrc(dog.imageSrc) ? `<img src="${escAttr(dog.imageSrc)}" alt="${escAttr(dog.imageAlt || dog.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full max-h-72 object-contain bg-black/60 rounded border border-cyan-500/40"/>` : ''}
                             <h3 class="font-pixel text-xs text-[#fff01f] leading-snug">${escHtml(dog.title)}</h3>
-                            <p class="text-sm text-gray-300 leading-relaxed">${escHtml(dog.description)}</p>
+                            <p class="text-sm text-gray-300 leading-relaxed whitespace-pre-line">${escHtml(dog.description)}</p>
                             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                                 ${isSafeExternalLink(dog.linkUrl) ? `<a href="${escAttr(dog.linkUrl)}" target="_blank" rel="noopener noreferrer" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">VIEW ADOPTION PAGE \u2197</a>` : '<span></span>'}
                                 ${adminUnlocked() ? `
                                     <div class="flex flex-wrap gap-1.5">
+                                        <button type="button" data-dog-edit-id="${escAttr(dog.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">EDIT</button>
                                         <button type="button" data-dog-toggle-id="${escAttr(dog.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] ${adopted ? 'text-[#39ff14]' : 'text-[#ff00a0]'}">
                                             ${adopted ? 'MARK AVAILABLE' : 'MARK ADOPTED'}
                                         </button>
@@ -699,6 +858,8 @@
                 if (!adoptEl._adoptDelegated) {
                     adoptEl._adoptDelegated = true;
                     adoptEl.addEventListener('click', function (ev) {
+                        const editBtn = ev.target.closest && ev.target.closest('[data-dog-edit-id]');
+                        if (editBtn) { openEditAdoptionDog(editBtn.getAttribute('data-dog-edit-id')); return; }
                         const toggleBtn = ev.target.closest && ev.target.closest('[data-dog-toggle-id]');
                         if (toggleBtn) { toggleDogAdopted(toggleBtn.getAttribute('data-dog-toggle-id')); return; }
                         const delBtn = ev.target.closest && ev.target.closest('[data-dog-delete-id]');
@@ -817,10 +978,11 @@
         async function submitAdoptionDog(ev) {
             ev.preventDefault();
             if (!adminUnlocked()) return;
+            const editId = (document.getElementById('dogEditIdInput')?.value || '').trim();
             const title = (document.getElementById('dogTitleInput')?.value || '').trim();
             const description = (document.getElementById('dogDescInput')?.value || '').trim();
             const linkUrl = (document.getElementById('dogLinkInput')?.value || '').trim();
-            let imageSrc = (document.getElementById('dogImageInput')?.value || '').trim();
+            const urlFieldVal = (document.getElementById('dogImageInput')?.value || '').trim();
             const fileInput = document.getElementById('dogImageFileInput');
             const photoFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
             const adopted = Boolean(document.getElementById('dogAdoptedInput')?.checked);
@@ -830,42 +992,77 @@
                 if (status) status.textContent = 'Enter a valid https:// adoption page link.';
                 return;
             }
-            if (photoFile) {
+
+            let imageSrc = '';
+            if (photoFile && photoFile !== dogFormProcessedFile) {
                 if (status) status.textContent = 'Processing photo\u2026';
                 try {
-                    imageSrc = await readDogPhotoFileAsDataUrl(photoFile);
+                    dogFormUploadedDataUrl = await readDogPhotoFileAsDataUrl(photoFile);
+                    dogFormProcessedFile = photoFile;
+                    dogFormPhotoRemoved = false;
                 } catch (err) {
-                    if (status) status.textContent = err.message || 'Could not process image.';
+                    if (status) status.textContent = (err && err.message) || 'Could not process image.';
                     return;
                 }
-            } else if (imageSrc && !isSafeImageSrc(imageSrc)) {
-                if (status) status.textContent = 'Photo URL must be an https:// URL or relative image path.';
-                return;
+            }
+
+            if (dogFormUploadedDataUrl) {
+                imageSrc = dogFormUploadedDataUrl;
+            } else if (urlFieldVal) {
+                if (!isSafeImageSrc(urlFieldVal)) {
+                    if (status) status.textContent = 'Photo URL must be an https:// URL or relative image path.';
+                    return;
+                }
+                imageSrc = urlFieldVal;
+            } else if (!dogFormPhotoRemoved && editId) {
+                const prev = ADOPTION_DOGS.find(function (d) { return d.id === editId; });
+                imageSrc = prev && prev.imageSrc ? prev.imageSrc : '';
             }
 
             const now = new Date();
-            const entry = {
-                id: 'dog-' + Date.now(),
-                title: title,
-                description: description,
-                imageSrc: imageSrc,
-                imageAlt: title,
-                linkUrl: linkUrl,
-                adopted: adopted,
-                isoDate: now.toISOString().slice(0, 10),
-                dateLabel: now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-            };
-            const next = [entry].concat(ADOPTION_DOGS);
-            if (status) status.textContent = 'Publishing to GitHub\u2026';
+            let next;
+            let commitMsg;
+            if (editId) {
+                const existing = ADOPTION_DOGS.find(function (d) { return d.id === editId; });
+                if (!existing) {
+                    if (status) status.textContent = 'Could not find that listing to update.';
+                    return;
+                }
+                const updatedEntry = Object.assign({}, existing, {
+                    title: title,
+                    description: description,
+                    imageSrc: imageSrc,
+                    imageAlt: title,
+                    linkUrl: linkUrl,
+                    adopted: adopted,
+                    editedAt: now.toISOString()
+                });
+                next = ADOPTION_DOGS.map(function (d) { return d.id === editId ? updatedEntry : d; });
+                commitMsg = 'Edit adoption listing: ' + title;
+            } else {
+                const entry = {
+                    id: 'dog-' + Date.now(),
+                    title: title,
+                    description: description,
+                    imageSrc: imageSrc,
+                    imageAlt: title,
+                    linkUrl: linkUrl,
+                    adopted: adopted,
+                    isoDate: now.toISOString().slice(0, 10),
+                    dateLabel: now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+                };
+                next = [entry].concat(ADOPTION_DOGS);
+                commitMsg = 'Add adoption listing: ' + title;
+            }
+
+            if (status) status.textContent = editId ? 'Saving changes to GitHub\u2026' : 'Publishing to GitHub\u2026';
             try {
-                await saveAdoptionsToGitHub(next, 'Add adoption listing: ' + title);
+                await saveAdoptionsToGitHub(next, commitMsg);
                 ADOPTION_DOGS = next;
-                ev.target.reset();
-                if (status) status.textContent = '';
                 toggleDogForm(false);
                 renderBlogPosts();
             } catch (err) {
-                if (status) status.textContent = err && err.message ? err.message : 'Publish failed.';
+                if (status) status.textContent = (err && err.message) || 'Save failed.';
             }
         }
         window.submitAdoptionDog = submitAdoptionDog;

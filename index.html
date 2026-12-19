@@ -764,28 +764,53 @@
                     </div>
                 </div>
 
-                <!-- Admin: Add Adoption Dog Form (visible only when unlocked + toggled) -->
+                <!-- Admin: Add / Edit Adoption Dog Form (visible only when unlocked + toggled) -->
                 <form id="dogAdminForm" onsubmit="submitAdoptionDog(event)" style="display:none;"
-                      class="bg-[#120b24] border border-[#fff01f]/60 rounded p-3 space-y-2">
-                    <div class="font-pixel text-[9px] text-[#fff01f]">NEW REAL-LIFE DOG ADOPTION LISTING</div>
-                    <input id="dogTitleInput" type="text" required maxlength="120" placeholder="Dog name / title *"
-                           class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-xs text-white" />
-                    <textarea id="dogDescInput" required rows="3" maxlength="1000" placeholder="Description (age, breed, personality, location...) *"
-                              class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-xs text-white"></textarea>
-                    <input id="dogLinkInput" type="url" required placeholder="Adoption page link (https://...) *"
-                           class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-xs text-white" />
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <input id="dogImageInput" type="text" placeholder="Photo URL (optional, https://... or images/...)"
-                               class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-xs text-white" />
-                        <input id="dogImageFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
-                               class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-[11px] text-cyan-200" />
+                      class="bg-[#120b24] border border-[#fff01f]/60 rounded p-3 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div id="dogFormHeading" class="font-pixel text-[9px] text-[#fff01f]">NEW REAL-LIFE DOG ADOPTION LISTING</div>
+                        <button type="button" onclick="toggleDogForm(false)" class="font-pixel text-[8px] text-gray-400 hover:text-white">✕</button>
                     </div>
+                    <input id="dogEditIdInput" type="hidden" value="" />
+                    <input id="dogTitleInput" type="text" required maxlength="120" placeholder="Dog name / title *"
+                           class="w-full bg-black border border-cyan-400 px-2 py-1.5 rounded text-xs text-white" />
+                    <textarea id="dogDescInput" required rows="3" maxlength="1000" placeholder="Description (age, breed, personality, location...) *"
+                              class="w-full bg-black border border-cyan-400 px-2 py-1.5 rounded text-xs text-white"></textarea>
+                    <input id="dogLinkInput" type="url" required placeholder="Adoption page link (https://...) *"
+                           class="w-full bg-black border border-cyan-400 px-2 py-1.5 rounded text-xs text-white" />
+
+                    <!-- Photo section: upload from device or paste URL + live preview -->
+                    <div class="bg-black/50 border border-cyan-500/40 rounded p-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-pixel text-[8px] text-[#00f3ff]">DOG PICTURE (OPTIONAL)</span>
+                            <button type="button" id="dogRemovePhotoBtn" onclick="clearDogFormPhoto()" style="display:none;"
+                                    class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-red-400">REMOVE PHOTO</button>
+                        </div>
+                        <div id="dogPhotoPreviewWrap" style="display:none;" class="space-y-1">
+                            <img id="dogPhotoPreviewImg" src="" alt="Dog photo preview"
+                                 class="w-full max-h-48 object-contain bg-black/70 rounded border border-cyan-500/40" />
+                            <div id="dogPhotoPreviewNote" class="text-[11px] text-[#39ff14] font-silk"></div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <label class="block space-y-1">
+                                <span class="block text-[10px] text-cyan-300 font-silk">Upload photo from device:</span>
+                                <input id="dogImageFileInput" type="file" accept="image/*" onchange="handleDogPhotoFileChange(event)"
+                                       class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-[11px] text-cyan-200" />
+                            </label>
+                            <label class="block space-y-1">
+                                <span class="block text-[10px] text-cyan-300 font-silk">Or paste photo URL:</span>
+                                <input id="dogImageInput" type="text" oninput="handleDogPhotoUrlInput()" placeholder="https://... or images/..."
+                                       class="w-full bg-black border border-cyan-400 px-2 py-1.5 rounded text-xs text-white" />
+                            </label>
+                        </div>
+                    </div>
+
                     <label class="flex items-center gap-2 text-xs text-cyan-200">
                         <input id="dogAdoptedInput" type="checkbox" /> Mark as already adopted
                     </label>
                     <div class="flex justify-end gap-2">
                         <button type="button" onclick="toggleDogForm(false)" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-gray-300">CANCEL</button>
-                        <button type="submit" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">PUBLISH DOG</button>
+                        <button type="submit" id="dogFormSubmitBtn" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">PUBLISH DOG</button>
                     </div>
                     <div id="dogAdminStatus" class="text-[11px] text-cyan-300"></div>
                 </form>
@@ -1732,7 +1757,7 @@
         </div>
     </footer>
 
-    <script defer src="crib.js?v=1e2aff903a11"></script>
+    <script defer src="crib.js?v=9f05cceda9b1"></script>
     <script defer src="arcade.js?v=secfix2029"></script>
     <script defer src="pcos.js?v=secperf2036"></script>
     <script defer src="lounge.js?v=03a4cbcc2bb0"></script>
