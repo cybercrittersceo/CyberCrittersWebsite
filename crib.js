@@ -217,12 +217,12 @@
             },
             {
                 id: 'hamster',
-                name: 'HAMSTER',
+                name: 'HAMSTER-EMILY',
                 icon: '🐹',
                 type: 'CYBER HAMSTER',
                 cost: 300,
                 unlocked: true,
-                quote: 'Tunnel network secured. MEAT cap, specs, and overalls all in spec.',
+                quote: 'Tunnel network secured. Specs and denim overalls all in spec.',
                 svg: `
                     <g>
                         <circle cx="45" cy="36" r="34" fill="rgba(35, 25, 18, 0.9)" stroke="#39ff14" stroke-width="2.5"/>
@@ -230,9 +230,6 @@
                         <circle cx="27" cy="22" r="4.5" fill="#f9a8a8"/>
                         <circle cx="63" cy="22" r="9" fill="#b77949" stroke="#00f3ff" stroke-width="1.8"/>
                         <circle cx="63" cy="22" r="4.5" fill="#f9a8a8"/>
-                        <path d="M28,20 Q29,8 45,8 Q61,8 62,20 L60,25 L30,25 Z" fill="#111318" stroke="#00f3ff" stroke-width="1.5"/>
-                        <path d="M31,21 Q45,17 59,21 L66,24 Q47,28 29,24 Z" fill="#111318" stroke="#596273" stroke-width="1.2"/>
-                        <text x="45" y="20" fill="#fff" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-weight="900" font-size="8">MEAT</text>
                         <ellipse cx="45" cy="36" rx="21" ry="19" fill="#ead7bd" stroke="#f59e0b" stroke-width="1.8"/>
                         <ellipse cx="34" cy="38" rx="8" ry="7" fill="#f5c5b5"/>
                         <ellipse cx="56" cy="38" rx="8" ry="7" fill="#f5c5b5"/>
@@ -510,11 +507,17 @@
 
         function closeRoomArticle() {
             const frame = document.getElementById('cribArticleFrame');
-            if (frame) frame.src = 'about:blank';
+            if (frame) {
+                frame.src = 'about:blank';
+                frame.remove();
+            }
             const contentEl = document.getElementById('blog-window-content');
             const readerEl = document.getElementById('blogReaderView');
             if (contentEl) contentEl.classList.remove('blog-window-article-open');
-            if (readerEl) readerEl.classList.remove('blog-window-reader');
+            if (readerEl) {
+                readerEl.classList.remove('blog-window-reader');
+                readerEl.replaceChildren();
+            }
             renderBlogPosts();
         }
         window.closeRoomArticle = closeRoomArticle;
@@ -2105,6 +2108,7 @@
                         return;
                     }
                 }
+                if (winId === 'win-blog') closeRoomArticle();
                 win.classList.add('hidden');
                 if (winId === 'win-blog') {
                     win.classList.remove('blog-window-minimized', 'blog-window-maximized', 'blog-window-fullscreen-fallback');

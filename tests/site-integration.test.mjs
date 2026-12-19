@@ -214,7 +214,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       });
       return { roster, rendered };
     });
-    for (const name of ['BLIZZARD-BOLT', 'GETTY-SPAGHETTI', 'HAMSTER']) {
+    for (const name of ['BLIZZARD-BOLT', 'GETTY-SPAGHETTI', 'HAMSTER-EMILY']) {
       ok(r.roster.includes(name), 'missing from adoption roster: ' + name);
     }
     for (const pet of r.rendered) {
@@ -249,6 +249,38 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
     ok(r.contentScrollHeight <= r.contentHeight + 1, 'article mode leaves content overflowing its window');
     eq(r.contentOverflow, 'hidden', 'the outer window does not become the article scroller');
     eq(r.windowFits, true, 'the blog window extends beyond the viewport');
+  });
+
+  await it('the blog close button unloads its article and reopens cleanly', async () => {
+    const r = await page.eval(() => {
+      document.querySelector('[aria-label="Close blog window"]').click();
+      const win = document.getElementById('win-blog');
+      const content = document.getElementById('blog-window-content');
+      const reader = document.getElementById('blogReaderView');
+      const closed = {
+        hidden: win.classList.contains('hidden'),
+        display: getComputedStyle(win).display,
+        frameRemoved: !document.getElementById('cribArticleFrame'),
+        articleModeRemoved: !content.classList.contains('blog-window-article-open'),
+        readerHidden: reader.classList.contains('hidden'),
+        readerEmpty: reader.childElementCount === 0
+      };
+      window.openWindow('win-blog');
+      return {
+        closed,
+        reopened: !win.classList.contains('hidden'),
+        reopenedWithoutReader: !document.getElementById('cribArticleFrame')
+          && reader.classList.contains('hidden')
+      };
+    });
+    eq(r.closed.hidden, true, 'X closes the entire blog window');
+    eq(r.closed.display, 'none', 'the closed blog window is no longer rendered');
+    eq(r.closed.frameRemoved, true, 'the article iframe was discarded');
+    eq(r.closed.articleModeRemoved, true, 'the article layout was reset');
+    eq(r.closed.readerHidden, true, 'the reader was hidden');
+    eq(r.closed.readerEmpty, true, 'the reader DOM was cleared');
+    eq(r.reopened, true, 'the blog window can be opened again');
+    eq(r.reopenedWithoutReader, true, 'reopening starts at the article list');
   });
 
   /* Run while the page is still idle: no lounge panel has been opened yet, so

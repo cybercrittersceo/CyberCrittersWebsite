@@ -6890,7 +6890,7 @@ function buildPodAndOrb() {
         iggybyte:  'IGGY-BYTE',
         kodavolt:  'BLIZZARD-BOLT',
         gettyspaghetti: 'GETTY-SPAGHETTI',
-        hamster: 'HAMSTER',
+        hamster: 'HAMSTER-EMILY',
         bramcore:  'BRAM-CORE',
         spikenode: 'SPIKE-NODE'
     };
@@ -8349,22 +8349,6 @@ function makeIrisTex(irisHex, pupilFrac = 0.44, whiteScleraRing = false) {
     return tex;
 }
 
-function makeHamsterHatLabelTex() {
-    const cv = document.createElement('canvas');
-    cv.width = 256; cv.height = 96;
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#111318';
-    ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.fillStyle = '#fff';
-    ctx.font = '900 62px Impact, "Arial Black", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('MEAT', cv.width / 2, cv.height / 2 + 2);
-    const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-}
-
 function buildCritter(id) {
     const look = CRITTER_LOOK[id] || CRITTER_LOOK.iggybyte;
     const P = PLAN[look.species] || PLAN.terrier;
@@ -8759,28 +8743,6 @@ function buildCritter(id) {
             0, eyeY, eyeZ + eyeR * 0.72, frames);
         head.add(frames);
 
-        const hat = new THREE.Group();
-        hat.position.set(0, R * 0.72, -R * 0.04);
-        head.add(hat);
-        const hatMat = new THREE.MeshStandardMaterial({ color: 0x101318, roughness: 0.72, metalness: 0.08 });
-        const crown = new THREE.Mesh(
-            new THREE.SphereGeometry(R * 0.50, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2),
-            hatMat
-        );
-        crown.scale.set(1.16, 0.90, 1.05);
-        crown.castShadow = true;
-        hat.add(crown);
-        const brim = new THREE.Mesh(new THREE.SphereGeometry(R * 0.40, 18, 12), hatMat);
-        brim.scale.set(1.24, 0.08, 0.80);
-        brim.position.set(0, -R * 0.025, R * 0.34);
-        brim.castShadow = true;
-        hat.add(brim);
-        const label = new THREE.Mesh(
-            new THREE.PlaneGeometry(R * 0.96, R * 0.34),
-            new THREE.MeshBasicMaterial({ map: makeHamsterHatLabelTex(), transparent: false })
-        );
-        label.position.set(0, R * 0.12, R * 0.49);
-        hat.add(label);
     }
 
     // Bram-Core's signature neon-lime holographic cyber-monocle on the right eye

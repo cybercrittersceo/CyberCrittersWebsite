@@ -80,11 +80,10 @@ No free photorealistic model exists for these, so they are modelled in code in
 
 ## The six CyberCritter mascots
 
-Iggy-Byte, Blizzard-Bolt, Getty-Spaghetti, the Hamster, Bram-Core and Spike-Node
+Iggy-Byte, Blizzard-Bolt, Getty-Spaghetti, Hamster-Emily, Bram-Core and Spike-Node
 are bespoke brand characters. The site builds them from geometry in
 `buildCritter()` using individual species palettes and procedural animation.
-The Hamster's cap uses generic industrial block lettering, not a Milwaukee Tool
-logo or proprietary typeface.
+Hamster-Emily wears sculpted denim overalls and cyber glasses.
 
 A commissioned or Blender-authored rigged GLB would look better; the hook is
 already there — drop a `.glb` in `models/critters/` and load it in
@@ -134,7 +133,7 @@ No free model exists for these, so they are built from geometry in `crib3d.js`
 with PBR materials:
 
 - **The six CyberCritters** (IGGY-BYTE, BLIZZARD-BOLT, GETTY-SPAGHETTI,
-  HAMSTER, BRAM-CORE, SPIKE-NODE) -
+  HAMSTER-EMILY, BRAM-CORE, SPIKE-NODE) -
   bespoke brand characters, procedurally rigged.
 - **Personality toys** - tennis-byte ball, cyber chew-bone, plush rest pad,
   holo puzzle cube.

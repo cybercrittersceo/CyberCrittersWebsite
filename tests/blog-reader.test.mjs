@@ -11,7 +11,7 @@ test("embedded articles stay bounded and no longer resize the room to article he
   const styles = read("crib.css");
   assert.match(crib, /blog-window-article-open/);
   assert.match(crib, /style="height:0;max-height:none;"/);
-  assert.match(styles, /#win-blog\s*\{[^}]*height:\s*min\(82dvh,\s*760px\)/s);
+  assert.match(styles, /#win-blog:not\(\.hidden\)\s*\{[^}]*height:\s*min\(82dvh,\s*760px\)/s);
   assert.match(styles, /#cribArticleFrame\s*\{[^}]*height:\s*0\s*!important/s);
   assert.doesNotMatch(crib + article, /cribArticleHeight/);
   assert.match(article, /is-embedded/);
@@ -40,6 +40,7 @@ test("blog window exposes accessible maximize and minimize controls with restore
   assert.match(styles, /#win-blog\.blog-window-maximized/);
   assert.match(styles, /#win-blog\.blog-window-fullscreen-fallback/);
   assert.match(styles, /#win-blog\.blog-window-minimized/);
+  assert.match(styles, /#win-blog:not\(\.hidden\)\s*\{/);
 });
 
 test("modified site assets use cache tokens matching their content", () => {

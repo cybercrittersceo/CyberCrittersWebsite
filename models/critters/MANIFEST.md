@@ -66,7 +66,7 @@ the author**; add the credit line to `CREDITS-3D.md` once installed.
 
 The four bundled dog, bear and hedgehog GLBs were built from scratch with
 headless Blender (`bpy`). Generator scripts live in `tools/critter-gen/`.
-Getty-Spaghetti and the Hamster are sculpted directly in `crib3d.js` and do not
+Getty-Spaghetti and Hamster-Emily are sculpted directly in `crib3d.js` and do not
 have separate GLB files.
 
 | Character | Species / age | Source | File | Tris | Parts | Vertex colours | Rigged |
@@ -74,7 +74,7 @@ have separate GLB files.
 | iggybyte | Boston Terrier, adult | **custom-created** | `iggybyte.glb` (0.79 MB) | 8,428 | 4 | yes | no (procedural motion) |
 | kodavolt | White Shepsky, ~4-month puppy | **custom-created** | `kodavolt.glb` (0.82 MB, legacy husky asset) | 8,396 | 4 | yes | no (procedural motion) |
 | gettyspaghetti | Orange tabby cat, adult | **sculpted in `crib3d.js`** | — | — | — | — | procedural motion |
-| hamster | Syrian hamster, adult | **sculpted in `crib3d.js`** | — | — | — | — | procedural motion |
+| hamster | Hamster-Emily, Syrian hamster, adult | **sculpted in `crib3d.js`** | — | — | — | — | procedural motion |
 | bramcore | Brown bear, spring cub ~6 mo | **custom-created** | `bramcore.glb` (0.78 MB) | 6,380 | 16 | yes | no (procedural motion) |
 | spikenode | European hedgehog, adult | **custom-created** | `spikenode.glb` (0.85 MB) | 6,502 | 5 | yes | no (procedural motion) |
 
@@ -229,6 +229,6 @@ needs doing.
 | IGGY-BYTE | no | sculpted fallback |
 | BLIZZARD-BOLT | no | sculpted fallback |
 | GETTY-SPAGHETTI | no | sculpted geometry in `crib3d.js` |
-| HAMSTER | no | sculpted geometry in `crib3d.js` |
+| HAMSTER-EMILY | no | sculpted geometry in `crib3d.js` |
 | BRAM-CORE | no | sculpted fallback |
 | SPIKE-NODE | no | sculpted fallback |

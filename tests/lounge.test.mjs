@@ -273,6 +273,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
     for (const c of r) { gt(c.n, 2, c.id + ' has stations'); ok(c.name, c.id + ' has a display name'); }
     eq(r.find(c => c.id === 'gettyspaghetti').kind, 'enrichment', 'the cat gets feline enrichment');
     eq(r.find(c => c.id === 'hamster').kind, 'enrichment', 'the hamster gets a small-animal course');
+    eq(r.find(c => c.id === 'hamster').name, 'HAMSTER-EMILY', 'the hamster display name');
   });
 
   await it('the bear and the hedgehog get enrichment, not dog agility', async () => {

@@ -17,7 +17,7 @@ Point them elsewhere with `BASE=http://localhost:9000 ./tests/run.sh`.
 | `lounge.test.mjs` | the lounge features: Cyber GP, mini-bar, agility centre, lounge table, cinema wall, floorplan, smart lighting, collectibles | `lounge-fixture.html` |
 | `clearance.test.mjs` | that the new room props physically fit: no mesh overlaps any existing object, and real measured gaps to the ceiling train, the drone's oval and the rover's route | `index.html` |
 | `attractions.test.mjs` | that the Luxury Arcade Lounge attractions are REAL GEOMETRY: built from meshes, standing where the layout analysis put them, inside the fixed camera's frame, clickable, and wired to the systems that already existed | `index.html` |
-| `site-integration.test.mjs` | the real site: cache tokens, the arcade's own cabinets, pinball direct-launch from the Cyberball machine, every 3D attraction opening from its prop, the 3D room, the lounge props, and that nothing new disturbs the camera, train, drone, rover or raycasting | `index.html` |
+| `site-integration.test.mjs` | the real site: cache tokens, six critter builds and roster labels, bounded article reading and complete close/reopen behavior, the arcade's own cabinets, 3D attractions, lounge props, and room interactions | `index.html` |
 | `blog-reader.test.mjs` | bounded embedded article sizing, persisted reader theme hooks, and accessible minimize/maximize/full-screen controls | source integration |
 | `comment-moderation.test.mjs` | server moderation decisions, authenticated writes, rate/duplicate checks, and Firestore write denial | `/api/comments` |
 
