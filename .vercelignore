@@ -2,6 +2,10 @@
 # Without this the Blender venv alone is ~736MB of upload.
 tools/
 tests/
+# Stray copies of server code and test suites at the root would otherwise be
+# served as public static files. The live comment function is api/comments.mjs.
+/comments.mjs
+/*.test.mjs
 node_modules/
 .DS_Store
 **/.DS_Store

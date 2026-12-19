@@ -1,6 +1,7 @@
 /* CyberCritters Service Worker — PWA & Android Trusted Web Activity support */
-const SHELL_CACHE = "cybercritters-shell-v3";
-const RUNTIME_CACHE = "cybercritters-runtime-v3";
+const SHELL_CACHE = "cybercritters-shell-v4";
+const RUNTIME_CACHE = "cybercritters-runtime-v4";
+const RUNTIME_MAX_ENTRIES = 80;
 const OFFLINE_URL = "/offline.html";
 
 const PRECACHE_URLS = [
@@ -21,6 +22,36 @@ function isCacheableResponse(response) {
   if (!response || !response.ok || response.type !== "basic") return false;
   const cc = (response.headers.get("cache-control") || "").toLowerCase();
   return !cc.includes("no-store") && !cc.includes("private");
+}
+
+// Assets are cache-busted with ?v= tokens, so every deploy would otherwise leave
+// the previous copy of each script, stylesheet and image behind forever. Keep
+// only the newest version of each path and cap the total entry count.
+function putRuntime(request, response) {
+  const url = new URL(request.url);
+  return caches.open(RUNTIME_CACHE).then((cache) =>
+    cache
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.map((key) => {
+            const keyUrl = new URL(key.url);
+            return keyUrl.pathname === url.pathname && keyUrl.search !== url.search
+              ? cache.delete(key)
+              : undefined;
+          })
+        )
+      )
+      .then(() => cache.put(request, response))
+      .then(() => cache.keys())
+      .then((keys) =>
+        Promise.all(
+          keys
+            .slice(0, Math.max(0, keys.length - RUNTIME_MAX_ENTRIES))
+            .map((key) => cache.delete(key))
+        )
+      )
+  ).catch(() => undefined);
 }
 
 self.addEventListener("install", (event) => {
@@ -77,8 +108,7 @@ self.addEventListener("fetch", (event) => {
       fetch(request)
         .then((response) => {
           if (isCacheableResponse(response)) {
-            const copy = response.clone();
-            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+            event.waitUntil(putRuntime(request, response.clone()));
           }
           return response;
         })
@@ -102,8 +132,7 @@ self.addEventListener("fetch", (event) => {
       fetch(request)
         .then((response) => {
           if (isCacheableResponse(response)) {
-            const copy = response.clone();
-            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+            event.waitUntil(putRuntime(request, response.clone()));
           }
           return response;
         })
@@ -114,19 +143,16 @@ self.addEventListener("fetch", (event) => {
 
   // Core CSS/JS/icons: stale-while-revalidate for fast repeat launches
   if (/\.(css|js|png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(url.pathname)) {
+    // Start the revalidation synchronously so waitUntil is registered while the
+    // event is still active, even when the cached copy answers first.
+    const networkFetch = fetch(request);
+    event.waitUntil(
+      networkFetch
+        .then((response) => (isCacheableResponse(response) ? putRuntime(request, response.clone()) : undefined))
+        .catch(() => undefined)
+    );
     event.respondWith(
-      caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
-          .then((response) => {
-            if (response && response.ok && response.type === "basic") {
-              const copy = response.clone();
-              caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || networkFetch;
-      })
+      caches.match(request).then((cached) => cached || networkFetch)
     );
   }
 });

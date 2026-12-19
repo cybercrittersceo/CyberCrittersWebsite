@@ -376,6 +376,54 @@ test("edits are screened and only authors or moderators can delete", async () =>
   assert.equal(records.has("comments/comment-123"), false);
 });
 
+test("edits share the per-identity rate limit so they cannot flood moderation", async () => {
+  const { database, records } = createFakeDatabase();
+  records.set("comments/comment-123", {
+    articleId: "article-1",
+    author: "CuriousOtter42",
+    authorKey: "anonymous-reader",
+    body: "Original words.",
+    isoDate: "2026-01-01T00:00:00.000Z"
+  });
+  let timestamp = 300000;
+  let moderationCalls = 0;
+  const handler = makeHandler({
+    database,
+    now: () => timestamp,
+    moderate: async () => {
+      moderationCalls += 1;
+      return { allowed: true };
+    }
+  });
+
+  const first = responseStub();
+  await handler(request({ action: "update", id: "comment-123", body: "First edit." }), first);
+  assert.equal(first.statusCode, 200);
+  assert.equal(moderationCalls, 1);
+
+  const second = responseStub();
+  await handler(request({ action: "update", id: "comment-123", body: "Second edit." }), second);
+  assert.equal(second.statusCode, 429);
+  assert.equal(moderationCalls, 1);
+  assert.equal(records.get("comments/comment-123").body, "First edit.");
+
+  const create = responseStub();
+  await handler(request({
+    action: "create",
+    id: "comment-456",
+    articleId: "article-1",
+    author: "CuriousOtter42",
+    body: "A brand new comment."
+  }), create);
+  assert.equal(create.statusCode, 429);
+
+  timestamp += 25000;
+  const later = responseStub();
+  await handler(request({ action: "update", id: "comment-123", body: "Later edit." }), later);
+  assert.equal(later.statusCode, 200);
+  assert.equal(moderationCalls, 2);
+});
+
 test("Firestore rules deny all direct client writes", () => {
   const rules = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
   assert.match(rules, /allow create, update, delete: if false;/);

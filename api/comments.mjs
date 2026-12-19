@@ -307,6 +307,15 @@ async function updateComment(db, uid, payload, moderate, now) {
   if (isObviousSpam(payload.body)) {
     throw new RequestError(422, "That edit looks like repetitive or link-heavy spam. Please revise it.");
   }
+  // Edits are moderated too, so they share the posting rate limit; otherwise
+  // repeated edits could flood the paid moderation provider.
+  const rateRef = db.collection("commentRateLimits").doc(uid);
+  const timestamp = now();
+  const rateSnapshot = await rateRef.get();
+  const rate = rateSnapshot.exists ? rateSnapshot.data() : {};
+  if (timestamp - Number(rate.lastModerationAtMs || 0) < COMMENT_RATE_WINDOW_MS) {
+    throw new RequestError(429, "Please wait a moment before editing again.");
+  }
   const checked = await moderate(comment.author, payload.body);
   if (!checked || checked.allowed !== true) {
     throw new RequestError(422, "This edit did not pass automated moderation. Please revise it and try again.");
@@ -315,9 +324,18 @@ async function updateComment(db, uid, payload, moderate, now) {
     const snapshot = await transaction.get(commentRef);
     if (!snapshot.exists) { throw new RequestError(404, "That comment no longer exists."); }
     if (snapshot.data().authorKey !== uid) { throw new RequestError(403, "You can only edit your own comments."); }
+    const rateSnapshot = await transaction.get(rateRef);
+    const rate = rateSnapshot.exists ? rateSnapshot.data() : {};
+    if (timestamp - Number(rate.lastModerationAtMs || 0) < COMMENT_RATE_WINDOW_MS) {
+      throw new RequestError(429, "Please wait a moment before editing again.");
+    }
     transaction.update(commentRef, {
       body: payload.body,
-      editedAt: new Date(now()).toISOString()
+      editedAt: new Date(timestamp).toISOString()
+    });
+    transaction.set(rateRef, {
+      lastModerationAtMs: timestamp,
+      recentHashes: Array.isArray(rate.recentHashes) ? rate.recentHashes : []
     });
   });
 }
