@@ -2789,7 +2789,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var moderationNote = document.createElement("p");
     moderationNote.className = "article-comments-identity article-comments-moderation-note";
     moderationNote.textContent = commentsBackendEnabled()
-      ? "Comment text and attachments are sent to OpenAI for automated moderation before posting."
+      ? "Hateful, harassing, threatening, and obvious spam comments are filtered. Ordinary comments are welcome."
       : "This local-only comment preview is not shared with other visitors.";
     section.appendChild(moderationNote);
 
