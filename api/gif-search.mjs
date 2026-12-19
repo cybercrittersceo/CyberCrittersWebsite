@@ -559,6 +559,7 @@ export async function GET(request) {
       status: 403,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
         "Content-Security-Policy": "default-src 'none'",
         "Referrer-Policy": "no-referrer",
         "X-Content-Type-Options": "nosniff"
@@ -634,3 +635,24 @@ export async function GET(request) {
     }
   );
 }
+
+function methodNotAllowed() {
+  return new Response(JSON.stringify({ error: "Method not allowed" }), {
+    status: 405,
+    headers: {
+      "Allow": "GET",
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Content-Security-Policy": "default-src 'none'",
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff"
+    }
+  });
+}
+
+export const HEAD = methodNotAllowed;
+export const POST = methodNotAllowed;
+export const PUT = methodNotAllowed;
+export const PATCH = methodNotAllowed;
+export const DELETE = methodNotAllowed;
+export const OPTIONS = methodNotAllowed;
