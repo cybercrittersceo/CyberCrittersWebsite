@@ -76,11 +76,14 @@ then redeploy:
   Firebase project used by `site.js`. Store it as a secret; never commit it.
 
 The endpoint checks comment text and attached images with OpenAI's current
-moderation model, rejects flagged submissions, blocks obvious repetitive or
-link-heavy spam, rate-limits each anonymous Firebase identity, and rejects
-repeated posts from that identity. New comments
-and edits are blocked if Firebase credentials or the moderation provider are
-missing or unavailable. The UI displays the rejection or service error.
+moderation model. It rejects hateful, harassing, threatening, and child-sexual
+content, plus obvious repetitive or link-heavy spam. Other flagged categories
+do not block an otherwise acceptable comment. Accepted comments are
+rate-limited per anonymous Firebase identity and exact repeats are rejected.
+New comments and edits are blocked if Firebase credentials or the moderation
+provider are missing or unavailable; configure both server-side values above
+before enabling the Firestore write-denial rules. The UI displays the rejection
+or service error.
 
 Automated moderation is not a guarantee: coded language, context, new slurs,
 spam campaigns across multiple anonymous identities, and some trolling can

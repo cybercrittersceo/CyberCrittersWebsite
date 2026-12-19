@@ -125,7 +125,15 @@ test("moderation receives comment text and supported attached media only", () =>
 test("OpenAI moderation rejects flagged results and surfaces provider failures", async () => {
   const flagged = await moderateComment("Reader", "text", {
     apiKey: "test-key",
-    fetch: async () => ({ ok: true, json: async () => ({ results: [{ flagged: true }] }) })
+    fetch: async () => ({
+      ok: true,
+      json: async () => ({
+        results: [{
+          flagged: true,
+          categories: { hate: true, "hate/threatening": false }
+        }]
+      })
+    })
   });
   assert.deepEqual(flagged, { allowed: false });
 
@@ -136,6 +144,22 @@ test("OpenAI moderation rejects flagged results and surfaces provider failures",
     }),
     /could not check/
   );
+});
+
+test("ordinary comments pass when only unrelated moderation categories are flagged", async () => {
+  const result = await moderateComment("Reader", "A friendly comment.", {
+    apiKey: "test-key",
+    fetch: async () => ({
+      ok: true,
+      json: async () => ({
+        results: [{
+          flagged: true,
+          categories: { hate: false, harassment: false, sexual: true }
+        }]
+      })
+    })
+  });
+  assert.deepEqual(result, { allowed: true });
 });
 
 test("the server writes only after moderation and enforces per-identity rate limits", async () => {
@@ -231,6 +255,47 @@ test("flagged content and missing credentials fail closed without a Firestore wr
   }
   assert.equal(unavailable.statusCode, 503);
   assert.equal(records.has("comments/comment-456"), false);
+});
+
+test("a failed moderation attempt does not rate-limit a later valid comment", async () => {
+  const { database, records } = createFakeDatabase();
+  let moderationAvailable = false;
+  const handler = makeHandler({
+    database,
+    moderate: async () => {
+      if (!moderationAvailable) { throw new Error("provider unavailable"); }
+      return { allowed: true };
+    }
+  });
+
+  const previousErrorLogger = console.error;
+  console.error = () => {};
+  try {
+    const unavailable = responseStub();
+    await handler(request({
+      action: "create",
+      id: "comment-123",
+      articleId: "article-1",
+      author: "CuriousOtter42",
+      body: "A friendly comment."
+    }), unavailable);
+    assert.equal(unavailable.statusCode, 503);
+    assert.equal(records.has("commentRateLimits/anonymous-reader"), false);
+
+    moderationAvailable = true;
+    const retry = responseStub();
+    await handler(request({
+      action: "create",
+      id: "comment-456",
+      articleId: "article-1",
+      author: "CuriousOtter42",
+      body: "A friendly follow-up."
+    }), retry);
+    assert.equal(retry.statusCode, 201);
+    assert.equal(records.has("comments/comment-456"), true);
+  } finally {
+    console.error = previousErrorLogger;
+  }
 });
 
 test("edits are screened and only authors or moderators can delete", async () => {

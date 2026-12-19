@@ -242,10 +242,10 @@
                         <circle cx="36" cy="32" r="6.3" fill="none" stroke="#161923" stroke-width="1.6"/>
                         <circle cx="54" cy="32" r="6.3" fill="none" stroke="#161923" stroke-width="1.6"/>
                         <path d="M42,32 L48,32 M29.7,30 L25,28 M60.3,30 L65,28" stroke="#161923" stroke-width="1.6"/>
-                        <ellipse cx="45" cy="61" rx="18" ry="11" fill="#c89262" stroke="#f59e0b" stroke-width="1.8"/>
-                        <ellipse cx="45" cy="61" rx="9" ry="8" fill="#f1dfc4"/>
-                        <ellipse cx="34" cy="69" rx="4.5" ry="2.5" fill="#b77949"/>
-                        <ellipse cx="56" cy="69" rx="4.5" ry="2.5" fill="#b77949"/>
+                        <ellipse cx="45" cy="58" rx="18" ry="10.5" fill="#c89262" stroke="#f59e0b" stroke-width="1.8"/>
+                        <ellipse cx="45" cy="58" rx="9" ry="7" fill="#f1dfc4"/>
+                        <ellipse cx="34" cy="66" rx="4.5" ry="2.5" fill="#b77949"/>
+                        <ellipse cx="56" cy="66" rx="4.5" ry="2.5" fill="#b77949"/>
                         <path d="M28,57 L24,57 L24,62 M62,57 L66,57 L66,62" fill="none" stroke="#00f3ff" stroke-width="1.5"/>
                         <circle cx="24" cy="64" r="1.4" fill="#39ff14"/>
                         <circle cx="66" cy="64" r="1.4" fill="#39ff14"/>

@@ -5,6 +5,15 @@ import { getFirestore } from "firebase-admin/firestore";
 
 const MODERATION_URL = "https://api.openai.com/v1/moderations";
 const MODERATION_MODEL = "omni-moderation-latest";
+const BLOCKED_MODERATION_CATEGORIES = [
+  "hate",
+  "hate/threatening",
+  "harassment",
+  "harassment/threatening",
+  "sexual/minors",
+  "violence/threatening",
+  "illicit/violent"
+];
 const COMMENT_MAX_LENGTH = 1500;
 const COMMENT_MAX_BODY_SIZE = 72000;
 const COMMENT_RATE_WINDOW_MS = 20000;
@@ -103,10 +112,14 @@ async function moderateComment(author, body, options) {
   if (!response.ok) { throw new Error("The moderation provider could not check this comment."); }
   const payload = await response.json().catch(() => null);
   const first = payload && Array.isArray(payload.results) ? payload.results[0] : null;
-  if (!first || typeof first.flagged !== "boolean") {
+  if (!first || typeof first.flagged !== "boolean"
+    || !first.categories || typeof first.categories !== "object") {
     throw new Error("The moderation provider returned an invalid response.");
   }
-  return { allowed: !first.flagged };
+  const blocked = BLOCKED_MODERATION_CATEGORIES.some(function (category) {
+    return first.categories[category] === true;
+  });
+  return { allowed: !blocked };
 }
 
 function validCommentBody(body) {
@@ -216,18 +229,11 @@ async function createComment(db, uid, payload, now, moderate) {
   }
   const rateRef = db.collection("commentRateLimits").doc(uid);
   const timestamp = now();
-  await db.runTransaction(async function (transaction) {
-    const snapshot = await transaction.get(rateRef);
-    const rate = snapshot.exists ? snapshot.data() : {};
-    const lastAttemptAt = Number(rate.lastModerationAtMs || 0);
-    if (timestamp - lastAttemptAt < COMMENT_RATE_WINDOW_MS) {
-      throw new RequestError(429, "Please wait a moment before posting another comment.");
-    }
-    transaction.set(rateRef, {
-      lastModerationAtMs: timestamp,
-      recentHashes: Array.isArray(rate.recentHashes) ? rate.recentHashes : []
-    });
-  });
+  const rateSnapshot = await rateRef.get();
+  const rate = rateSnapshot.exists ? rateSnapshot.data() : {};
+  if (timestamp - Number(rate.lastModerationAtMs || 0) < COMMENT_RATE_WINDOW_MS) {
+    throw new RequestError(429, "Please wait a moment before posting another comment.");
+  }
 
   const checked = await moderate(payload.author, payload.body);
   if (!checked || checked.allowed !== true) {
@@ -239,6 +245,9 @@ async function createComment(db, uid, payload, now, moderate) {
   await db.runTransaction(async function (transaction) {
     const rateSnapshot = await transaction.get(rateRef);
     const rate = rateSnapshot.exists ? rateSnapshot.data() : {};
+    if (timestamp - Number(rate.lastModerationAtMs || 0) < COMMENT_RATE_WINDOW_MS) {
+      throw new RequestError(429, "Please wait a moment before posting another comment.");
+    }
     const recentHashes = Array.isArray(rate.recentHashes) ? rate.recentHashes : [];
     if (recentHashes.indexOf(digest) !== -1) {
       throw new RequestError(409, "That comment is too similar to one you recently posted.");
@@ -251,7 +260,7 @@ async function createComment(db, uid, payload, now, moderate) {
       isoDate: new Date(timestamp).toISOString()
     });
     transaction.set(rateRef, {
-      lastModerationAtMs: Number(rate.lastModerationAtMs || timestamp),
+      lastModerationAtMs: timestamp,
       recentHashes: [digest].concat(recentHashes).slice(0, 10)
     });
   });

@@ -9416,10 +9416,10 @@ const BEHAVIOUR = {
         patrolRate: 1.15, startle: null
     },
     hamster: {            // Hamster - small, quick scurries with frequent pauses
-        speed: 0.19, turn: 3.8, clipRate: 1.45, stride: 0.30,
-        dwell: [0.8, 1.8], roam: 0.46,
-        idleMix: [['sniff', 0.28], ['idle', 0.24], ['walk', 0.30], ['look', 0.12], ['sleep', 0.06]],
-        playClip: 'walk', playRate: 1.20, eatClip: 'eat', restClip: 'sleep', sleepClip: 'sleep',
+        speed: 0.32, turn: 4.2, clipRate: 1.75, stride: 0.38,
+        dwell: [0.45, 1.1], roam: 0.58,
+        idleMix: [['sniff', 0.22], ['idle', 0.16], ['walk', 0.46], ['look', 0.12], ['sleep', 0.04]],
+        playClip: 'walk', playRate: 1.55, eatClip: 'eat', restClip: 'sleep', sleepClip: 'sleep',
         patrolRate: 1.1, startle: 'sleep'
     },
     bramcore: {           // Brown bear cub - slow, heavy, investigates by sitting up
