@@ -369,16 +369,34 @@
                 .catch(function () { return []; });
         }
 
+        let currentBlogTab = 'blog'; // 'blog' | 'tips' | 'adoptions'
         let IGGY_TIPS = [];
         let ADOPTION_DOGS = [];
-        let currentBlogTab = 'blog'; // 'blog' | 'tips' | 'adoptions'
+        let iggyTipsLoaded = false;
+        let iggyTipsLoading = false;
+        let adoptionsLoaded = false;
+        let adoptionsLoading = false;
 
+        const IGGY_TIPS_STORAGE_KEY = 'cybercritters_iggy_tips';
+        const ADOPTIONS_STORAGE_KEY = 'cybercritters_adoption_dogs';
         const ADOPTIONS_REPO = {
             owner: 'CyberCrittersCEO',
             repo: 'CyberCrittersWebsite',
             branch: 'main',
             path: 'data/adoptions.json'
         };
+
+        /* Shows how many published articles sit under each pillar. */
+        function updatePillarCounts() {
+            ['01. BLOG & RESEARCH', '02. SECURITY UPDATES',
+             '03. PRACTICAL GUIDANCE', '04. AWARENESS & OUTREACH'].forEach(function (cat) {
+                const el = document.getElementById('pillarCount' + cat.slice(0, 2));
+                if (!el) { return; }
+                const n = BLOG_POSTS.filter(function (p) { return p.category === cat; }).length;
+                el.textContent = n ? n + (n === 1 ? ' post' : ' posts') : 'none yet';
+                el.className = 'inline-block ml-1 font-pixel text-[8px] ' + (n ? 'text-[#39ff14]' : 'text-gray-500');
+            });
+        }
 
         function isSafeExternalLink(url) {
             try {
@@ -387,94 +405,213 @@
             } catch (_) { return false; }
         }
 
+        function readCachedJsonList(key) {
+            try {
+                const raw = window.localStorage.getItem(key);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) { return []; }
+        }
+
+        function writeCachedJsonList(key, list) {
+            try {
+                window.localStorage.setItem(key, JSON.stringify(list));
+            } catch (_) {}
+        }
+
+        function isValidIggyTip(tip) {
+            return Boolean(tip && typeof tip === 'object' && typeof tip.caption === 'string' && typeof tip.imageSrc === 'string');
+        }
+
+        function isValidAdoptionDog(dog) {
+            return Boolean(dog && typeof dog === 'object' && typeof dog.title === 'string' && typeof dog.description === 'string');
+        }
+
         function loadIggyTips() {
-            if (typeof window.fetch !== 'function') { return Promise.resolve([]); }
+            if (iggyTipsLoading) return Promise.resolve(IGGY_TIPS);
+            iggyTipsLoading = true;
+            const cached = readCachedJsonList(IGGY_TIPS_STORAGE_KEY).filter(isValidIggyTip);
+            if (!IGGY_TIPS.length && cached.length) {
+                IGGY_TIPS = cached;
+            }
+            if (typeof window.fetch !== 'function') {
+                iggyTipsLoaded = true;
+                iggyTipsLoading = false;
+                return Promise.resolve(IGGY_TIPS);
+            }
             return window.fetch('data/iggy-tips.json', { cache: 'no-cache' })
-                .then(function (res) { return res.ok ? res.json() : []; })
-                .then(function (list) { return Array.isArray(list) ? list : []; })
-                .catch(function () { return []; });
+                .then(function (res) {
+                    if (!res.ok) throw new Error('iggy tips unavailable');
+                    return res.json();
+                })
+                .then(function (list) {
+                    const clean = Array.isArray(list) ? list.filter(isValidIggyTip) : [];
+                    IGGY_TIPS = clean;
+                    writeCachedJsonList(IGGY_TIPS_STORAGE_KEY, clean);
+                    iggyTipsLoaded = true;
+                    iggyTipsLoading = false;
+                    return clean;
+                })
+                .catch(function () {
+                    if (!IGGY_TIPS.length && cached.length) IGGY_TIPS = cached;
+                    iggyTipsLoaded = true;
+                    iggyTipsLoading = false;
+                    return IGGY_TIPS;
+                });
         }
 
         function loadAdoptionDogs() {
-            if (typeof window.fetch !== 'function') { return Promise.resolve([]); }
-            return window.fetch('data/adoptions.json', { cache: 'no-cache' })
-                .then(function (res) { return res.ok ? res.json() : []; })
-                .then(function (list) { return Array.isArray(list) ? list : []; })
-                .catch(function () { return []; });
+            if (adoptionsLoading) return Promise.resolve(ADOPTION_DOGS);
+            adoptionsLoading = true;
+            const cached = readCachedJsonList(ADOPTIONS_STORAGE_KEY).filter(isValidAdoptionDog);
+            if (!ADOPTION_DOGS.length && cached.length) {
+                ADOPTION_DOGS = cached;
+            }
+            if (typeof window.fetch !== 'function') {
+                adoptionsLoaded = true;
+                adoptionsLoading = false;
+                return Promise.resolve(ADOPTION_DOGS);
+            }
+            function fetchUrl(path) {
+                return window.fetch(path, { cache: 'no-cache' }).then(function (res) {
+                    if (!res.ok) throw new Error('not found: ' + path);
+                    return res.json();
+                });
+            }
+            return fetchUrl('data/adoptions.json')
+                .catch(function () { return fetchUrl('adoptions.json'); })
+                .then(function (list) {
+                    const clean = Array.isArray(list) ? list.filter(isValidAdoptionDog) : [];
+                    ADOPTION_DOGS = clean;
+                    writeCachedJsonList(ADOPTIONS_STORAGE_KEY, clean);
+                    adoptionsLoaded = true;
+                    adoptionsLoading = false;
+                    return clean;
+                })
+                .catch(function () {
+                    if (!ADOPTION_DOGS.length && cached.length) ADOPTION_DOGS = cached;
+                    adoptionsLoaded = true;
+                    adoptionsLoading = false;
+                    return ADOPTION_DOGS;
+                });
+        }
+
+        function syncBlogTabButtons() {
+            const map = {
+                blog: { id: 'tabBtnBlog', activeClass: 'text-[#39ff14]', idleClass: 'text-gray-300' },
+                tips: { id: 'tabBtnTips', activeClass: 'text-[#00f3ff]', idleClass: 'text-cyan-300' },
+                adoptions: { id: 'tabBtnAdopt', activeClass: 'text-[#fff01f]', idleClass: 'text-amber-200' }
+            };
+            Object.keys(map).forEach(function (tab) {
+                const btn = document.getElementById(map[tab].id);
+                if (!btn) return;
+                const active = (tab === currentBlogTab);
+                btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                btn.style.borderColor = active ? '#39ff14' : '';
+                btn.style.boxShadow = active ? '0 0 8px rgba(57,255,20,0.45)' : '';
+            });
+            const search = document.getElementById('blogSearchInput');
+            if (search) {
+                search.placeholder = currentBlogTab === 'tips'
+                    ? 'Search Iggy Tips...'
+                    : (currentBlogTab === 'adoptions' ? 'Search dogs...' : 'Search blog posts...');
+            }
         }
 
         function switchBlogTab(tab) {
-            playSfx('click');
-            currentBlogTab = tab;
+            if (typeof playSfx === 'function') playSfx('click');
+            currentBlogTab = (tab === 'tips' || tab === 'adoptions') ? tab : 'blog';
             const readerEl = document.getElementById('blogReaderView');
             if (readerEl && !readerEl.classList.contains('hidden')) {
                 closeRoomArticle();
             }
-            ['blog', 'tips', 'adoptions'].forEach(function (t) {
-                const btnId = t === 'blog' ? 'tabBtnBlog' : (t === 'tips' ? 'tabBtnTips' : 'tabBtnAdopt');
-                const btn = document.getElementById(btnId);
-                if (btn) btn.classList.toggle('border-[#39ff14]', t === tab);
-            });
+            const form = document.getElementById('dogAdminForm');
+            if (form && currentBlogTab !== 'adoptions') {
+                form.style.display = 'none';
+            }
+            syncBlogTabButtons();
             renderBlogPosts();
+            if (currentBlogTab === 'tips' && !iggyTipsLoaded) {
+                loadIggyTips().then(function () {
+                    if (currentBlogTab === 'tips') renderBlogPosts();
+                });
+            } else if (currentBlogTab === 'adoptions' && !adoptionsLoaded) {
+                loadAdoptionDogs().then(function () {
+                    if (currentBlogTab === 'adoptions') renderBlogPosts();
+                });
+            }
         }
         window.switchBlogTab = switchBlogTab;
+
+        // Keep setBlogCategory as a safe alias so nothing can throw if called
+        function setBlogCategory() {
+            switchBlogTab('blog');
+        }
+        window.setBlogCategory = setBlogCategory;
 
         function toggleDogForm(force) {
             const form = document.getElementById('dogAdminForm');
             if (!form || !adminUnlocked()) return;
-            const show = typeof force === 'boolean' ? force : form.classList.contains('hidden');
-            form.classList.toggle('hidden', !show);
+            const currentlyHidden = form.style.display === 'none' || form.classList.contains('hidden');
+            const show = typeof force === 'boolean' ? force : currentlyHidden;
+            form.classList.remove('hidden');
+            form.style.display = show ? 'block' : 'none';
         }
         window.toggleDogForm = toggleDogForm;
 
         function renderBlogPosts() {
-            revealAdminTools();
+            if (typeof syncBlogAdminStrip === 'function') syncBlogAdminStrip();
+            syncBlogTabButtons();
+
             const listEl = document.getElementById('blogListView');
             const tipsEl = document.getElementById('iggyTipsView');
             const adoptEl = document.getElementById('adoptionsView');
             const readerEl = document.getElementById('blogReaderView');
-            const addDogBtn = document.getElementById('blogAdminAddDog');
             if (!listEl || !tipsEl || !adoptEl || !readerEl) return;
 
             readerEl.classList.add('hidden');
-            listEl.classList.toggle('hidden', currentBlogTab !== 'blog');
-            tipsEl.classList.toggle('hidden', currentBlogTab !== 'tips');
-            adoptEl.classList.toggle('hidden', currentBlogTab !== 'adoptions');
-            if (addDogBtn) addDogBtn.hidden = !(adminUnlocked() && currentBlogTab === 'adoptions');
+            listEl.classList.remove('hidden');
+            tipsEl.classList.remove('hidden');
+            adoptEl.classList.remove('hidden');
+            listEl.style.display = currentBlogTab === 'blog' ? '' : 'none';
+            tipsEl.style.display = currentBlogTab === 'tips' ? '' : 'none';
+            adoptEl.style.display = currentBlogTab === 'adoptions' ? '' : 'none';
 
             const query = (document.getElementById('blogSearchInput')?.value || '').toLowerCase().trim();
 
             if (currentBlogTab === 'blog') {
                 if (!BLOG_POSTS.length) {
-                    listEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50 font-silk">Loading CyberCritters intel\u2026</div>`;
+                    listEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50 font-silk">Loading CyberCritters blog posts\u2026</div>`;
                     return;
                 }
-                const filtered = BLOG_POSTS.filter(post =>
-                    !query ||
-                    post.title.toLowerCase().includes(query) ||
-                    post.summary.toLowerCase().includes(query) ||
-                    post.author.toLowerCase().includes(query)
-                );
+                const filtered = BLOG_POSTS.filter(function (post) {
+                    return !query ||
+                        post.title.toLowerCase().includes(query) ||
+                        post.summary.toLowerCase().includes(query) ||
+                        post.author.toLowerCase().includes(query);
+                });
                 if (filtered.length === 0) {
                     listEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50">No matching blog posts found. Try clearing your search!</div>`;
                     return;
                 }
-                listEl.innerHTML = filtered.map(post => `
-                    <div class="bg-[#120b24] border border-cyan-500/50 hover:border-[#00f3ff] p-3 rounded transition flex flex-col justify-between gap-2">
-                        <div class="text-xs text-gray-400 font-silk">${escAttr(post.dateLabel)} // ${escAttr(post.readTime)}</div>
-                        ${isSafeImageSrc(post.imageSrc) ? `<img src="${escAttr(post.imageSrc)}" alt="${escAttr(post.imageAlt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full h-28 object-cover rounded border border-cyan-500/40"/>` : ''}
-                        <h3 class="font-pixel text-xs text-[#fff01f] leading-snug">${escHtml(post.title)}</h3>
-                        <div class="text-[11px] text-[#39ff14] font-silk">by ${escHtml(post.author)}</div>
-                        <p class="text-sm text-gray-300">${escHtml(post.summary)}</p>
-                        <div class="flex flex-wrap justify-end gap-1.5 pt-1">
-                            ${adminUnlocked() && post.id ? `<button type="button" data-blog-edit-id="${escAttr(post.id)}"
-                                class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">EDIT</button>` : ''}
-                            <button type="button" data-blog-read-id="${escAttr(post.id)}" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#39ff14]">
-                                READ INTEL \u25b6
-                            </button>
+                listEl.innerHTML = filtered.map(function (post) {
+                    return `
+                        <div class="bg-[#120b24] border border-cyan-500/50 hover:border-[#00f3ff] p-3 rounded transition flex flex-col justify-between gap-2">
+                            <div class="text-xs text-gray-400 font-silk">${escAttr(post.dateLabel)} // ${escAttr(post.readTime)}</div>
+                            ${isSafeImageSrc(post.imageSrc) ? `<img src="${escAttr(post.imageSrc)}" alt="${escAttr(post.imageAlt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full h-28 object-cover rounded border border-cyan-500/40"/>` : ''}
+                            <h3 class="font-pixel text-xs text-[#fff01f] leading-snug">${escHtml(post.title)}</h3>
+                            <div class="text-[11px] text-[#39ff14] font-silk">by ${escHtml(post.author)}</div>
+                            <p class="text-sm text-gray-300">${escHtml(post.summary)}</p>
+                            <div class="flex flex-wrap justify-end gap-1.5 pt-1">
+                                ${adminUnlocked() && post.id ? `<button type="button" data-blog-edit-id="${escAttr(post.id)}"
+                                    class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">EDIT</button>` : ''}
+                                <button type="button" data-blog-read-id="${escAttr(post.id)}" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#39ff14]">
+                                    READ INTEL \u25b6
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
                 if (!listEl._blogDelegated) {
                     listEl._blogDelegated = true;
                     listEl.addEventListener('click', function (ev) {
@@ -488,51 +625,76 @@
             }
 
             if (currentBlogTab === 'tips') {
-                const filtered = IGGY_TIPS.filter(t => !query || String(t.caption || '').toLowerCase().includes(query));
-                tipsEl.innerHTML = filtered.length ? filtered.map(tip => `
-                    <figure class="bg-[#120b24] border border-cyan-500/50 rounded overflow-hidden flex flex-col">
-                        ${isSafeImageSrc(tip.imageSrc) ? `<img src="${escAttr(tip.imageSrc)}" alt="${escAttr(tip.imageAlt || tip.caption || 'Iggy Tip')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full aspect-[3/4] object-cover"/>` : ''}
-                        <figcaption class="p-2.5 space-y-1">
-                            <div class="font-pixel text-[10px] text-[#00f3ff]">${escHtml(tip.caption || '')}</div>
-                            ${tip.dateLabel ? `<div class="text-[11px] text-gray-400 font-silk">${escHtml(tip.dateLabel)}</div>` : ''}
-                        </figcaption>
-                    </figure>
-                `).join('') : `<div class="col-span-full p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50">No Iggy Tips posted yet.</div>`;
+                if (!iggyTipsLoaded && !IGGY_TIPS.length) {
+                    tipsEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50 font-silk">Loading Iggy Tips\u2026</div>`;
+                    return;
+                }
+                const filtered = IGGY_TIPS.filter(function (tip) {
+                    return !query || String(tip.caption || '').toLowerCase().includes(query);
+                });
+                if (!filtered.length) {
+                    tipsEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50">No Iggy Tips posted yet.</div>`;
+                    return;
+                }
+                tipsEl.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${filtered.map(function (tip) {
+                            return `
+                                <figure class="bg-[#120b24] border border-cyan-500/50 hover:border-[#00f3ff] rounded overflow-hidden flex flex-col">
+                                    ${isSafeImageSrc(tip.imageSrc) ? `<img src="${escAttr(tip.imageSrc)}" alt="${escAttr(tip.imageAlt || tip.caption || 'Iggy Tip')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full aspect-[3/4] object-cover"/>` : ''}
+                                    <figcaption class="p-2.5 space-y-1">
+                                        <div class="font-pixel text-[10px] text-[#00f3ff] leading-snug">${escHtml(tip.caption || '')}</div>
+                                        ${tip.dateLabel ? `<div class="text-[11px] text-gray-400 font-silk">${escHtml(tip.dateLabel)}</div>` : ''}
+                                    </figcaption>
+                                </figure>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
                 return;
             }
 
             if (currentBlogTab === 'adoptions') {
-                const filtered = ADOPTION_DOGS.filter(d =>
-                    !query ||
-                    String(d.title || '').toLowerCase().includes(query) ||
-                    String(d.description || '').toLowerCase().includes(query)
-                );
-                adoptEl.innerHTML = filtered.length ? filtered.map(dog => {
+                if (!adoptionsLoaded && !ADOPTION_DOGS.length) {
+                    adoptEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50 font-silk">Loading real-life dog adoptions\u2026</div>`;
+                    return;
+                }
+                const filtered = ADOPTION_DOGS.filter(function (dog) {
+                    return !query ||
+                        String(dog.title || '').toLowerCase().includes(query) ||
+                        String(dog.description || '').toLowerCase().includes(query);
+                });
+                if (!filtered.length) {
+                    adoptEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50">${ADOPTION_DOGS.length ? 'No matching dogs found.' : 'No dogs listed for adoption yet.'}</div>`;
+                    return;
+                }
+                adoptEl.innerHTML = filtered.map(function (dog) {
                     const adopted = Boolean(dog.adopted);
                     const badge = adopted
                         ? `<span class="bg-pink-950 border border-[#ff00a0] text-[#ff00a0] px-2 py-0.5 rounded font-pixel text-[8px]">ADOPTED</span>`
                         : `<span class="bg-lime-950 border border-[#39ff14] text-[#39ff14] px-2 py-0.5 rounded font-pixel text-[8px]">AVAILABLE FOR ADOPTION</span>`;
                     return `
-                    <div class="bg-[#120b24] border ${adopted ? 'border-pink-500/40 opacity-80' : 'border-cyan-500/50 hover:border-[#00f3ff]'} p-3 rounded flex flex-col gap-2">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            ${badge}
-                            ${dog.dateLabel ? `<span class="text-xs text-gray-400 font-silk">${escHtml(dog.dateLabel)}</span>` : ''}
+                        <div class="bg-[#120b24] border ${adopted ? 'border-pink-500/40 opacity-80' : 'border-cyan-500/50 hover:border-[#00f3ff]'} p-3 rounded flex flex-col gap-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                ${badge}
+                                ${dog.dateLabel ? `<span class="text-xs text-gray-400 font-silk">${escHtml(dog.dateLabel)}</span>` : ''}
+                            </div>
+                            ${isSafeImageSrc(dog.imageSrc) ? `<img src="${escAttr(dog.imageSrc)}" alt="${escAttr(dog.imageAlt || dog.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full max-h-56 object-cover rounded border border-cyan-500/40"/>` : ''}
+                            <h3 class="font-pixel text-xs text-[#fff01f] leading-snug">${escHtml(dog.title)}</h3>
+                            <p class="text-sm text-gray-300 leading-relaxed">${escHtml(dog.description)}</p>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                ${isSafeExternalLink(dog.linkUrl) ? `<a href="${escAttr(dog.linkUrl)}" target="_blank" rel="noopener noreferrer" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">VIEW ADOPTION PAGE \u2197</a>` : '<span></span>'}
+                                ${adminUnlocked() ? `
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button type="button" data-dog-toggle-id="${escAttr(dog.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] ${adopted ? 'text-[#39ff14]' : 'text-[#ff00a0]'}">
+                                            ${adopted ? 'MARK AVAILABLE' : 'MARK ADOPTED'}
+                                        </button>
+                                        <button type="button" data-dog-delete-id="${escAttr(dog.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-red-400">DELETE</button>
+                                    </div>` : ''}
+                            </div>
                         </div>
-                        ${isSafeImageSrc(dog.imageSrc) ? `<img src="${escAttr(dog.imageSrc)}" alt="${escAttr(dog.imageAlt || dog.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full h-44 object-cover rounded border border-cyan-500/40"/>` : ''}
-                        <h3 class="font-pixel text-xs text-[#fff01f]">${escHtml(dog.title)}</h3>
-                        <p class="text-sm text-gray-300">${escHtml(dog.description)}</p>
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                            ${isSafeExternalLink(dog.linkUrl) ? `<a href="${escAttr(dog.linkUrl)}" target="_blank" rel="noopener noreferrer" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">VIEW ADOPTION PAGE \u2197</a>` : '<span></span>'}
-                            ${adminUnlocked() ? `
-                                <div class="flex gap-1.5">
-                                    <button type="button" data-dog-toggle-id="${escAttr(dog.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] ${adopted ? 'text-[#39ff14]' : 'text-[#ff00a0]'}">
-                                        ${adopted ? 'MARK AVAILABLE' : 'MARK ADOPTED'}
-                                    </button>
-                                    <button type="button" data-dog-delete-id="${escAttr(dog.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-red-400">DELETE</button>
-                                </div>` : ''}
-                        </div>
-                    </div>`;
-                }).join('') : `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50">No dogs listed yet.</div>`;
+                    `;
+                }).join('');
 
                 if (!adoptEl._adoptDelegated) {
                     adoptEl._adoptDelegated = true;
@@ -546,94 +708,164 @@
             }
         }
 
+        function utf8ToBase64ForCrib(value) {
+            const bytes = new TextEncoder().encode(String(value || ''));
+            let binary = '';
+            const chunk = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunk) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+            }
+            return btoa(binary);
+        }
+
+        function readDogPhotoFileAsDataUrl(file) {
+            return new Promise(function (resolve, reject) {
+                if (!file) { resolve(''); return; }
+                const reader = new FileReader();
+                reader.onerror = function () { reject(new Error('Could not read the selected photo.')); };
+                reader.onload = function () {
+                    const img = new Image();
+                    img.onerror = function () { reject(new Error('Unsupported image file.')); };
+                    img.onload = function () {
+                        const maxSide = 900;
+                        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+                        const w = Math.max(1, Math.round((img.width || 1) * scale));
+                        const h = Math.max(1, Math.round((img.height || 1) * scale));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', 0.82));
+                    };
+                    img.src = String(reader.result || '');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
         async function saveAdoptionsToGitHub(nextList, commitMessage) {
-            let token = sessionStorage.getItem('cybercritters_github_publish_token');
+            let token = '';
+            try { token = window.sessionStorage.getItem('cybercritters_github_publish_token') || ''; } catch (_) {}
             if (!token) {
-                token = window.prompt('GitHub fine-grained token (Contents: Read & Write):') || '';
+                token = window.prompt('Paste a GitHub fine-grained token with Contents: Read and write access for CyberCrittersWebsite:') || '';
                 token = token.trim();
-                if (!token) throw new Error('Cancelled');
-                sessionStorage.setItem('cybercritters_github_publish_token', token);
+                if (!token) throw new Error('Publish cancelled (no GitHub token entered).');
+                try { window.sessionStorage.setItem('cybercritters_github_publish_token', token); } catch (_) {}
             }
             const apiUrl = `https://api.github.com/repos/${ADOPTIONS_REPO.owner}/${ADOPTIONS_REPO.repo}/contents/${ADOPTIONS_REPO.path}`;
-            const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
+            const headers = {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/vnd.github+json',
+                'X-GitHub-Api-Version': '2022-11-28'
+            };
 
             let sha;
-            const getRes = await fetch(`${apiUrl}?ref=${ADOPTIONS_REPO.branch}`, { headers });
-            if (getRes.ok) sha = (await getRes.json()).sha;
+            const getRes = await window.fetch(`${apiUrl}?ref=${encodeURIComponent(ADOPTIONS_REPO.branch)}`, { headers });
+            if (getRes.ok) {
+                const current = await getRes.json();
+                sha = current && current.sha;
+            }
 
             const jsonText = JSON.stringify(nextList, null, 2) + '\n';
-            const content = btoa(unescape(encodeURIComponent(jsonText)));
-            const putRes = await fetch(apiUrl, {
+            const content = utf8ToBase64ForCrib(jsonText);
+            const payload = { message: commitMessage, content, branch: ADOPTIONS_REPO.branch };
+            if (sha) payload.sha = sha;
+
+            const putRes = await window.fetch(apiUrl, {
                 method: 'PUT',
-                headers: { ...headers, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: commitMessage, content, branch: ADOPTIONS_REPO.branch, ...(sha ? { sha } : {}) })
+                headers: Object.assign({}, headers, { 'Content-Type': 'application/json' }),
+                body: JSON.stringify(payload)
             });
-            if (!putRes.ok) throw new Error(`GitHub save failed (${putRes.status})`);
+            if (putRes.status === 401 || putRes.status === 403) {
+                try { window.sessionStorage.removeItem('cybercritters_github_publish_token'); } catch (_) {}
+                throw new Error('GitHub rejected the token. Please check Contents: Read and write permission.');
+            }
+            if (!putRes.ok) throw new Error(`GitHub save failed (HTTP ${putRes.status}).`);
+            writeCachedJsonList(ADOPTIONS_STORAGE_KEY, nextList);
         }
 
         async function toggleDogAdopted(dogId) {
             if (!adminUnlocked()) return;
-            const next = ADOPTION_DOGS.map(d => d.id === dogId ? { ...d, adopted: !d.adopted } : d);
-            const target = next.find(d => d.id === dogId);
+            const next = ADOPTION_DOGS.map(function (d) {
+                return d.id === dogId ? Object.assign({}, d, { adopted: !d.adopted }) : d;
+            });
+            const target = next.find(function (d) { return d.id === dogId; });
             if (!target) return;
             try {
-                await saveAdoptionsToGitHub(next, `${target.adopted ? 'Mark adopted' : 'Mark available'}: ${target.title}`);
+                await saveAdoptionsToGitHub(next, (target.adopted ? 'Mark adopted: ' : 'Mark available: ') + target.title);
                 ADOPTION_DOGS = next;
                 renderBlogPosts();
             } catch (err) {
-                alert(err.message);
+                window.alert(err && err.message ? err.message : 'Could not update adoption status.');
             }
         }
 
         async function deleteAdoptionDog(dogId) {
-            if (!adminUnlocked() || !confirm('Remove this adoption listing?')) return;
-            const target = ADOPTION_DOGS.find(d => d.id === dogId);
-            const next = ADOPTION_DOGS.filter(d => d.id !== dogId);
+            if (!adminUnlocked() || !window.confirm('Remove this dog adoption listing?')) return;
+            const target = ADOPTION_DOGS.find(function (d) { return d.id === dogId; });
+            const next = ADOPTION_DOGS.filter(function (d) { return d.id !== dogId; });
             try {
-                await saveAdoptionsToGitHub(next, `Remove adoption listing: ${target?.title || dogId}`);
+                await saveAdoptionsToGitHub(next, 'Remove adoption listing: ' + (target ? target.title : dogId));
                 ADOPTION_DOGS = next;
                 renderBlogPosts();
             } catch (err) {
-                alert(err.message);
+                window.alert(err && err.message ? err.message : 'Could not remove listing.');
             }
         }
 
         async function submitAdoptionDog(ev) {
             ev.preventDefault();
             if (!adminUnlocked()) return;
-            const title = document.getElementById('dogTitleInput').value.trim();
-            const description = document.getElementById('dogDescInput').value.trim();
-            const linkUrl = document.getElementById('dogLinkInput').value.trim();
-            const imageSrc = document.getElementById('dogImageInput').value.trim();
-            const adopted = document.getElementById('dogAdoptedInput').checked;
+            const title = (document.getElementById('dogTitleInput')?.value || '').trim();
+            const description = (document.getElementById('dogDescInput')?.value || '').trim();
+            const linkUrl = (document.getElementById('dogLinkInput')?.value || '').trim();
+            let imageSrc = (document.getElementById('dogImageInput')?.value || '').trim();
+            const fileInput = document.getElementById('dogImageFileInput');
+            const photoFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+            const adopted = Boolean(document.getElementById('dogAdoptedInput')?.checked);
             const status = document.getElementById('dogAdminStatus');
 
-            if (!isSafeExternalLink(linkUrl)) { status.textContent = 'Enter a valid https:// link.'; return; }
-            if (imageSrc && !isSafeImageSrc(imageSrc)) { status.textContent = 'Image must be an https:// URL or relative path.'; return; }
+            if (!isSafeExternalLink(linkUrl)) {
+                if (status) status.textContent = 'Enter a valid https:// adoption page link.';
+                return;
+            }
+            if (photoFile) {
+                if (status) status.textContent = 'Processing photo\u2026';
+                try {
+                    imageSrc = await readDogPhotoFileAsDataUrl(photoFile);
+                } catch (err) {
+                    if (status) status.textContent = err.message || 'Could not process image.';
+                    return;
+                }
+            } else if (imageSrc && !isSafeImageSrc(imageSrc)) {
+                if (status) status.textContent = 'Photo URL must be an https:// URL or relative image path.';
+                return;
+            }
 
             const now = new Date();
             const entry = {
                 id: 'dog-' + Date.now(),
-                title,
-                description,
-                imageSrc,
+                title: title,
+                description: description,
+                imageSrc: imageSrc,
                 imageAlt: title,
-                linkUrl,
-                adopted,
+                linkUrl: linkUrl,
+                adopted: adopted,
                 isoDate: now.toISOString().slice(0, 10),
                 dateLabel: now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
             };
-            const next = [entry, ...ADOPTION_DOGS];
-            status.textContent = 'Publishing\u2026';
+            const next = [entry].concat(ADOPTION_DOGS);
+            if (status) status.textContent = 'Publishing to GitHub\u2026';
             try {
-                await saveAdoptionsToGitHub(next, `Add adoption listing: ${title}`);
+                await saveAdoptionsToGitHub(next, 'Add adoption listing: ' + title);
                 ADOPTION_DOGS = next;
                 ev.target.reset();
-                status.textContent = '';
+                if (status) status.textContent = '';
                 toggleDogForm(false);
                 renderBlogPosts();
             } catch (err) {
-                status.textContent = err.message;
+                if (status) status.textContent = err && err.message ? err.message : 'Publish failed.';
             }
         }
         window.submitAdoptionDog = submitAdoptionDog;
@@ -663,6 +895,7 @@
         function filterBlogPosts() {
             renderBlogPosts();
         }
+        window.filterBlogPosts = filterBlogPosts;
 
         /* Reading an article shows the real article page inside the room,
            so it looks exactly as it does on its own - same typography, same
@@ -4299,23 +4532,16 @@
             // they land so the monitor shows published intel, not placeholders.
             loadRealArticles().then(function (posts) {
                 BLOG_POSTS = posts;
-                // The in-room PC reads the SAME published articles the site
-                // shows. It never writes here, so the site's own data and
-                // article files are untouched by anything done on the desktop.
                 window.cribArticles = BLOG_POSTS;
-                // Only repaint if the reader already has the blog window open;
-                // otherwise openWindow('win-blog') renders it on demand and the
-                // article cover images are never fetched until then.
+                updatePillarCounts();
                 const blogWin = document.getElementById('win-blog');
-                if (blogWin && !blogWin.classList.contains('hidden')) { renderBlogPosts(); }
+                if (blogWin && !blogWin.classList.contains('hidden') && currentBlogTab === 'blog') { renderBlogPosts(); }
             });
-            loadIggyTips().then(function (list) {
-                IGGY_TIPS = list;
+            loadIggyTips().then(function () {
                 const blogWin = document.getElementById('win-blog');
                 if (blogWin && !blogWin.classList.contains('hidden') && currentBlogTab === 'tips') { renderBlogPosts(); }
             });
-            loadAdoptionDogs().then(function (list) {
-                ADOPTION_DOGS = list;
+            loadAdoptionDogs().then(function () {
                 const blogWin = document.getElementById('win-blog');
                 if (blogWin && !blogWin.classList.contains('hidden') && currentBlogTab === 'adoptions') { renderBlogPosts(); }
             });
@@ -4388,22 +4614,11 @@
             }
         }
 
-        function revealAdminTools() {
+        function syncBlogAdminStrip() {
             const unlocked = adminUnlocked();
-            document.querySelectorAll('[data-admin-only]').forEach(function (el) {
-                el.hidden = !unlocked;
-                if (el.tagName === 'A' && el.getAttribute('href') === 'article-editor.html') {
-                    el.removeAttribute('href');
-                    el.style.cursor = 'pointer';
-                    el.onclick = function (e) { e.preventDefault(); openArticleEditor(null); };
-                }
-            });
-
-            // The blog window's admin strip. Locked, it offers only the way in;
-            // unlocked, it offers writing a new article. Either way the editor
-            // page is what checks the password and the GitHub token.
             const label = document.getElementById('blogAdminLabel');
             const newBtn = document.getElementById('blogAdminNew');
+            const addDogBtn = document.getElementById('blogAdminAddDog');
             const openBtn = document.getElementById('blogAdminOpen');
             if (label) {
                 label.textContent = unlocked ? 'ADMIN // UNLOCKED' : 'ADMIN';
@@ -4415,6 +4630,9 @@
                 newBtn.style.cursor = 'pointer';
                 newBtn.onclick = function (e) { e.preventDefault(); openArticleEditor(null); };
             }
+            if (addDogBtn) {
+                addDogBtn.hidden = !unlocked;
+            }
             if (openBtn) {
                 openBtn.hidden = unlocked;
                 openBtn.removeAttribute('href');
@@ -4422,4 +4640,35 @@
                 openBtn.onclick = function (e) { e.preventDefault(); openArticleEditor(null); };
             }
         }
+
+        function revealAdminTools() {
+            const unlocked = adminUnlocked();
+            document.querySelectorAll('[data-admin-only]').forEach(function (el) {
+                el.hidden = !unlocked;
+                if (el.tagName === 'A' && el.getAttribute('href') === 'article-editor.html') {
+                    el.removeAttribute('href');
+                    el.style.cursor = 'pointer';
+                    el.onclick = function (e) { e.preventDefault(); openArticleEditor(null); };
+                }
+            });
+            syncBlogAdminStrip();
+            const blogWin = document.getElementById('win-blog');
+            if (blogWin && !blogWin.classList.contains('hidden')) {
+                const readerEl = document.getElementById('blogReaderView');
+                if (!readerEl || readerEl.classList.contains('hidden')) {
+                    renderBlogPosts();
+                }
+            }
+        }
         window.cribRevealAdminTools = revealAdminTools;
+        // Start fetching tips & adoptions immediately so opening CYBER_BLOG.exe before
+        // heavy 3D assets finish window.onload still shows content right away.
+        loadIggyTips().then(function () {
+            const blogWin = document.getElementById('win-blog');
+            if (blogWin && !blogWin.classList.contains('hidden') && currentBlogTab === 'tips') { renderBlogPosts(); }
+        });
+        loadAdoptionDogs().then(function () {
+            const blogWin = document.getElementById('win-blog');
+            if (blogWin && !blogWin.classList.contains('hidden') && currentBlogTab === 'adoptions') { renderBlogPosts(); }
+        });
+

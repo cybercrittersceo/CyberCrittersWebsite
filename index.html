@@ -590,7 +590,7 @@
             <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-blog')" ontouchstart="startDrag(event, 'win-blog')">
                 <div class="flex items-center gap-2">
                     <span>🖥️</span>
-                    <span class="blog-window-title font-pixel text-[10px] text-white">CYBER_BLOG.exe // BLOG, IGGY TIPS &amp; ADOPTIONS</span>
+                    <span class="blog-window-title font-pixel text-[10px] text-white">CYBER_BLOG.exe // 4 PILLARS, BLOG, IGGY TIPS &amp; ADOPTIONS</span>
                 </div>
                 <div class="blog-window-controls" role="group" aria-label="Blog window controls">
                     <button type="button" class="blog-window-control" data-blog-window-minimize aria-controls="blog-window-content" aria-expanded="true" aria-label="Minimize blog window" title="Minimize" onclick="toggleBlogWindowMinimized()">_</button>
@@ -614,16 +614,133 @@
                     </p>
                 </div>
 
-                <!-- Independent Mode Tabs: Blog, Iggy Tips, Adopt a Dog -->
+                <!-- 4 ILLUSTRATED CYBERCRITTERS PILLAR CARDS (Matches Reference Image Badges) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- 01: Blog and Research -->
+                    <div onclick="switchBlogTab('blog')" class="cursor-pointer group bg-gradient-to-br from-[#0e2238] to-[#0a1324] hover:from-[#132f4c] border-2 border-cyan-400/70 hover:border-[#00f3ff] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
+                        <div class="space-y-1">
+                            <span class="inline-block bg-cyan-950 border border-cyan-400 text-[#00f3ff] font-pixel text-[8px] px-2 py-0.5 rounded-md">01</span>
+                            <span id="pillarCount01" class="inline-block ml-1 font-pixel text-[8px] text-gray-400"></span>
+                            <h3 class="font-pixel text-xs text-white group-hover:text-[#00f3ff]">Blog and Research</h3>
+                            <p class="text-xs text-gray-300 leading-tight">Newsletters and readable research that turn digital developments into useful takeaways.</p>
+                        </div>
+                        <!-- Circular Mascot News Anchor Badge -->
+                        <div class="w-16 h-16 rounded-full bg-[#092230] border-2 border-white shadow-[0_0_12px_#00f3ff] shrink-0 flex items-center justify-center overflow-hidden">
+                            <svg viewBox="0 0 80 80" class="w-full h-full">
+                                <rect width="80" height="80" fill="#0c2d3c"/>
+                                <text x="12" y="18" fill="#00f3ff" font-family="Silkscreen" font-size="7.5">CYBER NEWS</text>
+                                <circle cx="20" cy="30" r="7" fill="none" stroke="#00f3ff" stroke-width="1.2"/>
+                                <!-- Boston Terrier at News Desk -->
+                                <polygon points="28,34 25,18 36,28" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
+                                <polygon points="52,34 55,18 44,28" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
+                                <ellipse cx="40" cy="38" rx="13" ry="11" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
+                                <path d="M37,27 L43,27 L45,46 L35,46 Z" fill="#fff"/>
+                                <circle cx="34" cy="36" r="3" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <circle cx="46" cy="36" r="3" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <rect x="28" y="48" width="24" height="14" rx="3" fill="#0d4a5e" stroke="#00f3ff" stroke-width="1.5"/>
+                                <rect x="10" y="60" width="60" height="16" fill="#475569" stroke="#00f3ff" stroke-width="1.5"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- 02: Security Updates -->
+                    <div onclick="switchBlogTab('blog')" class="cursor-pointer group bg-gradient-to-br from-[#291d12] to-[#14101d] hover:from-[#382717] border-2 border-amber-400/70 hover:border-[#fff01f] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
+                        <div class="space-y-1">
+                            <span class="inline-block bg-amber-950 border border-amber-400 text-[#fff01f] font-pixel text-[8px] px-2 py-0.5 rounded-md">02</span>
+                            <span id="pillarCount02" class="inline-block ml-1 font-pixel text-[8px] text-gray-400"></span>
+                            <h3 class="font-pixel text-xs text-white group-hover:text-[#fff01f]">Security Updates</h3>
+                            <p class="text-xs text-gray-300 leading-tight">Critical alerts and platform changes worth acting on quickly.</p>
+                        </div>
+                        <!-- Circular Mascot Server Padlock Badge -->
+                        <div class="w-16 h-16 rounded-full bg-[#092230] border-2 border-white shadow-[0_0_12px_#fff01f] shrink-0 flex items-center justify-center overflow-hidden">
+                            <svg viewBox="0 0 80 80" class="w-full h-full">
+                                <rect width="80" height="80" fill="#0c2633"/>
+                                <!-- Server Rack & Digital Padlock -->
+                                <rect x="42" y="16" width="28" height="50" rx="2" fill="#083847" stroke="#00f3ff" stroke-width="1.5"/>
+                                <rect x="50" y="28" width="12" height="10" rx="2" fill="#39ff14"/>
+                                <path d="M53,28 L53,23 C53,20 59,20 59,23 L59,28" fill="none" stroke="#39ff14" stroke-width="2"/>
+                                <text x="45" y="48" fill="#00f3ff" font-family="Silkscreen" font-size="5.5">SECURITY</text>
+                                <!-- Boston Terrier Guarding Server -->
+                                <polygon points="16,32 14,18 24,26" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
+                                <polygon points="34,32 36,18 28,26" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
+                                <ellipse cx="26" cy="36" rx="11" ry="10" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
+                                <path d="M24,26 L28,26 L30,44 L22,44 Z" fill="#fff"/>
+                                <circle cx="21" cy="35" r="2.5" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <circle cx="31" cy="35" r="2.5" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <path d="M18,46 L34,46 L36,68 L16,68 Z" fill="#151922" stroke="#00f3ff" stroke-width="1.5"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- 03: Practical Guidance -->
+                    <div onclick="switchBlogTab('blog')" class="cursor-pointer group bg-gradient-to-br from-[#12291e] to-[#0d1522] hover:from-[#193b2a] border-2 border-lime-400/70 hover:border-[#39ff14] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
+                        <div class="space-y-1">
+                            <span class="inline-block bg-lime-950 border border-lime-400 text-[#39ff14] font-pixel text-[8px] px-2 py-0.5 rounded-md">03</span>
+                            <span id="pillarCount03" class="inline-block ml-1 font-pixel text-[8px] text-gray-400"></span>
+                            <h3 class="font-pixel text-xs text-white group-hover:text-[#39ff14]">Practical Guidance</h3>
+                            <p class="text-xs text-gray-300 leading-tight">Clear next steps for safer homes, devices, and daily habits.</p>
+                        </div>
+                        <!-- Circular Mascot How-To Guide Badge -->
+                        <div class="w-16 h-16 rounded-full bg-[#092230] border-2 border-white shadow-[0_0_12px_#39ff14] shrink-0 flex items-center justify-center overflow-hidden">
+                            <svg viewBox="0 0 80 80" class="w-full h-full">
+                                <rect width="80" height="80" fill="#0c2d33"/>
+                                <!-- Glowing Tablet Guide -->
+                                <rect x="12" y="30" width="24" height="30" rx="3" fill="#063e4f" stroke="#00f3ff" stroke-width="1.8"/>
+                                <text x="15" y="40" fill="#39ff14" font-family="Silkscreen" font-size="5">HOW TO</text>
+                                <text x="16" y="47" fill="#00f3ff" font-family="Silkscreen" font-size="5">GUIDE</text>
+                                <!-- Boston Terrier Instructor -->
+                                <polygon points="44,30 42,16 50,24" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
+                                <polygon points="62,30 64,16 56,24" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
+                                <ellipse cx="53" cy="35" rx="11" ry="10" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
+                                <path d="M51,25 L55,25 L57,43 L49,43 Z" fill="#fff"/>
+                                <circle cx="48" cy="34" r="2.5" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <circle cx="58" cy="34" r="2.5" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <rect x="42" y="45" width="22" height="20" rx="3" fill="#0d4a5e" stroke="#39ff14" stroke-width="1.5"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- 04: Awareness -->
+                    <div onclick="switchBlogTab('blog')" class="cursor-pointer group bg-gradient-to-br from-[#24122e] to-[#0d1726] hover:from-[#331842] border-2 border-pink-400/70 hover:border-[#ff00a0] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
+                        <div class="space-y-1">
+                            <span class="inline-block bg-pink-950 border border-pink-400 text-[#ff00a0] font-pixel text-[8px] px-2 py-0.5 rounded-md">04</span>
+                            <span id="pillarCount04" class="inline-block ml-1 font-pixel text-[8px] text-gray-400"></span>
+                            <h3 class="font-pixel text-xs text-white group-hover:text-[#ff00a0]">Awareness</h3>
+                            <p class="text-xs text-gray-300 leading-tight">Community-focused education built to reduce risk and confusion.</p>
+                        </div>
+                        <!-- Circular Mascot Awareness Podium Badge -->
+                        <div class="w-16 h-16 rounded-full bg-[#092230] border-2 border-white shadow-[0_0_12px_#ff00a0] shrink-0 flex items-center justify-center overflow-hidden">
+                            <svg viewBox="0 0 80 80" class="w-full h-full">
+                                <rect width="80" height="80" fill="#0d2638"/>
+                                <path d="M12,20 Q40,10 68,20" fill="none" stroke="#00f3ff" stroke-width="4"/>
+                                <text x="15" y="18" fill="#fff" font-family="Silkscreen" font-size="5">AWARENESS</text>
+                                <!-- Boston Terrier Speaker at Podium -->
+                                <polygon points="30,32 28,19 36,27" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
+                                <polygon points="50,32 52,19 44,27" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
+                                <ellipse cx="40" cy="36" rx="10" ry="9" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
+                                <path d="M38,27 L42,27 L44,43 L36,43 Z" fill="#fff"/>
+                                <circle cx="35" cy="35" r="2.2" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <circle cx="45" cy="35" r="2.2" fill="#3a2314" stroke="#fff" stroke-width="1"/>
+                                <!-- Audience Silhouettes -->
+                                <circle cx="18" cy="66" r="6" fill="#334155"/>
+                                <circle cx="32" cy="68" r="6" fill="#475569"/>
+                                <circle cx="48" cy="68" r="6" fill="#475569"/>
+                                <circle cx="62" cy="66" r="6" fill="#334155"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Independent Tabs (Blog, Iggy Tips, Adopt a Dog) + Search -->
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-black/60 p-2 rounded border border-cyan-500/40">
                     <div class="flex flex-wrap gap-1.5" id="blogTabBar" role="tablist">
-                        <button type="button" id="tabBtnBlog" onclick="switchBlogTab('blog')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14] border-[#39ff14]">
+                        <button type="button" id="tabBtnBlog" role="tab" aria-selected="true" onclick="switchBlogTab('blog')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14] border-[#39ff14]">
                             BLOG
                         </button>
-                        <button type="button" id="tabBtnTips" onclick="switchBlogTab('tips')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-cyan-300">
+                        <button type="button" id="tabBtnTips" role="tab" aria-selected="false" onclick="switchBlogTab('tips')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-cyan-300">
                             IGGY TIPS
                         </button>
-                        <button type="button" id="tabBtnAdopt" onclick="switchBlogTab('adoptions')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#fff01f]">
+                        <button type="button" id="tabBtnAdopt" role="tab" aria-selected="false" onclick="switchBlogTab('adoptions')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#fff01f]">
                             🐾 ADOPT A DOG
                         </button>
                     </div>
@@ -647,20 +764,24 @@
                     </div>
                 </div>
 
-                <!-- Admin: Add Adoption Dog Form (visible when unlocked + toggled) -->
-                <form id="dogAdminForm" onsubmit="submitAdoptionDog(event)"
-                      class="hidden bg-[#120b24] border border-[#fff01f]/60 rounded p-3 space-y-2">
-                    <div class="font-pixel text-[9px] text-[#fff01f]">NEW ADOPTION LISTING</div>
+                <!-- Admin: Add Adoption Dog Form (visible only when unlocked + toggled) -->
+                <form id="dogAdminForm" onsubmit="submitAdoptionDog(event)" style="display:none;"
+                      class="bg-[#120b24] border border-[#fff01f]/60 rounded p-3 space-y-2">
+                    <div class="font-pixel text-[9px] text-[#fff01f]">NEW REAL-LIFE DOG ADOPTION LISTING</div>
                     <input id="dogTitleInput" type="text" required maxlength="120" placeholder="Dog name / title *"
                            class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-xs text-white" />
-                    <textarea id="dogDescInput" required rows="3" maxlength="1000" placeholder="Description *"
+                    <textarea id="dogDescInput" required rows="3" maxlength="1000" placeholder="Description (age, breed, personality, location...) *"
                               class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-xs text-white"></textarea>
                     <input id="dogLinkInput" type="url" required placeholder="Adoption page link (https://...) *"
                            class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-xs text-white" />
-                    <input id="dogImageInput" type="url" placeholder="Photo URL (optional, https://... or images/...)"
-                           class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-xs text-white" />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input id="dogImageInput" type="text" placeholder="Photo URL (optional, https://... or images/...)"
+                               class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-xs text-white" />
+                        <input id="dogImageFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+                               class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-[11px] text-cyan-200" />
+                    </div>
                     <label class="flex items-center gap-2 text-xs text-cyan-200">
-                        <input id="dogAdoptedInput" type="checkbox" /> Already adopted
+                        <input id="dogAdoptedInput" type="checkbox" /> Mark as already adopted
                     </label>
                     <div class="flex justify-end gap-2">
                         <button type="button" onclick="toggleDogForm(false)" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-gray-300">CANCEL</button>
@@ -669,14 +790,14 @@
                     <div id="dogAdminStatus" class="text-[11px] text-cyan-300"></div>
                 </form>
 
-                <!-- Independent Feeds -->
+                <!-- Independent Feeds (display toggled via style.display so Tailwind grid never conflicts with hidden) -->
                 <div id="blogListView" class="space-y-2.5">
                     <!-- Populated dynamically by JS -->
                 </div>
-                <div id="iggyTipsView" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div id="iggyTipsView" style="display:none;">
                     <!-- Populated dynamically by JS -->
                 </div>
-                <div id="adoptionsView" class="hidden space-y-2.5">
+                <div id="adoptionsView" class="space-y-2.5" style="display:none;">
                     <!-- Populated dynamically by JS -->
                 </div>
 
@@ -1611,7 +1732,7 @@
         </div>
     </footer>
 
-    <script defer src="crib.js?v=9281d0bad893"></script>
+    <script defer src="crib.js?v=1e2aff903a11"></script>
     <script defer src="arcade.js?v=secfix2029"></script>
     <script defer src="pcos.js?v=secperf2036"></script>
     <script defer src="lounge.js?v=03a4cbcc2bb0"></script>
