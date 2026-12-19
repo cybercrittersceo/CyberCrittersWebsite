@@ -7715,7 +7715,7 @@ const CRITTER_LOOK = {
                  personality: 'energetic',   toy: 'ball',
                  pace: 1.25, wag: 1.6, curious: 0.95, bounce: 1.25 },
     kodavolt:  { species: 'husky',    accent: 0x5ad8ff,
-                 coat: 0xf5f8ff, mark: 0xffffff, muzzle: 0xf6f8fc, nose: 0x1a1a20,
+                 coat: 0xf5f8ff, mark: 0xffffff, muzzle: 0xf6f8fc, nose: 0x000000,
                  eye: 0x2e86c7, kind: 'curly', fluff: 0.34,
                  personality: 'adventurous', toy: 'bone',
                  pace: 1.15, wag: 1.1, curious: 1.2, bounce: 1.0 },
@@ -7728,7 +7728,7 @@ const CRITTER_LOOK = {
                  coat: 0xc89262, mark: 0xf1dfc4, muzzle: 0xffeee0, nose: 0x854d3d,
                  eye: 0x3a241b, kind: 'short', fluff: 0.08,
                  personality: 'curious', toy: 'puzzle',
-                 pace: 0.34, wag: 0.18, curious: 1.2, bounce: 0.38 },
+                 pace: 0.85, wag: 0.18, curious: 1.2, bounce: 0.38 },
     bramcore:  { species: 'bear',     accent: 0xffc24d,
                  coat: 0x5b3b21, mark: 0x7a5433, muzzle: 0xbb9767, nose: 0x1b1410,
                  eye: 0x22150c, kind: 'curly', fluff: 0.30,
@@ -7959,7 +7959,7 @@ function buildCritterFromModel(id, gltf) {
         if (!c.isMesh) return;
         c.castShadow = true; c.receiveShadow = true;
         if (c.material) {
-            c.material.envMapIntensity = 0.75;
+            const materials = Array.isArray(c.material) ? c.material : [c.material];
             /* The cyber accents ride a separate "*Glow" decal shell, and that
                material alone opts OUT of tone mapping.
 
@@ -7969,21 +7969,36 @@ function buildCritterFromModel(id, gltf) {
                for the whole coat fixed the colour but bleached the fur with
                it, because one material cannot have a tone-mapped diffuse and
                an untone-mapped emission. Hence the separate shell. */
-            if (/Glow$/.test(c.material.name || '')) {
-                c.material.toneMapped = false;
-                c.material.envMapIntensity = 0.0;
+            materials.forEach(function (material) {
+                if (!material) return;
+                material.envMapIntensity = 0.75;
+                if (/Glow$/.test(material.name || '')) {
+                    material.toneMapped = false;
+                    material.envMapIntensity = 0.0;
+                    material.needsUpdate = true;
+                    return;
+                }
+                // scanned or photogrammetry assets often ship fully rough or fully
+                // smooth; nudge toward a believable coat without hiding the texture
+                if (material.isMeshStandardMaterial) {
+                    if (material.roughness !== undefined && material.roughness < 0.35) {
+                        material.roughness = 0.75;
+                    }
+                    material.metalness = Math.min(material.metalness || 0, 0.1);
+                }
+                if (id === 'kodavolt' && material.name === 'Koda_noseMat') {
+                    material.color.setHex(0x000000);
+                    material.roughness = 0.32;
+                    material.metalness = 0;
+                    if (material.emissive) material.emissive.setHex(0x000000);
+                    material.needsUpdate = true;
+                }
+            });
+            if (materials.some(function (material) {
+                return material && /Glow$/.test(material.name || '');
+            })) {
                 c.castShadow = false;
                 c.receiveShadow = false;
-                c.material.needsUpdate = true;
-                return;
-            }
-            // scanned or photogrammetry assets often ship fully rough or fully
-            // smooth; nudge toward a believable coat without hiding the texture
-            if (c.material.isMeshStandardMaterial) {
-                if (c.material.roughness !== undefined && c.material.roughness < 0.35) {
-                    c.material.roughness = 0.75;
-                }
-                c.material.metalness = Math.min(c.material.metalness || 0, 0.1);
             }
         }
     });
@@ -9374,6 +9389,7 @@ export function playCritterAction(action) {
 const GAIT = {
     terrier:  { freq: 10.5, hip: 0.52, knee: 0.70, speed: 0.80, rock: 0.045, bob: 0.016, sway: 0.10 },
     husky:    { freq:  8.4, hip: 0.58, knee: 0.74, speed: 0.86, rock: 0.055, bob: 0.020, sway: 0.12 },
+    hamster:  { freq: 14.0, hip: 0.40, knee: 0.58, speed: 0.95, rock: 0.026, bob: 0.011, sway: 0.06 },
     bear:     { freq:  5.4, hip: 0.44, knee: 0.52, speed: 0.46, rock: 0.105, bob: 0.026, sway: 0.18 },
     hedgehog: { freq: 13.0, hip: 0.40, knee: 0.56, speed: 0.52, rock: 0.030, bob: 0.010, sway: 0.06 }
 };
@@ -9415,11 +9431,11 @@ const BEHAVIOUR = {
         playClip: 'walk', playRate: 1.45, eatClip: 'eat', restClip: 'sit', sleepClip: 'sleep',
         patrolRate: 1.15, startle: null
     },
-    hamster: {            // Hamster - small, quick scurries with frequent pauses
-        speed: 0.32, turn: 4.2, clipRate: 1.75, stride: 0.38,
-        dwell: [0.45, 1.1], roam: 0.58,
-        idleMix: [['sniff', 0.22], ['idle', 0.16], ['walk', 0.46], ['look', 0.12], ['sleep', 0.04]],
-        playClip: 'walk', playRate: 1.55, eatClip: 'eat', restClip: 'sleep', sleepClip: 'sleep',
+    hamster: {            // Hamster - high-energy scurries with brief pauses
+        speed: 0.62, turn: 4.8, clipRate: 1.95, stride: 0.45,
+        dwell: [0.2, 0.65], roam: 0.7,
+        idleMix: [['sniff', 0.16], ['idle', 0.10], ['walk', 0.60], ['look', 0.10], ['sleep', 0.04]],
+        playClip: 'walk', playRate: 1.75, eatClip: 'eat', restClip: 'sleep', sleepClip: 'sleep',
         patrolRate: 1.1, startle: 'sleep'
     },
     bramcore: {           // Brown bear cub - slow, heavy, investigates by sitting up
@@ -9957,22 +9973,26 @@ function animateCritter(t, dt) {
         // ---- Fluid autonomous idle choreography (stand -> wander -> sniff -> sit) ----
         if (!critterState.idleUntil || t > critterState.idleUntil) {
             const roll = Math.random();
-            if (roll < 0.36) {
+            const quick = sp === 'hamster';
+            const wanderCutoff = quick ? 0.68 : 0.36;
+            const standCutoff = quick ? 0.78 : 0.62;
+            const sniffCutoff = quick ? 0.92 : 0.82;
+            if (roll < wanderCutoff) {
                 critterState.idleMode = 'wander';
                 critterState.target = pickDomeRoamPoint(p.rad);
-                critterState.idleUntil = t + 3.4 + Math.random() * 2.4;
-            } else if (roll < 0.62) {
+                critterState.idleUntil = t + (quick ? 2.0 + Math.random() * 1.5 : 3.4 + Math.random() * 2.4);
+            } else if (roll < standCutoff) {
                 critterState.idleMode = 'stand';
                 critterState.target = null;
-                critterState.idleUntil = t + 2.4 + Math.random() * 2.2;
-            } else if (roll < 0.82) {
+                critterState.idleUntil = t + (quick ? 0.9 + Math.random() * 0.8 : 2.4 + Math.random() * 2.2);
+            } else if (roll < sniffCutoff) {
                 critterState.idleMode = 'sniff';
                 critterState.target = null;
-                critterState.idleUntil = t + 2.0 + Math.random() * 1.8;
+                critterState.idleUntil = t + (quick ? 0.8 + Math.random() * 0.7 : 2.0 + Math.random() * 1.8);
             } else {
                 critterState.idleMode = 'sit';
                 critterState.target = null;
-                critterState.idleUntil = t + 3.0 + Math.random() * 2.5;
+                critterState.idleUntil = t + (quick ? 1.2 + Math.random() * 1.0 : 3.0 + Math.random() * 2.5);
             }
         }
         const m = critterState.idleMode || 'stand';
@@ -9982,7 +10002,7 @@ function animateCritter(t, dt) {
             const nav = steerToward(tx, tz, 0.58, 0.14);
             if (nav.arrived) {
                 critterState.idleMode = 'sniff';
-                critterState.idleUntil = t + 1.8;
+                critterState.idleUntil = t + (sp === 'hamster' ? 0.8 + Math.random() * 0.6 : 1.8);
             } else {
                 wantGait = 0.85; gaitMul = 0.88;
                 tailWag = 0.65 * L.wag; tailLift = 0.14;
