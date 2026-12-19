@@ -14,6 +14,7 @@ const BLOCKED_MODERATION_CATEGORIES = [
   "violence/threatening",
   "illicit/violent"
 ];
+const LOCAL_SPAM_PATTERN = /\b(?:buy\s+now|click\s+here|free\s+(?:bitcoin|crypto|gift\s+cards?)|earn\s+money\s+fast|casino\s+bonus|guaranteed\s+returns)\b/i;
 const COMMENT_MAX_LENGTH = 1500;
 const COMMENT_MAX_BODY_SIZE = 72000;
 const COMMENT_RATE_WINDOW_MS = 20000;
@@ -117,8 +118,14 @@ function moderationContent(author, body) {
 
 async function moderateComment(author, body, options) {
   const settings = options || {};
-  const apiKey = settings.apiKey || process.env.OPENAI_API_KEY;
-  if (!apiKey) { throw new Error("The moderation provider is not configured."); }
+  const apiKey = settings.apiKey ?? process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    const text = [author, String(body).replace(/\[(?:gif|img|pic):[^\]]+\]/gi, " ")]
+      .filter(Boolean)
+      .join(" ");
+    const hasSpamKeywords = LOCAL_SPAM_PATTERN.test(text);
+    return { allowed: !hasSpamKeywords && !isObviousSpam(body) };
+  }
   const response = await (settings.fetch || fetch)(MODERATION_URL, {
     method: "POST",
     headers: {

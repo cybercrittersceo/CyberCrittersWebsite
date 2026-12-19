@@ -67,23 +67,24 @@ posting outage.
 
 ## Configure server-side moderation
 
-The `/api/comments` Vercel Function requires two server-only environment
-variables. Add them in **Vercel → Project Settings → Environment Variables**,
-then redeploy:
+The `/api/comments` Vercel Function uses server-only environment variables.
+Add them in **Vercel → Project Settings → Environment Variables**, then
+redeploy:
 
-- `OPENAI_API_KEY`: an API key for the OpenAI Moderation API.
 - `FIREBASE_SERVICE_ACCOUNT`: the complete service-account JSON for the same
   Firebase project used by `site.js`. Store it as a secret; never commit it.
+- `OPENAI_API_KEY` (optional): an API key for the OpenAI Moderation API.
 
-The endpoint checks comment text and attached images with OpenAI's current
-moderation model. It rejects hateful, harassing, threatening, and child-sexual
-content, plus obvious repetitive or link-heavy spam. Other flagged categories
-do not block an otherwise acceptable comment. Accepted comments are
-rate-limited per anonymous Firebase identity and exact repeats are rejected.
-New comments and edits are blocked if Firebase credentials or the moderation
-provider are missing or unavailable; configure both server-side values above
-before enabling the Firestore write-denial rules. The UI displays the rejection
-or service error.
+When `OPENAI_API_KEY` is configured, the endpoint checks comment text and
+attached images with OpenAI's current moderation model. It rejects hateful,
+harassing, threatening, and child-sexual content. Without the key, it falls
+back to local checks for common spam phrases, repetitive content, and
+link-heavy spam; this fallback is less comprehensive and does not check image
+content. Other flagged categories do not block an otherwise acceptable
+comment. Accepted comments are rate-limited per anonymous Firebase identity
+and exact repeats are rejected. Firebase credentials are required for new
+comments and edits; keep them configured before enabling the Firestore
+write-denial rules. The UI displays the rejection or service error.
 
 Automated moderation is not a guarantee: coded language, context, new slurs,
 spam campaigns across multiple anonymous identities, and some trolling can

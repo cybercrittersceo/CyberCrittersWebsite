@@ -168,6 +168,21 @@ test("OpenAI moderation rejects flagged results and surfaces provider failures",
   );
 });
 
+test("moderation falls back to local spam filtering when no API key is configured", async () => {
+  assert.deepEqual(
+    await moderateComment("Reader", "A friendly comment.", { apiKey: "" }),
+    { allowed: true }
+  );
+  assert.deepEqual(
+    await moderateComment("Reader", "Buy now for free bitcoin.", { apiKey: "" }),
+    { allowed: false }
+  );
+  assert.deepEqual(
+    await moderateComment("Reader", "buy now buy now buy now buy now buy now", { apiKey: "" }),
+    { allowed: false }
+  );
+});
+
 test("ordinary comments pass when only unrelated moderation categories are flagged", async () => {
   const result = await moderateComment("Reader", "A friendly comment.", {
     apiKey: "test-key",
