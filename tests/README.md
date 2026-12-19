@@ -4,7 +4,7 @@ Browser tests driven over the Chrome DevTools Protocol. They need the local
 dev server running:
 
     python3 -m http.server 8765        # from the project root
-    ./tests/run.sh                     # all six suites
+    ./tests/run.sh                     # all browser suites
 
 Point them elsewhere with `BASE=http://localhost:9000 ./tests/run.sh`.
 
@@ -18,13 +18,17 @@ Point them elsewhere with `BASE=http://localhost:9000 ./tests/run.sh`.
 | `clearance.test.mjs` | that the new room props physically fit: no mesh overlaps any existing object, and real measured gaps to the ceiling train, the drone's oval and the rover's route | `index.html` |
 | `attractions.test.mjs` | that the Luxury Arcade Lounge attractions are REAL GEOMETRY: built from meshes, standing where the layout analysis put them, inside the fixed camera's frame, clickable, and wired to the systems that already existed | `index.html` |
 | `site-integration.test.mjs` | the real site: cache tokens, six critter builds and roster labels, bounded article reading and complete close/reopen behavior, the arcade's own cabinets, 3D attractions, lounge props, and room interactions | `index.html` |
+| `article-editor.test.mjs` | live writing stats, publish checklist, and accessible block reordering | `article-editor.html` |
 | `blog-reader.test.mjs` | bounded embedded article sizing, persisted reader theme hooks, and accessible minimize/maximize/full-screen controls | source integration |
+| `critter-design.test.mjs` | Hamster-Emily's glasses-and-fur portrait and clothing-free 3D model | source integration |
 | `comment-moderation.test.mjs` | server moderation decisions, authenticated writes, rate/duplicate checks, and Firestore write denial | `/api/comments` |
 
 The focused blog checks need Node.js 20 or newer and the repository dependencies
 installed (`npm install`); run them with:
 
-    node --test tests/blog-reader.test.mjs tests/comment-moderation.test.mjs
+    node --test tests/blog-reader.test.mjs tests/comment-moderation.test.mjs tests/critter-design.test.mjs
+
+The editor's browser checks run with the other browser suites in `tests/run.sh`.
 
 Browser-driven suites default to Chrome. Set `CHROME_BIN` to a Chrome or
 Chromium executable path when running them on another platform.

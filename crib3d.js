@@ -7665,7 +7665,7 @@ function loadModels(onStep) {
    bodies are built from overlapping, non-uniformly scaled ellipsoids so no
    seam reads as a joint, coats use real CC0 fur normal/roughness maps, and
    fluffy species carry a soft translucent fur shell. Each species gets its
-   own cyber details, including circuits, accessories and the hamster's outfit.
+   own cyber details, including circuits and the hamster's cyber glasses.
    --------------------------------------------------------------- */
 
 /* Fur material from the CC0 coat textures. 'curly' is a deep fluffy pile for
@@ -8516,27 +8516,6 @@ function buildCritter(id) {
         body.add(torso);
         chest = torso;
         rump = torso;
-    }
-    if (sp === 'hamster') {
-        const denim = new THREE.MeshStandardMaterial({ color: 0x245b91, roughness: 0.78, metalness: 0.02 });
-        const seam = mat.alu(0x9cc8e7);
-        const bib = box(P.torso * 1.52, P.torso * 1.08, 0.008, denim,
-                        0, HIP_Y - P.torso * 0.02, P.len * 0.86, body);
-        bib.castShadow = true;
-        [-1, 1].forEach(function (side) {
-            const strap = box(P.torso * 0.20, P.torso * 1.18, 0.007, denim,
-                              side * P.torso * 0.46, HIP_Y + P.torso * 0.48, P.len * 0.76, body);
-            strap.rotation.z = side * -0.10;
-            box(P.torso * 0.22, 0.006, 0.004, seam,
-                side * P.torso * 0.46, HIP_Y + P.torso * 0.18, P.len * 0.91, body);
-            const button = new THREE.Mesh(new THREE.SphereGeometry(0.004, 10, 8), mat.emissive(0xffd34d, 0.5));
-            button.position.set(side * P.torso * 0.46, HIP_Y + P.torso * 0.19, P.len * 0.95);
-            body.add(button);
-            strap.castShadow = false;
-        });
-        const pocket = box(P.torso * 0.72, P.torso * 0.42, 0.004, mat.metal(0x173f68, 0.45),
-                           0, HIP_Y - P.torso * 0.02, P.len * 0.91, body);
-        pocket.castShadow = false;
     }
     torso.userData.baseSX = torso.scale.x;
     torso.userData.baseSY = torso.scale.y;

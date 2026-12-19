@@ -10,12 +10,12 @@
   <link rel="icon" type="image/png" href="images/Favican.png" />
   <meta
     name="description"
-    content="Create CyberCritters blog articles with a dedicated editor that supports richer text styling, images, and layout blocks."
+    content="Create CyberCritters blog articles with writing stats, accessible block ordering, richer text styling, images, and autosaved drafts."
   />
   <script>
     document.documentElement.classList.add("js");
   </script>
-  <link rel="stylesheet" href="styles.css?v=b9f485c419e2" />
+  <link rel="stylesheet" href="styles.css?v=de91b4443a9a" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -97,7 +97,7 @@
         <p class="blog-section-label">Admin Console</p>
         <h1 class="article-editor-page-title">Article Builder</h1>
         <p class="article-editor-page-copy">
-          This dedicated page gives admins a more flexible article-writing workspace with styled text, layout blocks, and image placement controls.
+          Write, style, and arrange articles with live reading stats, accessible block controls, image placement, and automatic local drafts.
         </p>
 
         <form class="blog-unlock-form" data-editor-unlock-form>
@@ -273,9 +273,34 @@
 
           <aside class="article-editor-sidebar">
             <div class="blog-admin-card article-editor-sidecard">
+              <p class="blog-section-label">Draft health</p>
+              <h2 class="blog-admin-subtitle">Writing stats</h2>
+              <div class="article-editor-stat-grid" aria-label="Live article writing statistics">
+                <div class="article-editor-stat">
+                  <span>Body words</span>
+                  <strong data-editor-word-count>0</strong>
+                </div>
+                <div class="article-editor-stat">
+                  <span>Read time</span>
+                  <strong data-editor-read-time>—</strong>
+                </div>
+                <div class="article-editor-stat">
+                  <span>Headline</span>
+                  <strong data-editor-title-count>0 / 140</strong>
+                </div>
+              </div>
+              <p class="blog-admin-note">Reading time is estimated at 220 words per minute.</p>
+              <ul class="article-editor-checklist" aria-label="Publishing checklist">
+                <li data-editor-check="title"><span>Headline</span><strong data-editor-check-status>Needed</strong></li>
+                <li data-editor-check="body"><span>Body content</span><strong data-editor-check-status>Needed</strong></li>
+                <li data-editor-check="cover"><span>Cover image <em>optional</em></span><strong data-editor-check-status>Optional</strong></li>
+              </ul>
+            </div>
+
+            <div class="blog-admin-card article-editor-sidecard">
               <p class="blog-section-label">Insert</p>
               <h2 class="blog-admin-subtitle">Layout blocks</h2>
-              <p class="blog-admin-note">Drag these blocks into the page canvas or click to add them at the end.</p>
+              <p class="blog-admin-note">Drag blocks to arrange them, or use the up/down controls for precise keyboard- and touch-friendly ordering.</p>
               <div class="article-editor-blocks">
                 <button type="button" class="article-editor-block-btn" data-editor-insert="paragraph" data-palette-block="paragraph" draggable="true">Paragraph block</button>
                 <button type="button" class="article-editor-block-btn" data-editor-insert="heading" data-palette-block="heading" draggable="true">Section heading</button>
@@ -347,7 +372,7 @@
     </div>
   </footer>
 
-  <script defer src="site.js?v=90bac9b7b998"></script>
+  <script defer src="site.js?v=b9c7e17c977b"></script>
   <!-- Vercel Web Analytics & Speed Insights -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };

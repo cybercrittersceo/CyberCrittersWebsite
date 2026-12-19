@@ -83,7 +83,7 @@ No free photorealistic model exists for these, so they are modelled in code in
 Iggy-Byte, Blizzard-Bolt, Getty-Spaghetti, Hamster-Emily, Bram-Core and Spike-Node
 are bespoke brand characters. The site builds them from geometry in
 `buildCritter()` using individual species palettes and procedural animation.
-Hamster-Emily wears sculpted denim overalls and cyber glasses.
+Hamster-Emily has sculpted fur, cyber glasses and neon circuit details.
 
 A commissioned or Blender-authored rigged GLB would look better; the hook is
 already there — drop a `.glb` in `models/critters/` and load it in
