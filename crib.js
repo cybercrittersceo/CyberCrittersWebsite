@@ -383,7 +383,8 @@
             owner: 'CyberCrittersCEO',
             repo: 'CyberCrittersWebsite',
             branch: 'main',
-            path: 'data/adoptions.json'
+            path: 'data/adoptions.json',
+            tipsPath: 'data/iggy-tips.json'
         };
 
         /* Shows how many published articles sit under each pillar. */
@@ -525,9 +526,13 @@
             if (readerEl && !readerEl.classList.contains('hidden')) {
                 closeRoomArticle();
             }
-            const form = document.getElementById('dogAdminForm');
-            if (form && currentBlogTab !== 'adoptions') {
-                form.style.display = 'none';
+            const dogForm = document.getElementById('dogAdminForm');
+            if (dogForm && currentBlogTab !== 'adoptions') {
+                dogForm.style.display = 'none';
+            }
+            const tipForm = document.getElementById('tipAdminForm');
+            if (tipForm && currentBlogTab !== 'tips') {
+                tipForm.style.display = 'none';
             }
             syncBlogTabButtons();
             renderBlogPosts();
@@ -702,6 +707,8 @@
             const currentlyHidden = form.style.display === 'none' || form.classList.contains('hidden');
             const show = typeof force === 'boolean' ? force : currentlyHidden;
             if (show) {
+                const tipForm = document.getElementById('tipAdminForm');
+                if (tipForm) tipForm.style.display = 'none';
                 if (currentBlogTab !== 'adoptions') {
                     switchBlogTab('adoptions');
                 }
@@ -716,6 +723,172 @@
             }
         }
         window.toggleDogForm = toggleDogForm;
+
+        let tipFormUploadedDataUrl = '';
+        let tipFormProcessedFile = null;
+        let tipFormPhotoRemoved = false;
+
+        function updateTipPhotoPreview(src, note) {
+            const wrap = document.getElementById('tipPhotoPreviewWrap');
+            const img = document.getElementById('tipPhotoPreviewImg');
+            const noteEl = document.getElementById('tipPhotoPreviewNote');
+            const removeBtn = document.getElementById('tipRemovePhotoBtn');
+            if (!wrap || !img) return;
+            if (src && isSafeImageSrc(src)) {
+                img.src = src;
+                wrap.style.display = 'block';
+                if (noteEl) noteEl.textContent = note || 'Image ready to post.';
+                if (removeBtn) removeBtn.style.display = 'inline-block';
+            } else {
+                img.removeAttribute('src');
+                wrap.style.display = 'none';
+                if (noteEl) noteEl.textContent = '';
+                if (removeBtn) removeBtn.style.display = 'none';
+            }
+        }
+
+        function clearTipFormPhoto() {
+            tipFormUploadedDataUrl = '';
+            tipFormProcessedFile = null;
+            tipFormPhotoRemoved = true;
+            const urlInput = document.getElementById('tipImageInput');
+            const fileInput = document.getElementById('tipImageFileInput');
+            if (urlInput) urlInput.value = '';
+            if (fileInput) fileInput.value = '';
+            updateTipPhotoPreview('', '');
+        }
+        window.clearTipFormPhoto = clearTipFormPhoto;
+
+        async function handleTipPhotoFileChange(ev) {
+            const file = ev && ev.target && ev.target.files && ev.target.files[0] ? ev.target.files[0] : null;
+            const status = document.getElementById('tipAdminStatus');
+            if (!file) return;
+            tipFormUploadedDataUrl = '';
+            tipFormProcessedFile = null;
+            if (status) status.textContent = 'Processing image\u2026';
+            try {
+                const dataUrl = await readDogPhotoFileAsDataUrl(file);
+                tipFormUploadedDataUrl = dataUrl;
+                tipFormProcessedFile = file;
+                tipFormPhotoRemoved = false;
+                const urlInput = document.getElementById('tipImageInput');
+                if (urlInput) urlInput.value = '';
+                updateTipPhotoPreview(dataUrl, 'Uploaded image attached — ready to post.');
+                if (status) status.textContent = '';
+            } catch (err) {
+                if (status) status.textContent = (err && err.message) || 'Could not process image.';
+            }
+        }
+        window.handleTipPhotoFileChange = handleTipPhotoFileChange;
+
+        function handleTipPhotoUrlInput() {
+            const url = (document.getElementById('tipImageInput')?.value || '').trim();
+            if (url) {
+                tipFormUploadedDataUrl = '';
+                tipFormProcessedFile = null;
+                tipFormPhotoRemoved = false;
+                const fileInput = document.getElementById('tipImageFileInput');
+                if (fileInput) fileInput.value = '';
+                if (isSafeImageSrc(url)) {
+                    updateTipPhotoPreview(url, 'Image URL ready — will display in Iggy Tip.');
+                } else {
+                    updateTipPhotoPreview('', '');
+                }
+            } else if (!tipFormUploadedDataUrl) {
+                updateTipPhotoPreview('', '');
+            }
+        }
+        window.handleTipPhotoUrlInput = handleTipPhotoUrlInput;
+
+        function resetTipFormToNew() {
+            const form = document.getElementById('tipAdminForm');
+            if (form) form.reset();
+            const editIdEl = document.getElementById('tipEditIdInput');
+            const heading = document.getElementById('tipFormHeading');
+            const submitBtn = document.getElementById('tipFormSubmitBtn');
+            const status = document.getElementById('tipAdminStatus');
+            if (editIdEl) editIdEl.value = '';
+            if (heading) heading.textContent = 'NEW IGGY TIP';
+            if (submitBtn) submitBtn.textContent = 'PUBLISH TIP';
+            if (status) status.textContent = '';
+            tipFormUploadedDataUrl = '';
+            tipFormProcessedFile = null;
+            tipFormPhotoRemoved = false;
+            updateTipPhotoPreview('', '');
+        }
+
+        function openEditIggyTip(tipId) {
+            if (!adminUnlocked()) return;
+            const tip = IGGY_TIPS.find(function (t) { return t.id === tipId; });
+            if (!tip) return;
+            if (currentBlogTab !== 'tips') {
+                switchBlogTab('tips');
+            }
+            const dogForm = document.getElementById('dogAdminForm');
+            if (dogForm) dogForm.style.display = 'none';
+            const form = document.getElementById('tipAdminForm');
+            if (!form) return;
+
+            const editIdEl = document.getElementById('tipEditIdInput');
+            const captionEl = document.getElementById('tipCaptionInput');
+            const imgUrlEl = document.getElementById('tipImageInput');
+            const fileEl = document.getElementById('tipImageFileInput');
+            const heading = document.getElementById('tipFormHeading');
+            const submitBtn = document.getElementById('tipFormSubmitBtn');
+            const status = document.getElementById('tipAdminStatus');
+
+            if (editIdEl) editIdEl.value = tip.id || '';
+            if (captionEl) captionEl.value = tip.caption || '';
+            if (fileEl) fileEl.value = '';
+            if (heading) heading.textContent = 'EDIT IGGY TIP';
+            if (submitBtn) submitBtn.textContent = 'SAVE CHANGES';
+            if (status) status.textContent = '';
+
+            tipFormProcessedFile = null;
+            tipFormPhotoRemoved = false;
+            const existingSrc = String(tip.imageSrc || '').trim();
+            if (/^data:image\//i.test(existingSrc)) {
+                tipFormUploadedDataUrl = existingSrc;
+                if (imgUrlEl) imgUrlEl.value = '';
+                updateTipPhotoPreview(existingSrc, 'Current tip image — upload a new file or paste a URL to replace it.');
+            } else if (existingSrc) {
+                tipFormUploadedDataUrl = '';
+                if (imgUrlEl) imgUrlEl.value = existingSrc;
+                updateTipPhotoPreview(existingSrc, 'Current image URL — replace if needed.');
+            } else {
+                tipFormUploadedDataUrl = '';
+                if (imgUrlEl) imgUrlEl.value = '';
+                updateTipPhotoPreview('', '');
+            }
+
+            form.classList.remove('hidden');
+            form.style.display = 'block';
+            try { form.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+        }
+        window.openEditIggyTip = openEditIggyTip;
+
+        function toggleTipForm(force) {
+            const form = document.getElementById('tipAdminForm');
+            if (!form || !adminUnlocked()) return;
+            const currentlyHidden = form.style.display === 'none' || form.classList.contains('hidden');
+            const show = typeof force === 'boolean' ? force : currentlyHidden;
+            if (show) {
+                const dogForm = document.getElementById('dogAdminForm');
+                if (dogForm) dogForm.style.display = 'none';
+                if (currentBlogTab !== 'tips') {
+                    switchBlogTab('tips');
+                }
+                resetTipFormToNew();
+            } else {
+                resetTipFormToNew();
+            }
+            form.classList.remove('hidden');
+            form.style.display = show ? 'block' : 'none';
+            if (show) {
+                try { form.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+            }
+        }
+        window.toggleTipForm = toggleTipForm;
 
         function renderBlogPosts() {
             if (typeof syncBlogAdminStrip === 'function') syncBlogAdminStrip();
@@ -798,17 +971,31 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         ${filtered.map(function (tip) {
                             return `
-                                <figure class="bg-[#120b24] border border-cyan-500/50 hover:border-[#00f3ff] rounded overflow-hidden flex flex-col">
+                                <figure class="bg-[#120b24] border border-cyan-500/50 hover:border-[#00f3ff] rounded overflow-hidden flex flex-col justify-between">
                                     ${isSafeImageSrc(tip.imageSrc) ? `<img src="${escAttr(tip.imageSrc)}" alt="${escAttr(tip.imageAlt || tip.caption || 'Iggy Tip')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full aspect-[3/4] object-cover"/>` : ''}
-                                    <figcaption class="p-2.5 space-y-1">
+                                    <figcaption class="p-2.5 space-y-1.5">
                                         <div class="font-pixel text-[10px] text-[#00f3ff] leading-snug">${escHtml(tip.caption || '')}</div>
                                         ${tip.dateLabel ? `<div class="text-[11px] text-gray-400 font-silk">${escHtml(tip.dateLabel)}</div>` : ''}
+                                        ${adminUnlocked() && tip.id ? `
+                                            <div class="flex flex-wrap justify-end gap-1.5 pt-1">
+                                                <button type="button" data-tip-edit-id="${escAttr(tip.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">EDIT</button>
+                                                <button type="button" data-tip-delete-id="${escAttr(tip.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-red-400">DELETE</button>
+                                            </div>` : ''}
                                     </figcaption>
                                 </figure>
                             `;
                         }).join('')}
                     </div>
                 `;
+                if (!tipsEl._tipsDelegated) {
+                    tipsEl._tipsDelegated = true;
+                    tipsEl.addEventListener('click', function (ev) {
+                        const editBtn = ev.target.closest && ev.target.closest('[data-tip-edit-id]');
+                        if (editBtn) { openEditIggyTip(editBtn.getAttribute('data-tip-edit-id')); return; }
+                        const delBtn = ev.target.closest && ev.target.closest('[data-tip-delete-id]');
+                        if (delBtn) { deleteIggyTip(delBtn.getAttribute('data-tip-delete-id')); }
+                    });
+                }
                 return;
             }
 
@@ -905,7 +1092,7 @@
             });
         }
 
-        async function saveAdoptionsToGitHub(nextList, commitMessage) {
+        async function saveGitHubJsonFile(repoPath, nextList, commitMessage, cacheKey) {
             let token = '';
             try { token = window.sessionStorage.getItem('cybercritters_github_publish_token') || ''; } catch (_) {}
             if (!token) {
@@ -914,7 +1101,7 @@
                 if (!token) throw new Error('Publish cancelled (no GitHub token entered).');
                 try { window.sessionStorage.setItem('cybercritters_github_publish_token', token); } catch (_) {}
             }
-            const apiUrl = `https://api.github.com/repos/${ADOPTIONS_REPO.owner}/${ADOPTIONS_REPO.repo}/contents/${ADOPTIONS_REPO.path}`;
+            const apiUrl = `https://api.github.com/repos/${ADOPTIONS_REPO.owner}/${ADOPTIONS_REPO.repo}/contents/${repoPath}`;
             const headers = {
                 Authorization: `Bearer ${token}`,
                 Accept: 'application/vnd.github+json',
@@ -943,8 +1130,116 @@
                 throw new Error('GitHub rejected the token. Please check Contents: Read and write permission.');
             }
             if (!putRes.ok) throw new Error(`GitHub save failed (HTTP ${putRes.status}).`);
-            writeCachedJsonList(ADOPTIONS_STORAGE_KEY, nextList);
+            if (cacheKey) writeCachedJsonList(cacheKey, nextList);
         }
+
+        async function saveAdoptionsToGitHub(nextList, commitMessage) {
+            return saveGitHubJsonFile(ADOPTIONS_REPO.path, nextList, commitMessage, ADOPTIONS_STORAGE_KEY);
+        }
+
+        async function saveIggyTipsToGitHub(nextList, commitMessage) {
+            return saveGitHubJsonFile(ADOPTIONS_REPO.tipsPath, nextList, commitMessage, IGGY_TIPS_STORAGE_KEY);
+        }
+
+        async function deleteIggyTip(tipId) {
+            if (!adminUnlocked() || !window.confirm('Delete this Iggy Tip?')) return;
+            const target = IGGY_TIPS.find(function (t) { return t.id === tipId; });
+            const next = IGGY_TIPS.filter(function (t) { return t.id !== tipId; });
+            try {
+                await saveIggyTipsToGitHub(next, 'Delete Iggy Tip: ' + (target ? target.caption : tipId));
+                IGGY_TIPS = next;
+                renderBlogPosts();
+            } catch (err) {
+                window.alert(err && err.message ? err.message : 'Could not delete Iggy Tip.');
+            }
+        }
+
+        async function submitIggyTip(ev) {
+            ev.preventDefault();
+            if (!adminUnlocked()) return;
+            const editId = (document.getElementById('tipEditIdInput')?.value || '').trim();
+            const caption = (document.getElementById('tipCaptionInput')?.value || '').trim();
+            const urlFieldVal = (document.getElementById('tipImageInput')?.value || '').trim();
+            const fileInput = document.getElementById('tipImageFileInput');
+            const photoFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+            const status = document.getElementById('tipAdminStatus');
+
+            if (!caption) {
+                if (status) status.textContent = 'Enter a caption / title for the Iggy Tip.';
+                return;
+            }
+
+            let imageSrc = '';
+            if (photoFile && photoFile !== tipFormProcessedFile) {
+                if (status) status.textContent = 'Processing image\u2026';
+                try {
+                    tipFormUploadedDataUrl = await readDogPhotoFileAsDataUrl(photoFile);
+                    tipFormProcessedFile = photoFile;
+                    tipFormPhotoRemoved = false;
+                } catch (err) {
+                    if (status) status.textContent = (err && err.message) || 'Could not process image.';
+                    return;
+                }
+            }
+
+            if (tipFormUploadedDataUrl) {
+                imageSrc = tipFormUploadedDataUrl;
+            } else if (urlFieldVal) {
+                if (!isSafeImageSrc(urlFieldVal)) {
+                    if (status) status.textContent = 'Image URL must be an https:// URL or relative image path.';
+                    return;
+                }
+                imageSrc = urlFieldVal;
+            } else if (!tipFormPhotoRemoved && editId) {
+                const prev = IGGY_TIPS.find(function (t) { return t.id === editId; });
+                imageSrc = prev && prev.imageSrc ? prev.imageSrc : '';
+            }
+
+            if (!imageSrc) {
+                if (status) status.textContent = 'An image is required for Iggy Tips (upload a file or paste a URL).';
+                return;
+            }
+
+            const now = new Date();
+            let next;
+            let commitMsg;
+            if (editId) {
+                const existing = IGGY_TIPS.find(function (t) { return t.id === editId; });
+                if (!existing) {
+                    if (status) status.textContent = 'Could not find that Iggy Tip to update.';
+                    return;
+                }
+                const updatedEntry = Object.assign({}, existing, {
+                    caption: caption,
+                    imageSrc: imageSrc,
+                    imageAlt: caption
+                });
+                next = IGGY_TIPS.map(function (t) { return t.id === editId ? updatedEntry : t; });
+                commitMsg = 'Edit Iggy Tip: ' + caption;
+            } else {
+                const entry = {
+                    id: 'tip-' + Date.now(),
+                    caption: caption,
+                    imageSrc: imageSrc,
+                    imageAlt: caption,
+                    isoDate: now.toISOString().slice(0, 10),
+                    dateLabel: now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+                };
+                next = [entry].concat(IGGY_TIPS);
+                commitMsg = 'Publish Iggy Tip: ' + caption;
+            }
+
+            if (status) status.textContent = editId ? 'Saving changes to GitHub\u2026' : 'Publishing Iggy Tip to GitHub\u2026';
+            try {
+                await saveIggyTipsToGitHub(next, commitMsg);
+                IGGY_TIPS = next;
+                toggleTipForm(false);
+                renderBlogPosts();
+            } catch (err) {
+                if (status) status.textContent = (err && err.message) || 'Publish failed.';
+            }
+        }
+        window.submitIggyTip = submitIggyTip;
 
         async function toggleDogAdopted(dogId) {
             if (!adminUnlocked()) return;
@@ -4815,6 +5110,7 @@
             const unlocked = adminUnlocked();
             const label = document.getElementById('blogAdminLabel');
             const newBtn = document.getElementById('blogAdminNew');
+            const addTipBtn = document.getElementById('blogAdminAddTip');
             const addDogBtn = document.getElementById('blogAdminAddDog');
             const openBtn = document.getElementById('blogAdminOpen');
             if (label) {
@@ -4826,6 +5122,9 @@
                 newBtn.removeAttribute('href');
                 newBtn.style.cursor = 'pointer';
                 newBtn.onclick = function (e) { e.preventDefault(); openArticleEditor(null); };
+            }
+            if (addTipBtn) {
+                addTipBtn.hidden = !unlocked;
             }
             if (addDogBtn) {
                 addDogBtn.hidden = !unlocked;

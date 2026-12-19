@@ -734,7 +734,7 @@
                 <!-- Independent Tabs (Blog, Iggy Tips, Adopt a Dog) + Search -->
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-black/60 p-2 rounded border border-cyan-500/40">
                     <div class="flex flex-wrap gap-1.5" id="blogTabBar" role="tablist">
-                        <button type="button" id="tabBtnBlog" role="tab" aria-selected="true" onclick="switchBlogTab('blog')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14] border-[#39ff14]">
+                        <button type="button" id="tabBtnBlog" role="tab" aria-selected="true" onclick="switchBlogTab('blog')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">
                             BLOG
                         </button>
                         <button type="button" id="tabBtnTips" role="tab" aria-selected="false" onclick="switchBlogTab('tips')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-cyan-300">
@@ -757,6 +757,8 @@
                     <div class="flex flex-wrap gap-1.5">
                         <a id="blogAdminNew" href="article-editor.html"
                            class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">+ NEW ARTICLE</a>
+                        <button type="button" id="blogAdminAddTip" hidden onclick="toggleTipForm()"
+                                class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">+ ADD IGGY TIP</button>
                         <button type="button" id="blogAdminAddDog" hidden onclick="toggleDogForm()"
                                 class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#fff01f]">+ ADD DOG</button>
                         <a id="blogAdminOpen" href="article-editor.html"
@@ -813,6 +815,50 @@
                         <button type="submit" id="dogFormSubmitBtn" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">PUBLISH DOG</button>
                     </div>
                     <div id="dogAdminStatus" class="text-[11px] text-cyan-300"></div>
+                </form>
+
+                <!-- Admin: Add / Edit Iggy Tip Form (visible only when unlocked + toggled) -->
+                <form id="tipAdminForm" onsubmit="submitIggyTip(event)" style="display:none;"
+                      class="bg-[#120b24] border border-[#00f3ff]/60 rounded p-3 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div id="tipFormHeading" class="font-pixel text-[9px] text-[#00f3ff]">NEW IGGY TIP</div>
+                        <button type="button" onclick="toggleTipForm(false)" class="font-pixel text-[8px] text-gray-400 hover:text-white">✕</button>
+                    </div>
+                    <input id="tipEditIdInput" type="hidden" value="" />
+                    <input id="tipCaptionInput" type="text" required maxlength="120" placeholder="Caption / title *"
+                           class="w-full bg-black border border-cyan-400 px-2 py-1.5 rounded text-xs text-white" />
+
+                    <!-- Tip image section: upload from device or paste URL + live preview -->
+                    <div class="bg-black/50 border border-cyan-500/40 rounded p-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-pixel text-[8px] text-[#00f3ff]">TIP IMAGE (REQUIRED)</span>
+                            <button type="button" id="tipRemovePhotoBtn" onclick="clearTipFormPhoto()" style="display:none;"
+                                    class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-red-400">REMOVE PHOTO</button>
+                        </div>
+                        <div id="tipPhotoPreviewWrap" style="display:none;" class="space-y-1">
+                            <img id="tipPhotoPreviewImg" src="" alt="Iggy Tip preview"
+                                 class="w-full max-h-56 object-contain bg-black/70 rounded border border-cyan-500/40" />
+                            <div id="tipPhotoPreviewNote" class="text-[11px] text-[#39ff14] font-silk"></div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <label class="block space-y-1">
+                                <span class="block text-[10px] text-cyan-300 font-silk">Upload tip image from device:</span>
+                                <input id="tipImageFileInput" type="file" accept="image/*" onchange="handleTipPhotoFileChange(event)"
+                                       class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-[11px] text-cyan-200" />
+                            </label>
+                            <label class="block space-y-1">
+                                <span class="block text-[10px] text-cyan-300 font-silk">Or paste image URL:</span>
+                                <input id="tipImageInput" type="text" oninput="handleTipPhotoUrlInput()" placeholder="https://... or images/..."
+                                       class="w-full bg-black border border-cyan-400 px-2 py-1.5 rounded text-xs text-white" />
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="toggleTipForm(false)" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-gray-300">CANCEL</button>
+                        <button type="submit" id="tipFormSubmitBtn" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">PUBLISH TIP</button>
+                    </div>
+                    <div id="tipAdminStatus" class="text-[11px] text-cyan-300"></div>
                 </form>
 
                 <!-- Independent Feeds (display toggled via style.display so Tailwind grid never conflicts with hidden) -->
@@ -1757,7 +1803,7 @@
         </div>
     </footer>
 
-    <script defer src="crib.js?v=9f05cceda9b1"></script>
+    <script defer src="crib.js?v=440d68dbc0b8"></script>
     <script defer src="arcade.js?v=secfix2029"></script>
     <script defer src="pcos.js?v=secperf2036"></script>
     <script defer src="lounge.js?v=03a4cbcc2bb0"></script>
