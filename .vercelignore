@@ -12,3 +12,10 @@ node_modules/
 firebase-debug.log
 firestore-debug.log
 .firebase/
+# Stray root patch/guide artifacts should never be served publicly.
+/APPLY_STEPS.txt
+/DELETE_LIST.txt
+/adoptions.json
+/iggy-tips.json
+/iggy-tip-mfa.jpg
+
