@@ -25,9 +25,11 @@ test("the 3D hamster keeps its glasses but has no overalls geometry", () => {
   const source = read("crib3d.js");
   assert.match(source, /if \(sp === 'hamster'\) \{\s*const frames/);
   assert.doesNotMatch(source, /denim|overalls|hamster's outfit/i);
-  assert.match(source, /hamster:\s*\{\s*species: 'hamster'[\s\S]*?pace: 0\.85/);
-  assert.match(source, /hamster:\s*\{\s*freq: 14\.0[\s\S]*?speed: 0\.95/);
-  assert.match(source, /hamster:\s*\{[^}]*speed: 0\.62[^}]*clipRate: 1\.95/s);
+  assert.match(source, /hamster:\s*\{\s*species: 'hamster'[\s\S]*?pace: 1\.25/);
+  assert.match(source, /hamster:\s*\{\s*freq: 15\.5[\s\S]*?speed: 1\.15/);
+  assert.match(source, /hamster:\s*\{[^}]*speed: 1\.0[^}]*clipRate: 2\.25/s);
+  assert.match(source, /sp === 'hamster' \? 0\.85 : 0\.58/);
+  assert.match(source, /const wanderCutoff = quick \? 0\.82 : 0\.36/);
 });
 
 test("Blizzard-Bolt has a black 3D nose and no pup label", () => {
@@ -42,6 +44,8 @@ test("Blizzard-Bolt has a black 3D nose and no pup label", () => {
 
   const source = read("crib3d.js");
   assert.match(source, /kodavolt:\s*\{\s*species: 'husky'[\s\S]*?nose: 0x000000/);
+  assert.match(source, /const noseMat\s*=\s*sp === 'husky'\s*\?\s*new THREE\.MeshBasicMaterial\(\{\s*color: look\.nose\s*\}\)/);
+  assert.match(source, /const PREFER_HIGHCRAFT_CRITTERS = true/);
   assert.match(source, /id === 'kodavolt' && material\.name === 'Koda_noseMat'[\s\S]*?material\.color\.setHex\(0x000000\)/);
 
   const glb = readFileSync(new URL("../models/critters/kodavolt.glb", import.meta.url));
