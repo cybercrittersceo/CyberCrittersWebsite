@@ -8627,7 +8627,7 @@ function buildCritter(id) {
     }
 
     // Glossy sculpted nose leather + nostrils
-    const noseZ = sp === 'terrier' ? R * 0.42 : P.snout * (sp === 'hedgehog' ? 1.14 : 1.00);
+    const noseZ = sp === 'terrier' ? R * 0.42 : sp === 'husky' ? R * 0.88 : P.snout * (sp === 'hedgehog' ? 1.14 : 1.00);
     const noseY = sp === 'terrier' ? R * 0.06 : -R * 0.02;
     const nose = blob(noseMat, R * (sp === 'hedgehog' ? 0.11 : 0.135), 1.32, 0.86, 0.68,
                       0, noseY, noseZ, muz, 16);
