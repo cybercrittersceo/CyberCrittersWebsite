@@ -69,7 +69,7 @@
                 id: 'kodavolt',
                 name: 'BLIZZARD-BOLT',
                 icon: '🐺',
-                type: 'WHITE CYBER SHEPSKY PUP',
+                type: 'WHITE CYBER SHEPSKY',
                 cost: 100,
                 unlocked: true,
                 quote: 'Awooo-byte! White-fur firewall online — tracking zero-day packets!',
