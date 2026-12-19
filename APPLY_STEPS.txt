@@ -1,0 +1,26 @@
+How to apply cybercritters-security-speed-patches.zip
+=====================================================
+
+IMPORTANT: GitHub's web uploader cannot extract a .zip automatically — unzip it first.
+
+Option A — Local Git (recommended):
+1. Create a branch in your local repo clone:
+     git checkout -b fix/security-and-speed
+2. Extract this zip into the repo root, overwriting matching paths (skip DELETE_LIST.txt and APPLY_STEPS.txt).
+3. Remove stale duplicates and tracked __pycache__:
+     git rm comments.mjs adoptions.json critter-design.test.mjs lounge.test.mjs site-integration.test.mjs
+     git rm -r --cached tools/critter-gen/__pycache__
+   (Optional) Delete the 7 unused images listed in DELETE_LIST.txt (~3.60 MB).
+4. Verify syntax & tests:
+     node --check api/comments.mjs
+     node --test tests/blog-reader.test.mjs tests/comment-moderation.test.mjs tests/critter-design.test.mjs
+5. Commit and push:
+     git status
+     git add -A
+     git commit -m "Sync security hardening to api/comments.mjs, extract tip image, add SEO files"
+     git push -u origin fix/security-and-speed
+
+Option B — GitHub Web UI:
+1. Unzip this file on your computer.
+2. Upload each file to its matching folder in GitHub (Add file -> Upload files), leaving out DELETE_LIST.txt and APPLY_STEPS.txt.
+3. Delete the stale duplicate files listed in DELETE_LIST.txt through GitHub's file view.
