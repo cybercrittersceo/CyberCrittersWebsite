@@ -6889,7 +6889,7 @@ function buildPodAndOrb() {
     const CRITTER_LABELS = {
         iggybyte:  'IGGY-BYTE',
         kodavolt:  'BLIZZARD-BOLT',
-        gettyspaghetti: 'GETTY-SPAGHETTI',
+        gettyspaghetti: 'GEDDY-SPAGHETTI',
         hamster: 'HAMSTER-EMILY',
         bramcore:  'BRAM-CORE',
         spikenode: 'SPIKE-NODE'
@@ -8364,43 +8364,6 @@ function makeIrisTex(irisHex, pupilFrac = 0.44, whiteScleraRing = false) {
     return tex;
 }
 
-let _cachedDenimTex = null;
-function makeDenimTex() {
-    if (_cachedDenimTex) return _cachedDenimTex;
-    const S = 256;
-    const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
-    const ctx = cv.getContext('2d');
-    // Classic medium-indigo denim base
-    ctx.fillStyle = '#2d588e';
-    ctx.fillRect(0, 0, S, S);
-    // Diagonal denim twill ribs (warp + weft)
-    ctx.lineWidth = 2;
-    for (let i = -S; i < S * 2; i += 6) {
-        ctx.strokeStyle = 'rgba(21, 43, 74, 0.42)';
-        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + S, S); ctx.stroke();
-        ctx.strokeStyle = 'rgba(130, 175, 224, 0.16)';
-        ctx.beginPath(); ctx.moveTo(i + 2, 0); ctx.lineTo(i + 2 + S, S); ctx.stroke();
-    }
-    // Fine horizontal cotton weft threads
-    ctx.fillStyle = 'rgba(220, 235, 255, 0.08)';
-    for (let y = 0; y < S; y += 4) {
-        ctx.fillRect(0, y, S, 1);
-    }
-    // Subtle washed-denim mottled grain
-    for (let n = 0; n < 450; n++) {
-        const x = (n * 73) % S;
-        const y = (n * 137) % S;
-        ctx.fillStyle = (n % 2 === 0) ? 'rgba(165, 200, 238, 0.10)' : 'rgba(16, 34, 62, 0.12)';
-        ctx.fillRect(x, y, 3, 2);
-    }
-    const tex = new THREE.CanvasTexture(cv);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 3);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    _cachedDenimTex = tex;
-    return tex;
-}
-
 let _cachedMeatHatLogoTex = null;
 function makeMeatHatLogoTex() {
     if (_cachedMeatHatLogoTex) return _cachedMeatHatLogoTex;
@@ -8668,189 +8631,6 @@ function buildCritter(id) {
             body.add(L.hip); legs.push(L);
         });
 
-    // ---------------- Hamster-Emily's denim overalls ----------------
-    if (sp === 'hamster') {
-        const denimTex = makeDenimTex();
-        const denimMat = new THREE.MeshStandardMaterial({
-            map: denimTex,
-            normalMap: loadTex('textures/fabric_pattern_07/nor_gl.jpg', { repeat: [4, 4] }),
-            normalScale: new THREE.Vector2(0.55, 0.55),
-            roughnessMap: loadTex('textures/fabric_pattern_07/Rough.jpg', { repeat: [4, 4] }),
-            roughness: 0.88,
-            metalness: 0.04,
-            side: THREE.DoubleSide
-        });
-        const denimTrimMat = new THREE.MeshStandardMaterial({
-            color: 0x5282ba,
-            map: denimTex,
-            roughness: 0.86,
-            metalness: 0.04,
-            side: THREE.DoubleSide
-        });
-        const stitchMat = new THREE.MeshStandardMaterial({
-            color: 0xe3a94b,
-            roughness: 0.72,
-            metalness: 0.08
-        });
-        const brassMat = mat.metal(0xdca33a, 0.28);
-
-        const overalls = new THREE.Group();
-        overalls.name = 'hamsterDenimOveralls';
-        torso.add(overalls);
-
-        // Helper: radius of hamster's torso lathe at axial z
-        const hamProf = [
-            [-P.len * 1.10, 0.001],
-            [-P.len * 0.95, P.torso * 0.72],
-            [-P.len * 0.60, P.torso * 1.04],
-            [-P.len * 0.10, P.torso * 1.08],
-            [ P.len * 0.46, P.torso * 1.04],
-            [ P.len * 0.88, P.torso * 0.78],
-            [ P.len * 1.04, 0.001]
-        ];
-        function torsoRAt(zVal) {
-            for (let k = 0; k < hamProf.length - 1; k++) {
-                const z0 = hamProf[k][0], r0 = hamProf[k][1];
-                const z1 = hamProf[k + 1][0], r1 = hamProf[k + 1][1];
-                if (zVal >= z0 && zVal <= z1) {
-                    const f = (zVal - z0) / (z1 - z0);
-                    return r0 + (r1 - r0) * f;
-                }
-            }
-            return P.torso * 0.75;
-        }
-        function makeShell(zVals, offsetScale, phiStart, phiLength, segs) {
-            const pts = zVals.map(function (zv) {
-                return new THREE.Vector2(torsoRAt(zv) * offsetScale, zv);
-            });
-            const geo = new THREE.LatheGeometry(pts, segs || 28, phiStart || 0, phiLength || Math.PI * 2);
-            geo.rotateX(Math.PI / 2);
-            geo.rotateZ(Math.PI / 2);
-            return geo;
-        }
-
-        // 1. Main fitted denim overalls body wrap (rump -> waist)
-        const bodyZ = [
-            -P.len * 0.90, -P.len * 0.78, -P.len * 0.60,
-            -P.len * 0.35, -P.len * 0.10,  P.len * 0.12,  P.len * 0.24
-        ];
-        const mainShell = new THREE.Mesh(makeShell(bodyZ, 1.048, 0, Math.PI * 2, 32), denimMat);
-        mainShell.castShadow = true; mainShell.receiveShadow = true;
-        overalls.add(mainShell);
-
-        // Rolled waistband + golden topstitch ring at z = +0.24 * P.len
-        const waistTrim = new THREE.Mesh(
-            makeShell([P.len * 0.16, P.len * 0.25], 1.064, 0, Math.PI * 2, 32),
-            denimTrimMat
-        );
-        overalls.add(waistTrim);
-
-        const waistR = torsoRAt(P.len * 0.20) * 1.069;
-        const waistStitch = new THREE.Mesh(new THREE.TorusGeometry(waistR, 0.0022, 6, 32), stitchMat);
-        waistStitch.position.z = P.len * 0.20;
-        overalls.add(waistStitch);
-
-        // 2. Upper-back denim bib panel (visible from elevated 3/4 & top views)
-        // After rotateX(PI/2)+rotateZ(PI/2), phi = PI/2 is +Y (back)
-        const backBibZ = [P.len * 0.22, P.len * 0.36, P.len * 0.50, P.len * 0.58];
-        const backBib = new THREE.Mesh(
-            makeShell(backBibZ, 1.055, Math.PI * 0.26, Math.PI * 0.48, 16),
-            denimMat
-        );
-        backBib.castShadow = true;
-        overalls.add(backBib);
-
-        // Back bib top pocket with gold stitching
-        const backPocket = new THREE.Mesh(
-            makeShell([P.len * 0.27, P.len * 0.45], 1.072, Math.PI * 0.37, Math.PI * 0.26, 12),
-            denimTrimMat
-        );
-        overalls.add(backPocket);
-
-        // 3. Front chest bib panel (centered on -Y = 1.5 * PI)
-        const chestBibZ = [P.len * 0.22, P.len * 0.40, P.len * 0.58, P.len * 0.68];
-        const chestBib = new THREE.Mesh(
-            makeShell(chestBibZ, 1.056, Math.PI * 1.24, Math.PI * 0.52, 16),
-            denimMat
-        );
-        chestBib.castShadow = true;
-        overalls.add(chestBib);
-
-        // Front chest bib pocket
-        const chestPocket = new THREE.Mesh(
-            makeShell([P.len * 0.32, P.len * 0.52], 1.074, Math.PI * 1.37, Math.PI * 0.26, 12),
-            denimTrimMat
-        );
-        overalls.add(chestPocket);
-
-        // 4. Two stitched flank/hip pockets (visible from left & right sides)
-        [0, Math.PI].forEach(function (sidePhi) {
-            const pGeo = makeShell([-P.len * 0.48, -P.len * 0.14], 1.068, sidePhi - 0.24, 0.48, 10);
-            const pocket = new THREE.Mesh(pGeo, denimTrimMat);
-            overalls.add(pocket);
-
-            // Brass side-hip overall button right on the waistband
-            const btnR = torsoRAt(P.len * 0.21) * 1.075;
-            const sideBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.0068, 0.0068, 0.004, 12), brassMat);
-            sideBtn.position.set(Math.cos(sidePhi) * btnR, Math.sin(sidePhi) * btnR, P.len * 0.21);
-            sideBtn.rotation.z = Math.PI / 2;
-            overalls.add(sideBtn);
-        });
-
-        // 5. Two classic denim shoulder straps arching over left & right shoulders + brass clasps
-        [-1, 1].forEach(function (side) {
-            // side = +1 -> right flank (phi around 0..PI/2), side = -1 -> left flank (phi around PI..PI/2)
-            const pts = [
-                [P.len * 0.22, side === 1 ? Math.PI * 0.32 : Math.PI * 0.68],
-                [P.len * 0.46, side === 1 ? Math.PI * 0.28 : Math.PI * 0.72],
-                [P.len * 0.60, side === 1 ? Math.PI * 0.14 : Math.PI * 0.86],
-                [P.len * 0.64, side === 1 ? -Math.PI * 0.06 : Math.PI * 1.06],
-                [P.len * 0.56, side === 1 ? -Math.PI * 0.26 : Math.PI * 1.26]
-            ].map(function (pair) {
-                const rr = torsoRAt(pair[0]) * 1.068;
-                return new THREE.Vector3(Math.cos(pair[1]) * rr, Math.sin(pair[1]) * rr, pair[0]);
-            });
-            const curve = new THREE.CatmullRomCurve3(pts);
-            const strap = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.0065, 8, false), denimTrimMat);
-            strap.castShadow = true;
-            overalls.add(strap);
-
-            // Shiny brass overall buttons on the back bib corners and front chest corners
-            const backCorner = pts[1];
-            const bBtn = new THREE.Mesh(new THREE.SphereGeometry(0.0068, 12, 10), brassMat);
-            bBtn.position.copy(backCorner).multiplyScalar(1.015);
-            bBtn.scale.set(1, 0.6, 1);
-            overalls.add(bBtn);
-
-            const frontCorner = pts[4];
-            const fBtn = new THREE.Mesh(new THREE.SphereGeometry(0.0068, 12, 10), brassMat);
-            fBtn.position.copy(frontCorner).multiplyScalar(1.015);
-            overalls.add(fBtn);
-        });
-
-        // 6. Cuffed denim short-legs on the two hind legs (legs[2] and legs[3])
-        [legs[2], legs[3]].forEach(function (hindLeg) {
-            if (!hindLeg || !hindLeg.hip) return;
-            const sleeveH = P.legL * 0.36;
-            const sleeve = new THREE.Mesh(
-                new THREE.CylinderGeometry(P.legR * 1.32, P.legR * 1.18, sleeveH, 16, 1, true),
-                denimMat
-            );
-            sleeve.position.set(0, -P.legL * 0.20, 0);
-            sleeve.scale.z = 1.12;
-            sleeve.castShadow = true;
-            hindLeg.hip.add(sleeve);
-
-            const cuff = new THREE.Mesh(
-                new THREE.TorusGeometry(P.legR * 1.18, P.legR * 0.16, 8, 18),
-                denimTrimMat
-            );
-            cuff.rotation.x = Math.PI / 2;
-            cuff.position.set(0, -P.legL * 0.37, 0);
-            cuff.scale.y = 1.12;
-            hindLeg.hip.add(cuff);
-        });
-    }
 
     // ---------------- neck + head ----------------
     const neck = new THREE.Group();
@@ -8899,9 +8679,9 @@ function buildCritter(id) {
     }
 
     // Glossy sculpted nose leather + nostrils
-    const noseZ = sp === 'terrier' ? R * 0.42 : sp === 'husky' ? R * 0.88 : P.snout * (sp === 'hedgehog' ? 1.14 : 1.00);
-    const noseY = sp === 'terrier' ? R * 0.06 : -R * 0.02;
-    const nose = blob(noseMat, R * (sp === 'hedgehog' ? 0.11 : 0.135), 1.32, 0.86, 0.68,
+    const noseZ = sp === 'terrier' ? R * 0.42 : sp === 'husky' ? R * 0.96 : P.snout * (sp === 'hedgehog' ? 1.14 : 1.00);
+    const noseY = sp === 'terrier' ? R * 0.06 : sp === 'husky' ? -R * 0.01 : -R * 0.02;
+    const nose = blob(noseMat, R * (sp === 'hedgehog' ? 0.11 : sp === 'husky' ? 0.145 : 0.135), 1.32, 0.86, 0.68,
                       0, noseY, noseZ, muz, 16);
     [-1, 1].forEach(function (s) {
         blob(eyeRimM, R * 0.028, 1.1, 0.85, 0.5, s * R * 0.058, noseY - R * 0.015, noseZ + R * 0.065, muz, 8);
@@ -8990,25 +8770,49 @@ function buildCritter(id) {
 
     if (sp === 'hamster') {
         const frames = new THREE.Group();
-        const frameMat = mat.metal(0x151923, 0.28);
-        const lensMat = new THREE.MeshBasicMaterial({
-            color: 0x9deafa, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false
+        frames.name = 'hamsterCyberGlasses';
+        const frameMat = new THREE.MeshStandardMaterial({
+            color: 0x07080d, roughness: 0.20, metalness: 0.65
         });
+        const rimGlowMat = new THREE.MeshStandardMaterial({
+            color: 0x00e5ff, emissive: 0x00c8ff, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.5
+        });
+        const lensMat = new THREE.MeshPhysicalMaterial({
+            color: 0xbef5ff, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.12,
+            side: THREE.DoubleSide, depthWrite: false
+        });
+        const glassZ = eyeZ + eyeR * 0.88;
         [-1, 1].forEach(function (side) {
             const x = eyeX * side;
-            const lens = new THREE.Mesh(new THREE.CircleGeometry(eyeR * 1.42, 24), lensMat);
-            lens.position.set(x, eyeY, eyeZ + eyeR * 0.72);
+            const lens = new THREE.Mesh(new THREE.CircleGeometry(eyeR * 1.48, 28), lensMat);
+            lens.position.set(x, eyeY, glassZ);
             lens.castShadow = false;
             frames.add(lens);
-            const rim = new THREE.Mesh(new THREE.TorusGeometry(eyeR * 1.48, eyeR * 0.14, 6, 24), frameMat);
+            // Bold jet-black frame rim
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(eyeR * 1.56, eyeR * 0.25, 10, 32), frameMat);
             rim.position.copy(lens.position);
+            rim.castShadow = true;
             frames.add(rim);
-            const arm = box(eyeR * 1.2, eyeR * 0.16, eyeR * 0.16, frameMat,
-                side * (eyeX + eyeR * 1.35), eyeY, eyeZ + eyeR * 0.62, frames);
-            arm.rotation.y = side * 0.2;
+            // Crisp cyan outer accent ring so the glasses pop from every angle
+            const accentRim = new THREE.Mesh(new THREE.TorusGeometry(eyeR * 1.76, eyeR * 0.055, 6, 28), rimGlowMat);
+            accentRim.position.set(x, eyeY, glassZ + eyeR * 0.04);
+            accentRim.castShadow = false;
+            frames.add(accentRim);
+            // Hinge stud + full wrap-around temple arm
+            const hinge = box(eyeR * 0.26, eyeR * 0.28, eyeR * 0.26, rimGlowMat,
+                side * (eyeX + eyeR * 1.64), eyeY + eyeR * 0.08, glassZ - eyeR * 0.06, frames);
+            hinge.castShadow = false;
+            const arm = box(eyeR * 0.20, eyeR * 0.24, R * 0.86, frameMat,
+                side * (eyeX + eyeR * 1.66), eyeY + eyeR * 0.08, glassZ - R * 0.44, frames);
+            arm.rotation.y = side * -0.10;
         });
-        box(eyeX * 0.72, eyeR * 0.18, eyeR * 0.16, frameMat,
-            0, eyeY, eyeZ + eyeR * 0.72, frames);
+        // Bold arched nose bridge
+        const bridge = new THREE.Mesh(
+            new THREE.TorusGeometry(eyeX * 0.34, eyeR * 0.20, 8, 16, Math.PI),
+            frameMat
+        );
+        bridge.position.set(0, eyeY + eyeR * 0.08, glassZ);
+        frames.add(bridge);
         head.add(frames);
 
         // Black "Meat" Trucker Hat sitting neatly above the cyber glasses

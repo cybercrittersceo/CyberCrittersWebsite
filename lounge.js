@@ -571,7 +571,7 @@ const COURSES = {
 };
 const PET_NAMES = {
     iggybyte: 'IGGY-BYTE', kodavolt: 'BLIZZARD-BOLT',
-    gettyspaghetti: 'GETTY-SPAGHETTI', hamster: 'HAMSTER-EMILY',
+    gettyspaghetti: 'GEDDY-SPAGHETTI', hamster: 'HAMSTER-EMILY',
     bramcore: 'BRAM-CORE', spikenode: 'SPIKE-NODE'
 };
 
@@ -1513,7 +1513,7 @@ window.openCollectibles = function () { Collectibles.open(); };
 const CLAW_PRIZES = [
     { id: 'iggy',   name: 'MINI IGGY-BYTE',    icon: '🐶', col: '#00f3ff', rim: '#ff00a0', r: 17 },
     { id: 'koda',   name: 'MINI BLIZZARD-BOLT', icon: '🐺', col: '#38bdf8', rim: '#e0f2fe', r: 17 },
-    { id: 'getty',  name: 'MINI GETTY-SPAGHETTI', icon: '🐱', col: '#f97316', rim: '#fde68a', r: 17 },
+    { id: 'getty',  name: 'MINI GEDDY-SPAGHETTI', icon: '🐱', col: '#f97316', rim: '#fde68a', r: 17 },
     { id: 'hamster',name: 'MINI HAMSTER-EMILY',  icon: '🐹', col: '#39ff14', rim: '#00f3ff', r: 16 },
     { id: 'bram',   name: 'MINI BRAM-CORE',    icon: '🐻', col: '#f59e0b', rim: '#39ff14', r: 18 },
     { id: 'spike',  name: 'MINI SPIKE-NODE',   icon: '🦔', col: '#ec4899', rim: '#00f3ff', r: 16 },
@@ -2965,7 +2965,7 @@ window.openMiniFridge = function () { MiniFridge.open(); };
 const SMASH_FIGHTERS = [
     { id: 'iggy',  name: 'IGGY-BYTE',  col: '#00f3ff', accent: '#ff00a0', spd: 215, jmp: 390, pwr: 1.05, icon: '🐶' },
     { id: 'koda',  name: 'BLIZZARD-BOLT', col: '#e0f2fe', accent: '#00f3ff', spd: 235, jmp: 410, pwr: 0.98, icon: '🐺' },
-    { id: 'getty', name: 'GETTY-SPAGHETTI', col: '#f97316', accent: '#fff01f', spd: 250, jmp: 425, pwr: 0.92, icon: '🐱' },
+    { id: 'getty', name: 'GEDDY-SPAGHETTI', col: '#f97316', accent: '#fff01f', spd: 250, jmp: 425, pwr: 0.92, icon: '🐱' },
     { id: 'hamster', name: 'HAMSTER-EMILY', col: '#c89262', accent: '#39ff14', spd: 220, jmp: 390, pwr: 1.02, icon: '🐹' },
     { id: 'bram',  name: 'BRAM-CORE',  col: '#f59e0b', accent: '#39ff14', spd: 185, jmp: 365, pwr: 1.22, icon: '🐻' },
     { id: 'spike', name: 'SPIKE-NODE', col: '#a855f7', accent: '#39ff14', spd: 225, jmp: 400, pwr: 1.08, icon: '🦔' }
