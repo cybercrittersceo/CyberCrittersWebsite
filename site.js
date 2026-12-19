@@ -1268,14 +1268,15 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         setFeedback(feedback, editingArticle ? "Saving article changes to GitHub..." : "Publishing article to GitHub...", "success");
-        offloadPayloadImages(articleData, function (done, total) {
+        var imageOffload = offloadPayloadImages(articleData, function (done, total) {
           setFeedback(feedback, "Uploading image " + done + " of " + total + "\u2026", "success");
-        }).then(function (leanArticle) {
-          articleData = leanArticle;
-          return loadBlogFeedItems(BLOG_ARTICLES_STORAGE_KEY, fallbackArticles, isValidArticle);
-        }).then(function (storedArticles) {
+        });
+        var articleLoad = loadBlogFeedItems(BLOG_ARTICLES_STORAGE_KEY, fallbackArticles, isValidArticle);
+        Promise.all([imageOffload, articleLoad]).then(function (results) {
+          var storedArticles = results[1];
           var articleWasFound = false;
           var nextArticles;
+          articleData = results[0];
 
           if (editingArticle) {
             nextArticles = storedArticles.map(function (articleItem) {
@@ -4440,6 +4441,9 @@ document.addEventListener("DOMContentLoaded", function () {
     var matches = [];
     var seen = {};
     var match;
+    var nextIndex = 0;
+    var completed = 0;
+    var uploadError = null;
 
     DATA_URI_PATTERN.lastIndex = 0;
     while ((match = DATA_URI_PATTERN.exec(serialized)) !== null) {
@@ -4453,19 +4457,37 @@ document.addEventListener("DOMContentLoaded", function () {
       return Promise.resolve(payload);
     }
 
-    return matches.reduce(function (chain, item, index) {
-      return chain.then(function () {
-        if (onProgress) {
-          onProgress(index + 1, matches.length);
-        }
+    function uploadNextImage() {
+      if (uploadError || nextIndex >= matches.length) {
+        return Promise.resolve();
+      }
 
-        return uploadArticleImage(item.mime, item.base64).then(function (path) {
-          // Split/join rather than regex: the base64 body can contain
-          // characters that would otherwise be read as regex syntax.
-          serialized = serialized.split(item.uri).join(path);
-        });
+      var item = matches[nextIndex];
+      nextIndex += 1;
+      return uploadArticleImage(item.mime, item.base64).then(function (path) {
+        serialized = serialized.split(item.uri).join(path);
+        completed += 1;
+        if (onProgress) {
+          onProgress(completed, matches.length);
+        }
+        return uploadNextImage();
+      }).catch(function (error) {
+        uploadError = uploadError || error;
       });
-    }, Promise.resolve()).then(function () {
+    }
+
+    // Keep requests bounded to avoid overwhelming GitHub's API rate limit.
+    var workers = [];
+    var workerCount = Math.min(3, matches.length);
+    var workerIndex;
+    for (workerIndex = 0; workerIndex < workerCount; workerIndex += 1) {
+      workers.push(uploadNextImage());
+    }
+
+    return Promise.all(workers).then(function () {
+      if (uploadError) {
+        throw uploadError;
+      }
       return JSON.parse(serialized);
     });
   }
