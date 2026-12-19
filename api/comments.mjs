@@ -33,15 +33,37 @@ function getFirebaseApp() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!raw) { throw new Error("Firebase Admin credentials are not configured."); }
 
-  const account = JSON.parse(raw);
+  const account = parseFirebaseServiceAccount(raw);
   if (!account.project_id || !account.client_email || !account.private_key) {
     throw new Error("Firebase Admin credentials are incomplete.");
   }
-  account.private_key = account.private_key.replace(/\\n/g, "\n");
   firebaseApp = getApps().length
     ? getApps()[0]
     : initializeApp({ credential: cert(account), projectId: account.project_id });
   return firebaseApp;
+}
+
+function parseFirebaseServiceAccount(raw) {
+  const value = raw.trim();
+  const candidates = [value];
+  if (/^[A-Za-z0-9+/_-]+={0,2}$/.test(value)) {
+    candidates.push(Buffer.from(value, "base64").toString("utf8"));
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const account = JSON.parse(candidate);
+      if (account && typeof account === "object" && !Array.isArray(account)) {
+        if (typeof account.private_key === "string") {
+          account.private_key = account.private_key.replace(/\\n/g, "\n");
+        }
+        return account;
+      }
+    } catch (error) {
+      // Try the next supported environment-variable encoding.
+    }
+  }
+  throw new Error("FIREBASE_SERVICE_ACCOUNT must contain valid JSON or base64-encoded JSON.");
 }
 
 function getAdminDatabase() {
@@ -370,7 +392,11 @@ function createCommentHandler(dependencies) {
         sendJson(res, error.status, { error: error.message });
         return;
       }
-      console.error("[api/comments] request failed:", error && error.name ? error.name : "Error");
+      console.error(
+        "[api/comments] request failed:",
+        error && error.message ? error.message : String(error),
+        error && error.stack ? error.stack : ""
+      );
       sendJson(res, 503, { error: "Comment moderation is unavailable right now. Please try again later." });
     }
   };
@@ -384,4 +410,4 @@ const handler = createCommentHandler({
 });
 
 export default handler;
-export { createCommentHandler, moderationContent, moderateComment, validCommentBody };
+export { createCommentHandler, moderationContent, moderateComment, parseFirebaseServiceAccount, validCommentBody };
