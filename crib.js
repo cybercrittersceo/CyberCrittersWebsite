@@ -90,16 +90,18 @@
                         <path d="M28,30 C28,20 38,20 45,26 C52,20 62,20 62,30 C62,41 55,46 45,46 C35,46 28,41 28,30 Z" fill="#e8eef5"/>
                         <path d="M31,23 L38,25 L41,29 M59,23 L52,25 L49,29" fill="none" stroke="#00f3ff" stroke-width="1.8"/>
                         <!-- Piercing ice-blue cyber eyes -->
-                        <circle cx="35" cy="29" r="5" fill="#00f3ff" stroke="#0f172a" stroke-width="1.5"/>
-                        <circle cx="35" cy="29" r="2.2" fill="#090414"/>
+                        <circle cx="35" cy="29" r="5" fill="#00f3ff" stroke="#000000" stroke-width="1.5"/>
+                        <circle cx="35" cy="29" r="2.2" fill="#000000"/>
                         <circle cx="33.5" cy="27.5" r="1.2" fill="#ffffff"/>
-                        <circle cx="55" cy="29" r="5" fill="#00f3ff" stroke="#0f172a" stroke-width="1.5"/>
-                        <circle cx="55" cy="29" r="2.2" fill="#090414"/>
+                        <circle cx="55" cy="29" r="5" fill="#00f3ff" stroke="#000000" stroke-width="1.5"/>
+                        <circle cx="55" cy="29" r="2.2" fill="#000000"/>
                         <circle cx="53.5" cy="27.5" r="1.2" fill="#ffffff"/>
-                        <!-- Nose and happy grin -->
-                        <polygon points="41,35 49,35 45,40" fill="#0f172a"/>
-                        <path d="M38,41 Q45,46 52,41" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
-                        <path d="M42,43 Q45,49 48,43" fill="#ff00a0"/>
+                        <!-- Prominent Jet-Black Shepsky Nose & Smile -->
+                        <path d="M39.5,35.2 Q45,33.4 50.5,35.2 Q49.6,39.8 45,41.2 Q40.4,39.8 39.5,35.2 Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+                        <ellipse cx="43.5" cy="36.1" rx="1.2" ry="0.55" fill="#ffffff" opacity="0.28"/>
+                        <line x1="45" y1="41.0" x2="45" y2="43.2" stroke="#000000" stroke-width="1.5"/>
+                        <path d="M38.5,42.2 Q45,46.2 51.5,42.2" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round"/>
+                        <path d="M42.2,44.0 Q45,49.0 47.8,44.0" fill="#ff00a0"/>
                         <!-- Glowing cyber collar -->
                         <path d="M27,46 Q45,52 63,46" fill="none" stroke="#39ff14" stroke-width="3.5"/>
                         <circle cx="45" cy="49" r="4" fill="#00f3ff" stroke="#ffffff" stroke-width="1.2"/>
@@ -217,7 +219,7 @@
             },
             {
                 id: 'hamster',
-                name: 'HAMSTER-EMILY',
+                name: 'HAMSTER-PLUMBER',
                 icon: '🐹',
                 type: 'CYBER HAMSTER',
                 cost: 300,

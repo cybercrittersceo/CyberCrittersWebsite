@@ -214,7 +214,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       });
       return { roster, rendered };
     });
-    for (const name of ['BLIZZARD-BOLT', 'GEDDY-SPAGHETTI', 'HAMSTER-EMILY']) {
+    for (const name of ['BLIZZARD-BOLT', 'GEDDY-SPAGHETTI', 'HAMSTER-PLUMBER']) {
       ok(r.roster.includes(name), 'missing from adoption roster: ' + name);
     }
     for (const pet of r.rendered) {

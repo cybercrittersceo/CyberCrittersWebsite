@@ -4,14 +4,14 @@ import { readFileSync } from "node:fs";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-test("Hamster-Emily's portrait icon fits inside the ring with bold cyber glasses, Meat hat, and natural fur", () => {
+test("Hamster-Plumber's portrait icon fits inside the ring with bold cyber glasses, Meat hat, and natural fur", () => {
   const source = read("crib.js");
   const start = source.indexOf("id: 'hamster'");
   const end = source.indexOf("\n        ];", start);
-  assert.ok(start !== -1 && end > start, "Hamster-Emily roster entry exists");
+  assert.ok(start !== -1 && end > start, "Hamster-Plumber roster entry exists");
 
   const entry = source.slice(start, end);
-  assert.match(entry, /name: 'HAMSTER-EMILY'/);
+  assert.match(entry, /name: 'HAMSTER-PLUMBER'/);
   assert.match(entry, /icon: '🐹'/);
   assert.match(entry, /stroke="#090b10"/);
   assert.match(entry, /fill="#c89262"/);
@@ -56,7 +56,7 @@ test("Blizzard-Bolt has a prominent black 3D nose and no pup label", () => {
   const source = read("crib3d.js");
   assert.match(source, /kodavolt:\s*\{\s*species: 'husky'[\s\S]*?nose: 0x000000/);
   assert.match(source, /const noseMat\s*=\s*sp === 'husky'\s*\?\s*new THREE\.MeshBasicMaterial\(\{\s*color: look\.nose\s*\}\)/);
-  assert.match(source, /const noseZ = sp === 'terrier' \? R \* 0\.42 : sp === 'husky' \? R \* 0\.96/);
+  assert.match(source, /const noseZ = sp === 'terrier' \? R \* 0\.42 : sp === 'husky' \? R \* 0\.98/);
   assert.match(source, /const PREFER_HIGHCRAFT_CRITTERS = true/);
   assert.match(source, /id === 'kodavolt' && material\.name === 'Koda_noseMat'[\s\S]*?material\.color\.setHex\(0x000000\)/);
 
