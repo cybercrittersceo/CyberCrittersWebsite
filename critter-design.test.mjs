@@ -56,7 +56,7 @@ test("Blizzard-Bolt has a prominent black 3D nose and no pup label", () => {
   const source = read("crib3d.js");
   assert.match(source, /kodavolt:\s*\{\s*species: 'husky'[\s\S]*?nose: 0x000000/);
   assert.match(source, /const noseMat\s*=\s*sp === 'husky'\s*\?\s*new THREE\.MeshBasicMaterial\(\{\s*color: look\.nose\s*\}\)/);
-  assert.match(source, /const noseZ = sp === 'terrier' \? R \* 0\.42 : sp === 'husky' \? R \* 0\.98/);
+  assert.match(source, /const noseZ = sp === 'terrier' \? R \* 0\.42 : sp === 'husky' \? R \* 0\.94/);
   assert.match(source, /const PREFER_HIGHCRAFT_CRITTERS = true/);
   assert.match(source, /id === 'kodavolt' && material\.name === 'Koda_noseMat'[\s\S]*?material\.color\.setHex\(0x000000\)/);
 

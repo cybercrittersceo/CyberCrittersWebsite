@@ -1093,6 +1093,7 @@
         function readDogPhotoFileAsDataUrl(file) {
             return new Promise(function (resolve, reject) {
                 if (!file) { resolve(''); return; }
+                if (file.size > 10 * 1024 * 1024) { reject(new Error('Image file is too large (max 10 MB).')); return; }
                 const reader = new FileReader();
                 reader.onerror = function () { reject(new Error('Could not read the selected photo.')); };
                 reader.onload = function () {
@@ -1133,7 +1134,9 @@
             };
 
             let sha;
-            const getRes = await window.fetch(`${apiUrl}?ref=${encodeURIComponent(ADOPTIONS_REPO.branch)}`, { headers });
+            const reqSignal = (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+                ? AbortSignal.timeout(15000) : undefined;
+            const getRes = await window.fetch(`${apiUrl}?ref=${encodeURIComponent(ADOPTIONS_REPO.branch)}`, { headers, signal: reqSignal });
             if (getRes.ok) {
                 const current = await getRes.json();
                 sha = current && current.sha;
@@ -1144,10 +1147,13 @@
             const payload = { message: commitMessage, content, branch: ADOPTIONS_REPO.branch };
             if (sha) payload.sha = sha;
 
+            const putSignal = (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+                ? AbortSignal.timeout(15000) : undefined;
             const putRes = await window.fetch(apiUrl, {
                 method: 'PUT',
                 headers: Object.assign({}, headers, { 'Content-Type': 'application/json' }),
-                body: JSON.stringify(payload)
+                body: JSON.stringify(payload),
+                signal: putSignal
             });
             if (putRes.status === 401 || putRes.status === 403) {
                 try { window.sessionStorage.removeItem('cybercritters_github_publish_token'); } catch (_) {}
@@ -1398,7 +1404,8 @@
                     return u.protocol === 'https:' && !u.username && !u.password;
                 } catch (_) { return false; }
             }
-            return /^(\/(?!\/)|\.\/|\.\.\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
+            if (/(?:^|\/)\.\.(?:\/|$)/.test(s)) return false;
+            return /^(\/(?!\/)|\.\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
         }
 
         function escHtml(value) {

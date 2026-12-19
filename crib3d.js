@@ -8679,37 +8679,29 @@ function buildCritter(id) {
     }
 
     // Glossy sculpted nose leather + nostrils
-    const noseZ = sp === 'terrier' ? R * 0.42 : sp === 'husky' ? R * 0.98 : P.snout * (sp === 'hedgehog' ? 1.14 : 1.00);
-    const noseY = sp === 'terrier' ? R * 0.06 : sp === 'husky' ? R * 0.02 : -R * 0.02;
+    const noseZ = sp === 'terrier' ? R * 0.42 : sp === 'husky' ? R * 0.94 : P.snout * (sp === 'hedgehog' ? 1.14 : 1.00);
+    const noseY = sp === 'terrier' ? R * 0.06 : sp === 'husky' ? -R * 0.01 : -R * 0.02;
     let nose;
     if (sp === 'husky') {
-        // Prominent pure jet-black Shepsky nose sitting cleanly at the snout tip
+        // Clean sculpted pure jet-black Shepsky nose sitting flush at the snout tip
         const jetBlackNoseMat = new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false });
         const noseShineMat = new THREE.MeshStandardMaterial({
-            color: 0x050507, roughness: 0.18, metalness: 0.08, transparent: true, opacity: 0.45
+            color: 0x050507, roughness: 0.20, metalness: 0.06, transparent: true, opacity: 0.35
         });
         const jetBlackNoseGroup = new THREE.Group();
         jetBlackNoseGroup.name = 'blizzardJetBlackNose';
 
-        const mainNose = new THREE.Mesh(new THREE.SphereGeometry(R * 0.185, 22, 18), jetBlackNoseMat);
-        mainNose.scale.set(1.36, 0.94, 0.82);
+        const mainNose = new THREE.Mesh(new THREE.SphereGeometry(R * 0.165, 22, 18), jetBlackNoseMat);
+        mainNose.scale.set(1.30, 0.86, 0.68);
         mainNose.position.set(0, noseY, noseZ);
+
+        const noseTopGloss = new THREE.Mesh(new THREE.SphereGeometry(R * 0.12, 14, 10), noseShineMat);
+        noseTopGloss.scale.set(0.92, 0.42, 0.65);
+        noseTopGloss.position.set(0, R * 0.055, R * 0.03);
+        mainNose.add(noseTopGloss);
+
         jetBlackNoseGroup.add(mainNose);
         nose = mainNose;
-
-        const noseDip = new THREE.Mesh(new THREE.SphereGeometry(R * 0.105, 14, 12), jetBlackNoseMat);
-        noseDip.scale.set(0.85, 1.15, 0.78);
-        noseDip.position.set(0, noseY - R * 0.11, noseZ - R * 0.02);
-        jetBlackNoseGroup.add(noseDip);
-
-        const philtrum = new THREE.Mesh(new THREE.BoxGeometry(0.0045, R * 0.22, 0.006), jetBlackNoseMat);
-        philtrum.position.set(0, noseY - R * 0.22, noseZ - R * 0.06);
-        jetBlackNoseGroup.add(philtrum);
-
-        const noseTopGloss = new THREE.Mesh(new THREE.SphereGeometry(R * 0.15, 16, 12), noseShineMat);
-        noseTopGloss.scale.set(1.25, 0.45, 0.70);
-        noseTopGloss.position.set(0, noseY + R * 0.07, noseZ + R * 0.02);
-        jetBlackNoseGroup.add(noseTopGloss);
         muz.add(jetBlackNoseGroup);
     } else {
         nose = blob(noseMat, R * (sp === 'hedgehog' ? 0.11 : 0.135), 1.32, 0.86, 0.68,
@@ -11563,6 +11555,8 @@ function animate() {
     let lastRgbTs = 0;
     let lastBgFrameTs = 0;
     let lastTickerStep = -1;
+    let pcOverlay = null;
+    let arcadeOverlay = null;
 
     renderer.setAnimationLoop(function () {
         // Pause completely when the browser tab is hidden (0% background GPU/CPU!)
@@ -11573,8 +11567,8 @@ function animate() {
         const now = performance.now();
         // When a fullscreen app (CritterOS #cyber-pc, Arcade #cyber-arcade, or 3D Attract Game)
         // covers the room, drop background room rendering to ~3fps so the foreground app runs at silky 60fps!
-        const pcOverlay = document.getElementById('cyber-pc');
-        const arcadeOverlay = document.getElementById('cyber-arcade');
+        if (!pcOverlay || !pcOverlay.isConnected) pcOverlay = document.getElementById('cyber-pc');
+        if (!arcadeOverlay || !arcadeOverlay.isConnected) arcadeOverlay = document.getElementById('cyber-arcade');
         const bgOccluded = document.body.classList.contains('a3d-open') ||
                            (!!pcOverlay && !pcOverlay.classList.contains('hidden')) ||
                            (!!arcadeOverlay && arcadeOverlay.classList.contains('on'));
