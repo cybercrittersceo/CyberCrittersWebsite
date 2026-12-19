@@ -8681,6 +8681,7 @@ function buildCritter(id) {
     // Glossy sculpted nose leather + nostrils
     const noseZ = sp === 'terrier' ? R * 0.42 : sp === 'husky' ? R * 0.98 : P.snout * (sp === 'hedgehog' ? 1.14 : 1.00);
     const noseY = sp === 'terrier' ? R * 0.06 : sp === 'husky' ? R * 0.02 : -R * 0.02;
+    let nose;
     if (sp === 'husky') {
         // Prominent pure jet-black Shepsky nose sitting cleanly at the snout tip
         const jetBlackNoseMat = new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false });
@@ -8694,6 +8695,7 @@ function buildCritter(id) {
         mainNose.scale.set(1.36, 0.94, 0.82);
         mainNose.position.set(0, noseY, noseZ);
         jetBlackNoseGroup.add(mainNose);
+        nose = mainNose;
 
         const noseDip = new THREE.Mesh(new THREE.SphereGeometry(R * 0.105, 14, 12), jetBlackNoseMat);
         noseDip.scale.set(0.85, 1.15, 0.78);
@@ -8710,8 +8712,8 @@ function buildCritter(id) {
         jetBlackNoseGroup.add(noseTopGloss);
         muz.add(jetBlackNoseGroup);
     } else {
-        const nose = blob(noseMat, R * (sp === 'hedgehog' ? 0.11 : 0.135), 1.32, 0.86, 0.68,
-                          0, noseY, noseZ, muz, 16);
+        nose = blob(noseMat, R * (sp === 'hedgehog' ? 0.11 : 0.135), 1.32, 0.86, 0.68,
+                    0, noseY, noseZ, muz, 16);
         [-1, 1].forEach(function (s) {
             blob(eyeRimM, R * 0.028, 1.1, 0.85, 0.5, s * R * 0.058, noseY - R * 0.015, noseZ + R * 0.065, muz, 8);
         });
