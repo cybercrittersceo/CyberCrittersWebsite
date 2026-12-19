@@ -226,39 +226,45 @@
                 svg: `
                     <g>
                         <circle cx="45" cy="36" r="34" fill="rgba(35, 25, 18, 0.9)" stroke="#39ff14" stroke-width="2.5"/>
-                        <!-- Compact ears tucked cleanly inside ring -->
-                        <circle cx="30.5" cy="22.5" r="6.8" fill="#b77949" stroke="#00f3ff" stroke-width="1.6"/>
-                        <circle cx="30.5" cy="22.5" r="3.4" fill="#f9a8a8"/>
-                        <circle cx="59.5" cy="22.5" r="6.8" fill="#b77949" stroke="#00f3ff" stroke-width="1.6"/>
-                        <circle cx="59.5" cy="22.5" r="3.4" fill="#f9a8a8"/>
+                        <!-- Compact ears peeking neatly beneath the trucker hat -->
+                        <circle cx="29.5" cy="28" r="5.6" fill="#b77949" stroke="#00f3ff" stroke-width="1.5"/>
+                        <circle cx="29.5" cy="28" r="2.8" fill="#f9a8a8"/>
+                        <circle cx="60.5" cy="28" r="5.6" fill="#b77949" stroke="#00f3ff" stroke-width="1.5"/>
+                        <circle cx="60.5" cy="28" r="2.8" fill="#f9a8a8"/>
                         <!-- Plump body wearing denim overalls -->
-                        <ellipse cx="45" cy="52.5" rx="13.5" ry="9.5" fill="#c89262" stroke="#f59e0b" stroke-width="1.5"/>
-                        <path d="M32.5,51 Q45,53.5 57.5,51 L56.5,58.5 Q45,62.5 33.5,58.5 Z" fill="#2e598f" stroke="#1e3a5f" stroke-width="1.1"/>
-                        <rect x="38.5" y="47.2" width="13" height="6.8" rx="1.6" fill="#3566a3" stroke="#1e3a5f" stroke-width="1"/>
-                        <path d="M35.5,45.5 L39.5,48.5 M54.5,45.5 L50.5,48.5" fill="none" stroke="#3566a3" stroke-width="2.3" stroke-linecap="round"/>
-                        <circle cx="40.3" cy="49.2" r="1.1" fill="#e5b34b"/>
-                        <circle cx="49.7" cy="49.2" r="1.1" fill="#e5b34b"/>
-                        <path d="M41.8,54.2 L48.2,54.2 L47.6,57.5 Q45,58.6 42.4,57.5 Z" fill="#274c7a" stroke="#e2a84b" stroke-width="0.7"/>
+                        <ellipse cx="45" cy="53.5" rx="12.6" ry="8.8" fill="#c89262" stroke="#f59e0b" stroke-width="1.4"/>
+                        <path d="M33.2,52.2 Q45,54.5 56.8,52.2 L55.8,59 Q45,62.8 34.2,59 Z" fill="#2e598f" stroke="#1e3a5f" stroke-width="1.1"/>
+                        <rect x="38.8" y="48.5" width="12.4" height="6.2" rx="1.5" fill="#3566a3" stroke="#1e3a5f" stroke-width="1"/>
+                        <path d="M36,47 L39.8,49.8 M54,47 L50.2,49.8" fill="none" stroke="#3566a3" stroke-width="2.2" stroke-linecap="round"/>
+                        <circle cx="40.5" cy="50.4" r="1.05" fill="#e5b34b"/>
+                        <circle cx="49.5" cy="50.4" r="1.05" fill="#e5b34b"/>
+                        <path d="M42,55 L48,55 L47.4,58 Q45,59 42.6,58 Z" fill="#274c7a" stroke="#e2a84b" stroke-width="0.7"/>
                         <!-- Cute paws tucked neatly inside ring -->
-                        <ellipse cx="36" cy="60.2" rx="3.6" ry="2.1" fill="#b77949" stroke="#7c4f2b" stroke-width="0.8"/>
-                        <ellipse cx="54" cy="60.2" rx="3.6" ry="2.1" fill="#b77949" stroke="#7c4f2b" stroke-width="0.8"/>
+                        <ellipse cx="36.8" cy="60.8" rx="3.2" ry="1.9" fill="#b77949" stroke="#7c4f2b" stroke-width="0.8"/>
+                        <ellipse cx="53.2" cy="60.8" rx="3.2" ry="1.9" fill="#b77949" stroke="#7c4f2b" stroke-width="0.8"/>
                         <!-- Subtle cyber brackets safely inside the green circle -->
-                        <path d="M30.5,51.5 L28,51.5 L28,55.5 M59.5,51.5 L62,51.5 L62,55.5" fill="none" stroke="#00f3ff" stroke-width="1.3" stroke-linecap="round"/>
-                        <circle cx="28" cy="56.8" r="1.2" fill="#39ff14"/>
-                        <circle cx="62" cy="56.8" r="1.2" fill="#39ff14"/>
+                        <path d="M31.5,52.5 L29,52.5 L29,55.8 M58.5,52.5 L61,52.5 L61,55.8" fill="none" stroke="#00f3ff" stroke-width="1.3" stroke-linecap="round"/>
+                        <circle cx="29" cy="57" r="1.1" fill="#39ff14"/>
+                        <circle cx="61" cy="57" r="1.1" fill="#39ff14"/>
                         <!-- Round cheeky head + cyber glasses -->
-                        <ellipse cx="45" cy="34.5" rx="17" ry="15" fill="#ead7bd" stroke="#f59e0b" stroke-width="1.6"/>
-                        <ellipse cx="36" cy="36.2" rx="6.2" ry="5.4" fill="#f5c5b5"/>
-                        <ellipse cx="54" cy="36.2" rx="6.2" ry="5.4" fill="#f5c5b5"/>
-                        <circle cx="37.8" cy="31.5" r="3.2" fill="#211711"/>
-                        <circle cx="52.2" cy="31.5" r="3.2" fill="#211711"/>
-                        <circle cx="37" cy="30.6" r="1" fill="#fff"/>
-                        <circle cx="51.4" cy="30.6" r="1" fill="#fff"/>
-                        <circle cx="45" cy="36.2" r="2.4" fill="#854d3d"/>
-                        <path d="M42.5,39.4 Q45,41.8 47.5,39.4" fill="none" stroke="#6b3f32" stroke-width="1.3" stroke-linecap="round"/>
-                        <circle cx="37.8" cy="31.5" r="5.1" fill="none" stroke="#161923" stroke-width="1.5"/>
-                        <circle cx="52.2" cy="31.5" r="5.1" fill="none" stroke="#161923" stroke-width="1.5"/>
-                        <path d="M42.9,31.5 L47.1,31.5 M32.7,30.2 L29.2,28.8 M57.3,30.2 L60.8,28.8" stroke="#161923" stroke-width="1.5" stroke-linecap="round"/>
+                        <ellipse cx="45" cy="37.5" rx="15.8" ry="13.5" fill="#ead7bd" stroke="#f59e0b" stroke-width="1.5"/>
+                        <ellipse cx="36.6" cy="39.2" rx="5.7" ry="4.9" fill="#f5c5b5"/>
+                        <ellipse cx="53.4" cy="39.2" rx="5.7" ry="4.9" fill="#f5c5b5"/>
+                        <circle cx="38.2" cy="34.8" r="3" fill="#211711"/>
+                        <circle cx="51.8" cy="34.8" r="3" fill="#211711"/>
+                        <circle cx="37.4" cy="34" r="0.95" fill="#fff"/>
+                        <circle cx="51" cy="34" r="0.95" fill="#fff"/>
+                        <circle cx="45" cy="39.2" r="2.2" fill="#854d3d"/>
+                        <path d="M42.7,42.2 Q45,44.4 47.3,42.2" fill="none" stroke="#6b3f32" stroke-width="1.25" stroke-linecap="round"/>
+                        <circle cx="38.2" cy="34.8" r="4.8" fill="none" stroke="#161923" stroke-width="1.45"/>
+                        <circle cx="51.8" cy="34.8" r="4.8" fill="none" stroke="#161923" stroke-width="1.45"/>
+                        <path d="M43,34.8 L47,34.8 M33.4,33.6 L30.2,32.2 M56.6,33.6 L59.8,32.2" stroke="#161923" stroke-width="1.45" stroke-linecap="round"/>
+                        <!-- Black Meat Trucker Hat -->
+                        <ellipse cx="45" cy="10.2" rx="2.1" ry="1.1" fill="#181a20" stroke="#4b5563" stroke-width="0.7"/>
+                        <path d="M31.5,24.2 C31.5,14.2 37.2,10.5 45,10.5 C52.8,10.5 58.5,14.2 58.5,24.2 Z" fill="#121317" stroke="#4b5563" stroke-width="1"/>
+                        <path d="M29.2,24.6 Q45,21.2 60.8,24.6 Q58.5,27.8 45,26.3 Q31.5,27.8 29.2,24.6 Z" fill="#0d0e12" stroke="#4b5563" stroke-width="0.9"/>
+                        <text x="45" y="19.6" text-anchor="middle" fill="#f3f4f6" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="7.4" letter-spacing="0.2">Meat</text>
+                        <path d="M36.5,22.2 L42.8,20.4 L41.5,21.7 L46.2,20.5 L45,21.6 L53.5,20.7 L44.3,22.4 L45.3,21.4 L40.6,22.5 L41.7,21.4 Z" fill="#f3f4f6"/>
                     </g>
                 `
             }

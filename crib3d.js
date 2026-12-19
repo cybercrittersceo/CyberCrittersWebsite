@@ -8401,6 +8401,57 @@ function makeDenimTex() {
     return tex;
 }
 
+let _cachedMeatHatLogoTex = null;
+function makeMeatHatLogoTex() {
+    if (_cachedMeatHatLogoTex) return _cachedMeatHatLogoTex;
+    const W = 512, H = 256;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+
+    // Embroidered italic script "Meat" + lightning-bolt underline (matching the black Meat trucker hat)
+    ctx.save();
+    ctx.translate(W * 0.50, H * 0.56);
+    ctx.transform(1, -0.05, -0.30, 1, 0, 0);
+    ctx.fillStyle = '#f2f4f7';
+    ctx.strokeStyle = '#d1d5db';
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = 'round';
+    ctx.font = 'italic 900 118px Georgia, "Times New Roman", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.strokeText('Meat', 0, 0);
+    ctx.fillText('Meat', 0, 0);
+    ctx.restore();
+
+    // Signature jagged lightning-bolt underline tapering left-to-right
+    ctx.save();
+    ctx.fillStyle = '#f2f4f7';
+    ctx.strokeStyle = '#d1d5db';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.16, H * 0.85);
+    ctx.lineTo(W * 0.42, H * 0.66);
+    ctx.lineTo(W * 0.37, H * 0.75);
+    ctx.lineTo(W * 0.56, H * 0.66);
+    ctx.lineTo(W * 0.50, H * 0.74);
+    ctx.lineTo(W * 0.84, H * 0.68);
+    ctx.lineTo(W * 0.48, H * 0.81);
+    ctx.lineTo(W * 0.52, H * 0.73);
+    ctx.lineTo(W * 0.34, H * 0.82);
+    ctx.lineTo(W * 0.38, H * 0.74);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    _cachedMeatHatLogoTex = tex;
+    return tex;
+}
+
 function buildCritter(id) {
     const look = CRITTER_LOOK[id] || CRITTER_LOOK.iggybyte;
     const P = PLAN[look.species] || PLAN.terrier;
@@ -8960,6 +9011,105 @@ function buildCritter(id) {
             0, eyeY, eyeZ + eyeR * 0.72, frames);
         head.add(frames);
 
+        // Black "Meat" Trucker Hat sitting neatly above the cyber glasses
+        const hatGroup = new THREE.Group();
+        hatGroup.name = 'hamsterMeatHat';
+        hatGroup.position.set(0, R * 0.52, R * 0.04);
+        hatGroup.rotation.x = -0.14;
+        head.add(hatGroup);
+
+        const capBlackMat = new THREE.MeshStandardMaterial({
+            color: 0x131418,
+            normalMap: loadTex('textures/fabric_pattern_07/nor_gl.jpg', { repeat: [4, 4] }),
+            normalScale: new THREE.Vector2(0.45, 0.45),
+            roughnessMap: loadTex('textures/fabric_pattern_07/Rough.jpg', { repeat: [4, 4] }),
+            roughness: 0.90,
+            metalness: 0.04,
+            side: THREE.DoubleSide
+        });
+        const capMeshMat = new THREE.MeshStandardMaterial({
+            color: 0x1b1d24,
+            roughness: 0.94,
+            metalness: 0.03
+        });
+
+        const crownR = R * 0.82;
+        const crownH = R * 0.68;
+
+        // Structured 5-panel trucker crown dome
+        const crownGeo = new THREE.SphereGeometry(crownR, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55);
+        crownGeo.scale(1.02, crownH / crownR, 1.06);
+        const crown = new THREE.Mesh(crownGeo, capBlackMat);
+        crown.castShadow = true;
+        crown.receiveShadow = true;
+        hatGroup.add(crown);
+
+        // Top squatchee button
+        const topBtn = new THREE.Mesh(new THREE.SphereGeometry(R * 0.095, 14, 10), capBlackMat);
+        topBtn.scale.set(1, 0.52, 1);
+        topBtn.position.set(0, crownH * 1.01, 0);
+        hatGroup.add(topBtn);
+
+        // Lower rim band around cap base
+        const bandRim = new THREE.Mesh(
+            new THREE.TorusGeometry(crownR * 1.01, R * 0.028, 8, 32),
+            capMeshMat
+        );
+        bandRim.rotation.x = Math.PI / 2;
+        bandRim.scale.set(1.02, 1.06, 1);
+        bandRim.position.y = R * 0.02;
+        hatGroup.add(bandRim);
+
+        // Snapback closure strap at the rear (-Z)
+        const snapStrap = box(crownR * 0.62, R * 0.11, R * 0.045, capMeshMat,
+            0, R * 0.07, -crownR * 1.04, hatGroup);
+        snapStrap.castShadow = false;
+
+        // Curved front trucker visor / brim (smooth D-shape + authentic downward side arch)
+        const brimW = crownR * 1.98;
+        const brimD = R * 0.86;
+        const brimT = R * 0.048;
+        const brimGeo = new THREE.BoxGeometry(brimW, brimT, brimD, 18, 1, 8);
+        brimGeo.translate(0, 0, brimD * 0.5);
+        const bPos = brimGeo.attributes.position;
+        for (let vi = 0; vi < bPos.count; vi++) {
+            const vx = bPos.getX(vi);
+            const vy = bPos.getY(vi);
+            const vz = bPos.getZ(vi);
+            const nx = vx / (brimW * 0.5);
+            const nz = vz / brimD;
+            const zShaped = vz * (1.0 - 0.38 * nx * nx);
+            const yArch = vy - 0.17 * brimW * (nx * nx) * (0.28 + 0.72 * nz) - 0.12 * brimD * nz;
+            bPos.setXYZ(vi, vx, yArch, zShaped);
+        }
+        brimGeo.computeVertexNormals();
+        const brim = new THREE.Mesh(brimGeo, capBlackMat);
+        brim.position.set(0, R * 0.04, crownR * 0.76);
+        brim.castShadow = true;
+        brim.receiveShadow = true;
+        hatGroup.add(brim);
+
+        // Embroidered white "Meat" + lightning-bolt logo hugging the curved front panel (+Z)
+        const logoTex = makeMeatHatLogoTex();
+        const logoMat = new THREE.MeshStandardMaterial({
+            map: logoTex,
+            transparent: true,
+            alphaTest: 0.05,
+            roughness: 0.58,
+            metalness: 0.04,
+            polygonOffset: true,
+            polygonOffsetFactor: -2,
+            polygonOffsetUnits: -2
+        });
+        const logoGeo = new THREE.CylinderGeometry(
+            crownR * 0.74, crownR * 1.01, crownH * 0.74,
+            24, 1, true, -0.68, 1.36
+        );
+        logoGeo.scale(1.04, 1.0, 1.09);
+        const logoPatch = new THREE.Mesh(logoGeo, logoMat);
+        logoPatch.position.set(0, crownH * 0.42, R * 0.02);
+        logoPatch.castShadow = false;
+        hatGroup.add(logoPatch);
     }
 
     // Bram-Core's signature neon-lime holographic cyber-monocle on the right eye
@@ -9014,9 +9164,9 @@ function buildCritter(id) {
             inner.scale.z = 0.36;
             pivot.add(inner);
         } else if (sp === 'hamster') {
-            pivot.position.set(R * 0.62 * s, R * 0.56, -R * 0.08);
-            blob(coatMat, R * 0.31, 1, 1, 0.48, 0, R * 0.10, 0, pivot, 16);
-            blob(earPinkM, R * 0.19, 1, 1, 0.36, 0, R * 0.10, R * 0.10, pivot, 12);
+            pivot.position.set(R * 0.76 * s, R * 0.46, -R * 0.08);
+            blob(coatMat, R * 0.30, 1, 1, 0.48, 0, R * 0.08, 0, pivot, 16);
+            blob(earPinkM, R * 0.18, 1, 1, 0.36, 0, R * 0.08, R * 0.10, pivot, 12);
         } else if (sp === 'bear') {
             pivot.position.set(R * 0.70 * s, R * 0.72, -R * 0.06);
             const e = blob(coatMat, R * 0.44, 1, 1, 0.42, 0, R * 0.16, 0, pivot, 18);
