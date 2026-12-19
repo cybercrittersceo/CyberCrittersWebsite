@@ -3780,6 +3780,34 @@ body.menu-open .nav-links {
   cursor: grab;
 }
 
+.editor-block-move {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 1px solid rgba(12, 44, 61, 0.12);
+  border-radius: 14px;
+  background: #ffffff;
+  color: #12384a;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.editor-block-move:hover,
+.editor-block-move:focus-visible {
+  border-color: rgba(26, 163, 188, 0.45);
+  box-shadow: 0 8px 18px rgba(7, 28, 39, 0.08);
+}
+
+.editor-block-move:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 .editor-block-delete {
   margin-left: auto;
   border: none;
@@ -3907,6 +3935,78 @@ body.menu-open .nav-links {
   transform: translateY(-2px);
   border-color: rgba(26, 163, 188, 0.35);
   box-shadow: 0 14px 28px rgba(7, 28, 39, 0.08);
+}
+
+.article-editor-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.article-editor-stat {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.7rem 0.55rem;
+  border: 1px solid rgba(12, 44, 61, 0.08);
+  border-radius: 14px;
+  background: rgba(247, 251, 253, 0.98);
+}
+
+.article-editor-stat span {
+  color: #5f7a89;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.article-editor-stat strong {
+  overflow-wrap: anywhere;
+  color: #12384a;
+  font-size: 1rem;
+}
+
+.article-editor-checklist {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article-editor-checklist li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 12px;
+  background: rgba(247, 251, 253, 0.98);
+  color: #355666;
+  font-size: 0.82rem;
+}
+
+.article-editor-checklist [data-editor-check-status] {
+  color: #9a5c08;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.article-editor-checklist li[data-state="complete"] [data-editor-check-status] {
+  color: #167347;
+}
+
+.article-editor-checklist li[data-state="optional"] [data-editor-check-status] {
+  color: #5f7a89;
+}
+
+.article-editor-checklist em {
+  color: #728a97;
+  font-size: 0.72rem;
+  font-style: normal;
 }
 
 .article-editor-draft-status {

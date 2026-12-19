@@ -965,6 +965,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var workspaceCopy = workspace ? workspace.querySelector(".article-editor-page-copy") : null;
     var titleInput = document.querySelector("[data-editor-title]");
     var authorInput = document.querySelector("[data-editor-author]");
+    var categoryInput = document.querySelector("[data-editor-category]");
     var coverInput = document.querySelector("[data-editor-cover]");
     var coverUrlInput = document.querySelector("[data-editor-cover-url]");
     var coverUrlButton = document.querySelector("[data-editor-cover-url-use]");
@@ -1034,6 +1035,10 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!field) { return; }
       field.addEventListener("input", scheduleDraftSave);
     });
+
+    if (categoryInput) {
+      categoryInput.addEventListener("change", scheduleDraftSave);
+    }
 
     if (coverInput) {
       coverInput.addEventListener("change", function () {
@@ -1522,6 +1527,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function scheduleDraftSave() {
+      updateWritingStats();
       if (editArticleId) {
         updateDraftStatus("Editing published article.");
         return;
@@ -1651,6 +1657,8 @@ document.addEventListener("DOMContentLoaded", function () {
           "<div class=\"editor-block-chrome\">" +
             "<button type=\"button\" class=\"editor-block-handle\" data-block-handle draggable=\"true\" aria-label=\"Drag block\">::</button>" +
             "<span class=\"editor-block-label\">Paragraph</span>" +
+            "<button type=\"button\" class=\"editor-block-move\" data-block-move=\"up\" aria-label=\"Move block up\" title=\"Move block up\">↑</button>" +
+            "<button type=\"button\" class=\"editor-block-move\" data-block-move=\"down\" aria-label=\"Move block down\" title=\"Move block down\">↓</button>" +
             "<button type=\"button\" class=\"editor-block-delete\" data-block-delete aria-label=\"Delete block\">Delete</button>" +
           "</div>" +
           "<div class=\"editor-block-surface\">" +
@@ -1663,6 +1671,8 @@ document.addEventListener("DOMContentLoaded", function () {
           "<div class=\"editor-block-chrome\">" +
             "<button type=\"button\" class=\"editor-block-handle\" data-block-handle draggable=\"true\" aria-label=\"Drag block\">::</button>" +
             "<span class=\"editor-block-label\">Section heading</span>" +
+            "<button type=\"button\" class=\"editor-block-move\" data-block-move=\"up\" aria-label=\"Move block up\" title=\"Move block up\">↑</button>" +
+            "<button type=\"button\" class=\"editor-block-move\" data-block-move=\"down\" aria-label=\"Move block down\" title=\"Move block down\">↓</button>" +
             "<button type=\"button\" class=\"editor-block-delete\" data-block-delete aria-label=\"Delete block\">Delete</button>" +
           "</div>" +
           "<div class=\"editor-block-surface\">" +
@@ -1675,6 +1685,8 @@ document.addEventListener("DOMContentLoaded", function () {
           "<div class=\"editor-block-chrome\">" +
             "<button type=\"button\" class=\"editor-block-handle\" data-block-handle draggable=\"true\" aria-label=\"Drag block\">::</button>" +
             "<span class=\"editor-block-label\">Callout</span>" +
+            "<button type=\"button\" class=\"editor-block-move\" data-block-move=\"up\" aria-label=\"Move block up\" title=\"Move block up\">↑</button>" +
+            "<button type=\"button\" class=\"editor-block-move\" data-block-move=\"down\" aria-label=\"Move block down\" title=\"Move block down\">↓</button>" +
             "<button type=\"button\" class=\"editor-block-delete\" data-block-delete aria-label=\"Delete block\">Delete</button>" +
           "</div>" +
           "<div class=\"editor-block-surface\">" +
@@ -1687,6 +1699,8 @@ document.addEventListener("DOMContentLoaded", function () {
           "<div class=\"editor-block-chrome\">" +
             "<button type=\"button\" class=\"editor-block-handle\" data-block-handle draggable=\"true\" aria-label=\"Drag block\">::</button>" +
             "<span class=\"editor-block-label\">Two-column layout</span>" +
+            "<button type=\"button\" class=\"editor-block-move\" data-block-move=\"up\" aria-label=\"Move block up\" title=\"Move block up\">↑</button>" +
+            "<button type=\"button\" class=\"editor-block-move\" data-block-move=\"down\" aria-label=\"Move block down\" title=\"Move block down\">↓</button>" +
             "<button type=\"button\" class=\"editor-block-delete\" data-block-delete aria-label=\"Delete block\">Delete</button>" +
           "</div>" +
           "<div class=\"editor-block-surface editor-block-surface--columns\">" +
@@ -1708,6 +1722,8 @@ document.addEventListener("DOMContentLoaded", function () {
           "<div class=\"editor-block-chrome\">" +
             "<button type=\"button\" class=\"editor-block-handle\" data-block-handle draggable=\"true\" aria-label=\"Drag block\">::</button>" +
             "<span class=\"editor-block-label\">Divider</span>" +
+            "<button type=\"button\" class=\"editor-block-move\" data-block-move=\"up\" aria-label=\"Move block up\" title=\"Move block up\">↑</button>" +
+            "<button type=\"button\" class=\"editor-block-move\" data-block-move=\"down\" aria-label=\"Move block down\" title=\"Move block down\">↓</button>" +
             "<button type=\"button\" class=\"editor-block-delete\" data-block-delete aria-label=\"Delete block\">Delete</button>" +
           "</div>" +
           "<div class=\"editor-block-surface\">" +
@@ -1720,6 +1736,8 @@ document.addEventListener("DOMContentLoaded", function () {
           "<div class=\"editor-block-chrome\">" +
             "<button type=\"button\" class=\"editor-block-handle\" data-block-handle draggable=\"true\" aria-label=\"Drag block\">::</button>" +
             "<span class=\"editor-block-label\">Image</span>" +
+            "<button type=\"button\" class=\"editor-block-move\" data-block-move=\"up\" aria-label=\"Move block up\" title=\"Move block up\">↑</button>" +
+            "<button type=\"button\" class=\"editor-block-move\" data-block-move=\"down\" aria-label=\"Move block down\" title=\"Move block down\">↓</button>" +
             "<button type=\"button\" class=\"editor-block-delete\" data-block-delete aria-label=\"Delete block\">Delete</button>" +
           "</div>" +
           "<div class=\"editor-block-surface editor-block-surface--image\">" +
@@ -1751,6 +1769,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function wireBlock(block) {
       var deleteButton = block.querySelector("[data-block-delete]");
       var handle = block.querySelector("[data-block-handle]");
+      var moveButtons = block.querySelectorAll("[data-block-move]");
       var imageButton = block.querySelector("[data-block-image-select]");
       var imageUrlInput = block.querySelector("[data-block-image-url]");
       var imageUrlButton = block.querySelector("[data-block-image-url-use]");
@@ -1780,6 +1799,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
         handle.addEventListener("dragend", clearDragState);
       }
+
+      Array.prototype.slice.call(moveButtons).forEach(function (button) {
+        button.addEventListener("click", function () {
+          var direction = button.getAttribute("data-block-move");
+          var neighbor = direction === "up" ? block.previousElementSibling : block.nextElementSibling;
+          if (!neighbor || !neighbor.classList.contains("editor-block")) { return; }
+          if (direction === "up") {
+            canvas.insertBefore(block, neighbor);
+          } else {
+            canvas.insertBefore(neighbor, block);
+          }
+          updateCanvasState();
+          scheduleDraftSave();
+          button.focus();
+        });
+      });
 
       if (imageButton) {
         imageButton.addEventListener("click", function () {
@@ -2088,7 +2123,46 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function updateCanvasState() {
+      var blocks = Array.prototype.slice.call(canvas.querySelectorAll(".editor-block"));
       canvas.classList.toggle("is-empty", canvas.querySelectorAll(".editor-block").length === 0);
+      blocks.forEach(function (block, index) {
+        var moveUp = block.querySelector('[data-block-move="up"]');
+        var moveDown = block.querySelector('[data-block-move="down"]');
+        if (moveUp) { moveUp.disabled = index === 0; }
+        if (moveDown) { moveDown.disabled = index === blocks.length - 1; }
+      });
+      updateWritingStats();
+    }
+
+    function updateWritingStats() {
+      var bodyHtml = serializeCanvasHtml();
+      var bodyText = extractPlainTextFromHtml(bodyHtml);
+      var words = bodyText.match(/\S+/g) || [];
+      var title = titleInput ? titleInput.value : "";
+      var wordCount = document.querySelector("[data-editor-word-count]");
+      var readTime = document.querySelector("[data-editor-read-time]");
+      var titleCount = document.querySelector("[data-editor-title-count]");
+
+      if (wordCount) { wordCount.textContent = words.length.toLocaleString(); }
+      if (readTime) {
+        readTime.textContent = words.length ? Math.max(1, Math.ceil(words.length / 220)) + " min" : "—";
+      }
+      if (titleCount) { titleCount.textContent = title.length + " / 140"; }
+
+      updateWritingCheck("title", !!normalizeText(title));
+      updateWritingCheck("body", hasArticleBodyContent(bodyHtml));
+      updateWritingCheck("cover", !!(currentCoverImage && currentCoverImage.src), true);
+    }
+
+    function updateWritingCheck(name, isReady, isOptional) {
+      var row = page.querySelector('[data-editor-check="' + name + '"]');
+      var status;
+      if (!row) { return; }
+      status = row.querySelector("[data-editor-check-status]");
+      row.dataset.state = isReady ? "complete" : isOptional ? "optional" : "missing";
+      if (status) {
+        status.textContent = isReady ? "Ready" : isOptional ? "Optional" : "Needed";
+      }
     }
   }
 

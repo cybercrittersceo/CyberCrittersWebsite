@@ -222,7 +222,7 @@
                 type: 'CYBER HAMSTER',
                 cost: 300,
                 unlocked: true,
-                quote: 'Tunnel network secured. Specs and denim overalls all in spec.',
+                quote: 'Tunnel network secured. Cyber glasses calibrated; all clear.',
                 svg: `
                     <g>
                         <circle cx="45" cy="36" r="34" fill="rgba(35, 25, 18, 0.9)" stroke="#39ff14" stroke-width="2.5"/>
@@ -242,11 +242,13 @@
                         <circle cx="36" cy="32" r="6.3" fill="none" stroke="#161923" stroke-width="1.6"/>
                         <circle cx="54" cy="32" r="6.3" fill="none" stroke="#161923" stroke-width="1.6"/>
                         <path d="M42,32 L48,32 M29.7,30 L25,28 M60.3,30 L65,28" stroke="#161923" stroke-width="1.6"/>
-                        <path d="M30,51 L34,45 L56,45 L60,51 L58,68 L32,68 Z" fill="#2563a6" stroke="#00f3ff" stroke-width="2"/>
-                        <path d="M34,47 L37,55 L41,54 L45,59 L49,54 L53,55 L56,47" fill="none" stroke="#fbbf24" stroke-width="2"/>
-                        <rect x="39" y="57" width="12" height="7" rx="1" fill="#1e3a5f" stroke="#93c5fd" stroke-width="1"/>
-                        <circle cx="36" cy="49" r="1.7" fill="#fff01f"/>
-                        <circle cx="54" cy="49" r="1.7" fill="#fff01f"/>
+                        <ellipse cx="45" cy="61" rx="18" ry="11" fill="#c89262" stroke="#f59e0b" stroke-width="1.8"/>
+                        <ellipse cx="45" cy="61" rx="9" ry="8" fill="#f1dfc4"/>
+                        <ellipse cx="34" cy="69" rx="4.5" ry="2.5" fill="#b77949"/>
+                        <ellipse cx="56" cy="69" rx="4.5" ry="2.5" fill="#b77949"/>
+                        <path d="M28,57 L24,57 L24,62 M62,57 L66,57 L66,62" fill="none" stroke="#00f3ff" stroke-width="1.5"/>
+                        <circle cx="24" cy="64" r="1.4" fill="#39ff14"/>
+                        <circle cx="66" cy="64" r="1.4" fill="#39ff14"/>
                     </g>
                 `
             }

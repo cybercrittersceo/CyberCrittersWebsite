@@ -12,7 +12,7 @@ fi
 strays() { ps aux | grep '[C]hrome' | grep 'user-data-dir=.*cdp-' | awk '{print $2}' | xargs kill -9 2>/dev/null; }
 
 fail=0
-for suite in tests/cabinet-games.test.mjs tests/lounge-games.test.mjs tests/lounge.test.mjs tests/clearance.test.mjs tests/attractions.test.mjs tests/site-integration.test.mjs; do
+for suite in tests/cabinet-games.test.mjs tests/lounge-games.test.mjs tests/lounge.test.mjs tests/clearance.test.mjs tests/attractions.test.mjs tests/site-integration.test.mjs tests/article-editor.test.mjs; do
   echo "=== $suite ==="
   BASE="$BASE" node "$suite" || fail=1
   # a browser still shutting down slows the next suite's boot enough to time
