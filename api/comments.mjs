@@ -222,6 +222,9 @@ function sendJson(res, status, body) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Content-Security-Policy", "default-src 'none'");
   res.end(JSON.stringify(body));
 }
 
@@ -236,8 +239,9 @@ function requestBody(req) {
 function hasSameOrigin(req) {
   const origin = req.headers && req.headers.origin;
   if (!origin) { return true; }
-  const forwardedHost = req.headers["x-forwarded-host"] || req.headers.host;
-  try { return new URL(origin).host.toLowerCase() === String(forwardedHost || "").toLowerCase(); }
+  const rawHost = req.headers["x-forwarded-host"] || req.headers.host || "";
+  const forwardedHost = String(rawHost).split(",")[0].trim();
+  try { return new URL(origin).host.toLowerCase() === forwardedHost.toLowerCase(); }
   catch (error) { return false; }
 }
 
@@ -299,6 +303,13 @@ async function updateComment(db, uid, payload, moderate, now) {
   if (!validateId(payload.id) || !validCommentBody(payload.body)) {
     throw new RequestError(400, "The edited comment is incomplete or too long.");
   }
+  const rateRef = db.collection("commentRateLimits").doc(uid);
+  const timestamp = now();
+  const preRateSnap = await rateRef.get();
+  const preRate = preRateSnap.exists ? preRateSnap.data() : {};
+  if (timestamp - Number(preRate.lastModerationAtMs || 0) < COMMENT_RATE_WINDOW_MS) {
+    throw new RequestError(429, "Please wait a moment before editing another comment.");
+  }
   const commentRef = db.collection("comments").doc(payload.id);
   const existing = await commentRef.get();
   if (!existing.exists) { throw new RequestError(404, "That comment no longer exists."); }
@@ -307,28 +318,19 @@ async function updateComment(db, uid, payload, moderate, now) {
   if (isObviousSpam(payload.body)) {
     throw new RequestError(422, "That edit looks like repetitive or link-heavy spam. Please revise it.");
   }
-  // Edits are moderated too, so they share the posting rate limit; otherwise
-  // repeated edits could flood the paid moderation provider.
-  const rateRef = db.collection("commentRateLimits").doc(uid);
-  const timestamp = now();
-  const rateSnapshot = await rateRef.get();
-  const rate = rateSnapshot.exists ? rateSnapshot.data() : {};
-  if (timestamp - Number(rate.lastModerationAtMs || 0) < COMMENT_RATE_WINDOW_MS) {
-    throw new RequestError(429, "Please wait a moment before editing again.");
-  }
   const checked = await moderate(comment.author, payload.body);
   if (!checked || checked.allowed !== true) {
     throw new RequestError(422, "This edit did not pass automated moderation. Please revise it and try again.");
   }
   await db.runTransaction(async function (transaction) {
+    const rateSnap = await transaction.get(rateRef);
+    const rate = rateSnap.exists ? rateSnap.data() : {};
+    if (timestamp - Number(rate.lastModerationAtMs || 0) < COMMENT_RATE_WINDOW_MS) {
+      throw new RequestError(429, "Please wait a moment before editing another comment.");
+    }
     const snapshot = await transaction.get(commentRef);
     if (!snapshot.exists) { throw new RequestError(404, "That comment no longer exists."); }
     if (snapshot.data().authorKey !== uid) { throw new RequestError(403, "You can only edit your own comments."); }
-    const rateSnapshot = await transaction.get(rateRef);
-    const rate = rateSnapshot.exists ? rateSnapshot.data() : {};
-    if (timestamp - Number(rate.lastModerationAtMs || 0) < COMMENT_RATE_WINDOW_MS) {
-      throw new RequestError(429, "Please wait a moment before editing again.");
-    }
     transaction.update(commentRef, {
       body: payload.body,
       editedAt: new Date(timestamp).toISOString()
