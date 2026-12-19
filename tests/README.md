@@ -18,6 +18,16 @@ Point them elsewhere with `BASE=http://localhost:9000 ./tests/run.sh`.
 | `clearance.test.mjs` | that the new room props physically fit: no mesh overlaps any existing object, and real measured gaps to the ceiling train, the drone's oval and the rover's route | `index.html` |
 | `attractions.test.mjs` | that the Luxury Arcade Lounge attractions are REAL GEOMETRY: built from meshes, standing where the layout analysis put them, inside the fixed camera's frame, clickable, and wired to the systems that already existed | `index.html` |
 | `site-integration.test.mjs` | the real site: cache tokens, the arcade's own cabinets, pinball direct-launch from the Cyberball machine, every 3D attraction opening from its prop, the 3D room, the lounge props, and that nothing new disturbs the camera, train, drone, rover or raycasting | `index.html` |
+| `blog-reader.test.mjs` | bounded embedded article sizing, persisted reader theme hooks, and accessible minimize/maximize/full-screen controls | source integration |
+| `comment-moderation.test.mjs` | server moderation decisions, authenticated writes, rate/duplicate checks, and Firestore write denial | `/api/comments` |
+
+The focused blog checks need Node.js 20 or newer and the repository dependencies
+installed (`npm install`); run them with:
+
+    node --test tests/blog-reader.test.mjs tests/comment-moderation.test.mjs
+
+Browser-driven suites default to Chrome. Set `CHROME_BIN` to a Chrome or
+Chromium executable path when running them on another platform.
 
 `attract3d-fixture.html` loads `arcade.js`, `attract3d.js` and `crib.css`,
 and nothing else. The full site builds the whole 3D room first; under a

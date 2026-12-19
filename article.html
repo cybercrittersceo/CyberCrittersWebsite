@@ -13,7 +13,7 @@
   <script>
     document.documentElement.classList.add("js");
   </script>
-  <link rel="stylesheet" href="styles.css?v=secperf2036" />
+  <link rel="stylesheet" href="styles.css?v=b9f485c419e2" />
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
   <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -25,36 +25,13 @@
 </head>
 <body class="blog-page">
   <!-- Opened inside the 3D room the article runs in a frame. Drop the site
-       chrome so it reads as a panel of the room, and report the content
-       height up so the room window can show the whole piece without a
-       second scrollbar. Opened on its own, nothing changes. -->
+       chrome so it reads as a panel of the room. Keep long articles inside
+       the bounded reader iframe instead of expanding the room window. -->
   <script>
     (function () {
       try {
         if (!window.parent || window.parent === window) { return; }
         document.documentElement.classList.add("is-embedded");
-
-        var lastReportedHeight = 0;
-        function reportHeight() {
-          try {
-            var h = Math.max(
-              document.body.scrollHeight,
-              document.documentElement.scrollHeight
-            );
-            if (h === lastReportedHeight) { return; }
-            lastReportedHeight = h;
-            window.parent.postMessage({ cribArticleHeight: h }, window.location.origin);
-          } catch (e) { /* ignore */ }
-        }
-        window.addEventListener("load", reportHeight);
-        window.addEventListener("resize", reportHeight);
-        document.addEventListener("DOMContentLoaded", reportHeight);
-        document.addEventListener("load", reportHeight, true);
-        if (window.ResizeObserver) {
-          new ResizeObserver(reportHeight).observe(document.documentElement);
-        } else {
-          setInterval(reportHeight, 1500);
-        }
 
         // in-article links back to the blog should return to the room
         document.addEventListener("click", function (event) {
@@ -71,6 +48,14 @@
         });
       } catch (e) { /* cross-origin parent: stay standalone */ }
     })();
+  </script>
+  <script>
+    try {
+      var savedArticleTheme = window.localStorage.getItem("cybercritters_article_theme");
+      if (savedArticleTheme === "light" || savedArticleTheme === "dark") {
+        document.documentElement.setAttribute("data-article-theme", savedArticleTheme);
+      }
+    } catch (e) { /* use the default light theme */ }
   </script>
   <style>
     html.is-embedded .site-header,
@@ -150,7 +135,7 @@
     </div>
   </footer>
 
-  <script defer src="site.js?v=secperf2037"></script>
+  <script defer src="site.js?v=90bac9b7b998"></script>
   <!-- Vercel Web Analytics & Speed Insights -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };

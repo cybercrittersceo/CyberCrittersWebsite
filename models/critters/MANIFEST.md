@@ -1,12 +1,12 @@
 # CyberCritters — realistic animal model manifest
 
-The four mascots currently render from **sculpted geometry in `crib3d.js`**.
-That is a fallback. The loader in `crib3d.js` will prefer a real model the
-moment one is present, with no further code changes:
+All six mascots currently render from **sculpted geometry in `crib3d.js`**.
+Four legacy GLB assets remain available, but this build prefers the high-craft
+sculpted geometry. The optional model loader can still use a listed asset:
 
 ```
 models/critters/iggybyte.glb     <- IGGY-BYTE  (Boston Terrier)
-models/critters/kodavolt.glb     <- KODA-VOLT  (Husky)
+models/critters/kodavolt.glb     <- BLIZZARD-BOLT (legacy Husky)
 models/critters/bramcore.glb     <- BRAM-CORE  (Bear cub)
 models/critters/spikenode.glb    <- SPIKE-NODE (Hedgehog)
 ```
@@ -33,7 +33,7 @@ the author**; add the credit line to `CREDITS-3D.md` once installed.
 | **best** | sitting boston terrier dog | bradylikespixel | CC-BY | 9,334 | no | https://sketchfab.com/3d-models/fcdf0baa9256439abf2a496c81b24b0d |
 |  | Boston Terrier | 3DPets | CC-BY | 2,416,390 | no | https://sketchfab.com/3d-models/048af79c22c04c1a8e70d63e8bfba8d2 |
 
-### `kodavolt.glb` — KODA-VOLT (Siberian Husky)
+### `kodavolt.glb` — legacy Husky asset (not used by the current Shepsky design)
 
 | Pick | Model | Author | Licence | Tris | Rigged | Page |
 |---|---|---|---|---|---|---|
@@ -62,17 +62,19 @@ the author**; add the credit line to `CREDITS-3D.md` once installed.
 |  | Igelhd | Rene-L211979 | CC-BY | 102,749 | no | https://sketchfab.com/3d-models/27965cb420504f5ab74daf5c43cdf58b |
 |  | Ježek - Hedgehog 2021 | matousekfoto | CC-BY | 188,997 | no | https://sketchfab.com/3d-models/4235fb23325e4a339f7efa4ebd3a22a1 |
 
-## Final status: all four CUSTOM-MODELLED in Blender
+## Final status: four bundled GLBs plus two in-code critters
 
-No suitable free realistic model exists for all four species, so they were
-built from scratch with headless Blender (`bpy`). Generator scripts live in
-`tools/critter-gen/`. **These are original custom models, not procedural
-primitive stacks and not downloaded assets.**
+The four bundled dog, bear and hedgehog GLBs were built from scratch with
+headless Blender (`bpy`). Generator scripts live in `tools/critter-gen/`.
+Getty-Spaghetti and the Hamster are sculpted directly in `crib3d.js` and do not
+have separate GLB files.
 
 | Character | Species / age | Source | File | Tris | Parts | Vertex colours | Rigged |
 |---|---|---|---|---|---|---|---|
 | iggybyte | Boston Terrier, adult | **custom-created** | `iggybyte.glb` (0.79 MB) | 8,428 | 4 | yes | no (procedural motion) |
-| kodavolt | Siberian Husky, ~4-month puppy | **custom-created** | `kodavolt.glb` (0.82 MB) | 8,396 | 4 | yes | no (procedural motion) |
+| kodavolt | White Shepsky, ~4-month puppy | **custom-created** | `kodavolt.glb` (0.82 MB, legacy husky asset) | 8,396 | 4 | yes | no (procedural motion) |
+| gettyspaghetti | Orange tabby cat, adult | **sculpted in `crib3d.js`** | — | — | — | — | procedural motion |
+| hamster | Syrian hamster, adult | **sculpted in `crib3d.js`** | — | — | — | — | procedural motion |
 | bramcore | Brown bear, spring cub ~6 mo | **custom-created** | `bramcore.glb` (0.78 MB) | 6,380 | 16 | yes | no (procedural motion) |
 | spikenode | European hedgehog, adult | **custom-created** | `spikenode.glb` (0.85 MB) | 6,502 | 5 | yes | no (procedural motion) |
 
@@ -82,11 +84,13 @@ primitive stacks and not downloaded assets.**
 |---|---|---|---|---|---|
 | iggybyte | 40.5 cm | 48 cm | 0.457 m | **0.51 m** | yes |
 | kodavolt | 36.0 cm | 52 cm | 0.432 m | **0.45 m** | yes |
+| gettyspaghetti | ~25 cm | ~45 cm | — | **~0.34 m** | yes |
+| hamster | ~7 cm | ~16 cm | — | **~0.08 m** | yes |
 | bramcore | 50.0 cm | 80 cm | 0.490 m | **0.61 m** | yes |
 | spikenode | 12.0 cm | 22 cm | 0.108 m | **0.13 m** | yes |
 
-Scaling is uniform, so proportions are preserved — nothing is squashed to fit.
-The hedgehog is ~1/5 the bear cub's height, as in life.
+Target heights are derived from approximate species metadata; the cat and
+hamster dimensions vary by individual. Nothing is squashed to fit.
 
 ### Honest assessment of realism
 
@@ -126,7 +130,7 @@ thumbnail and its author metadata before being recommended or rejected.
 | **SPIKE-NODE** (hedgehog) | **Model identified, awaiting download** — photoreal, correct species |
 | **IGGY-BYTE** (Boston Terrier) | **Model identified, awaiting download** — realistic, correct breed |
 | **BRAM-CORE** (bear cub) | **No suitable model found** — every realistic bear is an adult |
-| **KODA-VOLT** (husky) | **No suitable model found** — every husky found is untextured |
+| **BLIZZARD-BOLT** (white Shepsky) | **Sculpted design used** — older husky candidates do not match the white cyber look |
 
 ### Download these two
 
@@ -148,12 +152,12 @@ will be an adult bear at cub scale, which is what you asked me not to do.
 
 Models are no longer squeezed to a common height. `CRITTER_REAL` in
 `crib3d.js` holds documented measurements per species and the target height is
-derived from them, so the four scale correctly against each other.
+derived from them, so the four legacy GLB models scale correctly against each other.
 
 | Character | Species / age | Withers | Body length | Target model height | Source |
 |---|---|---|---|---|---|
 | IGGY-BYTE | Boston Terrier, adult | 40.5 cm | 48 cm | **0.51 m** | Britannica / CKC: 38–43 cm at withers |
-| KODA-VOLT | Siberian Husky, ~4-month pup | 36 cm | 52 cm | **0.45 m** | FCI 270 adult 53.5–60 cm; pup ≈65% (assumption) |
+| BLIZZARD-BOLT | White Shepsky mix, ~4-month pup | 36 cm | 52 cm | **0.45 m** | Approximate mix/puppy proportions; varies by parent breeds |
 | BRAM-CORE | Brown bear, spring cub ~6 mo | 50 cm | 80 cm | **0.61 m** | Weight documented (0.4–0.5 kg birth, 2–9 kg at den exit); **height derived, not documented** |
 | SPIKE-NODE | European hedgehog, adult | 12 cm | 22 cm | **0.13 m** | UK Mammal Society: 150–300 mm body, 700–1400 g |
 
@@ -167,12 +171,12 @@ Measured at startup (see the browser console):
 ```
 habitat 2.04m across, 1.02m headroom
   iggybyte   Boston Terrier     H 0.51m  L 0.48m   fits
-  kodavolt   Siberian Husky     H 0.45m  L 0.52m   fits
+  kodavolt   White Shepsky      H 0.45m  L 0.52m   fits
   bramcore   Brown bear cub     H 0.61m  L 0.80m   fits
   spikenode  European hedgehog  H 0.13m  L 0.22m   fits
 ```
 
-All four genuine juveniles fit with clearance, so the dome is **not** enlarged
+All six critters fit with clearance, so the dome is **not** enlarged
 — it was never the constraint. For contrast, an adult brown bear (~1.30 m at
 the shoulder) would **not** fit, which is independent confirmation that the
 bear has to be a real cub rather than a scaled-down adult.
@@ -223,6 +227,8 @@ needs doing.
 | Character | Realistic model installed | Currently rendering |
 |---|---|---|
 | IGGY-BYTE | no | sculpted fallback |
-| KODA-VOLT | no | sculpted fallback |
+| BLIZZARD-BOLT | no | sculpted fallback |
+| GETTY-SPAGHETTI | no | sculpted geometry in `crib3d.js` |
+| HAMSTER | no | sculpted geometry in `crib3d.js` |
 | BRAM-CORE | no | sculpted fallback |
 | SPIKE-NODE | no | sculpted fallback |

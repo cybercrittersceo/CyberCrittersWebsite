@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 export const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 /* `gpu: true` drops the SwiftShader pin so Chrome uses the real GPU backend
    (Metal, on this machine). The tests keep the software rasteriser on purpose:
@@ -14,7 +14,7 @@ const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
    passes this flag. */
 export async function launch({ width = 1440, height = 900, headless = true, gpu = false } = {}) {
   const port = 9200 + Math.floor(Math.random() * 600);
-  const dir = join(process.env.TMPDIR || '/tmp', `cdp-${Date.now()}-${port}`);
+  const dir = join(process.env.TMPDIR || process.env.TEMP || '/tmp', `cdp-${Date.now()}-${port}`);
   mkdirSync(dir, { recursive: true });
   const args = [
     `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`,

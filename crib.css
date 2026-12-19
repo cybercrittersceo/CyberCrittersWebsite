@@ -105,6 +105,140 @@
             transform: translate(1px, 1px);
         }
 
+        .blog-window-controls {
+            display: flex;
+            flex: 0 0 auto;
+            align-items: center;
+            gap: 4px;
+        }
+
+        #win-blog .y2k-titlebar > div:first-child {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .blog-window-title {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .blog-window-control {
+            min-width: 26px;
+            min-height: 24px;
+            padding: 0 5px;
+            border: 1px solid #fff;
+            border-radius: 3px;
+            background: #1e1836;
+            color: #00f3ff;
+            font: 700 12px/1 monospace;
+            cursor: pointer;
+        }
+
+        .blog-window-control:hover,
+        .blog-window-control:focus-visible {
+            background: #2d2352;
+            color: #fff01f;
+            outline: 2px solid #fff01f;
+            outline-offset: 1px;
+        }
+
+        .blog-window-control-close {
+            background: #ff0055;
+            color: #fff;
+        }
+
+        #win-blog {
+            display: flex;
+            flex-direction: column;
+            height: min(82vh, 760px);
+            height: min(82dvh, 760px);
+            max-height: calc(100vh - 60px);
+            max-height: calc(100dvh - 60px);
+            overflow: hidden;
+        }
+
+        #win-blog > .y2k-titlebar {
+            flex: 0 0 auto;
+        }
+
+        #win-blog > .blog-window-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            max-height: none;
+            overscroll-behavior: contain;
+        }
+
+        #blog-window-content.blog-window-article-open {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #blog-window-content.blog-window-article-open > :not(#blogReaderView) {
+            display: none !important;
+        }
+
+        #blogReaderView.blog-window-reader:not(.hidden) {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        #cribArticleFrame {
+            flex: 1 1 auto;
+            height: 0 !important;
+            min-height: 0;
+            max-height: none !important;
+        }
+
+        #win-blog.blog-window-maximized {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            max-width: none !important;
+            transform: none !important;
+            z-index: 9998 !important;
+        }
+
+        #win-blog.blog-window-fullscreen-fallback {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            max-width: none !important;
+            max-height: none !important;
+            transform: none !important;
+            z-index: 9998 !important;
+        }
+
+        #win-blog:fullscreen,
+        #win-blog:-webkit-full-screen {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            max-width: none !important;
+            max-height: none !important;
+            transform: none !important;
+            z-index: 9998 !important;
+        }
+
+        #win-blog.blog-window-minimized {
+            height: auto;
+            max-height: none;
+        }
+
+        #win-blog.blog-window-minimized > .blog-window-content {
+            display: none !important;
+        }
+
         /* Hotspot Glow & Hover animations in the Room */
         .room-hotspot {
             cursor: pointer;

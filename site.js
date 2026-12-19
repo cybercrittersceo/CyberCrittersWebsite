@@ -2100,6 +2100,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var post;
     var prefetchedIdentity;
     var prefetchedComments;
+    var readerTheme;
 
     if (!shell) { return; }
 
@@ -2148,6 +2149,36 @@ document.addEventListener("DOMContentLoaded", function () {
       backLink.className = "article-back-link";
       backLink.textContent = "\u2190 Back to Blog";
       shell.appendChild(backLink);
+
+      var readerToolbar = document.createElement("div");
+      var readerThemeLabel = document.createElement("span");
+      var readerThemeButton = document.createElement("button");
+      readerToolbar.className = "article-reader-toolbar";
+      readerThemeLabel.className = "article-reader-theme-label";
+      readerThemeLabel.textContent = "Reader appearance";
+      readerThemeButton.type = "button";
+      readerThemeButton.className = "article-reader-theme-toggle";
+
+      function applyReaderTheme(theme) {
+        readerTheme = theme === "dark" ? "dark" : "light";
+        shell.setAttribute("data-reader-theme", readerTheme);
+        document.documentElement.setAttribute("data-article-theme", readerTheme);
+        readerThemeButton.textContent = readerTheme === "dark" ? "Use light mode" : "Use dark mode";
+        readerThemeButton.setAttribute("aria-label", readerTheme === "dark" ? "Switch reader to light mode" : "Switch reader to dark mode");
+        readerThemeButton.setAttribute("aria-pressed", String(readerTheme === "dark"));
+        if (canUseLocalStorage) {
+          try { window.localStorage.setItem("cybercritters_article_theme", readerTheme); } catch (error) {}
+        }
+      }
+
+      readerTheme = document.documentElement.getAttribute("data-article-theme") || "light";
+      readerThemeButton.addEventListener("click", function () {
+        applyReaderTheme(readerTheme === "dark" ? "light" : "dark");
+      });
+      readerToolbar.appendChild(readerThemeLabel);
+      readerToolbar.appendChild(readerThemeButton);
+      shell.appendChild(readerToolbar);
+      applyReaderTheme(readerTheme);
 
       var card = document.createElement("article");
       card.className = "article-full-card";
@@ -2680,6 +2711,13 @@ document.addEventListener("DOMContentLoaded", function () {
     identityLine.appendChild(identityName);
     identityLine.appendChild(document.createTextNode(". Attach a GIF or picture if you like!"));
     section.appendChild(identityLine);
+
+    var moderationNote = document.createElement("p");
+    moderationNote.className = "article-comments-identity article-comments-moderation-note";
+    moderationNote.textContent = commentsBackendEnabled()
+      ? "Comment text and attachments are sent to OpenAI for automated moderation before posting."
+      : "This local-only comment preview is not shared with other visitors.";
+    section.appendChild(moderationNote);
 
     if (getUnlockedState() && commentsBackendEnabled()) {
       var moderatorLine = document.createElement("p");
@@ -3910,18 +3948,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  // Every field we store is a plain string, so the Firestore value wrappers
-  // stay trivial.
-  function toFirestoreFields(data) {
-    var fields = {};
-
-    Object.keys(data).forEach(function (key) {
-      fields[key] = { stringValue: String(data[key] == null ? "" : data[key]) };
-    });
-
-    return fields;
-  }
-
   function fromFirestoreDocument(document) {
     var fields = (document && document.fields) || {};
     var parsed = {};
@@ -3966,39 +3992,40 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function createRemoteComment(comment) {
-    return firestoreRequest(
-      "/" + COMMENTS_COLLECTION + "?documentId=" + encodeURIComponent(comment.id),
-      {
-        method: "POST",
-        body: {
-          fields: toFirestoreFields({
-            articleId: comment.articleId,
-            author: comment.author,
-            authorKey: comment.authorKey,
-            body: comment.body,
-            isoDate: comment.isoDate
-          })
-        }
-      }
-    );
+    return commentApiRequest("create", {
+      id: comment.id,
+      articleId: comment.articleId,
+      author: comment.author,
+      body: comment.body,
+      isoDate: comment.isoDate
+    });
   }
 
-  function updateRemoteComment(commentId, body, editedAt) {
-    // An update mask keeps this to the two editable fields, so the security
-    // rules can hold author, articleId and isoDate immutable.
-    return firestoreRequest(
-      "/" + COMMENTS_COLLECTION + "/" + encodeURIComponent(commentId) +
-        "?updateMask.fieldPaths=body&updateMask.fieldPaths=editedAt",
-      {
-        method: "PATCH",
-        body: { fields: toFirestoreFields({ body: body, editedAt: editedAt }) }
-      }
-    );
+  function updateRemoteComment(commentId, body) {
+    return commentApiRequest("update", { id: commentId, body: body });
   }
 
   function deleteRemoteComment(commentId) {
-    return firestoreRequest("/" + COMMENTS_COLLECTION + "/" + encodeURIComponent(commentId), {
-      method: "DELETE"
+    return commentApiRequest("delete", { id: commentId });
+  }
+
+  function commentApiRequest(action, data) {
+    return getCommentAuth().then(function (auth) {
+      return window.fetch("/api/comments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + auth.idToken
+        },
+        body: JSON.stringify(Object.assign({ action: action }, data))
+      });
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (result) {
+        if (!response.ok) {
+          throw new Error(result && result.error ? result.error : "The moderation service could not save this comment.");
+        }
+        return result;
+      });
     });
   }
 

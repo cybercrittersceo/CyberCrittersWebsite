@@ -11,3 +11,4 @@ tools/pc-test/*report*.json
 shots/
 tools/layout/*.json
 .vercel
+node_modules/

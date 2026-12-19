@@ -2,7 +2,8 @@
 
 Visitors comment on articles with an auto-generated anonymous nickname. There is
 no sign-up, no password, and no email. Comments are stored in Firebase Firestore
-so every visitor sees the same conversation.
+so every visitor sees the same conversation. New posts and edits are checked by
+the server-side moderation endpoint before Firebase accepts them.
 
 Until the two config values below are filled in, comments fall back to the
 visitor's own browser only — useful for local testing, but not shared.
@@ -48,87 +49,45 @@ var COMMENTS_REMOTE_CONFIG = {
 The API key is not a secret — it identifies the project and is safe in public
 client code. The security rules below are what actually protect the data.
 
-**5. Paste the security rules**
+**5. Deploy the Firestore security rules**
 
-**Firestore Database → Rules**, replace everything with this, then **Publish**:
+The repository includes `firestore.rules` and `firebase.json`. From the
+repository root, deploy the rules with the Firebase CLI:
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-
-    function isModerator() {
-      return request.auth != null
-        && exists(/databases/$(database)/documents/moderators/$(request.auth.uid));
-    }
-
-    function isValidPhotoBody(body) {
-      let parts = body.split('\\[pic:data:image/');
-      return body.size() <= 72000
-        && parts.size() == 2
-        && parts[0].size() <= 1600
-        && parts[1].size() <= 66000
-        && parts[1].matches('^(webp|jpeg|png|gif);base64,[A-Za-z0-9+/=]+\\]$');
-    }
-
-    function isValidCommentBody(body) {
-      return body is string
-        && body.size() > 0
-        && (body.size() <= 1500 || isValidPhotoBody(body));
-    }
-
-    match /comments/{commentId} {
-      // Anyone may read the conversation.
-      allow read: if true;
-
-      // Anyone signed in anonymously may post, but only as themselves,
-      // and only with these five fields at sane lengths.
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(
-             ['articleId', 'author', 'authorKey', 'body', 'isoDate'])
-        && request.resource.data.authorKey == request.auth.uid
-        && request.resource.data.articleId is string
-        && request.resource.data.articleId.size() > 0
-        && request.resource.data.articleId.size() <= 100
-        && request.resource.data.author is string
-        && request.resource.data.author.size() > 0
-        && request.resource.data.author.size() <= 60
-        && isValidCommentBody(request.resource.data.body)
-        && request.resource.data.isoDate is string
-        && request.resource.data.isoDate.size() <= 40;
-
-      // Only the author may edit, and only the wording. Author, article
-      // and original timestamp are held immutable, so an edit cannot
-      // reassign a comment or forge its age. Moderators may delete a
-      // comment but never reword it.
-      allow update: if request.auth != null
-        && request.auth.uid == resource.data.authorKey
-        && request.resource.data.keys().hasOnly(
-             ['articleId', 'author', 'authorKey', 'body', 'isoDate', 'editedAt'])
-        && request.resource.data.authorKey == resource.data.authorKey
-        && request.resource.data.articleId == resource.data.articleId
-        && request.resource.data.author == resource.data.author
-        && request.resource.data.isoDate == resource.data.isoDate
-        && isValidCommentBody(request.resource.data.body)
-        && request.resource.data.editedAt is string
-        && request.resource.data.editedAt.size() <= 40;
-
-      // Only the original author, or a listed moderator, may delete.
-      allow delete: if request.auth != null
-        && (request.auth.uid == resource.data.authorKey || isModerator());
-    }
-
-    match /moderators/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if false;  // add moderators from the console only
-    }
-  }
-}
+```sh
+firebase deploy --only firestore:rules
 ```
 
-These rules are the real enforcement. The site also hides delete buttons a
-visitor shouldn't see, but that is only convenience — someone bypassing the UI
-still cannot delete another person's comment.
+The rules leave comments publicly readable but deny every client-side write.
+The Vercel endpoint uses Firebase Admin, which bypasses those rules only after
+checking the visitor's anonymous Firebase token, moderation result, and
+author/moderator permissions. Complete the server moderation setup below and
+redeploy Vercel before running this command so visitors do not see a temporary
+posting outage.
+
+## Configure server-side moderation
+
+The `/api/comments` Vercel Function requires two server-only environment
+variables. Add them in **Vercel → Project Settings → Environment Variables**,
+then redeploy:
+
+- `OPENAI_API_KEY`: an API key for the OpenAI Moderation API.
+- `FIREBASE_SERVICE_ACCOUNT`: the complete service-account JSON for the same
+  Firebase project used by `site.js`. Store it as a secret; never commit it.
+
+The endpoint checks comment text and attached images with OpenAI's current
+moderation model, rejects flagged submissions, blocks obvious repetitive or
+link-heavy spam, rate-limits each anonymous Firebase identity, and rejects
+repeated posts from that identity. New comments
+and edits are blocked if Firebase credentials or the moderation provider are
+missing or unavailable. The UI displays the rejection or service error.
+
+Automated moderation is not a guarantee: coded language, context, new slurs,
+spam campaigns across multiple anonymous identities, and some trolling can
+evade detection; benign discussion can also be flagged. The model checks images
+and GIF links when supplied, but media-provider or format failures reject the
+post rather than bypassing moderation. Continue to use the moderator delete
+tools for content that gets through.
 
 ## Giving yourself moderator powers
 
@@ -147,8 +106,8 @@ browser, because anonymous visitors have no account to attach it to.
 Repeat for each person and each browser that needs to moderate. To revoke,
 delete that document.
 
-Note this is separate from the comment-delete permission every visitor already
-has over their own comments — that needs no setup.
+The server endpoint retains author-only edit/delete and moderator delete
+permissions; direct Firestore writes stay disabled for every browser.
 
 ## What a visitor sees
 
@@ -173,7 +132,8 @@ account is required to stay on the free tier.
 ## Turning the backend off
 
 Blank out `projectId` and `apiKey` in `site.js`. Comments then live only in each
-visitor's browser again. Nothing else needs to change.
+visitor's browser again and are not moderated or shared. Do not disable the
+backend on a production site that needs server-enforced comment moderation.
 
 ## GIF search & picture attachments
 
@@ -192,7 +152,6 @@ Commenters can attach up to **2 GIFs or pictures** per comment:
   with `referrerPolicy="no-referrer"`.
 - **Device photo uploads (file picker, drag-and-drop, or Ctrl+V paste):** Automatically
   re-encoded on `<canvas>` to compressed WebP/JPEG (stripping EXIF GPS/camera metadata
-  and blocking SVG/script payloads and >40 MP image bombs). The hardened
-  `isValidCommentBody()` Firestore rule above allows 1 compressed raster photo
-  (`<= 66 KB`) while keeping plain text comments strictly `<= 1500` characters
-  and blocking `svg+xml` or 70 KB text spam at the database layer.
+  and blocking SVG/script payloads and >40 MP image bombs). The server endpoint
+  accepts one compressed raster photo within the existing 66 KB limits, while
+  keeping plain text comments strictly <= 1500 characters.

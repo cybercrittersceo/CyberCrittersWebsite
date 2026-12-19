@@ -24,6 +24,7 @@ const ok = (v, m) => { if (!v) throw new Error(m || 'expected truthy'); };
 const gt = (a, b, m) => { if (!(a > b)) throw new Error(`${m || 'gt'}: expected > ${b}, got ${a}`); };
 const has = (s, sub, m) => { if (!String(s).toLowerCase().includes(sub.toLowerCase())) throw new Error(`${m || 'has'}: "${sub}" not in "${String(s).slice(0,120)}"`); };
 const hasNot = (s, sub, m) => { if (String(s).toLowerCase().includes(sub.toLowerCase())) throw new Error(`${m || 'hasNot'}: "${sub}" WAS in text`); };
+const hasNoWord = (s, word, m) => { if (new RegExp(`\\b${word}\\b`, 'i').test(String(s))) throw new Error(`${m || 'hasNoWord'}: "${word}" WAS in text`); };
 
 let _close = null;
 const teardown = async () => { if (_close) { const f = _close; _close = null; try { await f(); } catch {} } };
@@ -145,13 +146,13 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
     const r = await run(() => {
       window.openMiniBar();
       const L = window.CribLounge.bar;
-      L.select('volt');
+      L.select('bytefizz');
       const a = { id: L.sel.id, line: document.getElementById('barSelLine').textContent };
-      L.select('cola');
+      L.select('critbrew');
       return { a, b: { id: L.sel.id, line: document.getElementById('barSelLine').textContent } };
     });
-    eq(r.a.id, 'volt'); has(r.a.line, 'VOLT TONIC');
-    eq(r.b.id, 'cola'); has(r.b.line, 'CIRCUIT COLA');
+    eq(r.a.id, 'bytefizz'); has(r.a.line, 'BYTE-FIZZ LIME');
+    eq(r.b.id, 'critbrew'); has(r.b.line, 'CRITTER-BREW');
   });
 
   await it('pouring actually fills the glass in the drink\'s own colour', async () => {
@@ -254,22 +255,24 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
     for (const word of ['buy', 'checkout', 'cart', 'price', '$', 'pay'])
       hasNot(r.controls, word, 'a control offered commerce');
     for (const word of ['beer', 'vodka', 'whisky', 'whiskey', 'wine', 'rum', 'gin'])
-      { hasNot(r.names, word, 'drink name'); hasNot(r.notes, word, 'drink description'); }
+      { hasNoWord(r.names, word, 'drink name'); hasNoWord(r.notes, word, 'drink description'); }
     eq(r.allZeroProof, true, 'every drink is labelled zero proof');
   });
 
   /* ================= agility ================= */
   describe('pet agility center');
-  await it('there is a course for each of the four existing animals', async () => {
+  await it('there is a suitable course for each of the six available animals', async () => {
     const r = await run(() => {
       const C = window.CribLounge.COURSES;
       return Object.keys(C).map(id => ({ id, kind: C[id].kind, n: C[id].stations.length,
                                          name: window.CribLounge.PET_NAMES[id] }));
     });
-    eq(r.length, 4, 'four courses');
+    eq(r.length, 6, 'six courses');
     const ids = r.map(x => x.id).sort().join(',');
-    eq(ids, 'bramcore,iggybyte,kodavolt,spikenode', 'the four existing animals');
+    eq(ids, 'bramcore,gettyspaghetti,hamster,iggybyte,kodavolt,spikenode', 'the six available animals');
     for (const c of r) { gt(c.n, 2, c.id + ' has stations'); ok(c.name, c.id + ' has a display name'); }
+    eq(r.find(c => c.id === 'gettyspaghetti').kind, 'enrichment', 'the cat gets feline enrichment');
+    eq(r.find(c => c.id === 'hamster').kind, 'enrichment', 'the hamster gets a small-animal course');
   });
 
   await it('the bear and the hedgehog get enrichment, not dog agility', async () => {
