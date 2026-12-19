@@ -8805,7 +8805,7 @@ function buildCritter(id) {
             color: 0xbef5ff, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.12,
             side: THREE.DoubleSide, depthWrite: false
         });
-        const glassZ = eyeZ + eyeR * 0.88;
+        const glassZ = R * 1.08;
         [-1, 1].forEach(function (side) {
             const x = eyeX * side;
             const lens = new THREE.Mesh(new THREE.CircleGeometry(eyeR * 1.48, 28), lensMat);
@@ -8822,20 +8822,26 @@ function buildCritter(id) {
             accentRim.position.set(x, eyeY, glassZ + eyeR * 0.04);
             accentRim.castShadow = false;
             frames.add(accentRim);
-            // Hinge stud + full wrap-around temple arm
+            // Hinge stud + curved temple arm routed cleanly outside the skull to the ear
+            const hingeX = side * (eyeX + eyeR * 1.64);
             const hinge = box(eyeR * 0.26, eyeR * 0.28, eyeR * 0.26, rimGlowMat,
-                side * (eyeX + eyeR * 1.64), eyeY + eyeR * 0.08, glassZ - eyeR * 0.06, frames);
+                hingeX, eyeY + eyeR * 0.08, glassZ - eyeR * 0.04, frames);
             hinge.castShadow = false;
-            const arm = box(eyeR * 0.20, eyeR * 0.24, R * 0.86, frameMat,
-                side * (eyeX + eyeR * 1.66), eyeY + eyeR * 0.08, glassZ - R * 0.44, frames);
-            arm.rotation.y = side * -0.10;
+            const armCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(hingeX, eyeY + eyeR * 0.08, glassZ - eyeR * 0.04),
+                new THREE.Vector3(side * R * 1.09, eyeY + eyeR * 0.10, R * 0.50),
+                new THREE.Vector3(side * R * 1.08, eyeY + eyeR * 0.14, -R * 0.04)
+            ]);
+            const arm = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 12, eyeR * 0.13, 8, false), frameMat);
+            arm.castShadow = false;
+            frames.add(arm);
         });
-        // Bold arched nose bridge
+        // Bold arched nose bridge sitting cleanly in front of the face
         const bridge = new THREE.Mesh(
             new THREE.TorusGeometry(eyeX * 0.34, eyeR * 0.20, 8, 16, Math.PI),
             frameMat
         );
-        bridge.position.set(0, eyeY + eyeR * 0.08, glassZ);
+        bridge.position.set(0, eyeY + eyeR * 0.08, glassZ + eyeR * 0.06);
         frames.add(bridge);
         head.add(frames);
 
