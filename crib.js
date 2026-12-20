@@ -1446,7 +1446,7 @@
                     <span class="text-xs text-[#39ff14] font-silk">${escAttr(post.category)}</span>
                 </div>
                 <iframe id="cribArticleFrame" title="${escAttr(post.title)}"
-                        class="w-full rounded border border-cyan-500/40 bg-white"
+                        class="w-full rounded border border-cyan-500/40 bg-transparent"
                         style="height:0;max-height:none;" loading="lazy" referrerpolicy="same-origin"
                         src="article.html?id=${encodeURIComponent(post.id)}"></iframe>
             `;

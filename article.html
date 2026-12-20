@@ -73,7 +73,11 @@
   <style>
     html.is-embedded .site-header,
     html.is-embedded .footer { display: none !important; }
-    html.is-embedded body { background: transparent; }
+    html.is-embedded { color-scheme: light; background: #ffffff; }
+    html.is-embedded body { background: #ffffff; }
+    html.is-embedded[data-article-theme="dark"] { color-scheme: dark; background: #0b1120; }
+    html.is-embedded[data-article-theme="dark"] body { background: #0b1120; }
+    html.is-embedded[data-article-theme="dark"] .article-reader-toolbar { background: transparent; }
     html.is-embedded .article-page-container { padding-top: 8px; }
     /* the room already provides a back control above the frame */
     html.is-embedded .article-back-link { display: none !important; }
