@@ -32,7 +32,7 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin />
     <link rel="stylesheet" href="tailwind.min.css?v=9616a2ff3b93" />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=33cc2ef3993d" />
+    <link rel="stylesheet" href="crib.css?v=8f194adf8536" />
     <link rel="stylesheet" href="pcos.css?v=mobperfect38" />
     <script type="importmap">
     {
@@ -613,15 +613,13 @@
 
             <div id="blog-window-content" class="blog-window-content p-4 space-y-3.5 overflow-y-auto">
                 <!-- OFFICIAL MISSION OF THE PROJECT HEADER (Matches Uploaded Image) -->
-                <div class="bg-gradient-to-b from-[#0d1526] to-[#130c24] border-2 border-[#00f3ff] rounded-xl p-3.5 text-center relative shadow-lg">
-                    <div class="flex justify-center mb-1">
-                        <svg viewBox="0 0 95 82" class="w-9 h-9">
-                            <use href="#cyberPawEmblem" />
-                        </svg>
+                <div class="bg-gradient-to-b from-[#0d1526] to-[#130c24] border-2 border-[#00f3ff] rounded-xl text-center relative shadow-lg" style="padding:18px 24px;">
+                    <div class="flex justify-center" style="margin-bottom:8px;">
+                        <img src="images/cyber-paw-logo.png" alt="CyberCritters Paw Logo" decoding="async" style="width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(0,243,255,0.55));" />
                     </div>
-                    <div class="font-pixel text-[9px] tracking-widest text-[#fbbf24] uppercase">MISSION OF THE PROJECT:</div>
-                    <p class="text-sm sm:text-base text-cyan-100 max-w-xl mx-auto mt-1 leading-snug">
-                        Delivering news, security updates, and practical guidance to help keep all critters—and their devices—safe and connected.
+                    <div class="font-pixel tracking-widest text-[#fbbf24] uppercase" style="font-size:11px;margin-bottom:6px;">MISSION OF THE PROJECT</div>
+                    <p class="text-cyan-100 mx-auto" style="max-width:680px;font-size:15px;line-height:1.5;margin-top:0;margin-bottom:0;">
+                        Delivering clear security news, timely threat updates, and practical, step-by-step guidance to help keep all critters—and the devices they rely on—safe, informed, and connected.
                     </p>
                 </div>
 
@@ -636,21 +634,8 @@
                             <p class="text-xs text-gray-300 leading-tight">Newsletters and readable research that turn digital developments into useful takeaways.</p>
                         </div>
                         <!-- Circular Mascot News Anchor Badge -->
-                        <div class="w-16 h-16 rounded-full bg-[#092230] border-2 border-white shadow-[0_0_12px_#00f3ff] shrink-0 flex items-center justify-center overflow-hidden">
-                            <svg viewBox="0 0 80 80" class="w-full h-full">
-                                <rect width="80" height="80" fill="#0c2d3c"/>
-                                <text x="12" y="18" fill="#00f3ff" font-family="Silkscreen" font-size="7.5">CYBER NEWS</text>
-                                <circle cx="20" cy="30" r="7" fill="none" stroke="#00f3ff" stroke-width="1.2"/>
-                                <!-- Boston Terrier at News Desk -->
-                                <polygon points="28,34 25,18 36,28" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
-                                <polygon points="52,34 55,18 44,28" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
-                                <ellipse cx="40" cy="38" rx="13" ry="11" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
-                                <path d="M37,27 L43,27 L45,46 L35,46 Z" fill="#fff"/>
-                                <circle cx="34" cy="36" r="3" fill="#3a2314" stroke="#fff" stroke-width="1"/>
-                                <circle cx="46" cy="36" r="3" fill="#3a2314" stroke="#fff" stroke-width="1"/>
-                                <rect x="28" y="48" width="24" height="14" rx="3" fill="#0d4a5e" stroke="#00f3ff" stroke-width="1.5"/>
-                                <rect x="10" y="60" width="60" height="16" fill="#475569" stroke="#00f3ff" stroke-width="1.5"/>
-                            </svg>
+                        <div class="pillar-badge pillar-badge--cyan">
+                            <img src="images/pillar-research.png" alt="Blog and Research" loading="lazy" decoding="async" />
                         </div>
                     </div>
 
@@ -663,23 +648,8 @@
                             <p class="text-xs text-gray-300 leading-tight">Critical alerts and platform changes worth acting on quickly.</p>
                         </div>
                         <!-- Circular Mascot Server Padlock Badge -->
-                        <div class="w-16 h-16 rounded-full bg-[#092230] border-2 border-white shadow-[0_0_12px_#fff01f] shrink-0 flex items-center justify-center overflow-hidden">
-                            <svg viewBox="0 0 80 80" class="w-full h-full">
-                                <rect width="80" height="80" fill="#0c2633"/>
-                                <!-- Server Rack & Digital Padlock -->
-                                <rect x="42" y="16" width="28" height="50" rx="2" fill="#083847" stroke="#00f3ff" stroke-width="1.5"/>
-                                <rect x="50" y="28" width="12" height="10" rx="2" fill="#39ff14"/>
-                                <path d="M53,28 L53,23 C53,20 59,20 59,23 L59,28" fill="none" stroke="#39ff14" stroke-width="2"/>
-                                <text x="45" y="48" fill="#00f3ff" font-family="Silkscreen" font-size="5.5">SECURITY</text>
-                                <!-- Boston Terrier Guarding Server -->
-                                <polygon points="16,32 14,18 24,26" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
-                                <polygon points="34,32 36,18 28,26" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
-                                <ellipse cx="26" cy="36" rx="11" ry="10" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
-                                <path d="M24,26 L28,26 L30,44 L22,44 Z" fill="#fff"/>
-                                <circle cx="21" cy="35" r="2.5" fill="#3a2314" stroke="#fff" stroke-width="1"/>
-                                <circle cx="31" cy="35" r="2.5" fill="#3a2314" stroke="#fff" stroke-width="1"/>
-                                <path d="M18,46 L34,46 L36,68 L16,68 Z" fill="#151922" stroke="#00f3ff" stroke-width="1.5"/>
-                            </svg>
+                        <div class="pillar-badge pillar-badge--yellow">
+                            <img src="images/pillar-security.png" alt="Security Updates" loading="lazy" decoding="async" />
                         </div>
                     </div>
 
@@ -692,22 +662,8 @@
                             <p class="text-xs text-gray-300 leading-tight">Clear next steps for safer homes, devices, and daily habits.</p>
                         </div>
                         <!-- Circular Mascot How-To Guide Badge -->
-                        <div class="w-16 h-16 rounded-full bg-[#092230] border-2 border-white shadow-[0_0_12px_#39ff14] shrink-0 flex items-center justify-center overflow-hidden">
-                            <svg viewBox="0 0 80 80" class="w-full h-full">
-                                <rect width="80" height="80" fill="#0c2d33"/>
-                                <!-- Glowing Tablet Guide -->
-                                <rect x="12" y="30" width="24" height="30" rx="3" fill="#063e4f" stroke="#00f3ff" stroke-width="1.8"/>
-                                <text x="15" y="40" fill="#39ff14" font-family="Silkscreen" font-size="5">HOW TO</text>
-                                <text x="16" y="47" fill="#00f3ff" font-family="Silkscreen" font-size="5">GUIDE</text>
-                                <!-- Boston Terrier Instructor -->
-                                <polygon points="44,30 42,16 50,24" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
-                                <polygon points="62,30 64,16 56,24" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
-                                <ellipse cx="53" cy="35" rx="11" ry="10" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
-                                <path d="M51,25 L55,25 L57,43 L49,43 Z" fill="#fff"/>
-                                <circle cx="48" cy="34" r="2.5" fill="#3a2314" stroke="#fff" stroke-width="1"/>
-                                <circle cx="58" cy="34" r="2.5" fill="#3a2314" stroke="#fff" stroke-width="1"/>
-                                <rect x="42" y="45" width="22" height="20" rx="3" fill="#0d4a5e" stroke="#39ff14" stroke-width="1.5"/>
-                            </svg>
+                        <div class="pillar-badge pillar-badge--lime">
+                            <img src="images/pillar-guidance.png" alt="Practical Guidance" loading="lazy" decoding="async" />
                         </div>
                     </div>
 
@@ -720,24 +676,8 @@
                             <p class="text-xs text-gray-300 leading-tight">Community-focused education built to reduce risk and confusion.</p>
                         </div>
                         <!-- Circular Mascot Awareness Podium Badge -->
-                        <div class="w-16 h-16 rounded-full bg-[#092230] border-2 border-white shadow-[0_0_12px_#ff00a0] shrink-0 flex items-center justify-center overflow-hidden">
-                            <svg viewBox="0 0 80 80" class="w-full h-full">
-                                <rect width="80" height="80" fill="#0d2638"/>
-                                <path d="M12,20 Q40,10 68,20" fill="none" stroke="#00f3ff" stroke-width="4"/>
-                                <text x="15" y="18" fill="#fff" font-family="Silkscreen" font-size="5">AWARENESS</text>
-                                <!-- Boston Terrier Speaker at Podium -->
-                                <polygon points="30,32 28,19 36,27" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
-                                <polygon points="50,32 52,19 44,27" fill="#151922" stroke="#5ef2e4" stroke-width="1.2"/>
-                                <ellipse cx="40" cy="36" rx="10" ry="9" fill="#151922" stroke="#5ef2e4" stroke-width="1.5"/>
-                                <path d="M38,27 L42,27 L44,43 L36,43 Z" fill="#fff"/>
-                                <circle cx="35" cy="35" r="2.2" fill="#3a2314" stroke="#fff" stroke-width="1"/>
-                                <circle cx="45" cy="35" r="2.2" fill="#3a2314" stroke="#fff" stroke-width="1"/>
-                                <!-- Audience Silhouettes -->
-                                <circle cx="18" cy="66" r="6" fill="#334155"/>
-                                <circle cx="32" cy="68" r="6" fill="#475569"/>
-                                <circle cx="48" cy="68" r="6" fill="#475569"/>
-                                <circle cx="62" cy="66" r="6" fill="#334155"/>
-                            </svg>
+                        <div class="pillar-badge pillar-badge--pink">
+                            <img src="images/pillar-awareness.png" alt="Awareness" loading="lazy" decoding="async" />
                         </div>
                     </div>
                 </div>
@@ -960,9 +900,7 @@
                                 <div>CONTACT: <span class="text-[#00f3ff]">CyberCrittersCEO@gmail.com</span></div>
                                 <div>MOTTO: <span class="text-[#39ff14]">SECURE YOUR PAW!</span></div>
                             </div>
-                            <svg viewBox="0 0 95 82" class="w-10 h-10">
-                                <use href="#cyberPawEmblem" />
-                            </svg>
+                            <img src="images/cyber-paw-logo.png" alt="CyberCritters Paw Logo" loading="lazy" decoding="async" class="w-10 h-10 object-contain" />
                         </div>
                     </div>
 
