@@ -1254,6 +1254,59 @@ function buildBattlestation() {
     );
     phScreen.position.z = 0.0046;
     phoneBody.add(phScreen);
+
+    // Paint the Cyber Paw logo onto the Pixel 9 Pro front OLED screen & rear glass decal
+    const cyberPawUrl = 'images/cyber-paw-logo.png';
+    const pawScreenImg = new Image();
+    pawScreenImg.onload = function () {
+        const px = phCanvas.getContext('2d');
+        px.fillStyle = '#05070c';
+        px.fillRect(0, 0, 180, 360);
+        // Subtle radial neon cyan/pink ambient glow behind the paw
+        const grad = px.createRadialGradient(90, 168, 12, 90, 168, 86);
+        grad.addColorStop(0, 'rgba(0, 243, 255, 0.28)');
+        grad.addColorStop(0.6, 'rgba(255, 0, 160, 0.10)');
+        grad.addColorStop(1, 'rgba(5, 7, 12, 0)');
+        px.fillStyle = grad;
+        px.fillRect(0, 0, 180, 360);
+        // Punch-hole front camera
+        px.fillStyle = '#000000';
+        px.beginPath(); px.arc(90, 16, 5.2, 0, Math.PI * 2); px.fill();
+        // Centered Cyber Paw logo
+        px.drawImage(pawScreenImg, 24, 102, 132, 132);
+        // Crisp OS parody caption
+        px.textAlign = 'center';
+        px.fillStyle = '#39ff14';
+        px.font = 'bold 12px monospace';
+        px.fillText('CYBERCRITTER', 90, 266);
+        px.fillStyle = '#00f3ff';
+        px.font = 'bold 11px monospace';
+        px.fillText('ANDROIDOS', 90, 282);
+        // Gesture pill
+        px.fillStyle = 'rgba(226, 232, 240, 0.65)';
+        px.fillRect(58, 340, 64, 4);
+        phTex.needsUpdate = true;
+    };
+    pawScreenImg.src = cyberPawUrl;
+
+    const pawLoader = new THREE.TextureLoader();
+    const pawBackTex = pawLoader.load(cyberPawUrl);
+    pawBackTex.colorSpace = THREE.SRGBColorSpace;
+    const pawBackDecal = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.030, 0.030),
+        new THREE.MeshStandardMaterial({
+            map: pawBackTex,
+            transparent: true,
+            roughness: 0.28,
+            metalness: 0.12,
+            emissive: new THREE.Color(0x00f3ff),
+            emissiveMap: pawBackTex,
+            emissiveIntensity: 0.25
+        })
+    );
+    pawBackDecal.rotation.y = Math.PI;
+    pawBackDecal.position.set(0, -0.010, -0.0058);
+    phoneBody.add(pawBackDecal);
     phoneStand.name = 'pixel9ProGraphene';
     interactive(phoneStand, '📱 PIXEL 9 PRO // CYBERCRITTER ANDROIDOS',
                 function () {

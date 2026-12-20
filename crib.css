@@ -2018,3 +2018,48 @@ body.a3d-open #crib3d canvas{cursor:default;}
 .cc-pixel-pill-btn:focus-visible span {
     background: #00f3ff;
 }
+
+.cc-pixel-logo {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 8px rgba(0, 243, 255, 0.5));
+}
+.cc-pixel-greet-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+.cc-pixel-section-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin: 2px 2px -6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.cc-pixel-section-label::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background: rgba(148, 163, 184, 0.22);
+}
+.cc-pixel-app--violet { --app-accent: #a78bfa; --app-bg: rgba(167, 139, 250, 0.14); }
+.cc-pixel-app--teal   { --app-accent: #2dd4bf; --app-bg: rgba(45, 212, 191, 0.14); }
+.cc-pixel-app--orange { --app-accent: #fb923c; --app-bg: rgba(251, 146, 60, 0.14); }
+.cc-pixel-app--sky    { --app-accent: #38bdf8; --app-bg: rgba(56, 189, 248, 0.14); }
+.cc-pixel-screen::-webkit-scrollbar {
+    width: 6px;
+}
+.cc-pixel-screen::-webkit-scrollbar-thumb {
+    background: rgba(56, 189, 248, 0.35);
+    border-radius: 9999px;
+}
+.cc-pixel-screen::-webkit-scrollbar-track {
+    background: transparent;
+}
