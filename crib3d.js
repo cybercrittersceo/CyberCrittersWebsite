@@ -1255,10 +1255,14 @@ function buildBattlestation() {
     phScreen.position.z = 0.0046;
     phoneBody.add(phScreen);
     phoneStand.name = 'pixel9ProGraphene';
-    interactive(phoneStand, '📱 GOOGLE PIXEL 9 PRO // GRAPHENEOS HARDENED',
+    interactive(phoneStand, '📱 PIXEL 9 PRO // CYBERCRITTER ANDROIDOS',
                 function () {
                     window.playSfx && window.playSfx('click');
-                    window.showToast && window.showToast('📱 Pixel 9 Pro (GrapheneOS): Verified Boot Locked • Hardened Privacy Active!');
+                    if (typeof window.openPixelAndroidModal === 'function') {
+                        window.openPixelAndroidModal();
+                    } else {
+                        window.showToast && window.showToast('📱 Pixel 9 Pro (CyberCritter AndroidOS): Essentials Drawer');
+                    }
                 }, 0x38bdf8);
 
     // --- Potted Miniature Sunflower in Geometric Hex Planter (back-left corner behind pink headset stand!)

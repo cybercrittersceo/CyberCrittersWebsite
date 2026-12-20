@@ -5202,3 +5202,50 @@
             if (blogWin && !blogWin.classList.contains('hidden') && currentBlogTab === 'adoptions') { renderBlogPosts(); }
         });
 
+/* --- Pixel 9 Pro // CyberCritter AndroidOS Parody Modal --- */
+(function () {
+    let clockTimer = null;
+
+    function updatePixelClock() {
+        const el = document.getElementById('ccPixelClock');
+        if (!el) return;
+        const now = new Date();
+        el.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function openPixelAndroidModal() {
+        const modal = document.getElementById('pixelAndroidModal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        updatePixelClock();
+        if (clockTimer) clearInterval(clockTimer);
+        clockTimer = setInterval(updatePixelClock, 30000);
+        const closeBtn = modal.querySelector('.cc-pixel-close');
+        if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+    }
+
+    function closePixelAndroidModal() {
+        const modal = document.getElementById('pixelAndroidModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        if (clockTimer) {
+            clearInterval(clockTimer);
+            clockTimer = null;
+        }
+    }
+
+    window.openPixelAndroidModal = openPixelAndroidModal;
+    window.closePixelAndroidModal = closePixelAndroidModal;
+
+    document.addEventListener('click', function (ev) {
+        const modal = document.getElementById('pixelAndroidModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (ev.target === modal) closePixelAndroidModal();
+    });
+
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') return;
+        const modal = document.getElementById('pixelAndroidModal');
+        if (modal && !modal.classList.contains('hidden')) closePixelAndroidModal();
+    });
+})();
