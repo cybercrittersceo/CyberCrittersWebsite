@@ -1607,7 +1607,7 @@ function openPassForge() {
             [!common, 'No common word']
         ];
         chkEl.innerHTML = checks.map(([ok, t]) =>
-            '<span style="color:' + (ok ? '#39ff14' : '#64748b') + ';">' + (ok ? '✓ ' : '○ ') + t + '</span>'
+            '<span style="color:' + (ok ? '#39ff14' : '#64748b') + ';">' + (ok ? '✓ ' : '○ ') + esc(t) + '</span>'
         ).join('');
     }
     const randInt = (max) => {

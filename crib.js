@@ -3413,15 +3413,15 @@
                     <div class="bg-[#150d2a] border-2 ${isActive ? 'border-[#39ff14]' : 'border-cyan-500/40'} p-3 rounded flex flex-col items-center text-center gap-2">
                         <svg width="76" height="60" viewBox="0 0 92 72">${c.svg}</svg>
                         <div>
-                            <div class="font-pixel text-[10px] text-[#fff01f]">${c.icon} ${c.name}</div>
-                            <div class="text-xs text-cyan-300 font-silk">${c.type}</div>
+                            <div class="font-pixel text-[10px] text-[#fff01f]">${escHtml(c.icon)} ${escHtml(c.name)}</div>
+                            <div class="text-xs text-cyan-300 font-silk">${escHtml(c.type)}</div>
                         </div>
                         ${c.unlocked
                             ? `<button type="button" data-select-critter="${escAttr(c.id)}" class="y2k-btn w-full py-1.5 rounded font-pixel text-[8px] ${isActive ? 'text-[#39ff14]' : 'text-cyan-300'}">
                                 ${isActive ? '⚡ RE-BEAM TO CENTER ORB' : '🛸 BEAM TO CENTER ORB'}
                                </button>`
                             : `<button type="button" data-unlock-critter="${escAttr(c.id)}" class="y2k-btn w-full py-1.5 rounded font-pixel text-[8px] text-yellow-300">
-                                🛸 ADOPT & BEAM (${c.cost} BITZ)
+                                🛸 ADOPT & BEAM (${Number(c.cost) || 0} BITZ)
                                </button>`
                         }
                     </div>
