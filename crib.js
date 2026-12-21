@@ -1453,7 +1453,7 @@
                 <iframe id="cribArticleFrame" title="${escAttr(post.title)}"
                         class="w-full rounded border border-cyan-500/40 bg-transparent"
                         style="height:0;max-height:none;" loading="lazy" referrerpolicy="same-origin"
-                        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+                        sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox"
                         src="article.html?id=${encodeURIComponent(post.id)}"></iframe>
             `;
             const backBtn = readerEl.querySelector('[data-close-room-article]');

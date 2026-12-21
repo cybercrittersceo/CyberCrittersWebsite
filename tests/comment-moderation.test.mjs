@@ -457,6 +457,10 @@ test("oversized raw payloads and cross-site Sec-Fetch-Site headers are rejected"
   await handler(request("x".repeat(100005)), huge);
   assert.equal(huge.statusCode, 413);
 
+  const hugeObj = responseStub();
+  await handler(request({ action: "create", id: "comment-huge-1", articleId: "article-1", author: "Reader", body: "a".repeat(100005) }), hugeObj);
+  assert.equal(hugeObj.statusCode, 413);
+
   const crossSite = responseStub();
   await handler({
     method: "POST",

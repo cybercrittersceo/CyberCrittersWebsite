@@ -233,7 +233,24 @@ function sendJson(res, status, body) {
 }
 
 function requestBody(req) {
-  if (req.body && typeof req.body === "object") { return req.body; }
+  const contentLength = Number(req && req.headers && req.headers["content-length"]);
+  if (Number.isFinite(contentLength) && contentLength > MAX_RAW_REQUEST_BYTES) {
+    return { __tooLarge: true };
+  }
+  if (Buffer.isBuffer(req.body)) {
+    if (req.body.length > MAX_RAW_REQUEST_BYTES) { return { __tooLarge: true }; }
+    try { return JSON.parse(req.body.toString("utf8")); } catch (error) { return null; }
+  }
+  if (req.body && typeof req.body === "object") {
+    try {
+      if (Buffer.byteLength(JSON.stringify(req.body), "utf8") > MAX_RAW_REQUEST_BYTES) {
+        return { __tooLarge: true };
+      }
+    } catch (error) {
+      return null;
+    }
+    return req.body;
+  }
   if (typeof req.body === "string") {
     if (Buffer.byteLength(req.body, "utf8") > MAX_RAW_REQUEST_BYTES) {
       return { __tooLarge: true };
