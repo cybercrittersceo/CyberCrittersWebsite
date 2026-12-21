@@ -9351,7 +9351,7 @@ function buildCyberCrtTv() {
             tx.restore();
         }
 
-        // Crisp CYBERCRITTERS wordmark + ARCADE EDITION subtitle
+        // Crisp CYBERCRITTERS wordmark + SECURE YOUR VICTORY subtitle
         if (phase > 1.45) {
             const tA = Math.min(1, (phase - 1.45) / 0.65);
             tx.save();
@@ -9362,7 +9362,7 @@ function buildCyberCrtTv() {
             tx.fillText('CYBERCRITTERS', cx, 358);
             tx.fillStyle = '#39ff14';
             tx.font = 'bold 16px monospace';
-            tx.fillText('ARCADE EDITION  //  CLICK TO PLAY', cx, 392);
+            tx.fillText('SECURE YOUR VICTORY', cx, 392);
             tx.restore();
         }
 

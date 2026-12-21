@@ -2715,3 +2715,46 @@ body.a3d-open #crib3d canvas{cursor:default;}
     background: rgba(0, 243, 255, 0.16);
     border-radius: 6px;
 }
+
+/* === CRITTER_SMASH_MELEE.EXE Maximize / Restore / Fullscreen === */
+#win-smash .y2k-titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+#win-smash .smash-window-controls {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+}
+#win-smash.is-max {
+    position: fixed !important;
+    inset: 10px !important;
+    top: 10px !important;
+    left: 10px !important;
+    transform: none !important;
+    width: calc(100vw - 20px) !important;
+    max-width: none !important;
+    height: calc(100vh - 20px) !important;
+    max-height: none !important;
+    z-index: 950 !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+#win-smash.is-max .y2k-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-y: auto !important;
+}
+#win-smash.is-max canvas {
+    width: 100% !important;
+    height: auto !important;
+    max-height: calc(100vh - 270px) !important;
+    object-fit: contain !important;
+    margin: 0 auto !important;
+}

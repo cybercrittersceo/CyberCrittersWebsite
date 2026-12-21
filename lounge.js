@@ -2963,16 +2963,16 @@ window.openMiniFridge = function () { MiniFridge.open(); };
    Blast-Zone KO explosions!
    ===================================================================== */
 const SMASH_FIGHTERS = [
-    { id: 'iggy',    name: 'IGGY-BYTE',       shape: 'dog',    col: '#00f3ff', accent: '#ff00a0', spd: 215, jmp: 395, pwr: 1.05, wt: 1.00, icon: '🐶', spec: 'Bark Wave',     specType: 'proj',  specCol: '#00f3ff' },
-    { id: 'koda',    name: 'BLIZZARD-BOLT',   shape: 'wolf',   col: '#e0f2fe', accent: '#38bdf8', spd: 235, jmp: 410, pwr: 0.98, wt: 0.95, icon: '🐺', spec: 'Frost Shard',   specType: 'proj',  specCol: '#7dd3fc' },
-    { id: 'getty',   name: 'GEDDY-SPAGHETTI', shape: 'cat',    col: '#f97316', accent: '#facc15', spd: 252, jmp: 425, pwr: 0.92, wt: 0.88, icon: '🐱', spec: 'Noodle Dash',   specType: 'dash',  specCol: '#fde047' },
-    { id: 'hamster', name: 'HAMSTER-PLUMBER', shape: 'hamster',col: '#c89262', accent: '#39ff14', spd: 220, jmp: 390, pwr: 1.02, wt: 0.92, icon: '🐹', spec: 'Wrench Toss',   specType: 'proj',  specCol: '#39ff14' },
-    { id: 'bram',    name: 'BRAM-CORE',       shape: 'bear',   col: '#d97706', accent: '#39ff14', spd: 186, jmp: 368, pwr: 1.24, wt: 1.22, icon: '🐻', spec: 'Core Slam',     specType: 'burst', specCol: '#f59e0b' },
-    { id: 'spike',   name: 'SPIKE-NODE',      shape: 'hog',    col: '#a855f7', accent: '#39ff14', spd: 226, jmp: 400, pwr: 1.08, wt: 0.96, icon: '🦔', spec: 'Spin Node',     specType: 'dash',  specCol: '#c084fc' },
-    { id: 'nova',    name: 'NOVA-FOX',        shape: 'fox',    col: '#f43f5e', accent: '#facc15', spd: 248, jmp: 420, pwr: 1.00, wt: 0.90, icon: '🦊', spec: 'Starburst',     specType: 'proj',  specCol: '#fb7185' },
-    { id: 'panda',   name: 'GLITCH-PANDA',    shape: 'panda',  col: '#f1f5f9', accent: '#10b981', spd: 196, jmp: 382, pwr: 1.16, wt: 1.18, icon: '🐼', spec: 'Glitch Pulse',  specType: 'burst', specCol: '#34d399' },
-    { id: 'owl',     name: 'BYTE-OWL',        shape: 'owl',    col: '#6366f1', accent: '#22d3ee', spd: 218, jmp: 448, pwr: 0.96, wt: 0.86, icon: '🦉', spec: 'Sonic Feather', specType: 'proj',  specCol: '#67e8f9' },
-    { id: 'shark',   name: 'VOLT-SHARK',      shape: 'shark',  col: '#0ea5e9', accent: '#facc15', spd: 228, jmp: 392, pwr: 1.14, wt: 1.10, icon: '🦈', spec: 'Arc Lunge',     specType: 'dash',  specCol: '#38bdf8' }
+    { id: 'iggy',    name: 'IGGY-BYTE',       shape: 'dog',     col: '#00f3ff', accent: '#ff00a0', spd: 215, jmp: 395, pwr: 1.05, wt: 1.00, icon: '🐶', spec: 'Bark Wave',     specType: 'proj',  specCol: '#00f3ff', ult: 'Omega Bark Beam',     ultType: 'beam' },
+    { id: 'koda',    name: 'BLIZZARD-BOLT',   shape: 'wolf',    col: '#e0f2fe', accent: '#38bdf8', spd: 235, jmp: 410, pwr: 0.98, wt: 0.95, icon: '🐺', spec: 'Frost Shard',   specType: 'proj',  specCol: '#7dd3fc', ult: 'Glacier Storm',       ultType: 'blizzard' },
+    { id: 'getty',   name: 'GEDDY-SPAGHETTI', shape: 'cat',     col: '#f97316', accent: '#facc15', spd: 252, jmp: 425, pwr: 0.92, wt: 0.88, icon: '🐱', spec: 'Noodle Dash',   specType: 'dash',  specCol: '#fde047', ult: 'Pasta Tornado',       ultType: 'tornado' },
+    { id: 'hamster', name: 'HAMSTER-PLUMBER', shape: 'hamster', col: '#c89262', accent: '#39ff14', spd: 220, jmp: 390, pwr: 1.02, wt: 0.92, icon: '🐹', spec: 'Wrench Toss',   specType: 'proj',  specCol: '#39ff14', ult: 'Pipe Wrench Barrage', ultType: 'barrage' },
+    { id: 'bram',    name: 'BRAM-CORE',       shape: 'bear',    col: '#d97706', accent: '#39ff14', spd: 186, jmp: 368, pwr: 1.24, wt: 1.22, icon: '🐻', spec: 'Core Slam',     specType: 'burst', specCol: '#f59e0b', ult: 'Reactor Quake',       ultType: 'quake' },
+    { id: 'spike',   name: 'SPIKE-NODE',      shape: 'hog',     col: '#a855f7', accent: '#39ff14', spd: 226, jmp: 400, pwr: 1.08, wt: 0.96, icon: '🦔', spec: 'Spin Node',     specType: 'dash',  specCol: '#c084fc', ult: 'Quill Nova',          ultType: 'nova' },
+    { id: 'nova',    name: 'NOVA-FOX',        shape: 'fox',     col: '#f43f5e', accent: '#facc15', spd: 248, jmp: 420, pwr: 1.00, wt: 0.90, icon: '🦊', spec: 'Starburst',     specType: 'proj',  specCol: '#fb7185', ult: 'Supernova Meteor',    ultType: 'meteor' },
+    { id: 'panda',   name: 'GLITCH-PANDA',    shape: 'panda',   col: '#f1f5f9', accent: '#10b981', spd: 196, jmp: 382, pwr: 1.16, wt: 1.18, icon: '🐼', spec: 'Glitch Pulse',  specType: 'burst', specCol: '#34d399', ult: 'Kernel Panic',        ultType: 'glitch' },
+    { id: 'owl',     name: 'BYTE-OWL',        shape: 'owl',     col: '#6366f1', accent: '#22d3ee', spd: 218, jmp: 448, pwr: 0.96, wt: 0.86, icon: '🦉', spec: 'Sonic Feather', specType: 'proj',  specCol: '#67e8f9', ult: 'Cyber Talon Dive',    ultType: 'dive' },
+    { id: 'shark',   name: 'VOLT-SHARK',      shape: 'shark',   col: '#0ea5e9', accent: '#facc15', spd: 228, jmp: 392, pwr: 1.14, wt: 1.10, icon: '🦈', spec: 'Arc Lunge',     specType: 'dash',  specCol: '#38bdf8', ult: 'Volt Tsunami',        ultType: 'tsunami' }
 ];
 
 const SMASH_STAGES = [
@@ -3001,30 +3001,57 @@ const SMASH_STAGES = [
             { x: 96,  y: 188, w: 72,  h: 8,  solid: false },
             { x: 312, y: 188, w: 72,  h: 8,  solid: false }
         ]
+    },
+    {
+        id: 'vault', name: 'Firewall Vault',
+        bgTop: '#14030b', bgBot: '#29071a', grid: 'rgba(255,42,85,0.08)', edge: '#ff2a55', platEdge: '#facc15',
+        plats: [
+            { x: 68,  y: 236, w: 344, h: 16, solid: true },
+            { x: 100, y: 170, w: 84,  h: 8,  solid: false },
+            { x: 296, y: 170, w: 84,  h: 8,  solid: false }
+        ]
+    },
+    {
+        id: 'dojo', name: 'Neon Rooftop Dojo',
+        bgTop: '#0d0626', bgBot: '#260d3d', grid: 'rgba(244,114,182,0.06)', edge: '#f472b6', platEdge: '#fde047',
+        plats: [
+            { x: 76,  y: 236, w: 328, h: 16, solid: true },
+            { x: 168, y: 152, w: 144, h: 8,  solid: false },
+            { x: 86,  y: 192, w: 70,  h: 8,  solid: false },
+            { x: 324, y: 192, w: 70,  h: 8,  solid: false }
+        ]
     }
 ];
 
 const SMASH_DIFF = {
-    EASY:   { react: 1.8, atkRate: 2.0, dodge: 0.08, recover: 0.65, spdMult: 0.82, chaseItem: 0.15 },
-    NORMAL: { react: 3.1, atkRate: 3.8, dodge: 0.22, recover: 0.88, spdMult: 1.00, chaseItem: 0.45 },
-    HARD:   { react: 4.8, atkRate: 5.8, dodge: 0.40, recover: 0.98, spdMult: 1.12, chaseItem: 0.78 },
-    INSANE: { react: 7.2, atkRate: 8.6, dodge: 0.62, recover: 1.00, spdMult: 1.24, chaseItem: 0.95 }
+    'VERY EASY': { react: 0.75, atkRate: 0.85, dodge: 0.02, recover: 0.45, spdMult: 0.65, chaseItem: 0.08 },
+    EASY:        { react: 1.80, atkRate: 2.00, dodge: 0.08, recover: 0.65, spdMult: 0.82, chaseItem: 0.15 },
+    NORMAL:      { react: 3.10, atkRate: 3.80, dodge: 0.22, recover: 0.88, spdMult: 1.00, chaseItem: 0.45 },
+    HARD:        { react: 4.80, atkRate: 5.80, dodge: 0.40, recover: 0.98, spdMult: 1.12, chaseItem: 0.78 },
+    INSANE:      { react: 7.20, atkRate: 8.60, dodge: 0.62, recover: 1.00, spdMult: 1.24, chaseItem: 0.95 }
 };
 
 const SMASH_ITEMS = [
-    { kind: 'sword',  name: 'USB Beam Sword',  col: '#00f3ff', uses: 5, reach: 78, dmg: 14, kb: 168, scale: 3.0, icon: '⚔' },
-    { kind: 'hammer', name: 'LAN Hammer',      col: '#facc15', uses: 3, reach: 68, dmg: 24, kb: 215, scale: 3.8, icon: '🔨' },
-    { kind: 'whip',   name: 'Patch Cable Whip',col: '#39ff14', uses: 5, reach: 94, dmg: 12, kb: 145, scale: 2.5, icon: '〰' },
-    { kind: 'bomb',   name: 'Thermal Bomb',    col: '#ff2a55', uses: 1, reach: 60, dmg: 22, kb: 205, scale: 3.6, icon: '💣' },
-    { kind: 'heal',   name: 'Battery Pack',    col: '#34d399', uses: 0, reach: 0,  dmg: 0,  kb: 0,   scale: 0,   icon: '🔋' }
+    { kind: 'sword',     name: 'USB Beam Sword',   col: '#00f3ff', uses: 5, reach: 78, dmg: 14, kb: 168, scale: 3.0, icon: '⚔' },
+    { kind: 'hammer',    name: 'LAN Hammer',       col: '#facc15', uses: 3, reach: 68, dmg: 24, kb: 215, scale: 3.8, icon: '🔨' },
+    { kind: 'whip',      name: 'Patch Cable Whip', col: '#39ff14', uses: 5, reach: 94, dmg: 12, kb: 145, scale: 2.5, icon: '〰' },
+    { kind: 'bomb',      name: 'Thermal Bomb',     col: '#ff2a55', uses: 1, reach: 60, dmg: 22, kb: 205, scale: 3.6, icon: '💣' },
+    { kind: 'heal',      name: 'Battery Pack',     col: '#34d399', uses: 0, reach: 0,  dmg: 0,  kb: 0,   scale: 0,   icon: '🔋' },
+    { kind: 'blaster',   name: 'Laser Blaster',    col: '#38bdf8', uses: 6, reach: 260,dmg: 10, kb: 115, scale: 1.8, icon: '🔫' },
+    { kind: 'boomerang', name: 'Keycap Boomerang', col: '#fb923c', uses: 3, reach: 220,dmg: 13, kb: 140, scale: 2.2, icon: '🪃' },
+    { kind: 'cryofan',   name: 'Cryo Fan',         col: '#67e8f9', uses: 3, reach: 220,dmg: 11, kb: 125, scale: 1.9, icon: '❄' }
 ];
 
 const CritterSmash = {
     id: 'win-smash',
     cv: null, ctx: null, raf: null, lastTs: 0, clock: 0,
     rosterIdx: 0, stageIdx: 0, diffKey: 'NORMAL', muted: false, paused: false, touchOpen: false,
+    isMax: false,
     keys: {}, p1: null, cpu: null,
-    fx: [], rings: [], projs: [], orbs: [], items: [], orbTimer: 5.5, itemTimer: 4.0, envTimer: 5.5, envActive: 0, envDir: 1, movPlatX: 200,
+    fx: [], rings: [], projs: [], orbs: [], items: [], coreItems: [],
+    orbTimer: 6.0, itemTimer: 3.8, coreTimer: 16.0,
+    envTimer: 5.2, envActive: 0, envDir: 1, movPlatX: 240, vaultLaserY: 160,
+    ultBanner: '', ultBannerCol: '#facc15', ultBannerTimer: 0, ultFlash: 0,
     winner: null, hitstop: 0, shake: 0, combo: 0, comboTimer: 0,
     hudEl: null, msgEl: null, touchPadEl: null, keyDownFn: null, keyUpFn: null,
     audioCtx: null,
@@ -3043,6 +3070,8 @@ const CritterSmash = {
             if (kind === 'jab') { o.type = 'triangle'; o.frequency.setValueAtTime(320, now); o.frequency.exponentialRampToValueAtTime(140, now + 0.06); g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.07); o.start(now); o.stop(now + 0.08); }
             else if (kind === 'smash') { o.type = 'sawtooth'; o.frequency.setValueAtTime(190, now); o.frequency.exponentialRampToValueAtTime(55, now + 0.16); g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.17); o.start(now); o.stop(now + 0.18); }
             else if (kind === 'spec') { o.type = 'square'; o.frequency.setValueAtTime(520, now); o.frequency.exponentialRampToValueAtTime(880, now + 0.11); g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12); o.start(now); o.stop(now + 0.13); }
+            else if (kind === 'ult') { o.type = 'sawtooth'; o.frequency.setValueAtTime(240, now); o.frequency.exponentialRampToValueAtTime(980, now + 0.18); o.frequency.exponentialRampToValueAtTime(110, now + 0.48); g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.50); o.start(now); o.stop(now + 0.52); }
+            else if (kind === 'core') { o.type = 'sine'; o.frequency.setValueAtTime(523, now); o.frequency.setValueAtTime(659, now + 0.07); o.frequency.setValueAtTime(784, now + 0.14); o.frequency.setValueAtTime(1046, now + 0.21); g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.42); o.start(now); o.stop(now + 0.44); }
             else if (kind === 'jump') { o.type = 'sine'; o.frequency.setValueAtTime(260, now); o.frequency.exponentialRampToValueAtTime(480, now + 0.08); g.gain.setValueAtTime(0.05, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09); o.start(now); o.stop(now + 0.10); }
             else if (kind === 'shield') { o.type = 'sine'; o.frequency.setValueAtTime(640, now); o.frequency.exponentialRampToValueAtTime(300, now + 0.06); g.gain.setValueAtTime(0.05, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.07); o.start(now); o.stop(now + 0.08); }
             else if (kind === 'ko') { o.type = 'sawtooth'; o.frequency.setValueAtTime(420, now); o.frequency.exponentialRampToValueAtTime(42, now + 0.38); g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.40); o.start(now); o.stop(now + 0.41); }
@@ -3057,9 +3086,72 @@ const CritterSmash = {
         return '#e2e8f0';
     },
 
+    toggleMaximize() {
+        const win = document.getElementById(this.id);
+        if (!win) return;
+        this.isMax = !this.isMax;
+        win.classList.toggle('is-max', this.isMax);
+        const maxBtn = win.querySelector('[data-smash-max]');
+        if (maxBtn) {
+            maxBtn.textContent = this.isMax ? '❐' : '□';
+            maxBtn.title = this.isMax ? 'Restore window' : 'Maximize';
+            maxBtn.setAttribute('aria-pressed', String(this.isMax));
+        }
+    },
+
+    toggleFullscreen() {
+        const win = document.getElementById(this.id);
+        if (!win) return;
+        if (document.fullscreenElement === win) {
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        } else if (win.requestFullscreen) {
+            if (!this.isMax) this.toggleMaximize();
+            win.requestFullscreen().catch(() => {});
+        } else {
+            this.toggleMaximize();
+        }
+    },
+
     build() {
         const win = makeWindow(this.id, '💥', 'CRITTER_SMASH_MELEE.EXE',
                                'top-6 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[600px]');
+        const tb = win.querySelector('.y2k-titlebar');
+        if (tb && !tb.querySelector('.smash-window-controls')) {
+            const closeBtn = tb.querySelector('button');
+            const ctrlWrap = document.createElement('div');
+            ctrlWrap.className = 'smash-window-controls';
+            ctrlWrap.setAttribute('role', 'group');
+            ctrlWrap.setAttribute('aria-label', 'Smash window controls');
+
+            const maxBtn = document.createElement('button');
+            maxBtn.type = 'button';
+            maxBtn.className = 'blog-window-control';
+            maxBtn.setAttribute('data-smash-max', '');
+            maxBtn.setAttribute('aria-pressed', 'false');
+            maxBtn.setAttribute('aria-label', 'Maximize Smash window');
+            maxBtn.title = 'Maximize';
+            maxBtn.textContent = '□';
+            maxBtn.addEventListener('click', (e) => { e.stopPropagation(); this.toggleMaximize(); });
+
+            const fsBtn = document.createElement('button');
+            fsBtn.type = 'button';
+            fsBtn.className = 'blog-window-control';
+            fsBtn.setAttribute('data-smash-fs', '');
+            fsBtn.setAttribute('aria-pressed', 'false');
+            fsBtn.setAttribute('aria-label', 'Toggle Smash fullscreen');
+            fsBtn.title = 'Full screen';
+            fsBtn.textContent = '⛶';
+            fsBtn.addEventListener('click', (e) => { e.stopPropagation(); this.toggleFullscreen(); });
+
+            ctrlWrap.appendChild(maxBtn);
+            ctrlWrap.appendChild(fsBtn);
+            if (closeBtn) {
+                closeBtn.className = 'blog-window-control blog-window-control-close';
+                ctrlWrap.appendChild(closeBtn);
+            }
+            tb.appendChild(ctrlWrap);
+        }
+
         const b = bodyOf(win);
         if (b.childElementCount) return win;
 
@@ -3070,7 +3162,7 @@ const CritterSmash = {
         SMASH_FIGHTERS.forEach((f, idx) => {
             const bt = el('button', 'y2k-btn px-1.5 py-0.5 rounded font-silk text-[7px]', f.icon + ' ' + f.name);
             bt.setAttribute('data-sm-f', String(idx));
-            bt.setAttribute('title', f.spec);
+            bt.setAttribute('title', f.spec + ' | ULT: ' + f.ult);
             bt.addEventListener('click', () => { this.rosterIdx = idx; host.sfx('click'); this.resetMatch(); });
             fBtns.appendChild(bt);
         });
@@ -3085,8 +3177,8 @@ const CritterSmash = {
             sb.addEventListener('click', () => { this.stageIdx = si; host.sfx('click'); this.resetMatch(); });
             leftCtrl.appendChild(sb);
         });
-        const diffSel = el('div', 'flex gap-0.5');
-        ['EASY', 'NORMAL', 'HARD', 'INSANE'].forEach(dk => {
+        const diffSel = el('div', 'flex flex-wrap gap-0.5');
+        ['VERY EASY', 'EASY', 'NORMAL', 'HARD', 'INSANE'].forEach(dk => {
             const db = el('button', 'y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px]', dk);
             db.setAttribute('data-sm-df', dk);
             db.addEventListener('click', () => { this.diffKey = dk; host.sfx('click'); this.syncSelectors(); this.say('CPU Difficulty set to ' + dk + '.'); });
@@ -3114,7 +3206,7 @@ const CritterSmash = {
         b.appendChild(ctrlRow);
 
         // Safe-DOM HUD strip
-        const hud = el('div', 'bg-[#070f1e] border border-[#ff00a0]/60 rounded px-2.5 py-1.5 font-pixel text-[8px] text-[#e2e8f0] flex justify-between items-center gap-2');
+        const hud = el('div', 'bg-[#070f1e] border border-[#ff00a0]/60 rounded px-2.5 py-1.5 font-pixel text-[8px] text-[#e2e8f0] flex flex-wrap justify-between items-center gap-2');
         this.hudEl = hud;
         b.appendChild(hud);
 
@@ -3131,7 +3223,7 @@ const CritterSmash = {
         const keysBar = el('div', 'flex flex-wrap gap-x-2 gap-y-1 items-center justify-center bg-[#060d1c] border border-cyan-500/30 rounded px-2 py-1 font-pixel text-[7px] text-cyan-200');
         [
             ['A/D ◀▶', 'Move'], ['W/▲/Space', 'Jump×2'], ['S/▼', 'Drop'],
-            ['J/Z', 'Jab×3'], ['K/X', 'Smash'], ['L/C', 'Special'],
+            ['J/Z', 'Jab×3'], ['K/X', 'Smash'], ['L/C', 'Special/ULT'],
             ['Shift/↑L', 'Up-B'], ['U/E', 'Shield'], ['P', 'Pause'], ['R', 'Rematch']
         ].forEach(pair => {
             const chip = el('span', 'inline-flex items-center gap-1');
@@ -3142,78 +3234,44 @@ const CritterSmash = {
         });
         b.appendChild(keysBar);
 
-        // Compact mobile touch pad (hidden on desktop by default, toggleable with 🎮 button or visible on coarse pointers)
+        // Compact mobile touch pad
         const isTouch = (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
         this.touchOpen = !!isTouch;
         const pad = el('div', 'mob-game-pad smash-touch-pad flex flex-wrap gap-2 items-center justify-between bg-[#080f20] border border-cyan-500/40 rounded-lg p-2' + (this.touchOpen ? '' : ' hidden'));
         this.touchPadEl = pad;
-
-        const stickWrap = el('div', 'smash-joy relative w-20 h-20 rounded-full border-2 border-[#00f3ff]/80 bg-[#050c1d] touch-none select-none shrink-0 flex items-center justify-center');
-        stickWrap.setAttribute('aria-label', 'Touch Movement Stick');
-        stickWrap.appendChild(el('div', 'pointer-events-none text-[8px] font-pixel text-cyan-400/50', '◀ ▶'));
-        const stickNub = el('div', 'pointer-events-none absolute left-1/2 top-1/2 w-8 h-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#00f3ff] bg-[#133252]');
-        stickWrap.appendChild(stickNub);
-        let stActive = false, stPid = null;
-        const resetStick = () => {
-            stActive = false; stPid = null;
-            this.keys.left = false; this.keys.right = false; this.keys.down = false;
-            stickNub.style.transform = 'translate(-50%,-50%)';
-        };
+        const stick = el('div', 'relative w-[76px] h-[76px] rounded-full bg-[#040814] border-2 border-[#00f3ff] flex items-center justify-center select-none touch-none');
+        const knob = el('div', 'w-[30px] h-[30px] rounded-full bg-[#00f3ff]/30 border-2 border-[#00f3ff]');
+        stick.appendChild(knob);
         const moveStick = (cx, cy) => {
-            const rc = stickWrap.getBoundingClientRect();
-            const mx = rc.left + rc.width / 2, my = rc.top + rc.height / 2;
-            const maxR = rc.width * 0.34;
-            let dx = cx - mx, dy = cy - my;
-            const d = Math.hypot(dx, dy);
-            if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
-            stickNub.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px),calc(-50% + ' + dy.toFixed(1) + 'px))';
-            this.keys.left = dx < -9;
-            this.keys.right = dx > 9;
-            this.keys.down = dy > 14;
-            if (dy < -18 && !this._joyJumped) { this._joyJumped = true; this.tryJump(this.p1); }
-            if (dy > -10) this._joyJumped = false;
+            const r = stick.getBoundingClientRect();
+            const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+            const m = Math.min(22, Math.hypot(dx, dy));
+            const a = Math.atan2(dy, dx);
+            knob.style.transform = `translate(${Math.cos(a) * m}px,${Math.sin(a) * m}px)`;
+            this.keys.left = dx < -12; this.keys.right = dx > 12;
+            if (dy < -18 && this.p1 && this.p1.onGround) this.tryJump(this.p1);
         };
-        stickWrap.addEventListener('pointerdown', (e) => {
-            e.preventDefault(); stActive = true; stPid = e.pointerId; this._joyJumped = false;
-            stickWrap.setPointerCapture && stickWrap.setPointerCapture(e.pointerId);
-            moveStick(e.clientX, e.clientY);
-        });
-        stickWrap.addEventListener('pointermove', (e) => {
-            if (!stActive || (stPid !== null && e.pointerId !== stPid)) return;
-            e.preventDefault(); moveStick(e.clientX, e.clientY);
-        });
-        stickWrap.addEventListener('pointerup', resetStick);
-        stickWrap.addEventListener('pointercancel', resetStick);
+        const resetStick = () => { knob.style.transform = ''; this.keys.left = false; this.keys.right = false; };
+        stick.addEventListener('pointerdown', e => { stick.setPointerCapture(e.pointerId); moveStick(e.clientX, e.clientY); });
+        stick.addEventListener('pointermove', e => { if (e.buttons) moveStick(e.clientX, e.clientY); });
+        stick.addEventListener('pointerup', resetStick);
+        stick.addEventListener('pointercancel', resetStick);
+        pad.appendChild(stick);
 
-        const holdBtn = (label, key, cls) => {
-            const bt = btn(label, cls + ' touch-none select-none rounded-full font-pixel text-[8px]');
-            const dn = (e) => {
-                e.preventDefault();
-                this.keys[key] = true;
-                if (key === 'up') this.tryJump(this.p1);
-                if (key === 'jab') this.attack(this.p1, this.cpu, 'jab');
-                if (key === 'smash') this.attack(this.p1, this.cpu, 'smash');
-                if (key === 'spec') this.doSpecial(this.p1, this.cpu);
-                if (key === 'rec') this.upSpecial(this.p1);
-            };
-            const up = (e) => { if (e) e.preventDefault(); this.keys[key] = false; };
-            bt.addEventListener('pointerdown', dn);
-            bt.addEventListener('pointerup', up);
-            bt.addEventListener('pointerleave', up);
-            bt.addEventListener('pointercancel', up);
-            return bt;
+        const acts = el('div', 'grid grid-cols-2 gap-1.5');
+        const mkAct = (txt, cls, fn) => {
+            const ab = el('button', 'px-3 py-1.5 rounded font-pixel text-[8px] border ' + cls, txt);
+            ab.addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
+            return ab;
         };
-        const actG = el('div', 'grid grid-cols-3 gap-1.5');
-        actG.appendChild(holdBtn('▲ JMP', 'up', 'border-cyan-300 bg-cyan-950/80 text-cyan-200 px-2.5 py-2'));
-        actG.appendChild(holdBtn('★ SPC', 'spec', 'border-violet-300 bg-violet-950/80 text-violet-200 px-2.5 py-2'));
-        actG.appendChild(holdBtn('↑B', 'rec', 'border-[#facc15] bg-amber-950/80 text-[#facc15] px-2.5 py-2'));
-        actG.appendChild(holdBtn('A JAB', 'jab', 'border-[#39ff14] bg-emerald-950/85 text-[#39ff14] px-2.5 py-2'));
-        actG.appendChild(holdBtn('B SMH', 'smash', 'border-[#ff00a0] bg-pink-950/85 text-[#ff5fa2] px-2.5 py-2'));
-        actG.appendChild(holdBtn('🛡 SHD', 'shield', 'border-sky-300 bg-sky-950/80 text-sky-200 px-2.5 py-2'));
-        pad.appendChild(stickWrap); pad.appendChild(actG);
+        acts.appendChild(mkAct('▲ JUMP', 'bg-cyan-500/20 border-cyan-400 text-cyan-200', () => this.tryJump(this.p1)));
+        acts.appendChild(mkAct('A · JAB', 'bg-lime-500/20 border-lime-400 text-lime-200', () => this.attack(this.p1, this.cpu, 'jab')));
+        acts.appendChild(mkAct('B · SMASH', 'bg-pink-500/20 border-pink-400 text-pink-200', () => this.attack(this.p1, this.cpu, 'smash')));
+        acts.appendChild(mkAct('★ SPEC/ULT', 'bg-amber-500/20 border-amber-400 text-amber-200', () => this.doSpecial(this.p1, this.cpu)));
+        pad.appendChild(acts);
         b.appendChild(pad);
 
-        const msg = el('p', 'font-pixel text-[8px] text-[#39ff14]', 'READY!');
+        const msg = el('div', 'font-pixel text-[8px] text-[#39ff14] min-h-[16px]', '');
         this.msgEl = msg;
         b.appendChild(msg);
 
@@ -3241,8 +3299,9 @@ const CritterSmash = {
             spec, x, y: 185, vx: 0, vy: 0, w: 28, h: 32, face, isCpu,
             pct: 0, stocks: 3, jumps: 2, onGround: false,
             atkCd: 0, atkAnim: 0, atkType: '', jabStep: 0, jabWindow: 0,
-            stun: 0, invuln: 0.9, hitFlash: 0, superReady: false,
-            shield: 100, shielding: false, heldItem: null, trail: []
+            stun: 0, invuln: 0.9, hitFlash: 0, superReady: false, ultReady: false,
+            slowTimer: 0, shield: 100, shielding: false, heldItem: null, trail: [],
+            squashX: 1, squashY: 1, stride: 0
         };
     },
 
@@ -3251,11 +3310,14 @@ const CritterSmash = {
         const cSpec = SMASH_FIGHTERS[(this.rosterIdx + 3) % SMASH_FIGHTERS.length];
         this.p1 = this.makeFighter(pSpec, 155, 1, false);
         this.cpu = this.makeFighter(cSpec, 325, -1, true);
-        this.fx = []; this.rings = []; this.projs = []; this.orbs = []; this.items = [];
-        this.orbTimer = 5.5; this.itemTimer = 3.5; this.envTimer = 5.0; this.envActive = 0; this.envDir = 1; this.winner = null; this.hitstop = 0; this.shake = 0;
+        this.fx = []; this.rings = []; this.projs = []; this.orbs = []; this.items = []; this.coreItems = [];
+        this.orbTimer = 6.0; this.itemTimer = 3.2; this.coreTimer = 15.0 + Math.random() * 8.0;
+        this.envTimer = 5.0; this.envActive = 0; this.envDir = 1; this.vaultLaserY = 160;
+        this.ultBanner = ''; this.ultBannerTimer = 0; this.ultFlash = 0;
+        this.winner = null; this.hitstop = 0; this.shake = 0;
         this.combo = 0; this.comboTimer = 0; this.paused = false;
         this.syncSelectors();
-        this.say('READY... GO! ' + pSpec.name + ' (' + pSpec.spec + ') vs ' + cSpec.name + ' — ' + SMASH_STAGES[this.stageIdx].name + ' [' + this.diffKey + ']');
+        this.say('GO! ' + pSpec.name + ' [SP: ' + pSpec.spec + ' | ULT: ' + pSpec.ult + '] vs ' + cSpec.name + ' — ' + SMASH_STAGES[this.stageIdx].name + ' [' + this.diffKey + ']');
         this.updateHud();
     },
 
@@ -3271,7 +3333,7 @@ const CritterSmash = {
         if (!this.hudEl || !this.p1 || !this.cpu) return;
         while (this.hudEl.firstChild) this.hudEl.removeChild(this.hudEl.firstChild);
         const mkSide = (f, tag) => {
-            const wrap = el('div', 'flex items-center gap-1.5');
+            const wrap = el('div', 'flex items-center gap-1.5 flex-wrap');
             const name = el('span', '', tag + ' ' + f.spec.icon + ' ' + f.spec.name);
             name.style.color = f.isCpu ? '#ff4fd8' : f.spec.col;
             const stocks = el('span', '', '●'.repeat(Math.max(0, f.stocks)) + '○'.repeat(Math.max(0, 3 - f.stocks)));
@@ -3283,6 +3345,13 @@ const CritterSmash = {
                 const ib = el('span', 'px-1 rounded bg-[#0f172a] border border-cyan-400/50 text-[7px]', f.heldItem.icon + 'x' + f.heldItem.uses);
                 ib.style.color = f.heldItem.col;
                 wrap.appendChild(ib);
+            }
+            if (f.ultReady) {
+                const ub = el('span', 'px-1 rounded bg-[#facc15]/25 border border-[#facc15] text-[#facc15] text-[7px]', '⚡ULT [L/C]');
+                wrap.appendChild(ub);
+            } else if (f.slowTimer > 0) {
+                const sb = el('span', 'px-1 rounded bg-[#083344] border border-[#67e8f9] text-[#67e8f9] text-[7px]', '❄SLOW');
+                wrap.appendChild(sb);
             }
             return wrap;
         };
@@ -3297,8 +3366,10 @@ const CritterSmash = {
     tryJump(f) {
         if (!f || this.winner || this.paused || f.stun > 0) return;
         if (f.jumps > 0) {
-            f.vy = -f.spec.jmp;
+            const slowM = f.slowTimer > 0 ? 0.86 : 1.0;
+            f.vy = -f.spec.jmp * slowM;
             f.jumps--; f.onGround = false; f.shielding = false;
+            f.squashX = 0.82; f.squashY = 1.24;
             this.spawnFx(f.x, f.y + f.h / 2, '#00f3ff', 6);
             this.sfx('jump');
         }
@@ -3308,20 +3379,78 @@ const CritterSmash = {
         if (!f || this.winner || this.paused || f.atkCd > 0) return;
         f.vy = -445; f.vx = f.face * 185;
         f.atkCd = 0.72; f.atkAnim = 0.25; f.atkType = 'rec'; f.shielding = false;
+        f.squashX = 0.80; f.squashY = 1.25;
         this.spawnFx(f.x, f.y, '#facc15', 11);
         this.rings.push({ x: f.x, y: f.y, r: 8, maxR: 34, col: '#facc15', life: 0.28 });
         this.sfx('spec');
     },
 
+    triggerUltimate(att, def) {
+        att.ultReady = false;
+        att.atkCd = 0.65; att.atkAnim = 0.42; att.atkType = 'ult'; att.shielding = false;
+        this.ultBanner = att.spec.name + ' // ' + att.spec.ult.toUpperCase() + '!';
+        this.ultBannerCol = att.spec.specCol || '#facc15';
+        this.ultBannerTimer = 1.85;
+        this.ultFlash = 0.32;
+        this.hitstop = 0.11;
+        this.shake = 12;
+        this.sfx('ult');
+        this.rings.push({ x: att.x, y: att.y, r: 12, maxR: 135, col: '#facc15', life: 0.48 });
+        this.spawnFx(att.x, att.y, '#facc15', 28);
+        this.say('⚡ ULTIMATE! ' + att.spec.name + ' unleashed ' + att.spec.ult + '!');
+
+        const ut = att.spec.ultType;
+        if (ut === 'beam' || ut === 'tsunami') {
+            for (let k = 0; k < 4; k++) {
+                this.projs.push({
+                    ownerCpu: att.isCpu, isUlt: true, x: att.x + att.face * (20 + k * 22), y: att.y - (ut === 'tsunami' ? -6 : 2),
+                    vx: att.face * 440, vy: 0, r: ut === 'tsunami' ? 16 : 13, dmg: 16 * att.spec.pwr,
+                    col: ut === 'tsunami' ? '#38bdf8' : '#00f3ff', life: 1.3
+                });
+            }
+        } else if (ut === 'blizzard') {
+            for (let k = -2; k <= 2; k++) {
+                this.projs.push({
+                    ownerCpu: att.isCpu, isUlt: true, isCryo: true, x: att.x + att.face * 18, y: att.y - 10 + k * 14,
+                    vx: att.face * (310 + Math.abs(k) * 35), vy: k * 42, r: 10, dmg: 12 * att.spec.pwr,
+                    col: '#7dd3fc', life: 1.4
+                });
+            }
+        } else if (ut === 'tornado' || ut === 'nova' || ut === 'glitch' || ut === 'quake') {
+            this.rings.push({ x: att.x, y: att.y, r: 18, maxR: 185, col: att.spec.specCol, life: 0.56 });
+            this.spawnFx(att.x, att.y, att.spec.specCol, 34);
+            if (Math.hypot(def.x - att.x, def.y - att.y) < 175) {
+                this.applyHit(att, def, 34 * att.spec.pwr, 255, 4.4, 0.42, att.spec.specCol, true);
+            }
+        } else if (ut === 'barrage' || ut === 'meteor') {
+            for (let k = 0; k < 5; k++) {
+                this.projs.push({
+                    ownerCpu: att.isCpu, isUlt: true, isBomb: ut === 'meteor',
+                    x: def.x - 90 + k * 45, y: 12 - k * 14,
+                    vx: (ut === 'meteor' ? (att.face * 45) : 0), vy: 360, r: 11, dmg: 13 * att.spec.pwr,
+                    col: ut === 'meteor' ? '#fb7185' : '#39ff14', life: 1.4
+                });
+            }
+        } else if (ut === 'dive') {
+            att.x = def.x - att.face * 24;
+            att.y = Math.max(40, def.y - 26);
+            att.vx = att.face * 260; att.vy = 220;
+            this.spawnFx(def.x, def.y, '#67e8f9', 26);
+            this.applyHit(att, def, 32 * att.spec.pwr, 245, 4.2, 0.40, '#67e8f9', true);
+        }
+        this.updateHud();
+    },
+
     doSpecial(att, def) {
         if (!att || !def || this.winner || this.paused || att.atkCd > 0 || att.stun > 0) return;
-        att.atkCd = 0.58; att.atkAnim = 0.24; att.atkType = 'spec'; att.shielding = false;
+        if (att.ultReady) { this.triggerUltimate(att, def); return; }
+        att.atkCd = 0.56; att.atkAnim = 0.24; att.atkType = 'spec'; att.shielding = false;
         const st = att.spec.specType;
         this.sfx('spec');
         if (st === 'proj') {
             this.projs.push({
                 ownerCpu: att.isCpu, x: att.x + att.face * 18, y: att.y - 2,
-                vx: att.face * 340, vy: 0, r: 8, dmg: 11 * att.spec.pwr,
+                vx: att.face * 345, vy: 0, r: 8, dmg: 11 * att.spec.pwr,
                 col: att.spec.specCol, life: 1.4
             });
             this.spawnFx(att.x + att.face * 18, att.y, att.spec.specCol, 7);
@@ -3329,14 +3458,13 @@ const CritterSmash = {
             att.vx = att.face * 380; att.vy = -70;
             this.spawnFx(att.x, att.y, att.spec.specCol, 12);
             const dx = def.x - att.x, dy = def.y - att.y;
-            if (Math.abs(dx) < 76 && Math.abs(dy) < 38 && (dx * att.face) >= -10) {
+            if (Math.abs(dx) < 78 && Math.abs(dy) < 40 && (dx * att.face) >= -10) {
                 this.applyHit(att, def, 13 * att.spec.pwr, 155, 2.5, 0.22, att.spec.specCol, true);
             }
         } else {
-            // burst shockwave around fighter
-            this.rings.push({ x: att.x, y: att.y, r: 10, maxR: 68, col: att.spec.specCol, life: 0.34 });
+            this.rings.push({ x: att.x, y: att.y, r: 10, maxR: 72, col: att.spec.specCol, life: 0.34 });
             this.spawnFx(att.x, att.y, att.spec.specCol, 16);
-            if (Math.hypot(def.x - att.x, def.y - att.y) < 70) {
+            if (Math.hypot(def.x - att.x, def.y - att.y) < 74) {
                 this.applyHit(att, def, 15 * att.spec.pwr, 175, 2.8, 0.26, att.spec.specCol, true);
             }
         }
@@ -3360,6 +3488,7 @@ const CritterSmash = {
         def.vy = -((isBig ? 175 : 108) + def.pct * (isBig ? 2.05 : 1.08)) * boost / wtDiv;
         def.stun = stun;
         def.hitFlash = 0.14;
+        def.squashX = 1.24; def.squashY = 0.78;
         this.hitstop = isBig ? 0.06 : 0.028;
         this.shake = isBig ? 6.5 : 2.5;
         this.spawnFx(def.x, def.y, col, isBig ? 16 : 9);
@@ -3382,31 +3511,56 @@ const CritterSmash = {
         att.atkAnim = isSmash ? 0.24 : 0.14;
         att.atkType = isSmash ? 'smash' : ('jab' + att.jabStep);
         att.shielding = false;
-        if (att.heldItem && att.heldItem.kind === 'bomb') {
-            const bm = att.heldItem;
+
+        // Thrown / Ranged Weapon Items
+        const hi = att.heldItem;
+        if (hi && hi.kind === 'bomb') {
             att.heldItem = null;
             this.projs.push({
                 ownerCpu: att.isCpu, isBomb: true, x: att.x + att.face * 18, y: att.y - 6,
-                vx: att.face * 245, vy: -195, r: 9, dmg: bm.dmg, col: bm.col, life: 1.8
+                vx: att.face * 245, vy: -195, r: 9, dmg: hi.dmg, col: hi.col, life: 1.8
             });
-            this.spawnFx(att.x + att.face * 18, att.y, bm.col, 9);
-            this.sfx('spec');
-            this.updateHud();
-            return;
+            this.spawnFx(att.x + att.face * 18, att.y, hi.col, 9);
+            this.sfx('spec'); this.updateHud(); return;
         }
-        const hi = att.heldItem;
+        if (hi && hi.kind === 'blaster') {
+            this.projs.push({
+                ownerCpu: att.isCpu, isLaser: true, x: att.x + att.face * 20, y: att.y - 2,
+                vx: att.face * 490, vy: 0, r: 5, dmg: hi.dmg * att.spec.pwr, col: hi.col, life: 1.1
+            });
+            this.spawnFx(att.x + att.face * 20, att.y - 2, hi.col, 6);
+            hi.uses--; if (hi.uses <= 0) att.heldItem = null;
+            att.atkType = 'item_blaster'; att.atkCd = 0.22;
+            this.sfx('spec'); this.updateHud(); return;
+        }
+        if (hi && hi.kind === 'boomerang') {
+            this.projs.push({
+                ownerCpu: att.isCpu, isBoomerang: true, x: att.x + att.face * 18, y: att.y - 2,
+                vx: att.face * 340, vy: -14, r: 9, dmg: hi.dmg * att.spec.pwr, col: hi.col, life: 1.45,
+                age: 0, ret: false
+            });
+            hi.uses--; if (hi.uses <= 0) att.heldItem = null;
+            att.atkType = 'item_boomerang'; att.atkCd = 0.34;
+            this.sfx('spec'); this.updateHud(); return;
+        }
+        if (hi && hi.kind === 'cryofan') {
+            this.projs.push({
+                ownerCpu: att.isCpu, isCryo: true, isSpin: true, x: att.x + att.face * 18, y: att.y - 2,
+                vx: att.face * 310, vy: 0, r: 10, dmg: hi.dmg * att.spec.pwr, col: hi.col, life: 1.35
+            });
+            hi.uses--; if (hi.uses <= 0) att.heldItem = null;
+            att.atkType = 'item_cryofan'; att.atkCd = 0.32;
+            this.sfx('spec'); this.updateHud(); return;
+        }
+
         const reach = hi ? hi.reach : (isSmash ? 56 : 44);
         const dx = def.x - att.x, dy = def.y - att.y;
         const inFront = (dx * att.face) >= -14 && Math.abs(dx) <= reach && Math.abs(dy) <= 44;
-        if (hi) {
-            att.atkType = 'item_' + hi.kind;
-            att.atkAnim = 0.26;
-        }
+        if (hi) { att.atkType = 'item_' + hi.kind; att.atkAnim = 0.26; }
         if (inFront) {
             if (hi) {
                 this.applyHit(att, def, hi.dmg * att.spec.pwr, hi.kb, hi.scale, 0.30, hi.col, true);
-                hi.uses--;
-                if (hi.uses <= 0) att.heldItem = null;
+                hi.uses--; if (hi.uses <= 0) att.heldItem = null;
                 this.updateHud();
             } else {
                 this.applyHit(
@@ -3427,102 +3581,99 @@ const CritterSmash = {
 
     spawnFx(x, y, col, n) {
         for (let i = 0; i < n; i++) {
-            const a = Math.random() * Math.PI * 2, sp = 55 + Math.random() * 155;
-            this.fx.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col, life: 0.32 + Math.random() * 0.28 });
+            const a = Math.random() * Math.PI * 2, s = 55 + Math.random() * 140;
+            this.fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, col, life: 0.22 + Math.random() * 0.2 });
         }
     },
 
     respawn(f) {
         f.stocks--;
-        const bx = Math.max(24, Math.min(456, f.x)), by = Math.max(24, Math.min(261, f.y));
-        this.spawnFx(bx, by, '#ff0055', 26);
-        this.rings.push({ x: bx, y: by, r: 10, maxR: 78, col: '#ff0055', life: 0.45 });
-        this.shake = 9;
         this.sfx('ko');
+        this.spawnFx(f.x, Math.max(20, Math.min(260, f.y)), '#ff2a55', 22);
+        this.rings.push({ x: Math.max(30, Math.min(450, f.x)), y: Math.max(30, Math.min(255, f.y)), r: 10, maxR: 62, col: '#ff2a55', life: 0.4 });
         if (f.stocks <= 0) {
             this.winner = f.isCpu ? 'P1' : 'CPU';
-            if (this.winner === 'P1') {
-                if (window.CyberArcade && window.CyberArcade.Reward) window.CyberArcade.Reward.award(25, 'Critter Smash Melee');
-                this.say('🏆 GAME! ' + this.p1.spec.name + ' WINS! +25 BITZ — Press R to rematch!');
-                host.say('Critter Smash Melee: ' + this.p1.spec.name + ' won the match!');
-                this.sfx('win');
-            } else {
-                this.say('💥 GAME! ' + this.cpu.spec.name + ' wins — Press R to rematch!');
-            }
-        } else {
-            f.x = f.isCpu ? 310 : 170; f.y = 65; f.vx = 0; f.vy = 0;
-            f.pct = 0; f.jumps = 2; f.stun = 0; f.invuln = 1.6; f.shield = 100; f.heldItem = null; f.trail = [];
+            this.sfx('win');
+            this.say(this.winner === 'P1' ? '🏆 GAME! ' + this.p1.spec.name + ' WINS!' : '💥 GAME! CPU ' + this.cpu.spec.name + ' WINS — Try again!');
+            this.updateHud(); return;
         }
+        f.x = f.isCpu ? 320 : 160; f.y = 65; f.vx = 0; f.vy = 0;
+        f.pct = 0; f.jumps = 2; f.stun = 0; f.invuln = 1.6; f.superReady = false; f.ultReady = false; f.slowTimer = 0; f.shield = 100; f.heldItem = null;
         this.updateHud();
     },
 
     stepFighter(f, dt, moveDir) {
-        const plats = SMASH_STAGES[this.stageIdx].plats;
-        f.atkCd = Math.max(0, f.atkCd - dt);
-        f.atkAnim = Math.max(0, f.atkAnim - dt);
-        f.jabWindow = Math.max(0, f.jabWindow - dt);
-        f.stun = Math.max(0, f.stun - dt);
-        f.invuln = Math.max(0, f.invuln - dt);
-        f.hitFlash = Math.max(0, f.hitFlash - dt);
-
-        if (f.shielding && f.onGround && f.stun <= 0) {
-            f.shield = Math.max(0, f.shield - dt * 32);
-            if (f.shield <= 1) f.shielding = false;
-            moveDir = 0;
-        } else {
-            f.shielding = false;
-            f.shield = Math.min(100, f.shield + dt * 18);
+        if (f.atkCd > 0) f.atkCd -= dt;
+        if (f.atkAnim > 0) f.atkAnim -= dt;
+        if (f.jabWindow > 0) f.jabWindow -= dt;
+        if (f.stun > 0) f.stun -= dt;
+        if (f.invuln > 0) f.invuln -= dt;
+        if (f.hitFlash > 0) f.hitFlash -= dt;
+        if (f.slowTimer > 0) {
+            f.slowTimer = Math.max(0, f.slowTimer - dt);
+            if (f.slowTimer === 0) this.updateHud();
         }
+        f.squashX += (1 - f.squashX) * Math.min(1, dt * 12);
+        f.squashY += (1 - f.squashY) * Math.min(1, dt * 12);
 
+        if (f.shielding) { f.shield = Math.max(0, f.shield - dt * 26); moveDir = 0; }
+        else f.shield = Math.min(100, f.shield + dt * 15);
+
+        const slowMult = f.slowTimer > 0 ? 0.52 : 1.0;
         if (f.stun <= 0) {
             if (moveDir !== 0) {
+                f.vx += (moveDir * f.spec.spd * slowMult - f.vx) * Math.min(1, dt * 11);
                 f.face = moveDir > 0 ? 1 : -1;
-                f.vx += (moveDir * f.spec.spd - f.vx) * Math.min(1, dt * 11);
+                if (f.onGround) f.stride += dt * 14 * Math.abs(moveDir);
             } else {
-                f.vx *= Math.exp(-8 * dt);
+                f.vx *= Math.pow(0.012, dt);
+                f.stride *= 0.85;
             }
         } else {
-            f.vx *= Math.exp(-1.7 * dt);
+            f.vx *= Math.pow(0.45, dt);
         }
-
-        const prevBot = f.y + f.h / 2;
-        const fastFall = (!f.isCpu && this.keys.down && f.vy > 0) ? 1.55 : 1.0;
-        f.vy += 980 * fastFall * dt;
-        f.x += f.vx * dt;
-        f.y += f.vy * dt;
+        f.vy += 880 * dt;
+        const prevY = f.y;
+        const wasGround = f.onGround;
+        f.x += f.vx * dt; f.y += f.vy * dt;
         f.onGround = false;
 
-        if (f.vy >= 0) {
-            const newBot = f.y + f.h / 2;
-            for (const pl of plats) {
-                if (f.x + 11 > pl.x && f.x - 11 < pl.x + pl.w && prevBot <= pl.y + 6 && newBot >= pl.y) {
-                    if (!pl.solid && !f.isCpu && this.keys.down) continue;
-                    f.y = pl.y - f.h / 2;
-                    f.vy = 0; f.onGround = true; f.jumps = 2;
-                    break;
-                }
-            }
-        }
-
-        // Launch trail particles when moving fast
-        if (Math.hypot(f.vx, f.vy) > 250) {
-            f.trail.push({ x: f.x, y: f.y, life: 0.22, col: f.stun > 0 ? '#ff4fd8' : f.spec.accent });
-            if (f.trail.length > 10) f.trail.shift();
+        if (f.stun > 0 || Math.abs(f.vx) > 290 || f.atkType === 'spec' || f.atkType === 'ult') {
+            f.trail.push({ x: f.x, y: f.y, col: f.ultReady ? '#facc15' : f.spec.col, life: 0.16 });
+            if (f.trail.length > 7) f.trail.shift();
         }
         for (let i = f.trail.length - 1; i >= 0; i--) {
             f.trail[i].life -= dt;
             if (f.trail[i].life <= 0) f.trail.splice(i, 1);
         }
 
-        if (f.x < -55 || f.x > 535 || f.y < -95 || f.y > 350) {
-            this.respawn(f);
+        const st = SMASH_STAGES[this.stageIdx];
+        const dropDown = (!f.isCpu && this.keys.down);
+        for (const pl of st.plats) {
+            if (!pl.solid && dropDown) continue;
+            const withinX = f.x + f.w * 0.36 > pl.x && f.x - f.w * 0.36 < pl.x + pl.w;
+            if (withinX && f.vy >= 0 && prevY + f.h / 2 <= pl.y + 8 && f.y + f.h / 2 >= pl.y) {
+                f.y = pl.y - f.h / 2; f.vy = 0; f.onGround = true; f.jumps = 2;
+                if (!wasGround) { f.squashX = 1.18; f.squashY = 0.84; }
+            }
         }
+        if (st.id === 'crt' || st.id === 'sky') {
+            const mpY = st.id === 'crt' ? 116 : 104;
+            const mpW = 64, mpX = this.movPlatX - mpW / 2;
+            const inMp = f.x + f.w * 0.36 > mpX && f.x - f.w * 0.36 < mpX + mpW;
+            if (!dropDown && inMp && f.vy >= 0 && prevY + f.h / 2 <= mpY + 8 && f.y + f.h / 2 >= mpY) {
+                f.y = mpY - f.h / 2; f.vy = 0; f.onGround = true; f.jumps = 2;
+            }
+        }
+        if (f.x < -48 || f.x > 528 || f.y > 325 || f.y < -125) this.respawn(f);
     },
 
     step(dt) {
         this.clock += dt;
         if (this.paused) return;
         this.shake = Math.max(0, this.shake - dt * 28);
+        if (this.ultBannerTimer > 0) this.ultBannerTimer = Math.max(0, this.ultBannerTimer - dt);
+        if (this.ultFlash > 0) this.ultFlash = Math.max(0, this.ultFlash - dt);
         if (this.comboTimer > 0) {
             this.comboTimer -= dt;
             if (this.comboTimer <= 0 && this.combo >= 2) { this.combo = 0; this.updateHud(); }
@@ -3544,16 +3695,17 @@ const CritterSmash = {
         this.p1.shielding = !!this.keys.shield && this.p1.onGround && this.p1.shield > 5;
         this.stepFighter(this.p1, dt, pDir);
 
-        // Difficulty-scaled AI rival
+        // Difficulty-scaled AI rival (VERY EASY -> INSANE)
         const df = SMASH_DIFF[this.diffKey] || SMASH_DIFF.NORMAL;
         const c = this.cpu, p = this.p1;
         let cDir = 0;
         const mainPl = SMASH_STAGES[this.stageIdx].plats[0];
         if (c.x < mainPl.x + 18) cDir = 1;
         else if (c.x > mainPl.x + mainPl.w - 18) cDir = -1;
-        else if (!c.heldItem && this.items.length && Math.random() < df.chaseItem) {
-            const itT = this.items[0];
-            cDir = (itT.x > c.x ? 1 : -1) * df.spdMult;
+        else if (this.coreItems.length && Math.random() < df.chaseItem) {
+            cDir = (this.coreItems[0].x > c.x ? 1 : -1) * df.spdMult;
+        } else if (!c.heldItem && this.items.length && Math.random() < df.chaseItem) {
+            cDir = (this.items[0].x > c.x ? 1 : -1) * df.spdMult;
         } else if (Math.abs(p.x - c.x) > 36) cDir = (p.x > c.x ? 1 : -1) * df.spdMult;
 
         if (c.y > 224 && c.vy > 35 && Math.random() < df.recover) {
@@ -3568,23 +3720,37 @@ const CritterSmash = {
         } else {
             c.shielding = false;
         }
-        if (dist < 48 && Math.abs(p.y - c.y) < 36 && c.atkCd <= 0 && Math.random() < dt * df.atkRate) {
+        if (c.ultReady && dist < 170 && c.atkCd <= 0 && Math.random() < dt * (df.atkRate * 0.45)) {
             c.face = p.x >= c.x ? 1 : -1;
-            this.attack(c, p, p.pct > 55 ? 'smash' : 'jab');
-        } else if (dist > 85 && dist < 240 && Math.abs(p.y - c.y) < 32 && c.atkCd <= 0 && Math.random() < dt * (df.atkRate * 0.28)) {
+            this.doSpecial(c, p);
+        } else if (dist < 48 && Math.abs(p.y - c.y) < 36 && c.atkCd <= 0 && Math.random() < dt * df.atkRate) {
+            c.face = p.x >= c.x ? 1 : -1;
+            this.attack(c, p, (this.diffKey !== 'VERY EASY' && p.pct > 55) ? 'smash' : 'jab');
+        } else if (dist > 85 && dist < 240 && Math.abs(p.y - c.y) < 32 && c.atkCd <= 0 && Math.random() < dt * (df.atkRate * 0.25)) {
             c.face = p.x >= c.x ? 1 : -1;
             this.doSpecial(c, p);
         }
         this.stepFighter(c, dt, cDir);
 
-        // Projectiles
+        // Projectiles (supports Bombs, Lasers, Boomerangs, Cryo Fans, Ultimates)
         for (let i = this.projs.length - 1; i >= 0; i--) {
             const pr = this.projs[i];
-            if (pr.isBomb) pr.vy += 520 * dt;
-            pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
             const target = pr.ownerCpu ? this.p1 : this.cpu;
             const owner = pr.ownerCpu ? this.cpu : this.p1;
-            const hitRad = pr.isBomb ? 28 : 20;
+            if (pr.isBomb) pr.vy += 520 * dt;
+            if (pr.isBoomerang) {
+                pr.age = (pr.age || 0) + dt;
+                if (pr.age > 0.42 && !pr.ret) pr.ret = true;
+                if (pr.ret) {
+                    const dx = owner.x - pr.x, dy = owner.y - pr.y;
+                    const len = Math.max(1, Math.hypot(dx, dy));
+                    pr.vx += ((dx / len) * 380 - pr.vx) * Math.min(1, dt * 8);
+                    pr.vy += ((dy / len) * 380 - pr.vy) * Math.min(1, dt * 8);
+                    if (len < 20) { this.projs.splice(i, 1); continue; }
+                }
+            }
+            pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
+            const hitRad = pr.isBomb ? 28 : (pr.isUlt ? 28 : 20);
             if (Math.hypot(target.x - pr.x, target.y - pr.y) < hitRad || (pr.isBomb && pr.life <= 0.02)) {
                 if (pr.isBomb) {
                     this.rings.push({ x: pr.x, y: pr.y, r: 8, maxR: 72, col: '#ff2a55', life: 0.36 });
@@ -3594,15 +3760,15 @@ const CritterSmash = {
                         this.applyHit(owner, target, pr.dmg, 205, 3.6, 0.30, '#ff2a55', true);
                     }
                 } else {
-                    this.applyHit(owner, target, pr.dmg, 120, 2.0, 0.16, pr.col, false);
+                    if (pr.isCryo) target.slowTimer = 2.6;
+                    this.applyHit(owner, target, pr.dmg, pr.isUlt ? 195 : 120, pr.isUlt ? 3.1 : 2.0, pr.isUlt ? 0.24 : 0.16, pr.col, !!pr.isUlt);
                 }
-                this.projs.splice(i, 1);
-                continue;
+                this.projs.splice(i, 1); continue;
             }
-            if (pr.life <= 0 || pr.x < -30 || pr.x > 510) this.projs.splice(i, 1);
+            if (pr.life <= 0 || pr.x < -30 || pr.x > 510 || pr.y > 320) this.projs.splice(i, 1);
         }
 
-        // Random Cyber Items (Sword, Hammer, Whip, Bomb, Battery Pack)
+        // 8 Cyber Weapon Items
         this.itemTimer -= dt;
         if (this.itemTimer <= 0 && this.items.length < 2) {
             const spec = SMASH_ITEMS[Math.floor(Math.random() * SMASH_ITEMS.length)];
@@ -3613,14 +3779,13 @@ const CritterSmash = {
                 reach: spec.reach, dmg: spec.dmg, kb: spec.kb, scale: spec.scale, icon: spec.icon,
                 x: spawnX, y: 18, vy: 120, landY: mainPl2.y - 10, life: 16
             });
-            this.itemTimer = 6.5 + Math.random() * 3.5;
+            this.itemTimer = 6.2 + Math.random() * 3.5;
         }
         for (let i = this.items.length - 1; i >= 0; i--) {
             const it = this.items[i];
             it.life -= dt;
             if (it.y < it.landY) it.y = Math.min(it.landY, it.y + it.vy * dt);
             if (it.life <= 0) { this.items.splice(i, 1); continue; }
-            let picked = false;
             for (const f of [this.p1, this.cpu]) {
                 if (Math.hypot(f.x - it.x, f.y - it.y) < 26) {
                     if (it.kind === 'heal') {
@@ -3635,63 +3800,86 @@ const CritterSmash = {
                         this.spawnFx(it.x, it.y, it.col, 10);
                         if (!f.isCpu) this.say(it.icon + ' Equipped ' + it.name + ' (' + it.uses + ' uses)!');
                     }
-                    this.sfx('spec');
-                    this.updateHud();
-                    this.items.splice(i, 1);
-                    picked = true;
+                    this.sfx('spec'); this.updateHud();
+                    this.items.splice(i, 1); break;
+                }
+            }
+        }
+
+        // Rare SUPER ITEM: OVERCLOCK CORE
+        this.coreTimer -= dt;
+        if (this.coreTimer <= 0 && this.coreItems.length < 1 && !this.p1.ultReady && !this.cpu.ultReady) {
+            const mainPl3 = SMASH_STAGES[this.stageIdx].plats[0];
+            this.coreItems.push({
+                x: mainPl3.x + 55 + Math.random() * Math.max(40, mainPl3.w - 110),
+                y: 22, vy: 58, landY: mainPl3.y - 16, life: 15
+            });
+            this.coreTimer = 22.0 + Math.random() * 10.0;
+            this.sfx('core');
+            this.say('⚡ RARE OVERCLOCK CORE SPAWNED! Grab it to unlock your ULTIMATE!');
+        }
+        for (let i = this.coreItems.length - 1; i >= 0; i--) {
+            const co = this.coreItems[i];
+            co.life -= dt;
+            if (co.y < co.landY) co.y = Math.min(co.landY, co.y + co.vy * dt);
+            if (co.life <= 0) { this.coreItems.splice(i, 1); continue; }
+            for (const f of [this.p1, this.cpu]) {
+                if (Math.hypot(f.x - co.x, f.y - co.y) < 28) {
+                    f.ultReady = true;
+                    f.pct = Math.max(0, f.pct - 15);
+                    this.spawnFx(co.x, co.y, '#facc15', 24);
+                    this.rings.push({ x: co.x, y: co.y, r: 8, maxR: 64, col: '#facc15', life: 0.44 });
+                    this.sfx('core'); this.updateHud();
+                    this.coreItems.splice(i, 1);
+                    if (!f.isCpu) this.say('⚡ OVERCLOCK READY! Press L / C to unleash ' + f.spec.ult + '!');
                     break;
                 }
             }
-            if (picked) continue;
         }
 
-        // Active stage-specific environmental mechanics
+        // Active stage-specific environmental mechanics (5 stages!)
         const stObj = SMASH_STAGES[this.stageIdx];
         this.envTimer -= dt;
         if (this.envActive > 0) this.envActive = Math.max(0, this.envActive - dt);
 
         if (stObj.id === 'crt') {
-            // Moving mini scan-pad + periodic Degauss Pulse nudging grounded fighters outward
             this.movPlatX = 240 + Math.sin(this.clock * 1.1) * 115;
             if (this.envTimer <= 0) {
-                this.envTimer = 7.5;
-                this.envActive = 0.65;
+                this.envTimer = 7.5; this.envActive = 0.65;
                 this.rings.push({ x: 240, y: 230, r: 12, maxR: 175, col: '#00f3ff', life: 0.55 });
-                [this.p1, this.cpu].forEach(f => {
-                    if (f && f.onGround) {
-                        const d = f.x >= 240 ? 1 : -1;
-                        f.vx += d * 175;
-                    }
-                });
+                [this.p1, this.cpu].forEach(f => { if (f && f.onGround) f.vx += (f.x >= 240 ? 1 : -1) * 175; });
                 this.sfx('spec');
             }
         } else if (stObj.id === 'fd') {
-            // Periodic Thermal Vent Updraft lifting fighters inside center floor grates
-            if (this.envTimer <= 0) {
-                this.envTimer = 6.8;
-                this.envActive = 2.6;
-            }
+            if (this.envTimer <= 0) { this.envTimer = 6.8; this.envActive = 2.6; }
             if (this.envActive > 0) {
-                [this.p1, this.cpu].forEach(f => {
-                    if (f && Math.abs(f.x - 240) < 62 && f.y > 95) {
-                        f.vy -= 520 * dt;
-                    }
-                });
+                [this.p1, this.cpu].forEach(f => { if (f && Math.abs(f.x - 240) < 62 && f.y > 95) f.vy -= 520 * dt; });
             }
-        } else {
-            // Desk Skyline: moving drone shuttle platform + periodic gentle AC cross-breeze
+        } else if (stObj.id === 'sky') {
             this.movPlatX = 240 + Math.sin(this.clock * 0.95) * 105;
-            if (this.envTimer <= 0) {
-                this.envTimer = 7.2;
-                this.envActive = 2.8;
-                this.envDir = Math.random() > 0.5 ? 1 : -1;
-            }
+            if (this.envTimer <= 0) { this.envTimer = 7.2; this.envActive = 2.8; this.envDir = Math.random() > 0.5 ? 1 : -1; }
             if (this.envActive > 0) {
+                [this.p1, this.cpu].forEach(f => { if (f && !f.onGround) f.vx += this.envDir * 155 * dt; });
+            }
+        } else if (stObj.id === 'vault') {
+            // Firewall Vault: telegraphed horizontal Laser Barrier sweep!
+            if (this.envTimer <= 0) {
+                this.envTimer = 7.4; this.envActive = 2.2;
+                this.vaultLaserY = 148 + Math.sin(this.clock) * 32;
+                this.sfx('spec');
+            }
+            if (this.envActive > 0 && this.envActive < 1.35) {
                 [this.p1, this.cpu].forEach(f => {
-                    if (f && !f.onGround) {
-                        f.vx += this.envDir * 155 * dt;
+                    if (f && Math.abs(f.y - this.vaultLaserY) < 16 && f.invuln <= 0 && !f.shielding) {
+                        this.applyHit(null, f, 8, 120, 1.5, 0.16, '#ff2a55', false);
                     }
                 });
+            }
+        } else if (stObj.id === 'dojo') {
+            // Neon Rooftop Dojo: gentle blossom wind drift
+            if (this.envTimer <= 0) { this.envTimer = 8.0; this.envActive = 3.0; this.envDir = Math.random() > 0.5 ? 1 : -1; }
+            if (this.envActive > 0) {
+                [this.p1, this.cpu].forEach(f => { if (f && !f.onGround) f.vx += this.envDir * 85 * dt; });
             }
         }
 
@@ -3699,7 +3887,7 @@ const CritterSmash = {
         this.orbTimer -= dt;
         if (this.orbTimer <= 0 && this.orbs.length < 1) {
             this.orbs.push({ x: 130 + Math.random() * 220, y: 20, vy: 55 });
-            this.orbTimer = 8.5;
+            this.orbTimer = 9.0;
         }
         for (let i = this.orbs.length - 1; i >= 0; i--) {
             const o = this.orbs[i]; o.y += o.vy * dt;
@@ -3719,133 +3907,289 @@ const CritterSmash = {
 
     drawFighter(f) {
         const x = this.ctx;
-        // Draw knockback/speed trail behind fighter
+        // Speed / Ultimate trail
         f.trail.forEach(tr => {
             x.save();
             x.globalAlpha = Math.max(0, tr.life * 2.5);
             x.fillStyle = tr.col;
-            x.beginPath(); x.arc(tr.x, tr.y, 9, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.ellipse(tr.x, tr.y, 12, 14, 0, 0, Math.PI * 2); x.fill();
             x.restore();
         });
 
         x.save();
+        if (f.invuln > 0 && Math.floor(this.clock * 14) % 2 === 0) x.globalAlpha = 0.52;
         x.translate(f.x, f.y);
-        if (f.invuln > 0 && Math.floor(this.clock * 14) % 2 === 0) x.globalAlpha = 0.45;
 
-        // Subtle squash & stretch
-        const sx = f.atkAnim > 0 ? 1.12 : (f.onGround && Math.abs(f.vx) > 20 ? 1.0 + Math.sin(this.clock * 18) * 0.05 : 0.96);
-        const sy = f.atkAnim > 0 ? 0.92 : (f.onGround && Math.abs(f.vx) > 20 ? 1.0 - Math.sin(this.clock * 18) * 0.05 : 1.04);
-        x.scale(f.face * sx, sy);
-
-        // Super aura
-        if (f.superReady) {
-            x.strokeStyle = '#facc15'; x.lineWidth = 2.5;
-            x.beginPath(); x.arc(0, 0, 23 + Math.sin(this.clock * 10) * 2, 0, Math.PI * 2); x.stroke();
-        }
-        // Shield bubble
-        if (f.shielding) {
-            x.fillStyle = 'rgba(56,189,248,0.22)';
-            x.strokeStyle = '#38bdf8'; x.lineWidth = 2;
-            x.beginPath(); x.arc(0, 0, 18 + (f.shield / 100) * 10, 0, Math.PI * 2); x.fill(); x.stroke();
+        // Ultimate Ready pulsing golden aura
+        if (f.ultReady) {
+            const pulse = 1 + Math.sin(this.clock * 12) * 0.16;
+            const ag = x.createRadialGradient(0, 0, 6, 0, 0, 27 * pulse);
+            ag.addColorStop(0, 'rgba(250,204,21,0.55)');
+            ag.addColorStop(0.6, 'rgba(255,0,160,0.22)');
+            ag.addColorStop(1, 'rgba(0,0,0,0)');
+            x.fillStyle = ag;
+            x.beginPath(); x.arc(0, 0, 27 * pulse, 0, Math.PI * 2); x.fill();
         }
 
-        // Tail for fox/cat/dog/wolf/shark
-        if (['fox', 'cat', 'dog', 'wolf', 'shark'].includes(f.spec.shape)) {
-            x.fillStyle = f.spec.accent;
-            x.beginPath();
-            x.moveTo(-12, 4); x.lineTo(-22, f.spec.shape === 'shark' ? -4 : -6); x.lineTo(-12, 10);
-            x.closePath(); x.fill();
-        }
+        // Flip facing + squash-and-stretch
+        x.scale(f.face * f.squashX, f.squashY);
 
-        // Animated legs
-        const legSwing = f.onGround && Math.abs(f.vx) > 20 ? Math.sin(this.clock * 18) * 5 : 0;
-        x.fillStyle = f.spec.accent;
-        x.fillRect(-8 + legSwing, 11, 6, 7);
-        x.fillRect(2 - legSwing, 11, 6, 7);
+        const bodyCol = f.hitFlash > 0 ? '#ffffff' : (f.slowTimer > 0 ? '#67e8f9' : f.spec.col);
+        const accCol  = f.hitFlash > 0 ? '#ffffff' : f.spec.accent;
+        const sh = f.spec.shape;
+        const legSwing = f.onGround ? Math.sin(f.stride) * 4.5 : 3;
 
-        // Body silhouette
-        x.fillStyle = f.hitFlash > 0 ? '#ffffff' : f.spec.col;
-        x.strokeStyle = f.spec.accent; x.lineWidth = 2;
-        x.beginPath();
-        if (['panda', 'bear', 'hamster', 'owl'].includes(f.spec.shape)) {
-            x.ellipse(0, 0, 14, 15, 0, 0, Math.PI * 2);
-        } else {
-            x.roundRect ? x.roundRect(-13, -13, 26, 26, 6) : x.rect(-13, -13, 26, 26);
-        }
-        x.fill(); x.stroke();
+        // Ground shadow
+        x.fillStyle = 'rgba(0,0,0,0.32)';
+        x.beginPath(); x.ellipse(0, 17, 13, 3.5, 0, 0, Math.PI * 2); x.fill();
 
-        // Distinct ears / fins / visor by species
-        x.fillStyle = f.hitFlash > 0 ? '#ffffff' : f.spec.accent;
-        if (f.spec.shape === 'bear' || f.spec.shape === 'panda' || f.spec.shape === 'hamster') {
-            x.beginPath(); x.arc(-9, -13, 5, 0, Math.PI * 2); x.arc(9, -13, 5, 0, Math.PI * 2); x.fill();
-        } else if (f.spec.shape === 'shark') {
-            x.beginPath(); x.moveTo(-4, -13); x.lineTo(2, -26); x.lineTo(8, -13); x.closePath(); x.fill();
-        } else if (f.spec.shape === 'owl') {
-            x.beginPath(); x.moveTo(-12, -11); x.lineTo(-9, -22); x.lineTo(-4, -13); x.fill();
-            x.beginPath(); x.moveTo(12, -11); x.lineTo(9, -22); x.lineTo(4, -13); x.fill();
-        } else {
-            x.beginPath(); x.moveTo(-11, -12); x.lineTo(-7, -24); x.lineTo(-2, -12); x.fill();
-            x.beginPath(); x.moveTo(11, -12); x.lineTo(7, -24); x.lineTo(2, -12); x.fill();
-        }
+        // Helper for cute animated paws/feet
+        const drawFeet = (col, r) => {
+            x.fillStyle = col;
+            x.beginPath(); x.ellipse(-5 + legSwing, 14, r, r * 0.65, 0, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.ellipse(5 - legSwing, 14, r, r * 0.65, 0, 0, Math.PI * 2); x.fill();
+        };
 
-        // Panda eye patch / Cyber visor
-        if (f.spec.shape === 'panda') {
+        if (sh === 'dog') {
+            // IGGY-BYTE: Boston terrier cyber pup (bat ears, tuxedo mask, stub tail, LED collar, snout)
+            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(-13, 6, 4, 3, -0.5, 0, Math.PI * 2); x.fill(); // stub tail
+            drawFeet('#e2e8f0', 4.5);
+            // Tuxedo body
+            x.fillStyle = '#0f172a'; x.beginPath(); x.roundRect(-11, -4, 22, 18, 7); x.fill();
+            x.fillStyle = '#f8fafc'; x.beginPath(); x.ellipse(2, 5, 6.5, 8, 0, 0, Math.PI * 2); x.fill();
+            // LED collar
+            x.strokeStyle = bodyCol; x.lineWidth = 2.6; x.beginPath(); x.moveTo(-9, -3); x.lineTo(9, -3); x.stroke();
+            x.fillStyle = accCol; x.beginPath(); x.arc(5, -2, 2.2, 0, Math.PI * 2); x.fill();
+            // Head + tall bat ears
+            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(0, -10, 11.5, 10, 0, 0, Math.PI * 2); x.fill();
+            [[-8, -17, -11, -28, -2, -19], [6, -17, 10, -28, 13, -15]].forEach(e => {
+                x.fillStyle = '#0f172a'; x.beginPath(); x.moveTo(e[0], e[1]); x.lineTo(e[2], e[3]); x.lineTo(e[4], e[5]); x.closePath(); x.fill();
+                x.fillStyle = accCol; x.beginPath(); x.moveTo(e[0]+1, e[1]-1); x.lineTo(e[2], e[3]+4); x.lineTo(e[4]-1, e[5]-1); x.closePath(); x.fill();
+            });
+            // White tuxedo snout & stripe
+            x.fillStyle = '#f8fafc';
+            x.beginPath(); x.ellipse(6, -7, 6.5, 4.8, 0, 0, Math.PI * 2); x.fill();
+            x.fillRect(0, -19, 3.2, 10);
+            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(10.5, -8, 2.3, 1.8, 0, 0, Math.PI * 2); x.fill(); // nose
+            x.fillStyle = bodyCol; x.beginPath(); x.arc(4, -12, 2.4, 0, Math.PI * 2); x.fill(); // cyber eye
+
+        } else if (sh === 'wolf') {
+            // BLIZZARD-BOLT: Arctic husky/wolf (fluffy tail, pointed ears, frost ruff, icy lightning visor)
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(-14, 2, 7, 10, -0.45, 0, Math.PI * 2); x.fill();
+            drawFeet('#38bdf8', 4.5);
+            x.fillStyle = bodyCol; x.beginPath(); x.roundRect(-11, -5, 22, 19, 8); x.fill();
+            // Fluffy frost neck ruff
+            x.fillStyle = '#ffffff';
+            for (let i = -8; i <= 8; i += 4) { x.beginPath(); x.arc(i, -3, 4.2, 0, Math.PI * 2); x.fill(); }
+            // Head + pointed ears
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(1, -11, 11.5, 9.5, 0, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.moveTo(-7, -17); x.lineTo(-9, -27); x.lineTo(-1, -18); x.closePath(); x.fill();
+            x.beginPath(); x.moveTo(2, -18); x.lineTo(7, -27); x.lineTo(10, -16); x.closePath(); x.fill();
+            // Pointed snout
+            x.fillStyle = '#f8fafc'; x.beginPath(); x.moveTo(8, -12); x.lineTo(17, -8); x.lineTo(8, -5); x.closePath(); x.fill();
+            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(16, -8.5, 2, 0, Math.PI * 2); x.fill();
+            // Icy lightning visor
+            x.fillStyle = accCol; x.fillRect(-2, -14.5, 11, 4);
+            x.fillStyle = '#facc15'; x.beginPath(); x.moveTo(-1, -14); x.lineTo(4, -12.5); x.lineTo(2, -10.5); x.closePath(); x.fill();
+
+        } else if (sh === 'cat') {
+            // GEDDY-SPAGHETTI: Golden-orange cat (curly noodle tail, pointed ears, whiskers, grin, bandana)
+            x.strokeStyle = accCol; x.lineWidth = 4; x.lineCap = 'round';
+            x.beginPath(); x.moveTo(-10, 8); x.bezierCurveTo(-20, 4, -18, -8, -11, -12); x.stroke();
+            drawFeet('#fb923c', 4.2);
+            x.fillStyle = bodyCol; x.beginPath(); x.roundRect(-11, -4, 22, 18, 8); x.fill();
+            // Warm bandana
+            x.fillStyle = '#ef4444'; x.beginPath(); x.moveTo(-10, -3); x.lineTo(10, -3); x.lineTo(2, 4); x.closePath(); x.fill();
+            // Head + ears
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(0, -11, 11, 9.5, 0, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.moveTo(-9, -15); x.lineTo(-10, -25); x.lineTo(-2, -18); x.closePath(); x.fill();
+            x.beginPath(); x.moveTo(2, -18); x.lineTo(9, -25); x.lineTo(10, -15); x.closePath(); x.fill();
+            // Tabby stripe + whiskers + playful grin
+            x.fillStyle = '#fef08a'; x.fillRect(-1, -19, 3, 5);
+            x.strokeStyle = '#fef9c3'; x.lineWidth = 1.2;
+            x.beginPath(); x.moveTo(8, -9); x.lineTo(16, -11); x.moveTo(8, -7); x.lineTo(16, -6); x.stroke();
+            x.fillStyle = '#1e1b4b'; x.beginPath(); x.arc(5, -12, 2.2, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = '#1e1b4b'; x.lineWidth = 1.4; x.beginPath(); x.arc(5, -7, 3.2, 0.1, Math.PI - 0.1); x.stroke();
+
+        } else if (sh === 'hamster') {
+            // HAMSTER-PLUMBER: Chubby hamster (round ears, puffy cheeks, peaked plumber cap, blue overalls)
+            drawFeet('#7c2d12', 4.5);
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(0, 2, 13.5, 13, 0, 0, Math.PI * 2); x.fill();
+            // Blue overalls & straps
+            x.fillStyle = '#2563eb'; x.beginPath(); x.roundRect(-11, 2, 22, 12, 4); x.fill();
+            x.fillRect(-8, -5, 3.5, 9); x.fillRect(4, -5, 3.5, 9);
+            x.fillStyle = '#facc15'; x.beginPath(); x.arc(-6.2, 3, 1.8, 0, Math.PI * 2); x.arc(5.8, 3, 1.8, 0, Math.PI * 2); x.fill();
+            // Head + round ears + puffy cheeks
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(0, -10, 12, 9.5, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#a16207'; x.beginPath(); x.arc(-9, -17, 4.2, 0, Math.PI * 2); x.arc(8, -17, 4.2, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#fde68a'; x.beginPath(); x.arc(7, -7, 5, 0, Math.PI * 2); x.fill();
+            // Peaked green plumber cap
+            x.fillStyle = accCol; x.beginPath(); x.ellipse(0, -16, 12, 6, 0, Math.PI, Math.PI * 2); x.fill();
+            x.fillRect(1, -17, 13, 3.5);
+            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(4, -11, 2.2, 0, Math.PI * 2); x.fill();
+
+        } else if (sh === 'bear') {
+            // BRAM-CORE: Armored cyber-bear (round ears, shoulder pauldrons, glowing chest reactor core)
+            drawFeet('#451a03', 5.5);
+            x.fillStyle = bodyCol; x.beginPath(); x.roundRect(-14, -6, 28, 21, 9); x.fill();
+            // Shoulder pauldrons
+            x.fillStyle = '#334155'; x.beginPath(); x.arc(-11, -3, 6, 0, Math.PI * 2); x.arc(11, -3, 6, 0, Math.PI * 2); x.fill();
+            // Glowing chest reactor core
+            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(2, 4, 6.2, 0, Math.PI * 2); x.fill();
+            x.fillStyle = accCol; x.beginPath(); x.arc(2, 4, 3.8, 0, Math.PI * 2); x.fill();
+            // Head + round ears
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(0, -13, 12, 10, 0, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.arc(-9, -20, 4.5, 0, Math.PI * 2); x.arc(9, -20, 4.5, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#fde68a'; x.beginPath(); x.ellipse(7, -10, 5.5, 4, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(11, -11, 2.2, 0, Math.PI * 2); x.fill();
+            x.fillStyle = accCol; x.fillRect(1, -16, 6, 3);
+
+        } else if (sh === 'hog') {
+            // SPIKE-NODE: Cyber hedgehog (sharp radiating dorsal quills, glow tips, pointed snout)
+            for (let qi = 0; qi < 5; qi++) {
+                const a = Math.PI * 0.65 + qi * 0.34;
+                x.fillStyle = qi % 2 === 0 ? bodyCol : '#7e22ce';
+                x.beginPath();
+                x.moveTo(-2, -6);
+                x.lineTo(Math.cos(a) * 23, Math.sin(a) * 19 - 8);
+                x.lineTo(-2 + Math.cos(a + 0.25) * 9, -6 + Math.sin(a + 0.25) * 9);
+                x.closePath(); x.fill();
+                x.fillStyle = accCol;
+                x.beginPath(); x.arc(Math.cos(a) * 22, Math.sin(a) * 18 - 8, 2.1, 0, Math.PI * 2); x.fill();
+            }
+            drawFeet('#ef4444', 4.5);
+            x.fillStyle = '#f8fafc'; x.beginPath(); x.ellipse(2, 3, 10, 11, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(2, -9, 10, 9.5, 0, 0, Math.PI * 2); x.fill();
+            // Pointed snout
+            x.fillStyle = '#fed7aa'; x.beginPath(); x.moveTo(8, -10); x.lineTo(17, -7); x.lineTo(8, -4); x.closePath(); x.fill();
+            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(16, -7.5, 1.8, 0, Math.PI * 2); x.fill();
+            x.fillStyle = accCol; x.fillRect(1, -13, 8, 3.5);
+
+        } else if (sh === 'fox') {
+            // NOVA-FOX: Sleek fox (tall dark-tipped ears, big fluffy white-tipped tail, star visor)
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(-15, 2, 10, 6.5, -0.35, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(-22, -1, 5, 4, -0.35, 0, Math.PI * 2); x.fill();
+            drawFeet('#1e293b', 4);
+            x.fillStyle = bodyCol; x.beginPath(); x.roundRect(-10, -4, 20, 18, 7); x.fill();
+            x.fillStyle = '#fff7ed'; x.beginPath(); x.ellipse(3, 5, 5.5, 7, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(1, -11, 10.5, 8.5, 0, 0, Math.PI * 2); x.fill();
+            // Tall dark-tipped ears
+            x.beginPath(); x.moveTo(-7, -16); x.lineTo(-9, -29); x.lineTo(0, -18); x.closePath(); x.fill();
+            x.beginPath(); x.moveTo(2, -18); x.lineTo(8, -29); x.lineTo(10, -16); x.closePath(); x.fill();
+            x.fillStyle = '#0f172a'; x.beginPath(); x.moveTo(-8, -25); x.lineTo(-9, -29); x.lineTo(-5, -24); x.closePath(); x.fill();
+            x.beginPath(); x.moveTo(6, -24); x.lineTo(8, -29); x.lineTo(9, -23); x.closePath(); x.fill();
+            // Snout & star visor glint
+            x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(8, -12); x.lineTo(17, -8); x.lineTo(8, -5); x.closePath(); x.fill();
+            x.fillStyle = accCol; x.fillRect(-1, -14, 10, 3.2);
+
+        } else if (sh === 'panda') {
+            // GLITCH-PANDA: Iconic panda (black ears, eye patches, white belly, RGB glitch slice)
+            drawFeet('#0f172a', 5);
+            x.fillStyle = '#0f172a'; x.beginPath(); x.roundRect(-13, -5, 26, 19, 9); x.fill();
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(1, 5, 9.5, 8.5, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(0, -12, 12.5, 10, 0, 0, Math.PI * 2); x.fill();
             x.fillStyle = '#0f172a';
-            x.beginPath(); x.ellipse(4, -4, 6, 4, 0, 0, Math.PI * 2); x.fill();
-        }
-        x.fillStyle = '#091124';
-        x.fillRect(0, -8, 11, 6);
-        x.fillStyle = f.spec.shape === 'owl' ? '#facc15' : '#ffffff';
-        x.fillRect(3, -7, 6, 4);
-        // Cheek blush
-        x.fillStyle = 'rgba(255,95,162,0.6)';
-        x.beginPath(); x.arc(2, 2, 2.5, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.arc(-9, -19, 4.8, 0, Math.PI * 2); x.arc(9, -19, 4.8, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.ellipse(4, -12, 4.2, 3.5, 0.25, 0, Math.PI * 2); x.fill();
+            x.fillStyle = accCol; x.beginPath(); x.arc(5, -12, 1.8, 0, Math.PI * 2); x.fill();
+            // Subtle RGB glitch slice
+            if (Math.sin(this.clock * 16) > 0.2) {
+                x.fillStyle = 'rgba(0,243,255,0.65)'; x.fillRect(-14, -8, 10, 2);
+                x.fillStyle = 'rgba(255,0,160,0.65)'; x.fillRect(6, -15, 10, 2);
+            }
 
-        // Visually draw wielded cyber item on fighter
+        } else if (sh === 'owl') {
+            // BYTE-OWL: Feathered owl (ear tufts, big golden/binary eyes, hooked beak, flapping wings, talons)
+            drawFeet('#f59e0b', 3.8);
+            const flap = f.onGround ? 0 : Math.sin(this.clock * 22) * 5;
+            x.fillStyle = '#4338ca';
+            x.beginPath(); x.ellipse(-10, 2 - flap, 7, 11, 0.35, 0, Math.PI * 2); x.fill();
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(0, -2, 12.5, 15, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#e0e7ff'; x.beginPath(); x.ellipse(2, 4, 7.5, 8.5, 0, 0, Math.PI * 2); x.fill();
+            // Ear tufts
+            x.fillStyle = bodyCol;
+            x.beginPath(); x.moveTo(-8, -14); x.lineTo(-11, -24); x.lineTo(-2, -16); x.closePath(); x.fill();
+            x.beginPath(); x.moveTo(2, -16); x.lineTo(9, -24); x.lineTo(10, -14); x.closePath(); x.fill();
+            // Big glowing eyes & hooked beak
+            x.fillStyle = '#facc15'; x.beginPath(); x.arc(-1, -10, 4.2, 0, Math.PI * 2); x.arc(7, -10, 4.2, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(0, -10, 2, 0, Math.PI * 2); x.arc(8, -10, 2, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#fb923c'; x.beginPath(); x.moveTo(3, -8); x.lineTo(10, -5); x.lineTo(3, -3); x.closePath(); x.fill();
+
+        } else {
+            // VOLT-SHARK: Cyber-shark (tall dorsal fin, forked tail fin, toothy grin, glowing cyan gill slits)
+            x.fillStyle = bodyCol;
+            x.beginPath(); x.moveTo(-10, 3); x.lineTo(-23, -7); x.lineTo(-17, 3); x.lineTo(-23, 12); x.closePath(); x.fill(); // tail
+            x.beginPath(); x.moveTo(-4, -14); x.lineTo(-9, -28); x.lineTo(6, -15); x.closePath(); x.fill(); // dorsal fin
+            drawFeet('#0369a1', 4.5);
+            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(1, -2, 13.5, 14.5, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#e0f2fe'; x.beginPath(); x.ellipse(4, 3, 8.5, 9, 0, 0, Math.PI * 2); x.fill();
+            // Glowing gill slits
+            x.strokeStyle = accCol; x.lineWidth = 2;
+            for (let g = 0; g < 3; g++) {
+                x.beginPath(); x.moveTo(-5 + g * 3, -5); x.lineTo(-6 + g * 3, 2); x.stroke();
+            }
+            // Toothy grin & eye
+            x.fillStyle = '#0f172a'; x.beginPath(); x.roundRect(4, -9, 10, 5, 2); x.fill();
+            x.fillStyle = '#ffffff';
+            for (let t = 5; t < 13; t += 3) { x.beginPath(); x.moveTo(t, -9); x.lineTo(t+1.5, -5.5); x.lineTo(t+3, -9); x.fill(); }
+            x.fillStyle = accCol; x.beginPath(); x.arc(5, -13, 2.3, 0, Math.PI * 2); x.fill();
+        }
+
+        // Held weapon item visual right beside fighter
         if (f.heldItem) {
-            const hk = f.heldItem.kind;
+            const hi = f.heldItem;
+            const swing = f.atkAnim > 0 ? 0.85 : -0.25;
             x.save();
-            const swingAng = f.atkAnim > 0 ? 0.65 : -0.35;
-            x.translate(10, 0);
-            x.rotate(swingAng);
-            if (hk === 'sword') {
-                x.fillStyle = '#00f3ff'; x.fillRect(0, -2, 28, 4);
-                x.fillStyle = '#e0f2fe'; x.fillRect(2, -1, 24, 2);
-                x.fillStyle = '#475569'; x.fillRect(-4, -5, 5, 10);
-            } else if (hk === 'hammer') {
-                x.fillStyle = '#64748b'; x.fillRect(0, -2, 22, 4);
-                x.fillStyle = '#facc15'; x.fillRect(18, -9, 10, 18);
-                x.strokeStyle = '#ffffff'; x.lineWidth = 1; x.strokeRect(18, -9, 10, 18);
-            } else if (hk === 'whip') {
-                x.strokeStyle = '#39ff14'; x.lineWidth = 3;
-                x.beginPath(); x.moveTo(0, 0);
-                x.quadraticCurveTo(18, -10, f.atkAnim > 0 ? 48 : 26, 2);
-                x.stroke();
-            } else if (hk === 'bomb') {
-                x.fillStyle = '#1f2937'; x.beginPath(); x.arc(8, -2, 6, 0, Math.PI * 2); x.fill();
-                x.fillStyle = '#ff2a55'; x.beginPath(); x.arc(10, -7, 2.5, 0, Math.PI * 2); x.fill();
+            x.translate(12, 0);
+            x.rotate(swing);
+            if (hi.kind === 'sword') {
+                x.fillStyle = '#334155'; x.fillRect(-2, -3, 6, 6);
+                x.fillStyle = hi.col; x.fillRect(4, -2, 22, 4);
+            } else if (hi.kind === 'hammer') {
+                x.fillStyle = '#92400e'; x.fillRect(-2, -2, 18, 4);
+                x.fillStyle = hi.col; x.fillRect(14, -8, 10, 16);
+            } else if (hi.kind === 'whip') {
+                x.strokeStyle = hi.col; x.lineWidth = 2.6;
+                x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(14, -10, 26, 2); x.stroke();
+            } else if (hi.kind === 'blaster') {
+                x.fillStyle = '#0f172a'; x.fillRect(0, -4, 15, 7);
+                x.fillStyle = hi.col; x.fillRect(12, -2, 6, 3);
+            } else if (hi.kind === 'boomerang') {
+                x.strokeStyle = hi.col; x.lineWidth = 4;
+                x.beginPath(); x.moveTo(2, -7); x.lineTo(10, 0); x.lineTo(2, 7); x.stroke();
+            } else if (hi.kind === 'cryofan') {
+                x.fillStyle = hi.col; x.beginPath(); x.arc(8, 0, 7, 0, Math.PI * 2); x.fill();
+            } else if (hi.kind === 'bomb') {
+                x.fillStyle = '#1e293b'; x.beginPath(); x.arc(7, 0, 6, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#ff2a55'; x.beginPath(); x.arc(7, -6, 2.5, 0, Math.PI * 2); x.fill();
             }
             x.restore();
         }
 
-        // Animated attack arm / slash arc
+        // Melee slash / attack arc
         if (f.atkAnim > 0) {
-            const big = f.atkType === 'smash' || f.atkType === 'jab2' || f.atkType === 'spec';
-            x.fillStyle = big ? 'rgba(255,0,160,0.55)' : 'rgba(57,255,20,0.48)';
-            x.beginPath();
-            x.arc(16, -2, big ? 28 : 20, -1.15, 1.15);
-            x.fill();
+            const isSmash = (f.atkType === 'smash' || (f.atkType || '').startsWith('item_') || f.atkType === 'ult');
+            x.strokeStyle = f.atkType === 'ult' ? '#facc15' : (f.atkType === 'rec' ? '#facc15' : (isSmash ? '#ff00a0' : '#39ff14'));
+            x.lineWidth = isSmash ? 6 : 4;
+            x.beginPath(); x.arc(16, 0, isSmash ? 24 : 18, -1.1, 1.1); x.stroke();
         }
         x.restore();
 
-        // Unflipped overhead tag & color-scaled %
-        x.save();
-        x.font = 'bold 9px monospace'; x.textAlign = 'center';
+        // Shield bubble
+        if (f.shielding && f.shield > 0) {
+            const r = 10 + (f.shield / 100) * 16;
+            x.fillStyle = f.isCpu ? 'rgba(255,79,216,0.22)' : 'rgba(56,189,248,0.24)';
+            x.strokeStyle = f.isCpu ? '#ff4fd8' : '#38bdf8';
+            x.lineWidth = 2;
+            x.beginPath(); x.arc(f.x, f.y, r, 0, Math.PI * 2); x.fill(); x.stroke();
+        }
+
+        // Floating damage tag
         x.fillStyle = f.isCpu ? '#ff4fd8' : '#39ff14';
-        x.fillText(f.isCpu ? 'CPU' : 'P1', f.x, f.y - 34);
+        x.font = 'bold 9px monospace'; x.textAlign = 'center';
+        x.fillText(f.isCpu ? 'CPU' : 'P1', f.x, f.y - 31);
         x.fillStyle = this.pctColor(f.pct);
-        x.fillText(Math.round(f.pct) + '%', f.x, f.y - 24);
-        x.restore();
+        x.fillText(Math.round(f.pct) + '%', f.x, f.y - 21);
     },
 
     draw() {
@@ -3856,7 +4200,6 @@ const CritterSmash = {
             x.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
         }
 
-        // Parallax cyber backdrop
         const gr = x.createLinearGradient(0, 0, 0, H);
         gr.addColorStop(0, st.bgTop); gr.addColorStop(1, st.bgBot);
         x.fillStyle = gr; x.fillRect(-12, -12, W + 24, H + 24);
@@ -3866,110 +4209,53 @@ const CritterSmash = {
         for (let gx = -scroll; gx < W; gx += 40) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
         for (let gy = 0; gy < H; gy += 40) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
 
-        // Stage-specific rich, layered parallax background artwork (crisp foreground readability)
         if (st.id === 'crt') {
-            // CRT BATTLEGROUND: Radial cyan/magenta backlight, spotlight beams, arcade row, pulsing speaker towers, phosphor dust
             const backL = x.createRadialGradient(W * 0.25, H * 0.35, 10, W * 0.25, H * 0.35, 220);
             backL.addColorStop(0, 'rgba(0,243,255,0.22)'); backL.addColorStop(1, 'rgba(0,0,0,0)');
             x.fillStyle = backL; x.fillRect(0, 0, W, H);
             const backR = x.createRadialGradient(W * 0.78, H * 0.32, 10, W * 0.78, H * 0.32, 220);
             backR.addColorStop(0, 'rgba(255,0,160,0.20)'); backR.addColorStop(1, 'rgba(0,0,0,0)');
             x.fillStyle = backR; x.fillRect(0, 0, W, H);
-
-            // Diagonal holographic spotlight beams sweeping gently across arena
-            x.save();
             const sway = Math.sin(this.clock * 0.7) * 28;
             x.fillStyle = 'rgba(0,243,255,0.06)';
             x.beginPath(); x.moveTo(60, 0); x.lineTo(135, 0); x.lineTo(250 + sway, H); x.lineTo(120 + sway, H); x.closePath(); x.fill();
             x.fillStyle = 'rgba(255,0,160,0.06)';
             x.beginPath(); x.moveTo(345, 0); x.lineTo(420, 0); x.lineTo(360 - sway, H); x.lineTo(230 - sway, H); x.closePath(); x.fill();
-            x.restore();
-
-            // Perspective ceiling & floor grid lines
-            x.strokeStyle = 'rgba(0,243,255,0.12)'; x.lineWidth = 1;
-            for (let pi = -4; pi <= 4; pi++) {
-                x.beginPath(); x.moveTo(W / 2 + pi * 24, 150); x.lineTo(W / 2 + pi * 78, H); x.stroke();
-            }
-
-            // Layered retro arcade cabinet silhouettes with lit marquees, screens & joystick glints
             const cabCols = ['#00f3ff', '#ff00a0', '#39ff14', '#facc15', '#a855f7'];
             for (let ai = 0; ai < 5; ai++) {
-                const ax = 66 + ai * 72;
-                const ay = 136 + (ai % 2) * 10;
-                const ac = cabCols[ai];
-                x.fillStyle = 'rgba(13, 10, 34, 0.85)';
-                x.fillRect(ax, ay, 48, H - ay);
-                x.strokeStyle = 'rgba(148,163,184,0.16)'; x.lineWidth = 1; x.strokeRect(ax, ay, 48, H - ay);
-                // Glowing top marquee
-                x.fillStyle = ac; x.globalAlpha = 0.65;
-                x.fillRect(ax + 4, ay + 5, 40, 8);
-                x.globalAlpha = 0.25;
-                x.fillRect(ax + 6, ay + 18, 36, 26);
-                x.globalAlpha = 0.9;
-                // Tiny CRT screen glint & joystick knob
-                x.fillStyle = ac; x.fillRect(ax + 12, ay + 50, 4, 4);
-                x.fillStyle = '#ffffff'; x.fillRect(ax + 26, ay + 50, 3, 3);
-                x.fillRect(ax + 32, ay + 50, 3, 3);
-                x.globalAlpha = 1;
+                const ax = 66 + ai * 72, ay = 136 + (ai % 2) * 10, ac = cabCols[ai];
+                x.fillStyle = 'rgba(13, 10, 34, 0.85)'; x.fillRect(ax, ay, 48, H - ay);
+                x.strokeStyle = 'rgba(148,163,184,0.16)'; x.strokeRect(ax, ay, 48, H - ay);
+                x.fillStyle = ac; x.globalAlpha = 0.65; x.fillRect(ax + 4, ay + 5, 40, 8);
+                x.globalAlpha = 0.25; x.fillRect(ax + 6, ay + 18, 36, 26); x.globalAlpha = 1;
             }
-
-            // Side subwoofer/speaker towers that subtly pulse
             const bass = 1 + Math.abs(Math.sin(this.clock * 4.5)) * 0.14;
             [6, W - 44].forEach(sx => {
                 x.fillStyle = '#0c0b20'; x.fillRect(sx, 100, 38, 175);
                 x.strokeStyle = 'rgba(0,243,255,0.28)'; x.lineWidth = 1.5; x.strokeRect(sx, 100, 38, 175);
                 [140, 200].forEach(cy => {
-                    x.fillStyle = '#191636';
-                    x.beginPath(); x.arc(sx + 19, cy, 13 * bass, 0, Math.PI * 2); x.fill();
-                    x.strokeStyle = '#ff00a0'; x.lineWidth = 1.4;
-                    x.beginPath(); x.arc(sx + 19, cy, 8 * bass, 0, Math.PI * 2); x.stroke();
+                    x.fillStyle = '#191636'; x.beginPath(); x.arc(sx + 19, cy, 13 * bass, 0, Math.PI * 2); x.fill();
+                    x.strokeStyle = '#ff00a0'; x.beginPath(); x.arc(sx + 19, cy, 8 * bass, 0, Math.PI * 2); x.stroke();
                 });
             });
-
-            // Floating glowing circuit traces & phosphor dust motes
-            x.strokeStyle = 'rgba(0,243,255,0.18)'; x.lineWidth = 1.2;
-            x.beginPath(); x.moveTo(48, 62); x.lineTo(130, 62); x.lineTo(156, 86); x.stroke();
-            x.beginPath(); x.moveTo(432, 54); x.lineTo(352, 54); x.lineTo(324, 78); x.stroke();
-            for (let di = 0; di < 14; di++) {
-                const dx = (di * 47 + this.clock * (8 + (di % 3) * 4)) % W;
-                const dy = (di * 31 + Math.sin(this.clock * 1.4 + di) * 14) % 190 + 18;
-                x.fillStyle = di % 2 === 0 ? 'rgba(0,243,255,0.45)' : 'rgba(255,0,160,0.40)';
-                x.fillRect(dx, dy, 2, 2);
-            }
-            // Faint CRT scanlines
             x.fillStyle = 'rgba(0,0,0,0.12)';
             for (let sy = 0; sy < H; sy += 4) x.fillRect(0, sy, W, 1);
 
         } else if (st.id === 'fd') {
-            // SERVER STACK FD: Full datacenter depth, blinking LED racks, arched fiber cables, volumetric light shafts
             [96, 240, 384].forEach(lx => {
                 const lg = x.createLinearGradient(lx, 0, lx, H);
-                lg.addColorStop(0, 'rgba(0,243,255,0.16)');
-                lg.addColorStop(0.65, 'rgba(57,255,20,0.05)');
-                lg.addColorStop(1, 'rgba(0,0,0,0)');
-                x.fillStyle = lg;
-                x.beginPath(); x.moveTo(lx - 22, 0); x.lineTo(lx + 22, 0); x.lineTo(lx + 54, H); x.lineTo(lx - 54, H); x.closePath(); x.fill();
+                lg.addColorStop(0, 'rgba(0,243,255,0.16)'); lg.addColorStop(0.65, 'rgba(57,255,20,0.05)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+                x.fillStyle = lg; x.beginPath(); x.moveTo(lx - 22, 0); x.lineTo(lx + 22, 0); x.lineTo(lx + 54, H); x.lineTo(lx - 54, H); x.closePath(); x.fill();
             });
-
-            // Overhead curved fiber cable trays arching across upper frame
-            x.save();
-            const cableCols = ['#00f3ff', '#39ff14', '#facc15'];
             for (let ci = 0; ci < 3; ci++) {
-                x.strokeStyle = cableCols[ci]; x.globalAlpha = 0.28; x.lineWidth = 2;
-                x.beginPath();
-                x.moveTo(0, 18 + ci * 10);
-                x.quadraticCurveTo(W / 2, 68 + ci * 14, W, 18 + ci * 10);
-                x.stroke();
+                x.strokeStyle = ['#00f3ff', '#39ff14', '#facc15'][ci]; x.globalAlpha = 0.28; x.lineWidth = 2;
+                x.beginPath(); x.moveTo(0, 18 + ci * 10); x.quadraticCurveTo(W / 2, 68 + ci * 14, W, 18 + ci * 10); x.stroke();
             }
-            x.restore();
-
-            // Layered tall server rack towers with multi-color blinking LED matrices
+            x.globalAlpha = 1;
             for (let ri = 0; ri < 8; ri++) {
-                const rx = 8 + ri * 59;
-                const ry = 68 + (ri % 2) * 14;
-                x.fillStyle = 'rgba(3, 18, 28, 0.88)';
-                x.fillRect(rx, ry, 50, H - ry);
-                x.strokeStyle = 'rgba(57,255,20,0.22)'; x.lineWidth = 1; x.strokeRect(rx, ry, 50, H - ry);
+                const rx = 8 + ri * 59, ry = 68 + (ri % 2) * 14;
+                x.fillStyle = 'rgba(3, 18, 28, 0.88)'; x.fillRect(rx, ry, 50, H - ry);
+                x.strokeStyle = 'rgba(57,255,20,0.22)'; x.strokeRect(rx, ry, 50, H - ry);
                 for (let li = 0; li < 8; li++) {
                     const rowY = ry + 10 + li * 22;
                     x.fillStyle = 'rgba(15, 36, 48, 0.9)'; x.fillRect(rx + 4, rowY, 42, 12);
@@ -3978,174 +4264,200 @@ const CritterSmash = {
                     x.fillRect(rx + 7, rowY + 4, 4, 4);
                     x.fillStyle = (Math.sin(this.clock * 3.1 + ri + li) > 0) ? '#00f3ff' : '#0c4a6e';
                     x.fillRect(rx + 14, rowY + 4, 4, 4);
-                    x.fillStyle = 'rgba(0,243,255,0.26)';
-                    x.fillRect(rx + 22, rowY + 4, 20, 4);
+                    x.fillStyle = 'rgba(0,243,255,0.26)'; x.fillRect(rx + 22, rowY + 4, 20, 4);
                 }
             }
 
-        } else {
-            // DESK SKYLINE: Twilight synthwave sky, segmented glowing sun, stars, layered city window towers, drifting drones
+        } else if (st.id === 'sky') {
             const sky = x.createLinearGradient(0, 0, 0, H);
-            sky.addColorStop(0, '#090424');
-            sky.addColorStop(0.42, '#280d54');
-            sky.addColorStop(0.72, '#831843');
-            sky.addColorStop(1, '#fb7185');
+            sky.addColorStop(0, '#090424'); sky.addColorStop(0.42, '#280d54'); sky.addColorStop(0.72, '#831843'); sky.addColorStop(1, '#fb7185');
             x.fillStyle = sky; x.fillRect(-12, -12, W + 24, H + 24);
-
-            // Twinkling starfield
             for (let si = 0; si < 26; si++) {
-                const sx = (si * 79) % W, sy = (si * 29) % 120 + 6;
                 const tw = 0.35 + Math.abs(Math.sin(this.clock * 2.5 + si)) * 0.65;
                 x.fillStyle = 'rgba(255,255,255,' + tw.toFixed(2) + ')';
-                x.fillRect(sx, sy, si % 4 === 0 ? 2 : 1.5, si % 4 === 0 ? 2 : 1.5);
+                x.fillRect((si * 79) % W, (si * 29) % 120 + 6, si % 4 === 0 ? 2 : 1.5, si % 4 === 0 ? 2 : 1.5);
             }
-
-            // Glowing segmented retro synthwave sun
-            x.save();
-            const sunY = 178, sunR = 62;
-            const sg = x.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
+            const sg = x.createLinearGradient(0, 116, 0, 240);
             sg.addColorStop(0, '#fde047'); sg.addColorStop(0.55, '#fb923c'); sg.addColorStop(1, '#ec4899');
-            x.fillStyle = sg;
-            x.beginPath(); x.arc(W / 2, sunY, sunR, 0, Math.PI * 2); x.fill();
-            // Horizontal slice bands cutting through lower half of sun
-            x.fillStyle = '#4c1d6e';
-            for (let band = 0; band < 5; band++) {
-                const by = sunY + 4 + band * 11;
-                x.fillRect(W / 2 - sunR - 2, by, sunR * 2 + 4, 2 + band * 0.9);
-            }
-            x.restore();
-
-            // Drifting clouds & distant cyber-drone lights
-            const cloudOff = (this.clock * 9) % (W + 140);
-            x.fillStyle = 'rgba(253, 186, 116, 0.14)';
-            x.beginPath(); x.ellipse(cloudOff - 70, 62, 58, 12, 0, 0, Math.PI * 2); x.fill();
-            x.beginPath(); x.ellipse(((cloudOff + 250) % (W + 140)) - 70, 92, 46, 10, 0, 0, Math.PI * 2); x.fill();
-            // Tiny glowing distant drone shuttle lights
-            const drX = (this.clock * 32) % (W + 40) - 20;
-            x.fillStyle = '#00f3ff'; x.fillRect(drX, 74, 5, 2);
-            x.fillStyle = '#ff00a0'; x.fillRect(W - drX, 112, 5, 2);
-
-            // Layered city skyline silhouettes with lit pixel window grids
-            for (let bi = 0; bi < 12; bi++) {
-                const bh = 62 + ((bi * 43 + 19) % 86);
-                const bx = bi * 42 - 8;
-                const bw = 38;
-                x.fillStyle = bi % 2 === 0 ? '#0d0b28' : '#16113b';
-                x.fillRect(bx, H - bh, bw, bh);
-                x.fillStyle = 'rgba(250,204,21,0.34)';
-                for (let wy = H - bh + 8; wy < H - 14; wy += 10) {
-                    if ((bi + wy) % 3 !== 0) x.fillRect(bx + 6, wy, 4, 4);
-                    if ((bi * 2 + wy) % 4 !== 0) x.fillRect(bx + 16, wy, 4, 4);
-                    if ((bi + wy) % 5 !== 0) x.fillRect(bx + 26, wy, 4, 4);
+            x.fillStyle = sg; x.beginPath(); x.arc(W / 2, 178, 62, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#280d54';
+            for (let bi = 0; bi < 5; bi++) x.fillRect(W / 2 - 66, 176 + bi * 11, 132, 3 + bi);
+            for (let bi = 0; bi < 10; bi++) {
+                const bx = bi * 50, bh = 55 + ((bi * 37) % 85);
+                x.fillStyle = '#0f0826'; x.fillRect(bx, H - bh, 46, bh);
+                x.fillStyle = 'rgba(250,204,21,0.35)';
+                for (let wy = H - bh + 8; wy < H - 10; wy += 12) {
+                    x.fillRect(bx + 6, wy, 6, 4); x.fillRect(bx + 20, wy, 6, 4); x.fillRect(bx + 34, wy, 6, 4);
                 }
             }
 
-            // Reflective neon grid horizon strip
-            x.strokeStyle = 'rgba(244,114,182,0.35)'; x.lineWidth = 1.2;
-            x.beginPath(); x.moveTo(0, H - 18); x.lineTo(W, H - 18); x.stroke();
-            x.beginPath(); x.moveTo(0, H - 8); x.lineTo(W, H - 8); x.stroke();
+        } else if (st.id === 'vault') {
+            // FIREWALL VAULT: Towering vault door, rotating spotlights, hex shield barrier, laser sweep
+            const vg = x.createRadialGradient(W / 2, 130, 16, W / 2, 130, 210);
+            vg.addColorStop(0, 'rgba(255,42,85,0.28)'); vg.addColorStop(1, 'rgba(0,0,0,0)');
+            x.fillStyle = vg; x.fillRect(0, 0, W, H);
+            // Vault door rings
+            x.strokeStyle = 'rgba(250,204,21,0.28)'; x.lineWidth = 4;
+            x.beginPath(); x.arc(W / 2, 140, 88, 0, Math.PI * 2); x.stroke();
+            x.strokeStyle = 'rgba(255,42,85,0.38)'; x.lineWidth = 2;
+            x.beginPath(); x.arc(W / 2, 140, 68, this.clock * 0.4, this.clock * 0.4 + Math.PI * 1.4); x.stroke();
+            // Hex shield cells
+            x.strokeStyle = 'rgba(255,42,85,0.16)'; x.lineWidth = 1.2;
+            for (let hx = 40; hx < W; hx += 60) {
+                for (let hy = 40; hy < 220; hy += 52) {
+                    x.beginPath();
+                    for (let k = 0; k < 6; k++) {
+                        const a = (k / 6) * Math.PI * 2;
+                        const px = hx + Math.cos(a) * 16, py = hy + Math.sin(a) * 16;
+                        if (k === 0) x.moveTo(px, py); else x.lineTo(px, py);
+                    }
+                    x.closePath(); x.stroke();
+                }
+            }
+            // Rotating warning spotlights
+            const sp = Math.sin(this.clock * 1.2) * 120;
+            x.fillStyle = 'rgba(255,42,85,0.08)';
+            x.beginPath(); x.moveTo(20, 0); x.lineTo(50, 0); x.lineTo(240 + sp, H); x.lineTo(140 + sp, H); x.closePath(); x.fill();
+            x.beginPath(); x.moveTo(W - 20, 0); x.lineTo(W - 50, 0); x.lineTo(240 - sp, H); x.lineTo(340 - sp, H); x.closePath(); x.fill();
+
+        } else {
+            // NEON ROOFTOP DOJO: Twilight lantern glow, curved pagoda skyline, cyber bamboo, rain streaks & petals
+            const dg = x.createLinearGradient(0, 0, 0, H);
+            dg.addColorStop(0, '#0b0624'); dg.addColorStop(0.55, '#2b0f45'); dg.addColorStop(1, '#581c87');
+            x.fillStyle = dg; x.fillRect(-12, -12, W + 24, H + 24);
+            // Glowing moon
+            x.fillStyle = 'rgba(254,240,138,0.92)'; x.beginPath(); x.arc(W * 0.76, 68, 30, 0, Math.PI * 2); x.fill();
+            x.fillStyle = 'rgba(244,114,182,0.16)'; x.beginPath(); x.arc(W * 0.76, 68, 52, 0, Math.PI * 2); x.fill();
+            // Pagoda silhouettes
+            [115, 240, 365].forEach((px, pi) => {
+                const py = 128 + (pi === 1 ? -18 : 10);
+                x.fillStyle = '#0f0720'; x.fillRect(px - 24, py, 48, H - py);
+                for (let tier = 0; tier < 3; tier++) {
+                    const ty = py + tier * 24;
+                    x.beginPath(); x.moveTo(px - 40 + tier * 3, ty); x.lineTo(px, ty - 12); x.lineTo(px + 40 - tier * 3, ty); x.closePath(); x.fill();
+                }
+                // Warm hanging lanterns
+                x.fillStyle = '#fb7185'; x.beginPath(); x.arc(px - 28, py + 12, 4, 0, Math.PI * 2); x.arc(px + 28, py + 12, 4, 0, Math.PI * 2); x.fill();
+            });
+            // Cyber bamboo posts
+            x.strokeStyle = 'rgba(52,211,153,0.35)'; x.lineWidth = 4;
+            [24, 46, W - 24, W - 46].forEach(bx => { x.beginPath(); x.moveTo(bx, 20); x.lineTo(bx, H); x.stroke(); });
+            // Gentle rain streaks + drifting blossom petals
+            x.strokeStyle = 'rgba(186,230,253,0.18)'; x.lineWidth = 1;
+            for (let ri = 0; ri < 18; ri++) {
+                const rx = (ri * 37 + this.clock * 90) % W, ry = (ri * 53 + this.clock * 230) % H;
+                x.beginPath(); x.moveTo(rx, ry); x.lineTo(rx - 4, ry + 12); x.stroke();
+            }
+            for (let pi = 0; pi < 10; pi++) {
+                const px = (pi * 59 + this.clock * 28) % W;
+                const py = (pi * 41 + this.clock * 22 + Math.sin(this.clock * 2 + pi) * 12) % H;
+                x.fillStyle = 'rgba(249,168,212,0.78)'; x.beginPath(); x.ellipse(px, py, 3, 1.8, this.clock + pi, 0, Math.PI * 2); x.fill();
+            }
         }
 
-        // Detailed beveled stage platforms with steel trusses, rivets & LED underglow
+        // Stage platforms
         st.plats.forEach(pl => {
-            x.fillStyle = pl.solid ? '#15122f' : 'rgba(0,243,255,0.18)';
-            x.fillRect(pl.x, pl.y, pl.w, pl.h);
-            // Glowing top edge strip
-            x.fillStyle = pl.solid ? st.edge : st.platEdge;
-            x.fillRect(pl.x, pl.y, pl.w, 3);
-            x.strokeStyle = pl.solid ? st.edge : st.platEdge;
-            x.lineWidth = 1.8; x.strokeRect(pl.x, pl.y, pl.w, pl.h);
-            // Metallic rivets
-            x.fillStyle = 'rgba(255,255,255,0.45)';
-            for (let rvx = pl.x + 12; rvx < pl.x + pl.w - 8; rvx += 28) {
-                x.fillRect(rvx, pl.y + pl.h / 2 - 1, 3, 3);
-            }
+            const pCol = pl.solid ? st.edge : st.platEdge;
             if (pl.solid) {
-                // Steel under-deck keel + diagonal trusses + soft underglow
-                x.fillStyle = '#09071a';
-                x.beginPath();
-                x.moveTo(pl.x + 22, pl.y + pl.h);
-                x.lineTo(pl.x + pl.w - 22, pl.y + pl.h);
-                x.lineTo(pl.x + pl.w / 2, pl.y + pl.h + 30);
+                x.fillStyle = '#070b18'; x.fillRect(pl.x, pl.y, pl.w, pl.h);
+                x.fillStyle = '#0f172a'; x.beginPath();
+                x.moveTo(pl.x + 14, pl.y + pl.h); x.lineTo(pl.x + pl.w - 14, pl.y + pl.h); x.lineTo(pl.x + pl.w / 2, pl.y + 42);
                 x.closePath(); x.fill();
-                x.strokeStyle = 'rgba(0,243,255,0.22)'; x.lineWidth = 1.2;
-                x.beginPath();
-                for (let tx = pl.x + 40; tx < pl.x + pl.w - 40; tx += 36) {
-                    x.moveTo(tx, pl.y + pl.h); x.lineTo(pl.x + pl.w / 2, pl.y + pl.h + 26);
-                }
-                x.stroke();
+                x.strokeStyle = pCol; x.globalAlpha = 0.25; x.lineWidth = 1.2; x.stroke(); x.globalAlpha = 1;
+                x.fillStyle = pCol; x.globalAlpha = 0.55;
+                for (let rx = pl.x + 18; rx < pl.x + pl.w - 18; rx += 32) x.fillRect(rx, pl.y + 5, 4, 4);
+                x.globalAlpha = 1;
+            } else {
+                x.fillStyle = 'rgba(15, 23, 42, 0.85)'; x.fillRect(pl.x, pl.y, pl.w, pl.h);
             }
+            x.strokeStyle = pCol; x.lineWidth = 2.5; x.strokeRect(pl.x, pl.y, pl.w, pl.h);
         });
 
-        // Visual telegraphs for active stage environmental factors
+        // Stage-specific hazard overlays
         if (st.id === 'crt') {
-            // Moving mini scan-pad
-            const sx = this.movPlatX - 30;
-            x.fillStyle = 'rgba(255,0,160,0.28)';
-            x.fillRect(sx, 112, 60, 7);
-            x.strokeStyle = '#ff00a0'; x.lineWidth = 1.5; x.strokeRect(sx, 112, 60, 7);
-            if (this.envTimer < 1.2 && this.envActive <= 0) {
-                x.save(); x.strokeStyle = 'rgba(0,243,255,0.55)'; x.lineWidth = 2;
-                x.beginPath(); x.arc(240, 232, 16 + (1.2 - this.envTimer) * 20, 0, Math.PI * 2); x.stroke();
-                x.restore();
-            }
+            const mpX = this.movPlatX - 32;
+            x.fillStyle = 'rgba(0,243,255,0.28)'; x.fillRect(mpX, 116, 64, 7);
+            x.strokeStyle = '#00f3ff'; x.lineWidth = 1.5; x.strokeRect(mpX, 116, 64, 7);
         } else if (st.id === 'fd') {
-            // Glowing thermal floor grate & rising updraft streaks
-            x.fillStyle = this.envActive > 0 ? 'rgba(56,189,248,0.42)' : 'rgba(57,255,20,0.18)';
+            x.fillStyle = this.envActive > 0 ? 'rgba(57,255,20,0.45)' : 'rgba(15,50,40,0.7)';
             x.fillRect(184, 232, 112, 5);
             if (this.envActive > 0) {
-                x.save();
                 for (let ui = 0; ui < 6; ui++) {
-                    const ux = 192 + ui * 18;
-                    const uy = 230 - (((this.clock * 140) + ui * 34) % 130);
-                    x.strokeStyle = ui % 2 === 0 ? '#00f3ff' : '#facc15';
-                    x.lineWidth = 2; x.globalAlpha = 0.65;
+                    const ux = 192 + ui * 18, uy = 230 - (((this.clock * 140) + ui * 34) % 130);
+                    x.strokeStyle = ui % 2 === 0 ? '#00f3ff' : '#facc15'; x.lineWidth = 2; x.globalAlpha = 0.65;
                     x.beginPath(); x.moveTo(ux, uy); x.lineTo(ux, uy - 18); x.stroke();
                 }
-                x.restore();
+                x.globalAlpha = 1;
             }
-        } else {
-            // Moving drone shuttle platform & angled AC cross-breeze wind streaks
+        } else if (st.id === 'sky') {
             const dxp = this.movPlatX - 32;
-            x.fillStyle = 'rgba(250,204,21,0.28)';
-            x.fillRect(dxp, 104, 64, 7);
+            x.fillStyle = 'rgba(250,204,21,0.28)'; x.fillRect(dxp, 104, 64, 7);
             x.strokeStyle = '#facc15'; x.lineWidth = 1.5; x.strokeRect(dxp, 104, 64, 7);
-            if (this.envActive > 0) {
-                x.save(); x.strokeStyle = 'rgba(186,230,253,0.52)'; x.lineWidth = 1.6;
-                for (let wi = 0; wi < 7; wi++) {
-                    const wy = 42 + wi * 28;
-                    const rawX = ((this.clock * 210 * this.envDir) + wi * 78) % (W + 80);
-                    const wx = rawX < 0 ? rawX + W + 80 : rawX;
-                    x.beginPath(); x.moveTo(wx - 40, wy); x.lineTo(wx - 40 + this.envDir * 28, wy - 4); x.stroke();
-                }
-                x.restore();
-            }
+        } else if (st.id === 'vault' && this.envActive > 0) {
+            const firing = this.envActive < 1.35;
+            x.strokeStyle = firing ? '#ff2a55' : 'rgba(250,204,21,0.72)';
+            x.lineWidth = firing ? 6 : 2;
+            x.setLineDash(firing ? [] : [8, 6]);
+            x.beginPath(); x.moveTo(0, this.vaultLaserY); x.lineTo(W, this.vaultLaserY); x.stroke();
+            x.setLineDash([]);
         }
 
-        // Spawning cyber items with pulsing beacon rings
+        // Cyber weapon items
         this.items.forEach(it => {
             const pulse = 1 + Math.sin(this.clock * 8) * 0.18;
             x.save();
             x.strokeStyle = it.col; x.lineWidth = 1.6; x.globalAlpha = 0.72;
             x.beginPath(); x.arc(it.x, it.y, 13 * pulse, 0, Math.PI * 2); x.stroke();
             x.globalAlpha = 1;
-            x.fillStyle = 'rgba(8,14,28,0.88)';
-            x.beginPath(); x.arc(it.x, it.y, 10, 0, Math.PI * 2); x.fill();
+            x.fillStyle = 'rgba(8,14,28,0.88)'; x.beginPath(); x.arc(it.x, it.y, 10, 0, Math.PI * 2); x.fill();
             x.fillStyle = it.col; x.font = '12px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
             x.fillText(it.icon, it.x, it.y + 1);
             x.restore();
         });
 
-        // Orbs & Projectiles
+        // Rare OVERCLOCK CORE with vertical light beam & rainbow pulse
+        this.coreItems.forEach(co => {
+            const beam = x.createLinearGradient(co.x - 16, 0, co.x + 16, 0);
+            beam.addColorStop(0, 'rgba(250,204,21,0)');
+            beam.addColorStop(0.5, 'rgba(250,204,21,0.28)');
+            beam.addColorStop(1, 'rgba(250,204,21,0)');
+            x.fillStyle = beam; x.fillRect(co.x - 16, 0, 32, H);
+            const hue = (this.clock * 180) % 360;
+            const pulse = 1 + Math.sin(this.clock * 14) * 0.22;
+            x.strokeStyle = `hsl(${hue}, 95%, 65%)`; x.lineWidth = 3;
+            x.beginPath(); x.arc(co.x, co.y, 14 * pulse, 0, Math.PI * 2); x.stroke();
+            x.fillStyle = '#facc15'; x.beginPath(); x.arc(co.x, co.y, 9, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#0f172a'; x.font = 'bold 11px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+            x.fillText('⚡', co.x, co.y + 1);
+        });
+
+        // Smash Orbs & Projectiles
         this.orbs.forEach(o => {
             x.fillStyle = '#facc15'; x.beginPath(); x.arc(o.x, o.y, 10, 0, Math.PI * 2); x.fill();
             x.strokeStyle = '#ffffff'; x.lineWidth = 2;
             x.beginPath(); x.moveTo(o.x - 10, o.y); x.lineTo(o.x + 10, o.y); x.moveTo(o.x, o.y - 10); x.lineTo(o.x, o.y + 10); x.stroke();
         });
         this.projs.forEach(pr => {
-            x.fillStyle = pr.col;
-            x.beginPath(); x.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); x.fill();
-            x.strokeStyle = '#ffffff'; x.lineWidth = 1.5; x.stroke();
+            x.save();
+            x.translate(pr.x, pr.y);
+            if (pr.isBoomerang || pr.isSpin) x.rotate(this.clock * 22);
+            if (pr.isLaser) {
+                x.fillStyle = pr.col; x.fillRect(-10, -2.5, 20, 5);
+                x.fillStyle = '#ffffff'; x.fillRect(-6, -1, 12, 2);
+            } else if (pr.isBoomerang) {
+                x.strokeStyle = pr.col; x.lineWidth = 4;
+                x.beginPath(); x.moveTo(-5, -7); x.lineTo(5, 0); x.lineTo(-5, 7); x.stroke();
+            } else if (pr.isSpin) {
+                x.strokeStyle = pr.col; x.lineWidth = 2.5;
+                for (let b = 0; b < 4; b++) {
+                    const a = (b / 4) * Math.PI * 2;
+                    x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * 10, Math.sin(a) * 10); x.stroke();
+                }
+            } else {
+                x.fillStyle = pr.col; x.beginPath(); x.arc(0, 0, pr.r, 0, Math.PI * 2); x.fill();
+                x.strokeStyle = '#ffffff'; x.lineWidth = 1.5; x.stroke();
+            }
+            x.restore();
         });
 
         if (this.p1) this.drawFighter(this.p1);
@@ -4153,8 +4465,7 @@ const CritterSmash = {
 
         // Expanding rings & sparks
         this.rings.forEach(rg => {
-            x.save();
-            x.globalAlpha = Math.max(0, rg.life * 2.4);
+            x.save(); x.globalAlpha = Math.max(0, rg.life * 2.4);
             x.strokeStyle = rg.col; x.lineWidth = 3;
             x.beginPath(); x.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2); x.stroke();
             x.restore();
@@ -4165,10 +4476,26 @@ const CritterSmash = {
         });
         x.globalAlpha = 1;
 
-        // Pause or Winner overlay banner
-        if (this.paused || this.winner) {
-            x.fillStyle = 'rgba(3, 6, 18, 0.72)';
+        // Cinematic Ultimate flash & callout banner
+        if (this.ultFlash > 0) {
+            x.fillStyle = 'rgba(255,255,255,' + Math.min(0.65, this.ultFlash * 2.0).toFixed(2) + ')';
             x.fillRect(0, 0, W, H);
+        }
+        if (this.ultBannerTimer > 0 && this.ultBanner) {
+            x.save();
+            x.globalAlpha = Math.min(1, this.ultBannerTimer * 2);
+            x.fillStyle = 'rgba(6,10,24,0.88)';
+            x.fillRect(0, 34, W, 28);
+            x.strokeStyle = this.ultBannerCol; x.lineWidth = 2;
+            x.beginPath(); x.moveTo(0, 34); x.lineTo(W, 34); x.moveTo(0, 62); x.lineTo(W, 62); x.stroke();
+            x.fillStyle = '#facc15'; x.font = 'bold 13px monospace'; x.textAlign = 'center';
+            x.fillText('⚡ ' + this.ultBanner, W / 2, 52);
+            x.restore();
+        }
+
+        // Pause or Winner overlay
+        if (this.paused || this.winner) {
+            x.fillStyle = 'rgba(3, 6, 18, 0.72)'; x.fillRect(0, 0, W, H);
             x.textAlign = 'center';
             x.fillStyle = this.paused ? '#facc15' : (this.winner === 'P1' ? '#39ff14' : '#ff2a55');
             x.font = 'bold 28px monospace';
@@ -4184,33 +4511,28 @@ const CritterSmash = {
         this.keyDownFn = (e) => {
             const w = document.getElementById(this.id);
             if (!w || w.classList.contains('hidden')) return;
-            const k = (e.key || '').toLowerCase();
-            if (k === 'p' && !e.repeat) { this.togglePause(); e.preventDefault(); return; }
-            if (k === 'r' && !e.repeat) { this.resetMatch(); e.preventDefault(); return; }
-            if (k === 'a' || e.key === 'ArrowLeft')  { this.keys.left = true; e.preventDefault(); }
-            if (k === 'd' || e.key === 'ArrowRight') { this.keys.right = true; e.preventDefault(); }
-            if (k === 's' || e.key === 'ArrowDown')  { this.keys.down = true; e.preventDefault(); }
-            if (k === 'w' || e.key === 'ArrowUp' || e.key === ' ') {
-                this.keys.up = true;
-                if (!e.repeat) this.tryJump(this.p1);
-                e.preventDefault();
-            }
-            if (k === 'u' || k === 'e') { this.keys.shield = true; e.preventDefault(); }
-            if (e.key === 'Shift') { this.upSpecial(this.p1); e.preventDefault(); }
-            if ((k === 'j' || k === 'z') && !e.repeat) { this.attack(this.p1, this.cpu, 'jab'); e.preventDefault(); }
-            if ((k === 'k' || k === 'x') && !e.repeat) { this.attack(this.p1, this.cpu, 'smash'); e.preventDefault(); }
+            const k = e.key.toLowerCase();
+            if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault();
+            if (k === 'arrowleft' || k === 'a') this.keys.left = true;
+            if (k === 'arrowright' || k === 'd') this.keys.right = true;
+            if (k === 'arrowdown' || k === 's') this.keys.down = true;
+            if (k === 'u' || k === 'e') this.keys.shield = true;
+            if ((k === 'arrowup' || k === 'w' || k === ' ') && !e.repeat) this.tryJump(this.p1);
+            if ((k === 'j' || k === 'z') && !e.repeat) this.attack(this.p1, this.cpu, 'jab');
+            if ((k === 'k' || k === 'x') && !e.repeat) this.attack(this.p1, this.cpu, 'smash');
             if ((k === 'l' || k === 'c') && !e.repeat) {
-                if (this.keys.up) this.upSpecial(this.p1);
+                if (e.shiftKey || (this.p1 && this.p1.y > 228)) this.upSpecial(this.p1);
                 else this.doSpecial(this.p1, this.cpu);
-                e.preventDefault();
             }
+            if (k === 'shift' && !e.repeat && this.p1 && !this.p1.onGround) this.upSpecial(this.p1);
+            if (k === 'p' && !e.repeat) this.togglePause();
+            if (k === 'r' && !e.repeat) this.resetMatch();
         };
         this.keyUpFn = (e) => {
-            const k = (e.key || '').toLowerCase();
-            if (k === 'a' || e.key === 'ArrowLeft')  this.keys.left = false;
-            if (k === 'd' || e.key === 'ArrowRight') this.keys.right = false;
-            if (k === 's' || e.key === 'ArrowDown')  this.keys.down = false;
-            if (k === 'w' || e.key === 'ArrowUp' || e.key === ' ') this.keys.up = false;
+            const k = e.key.toLowerCase();
+            if (k === 'arrowleft' || k === 'a') this.keys.left = false;
+            if (k === 'arrowright' || k === 'd') this.keys.right = false;
+            if (k === 'arrowdown' || k === 's') this.keys.down = false;
             if (k === 'u' || k === 'e') this.keys.shield = false;
         };
         window.addEventListener('keydown', this.keyDownFn);
