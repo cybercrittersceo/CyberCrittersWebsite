@@ -1012,7 +1012,7 @@ function sanitizeArticleHtml(markup) {
     const tpl = document.createElement('template');
     tpl.innerHTML = String(markup || '');
     const blocked = new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','LINK','META','SVG','MATH','FORM','INPUT','BUTTON','TEXTAREA','SELECT','BASE','NOSCRIPT','TEMPLATE']);
-    const allowed = new Set(['A','B','BLOCKQUOTE','BR','CODE','DIV','EM','FIGCAPTION','FIGURE','H2','H3','H4','HR','I','IMG','LI','OL','P','PRE','SPAN','STRONG','U','UL']);
+    const allowed = new Set(['A','B','BLOCKQUOTE','BR','CODE','DIV','EM','FIGCAPTION','FIGURE','H2','H3','H4','HR','I','IMG','LI','OL','P','PRE','SPAN','STRONG','U','UL','VIDEO']);
     const safeUrl = (val, kind) => {
         const s = String(val || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
         if (!s || /^\/\//.test(s)) return false;
@@ -1044,6 +1044,7 @@ function sanitizeArticleHtml(markup) {
                 const name = attr.name.toLowerCase();
                 if (tag === 'A' && name === 'href' && safeUrl(attr.value, 'href')) return;
                 if (tag === 'IMG' && (name === 'alt' || (name === 'src' && safeUrl(attr.value, 'src')))) return;
+                if (tag === 'VIDEO' && (name === 'class' || name === 'aria-label' || name === 'preload' || name === 'autoplay' || name === 'loop' || name === 'muted' || name === 'playsinline' || name === 'controls' || (name === 'src' && safeUrl(attr.value, 'src')))) return;
                 node.removeAttribute(attr.name);
             });
             walk(node);

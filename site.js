@@ -5151,7 +5151,8 @@ document.addEventListener("DOMContentLoaded", function () {
       SPAN: true,
       STRONG: true,
       U: true,
-      UL: true
+      UL: true,
+      VIDEO: true
     };
     var tagName;
 
@@ -5197,6 +5198,20 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       node.setAttribute("target", "_blank");
       node.setAttribute("rel", "noopener noreferrer");
+    }
+
+    if (tagName === "VIDEO") {
+      var vidSrc = node.getAttribute("src");
+      if (!vidSrc || !/^(?:images\/|\/)/i.test(vidSrc)) {
+        node.parentNode.removeChild(node);
+      } else {
+        node.setAttribute("autoplay", "");
+        node.setAttribute("loop", "");
+        node.setAttribute("muted", "");
+        node.setAttribute("playsinline", "");
+        node.setAttribute("preload", "metadata");
+        node.className = "article-inline-image";
+      }
     }
 
     if (tagName === "IMG") {
@@ -5249,6 +5264,18 @@ document.addEventListener("DOMContentLoaded", function () {
         } else {
           node.removeAttribute("style");
         }
+        return;
+      }
+
+      if (tagName === "VIDEO" && (attrName === "autoplay" || attrName === "loop" || attrName === "muted" || attrName === "playsinline" || attrName === "preload" || attrName === "aria-label" || attrName === "controls")) {
+        return;
+      }
+
+      if (tagName === "VIDEO" && attrName === "src") {
+        if (isSafeUrl(attrValue, "src")) {
+          return;
+        }
+        node.removeAttribute("src");
         return;
       }
 

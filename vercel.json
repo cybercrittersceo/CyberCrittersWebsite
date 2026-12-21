@@ -47,7 +47,7 @@
       ]
     },
     {
-      "source": "/(.*).(glb|gltf|bin|hdr|exr|jpg|jpeg|png|gif|webp|svg|ico|woff|woff2|mp3|ogg)",
+      "source": "/(.*).(glb|gltf|bin|hdr|exr|jpg|jpeg|png|gif|webp|svg|ico|woff|woff2|mp3|ogg|mp4|webm)",
       "headers": [
         {
           "key": "Cache-Control",
