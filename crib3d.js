@@ -1173,9 +1173,13 @@ function buildBattlestation() {
 
     // Authentic Minimalist GrapheneOS Boot Splash Screen (pure OLED black + crisp white GrapheneOS logo ONLY!)
     const phCanvas = document.createElement('canvas');
-    phCanvas.width = 180; phCanvas.height = 360;
+    phCanvas.width = 1024; phCanvas.height = 2048;
     const phTex = new THREE.CanvasTexture(phCanvas);
     phTex.colorSpace = THREE.SRGBColorSpace;
+    phTex.minFilter = THREE.LinearMipmapLinearFilter;
+    phTex.magFilter = THREE.LinearFilter;
+    phTex.generateMipmaps = true;
+    try { phTex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); } catch (_) {}
     (function drawGrapheneLogoOnly() {
         const px = phCanvas.getContext('2d');
         // Pure OLED black screen
@@ -1255,57 +1259,54 @@ function buildBattlestation() {
     phScreen.position.z = 0.0046;
     phoneBody.add(phScreen);
 
-    // Paint the Cyber Paw logo onto the Pixel 9 Pro front OLED screen & rear glass decal
-    const cyberPawUrl = 'images/cyber-paw-logo.png';
+    // Paint ONLY the crisp 4K Cyber Paw logo onto the Pixel 9 Pro front OLED screen & rear glass decal (zero text)
+    const cyberPaw4kUrl = 'images/cyber-paw-logo-4k.png';
+    const maxAniso = (function () {
+        try { return Math.min(16, renderer.capabilities.getMaxAnisotropy()); } catch (_) { return 4; }
+    })();
     const pawScreenImg = new Image();
     pawScreenImg.onload = function () {
         const px = phCanvas.getContext('2d');
         px.fillStyle = '#05070c';
-        px.fillRect(0, 0, 180, 360);
+        px.fillRect(0, 0, 1024, 2048);
         // Subtle radial neon cyan/pink ambient glow behind the paw
-        const grad = px.createRadialGradient(90, 168, 12, 90, 168, 86);
-        grad.addColorStop(0, 'rgba(0, 243, 255, 0.28)');
-        grad.addColorStop(0.6, 'rgba(255, 0, 160, 0.10)');
+        const grad = px.createRadialGradient(512, 1024, 60, 512, 1024, 480);
+        grad.addColorStop(0, 'rgba(0, 243, 255, 0.24)');
+        grad.addColorStop(0.55, 'rgba(255, 0, 160, 0.08)');
         grad.addColorStop(1, 'rgba(5, 7, 12, 0)');
         px.fillStyle = grad;
-        px.fillRect(0, 0, 180, 360);
-        // Punch-hole front camera
+        px.fillRect(0, 0, 1024, 2048);
+        // Punch-hole front camera dot
         px.fillStyle = '#000000';
-        px.beginPath(); px.arc(90, 16, 5.2, 0, Math.PI * 2); px.fill();
-        // Centered Cyber Paw logo
-        px.drawImage(pawScreenImg, 24, 102, 132, 132);
-        // Crisp OS parody caption
-        px.textAlign = 'center';
-        px.fillStyle = '#39ff14';
-        px.font = 'bold 12px monospace';
-        px.fillText('CYBERCRITTER', 90, 266);
-        px.fillStyle = '#00f3ff';
-        px.font = 'bold 11px monospace';
-        px.fillText('ANDROIDOS', 90, 282);
-        // Gesture pill
-        px.fillStyle = 'rgba(226, 232, 240, 0.65)';
-        px.fillRect(58, 340, 64, 4);
+        px.beginPath(); px.arc(512, 92, 28, 0, Math.PI * 2); px.fill();
+        // Centered 4K-sharp Cyber Paw logo ONLY (no text)
+        px.imageSmoothingEnabled = true;
+        px.imageSmoothingQuality = 'high';
+        px.drawImage(pawScreenImg, 64, 576, 896, 896);
         phTex.needsUpdate = true;
     };
-    pawScreenImg.src = cyberPawUrl;
+    pawScreenImg.src = cyberPaw4kUrl;
 
     const pawLoader = new THREE.TextureLoader();
-    const pawBackTex = pawLoader.load(cyberPawUrl);
+    const pawBackTex = pawLoader.load(cyberPaw4kUrl);
     pawBackTex.colorSpace = THREE.SRGBColorSpace;
+    pawBackTex.minFilter = THREE.LinearMipmapLinearFilter;
+    pawBackTex.magFilter = THREE.LinearFilter;
+    pawBackTex.anisotropy = maxAniso;
     const pawBackDecal = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.030, 0.030),
+        new THREE.PlaneGeometry(0.032, 0.032),
         new THREE.MeshStandardMaterial({
             map: pawBackTex,
             transparent: true,
-            roughness: 0.28,
-            metalness: 0.12,
+            roughness: 0.24,
+            metalness: 0.14,
             emissive: new THREE.Color(0x00f3ff),
             emissiveMap: pawBackTex,
-            emissiveIntensity: 0.25
+            emissiveIntensity: 0.28
         })
     );
     pawBackDecal.rotation.y = Math.PI;
-    pawBackDecal.position.set(0, -0.010, -0.0058);
+    pawBackDecal.position.set(0, -0.012, -0.0058);
     phoneBody.add(pawBackDecal);
     phoneStand.name = 'pixel9ProGraphene';
     interactive(phoneStand, '📱 PIXEL 9 PRO // CYBERCRITTER ANDROIDOS',
@@ -10703,6 +10704,54 @@ function buildFireplace() {
     g.name = 'fireplace';
     interactive(g, '🔥 ELECTRIC HEARTH // SWITCH ON OR OFF',
                 function () { window.toggleFireplace && window.toggleFireplace(); }, 0xff8a3c);
+
+    // --- Vintage red "DOG BISCUITS / GRADE 'A'" Boston Terrier metal tin on mantel (y = 1.24)
+    const tin = new THREE.Group();
+    tin.name = 'dogBiscuitsTin';
+    tin.position.set(0.06, H + 0.19, 0.06);
+    tin.rotation.y = -0.18;
+    g.add(tin);
+    const tinW = 0.155, tinH = 0.225, tinD = 0.125;
+    const tinLoader = new THREE.TextureLoader();
+    const tinFrontTex = tinLoader.load('images/dog-biscuits-front.jpg');
+    tinFrontTex.colorSpace = THREE.SRGBColorSpace;
+    const tinSideTex = tinLoader.load('images/dog-biscuits-side.jpg');
+    tinSideTex.colorSpace = THREE.SRGBColorSpace;
+    const tinFrontMat = new THREE.MeshStandardMaterial({ map: tinFrontTex, roughness: 0.56, metalness: 0.32 });
+    const tinSideMat  = new THREE.MeshStandardMaterial({ map: tinSideTex,  roughness: 0.62, metalness: 0.35 });
+    const tinRedMat   = new THREE.MeshStandardMaterial({ color: 0x9b312a, roughness: 0.66, metalness: 0.36 });
+    const tinRustMat  = new THREE.MeshStandardMaterial({ color: 0x4b2f24, roughness: 0.78, metalness: 0.52 });
+    // Main rectangular canister body (faces: +x, -x, +y, -y, +z front, -z back)
+    const tinBody = new THREE.Mesh(
+        new THREE.BoxGeometry(tinW, tinH, tinD),
+        [tinSideMat, tinSideMat, tinRedMat, tinRustMat, tinFrontMat, tinSideMat]
+    );
+    tinBody.position.y = tinH / 2;
+    tinBody.castShadow = true;
+    tinBody.receiveShadow = true;
+    tin.add(tinBody);
+    // Slightly overhanging aged metal lid + rolled seam collar
+    const tinLid = box(tinW + 0.012, 0.028, tinD + 0.012, tinRedMat, 0, tinH + 0.008, 0, tin);
+    tinLid.castShadow = true;
+    box(tinW + 0.016, 0.006, tinD + 0.016, tinRustMat, 0, tinH - 0.006, 0, tin).castShadow = false;
+    // Curved rusted top handle
+    const topHandle = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.0042, 8, 20, Math.PI), tinRustMat);
+    topHandle.position.set(0, tinH + 0.021, 0);
+    topHandle.castShadow = true;
+    tin.add(topHandle);
+    // Two small rusted side handles
+    [-1, 1].forEach(function (s) {
+        const sh = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0036, 6, 14, Math.PI), tinRustMat);
+        sh.rotation.y = Math.PI / 2;
+        sh.rotation.z = s > 0 ? -Math.PI / 2 : Math.PI / 2;
+        sh.position.set((tinW / 2 + 0.003) * s, tinH * 0.72, 0);
+        tin.add(sh);
+    });
+    interactive(tin, "🦴 GRADE 'A' DOG BISCUITS TIN",
+                function () {
+                    window.playSfx && window.playSfx('click');
+                    window.showToast && window.showToast("🦴 Vintage Grade 'A' Dog Biscuits Tin — Boston Terrier Edition!");
+                }, 0xff5a36);
 
     fireplaceFX = { flames: flames, embers: embers, light: fireLight, glass: glassF };
 }

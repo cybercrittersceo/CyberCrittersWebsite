@@ -657,7 +657,7 @@
             const submitBtn = document.getElementById('dogFormSubmitBtn');
             const status = document.getElementById('dogAdminStatus');
             if (editIdEl) editIdEl.value = '';
-            if (heading) heading.textContent = 'NEW REAL-LIFE DOG ADOPTION LISTING';
+            if (heading) heading.textContent = 'NEW REAL-LIFE DOG & CAT ADOPTION LISTING';
             if (submitBtn) submitBtn.textContent = 'PUBLISH DOG';
             if (status) status.textContent = '';
             dogFormUploadedDataUrl = '';
@@ -693,7 +693,7 @@
             if (linkEl) linkEl.value = dog.linkUrl || '';
             if (fileEl) fileEl.value = '';
             if (adoptedEl) adoptedEl.checked = Boolean(dog.adopted);
-            if (heading) heading.textContent = 'EDIT DOG ADOPTION LISTING';
+            if (heading) heading.textContent = 'EDIT DOG & CAT ADOPTION LISTING';
             if (submitBtn) submitBtn.textContent = 'SAVE CHANGES';
             if (status) status.textContent = '';
 
@@ -1025,7 +1025,7 @@
 
             if (currentBlogTab === 'adoptions') {
                 if (!adoptionsLoaded && !ADOPTION_DOGS.length) {
-                    adoptEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50 font-silk">Loading real-life dog adoptions\u2026</div>`;
+                    adoptEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50 font-silk">Loading real-life dog & cat adoptions\u2026</div>`;
                     return;
                 }
                 const filtered = ADOPTION_DOGS.filter(function (dog) {
@@ -1034,7 +1034,7 @@
                         String(dog.description || '').toLowerCase().includes(query);
                 });
                 if (!filtered.length) {
-                    adoptEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50">${ADOPTION_DOGS.length ? 'No matching dogs found.' : 'No dogs listed for adoption yet.'}</div>`;
+                    adoptEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50">${ADOPTION_DOGS.length ? 'No matching pets found.' : 'No dogs or cats listed for adoption yet.'}</div>`;
                     return;
                 }
                 adoptEl.innerHTML = filtered.map(function (dog) {
@@ -1291,7 +1291,7 @@
         }
 
         async function deleteAdoptionDog(dogId) {
-            if (!adminUnlocked() || !window.confirm('Remove this dog adoption listing?')) return;
+            if (!adminUnlocked() || !window.confirm('Remove this pet adoption listing?')) return;
             const target = ADOPTION_DOGS.find(function (d) { return d.id === dogId; });
             const next = ADOPTION_DOGS.filter(function (d) { return d.id !== dogId; });
             try {

@@ -9,5 +9,16 @@
     "adopted": false,
     "isoDate": "2026-12-19",
     "dateLabel": "December 19, 2026"
+  },
+  {
+    "id": "cat-1766150000001",
+    "title": "Adoptable Cats on Petfinder",
+    "description": "Browse local rescue cats and kittens looking for loving homes near you.",
+    "imageSrc": "",
+    "imageAlt": "Adoptable cats on Petfinder",
+    "linkUrl": "https://www.petfinder.com/search/cats-for-adoption/",
+    "adopted": false,
+    "isoDate": "2026-12-20",
+    "dateLabel": "December 20, 2026"
   }
 ]

@@ -678,7 +678,7 @@
                     </div>
                 </div>
 
-                <!-- Independent Tabs (Blog, Iggy Tips, Adopt a Dog) + Search -->
+                <!-- Independent Tabs (Blog, Iggy Tips, Adopt a Dog & Cat) + Search -->
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-black/60 p-2 rounded border border-cyan-500/40">
                     <div class="flex flex-wrap gap-1.5" id="blogTabBar" role="tablist">
                         <button type="button" id="tabBtnBlog" role="tab" aria-selected="true" onclick="switchBlogTab('blog')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">
@@ -688,7 +688,7 @@
                             IGGY TIPS
                         </button>
                         <button type="button" id="tabBtnAdopt" role="tab" aria-selected="false" onclick="switchBlogTab('adoptions')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#fff01f]">
-                            🐾 ADOPT A DOG
+                            🐾 ADOPT A DOG &amp; CAT
                         </button>
                     </div>
                     <input id="blogSearchInput" oninput="filterBlogPosts()" type="text" placeholder="Search..."
@@ -707,7 +707,7 @@
                         <button type="button" id="blogAdminAddTip" hidden onclick="toggleTipForm()"
                                 class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">+ ADD IGGY TIP</button>
                         <button type="button" id="blogAdminAddDog" hidden onclick="toggleDogForm()"
-                                class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#fff01f]">+ ADD DOG</button>
+                                class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#fff01f]">+ ADD PET</button>
                         <a id="blogAdminOpen" href="article-editor.html"
                            class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">UNLOCK EDITOR ▶</a>
                     </div>
@@ -717,11 +717,11 @@
                 <form id="dogAdminForm" onsubmit="submitAdoptionDog(event)" style="display:none;"
                       class="bg-[#120b24] border border-[#fff01f]/60 rounded p-3 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <div id="dogFormHeading" class="font-pixel text-[9px] text-[#fff01f]">NEW REAL-LIFE DOG ADOPTION LISTING</div>
+                        <div id="dogFormHeading" class="font-pixel text-[9px] text-[#fff01f]">NEW REAL-LIFE DOG &amp; CAT ADOPTION LISTING</div>
                         <button type="button" onclick="toggleDogForm(false)" class="font-pixel text-[8px] text-gray-400 hover:text-white">✕</button>
                     </div>
                     <input id="dogEditIdInput" type="hidden" value="" />
-                    <input id="dogTitleInput" type="text" required maxlength="120" placeholder="Dog name / title *"
+                    <input id="dogTitleInput" type="text" required maxlength="120" placeholder="Pet name / title (dog or cat) *"
                            class="w-full bg-black border border-cyan-400 px-2 py-1.5 rounded text-xs text-white" />
                     <textarea id="dogDescInput" required rows="3" maxlength="1000" placeholder="Description (age, breed, personality, location...) *"
                               class="w-full bg-black border border-cyan-400 px-2 py-1.5 rounded text-xs text-white"></textarea>
@@ -1975,12 +1975,12 @@
         </div>
     </footer>
 
-    <script defer src="crib.js?v=f5c122a3adba"></script>
+    <script defer src="crib.js?v=5e9cc82e23fa"></script>
     <script defer src="arcade.js?v=secfix2029"></script>
     <script defer src="pcos.js?v=secperf2036"></script>
     <script defer src="lounge.js?v=562ce37a43a1"></script>
     <script type="module" src="attract3d.js?v=11e246ced4"></script>
-    <script type="module" src="crib3d.js?v=a117375bb83e"></script>
+    <script type="module" src="crib3d.js?v=66c19376bf85"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
