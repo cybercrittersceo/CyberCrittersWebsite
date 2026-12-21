@@ -10878,17 +10878,6 @@ function buildFireplace() {
     topStrap.rotation.y = Math.PI / 2;
     tin.add(topStrap);
 
-    // Two riveted arched flat rusted strap side handles on -X and +X faces
-    [-1, 1].forEach(function (s) {
-        const plate = box(0.0022, 0.022, 0.072, tinRimMat, s * (tinW / 2 + 0.0012), tinH * 0.72, 0, tin);
-        plate.castShadow = false;
-        const sh = makeFlatStrapHandle(0.052, 0.021, 0.015, 0.0024, tinRustMat, tinRivetMat);
-        sh.rotation.y = Math.PI / 2;
-        sh.rotation.z = s > 0 ? -Math.PI / 2 : Math.PI / 2;
-        sh.position.set(s * (tinW / 2 + 0.0018), tinH * 0.72, 0);
-        tin.add(sh);
-    });
-
     interactive(tin, "🦴 SMOKEY'S TREAT TIN",
                 function () {
                     window.playSfx && window.playSfx('click');
