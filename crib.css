@@ -2804,11 +2804,13 @@ body.a3d-open #crib3d canvas{cursor:default;}
     transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
-/* === Critter Smash Locked Fighter Buttons & Click-to-Rebind Pills === */
-[data-sm-f].is-locked {
-    opacity: 0.42 !important;
+/* === Critter Smash Locked Fighter / Stage / Difficulty Buttons & Click-to-Rebind Pills === */
+[data-sm-f].is-locked,
+[data-sm-st].is-locked,
+[data-sm-df].is-locked {
+    opacity: 0.40 !important;
     cursor: not-allowed !important;
-    filter: grayscale(0.5);
+    filter: grayscale(0.55);
 }
 .smash-keybind-btn {
     cursor: pointer;
@@ -2825,45 +2827,127 @@ body.a3d-open #crib3d canvas{cursor:default;}
     box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
 }
 
-/* === #win-smash Zero-Scrollbar Clean Layout in Windowed, Max & Fullscreen === */
+/* === #win-smash Zero-Scrollbar Centered Layout in Windowed, Max & Fullscreen === */
 #win-smash:not(.hidden) {
     display: flex !important;
     flex-direction: column !important;
     max-height: 92vh !important;
+    height: min(690px, 92vh) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+#win-smash.is-max,
+#win-smash:fullscreen,
+#win-smash:-webkit-full-screen {
+    height: 100vh !important;
+    max-height: 100vh !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
     overflow: hidden !important;
 }
 #win-smash .y2k-body {
     flex: 1 1 auto !important;
     min-height: 0 !important;
+    min-width: 0 !important;
+    width: 100% !important;
     display: flex !important;
     flex-direction: column !important;
-    gap: 5px !important;
-    padding: 8px 10px !important;
+    gap: 4px !important;
+    padding: 6px 8px !important;
     overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+#win-smash .y2k-body > * {
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 #win-smash .smash-arena-wrap {
+    position: relative !important;
     flex: 1 1 auto !important;
-    min-height: 160px !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
     width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     overflow: hidden !important;
+    background: #050816 !important;
+    border-radius: 6px !important;
+    box-sizing: border-box !important;
 }
 #win-smash .smash-arena-wrap canvas {
+    display: block !important;
+    margin: 0 auto !important;
     width: 100% !important;
     height: 100% !important;
     max-width: 100% !important;
     max-height: 100% !important;
     object-fit: contain !important;
+    object-position: center center !important;
+}
+
+/* === CyberCritters Retro 3D Pixel-Block PRESS START Graphic === */
+@keyframes smashPressBounce {
+    0%, 100% { transform: translateY(0) scale(1); opacity: 0.96; }
+    50%      { transform: translateY(-6px) scale(1.045); opacity: 1; }
+}
+.smash-press-start-btn {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    animation: smashPressBounce 1.15s ease-in-out infinite;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 0 14px rgba(0, 243, 255, 0.55)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85));
+}
+.smash-press-start-btn:hover,
+.smash-press-start-btn:focus-visible {
+    filter: drop-shadow(0 0 22px rgba(255, 0, 160, 0.85)) drop-shadow(0 6px 16px rgba(0, 0, 0, 0.95));
+    outline: none;
+}
+.smash-press-start-btn:active {
+    transform: translateY(2px) scale(0.97) !important;
+}
+.smash-ps-svg {
+    display: block;
+    width: min(310px, 72%);
+    height: auto;
+    user-select: none;
+}
+.smash-start-overlay {
+    position: absolute !important;
+    inset: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    background: radial-gradient(circle at 50% 45%, rgba(16, 12, 48, 0.55) 0%, rgba(4, 6, 18, 0.78) 100%) !important;
+    border: 2px solid rgba(0, 243, 255, 0.7) !important;
+    border-radius: 6px !important;
+    z-index: 10 !important;
+    padding: 12px !important;
+    text-align: center !important;
+}
+.smash-start-overlay.hidden {
+    display: none !important;
 }
 /* === #pcSpecsModal Dark-Neon Hardware Inspector === */
 #pcSpecsModal.hidden { display: none !important; }
 #pcSpecsModal {
     position: fixed;
     inset: 0;
-    z-index: 980;
+    z-index: 1200;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(3, 6, 18, 0.72);
+    background: rgba(3, 6, 18, 0.78);
     backdrop-filter: blur(3px);
     padding: 12px;
 }

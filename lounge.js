@@ -2366,24 +2366,7 @@ const CyberNewsGlobe = {
         cv.width = 480; cv.height = 148;
         cv.className = 'w-full rounded border-2 border-[#00f3ff] bg-[#040c18] block';
         this.cv = cv; this.ctx = cv.getContext('2d');
-        const arenaWrap = el('div', 'smash-arena-wrap');
-        arenaWrap.appendChild(cv);
-        const startOv = el('div', 'absolute inset-0 flex flex-col items-center justify-center gap-3 rounded bg-[#050816]/68 border-2 border-[#00f3ff]/80 backdrop-blur-[1px] z-10 p-3 text-center');
-        const startTitle = el('div', 'font-pixel text-[14px] sm:text-[18px] text-[#00f3ff] tracking-wide', 'CRITTER SMASH MELEE');
-        const startMeta = el('div', 'font-silk text-[10px] sm:text-[11px] text-[#facc15]', '');
-        const startBtn = el('button', 'y2k-btn smash-start-pulse px-6 py-2.5 rounded font-pixel text-[12px] sm:text-[13px] bg-[#39ff14]/20 border-2 border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black cursor-pointer', '▶ START BATTLE');
-        startBtn.setAttribute('data-smash-start', '');
-        startBtn.addEventListener('click', () => this.startMatch());
-        const startHint = el('div', 'font-pixel text-[7px] text-cyan-200/80', 'Pick fighter, stage & difficulty above — or press ENTER / SPACE');
-        startOv.appendChild(startTitle);
-        startOv.appendChild(startMeta);
-        startOv.appendChild(startBtn);
-        startOv.appendChild(startHint);
-        this.startOverlayEl = startOv;
-        this.startMetaEl = startMeta;
-        this.startBtnEl = startBtn;
-        arenaWrap.appendChild(startOv);
-        b.appendChild(arenaWrap);
+        b.appendChild(cv);
 
         // Region filter pills + live refresh bar
         const bar = el('div', 'flex flex-wrap items-center justify-between gap-1.5');
@@ -3080,7 +3063,7 @@ const CritterSmash = {
     fsBound: false, VW: 480, VH: 285,
     winner: null, hitstop: 0, shake: 0, combo: 0, comboTimer: 0,
     hudEl: null, msgEl: null, touchPadEl: null, keyDownFn: null, keyUpFn: null,
-    audioCtx: null,
+    audioCtx: null, musicTimer: null, musicStep: 0, musicStageId: null, musicGain: null,
 
     sfx(kind) {
         if (this.muted) return;
@@ -3103,6 +3086,109 @@ const CritterSmash = {
             else if (kind === 'ko') { o.type = 'sawtooth'; o.frequency.setValueAtTime(420, now); o.frequency.exponentialRampToValueAtTime(42, now + 0.38); g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.40); o.start(now); o.stop(now + 0.41); }
             else if (kind === 'win') { o.type = 'triangle'; o.frequency.setValueAtTime(440, now); o.frequency.setValueAtTime(554, now + 0.1); o.frequency.setValueAtTime(659, now + 0.2); g.gain.setValueAtTime(0.11, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.42); o.start(now); o.stop(now + 0.44); }
         } catch (_) {}
+    },
+
+
+    // === Unique Web Audio API Procedural Music Loops (1 per Stage) ===
+    STAGE_TRACKS: {
+        crt:   { bpm: 130, bass: [55,55,65.4,55, 73.4,73.4,65.4,49], lead: [220,261.6,329.6,392, 329.6,261.6,293.7,246.9], wave: 'square', bwave: 'sawtooth', vol: 0.048 },
+        fd:    { bpm: 138, bass: [41.2,41.2,49,41.2, 55,41.2,61.7,49], lead: [164.8,196,246.9,220, 164.8,246.9,293.7,246.9], wave: 'sawtooth', bwave: 'sawtooth', vol: 0.044 },
+        sky:   { bpm: 115, bass: [65.4,65.4,73.4,82.4, 98,98,87.3,73.4], lead: [261.6,329.6,392,493.9, 392,329.6,349.2,293.7], wave: 'triangle', bwave: 'triangle', vol: 0.052 },
+        vault: { bpm: 142, bass: [46.2,46.2,46.2,51.9, 46.2,46.2,61.7,55], lead: [185,185,220,185, 233.1,185,277.2,220], wave: 'square', bwave: 'sawtooth', vol: 0.042 },
+        dojo:  { bpm: 122, bass: [58.3,58.3,73.4,58.3, 87.3,73.4,65.4,58.3], lead: [293.7,349.2,440,523.3, 440,349.2,392,293.7], wave: 'sine', bwave: 'triangle', vol: 0.056 }
+    },
+
+    ensureAudioCtx() {
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            if (!this.audioCtx) this.audioCtx = new AC();
+            if (this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
+            return this.audioCtx;
+        } catch (_) { return null; }
+    },
+
+    startMusic() {
+        if (this.muted || this.paused || this.matchState !== 'playing' || this.winner) return;
+        const st = SMASH_STAGES[this.stageIdx] || SMASH_STAGES[0];
+        const tr = this.STAGE_TRACKS[st.id] || this.STAGE_TRACKS.crt;
+        if (this.musicTimer && this.musicStageId === st.id) return;
+        this.stopMusic();
+        const c = this.ensureAudioCtx();
+        this.musicStageId = st.id;
+        this.musicStep = 0;
+        const stepMs = Math.max(85, Math.round((60000 / tr.bpm) / 2));
+        if (c) {
+            try {
+                const mg = c.createGain();
+                mg.gain.setValueAtTime(tr.vol, c.currentTime);
+                mg.connect(c.destination);
+                this.musicGain = mg;
+            } catch (_) { this.musicGain = null; }
+        }
+        this.musicTimer = setInterval(() => {
+            if (this.muted || this.paused || this.matchState !== 'playing' || this.winner) return;
+            const ctx = this.audioCtx;
+            if (!ctx || !this.musicGain) { this.musicStep = (this.musicStep + 1) % 16; return; }
+            try {
+                const now = ctx.currentTime;
+                const s = this.musicStep;
+                const dur = Math.max(0.06, (stepMs / 1000) * 0.82);
+                // Bass pulse
+                const bFreq = tr.bass[s % tr.bass.length];
+                const bo = ctx.createOscillator(), bg = ctx.createGain();
+                bo.type = tr.bwave;
+                bo.frequency.setValueAtTime(bFreq, now);
+                bg.gain.setValueAtTime(0.55, now);
+                bg.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                bo.connect(bg); bg.connect(this.musicGain);
+                bo.start(now); bo.stop(now + dur + 0.01);
+                // Lead / arp melody on off-beats & phrases
+                if (s % 2 === 0 || s % 8 === 7) {
+                    const lFreq = tr.lead[s % tr.lead.length] * (s >= 8 ? 1.0 : 1.0);
+                    const lo = ctx.createOscillator(), lg = ctx.createGain();
+                    lo.type = tr.wave;
+                    lo.frequency.setValueAtTime(lFreq, now);
+                    if (st.id === 'dojo') lo.frequency.exponentialRampToValueAtTime(lFreq * 0.992, now + dur);
+                    lg.gain.setValueAtTime(st.id === 'dojo' ? 0.38 : 0.26, now);
+                    lg.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.92);
+                    lo.connect(lg); lg.connect(this.musicGain);
+                    lo.start(now); lo.stop(now + dur + 0.01);
+                }
+                // Soft synthesized kick/tick rhythm
+                if (s % 4 === 0) {
+                    const ko = ctx.createOscillator(), kg = ctx.createGain();
+                    ko.type = 'sine';
+                    ko.frequency.setValueAtTime(st.id === 'vault' ? 145 : 120, now);
+                    ko.frequency.exponentialRampToValueAtTime(38, now + 0.09);
+                    kg.gain.setValueAtTime(0.75, now);
+                    kg.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+                    ko.connect(kg); kg.connect(this.musicGain);
+                    ko.start(now); ko.stop(now + 0.11);
+                }
+            } catch (_) {}
+            this.musicStep = (this.musicStep + 1) % 16;
+        }, stepMs);
+    },
+
+    stopMusic() {
+        if (this.musicTimer) {
+            clearInterval(this.musicTimer);
+            this.musicTimer = null;
+        }
+        this.musicStageId = null;
+        if (this.musicGain) {
+            try { this.musicGain.disconnect(); } catch (_) {}
+            this.musicGain = null;
+        }
+    },
+
+    syncMusic() {
+        if (this.muted || this.paused || this.matchState !== 'playing' || this.winner) {
+            this.stopMusic();
+        } else {
+            this.startMusic();
+        }
     },
 
     pctColor(p) {
@@ -3193,6 +3279,7 @@ const CritterSmash = {
             cancelAnimationFrame(this.raf);
         }
         this.raf = null;
+        this.stopMusic();
         if (win) {
             win.classList.remove('is-max');
             win.classList.add('hidden');
@@ -3278,6 +3365,7 @@ const CritterSmash = {
         this.syncSelectors();
         this.syncStartOverlay();
         host.sfx('click');
+        this.startMusic();
         this.say('FIGHT! ' + this.p1.spec.name + ' vs ' + this.cpu.spec.name + ' — ' + SMASH_STAGES[this.stageIdx].name + ' [' + this.diffKey + ']');
     },
 
@@ -3285,6 +3373,7 @@ const CritterSmash = {
         this.matchState = 'title';
         this.paused = false;
         this.keys = {};
+        this.stopMusic();
         this.resetMatch(true);
         this.syncSelectors();
         this.syncStartOverlay();
@@ -3383,7 +3472,7 @@ const CritterSmash = {
         const rightCtrl = el('div', 'flex flex-wrap gap-1 items-center');
         const muteBt = btn('🔊', 'border-cyan-400 text-cyan-300 text-[8px] py-0.5 px-1.5');
         muteBt.setAttribute('title', 'Toggle Sound');
-        muteBt.addEventListener('click', () => { this.muted = !this.muted; muteBt.textContent = this.muted ? '🔇' : '🔊'; });
+        muteBt.addEventListener('click', () => { this.muted = !this.muted; muteBt.textContent = this.muted ? '🔇' : '🔊'; this.syncMusic(); });
         const pauseBt = btn('⏸', 'border-amber-400 text-amber-300 text-[8px] py-0.5 px-1.5');
         pauseBt.setAttribute('title', 'Pause (P)');
         pauseBt.addEventListener('click', () => this.togglePause());
@@ -3414,7 +3503,98 @@ const CritterSmash = {
         cv.className = 'rounded border-2 border-[#00f3ff] bg-[#050816] block outline-none';
         cv.addEventListener('pointerdown', () => { try { cv.focus(); } catch (_) {} });
         this.cv = cv; this.ctx = cv.getContext('2d');
-        b.appendChild(cv);
+        const arenaWrap = el('div', 'smash-arena-wrap');
+        arenaWrap.appendChild(cv);
+
+        // Pre-match CyberCritters Retro 3D Pixel-Block PRESS START overlay
+        const startOv = el('div', 'smash-start-overlay');
+        const startMeta = el('div', 'font-silk text-[10px] sm:text-[11px] text-[#facc15] tracking-wide', '');
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'smash-press-start-btn';
+        startBtn.setAttribute('data-smash-start', '');
+        startBtn.setAttribute('aria-label', 'Press Start to begin battle');
+        startBtn.title = 'Click or press ENTER / SPACE to start!';
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 360 156');
+        svg.setAttribute('class', 'smash-ps-svg');
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', 'PRESS START');
+        const defs = document.createElementNS(svgNS, 'defs');
+        const grad = document.createElementNS(svgNS, 'linearGradient');
+        grad.setAttribute('id', 'ccPressGrad');
+        grad.setAttribute('x1', '0'); grad.setAttribute('y1', '0');
+        grad.setAttribute('x2', '0'); grad.setAttribute('y2', '1');
+        [['0%', '#00f3ff'], ['22%', '#00f3ff'], ['22.1%', '#38bdf8'], ['44%', '#38bdf8'],
+         ['44.1%', '#8b5cf6'], ['68%', '#8b5cf6'], ['68.1%', '#ec4899'], ['86%', '#ec4899'],
+         ['86.1%', '#ff2a55'], ['100%', '#ff2a55']].forEach(([off, col]) => {
+            const stop = document.createElementNS(svgNS, 'stop');
+            stop.setAttribute('offset', off);
+            stop.setAttribute('stop-color', col);
+            grad.appendChild(stop);
+        });
+        defs.appendChild(grad);
+        svg.appendChild(defs);
+        const mkLine = (txt, y) => {
+            const grp = document.createElementNS(svgNS, 'g');
+            // Chunky 3D extruded black drop shadow layers
+            [[6, 6], [5, 5], [4, 4], [3, 3], [2, 2]].forEach(([dx, dy]) => {
+                const st = document.createElementNS(svgNS, 'text');
+                st.setAttribute('x', String(180 - dx));
+                st.setAttribute('y', String(y + dy));
+                st.setAttribute('text-anchor', 'middle');
+                st.setAttribute('font-family', '"Press Start 2P", monospace');
+                st.setAttribute('font-size', '52');
+                st.setAttribute('font-weight', '900');
+                st.setAttribute('letter-spacing', '3');
+                st.setAttribute('fill', '#050816');
+                st.setAttribute('stroke', '#000000');
+                st.setAttribute('stroke-width', '9');
+                st.setAttribute('stroke-linejoin', 'round');
+                st.textContent = txt;
+                grp.appendChild(st);
+            });
+            // Crisp white inner rim highlight
+            const rim = document.createElementNS(svgNS, 'text');
+            rim.setAttribute('x', '180'); rim.setAttribute('y', String(y));
+            rim.setAttribute('text-anchor', 'middle');
+            rim.setAttribute('font-family', '"Press Start 2P", monospace');
+            rim.setAttribute('font-size', '52');
+            rim.setAttribute('font-weight', '900');
+            rim.setAttribute('letter-spacing', '3');
+            rim.setAttribute('fill', 'none');
+            rim.setAttribute('stroke', '#ffffff');
+            rim.setAttribute('stroke-width', '5');
+            rim.setAttribute('stroke-linejoin', 'round');
+            rim.textContent = txt;
+            grp.appendChild(rim);
+            // Gradient band foreground fill
+            const fg = document.createElementNS(svgNS, 'text');
+            fg.setAttribute('x', '180'); fg.setAttribute('y', String(y));
+            fg.setAttribute('text-anchor', 'middle');
+            fg.setAttribute('font-family', '"Press Start 2P", monospace');
+            fg.setAttribute('font-size', '52');
+            fg.setAttribute('font-weight', '900');
+            fg.setAttribute('letter-spacing', '3');
+            fg.setAttribute('fill', 'url(#ccPressGrad)');
+            fg.textContent = txt;
+            grp.appendChild(fg);
+            return grp;
+        };
+        svg.appendChild(mkLine('PRESS', 66));
+        svg.appendChild(mkLine('START', 136));
+        startBtn.appendChild(svg);
+        startBtn.addEventListener('click', () => this.startMatch());
+        const startHint = el('div', 'font-pixel text-[7px] sm:text-[8px] text-cyan-200/90', 'PICK FIGHTER · STAGE · DIFFICULTY — THEN CLICK OR PRESS ENTER / SPACE');
+        startOv.appendChild(startBtn);
+        startOv.appendChild(startMeta);
+        startOv.appendChild(startHint);
+        this.startOverlayEl = startOv;
+        this.startMetaEl = startMeta;
+        this.startBtnEl = startBtn;
+        arenaWrap.appendChild(startOv);
+        b.appendChild(arenaWrap);
 
         // Click-to-Rebind Keycap Legend Bar (persisted in localStorage)
         this.loadKeybinds();
@@ -3509,17 +3689,26 @@ const CritterSmash = {
         document.querySelectorAll('[data-sm-st]').forEach(b => {
             const on = Number(b.getAttribute('data-sm-st')) === this.stageIdx;
             b.style.borderColor = on ? '#facc15' : ''; b.style.color = on ? '#facc15' : '';
+            b.classList.toggle('is-locked', locked && !on);
+            b.disabled = locked;
+            b.setAttribute('title', locked ? 'Locked during match — click SETUP to change stage' : 'Select stage');
         });
         document.querySelectorAll('[data-sm-df]').forEach(b => {
             const on = b.getAttribute('data-sm-df') === this.diffKey;
             b.style.borderColor = on ? '#39ff14' : ''; b.style.color = on ? '#39ff14' : '';
+            b.classList.toggle('is-locked', locked && !on);
+            b.disabled = locked;
+            b.setAttribute('title', locked ? 'Locked during match — click SETUP to change difficulty' : 'Select difficulty');
         });
     },
 
     makeFighter(spec, x, face, isCpu) {
+        const st = SMASH_STAGES[this.stageIdx] || SMASH_STAGES[0];
+        const mainPl = st.plats[0];
+        const fh = 32;
         return {
-            spec, x, y: 185, vx: 0, vy: 0, w: 28, h: 32, face, isCpu,
-            pct: 0, stocks: 3, jumps: 2, onGround: false,
+            spec, x, y: mainPl.y - fh / 2, vx: 0, vy: 0, w: 28, h: fh, face, isCpu,
+            pct: 0, stocks: 3, jumps: 2, onGround: true, grounded: true,
             atkCd: 0, atkAnim: 0, atkType: '', jabStep: 0, jabWindow: 0,
             stun: 0, invuln: 0.9, hitFlash: 0, superReady: false, ultReady: false,
             slowTimer: 0, shield: 100, shielding: false, heldItem: null, trail: [],
@@ -3546,11 +3735,13 @@ const CritterSmash = {
             ? 'SETUP: ' + pSpec.name + ' vs ' + cSpec.name + ' — Press START MATCH when ready!'
             : 'GO! ' + pSpec.name + ' [SP: ' + pSpec.spec + ' | ULT: ' + pSpec.ult + '] vs ' + cSpec.name + ' — ' + SMASH_STAGES[this.stageIdx].name + ' [' + this.diffKey + ']');
         this.updateHud();
+        this.syncMusic();
     },
 
     togglePause() {
         if (this.winner) return;
         this.paused = !this.paused;
+        this.syncMusic();
         this.say(this.paused ? 'PAUSED — Press P to resume.' : 'RESUMED!');
     },
 
@@ -3826,11 +4017,14 @@ const CritterSmash = {
         this.rings.push({ x: Math.max(30, Math.min(450, f.x)), y: Math.max(30, Math.min(255, f.y)), r: 10, maxR: 62, col: '#ff2a55', life: 0.4 });
         if (f.stocks <= 0) {
             this.winner = f.isCpu ? 'P1' : 'CPU';
+            this.stopMusic();
             this.sfx('win');
             this.say(this.winner === 'P1' ? '🏆 GAME! ' + this.p1.spec.name + ' WINS!' : '💥 GAME! CPU ' + this.cpu.spec.name + ' WINS — Try again!');
             this.updateHud(); return;
         }
-        f.x = f.isCpu ? 320 : 160; f.y = 65; f.vx = 0; f.vy = 0;
+        const mp = (SMASH_STAGES[this.stageIdx] || SMASH_STAGES[0]).plats[0];
+        f.x = f.isCpu ? 320 : 160; f.y = mp.y - f.h / 2; f.vx = 0; f.vy = 0;
+        f.onGround = true; f.grounded = true;
         f.pct = 0; f.jumps = 2; f.stun = 0; f.invuln = 1.6; f.superReady = false; f.ultReady = false; f.slowTimer = 0; f.shield = 100; f.heldItem = null;
         this.updateHud();
     },
@@ -3886,7 +4080,7 @@ const CritterSmash = {
             if (!pl.solid && dropDown) continue;
             const withinX = f.x + f.w * 0.36 > pl.x && f.x - f.w * 0.36 < pl.x + pl.w;
             if (withinX && f.vy >= 0 && prevY + f.h / 2 <= pl.y + 8 && f.y + f.h / 2 >= pl.y) {
-                f.y = pl.y - f.h / 2; f.vy = 0; f.onGround = true; f.jumps = 2;
+                f.y = pl.y - f.h / 2; f.vy = 0; f.onGround = true; f.grounded = true; f.jumps = 2;
                 if (!wasGround) { f.squashX = 1.18; f.squashY = 0.84; }
             }
         }
@@ -3895,7 +4089,7 @@ const CritterSmash = {
             const mpW = 64, mpX = this.movPlatX - mpW / 2;
             const inMp = f.x + f.w * 0.36 > mpX && f.x - f.w * 0.36 < mpX + mpW;
             if (!dropDown && inMp && f.vy >= 0 && prevY + f.h / 2 <= mpY + 8 && f.y + f.h / 2 >= mpY) {
-                f.y = mpY - f.h / 2; f.vy = 0; f.onGround = true; f.jumps = 2;
+                f.y = mpY - f.h / 2; f.vy = 0; f.onGround = true; f.grounded = true; f.jumps = 2;
             }
         }
         if (f.x < -48 || f.x > 528 || f.y > 325 || f.y < -125) this.respawn(f);
@@ -4173,15 +4367,26 @@ const CritterSmash = {
         const sh = f.spec.shape;
         const legSwing = f.onGround ? Math.sin(f.stride) * 4.5 : 3;
 
-        // Ground shadow
-        x.fillStyle = 'rgba(0,0,0,0.32)';
-        x.beginPath(); x.ellipse(0, 17, 13, 3.5, 0, 0, Math.PI * 2); x.fill();
+        // Grounded contact shadow (crisper & darker when standing flush on platform)
+        x.fillStyle = f.onGround ? 'rgba(0,0,0,0.48)' : 'rgba(0,0,0,0.20)';
+        x.beginPath(); x.ellipse(0, 16, f.onGround ? 14 : 10, f.onGround ? 3.8 : 2.5, 0, 0, Math.PI * 2); x.fill();
 
-        // Helper for cute animated paws/feet
+        // Crisp dark contour + highlight rim helpers for sharper 2× HD fighter silhouettes
+        const rimOutline = () => {
+            x.strokeStyle = 'rgba(2, 6, 23, 0.88)';
+            x.lineWidth = 1.5;
+            x.stroke();
+        };
+        const eyeGlint = (ex, ey, r) => {
+            x.fillStyle = '#ffffff';
+            x.beginPath(); x.arc(ex - r * 0.25, ey - r * 0.25, Math.max(0.8, r * 0.42), 0, Math.PI * 2); x.fill();
+        };
+
+        // Helper for cute animated paws/feet with dark outline contour
         const drawFeet = (col, r) => {
             x.fillStyle = col;
-            x.beginPath(); x.ellipse(-5 + legSwing, 14, r, r * 0.65, 0, 0, Math.PI * 2); x.fill();
-            x.beginPath(); x.ellipse(5 - legSwing, 14, r, r * 0.65, 0, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.ellipse(-5 + legSwing, 14, r, r * 0.65, 0, 0, Math.PI * 2); x.fill(); rimOutline();
+            x.beginPath(); x.ellipse(5 - legSwing, 14, r, r * 0.65, 0, 0, Math.PI * 2); x.fill(); rimOutline();
         };
 
         if (sh === 'dog') {
@@ -4367,6 +4572,65 @@ const CritterSmash = {
             x.fillStyle = '#ffffff';
             for (let t = 5; t < 13; t += 3) { x.beginPath(); x.moveTo(t, -9); x.lineTo(t+1.5, -5.5); x.lineTo(t+3, -9); x.fill(); }
             x.fillStyle = accCol; x.beginPath(); x.arc(5, -13, 2.3, 0, Math.PI * 2); x.fill();
+        }
+
+        // Universal crisp specular rim, expressive glint & species accent polish
+        if (!f.hitFlash) {
+            x.save();
+            // Soft top-front cel highlight sheen across head/body
+            const sheen = x.createLinearGradient(-10, -20, 10, 10);
+            sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+            sheen.addColorStop(0.45, 'rgba(255,255,255,0.03)');
+            sheen.addColorStop(1, 'rgba(2,6,23,0.16)');
+            x.fillStyle = sheen;
+            x.beginPath(); x.ellipse(0, -2, 12.5, 14.5, 0, 0, Math.PI * 2); x.fill();
+            // Crisp eye glint + subtle rim contour per fighter archetype
+            if (sh === 'dog') {
+                eyeGlint(4.3, -12.3, 1.9);
+                x.fillStyle = '#00f3ff'; x.beginPath(); x.arc(5, -2, 1.2, 0, Math.PI * 2); x.fill(); // collar LED core
+            } else if (sh === 'wolf') {
+                x.strokeStyle = '#e0f2fe'; x.lineWidth = 1.2;
+                x.beginPath(); x.moveTo(-2, -11); x.lineTo(10, -10); x.stroke(); // ice visor gleam
+                eyeGlint(6, -11.5, 1.5);
+            } else if (sh === 'cat') {
+                x.strokeStyle = '#fef08a'; x.lineWidth = 0.9;
+                x.beginPath(); x.moveTo(9, -8); x.lineTo(16, -9); x.moveTo(9, -6); x.lineTo(16, -5); x.stroke(); // whiskers
+                eyeGlint(4.5, -11.5, 1.6);
+            } else if (sh === 'hamster') {
+                x.fillStyle = 'rgba(251,113,133,0.55)';
+                x.beginPath(); x.ellipse(2, -7, 2.5, 1.6, 0, 0, Math.PI * 2); x.fill(); // rosy cheek
+                eyeGlint(5.2, -10.6, 1.5);
+            } else if (sh === 'bear') {
+                // Armor rivets on shoulder pauldrons
+                x.fillStyle = '#e2e8f0';
+                [[-10, -3], [-8, -1], [8, -3], [10, -1]].forEach(([rx, ry]) => {
+                    x.beginPath(); x.arc(rx, ry, 0.9, 0, Math.PI * 2); x.fill();
+                });
+                eyeGlint(4.2, -12.2, 1.5);
+            } else if (sh === 'hog') {
+                x.fillStyle = '#facc15';
+                x.beginPath(); x.arc(-11, -14, 1.1, 0, Math.PI * 2); x.fill();
+                x.beginPath(); x.arc(-15, -6, 1.1, 0, Math.PI * 2); x.fill(); // quill glow tips
+                eyeGlint(4.8, -11.4, 1.5);
+            } else if (sh === 'fox') {
+                x.fillStyle = '#f8fafc';
+                x.beginPath(); x.ellipse(-18, 1, 3.2, 2.2, -0.3, 0, Math.PI * 2); x.fill(); // fluffy tail tip
+                eyeGlint(5, -12, 1.6);
+            } else if (sh === 'panda') {
+                x.strokeStyle = 'rgba(0,243,255,0.65)'; x.lineWidth = 1;
+                x.beginPath(); x.moveTo(-11, -5); x.lineTo(11, -5); x.stroke(); // subtle RGB scanline
+                eyeGlint(4.5, -11.8, 1.6);
+            } else if (sh === 'owl') {
+                x.strokeStyle = 'rgba(253,224,71,0.75)'; x.lineWidth = 1.1;
+                x.beginPath(); x.arc(3.5, -11, 3.2, 0, Math.PI * 2); x.stroke(); // feather eye ring
+                eyeGlint(4, -11.5, 1.8);
+            } else {
+                // VOLT-SHARK glowing gill arc & dorsal highlight
+                x.strokeStyle = '#67e8f9'; x.lineWidth = 1.2;
+                x.beginPath(); x.moveTo(-5, -24); x.lineTo(2, -16); x.stroke();
+                eyeGlint(5.3, -13.3, 1.6);
+            }
+            x.restore();
         }
 
         // Held weapon item visual right beside fighter

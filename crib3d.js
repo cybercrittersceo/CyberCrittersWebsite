@@ -1176,7 +1176,10 @@ function buildBattlestation() {
 
     pc.name = 'pcTower';
     interactive(pc, '🌈 CUSTOM RGB RIG // CLICK TO INSPECT',
-                function () { window.inspectGamerGear && window.inspectGamerGear('pc'); }, NEON.cyan);
+                function () {
+                    if (typeof window.openPcSpecsModal === 'function') window.openPcSpecsModal();
+                    if (typeof window.inspectGamerGear === 'function') window.inspectGamerGear('pctower');
+                }, NEON.cyan);
 
     // --- Custom 75% / TKL RGB Mechanical Keyboard (CNC wedge chassis, sculpted PBT keycaps, volume knob, coiled aviator cable)
     const kb = new THREE.Group();

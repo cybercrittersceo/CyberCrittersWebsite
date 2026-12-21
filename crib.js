@@ -4741,9 +4741,10 @@
             if (itemType === 'globe') {
                 playSfx('powerup');
                 if (toast) toast.textContent = 'Holo-globe threat map: a visualisation of published global incident reporting, not a live scan.' + bonus(5);
-            } else if (itemType === 'pctower') {
+            } else if (itemType === 'pctower' || itemType === 'pc') {
                 playSfx('powerup');
-                if (toast) toast.textContent = critter.name + ' tuned the liquid-cooled rig\u2019s fan curve.' + bonus(10);
+                if (toast) toast.textContent = critter.name + ' opened the Custom RGB Rig hardware inspector.' + bonus(10);
+                if (typeof window.openPcSpecsModal === 'function') window.openPcSpecsModal();
             } else if (itemType === 'server') {
                 playSfx('coin');
                 // Simulated only. Nothing here touches the visitor's real
@@ -4786,6 +4787,7 @@
             }
             updateStatsUI();
         }
+        window.inspectGamerGear = inspectGamerGear;
 
         // -----------------------------------------------------------------
         // CRIB TERMINAL
