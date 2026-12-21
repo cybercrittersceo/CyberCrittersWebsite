@@ -3866,55 +3866,184 @@ const CritterSmash = {
         for (let gx = -scroll; gx < W; gx += 40) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
         for (let gy = 0; gy < H; gy += 40) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
 
-        // Stage-specific layered parallax background art
+        // Stage-specific rich, layered parallax background artwork (crisp foreground readability)
         if (st.id === 'crt') {
-            // CRT Battleground: arcade glow pillars & subtle scanline framing
-            for (let ai = 0; ai < 6; ai++) {
-                const ax = 20 + ai * 78;
-                x.fillStyle = 'rgba(20, 12, 48, 0.55)';
-                x.fillRect(ax, 120 + (ai % 2) * 18, 44, 165);
-                x.fillStyle = ai % 2 === 0 ? 'rgba(0,243,255,0.24)' : 'rgba(255,0,160,0.24)';
-                x.fillRect(ax + 6, 134 + (ai % 2) * 18, 32, 22);
+            // CRT BATTLEGROUND: Radial cyan/magenta backlight, spotlight beams, arcade row, pulsing speaker towers, phosphor dust
+            const backL = x.createRadialGradient(W * 0.25, H * 0.35, 10, W * 0.25, H * 0.35, 220);
+            backL.addColorStop(0, 'rgba(0,243,255,0.22)'); backL.addColorStop(1, 'rgba(0,0,0,0)');
+            x.fillStyle = backL; x.fillRect(0, 0, W, H);
+            const backR = x.createRadialGradient(W * 0.78, H * 0.32, 10, W * 0.78, H * 0.32, 220);
+            backR.addColorStop(0, 'rgba(255,0,160,0.20)'); backR.addColorStop(1, 'rgba(0,0,0,0)');
+            x.fillStyle = backR; x.fillRect(0, 0, W, H);
+
+            // Diagonal holographic spotlight beams sweeping gently across arena
+            x.save();
+            const sway = Math.sin(this.clock * 0.7) * 28;
+            x.fillStyle = 'rgba(0,243,255,0.06)';
+            x.beginPath(); x.moveTo(60, 0); x.lineTo(135, 0); x.lineTo(250 + sway, H); x.lineTo(120 + sway, H); x.closePath(); x.fill();
+            x.fillStyle = 'rgba(255,0,160,0.06)';
+            x.beginPath(); x.moveTo(345, 0); x.lineTo(420, 0); x.lineTo(360 - sway, H); x.lineTo(230 - sway, H); x.closePath(); x.fill();
+            x.restore();
+
+            // Perspective ceiling & floor grid lines
+            x.strokeStyle = 'rgba(0,243,255,0.12)'; x.lineWidth = 1;
+            for (let pi = -4; pi <= 4; pi++) {
+                x.beginPath(); x.moveTo(W / 2 + pi * 24, 150); x.lineTo(W / 2 + pi * 78, H); x.stroke();
             }
-            x.fillStyle = 'rgba(0,0,0,0.14)';
+
+            // Layered retro arcade cabinet silhouettes with lit marquees, screens & joystick glints
+            const cabCols = ['#00f3ff', '#ff00a0', '#39ff14', '#facc15', '#a855f7'];
+            for (let ai = 0; ai < 5; ai++) {
+                const ax = 66 + ai * 72;
+                const ay = 136 + (ai % 2) * 10;
+                const ac = cabCols[ai];
+                x.fillStyle = 'rgba(13, 10, 34, 0.85)';
+                x.fillRect(ax, ay, 48, H - ay);
+                x.strokeStyle = 'rgba(148,163,184,0.16)'; x.lineWidth = 1; x.strokeRect(ax, ay, 48, H - ay);
+                // Glowing top marquee
+                x.fillStyle = ac; x.globalAlpha = 0.65;
+                x.fillRect(ax + 4, ay + 5, 40, 8);
+                x.globalAlpha = 0.25;
+                x.fillRect(ax + 6, ay + 18, 36, 26);
+                x.globalAlpha = 0.9;
+                // Tiny CRT screen glint & joystick knob
+                x.fillStyle = ac; x.fillRect(ax + 12, ay + 50, 4, 4);
+                x.fillStyle = '#ffffff'; x.fillRect(ax + 26, ay + 50, 3, 3);
+                x.fillRect(ax + 32, ay + 50, 3, 3);
+                x.globalAlpha = 1;
+            }
+
+            // Side subwoofer/speaker towers that subtly pulse
+            const bass = 1 + Math.abs(Math.sin(this.clock * 4.5)) * 0.14;
+            [6, W - 44].forEach(sx => {
+                x.fillStyle = '#0c0b20'; x.fillRect(sx, 100, 38, 175);
+                x.strokeStyle = 'rgba(0,243,255,0.28)'; x.lineWidth = 1.5; x.strokeRect(sx, 100, 38, 175);
+                [140, 200].forEach(cy => {
+                    x.fillStyle = '#191636';
+                    x.beginPath(); x.arc(sx + 19, cy, 13 * bass, 0, Math.PI * 2); x.fill();
+                    x.strokeStyle = '#ff00a0'; x.lineWidth = 1.4;
+                    x.beginPath(); x.arc(sx + 19, cy, 8 * bass, 0, Math.PI * 2); x.stroke();
+                });
+            });
+
+            // Floating glowing circuit traces & phosphor dust motes
+            x.strokeStyle = 'rgba(0,243,255,0.18)'; x.lineWidth = 1.2;
+            x.beginPath(); x.moveTo(48, 62); x.lineTo(130, 62); x.lineTo(156, 86); x.stroke();
+            x.beginPath(); x.moveTo(432, 54); x.lineTo(352, 54); x.lineTo(324, 78); x.stroke();
+            for (let di = 0; di < 14; di++) {
+                const dx = (di * 47 + this.clock * (8 + (di % 3) * 4)) % W;
+                const dy = (di * 31 + Math.sin(this.clock * 1.4 + di) * 14) % 190 + 18;
+                x.fillStyle = di % 2 === 0 ? 'rgba(0,243,255,0.45)' : 'rgba(255,0,160,0.40)';
+                x.fillRect(dx, dy, 2, 2);
+            }
+            // Faint CRT scanlines
+            x.fillStyle = 'rgba(0,0,0,0.12)';
             for (let sy = 0; sy < H; sy += 4) x.fillRect(0, sy, W, 1);
+
         } else if (st.id === 'fd') {
-            // Server Stack FD: blinking rack towers & overhead fiber cable arcs
-            for (let ri = 0; ri < 7; ri++) {
-                const rx = 16 + ri * 66;
-                x.fillStyle = 'rgba(4, 24, 34, 0.72)';
-                x.fillRect(rx, 86, 46, 200);
-                x.strokeStyle = 'rgba(57,255,20,0.18)'; x.lineWidth = 1; x.strokeRect(rx, 86, 46, 200);
-                for (let li = 0; li < 6; li++) {
-                    const blink = Math.sin(this.clock * 4 + ri * 1.3 + li * 0.9) > 0.2;
-                    x.fillStyle = blink ? '#39ff14' : '#0f3d2e';
-                    x.fillRect(rx + 8, 98 + li * 26, 6, 4);
-                    x.fillStyle = '#00f3ff';
-                    x.fillRect(rx + 18, 98 + li * 26, 18, 3);
+            // SERVER STACK FD: Full datacenter depth, blinking LED racks, arched fiber cables, volumetric light shafts
+            [96, 240, 384].forEach(lx => {
+                const lg = x.createLinearGradient(lx, 0, lx, H);
+                lg.addColorStop(0, 'rgba(0,243,255,0.16)');
+                lg.addColorStop(0.65, 'rgba(57,255,20,0.05)');
+                lg.addColorStop(1, 'rgba(0,0,0,0)');
+                x.fillStyle = lg;
+                x.beginPath(); x.moveTo(lx - 22, 0); x.lineTo(lx + 22, 0); x.lineTo(lx + 54, H); x.lineTo(lx - 54, H); x.closePath(); x.fill();
+            });
+
+            // Overhead curved fiber cable trays arching across upper frame
+            x.save();
+            const cableCols = ['#00f3ff', '#39ff14', '#facc15'];
+            for (let ci = 0; ci < 3; ci++) {
+                x.strokeStyle = cableCols[ci]; x.globalAlpha = 0.28; x.lineWidth = 2;
+                x.beginPath();
+                x.moveTo(0, 18 + ci * 10);
+                x.quadraticCurveTo(W / 2, 68 + ci * 14, W, 18 + ci * 10);
+                x.stroke();
+            }
+            x.restore();
+
+            // Layered tall server rack towers with multi-color blinking LED matrices
+            for (let ri = 0; ri < 8; ri++) {
+                const rx = 8 + ri * 59;
+                const ry = 68 + (ri % 2) * 14;
+                x.fillStyle = 'rgba(3, 18, 28, 0.88)';
+                x.fillRect(rx, ry, 50, H - ry);
+                x.strokeStyle = 'rgba(57,255,20,0.22)'; x.lineWidth = 1; x.strokeRect(rx, ry, 50, H - ry);
+                for (let li = 0; li < 8; li++) {
+                    const rowY = ry + 10 + li * 22;
+                    x.fillStyle = 'rgba(15, 36, 48, 0.9)'; x.fillRect(rx + 4, rowY, 42, 12);
+                    const b1 = Math.sin(this.clock * 5.2 + ri * 1.4 + li * 0.9);
+                    x.fillStyle = b1 > 0.3 ? '#39ff14' : (b1 < -0.5 ? '#facc15' : '#0f3d2e');
+                    x.fillRect(rx + 7, rowY + 4, 4, 4);
+                    x.fillStyle = (Math.sin(this.clock * 3.1 + ri + li) > 0) ? '#00f3ff' : '#0c4a6e';
+                    x.fillRect(rx + 14, rowY + 4, 4, 4);
+                    x.fillStyle = 'rgba(0,243,255,0.26)';
+                    x.fillRect(rx + 22, rowY + 4, 20, 4);
                 }
             }
+
         } else {
-            // Desk Skyline: neon sunset horizon, drifting clouds & glowing window towers
-            const sun = x.createRadialGradient(240, 195, 10, 240, 195, 125);
-            sun.addColorStop(0, 'rgba(250,204,21,0.34)');
-            sun.addColorStop(0.55, 'rgba(244,63,94,0.18)');
-            sun.addColorStop(1, 'rgba(0,0,0,0)');
-            x.fillStyle = sun; x.fillRect(0, 0, W, H);
-            const cloudOff = (this.clock * 8) % (W + 120);
-            x.fillStyle = 'rgba(255,255,255,0.06)';
-            x.beginPath(); x.ellipse(cloudOff - 60, 58, 52, 12, 0, 0, Math.PI * 2); x.fill();
-            x.beginPath(); x.ellipse(((cloudOff + 220) % (W + 120)) - 60, 82, 40, 10, 0, 0, Math.PI * 2); x.fill();
-            for (let bi = 0; bi < 10; bi++) {
-                const bh = 54 + ((bi * 37 + 29) % 72);
-                const bx = bi * 50;
-                x.fillStyle = 'rgba(10, 12, 32, 0.72)';
-                x.fillRect(bx, H - bh, 38, bh);
-                x.fillStyle = 'rgba(250,204,21,0.22)';
-                for (let wy = H - bh + 8; wy < H - 10; wy += 12) {
-                    x.fillRect(bx + 6, wy, 5, 5);
-                    x.fillRect(bx + 18, wy, 5, 5);
+            // DESK SKYLINE: Twilight synthwave sky, segmented glowing sun, stars, layered city window towers, drifting drones
+            const sky = x.createLinearGradient(0, 0, 0, H);
+            sky.addColorStop(0, '#090424');
+            sky.addColorStop(0.42, '#280d54');
+            sky.addColorStop(0.72, '#831843');
+            sky.addColorStop(1, '#fb7185');
+            x.fillStyle = sky; x.fillRect(-12, -12, W + 24, H + 24);
+
+            // Twinkling starfield
+            for (let si = 0; si < 26; si++) {
+                const sx = (si * 79) % W, sy = (si * 29) % 120 + 6;
+                const tw = 0.35 + Math.abs(Math.sin(this.clock * 2.5 + si)) * 0.65;
+                x.fillStyle = 'rgba(255,255,255,' + tw.toFixed(2) + ')';
+                x.fillRect(sx, sy, si % 4 === 0 ? 2 : 1.5, si % 4 === 0 ? 2 : 1.5);
+            }
+
+            // Glowing segmented retro synthwave sun
+            x.save();
+            const sunY = 178, sunR = 62;
+            const sg = x.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
+            sg.addColorStop(0, '#fde047'); sg.addColorStop(0.55, '#fb923c'); sg.addColorStop(1, '#ec4899');
+            x.fillStyle = sg;
+            x.beginPath(); x.arc(W / 2, sunY, sunR, 0, Math.PI * 2); x.fill();
+            // Horizontal slice bands cutting through lower half of sun
+            x.fillStyle = '#4c1d6e';
+            for (let band = 0; band < 5; band++) {
+                const by = sunY + 4 + band * 11;
+                x.fillRect(W / 2 - sunR - 2, by, sunR * 2 + 4, 2 + band * 0.9);
+            }
+            x.restore();
+
+            // Drifting clouds & distant cyber-drone lights
+            const cloudOff = (this.clock * 9) % (W + 140);
+            x.fillStyle = 'rgba(253, 186, 116, 0.14)';
+            x.beginPath(); x.ellipse(cloudOff - 70, 62, 58, 12, 0, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.ellipse(((cloudOff + 250) % (W + 140)) - 70, 92, 46, 10, 0, 0, Math.PI * 2); x.fill();
+            // Tiny glowing distant drone shuttle lights
+            const drX = (this.clock * 32) % (W + 40) - 20;
+            x.fillStyle = '#00f3ff'; x.fillRect(drX, 74, 5, 2);
+            x.fillStyle = '#ff00a0'; x.fillRect(W - drX, 112, 5, 2);
+
+            // Layered city skyline silhouettes with lit pixel window grids
+            for (let bi = 0; bi < 12; bi++) {
+                const bh = 62 + ((bi * 43 + 19) % 86);
+                const bx = bi * 42 - 8;
+                const bw = 38;
+                x.fillStyle = bi % 2 === 0 ? '#0d0b28' : '#16113b';
+                x.fillRect(bx, H - bh, bw, bh);
+                x.fillStyle = 'rgba(250,204,21,0.34)';
+                for (let wy = H - bh + 8; wy < H - 14; wy += 10) {
+                    if ((bi + wy) % 3 !== 0) x.fillRect(bx + 6, wy, 4, 4);
+                    if ((bi * 2 + wy) % 4 !== 0) x.fillRect(bx + 16, wy, 4, 4);
+                    if ((bi + wy) % 5 !== 0) x.fillRect(bx + 26, wy, 4, 4);
                 }
             }
+
+            // Reflective neon grid horizon strip
+            x.strokeStyle = 'rgba(244,114,182,0.35)'; x.lineWidth = 1.2;
+            x.beginPath(); x.moveTo(0, H - 18); x.lineTo(W, H - 18); x.stroke();
+            x.beginPath(); x.moveTo(0, H - 8); x.lineTo(W, H - 8); x.stroke();
         }
 
         // Detailed beveled stage platforms with steel trusses, rivets & LED underglow

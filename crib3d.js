@@ -4136,74 +4136,21 @@ function updateRover(t, dt) {
                 roverGroup.position.set(targetX, 0, targetZ);
             }
         } else if (!roverDocked && !roverCharging) {
-            const obs = collectRoverObstacles(false);
-            if (!roverCurrentTarget) pickNextRoverZone(targetX, targetZ);
+            // Smooth continuous open-floor circling oval patrol (zero clipping, fluid tangent steering)
             if (!paused && !roverUserPaused) {
-                const dx = roverCurrentTarget.x - targetX;
-                const dz = roverCurrentTarget.z - targetZ;
-                const dist = Math.hypot(dx, dz);
-
-                // Anti-stuck watchdog: if distance hasn't shrunk meaningfully in ~4s, pick a fresh waypoint
-                if (dist < roverBestDist - 0.08) {
-                    roverBestDist = dist;
-                    roverBestDistTime = 0;
-                } else {
-                    roverBestDistTime += dt;
-                }
-
-                if (dist < 0.26) {
-                    // Arrive -> brief 1.25s scan pause -> pick a distant quadrant waypoint
-                    roverPauseUntil = t + 1.25;
-                    pickNextRoverZone(targetX, targetZ);
-                } else if (roverBestDistTime > 4.0) {
-                    roverObstaclesAvoided++;
-                    pickNextRoverZone(targetX, targetZ);
-                } else {
-                    const baseAng = Math.atan2(dx, dz);
-                    let dy = baseAng - roverYaw;
-                    while (dy > Math.PI) { dy -= Math.PI * 2; }
-                    while (dy < -Math.PI) { dy += Math.PI * 2; }
-
-                    // Clean turn-then-drive state machine eliminates circular orbiting!
-                    if (roverNavPhase === 'turn') {
-                        const turnRate = 3.2 * dt;
-                        roverYaw += Math.max(-turnRate, Math.min(turnRate, dy));
-                        if (Math.abs(dy) <= 0.14) {
-                            roverYaw = baseAng;
-                            roverNavPhase = 'drive';
-                        }
-                    } else {
-                        // Drive straight toward target; steer only gently when clear
-                        if (Math.abs(dy) > 0.75) {
-                            roverNavPhase = 'turn';
-                        } else {
-                            const steer = Math.max(-2.2 * dt, Math.min(2.2 * dt, dy));
-                            roverYaw += steer;
-                            const step = ROVER_SPEED * dt;
-                            let candX = targetX + Math.sin(roverYaw) * step;
-                            let candZ = targetZ + Math.cos(roverYaw) * step;
-
-                            // Tangential slide check if an obstacle sits right ahead
-                            if (isPointBlockedForRover(candX, candZ, obs)) {
-                                roverObstaclesAvoided++;
-                                const sideL = { x: targetX + Math.sin(roverYaw + 1.35) * step, z: targetZ + Math.cos(roverYaw + 1.35) * step };
-                                const sideR = { x: targetX + Math.sin(roverYaw - 1.35) * step, z: targetZ + Math.cos(roverYaw - 1.35) * step };
-                                if (!isPointBlockedForRover(sideL.x, sideL.z, obs)) {
-                                    candX = sideL.x; candZ = sideL.z; roverYaw += 1.0 * dt;
-                                } else if (!isPointBlockedForRover(sideR.x, sideR.z, obs)) {
-                                    candX = sideR.x; candZ = sideR.z; roverYaw -= 1.0 * dt;
-                                } else {
-                                    pickNextRoverZone(targetX, targetZ);
-                                }
-                            }
-                            const safe = resolveRoverClearPosition(candX, candZ, obs);
-                            const moved = Math.hypot(safe.x - targetX, safe.z - targetZ);
-                            roverTotalDist += moved;
-                            roverDist += moved;
-                            roverGroup.position.set(safe.x, 0, safe.z);
-                        }
-                    }
-                }
+                const here = roverAt(roverDist);
+                const ahead = roverAt(roverDist + 0.32);
+                let dy = Math.atan2(ahead.x - here.x, ahead.z - here.z) - roverYaw;
+                while (dy > Math.PI) { dy -= Math.PI * 2; }
+                while (dy < -Math.PI) { dy += Math.PI * 2; }
+                const step = ROVER_SPEED * dt;
+                roverDist += step;
+                roverTotalDist += step;
+                const p = roverAt(roverDist);
+                roverGroup.position.set(p.x, 0, p.z);
+                const maxTurn = 2.8 * dt;
+                roverYaw += Math.max(-maxTurn, Math.min(maxTurn, dy));
+                roverZoneName = (p.z < -1.1) ? 'Desk Front' : (p.x > 0.3 ? 'East Corridor' : 'Center Floor');
             }
         }
         roverGroup.rotation.y = roverYaw;
@@ -9244,185 +9191,189 @@ function buildCyberCrtTv() {
     const tvTex = new THREE.CanvasTexture(tvCv);
     tvTex.colorSpace = THREE.SRGBColorSpace;
 
-    // Iconic GameCube G-shaped rectangular spiral grid path (starting top-left, finishing at center tile!)
-    const GC_TILES = [
-        [-2, -2], [-2, -1], [-2,  0], [-2,  1], [-2,  2],
-        [-1,  2], [ 0,  2], [ 1,  2], [ 2,  2],
-        [ 2,  1], [ 2,  0], [ 2, -1], [ 2, -2],
-        [ 1, -2], [ 0, -2], [-1, -2],
-        [-1, -1], [ 0, -1], [ 1, -1],
-        [ 1,  0], [ 1,  1], [ 0,  1], [-1,  1],
-        [ 0,  0]
+    // Custom CyberCritters animated boot-up intro (zero per-frame allocations, ~13 Hz)
+    let ccPawImg = null;
+    try {
+        const pi = new Image();
+        pi.crossOrigin = 'anonymous';
+        pi.onload = function () { ccPawImg = pi; };
+        pi.src = 'images/cyber-paw-logo.png';
+    } catch (_) {}
+
+    const CC_CYCLE = 8.0;
+    const CC_TRACES = [
+        [[-1, -0.35], [-0.48, -0.35], [-0.22, -0.10]],
+        [[ 1, -0.35], [ 0.48, -0.35], [ 0.22, -0.10]],
+        [[-1,  0.22], [-0.54,  0.22], [-0.26,  0.04]],
+        [[ 1,  0.22], [ 0.54,  0.22], [ 0.26,  0.04]],
+        [[-0.65, -0.9], [-0.30, -0.52], [-0.14, -0.22]],
+        [[ 0.65, -0.9], [ 0.30, -0.52], [ 0.14, -0.22]],
+        [[-0.60,  0.9], [-0.28,  0.50], [-0.12,  0.20]],
+        [[ 0.60,  0.9], [ 0.28,  0.50], [ 0.12,  0.20]]
     ];
-    const GC_CYCLE = 8.4; // seconds per full boot loop
-
-    function isoPt(gx, gy, gz, ox, oy, sc) {
-        return {
-            x: ox + (gx - gy) * sc * 0.866,
-            y: oy + (gx + gy) * sc * 0.50 - gz * sc
-        };
+    const CC_TRACE_COLS = ['#00f3ff', '#ff00a0', '#8b5cf6', '#39ff14'];
+    const CC_SPARKS = [];
+    for (let si = 0; si < 22; si++) {
+        CC_SPARKS.push({
+            x: (si * 73) % 640,
+            y: (si * 137) % 480,
+            vx: ((si % 5) - 2) * 14,
+            vy: -18 - (si % 4) * 9,
+            r: 1.4 + (si % 3) * 0.9,
+            c: CC_TRACE_COLS[si % CC_TRACE_COLS.length]
+        });
     }
 
-    function drawIsoTile(cx, cy, s, fill, hi, stroke) {
-        tx.beginPath();
-        tx.moveTo(cx, cy - s * 0.5);
-        tx.lineTo(cx + s * 0.866, cy);
-        tx.lineTo(cx, cy + s * 0.5);
-        tx.lineTo(cx - s * 0.866, cy);
-        tx.closePath();
-        tx.fillStyle = fill;
-        tx.fill();
-        if (hi) {
-            tx.beginPath();
-            tx.moveTo(cx, cy - s * 0.42);
-            tx.lineTo(cx + s * 0.72, cy - s * 0.04);
-            tx.lineTo(cx, cy + s * 0.10);
-            tx.lineTo(cx - s * 0.72, cy - s * 0.04);
-            tx.closePath();
-            tx.fillStyle = hi;
-            tx.fill();
-        }
-        if (stroke) { tx.strokeStyle = stroke; tx.lineWidth = 1.6; tx.stroke(); }
+    function drawCcVectorPaw(cx, cy, s) {
+        tx.save();
+        tx.translate(cx, cy);
+        tx.fillStyle = '#00f3ff';
+        tx.strokeStyle = '#ff00a0';
+        tx.lineWidth = 3;
+        tx.beginPath(); tx.ellipse(0, s * 0.15, s * 0.30, s * 0.24, 0, 0, Math.PI * 2); tx.fill(); tx.stroke();
+        [[-0.31, -0.14, -0.35], [-0.11, -0.33, -0.12], [0.11, -0.33, 0.12], [0.31, -0.14, 0.35]].forEach(function (tp) {
+            tx.beginPath(); tx.ellipse(tp[0] * s, tp[1] * s, s * 0.115, s * 0.155, tp[2], 0, Math.PI * 2); tx.fill(); tx.stroke();
+        });
+        tx.restore();
     }
 
-    function drawIsoCube(cx, cy, s, topC, leftC, rightC, edgeC) {
-        tx.beginPath();
-        tx.moveTo(cx, cy - s);
-        tx.lineTo(cx + s * 0.866, cy - s * 0.5);
-        tx.lineTo(cx, cy);
-        tx.lineTo(cx - s * 0.866, cy - s * 0.5);
-        tx.closePath();
-        tx.fillStyle = topC; tx.fill();
-        if (edgeC) { tx.strokeStyle = edgeC; tx.lineWidth = 1.4; tx.stroke(); }
+    function drawCyberCrittersIntroFrame(t) {
+        const phase = t % CC_CYCLE;
+        const cx = 320, cy = 205;
 
-        tx.beginPath();
-        tx.moveTo(cx - s * 0.866, cy - s * 0.5);
-        tx.lineTo(cx, cy);
-        tx.lineTo(cx, cy + s);
-        tx.lineTo(cx - s * 0.866, cy + s * 0.5);
-        tx.closePath();
-        tx.fillStyle = leftC; tx.fill();
-        if (edgeC) { tx.strokeStyle = edgeC; tx.lineWidth = 1.4; tx.stroke(); }
-
-        tx.beginPath();
-        tx.moveTo(cx + s * 0.866, cy - s * 0.5);
-        tx.lineTo(cx, cy);
-        tx.lineTo(cx, cy + s);
-        tx.lineTo(cx + s * 0.866, cy + s * 0.5);
-        tx.closePath();
-        tx.fillStyle = rightC; tx.fill();
-        if (edgeC) { tx.strokeStyle = edgeC; tx.lineWidth = 1.4; tx.stroke(); }
-    }
-
-    function drawGameCubeBootFrame(t) {
-        const phase = t % GC_CYCLE;
-        // Pure deep-black CRT void
-        tx.fillStyle = '#000000';
+        // Deep midnight-cyber gradient backdrop
+        const bg = tx.createLinearGradient(0, 0, 0, 480);
+        bg.addColorStop(0, '#040714');
+        bg.addColorStop(0.55, '#0b102c');
+        bg.addColorStop(1, '#120624');
+        tx.fillStyle = bg;
         tx.fillRect(0, 0, 640, 480);
 
+        // Ambient radial backlight
+        const halo = tx.createRadialGradient(cx, cy, 12, cx, cy, 240);
+        halo.addColorStop(0, 'rgba(0, 243, 255, 0.26)');
+        halo.addColorStop(0.5, 'rgba(139, 92, 246, 0.14)');
+        halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        tx.fillStyle = halo;
+        tx.fillRect(0, 0, 640, 480);
+
+        // Subtle perspective grid floor
+        tx.save();
+        tx.strokeStyle = 'rgba(0, 243, 255, 0.16)';
+        tx.lineWidth = 1.2;
+        const horizon = 326;
+        for (let hi = 0; hi < 7; hi++) {
+            const gy = horizon + hi * hi * 4.4;
+            tx.beginPath(); tx.moveTo(0, gy); tx.lineTo(640, gy); tx.stroke();
+        }
+        for (let vi = -6; vi <= 6; vi++) {
+            tx.beginPath(); tx.moveTo(cx + vi * 26, horizon); tx.lineTo(cx + vi * 105, 480); tx.stroke();
+        }
+        tx.restore();
+
+        // Fade out gently at end of loop for seamless reset
         let masterAlpha = 1;
-        if (phase > 7.7) masterAlpha = Math.max(0, 1 - (phase - 7.7) / 0.7);
+        if (phase > 7.2) masterAlpha = Math.max(0, 1 - (phase - 7.2) / 0.8);
         tx.save();
         tx.globalAlpha = masterAlpha;
 
-        if (phase < 4.5) {
-            // Phase 1: Rolling glowing indigo cube tracing the G-shaped rectangular spiral
-            const prog = phase / 4.5;
-            const totalSteps = GC_TILES.length - 1;
-            const stepF = prog * totalSteps;
-            const stepIdx = Math.min(totalSteps - 1, Math.floor(stepF));
-            const frac = stepF - stepIdx;
-            const ox = 320, oy = 248, tileS = 38;
-
-            // Pop in each visited translucent purple-indigo tile with beveled highlight
-            for (let i = 0; i <= stepIdx; i++) {
-                const age = stepIdx - i;
-                const fade = Math.max(0.28, 1 - age * 0.032);
-                const pt = isoPt(GC_TILES[i][0], GC_TILES[i][1], 0, ox, oy, tileS);
-                drawIsoTile(
-                    pt.x, pt.y, tileS * 0.86,
-                    'rgba(98, 82, 232, ' + (0.82 * fade).toFixed(2) + ')',
-                    'rgba(196, 181, 253, ' + (0.28 * fade).toFixed(2) + ')',
-                    'rgba(199, 210, 254, ' + (0.85 * fade).toFixed(2) + ')'
-                );
-            }
-
-            // Tumbling / bouncing cube stepping cleanly onto the next spiral tile
-            const a = GC_TILES[stepIdx], b = GC_TILES[stepIdx + 1];
-            const gx = a[0] + (b[0] - a[0]) * frac;
-            const gy = a[1] + (b[1] - a[1]) * frac;
-            const gz = Math.sin(frac * Math.PI) * 1.15;
-            const cp = isoPt(gx, gy, gz, ox, oy, tileS);
-            const squash = 1 + Math.abs(Math.sin(frac * Math.PI)) * 0.14;
-            drawIsoCube(
-                cp.x, cp.y - 16, 21 * squash,
-                '#b8adff', '#6d5ce7', '#4338ca', '#ede9fe'
-            );
-        } else {
-            // Phase 2 & 3: Soft white/violet snap flash + iconic GameCube 'G' cube emblem + NINTENDO GAMECUBE
-            const eTime = phase - 4.5;
-            const settle = Math.min(1, eTime / 0.42);
-            const sc = 78 + (1 - settle) * 16;
-            const cx = 320, cy = 198;
-
-            const halo = tx.createRadialGradient(cx, cy, 14, cx, cy, 185);
-            halo.addColorStop(0, 'rgba(139, 92, 246, 0.44)');
-            halo.addColorStop(0.5, 'rgba(79, 70, 229, 0.15)');
-            halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            tx.fillStyle = halo; tx.fillRect(0, 0, 640, 480);
-
-            // Outer faceted indigo cube shell forming the G silhouette
-            drawIsoCube(cx, cy, sc, '#a594ff', '#6c5ce7', '#4338ca', '#c4b5fd');
-            // Inner recessed cavity
-            drawIsoCube(cx, cy, sc * 0.62, '#070514', '#04020d', '#0b0720', null);
-            // Upper-right cutout notch defining the open "G" stroke
-            tx.fillStyle = '#04020e';
+        // Shooting neon circuit traces radiating outward from center
+        const traceProg = Math.min(1, phase / 1.8);
+        tx.lineWidth = 2.6;
+        for (let i = 0; i < CC_TRACES.length; i++) {
+            const tr = CC_TRACES[i];
+            tx.strokeStyle = CC_TRACE_COLS[i % CC_TRACE_COLS.length];
+            const x0 = cx + tr[2][0] * 260, y0 = cy + tr[2][1] * 200;
+            const x1 = cx + tr[1][0] * 260, y1 = cy + tr[1][1] * 200;
+            const x2 = cx + tr[0][0] * 260, y2 = cy + tr[0][1] * 200;
             tx.beginPath();
-            tx.moveTo(cx, cy - sc * 0.34);
-            tx.lineTo(cx + sc * 0.866, cy - sc * 0.84);
-            tx.lineTo(cx + sc * 0.866, cy - sc * 0.16);
-            tx.lineTo(cx + sc * 0.22, cy + sc * 0.19);
-            tx.closePath();
-            tx.fill();
-            // Center suspended mini-cube completing the emblem
-            drawIsoCube(cx, cy, sc * 0.31, '#ddd6fe', '#7c6af7', '#513fd6', '#f5f3ff');
-
-            // Brief soft white/violet snap flash on landing
-            if (eTime < 0.72) {
-                const fa = Math.max(0, 1 - eTime / 0.72);
-                tx.fillStyle = 'rgba(237, 233, 254, ' + (fa * 0.26).toFixed(2) + ')';
-                tx.fillRect(0, 0, 640, 480);
-                tx.strokeStyle = 'rgba(237, 233, 254, ' + (fa * 0.85).toFixed(2) + ')';
-                tx.lineWidth = 4 + fa * 7;
-                tx.beginPath();
-                tx.arc(cx, cy, sc * (0.85 + eTime * 1.15), 0, Math.PI * 2);
-                tx.stroke();
+            tx.moveTo(x0, y0);
+            if (traceProg < 0.5) {
+                const u = traceProg * 2;
+                tx.lineTo(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u);
+            } else {
+                const u = (traceProg - 0.5) * 2;
+                tx.lineTo(x1, y1);
+                tx.lineTo(x1 + (x2 - x1) * u, y1 + (y2 - y1) * u);
             }
-
-            // Crisp NINTENDO + GAMECUBE wordmark reveal
-            if (eTime > 0.30) {
-                const ta = Math.min(1, (eTime - 0.30) / 0.50);
-                tx.globalAlpha = masterAlpha * ta;
-                tx.textAlign = 'center';
-                tx.fillStyle = '#a5b4fc';
-                tx.font = 'bold 17px "Segoe UI", Arial, sans-serif';
-                tx.fillText('N I N T E N D O', cx, 336);
-                tx.fillStyle = '#eef2ff';
-                tx.font = 'bold 40px "Segoe UI", Arial, sans-serif';
-                tx.fillText('GAMECUBE', cx, 378);
+            tx.stroke();
+            // Glowing node tip
+            if (traceProg > 0.1) {
+                const nx = traceProg < 0.5 ? (x0 + (x1 - x0) * traceProg * 2) : (x1 + (x2 - x1) * (traceProg - 0.5) * 2);
+                const ny = traceProg < 0.5 ? (y0 + (y1 - y0) * traceProg * 2) : (y1 + (y2 - y1) * (traceProg - 0.5) * 2);
+                tx.fillStyle = '#ffffff';
+                tx.beginPath(); tx.arc(nx, ny, 3.2, 0, Math.PI * 2); tx.fill();
             }
         }
 
-        // Subtle CRT phosphor scanline sheen
-        tx.globalAlpha = 1;
-        tx.fillStyle = 'rgba(0, 0, 0, 0.11)';
-        for (let sy = 0; sy < 480; sy += 4) tx.fillRect(0, sy, 640, 1);
+        // Expanding pulse rings
+        for (let ri = 0; ri < 2; ri++) {
+            const rp = ((phase * 0.65) + ri * 0.5) % 1;
+            tx.strokeStyle = ri === 0 ? 'rgba(0,243,255,' + ((1 - rp) * 0.55).toFixed(2) + ')' : 'rgba(255,0,160,' + ((1 - rp) * 0.48).toFixed(2) + ')';
+            tx.lineWidth = 2.5;
+            tx.beginPath(); tx.arc(cx, cy, 42 + rp * 165, 0, Math.PI * 2); tx.stroke();
+        }
+
+        // Drifting cyber spark particles
+        for (let si = 0; si < CC_SPARKS.length; si++) {
+            const sp = CC_SPARKS[si];
+            const px = ((sp.x + sp.vx * t) % 640 + 640) % 640;
+            const py = ((sp.y + sp.vy * t) % 480 + 480) % 480;
+            tx.fillStyle = sp.c;
+            tx.beginPath(); tx.arc(px, py, sp.r, 0, Math.PI * 2); tx.fill();
+        }
+
+        // Smooth Cyber Paw logo reveal with glow pulse
+        if (phase > 0.55) {
+            const pA = Math.min(1, (phase - 0.55) / 0.7);
+            const pulse = 1 + Math.sin(phase * 4.2) * 0.04;
+            tx.save();
+            tx.globalAlpha = masterAlpha * pA;
+            tx.translate(cx, cy);
+            tx.scale(pulse, pulse);
+            if (ccPawImg) {
+                tx.drawImage(ccPawImg, -84, -84, 168, 168);
+            } else {
+                drawCcVectorPaw(0, 6, 134);
+            }
+            // Holographic diagonal sheen sweep across logo
+            const sweep = ((phase - 1.2) % 3.2) / 1.1;
+            if (sweep >= 0 && sweep <= 1) {
+                const sx = -110 + sweep * 220;
+                tx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+                tx.beginPath();
+                tx.moveTo(sx - 18, -86); tx.lineTo(sx + 10, -86);
+                tx.lineTo(sx - 34, 86);  tx.lineTo(sx - 62, 86);
+                tx.closePath(); tx.fill();
+            }
+            tx.restore();
+        }
+
+        // Crisp CYBERCRITTERS wordmark + ARCADE EDITION subtitle
+        if (phase > 1.45) {
+            const tA = Math.min(1, (phase - 1.45) / 0.65);
+            tx.save();
+            tx.globalAlpha = masterAlpha * tA;
+            tx.textAlign = 'center';
+            tx.fillStyle = '#e0f2fe';
+            tx.font = 'bold 42px "Segoe UI", Arial, sans-serif';
+            tx.fillText('CYBERCRITTERS', cx, 358);
+            tx.fillStyle = '#39ff14';
+            tx.font = 'bold 16px monospace';
+            tx.fillText('ARCADE EDITION  //  CLICK TO PLAY', cx, 392);
+            tx.restore();
+        }
+
         tx.restore();
+
+        // Subtle CRT phosphor scanline sheen
+        tx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        for (let sy = 0; sy < 480; sy += 4) tx.fillRect(0, sy, 640, 1);
 
         tvTex.needsUpdate = true;
     }
 
-    drawGameCubeBootFrame(0);
+    drawCyberCrittersIntroFrame(0);
     const screen = new THREE.Mesh(
         new THREE.PlaneGeometry(sw, sh),
         new THREE.MeshBasicMaterial({ map: tvTex })
@@ -9435,7 +9386,7 @@ function buildCyberCrtTv() {
     crib3d.ticks.push(function (t) {
         if (t - lastTvDraw >= 0.075) {
             lastTvDraw = t;
-            drawGameCubeBootFrame(t);
+            drawCyberCrittersIntroFrame(t);
         }
     });
 
