@@ -953,22 +953,34 @@ function buildBattlestation() {
         sataWire.castShadow = false; pc.add(sataWire);
     });
 
-    // --- UNBRANDED 360mm AIO CPU COOLER (copper/dark-anodized block, braided hoses, finned radiator) ---
-    box(0.32, 0.052, 0.78, pcGun, 0.02, 1.005, -0.01, pc).castShadow = false; // top radiator core
-    box(0.325, 0.056, 0.055, pcDark, 0.02, 1.005, 0.36, pc).castShadow = false; // rad front tank
-    box(0.325, 0.056, 0.055, pcDark, 0.02, 1.005, -0.38, pc).castShadow = false; // rad rear tank
-    // CPU socket frame + machined copper coldplate rim + clean dark-anodized AIO pump head (NO logo)
-    box(0.022, 0.155, 0.155, pcSteel, -0.174, 0.70, -0.12, pc).castShadow = false;
+    // --- SWAPPABLE COOLING: AIO LIQUID (240mm / 360mm) vs DUAL-TOWER AIR COOLER ---
+    box(0.022, 0.155, 0.155, pcSteel, -0.174, 0.70, -0.12, pc).castShadow = false; // CPU socket frame
     const coldPlate = cyl(0.088, 0.088, 0.018, 28, pcCopper, -0.160, 0.70, -0.12, pc);
     coldPlate.rotation.z = Math.PI / 2; coldPlate.castShadow = false;
-    const aioBody = cyl(0.084, 0.088, 0.062, 28, pcDark, -0.126, 0.70, -0.12, pc);
+
+    const aioGroup = new THREE.Group();
+    pc.add(aioGroup);
+    const aioRadGroup = new THREE.Group();
+    aioRadGroup.position.set(0.02, 1.005, -0.01);
+    aioGroup.add(aioRadGroup);
+    box(0.32, 0.052, 0.78, pcGun, 0, 0, 0, aioRadGroup).castShadow = false; // top radiator core
+    box(0.325, 0.056, 0.055, pcDark, 0, 0, 0.37, aioRadGroup).castShadow = false; // rad front tank
+    box(0.325, 0.056, 0.055, pcDark, 0, 0, -0.37, aioRadGroup).castShadow = false; // rad rear tank
+    const aioFan3rd = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 8, 20), rgbMat(1.6));
+    aioFan3rd.rotation.x = Math.PI / 2; aioFan3rd.position.set(0.02, 0.973, -0.24); aioFan3rd.castShadow = false;
+    aioGroup.add(aioFan3rd);
+    const aioFanPair = [-0.12, 0.12].map(fz => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 8, 20), rgbMat(1.6));
+        ring.rotation.x = Math.PI / 2; ring.position.set(0.02, 0.973, fz); ring.castShadow = false;
+        aioGroup.add(ring); return ring;
+    });
+    const aioBody = cyl(0.084, 0.088, 0.062, 28, pcDark, -0.126, 0.70, -0.12, aioGroup);
     aioBody.rotation.z = Math.PI / 2;
-    const aioRing = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.0085, 10, 28), rgbMat(2.0));
-    aioRing.rotation.y = Math.PI / 2; aioRing.position.set(-0.094, 0.70, -0.12); pc.add(aioRing);
-    // Clean concentric brushed cap (no brand logo/text)
-    const aioCap = cyl(0.054, 0.054, 0.008, 24, pcGun, -0.096, 0.70, -0.12, pc);
+    const aioRingMat = rgbMat(2.0);
+    const aioRing = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.0085, 10, 28), aioRingMat);
+    aioRing.rotation.y = Math.PI / 2; aioRing.position.set(-0.094, 0.70, -0.12); aioGroup.add(aioRing);
+    const aioCap = cyl(0.054, 0.054, 0.008, 24, pcGun, -0.096, 0.70, -0.12, aioGroup);
     aioCap.rotation.z = Math.PI / 2; aioCap.castShadow = false;
-    // Twin curved braided AIO hoses routed cleanly to radiator front tank
     [-0.026, 0.026].forEach(function (hz) {
         const hose = new THREE.Mesh(
             new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
@@ -978,42 +990,103 @@ function buildBattlestation() {
             ]), 20, 0.0125, 8, false),
             mat.rubber(0x1a1d24)
         );
-        hose.castShadow = false; pc.add(hose);
+        hose.castShadow = false; aioGroup.add(hose);
     });
 
-    // --- 4x DETAILED DDR5 RAM STICKS (machined heatspreaders, notches, diffused RGB bars) ---
+    // Unbranded Dual-Tower Finned Air Cooler (shown when cooler === 'air')
+    const airCoolerGroup = new THREE.Group();
+    airCoolerGroup.visible = false;
+    airCoolerGroup.position.set(-0.065, 0.70, -0.12);
+    pc.add(airCoolerGroup);
+    // Twin aluminum fin stacks
+    [-0.052, 0.052].forEach(function (tz) {
+        for (let fi = 0; fi < 7; fi++) {
+            box(0.165, 0.165, 0.006, pcSteel, 0, 0, tz + (fi - 3) * 0.010, airCoolerGroup).castShadow = false;
+        }
+        // Top dark anodized heatsink cap
+        box(0.170, 0.170, 0.068, pcDark, 0.088, 0, tz, airCoolerGroup).castShadow = false;
+    });
+    // 6 protruding copper heatpipe caps through each tower face
+    [-0.052, 0.052].forEach(function (tz) {
+        [-0.05, 0, 0.05].forEach(function (hy) {
+            const hpCap = cyl(0.007, 0.007, 0.022, 10, pcCopper, 0.122, hy, tz, airCoolerGroup);
+            hpCap.rotation.z = Math.PI / 2; hpCap.castShadow = false;
+        });
+    });
+    // Spinning RGB center fan between the two brushed aluminum fin towers
+    const airRgbMat = mat.emissive(NEON.cyan, 1.8);
+    const airFanSpin = new THREE.Group();
+    airFanSpin.position.set(0.0, 0, 0.0);
+    airCoolerGroup.add(airFanSpin);
+    const airRing = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.007, 8, 24), airRgbMat);
+    airRing.rotation.y = Math.PI / 2; airRing.castShadow = false; airCoolerGroup.add(airRing);
+    for (let bi = 0; bi < 7; bi++) {
+        const ba = (bi / 7) * Math.PI * 2;
+        const bl = box(0.012, 0.052, 0.018, pcSteel, 0, Math.sin(ba) * 0.032, Math.cos(ba) * 0.032, airFanSpin);
+        bl.rotation.x = -ba; bl.rotation.y = 0.45; bl.castShadow = false;
+    }
+    const airHub = cyl(0.022, 0.022, 0.020, 14, pcDark, 0, 0, 0, airFanSpin);
+    airHub.rotation.z = Math.PI / 2; airHub.castShadow = false;
+    // Front slim intake fan frame on right tower
+    const cf = box(0.155, 0.155, 0.022, pcDark, 0, 0, 0.104, airCoolerGroup);
+    cf.castShadow = false;
+    const cHub = cyl(0.024, 0.024, 0.024, 14, pcGun, 0, 0, 0.104, airCoolerGroup);
+    cHub.rotation.x = Math.PI / 2; cHub.castShadow = false;
+
+    // --- 2ND M.2 NVMe HEATSINK (visible for 4TB Gen5 RAID-0) ---
+    const nvme2Mesh = box(0.018, 0.036, 0.135, pcSteel, -0.166, 0.505, -0.10, pc);
+    nvme2Mesh.castShadow = false;
+    const nvme2Stripe = box(0.020, 0.006, 0.115, mat.emissive(NEON.cyan, 1.3), -0.165, 0.520, -0.10, pc);
+    nvme2Stripe.castShadow = false;
+    nvme2Mesh.visible = false;
+    nvme2Stripe.visible = false;
+
+    // --- PSU TIER LED TRIM INDICATOR ON SHROUD ---
+    const psuLedMat = mat.emissive(0xe2e8f0, 1.35);
+    const psuLedStrip = box(0.012, 0.014, 0.24, psuLedMat, 0.172, 0.22, -0.26, pc);
+    psuLedStrip.castShadow = false;
+
+    // --- 4x DETAILED DDR5 RAM STICKS (individual groups toggled 2 vs 4 sticks!) ---
     const ramMats = [];
+    const ramStickGroups = [];
     for (let r = 0; r < 4; r++) {
         const rz = 0.025 + r * 0.027;
         const rMat = mat.emissive(r % 2 === 0 ? NEON.cyan : NEON.pink, 2.0);
         ramMats.push(rMat);
-        // DIMM slot latch clips top & bottom
+        // DIMM slot latch clips stay on motherboard even when slot is empty
         box(0.024, 0.016, 0.018, pcSteel, -0.172, 0.805, rz, pc).castShadow = false;
         box(0.024, 0.016, 0.018, pcSteel, -0.172, 0.595, rz, pc).castShadow = false;
+        const stickG = new THREE.Group();
+        pc.add(stickG);
+        ramStickGroups.push(stickG);
         // Machined dark heatspreader body
-        box(0.068, 0.188, 0.014, pcGun, -0.142, 0.70, rz, pc).castShadow = false;
+        box(0.068, 0.188, 0.014, pcGun, -0.142, 0.70, rz, stickG).castShadow = false;
         // Diffused RGB light bar along top edge
-        box(0.016, 0.188, 0.012, rMat,  -0.105, 0.70, rz, pc).castShadow = false;
+        box(0.016, 0.188, 0.012, rMat,  -0.105, 0.70, rz, stickG).castShadow = false;
     }
 
-    // --- MASSIVE TRIPLE-FAN UNBRANDED FLAGSHIP GPU (finned heatsink, copper heatpipes, vented backplate, anti-sag brace) ---
+    // --- MASSIVE TRIPLE-FAN UNBRANDED FLAGSHIP GPU (scalable group + live LED strip) ---
     const gpuY = 0.43;
     const gpuZ = -0.07;
-    box(0.295, 0.092, 0.64, pcDark, -0.02, gpuY, gpuZ, pc); // outer shroud body
+    const gpuGroup = new THREE.Group();
+    gpuGroup.position.set(-0.02, gpuY, gpuZ);
+    pc.add(gpuGroup);
+    box(0.295, 0.092, 0.64, pcDark, 0, 0, 0, gpuGroup); // outer shroud body
     // Vented brushed aluminum backplate with flow-through cutout
-    box(0.300, 0.012, 0.44, pcSteel, -0.02, gpuY + 0.052, gpuZ - 0.10, pc).castShadow = false;
-    box(0.300, 0.012, 0.14, pcGun,   -0.02, gpuY + 0.052, gpuZ + 0.25, pc).castShadow = false;
+    box(0.300, 0.012, 0.44, pcSteel, 0, 0.052, -0.10, gpuGroup).castShadow = false;
+    box(0.300, 0.012, 0.14, pcGun,   0, 0.052,  0.25, gpuGroup).castShadow = false;
     // Exposed horizontal aluminum fin stack along the +X glass-facing edge
     for (let gf = 0; gf < 16; gf++) {
-        box(0.018, 0.072, 0.010, pcSteel, 0.126, gpuY - 0.002, gpuZ - 0.27 + gf * 0.036, pc).castShadow = false;
+        box(0.018, 0.072, 0.010, pcSteel, 0.146, -0.002, -0.27 + gf * 0.036, gpuGroup).castShadow = false;
     }
     // 3 exposed copper heatpipes running along GPU edge
     [-0.022, 0.0, 0.022].forEach(function (hy) {
-        const hp = cyl(0.007, 0.007, 0.54, 10, pcCopper, 0.124, gpuY + hy, gpuZ - 0.01, pc);
+        const hp = cyl(0.007, 0.007, 0.54, 10, pcCopper, 0.144, hy, -0.01, gpuGroup);
         hp.rotation.x = Math.PI / 2; hp.castShadow = false;
     });
     // Subtle unbranded RGB edge accent strip on GPU side
-    box(0.010, 0.012, 0.52, rgbMat(2.0), 0.134, gpuY + 0.038, gpuZ - 0.02, pc).castShadow = false;
+    const gpuLedMat = rgbMat(2.0);
+    box(0.010, 0.012, 0.52, gpuLedMat, 0.154, 0.038, -0.02, gpuGroup).castShadow = false;
     // PCIe steel rear I/O retention bracket
     box(0.048, 0.115, 0.018, pcSteel, -0.14, gpuY, -0.455, pc).castShadow = false;
     // Telescopic matte-metal anti-sag brace down to PSU shroud
@@ -1141,36 +1214,74 @@ function buildBattlestation() {
     // 3 bottom PSU-shroud intake RGB fans
     for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.302, -0.22 + i * 0.22, 0.088, 'y', 7.2 + i * 0.35);
 
-    // Live customizable PC RGB theme state (updated by #pcSpecsModal)
+    // Live customizable PC hardware & RGB theme state (updated by #pcSpecsModal)
     let pcRgbTheme = 'rainbow';
+    let pcGpuLedMult = 1.0;
+    const pcAccentMats = [aioRingMat, gpuLedMat, airRgbMat];
     window.applyPcConfig3D = function (cfg) {
         if (!cfg || typeof cfg !== 'object') return;
         if (typeof cfg.rgb === 'string') pcRgbTheme = cfg.rgb;
-        const dimms = cfg.ram === '64GB' ? 4 : (cfg.ram === '32GB' ? 4 : 2);
-        for (let r = 0; r < ramMats.length; r++) {
-            if (ramMats[r]) ramMats[r].visible = (r < dimms);
+        // 1. RAM stick count (2 sticks for 16GB, 4 sticks for 32GB/64GB)
+        const dimms = cfg.ram === '16GB' ? 2 : 4;
+        for (let r = 0; r < ramStickGroups.length; r++) {
+            ramStickGroups[r].visible = (r < dimms);
+        }
+        // 2. Cooling swap (Dual-Tower Air vs 240mm AIO vs 360mm AIO)
+        if (cfg.cooler === 'air') {
+            airCoolerGroup.visible = true;
+            aioGroup.visible = false;
+        } else {
+            airCoolerGroup.visible = false;
+            aioGroup.visible = true;
+            aioRadGroup.scale.set(1, 1, cfg.cooler === '240' ? 0.72 : 1.0);
+            aioFan3rd.visible = (cfg.cooler !== '240');
+        }
+        // 3. GPU tier physical shroud scaling + LED brightness
+        if (cfg.gpu === '4070') {
+            gpuGroup.scale.set(0.84, 0.78, 0.80);
+            pcGpuLedMult = 0.75;
+        } else if (cfg.gpu === '5090') {
+            gpuGroup.scale.set(1.06, 1.12, 1.04);
+            pcGpuLedMult = 1.35;
+        } else {
+            gpuGroup.scale.set(0.95, 0.92, 0.92);
+            pcGpuLedMult = 1.0;
+        }
+        // 4. Storage 2nd M.2 NVMe heatsink module for 4TB Gen5 RAID-0
+        const showNvme2 = (cfg.ssd === '4tb');
+        nvme2Mesh.visible = showNvme2;
+        nvme2Stripe.visible = showNvme2;
+        // 5. PSU tier LED trim indicator (750W Gold / 1000W Plat / 1200W Tit.)
+        if (psuLedMat && psuLedMat.emissive) {
+            if (cfg.psu === '750') psuLedMat.emissive.setHex(0xfacc15);
+            else if (cfg.psu === '1200') psuLedMat.emissive.setHex(0x00f3ff);
+            else psuLedMat.emissive.setHex(0xe2e8f0);
         }
     };
-    // Out-of-phase DDR5 RGB cycling respecting selected theme
+    // Out-of-phase DDR5 + GPU + AIO RGB cycling respecting selected theme
     crib3d.ticks.push(function (t) {
-        for (let r = 0; r < ramMats.length; r++) {
-            const rm = ramMats[r];
-            if (!rm || !rm.emissive) continue;
+        const applyMatTheme = (m, idx, mult) => {
+            if (!m || !m.emissive) return;
             if (pcRgbTheme === 'off') {
-                rm.emissiveIntensity = 0.0;
+                m.emissiveIntensity = 0.0;
             } else if (pcRgbTheme === 'cyan') {
-                rm.emissive.setHex(0x00f3ff);
-                rm.emissiveIntensity = 1.6 + Math.sin(t * 3.0 + r * 0.5) * 0.45;
+                m.emissive.setHex(0x00f3ff);
+                m.emissiveIntensity = (1.6 + Math.sin(t * 3.0 + idx * 0.5) * 0.45) * mult;
             } else if (pcRgbTheme === 'magenta') {
-                rm.emissive.setHex(0xff00a0);
-                rm.emissiveIntensity = 1.6 + Math.sin(t * 3.0 + r * 0.5) * 0.45;
+                m.emissive.setHex(0xff00a0);
+                m.emissiveIntensity = (1.6 + Math.sin(t * 3.0 + idx * 0.5) * 0.45) * mult;
             } else if (pcRgbTheme === 'white') {
-                rm.emissive.setHex(0xe2e8f0);
-                rm.emissiveIntensity = 1.45;
+                m.emissive.setHex(0xe2e8f0);
+                m.emissiveIntensity = 1.45 * mult;
             } else {
-                if (rm.emissive.setHSL) rm.emissive.setHSL((t * 0.18 + r * 0.16) % 1, 0.95, 0.55);
-                rm.emissiveIntensity = 1.6 + Math.sin(t * 3.2 + r * 0.8) * 0.5;
+                if (m.emissive.setHSL) m.emissive.setHSL((t * 0.18 + idx * 0.16) % 1, 0.95, 0.55);
+                m.emissiveIntensity = (1.6 + Math.sin(t * 3.2 + idx * 0.8) * 0.5) * mult;
             }
+        };
+        if (airCoolerGroup.visible) airFanSpin.rotation.x = t * 9.5;
+        for (let r = 0; r < ramMats.length; r++) applyMatTheme(ramMats[r], r, 1.0);
+        for (let a = 0; a < pcAccentMats.length; a++) {
+            applyMatTheme(pcAccentMats[a], a + 2, pcAccentMats[a] === gpuLedMat ? pcGpuLedMult : 1.0);
         }
     });
 
@@ -3473,6 +3584,98 @@ function updateWorkshop(t) {
 let plushGroup = null, plushFaceTex = null, plushFaceCv = null;
 let plushSquish = 0, plushWave = 0, plushFace = 0, plushWaveRing = null;
 
+
+/* Shared detailed Indigo Nintendo GameCube controller builder (used on both the
+   purple floor seat cushion and the wooden TV table!). Returns { group, cordBoot }. */
+function createDetailedGameCubeController() {
+    const indigo   = mat.plastic(0x4b3f91, 0.30);
+    const indigoDk = mat.plastic(0x352b70, 0.42);
+    const faceGrey = mat.plastic(0xd7dae2, 0.40);
+    const whiteMat = mat.plastic(0xf2f4f8, 0.36);
+
+    const pad = new THREE.Group();
+    const padBody = new THREE.Mesh(new THREE.SphereGeometry(0.046, 22, 16), indigo);
+    padBody.scale.set(1.44, 0.34, 0.78); padBody.castShadow = true; pad.add(padBody);
+    [-1, 1].forEach(function (s) {
+        const wing = new THREE.Mesh(new THREE.SphereGeometry(0.031, 18, 14), indigo);
+        wing.scale.set(1.08, 0.48, 1.06);
+        wing.position.set(s * 0.050, 0.002, -0.004);
+        pad.add(wing);
+        const gripG = new THREE.Group();
+        gripG.position.set(s * 0.056, -0.002, 0.038);
+        gripG.rotation.order = 'YXZ';
+        gripG.rotation.y = s * 0.22;
+        gripG.rotation.x = Math.PI / 2 - 0.08;
+        pad.add(gripG);
+        cyl(0.0125, 0.019, 0.088, 18, indigo, 0, 0, 0, gripG);
+        sph(0.0125, 16, indigo, 0,  0.044, 0, gripG);
+        sph(0.0190, 14, indigo, 0, -0.044, 0, gripG);
+        const subPod = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 12), indigo);
+        subPod.scale.set(1.02, 0.54, 1.02);
+        subPod.position.set(s * 0.027, -0.001, 0.025);
+        pad.add(subPod);
+        box(0.032, 0.009, 0.013, faceGrey, s * 0.046, 0.008, -0.038, pad).rotation.y = -s * 0.20;
+    });
+    const zBump = box(0.022, 0.006, 0.009, mat.plastic(0x6d5efc, 0.28, 0.0), 0.048, 0.014, -0.035, pad);
+    zBump.castShadow = false;
+    const cordBoot = cyl(0.0038, 0.0046, 0.016, 10, mat.rubber(0x16171d), 0, 0.002, -0.040, pad);
+    cordBoot.rotation.x = Math.PI / 2; cordBoot.castShadow = false;
+
+    const pcCv = document.createElement('canvas');
+    pcCv.width = 256; pcCv.height = 64;
+    const pcx = pcCv.getContext('2d');
+    pcx.clearRect(0, 0, 256, 64);
+    pcx.fillStyle = '#e5e7eb';
+    pcx.textAlign = 'center';
+    pcx.font = 'bold 18px Arial, sans-serif';
+    pcx.fillText('NINTENDO', 128, 24);
+    pcx.font = 'bold 26px Arial, sans-serif';
+    pcx.fillText('GAMECUBE', 128, 50);
+    const pcTex = new THREE.CanvasTexture(pcCv);
+    pcTex.colorSpace = THREE.SRGBColorSpace;
+    const padLogo = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.056, 0.014),
+        new THREE.MeshBasicMaterial({ map: pcTex, transparent: true })
+    );
+    padLogo.rotation.x = -Math.PI / 2;
+    padLogo.position.set(0, 0.0175, -0.021);
+    pad.add(padLogo);
+
+    // White octagonal analog gate + thumbstick
+    cyl(0.0155, 0.0165, 0.004, 8, whiteMat, -0.050, 0.015, -0.006, pad).castShadow = false;
+    cyl(0.0048, 0.0055, 0.011, 10, faceGrey, -0.050, 0.018, -0.006, pad).castShadow = false;
+    cyl(0.0112, 0.0108, 0.005, 18, faceGrey, -0.050, 0.024, -0.006, pad).castShadow = false;
+    const stickRing = new THREE.Mesh(new THREE.TorusGeometry(0.0080, 0.0014, 8, 18), whiteMat);
+    stickRing.rotation.x = Math.PI / 2;
+    stickRing.position.set(-0.050, 0.0268, -0.006);
+    stickRing.castShadow = false;
+    pad.add(stickRing);
+
+    // Gray cross D-pad
+    box(0.021, 0.006, 0.0065, faceGrey, -0.027, 0.014, 0.025, pad).castShadow = false;
+    box(0.0065, 0.006, 0.021, faceGrey, -0.027, 0.014, 0.025, pad).castShadow = false;
+
+    // Start button
+    cyl(0.0046, 0.0050, 0.0065, 14, whiteMat, 0, 0.0165, -0.002, pad).castShadow = false;
+
+    // A / B / X / Y buttons
+    cyl(0.0118, 0.0124, 0.009, 22, mat.plastic(0x14b86a, 0.22),  0.048, 0.016, -0.004, pad).castShadow = false;
+    cyl(0.0068, 0.0074, 0.008, 18, mat.plastic(0xe53935, 0.24),  0.030, 0.015,  0.008, pad).castShadow = false;
+    const xBtn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0038, 0.0115, 6, 12), faceGrey);
+    xBtn.rotation.x = Math.PI / 2; xBtn.rotation.z = 0.26;
+    xBtn.position.set(0.0645, 0.0165, -0.006); xBtn.castShadow = false; pad.add(xBtn);
+    const yBtn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0038, 0.0115, 6, 12), faceGrey);
+    yBtn.rotation.z = Math.PI / 2; yBtn.rotation.y = -0.24;
+    yBtn.position.set(0.0465, 0.0165, -0.0215); yBtn.castShadow = false; pad.add(yBtn);
+
+    // Yellow C-stick with octagonal collar
+    cyl(0.0122, 0.0132, 0.004, 8, indigoDk, 0.027, 0.013, 0.025, pad).castShadow = false;
+    cyl(0.0052, 0.0058, 0.010, 12, mat.plastic(0xfacc15, 0.26), 0.027, 0.016, 0.025, pad).castShadow = false;
+    sph(0.0084, 14, mat.plastic(0xfde047, 0.22), 0.027, 0.021, 0.025, pad).castShadow = false;
+
+    return { group: pad, cordBoot: cordBoot };
+}
+
 function buildPlushie() {
     // Simple Cozy Floor Seat Cushion + Indigo GameCube Controller nestled cleanly
     // between the Habitat Pod (0.55, 0.75) and the Wooden TV Table (3.50, 1.25)!
@@ -3513,52 +3716,24 @@ function buildPlushie() {
         cyl(0.018, 0.018, 0.010, 12, tuftM, tx, 0.158, tz, g).castShadow = false;
     });
 
-    // --- 2. Detailed Indigo Purple Nintendo GameCube Controller resting right beside the cushion ---
-    const gc = new THREE.Group();
-    gc.position.set(0.06, 0.028, 0.48);
+    // --- 2. Detailed Indigo GameCube Controller (shared model!) resting beside the cushion ---
+    const floorGc = createDetailedGameCubeController();
+    const gc = floorGc.group;
+    gc.position.set(0.06, 0.026, 0.48);
     gc.rotation.y = 0.55;
+    gc.scale.setScalar(1.38);
     g.add(gc);
-
-    const indigo   = mat.plastic(0x4b3ea8, 0.34);
-    const greyBtn  = mat.plastic(0xc8cdd8, 0.38);
-    const darkGrey = mat.plastic(0x475569, 0.44);
-    const greenA   = mat.plastic(0x10b981, 0.26);
-    const redB     = mat.plastic(0xef4444, 0.28);
-    const yellowC  = mat.plastic(0xfacc15, 0.28);
-
-    // Central controller bridge + twin sculpted ergonomic palm grips
-    box(0.14, 0.032, 0.095, indigo, 0, 0, 0, gc);
-    [-1, 1].forEach(function (s) {
-        // Upper wing pods (analog stick / ABXY pods)
-        cyl(0.050, 0.052, 0.034, 16, indigo, s * 0.072, 0.002, -0.012, gc);
-        // Sculpted angled handle prongs
-        const grip = cyl(0.026, 0.020, 0.105, 12, indigo, s * 0.088, -0.002, 0.055, gc);
-        grip.rotation.x = Math.PI / 2;
-        grip.rotation.z = -s * 0.26;
-        // Metallic-grey L & R shoulder triggers along front edge
-        box(0.044, 0.016, 0.020, greyBtn, s * 0.068, 0.004, -0.058, gc).castShadow = false;
-    });
-    // Left grey analog thumbstick + lower-left dark D-pad
-    cyl(0.016, 0.014, 0.022, 12, greyBtn, -0.074, 0.026, -0.016, gc).castShadow = false;
-    box(0.030, 0.008, 0.010, darkGrey, -0.044, 0.020, 0.026, gc).castShadow = false;
-    box(0.010, 0.008, 0.030, darkGrey, -0.044, 0.020, 0.026, gc).castShadow = false;
-    // Right iconic big green A button, smaller red B, grey X & Y, center START dot, and yellow C-Stick!
-    cyl(0.014, 0.014, 0.012, 14, greenA,   0.074, 0.022, -0.012, gc).castShadow = false;
-    cyl(0.009, 0.009, 0.011, 12, redB,     0.052, 0.021,  0.002, gc).castShadow = false;
-    box(0.010, 0.009, 0.022, greyBtn,      0.098, 0.021, -0.012, gc).castShadow = false;
-    box(0.022, 0.009, 0.010, greyBtn,      0.074, 0.021, -0.036, gc).castShadow = false;
-    cyl(0.008, 0.008, 0.010, 10, greyBtn,  0.000, 0.020, -0.008, gc).castShadow = false;
-    cyl(0.012, 0.010, 0.020, 12, yellowC,  0.044, 0.024,  0.028, gc).castShadow = false;
-    // Coiled black controller cable curving neatly from front edge toward the TV cabinet
-    const cord = new THREE.Mesh(
-        new THREE.TorusGeometry(0.11, 0.0045, 6, 16, Math.PI * 0.72),
-        mat.rubber(0x111218)
-    );
-    cord.rotation.x = Math.PI / 2;
-    cord.rotation.z = -0.5;
-    cord.position.set(0.09, -0.012, -0.10);
-    cord.castShadow = false;
-    gc.add(cord);
+    // Smooth cord emerging directly out of cordBoot collar back toward the TV cabinet
+    gc.updateMatrixWorld(true);
+    const floorCordCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.002, -0.046),
+        new THREE.Vector3(0.005, -0.006, -0.085),
+        new THREE.Vector3(0.045, -0.014, -0.135),
+        new THREE.Vector3(0.110, -0.016, -0.175)
+    ]);
+    const floorCord = new THREE.Mesh(new THREE.TubeGeometry(floorCordCurve, 20, 0.0030, 8, false), mat.rubber(0x16171d));
+    floorCord.castShadow = false;
+    gc.add(floorCord);
 
     interactive(g, '🎮 SEAT CUSHION & GAMECUBE CONTROLLER // PLAY CRITTER SMASH MELEE', function () {
         window.playSfx && window.playSfx('click');
@@ -6675,111 +6850,40 @@ function buildGameCubeStation() {
     plug.rotation.x = Math.PI / 2;
     const plugGrip = cyl(0.0085, 0.0105, 0.012, 12, indigoDk, -0.072, 0.100, 0.172, gc);
     plugGrip.rotation.x = Math.PI / 2;
+    // === 2. ACCURATE ERGONOMIC INDIGO GAMECUBE CONTROLLER (fully inside wooden top slab!) ===
+    const tableGc = createDetailedGameCubeController();
+    const pad = tableGc.group;
+    pad.position.set(0.055, 0.016, 0.133);
+    pad.rotation.y = -0.24;
+    pad.scale.setScalar(0.84);
+    g.add(pad);
+    // Compute exact cordBoot socket & outward back normal in gc local coords after matrix update
+    pad.updateMatrixWorld(true);
+    gc.updateMatrixWorld(true);
+    const bootLocal = new THREE.Vector3(0, 0.002, -0.046);
+    const bootApproachLocal = new THREE.Vector3(0, -0.002, -0.088);
+    const bootSweepLocal = new THREE.Vector3(-0.040, -0.004, -0.108);
+    const bootInG = bootLocal.clone().applyMatrix4(pad.matrix);
+    const approachInG = bootApproachLocal.clone().applyMatrix4(pad.matrix);
+    const sweepInG = bootSweepLocal.clone().applyMatrix4(pad.matrix);
+    const toGcLocal = (v) => v.clone().sub(gc.position);
+    const sockPt = toGcLocal(bootInG);
+    const appPt = toGcLocal(approachInG);
+    const swpPt = toGcLocal(sweepInG);
+    // Continuous black cord curving FROM Port 1 plug cleanly BEHIND the controller INTO cordBoot!
     const gcCord = new THREE.Mesh(
         new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
             new THREE.Vector3(-0.072, 0.100, 0.176),
-            new THREE.Vector3(-0.108, 0.036, 0.212),
-            new THREE.Vector3(-0.125, 0.005, 0.262),
-            new THREE.Vector3(-0.045, 0.005, 0.292),
-            new THREE.Vector3( 0.068, 0.008, 0.278),
-            new THREE.Vector3( 0.1251, 0.021, 0.2424)
-        ]), 36, 0.0032, 8, false),
+            new THREE.Vector3(-0.068, 0.036, 0.205),
+            new THREE.Vector3( 0.005, 0.005, 0.214),
+            swpPt,
+            appPt,
+            sockPt
+        ]), 40, 0.0030, 8, false),
         mat.rubber(0x16171d)
     );
     gcCord.castShadow = false;
     gc.add(gcCord);
-
-    // === 2. ACCURATE ERGONOMIC INDIGO GAMECUBE CONTROLLER ===
-    const pad = new THREE.Group();
-    pad.position.set(-0.04, 0.019, 0.268);
-    pad.rotation.y = -0.32;
-    g.add(pad);
-
-    // Smoother ergonomic curved twin-prong shell + angled C-stick & D-pad wings
-    const padBody = new THREE.Mesh(new THREE.SphereGeometry(0.046, 22, 16), indigo);
-    padBody.scale.set(1.44, 0.34, 0.78); padBody.castShadow = true; pad.add(padBody);
-    [-1, 1].forEach(function (s) {
-        const wing = new THREE.Mesh(new THREE.SphereGeometry(0.031, 18, 14), indigo);
-        wing.scale.set(1.08, 0.48, 1.06);
-        wing.position.set(s * 0.050, 0.002, -0.004);
-        pad.add(wing);
-        // Aligned per-grip group so shoulder blend & rounded tip sit seamlessly at exact cylinder ends
-        const gripG = new THREE.Group();
-        gripG.position.set(s * 0.056, -0.002, 0.038);
-        gripG.rotation.order = 'YXZ';
-        gripG.rotation.y = s * 0.22;
-        gripG.rotation.x = Math.PI / 2 - 0.08;
-        pad.add(gripG);
-        cyl(0.0125, 0.019, 0.088, 18, indigo, 0, 0, 0, gripG);
-        sph(0.0125, 16, indigo, 0,  0.044, 0, gripG); // exact bottom tip cap
-        sph(0.0190, 14, indigo, 0, -0.044, 0, gripG); // seamless shoulder blend into wing
-        // Angled satellite wings for D-pad (left) & C-stick (right)
-        const subPod = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 12), indigo);
-        subPod.scale.set(1.02, 0.54, 1.02);
-        subPod.position.set(s * 0.027, -0.001, 0.025);
-        pad.add(subPod);
-        // Analog L & R shoulder triggers
-        box(0.032, 0.009, 0.013, faceGrey, s * 0.046, 0.008, -0.038, pad).rotation.y = -s * 0.20;
-    });
-    const zBump = box(0.022, 0.006, 0.009, mat.plastic(0x6d5efc, 0.28, 0.0), 0.048, 0.014, -0.035, pad);
-    zBump.castShadow = false; // translucent purple/blue Z bumper
-    // Black strain-relief collar & controller cord emerging cleanly from back center
-    const cordBoot = cyl(0.0038, 0.0046, 0.016, 10, mat.rubber(0x16171d), 0, 0.002, -0.040, pad);
-    cordBoot.rotation.x = Math.PI / 2; cordBoot.castShadow = false;
-    // Single continuous cord terminates right here at cordBoot (no stray stub!)
-
-    // Crisp "NINTENDO GAMECUBE" top logo
-    const pcCv = document.createElement('canvas');
-    pcCv.width = 256; pcCv.height = 64;
-    const pcx = pcCv.getContext('2d');
-    pcx.clearRect(0, 0, 256, 64);
-    pcx.fillStyle = '#e5e7eb';
-    pcx.textAlign = 'center';
-    pcx.font = 'bold 18px Arial, sans-serif';
-    pcx.fillText('NINTENDO', 128, 24);
-    pcx.font = 'bold 26px Arial, sans-serif';
-    pcx.fillText('GAMECUBE', 128, 50);
-    const pcTex = new THREE.CanvasTexture(pcCv);
-    pcTex.colorSpace = THREE.SRGBColorSpace;
-    const padLogo = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.056, 0.014),
-        new THREE.MeshBasicMaterial({ map: pcTex, transparent: true })
-    );
-    padLogo.rotation.x = -Math.PI / 2;
-    padLogo.position.set(0, 0.0175, -0.021);
-    pad.add(padLogo);
-
-    // White octagonal analog gate + thumbstick grip ring + gray cap
-    cyl(0.0155, 0.0165, 0.004, 8, whiteMat, -0.050, 0.015, -0.006, pad).castShadow = false;
-    cyl(0.0048, 0.0055, 0.011, 10, faceGrey, -0.050, 0.018, -0.006, pad).castShadow = false;
-    cyl(0.0112, 0.0108, 0.005, 18, faceGrey, -0.050, 0.024, -0.006, pad).castShadow = false;
-    const stickRing = new THREE.Mesh(new THREE.TorusGeometry(0.0080, 0.0014, 8, 18), whiteMat);
-    stickRing.rotation.x = Math.PI / 2;
-    stickRing.position.set(-0.050, 0.0268, -0.006);
-    stickRing.castShadow = false;
-    pad.add(stickRing);
-
-    // Gray cross D-pad
-    box(0.021, 0.006, 0.0065, faceGrey, -0.027, 0.014, 0.025, pad).castShadow = false;
-    box(0.0065, 0.006, 0.021, faceGrey, -0.027, 0.014, 0.025, pad).castShadow = false;
-
-    // White Start button centered
-    cyl(0.0046, 0.0050, 0.0065, 14, whiteMat, 0, 0.0165, -0.002, pad).castShadow = false;
-
-    // Right face buttons: oversized green A, smaller red B offset down-left, curved kidney X & Y wrapping A!
-    cyl(0.0118, 0.0124, 0.009, 22, mat.plastic(0x14b86a, 0.22),  0.048, 0.016, -0.004, pad).castShadow = false; // A
-    cyl(0.0068, 0.0074, 0.008, 18, mat.plastic(0xe53935, 0.24),  0.030, 0.015,  0.008, pad).castShadow = false; // B (down-left)
-    const xBtn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0038, 0.0115, 6, 12), faceGrey);
-    xBtn.rotation.x = Math.PI / 2; xBtn.rotation.z = 0.26;
-    xBtn.position.set(0.0645, 0.0165, -0.006); xBtn.castShadow = false; pad.add(xBtn);
-    const yBtn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0038, 0.0115, 6, 12), faceGrey);
-    yBtn.rotation.z = Math.PI / 2; yBtn.rotation.y = -0.24;
-    yBtn.position.set(0.0465, 0.0165, -0.0215); yBtn.castShadow = false; pad.add(yBtn);
-
-    // Yellow C-stick (octagonal indigo collar + yellow dome cap)
-    cyl(0.0122, 0.0132, 0.004, 8, indigoDk, 0.027, 0.013, 0.025, pad).castShadow = false;
-    cyl(0.0052, 0.0058, 0.010, 12, mat.plastic(0xfacc15, 0.26), 0.027, 0.016, 0.025, pad).castShadow = false;
-    sph(0.0084, 14, mat.plastic(0xfde047, 0.22), 0.027, 0.021, 0.025, pad).castShadow = false;
 
     // === 3. REAL ICONIC NINTENDO GAMECUBE GAME CASES (starring The Wind Waker!) ===
     function makeGameCubeCoverTexture(game) {
