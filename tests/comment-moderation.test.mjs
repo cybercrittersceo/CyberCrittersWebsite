@@ -429,3 +429,43 @@ test("Firestore rules deny all direct client writes", () => {
   assert.match(rules, /allow create, update, delete: if false;/);
   assert.match(rules, /allow read: if true;/);
 });
+
+test("untrusted media attachments are rejected even when OPENAI_API_KEY is unset", async () => {
+  await assert.rejects(
+    () => moderateComment("Reader", "Look\n[img:https://evil-tracker.example/pixel.png]", { apiKey: "" }),
+    /could not be checked/
+  );
+  const { database, records } = createFakeDatabase();
+  const handler = makeHandler({ database });
+  const res = responseStub();
+  await handler(request({
+    action: "create",
+    id: "comment-untrusted-1",
+    articleId: "article-1",
+    author: "CuriousOtter42",
+    body: "Hello\n[img:https://evil-tracker.example/pixel.png]"
+  }), res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(records.has("comments/comment-untrusted-1"), false);
+});
+
+test("oversized raw payloads and cross-site Sec-Fetch-Site headers are rejected", async () => {
+  const { database } = createFakeDatabase();
+  const handler = makeHandler({ database });
+
+  const huge = responseStub();
+  await handler(request("x".repeat(100005)), huge);
+  assert.equal(huge.statusCode, 413);
+
+  const crossSite = responseStub();
+  await handler({
+    method: "POST",
+    headers: {
+      authorization: "Bearer test-token",
+      host: "example.test",
+      "sec-fetch-site": "cross-site"
+    },
+    body: { action: "create", id: "comment-999", articleId: "article-1", author: "Reader", body: "Hi" }
+  }, crossSite);
+  assert.equal(crossSite.statusCode, 403);
+});
