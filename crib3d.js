@@ -122,7 +122,7 @@ function initRenderer() {
     const q = QUALITY[crib3d.quality];
 
     renderer = new THREE.WebGLRenderer({ antialias: crib3d.quality !== 'low', powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.dpr));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr, 2));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = q.shadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -768,11 +768,22 @@ function buildBattlestation() {
     moboTex.colorSpace = THREE.SRGBColorSpace;
     const moboPlane = new THREE.Mesh(
         new THREE.PlaneGeometry(0.58, 0.72),
-        new THREE.MeshStandardMaterial({ map: moboTex, roughness: 0.52, metalness: 0.22, side: THREE.DoubleSide })
+        new THREE.MeshStandardMaterial({ map: moboTex, roughness: 0.52, metalness: 0.22, side: THREE.FrontSide })
     );
     moboPlane.rotation.y = Math.PI / 2;
     moboPlane.position.set(-0.184, 0.63, -0.07);
     pc.add(moboPlane);
+
+    // Sleek unbranded matte-dark motherboard tray / chamber divider behind PCB only
+    // Ends at z = +0.23 so the 3 side-intake RGB fans at z = +0.34 stay completely open & visible from the desk (-X)!
+    box(0.016, 0.76, 0.60, pcDark, -0.194, 0.63, -0.07, pc).castShadow = false;
+    // Clean subtle backside rubber cable-pass-through grommets facing the desk (-X) — zero branding
+    [-0.14, 0.08].forEach(function (gy) {
+        box(0.008, 0.14, 0.048, mat.rubber(0x161a22), -0.203, 0.63 + gy, 0.14, pc).castShadow = false;
+        box(0.006, 0.11, 0.018, pcGun, -0.205, 0.63 + gy, 0.14, pc).castShadow = false;
+    });
+    // Vertical beveled trim edge framing the tray/fan-bay divider
+    box(0.022, 0.78, 0.016, pcGun, -0.194, 0.63, 0.232, pc).castShadow = false;
 
     // Rear I/O shroud & finned VRM heatsinks (rear vertical + top horizontal)
     box(0.056, 0.24, 0.088, pcGun, -0.156, 0.79, -0.31, pc).castShadow = false;
@@ -7627,7 +7638,10 @@ function buildAdoptSpotlightStand() {
     let initialData = null;
     try {
         const raw = localStorage.getItem('cybercritters_adopt_spotlight_v1');
-        if (raw) initialData = JSON.parse(raw);
+        if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object' && !Array.isArray(p)) initialData = p;
+        }
     } catch (_) {}
     drawSpotlightBoard(initialData);
     window.updateSpotlightBoard3D = drawSpotlightBoard;
@@ -7785,7 +7799,7 @@ function buildAppliances() {
     });
     box(0.020, 0.14, 0.024, rackSteel, 0.232, 0.84, 0.324, sv).castShadow = false; // lock handle
 
-    // Top dual exhaust fan tray + cable-entry conduit + 3 angled Wi-Fi 7 antennas
+    // Top dual exhaust fan tray + cable-entry conduit (clean top profile — no antennas)
     box(0.50, 0.030, 0.44, rackTrim, 0, 1.682, -0.02, sv).castShadow = false;
     [-0.12, 0.12].forEach(function (fx) {
         cyl(0.095, 0.095, 0.016, 18, rackDark, fx, 1.698, -0.02, sv).castShadow = false;
@@ -7794,10 +7808,6 @@ function buildAppliances() {
         spinners.push({ mesh: tBlade, speed: 6.5, axis: 'y' });
     });
     cyl(0.045, 0.045, 0.14, 12, rackTrim, -0.18, 1.74, -0.22, sv).castShadow = false; // top conduit
-    [-0.18, 0, 0.18].forEach(function (x, i) {
-        const a = cyl(0.008, 0.008, 0.28, 8, mat.plastic(0x15151c), x, 1.81, 0.08, sv);
-        a.rotation.z = (i - 1) * 0.32;
-    });
 
     // Shared batched emissive LED materials (3 materials instead of 28+ separate updates per frame!)
     const ledGrnMat = mat.emissive(NEON.lime, 1.7);
@@ -13240,7 +13250,7 @@ export function setQuality(name) {
     crib3d.quality = name;
     try { window.localStorage.setItem(QUALITY_KEY, name); } catch (e) {}
     const q = QUALITY[name];
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.dpr));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr, 2));
     renderer.shadowMap.enabled = q.shadows;
     scene.traverse(function (o) {
         if (o.isDirectionalLight) {
@@ -13338,7 +13348,7 @@ async function init() {
 
         // Input
         renderer.domElement.addEventListener('pointerdown', onPointerDown);
-        renderer.domElement.addEventListener('pointermove', onPointerMove);
+        renderer.domElement.addEventListener('pointermove', onPointerMove, { passive: true });
         window.addEventListener('pointerup', onPointerUp);
         window.addEventListener('pointercancel', onPointerUp);
         renderer.domElement.addEventListener('click', onClick);

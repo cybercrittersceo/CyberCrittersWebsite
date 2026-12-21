@@ -5281,6 +5281,9 @@
             const raw = localStorage.getItem(STORAGE_KEY);
             if (!raw) return { bone: 0, trachea: 0, equipped: null };
             const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                return { bone: 0, trachea: 0, equipped: null };
+            }
             return {
                 bone: Math.max(0, parseInt(parsed.bone, 10) || 0),
                 trachea: Math.max(0, parseInt(parsed.trachea, 10) || 0),
