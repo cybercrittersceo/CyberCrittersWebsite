@@ -651,36 +651,143 @@ function buildBattlestation() {
     interactive(mon2, '📊 SOC THREAT RADAR (SIMULATED) // OPEN TERMINAL',
                 function () { window.openWindow && window.openWindow('win-terminal'); }, NEON.lime);
 
-    // --- Tempered-glass RGB PC tower
-    const pc = new THREE.Group(); pc.position.set(2.32, 0, -0.14); g.add(pc);
-    box(0.52, 1.08, 1.02, mat.plastic(0x0e0e14, 0.5), 0, 0.54, 0, pc);        // chassis
-    const sidePanel = box(0.015, 0.98, 0.94, mat.tintGlass(0x0d1420), 0.265, 0.56, 0, pc);
-    sidePanel.castShadow = false;
-    box(0.40, 0.05, 0.62, mat.alu(0x6f7684), -0.02, 0.92, 0, pc);              // AIO radiator
-    const aio = cyl(0.11, 0.11, 0.05, 28, rgbMat(2.2), -0.02, 0.70, 0.18, pc); // pump infinity mirror
-    aio.rotation.x = Math.PI / 2;
-    [0.26, 0.33].forEach(function (y, i) {                                      // RGB RAM
-        box(0.02, 0.22, 0.14, rgbMat(1.8), -0.12 + i * 0.06, 0.62, -0.22, pc);
+    // --- FALLOUT / VAULT-TEC THEMED LIQUID-COOLED GAMING PC ---
+    const pc = new THREE.Group();
+    pc.position.set(2.32, 0, -0.14);
+    g.add(pc);
+
+    const vtBlue   = mat.plastic(0x1a5296, 0.34); // Vault-Tec cobalt blue
+    const vtBlueDk = mat.plastic(0x103566, 0.44); // Recessed cobalt trim
+    const vtGold   = mat.plastic(0xf2c94c, 0.30); // Golden-yellow Vault-Tec accents
+    const nukaGrn  = mat.emissive(0x39ff14, 2.2); // Glowing Pip-Boy / Nuka-green
+    const radAmb   = mat.emissive(0xffaa00, 1.8); // Radiation amber
+
+    // Main Vault-Tec cobalt blue chassis + golden beveled frame stripes
+    box(0.54, 1.08, 1.02, vtBlue, 0, 0.54, 0, pc);
+    box(0.555, 0.045, 1.035, vtGold, 0, 1.055, 0, pc).castShadow = false; // top yellow stripe
+    box(0.555, 0.045, 1.035, vtGold, 0, 0.055, 0, pc).castShadow = false; // bottom yellow stripe
+    box(0.555, 0.024, 1.035, vtGold, 0, 0.54, 0, pc).castShadow = false;  // center accent band
+    // Top power button + yellow ring + front-top USB ports
+    cyl(0.026, 0.028, 0.014, 16, vtGold, 0.14, 1.085, 0.38, pc).castShadow = false;
+    cyl(0.018, 0.018, 0.010, 16, nukaGrn, 0.14, 1.092, 0.38, pc).castShadow = false;
+    [-0.08, -0.02, 0.04].forEach(function (ux) {
+        box(0.032, 0.008, 0.018, mat.metal(0x1a1d24, 0.4), ux, 1.085, 0.38, pc).castShadow = false;
     });
-    box(0.42, 0.10, 0.52, mat.plastic(0x15151d), -0.02, 0.40, -0.02, pc);      // GPU shroud
-    box(0.40, 0.012, 0.48, rgbMat(1.4), -0.02, 0.455, -0.02, pc);              // GPU RGB bar
-    // Three spinning intake fans
+
+    // Crisp "VAULT-TEC // 111" emblem decal on front/upper outer face
+    const vtCv = document.createElement('canvas');
+    vtCv.width = 512; vtCv.height = 256;
+    const vx = vtCv.getContext('2d');
+    vx.fillStyle = '#1a5296'; vx.fillRect(0, 0, 512, 256);
+    vx.fillStyle = '#f2c94c';
+    vx.fillRect(0, 0, 512, 16); vx.fillRect(0, 240, 512, 16);
+    // Stylized Vault gear circle
+    vx.strokeStyle = '#f2c94c'; vx.lineWidth = 14;
+    vx.beginPath(); vx.arc(118, 128, 62, 0, Math.PI * 2); vx.stroke();
+    for (let gi = 0; gi < 8; gi++) {
+        const ga = (gi / 8) * Math.PI * 2;
+        vx.fillStyle = '#f2c94c';
+        vx.save();
+        vx.translate(118 + Math.cos(ga) * 68, 128 + Math.sin(ga) * 68);
+        vx.rotate(ga);
+        vx.fillRect(-10, -10, 20, 20);
+        vx.restore();
+    }
+    vx.fillStyle = '#103566';
+    vx.beginPath(); vx.arc(118, 128, 44, 0, Math.PI * 2); vx.fill();
+    vx.fillStyle = '#f2c94c';
+    vx.font = 'bold 42px Arial, sans-serif'; vx.textAlign = 'center';
+    vx.fillText('111', 118, 143);
+    vx.textAlign = 'left';
+    vx.font = 'bold 48px Arial, sans-serif';
+    vx.fillText('VAULT-TEC', 206, 118);
+    vx.fillStyle = '#e2e8f0';
+    vx.font = 'bold 26px Arial, sans-serif';
+    vx.fillText('CYBER-RIG // 111', 208, 160);
+    const vtTex = new THREE.CanvasTexture(vtCv);
+    vtTex.colorSpace = THREE.SRGBColorSpace;
+    const vtSideDecal = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.42, 0.21),
+        new THREE.MeshStandardMaterial({ map: vtTex, roughness: 0.36, metalness: 0.12 })
+    );
+    vtSideDecal.rotation.y = Math.PI / 2;
+    vtSideDecal.position.set(0.273, 0.24, 0.24);
+    pc.add(vtSideDecal);
+
+    // Tempered glass side panel revealing glowing Nuka-green/amber internals
+    const sidePanel = box(0.015, 0.96, 0.94, mat.tintGlass(0x0b1a14), 0.268, 0.56, 0, pc);
+    sidePanel.castShadow = false;
+    // Recessed dark interior chamber backdrop
+    box(0.46, 0.92, 0.88, vtBlueDk, -0.02, 0.55, 0, pc).castShadow = false;
+
+    // Glowing Pip-Boy green CPU water-block dial texture
+    const vtPbCv = document.createElement('canvas');
+    vtPbCv.width = 192; vtPbCv.height = 192;
+    const vtPbx = vtPbCv.getContext('2d');
+    vtPbx.fillStyle = '#071c0a'; vtPbx.fillRect(0, 0, 192, 192);
+    vtPbx.strokeStyle = '#39ff14'; vtPbx.lineWidth = 8;
+    vtPbx.beginPath(); vtPbx.arc(96, 96, 82, 0, Math.PI * 2); vtPbx.stroke();
+    vtPbx.fillStyle = '#39ff14'; vtPbx.font = 'bold 28px monospace'; vtPbx.textAlign = 'center';
+    vtPbx.fillText('PIP-PC', 96, 86);
+    vtPbx.font = 'bold 20px monospace';
+    vtPbx.fillText('38°C OK', 96, 122);
+    const vtPbTex = new THREE.CanvasTexture(vtPbCv);
+    vtPbTex.colorSpace = THREE.SRGBColorSpace;
+    const cpuBlock = cyl(0.11, 0.11, 0.05, 28, mat.metal(0x2a2f3a, 0.35), 0.08, 0.72, -0.02, pc);
+    cpuBlock.rotation.z = Math.PI / 2;
+    const cpuDial = new THREE.Mesh(
+        new THREE.CircleGeometry(0.095, 24),
+        new THREE.MeshBasicMaterial({ map: vtPbTex })
+    );
+    cpuDial.rotation.y = Math.PI / 2;
+    cpuDial.position.set(0.11, 0.72, -0.02);
+    pc.add(cpuDial);
+
+    // AIO top radiator + glowing Nuka-green liquid-cooling reservoir & curved tubes
+    box(0.40, 0.05, 0.62, mat.alu(0x707884), -0.02, 0.94, 0, pc);
+    const resTube = cyl(0.052, 0.052, 0.44, 18, nukaGrn, 0.14, 0.62, 0.30, pc);
+    resTube.castShadow = false;
+    cyl(0.058, 0.058, 0.04, 18, vtGold, 0.14, 0.85, 0.30, pc).castShadow = false;
+    cyl(0.058, 0.058, 0.04, 18, vtGold, 0.14, 0.39, 0.30, pc).castShadow = false;
+    const coolTube = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0.14, 0.82, 0.30),
+            new THREE.Vector3(0.16, 0.88, 0.12),
+            new THREE.Vector3(0.12, 0.78, -0.02)
+        ]), 18, 0.015, 8, false),
+        radAmb
+    );
+    coolTube.castShadow = false;
+    pc.add(coolTube);
+
+    // Dual-fan GPU with illuminated Vault-Tec yellow backplate
+    box(0.42, 0.10, 0.56, mat.plastic(0x161820, 0.42), 0.02, 0.40, -0.04, pc);
+    box(0.42, 0.016, 0.56, vtGold, 0.02, 0.456, -0.04, pc).castShadow = false;
+    box(0.014, 0.018, 0.48, radAmb, 0.23, 0.42, -0.04, pc).castShadow = false;
+
+    // Front perforated mesh + 3 glowing spinning amber/green intake fans
+    box(0.025, 0.96, 0.42, mat.metal(0x0f2544, 0.55), -0.268, 0.54, 0.30, pc).castShadow = false;
     for (let i = 0; i < 3; i++) {
-        const hub = new THREE.Group(); hub.position.set(-0.26, 0.26 + i * 0.31, 0.37); pc.add(hub);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.014, 8, 28), rgbMat(2.0));
-        ring.rotation.y = Math.PI / 2; hub.add(ring);
-        const blades = new THREE.Group(); hub.add(blades);
+        const hub = new THREE.Group();
+        hub.position.set(-0.26, 0.26 + i * 0.30, 0.36);
+        pc.add(hub);
+        const fCol = (i % 2 === 0) ? radAmb : nukaGrn;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.122, 0.014, 8, 26), fCol);
+        ring.rotation.y = Math.PI / 2;
+        hub.add(ring);
+        const blades = new THREE.Group();
+        hub.add(blades);
         for (let b = 0; b < 9; b++) {
-            const bl = box(0.012, 0.105, 0.045, mat.plastic(0x1b1b24, 0.6), 0, 0, 0, blades);
-            bl.position.set(0, Math.cos(b / 9 * Math.PI * 2) * 0.062, Math.sin(b / 9 * Math.PI * 2) * 0.062);
+            const bl = box(0.012, 0.102, 0.042, mat.plastic(0x1b2230, 0.55), 0, 0, 0, blades);
+            bl.position.set(0, Math.cos(b / 9 * Math.PI * 2) * 0.060, Math.sin(b / 9 * Math.PI * 2) * 0.060);
             bl.rotation.x = b / 9 * Math.PI * 2;
             bl.castShadow = false;
         }
         spinners.push({ mesh: blades, speed: 7.5 + i * 0.6, axis: 'x' });
     }
     pc.name = 'pcTower';
-    interactive(pc, '⚡ LIQUID-COOLED RIG // CLICK TO OVERCLOCK',
-                function () { window.inspectGamerGear && window.inspectGamerGear('pc'); }, NEON.pink);
+    interactive(pc, '☢️ VAULT-TEC RIG 111 // CLICK TO OVERCLOCK',
+                function () { window.inspectGamerGear && window.inspectGamerGear('pc'); }, NEON.lime);
 
     // --- Custom 75% / TKL RGB Mechanical Keyboard (CNC wedge chassis, sculpted PBT keycaps, volume knob, coiled aviator cable)
     const kb = new THREE.Group();
@@ -3227,12 +3334,16 @@ const ROVER_ROUTE = [
 const ROVER_SPEED = 0.42;              // m/s along the path
 
 let roverGroup = null, roverLidar = null, roverWheels = [];
-let roverHeadlight = null, roverRadarRing = null;
+let roverHeadlight = null, roverRadarRing = null, roverDockGroup = null, roverDockLed = null;
+let roverChargeSegs = [], roverAntennaTip = null;
 let roverPath = [], roverLoopLen = 0, roverDist = 0;
 let roverYaw = 0, roverScanUntil = -1, roverPauseUntil = -1, roverNextPause = 7;
 let roverPatrolEnabled = true, roverHeadlightsFlashUntil = -1, roverHeadlightsOn = true;
-let roverDocked = false, roverReturning = false, roverRadarPulseAt = -10;
+let roverDocked = false, roverReturning = false, roverUndocking = false, roverCharging = false;
+let roverRadarPulseAt = -10;
 let roverBattery = 92;
+const ROVER_DOCK_POS = { x: -0.95, z: -2.62 };
+const ROVER_EXIT_POS = { x: -0.64, z: -1.52 };
 
 /* Expand the waypoints into a dense polyline once, with a running arc
    length, so the rover travels at a constant speed however far apart the
@@ -3282,33 +3393,115 @@ function roverAt(d) {
     return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
 }
 
+function buildRoverDock() {
+    const d = group('roverDock', ROVER_DOCK_POS.x, 0, ROVER_DOCK_POS.z);
+    roverDockGroup = d;
+    const baseMat = mat.metal(0x1e2430, 0.45);
+    const padMat  = mat.metal(0xb8c2d0, 0.25);
+    const bumpMat = mat.plastic(0x141720, 0.55);
+
+    // Sloped low-profile ramp base sitting flush under the right side of the desk
+    box(0.56, 0.020, 0.62, baseMat, 0, 0.010, 0.04, d);
+    const ramp = box(0.52, 0.014, 0.18, baseMat, 0, 0.008, 0.36, d);
+    ramp.rotation.x = 0.09;
+    // Metallic twin charging contact pads
+    [-0.10, 0.10].forEach(function (cx) {
+        box(0.065, 0.006, 0.24, padMat, cx, 0.022, 0.06, d).castShadow = false;
+    });
+    // Angled hooded bumper backstop + wing guide rails
+    box(0.56, 0.24, 0.10, bumpMat, 0, 0.12, -0.24, d);
+    const hood = box(0.56, 0.03, 0.18, baseMat, 0, 0.23, -0.14, d);
+    hood.rotation.x = 0.18;
+    [-0.26, 0.26].forEach(function (sx) {
+        box(0.035, 0.08, 0.52, bumpMat, sx, 0.045, 0.02, d);
+    });
+    // Glowing status LED strip (amber idle / cyan approaching / pulsing green charging)
+    roverDockLed = box(0.42, 0.022, 0.022, mat.emissive(0xfacc15, 2.0), 0, 0.19, -0.18, d);
+    roverDockLed.castShadow = false;
+
+    interactive(d, '🔋 ROVER CHARGING STATION // UNDER-DESK DOCK', function () {
+        if (window.roverCommand) window.roverCommand('rechargeStation');
+        if (window.openRoverCommand) window.openRoverCommand();
+    }, NEON.lime);
+    return d;
+}
+
 function buildRover() {
     buildRoverPath();
+    buildRoverDock();
     const p0 = roverAt(0);
     const g = group('rover', p0.x, 0, p0.z);
     roverGroup = g;
+    roverWheels = [];
+    roverChargeSegs = [];
 
-    const shell = mat.plastic(0x1c1c26, 0.45);
-    box(0.34, 0.13, 0.42, shell, 0, 0.13, 0, g);
-    box(0.30, 0.02, 0.36, rgbMat(1.4), 0, 0.20, 0, g).castShadow = false;
+    const shell   = mat.plastic(0x1f2430, 0.40);
+    const armorDk = mat.plastic(0x141720, 0.52);
+    const metalSt = mat.metal(0x6b7280, 0.35);
+    const hazardY = mat.plastic(0xf2c94c, 0.36);
 
-    // spinning lidar dome
-    roverLidar = cyl(0.075, 0.075, 0.065, 14, mat.emissive(NEON.lime, 2.0), 0, 0.23, 0.05, g);
-    roverLidar.castShadow = false;
+    // Main beveled armored lower chassis + stepped top deck
+    box(0.32, 0.10, 0.44, armorDk, 0, 0.10, 0, g);
+    box(0.34, 0.055, 0.40, shell, 0, 0.165, -0.01, g);
+    box(0.28, 0.016, 0.34, rgbMat(1.2), 0, 0.198, -0.01, g).castShadow = false;
+    // Dual hazard trim side stripes
+    [-1, 1].forEach(function (sx) {
+        box(0.012, 0.022, 0.36, hazardY, sx * 0.172, 0.155, -0.01, g).castShadow = false;
+    });
 
-    // treads
-    [-0.19, 0.19].forEach(function (sx) {
-        [-0.13, 0.13].forEach(function (sz) {
-            const w = cyl(0.062, 0.062, 0.045, 12, mat.rubber(0x15151a), sx, 0.062, sz, g);
+    // 6 rugged treaded wheels with hubcaps + visible rocker-bogie suspension struts
+    [-0.195, 0.195].forEach(function (sx) {
+        const sSign = sx > 0 ? 1 : -1;
+        // Rocker-bogie strut beam
+        box(0.018, 0.022, 0.34, metalSt, sSign * 0.165, 0.095, 0, g).castShadow = false;
+        [-0.165, 0.0, 0.165].forEach(function (sz) {
+            const w = cyl(0.058, 0.058, 0.048, 14, mat.rubber(0x14151a), sx, 0.058, sz, g);
             w.rotation.z = Math.PI / 2; w.castShadow = false;
+            const hub = cyl(0.026, 0.026, 0.054, 10, metalSt, sx, 0.058, sz, g);
+            hub.rotation.z = Math.PI / 2; hub.castShadow = false;
             roverWheels.push(w);
         });
     });
-    // front sensor bar / headlights
-    roverHeadlight = box(0.26, 0.022, 0.016, mat.emissive(NEON.cyan, 1.8), 0, 0.17, 0.21, g);
+
+    // Articulated front camera mast + twin stereo lenses + glowing cyan optic bar
+    cyl(0.016, 0.020, 0.12, 10, metalSt, 0, 0.25, 0.14, g);
+    box(0.16, 0.052, 0.068, shell, 0, 0.315, 0.15, g);
+    [-0.042, 0.042].forEach(function (lx) {
+        const lens = cyl(0.016, 0.018, 0.022, 12, mat.metal(0x0b0e14, 0.2), lx, 0.315, 0.188, g);
+        lens.rotation.x = Math.PI / 2; lens.castShadow = false;
+        const eye = cyl(0.010, 0.010, 0.026, 10, mat.emissive(NEON.cyan, 2.2), lx, 0.315, 0.190, g);
+        eye.rotation.x = Math.PI / 2; eye.castShadow = false;
+    });
+    roverHeadlight = box(0.28, 0.024, 0.018, mat.emissive(NEON.cyan, 1.9), 0, 0.168, 0.215, g);
     roverHeadlight.castShadow = false;
 
-    // expanding simulated radar pulse ring (hidden until Ping Radar is triggered)
+    // Detailed spinning LiDAR dome with protective guard ribs
+    const lidarBase = cyl(0.082, 0.086, 0.022, 16, armorDk, 0, 0.212, 0.01, g);
+    lidarBase.castShadow = false;
+    roverLidar = cyl(0.068, 0.068, 0.058, 16, mat.emissive(NEON.lime, 2.0), 0, 0.250, 0.01, g);
+    roverLidar.castShadow = false;
+    [0, Math.PI / 2].forEach(function (rot) {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.006, 6, 16, Math.PI), metalSt);
+        rib.position.set(0, 0.222, 0.01);
+        rib.rotation.y = rot;
+        rib.castShadow = false;
+        g.add(rib);
+    });
+
+    // Whip comms antenna with blinking red beacon tip
+    cyl(0.003, 0.005, 0.26, 6, metalSt, -0.11, 0.32, -0.14, g).castShadow = false;
+    roverAntennaTip = sph(0.011, 8, mat.emissive(0xff2a55, 2.4), -0.11, 0.455, -0.14, g);
+    roverAntennaTip.castShadow = false;
+
+    // Rear battery pack with 4 glowing segmented charge indicator LEDs
+    box(0.26, 0.09, 0.08, armorDk, 0, 0.15, -0.22, g);
+    for (let si = 0; si < 4; si++) {
+        const seg = box(0.044, 0.020, 0.012, mat.emissive(NEON.lime, 2.0), -0.082 + si * 0.055, 0.16, -0.262, g);
+        seg.castShadow = false;
+        roverChargeSegs.push(seg);
+    }
+
+    // Expanding simulated radar pulse ring (hidden until Ping Radar is triggered)
     try {
         roverRadarRing = new THREE.Mesh(
             new THREE.RingGeometry(0.18, 0.23, 32),
@@ -3346,58 +3539,132 @@ function updateRover(t, dt) {
     try {
         scanning = t < roverScanUntil;
 
-        if (!roverPatrolEnabled || roverDocked) {
-            roverBattery = Math.min(100, roverBattery + dt * 1.4);
-        } else {
-            roverBattery = Math.max(24, roverBattery - dt * 0.08);
+        // Battery drain/charge cycle: auto-dock & recharge once battery hits <= 5%
+        if (roverCharging || roverDocked) {
+            roverBattery = Math.min(100, roverBattery + dt * 14.0);
+            if (roverBattery >= 100) {
+                roverCharging = false;
+                roverDocked = false;
+                roverUndocking = true;
+            }
+        } else if (roverPatrolEnabled && !roverReturning && !roverUndocking) {
+            roverBattery = Math.max(0, roverBattery - dt * 0.38);
+            if (roverBattery <= 5) {
+                roverPatrolEnabled = false;
+                roverReturning = true;
+            }
         }
 
-        // Stop now and then to look around when patrolling.
-        if (roverPatrolEnabled && !roverReturning && !roverDocked && !scanning && t > roverNextPause) {
+        // Stop now and then to look around when patrolling
+        if (roverPatrolEnabled && !roverReturning && !roverUndocking && !roverDocked && !roverCharging && !scanning && t > roverNextPause) {
             roverPauseUntil = t + 1.8;
             roverNextPause = t + 16 + Math.random() * 6;
         }
-        paused = scanning || (!roverPatrolEnabled && !roverReturning) || roverDocked || t < roverPauseUntil;
+        paused = scanning || (!roverPatrolEnabled && !roverReturning && !roverUndocking) || roverDocked || roverCharging || t < roverPauseUntil;
 
-        // Move toward dock (roverDist -> 0) if returning, else normal patrol loop
-        const here = roverAt(roverDist);
-        const aheadDist = roverReturning ? Math.max(0, roverDist - 0.30) : (roverDist + 0.30);
-        const ahead = roverAt(aheadDist);
-        let dy = Math.atan2(ahead.x - here.x, ahead.z - here.z) - roverYaw;
-        while (dy > Math.PI) { dy -= Math.PI * 2; }
-        while (dy < -Math.PI) { dy += Math.PI * 2; }
+        let targetX = roverGroup.position.x;
+        let targetZ = roverGroup.position.z;
 
-        const align = Math.max(0.12, Math.cos(Math.min(Math.abs(dy), Math.PI)));
         if (roverReturning) {
-            const step = ROVER_SPEED * 1.35 * dt;
-            if (roverDist <= step || roverDist < 0.04) {
-                roverDist = 0;
+            // Drive smoothly straight under the desk to the charging dock
+            const dx = ROVER_DOCK_POS.x - targetX;
+            const dz = ROVER_DOCK_POS.z - targetZ;
+            const dist = Math.hypot(dx, dz);
+            const step = ROVER_SPEED * 1.45 * dt;
+            if (dist <= step || dist < 0.06) {
+                targetX = ROVER_DOCK_POS.x;
+                targetZ = ROVER_DOCK_POS.z;
                 roverReturning = false;
                 roverDocked = true;
-                roverPatrolEnabled = false;
+                roverCharging = true;
+                roverYaw = 0; // face outward (+Z) ready to undock
             } else {
-                roverDist = Math.max(0, roverDist - step * Math.max(0.35, align));
+                targetX += (dx / dist) * step;
+                targetZ += (dz / dist) * step;
+                const tYaw = Math.atan2(dx, dz);
+                let dYaw = tYaw - roverYaw;
+                while (dYaw > Math.PI) { dYaw -= Math.PI * 2; }
+                while (dYaw < -Math.PI) { dYaw += Math.PI * 2; }
+                roverYaw += Math.max(-2.6 * dt, Math.min(2.6 * dt, dYaw));
             }
-        } else if (!paused) {
-            roverDist += ROVER_SPEED * align * dt;
-        }
-
-        const p = roverAt(roverDist);
-        roverGroup.position.set(p.x, 0, p.z);
-
-        if (!paused || roverReturning) {
-            const maxTurn = 1.8 * dt;
-            roverYaw += Math.max(-maxTurn, Math.min(maxTurn, dy));
+            roverGroup.position.set(targetX, 0, targetZ);
+        } else if (roverUndocking) {
+            // Drive smoothly back out from under the desk to the open patrol loop
+            const dx = ROVER_EXIT_POS.x - targetX;
+            const dz = ROVER_EXIT_POS.z - targetZ;
+            const dist = Math.hypot(dx, dz);
+            const step = ROVER_SPEED * 1.25 * dt;
+            if (dist <= step || dist < 0.08) {
+                roverDist = 0;
+                roverUndocking = false;
+                roverPatrolEnabled = true;
+            } else {
+                targetX += (dx / dist) * step;
+                targetZ += (dz / dist) * step;
+                const tYaw = Math.atan2(dx, dz);
+                let dYaw = tYaw - roverYaw;
+                while (dYaw > Math.PI) { dYaw -= Math.PI * 2; }
+                while (dYaw < -Math.PI) { dYaw += Math.PI * 2; }
+                roverYaw += Math.max(-2.6 * dt, Math.min(2.6 * dt, dYaw));
+                roverGroup.position.set(targetX, 0, targetZ);
+            }
+        } else if (!roverDocked && !roverCharging) {
+            const here = roverAt(roverDist);
+            const ahead = roverAt(roverDist + 0.30);
+            let dy = Math.atan2(ahead.x - here.x, ahead.z - here.z) - roverYaw;
+            while (dy > Math.PI) { dy -= Math.PI * 2; }
+            while (dy < -Math.PI) { dy += Math.PI * 2; }
+            const align = Math.max(0.15, Math.cos(Math.min(Math.abs(dy), Math.PI)));
+            if (!paused) { roverDist += ROVER_SPEED * align * dt; }
+            const p = roverAt(roverDist);
+            roverGroup.position.set(p.x, 0, p.z);
+            if (!paused) {
+                const maxTurn = 2.0 * dt;
+                roverYaw += Math.max(-maxTurn, Math.min(maxTurn, dy));
+            }
         }
         roverGroup.rotation.y = roverYaw;
 
         // Headlight / sensor bar flash effect
         if (roverHeadlight && roverHeadlight.material) {
             if (t < roverHeadlightsFlashUntil) {
-                const pulse = Math.sin(t * 22) > 0 ? 5.2 : 0.35;
-                roverHeadlight.material.emissiveIntensity = pulse;
+                roverHeadlight.material.emissiveIntensity = Math.sin(t * 22) > 0 ? 5.2 : 0.35;
             } else {
-                roverHeadlight.material.emissiveIntensity = roverHeadlightsOn ? 1.9 : 0.12;
+                roverHeadlight.material.emissiveIntensity = (roverCharging || roverDocked) ? 0.45 : (roverHeadlightsOn ? 1.9 : 0.12);
+            }
+        }
+
+        // Antenna red beacon pulse
+        if (roverAntennaTip && roverAntennaTip.material) {
+            roverAntennaTip.material.emissiveIntensity = Math.sin(t * 5.5) > 0.4 ? 3.2 : 0.3;
+        }
+
+        // Rear battery pack segmented charge bar (4 LEDs)
+        if (roverChargeSegs && roverChargeSegs.length) {
+            for (let si = 0; si < roverChargeSegs.length; si++) {
+                const seg = roverChargeSegs[si];
+                if (!seg || !seg.material) continue;
+                const thresh = (si + 1) * 25 - 12;
+                const lit = roverBattery >= thresh;
+                const pulse = (roverCharging && lit) ? (0.9 + Math.abs(Math.sin(t * 6 + si)) * 1.8) : (lit ? 1.8 : 0.12);
+                seg.material.emissiveIntensity = pulse;
+            }
+        }
+
+        // Dock station status LED bar
+        if (roverDockLed && roverDockLed.material) {
+            if (roverCharging) {
+                if (roverDockLed.material.color && roverDockLed.material.color.setHex) roverDockLed.material.color.setHex(0x39ff14);
+                if (roverDockLed.material.emissive && roverDockLed.material.emissive.setHex) roverDockLed.material.emissive.setHex(0x39ff14);
+                roverDockLed.material.emissiveIntensity = 1.6 + Math.abs(Math.sin(t * 5.0)) * 1.8;
+            } else if (roverReturning) {
+                if (roverDockLed.material.color && roverDockLed.material.color.setHex) roverDockLed.material.color.setHex(0x00ffff);
+                if (roverDockLed.material.emissive && roverDockLed.material.emissive.setHex) roverDockLed.material.emissive.setHex(0x00ffff);
+                roverDockLed.material.emissiveIntensity = 2.0;
+            } else {
+                if (roverDockLed.material.color && roverDockLed.material.color.setHex) roverDockLed.material.color.setHex(0xfacc15);
+                if (roverDockLed.material.emissive && roverDockLed.material.emissive.setHex) roverDockLed.material.emissive.setHex(0xfacc15);
+                roverDockLed.material.emissiveIntensity = 1.1;
             }
         }
 
@@ -6126,50 +6393,93 @@ function buildKingOfRedLions() {
     boat.position.set(0, 0.022, 0);
     g.add(boat);
 
-    // Sculpted crimson Wind Waker hull (tapered prow & stern + golden trim band + cream interior deck)
-    const hull = new THREE.Mesh(new THREE.SphereGeometry(0.115, 18, 12, 0, Math.PI * 2, Math.PI * 0.46, Math.PI * 0.54), redM);
-    hull.scale.set(0.66, 0.58, 1.48);
-    hull.position.set(0, 0.064, 0);
+    // Sculpted wooden planked crimson Wind Waker hull + white/cream upper gunwale rim
+    const hull = new THREE.Mesh(new THREE.SphereGeometry(0.118, 22, 14, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), redM);
+    hull.scale.set(0.68, 0.58, 1.54);
+    hull.position.set(0, 0.066, 0);
     hull.castShadow = true; boat.add(hull);
-    // Upper gunwale lip & golden decorative hull stripe
-    const gunwale = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.009, 8, 22), goldM);
-    gunwale.rotation.x = Math.PI / 2;
-    gunwale.scale.set(0.84, 1.82, 1.0);
-    gunwale.position.set(0, 0.066, 0);
-    boat.add(gunwale);
-    // Warm cream interior deck & wooden rower's bench + rear rudder tiller
-    cyl(0.064, 0.056, 0.010, 16, creamM, 0, 0.056, 0, boat).scale.set(1.0, 1.0, 2.0);
-    box(0.105, 0.012, 0.032, woodM, 0, 0.065, -0.02, boat);
-    box(0.014, 0.055, 0.040, redM,  0, 0.045, -0.175, boat); // rudder at stern
-
-    // Iconic King of Red Lions Dragon Figurehead rising proudly at the prow (+Z)
-    const prow = new THREE.Group();
-    prow.position.set(0, 0.075, 0.148);
-    boat.add(prow);
-    // Curved crimson dragon neck
-    const neck = cyl(0.022, 0.030, 0.088, 12, redM, 0, 0.036, 0.010, prow);
-    neck.rotation.x = 0.28;
-    // Fluffy cream-white lion mane ruff encircling the neck
-    const mane = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.013, 8, 14), creamM);
-    mane.rotation.x = Math.PI / 2 - 0.35;
-    mane.position.set(0, 0.064, 0.024);
-    prow.add(mane);
-    // Dragon head & snout + golden nostrils/brow + white goatee beard
-    const head = box(0.044, 0.042, 0.066, redM, 0, 0.084, 0.044, prow);
-    head.rotation.x = 0.10;
-    box(0.036, 0.018, 0.034, redM,   0, 0.072, 0.076, prow); // snout
-    box(0.028, 0.012, 0.014, goldM,  0, 0.104, 0.056, prow); // golden brow crest
-    const beard = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.034, 6), creamM);
-    beard.position.set(0, 0.052, 0.064); beard.rotation.x = Math.PI + 0.25; prow.add(beard);
-    // Swept-back golden horns & expressive Wind Waker yellow eyes
+    // Subtle dark crimson plank strake lines along both flanks
     [-1, 1].forEach(function (s) {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.044, 6), goldM);
-        horn.position.set(s * 0.022, 0.114, 0.024);
-        horn.rotation.x = -0.82; horn.rotation.z = -s * 0.30;
-        prow.add(horn);
-        sph(0.009, 10, goldM, s * 0.023, 0.088, 0.050, prow).castShadow = false;
-        sph(0.0045, 8, eyeDk, s * 0.028, 0.088, 0.054, prow).castShadow = false;
+        [0.036, 0.052].forEach(function (py) {
+            const strake = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.0024, 6, 22), mat.plastic(0x881313, 0.5));
+            strake.rotation.x = Math.PI / 2;
+            strake.scale.set(0.84, 1.80, 1.0);
+            strake.position.set(s * 0.002, py, 0);
+            strake.castShadow = false;
+            boat.add(strake);
+        });
     });
+    // Crisp white/cream upper gunwale rim + gold trim stripe below
+    const gunwaleWhite = new THREE.Mesh(new THREE.TorusGeometry(0.090, 0.0095, 8, 26), creamM);
+    gunwaleWhite.rotation.x = Math.PI / 2;
+    gunwaleWhite.scale.set(0.84, 1.84, 1.0);
+    gunwaleWhite.position.set(0, 0.072, 0);
+    boat.add(gunwaleWhite);
+    const gunwaleGold = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.0042, 6, 26), goldM);
+    gunwaleGold.rotation.x = Math.PI / 2;
+    gunwaleGold.scale.set(0.84, 1.84, 1.0);
+    gunwaleGold.position.set(0, 0.062, 0);
+    boat.add(gunwaleGold);
+
+    // Warm cream interior deck, wooden benches & stern rudder
+    cyl(0.066, 0.058, 0.010, 18, creamM, 0, 0.056, 0, boat).scale.set(1.0, 1.0, 2.05);
+    box(0.112, 0.012, 0.034, woodM, 0, 0.067, -0.02, boat);
+    box(0.096, 0.012, 0.030, woodM, 0, 0.067, -0.10, boat);
+    box(0.014, 0.062, 0.044, redM,  0, 0.044, -0.180, boat);
+
+    // Spiffed-up King of Red Lions Dragon Figurehead rising at the prow (+Z)
+    const prow = new THREE.Group();
+    prow.position.set(0, 0.076, 0.152);
+    boat.add(prow);
+    // Curved crimson dragon neck with iconic white stripe bands
+    const neck = cyl(0.022, 0.031, 0.094, 14, redM, 0, 0.038, 0.010, prow);
+    neck.rotation.x = 0.28;
+    [0.024, 0.046].forEach(function (ny) {
+        const stripe = cyl(0.0265, 0.0275, 0.0085, 14, creamM, 0, ny, 0.004 + ny * 0.28, prow);
+        stripe.rotation.x = 0.28;
+        stripe.castShadow = false;
+    });
+    // Layered sculpted white lion mane curls encircling the neck
+    const mane = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.013, 8, 16), creamM);
+    mane.rotation.x = Math.PI / 2 - 0.35;
+    mane.position.set(0, 0.068, 0.026);
+    prow.add(mane);
+    [-1, 1].forEach(function (s) {
+        sph(0.014, 10, creamM, s * 0.028, 0.066, 0.020, prow).castShadow = false;
+    });
+    // Sharper sculpted dragon head, elongated snout, open-jaw depth & white fangs
+    const head = box(0.046, 0.042, 0.068, redM, 0, 0.088, 0.046, prow);
+    head.rotation.x = 0.08;
+    box(0.034, 0.014, 0.042, redM, 0, 0.082, 0.082, prow);  // upper snout
+    box(0.028, 0.008, 0.034, mat.plastic(0x1f0a0a, 0.8), 0, 0.072, 0.078, prow); // dark inner mouth depth
+    box(0.030, 0.010, 0.038, redM, 0, 0.064, 0.080, prow);  // lower jaw
+    box(0.028, 0.012, 0.016, goldM, 0, 0.108, 0.056, prow); // golden brow crest
+    [-1, 1].forEach(function (s) {
+        const fang = new THREE.Mesh(new THREE.ConeGeometry(0.0038, 0.012, 5), creamM);
+        fang.position.set(s * 0.011, 0.074, 0.094); fang.rotation.x = Math.PI; prow.add(fang);
+    });
+    // Sculpted white goatee beard + swept-back curved golden horns + fierce yellow eyes
+    const beard = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.038, 7), creamM);
+    beard.position.set(0, 0.048, 0.068); beard.rotation.x = Math.PI + 0.25; prow.add(beard);
+    [-1, 1].forEach(function (s) {
+        const hornCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(s * 0.018, 0.106, 0.032),
+            new THREE.Vector3(s * 0.028, 0.132, 0.018),
+            new THREE.Vector3(s * 0.024, 0.156, 0.008)
+        ]);
+        const horn = new THREE.Mesh(new THREE.TubeGeometry(hornCurve, 12, 0.0065, 7, false), goldM);
+        prow.add(horn);
+        sph(0.0095, 10, goldM, s * 0.024, 0.092, 0.052, prow).castShadow = false;
+        sph(0.0046, 8, eyeDk, s * 0.029, 0.092, 0.056, prow).castShadow = false;
+    });
+    // Taut dark-brown sail rigging line connecting boom rear tip down to stern deck
+    const rigCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.118, -0.158),
+        new THREE.Vector3(0, 0.072, -0.146)
+    ]);
+    const rigLine = new THREE.Mesh(new THREE.TubeGeometry(rigCurve, 6, 0.0018, 5, false), mat.plastic(0x3e2a1e, 0.8));
+    rigLine.castShadow = false;
+    boat.add(rigLine);
 
     // --- Accurate Wind Waker Mast, Yellow Boom, Pinched Two-Tier Sail & Toon Link ---
     const tealMastTop = mat.plastic(0x28c7b0, 0.34);
@@ -7055,27 +7365,92 @@ function buildAppliances() {
                     else if (window.inspectGamerGear) { window.inspectGamerGear('printer'); }
                 }, NEON.yellow);
 
-    // --- Server rack & hardware firewall
+    // --- UNIQUE, DETAILED CYBERCRITTERS SERVER RACK ---
     const sv = group('server', 1.45, 0, -3.30);
     sv.rotation.y = -0.85;
-    box(0.58, 1.62, 0.56, mat.metal(0x1c1f27, 0.5), 0, 0.81, 0, sv);
-    box(0.012, 1.46, 0.46, mat.tintGlass(0x101820), 0.30, 0.84, 0, sv).castShadow = false;
+    const rackBlk = mat.metal(0x161922, 0.46);
+    const rackTrim = mat.metal(0x282e3d, 0.38);
+    // Heavy matte-black frame + top exhaust fan grille + recessed side vents
+    box(0.62, 1.64, 0.58, rackBlk, 0, 0.82, 0, sv);
+    box(0.46, 0.025, 0.42, rackTrim, 0, 1.645, 0, sv).castShadow = false;
+    cyl(0.14, 0.14, 0.018, 20, mat.metal(0x0f1218, 0.5), 0, 1.658, 0, sv).castShadow = false;
+    // Glowing cyan vertical corner light strips
+    [-0.305, 0.305].forEach(function (cx) {
+        box(0.018, 1.56, 0.022, mat.emissive(NEON.cyan, 1.7), cx, 0.82, 0.288, sv).castShadow = false;
+    });
+    // Neat vertical side cable rails
+    [-0.312, 0.312].forEach(function (cx) {
+        box(0.016, 1.42, 0.036, rackTrim, cx, 0.80, -0.04, sv).castShadow = false;
+    });
+    // Tinted smoked glass front door
+    box(0.010, 1.48, 0.48, mat.tintGlass(0x0e1722), 0.315, 0.84, 0, sv).castShadow = false;
+
+    // Top LCD Telemetry Banner reading "CRITTER-NET // RACK 01"
+    const lcdCv = document.createElement('canvas');
+    lcdCv.width = 512; lcdCv.height = 96;
+    const lx = lcdCv.getContext('2d');
+    lx.fillStyle = '#06131c'; lx.fillRect(0, 0, 512, 96);
+    lx.strokeStyle = '#00e5ff'; lx.lineWidth = 6; lx.strokeRect(4, 4, 504, 88);
+    lx.fillStyle = '#39ff14'; lx.font = 'bold 34px monospace'; lx.textAlign = 'center';
+    lx.fillText('CRITTER-NET // RACK 01', 256, 59);
+    const lcdTex = new THREE.CanvasTexture(lcdCv);
+    lcdTex.colorSpace = THREE.SRGBColorSpace;
+    const lcdScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.50, 0.094),
+        new THREE.MeshBasicMaterial({ map: lcdTex })
+    );
+    lcdScreen.position.set(0, 1.535, 0.296);
+    sv.add(lcdScreen);
+
+    // Modular rack units: 4U Storage Array, 1U Patch Panel, 2U Core Switch, Heavy Bottom UPS
     const leds = [];
-    for (let i = 0; i < 7; i++) {
-        box(0.50, 0.14, 0.50, mat.plastic(0x272b35, 0.55), 0, 0.26 + i * 0.19, 0, sv);
-        for (let j = 0; j < 4; j++) {
-            const led = box(0.018, 0.018, 0.012, mat.emissive(j % 2 ? NEON.lime : NEON.cyan, 1.6),
-                            -0.16 + j * 0.07, 0.26 + i * 0.19, 0.29, sv);
-            led.castShadow = false; leds.push(led);
+    // Bottom heavy UPS battery unit (y = 0.20)
+    box(0.52, 0.26, 0.50, mat.plastic(0x1f2430, 0.5), 0, 0.20, 0.02, sv);
+    box(0.14, 0.045, 0.014, mat.emissive(0xffaa00, 1.8), -0.14, 0.22, 0.275, sv).castShadow = false;
+    // 4U Hot-Swap Storage Drive Bay Array (y = 0.46..0.90)
+    for (let row = 0; row < 2; row++) {
+        const ry = 0.50 + row * 0.22;
+        box(0.52, 0.18, 0.50, mat.plastic(0x252b38, 0.48), 0, ry, 0.02, sv);
+        for (let b = 0; b < 6; b++) {
+            box(0.064, 0.13, 0.018, mat.metal(0x374151, 0.42), -0.20 + b * 0.08, ry, 0.275, sv).castShadow = false;
+            const dLed = box(0.012, 0.012, 0.012, mat.emissive(b % 2 === 0 ? NEON.lime : 0xffaa00, 1.8),
+                             -0.20 + b * 0.08, ry + 0.052, 0.286, sv);
+            dLed.castShadow = false; leds.push(dLed);
         }
     }
-    [-0.18, 0, 0.18].forEach(function (x, i) {                              // Wi-Fi 7 antennas
-        const a = cyl(0.009, 0.009, 0.30, 8, mat.plastic(0x15151c), x, 1.78, 0, sv);
+    // 1U Patch Panel with colorful tiny looped patch cables (y = 0.96)
+    box(0.52, 0.09, 0.50, mat.plastic(0x1e2433, 0.52), 0, 0.96, 0.02, sv);
+    [0x00ffff, 0x39ff14, 0xfacc15, 0xff2a85, 0x00ffff, 0x39ff14].forEach(function (pc, ci) {
+        const px = -0.18 + ci * 0.072;
+        const cable = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+                new THREE.Vector3(px, 0.96, 0.278),
+                new THREE.Vector3(px + 0.012, 0.96 - 0.055, 0.328),
+                new THREE.Vector3(px + 0.024, 1.12, 0.278)
+            ]), 10, 0.005, 6, false),
+            mat.plastic(pc, 0.45)
+        );
+        cable.castShadow = false; sv.add(cable);
+    });
+    // 2U Core Switch with blinking port matrix (y = 1.14 & 1.32)
+    [1.14, 1.32].forEach(function (sy) {
+        box(0.52, 0.14, 0.50, mat.plastic(0x232938, 0.48), 0, sy, 0.02, sv);
+        for (let j = 0; j < 8; j++) {
+            const led = box(0.016, 0.016, 0.012, mat.emissive(j % 2 ? NEON.lime : NEON.cyan, 1.7),
+                            -0.20 + j * 0.056, sy, 0.28, sv);
+            led.castShadow = false; leds.push(led);
+        }
+    });
+    // 3 angled Wi-Fi 7 antennas on top
+    [-0.18, 0, 0.18].forEach(function (x, i) {
+        const a = cyl(0.009, 0.009, 0.30, 8, mat.plastic(0x15151c), x, 1.79, 0, sv);
         a.rotation.z = (i - 1) * 0.35;
     });
     crib3d.ticks.push(function (t) {
         leds.forEach(function (l, i) {
-            l.material.emissiveIntensity = 0.5 + Math.abs(Math.sin(t * 2.2 + i * 0.7)) * 1.6;
+            if (l && l.material) {
+                l.material.emissiveIntensity = 0.5 + Math.abs(Math.sin(t * 2.6 + i * 0.65)) * 1.8;
+            }
         });
     });
     sv.name = 'server';
@@ -7724,20 +8099,58 @@ function buildWallFixtures() {
 
     // (Global Cyber News Holographic Globe now sits on the dedicated stand between the pod & fireplace!)
 
-    // --- Hovering security drone
-    // Built where the patrol route begins, so the first animated frame
-    // continues from here instead of jumping across the room.
+    // --- DETAILED HOVERING SECURITY DRONE ---
     droneGroup = group('drone',
                        DRONE_PATH.cx + DRONE_PATH.rx, DRONE_PATH.y, DRONE_PATH.cz);
-    box(0.22, 0.07, 0.22, mat.plastic(0x1c1c26, 0.45), 0, 0, 0, droneGroup);
-    const eye = cyl(0.05, 0.05, 0.03, 18, mat.emissive(NEON.pink, 2.0), 0, -0.05, 0, droneGroup);
+    const dArmor = mat.plastic(0x1f2430, 0.38);
+    const dMetal = mat.metal(0x525b6e, 0.34);
+    // Sculpted angled armored chassis + top aero vent fin
+    cyl(0.115, 0.135, 0.064, 6, dArmor, 0, 0, 0, droneGroup);
+    box(0.08, 0.026, 0.18, dMetal, 0, 0.042, -0.01, droneGroup).castShadow = false;
+    // Blinking rear red & green nav LEDs
+    const navRed = sph(0.012, 8, mat.emissive(0xff2a44, 2.2), -0.072, 0.018, -0.105, droneGroup);
+    const navGrn = sph(0.012, 8, mat.emissive(0x39ff14, 2.2),  0.072, 0.018, -0.105, droneGroup);
+    navRed.castShadow = false; navGrn.castShadow = false;
+    crib3d.ticks.push(function (t) {
+        const blink = Math.sin(t * 6.0) > 0.2 ? 2.8 : 0.3;
+        if (navRed && navRed.material) navRed.material.emissiveIntensity = blink;
+        if (navGrn && navGrn.material) navGrn.material.emissiveIntensity = blink;
+    });
+    // Underslung 2-axis gimbal camera turret with glowing iris lens (droneEye preserved!)
+    cyl(0.042, 0.046, 0.024, 12, dMetal, 0, -0.042, 0.02, droneGroup).castShadow = false;
+    const eye = sph(0.036, 16, mat.emissive(NEON.pink, 2.0), 0, -0.062, 0.032, droneGroup);
     eye.castShadow = false;
-    droneEye = eye;              // reused every frame; never recreated
-    [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]].forEach(function (p) {
-        cyl(0.012, 0.012, 0.05, 8, mat.alu(0x4a4a55), p[0], 0, p[1], droneGroup);
-        const rotor = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.005, 0.022), mat.plastic(0x2e2e38, 0.6));
-        rotor.position.set(p[0], 0.035, p[1]); rotor.castShadow = false; droneGroup.add(rotor);
-        spinners.push({ mesh: rotor, speed: 26, axis: 'y', drone: true });
+    droneEye = eye;
+    // Subtle translucent volumetric scan cone below camera
+    const scanCone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.28, 0.82, 18, 1, true),
+        new THREE.MeshBasicMaterial({
+            color: NEON.pink, transparent: true, opacity: 0.07,
+            depthWrite: false, side: THREE.DoubleSide
+        })
+    );
+    scanCone.position.set(0, -0.46, 0.032);
+    scanCone.castShadow = false;
+    droneGroup.add(scanCone);
+    // 4 sleek tapered rotor arms with neon protective guard rings + spinning blades
+    [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].forEach(function (p) {
+        const arm = box(0.026, 0.018, 0.22, dMetal, p[0] * 0.52, 0.008, p[1] * 0.52, droneGroup);
+        arm.rotation.y = Math.atan2(p[0], p[1]);
+        arm.castShadow = false;
+        cyl(0.018, 0.022, 0.048, 10, dArmor, p[0], 0.008, p[1], droneGroup).castShadow = false;
+        const guard = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.007, 6, 20), mat.emissive(NEON.cyan, 1.3));
+        guard.rotation.x = Math.PI / 2;
+        guard.position.set(p[0], 0.032, p[1]);
+        guard.castShadow = false;
+        droneGroup.add(guard);
+        const rotor = new THREE.Mesh(
+            new THREE.BoxGeometry(0.20, 0.004, 0.024),
+            new THREE.MeshStandardMaterial({ color: 0x2e3646, transparent: true, opacity: 0.65, roughness: 0.5 })
+        );
+        rotor.position.set(p[0], 0.036, p[1]);
+        rotor.castShadow = false;
+        droneGroup.add(rotor);
+        spinners.push({ mesh: rotor, speed: 28, axis: 'y', drone: true });
     });
     droneGroup.name = 'drone';
     interactive(droneGroup, '🛸 SECURITY DRONE // RUN SIMULATED PERIMETER SCAN',
@@ -12390,7 +12803,9 @@ window.getRoverTelemetry = function () {
     try {
         const now = (typeof clock !== 'undefined' && clock) ? clock.getElapsedTime() : 0;
         let mode = 'HOLDING';
-        if (roverReturning) mode = 'RETURNING';
+        if (roverCharging) mode = 'CHARGING';
+        else if (roverUndocking) mode = 'UNDOCKING';
+        else if (roverReturning) mode = 'RETURNING';
         else if (roverDocked) mode = 'DOCKED';
         else if (now < roverScanUntil) mode = 'SCANNING';
         else if (roverPatrolEnabled) mode = 'PATROLLING';
@@ -12401,7 +12816,7 @@ window.getRoverTelemetry = function () {
             heading: deg,
             patrolling: !!roverPatrolEnabled,
             headlights: !!roverHeadlightsOn,
-            docked: !!roverDocked,
+            docked: !!(roverDocked || roverCharging),
             progressPct: roverLoopLen > 0 ? Math.round(((roverDist % roverLoopLen) + roverLoopLen) % roverLoopLen / roverLoopLen * 100) : 0
         };
     } catch (_) {
@@ -12411,20 +12826,23 @@ window.getRoverTelemetry = function () {
 window.roverCommand = function (cmd) {
     try {
         const now = (typeof clock !== 'undefined' && clock) ? clock.getElapsedTime() : 0;
-        if (cmd === 'togglePatrol') {
+        if (cmd === 'rechargeStation' || cmd === 'returnDock') {
+            roverPatrolEnabled = false;
+            roverUndocking = false;
             roverDocked = false;
+            roverCharging = false;
+            roverReturning = true;
+        } else if (cmd === 'togglePatrol') {
+            roverDocked = false;
+            roverCharging = false;
             roverReturning = false;
-            roverPatrolEnabled = !roverPatrolEnabled;
+            roverUndocking = true;
         } else if (cmd === 'pingRadar') {
             roverScanUntil = now + 2.8;
             roverRadarPulseAt = now;
         } else if (cmd === 'flashHeadlights') {
             roverHeadlightsOn = true;
             roverHeadlightsFlashUntil = now + 2.2;
-        } else if (cmd === 'returnDock') {
-            roverPatrolEnabled = false;
-            roverDocked = false;
-            roverReturning = true;
         }
     } catch (_) {}
     return window.getRoverTelemetry();

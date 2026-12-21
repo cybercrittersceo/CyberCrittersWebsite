@@ -5537,7 +5537,7 @@
             if (batBar) batBar.style.width = Math.max(4, Math.min(100, tel.battery)) + '%';
             if (modeEl) modeEl.textContent = tel.mode;
             if (hdgEl) hdgEl.textContent = tel.heading + '°';
-            if (patrolBtn) patrolBtn.textContent = tel.patrolling ? 'PAUSE PATROL' : 'RESUME PATROL';
+            if (patrolBtn) patrolBtn.textContent = tel.mode === 'CHARGING' ? 'CHARGING...' : 'RECHARGE AT STATION';
         } catch (_) {}
     }
 
@@ -5574,9 +5574,12 @@
 
     function sendRoverCommand(cmd) {
         const tel = (typeof window.roverCommand === 'function') ? window.roverCommand(cmd) : null;
-        if (cmd === 'togglePatrol') {
+        if (cmd === 'rechargeStation' || cmd === 'returnDock') {
             if (typeof playSfx === 'function') playSfx('click');
-            setRoverLog(tel && tel.patrolling ? 'Patrol resumed along the room loop.' : 'Patrol paused — rover holding position.');
+            setRoverLog('Heading underneath the desk to recharge at the dock!');
+        } else if (cmd === 'togglePatrol') {
+            if (typeof playSfx === 'function') playSfx('click');
+            setRoverLog('Undocking and resuming patrol loop.');
         } else if (cmd === 'pingRadar') {
             if (typeof playSfx === 'function') playSfx('powerup');
             setRoverLog('Radar pulse emitted! Spinning LiDAR dome...');

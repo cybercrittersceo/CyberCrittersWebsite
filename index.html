@@ -2084,10 +2084,10 @@
                     <div id="roverTelBatteryBar" class="cc-rover-bar-fill"></div>
                 </div>
                 <div class="cc-rover-grid">
-                    <button id="roverBtnPatrol" type="button" class="cc-rover-btn cc-rover-btn--lime" onclick="sendRoverCommand('togglePatrol')">PAUSE PATROL</button>
+                    <button id="roverBtnPatrol" type="button" class="cc-rover-btn cc-rover-btn--lime" onclick="sendRoverCommand('rechargeStation')">RECHARGE AT STATION</button>
                     <button type="button" class="cc-rover-btn" onclick="sendRoverCommand('pingRadar')">PING RADAR</button>
                     <button type="button" class="cc-rover-btn cc-rover-btn--amber" onclick="sendRoverCommand('flashHeadlights')">FLASH HEADLIGHTS</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--slate" onclick="sendRoverCommand('returnDock')">RETURN TO DOCK</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--slate" onclick="sendRoverCommand('togglePatrol')">RESUME PATROL</button>
                 </div>
                 <p id="roverCommandLog" class="cc-rover-log" aria-live="polite"></p>
                 <p class="cc-rover-note">Simulated desk-rover telemetry — commands drive the 3D patrol rover in real time.</p>
@@ -2095,12 +2095,12 @@
         </div>
     </div>
 
-    <script defer src="crib.js?v=58aa7f6b440d"></script>
+    <script defer src="crib.js?v=697f53c48cc3"></script>
     <script defer src="arcade.js?v=secfix2029"></script>
     <script defer src="pcos.js?v=secperf2036"></script>
     <script defer src="lounge.js?v=562ce37a43a1"></script>
     <script type="module" src="attract3d.js?v=11e246ced4"></script>
-    <script type="module" src="crib3d.js?v=cbefa615ecb3"></script>
+    <script type="module" src="crib3d.js?v=9c92dad79d23"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
