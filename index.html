@@ -54,9 +54,9 @@
     <header class="h-11 bg-[#0d081d] border-b-2 border-[#00f3ff] px-3 flex items-center justify-between z-40 shadow-lg">
         <div class="flex items-center gap-3">
             <!-- Brand Logo Badge with images/cyber-logo.png + SVG Fallback -->
-            <button onclick="openWindow('win-habitat')" class="flex items-center gap-2 bg-[#1c1236] border border-[#00f3ff] hover:border-[#ff00a0] px-2.5 py-0.5 rounded transition">
+            <button data-ev-click="e1" class="flex items-center gap-2 bg-[#1c1236] border border-[#00f3ff] hover:border-[#ff00a0] px-2.5 py-0.5 rounded transition">
                 <div class="w-7 h-7 rounded-full overflow-hidden border border-[#00f3ff] flex items-center justify-center bg-[#1e2631] shrink-0">
-                    <img src="images/cyber-logo.png" alt="CyberCritters Logo" decoding="async" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+                    <img src="images/cyber-logo.png" alt="CyberCritters Logo" decoding="async" class="w-full h-full object-cover" data-ev-error="e2" />
                     <svg viewBox="0 0 100 100" class="w-6 h-6 hidden">
                         <circle cx="50" cy="50" r="46" fill="#232b35" stroke="#5ef2e4" stroke-width="5"/>
                         <polygon points="22,42 16,12 40,28" fill="#151922" stroke="#5ef2e4" stroke-width="3"/>
@@ -90,16 +90,16 @@
 
         <!-- Right Stats: Quick Nav, CyberCoins, Active Mascot, CRT Toggle -->
         <div class="flex items-center gap-1.5 sm:gap-2.5">
-            <button onclick="openWindow('win-blog')" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#00f3ff]" title="Read Cybersecurity Blog">
+            <button data-ev-click="e3" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#00f3ff]" title="Read Cybersecurity Blog">
                 <span>📡</span><span class="hidden sm:inline">BLOG</span>
             </button>
-            <button onclick="openWindow('win-cert')" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#fff01f]" title="Local Owner Cert & Credentials">
+            <button data-ev-click="e4" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#fff01f]" title="Local Owner Cert & Credentials">
                 <span>🏅</span><span class="hidden sm:inline">OWNER CERT</span>
             </button>
-            <button onclick="openWindow('win-socials')" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#ff00a0]" title="Social Links & Comms">
+            <button data-ev-click="e5" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#ff00a0]" title="Social Links & Comms">
                 <span>🌐</span><span class="hidden sm:inline">SOCIALS</span>
             </button>
-            <button onclick="openMerchShop()" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#39ff14]" title="New Official CyberCritters Merch Store">
+            <button data-ev-click="e6" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#39ff14]" title="New Official CyberCritters Merch Store">
                 <span>🛍️</span><span class="hidden sm:inline">MERCH</span>
             </button>
 
@@ -111,13 +111,13 @@
             </div>
 
             <!-- Active Critter Badge -->
-            <button onclick="openWindow('win-habitat')" class="y2k-btn px-2 py-0.5 text-sm flex items-center gap-1.5 rounded">
+            <button data-ev-click="e1" class="y2k-btn px-2 py-0.5 text-sm flex items-center gap-1.5 rounded">
                 <span id="topBarCritterIcon">🐶</span>
                 <span id="topBarCritterName" class="font-silk text-xs text-cyan-300">IGGY-BYTE</span>
             </button>
 
             <!-- CRT Filter Toggle -->
-            <button onclick="toggleCRT()" id="crtBtn" class="y2k-btn px-2 py-0.5 text-xs font-silk rounded" title="Toggle Retro CRT Scanlines">
+            <button data-ev-click="e7" id="crtBtn" class="y2k-btn px-2 py-0.5 text-xs font-silk rounded" title="Toggle Retro CRT Scanlines">
                 CRT: ON
             </button>
         </div>
@@ -138,49 +138,49 @@
                 <span>Drag to orbit 360° • Scroll to zoom • Click any gadget to interact!</span>
             </div>
             <div class="flex flex-wrap sm:flex-col gap-2 mt-1 w-fit">
-                <button onclick="openWindow('win-blog')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#00f3ff] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#ff00a0] transition">
+                <button data-ev-click="e3" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#00f3ff] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#ff00a0] transition">
                     <span class="text-lg group-hover:scale-110 transition">📡</span>
                     <div class="text-left">
                         <div class="font-pixel text-[9px] text-[#00f3ff]">CYBER_BLOG.EXE</div>
                         <div class="text-[11px] text-gray-300 leading-none">4 Pillars & Security Intel</div>
                     </div>
                 </button>
-                <button onclick="openWindow('win-cert')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#fff01f] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#00f3ff] transition">
+                <button data-ev-click="e4" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#fff01f] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#00f3ff] transition">
                     <span class="text-lg group-hover:scale-110 transition">🏅</span>
                     <div class="text-left">
                         <div class="font-pixel text-[9px] text-[#fff01f]">OWNER_CERT.CRT</div>
                         <div class="text-[11px] text-gray-300 leading-none">Locally Owned & Operated</div>
                     </div>
                 </button>
-                <button onclick="openWindow('win-socials')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#ff00a0] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#39ff14] transition">
+                <button data-ev-click="e5" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#ff00a0] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#39ff14] transition">
                     <span class="text-lg group-hover:scale-110 transition">🌐</span>
                     <div class="text-left">
                         <div class="font-pixel text-[9px] text-[#ff00a0]">SOCIAL_LINKS.URL</div>
                         <div class="text-[11px] text-gray-300 leading-none">Merch Store, Discord &amp; Reddit</div>
                     </div>
                 </button>
-                <button onclick="openWindow('win-history')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#39ff14] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#00f3ff] transition">
+                <button data-ev-click="e8" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#39ff14] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#00f3ff] transition">
                     <span class="text-lg group-hover:scale-110 transition">📜</span>
                     <div class="text-left">
                         <div class="font-pixel text-[9px] text-[#39ff14]">ABOUT_US.TXT</div>
                         <div class="text-[11px] text-gray-300 leading-none">Our History & Mission</div>
                     </div>
                 </button>
-                <button onclick="openWindow('win-team')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#00f3ff] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#fff01f] transition">
+                <button data-ev-click="e9" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#00f3ff] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#fff01f] transition">
                     <span class="text-lg group-hover:scale-110 transition">👥</span>
                     <div class="text-left">
                         <div class="font-pixel text-[9px] text-[#00f3ff]">TEAM_ROSTER.DAT</div>
                         <div class="text-[11px] text-gray-300 leading-none">Leadership & Crew</div>
                     </div>
                 </button>
-                <button onclick="openWindow('win-faq')" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#fff01f] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#ff00a0] transition">
+                <button data-ev-click="e10" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#fff01f] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#ff00a0] transition">
                     <span class="text-lg group-hover:scale-110 transition">❓</span>
                     <div class="text-left">
                         <div class="font-pixel text-[9px] text-[#fff01f]">FAQ.HLP</div>
                         <div class="text-[11px] text-gray-300 leading-none">Questions & Answers</div>
                     </div>
                 </button>
-                <button type="button" onclick="window.openAdoptSpotlight &amp;&amp; window.openAdoptSpotlight()" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#ff00a0] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#00f3ff] transition">
+                <button type="button" data-ev-click="e11" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#ff00a0] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#00f3ff] transition">
                     <span class="text-lg group-hover:scale-110 transition">❤️</span>
                     <div class="text-left">
                         <div class="font-pixel text-[9px] text-[#ff00a0]">ADOPT_SPOTLIGHT.PET</div>
@@ -199,90 +199,90 @@
 
         <!-- MOBILE-ONLY QUICK BAR & APP DRAWER (hidden on desktop > 768px) -->
         <div id="mobileQuickBar" class="mobile-only-ui" aria-label="Mobile Quick Menu">
-            <button type="button" onclick="window.toggleMobileDrawer && window.toggleMobileDrawer()" id="mobileMenuBtn" class="mob-pill mob-pill-primary">
+            <button type="button" data-ev-click="e12" id="mobileMenuBtn" class="mob-pill mob-pill-primary">
                 <span>☰</span><span>APPS</span>
             </button>
-            <button type="button" onclick="window.openAdoptSpotlight && window.openAdoptSpotlight()" class="mob-pill mob-pill-pink">
+            <button type="button" data-ev-click="e11" class="mob-pill mob-pill-pink">
                 <span>❤️</span><span>ADOPT PET</span>
             </button>
-            <button type="button" onclick="window.openCyberLibrary && window.openCyberLibrary()" class="mob-pill mob-pill-cyan">
+            <button type="button" data-ev-click="e13" class="mob-pill mob-pill-cyan">
                 <span>📚</span><span>PDFs</span>
             </button>
-            <button type="button" onclick="window.openMerchShop && window.openMerchShop()" class="mob-pill mob-pill-lime">
+            <button type="button" data-ev-click="e14" class="mob-pill mob-pill-lime">
                 <span>🛍️</span><span>MERCH</span>
             </button>
         </div>
-        <div id="mobileDrawerBackdrop" class="mobile-only-ui hidden" onclick="window.toggleMobileDrawer && window.toggleMobileDrawer(false)"></div>
+        <div id="mobileDrawerBackdrop" class="mobile-only-ui hidden" data-ev-click="e15"></div>
         <div id="mobileAppDrawer" class="mobile-only-ui hidden" role="dialog" aria-label="CyberCritters Mobile Apps">
             <div class="mob-drawer-head">
                 <div>
                     <div class="font-pixel text-[9px] text-[#00f3ff]">CYBERCRITTERS // MOBILE HUB</div>
                     <div class="text-[11px] text-gray-300">Tap a station or pinch/drag the 3D room</div>
                 </div>
-                <button type="button" onclick="window.toggleMobileDrawer && window.toggleMobileDrawer(false)" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[9px] text-[#ff5fa2]">✕</button>
+                <button type="button" data-ev-click="e15" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[9px] text-[#ff5fa2]">✕</button>
             </div>
             <div class="mob-drawer-grid">
-                <button type="button" onclick="window.openAdoptSpotlight && window.openAdoptSpotlight()" class="mob-tile mob-tile-pink">
+                <button type="button" data-ev-click="e11" class="mob-tile mob-tile-pink">
                     <span class="mob-tile-ico">❤️</span>
                     <span class="mob-tile-name">ADOPT SPOTLIGHT</span>
                     <span class="mob-tile-sub">Monthly Real Rescue Dog</span>
                 </button>
-                <button type="button" onclick="window.openCyberLibrary && window.openCyberLibrary()" class="mob-tile mob-tile-cyan">
+                <button type="button" data-ev-click="e13" class="mob-tile mob-tile-cyan">
                     <span class="mob-tile-ico">📚</span>
                     <span class="mob-tile-name">CYBER PDF LIBRARY</span>
                     <span class="mob-tile-sub">Free Ethical Hacking PDFs</span>
                 </button>
-                <button type="button" onclick="window.openNetworkRackGame && window.openNetworkRackGame()" class="mob-tile mob-tile-cyan">
+                <button type="button" data-ev-click="e16" class="mob-tile mob-tile-cyan">
                     <span class="mob-tile-ico">🔌</span>
                     <span class="mob-tile-name">NETWORK RACK</span>
                     <span class="mob-tile-sub">Firewall & Switch Config Game</span>
                 </button>
-                <button type="button" onclick="window.openCyberPC && window.openCyberPC()" class="mob-tile mob-tile-lime">
+                <button type="button" data-ev-click="e17" class="mob-tile mob-tile-lime">
                     <span class="mob-tile-ico">🖥️</span>
                     <span class="mob-tile-name">CRITTER OS PC</span>
                     <span class="mob-tile-sub">15 Cyber & IT Learning Apps</span>
                 </button>
-                <button type="button" onclick="openWindow('win-blog')" class="mob-tile mob-tile-cyan">
+                <button type="button" data-ev-click="e3" class="mob-tile mob-tile-cyan">
                     <span class="mob-tile-ico">📡</span>
                     <span class="mob-tile-name">CYBER BLOG</span>
                     <span class="mob-tile-sub">4 Pillars & Security Intel</span>
                 </button>
-                <button type="button" onclick="openMerchShop()" class="mob-tile mob-tile-lime">
+                <button type="button" data-ev-click="e6" class="mob-tile mob-tile-lime">
                     <span class="mob-tile-ico">🛍️</span>
                     <span class="mob-tile-name">MERCH SHOP</span>
                     <span class="mob-tile-sub">Official Fourthwall Store</span>
                 </button>
-                <button type="button" onclick="openLoungeHub()" class="mob-tile mob-tile-pink">
+                <button type="button" data-ev-click="e18" class="mob-tile mob-tile-pink">
                     <span class="mob-tile-ico">✨</span>
                     <span class="mob-tile-name">LOUNGE GAMES</span>
                     <span class="mob-tile-sub">Smash, Claw, Solder & More</span>
                 </button>
-                <button type="button" onclick="openWindow('win-cert')" class="mob-tile mob-tile-yellow">
+                <button type="button" data-ev-click="e4" class="mob-tile mob-tile-yellow">
                     <span class="mob-tile-ico">🏅</span>
                     <span class="mob-tile-name">OWNER CERT</span>
                     <span class="mob-tile-sub">Locally Owned & Certified</span>
                 </button>
-                <button type="button" onclick="openWindow('win-socials')" class="mob-tile mob-tile-pink">
+                <button type="button" data-ev-click="e5" class="mob-tile mob-tile-pink">
                     <span class="mob-tile-ico">🌐</span>
                     <span class="mob-tile-name">SOCIALS</span>
                     <span class="mob-tile-sub">Discord, Reddit & Links</span>
                 </button>
-                <button type="button" onclick="openWindow('win-team')" class="mob-tile mob-tile-cyan">
+                <button type="button" data-ev-click="e9" class="mob-tile mob-tile-cyan">
                     <span class="mob-tile-ico">👥</span>
                     <span class="mob-tile-name">TEAM ROSTER</span>
                     <span class="mob-tile-sub">Founder & Crew</span>
                 </button>
-                <button type="button" onclick="openWindow('win-history')" class="mob-tile mob-tile-lime">
+                <button type="button" data-ev-click="e8" class="mob-tile mob-tile-lime">
                     <span class="mob-tile-ico">📜</span>
                     <span class="mob-tile-name">ABOUT US</span>
                     <span class="mob-tile-sub">History & Mission</span>
                 </button>
-                <button type="button" onclick="openWindow('win-faq')" class="mob-tile mob-tile-yellow">
+                <button type="button" data-ev-click="e10" class="mob-tile mob-tile-yellow">
                     <span class="mob-tile-ico">❓</span>
                     <span class="mob-tile-name">FAQ</span>
                     <span class="mob-tile-sub">Questions & Answers</span>
                 </button>
-                <button type="button" onclick="openWindow('win-boombox')" class="mob-tile mob-tile-pink">
+                <button type="button" data-ev-click="e19" class="mob-tile mob-tile-pink">
                     <span class="mob-tile-ico">📻</span>
                     <span class="mob-tile-name">BOOMBOX</span>
                     <span class="mob-tile-sub">Techno, Synth & MP3s</span>
@@ -320,20 +320,20 @@
             </div>
             <!-- Desktop Clickable Walk Pad (hidden on mobile where virtual thumbstick takes over) -->
             <div class="roam-kbd-pad flex items-center gap-1">
-                <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', -1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" onpointercancel="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" class="y2k-btn px-2 py-1 rounded font-pixel text-[9px]" title="Strafe Left (A)">◀</button>
+                <button type="button" data-ev-pointerdown="e20" data-ev-pointerup="e21" data-ev-pointerleave="e22" data-ev-pointercancel="e23" class="y2k-btn px-2 py-1 rounded font-pixel text-[9px]" title="Strafe Left (A)">◀</button>
                 <div class="flex flex-col gap-0.5">
-                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" onpointercancel="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[8px]" title="Walk Forward (W)">▲</button>
-                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', -1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" onpointercancel="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('fwd', 0)" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[8px]" title="Walk Backward (S)">▼</button>
+                    <button type="button" data-ev-pointerdown="e24" data-ev-pointerup="e25" data-ev-pointerleave="e26" data-ev-pointercancel="e27" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[8px]" title="Walk Forward (W)">▲</button>
+                    <button type="button" data-ev-pointerdown="e28" data-ev-pointerup="e25" data-ev-pointerleave="e26" data-ev-pointercancel="e27" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[8px]" title="Walk Backward (S)">▼</button>
                 </div>
-                <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" onpointercancel="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('strafe', 0)" class="y2k-btn px-2 py-1 rounded font-pixel text-[9px]" title="Strafe Right (D)">▶</button>
+                <button type="button" data-ev-pointerdown="e29" data-ev-pointerup="e21" data-ev-pointerleave="e22" data-ev-pointercancel="e23" class="y2k-btn px-2 py-1 rounded font-pixel text-[9px]" title="Strafe Right (D)">▶</button>
             </div>
             <!-- Height + Exit Controls -->
             <div class="flex items-center gap-1.5">
                 <div class="flex flex-col gap-0.5">
-                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" onpointercancel="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-[#fff01f]" title="Raise Eye Height (E)">H+</button>
-                    <button type="button" onpointerdown="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', -1)" onpointerup="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" onpointerleave="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" onpointercancel="window.crib3dFreeRoamPad &amp;&amp; window.crib3dFreeRoamPad('vert', 0)" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-[#fff01f]" title="Lower Eye Height (Q)">H−</button>
+                    <button type="button" data-ev-pointerdown="e30" data-ev-pointerup="e31" data-ev-pointerleave="e32" data-ev-pointercancel="e33" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-[#fff01f]" title="Raise Eye Height (E)">H+</button>
+                    <button type="button" data-ev-pointerdown="e34" data-ev-pointerup="e31" data-ev-pointerleave="e32" data-ev-pointercancel="e33" class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-[#fff01f]" title="Lower Eye Height (Q)">H−</button>
                 </div>
-                <button type="button" onclick="window.crib3dToggleFreeRoam &amp;&amp; window.crib3dToggleFreeRoam(false)" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[8px] text-[#ff5fa2] border-[#ff5fa2]">✕ EXIT</button>
+                <button type="button" data-ev-click="e35" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[8px] text-[#ff5fa2] border-[#ff5fa2]">✕ EXIT</button>
             </div>
         </div>
 
@@ -346,53 +346,53 @@
                     <div id="trainCabMode" class="font-silk text-[10px] text-[#fff01f]">CRUISE</div>
                 </div>
             </div>
-            <button type="button" onclick="window.crib3dTrainControl &amp;&amp; window.crib3dTrainControl('whistle')" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#fff01f] border-[#fff01f]" title="Blow Train Whistle">📯 WHISTLE</button>
-            <button type="button" onclick="window.crib3dTrainControl &amp;&amp; window.crib3dTrainControl('speedup')" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#39ff14] border-[#39ff14]" title="Increase Train Speed">⚡ SPEED UP</button>
-            <button type="button" id="trainBrakeBtn" onclick="window.crib3dTrainControl &amp;&amp; window.crib3dTrainControl('brake')" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#ff5fa2] border-[#ff5fa2]" title="Apply Train Brake">🛑 BRAKE</button>
-            <button type="button" onclick="window.crib3dTrainControl &amp;&amp; window.crib3dTrainControl('center')" class="y2k-btn px-2 py-1.5 rounded font-pixel text-[8px] text-[#00f3ff]" title="Recenter Cab View">◎</button>
-            <button type="button" onclick="window.crib3dTrainControl &amp;&amp; window.crib3dTrainControl('exit')" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-white bg-[#50102e] border-[#ff00a0]">✕ EXIT CAB</button>
+            <button type="button" data-ev-click="e36" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#fff01f] border-[#fff01f]" title="Blow Train Whistle">📯 WHISTLE</button>
+            <button type="button" data-ev-click="e37" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#39ff14] border-[#39ff14]" title="Increase Train Speed">⚡ SPEED UP</button>
+            <button type="button" id="trainBrakeBtn" data-ev-click="e38" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#ff5fa2] border-[#ff5fa2]" title="Apply Train Brake">🛑 BRAKE</button>
+            <button type="button" data-ev-click="e39" class="y2k-btn px-2 py-1.5 rounded font-pixel text-[8px] text-[#00f3ff]" title="Recenter Cab View">◎</button>
+            <button type="button" data-ev-click="e40" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-white bg-[#50102e] border-[#ff00a0]">✕ EXIT CAB</button>
         </div>
 
         <!-- EXTRA CAMERA VIEWS POPOVER MENU -->
         <div id="camViewsPopover" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 z-30 bg-[#0d081d]/97 border-2 border-[#00f3ff] rounded-lg p-2.5 shadow-[0_10px_34px_rgba(0,0,0,0.85),0_0_20px_rgba(0,243,255,0.28)] w-[min(94vw,470px)]">
             <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-cyan-500/35">
                 <span class="font-pixel text-[8px] text-[#00f3ff]">🎥 ROOM CAMERA MODES &amp; VIEWPOINTS</span>
-                <button type="button" onclick="window.toggleCamViewsMenu &amp;&amp; window.toggleCamViewsMenu(false)" class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[8px] text-[#ff5fa2]">✕</button>
+                <button type="button" data-ev-click="e41" class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[8px] text-[#ff5fa2]">✕</button>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                <button type="button" data-cam-preset="freeroam"   onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('freeroam')"   class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#39ff14]/70">
+                <button type="button" data-cam-preset="freeroam"   data-ev-click="e42"   class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#39ff14]/70">
                     <div class="font-pixel text-[8px] text-[#39ff14]">🚶 FREE ROAM</div>
                     <div class="text-[10px] text-gray-300 mt-0.5">Walk inside (WASD)</div>
                 </button>
-                <button type="button" data-cam-preset="train"      onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('train')"      class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#fff01f]/70">
+                <button type="button" data-cam-preset="train"      data-ev-click="e43"      class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#fff01f]/70">
                     <div class="font-pixel text-[8px] text-[#fff01f]">🚂 TRAIN CAB</div>
                     <div class="text-[10px] text-gray-300 mt-0.5">1st-person conductor!</div>
                 </button>
-                <button type="button" data-cam-preset="drone"      onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('drone')"      class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#ff00a0]/70">
+                <button type="button" data-cam-preset="drone"      data-ev-click="e44"      class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#ff00a0]/70">
                     <div class="font-pixel text-[8px] text-[#ff5fa2]">🚁 DRONE CAM</div>
                     <div class="text-[10px] text-gray-300 mt-0.5">Security patrol POV</div>
                 </button>
-                <button type="button" data-cam-preset="cinematic"  onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('cinematic')"  class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#00f3ff]/70">
+                <button type="button" data-cam-preset="cinematic"  data-ev-click="e45"  class="y2k-btn cam-mode-tile p-2 rounded text-left border-[#00f3ff]/70">
                     <div class="font-pixel text-[8px] text-[#00f3ff]">🎬 CINEMATIC</div>
                     <div class="text-[10px] text-gray-300 mt-0.5">Smooth movie sweep</div>
                 </button>
-                <button type="button" data-cam-preset="crittereye" onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('crittereye')" class="y2k-btn cam-mode-tile p-2 rounded text-left">
+                <button type="button" data-cam-preset="crittereye" data-ev-click="e46" class="y2k-btn cam-mode-tile p-2 rounded text-left">
                     <div class="font-pixel text-[8px] text-cyan-200">🐶 PET EYE-LEVEL</div>
                     <div class="text-[10px] text-gray-300 mt-0.5">Right beside Iggy!</div>
                 </button>
-                <button type="button" data-cam-preset="tv"         onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('tv')"         class="y2k-btn cam-mode-tile p-2 rounded text-left">
+                <button type="button" data-cam-preset="tv"         data-ev-click="e47"         class="y2k-btn cam-mode-tile p-2 rounded text-left">
                     <div class="font-pixel text-[8px] text-purple-300">⛵ TV &amp; RED LIONS</div>
                     <div class="text-[10px] text-gray-300 mt-0.5">CRT, Cube &amp; Wind Waker</div>
                 </button>
-                <button type="button" data-cam-preset="netrack"    onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('netrack')"    class="y2k-btn cam-mode-tile p-2 rounded text-left">
+                <button type="button" data-cam-preset="netrack"    data-ev-click="e48"    class="y2k-btn cam-mode-tile p-2 rounded text-left">
                     <div class="font-pixel text-[8px] text-[#39ff14]">🔌 NET RACK &amp; DESK</div>
                     <div class="text-[10px] text-gray-300 mt-0.5">Firewalls, G435 &amp; Mic</div>
                 </button>
-                <button type="button" data-cam-preset="solder"     onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('solder')"     class="y2k-btn cam-mode-tile p-2 rounded text-left">
+                <button type="button" data-cam-preset="solder"     data-ev-click="e49"     class="y2k-btn cam-mode-tile p-2 rounded text-left">
                     <div class="font-pixel text-[8px] text-[#fff01f]">🔥 SOLDER &amp; ARCADE</div>
                     <div class="text-[10px] text-gray-300 mt-0.5">Workbench &amp; boombox</div>
                 </button>
-                <button type="button" data-cam-preset="isometric"  onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('isometric')"  class="y2k-btn cam-mode-tile p-2 rounded text-left">
+                <button type="button" data-cam-preset="isometric"  data-ev-click="e50"  class="y2k-btn cam-mode-tile p-2 rounded text-left">
                     <div class="font-pixel text-[8px] text-cyan-300">📐 DOLLHOUSE ISO</div>
                     <div class="text-[10px] text-gray-300 mt-0.5">Wide diorama angle</div>
                 </button>
@@ -403,14 +403,14 @@
         <div id="cameraHud" class="cam-hud absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-md max-w-[96vw]" aria-label="3D Camera Zoom and 360 Controls">
             <!-- 360° Orbit & Free Roam Controls -->
             <div class="flex items-center gap-1">
-                <button onclick="window.crib3dOrbit &amp;&amp; window.crib3dOrbit(-45)" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[9px]" title="Rotate Left 45°" aria-label="Rotate left 45 degrees">⟲</button>
-                <button data-cam-auto360 onclick="window.crib3dToggle360 &amp;&amp; window.crib3dToggle360()" aria-pressed="false" class="y2k-btn cam-btn cam-auto-btn px-2 py-1 rounded font-pixel text-[8px] flex items-center gap-1.5" title="Toggle continuous 360° room tour">
+                <button data-ev-click="e51" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[9px]" title="Rotate Left 45°" aria-label="Rotate left 45 degrees">⟲</button>
+                <button data-cam-auto360 data-ev-click="e52" aria-pressed="false" class="y2k-btn cam-btn cam-auto-btn px-2 py-1 rounded font-pixel text-[8px] flex items-center gap-1.5" title="Toggle continuous 360° room tour">
                     <span class="cam-compass" aria-hidden="true"><span id="camCompassNeedle" class="cam-compass-needle">▲</span></span>
                     <span class="cam-auto-label">360° TOUR</span>
                 </button>
-                <button onclick="window.crib3dOrbit &amp;&amp; window.crib3dOrbit(45)" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[9px]" title="Rotate Right 45°" aria-label="Rotate right 45 degrees">⟳</button>
-                <button data-cam-freeroam onclick="window.crib3dToggleFreeRoam &amp;&amp; window.crib3dToggleFreeRoam()" aria-pressed="false" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#39ff14]" title="Walk around inside the room (WASD / Arrows + Drag to look)">🚶 ROAM</button>
-                <button type="button" onclick="window.toggleCamViewsMenu &amp;&amp; window.toggleCamViewsMenu()" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#fff01f]" title="More room camera modes: Drone Cam, Cinematic, Close-Ups">🎥 VIEWS ▾</button>
+                <button data-ev-click="e53" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[9px]" title="Rotate Right 45°" aria-label="Rotate right 45 degrees">⟳</button>
+                <button data-cam-freeroam data-ev-click="e54" aria-pressed="false" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#39ff14]" title="Walk around inside the room (WASD / Arrows + Drag to look)">🚶 ROAM</button>
+                <button type="button" data-ev-click="e55" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#fff01f]" title="More room camera modes: Drone Cam, Cinematic, Close-Ups">🎥 VIEWS ▾</button>
                 <span id="camModeBadge" class="hidden cam-readout font-pixel text-[7px] text-[#39ff14] px-1.5 py-0.5"></span>
                 <span id="camAngleLabel" class="cam-readout font-silk text-[11px] text-[#00f3ff] min-w-[34px] text-center" title="Orbit Angle">0°</span>
             </div>
@@ -419,12 +419,12 @@
 
             <!-- Zoom Controls -->
             <div class="flex items-center gap-1.5">
-                <button onclick="window.crib3dZoom &amp;&amp; window.crib3dZoom(-1)" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[10px]" title="Zoom Out (-)" aria-label="Zoom out">−</button>
+                <button data-ev-click="e56" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[10px]" title="Zoom Out (-)" aria-label="Zoom out">−</button>
                 <input id="camZoomSlider" type="range" min="55" max="350" value="100" step="1"
-                       oninput="window.crib3dSetZoom &amp;&amp; window.crib3dSetZoom(this.value)"
+                       data-ev-input="e57"
                        aria-label="Zoom level"
                        class="cam-zoom-slider w-20 sm:w-24 accent-[#00f3ff] cursor-pointer" />
-                <button onclick="window.crib3dZoom &amp;&amp; window.crib3dZoom(1)" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[10px]" title="Zoom In (+)" aria-label="Zoom in">+</button>
+                <button data-ev-click="e58" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[10px]" title="Zoom In (+)" aria-label="Zoom in">+</button>
                 <span id="camZoomLabel" class="cam-readout font-silk text-[11px] text-[#fff01f] min-w-[38px] text-center" title="Zoom Level">100%</span>
             </div>
 
@@ -432,16 +432,16 @@
 
             <!-- Quick View Presets & Reset -->
             <div class="cam-presets-row hidden md:flex items-center gap-1">
-                <button data-cam-preset="room"    onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('room')"    class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">ROOM</button>
-                <button data-cam-preset="critter" onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('critter')" class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">CRITTER</button>
-                <button data-cam-preset="merch"   onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('merch')"   class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px] text-[#ff00a0]">MERCH</button>
-                <button data-cam-preset="pc"      onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('pc')"      class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">PC RIG</button>
-                <button data-cam-preset="lounge"  onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('lounge')"  class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">LOUNGE</button>
-                <button data-cam-preset="top"     onclick="window.crib3dFocusView &amp;&amp; window.crib3dFocusView('top')"     class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">TOP</button>
-                <button onclick="window.resetCrib3DCamera &amp;&amp; window.resetCrib3DCamera()" class="mobile-only-ui y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px] text-[#39ff14]">↺ RESET</button>
+                <button data-cam-preset="room"    data-ev-click="e59"    class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">ROOM</button>
+                <button data-cam-preset="critter" data-ev-click="e60" class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">CRITTER</button>
+                <button data-cam-preset="merch"   data-ev-click="e61"   class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px] text-[#ff00a0]">MERCH</button>
+                <button data-cam-preset="pc"      data-ev-click="e62"      class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">PC RIG</button>
+                <button data-cam-preset="lounge"  data-ev-click="e63"  class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">LOUNGE</button>
+                <button data-cam-preset="top"     data-ev-click="e64"     class="y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px]">TOP</button>
+                <button data-ev-click="e65" class="mobile-only-ui y2k-btn cam-preset-btn px-2 py-1 rounded font-pixel text-[7px] text-[#39ff14]">↺ RESET</button>
             </div>
 
-            <button onclick="window.resetCrib3DCamera &amp;&amp; window.resetCrib3DCamera()" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#39ff14]" title="Reset Camera View (0)">↺ RESET</button>
+            <button data-ev-click="e65" class="y2k-btn cam-btn px-2 py-1 rounded font-pixel text-[8px] text-[#39ff14]" title="Reset Camera View (0)">↺ RESET</button>
         </div>
 
         <!-- Loading overlay with real progress -->
@@ -462,19 +462,19 @@
         <!-- ============================================================== -->
 
         <!-- 1. OFFICIAL MASCOT & CRITTER HABITAT WINDOW -->
-        <div id="win-habitat" class="y2k-window fixed top-14 right-4 sm:right-8 w-[94vw] sm:w-[450px] rounded-md z-30" onmousedown="bringToFront('win-habitat')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-habitat')" ontouchstart="startDrag(event, 'win-habitat')">
+        <div id="win-habitat" class="y2k-window fixed top-14 right-4 sm:right-8 w-[94vw] sm:w-[450px] rounded-md z-30" data-ev-mousedown="e66">
+            <div class="y2k-titlebar" data-ev-mousedown="e67" data-ev-touchstart="e68">
                 <div class="flex items-center gap-2">
                     <span>🐶</span>
                     <span class="font-pixel text-[10px] text-white tracking-wide">MASCOT_HABITAT // SECURE YOUR PAW!</span>
                 </div>
-                <button onclick="closeWindow('win-habitat')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded hover:bg-red-600">X</button>
+                <button data-ev-click="e69" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded hover:bg-red-600">X</button>
             </div>
 
             <div class="p-3.5 space-y-3">
                 <!-- Official Hero Banner Preview (Uses images/Banner.png if in repo, or crisp SVG fallback) -->
                 <div class="relative rounded border-2 border-[#00f3ff] overflow-hidden bg-[#060f1e]">
-                    <img src="images/Banner.png" alt="Secure Your Paw Banner" loading="lazy" decoding="async" class="w-full h-24 object-cover" onerror="this.style.display='none'; document.getElementById('svgHeroBannerFallback').style.display='flex';" />
+                    <img src="images/Banner.png" alt="Secure Your Paw Banner" loading="lazy" decoding="async" class="w-full h-24 object-cover" data-ev-error="e70" />
                     <div id="svgHeroBannerFallback" class="hidden w-full h-20 bg-gradient-to-r from-[#050b18] via-[#0d1f3a] to-[#050b18] items-center justify-between px-3 relative overflow-hidden">
                         <div class="z-10">
                             <div class="font-pixel text-[9px] text-[#00f3ff]">OFFICIAL CYBERCRITTERS MASCOT</div>
@@ -552,22 +552,22 @@
 
                 <!-- Care Action Buttons -->
                 <div class="grid grid-cols-4 gap-2">
-                    <button onclick="interactCritter('feed')" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
+                    <button data-ev-click="e71" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
                         <span class="text-lg">🦴</span>
                         <span class="font-pixel text-[8px]">TREAT</span>
                         <span class="text-[10px] text-yellow-300">-10 BITZ</span>
                     </button>
-                    <button onclick="interactCritter('play')" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
+                    <button data-ev-click="e72" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
                         <span class="text-lg">🎾</span>
                         <span class="font-pixel text-[8px]">TENNIS BALL</span>
                         <span class="text-[10px] text-lime-300">+15 XP</span>
                     </button>
-                    <button onclick="interactCritter('train')" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
+                    <button data-ev-click="e73" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
                         <span class="text-lg">🛡️</span>
                         <span class="font-pixel text-[8px]">PATROL</span>
                         <span class="text-[10px] text-cyan-300">+30 XP</span>
                     </button>
-                    <button onclick="interactCritter('sleep')" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
+                    <button data-ev-click="e74" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
                         <span class="text-lg">⚡</span>
                         <span class="font-pixel text-[8px]">RECHARGE</span>
                         <span class="text-[10px] text-pink-300">FULL NRG</span>
@@ -578,8 +578,8 @@
                 <div class="cc-smokey-feed-bar">
                     <div id="smokeyHabitatInfo" class="cc-smokey-feed-info">Grab treats from Smokey's Treat Tin on the fireplace first!</div>
                     <div class="cc-smokey-feed-btns">
-                        <button id="smokeyGiveBtn" type="button" class="cc-smokey-give-btn" onclick="feedSmokeyTreat()" disabled>LOCKED</button>
-                        <button id="smokeyHabitatUnequip" type="button" class="cc-smokey-unequip hidden" onclick="unequipSmokeyTreat()">UNEQUIP</button>
+                        <button id="smokeyGiveBtn" type="button" class="cc-smokey-give-btn" data-ev-click="e75" disabled>LOCKED</button>
+                        <button id="smokeyHabitatUnequip" type="button" class="cc-smokey-unequip hidden" data-ev-click="e76">UNEQUIP</button>
                     </div>
                 </div>
             </div>
@@ -591,13 +591,13 @@
              It frames the existing Article Builder, so the password check and
              the GitHub publishing path are the ones already in use - there is
              no second copy of that logic to drift out of step. -->
-        <div id="win-editor" class="y2k-window hidden fixed top-6 left-2 sm:left-10 w-[96vw] sm:w-[920px] rounded-md z-40" onmousedown="bringToFront('win-editor')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-editor')" ontouchstart="startDrag(event, 'win-editor')">
+        <div id="win-editor" class="y2k-window hidden fixed top-6 left-2 sm:left-10 w-[96vw] sm:w-[920px] rounded-md z-40" data-ev-mousedown="e77">
+            <div class="y2k-titlebar" data-ev-mousedown="e78" data-ev-touchstart="e79">
                 <div class="flex items-center gap-2">
                     <span>✎</span>
                     <span class="font-pixel text-[10px] text-white">ADMIN_CONSOLE // ARTICLE_BUILDER</span>
                 </div>
-                <button onclick="closeArticleEditor()" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                <button data-ev-click="e80" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
             <div class="p-1 bg-[#0b0718]">
                 <iframe id="articleEditorFrame" title="Article Builder"
@@ -606,17 +606,17 @@
             </div>
         </div>
 
-        <div id="win-blog" class="y2k-window hidden fixed top-10 left-4 sm:left-14 w-[95vw] sm:w-[700px] rounded-md z-30" onmousedown="bringToFront('win-blog')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-blog')" ontouchstart="startDrag(event, 'win-blog')">
+        <div id="win-blog" class="y2k-window hidden fixed top-10 left-4 sm:left-14 w-[95vw] sm:w-[700px] rounded-md z-30" data-ev-mousedown="e81">
+            <div class="y2k-titlebar" data-ev-mousedown="e82" data-ev-touchstart="e83">
                 <div class="flex items-center gap-2">
                     <span>🖥️</span>
                     <span class="blog-window-title font-pixel text-[10px] text-white">CYBER_BLOG.exe // 4 PILLARS, BLOG, IGGY TIPS &amp; ADOPTIONS</span>
                 </div>
                 <div class="blog-window-controls" role="group" aria-label="Blog window controls">
-                    <button type="button" class="blog-window-control" data-blog-window-minimize aria-controls="blog-window-content" aria-expanded="true" aria-label="Minimize blog window" title="Minimize" onclick="toggleBlogWindowMinimized()">_</button>
-                    <button type="button" class="blog-window-control" data-blog-window-maximize aria-pressed="false" aria-label="Maximize blog window" title="Maximize" onclick="toggleBlogWindowMaximized()">□</button>
-                    <button type="button" class="blog-window-control" data-blog-window-fullscreen aria-pressed="false" aria-label="Enter blog full-screen mode" title="Full screen" onclick="toggleBlogWindowFullscreen()">⛶</button>
-                    <button type="button" class="blog-window-control blog-window-control-close" aria-label="Close blog window" title="Close" onclick="closeWindow('win-blog')">X</button>
+                    <button type="button" class="blog-window-control" data-blog-window-minimize aria-controls="blog-window-content" aria-expanded="true" aria-label="Minimize blog window" title="Minimize" data-ev-click="e84">_</button>
+                    <button type="button" class="blog-window-control" data-blog-window-maximize aria-pressed="false" aria-label="Maximize blog window" title="Maximize" data-ev-click="e85">□</button>
+                    <button type="button" class="blog-window-control" data-blog-window-fullscreen aria-pressed="false" aria-label="Enter blog full-screen mode" title="Full screen" data-ev-click="e86">⛶</button>
+                    <button type="button" class="blog-window-control blog-window-control-close" aria-label="Close blog window" title="Close" data-ev-click="e87">X</button>
                 </div>
             </div>
 
@@ -635,7 +635,7 @@
                 <!-- 4 ILLUSTRATED CYBERCRITTERS PILLAR CARDS (Matches Reference Image Badges) -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <!-- 01: Blog and Research -->
-                    <div onclick="switchBlogTab('blog')" class="cursor-pointer group bg-gradient-to-br from-[#0e2238] to-[#0a1324] hover:from-[#132f4c] border-2 border-cyan-400/70 hover:border-[#00f3ff] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
+                    <div data-ev-click="e88" class="cursor-pointer group bg-gradient-to-br from-[#0e2238] to-[#0a1324] hover:from-[#132f4c] border-2 border-cyan-400/70 hover:border-[#00f3ff] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
                         <div class="space-y-1">
                             <span class="inline-block bg-cyan-950 border border-cyan-400 text-[#00f3ff] font-pixel text-[8px] px-2 py-0.5 rounded-md">01</span>
                             <h3 class="font-pixel text-xs text-white group-hover:text-[#00f3ff]">Blog and Research</h3>
@@ -648,7 +648,7 @@
                     </div>
 
                     <!-- 02: Security Updates -->
-                    <div onclick="switchBlogTab('blog')" class="cursor-pointer group bg-gradient-to-br from-[#291d12] to-[#14101d] hover:from-[#382717] border-2 border-amber-400/70 hover:border-[#fff01f] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
+                    <div data-ev-click="e88" class="cursor-pointer group bg-gradient-to-br from-[#291d12] to-[#14101d] hover:from-[#382717] border-2 border-amber-400/70 hover:border-[#fff01f] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
                         <div class="space-y-1">
                             <span class="inline-block bg-amber-950 border border-amber-400 text-[#fff01f] font-pixel text-[8px] px-2 py-0.5 rounded-md">02</span>
                             <h3 class="font-pixel text-xs text-white group-hover:text-[#fff01f]">Security Updates</h3>
@@ -661,7 +661,7 @@
                     </div>
 
                     <!-- 03: Practical Guidance -->
-                    <div onclick="switchBlogTab('blog')" class="cursor-pointer group bg-gradient-to-br from-[#12291e] to-[#0d1522] hover:from-[#193b2a] border-2 border-lime-400/70 hover:border-[#39ff14] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
+                    <div data-ev-click="e88" class="cursor-pointer group bg-gradient-to-br from-[#12291e] to-[#0d1522] hover:from-[#193b2a] border-2 border-lime-400/70 hover:border-[#39ff14] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
                         <div class="space-y-1">
                             <span class="inline-block bg-lime-950 border border-lime-400 text-[#39ff14] font-pixel text-[8px] px-2 py-0.5 rounded-md">03</span>
                             <h3 class="font-pixel text-xs text-white group-hover:text-[#39ff14]">Practical Guidance</h3>
@@ -674,7 +674,7 @@
                     </div>
 
                     <!-- 04: Awareness -->
-                    <div onclick="switchBlogTab('blog')" class="cursor-pointer group bg-gradient-to-br from-[#24122e] to-[#0d1726] hover:from-[#331842] border-2 border-pink-400/70 hover:border-[#ff00a0] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
+                    <div data-ev-click="e88" class="cursor-pointer group bg-gradient-to-br from-[#24122e] to-[#0d1726] hover:from-[#331842] border-2 border-pink-400/70 hover:border-[#ff00a0] rounded-xl p-3 flex items-center justify-between gap-3 transition shadow-md">
                         <div class="space-y-1">
                             <span class="inline-block bg-pink-950 border border-pink-400 text-[#ff00a0] font-pixel text-[8px] px-2 py-0.5 rounded-md">04</span>
                             <h3 class="font-pixel text-xs text-white group-hover:text-[#ff00a0]">Awareness</h3>
@@ -690,17 +690,17 @@
                 <!-- Independent Tabs (Blog, Iggy Tips, Adopt a Dog & Cat) + Search -->
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-black/60 p-2 rounded border border-cyan-500/40">
                     <div class="flex flex-wrap gap-1.5" id="blogTabBar" role="tablist">
-                        <button type="button" id="tabBtnBlog" role="tab" aria-selected="true" onclick="switchBlogTab('blog')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">
+                        <button type="button" id="tabBtnBlog" role="tab" aria-selected="true" data-ev-click="e88" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">
                             BLOG
                         </button>
-                        <button type="button" id="tabBtnTips" role="tab" aria-selected="false" onclick="switchBlogTab('tips')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-cyan-300">
+                        <button type="button" id="tabBtnTips" role="tab" aria-selected="false" data-ev-click="e89" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-cyan-300">
                             IGGY TIPS
                         </button>
-                        <button type="button" id="tabBtnAdopt" role="tab" aria-selected="false" onclick="switchBlogTab('adoptions')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#fff01f]">
+                        <button type="button" id="tabBtnAdopt" role="tab" aria-selected="false" data-ev-click="e90" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#fff01f]">
                             🐾 ADOPT A DOG &amp; CAT
                         </button>
                     </div>
-                    <input id="blogSearchInput" oninput="filterBlogPosts()" type="text" placeholder="Search..."
+                    <input id="blogSearchInput" data-ev-input="e91" type="text" placeholder="Search..."
                            class="bg-black border border-cyan-400 px-2.5 py-1 rounded text-xs text-cyan-200 focus:outline-none w-40"/>
                 </div>
 
@@ -713,9 +713,9 @@
                     <div class="flex flex-wrap gap-1.5">
                         <a id="blogAdminNew" href="article-editor.html"
                            class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">+ NEW ARTICLE</a>
-                        <button type="button" id="blogAdminAddTip" hidden onclick="toggleTipForm()"
+                        <button type="button" id="blogAdminAddTip" hidden data-ev-click="e92"
                                 class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">+ ADD IGGY TIP</button>
-                        <button type="button" id="blogAdminAddDog" hidden onclick="toggleDogForm()"
+                        <button type="button" id="blogAdminAddDog" hidden data-ev-click="e93"
                                 class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#fff01f]">+ ADD PET</button>
                         <a id="blogAdminOpen" href="article-editor.html"
                            class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">UNLOCK EDITOR ▶</a>
@@ -723,11 +723,11 @@
                 </div>
 
                 <!-- Admin: Add / Edit Adoption Dog Form (visible only when unlocked + toggled) -->
-                <form id="dogAdminForm" onsubmit="submitAdoptionDog(event)" style="display:none;"
+                <form id="dogAdminForm" data-ev-submit="e94" style="display:none;"
                       class="bg-[#120b24] border border-[#fff01f]/60 rounded p-3 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <div id="dogFormHeading" class="font-pixel text-[9px] text-[#fff01f]">NEW REAL-LIFE DOG &amp; CAT ADOPTION LISTING</div>
-                        <button type="button" onclick="toggleDogForm(false)" class="font-pixel text-[8px] text-gray-400 hover:text-white">✕</button>
+                        <button type="button" data-ev-click="e95" class="font-pixel text-[8px] text-gray-400 hover:text-white">✕</button>
                     </div>
                     <input id="dogEditIdInput" type="hidden" value="" />
                     <input id="dogTitleInput" type="text" required maxlength="120" placeholder="Pet name / title (dog or cat) *"
@@ -741,7 +741,7 @@
                     <div class="bg-black/50 border border-cyan-500/40 rounded p-2.5 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-pixel text-[8px] text-[#00f3ff]">DOG PICTURE (OPTIONAL)</span>
-                            <button type="button" id="dogRemovePhotoBtn" onclick="clearDogFormPhoto()" style="display:none;"
+                            <button type="button" id="dogRemovePhotoBtn" data-ev-click="e96" style="display:none;"
                                     class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-red-400">REMOVE PHOTO</button>
                         </div>
                         <div id="dogPhotoPreviewWrap" style="display:none;" class="space-y-1">
@@ -752,12 +752,12 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <label class="block space-y-1">
                                 <span class="block text-[10px] text-cyan-300 font-silk">Upload photo from device:</span>
-                                <input id="dogImageFileInput" type="file" accept="image/*" onchange="handleDogPhotoFileChange(event)"
+                                <input id="dogImageFileInput" type="file" accept="image/*" data-ev-change="e97"
                                        class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-[11px] text-cyan-200" />
                             </label>
                             <label class="block space-y-1">
                                 <span class="block text-[10px] text-cyan-300 font-silk">Or paste photo URL:</span>
-                                <input id="dogImageInput" type="text" oninput="handleDogPhotoUrlInput()" placeholder="https://... or images/..."
+                                <input id="dogImageInput" type="text" data-ev-input="e98" placeholder="https://... or images/..."
                                        class="w-full bg-black border border-cyan-400 px-2 py-1.5 rounded text-xs text-white" />
                             </label>
                         </div>
@@ -767,18 +767,18 @@
                         <input id="dogAdoptedInput" type="checkbox" /> Mark as already adopted
                     </label>
                     <div class="flex justify-end gap-2">
-                        <button type="button" onclick="toggleDogForm(false)" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-gray-300">CANCEL</button>
+                        <button type="button" data-ev-click="e95" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-gray-300">CANCEL</button>
                         <button type="submit" id="dogFormSubmitBtn" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">PUBLISH DOG</button>
                     </div>
                     <div id="dogAdminStatus" class="text-[11px] text-cyan-300"></div>
                 </form>
 
                 <!-- Admin: Add / Edit Iggy Tip Form (visible only when unlocked + toggled) -->
-                <form id="tipAdminForm" onsubmit="submitIggyTip(event)" style="display:none;"
+                <form id="tipAdminForm" data-ev-submit="e99" style="display:none;"
                       class="bg-[#120b24] border border-[#00f3ff]/60 rounded p-3 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <div id="tipFormHeading" class="font-pixel text-[9px] text-[#00f3ff]">NEW IGGY TIP</div>
-                        <button type="button" onclick="toggleTipForm(false)" class="font-pixel text-[8px] text-gray-400 hover:text-white">✕</button>
+                        <button type="button" data-ev-click="e100" class="font-pixel text-[8px] text-gray-400 hover:text-white">✕</button>
                     </div>
                     <input id="tipEditIdInput" type="hidden" value="" />
                     <input id="tipCaptionInput" type="text" required maxlength="120" placeholder="Caption / title *"
@@ -790,7 +790,7 @@
                     <div class="bg-black/50 border border-cyan-500/40 rounded p-2.5 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-pixel text-[8px] text-[#00f3ff]">TIP IMAGE (REQUIRED)</span>
-                            <button type="button" id="tipRemovePhotoBtn" onclick="clearTipFormPhoto()" style="display:none;"
+                            <button type="button" id="tipRemovePhotoBtn" data-ev-click="e101" style="display:none;"
                                     class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-red-400">REMOVE PHOTO</button>
                         </div>
                         <div id="tipPhotoPreviewWrap" style="display:none;" class="space-y-1">
@@ -801,19 +801,19 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <label class="block space-y-1">
                                 <span class="block text-[10px] text-cyan-300 font-silk">Upload tip image from device:</span>
-                                <input id="tipImageFileInput" type="file" accept="image/*" onchange="handleTipPhotoFileChange(event)"
+                                <input id="tipImageFileInput" type="file" accept="image/*" data-ev-change="e102"
                                        class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-[11px] text-cyan-200" />
                             </label>
                             <label class="block space-y-1">
                                 <span class="block text-[10px] text-cyan-300 font-silk">Or paste image URL:</span>
-                                <input id="tipImageInput" type="text" oninput="handleTipPhotoUrlInput()" placeholder="https://... or images/..."
+                                <input id="tipImageInput" type="text" data-ev-input="e103" placeholder="https://... or images/..."
                                        class="w-full bg-black border border-cyan-400 px-2 py-1.5 rounded text-xs text-white" />
                             </label>
                         </div>
                     </div>
 
                     <div class="flex justify-end gap-2">
-                        <button type="button" onclick="toggleTipForm(false)" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-gray-300">CANCEL</button>
+                        <button type="button" data-ev-click="e100" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-gray-300">CANCEL</button>
                         <button type="submit" id="tipFormSubmitBtn" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#39ff14]">PUBLISH TIP</button>
                     </div>
                     <div id="tipAdminStatus" class="text-[11px] text-cyan-300"></div>
@@ -837,22 +837,22 @@
         </div>
 
         <!-- 3. OFFICIAL LOCALLY OWNED & OPERATED CERTIFICATE WINDOW -->
-        <div id="win-cert" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[600px] rounded-md z-30" onmousedown="bringToFront('win-cert')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-cert')" ontouchstart="startDrag(event, 'win-cert')">
+        <div id="win-cert" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[600px] rounded-md z-30" data-ev-mousedown="e104">
+            <div class="y2k-titlebar" data-ev-mousedown="e105" data-ev-touchstart="e106">
                 <div class="flex items-center gap-2">
                     <span>🏅</span>
                     <span class="font-pixel text-[10px] text-white">LOCALLY_OWNED_&_OPERATED_CERT.CRT</span>
                 </div>
-                <button onclick="closeWindow('win-cert')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                <button data-ev-click="e107" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
 
             <div class="p-4 space-y-3 max-h-[80vh] overflow-y-auto">
                 <!-- Mode Switcher Tabs -->
                 <div class="flex gap-2 border-b border-cyan-500/40 pb-2">
-                    <button onclick="switchCertTab('founder')" id="tabBtnFounder" class="y2k-btn flex-1 py-1.5 rounded font-pixel text-[9px] text-[#fff01f]">
+                    <button data-ev-click="e108" id="tabBtnFounder" class="y2k-btn flex-1 py-1.5 rounded font-pixel text-[9px] text-[#fff01f]">
                         🛡️ LOCALLY OWNED & OPERATED SEAL
                     </button>
-                    <button onclick="switchCertTab('adoptcert')" id="tabBtnAdoptCert" class="y2k-btn flex-1 py-1.5 rounded font-pixel text-[9px] text-cyan-300">
+                    <button data-ev-click="e109" id="tabBtnAdoptCert" class="y2k-btn flex-1 py-1.5 rounded font-pixel text-[9px] text-cyan-300">
                         📜 GENERATE CRITTER OWNER CERT
                     </button>
                 </div>
@@ -882,12 +882,12 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-black/50 p-2.5 rounded border border-cyan-500/40">
                         <div>
                             <label class="block text-xs text-cyan-300 font-silk">YOUR CALLSIGN / NAME:</label>
-                            <input id="certOwnerInput" type="text" value="Cyber Defender" oninput="updateCustomCertPreview()"
+                            <input id="certOwnerInput" type="text" value="Cyber Defender" data-ev-input="e110"
                                    class="w-full bg-black border border-cyan-400 px-2 py-1 rounded text-sm text-white"/>
                         </div>
                         <div>
                             <label class="block text-xs text-pink-300 font-silk">LOCAL COMMUNITY / SECTOR:</label>
-                            <input id="certCityInput" type="text" value="Local Community Node" oninput="updateCustomCertPreview()"
+                            <input id="certCityInput" type="text" value="Local Community Node" data-ev-input="e110"
                                    class="w-full bg-black border border-pink-400 px-2 py-1 rounded text-sm text-white"/>
                         </div>
                     </div>
@@ -909,14 +909,14 @@
                         </div>
                     </div>
 
-                    <button id="certClaimBtn" onclick="claimCertReward(event)" class="y2k-btn w-full py-2 rounded font-pixel text-[9px] text-[#39ff14]">
+                    <button id="certClaimBtn" data-ev-click="e111" class="y2k-btn w-full py-2 rounded font-pixel text-[9px] text-[#39ff14]">
                         🐾 STAMP & REGISTER LOCAL GUARDIAN CERTIFICATE (+25 BITZ)
                     </button>
                     <div class="flex gap-2">
-                        <button onclick="printGuardianCertificate()" class="y2k-btn flex-1 py-2 rounded font-pixel text-[9px] text-[#00f3ff]">
+                        <button data-ev-click="e112" class="y2k-btn flex-1 py-2 rounded font-pixel text-[9px] text-[#00f3ff]">
                             🖨️ PRINT CERTIFICATE
                         </button>
-                        <button onclick="downloadGuardianCertificate()" class="y2k-btn flex-1 py-2 rounded font-pixel text-[9px] text-[#fff01f]">
+                        <button data-ev-click="e113" class="y2k-btn flex-1 py-2 rounded font-pixel text-[9px] text-[#fff01f]">
                             ⬇️ DOWNLOAD PNG
                         </button>
                     </div>
@@ -929,15 +929,15 @@
         </div>
 
         <!-- 4. OFFICIAL CYBERCRITTERS SOCIALS, COMMUNITY & CONTACT FORM HUB -->
-        <div id="win-socials" class="y2k-window hidden fixed top-12 right-6 sm:right-10 w-[95vw] sm:w-[540px] rounded-md z-30" onmousedown="bringToFront('win-socials')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-socials')" ontouchstart="startDrag(event, 'win-socials')">
+        <div id="win-socials" class="y2k-window hidden fixed top-12 right-6 sm:right-10 w-[95vw] sm:w-[540px] rounded-md z-30" data-ev-mousedown="e114">
+            <div class="y2k-titlebar" data-ev-mousedown="e115" data-ev-touchstart="e116">
                 <div class="flex items-center gap-2">
                     <span>🌐</span>
                     <span class="font-pixel text-[10px] text-white">CYBERCRITTERS_SOCIALS_&_CONTACT.URL</span>
                 </div>
                 <div class="flex items-center gap-1.5">
                     
-                    <button onclick="closeWindow('win-socials')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                    <button data-ev-click="e117" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
                 </div>
             </div>
 
@@ -946,7 +946,7 @@
                 <div class="flex items-center justify-between gap-3 bg-black/60 p-2.5 rounded border border-cyan-400/50">
                     <div class="flex items-center gap-3">
                         <div class="w-12 h-12 rounded-full border-2 border-[#00f3ff] overflow-hidden shrink-0 bg-[#1e2631] flex items-center justify-center">
-                            <img src="images/cyber-logo.png" alt="Mascot" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+                            <img src="images/cyber-logo.png" alt="Mascot" loading="lazy" decoding="async" class="w-full h-full object-cover" data-ev-error="e2" />
                             <span class="text-2xl hidden">🐶</span>
                         </div>
                         <div>
@@ -985,7 +985,7 @@
                             </div>
                             <div class="flex gap-1.5 shrink-0">
                                 <a id="linkMerchStore" href="https://cybercritters-shop.fourthwall.com/" target="_blank" rel="noopener noreferrer" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#39ff14] border border-[#39ff14]">SHOP MERCH ↗</a>
-                                <button onclick="copySocialLink(SOCIAL_CONFIG.merch)" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-cyan-300" title="Copy Merch Store Link">📋 COPY</button>
+                                <button data-ev-click="e118" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-cyan-300" title="Copy Merch Store Link">📋 COPY</button>
                             </div>
                         </div>
                     </div>
@@ -1002,7 +1002,7 @@
                             </div>
                             <div class="flex gap-1.5 shrink-0">
                                 <a href="mailto:CyberCrittersCEO@gmail.com?subject=CyberCritters.net%20Inquiry" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-[#39ff14]">EMAIL ↗</a>
-                                <button onclick="copySocialLink('CyberCrittersCEO@gmail.com')" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-cyan-300" title="Copy Email Address">📋 COPY</button>
+                                <button data-ev-click="e119" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-cyan-300" title="Copy Email Address">📋 COPY</button>
                             </div>
                         </div>
                     </div>
@@ -1018,7 +1018,7 @@
                         </div>
                         <div class="flex gap-1.5 justify-end">
                             <a id="linkBuyMeACoffee" href="https://buymeacoffee.com/cybercritters" target="_blank" rel="noopener noreferrer" class="y2k-btn flex-1 text-center py-1 rounded font-pixel text-[8px] text-[#fff01f]">SUPPORT US ↗</a>
-                            <button onclick="copySocialLink(SOCIAL_CONFIG.coffee)" class="y2k-btn px-2 py-1 rounded text-xs">📋</button>
+                            <button data-ev-click="e120" class="y2k-btn px-2 py-1 rounded text-xs">📋</button>
                         </div>
                     </div>
 
@@ -1033,7 +1033,7 @@
                         </div>
                         <div class="flex gap-1.5 justify-end">
                             <a id="linkDiscord" href="https://discord.com/invite/MrxcFZxg7A" target="_blank" rel="noopener noreferrer" class="y2k-btn flex-1 text-center py-1 rounded font-pixel text-[8px] text-[#39ff14]">JOIN DISCORD ↗</a>
-                            <button onclick="copySocialLink(SOCIAL_CONFIG.discord)" class="y2k-btn px-2 py-1 rounded text-xs">📋</button>
+                            <button data-ev-click="e121" class="y2k-btn px-2 py-1 rounded text-xs">📋</button>
                         </div>
                     </div>
 
@@ -1048,7 +1048,7 @@
                         </div>
                         <div class="flex gap-1.5 justify-end">
                             <a id="linkReddit" href="https://www.reddit.com/r/CyberCritters/" target="_blank" rel="noopener noreferrer" class="y2k-btn flex-1 text-center py-1 rounded font-pixel text-[8px] text-[#39ff14]">OPEN REDDIT ↗</a>
-                            <button onclick="copySocialLink(SOCIAL_CONFIG.reddit)" class="y2k-btn px-2 py-1 rounded text-xs">📋</button>
+                            <button data-ev-click="e122" class="y2k-btn px-2 py-1 rounded text-xs">📋</button>
                         </div>
                     </div>
 
@@ -1063,7 +1063,7 @@
                         </div>
                         <div class="flex gap-1.5 justify-end">
                             <a id="linkLinkedin" href="https://www.linkedin.com/company/cybercritters/posts/?feedView=all" target="_blank" rel="noopener noreferrer" class="y2k-btn flex-1 text-center py-1 rounded font-pixel text-[8px] text-[#39ff14]">COMPANY PAGE ↗</a>
-                            <button onclick="copySocialLink(SOCIAL_CONFIG.linkedin)" class="y2k-btn px-2 py-1 rounded text-xs">📋</button>
+                            <button data-ev-click="e123" class="y2k-btn px-2 py-1 rounded text-xs">📋</button>
                         </div>
                     </div>
 
@@ -1084,7 +1084,7 @@
                         </div>
 
                         <!-- Built-in Quick Dispatch to CyberCrittersCEO@gmail.com -->
-                        <form onsubmit="sendQuickContactMessage(event)" class="mt-1 pt-2 border-t border-pink-500/30 flex flex-col sm:flex-row gap-1.5">
+                        <form data-ev-submit="e124" class="mt-1 pt-2 border-t border-pink-500/30 flex flex-col sm:flex-row gap-1.5">
                             <input id="quickContactMsg" type="text" placeholder="Or type a quick message to dispatch to CyberCrittersCEO@gmail.com..." 
                                    class="flex-1 bg-black border border-pink-400 px-2.5 py-1 rounded text-xs text-white focus:outline-none" required/>
                             <button type="submit" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-pink-300 shrink-0">SEND TO CEO ✉️</button>
@@ -1095,13 +1095,13 @@
         </div>
 
         <!-- 4B. OFFICIAL CYBERCRITTERS MERCH RACK & FOURTHWALL STORE WINDOW -->
-        <div id="win-merch" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[540px] rounded-md z-30" onmousedown="bringToFront('win-merch')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-merch')" ontouchstart="startDrag(event, 'win-merch')">
+        <div id="win-merch" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[540px] rounded-md z-30" data-ev-mousedown="e125">
+            <div class="y2k-titlebar" data-ev-mousedown="e126" data-ev-touchstart="e127">
                 <div class="flex items-center gap-2">
                     <span>🛍️</span>
                     <span class="font-pixel text-[10px] text-white">CYBERCRITTERS_MERCH_SHOP.EXE</span>
                 </div>
-                <button onclick="closeWindow('win-merch')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                <button data-ev-click="e128" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
 
             <div class="p-4 space-y-3 max-h-[82vh] overflow-y-auto">
@@ -1143,7 +1143,7 @@
                             <div class="font-pixel text-[8px] text-[#fff01f]">OFFICIAL STORE URL:</div>
                             <div class="text-xs sm:text-sm text-[#00f3ff] font-silk select-all">https://cybercritters-shop.fourthwall.com/</div>
                         </div>
-                        <button onclick="copySocialLink(SOCIAL_CONFIG.merch); cribFeedback('Merch store link copied to clipboard!');" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-cyan-300 shrink-0">📋 COPY LINK</button>
+                        <button data-ev-click="e129" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-cyan-300 shrink-0">📋 COPY LINK</button>
                     </div>
                     <a id="linkMerchShopModal" href="https://cybercritters-shop.fourthwall.com/" target="_blank" rel="noopener noreferrer"
                        class="y2k-btn block w-full text-center py-2.5 rounded font-pixel text-[10px] text-[#39ff14] border-2 border-[#39ff14] hover:bg-[#39ff14] hover:text-black transition">
@@ -1154,13 +1154,13 @@
         </div>
 
         <!-- 5. CRITTER TELEPORTER ADOPTION POD WINDOW -->
-        <div id="win-adopt" class="y2k-window hidden fixed top-16 right-12 w-[92vw] sm:w-[460px] rounded-md z-30" onmousedown="bringToFront('win-adopt')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-adopt')" ontouchstart="startDrag(event, 'win-adopt')">
+        <div id="win-adopt" class="y2k-window hidden fixed top-16 right-12 w-[92vw] sm:w-[460px] rounded-md z-30" data-ev-mousedown="e130">
+            <div class="y2k-titlebar" data-ev-mousedown="e131" data-ev-touchstart="e132">
                 <div class="flex items-center gap-2">
                     <span>🛸</span>
                     <span class="font-pixel text-[10px] text-white">CRITTER_TELEPORTER_POD.EXE</span>
                 </div>
-                <button onclick="closeWindow('win-adopt')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                <button data-ev-click="e133" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
             <div class="p-4 space-y-3 max-h-[75vh] overflow-y-auto">
                 <p class="text-sm text-cyan-200 bg-black/50 p-2 rounded border border-cyan-500/30">
@@ -1173,13 +1173,13 @@
         </div>
 
         <!-- 6. RETRO ARCADE CABINET MINI-GAME WINDOW -->
-        <div id="win-arcade" class="y2k-window hidden fixed top-12 left-1/2 -translate-x-1/2 w-[94vw] sm:w-[460px] rounded-md z-30" onmousedown="bringToFront('win-arcade')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-arcade')" ontouchstart="startDrag(event, 'win-arcade')">
+        <div id="win-arcade" class="y2k-window hidden fixed top-12 left-1/2 -translate-x-1/2 w-[94vw] sm:w-[460px] rounded-md z-30" data-ev-mousedown="e134">
+            <div class="y2k-titlebar" data-ev-mousedown="e135" data-ev-touchstart="e136">
                 <div class="flex items-center gap-2">
                     <span>🕹️</span>
                     <span class="font-pixel text-[10px] text-white">ARCADE // SECURE YOUR PAW: ORB RUNNER</span>
                 </div>
-                <button onclick="closeArcadeWindow()" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                <button data-ev-click="e137" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
             <div class="p-4 flex flex-col items-center space-y-3">
                 <div class="w-full flex justify-between items-center bg-black px-3 py-1.5 rounded border border-yellow-400">
@@ -1198,7 +1198,7 @@
                         <p class="text-sm text-cyan-200 mb-4 max-w-xs">
                             Use your <span class="text-[#fff01f]">Arrow Keys (▲ ▼ ◀ ▶)</span> or <span class="text-[#39ff14]">WASD</span> to guide your active Cyber-Critter around the grid! Catch <span class="text-cyan-300">🔵 Data Orbs</span> & <span class="text-lime-400">🦴 Cyber Treats</span> while dodging <span class="text-red-500">👾 Malware Glitches</span>!
                         </p>
-                        <button onclick="startArcadeGame()" class="y2k-btn px-5 py-2 font-pixel text-xs text-[#39ff14] rounded">
+                        <button data-ev-click="e138" class="y2k-btn px-5 py-2 font-pixel text-xs text-[#39ff14] rounded">
                             INSERT COIN (START)
                         </button>
                     </div>
@@ -1214,24 +1214,24 @@
                     </div>
                     <div class="grid grid-cols-3 gap-1.5 w-44 sm:w-36">
                         <div></div>
-                        <button type="button" onpointerdown="event.preventDefault(); setArcadeDir(0, -1)" onpointerup="setArcadeDir(0, 0)" onpointerleave="setArcadeDir(0, 0)" onpointercancel="setArcadeDir(0, 0)" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">▲</button>
+                        <button type="button" data-ev-pointerdown="e139" data-ev-pointerup="e140" data-ev-pointerleave="e141" data-ev-pointercancel="e142" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">▲</button>
                         <div></div>
-                        <button type="button" onpointerdown="event.preventDefault(); setArcadeDir(-1, 0)" onpointerup="setArcadeDir(0, 0)" onpointerleave="setArcadeDir(0, 0)" onpointercancel="setArcadeDir(0, 0)" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">◀</button>
-                        <button type="button" onpointerdown="event.preventDefault(); setArcadeDir(0, 1)" onpointerup="setArcadeDir(0, 0)" onpointerleave="setArcadeDir(0, 0)" onpointercancel="setArcadeDir(0, 0)" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">▼</button>
-                        <button type="button" onpointerdown="event.preventDefault(); setArcadeDir(1, 0)" onpointerup="setArcadeDir(0, 0)" onpointerleave="setArcadeDir(0, 0)" onpointercancel="setArcadeDir(0, 0)" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">▶</button>
+                        <button type="button" data-ev-pointerdown="e143" data-ev-pointerup="e140" data-ev-pointerleave="e141" data-ev-pointercancel="e142" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">◀</button>
+                        <button type="button" data-ev-pointerdown="e144" data-ev-pointerup="e140" data-ev-pointerleave="e141" data-ev-pointercancel="e142" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">▼</button>
+                        <button type="button" data-ev-pointerdown="e145" data-ev-pointerup="e140" data-ev-pointerleave="e141" data-ev-pointercancel="e142" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">▶</button>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- NEW 8. CYBER-DECK RETRO PUZZLE CONSOLE WINDOW -->
-        <div id="win-deck" class="y2k-window hidden fixed top-16 left-20 w-[92vw] sm:w-[400px] rounded-md z-30" onmousedown="bringToFront('win-deck')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-deck')" ontouchstart="startDrag(event, 'win-deck')">
+        <div id="win-deck" class="y2k-window hidden fixed top-16 left-20 w-[92vw] sm:w-[400px] rounded-md z-30" data-ev-mousedown="e146">
+            <div class="y2k-titlebar" data-ev-mousedown="e147" data-ev-touchstart="e148">
                 <div class="flex items-center gap-2">
                     <span>🎮</span>
                     <span class="font-pixel text-[10px] text-white">CYBER_DECK // SECURITY CHALLENGE</span>
                 </div>
-                <button onclick="closeWindow('win-deck')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                <button data-ev-click="e149" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
             <div class="p-4 space-y-3">
                 <!-- Live scoreboard: real score, real streak, real accuracy -->
@@ -1258,7 +1258,7 @@
                     <div id="deckQuestionHost" class="space-y-1"></div>
                     <div id="deckChoices" class="space-y-1.5"></div>
                     <div id="deckWhy" class="hidden bg-[#04120b] border border-cyan-500/40 rounded p-2"></div>
-                    <button id="deckNextBtn" onclick="startDeckChallenge()" class="hidden y2k-btn w-full py-2 rounded font-pixel text-[9px] text-[#00f3ff]">
+                    <button id="deckNextBtn" data-ev-click="e150" class="hidden y2k-btn w-full py-2 rounded font-pixel text-[9px] text-[#00f3ff]">
                         NEXT PACKET &#9654;
                     </button>
                 </div>
@@ -1275,13 +1275,13 @@
         </div>
 
         <!-- 4. BOOMBOX SYNTHWAVE / CHIPTUNE AUDIO PLAYER WINDOW -->
-        <div id="win-boombox" class="y2k-window hidden fixed bottom-16 right-8 w-[92vw] sm:w-[380px] rounded-md z-30" onmousedown="bringToFront('win-boombox')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-boombox')" ontouchstart="startDrag(event, 'win-boombox')">
+        <div id="win-boombox" class="y2k-window hidden fixed bottom-16 right-8 w-[92vw] sm:w-[380px] rounded-md z-30" data-ev-mousedown="e151">
+            <div class="y2k-titlebar" data-ev-mousedown="e152" data-ev-touchstart="e153">
                 <div class="flex items-center gap-2">
                     <span>📻</span>
                     <span class="font-pixel text-[10px] text-white">WINAMP_CRIB_SYNTH.EXE</span>
                 </div>
-                <button onclick="closeWindow('win-boombox')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                <button data-ev-click="e154" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
             <div class="p-4 space-y-3">
                 <!-- Digital Visualizer Screen -->
@@ -1299,25 +1299,25 @@
                 <!-- Search + category filter -->
                 <div class="space-y-1.5">
                     <div class="flex items-center gap-2">
-                        <input id="trackSearch" type="search" oninput="filterTracks(this.value)"
+                        <input id="trackSearch" type="search" data-ev-input="e155"
                                placeholder="Search tracks…" aria-label="Search tracks"
                                class="flex-1 bg-black border border-cyan-500/60 px-2 py-1 rounded text-xs text-cyan-100 focus:outline-none focus:border-[#00f3ff]"/>
                         <span id="trackCount" class="font-pixel text-[7px] text-gray-400 shrink-0">159 / 159 TRACKS</span>
                     </div>
                     <div class="flex flex-wrap gap-1">
-                        <button data-music-cat="ALL"           onclick="setMusicCategory('ALL')"           class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">ALL</button>
-                        <button data-music-cat="2000s TECHNO"  onclick="setMusicCategory('2000s TECHNO')"  class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border text-[#ff00a0]">TECHNO</button>
-                        <button data-music-cat="MY MP3s"       onclick="setMusicCategory('MY MP3s')"       class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border text-[#39ff14]">MY MP3s</button>
-                        <button data-music-cat="CHIPTUNE"      onclick="setMusicCategory('CHIPTUNE')"      class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">CHIP</button>
-                        <button data-music-cat="SYNTHWAVE"     onclick="setMusicCategory('SYNTHWAVE')"     class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">SYNTH</button>
-                        <button data-music-cat="LO-FI"         onclick="setMusicCategory('LO-FI')"         class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">LO-FI</button>
-                        <button data-music-cat="ARCADE"        onclick="setMusicCategory('ARCADE')"        class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">ARCADE</button>
-                        <button data-music-cat="RETRO HITS"    onclick="setMusicCategory('RETRO HITS')"    class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">HITS</button>
+                        <button data-music-cat="ALL"           data-ev-click="e156"           class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">ALL</button>
+                        <button data-music-cat="2000s TECHNO"  data-ev-click="e157"  class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border text-[#ff00a0]">TECHNO</button>
+                        <button data-music-cat="MY MP3s"       data-ev-click="e158"       class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border text-[#39ff14]">MY MP3s</button>
+                        <button data-music-cat="CHIPTUNE"      data-ev-click="e159"      class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">CHIP</button>
+                        <button data-music-cat="SYNTHWAVE"     data-ev-click="e160"     class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">SYNTH</button>
+                        <button data-music-cat="LO-FI"         data-ev-click="e161"         class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">LO-FI</button>
+                        <button data-music-cat="ARCADE"        data-ev-click="e162"        class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">ARCADE</button>
+                        <button data-music-cat="RETRO HITS"    data-ev-click="e163"    class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">HITS</button>
                     </div>
                     <!-- Local MP3 Uploader -->
                     <div class="flex items-center gap-2 pt-0.5">
-                        <input id="mp3FileInput" type="file" accept="audio/mpeg,audio/mp3,audio/*" multiple onchange="loadMp3Files(this.files)" class="hidden"/>
-                        <button type="button" onclick="document.getElementById('mp3FileInput').click()" class="y2k-btn flex-1 py-1 px-2 rounded font-pixel text-[8px] text-[#39ff14] border border-[#39ff14]">
+                        <input id="mp3FileInput" type="file" accept="audio/mpeg,audio/mp3,audio/*" multiple data-ev-change="e164" class="hidden"/>
+                        <button type="button" data-ev-click="e165" class="y2k-btn flex-1 py-1 px-2 rounded font-pixel text-[8px] text-[#39ff14] border border-[#39ff14]">
                             📂 LOAD MP3 SONGS (ADD TO BOOMBOX)
                         </button>
                     </div>
@@ -1332,18 +1332,18 @@
 
                 <!-- Transport -->
                 <div class="flex gap-1.5">
-                    <button onclick="prevTrack()" title="Previous track" aria-label="Previous track" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-cyan-300">&#9198;</button>
-                    <button onclick="toggleMusicPlayback()" id="playPauseBtn" class="y2k-btn flex-1 py-2 rounded font-pixel text-[10px] text-[#39ff14]">&#9654; PLAY</button>
-                    <button onclick="nextTrack()" title="Next track" aria-label="Next track" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-cyan-300">&#9197;</button>
-                    <button onclick="haltMusicPlayback()" title="Stop" aria-label="Stop" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-pink-400">&#9632;</button>
-                    <button id="shuffleBtn" onclick="toggleShuffle()" title="Shuffle" aria-label="Shuffle" aria-pressed="false" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-gray-300 border">&#128256;</button>
+                    <button data-ev-click="e166" title="Previous track" aria-label="Previous track" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-cyan-300">&#9198;</button>
+                    <button data-ev-click="e167" id="playPauseBtn" class="y2k-btn flex-1 py-2 rounded font-pixel text-[10px] text-[#39ff14]">&#9654; PLAY</button>
+                    <button data-ev-click="e168" title="Next track" aria-label="Next track" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-cyan-300">&#9197;</button>
+                    <button data-ev-click="e169" title="Stop" aria-label="Stop" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-pink-400">&#9632;</button>
+                    <button id="shuffleBtn" data-ev-click="e170" title="Shuffle" aria-label="Shuffle" aria-pressed="false" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-gray-300 border">&#128256;</button>
                 </div>
 
                 <!-- Volume -->
                 <div class="flex items-center gap-2">
                     <span class="font-pixel text-[7px] text-cyan-300 shrink-0">VOL</span>
                     <input id="musicVolume" type="range" min="0" max="1" step="0.01" value="0.5"
-                           oninput="setMusicVolume(this.value)" aria-label="Volume"
+                           data-ev-input="e171" aria-label="Volume"
                            class="flex-1 accent-cyan-400"/>
                     <span id="volumeLabel" class="font-pixel text-[7px] text-gray-300 shrink-0 w-8 text-right">50%</span>
                 </div>
@@ -1354,13 +1354,13 @@
         </div>
 
         <!-- 5. CRIB DECOR & LIGHTING CUSTOMIZER WINDOW -->
-        <div id="win-decor" class="y2k-window hidden fixed top-20 left-1/3 w-[90vw] sm:w-[380px] rounded-md z-30" onmousedown="bringToFront('win-decor')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-decor')" ontouchstart="startDrag(event, 'win-decor')">
+        <div id="win-decor" class="y2k-window hidden fixed top-20 left-1/3 w-[90vw] sm:w-[380px] rounded-md z-30" data-ev-mousedown="e172">
+            <div class="y2k-titlebar" data-ev-mousedown="e173" data-ev-touchstart="e174">
                 <div class="flex items-center gap-2">
                     <span>🎨</span>
                     <span class="font-pixel text-[10px] text-white">CRIB_DECOR_STUDIO.EXE</span>
                 </div>
-                <button onclick="closeWindow('win-decor')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                <button data-ev-click="e175" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
             <div class="p-4 space-y-4">
 
@@ -1369,14 +1369,14 @@
                 <div class="border border-[#39ff14]/50 rounded p-2 bg-black/40">
                     <label class="block text-xs font-pixel text-[#39ff14] mb-2">3D GRAPHICS QUALITY:</label>
                     <div class="grid grid-cols-4 gap-1.5">
-                        <button data-quality="low"    onclick="window.setCrib3DQuality &amp;&amp; window.setCrib3DQuality('low')"    class="y2k-btn py-1 rounded font-pixel text-[7px]">LOW</button>
-                        <button data-quality="medium" onclick="window.setCrib3DQuality &amp;&amp; window.setCrib3DQuality('medium')" class="y2k-btn py-1 rounded font-pixel text-[7px]">MED</button>
-                        <button data-quality="high"   onclick="window.setCrib3DQuality &amp;&amp; window.setCrib3DQuality('high')"   class="y2k-btn py-1 rounded font-pixel text-[7px]">HIGH</button>
-                        <button data-quality="ultra"  onclick="window.setCrib3DQuality &amp;&amp; window.setCrib3DQuality('ultra')"  class="y2k-btn py-1 rounded font-pixel text-[7px]">ULTRA</button>
+                        <button data-quality="low"    data-ev-click="e176"    class="y2k-btn py-1 rounded font-pixel text-[7px]">LOW</button>
+                        <button data-quality="medium" data-ev-click="e177" class="y2k-btn py-1 rounded font-pixel text-[7px]">MED</button>
+                        <button data-quality="high"   data-ev-click="e178"   class="y2k-btn py-1 rounded font-pixel text-[7px]">HIGH</button>
+                        <button data-quality="ultra"  data-ev-click="e179"  class="y2k-btn py-1 rounded font-pixel text-[7px]">ULTRA</button>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5 mt-2">
-                        <button data-cam-auto360 onclick="window.crib3dToggle360 &amp;&amp; window.crib3dToggle360()" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#39ff14]"><span class="cam-auto-label">360° TOUR</span></button>
-                        <button onclick="window.resetCrib3DCamera &amp;&amp; window.resetCrib3DCamera()" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#00f3ff]">↺ RESET VIEW</button>
+                        <button data-cam-auto360 data-ev-click="e52" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#39ff14]"><span class="cam-auto-label">360° TOUR</span></button>
+                        <button data-ev-click="e65" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#00f3ff]">↺ RESET VIEW</button>
                     </div>
                     <p class="text-[10px] text-gray-400 mt-1.5 leading-snug">Drag to orbit 360°, scroll or pinch to zoom, right-drag to pan. Walls auto-cutaway when viewing from behind.</p>
                 </div>
@@ -1384,23 +1384,23 @@
                 <div>
                     <label class="block text-xs font-pixel text-cyan-300 mb-2">ROOM THEME:</label>
                     <div class="grid grid-cols-2 gap-2">
-                        <button data-theme-id="wood" onclick="setRoomTheme('wood')" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-amber-400">
+                        <button data-theme-id="wood" data-ev-click="e180" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-amber-400">
                             <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-amber-900 to-yellow-400 border border-white"></span>
                             <span class="text-sm text-amber-200">Cozy Cyber-Wood</span>
                         </button>
-                        <button data-theme-id="cyber" onclick="setRoomTheme('cyber')" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent">
+                        <button data-theme-id="cyber" data-ev-click="e181" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent">
                             <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-purple-900 to-cyan-400 border border-white"></span>
                             <span class="text-sm">Y2K Cyber Violet</span>
                         </button>
-                        <button data-theme-id="matrix" onclick="setRoomTheme('matrix')" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent">
+                        <button data-theme-id="matrix" data-ev-click="e182" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent">
                             <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-black to-lime-400 border border-white"></span>
                             <span class="text-sm">Matrix Hacker</span>
                         </button>
-                        <button data-theme-id="sunset" onclick="setRoomTheme('sunset')" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent">
+                        <button data-theme-id="sunset" data-ev-click="e183" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent">
                             <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-rose-900 to-amber-400 border border-white"></span>
                             <span class="text-sm">Neon Sunset</span>
                         </button>
-                        <button data-theme-id="ice" onclick="setRoomTheme('ice')" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent col-span-2">
+                        <button data-theme-id="ice" data-ev-click="e184" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent col-span-2">
                             <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-slate-800 to-sky-300 border border-white"></span>
                             <span class="text-sm text-sky-200">Arctic Noir</span>
                         </button>
@@ -1415,13 +1415,13 @@
                         <span id="trainRunBadge" class="font-pixel text-[7px] px-1 rounded text-[#39ff14]">RUN</span>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5">
-                        <button onclick="toggleTrain()" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#00f3ff]">ENGINE ON / OFF</button>
-                        <button onclick="soundTrainWhistle()" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#fff01f]">&#128682; WHISTLE</button>
+                        <button data-ev-click="e185" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#00f3ff]">ENGINE ON / OFF</button>
+                        <button data-ev-click="e186" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#fff01f]">&#128682; WHISTLE</button>
                     </div>
                     <div class="grid grid-cols-3 gap-1.5">
-                        <button data-train-speed="scenic" onclick="setTrainSpeed('scenic')" class="y2k-btn py-1 rounded font-pixel text-[7px] border">SCENIC</button>
-                        <button data-train-speed="cruise" onclick="setTrainSpeed('cruise')" class="y2k-btn py-1 rounded font-pixel text-[7px] border">CRUISE</button>
-                        <button data-train-speed="hyper"  onclick="setTrainSpeed('hyper')"  class="y2k-btn py-1 rounded font-pixel text-[7px] border">HYPER</button>
+                        <button data-train-speed="scenic" data-ev-click="e187" class="y2k-btn py-1 rounded font-pixel text-[7px] border">SCENIC</button>
+                        <button data-train-speed="cruise" data-ev-click="e188" class="y2k-btn py-1 rounded font-pixel text-[7px] border">CRUISE</button>
+                        <button data-train-speed="hyper"  data-ev-click="e189"  class="y2k-btn py-1 rounded font-pixel text-[7px] border">HYPER</button>
                     </div>
                     <p class="text-[9px] text-gray-500 leading-snug">Runs on a suspended loop under the rafters, clear of the drone's patrol.</p>
                 </div>
@@ -1434,43 +1434,43 @@
                         <span id="rgbModeLabel" class="font-pixel text-[7px] text-[#39ff14]">CYCLE</span>
                     </div>
                     <div class="grid grid-cols-4 gap-1.5">
-                        <button data-rgb-mode="cycle"  onclick="setRgbMode('cycle')"  class="y2k-btn py-1 rounded font-pixel text-[7px] border">CYCLE</button>
-                        <button data-rgb-mode="wave"   onclick="setRgbMode('wave')"   class="y2k-btn py-1 rounded font-pixel text-[7px] border">WAVE</button>
-                        <button data-rgb-mode="static" onclick="setRgbMode('static')" class="y2k-btn py-1 rounded font-pixel text-[7px] border">STATIC</button>
-                        <button data-rgb-mode="off"    onclick="setRgbMode('off')"    class="y2k-btn py-1 rounded font-pixel text-[7px] border">OFF</button>
+                        <button data-rgb-mode="cycle"  data-ev-click="e190"  class="y2k-btn py-1 rounded font-pixel text-[7px] border">CYCLE</button>
+                        <button data-rgb-mode="wave"   data-ev-click="e191"   class="y2k-btn py-1 rounded font-pixel text-[7px] border">WAVE</button>
+                        <button data-rgb-mode="static" data-ev-click="e192" class="y2k-btn py-1 rounded font-pixel text-[7px] border">STATIC</button>
+                        <button data-rgb-mode="off"    data-ev-click="e193"    class="y2k-btn py-1 rounded font-pixel text-[7px] border">OFF</button>
                     </div>
                     <div class="flex items-center gap-2">
                         <span class="font-pixel text-[7px] text-cyan-300 w-10 shrink-0">HUE</span>
                         <input id="rgbHue" type="range" min="0" max="1" step="0.01" value="0.52"
-                               oninput="setRgbHue(this.value)" aria-label="RGB hue" class="flex-1 accent-pink-400"/>
+                               data-ev-input="e194" aria-label="RGB hue" class="flex-1 accent-pink-400"/>
                     </div>
                     <div class="flex items-center gap-2">
                         <span class="font-pixel text-[7px] text-cyan-300 w-10 shrink-0">BRIGHT</span>
                         <input id="rgbBrightness" type="range" min="0" max="1.5" step="0.05" value="1"
-                               oninput="setRgbBrightness(this.value)" aria-label="RGB brightness" class="flex-1 accent-cyan-400"/>
+                               data-ev-input="e195" aria-label="RGB brightness" class="flex-1 accent-cyan-400"/>
                     </div>
-                    <button onclick="cycleNanoleafColors()" class="y2k-btn w-full py-1 rounded font-pixel text-[7px] text-[#fff01f]">&#11042; NEXT HEX-WALL PRESET</button>
+                    <button data-ev-click="e196" class="y2k-btn w-full py-1 rounded font-pixel text-[7px] text-[#fff01f]">&#11042; NEXT HEX-WALL PRESET</button>
                 </div>
 
                 <div>
                     <label class="block text-xs font-pixel text-pink-400 mb-2">FLOOR RING GLOW:</label>
                     <div class="flex gap-2">
-                        <button onclick="setFloorStroke('#f59e0b')" class="y2k-btn flex-1 py-1.5 rounded text-xs text-amber-300">WARM AMBER</button>
-                        <button onclick="setFloorStroke('#00f3ff')" class="y2k-btn flex-1 py-1.5 rounded text-xs text-cyan-300">LASER CYAN</button>
-                        <button onclick="setFloorStroke('#39ff14')" class="y2k-btn flex-1 py-1.5 rounded text-xs text-lime-400">ACID LIME</button>
+                        <button data-ev-click="e197" class="y2k-btn flex-1 py-1.5 rounded text-xs text-amber-300">WARM AMBER</button>
+                        <button data-ev-click="e198" class="y2k-btn flex-1 py-1.5 rounded text-xs text-cyan-300">LASER CYAN</button>
+                        <button data-ev-click="e199" class="y2k-btn flex-1 py-1.5 rounded text-xs text-lime-400">ACID LIME</button>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- 6. PC TERMINAL & GUESTBOOK WINDOW -->
-        <div id="win-terminal" class="y2k-window hidden fixed top-16 left-16 w-[92vw] sm:w-[430px] rounded-md z-30" onmousedown="bringToFront('win-terminal')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-terminal')" ontouchstart="startDrag(event, 'win-terminal')">
+        <div id="win-terminal" class="y2k-window hidden fixed top-16 left-16 w-[92vw] sm:w-[430px] rounded-md z-30" data-ev-mousedown="e200">
+            <div class="y2k-titlebar" data-ev-mousedown="e201" data-ev-touchstart="e202">
                 <div class="flex items-center gap-2">
                     <span>💻</span>
                     <span class="font-pixel text-[10px] text-white">CRIB_TERMINAL_V2.04</span>
                 </div>
-                <button onclick="closeWindow('win-terminal')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                <button data-ev-click="e203" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
             <div class="p-4 space-y-3">
                 <!-- Green Phosphor Terminal Output -->
@@ -1481,7 +1481,7 @@
                 </div>
 
                 <!-- Command Input -->
-                <form onsubmit="handleTerminalCommand(event)" class="flex gap-2">
+                <form data-ev-submit="e204" class="flex gap-2">
                     <input id="terminalInput" type="text" placeholder="Type command (help, bitz, party, joke)..." 
                            class="flex-1 bg-black border border-[#39ff14] px-3 py-1.5 rounded text-[#39ff14] text-sm focus:outline-none"/>
                     <button type="submit" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[9px]">RUN</button>
@@ -1503,30 +1503,30 @@
         </div>
 
         <!-- 6C. ELECTRONICS & CYBERSECURITY WORKBENCH -->
-        <div id="win-bench" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[560px] rounded-md z-30" onmousedown="bringToFront('win-bench')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-bench')" ontouchstart="startDrag(event, 'win-bench')">
+        <div id="win-bench" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[560px] rounded-md z-30" data-ev-mousedown="e205">
+            <div class="y2k-titlebar" data-ev-mousedown="e206" data-ev-touchstart="e207">
                 <div class="flex items-center gap-2">
                     <span>&#128295;</span>
                     <span class="font-pixel text-[10px] text-white">ELECTRONICS_LAB.EXE // SIMULATED BENCH</span>
                 </div>
-                <button onclick="closeWindow('win-bench')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                <button data-ev-click="e208" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
             <div class="p-3 space-y-2.5">
                 <div class="flex flex-wrap gap-1">
-                    <button data-bench-tab="pcb"    onclick="setBenchTab('pcb')"    class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">PCB</button>
-                    <button data-bench-tab="solder" onclick="setBenchTab('solder')" class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">SOLDER</button>
-                    <button data-bench-tab="scope"  onclick="setBenchTab('scope')"  class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">SCOPE</button>
-                    <button data-bench-tab="logic"  onclick="setBenchTab('logic')"  class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">LOGIC</button>
-                    <button data-bench-tab="pi"     onclick="setBenchTab('pi')"     class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">PI CLUSTER</button>
-                    <button data-bench-tab="rf"     onclick="setBenchTab('rf')"     class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">RF TOOL</button>
+                    <button data-bench-tab="pcb"    data-ev-click="e209"    class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">PCB</button>
+                    <button data-bench-tab="solder" data-ev-click="e210" class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">SOLDER</button>
+                    <button data-bench-tab="scope"  data-ev-click="e211"  class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">SCOPE</button>
+                    <button data-bench-tab="logic"  data-ev-click="e212"  class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">LOGIC</button>
+                    <button data-bench-tab="pi"     data-ev-click="e213"     class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">PI CLUSTER</button>
+                    <button data-bench-tab="rf"     data-ev-click="e214"     class="y2k-btn px-2 py-1 rounded font-pixel text-[7px] border">RF TOOL</button>
                 </div>
 
                 <div class="bg-black border-2 border-[#39ff14] rounded p-2.5 min-h-[230px]">
                     <div id="benchTitle" class="font-pixel text-[9px] text-[#39ff14] mb-1.5">PCB CHALLENGE</div>
                     <canvas id="benchCanvas" width="512" height="200"
-                            onpointerdown="benchCanvasClick(event)"
-                            onpointerup="solderRelease()"
-                            onpointerleave="solderRelease()"
+                            data-ev-pointerdown="e215"
+                            data-ev-pointerup="e216"
+                            data-ev-pointerleave="e217"
                             class="w-full rounded border border-cyan-500/40 bg-[#04120b] cursor-pointer touch-none"></canvas>
                     <div id="benchBody" class="mt-2 text-xs text-gray-200 leading-snug space-y-1"></div>
                     <div id="benchStatus" class="mt-1.5 font-silk text-[11px] text-cyan-300"></div>
@@ -1540,13 +1540,13 @@
         </div>
 
         <!-- 7. HOLO-POSTERS & BADGE CODEX WINDOW -->
-        <div id="win-posters" class="y2k-window hidden fixed top-20 right-16 w-[90vw] sm:w-[400px] rounded-md z-30" onmousedown="bringToFront('win-posters')">
-            <div class="y2k-titlebar" onmousedown="startDrag(event, 'win-posters')" ontouchstart="startDrag(event, 'win-posters')">
+        <div id="win-posters" class="y2k-window hidden fixed top-20 right-16 w-[90vw] sm:w-[400px] rounded-md z-30" data-ev-mousedown="e218">
+            <div class="y2k-titlebar" data-ev-mousedown="e219" data-ev-touchstart="e220">
                 <div class="flex items-center gap-2">
                     <span>🖼️</span>
                     <span class="font-pixel text-[10px] text-white">CRIB_TROPHIES_&_DEX.EXE</span>
                 </div>
-                <button onclick="closeWindow('win-posters')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                <button data-ev-click="e221" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
             <div class="p-4 space-y-3">
                 <div class="text-xs font-pixel text-yellow-300">🏆 YOUR DIGITAL CRIB BADGES:</div>
@@ -1600,10 +1600,10 @@
 
 
         <!-- 12. ABOUT / HISTORY WINDOW (real CyberCritters history) -->
-        <div id="win-history" class="y2k-window absolute hidden rounded-md w-[min(94vw,640px)]" style="top: 9%; left: 16%; z-index: 30;" onmousedown="bringToFront('win-history')">
-            <div class="y2k-titlebar rounded-t" onmousedown="startDrag(event, 'win-history')" ontouchstart="startDrag(event, 'win-history')">
+        <div id="win-history" class="y2k-window absolute hidden rounded-md w-[min(94vw,640px)]" style="top: 9%; left: 16%; z-index: 30;" data-ev-mousedown="e222">
+            <div class="y2k-titlebar rounded-t" data-ev-mousedown="e223" data-ev-touchstart="e224">
                 <span class="font-pixel text-[9px] text-white">📜 ABOUT_US // A_BRIEF_HISTORY.TXT</span>
-                <button onclick="closeWindow('win-history')" class="y2k-btn px-2 text-xs font-pixel rounded">X</button>
+                <button data-ev-click="e225" class="y2k-btn px-2 text-xs font-pixel rounded">X</button>
             </div>
             <div class="p-4 space-y-3 max-h-[66vh] overflow-y-auto text-sm">
                 <div class="font-pixel text-[11px] text-[#fff01f]">A BRIEF HISTORY</div>
@@ -1655,10 +1655,10 @@
         </div>
 
         <!-- 13. TEAM / LEADERSHIP WINDOW (real roster) -->
-        <div id="win-team" class="y2k-window absolute hidden rounded-md w-[min(94vw,620px)]" style="top: 11%; left: 20%; z-index: 30;" onmousedown="bringToFront('win-team')">
-            <div class="y2k-titlebar rounded-t" onmousedown="startDrag(event, 'win-team')" ontouchstart="startDrag(event, 'win-team')">
+        <div id="win-team" class="y2k-window absolute hidden rounded-md w-[min(94vw,620px)]" style="top: 11%; left: 20%; z-index: 30;" data-ev-mousedown="e226">
+            <div class="y2k-titlebar rounded-t" data-ev-mousedown="e227" data-ev-touchstart="e228">
                 <span class="font-pixel text-[9px] text-white">👥 LEADERSHIP // TEAM_ROSTER.DAT</span>
-                <button onclick="closeWindow('win-team')" class="y2k-btn px-2 text-xs font-pixel rounded">X</button>
+                <button data-ev-click="e229" class="y2k-btn px-2 text-xs font-pixel rounded">X</button>
             </div>
             <div class="p-4 space-y-3 max-h-[66vh] overflow-y-auto text-sm">
                 <div class="font-pixel text-[11px] text-[#fff01f]">THE PEOPLE BEHIND CYBERCRITTERS</div>
@@ -1703,10 +1703,10 @@
         </div>
 
         <!-- 14. FAQ WINDOW (real questions and answers) -->
-        <div id="win-faq" class="y2k-window absolute hidden rounded-md w-[min(94vw,620px)]" style="top: 10%; left: 24%; z-index: 30;" onmousedown="bringToFront('win-faq')">
-            <div class="y2k-titlebar rounded-t" onmousedown="startDrag(event, 'win-faq')" ontouchstart="startDrag(event, 'win-faq')">
+        <div id="win-faq" class="y2k-window absolute hidden rounded-md w-[min(94vw,620px)]" style="top: 10%; left: 24%; z-index: 30;" data-ev-mousedown="e230">
+            <div class="y2k-titlebar rounded-t" data-ev-mousedown="e231" data-ev-touchstart="e232">
                 <span class="font-pixel text-[9px] text-white">❓ FREQUENTLY_ASKED_QUESTIONS.HLP</span>
-                <button onclick="closeWindow('win-faq')" class="y2k-btn px-2 text-xs font-pixel rounded">X</button>
+                <button data-ev-click="e233" class="y2k-btn px-2 text-xs font-pixel rounded">X</button>
             </div>
             <div class="p-4 space-y-2 max-h-[66vh] overflow-y-auto text-sm">
                 <div class="font-pixel text-[11px] text-[#fff01f] mb-1">QUESTIONS &amp; ANSWERS</div>
@@ -1745,13 +1745,13 @@
         </div>
 
         <!-- 15. THE REAL LIFE IGGY PORTRAIT WINDOW -->
-        <div id="win-real-iggy" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[92vw] sm:w-[430px] rounded-md z-30" onmousedown="bringToFront('win-real-iggy')">
-            <div class="y2k-titlebar rounded-t" onmousedown="startDrag(event, 'win-real-iggy')" ontouchstart="startDrag(event, 'win-real-iggy')">
+        <div id="win-real-iggy" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[92vw] sm:w-[430px] rounded-md z-30" data-ev-mousedown="e234">
+            <div class="y2k-titlebar rounded-t" data-ev-mousedown="e235" data-ev-touchstart="e236">
                 <div class="flex items-center gap-2">
                     <span>🐾</span>
                     <span class="font-pixel text-[9px] text-white tracking-wide">THE_REAL_LIFE_IGGY.JPG</span>
                 </div>
-                <button onclick="closeWindow('win-real-iggy')" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded hover:bg-red-600">X</button>
+                <button data-ev-click="e237" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded hover:bg-red-600">X</button>
             </div>
             <div class="p-4 space-y-3 text-center max-h-[78vh] overflow-y-auto">
                 <div class="font-pixel text-xs sm:text-sm text-[#fff01f] drop-shadow-[0_0_8px_rgba(255,240,31,0.45)]">The Real Life Iggy</div>
@@ -1784,7 +1784,7 @@
 
                 <div class="cc-pixel-topbar">
                     <span class="cc-pixel-badge">CritterOS Mobile &bull; AndroidOS</span>
-                    <button type="button" class="cc-pixel-close" onclick="closePixelAndroidModal()" aria-label="Close Pixel 9 Pro phone">X</button>
+                    <button type="button" class="cc-pixel-close" data-ev-click="e238" aria-label="Close Pixel 9 Pro phone">X</button>
                 </div>
 
                 <div class="cc-pixel-greet">
@@ -1942,7 +1942,7 @@
                 </div>
 
                 <div class="cc-pixel-foot">Verified Boot: Parody Mode &bull; Press Esc or tap the bar to close</div>
-                <button type="button" class="cc-pixel-pill-btn" onclick="closePixelAndroidModal()" aria-label="Close phone"><span></span></button>
+                <button type="button" class="cc-pixel-pill-btn" data-ev-click="e238" aria-label="Close phone"><span></span></button>
             </div>
         </div>
     </div>
@@ -1950,31 +1950,31 @@
     <!-- BOTTOM Y2K START TASKBAR (Room Stations & Info — no duplicates of Top Bar!) -->
     <footer class="h-11 bg-[#0d081d] border-t-2 border-[#00f3ff] px-2.5 flex items-center justify-between z-40">
         <div class="flex items-center gap-1.5 overflow-x-auto py-1">
-            <button onclick="openWindow('win-habitat')" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[9px] text-[#39ff14] flex items-center gap-1.5 shrink-0">
+            <button data-ev-click="e1" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[9px] text-[#39ff14] flex items-center gap-1.5 shrink-0">
                 <span>🐾</span><span>START_CRIB</span>
             </button>
-            <button onclick="openWindow('win-adopt')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+            <button data-ev-click="e239" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>🛸</span><span>Adopt Pod</span>
             </button>
-            <button onclick="openWindow('win-arcade')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+            <button data-ev-click="e240" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>🕹️</span><span>Arcade</span>
             </button>
-            <button onclick="openLoungeHub()" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+            <button data-ev-click="e18" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>✨</span><span>Lounge</span>
             </button>
-            <button onclick="openWindow('win-boombox')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+            <button data-ev-click="e19" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>📻</span><span>Boombox</span>
             </button>
-            <button onclick="openWindow('win-decor')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+            <button data-ev-click="e241" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>🎨</span><span>Decor</span>
             </button>
-            <button onclick="openWindow('win-history')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+            <button data-ev-click="e8" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>📜</span><span>About Us</span>
             </button>
-            <button onclick="openWindow('win-team')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+            <button data-ev-click="e9" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>👥</span><span>Team</span>
             </button>
-            <button onclick="openWindow('win-faq')" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
+            <button data-ev-click="e10" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>❓</span><span>FAQ</span>
             </button>
         </div>
@@ -1986,8 +1986,8 @@
 
     <!-- Smokey's Treat Tin Floating Equipped HUD -->
     <div id="smokeyEquippedHud" class="cc-smokey-hud hidden" aria-live="polite">
-        <span id="smokeyEquippedHudText" class="cc-smokey-hud-text" onclick="openSmokeyTinModal()">🦴 Dog Bone ×0</span>
-        <button type="button" class="cc-smokey-hud-x" onclick="unequipSmokeyTreat()" aria-label="Unequip treat">UNEQUIP</button>
+        <span id="smokeyEquippedHudText" class="cc-smokey-hud-text" data-ev-click="e242">🦴 Dog Bone ×0</span>
+        <button type="button" class="cc-smokey-hud-x" data-ev-click="e76" aria-label="Unequip treat">UNEQUIP</button>
     </div>
 
     <!-- Smokey's Treat Tin Modal -->
@@ -1998,7 +1998,7 @@
                     <span aria-hidden="true">🦴</span>
                     <h2 id="ccSmokeyTitle" class="cc-smokey-title">SMOKEY'S TREAT TIN</h2>
                 </div>
-                <button type="button" class="cc-smokey-close" onclick="closeSmokeyTinModal()" aria-label="Close Smokey's Treat Tin">&times;</button>
+                <button type="button" class="cc-smokey-close" data-ev-click="e243" aria-label="Close Smokey's Treat Tin">&times;</button>
             </div>
             <div class="cc-smokey-body">
                 <p class="cc-smokey-blurb">Smokey's vintage Boston Terrier biscuit tin from the fireplace mantel. Grab a treat to stock your pocket, then equip it to share with your pod critter.</p>
@@ -2021,8 +2021,8 @@
                             <p class="cc-smokey-desc">Crunchy classic biscuit bone. Great for quick tail wags (+28 hunger, +14 happy).</p>
                         </div>
                         <div class="cc-smokey-actions">
-                            <button type="button" class="cc-smokey-btn" onclick="grabSmokeyTreat('bone')">GRAB +1</button>
-                            <button id="smokeyEquipBtn-bone" type="button" class="cc-smokey-btn cc-smokey-btn-equip" onclick="equipSmokeyTreat('bone')" disabled>EQUIP</button>
+                            <button type="button" class="cc-smokey-btn" data-ev-click="e244">GRAB +1</button>
+                            <button id="smokeyEquipBtn-bone" type="button" class="cc-smokey-btn cc-smokey-btn-equip" data-ev-click="e245" disabled>EQUIP</button>
                         </div>
                     </div>
 
@@ -2042,8 +2042,8 @@
                             <p class="cc-smokey-desc">Savory chewy ring chew. Big boost for hungry critters (+35 hunger, +20 happy).</p>
                         </div>
                         <div class="cc-smokey-actions">
-                            <button type="button" class="cc-smokey-btn" onclick="grabSmokeyTreat('trachea')">GRAB +1</button>
-                            <button id="smokeyEquipBtn-trachea" type="button" class="cc-smokey-btn cc-smokey-btn-equip" onclick="equipSmokeyTreat('trachea')" disabled>EQUIP</button>
+                            <button type="button" class="cc-smokey-btn" data-ev-click="e246">GRAB +1</button>
+                            <button id="smokeyEquipBtn-trachea" type="button" class="cc-smokey-btn cc-smokey-btn-equip" data-ev-click="e247" disabled>EQUIP</button>
                         </div>
                     </div>
                 </div>
@@ -2052,7 +2052,7 @@
 
                 <div class="cc-smokey-footer-bar">
                     <span id="smokeyEquippedText">Equipped: None</span>
-                    <button id="smokeyUnequipModalBtn" type="button" class="cc-smokey-unequip hidden" onclick="unequipSmokeyTreat()">UNEQUIP</button>
+                    <button id="smokeyUnequipModalBtn" type="button" class="cc-smokey-unequip hidden" data-ev-click="e76">UNEQUIP</button>
                 </div>
             </div>
         </div>
@@ -2067,8 +2067,8 @@
             <div id="intruderAlertReason" class="cc-alert-reason">Security perimeter breach detected.</div>
         </div>
         <div class="cc-alert-actions">
-            <button id="intruderAlertMuteBtn" type="button" class="cc-alert-btn" onclick="toggleIntruderSirenMute()">MUTE SIREN</button>
-            <button type="button" class="cc-alert-btn cc-alert-btn--standdown" onclick="standDownIntruderAlert()">STAND DOWN</button>
+            <button id="intruderAlertMuteBtn" type="button" class="cc-alert-btn" data-ev-click="e248">MUTE SIREN</button>
+            <button type="button" class="cc-alert-btn cc-alert-btn--standdown" data-ev-click="e249">STAND DOWN</button>
         </div>
     </div>
 
@@ -2077,7 +2077,7 @@
         <div class="cc-rover-panel">
             <div class="cc-rover-head">
                 <h2 id="ccRoverTitle" class="cc-rover-title">ROVER_COMMAND // TELEMETRY</h2>
-                <button type="button" class="cc-rover-close" onclick="closeRoverCommand()" aria-label="Close Rover Command">&times;</button>
+                <button type="button" class="cc-rover-close" data-ev-click="e250" aria-label="Close Rover Command">&times;</button>
             </div>
             <div class="cc-rover-body">
                 <div class="cc-rover-stats">
@@ -2098,14 +2098,14 @@
                     <div id="roverTelBatteryBar" class="cc-rover-bar-fill"></div>
                 </div>
                 <div class="cc-rover-grid">
-                    <button id="roverBtnPatrol" type="button" class="cc-rover-btn cc-rover-btn--lime" onclick="sendRoverCommand('rechargeStation')">RECHARGE AT STATION</button>
-                    <button id="roverBtnTogglePatrol" type="button" class="cc-rover-btn cc-rover-btn--slate" onclick="sendRoverCommand('togglePatrol')">PAUSE PATROL</button>
-                    <button type="button" class="cc-rover-btn" onclick="sendRoverCommand('pingRadar')">PING RADAR</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--amber" onclick="sendRoverCommand('flashHeadlights')">FLASH HEADLIGHTS</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--lime" onclick="sendRoverCommand('logFloorSweep')">LOG FLOOR SWEEP (.TXT)</button>
-                    <button type="button" class="cc-rover-btn" onclick="sendRoverCommand('pingHardwareHealth')">HARDWARE HEALTH (.TXT)</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--violet" onclick="sendRoverCommand('logPowerBattery')" style="grid-column: span 2;">LOG POWER &amp; BATTERY (.TXT)</button>
-                    <button id="roverBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert" onclick="toggleIntruderAlert('Rover Console')" style="grid-column: span 2;">INTRUDER ALERT</button>
+                    <button id="roverBtnPatrol" type="button" class="cc-rover-btn cc-rover-btn--lime" data-ev-click="e251">RECHARGE AT STATION</button>
+                    <button id="roverBtnTogglePatrol" type="button" class="cc-rover-btn cc-rover-btn--slate" data-ev-click="e252">PAUSE PATROL</button>
+                    <button type="button" class="cc-rover-btn" data-ev-click="e253">PING RADAR</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--amber" data-ev-click="e254">FLASH HEADLIGHTS</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--lime" data-ev-click="e255">LOG FLOOR SWEEP (.TXT)</button>
+                    <button type="button" class="cc-rover-btn" data-ev-click="e256">HARDWARE HEALTH (.TXT)</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--violet" data-ev-click="e257" style="grid-column: span 2;">LOG POWER &amp; BATTERY (.TXT)</button>
+                    <button id="roverBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert" data-ev-click="e258" style="grid-column: span 2;">INTRUDER ALERT</button>
                 </div>
                 <p id="roverCommandLog" class="cc-rover-log" aria-live="polite"></p>
                 <p class="cc-rover-note">Ground rover utility console — writes plain-text logs straight to your CritterOS Desktop.</p>
@@ -2118,15 +2118,15 @@
         <div class="cc-rover-panel cc-drone-panel">
             <div class="cc-rover-head cc-drone-head">
                 <h2 id="ccDroneTitle" class="cc-rover-title cc-drone-title">DRONE_COMMAND // AIR RECON</h2>
-                <button type="button" class="cc-rover-close" onclick="closeDroneCommand()" aria-label="Close Drone Command">&times;</button>
+                <button type="button" class="cc-rover-close" data-ev-click="e259" aria-label="Close Drone Command">&times;</button>
             </div>
             <div class="cc-rover-body">
                 <div class="cc-rover-grid">
-                    <button type="button" class="cc-rover-btn" onclick="sendDroneCommand('pingAerialTelemetry')">AERIAL TELEMETRY (.TXT)</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--lime" onclick="sendDroneCommand('logPerimeterScan')">PERIMETER SCAN (.TXT)</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--amber" onclick="sendDroneCommand('snapshotInventory')">ROOM INVENTORY (.TXT)</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--violet" onclick="sendDroneCommand('logAirflowThermal')">AIRFLOW / THERMAL (.TXT)</button>
-                    <button id="droneBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert" onclick="toggleIntruderAlert('Air Drone Console')" style="grid-column: span 2;">INTRUDER ALERT</button>
+                    <button type="button" class="cc-rover-btn" data-ev-click="e260">AERIAL TELEMETRY (.TXT)</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--lime" data-ev-click="e261">PERIMETER SCAN (.TXT)</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--amber" data-ev-click="e262">ROOM INVENTORY (.TXT)</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--violet" data-ev-click="e263">AIRFLOW / THERMAL (.TXT)</button>
+                    <button id="droneBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert" data-ev-click="e264" style="grid-column: span 2;">INTRUDER ALERT</button>
                 </div>
                 <p id="droneCommandLog" class="cc-rover-log" aria-live="polite"></p>
                 <p class="cc-rover-note">Aerial scout utility console — writes overhead reports directly to your CritterOS Desktop.</p>
@@ -2134,42 +2134,35 @@
         </div>
     </div>
 
-    <script defer src="crib.js?v=8f93eb04e21c"></script>
+    <script defer src="bootstrap.js?v=3a2d741df3f8"></script>
+  <script defer src="events.js?v=4b547347fc04"></script>
+  <script defer src="crib.js?v=8f93eb04e21c"></script>
     <script defer src="arcade.js?v=secfix2029"></script>
     <script defer src="pcos.js?v=293429d773b0"></script>
     <script defer src="lounge.js?v=45b3ec7e881c"></script>
     <script type="module" src="attract3d.js?v=11e246ced4"></script>
     <script type="module" src="crib3d.js?v=18e0ee3f5576"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
-    <script>
-      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-      window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
-    </script>
+    
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Progressive Web App / Android TWA Service Worker -->
-    <script>
-      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-        window.addEventListener("load", function () {
-          navigator.serviceWorker.register("/sw.js").catch(function () {});
-        });
-      }
-    </script>
+    
     <!-- Interactive Gaming PC Hardware Inspector & Upgrade Modal -->
     <div id="pcSpecsModal" class="hidden" role="dialog" aria-modal="true" aria-label="PC Hardware Inspector">
         <div class="pc-specs-card">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(0,243,255,0.35);padding-bottom:8px;">
                 <span class="font-pixel text-[11px] text-[#00f3ff]">PC_CONFIG // HARDWARE INSPECTOR</span>
-                <button type="button" class="blog-window-control blog-window-control-close" onclick="closePcSpecsModal()" aria-label="Close PC Specs">X</button>
+                <button type="button" class="blog-window-control blog-window-control-close" data-ev-click="e265" aria-label="Close PC Specs">X</button>
             </div>
             <div class="pc-specs-grid">
-                <div class="pc-spec-field"><label for="pcSelCpu">CPU</label><select id="pcSelCpu" onchange="updatePcSpecs()"></select></div>
-                <div class="pc-spec-field"><label for="pcSelGpu">GPU</label><select id="pcSelGpu" onchange="updatePcSpecs()"></select></div>
-                <div class="pc-spec-field"><label for="pcSelRam">RAM (DDR5)</label><select id="pcSelRam" onchange="updatePcSpecs()"></select></div>
-                <div class="pc-spec-field"><label for="pcSelSsd">Storage (NVMe)</label><select id="pcSelSsd" onchange="updatePcSpecs()"></select></div>
-                <div class="pc-spec-field"><label for="pcSelCooler">Cooling</label><select id="pcSelCooler" onchange="updatePcSpecs()"></select></div>
-                <div class="pc-spec-field"><label for="pcSelPsu">PSU</label><select id="pcSelPsu" onchange="updatePcSpecs()"></select></div>
-                <div class="pc-spec-field"><label for="pcSelRgb">RGB Theme</label><select id="pcSelRgb" onchange="updatePcSpecs()"></select></div>
+                <div class="pc-spec-field"><label for="pcSelCpu">CPU</label><select id="pcSelCpu" data-ev-change="e266"></select></div>
+                <div class="pc-spec-field"><label for="pcSelGpu">GPU</label><select id="pcSelGpu" data-ev-change="e266"></select></div>
+                <div class="pc-spec-field"><label for="pcSelRam">RAM (DDR5)</label><select id="pcSelRam" data-ev-change="e266"></select></div>
+                <div class="pc-spec-field"><label for="pcSelSsd">Storage (NVMe)</label><select id="pcSelSsd" data-ev-change="e266"></select></div>
+                <div class="pc-spec-field"><label for="pcSelCooler">Cooling</label><select id="pcSelCooler" data-ev-change="e266"></select></div>
+                <div class="pc-spec-field"><label for="pcSelPsu">PSU</label><select id="pcSelPsu" data-ev-change="e266"></select></div>
+                <div class="pc-spec-field"><label for="pcSelRgb">RGB Theme</label><select id="pcSelRgb" data-ev-change="e266"></select></div>
             </div>
             <div class="pc-metrics-row">
                 <div class="pc-metric-box"><div class="pc-metric-label">EST. WATTAGE</div><div id="pcMetricWatts" class="pc-metric-val">620W</div></div>
@@ -2177,8 +2170,8 @@
                 <div class="pc-metric-box"><div class="pc-metric-label">PERF / FPS INDEX</div><div id="pcMetricFps" class="pc-metric-val">240 FPS</div></div>
             </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
-                <button type="button" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] border border-amber-400 text-amber-300" onclick="resetPcSpecs()">Reset Default</button>
-                <button type="button" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] border border-[#39ff14] text-[#39ff14]" onclick="closePcSpecsModal()">Apply &amp; Close</button>
+                <button type="button" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] border border-amber-400 text-amber-300" data-ev-click="e267">Reset Default</button>
+                <button type="button" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] border border-[#39ff14] text-[#39ff14]" data-ev-click="e265">Apply &amp; Close</button>
             </div>
         </div>
     </div>
