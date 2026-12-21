@@ -5712,8 +5712,11 @@
             gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.28);
             osc.connect(gain);
             gain.connect(audioCtx.destination);
+            osc.onended = function () {
+                try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+            };
             osc.start();
-            osc.stop(audioCtx.currentTime + 0.30);
+            osc.stop(audioCtx.currentTime + 0.28);
         } catch (_) {}
     }
 
@@ -5777,21 +5780,29 @@
         syncButtons();
     }
 
-    // Precision client-side probing/injection signatures (low false-positive rate)
+    // ReDoS-safe linear-time probing/injection signatures (bounded input length, low false-positive rate)
     const SUSPICIOUS_PATTERNS = [
-        { name: 'Script/XSS injection', re: /<script\b|javascript\s*:|on(?:error|load|mouseover|focus)\s*=|\beval\s*\(/i },
-        { name: 'Path traversal probe', re: /(?:\.\.\/|\.\.\\){2,}|\/etc\/passwd|\\windows\\system32|win\.ini/i },
-        { name: 'SQLi payload pattern', re: /(?:'\s*or\s+['"]?\d+['"]?\s*=\s*['"]?\d+|union\s+(?:all\s+)?select\b|;\s*drop\s+table\b)/i },
-        { name: 'Prototype pollution key', re: /__proto__|constructor\.prototype/i }
+        { name: 'Script/XSS injection', re: /<script\b|javascript:|onerror=|onload=|onmouseover=|onfocus=|\beval\(/i },
+        { name: 'Path traversal probe', check: function (s) {
+            const low = s.toLowerCase();
+            return low.indexOf('../../') !== -1 || low.indexOf('..\\..\\') !== -1 ||
+                   low.indexOf('/etc/passwd') !== -1 || low.indexOf('win.ini') !== -1 ||
+                   low.indexOf('\\windows\\system32') !== -1;
+        } },
+        { name: 'SQLi payload pattern', re: /'\s*or\s+1\s*=\s*1|union\s+select\b|;\s*drop\s+table\b/i },
+        { name: 'Prototype pollution key', check: function (s) {
+            return s.indexOf('__proto__') !== -1 || s.indexOf('constructor.prototype') !== -1;
+        } }
     ];
 
     function inspectPayloadForIntrusion(rawText, source) {
         if (!rawText || typeof rawText !== 'string') return null;
-        let sample = rawText;
-        try { sample = decodeURIComponent(rawText); } catch (_) {}
+        // Bound input length before decoding/scanning to prevent main-thread stalls or ReDoS
+        let sample = rawText.length > 2048 ? rawText.slice(0, 2048) : rawText;
+        try { sample = decodeURIComponent(sample); } catch (_) {}
         for (let i = 0; i < SUSPICIOUS_PATTERNS.length; i++) {
             const rule = SUSPICIOUS_PATTERNS[i];
-            if (rule.re.test(sample)) {
+            if (rule.check ? rule.check(sample) : rule.re.test(sample)) {
                 const now = Date.now();
                 recentFlags.push(now);
                 while (recentFlags.length && now - recentFlags[0] > 8000) recentFlags.shift();

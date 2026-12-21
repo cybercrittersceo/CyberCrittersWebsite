@@ -673,7 +673,12 @@ function buildBattlestation() {
     box(0.54, 0.04, 1.04, pcBlk, 0, 0.05, 0, pc);          // bottom floor plate
     box(0.54, 0.05, 1.04, pcBlk, 0, 1.06, 0, pc);          // top roof plate
     box(0.54, 0.98, 0.06, pcBlk, 0, 0.56, -0.49, pc);      // rear exhaust wall
-    box(0.08, 0.98, 1.02, pcBlk, -0.23, 0.56, 0, pc);      // left solid motherboard tray wall
+    // Slim-bezel corner rails on desk-facing (-X) side (replaces solid opaque side wall so RGB fans shine toward desk!)
+    box(0.032, 0.98, 0.042, pcBlk, -0.252, 0.56, -0.49, pc).castShadow = false; // rear-left slim pillar
+    box(0.032, 0.98, 0.042, pcBlk, -0.252, 0.56,  0.49, pc).castShadow = false; // front-left slim pillar
+    // Clear low-tint tempered glass panel on the desk-facing (-X) side
+    const pcDeskGlass = box(0.008, 0.78, 0.94, pcGlass, -0.264, 0.66, 0, pc);
+    pcDeskGlass.castShadow = false;
     // Perforated matte-dark top mesh strip (subtle ventilation)
     box(0.32, 0.008, 0.78, pcGun, 0.02, 1.088, -0.02, pc).castShadow = false;
 
@@ -763,7 +768,7 @@ function buildBattlestation() {
     moboTex.colorSpace = THREE.SRGBColorSpace;
     const moboPlane = new THREE.Mesh(
         new THREE.PlaneGeometry(0.58, 0.72),
-        new THREE.MeshStandardMaterial({ map: moboTex, roughness: 0.52, metalness: 0.22 })
+        new THREE.MeshStandardMaterial({ map: moboTex, roughness: 0.52, metalness: 0.22, side: THREE.DoubleSide })
     );
     moboPlane.rotation.y = Math.PI / 2;
     moboPlane.position.set(-0.184, 0.63, -0.07);
@@ -967,10 +972,25 @@ function buildBattlestation() {
         if (axis === 'x') ring.rotation.y = Math.PI / 2;
         else if (axis === 'y') ring.rotation.x = Math.PI / 2;
         ring.castShadow = false; hub.add(ring);
-        // Subtle matte square fan frame backing with 4 damper corners
-        const fSize = radius * 2.08;
-        const fr = box(axis === 'x' ? 0.016 : fSize, axis === 'y' ? 0.016 : fSize, axis === 'z' ? 0.016 : fSize, pcDark, 0, 0, 0, hub);
-        fr.castShadow = false;
+        // Open-through slim bezel frame strips (NO solid backing plate so RGB fans glow clearly from BOTH sides!)
+        const fSize = radius * 2.04;
+        const rimT = 0.012;
+        if (axis === 'x') {
+            box(0.016, rimT, fSize, pcDark, 0,  fSize * 0.5, 0, hub).castShadow = false;
+            box(0.016, rimT, fSize, pcDark, 0, -fSize * 0.5, 0, hub).castShadow = false;
+            box(0.016, fSize, rimT, pcDark, 0, 0,  fSize * 0.5, hub).castShadow = false;
+            box(0.016, fSize, rimT, pcDark, 0, 0, -fSize * 0.5, hub).castShadow = false;
+        } else if (axis === 'y') {
+            box(fSize, 0.016, rimT, pcDark, 0, 0,  fSize * 0.5, hub).castShadow = false;
+            box(fSize, 0.016, rimT, pcDark, 0, 0, -fSize * 0.5, hub).castShadow = false;
+            box(rimT, 0.016, fSize, pcDark,  fSize * 0.5, 0, 0, hub).castShadow = false;
+            box(rimT, 0.016, fSize, pcDark, -fSize * 0.5, 0, 0, hub).castShadow = false;
+        } else {
+            box(fSize, rimT, 0.016, pcDark, 0,  fSize * 0.5, 0, hub).castShadow = false;
+            box(fSize, rimT, 0.016, pcDark, 0, -fSize * 0.5, 0, hub).castShadow = false;
+            box(rimT, fSize, 0.016, pcDark,  fSize * 0.5, 0, 0, hub).castShadow = false;
+            box(rimT, fSize, 0.016, pcDark, -fSize * 0.5, 0, 0, hub).castShadow = false;
+        }
         // Center motor hub
         const mHub = cyl(radius * 0.26, radius * 0.26, 0.022, 16, pcGun, 0, 0, 0, hub);
         if (axis === 'x') mHub.rotation.z = Math.PI / 2;
@@ -1004,7 +1024,14 @@ function buildBattlestation() {
     }
 
     // 3 side intake RGB fans
-    for (let i = 0; i < 3; i++) addRgbFan(-0.175, 0.41 + i * 0.23, 0.34, 0.100, 'x', 7.8 + i * 0.5);
+    for (let i = 0; i < 3; i++) addRgbFan(-0.205, 0.41 + i * 0.23, 0.34, 0.102, 'x', 7.8 + i * 0.5);
+    // Double-sided subtle RGB diffuser ring trim facing the desk (-X) for crisp angle visibility
+    for (let i = 0; i < 3; i++) {
+        const dHalo = new THREE.Mesh(new THREE.TorusGeometry(0.102, 0.010, 6, 24), rgbMat(2.1));
+        dHalo.rotation.y = Math.PI / 2;
+        dHalo.position.set(-0.236, 0.41 + i * 0.23, 0.34);
+        dHalo.castShadow = false; pc.add(dHalo);
+    }
     // 1 rear exhaust RGB fan
     addRgbFan(0.02, 0.72, -0.455, 0.108, 'z', 8.4);
     // 3 top radiator RGB fans
@@ -3892,31 +3919,34 @@ function updateRover(t, dt) {
             }
         }
         roverGroup.rotation.y = roverYaw;
-        // Intruder Alert mode: rapid LiDAR spin, red/amber strobe lights & emergency floor pulse
+        // Intruder Alert mode: zero-shader-recompile emissive strobes + rapid LiDAR spin (NO dynamic PointLights!)
         if (intruderAlertActive) {
             if (!alertStrobeRed && scene) {
-                alertStrobeRed = new THREE.PointLight(0xff1a35, 0, 12, 1.4);
-                alertStrobeRed.position.set(-1.5, 2.4, 0.5);
+                const beaconGeo = new THREE.SphereGeometry(0.11, 10, 10);
+                alertStrobeRed = new THREE.Mesh(beaconGeo, new THREE.MeshBasicMaterial({ color: 0xff1a35, transparent: true, opacity: 0.0, depthWrite: false }));
+                alertStrobeRed.position.set(-1.5, 2.55, -2.1);
+                alertStrobeRed.visible = false;
                 scene.add(alertStrobeRed);
-                alertStrobeAmber = new THREE.PointLight(0xff9f0a, 0, 12, 1.4);
-                alertStrobeAmber.position.set(1.5, 2.4, 0.5);
+                alertStrobeAmber = new THREE.Mesh(beaconGeo, new THREE.MeshBasicMaterial({ color: 0xff9f0a, transparent: true, opacity: 0.0, depthWrite: false }));
+                alertStrobeAmber.position.set(1.5, 2.55, -2.1);
+                alertStrobeAmber.visible = false;
                 scene.add(alertStrobeAmber);
             }
-            const flash = Math.sin(t * 18) > 0;
-            if (alertStrobeRed) alertStrobeRed.intensity = flash ? 3.8 : 0.15;
-            if (alertStrobeAmber) alertStrobeAmber.intensity = flash ? 0.15 : 3.4;
-            if (roverLidar) roverLidar.rotation.y += dt * 16.0;
+            const flash = Math.sin(t * 16) > 0;
+            if (alertStrobeRed) { alertStrobeRed.visible = true; alertStrobeRed.material.opacity = flash ? 0.92 : 0.14; }
+            if (alertStrobeAmber) { alertStrobeAmber.visible = true; alertStrobeAmber.material.opacity = flash ? 0.14 : 0.88; }
+            if (roverLidar) roverLidar.rotation.y += dt * 14.0;
             if (roverHeadlight && roverHeadlight.material && roverHeadlight.material.emissive) {
                 roverHeadlight.material.emissive.setHex(flash ? 0xff1a35 : 0xffaa00);
-                roverHeadlight.material.emissiveIntensity = 3.2;
+                roverHeadlight.material.emissiveIntensity = 3.0;
             }
             if (roverAntennaTip && roverAntennaTip.material && roverAntennaTip.material.emissive) {
                 roverAntennaTip.material.emissive.setHex(flash ? 0xffaa00 : 0xff1a35);
             }
-            if (t - roverRadarPulseAt > 1.0) roverRadarPulseAt = t;
+            if (t - roverRadarPulseAt > 1.2) roverRadarPulseAt = t;
         } else {
-            if (alertStrobeRed && alertStrobeRed.intensity > 0) alertStrobeRed.intensity = 0;
-            if (alertStrobeAmber && alertStrobeAmber.intensity > 0) alertStrobeAmber.intensity = 0;
+            if (alertStrobeRed && alertStrobeRed.visible) alertStrobeRed.visible = false;
+            if (alertStrobeAmber && alertStrobeAmber.visible) alertStrobeAmber.visible = false;
         }
 
         // Headlight / sensor bar flash effect
@@ -7691,94 +7721,212 @@ function buildAppliances() {
                     else if (window.inspectGamerGear) { window.inspectGamerGear('printer'); }
                 }, NEON.yellow);
 
-    // --- UNIQUE, DETAILED CYBERCRITTERS SERVER RACK ---
+    // --- ULTRA-DETAILED, OPTIMIZED CYBERCRITTERS SERVER RACK (CRITTER-NET // RACK 01) ---
     const sv = group('server', 1.45, 0, -3.30);
     sv.rotation.y = -0.85;
-    const rackBlk = mat.metal(0x161922, 0.46);
-    const rackTrim = mat.metal(0x282e3d, 0.38);
-    // Heavy matte-black frame + top exhaust fan grille + recessed side vents
-    box(0.62, 1.64, 0.58, rackBlk, 0, 0.82, 0, sv);
-    box(0.46, 0.025, 0.42, rackTrim, 0, 1.645, 0, sv).castShadow = false;
-    cyl(0.14, 0.14, 0.018, 20, mat.metal(0x0f1218, 0.5), 0, 1.658, 0, sv).castShadow = false;
-    // Glowing cyan vertical corner light strips
-    [-0.305, 0.305].forEach(function (cx) {
-        box(0.018, 1.56, 0.022, mat.emissive(NEON.cyan, 1.7), cx, 0.82, 0.288, sv).castShadow = false;
-    });
-    // Neat vertical side cable rails
-    [-0.312, 0.312].forEach(function (cx) {
-        box(0.016, 1.42, 0.036, rackTrim, cx, 0.80, -0.04, sv).castShadow = false;
-    });
-    // Tinted smoked glass front door
-    box(0.010, 1.48, 0.48, mat.tintGlass(0x0e1722), 0.315, 0.84, 0, sv).castShadow = false;
 
-    // Top LCD Telemetry Banner reading "CRITTER-NET // RACK 01"
+    const rackBlk   = mat.metal(0x13161e, 0.44);
+    const rackTrim  = mat.metal(0x272d3c, 0.36);
+    const rackSteel = mat.metal(0x6b7485, 0.28);
+    const rackDark  = mat.plastic(0x0d1016, 0.50);
+
+    // Outer open-frame structural cabinet (corner posts, top/bottom plates, recessed side mesh panels)
+    box(0.64, 0.05, 0.62, rackBlk, 0, 0.025, 0, sv);   // heavy base plinth
+    box(0.64, 0.05, 0.62, rackBlk, 0, 1.655, 0, sv);   // top roof frame
+    // 4 heavy steel leveling feet
+    [[-0.27, -0.25], [0.27, -0.25], [-0.27, 0.25], [0.27, 0.25]].forEach(function (rf) {
+        cyl(0.028, 0.032, 0.022, 10, rackSteel, rf[0], 0.011, rf[1], sv).castShadow = false;
+    });
+    // Back solid perforated chassis panel + side perforated mesh CanvasTexture
+    const meshCv = document.createElement('canvas');
+    meshCv.width = 256; meshCv.height = 512;
+    const mx = meshCv.getContext('2d');
+    mx.fillStyle = '#141822'; mx.fillRect(0, 0, 256, 512);
+    mx.fillStyle = '#07090e';
+    for (let py = 12; py < 500; py += 12) {
+        for (let px = 12; px < 244; px += 12) {
+            mx.fillRect(px, py, 6, 6);
+        }
+    }
+    const rackMeshTex = new THREE.CanvasTexture(meshCv);
+    rackMeshTex.colorSpace = THREE.SRGBColorSpace;
+    const rackMeshMat = new THREE.MeshStandardMaterial({ map: rackMeshTex, roughness: 0.56, metalness: 0.42 });
+    box(0.62, 1.60, 0.03, rackBlk, 0, 0.84, -0.295, sv); // rear wall
+    const leftSide = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.54), rackMeshMat);
+    leftSide.rotation.y = -Math.PI / 2; leftSide.position.set(-0.318, 0.84, 0); sv.add(leftSide);
+    const rightSide = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.54), rackMeshMat);
+    rightSide.rotation.y = Math.PI / 2; rightSide.position.set(0.318, 0.84, 0); sv.add(rightSide);
+
+    // 4 vertical steel mounting rails with rack-unit screw holes + vertical cyan LED accent strips
+    [[-0.285, 0.285], [0.285, 0.285], [-0.285, -0.265], [0.285, -0.265]].forEach(function (rp) {
+        box(0.038, 1.60, 0.038, rackBlk, rp[0], 0.84, rp[1], sv).castShadow = false;
+    });
+    // Vertical steel inner mounting rails with crisp screw dots
+    [-0.258, 0.258].forEach(function (rx) {
+        box(0.022, 1.50, 0.014, rackSteel, rx, 0.84, 0.268, sv).castShadow = false;
+        box(0.012, 1.48, 0.012, mat.emissive(NEON.cyan, 1.5), rx * 1.16, 0.84, 0.295, sv).castShadow = false;
+    });
+    // Slim vertical cable-management duct fingers on left & right interior
+    [-0.242, 0.242].forEach(function (dx) {
+        box(0.024, 1.44, 0.036, rackDark, dx, 0.82, 0.22, sv).castShadow = false;
+    });
+
+    // Vertical 0U PDU power strip mounted along inner-left rear rail with outlet blocks
+    box(0.036, 1.24, 0.032, rackTrim, -0.268, 0.80, -0.18, sv).castShadow = false;
+    for (let oi = 0; oi < 8; oi++) {
+        box(0.022, 0.034, 0.012, rackDark, -0.248, 0.30 + oi * 0.14, -0.18, sv).castShadow = false;
+    }
+
+    // Slim tinted glass front door frame with hinge blocks & vertical lock handle
+    const doorGlass = box(0.50, 1.46, 0.008, mat.tintGlass(0x0b1522), 0, 0.84, 0.312, sv);
+    doorGlass.castShadow = false;
+    [-0.58, 0.0, 0.58].forEach(function (hy) {
+        box(0.022, 0.055, 0.020, rackSteel, -0.262, 0.84 + hy, 0.312, sv).castShadow = false; // hinges
+    });
+    box(0.020, 0.14, 0.024, rackSteel, 0.232, 0.84, 0.324, sv).castShadow = false; // lock handle
+
+    // Top dual exhaust fan tray + cable-entry conduit + 3 angled Wi-Fi 7 antennas
+    box(0.50, 0.030, 0.44, rackTrim, 0, 1.682, -0.02, sv).castShadow = false;
+    [-0.12, 0.12].forEach(function (fx) {
+        cyl(0.095, 0.095, 0.016, 18, rackDark, fx, 1.698, -0.02, sv).castShadow = false;
+        const tBlade = box(0.15, 0.008, 0.026, rackSteel, fx, 1.706, -0.02, sv);
+        tBlade.castShadow = false;
+        spinners.push({ mesh: tBlade, speed: 6.5, axis: 'y' });
+    });
+    cyl(0.045, 0.045, 0.14, 12, rackTrim, -0.18, 1.74, -0.22, sv).castShadow = false; // top conduit
+    [-0.18, 0, 0.18].forEach(function (x, i) {
+        const a = cyl(0.008, 0.008, 0.28, 8, mat.plastic(0x15151c), x, 1.81, 0.08, sv);
+        a.rotation.z = (i - 1) * 0.32;
+    });
+
+    // Shared batched emissive LED materials (3 materials instead of 28+ separate updates per frame!)
+    const ledGrnMat = mat.emissive(NEON.lime, 1.7);
+    const ledCynMat = mat.emissive(NEON.cyan, 1.7);
+    const ledAmbMat = mat.emissive(0xffaa00, 1.6);
+
+    // Top LCD KVM / Telemetry Console Unit (crisp high-res CanvasTexture)
     const lcdCv = document.createElement('canvas');
-    lcdCv.width = 512; lcdCv.height = 96;
+    lcdCv.width = 512; lcdCv.height = 128;
     const lx = lcdCv.getContext('2d');
-    lx.fillStyle = '#06131c'; lx.fillRect(0, 0, 512, 96);
-    lx.strokeStyle = '#00e5ff'; lx.lineWidth = 6; lx.strokeRect(4, 4, 504, 88);
-    lx.fillStyle = '#39ff14'; lx.font = 'bold 34px monospace'; lx.textAlign = 'center';
-    lx.fillText('CRITTER-NET // RACK 01', 256, 59);
+    lx.fillStyle = '#05111a'; lx.fillRect(0, 0, 512, 128);
+    lx.strokeStyle = '#00e5ff'; lx.lineWidth = 5; lx.strokeRect(4, 4, 504, 120);
+    lx.fillStyle = '#39ff14'; lx.font = 'bold 30px monospace'; lx.textAlign = 'center';
+    lx.fillText('CRITTER-NET // RACK 01', 256, 44);
+    lx.fillStyle = '#38bdf8'; lx.font = 'bold 20px monospace';
+    lx.fillText('CPU 28%  TEMP 34C  NET 9.8G  UPS 100%', 256, 86);
+    lx.fillStyle = '#facc15'; lx.fillRect(44, 102, 424, 8);
+    lx.fillStyle = '#39ff14'; lx.fillRect(44, 102, 310, 8);
     const lcdTex = new THREE.CanvasTexture(lcdCv);
     lcdTex.colorSpace = THREE.SRGBColorSpace;
     const lcdScreen = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.50, 0.094),
+        new THREE.PlaneGeometry(0.49, 0.122),
         new THREE.MeshBasicMaterial({ map: lcdTex })
     );
-    lcdScreen.position.set(0, 1.535, 0.296);
+    lcdScreen.position.set(0, 1.545, 0.286);
     sv.add(lcdScreen);
 
-    // Modular rack units: 4U Storage Array, 1U Patch Panel, 2U Core Switch, Heavy Bottom UPS
-    const leds = [];
-    // Bottom heavy UPS battery unit (y = 0.20)
-    box(0.52, 0.26, 0.50, mat.plastic(0x1f2430, 0.5), 0, 0.20, 0.02, sv);
-    box(0.14, 0.045, 0.014, mat.emissive(0xffaa00, 1.8), -0.14, 0.22, 0.275, sv).castShadow = false;
-    // 4U Hot-Swap Storage Drive Bay Array (y = 0.46..0.90)
-    for (let row = 0; row < 2; row++) {
-        const ry = 0.50 + row * 0.22;
-        box(0.52, 0.18, 0.50, mat.plastic(0x252b38, 0.48), 0, ry, 0.02, sv);
-        for (let b = 0; b < 6; b++) {
-            box(0.064, 0.13, 0.018, mat.metal(0x374151, 0.42), -0.20 + b * 0.08, ry, 0.275, sv).castShadow = false;
-            const dLed = box(0.012, 0.012, 0.012, mat.emissive(b % 2 === 0 ? NEON.lime : 0xffaa00, 1.8),
-                             -0.20 + b * 0.08, ry + 0.052, 0.286, sv);
-            dLed.castShadow = false; leds.push(dLed);
-        }
+    // Shared CanvasTexture for managed switch faceplates (RJ45 ports + SFP+ fiber cages)
+    const swCv = document.createElement('canvas');
+    swCv.width = 512; swCv.height = 96;
+    const sx = swCv.getContext('2d');
+    sx.fillStyle = '#1b212d'; sx.fillRect(0, 0, 512, 96);
+    sx.strokeStyle = '#334155'; sx.lineWidth = 3; sx.strokeRect(2, 2, 508, 92);
+    for (let pi = 0; pi < 16; pi++) {
+        const px = 22 + pi * 24;
+        sx.fillStyle = '#090c12';
+        sx.fillRect(px, 20, 18, 22);
+        sx.fillRect(px, 52, 18, 22);
+        sx.fillStyle = (pi % 3 === 0) ? '#39ff14' : '#00e5ff';
+        sx.fillRect(px + 2, 14, 6, 4);
+        sx.fillStyle = '#ffaa00';
+        sx.fillRect(px + 10, 14, 6, 4);
     }
-    // 1U Patch Panel with colorful tiny looped patch cables (y = 0.96)
-    box(0.52, 0.09, 0.50, mat.plastic(0x1e2433, 0.52), 0, 0.96, 0.02, sv);
-    [0x00ffff, 0x39ff14, 0xfacc15, 0xff2a85, 0x00ffff, 0x39ff14].forEach(function (pc, ci) {
+    // 4 SFP+ 10GbE cages on right side
+    for (let si = 0; si < 4; si++) {
+        sx.fillStyle = '#64748b';
+        sx.fillRect(418 + si * 21, 24, 16, 46);
+        sx.fillStyle = '#05080d';
+        sx.fillRect(421 + si * 21, 28, 10, 38);
+    }
+    const swTex = new THREE.CanvasTexture(swCv);
+    swTex.colorSpace = THREE.SRGBColorSpace;
+    const swFaceMat = new THREE.MeshStandardMaterial({ map: swTex, roughness: 0.48, metalness: 0.35 });
+
+    // 2x Top-of-rack 1U/2U Managed Core/Fiber Switches (y = 1.38 & 1.22)
+    [1.38, 1.22].forEach(function (sy, idx) {
+        box(0.50, 0.11, 0.48, rackTrim, 0, sy, 0.02, sv);
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.095), swFaceMat);
+        face.position.set(0, sy, 0.264); sv.add(face);
+        // Tiny batched status LEDs
+        for (let j = 0; j < 6; j++) {
+            const lm = (j + idx) % 3 === 0 ? ledGrnMat : ((j + idx) % 3 === 1 ? ledCynMat : ledAmbMat);
+            box(0.012, 0.010, 0.008, lm, -0.20 + j * 0.06, sy + 0.036, 0.270, sv).castShadow = false;
+        }
+    });
+
+    // 1U Patch Panel + color-coded curved Cat6/fiber patch cables routed into side ducts (y = 1.08)
+    box(0.50, 0.085, 0.46, rackDark, 0, 1.08, 0.02, sv);
+    [0x00ffff, 0x39ff14, 0xfacc15, 0xff2a85, 0x38bdf8, 0x39ff14].forEach(function (pcCol, ci) {
         const px = -0.18 + ci * 0.072;
+        const ductX = ci < 3 ? -0.225 : 0.225;
         const cable = new THREE.Mesh(
             new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-                new THREE.Vector3(px, 0.96, 0.278),
-                new THREE.Vector3(px + 0.012, 0.96 - 0.055, 0.328),
-                new THREE.Vector3(px + 0.024, 1.12, 0.278)
-            ]), 10, 0.005, 6, false),
-            mat.plastic(pc, 0.45)
+                new THREE.Vector3(px, 1.08, 0.258),
+                new THREE.Vector3(px + (ci < 3 ? -0.02 : 0.02), 1.12, 0.302),
+                new THREE.Vector3(ductX, 1.24, 0.282),
+                new THREE.Vector3(px, 1.35, 0.264)
+            ]), 10, 0.0045, 6, false),
+            mat.plastic(pcCol, 0.42)
         );
         cable.castShadow = false; sv.add(cable);
     });
-    // 2U Core Switch with blinking port matrix (y = 1.14 & 1.32)
-    [1.14, 1.32].forEach(function (sy) {
-        box(0.52, 0.14, 0.50, mat.plastic(0x232938, 0.48), 0, sy, 0.02, sv);
-        for (let j = 0; j < 8; j++) {
-            const led = box(0.016, 0.016, 0.012, mat.emissive(j % 2 ? NEON.lime : NEON.cyan, 1.7),
-                            -0.20 + j * 0.056, sy, 0.28, sv);
-            led.castShadow = false; leds.push(led);
+
+    // 2x 2U Compute Blades + 2x 4U Hot-Swap Storage Arrays (caddies, metallic latches, honeycomb vents, batched LEDs)
+    [0.92, 0.74, 0.54].forEach(function (ry, row) {
+        const uH = row === 2 ? 0.19 : 0.14;
+        box(0.50, uH, 0.48, rackTrim, 0, ry, 0.02, sv);
+        const bays = row === 2 ? 8 : 6;
+        const step = 0.44 / bays;
+        for (let b = 0; b < bays; b++) {
+            const bx = -0.22 + step * 0.5 + b * step;
+            box(step * 0.86, uH * 0.78, 0.018, rackDark, bx, ry, 0.266, sv).castShadow = false;
+            // Metallic release latch handle
+            box(step * 0.56, 0.010, 0.010, rackSteel, bx, ry - uH * 0.24, 0.278, sv).castShadow = false;
+            // Batched activity LED
+            const lm = (b + row) % 4 === 0 ? ledAmbMat : ((b + row) % 2 === 0 ? ledGrnMat : ledCynMat);
+            box(0.010, 0.010, 0.008, lm, bx - step * 0.22, ry + uH * 0.26, 0.278, sv).castShadow = false;
         }
     });
-    // 3 angled Wi-Fi 7 antennas on top
-    [-0.18, 0, 0.18].forEach(function (x, i) {
-        const a = cyl(0.009, 0.009, 0.30, 8, mat.plastic(0x15151c), x, 1.79, 0, sv);
-        a.rotation.z = (i - 1) * 0.35;
-    });
+
+    // Heavy bottom 4U UPS Battery Backup with crisp status LCD readout (y = 0.24)
+    box(0.50, 0.28, 0.49, rackBlk, 0, 0.24, 0.02, sv);
+    box(0.46, 0.22, 0.014, rackDark, 0, 0.24, 0.270, sv).castShadow = false;
+    const upsCv = document.createElement('canvas');
+    upsCv.width = 256; upsCv.height = 96;
+    const ux = upsCv.getContext('2d');
+    ux.fillStyle = '#07140d'; ux.fillRect(0, 0, 256, 96);
+    ux.strokeStyle = '#39ff14'; ux.lineWidth = 4; ux.strokeRect(3, 3, 250, 90);
+    ux.fillStyle = '#39ff14'; ux.font = 'bold 26px monospace'; ux.fillText('UPS: 100%', 18, 42);
+    ux.fillStyle = '#facc15'; ux.font = 'bold 18px monospace'; ux.fillText('LOAD 32% | 240V', 18, 74);
+    const upsTex = new THREE.CanvasTexture(upsCv);
+    upsTex.colorSpace = THREE.SRGBColorSpace;
+    const upsLcd = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.16, 0.060),
+        new THREE.MeshBasicMaterial({ map: upsTex })
+    );
+    upsLcd.position.set(-0.12, 0.26, 0.280);
+    sv.add(upsLcd);
+    // UPS status bar LEDs (batched materials)
+    box(0.06, 0.014, 0.010, ledGrnMat, 0.14, 0.29, 0.280, sv).castShadow = false;
+    box(0.06, 0.014, 0.010, ledAmbMat, 0.14, 0.25, 0.280, sv).castShadow = false;
+
+    // Lightweight batched LED animation tick (updates only 3 shared materials per frame!)
     crib3d.ticks.push(function (t) {
-        leds.forEach(function (l, i) {
-            if (l && l.material) {
-                l.material.emissiveIntensity = 0.5 + Math.abs(Math.sin(t * 2.6 + i * 0.65)) * 1.8;
-            }
-        });
+        ledGrnMat.emissiveIntensity = 1.0 + Math.abs(Math.sin(t * 3.1)) * 1.4;
+        ledCynMat.emissiveIntensity = 0.9 + Math.abs(Math.sin(t * 4.4 + 1.2)) * 1.5;
+        ledAmbMat.emissiveIntensity = 0.7 + Math.abs(Math.sin(t * 2.2 + 2.4)) * 1.6;
     });
+
     sv.name = 'server';
     pinFraming(sv, 0.30, 0);
     interactive(sv, '🛡️ SERVER RACK & FIREWALL // RUN A SCAN',
@@ -13488,8 +13636,8 @@ window.setIntruderAlert = function (active, reason) {
             roverRadarPulseAt = now;
             if (typeof runDroneScan === 'function') runDroneScan();
         } else {
-            if (alertStrobeRed) alertStrobeRed.intensity = 0;
-            if (alertStrobeAmber) alertStrobeAmber.intensity = 0;
+            if (alertStrobeRed) alertStrobeRed.visible = false;
+            if (alertStrobeAmber) alertStrobeAmber.visible = false;
             if (roverHeadlight && roverHeadlight.material && roverHeadlight.material.emissive && roverHeadlight.material.emissive.setHex) {
                 roverHeadlight.material.emissive.setHex(NEON.cyan);
                 roverHeadlight.material.emissiveIntensity = 2.0;
