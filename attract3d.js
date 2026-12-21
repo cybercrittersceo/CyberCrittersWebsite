@@ -508,7 +508,7 @@ const Stage = {
             this.overEl.classList.add('on');
             return null;
         }
-        this._dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        this._dpr = Math.min(window.devicePixelRatio || 1, 2);
         rd.setPixelRatio(this._dpr);
         rd.shadowMap.enabled = false;              // the room owns the shadow budget
         if ('outputColorSpace' in rd) rd.outputColorSpace = THREE.SRGBColorSpace;

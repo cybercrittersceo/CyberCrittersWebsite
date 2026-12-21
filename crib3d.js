@@ -20,7 +20,7 @@ import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 // ---------------------------------------------------------------
 const QUALITY = {
     low:    { dpr: 1.0,  shadows: false, shadowMap: 512,  env: true,  aniso: 2,  spin: true },
-    medium: { dpr: 1.15, shadows: true,  shadowMap: 1024, env: true,  aniso: 4,  spin: true },
+    medium: { dpr: 1.35, shadows: true,  shadowMap: 1024, env: true,  aniso: 4,  spin: true },
     high:   { dpr: 1.5,  shadows: true,  shadowMap: 1024, env: true,  aniso: 8,  spin: true },
     ultra:  { dpr: 2.0,  shadows: true,  shadowMap: 2048, env: true,  aniso: 16, spin: true }
 };

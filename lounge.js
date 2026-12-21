@@ -1936,7 +1936,7 @@ const ClawGame = {
         this.lastTs = performance.now();
         const tick = (ts) => {
             const w = document.getElementById(this.id);
-            if (!w || w.classList.contains('hidden')) { this.raf = null; return; }
+            if (!w || w.classList.contains('hidden')) { this.raf = null; if (this._clearTouchInputs) this._clearTouchInputs(); return; }
             const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
             this.lastTs = ts;
             this.step(dt);
@@ -3586,6 +3586,7 @@ const CritterSmash = {
         svg.appendChild(mkLine('START', 136));
         startBtn.appendChild(svg);
         startBtn.addEventListener('click', () => this.startMatch());
+        startBtn.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') { e.preventDefault(); this.startMatch(); } });
         const startHint = el('div', 'font-pixel text-[7px] sm:text-[8px] text-cyan-200/90', 'PICK FIGHTER · STAGE · DIFFICULTY — THEN CLICK OR PRESS ENTER / SPACE');
         startOv.appendChild(startBtn);
         startOv.appendChild(startMeta);
@@ -3628,42 +3629,158 @@ const CritterSmash = {
         keysBar.appendChild(resetKeysBtn);
         b.appendChild(keysBar);
 
-        // Compact mobile touch pad
-        const isTouch = (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        // Multi-touch neon arcade controls for mobile / coarse-pointer devices
+        const isTouch = (typeof window !== 'undefined' && window.matchMedia &&
+            window.matchMedia('(pointer: coarse), (hover: none), (max-width: 820px)').matches);
         this.touchOpen = !!isTouch;
-        const pad = el('div', 'mob-game-pad smash-touch-pad flex flex-wrap gap-2 items-center justify-between bg-[#080f20] border border-cyan-500/40 rounded-lg p-2' + (this.touchOpen ? '' : ' hidden'));
+        const pad = el('div', 'mob-game-pad smash-touch-pad smash-touch-deck' + (this.touchOpen ? '' : ' hidden'));
+        pad.setAttribute('aria-label', 'Touch controls');
         this.touchPadEl = pad;
-        const stick = el('div', 'relative w-[76px] h-[76px] rounded-full bg-[#040814] border-2 border-[#00f3ff] flex items-center justify-center select-none touch-none');
-        const knob = el('div', 'w-[30px] h-[30px] rounded-full bg-[#00f3ff]/30 border-2 border-[#00f3ff]');
-        stick.appendChild(knob);
-        const moveStick = (cx, cy) => {
-            const r = stick.getBoundingClientRect();
-            const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-            const m = Math.min(22, Math.hypot(dx, dy));
-            const a = Math.atan2(dy, dx);
-            knob.style.transform = `translate(${Math.cos(a) * m}px,${Math.sin(a) * m}px)`;
-            this.keys.left = dx < -12; this.keys.right = dx > 12;
-            if (dy < -18 && this.p1 && this.p1.onGround) this.tryJump(this.p1);
+        this._activePointers = new Map();
+        this._clearTouchInputs = () => {
+            if (this._activePointers) this._activePointers.clear();
+            this.keys.left = false;
+            this.keys.right = false;
+            this.keys.down = false;
+            this.keys.shield = false;
+            pad.querySelectorAll('.is-pressed').forEach(n => n.classList.remove('is-pressed'));
         };
-        const resetStick = () => { knob.style.transform = ''; this.keys.left = false; this.keys.right = false; };
-        stick.addEventListener('pointerdown', e => { stick.setPointerCapture(e.pointerId); moveStick(e.clientX, e.clientY); });
-        stick.addEventListener('pointermove', e => { if (e.buttons) moveStick(e.clientX, e.clientY); });
-        stick.addEventListener('pointerup', resetStick);
-        stick.addEventListener('pointercancel', resetStick);
-        pad.appendChild(stick);
 
-        const acts = el('div', 'grid grid-cols-2 gap-1.5');
-        const mkAct = (txt, cls, fn) => {
-            const ab = el('button', 'px-3 py-1.5 rounded font-pixel text-[8px] border ' + cls, txt);
-            ab.addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
+        const syncMoveFromPointers = () => {
+            let l = false, r = false, d = false, sh = false;
+            this._activePointers.forEach(act => {
+                if (act === 'left') l = true;
+                else if (act === 'right') r = true;
+                else if (act === 'down') d = true;
+                else if (act === 'shield') sh = true;
+            });
+            this.keys.left = l;
+            this.keys.right = r;
+            this.keys.down = d;
+            this.keys.shield = sh;
+            const map = { left: btnLeft, right: btnRight, down: btnDown, shield: btnShield };
+            Object.keys(map).forEach(k => map[k] && map[k].classList.toggle('is-pressed', !!this.keys[k]));
+        };
+
+        // Left: Multi-touch D-pad with smooth thumb-slide between Left / Right / Up / Down
+        const dpad = el('div', 'smash-dpad');
+        const mkDir = (txt, cls, dir, aria) => {
+            const db = el('button', 'smash-tbtn smash-tbtn-dir ' + cls, txt);
+            db.type = 'button';
+            db.setAttribute('data-sm-dir', dir);
+            db.setAttribute('aria-label', aria);
+            return db;
+        };
+        const btnUp = mkDir('▲', 'smash-dpad-up', 'up', 'Jump');
+        const btnLeft = mkDir('◄', 'smash-dpad-left', 'left', 'Move Left');
+        const btnRight = mkDir('►', 'smash-dpad-right', 'right', 'Move Right');
+        const btnDown = mkDir('▼', 'smash-dpad-down', 'down', 'Drop or Fast-Fall');
+        dpad.appendChild(btnUp);
+        dpad.appendChild(btnLeft);
+        dpad.appendChild(btnRight);
+        dpad.appendChild(btnDown);
+
+        const resolveDirAt = (clientX, clientY) => {
+            const target = document.elementFromPoint(clientX, clientY);
+            const btn = target && target.closest ? target.closest('[data-sm-dir]') : null;
+            if (btn) return btn.getAttribute('data-sm-dir');
+            const rc = dpad.getBoundingClientRect();
+            const dx = clientX - (rc.left + rc.width / 2);
+            const dy = clientY - (rc.top + rc.height / 2);
+            if (Math.hypot(dx, dy) < 12) return null;
+            if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? 'left' : 'right';
+            return dy < 0 ? 'up' : 'down';
+        };
+        const onDpadPointer = (e) => {
+            e.preventDefault();
+            const prev = this._activePointers.get(e.pointerId);
+            const dir = resolveDirAt(e.clientX, e.clientY);
+            if (dir === 'up') {
+                if (prev !== 'up') {
+                    this._activePointers.set(e.pointerId, 'up');
+                    btnUp.classList.add('is-pressed');
+                    if (this.matchState === 'title') this.startMatch();
+                    else if (this.p1) this.tryJump(this.p1);
+                }
+            } else if (dir) {
+                if (prev === 'up') btnUp.classList.remove('is-pressed');
+                this._activePointers.set(e.pointerId, dir);
+            } else {
+                if (prev === 'up') btnUp.classList.remove('is-pressed');
+                this._activePointers.delete(e.pointerId);
+            }
+            syncMoveFromPointers();
+        };
+        const onDpadRelease = (e) => {
+            const prev = this._activePointers.get(e.pointerId);
+            if (prev === 'up') btnUp.classList.remove('is-pressed');
+            this._activePointers.delete(e.pointerId);
+            syncMoveFromPointers();
+        };
+        dpad.addEventListener('pointerdown', (e) => {
+            try { dpad.setPointerCapture(e.pointerId); } catch (_) {}
+            onDpadPointer(e);
+        });
+        dpad.addEventListener('pointermove', (e) => {
+            if (this._activePointers.has(e.pointerId)) onDpadPointer(e);
+        });
+        dpad.addEventListener('pointerup', onDpadRelease);
+        dpad.addEventListener('pointercancel', onDpadRelease);
+        dpad.addEventListener('lostpointercapture', onDpadRelease);
+        dpad.addEventListener('contextmenu', e => e.preventDefault());
+        pad.appendChild(dpad);
+
+        // Right: Color-coded neon arcade action buttons (multi-touch safe)
+        const acts = el('div', 'smash-acts');
+        const mkAct = (txt, cls, aria, onDown, holdKey) => {
+            const ab = el('button', 'smash-tbtn smash-tbtn-act ' + cls, txt);
+            ab.type = 'button';
+            ab.setAttribute('aria-label', aria);
+            ab.addEventListener('pointerdown', e => {
+                e.preventDefault();
+                e.stopPropagation();
+                try { ab.setPointerCapture(e.pointerId); } catch (_) {}
+                ab.classList.add('is-pressed');
+                if (holdKey) {
+                    this._activePointers.set(e.pointerId, holdKey);
+                    syncMoveFromPointers();
+                } else {
+                    if (this.matchState === 'title') this.startMatch();
+                    else onDown();
+                }
+            });
+            const rel = (e) => {
+                ab.classList.remove('is-pressed');
+                if (holdKey) {
+                    this._activePointers.delete(e.pointerId);
+                    syncMoveFromPointers();
+                }
+            };
+            ab.addEventListener('pointerup', rel);
+            ab.addEventListener('pointercancel', rel);
+            ab.addEventListener('lostpointercapture', rel);
+            ab.addEventListener('contextmenu', e => e.preventDefault());
             return ab;
         };
-        acts.appendChild(mkAct('▲ JUMP', 'bg-cyan-500/20 border-cyan-400 text-cyan-200', () => this.tryJump(this.p1)));
-        acts.appendChild(mkAct('A · JAB', 'bg-lime-500/20 border-lime-400 text-lime-200', () => this.attack(this.p1, this.cpu, 'jab')));
-        acts.appendChild(mkAct('B · SMASH', 'bg-pink-500/20 border-pink-400 text-pink-200', () => this.attack(this.p1, this.cpu, 'smash')));
-        acts.appendChild(mkAct('★ SPEC/ULT', 'bg-amber-500/20 border-amber-400 text-amber-200', () => this.doSpecial(this.p1, this.cpu)));
+        acts.appendChild(mkAct('JAB', 'smash-btn-jab', 'Jab combo', () => this.attack(this.p1, this.cpu, 'jab')));
+        acts.appendChild(mkAct('SMASH', 'smash-btn-smash', 'Smash attack', () => this.attack(this.p1, this.cpu, 'smash')));
+        acts.appendChild(mkAct('SPEC', 'smash-btn-spec', 'Special or Ultimate', () => {
+            if (this.p1 && !this.p1.onGround && this.p1.y > 228) this.upSpecial(this.p1);
+            else this.doSpecial(this.p1, this.cpu);
+        }));
+        const btnShield = mkAct('SHIELD', 'smash-btn-shield', 'Hold to Shield', null, 'shield');
+        acts.appendChild(btnShield);
         pad.appendChild(acts);
         b.appendChild(pad);
+
+        // Ensure stuck touch/keyboard state clears automatically on blur, tab hide, or cancel
+        if (!this._globalClearBound) {
+            this._globalClearBound = true;
+            window.addEventListener('blur', () => { if (this._clearTouchInputs) this._clearTouchInputs(); });
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden && this._clearTouchInputs) this._clearTouchInputs();
+            });
+        }
 
         const msg = el('div', 'font-pixel text-[8px] text-[#39ff14] min-h-[16px]', '');
         this.msgEl = msg;
