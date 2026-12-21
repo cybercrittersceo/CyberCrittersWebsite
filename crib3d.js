@@ -118,6 +118,8 @@ function hideLoader() {
 // ---------------------------------------------------------------
 // Renderer / camera / controls
 // ---------------------------------------------------------------
+let webglContextLost = false;
+
 function initRenderer() {
     const q = QUALITY[crib3d.quality];
 
@@ -136,7 +138,7 @@ function initRenderer() {
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.background = '#07040e';
     renderer.domElement.style.touchAction = 'none';
-    let webglContextLost = false;
+    webglContextLost = false;
     renderer.setClearColor(0x0b0716, 1);
     renderer.domElement.addEventListener('webglcontextlost', function (ev) {
         ev.preventDefault();
@@ -7970,7 +7972,7 @@ function buildLoungeAttractions() {
     buildHoloPedestal();
     buildClawMachine();
     buildGameCubeStation();
-    buildCyberCrtTv();
+    try { buildCyberCrtTv(); } catch (err) { console.error('[crib3d] buildCyberCrtTv failed:', err); }
     buildKingOfRedLions();
     buildLoungeDisplay();
     buildTrophyDisplays();
@@ -13668,7 +13670,9 @@ function animate() {
     let pcOverlay = null;
     let arcadeOverlay = null;
 
+    let lastAnimErrAt = 0;
     renderer.setAnimationLoop(function () {
+        try {
         // Pause completely when the browser tab is hidden (0% background GPU/CPU!)
         if (document.hidden || webglContextLost) {
             clock.getDelta();
@@ -13783,6 +13787,13 @@ function animate() {
         }
 
         renderer.render(scene, camera);
+        } catch (err) {
+            const nowErr = Date.now();
+            if (nowErr - lastAnimErrAt > 2000) {
+                lastAnimErrAt = nowErr;
+                console.error('[crib3d] animate frame error:', err);
+            }
+        }
     });
 }
 
