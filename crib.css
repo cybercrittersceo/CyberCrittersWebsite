@@ -2758,3 +2758,33 @@ body.a3d-open #crib3d canvas{cursor:default;}
     object-fit: contain !important;
     margin: 0 auto !important;
 }
+
+/* === CritterOS Recycle Bin / Folder Drop-Target Glow === */
+.pc-ico.drop {
+    outline: 2px solid #ff2d95 !important;
+    background: rgba(255, 45, 149, 0.24) !important;
+    box-shadow: 0 0 18px rgba(255, 45, 149, 0.55) !important;
+    transform: scale(1.06);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+/* === Critter Smash Locked Fighter Buttons & Click-to-Rebind Pills === */
+[data-sm-f].is-locked {
+    opacity: 0.42 !important;
+    cursor: not-allowed !important;
+    filter: grayscale(0.5);
+}
+.smash-keybind-btn {
+    cursor: pointer;
+    transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+.smash-keybind-btn:hover {
+    border-color: #00f3ff !important;
+    background: #1a3154 !important;
+}
+.smash-keybind-btn.is-listening {
+    border-color: #facc15 !important;
+    background: rgba(250, 204, 21, 0.22) !important;
+    color: #facc15 !important;
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+}

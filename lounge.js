@@ -2366,7 +2366,24 @@ const CyberNewsGlobe = {
         cv.width = 480; cv.height = 148;
         cv.className = 'w-full rounded border-2 border-[#00f3ff] bg-[#040c18] block';
         this.cv = cv; this.ctx = cv.getContext('2d');
-        b.appendChild(cv);
+        const arenaWrap = el('div', 'relative w-full');
+        arenaWrap.appendChild(cv);
+        const startOv = el('div', 'absolute inset-0 flex flex-col items-center justify-center gap-2.5 rounded bg-[#050816]/72 border-2 border-[#00f3ff]/80 backdrop-blur-[1px] z-10 p-3 text-center');
+        const startTitle = el('div', 'font-pixel text-[14px] sm:text-[16px] text-[#00f3ff]', 'CRITTER SMASH MELEE');
+        const startMeta = el('div', 'font-silk text-[10px] text-[#facc15]', '');
+        const startBtn = el('button', 'y2k-btn px-5 py-2 rounded font-pixel text-[11px] bg-[#00f3ff]/20 border-2 border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black shadow-[0_0_16px_rgba(57,255,20,0.45)] cursor-pointer', '▶ START MATCH');
+        startBtn.setAttribute('data-smash-start', '');
+        startBtn.addEventListener('click', () => this.startMatch());
+        const startHint = el('div', 'font-pixel text-[7px] text-cyan-200/80', 'Pick fighter, stage & difficulty above — or press ENTER / SPACE');
+        startOv.appendChild(startTitle);
+        startOv.appendChild(startMeta);
+        startOv.appendChild(startBtn);
+        startOv.appendChild(startHint);
+        this.startOverlayEl = startOv;
+        this.startMetaEl = startMeta;
+        this.startBtnEl = startBtn;
+        arenaWrap.appendChild(startOv);
+        b.appendChild(arenaWrap);
 
         // Region filter pills + live refresh bar
         const bar = el('div', 'flex flex-wrap items-center justify-between gap-1.5');
@@ -3046,7 +3063,14 @@ const CritterSmash = {
     id: 'win-smash',
     cv: null, ctx: null, raf: null, lastTs: 0, clock: 0,
     rosterIdx: 0, stageIdx: 0, diffKey: 'NORMAL', muted: false, paused: false, touchOpen: false,
-    isMax: false,
+    isMax: false, matchState: 'title', listeningAction: null,
+    keybinds: null, keybindEls: {}, startOverlayEl: null, startBtnEl: null, startMetaEl: null,
+    DEFAULT_KEYS: {
+        left: 'a', right: 'd', jump: 'w', drop: 's',
+        jab: 'j', smash: 'k', special: 'l', shield: 'u',
+        pause: 'p', rematch: 'r'
+    },
+    KEYS_STORAGE_KEY: 'critterSmashKeybinds_v1',
     keys: {}, p1: null, cpu: null,
     fx: [], rings: [], projs: [], orbs: [], items: [], coreItems: [],
     orbTimer: 6.0, itemTimer: 3.8, coreTimer: 16.0,
@@ -3112,6 +3136,94 @@ const CritterSmash = {
         }
     },
 
+    loadKeybinds() {
+        const base = Object.assign({}, this.DEFAULT_KEYS);
+        try {
+            if (typeof localStorage !== 'undefined') {
+                const raw = localStorage.getItem(this.KEYS_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                        Object.keys(base).forEach(act => {
+                            const v = parsed[act];
+                            if (typeof v === 'string' && v.length > 0 && v.length <= 16) base[act] = v.toLowerCase();
+                        });
+                    }
+                }
+            }
+        } catch (_) {}
+        this.keybinds = base;
+        return base;
+    },
+
+    saveKeybinds() {
+        try {
+            if (typeof localStorage !== 'undefined' && this.keybinds) {
+                localStorage.setItem(this.KEYS_STORAGE_KEY, JSON.stringify(this.keybinds));
+            }
+        } catch (_) {}
+    },
+
+    resetKeybinds() {
+        this.keybinds = Object.assign({}, this.DEFAULT_KEYS);
+        this.listeningAction = null;
+        this.saveKeybinds();
+        this.syncKeybindUI();
+        this.say('Controls reset to defaults.');
+    },
+
+    formatKey(k) {
+        if (!k) return '?';
+        if (k === ' ') return 'SPACE';
+        if (k.startsWith('arrow')) return k.slice(5).toUpperCase();
+        return k.toUpperCase();
+    },
+
+    syncKeybindUI() {
+        if (!this.keybinds) this.loadKeybinds();
+        Object.keys(this.keybindEls || {}).forEach(act => {
+            const bt = this.keybindEls[act];
+            if (!bt) return;
+            const listening = this.listeningAction === act;
+            bt.textContent = listening ? 'PRESS KEY...' : this.formatKey(this.keybinds[act]);
+            bt.classList.toggle('is-listening', listening);
+        });
+    },
+
+    syncStartOverlay() {
+        if (!this.startOverlayEl) return;
+        const show = (this.matchState === 'title');
+        this.startOverlayEl.classList.toggle('hidden', !show);
+        if (show && this.startMetaEl && this.p1 && this.cpu) {
+            const st = SMASH_STAGES[this.stageIdx];
+            this.startMetaEl.textContent =
+                this.p1.spec.icon + ' ' + this.p1.spec.name + '  VS  ' +
+                this.cpu.spec.icon + ' ' + this.cpu.spec.name +
+                '  ·  ' + st.name + '  [' + this.diffKey + ']';
+        }
+    },
+
+    startMatch() {
+        if (this.matchState === 'playing') return;
+        this.matchState = 'playing';
+        this.paused = false;
+        this.keys = {};
+        this.syncSelectors();
+        this.syncStartOverlay();
+        host.sfx('click');
+        this.say('FIGHT! ' + this.p1.spec.name + ' vs ' + this.cpu.spec.name + ' — ' + SMASH_STAGES[this.stageIdx].name + ' [' + this.diffKey + ']');
+    },
+
+    returnToSetup() {
+        this.matchState = 'title';
+        this.paused = false;
+        this.keys = {};
+        this.resetMatch(true);
+        this.syncSelectors();
+        this.syncStartOverlay();
+        this.say('Select Fighter, Stage & Difficulty — then press START MATCH!');
+    },
+
     build() {
         const win = makeWindow(this.id, '💥', 'CRITTER_SMASH_MELEE.EXE',
                                'top-6 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[600px]');
@@ -3163,30 +3275,43 @@ const CritterSmash = {
             const bt = el('button', 'y2k-btn px-1.5 py-0.5 rounded font-silk text-[7px]', f.icon + ' ' + f.name);
             bt.setAttribute('data-sm-f', String(idx));
             bt.setAttribute('title', f.spec + ' | ULT: ' + f.ult);
-            bt.addEventListener('click', () => { this.rosterIdx = idx; host.sfx('click'); this.resetMatch(); });
+            bt.addEventListener('click', () => {
+                if (this.matchState === 'playing') {
+                    this.say('Fighter locked during active match! Click SETUP to change fighter.');
+                    return;
+                }
+                this.rosterIdx = idx; host.sfx('click'); this.resetMatch(true);
+            });
             fBtns.appendChild(bt);
         });
         b.appendChild(fBtns);
 
-        // Stage, Difficulty, Sound, Pause, Touch, Rematch bar
-        const ctrlRow = el('div', 'flex flex-wrap gap-1 items-center justify-between');
-        const leftCtrl = el('div', 'flex flex-wrap gap-1 items-center');
+        // Dedicated Stage Row (never shares a line with Difficulty!)
+        const stageRow = el('div', 'flex flex-wrap gap-1 items-center w-full');
+        stageRow.setAttribute('data-sm-stage-row', '');
         SMASH_STAGES.forEach((st, si) => {
             const sb = el('button', 'y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px]', st.name);
             sb.setAttribute('data-sm-st', String(si));
-            sb.addEventListener('click', () => { this.stageIdx = si; host.sfx('click'); this.resetMatch(); });
-            leftCtrl.appendChild(sb);
+            sb.addEventListener('click', () => { this.stageIdx = si; host.sfx('click'); this.resetMatch(this.matchState === 'title'); });
+            stageRow.appendChild(sb);
         });
-        const diffSel = el('div', 'flex flex-wrap gap-0.5');
+        b.appendChild(stageRow);
+
+        // Dedicated Difficulty + Utility Row underneath Stages
+        const diffCtrlRow = el('div', 'flex flex-wrap gap-1 items-center justify-between w-full');
+        const diffSel = el('div', 'flex flex-wrap gap-0.5 items-center');
+        diffSel.setAttribute('data-sm-diff-row', '');
         ['VERY EASY', 'EASY', 'NORMAL', 'HARD', 'INSANE'].forEach(dk => {
             const db = el('button', 'y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px]', dk);
             db.setAttribute('data-sm-df', dk);
-            db.addEventListener('click', () => { this.diffKey = dk; host.sfx('click'); this.syncSelectors(); this.say('CPU Difficulty set to ' + dk + '.'); });
+            db.addEventListener('click', () => {
+                this.diffKey = dk; host.sfx('click'); this.syncSelectors(); this.syncStartOverlay();
+                this.say('CPU Difficulty set to ' + dk + '.');
+            });
             diffSel.appendChild(db);
         });
-        leftCtrl.appendChild(diffSel);
 
-        const rightCtrl = el('div', 'flex gap-1 items-center');
+        const rightCtrl = el('div', 'flex flex-wrap gap-1 items-center');
         const muteBt = btn('🔊', 'border-cyan-400 text-cyan-300 text-[8px] py-0.5 px-1.5');
         muteBt.setAttribute('title', 'Toggle Sound');
         muteBt.addEventListener('click', () => { this.muted = !this.muted; muteBt.textContent = this.muted ? '🔇' : '🔊'; });
@@ -3199,11 +3324,14 @@ const CritterSmash = {
             this.touchOpen = !this.touchOpen;
             if (this.touchPadEl) this.touchPadEl.classList.toggle('hidden', !this.touchOpen);
         });
+        const setupBt = btn('⚙ SETUP', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[7px] py-0.5 px-2');
+        setupBt.setAttribute('title', 'Return to pre-match setup to change fighter');
+        setupBt.addEventListener('click', () => { host.sfx('click'); this.returnToSetup(); });
         const rst = btn('↻ REMATCH', 'border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[7px] py-0.5 px-2');
-        rst.addEventListener('click', () => { host.sfx('click'); this.resetMatch(); });
-        rightCtrl.appendChild(muteBt); rightCtrl.appendChild(pauseBt); rightCtrl.appendChild(touchBt); rightCtrl.appendChild(rst);
-        ctrlRow.appendChild(leftCtrl); ctrlRow.appendChild(rightCtrl);
-        b.appendChild(ctrlRow);
+        rst.addEventListener('click', () => { host.sfx('click'); this.resetMatch(false); });
+        rightCtrl.appendChild(muteBt); rightCtrl.appendChild(pauseBt); rightCtrl.appendChild(touchBt); rightCtrl.appendChild(setupBt); rightCtrl.appendChild(rst);
+        diffCtrlRow.appendChild(diffSel); diffCtrlRow.appendChild(rightCtrl);
+        b.appendChild(diffCtrlRow);
 
         // Safe-DOM HUD strip
         const hud = el('div', 'bg-[#070f1e] border border-[#ff00a0]/60 rounded px-2.5 py-1.5 font-pixel text-[8px] text-[#e2e8f0] flex flex-wrap justify-between items-center gap-2');
@@ -3219,19 +3347,36 @@ const CritterSmash = {
         this.cv = cv; this.ctx = cv.getContext('2d');
         b.appendChild(cv);
 
-        // Compact desktop keycap legend bar
+        // Click-to-Rebind Keycap Legend Bar (persisted in localStorage)
+        this.loadKeybinds();
+        this.keybindEls = {};
         const keysBar = el('div', 'flex flex-wrap gap-x-2 gap-y-1 items-center justify-center bg-[#060d1c] border border-cyan-500/30 rounded px-2 py-1 font-pixel text-[7px] text-cyan-200');
         [
-            ['A/D ◀▶', 'Move'], ['W/▲/Space', 'Jump×2'], ['S/▼', 'Drop'],
-            ['J/Z', 'Jab×3'], ['K/X', 'Smash'], ['L/C', 'Special/ULT'],
-            ['Shift/↑L', 'Up-B'], ['U/E', 'Shield'], ['P', 'Pause'], ['R', 'Rematch']
-        ].forEach(pair => {
+            ['left', 'Left'], ['right', 'Right'], ['jump', 'Jump'], ['drop', 'Drop'],
+            ['jab', 'Jab×3'], ['smash', 'Smash'], ['special', 'Spec/ULT'],
+            ['shield', 'Shield'], ['pause', 'Pause'], ['rematch', 'Rematch']
+        ].forEach(([act, label]) => {
             const chip = el('span', 'inline-flex items-center gap-1');
-            const cap = el('span', 'px-1 py-0.5 rounded bg-[#13223b] border border-cyan-400/50 text-[#39ff14]', pair[0]);
-            const lbl = el('span', 'text-slate-300', pair[1]);
+            const cap = el('button', 'smash-keybind-btn px-1 py-0.5 rounded bg-[#13223b] border border-cyan-400/50 text-[#39ff14]', this.formatKey(this.keybinds[act]));
+            cap.type = 'button';
+            cap.setAttribute('data-sm-bind', act);
+            cap.title = 'Click to rebind ' + label;
+            cap.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.listeningAction = (this.listeningAction === act) ? null : act;
+                this.syncKeybindUI();
+                this.say(this.listeningAction ? 'Press any key to bind ' + label + ' (Esc to cancel)...' : 'Rebind cancelled.');
+            });
+            this.keybindEls[act] = cap;
+            const lbl = el('span', 'text-slate-300', label);
             chip.appendChild(cap); chip.appendChild(lbl);
             keysBar.appendChild(chip);
         });
+        const resetKeysBtn = el('button', 'y2k-btn px-1.5 py-0.5 rounded border border-amber-400/70 text-amber-300 text-[7px]', 'Reset Keys');
+        resetKeysBtn.type = 'button';
+        resetKeysBtn.setAttribute('data-sm-reset-keys', '');
+        resetKeysBtn.addEventListener('click', (e) => { e.stopPropagation(); this.resetKeybinds(); });
+        keysBar.appendChild(resetKeysBtn);
         b.appendChild(keysBar);
 
         // Compact mobile touch pad
@@ -3275,14 +3420,22 @@ const CritterSmash = {
         this.msgEl = msg;
         b.appendChild(msg);
 
-        this.resetMatch();
+        this.resetMatch(true);
         return win;
     },
 
     syncSelectors() {
+        const locked = (this.matchState === 'playing');
         document.querySelectorAll('[data-sm-f]').forEach(b => {
             const on = Number(b.getAttribute('data-sm-f')) === this.rosterIdx;
             b.style.borderColor = on ? '#00f3ff' : ''; b.style.color = on ? '#00f3ff' : '';
+            b.classList.toggle('is-locked', locked && !on);
+            b.disabled = locked;
+            if (locked) b.setAttribute('title', 'Locked during match — click SETUP to change fighter');
+            else {
+                const fi = SMASH_FIGHTERS[Number(b.getAttribute('data-sm-f'))];
+                if (fi) b.setAttribute('title', fi.spec + ' | ULT: ' + fi.ult);
+            }
         });
         document.querySelectorAll('[data-sm-st]').forEach(b => {
             const on = Number(b.getAttribute('data-sm-st')) === this.stageIdx;
@@ -3305,7 +3458,9 @@ const CritterSmash = {
         };
     },
 
-    resetMatch() {
+    resetMatch(stayOnTitle) {
+        if (stayOnTitle === true) this.matchState = 'title';
+        else if (stayOnTitle === false) this.matchState = 'playing';
         const pSpec = SMASH_FIGHTERS[this.rosterIdx];
         const cSpec = SMASH_FIGHTERS[(this.rosterIdx + 3) % SMASH_FIGHTERS.length];
         this.p1 = this.makeFighter(pSpec, 155, 1, false);
@@ -3317,7 +3472,10 @@ const CritterSmash = {
         this.winner = null; this.hitstop = 0; this.shake = 0;
         this.combo = 0; this.comboTimer = 0; this.paused = false;
         this.syncSelectors();
-        this.say('GO! ' + pSpec.name + ' [SP: ' + pSpec.spec + ' | ULT: ' + pSpec.ult + '] vs ' + cSpec.name + ' — ' + SMASH_STAGES[this.stageIdx].name + ' [' + this.diffKey + ']');
+        this.syncStartOverlay();
+        this.say(this.matchState === 'title'
+            ? 'SETUP: ' + pSpec.name + ' vs ' + cSpec.name + ' — Press START MATCH when ready!'
+            : 'GO! ' + pSpec.name + ' [SP: ' + pSpec.spec + ' | ULT: ' + pSpec.ult + '] vs ' + cSpec.name + ' — ' + SMASH_STAGES[this.stageIdx].name + ' [' + this.diffKey + ']');
         this.updateHud();
     },
 
@@ -3670,7 +3828,7 @@ const CritterSmash = {
 
     step(dt) {
         this.clock += dt;
-        if (this.paused) return;
+        if (this.paused || this.matchState === 'title') return;
         this.shake = Math.max(0, this.shake - dt * 28);
         if (this.ultBannerTimer > 0) this.ultBannerTimer = Math.max(0, this.ultBannerTimer - dt);
         if (this.ultFlash > 0) this.ultFlash = Math.max(0, this.ultFlash - dt);
@@ -4507,33 +4665,68 @@ const CritterSmash = {
     },
 
     bindKeys() {
+        if (!this.keybinds) this.loadKeybinds();
         if (this.keyDownFn) return;
         this.keyDownFn = (e) => {
             const w = document.getElementById(this.id);
             if (!w || w.classList.contains('hidden')) return;
             const k = e.key.toLowerCase();
+            // Handle click-to-rebind capture cleanly
+            if (this.listeningAction) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (k === 'escape') {
+                    this.listeningAction = null;
+                    this.syncKeybindUI();
+                    this.say('Rebind cancelled.');
+                    return;
+                }
+                const targetAct = this.listeningAction;
+                const prevKey = this.keybinds[targetAct];
+                // Swap duplicate keys if another action already used this key
+                Object.keys(this.keybinds).forEach(otherAct => {
+                    if (otherAct !== targetAct && this.keybinds[otherAct] === k) {
+                        this.keybinds[otherAct] = prevKey;
+                    }
+                });
+                this.keybinds[targetAct] = k;
+                this.listeningAction = null;
+                this.saveKeybinds();
+                this.syncKeybindUI();
+                this.say('Bound ' + targetAct.toUpperCase() + ' to ' + this.formatKey(k) + '!');
+                return;
+            }
+            if (this.matchState === 'title') {
+                if (k === 'enter' || k === ' ') {
+                    e.preventDefault();
+                    this.startMatch();
+                }
+                return;
+            }
             if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault();
-            if (k === 'arrowleft' || k === 'a') this.keys.left = true;
-            if (k === 'arrowright' || k === 'd') this.keys.right = true;
-            if (k === 'arrowdown' || k === 's') this.keys.down = true;
-            if (k === 'u' || k === 'e') this.keys.shield = true;
-            if ((k === 'arrowup' || k === 'w' || k === ' ') && !e.repeat) this.tryJump(this.p1);
-            if ((k === 'j' || k === 'z') && !e.repeat) this.attack(this.p1, this.cpu, 'jab');
-            if ((k === 'k' || k === 'x') && !e.repeat) this.attack(this.p1, this.cpu, 'smash');
-            if ((k === 'l' || k === 'c') && !e.repeat) {
+            const kb = this.keybinds;
+            if (k === kb.left || k === 'arrowleft') this.keys.left = true;
+            if (k === kb.right || k === 'arrowright') this.keys.right = true;
+            if (k === kb.drop || k === 'arrowdown') this.keys.down = true;
+            if (k === kb.shield || k === 'e') this.keys.shield = true;
+            if ((k === kb.jump || k === 'arrowup' || k === ' ') && !e.repeat) this.tryJump(this.p1);
+            if ((k === kb.jab || k === 'z') && !e.repeat) this.attack(this.p1, this.cpu, 'jab');
+            if ((k === kb.smash || k === 'x') && !e.repeat) this.attack(this.p1, this.cpu, 'smash');
+            if ((k === kb.special || k === 'c') && !e.repeat) {
                 if (e.shiftKey || (this.p1 && this.p1.y > 228)) this.upSpecial(this.p1);
                 else this.doSpecial(this.p1, this.cpu);
             }
             if (k === 'shift' && !e.repeat && this.p1 && !this.p1.onGround) this.upSpecial(this.p1);
-            if (k === 'p' && !e.repeat) this.togglePause();
-            if (k === 'r' && !e.repeat) this.resetMatch();
+            if (k === kb.pause && !e.repeat) this.togglePause();
+            if (k === kb.rematch && !e.repeat) this.resetMatch(false);
         };
         this.keyUpFn = (e) => {
             const k = e.key.toLowerCase();
-            if (k === 'arrowleft' || k === 'a') this.keys.left = false;
-            if (k === 'arrowright' || k === 'd') this.keys.right = false;
-            if (k === 'arrowdown' || k === 's') this.keys.down = false;
-            if (k === 'u' || k === 'e') this.keys.shield = false;
+            const kb = this.keybinds || this.DEFAULT_KEYS;
+            if (k === kb.left || k === 'arrowleft') this.keys.left = false;
+            if (k === kb.right || k === 'arrowright') this.keys.right = false;
+            if (k === kb.drop || k === 'arrowdown') this.keys.down = false;
+            if (k === kb.shield || k === 'e') this.keys.shield = false;
         };
         window.addEventListener('keydown', this.keyDownFn);
         window.addEventListener('keyup', this.keyUpFn);

@@ -9361,8 +9361,8 @@ function buildCyberCrtTv() {
             tx.font = 'bold 42px "Segoe UI", Arial, sans-serif';
             tx.fillText('CYBERCRITTERS', cx, 358);
             tx.fillStyle = '#39ff14';
-            tx.font = 'bold 16px monospace';
-            tx.fillText('SECURE YOUR VICTORY', cx, 392);
+            tx.font = 'bold 15px monospace';
+            tx.fillText('Secure Your Victory / Press to Play', cx, 392);
             tx.restore();
         }
 

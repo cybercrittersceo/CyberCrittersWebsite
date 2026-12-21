@@ -3267,8 +3267,7 @@ function makeDraggable(d, n) {
                 it.el.style.left = Math.max(0, Math.min(dr.width - GRID.w, it.ox + dx)) + 'px';
                 it.el.style.top  = Math.max(0, Math.min(dr.height - GRID.h, it.oy + dy)) + 'px';
             }
-            const over = targetUnder(ev.clientX, ev.clientY, d);
-            const validOver = (over && !dragIdSet.has(over.dataset.id)) ? over : null;
+            const validOver = targetUnder(ev.clientX, ev.clientY, dragIdSet);
             if (validOver !== hoverTarget) {
                 if (hoverTarget) hoverTarget.classList.remove('drop');
                 hoverTarget = validOver;
@@ -3287,12 +3286,13 @@ function makeDraggable(d, n) {
             cleanup();
             for (const it of dragItems) it.el.classList.remove('dragging');
             if (hoverTarget) hoverTarget.classList.remove('drop');
-            const dropOn = hoverTarget ? VFS.get(hoverTarget.dataset.id) : null;
+            const finalTarget = moved ? (hoverTarget || targetUnder(ev.clientX, ev.clientY, dragIdSet)) : null;
+            const dropOn = finalTarget ? VFS.get(finalTarget.dataset.id) : null;
             hoverTarget = null;
             if (!moved) return;                          // a plain click, not a drag
 
             if (dropOn) {
-                if (dropOn.kind === 'trash' && isGroupDrag) {
+                if (dropOn.kind === 'trash') {
                     const count = tryTrashSelected(dragItems.map(it => it.id));
                     if (!count) snapBack();
                     return;
@@ -3365,15 +3365,28 @@ function makeDraggable(d, n) {
 
 let hoverTarget = null;
 /* which folder or bin icon sits under the pointer, ignoring the icon being dragged */
-function targetUnder(x, y, self) {
-    const stack = document.elementsFromPoint(x, y);
+function targetUnder(x, y, exclude) {
+    const skip = (ico) => {
+        if (!ico) return true;
+        if (exclude instanceof Set) return exclude.has(ico.dataset && ico.dataset.id);
+        return ico === exclude;
+    };
+    const stack = (document.elementsFromPoint ? document.elementsFromPoint(x, y) : []);
     for (const el of stack) {
         const ico = el.closest && el.closest('.pc-ico');
-        if (!ico || ico === self) continue;
+        if (!ico || skip(ico)) continue;
         const node = VFS.get(ico.dataset.id);
-        // A folder accepts a move; the bin accepts a delete.
         if (node && (node.kind === 'folder' || node.kind === 'trash')) return ico;
-        return null;
+    }
+    // Fallback bounding-rect hit-test so dragged group icons never block Recycle Bin drops
+    if (iconsEl && iconsEl.children) {
+        for (const ico of iconsEl.children) {
+            if (skip(ico)) continue;
+            const node = VFS.get(ico.dataset && ico.dataset.id);
+            if (!node || (node.kind !== 'folder' && node.kind !== 'trash')) continue;
+            const r = ico.getBoundingClientRect && ico.getBoundingClientRect();
+            if (r && x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 6 && y <= r.bottom + 6) return ico;
+        }
     }
     return null;
 }
