@@ -5939,15 +5939,58 @@
 (function () {
     const PC_STORE_KEY = 'cybercrittersPcSpecs_v1';
     const PC_OPTS = {
-        cpu:    [{ id: 'r7', label: 'Ryzen 7 7800X3D', w: 120, fps: 185 }, { id: 'r9', label: 'Ryzen 9 9950X3D', w: 170, fps: 235 }, { id: 'i9', label: 'Ultra 9 285K', w: 210, fps: 228 }],
-        gpu:    [{ id: '4070', label: 'RTX 4070 Super', w: 220, fps: 155 }, { id: '4080', label: 'RTX 4080 Super', w: 320, fps: 220 }, { id: '5090', label: 'RTX 5090 OC', w: 450, fps: 310 }],
-        ram:    [{ id: '16GB', label: '16GB DDR5-5600', w: 10, fps: 0 }, { id: '32GB', label: '32GB DDR5-6000', w: 18, fps: 15 }, { id: '64GB', label: '64GB DDR5-6400', w: 28, fps: 28 }],
-        ssd:    [{ id: '1tb', label: '1TB Gen4 NVMe', w: 6, fps: 0 }, { id: '2tb', label: '2TB Gen5 NVMe', w: 9, fps: 6 }, { id: '4tb', label: '4TB Gen5 RAID-0', w: 15, fps: 12 }],
-        cooler: [{ id: 'air', label: 'Dual-Tower Air', w: 8, cool: 76 }, { id: '240', label: '240mm AIO Liquid', w: 14, cool: 88 }, { id: '360', label: '360mm AIO Liquid', w: 20, cool: 98 }],
-        psu:    [{ id: '750', label: '750W 80+ Gold', cap: 750 }, { id: '1000', label: '1000W 80+ Plat', cap: 1000 }, { id: '1200', label: '1200W 80+ Tit.', cap: 1200 }],
-        rgb:    [{ id: 'rainbow', label: 'Rainbow Cycle' }, { id: 'cyan', label: 'Cyan Pulse' }, { id: 'magenta', label: 'Magenta Glow' }, { id: 'white', label: 'Stealth White' }, { id: 'off', label: 'Off' }]
+        cpu: [
+            { id: '9950x3d', label: 'AMD Ryzen 9 9950X3D', w: 170, fps: 248 },
+            { id: '9950x',   label: 'AMD Ryzen 9 9950X',   w: 170, fps: 222 },
+            { id: '9800x3d', label: 'AMD Ryzen 7 9800X3D', w: 120, fps: 240 },
+            { id: '285k',    label: 'Intel Core Ultra 9 285K', w: 210, fps: 228 },
+            { id: '265k',    label: 'Intel Core Ultra 7 265K', w: 165, fps: 205 },
+            { id: '245k',    label: 'Intel Core Ultra 5 245K', w: 125, fps: 185 }
+        ],
+        gpu: [
+            { id: '5090fe',   label: 'NVIDIA RTX 5090 Founders Ed.', w: 575, fps: 318 },
+            { id: '5090rog',  label: 'ASUS ROG Astral RTX 5090',     w: 600, fps: 332 },
+            { id: '5080msi',  label: 'MSI Suprim RTX 5080',          w: 360, fps: 256 },
+            { id: '5070aero', label: 'Gigabyte Aero RTX 5070 Ti',    w: 300, fps: 214 },
+            { id: '9070sap',  label: 'Sapphire Nitro+ RX 9070 XT',   w: 330, fps: 226 },
+            { id: '9070xfx',  label: 'XFX Mercury RX 9070 XT',       w: 320, fps: 220 }
+        ],
+        ram: [
+            { id: 'gskill64', label: 'G.Skill Trident Z5 RGB 64GB',  w: 26, fps: 26 },
+            { id: 'dom96',    label: 'Corsair Dominator Ti 96GB',    w: 32, fps: 32 },
+            { id: 'fury32',   label: 'Kingston Fury Beast 32GB',     w: 16, fps: 14 },
+            { id: 'tforce64', label: 'TeamGroup T-Force Delta 64GB', w: 24, fps: 24 }
+        ],
+        ssd: [
+            { id: 'sam2tb', label: 'Samsung 990 PRO 2TB NVMe',  w: 8,  fps: 6 },
+            { id: 'wd4tb',  label: 'WD_BLACK SN850X 4TB NVMe',  w: 11, fps: 9 },
+            { id: 'cru4tb', label: 'Crucial T705 Gen5 4TB',     w: 14, fps: 13 }
+        ],
+        cooler: [
+            { id: 'noctua',   label: 'Noctua NH-D15 G2 (Air)',         w: 8,  cool: 80 },
+            { id: 'darkrock', label: 'be quiet! Dark Rock Elite (Air)',w: 9,  cool: 79 },
+            { id: 'icue360',  label: 'Corsair iCUE Link Titan 360',    w: 20, cool: 94 },
+            { id: 'kraken',   label: 'NZXT Kraken Elite 360 (LCD)',    w: 22, cool: 95 },
+            { id: 'arctic',   label: 'ARCTIC Liquid Freezer III 240',  w: 16, cool: 89 },
+            { id: 'ekwb',     label: 'EKWB Quantum Custom Loop',       w: 28, cool: 99 }
+        ],
+        psu: [
+            { id: 'seasonic', label: 'Seasonic Prime TX-1600',      cap: 1600 },
+            { id: 'corsair',  label: 'Corsair AX1600i (1600W)',     cap: 1600 },
+            { id: 'bequiet',  label: 'be quiet! Dark Power 1300W',  cap: 1300 },
+            { id: 'evga',     label: 'EVGA SuperNOVA 1000 G7',      cap: 1000 }
+        ],
+        rgb: [
+            { id: 'rainbow', label: 'Rainbow Cycle' },
+            { id: 'cyan',    label: 'Cyan Pulse' },
+            { id: 'magenta', label: 'Magenta Glow' },
+            { id: 'white',   label: 'Stealth White' },
+            { id: 'amber',   label: 'Amber Gold' },
+            { id: 'ice',     label: 'Liquid Ice' },
+            { id: 'off',     label: 'Off' }
+        ]
     };
-    const DEF = { cpu: 'r7', gpu: '4080', ram: '32GB', ssd: '2tb', cooler: '360', psu: '1000', rgb: 'rainbow' };
+    const DEF = { cpu: '9800x3d', gpu: '5090fe', ram: 'gskill64', ssd: 'sam2tb', cooler: 'kraken', psu: 'seasonic', rgb: 'rainbow' };
     let cfg = Object.assign({}, DEF);
 
     function loadCfg() {
@@ -5969,7 +6012,7 @@
         Object.keys(map).forEach(id => {
             const sel = document.getElementById(id);
             if (!sel) return;
-            if (!sel.options.length) {
+            if (sel.options.length !== PC_OPTS[map[id]].length) { while (sel.firstChild) sel.removeChild(sel.firstChild);
                 PC_OPTS[map[id]].forEach(o => {
                     const opt = document.createElement('option');
                     opt.value = o.id; opt.textContent = o.label;

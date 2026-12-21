@@ -3067,14 +3067,30 @@ body.a3d-open #crib3d canvas{cursor:default;}
     margin: 0 auto !important;
     object-fit: contain !important;
 }
-#win-smash.is-max .smash-start-overlay,
-#win-smash:fullscreen .smash-start-overlay,
-#win-smash:-webkit-full-screen .smash-start-overlay {
+#win-smash.is-max .smash-start-overlay:not([hidden]):not(.hidden):not(.is-hidden),
+#win-smash:fullscreen .smash-start-overlay:not([hidden]):not(.hidden):not(.is-hidden),
+#win-smash:-webkit-full-screen .smash-start-overlay:not([hidden]):not(.hidden):not(.is-hidden) {
     position: absolute !important;
     inset: 0 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
+}
+#win-smash .smash-start-overlay[hidden],
+#win-smash .smash-start-overlay.hidden,
+#win-smash .smash-start-overlay.is-hidden,
+#win-smash.is-max .smash-start-overlay[hidden],
+#win-smash:fullscreen .smash-start-overlay[hidden],
+#win-smash:-webkit-full-screen .smash-start-overlay[hidden],
+#win-smash.is-max .smash-start-overlay.hidden,
+#win-smash:fullscreen .smash-start-overlay.hidden,
+#win-smash:-webkit-full-screen .smash-start-overlay.hidden,
+#win-smash.is-max .smash-start-overlay.is-hidden,
+#win-smash:fullscreen .smash-start-overlay.is-hidden,
+#win-smash:-webkit-full-screen .smash-start-overlay.is-hidden {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
 
 /* === #win-smash Maximized & Fullscreen Zero-Scroll Fix (targets ACTUAL [data-body] wrapper!) === */

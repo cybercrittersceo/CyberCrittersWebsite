@@ -938,20 +938,9 @@ function buildBattlestation() {
     for (let m2 = 0; m2 < 3; m2++) {
         box(0.024, 0.005, 0.155, pcSteel, -0.169, 0.369 + m2 * 0.010, -0.09, pc).castShadow = false;
     }
-    // Unbranded 2.5" SATA SSD mounted upright on front motherboard tray shelf + SATA cables
-    box(0.022, 0.155, 0.22, pcGun, -0.172, 0.44, 0.33, pc).castShadow = false;
-    box(0.006, 0.135, 0.195, pcDark, -0.159, 0.44, 0.33, pc).castShadow = false;
-    [[-0.165, 0.39, 0.22], [-0.165, 0.41, 0.22]].forEach(function (sp, si) {
-        const sataWire = new THREE.Mesh(
-            new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-                new THREE.Vector3(sp[0], sp[1], sp[2]),
-                new THREE.Vector3(-0.13, sp[1] - 0.01, 0.20),
-                new THREE.Vector3(-0.155, 0.38 + si * 0.02, 0.19)
-            ]), 10, 0.0055, 6, false),
-            si === 0 ? mat.rubber(0x1f2937) : mat.rubber(0x374151)
-        );
-        sataWire.castShadow = false; pc.add(sataWire);
-    });
+    // 2.5" SATA SSD tucked cleanly on rear tray well clear of ALL side-intake RGB fans
+    box(0.018, 0.145, 0.14, pcGun, -0.176, 0.62, -0.34, pc).castShadow = false;
+    box(0.005, 0.125, 0.12, pcDark, -0.165, 0.62, -0.34, pc).castShadow = false;
 
     // --- SWAPPABLE COOLING: AIO LIQUID (240mm / 360mm) vs DUAL-TOWER AIR COOLER ---
     box(0.022, 0.155, 0.155, pcSteel, -0.174, 0.70, -0.12, pc).castShadow = false; // CPU socket frame
@@ -1066,7 +1055,7 @@ function buildBattlestation() {
     }
 
     // --- MASSIVE TRIPLE-FAN UNBRANDED FLAGSHIP GPU (scalable group + live LED strip) ---
-    const gpuY = 0.43;
+    const gpuY = 0.475; // generous clear air gap above all 3 bottom intake RGB fans
     const gpuZ = -0.07;
     const gpuGroup = new THREE.Group();
     gpuGroup.position.set(-0.02, gpuY, gpuZ);
@@ -1089,9 +1078,9 @@ function buildBattlestation() {
     box(0.010, 0.012, 0.52, gpuLedMat, 0.154, 0.038, -0.02, gpuGroup).castShadow = false;
     // PCIe steel rear I/O retention bracket
     box(0.048, 0.115, 0.018, pcSteel, -0.14, gpuY, -0.455, pc).castShadow = false;
-    // Telescopic matte-metal anti-sag brace down to PSU shroud
-    cyl(0.012, 0.014, 0.115, 12, pcGun, 0.095, 0.33, gpuZ + 0.26, pc).castShadow = false;
-    cyl(0.022, 0.022, 0.010, 14, pcSteel, 0.095, 0.278, gpuZ + 0.26, pc).castShadow = false;
+    // Minimalist rear-corner anti-sag bracket (100% clear of all 3 bottom intake fans!)
+    box(0.020, 0.145, 0.020, pcGun, -0.155, 0.355, -0.37, pc).castShadow = false;
+    box(0.045, 0.012, 0.026, pcSteel, -0.135, 0.428, -0.37, pc).castShadow = false;
 
     // --- COMBED SLEEVED CABLES (24-pin ATX, 8-pin EPS, 12VHPWR GPU) ---
     // 24-pin ATX (4 bundled strands + 2 cable combs)
@@ -1123,33 +1112,34 @@ function buildBattlestation() {
         eps.castShadow = false; pc.add(eps);
     });
 
-    // 12VHPWR GPU power cable (2 braided runs + cable comb) into shroud grommet
+    // 12VHPWR GPU power cable routed UP & BACK into motherboard grommet (bottom fans 100% clear!)
     [-0.010, 0.010].forEach(function (gz) {
         const gCab = new THREE.Mesh(
             new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-                new THREE.Vector3(0.115, gpuY - 0.01, 0.08 + gz),
-                new THREE.Vector3(0.135, 0.34, 0.10 + gz),
-                new THREE.Vector3(-0.04, 0.275, 0.04 + gz)
-            ]), 14, 0.008, 6, false),
+                new THREE.Vector3(0.110, gpuY + 0.015, 0.04 + gz),
+                new THREE.Vector3(0.060, gpuY + 0.055, 0.14 + gz),
+                new THREE.Vector3(-0.145, gpuY + 0.050, 0.175 + gz)
+            ]), 14, 0.007, 6, false),
             pcDark
         );
         gCab.castShadow = false; pc.add(gCab);
     });
-    box(0.022, 0.014, 0.036, pcSteel, 0.128, 0.365, 0.09, pc).castShadow = false; // GPU comb
+    box(0.022, 0.014, 0.034, pcSteel, 0.055, gpuY + 0.055, 0.14, pc).castShadow = false; // GPU comb
 
     // --- SPINNING RGB HALO FANS (square frame, corner pads, hub, curved blades, RGB ring) ---
     function addRgbFan(fx, fy, fz, radius, axis, speed) {
         const hub = new THREE.Group();
         hub.position.set(fx, fy, fz);
         pc.add(hub);
-        // Outer RGB diffuser ring
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.013, 8, 28), rgbMat(2.2));
-        if (axis === 'x') ring.rotation.y = Math.PI / 2;
-        else if (axis === 'y') ring.rotation.x = Math.PI / 2;
+        // Smooth RGB diffuser halo cleanly INSIDE bezel frame (zero z-fighting or jagged clipping!)
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.86, 0.0082, 12, 36), rgbMat(2.15));
+        if (axis === 'x') { ring.rotation.y = Math.PI / 2; ring.position.x = 0.003; }
+        else if (axis === 'y') { ring.rotation.x = Math.PI / 2; ring.position.y = 0.003; }
+        else { ring.position.z = 0.003; }
         ring.castShadow = false; hub.add(ring);
-        // Open-through slim bezel frame strips (NO solid backing plate so RGB fans glow clearly from BOTH sides!)
-        const fSize = radius * 2.04;
-        const rimT = 0.012;
+        // Open-through slim bezel frame wider than RGB ring so edges stay razor-sharp
+        const fSize = radius * 2.24;
+        const rimT = 0.011;
         if (axis === 'x') {
             box(0.016, rimT, fSize, pcDark, 0,  fSize * 0.5, 0, hub).castShadow = false;
             box(0.016, rimT, fSize, pcDark, 0, -fSize * 0.5, 0, hub).castShadow = false;
@@ -1202,7 +1192,7 @@ function buildBattlestation() {
     for (let i = 0; i < 3; i++) addRgbFan(-0.205, 0.41 + i * 0.23, 0.34, 0.102, 'x', 7.8 + i * 0.5);
     // Double-sided subtle RGB diffuser ring trim facing the desk (-X) for crisp angle visibility
     for (let i = 0; i < 3; i++) {
-        const dHalo = new THREE.Mesh(new THREE.TorusGeometry(0.102, 0.010, 6, 24), rgbMat(2.1));
+        const dHalo = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.0075, 12, 36), rgbMat(2.1));
         dHalo.rotation.y = Math.PI / 2;
         dHalo.position.set(-0.236, 0.41 + i * 0.23, 0.34);
         dHalo.castShadow = false; pc.add(dHalo);
@@ -1214,71 +1204,202 @@ function buildBattlestation() {
     // 3 bottom PSU-shroud intake RGB fans
     for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.302, -0.22 + i * 0.22, 0.088, 'y', 7.2 + i * 0.35);
 
+    // --- NZXT KRAKEN ELITE 360 ROUND LCD SCREEN (live CPU temp CanvasTexture) ---
+    const lcdCv = document.createElement('canvas');
+    lcdCv.width = 128; lcdCv.height = 128;
+    const lcdCtx = lcdCv.getContext('2d');
+    const lcdTex = new THREE.CanvasTexture(lcdCv);
+    lcdTex.colorSpace = THREE.SRGBColorSpace;
+    function drawKrakenLcd(tempC, accent) {
+        lcdCtx.fillStyle = '#040814';
+        lcdCtx.fillRect(0, 0, 128, 128);
+        lcdCtx.strokeStyle = accent || '#00f3ff';
+        lcdCtx.lineWidth = 8;
+        lcdCtx.beginPath(); lcdCtx.arc(64, 64, 52, 0, Math.PI * 2); lcdCtx.stroke();
+        lcdCtx.fillStyle = '#e2e8f0';
+        lcdCtx.textAlign = 'center';
+        lcdCtx.font = 'bold 14px monospace';
+        lcdCtx.fillText('CPU TEMP', 64, 48);
+        lcdCtx.fillStyle = accent || '#00f3ff';
+        lcdCtx.font = 'bold 34px monospace';
+        lcdCtx.fillText(Math.round(tempC) + '°C', 64, 84);
+        lcdTex.needsUpdate = true;
+    }
+    drawKrakenLcd(42, '#00f3ff');
+    const krakenLcdMesh = new THREE.Mesh(
+        new THREE.CircleGeometry(0.056, 28),
+        new THREE.MeshBasicMaterial({ map: lcdTex })
+    );
+    krakenLcdMesh.rotation.y = Math.PI / 2;
+    krakenLcdMesh.position.set(-0.090, 0.70, -0.12);
+    aioGroup.add(krakenLcdMesh);
+
+    // --- EKWB QUANTUM CUSTOM LIQUID LOOP (acrylic pump-res cylinder + hardline coolant tubes + compression fittings) ---
+    const customLoopGroup = new THREE.Group();
+    customLoopGroup.visible = false;
+    pc.add(customLoopGroup);
+    const coolantMat = mat.emissive(0x00f3ff, 1.9);
+    // Clear acrylic pump-reservoir cylinder cleanly on right side (zero overlap with bottom fans!)
+    const resGlass = cyl(0.036, 0.036, 0.34, 24, mat.glass(0xd8f4ff, 0.24), 0.13, 0.72, 0.26, customLoopGroup);
+    resGlass.castShadow = false;
+    const resFluid = cyl(0.029, 0.029, 0.24, 20, coolantMat, 0.13, 0.69, 0.26, customLoopGroup);
+    resFluid.castShadow = false;
+    cyl(0.040, 0.040, 0.035, 20, pcDark, 0.13, 0.535, 0.26, customLoopGroup).castShadow = false; // pump base
+    cyl(0.040, 0.040, 0.024, 20, pcSteel, 0.13, 0.90, 0.26, customLoopGroup).castShadow = false; // top cap
+    // Slim clear CPU waterblock
+    box(0.042, 0.105, 0.105, mat.glass(0xd8f4ff, 0.3), -0.145, 0.70, -0.12, customLoopGroup).castShadow = false;
+    box(0.020, 0.072, 0.072, coolantMat, -0.155, 0.70, -0.12, customLoopGroup).castShadow = false;
+    // Hardline coolant tubes + metallic compression fittings
+    [
+        [new THREE.Vector3(0.13, 0.89, 0.26), new THREE.Vector3(0.13, 0.97, 0.22), new THREE.Vector3(0.02, 0.97, 0.14)],
+        [new THREE.Vector3(-0.13, 0.72, -0.07), new THREE.Vector3(-0.04, 0.84, 0.10), new THREE.Vector3(0.10, 0.84, 0.26)],
+        [new THREE.Vector3(0.13, 0.55, 0.26), new THREE.Vector3(0.13, 0.50, 0.20), new THREE.Vector3(0.08, 0.49, 0.02)]
+    ].forEach(function (pts) {
+        const hardTube = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 22, 0.0095, 10, false),
+            coolantMat
+        );
+        hardTube.castShadow = false;
+        customLoopGroup.add(hardTube);
+        pts.slice(0, 1).concat(pts.slice(-1)).forEach(function (fp) {
+            const fit = cyl(0.0135, 0.0135, 0.016, 12, pcSteel, fp.x, fp.y, fp.z, customLoopGroup);
+            fit.castShadow = false;
+        });
+    });
+
+    // --- PSU SHROUD LIVE BRAND BADGE (CanvasTexture cutout on lower-left shroud side!) ---
+    const psuBadgeCv = document.createElement('canvas');
+    psuBadgeCv.width = 256; psuBadgeCv.height = 64;
+    const psuBadgeCtx = psuBadgeCv.getContext('2d');
+    const psuBadgeTex = new THREE.CanvasTexture(psuBadgeCv);
+    psuBadgeTex.colorSpace = THREE.SRGBColorSpace;
+    const psuBadges = {
+        seasonic: { text: 'SEASONIC TX-1600', col: '#00f3ff', bg: '#0c1220' },
+        corsair:  { text: 'CORSAIR AX1600i',  col: '#facc15', bg: '#111116' },
+        bequiet:  { text: 'BE QUIET! 1300W',  col: '#e2e8f0', bg: '#0a0a0d' },
+        evga:     { text: 'EVGA 1000 G7',     col: '#ffffff', bg: '#141923' }
+    };
+    function drawPsuBadge(id) {
+        const b = psuBadges[id] || psuBadges.seasonic;
+        psuBadgeCtx.fillStyle = b.bg;
+        psuBadgeCtx.fillRect(0, 0, 256, 64);
+        psuBadgeCtx.strokeStyle = b.col;
+        psuBadgeCtx.lineWidth = 4;
+        psuBadgeCtx.strokeRect(3, 3, 250, 58);
+        psuBadgeCtx.fillStyle = b.col;
+        psuBadgeCtx.font = 'bold 21px monospace';
+        psuBadgeCtx.textAlign = 'center';
+        psuBadgeCtx.fillText(b.text, 128, 40);
+        psuBadgeTex.needsUpdate = true;
+    }
+    drawPsuBadge('seasonic');
+    const psuBadgeMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.28, 0.070),
+        new THREE.MeshBasicMaterial({ map: psuBadgeTex })
+    );
+    psuBadgeMesh.rotation.y = Math.PI / 2;
+    psuBadgeMesh.position.set(0.175, 0.14, -0.26);
+    pc.add(psuBadgeMesh);
+
+    // Grab GPU shroud body material for live brand color swaps (FE / ROG / Suprim / Aero / Nitro+ / XFX)
+    const gpuShroudMat = gpuGroup.children[0].material;
+    const gpuBaseColor = gpuShroudMat && gpuShroudMat.color ? gpuShroudMat.color.getHex() : 0x161922;
+    const airFrameMat = cf.material;
+    const airBladeMat = airFanSpin.children[0] ? airFanSpin.children[0].material : pcSteel;
+    const ramSpreaderMats = ramStickGroups.map(sg => sg.children[0].material);
+    const nvmeAccentMat = nvme2Stripe.material;
+
     // Live customizable PC hardware & RGB theme state (updated by #pcSpecsModal)
     let pcRgbTheme = 'rainbow';
     let pcGpuLedMult = 1.0;
-    const pcAccentMats = [aioRingMat, gpuLedMat, airRgbMat];
+    let lastLcdTemp = 42;
+    let lcdTick = -1;
+    const pcAccentMats = [aioRingMat, gpuLedMat, airRgbMat, coolantMat];
+
     window.applyPcConfig3D = function (cfg) {
         if (!cfg || typeof cfg !== 'object') return;
         if (typeof cfg.rgb === 'string') pcRgbTheme = cfg.rgb;
-        // 1. RAM stick count (2 sticks for 16GB, 4 sticks for 32GB/64GB)
-        const dimms = cfg.ram === '16GB' ? 2 : 4;
+
+        // 1. RAM brand & stick count (Kingston Fury = 2 sticks; G.Skill / Dominator / T-Force = 4 sticks)
+        const dimms = cfg.ram === 'fury32' ? 2 : 4;
+        const ramScaleY = cfg.ram === 'dom96' ? 1.14 : (cfg.ram === 'fury32' ? 0.90 : 1.0);
+        const ramHex = cfg.ram === 'tforce64' ? 0xe5e7eb : (cfg.ram === 'dom96' ? 0x334155 : (cfg.ram === 'fury32' ? 0x111827 : 0x94a3b8));
         for (let r = 0; r < ramStickGroups.length; r++) {
             ramStickGroups[r].visible = (r < dimms);
+            ramStickGroups[r].scale.set(1, ramScaleY, 1);
+            if (ramSpreaderMats[r] && ramSpreaderMats[r].color) ramSpreaderMats[r].color.setHex(ramHex);
         }
-        // 2. Cooling swap (Dual-Tower Air vs 240mm AIO vs 360mm AIO)
-        if (cfg.cooler === 'air') {
-            airCoolerGroup.visible = true;
-            aioGroup.visible = false;
-        } else {
-            airCoolerGroup.visible = false;
-            aioGroup.visible = true;
-            aioRadGroup.scale.set(1, 1, cfg.cooler === '240' ? 0.72 : 1.0);
-            aioFan3rd.visible = (cfg.cooler !== '240');
+
+        // 2. Cooling swap: Air (Noctua / Dark Rock) vs AIO (Corsair / Kraken LCD / ARCTIC 240) vs EKWB Custom Loop
+        const isAir = (cfg.cooler === 'noctua' || cfg.cooler === 'darkrock' || cfg.cooler === 'air');
+        const isCustom = (cfg.cooler === 'ekwb');
+        airCoolerGroup.visible = isAir;
+        customLoopGroup.visible = isCustom;
+        aioGroup.visible = !isAir && !isCustom;
+        if (isAir) {
+            if (airFrameMat && airFrameMat.color) airFrameMat.color.setHex(cfg.cooler === 'noctua' ? 0xd4b895 : 0x16181f);
+            if (airBladeMat && airBladeMat.color) airBladeMat.color.setHex(cfg.cooler === 'noctua' ? 0x6b3f2a : 0x262932);
+        } else if (!isCustom) {
+            const is240 = (cfg.cooler === 'arctic' || cfg.cooler === '240');
+            aioRadGroup.scale.set(1, 1, is240 ? 0.72 : 1.0);
+            aioFan3rd.visible = !is240;
+            krakenLcdMesh.visible = (cfg.cooler === 'kraken');
+            lastLcdTemp = cfg.cpu === '9950x3d' || cfg.cpu === '285k' ? 54 : 42;
+            if (krakenLcdMesh.visible) drawKrakenLcd(lastLcdTemp, pcRgbTheme === 'magenta' ? '#ff00a0' : '#00f3ff');
         }
-        // 3. GPU tier physical shroud scaling + LED brightness
-        if (cfg.gpu === '4070') {
-            gpuGroup.scale.set(0.84, 0.78, 0.80);
-            pcGpuLedMult = 0.75;
-        } else if (cfg.gpu === '5090') {
-            gpuGroup.scale.set(1.06, 1.12, 1.04);
-            pcGpuLedMult = 1.35;
-        } else {
-            gpuGroup.scale.set(0.95, 0.92, 0.92);
-            pcGpuLedMult = 1.0;
-        }
-        // 4. Storage 2nd M.2 NVMe heatsink module for 4TB Gen5 RAID-0
-        const showNvme2 = (cfg.ssd === '4tb');
+
+        // 3. GPU brand shroud color, material tint, physical scale & LED brightness
+        const gpuMap = {
+            '5090fe':   { sx: 1.00, sy: 1.00, sz: 0.96, col: 0x3b3f4a, mult: 1.1 },
+            '5090rog':  { sx: 1.06, sy: 1.14, sz: 1.05, col: 0x12141a, mult: 1.45 },
+            '5080msi':  { sx: 0.98, sy: 0.98, sz: 0.96, col: 0x8b929e, mult: 1.15 },
+            '5070aero': { sx: 0.92, sy: 0.88, sz: 0.90, col: 0xe5e7eb, mult: 1.05 },
+            '9070sap':  { sx: 0.96, sy: 0.94, sz: 0.95, col: 0x4b5563, mult: 1.35 },
+            '9070xfx':  { sx: 0.95, sy: 0.92, sz: 0.94, col: 0x141519, mult: 1.0 }
+        };
+        const gm = gpuMap[cfg.gpu] || gpuMap['5090fe'];
+        gpuGroup.scale.set(gm.sx, gm.sy, gm.sz);
+        pcGpuLedMult = gm.mult;
+        if (gpuShroudMat && gpuShroudMat.color) gpuShroudMat.color.setHex(gm.col);
+
+        // 4. Storage 1 vs 2 visible ribbed M.2 NVMe heatsinks + brand accent stripe
+        const showNvme2 = (cfg.ssd === 'wd4tb' || cfg.ssd === 'cru4tb' || cfg.ssd === '4tb');
         nvme2Mesh.visible = showNvme2;
         nvme2Stripe.visible = showNvme2;
-        // 5. PSU tier LED trim indicator (750W Gold / 1000W Plat / 1200W Tit.)
+        if (nvmeAccentMat && nvmeAccentMat.emissive) {
+            if (cfg.ssd === 'wd4tb') nvmeAccentMat.emissive.setHex(0xf59e0b);
+            else if (cfg.ssd === 'cru4tb') nvmeAccentMat.emissive.setHex(0x38bdf8);
+            else nvmeAccentMat.emissive.setHex(0xf97316);
+        }
+
+        // 5. PSU shroud live brand badge & LED trim
+        drawPsuBadge(cfg.psu);
         if (psuLedMat && psuLedMat.emissive) {
-            if (cfg.psu === '750') psuLedMat.emissive.setHex(0xfacc15);
-            else if (cfg.psu === '1200') psuLedMat.emissive.setHex(0x00f3ff);
-            else psuLedMat.emissive.setHex(0xe2e8f0);
+            const pCol = cfg.psu === 'corsair' ? 0xfacc15 : (cfg.psu === 'bequiet' ? 0xe2e8f0 : (cfg.psu === 'evga' ? 0xffffff : 0x00f3ff));
+            psuLedMat.emissive.setHex(pCol);
         }
     };
-    // Out-of-phase DDR5 + GPU + AIO RGB cycling respecting selected theme
+
     crib3d.ticks.push(function (t) {
+        if (airCoolerGroup.visible) airFanSpin.rotation.x = t * 9.5;
+        if (aioGroup.visible && krakenLcdMesh.visible && Math.floor(t * 2) !== lcdTick) {
+            lcdTick = Math.floor(t * 2);
+            const liveTemp = lastLcdTemp + Math.sin(t * 0.7) * 2.5;
+            drawKrakenLcd(liveTemp, pcRgbTheme === 'magenta' ? '#ff00a0' : (pcRgbTheme === 'amber' ? '#f59e0b' : '#00f3ff'));
+        }
         const applyMatTheme = (m, idx, mult) => {
             if (!m || !m.emissive) return;
-            if (pcRgbTheme === 'off') {
-                m.emissiveIntensity = 0.0;
-            } else if (pcRgbTheme === 'cyan') {
-                m.emissive.setHex(0x00f3ff);
-                m.emissiveIntensity = (1.6 + Math.sin(t * 3.0 + idx * 0.5) * 0.45) * mult;
-            } else if (pcRgbTheme === 'magenta') {
-                m.emissive.setHex(0xff00a0);
-                m.emissiveIntensity = (1.6 + Math.sin(t * 3.0 + idx * 0.5) * 0.45) * mult;
-            } else if (pcRgbTheme === 'white') {
-                m.emissive.setHex(0xe2e8f0);
-                m.emissiveIntensity = 1.45 * mult;
-            } else {
+            if (pcRgbTheme === 'off') { m.emissiveIntensity = 0.0; }
+            else if (pcRgbTheme === 'cyan') { m.emissive.setHex(0x00f3ff); m.emissiveIntensity = (1.6 + Math.sin(t * 3.0 + idx * 0.5) * 0.45) * mult; }
+            else if (pcRgbTheme === 'magenta') { m.emissive.setHex(0xff00a0); m.emissiveIntensity = (1.6 + Math.sin(t * 3.0 + idx * 0.5) * 0.45) * mult; }
+            else if (pcRgbTheme === 'white') { m.emissive.setHex(0xe2e8f0); m.emissiveIntensity = 1.45 * mult; }
+            else if (pcRgbTheme === 'amber') { m.emissive.setHex(0xf59e0b); m.emissiveIntensity = (1.55 + Math.sin(t * 2.8 + idx * 0.5) * 0.4) * mult; }
+            else if (pcRgbTheme === 'ice') { m.emissive.setHex(0x7dd3fc); m.emissiveIntensity = (1.65 + Math.sin(t * 2.4 + idx * 0.5) * 0.4) * mult; }
+            else {
                 if (m.emissive.setHSL) m.emissive.setHSL((t * 0.18 + idx * 0.16) % 1, 0.95, 0.55);
                 m.emissiveIntensity = (1.6 + Math.sin(t * 3.2 + idx * 0.8) * 0.5) * mult;
             }
         };
-        if (airCoolerGroup.visible) airFanSpin.rotation.x = t * 9.5;
         for (let r = 0; r < ramMats.length; r++) applyMatTheme(ramMats[r], r, 1.0);
         for (let a = 0; a < pcAccentMats.length; a++) {
             applyMatTheme(pcAccentMats[a], a + 2, pcAccentMats[a] === gpuLedMat ? pcGpuLedMult : 1.0);
