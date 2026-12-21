@@ -2525,3 +2525,27 @@ body.a3d-open #crib3d canvas{cursor:default;}
     color: #94a3b8;
     line-height: 1.35;
 }
+
+
+/* Aerial Drone Command accent overrides */
+.cc-drone-panel {
+    border-color: #ff2a85;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78), 0 0 26px rgba(255, 42, 133, 0.28);
+}
+.cc-drone-head {
+    background: linear-gradient(90deg, rgba(112, 14, 62, 0.94), rgba(40, 14, 72, 0.94));
+    border-bottom: 1px solid rgba(255, 80, 160, 0.45);
+}
+.cc-drone-title {
+    color: #fbcfe8;
+}
+.cc-rover-btn--danger {
+    border-color: rgba(255, 80, 130, 0.65);
+    background: rgba(127, 29, 60, 0.45);
+    color: #fecdd3;
+}
+.cc-rover-btn--violet {
+    border-color: rgba(192, 132, 252, 0.65);
+    background: rgba(76, 29, 149, 0.45);
+    color: #f3e8ff;
+}

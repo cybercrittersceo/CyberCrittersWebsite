@@ -5586,6 +5586,12 @@
         } else if (cmd === 'flashHeadlights') {
             if (typeof playSfx === 'function') playSfx('coin');
             setRoverLog('Front cyan headlights flashing!');
+        } else if (cmd === 'plasmaBurst') {
+            if (typeof playSfx === 'function') playSfx('powerup');
+            setRoverLog('Plasma Turret Burst fired! 3 amber bolts away.');
+        } else if (cmd === 'empShockwave') {
+            if (typeof playSfx === 'function') playSfx('hit');
+            setRoverLog('EMP Floor Shockwave deployed across the room!');
         } else if (cmd === 'returnDock') {
             if (typeof playSfx === 'function') playSfx('click');
             setRoverLog('Returning to dock to recharge battery.');
@@ -5607,5 +5613,54 @@
         if (ev.key !== 'Escape') return;
         const modal = document.getElementById('roverCommandModal');
         if (modal && !modal.classList.contains('hidden')) closeRoverCommand();
+    });
+})();
+
+
+// =========================================================================
+// FLYING SECURITY DRONE — Air-Support Offensive Command Modal
+// =========================================================================
+(function () {
+    function setDroneLog(msg) {
+        const el = document.getElementById('droneCommandLog');
+        if (el) el.textContent = msg;
+    }
+    function openDroneCommand() {
+        const modal = document.getElementById('droneCommandModal');
+        if (!modal) return;
+        setDroneLog('Air-support uplink active. Choose an aerial strike!');
+        modal.classList.remove('hidden');
+        const closeBtn = modal.querySelector('.cc-rover-close');
+        if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+    }
+    function closeDroneCommand() {
+        const modal = document.getElementById('droneCommandModal');
+        if (modal) modal.classList.add('hidden');
+    }
+    function sendDroneCommand(cmd) {
+        if (typeof window.droneCommand === 'function') window.droneCommand(cmd);
+        if (cmd === 'orbitalLaser') {
+            if (typeof playSfx === 'function') playSfx('powerup');
+            setDroneLog('Orbital Laser Sweep firing across the floor!');
+        } else if (cmd === 'missileSalvo') {
+            if (typeof playSfx === 'function') playSfx('hit');
+            setDroneLog('Micro-Missile Salvo launched from wing pods!');
+        } else if (cmd === 'stunArcs') {
+            if (typeof playSfx === 'function') playSfx('coin');
+            setDroneLog('Air-Strike Stun Arcs locked onto target reticle!');
+        }
+    }
+    window.openDroneCommand = openDroneCommand;
+    window.closeDroneCommand = closeDroneCommand;
+    window.sendDroneCommand = sendDroneCommand;
+    document.addEventListener('click', function (ev) {
+        const modal = document.getElementById('droneCommandModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (ev.target === modal) closeDroneCommand();
+    });
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') return;
+        const modal = document.getElementById('droneCommandModal');
+        if (modal && !modal.classList.contains('hidden')) closeDroneCommand();
     });
 })();

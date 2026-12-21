@@ -651,143 +651,198 @@ function buildBattlestation() {
     interactive(mon2, '📊 SOC THREAT RADAR (SIMULATED) // OPEN TERMINAL',
                 function () { window.openWindow && window.openWindow('win-terminal'); }, NEON.lime);
 
-    // --- FALLOUT / VAULT-TEC THEMED LIQUID-COOLED GAMING PC ---
+    // --- FLAGSHIP iBUYPOWER PANORAMIC TEMPERED-GLASS RGB GAMING PC ---
     const pc = new THREE.Group();
     pc.position.set(2.32, 0, -0.14);
     g.add(pc);
 
-    const vtBlue   = mat.plastic(0x1a5296, 0.34); // Vault-Tec cobalt blue
-    const vtBlueDk = mat.plastic(0x103566, 0.44); // Recessed cobalt trim
-    const vtGold   = mat.plastic(0xf2c94c, 0.30); // Golden-yellow Vault-Tec accents
-    const nukaGrn  = mat.emissive(0x39ff14, 2.2); // Glowing Pip-Boy / Nuka-green
-    const radAmb   = mat.emissive(0xffaa00, 1.8); // Radiation amber
+    const ibpBlk   = mat.plastic(0x111319, 0.36); // Matte-black steel frame
+    const ibpGun   = mat.metal(0x282d38, 0.30);   // Gunmetal structural accents
+    const ibpSteel = mat.metal(0x646c7e, 0.28);   // Brushed feet & VRM heatsinks
+    const ibpGlass = mat.tintGlass(0x0b111c);     // Frameless aquarium tempered glass
 
-    // Main Vault-Tec cobalt blue chassis + golden beveled frame stripes
-    box(0.54, 1.08, 1.02, vtBlue, 0, 0.54, 0, pc);
-    box(0.555, 0.045, 1.035, vtGold, 0, 1.055, 0, pc).castShadow = false; // top yellow stripe
-    box(0.555, 0.045, 1.035, vtGold, 0, 0.055, 0, pc).castShadow = false; // bottom yellow stripe
-    box(0.555, 0.024, 1.035, vtGold, 0, 0.54, 0, pc).castShadow = false;  // center accent band
-    // Top power button + yellow ring + front-top USB ports
-    cyl(0.026, 0.028, 0.014, 16, vtGold, 0.14, 1.085, 0.38, pc).castShadow = false;
-    cyl(0.018, 0.018, 0.010, 16, nukaGrn, 0.14, 1.092, 0.38, pc).castShadow = false;
-    [-0.08, -0.02, 0.04].forEach(function (ux) {
-        box(0.032, 0.008, 0.018, mat.metal(0x1a1d24, 0.4), ux, 1.085, 0.38, pc).castShadow = false;
+    // Brushed steel angled case feet
+    [[-0.20, -0.42], [0.20, -0.42], [-0.20, 0.42], [0.20, 0.42]].forEach(function (ft) {
+        box(0.08, 0.03, 0.10, ibpSteel, ft[0], 0.015, ft[1], pc).castShadow = false;
     });
 
-    // Crisp "VAULT-TEC // 111" emblem decal on front/upper outer face
-    const vtCv = document.createElement('canvas');
-    vtCv.width = 512; vtCv.height = 256;
-    const vx = vtCv.getContext('2d');
-    vx.fillStyle = '#1a5296'; vx.fillRect(0, 0, 512, 256);
-    vx.fillStyle = '#f2c94c';
-    vx.fillRect(0, 0, 512, 16); vx.fillRect(0, 240, 512, 16);
-    // Stylized Vault gear circle
-    vx.strokeStyle = '#f2c94c'; vx.lineWidth = 14;
-    vx.beginPath(); vx.arc(118, 128, 62, 0, Math.PI * 2); vx.stroke();
-    for (let gi = 0; gi < 8; gi++) {
-        const ga = (gi / 8) * Math.PI * 2;
-        vx.fillStyle = '#f2c94c';
-        vx.save();
-        vx.translate(118 + Math.cos(ga) * 68, 128 + Math.sin(ga) * 68);
-        vx.rotate(ga);
-        vx.fillRect(-10, -10, 20, 20);
-        vx.restore();
+    // Panoramic structural frame (NO front-right corner pillar — aquarium glass view!)
+    box(0.54, 0.04, 1.04, ibpBlk, 0, 0.05, 0, pc);          // bottom floor plate
+    box(0.54, 0.05, 1.04, ibpBlk, 0, 1.06, 0, pc);          // top roof plate
+    box(0.54, 0.98, 0.06, ibpBlk, 0, 0.56, -0.49, pc);      // rear wall frame
+    box(0.08, 0.98, 1.02, ibpBlk, -0.23, 0.56, 0, pc);      // left solid steel motherboard wall
+    // Lower PSU shroud spanning bottom compartment
+    box(0.48, 0.20, 0.96, ibpBlk, 0.01, 0.17, 0, pc);
+    box(0.485, 0.014, 0.965, ibpGun, 0.01, 0.272, 0, pc).castShadow = false;
+
+    // Crisp "iBUYPOWER" canvas badge on the lower PSU shroud side face
+    const ibpBadgeCv = document.createElement('canvas');
+    ibpBadgeCv.width = 512; ibpBadgeCv.height = 96;
+    const ibx = ibpBadgeCv.getContext('2d');
+    ibx.fillStyle = '#0e1118'; ibx.fillRect(0, 0, 512, 96);
+    ibx.strokeStyle = '#ff2a55'; ibx.lineWidth = 4; ibx.strokeRect(4, 4, 504, 88);
+    ibx.fillStyle = '#ff2a55';
+    ibx.beginPath(); ibx.moveTo(28, 72); ibx.lineTo(54, 24); ibx.lineTo(80, 72); ibx.closePath(); ibx.fill();
+    ibx.fillStyle = '#ffffff'; ibx.font = 'bold 46px Arial, sans-serif'; ibx.textAlign = 'left';
+    ibx.fillText('iBUYPOWER', 102, 64);
+    const ibpBadgeTex = new THREE.CanvasTexture(ibpBadgeCv);
+    ibpBadgeTex.colorSpace = THREE.SRGBColorSpace;
+    const ibpBadge = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.42, 0.078),
+        new THREE.MeshBasicMaterial({ map: ibpBadgeTex })
+    );
+    ibpBadge.rotation.y = Math.PI / 2;
+    ibpBadge.position.set(0.256, 0.17, 0.06);
+    pc.add(ibpBadge);
+
+    // Signature angular glowing neon prism/triangle iBUYPOWER fascia accent on front (+Z)
+    const ibpTriLeft = box(0.018, 0.44, 0.022, rgbMat(2.2), -0.18, 0.72, 0.515, pc);
+    ibpTriLeft.rotation.z = -0.34; ibpTriLeft.castShadow = false;
+    const ibpTriRight = box(0.018, 0.44, 0.022, rgbMat(2.2), 0.10, 0.72, 0.515, pc);
+    ibpTriRight.rotation.z = 0.34; ibpTriRight.castShadow = false;
+    const ibpTriBase = box(0.32, 0.018, 0.022, rgbMat(2.2), -0.04, 0.51, 0.515, pc);
+    ibpTriBase.castShadow = false;
+
+    // Frameless aquarium tempered glass side (+X) & front (+Z) panels
+    const ibpSideGlass = box(0.010, 0.78, 0.96, ibpGlass, 0.268, 0.66, 0, pc);
+    ibpSideGlass.castShadow = false;
+    const ibpFrontGlass = box(0.46, 0.78, 0.010, ibpGlass, 0.03, 0.66, 0.512, pc);
+    ibpFrontGlass.castShadow = false;
+
+    // Top I/O panel: USB ports, audio jacks & glowing circular power button ring
+    const pwrRing = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.005, 8, 20), rgbMat(2.2));
+    pwrRing.rotation.x = Math.PI / 2;
+    pwrRing.position.set(0.14, 1.09, 0.40);
+    pwrRing.castShadow = false; pc.add(pwrRing);
+    cyl(0.018, 0.018, 0.008, 16, ibpBlk, 0.14, 1.09, 0.40, pc).castShadow = false;
+    [-0.10, -0.03, 0.03].forEach(function (ux) {
+        box(0.030, 0.008, 0.016, ibpSteel, ux, 1.09, 0.40, pc).castShadow = false;
+    });
+
+    // ATX Motherboard PCB with subtle circuit traces texture + VRM heatsinks
+    const moboCv = document.createElement('canvas');
+    moboCv.width = 256; moboCv.height = 384;
+    const mbx = moboCv.getContext('2d');
+    mbx.fillStyle = '#0d1017'; mbx.fillRect(0, 0, 256, 384);
+    mbx.strokeStyle = '#1f2d42'; mbx.lineWidth = 2;
+    for (let ti = 0; ti < 18; ti++) {
+        mbx.beginPath(); mbx.moveTo(12 + ti * 13, 0); mbx.lineTo(12 + ti * 13, 384); mbx.stroke();
     }
-    vx.fillStyle = '#103566';
-    vx.beginPath(); vx.arc(118, 128, 44, 0, Math.PI * 2); vx.fill();
-    vx.fillStyle = '#f2c94c';
-    vx.font = 'bold 42px Arial, sans-serif'; vx.textAlign = 'center';
-    vx.fillText('111', 118, 143);
-    vx.textAlign = 'left';
-    vx.font = 'bold 48px Arial, sans-serif';
-    vx.fillText('VAULT-TEC', 206, 118);
-    vx.fillStyle = '#e2e8f0';
-    vx.font = 'bold 26px Arial, sans-serif';
-    vx.fillText('CYBER-RIG // 111', 208, 160);
-    const vtTex = new THREE.CanvasTexture(vtCv);
-    vtTex.colorSpace = THREE.SRGBColorSpace;
-    const vtSideDecal = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.42, 0.21),
-        new THREE.MeshStandardMaterial({ map: vtTex, roughness: 0.36, metalness: 0.12 })
+    mbx.strokeStyle = '#264466'; mbx.lineWidth = 3;
+    mbx.strokeRect(20, 24, 216, 336);
+    const moboTex = new THREE.CanvasTexture(moboCv);
+    moboTex.colorSpace = THREE.SRGBColorSpace;
+    const moboPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.56, 0.68),
+        new THREE.MeshStandardMaterial({ map: moboTex, roughness: 0.55, metalness: 0.2 })
     );
-    vtSideDecal.rotation.y = Math.PI / 2;
-    vtSideDecal.position.set(0.273, 0.24, 0.24);
-    pc.add(vtSideDecal);
+    moboPlane.rotation.y = Math.PI / 2;
+    moboPlane.position.set(-0.182, 0.63, -0.08);
+    pc.add(moboPlane);
+    box(0.05, 0.22, 0.08, ibpSteel, -0.155, 0.78, -0.32, pc).castShadow = false; // rear VRM heatsink
+    box(0.04, 0.07, 0.22, ibpSteel, -0.155, 0.89, -0.14, pc).castShadow = false; // top VRM heatsink
 
-    // Tempered glass side panel revealing glowing Nuka-green/amber internals
-    const sidePanel = box(0.015, 0.96, 0.94, mat.tintGlass(0x0b1a14), 0.268, 0.56, 0, pc);
-    sidePanel.castShadow = false;
-    // Recessed dark interior chamber backdrop
-    box(0.46, 0.92, 0.88, vtBlueDk, -0.02, 0.55, 0, pc).castShadow = false;
+    // 360mm AIO CPU cooler: glowing infinity-mirror circular pump head + twin braided hoses to top rad
+    box(0.32, 0.05, 0.76, ibpGun, 0.02, 1.00, 0.0, pc).castShadow = false; // top 360mm radiator
+    const aioBody = cyl(0.095, 0.095, 0.055, 28, ibpBlk, -0.14, 0.70, -0.12, pc);
+    aioBody.rotation.z = Math.PI / 2;
+    const aioRing = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.011, 10, 28), rgbMat(2.4));
+    aioRing.rotation.y = Math.PI / 2; aioRing.position.set(-0.105, 0.70, -0.12); pc.add(aioRing);
+    const aioMirror = cyl(0.064, 0.064, 0.008, 24, mat.emissive(NEON.cyan, 2.0), -0.108, 0.70, -0.12, pc);
+    aioMirror.rotation.z = Math.PI / 2; aioMirror.castShadow = false;
+    // Twin curved braided AIO hoses
+    [-0.028, 0.028].forEach(function (hz) {
+        const hose = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-0.10, 0.72 + hz * 0.6, -0.04 + hz),
+                new THREE.Vector3( 0.04, 0.84, 0.16 + hz),
+                new THREE.Vector3( 0.04, 0.98, 0.30 + hz * 0.5)
+            ]), 18, 0.013, 8, false),
+            mat.rubber(0x1b1e26)
+        );
+        hose.castShadow = false; pc.add(hose);
+    });
 
-    // Glowing Pip-Boy green CPU water-block dial texture
-    const vtPbCv = document.createElement('canvas');
-    vtPbCv.width = 192; vtPbCv.height = 192;
-    const vtPbx = vtPbCv.getContext('2d');
-    vtPbx.fillStyle = '#071c0a'; vtPbx.fillRect(0, 0, 192, 192);
-    vtPbx.strokeStyle = '#39ff14'; vtPbx.lineWidth = 8;
-    vtPbx.beginPath(); vtPbx.arc(96, 96, 82, 0, Math.PI * 2); vtPbx.stroke();
-    vtPbx.fillStyle = '#39ff14'; vtPbx.font = 'bold 28px monospace'; vtPbx.textAlign = 'center';
-    vtPbx.fillText('PIP-PC', 96, 86);
-    vtPbx.font = 'bold 20px monospace';
-    vtPbx.fillText('38°C OK', 96, 122);
-    const vtPbTex = new THREE.CanvasTexture(vtPbCv);
-    vtPbTex.colorSpace = THREE.SRGBColorSpace;
-    const cpuBlock = cyl(0.11, 0.11, 0.05, 28, mat.metal(0x2a2f3a, 0.35), 0.08, 0.72, -0.02, pc);
-    cpuBlock.rotation.z = Math.PI / 2;
-    const cpuDial = new THREE.Mesh(
-        new THREE.CircleGeometry(0.095, 24),
-        new THREE.MeshBasicMaterial({ map: vtPbTex })
-    );
-    cpuDial.rotation.y = Math.PI / 2;
-    cpuDial.position.set(0.11, 0.72, -0.02);
-    pc.add(cpuDial);
+    // 4 glowing RGB DDR5 RAM sticks cycling slightly out of phase
+    const ramMats = [];
+    for (let r = 0; r < 4; r++) {
+        const rMat = mat.emissive(r % 2 === 0 ? NEON.cyan : NEON.pink, 2.0);
+        ramMats.push(rMat);
+        box(0.065, 0.19, 0.014, ibpBlk, -0.145, 0.70, 0.02 + r * 0.026, pc).castShadow = false;
+        box(0.016, 0.19, 0.012, rMat,   -0.108, 0.70, 0.02 + r * 0.026, pc).castShadow = false;
+    }
 
-    // AIO top radiator + glowing Nuka-green liquid-cooling reservoir & curved tubes
-    box(0.40, 0.05, 0.62, mat.alu(0x707884), -0.02, 0.94, 0, pc);
-    const resTube = cyl(0.052, 0.052, 0.44, 18, nukaGrn, 0.14, 0.62, 0.30, pc);
-    resTube.castShadow = false;
-    cyl(0.058, 0.058, 0.04, 18, vtGold, 0.14, 0.85, 0.30, pc).castShadow = false;
-    cyl(0.058, 0.058, 0.04, 18, vtGold, 0.14, 0.39, 0.30, pc).castShadow = false;
-    const coolTube = new THREE.Mesh(
+    // Braided 24-pin ATX motherboard cable + GPU power cables
+    const atxCable = new THREE.Mesh(
         new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-            new THREE.Vector3(0.14, 0.82, 0.30),
-            new THREE.Vector3(0.16, 0.88, 0.12),
-            new THREE.Vector3(0.12, 0.78, -0.02)
-        ]), 18, 0.015, 8, false),
-        radAmb
+            new THREE.Vector3(-0.15, 0.62, 0.14),
+            new THREE.Vector3(-0.08, 0.58, 0.22),
+            new THREE.Vector3(-0.15, 0.44, 0.22)
+        ]), 14, 0.014, 6, false),
+        ibpSteel
     );
-    coolTube.castShadow = false;
-    pc.add(coolTube);
+    atxCable.castShadow = false; pc.add(atxCable);
 
-    // Dual-fan GPU with illuminated Vault-Tec yellow backplate
-    box(0.42, 0.10, 0.56, mat.plastic(0x161820, 0.42), 0.02, 0.40, -0.04, pc);
-    box(0.42, 0.016, 0.56, vtGold, 0.02, 0.456, -0.04, pc).castShadow = false;
-    box(0.014, 0.018, 0.48, radAmb, 0.23, 0.42, -0.04, pc).castShadow = false;
+    // Flagship triple-fan GPU with ventilated gunmetal backplate & glowing RGB side bar
+    box(0.30, 0.095, 0.64, ibpBlk, -0.02, 0.42, -0.06, pc);
+    box(0.305, 0.014, 0.645, ibpGun, -0.02, 0.472, -0.06, pc).castShadow = false; // ventilated backplate
+    box(0.014, 0.018, 0.58, rgbMat(2.3), 0.132, 0.445, -0.06, pc).castShadow = false; // RGB GPU bar
+    const gpuCable = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0.11, 0.40, 0.12),
+            new THREE.Vector3(0.14, 0.30, 0.16),
+            new THREE.Vector3(0.08, 0.25, 0.14)
+        ]), 12, 0.011, 6, false),
+        mat.rubber(0x1f2430)
+    );
+    gpuCable.castShadow = false; pc.add(gpuCable);
 
-    // Front perforated mesh + 3 glowing spinning amber/green intake fans
-    box(0.025, 0.96, 0.42, mat.metal(0x0f2544, 0.55), -0.268, 0.54, 0.30, pc).castShadow = false;
-    for (let i = 0; i < 3; i++) {
+    // Helper: spinning RGB halo fan
+    function addRgbFan(fx, fy, fz, radius, axis, speed) {
         const hub = new THREE.Group();
-        hub.position.set(-0.26, 0.26 + i * 0.30, 0.36);
+        hub.position.set(fx, fy, fz);
         pc.add(hub);
-        const fCol = (i % 2 === 0) ? radAmb : nukaGrn;
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.122, 0.014, 8, 26), fCol);
-        ring.rotation.y = Math.PI / 2;
-        hub.add(ring);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.013, 8, 26), rgbMat(2.2));
+        if (axis === 'x') ring.rotation.y = Math.PI / 2;
+        else if (axis === 'y') ring.rotation.x = Math.PI / 2;
+        ring.castShadow = false; hub.add(ring);
         const blades = new THREE.Group();
         hub.add(blades);
         for (let b = 0; b < 9; b++) {
-            const bl = box(0.012, 0.102, 0.042, mat.plastic(0x1b2230, 0.55), 0, 0, 0, blades);
-            bl.position.set(0, Math.cos(b / 9 * Math.PI * 2) * 0.060, Math.sin(b / 9 * Math.PI * 2) * 0.060);
-            bl.rotation.x = b / 9 * Math.PI * 2;
+            const ang = (b / 9) * Math.PI * 2;
+            const bl = box(axis === 'x' ? 0.010 : radius * 0.72,
+                           axis === 'y' ? 0.010 : radius * 0.30,
+                           axis === 'z' ? 0.010 : radius * 0.30,
+                           ibpGun, 0, 0, 0, blades);
+            if (axis === 'x') { bl.position.set(0, Math.cos(ang) * radius * 0.50, Math.sin(ang) * radius * 0.50); bl.rotation.x = ang; }
+            else if (axis === 'y') { bl.position.set(Math.cos(ang) * radius * 0.50, 0, Math.sin(ang) * radius * 0.50); bl.rotation.y = ang; }
+            else { bl.position.set(Math.cos(ang) * radius * 0.50, Math.sin(ang) * radius * 0.50, 0); bl.rotation.z = ang; }
             bl.castShadow = false;
         }
-        spinners.push({ mesh: blades, speed: 7.5 + i * 0.6, axis: 'x' });
+        spinners.push({ mesh: blades, speed: speed, axis: axis });
     }
+
+    // 3 side/intake spinning RGB halo fans
+    for (let i = 0; i < 3; i++) addRgbFan(-0.175, 0.42 + i * 0.24, 0.34, 0.105, 'x', 7.8 + i * 0.5);
+    // 1 rear exhaust RGB fan
+    addRgbFan(0.02, 0.72, -0.455, 0.112, 'z', 8.4);
+    // 3 top AIO radiator RGB fans
+    for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.968, -0.24 + i * 0.24, 0.102, 'y', 8.0 + i * 0.4);
+
+    // Out-of-phase DDR5 RGB rainbow cycling
+    crib3d.ticks.push(function (t) {
+        for (let r = 0; r < ramMats.length; r++) {
+            const rm = ramMats[r];
+            if (rm && rm.emissive && rm.emissive.setHSL) {
+                rm.emissive.setHSL((t * 0.18 + r * 0.16) % 1, 0.95, 0.55);
+            }
+            if (rm) rm.emissiveIntensity = 1.6 + Math.sin(t * 3.2 + r * 0.8) * 0.5;
+        }
+    });
+
     pc.name = 'pcTower';
-    interactive(pc, '☢️ VAULT-TEC RIG 111 // CLICK TO OVERCLOCK',
-                function () { window.inspectGamerGear && window.inspectGamerGear('pc'); }, NEON.lime);
+    interactive(pc, '🌈 iBUYPOWER RGB RIG // CLICK TO OVERCLOCK',
+                function () { window.inspectGamerGear && window.inspectGamerGear('pc'); }, NEON.pink);
 
     // --- Custom 75% / TKL RGB Mechanical Keyboard (CNC wedge chassis, sculpted PBT keycaps, volume knob, coiled aviator cable)
     const kb = new THREE.Group();
@@ -3342,6 +3397,7 @@ let roverPatrolEnabled = true, roverHeadlightsFlashUntil = -1, roverHeadlightsOn
 let roverDocked = false, roverReturning = false, roverUndocking = false, roverCharging = false;
 let roverRadarPulseAt = -10;
 let roverBattery = 92;
+let roverPlasmaBolts = [], roverEmpRing = null, roverEmpAt = -10, roverRecoilUntil = -10;
 const ROVER_DOCK_POS = { x: -0.95, z: -2.62 };
 const ROVER_EXIT_POS = { x: -0.64, z: -1.52 };
 
@@ -3519,6 +3575,33 @@ function buildRover() {
         g.add(roverRadarRing);
     } catch (_) { roverRadarRing = null; }
 
+    // Ground attack FX pool: 3 plasma bolts + expanding cyan EMP floor shockwave
+    try {
+        roverPlasmaBolts = [];
+        for (let pi = 0; pi < 3; pi++) {
+            const bolt = new THREE.Mesh(
+                new THREE.CapsuleGeometry(0.018, 0.12, 4, 8),
+                mat.emissive(0xffaa00, 3.2)
+            );
+            bolt.rotation.x = Math.PI / 2;
+            bolt.visible = false;
+            bolt.castShadow = false;
+            g.add(bolt);
+            roverPlasmaBolts.push({ mesh: bolt, active: false, born: -10, delay: pi * 0.12 });
+        }
+        roverEmpRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.20, 0.30, 36),
+            new THREE.MeshBasicMaterial({
+                color: NEON.cyan, transparent: true, opacity: 0.0,
+                side: THREE.DoubleSide, depthWrite: false
+            })
+        );
+        roverEmpRing.rotation.x = -Math.PI / 2;
+        roverEmpRing.position.set(0, 0.04, 0);
+        roverEmpRing.visible = false;
+        g.add(roverEmpRing);
+    } catch (_) { roverPlasmaBolts = []; roverEmpRing = null; }
+
     interactive(g, '\u{1F916} CYBER-ROVER • OPEN COMMAND PANEL', function () {
         try {
             if (typeof clock !== 'undefined' && clock) {
@@ -3680,6 +3763,38 @@ function updateRover(t, dt) {
             } else {
                 roverRadarRing.visible = false;
                 roverRadarRing.material.opacity = 0;
+            }
+        }
+
+        // Ground attack 1: Plasma Turret Burst (3 rapid bolts forward from camera mast)
+        if (roverPlasmaBolts && roverPlasmaBolts.length) {
+            for (let pi = 0; pi < roverPlasmaBolts.length; pi++) {
+                const pb = roverPlasmaBolts[pi];
+                if (!pb || !pb.mesh) continue;
+                const age = t - pb.born - pb.delay;
+                if (pb.active && age >= 0 && age < 0.75) {
+                    pb.mesh.visible = true;
+                    pb.mesh.position.set(0, 0.31, 0.24 + age * 2.8);
+                    if (pb.mesh.material) pb.mesh.material.emissiveIntensity = 3.6 - age * 2.4;
+                } else if (age >= 0.75) {
+                    pb.active = false;
+                    pb.mesh.visible = false;
+                }
+            }
+        }
+
+        // Ground attack 2: EMP Floor Shockwave (expanding electric-cyan ring)
+        if (roverEmpRing && roverEmpRing.material) {
+            const eAge = t - roverEmpAt;
+            if (eAge >= 0 && eAge < 1.1) {
+                const p = eAge / 1.1;
+                roverEmpRing.visible = true;
+                const sc = 0.8 + p * 7.2;
+                roverEmpRing.scale.set(sc, sc, 1);
+                roverEmpRing.material.opacity = (1 - p) * 0.92;
+            } else {
+                roverEmpRing.visible = false;
+                roverEmpRing.material.opacity = 0;
             }
         }
     } catch (_) {}
@@ -7701,6 +7816,8 @@ function buildPodAndOrb() {
 // pegboard + gear, holo globe, banner portrait
 // ---------------------------------------------------------------
 let ledTickerMats = [], globeMesh = null, droneGroup = null, lavaBlobs = [];
+let droneLaserBeam = null, droneLaserSpot = null, droneLaserAt = -10;
+let droneMissiles = [], droneStunBolts = [], droneStunReticle = null, droneStunAt = -10;
 
 
 /* ---------------------------------------------------------------
@@ -8153,8 +8270,119 @@ function buildWallFixtures() {
         spinners.push({ mesh: rotor, speed: 28, axis: 'y', drone: true });
     });
     droneGroup.name = 'drone';
-    interactive(droneGroup, '🛸 SECURITY DRONE // RUN SIMULATED PERIMETER SCAN',
-                runDroneScan, NEON.pink);
+    // Aerial attack FX pools (lightweight, hidden when idle)
+    try {
+        droneLaserBeam = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.018, 0.028, 2.5, 10, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xff1e78, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false })
+        );
+        droneLaserBeam.position.set(0, -1.30, 0.04);
+        droneLaserBeam.visible = false; droneLaserBeam.castShadow = false;
+        droneGroup.add(droneLaserBeam);
+
+        droneLaserSpot = new THREE.Mesh(
+            new THREE.CircleGeometry(0.18, 18),
+            new THREE.MeshBasicMaterial({ color: 0xff4499, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false })
+        );
+        droneLaserSpot.rotation.x = -Math.PI / 2;
+        droneLaserSpot.position.set(0, -2.15, 0.04);
+        droneLaserSpot.visible = false; droneLaserSpot.castShadow = false;
+        droneGroup.add(droneLaserSpot);
+
+        droneMissiles = [];
+        [-0.14, 0.14].forEach(function (mx) {
+            const m = new THREE.Mesh(
+                new THREE.ConeGeometry(0.020, 0.11, 8),
+                mat.emissive(0xff8800, 2.8)
+            );
+            m.rotation.x = Math.PI;
+            m.visible = false; m.castShadow = false;
+            droneGroup.add(m);
+            droneMissiles.push({ mesh: m, side: mx, active: false, born: -10 });
+        });
+
+        droneStunBolts = [];
+        for (let bi = 0; bi < 3; bi++) {
+            const bolt = new THREE.Mesh(
+                new THREE.BoxGeometry(0.016, 0.90, 0.016),
+                mat.emissive(bi % 2 === 0 ? 0x00ffff : 0xa855f7, 3.0)
+            );
+            bolt.visible = false; bolt.castShadow = false;
+            droneGroup.add(bolt);
+            droneStunBolts.push(bolt);
+        }
+        droneStunReticle = new THREE.Mesh(
+            new THREE.RingGeometry(0.18, 0.25, 24),
+            new THREE.MeshBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false })
+        );
+        droneStunReticle.rotation.x = -Math.PI / 2;
+        droneStunReticle.position.set(0, -2.10, 0.04);
+        droneStunReticle.visible = false; droneStunReticle.castShadow = false;
+        droneGroup.add(droneStunReticle);
+    } catch (_) {}
+
+    // Animate aerial attack FX smoothly
+    crib3d.ticks.push(function (t) {
+        try {
+            // 1. Orbital Laser Sweep
+            if (droneLaserBeam && droneLaserSpot) {
+                const lAge = t - droneLaserAt;
+                if (lAge >= 0 && lAge < 1.8) {
+                    const sweep = Math.sin(lAge * 4.2) * 0.34;
+                    droneLaserBeam.visible = true;
+                    droneLaserSpot.visible = true;
+                    droneLaserBeam.rotation.z = sweep;
+                    droneLaserSpot.position.set(Math.sin(sweep) * 1.15, -2.15, 0.04);
+                    const fade = 1 - Math.max(0, (lAge - 1.3) / 0.5);
+                    if (droneLaserBeam.material) droneLaserBeam.material.opacity = 0.72 * fade;
+                    if (droneLaserSpot.material) droneLaserSpot.material.opacity = 0.85 * fade;
+                } else {
+                    droneLaserBeam.visible = false;
+                    droneLaserSpot.visible = false;
+                }
+            }
+            // 2. Micro-Missile Salvo
+            if (droneMissiles && droneMissiles.length) {
+                for (let mi = 0; mi < droneMissiles.length; mi++) {
+                    const mm = droneMissiles[mi];
+                    const mAge = t - mm.born;
+                    if (mm.active && mAge >= 0 && mAge < 1.2) {
+                        mm.mesh.visible = true;
+                        const mx = mm.side * (1 + mAge * 1.8);
+                        const my = -mAge * 1.9;
+                        const mz = 0.08 + Math.sin(mAge * 3.0) * 0.35;
+                        mm.mesh.position.set(mx, my, mz);
+                    } else if (mAge >= 1.2) {
+                        mm.active = false;
+                        mm.mesh.visible = false;
+                    }
+                }
+            }
+            // 3. Air-Strike Stun Arcs
+            if (droneStunReticle) {
+                const sAge = t - droneStunAt;
+                if (sAge >= 0 && sAge < 1.35) {
+                    droneStunReticle.visible = true;
+                    const rs = 0.8 + Math.sin(sAge * 14) * 0.18;
+                    droneStunReticle.scale.set(rs, rs, 1);
+                    if (droneStunReticle.material) droneStunReticle.material.opacity = 0.85 * (1 - sAge / 1.35);
+                    droneStunBolts.forEach(function (b, idx) {
+                        b.visible = true;
+                        b.position.set((Math.sin(t * 28 + idx * 2.1)) * 0.09, -0.52 - idx * 0.56, 0.04);
+                        b.rotation.z = Math.sin(t * 34 + idx) * 0.28;
+                    });
+                } else {
+                    droneStunReticle.visible = false;
+                    droneStunBolts.forEach(function (b) { b.visible = false; });
+                }
+            }
+        } catch (_) {}
+    });
+
+    interactive(droneGroup, '🛸 SECURITY DRONE // OPEN AIR-SUPPORT PANEL', function () {
+        if (window.openDroneCommand) window.openDroneCommand();
+        else if (typeof runDroneScan === 'function') runDroneScan();
+    }, NEON.pink);
 
     // --- Cyber Lava Lamp resting cleanly flush on Shelf 5 of wooden_bookshelf_worn (y = 1.66, clear headroom under roof at 2.02!)
     const lava = group('lavalamp', 3.79, 1.66, -3.22);
@@ -12843,10 +13071,36 @@ window.roverCommand = function (cmd) {
         } else if (cmd === 'flashHeadlights') {
             roverHeadlightsOn = true;
             roverHeadlightsFlashUntil = now + 2.2;
+        } else if (cmd === 'plasmaBurst') {
+            roverScanUntil = now + 1.2;
+            roverRecoilUntil = now + 0.45;
+            if (roverPlasmaBolts && roverPlasmaBolts.length) {
+                roverPlasmaBolts.forEach(function (pb) { pb.active = true; pb.born = now; });
+            }
+        } else if (cmd === 'empShockwave') {
+            roverScanUntil = now + 1.2;
+            roverEmpAt = now;
         }
     } catch (_) {}
     return window.getRoverTelemetry();
 };
+/* Safe, isolated Flying Security Drone Offensive Command API */
+window.droneCommand = function (cmd) {
+    try {
+        const now = (typeof clock !== 'undefined' && clock) ? clock.getElapsedTime() : 0;
+        if (cmd === 'orbitalLaser') {
+            droneLaserAt = now;
+            if (typeof runDroneScan === 'function') runDroneScan();
+        } else if (cmd === 'missileSalvo') {
+            if (droneMissiles && droneMissiles.length) {
+                droneMissiles.forEach(function (mm) { mm.active = true; mm.born = now; });
+            }
+        } else if (cmd === 'stunArcs') {
+            droneStunAt = now;
+        }
+    } catch (_) {}
+};
+
 /* RGB control: setCrib3DRGB({ mode:'cycle'|'wave'|'static'|'off', brightness:0..1.5, hue:0..1 }) */
 window.setCrib3DRGB = function (opts) {
     if (!opts) return Object.assign({}, rgbConfig);
