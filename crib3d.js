@@ -598,68 +598,42 @@ function buildBattlestation() {
     }
 
     function drawMainMonitor(logoImg) {
-        // Refined dark cyber gradient wallpaper
+        // Sleek dark-cyber gradient backdrop (no status bars or HUD clutter)
         const bg = mx.createLinearGradient(0, 0, 1024, 512);
-        bg.addColorStop(0, '#040a15');
-        bg.addColorStop(0.5, '#091a30');
-        bg.addColorStop(1, '#050b16');
+        bg.addColorStop(0, '#030812');
+        bg.addColorStop(0.5, '#071428');
+        bg.addColorStop(1, '#030812');
         mx.fillStyle = bg; mx.fillRect(0, 0, 1024, 512);
-        // Subtle radial glow behind center emblem
-        const rg = mx.createRadialGradient(512, 232, 18, 512, 232, 250);
+
+        // Soft ambient radial glow behind centered emblem & wordmark
+        const rg = mx.createRadialGradient(512, 224, 16, 512, 224, 290);
         rg.addColorStop(0, 'rgba(0, 243, 255, 0.22)');
         rg.addColorStop(0.55, 'rgba(57, 255, 20, 0.06)');
         rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
         mx.fillStyle = rg; mx.fillRect(0, 0, 1024, 512);
-        // Subtle horizontal perspective grid lines
-        mx.strokeStyle = 'rgba(0, 243, 255, 0.07)'; mx.lineWidth = 1;
-        for (let gy = 48; gy < 464; gy += 36) {
-            mx.beginPath(); mx.moveTo(0, gy); mx.lineTo(1024, gy); mx.stroke();
-        }
-        // Corner HUD targeting brackets
-        mx.strokeStyle = '#00f3ff'; mx.lineWidth = 3;
-        [[28,28,1,1],[996,28,-1,1],[28,484,1,-1],[996,484,-1,-1]].forEach(function (c) {
-            mx.beginPath();
-            mx.moveTo(c[0] + c[2] * 38, c[1]); mx.lineTo(c[0], c[1]); mx.lineTo(c[0], c[1] + c[3] * 38);
-            mx.stroke();
-        });
-        // Clean top system status bar
-        mx.fillStyle = 'rgba(6, 16, 30, 0.85)'; mx.fillRect(28, 18, 968, 38);
-        mx.strokeStyle = 'rgba(0, 243, 255, 0.35)'; mx.lineWidth = 1.5; mx.strokeRect(28, 18, 968, 38);
-        mx.fillStyle = '#39ff14'; mx.font = 'bold 16px monospace'; mx.textAlign = 'left';
-        mx.fillText('● ONLINE  NODE-01 // SEC-OK', 48, 43);
-        mx.fillStyle = '#bae6fd'; mx.textAlign = 'right';
-        mx.fillText('CPU 24%   MEM 18%   TEMP 34°C   NET 9.8G', 976, 43);
 
-        // Framed Cyber Paw logo (real PNG when loaded, instant vector fallback before)
+        // Cyber Paw logo (real PNG when loaded, instant vector fallback before)
         if (logoImg) {
-            const lw = 188, lh = 188;
-            mx.drawImage(logoImg, 512 - lw / 2, 212 - lh / 2, lw, lh);
+            const lw = 216, lh = 216;
+            mx.drawImage(logoImg, 512 - lw / 2, 198 - lh / 2, lw, lh);
         } else {
-            drawVectorPaw(mx, 512, 216, 150);
+            drawVectorPaw(mx, 512, 204, 172);
         }
-        // Subtle emblem halo ring
-        mx.strokeStyle = 'rgba(0, 243, 255, 0.42)'; mx.lineWidth = 2;
-        mx.beginPath(); mx.arc(512, 212, 114, 0, Math.PI * 2); mx.stroke();
 
-        // Crisp main typography
-        mx.fillStyle = '#e0f2fe'; mx.font = 'bold 44px monospace'; mx.textAlign = 'center';
-        mx.fillText('CYBERCRITTERS // CRITTEROS', 512, 386);
-        mx.fillStyle = '#39ff14'; mx.font = 'bold 18px monospace';
-        mx.fillText('INTERACTIVE WORKSTATION  •  CLICK TO BOOT DESKTOP', 512, 418);
+        // Single crisp wordmark: CritterOS
+        mx.fillStyle = '#e0f2fe';
+        mx.font = 'bold 64px "Segoe UI", Arial, sans-serif';
+        mx.textAlign = 'center';
+        mx.textBaseline = 'middle';
+        mx.shadowColor = 'rgba(0, 243, 255, 0.55)';
+        mx.shadowBlur = 18;
+        mx.fillText('CritterOS', 512, 378);
+        mx.shadowBlur = 0;
 
-        // Clean bottom taskbar dock strip
-        mx.fillStyle = 'rgba(6, 16, 30, 0.88)'; mx.fillRect(262, 444, 500, 34);
-        mx.strokeStyle = 'rgba(0, 243, 255, 0.32)'; mx.lineWidth = 1.5; mx.strokeRect(262, 444, 500, 34);
-        ['TERM', 'FILES', 'LAB', 'NET', 'SEC'].forEach(function (lbl, idx) {
-            const bx = 312 + idx * 100;
-            mx.fillStyle = idx === 4 ? '#39ff14' : '#38bdf8';
-            mx.font = 'bold 14px monospace'; mx.textAlign = 'center';
-            mx.fillText(lbl, bx, 466);
-        });
-
-        // Subtle CRT/LCD scanlines
-        mx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-        for (let sy = 0; sy < 512; sy += 4) mx.fillRect(0, sy, 1024, 1);
+        // Subtle inner edge frame for clean bezel integration
+        mx.strokeStyle = 'rgba(0, 243, 255, 0.22)';
+        mx.lineWidth = 4;
+        mx.strokeRect(2, 2, 1020, 508);
 
         monTex.needsUpdate = true;
     }
@@ -671,15 +645,15 @@ function buildBattlestation() {
         pawImg.src = 'images/cyber-paw-logo.png';
     } catch (_) {}
 
-    // Single smooth curved screen mesh matching the ultrawide bezel arc (zero gaps, zero z-fighting)
-    const screenSpan = SPAN * 0.92;
-    const screenGeo = new THREE.PlaneGeometry(screenSpan, 0.50, 24, 1);
+    // Full-coverage curved screen mesh spanning exact bezel arc edge-to-edge (zero peeking strips, zero z-fighting)
+    const screenSpan = SPAN + SPAN / SEGS + 0.008;
+    const screenGeo = new THREE.PlaneGeometry(screenSpan, 0.576, 32, 1);
     const spPos = screenGeo.attributes.position;
     if (spPos && spPos.count) {
         for (let vi = 0; vi < spPos.count; vi++) {
             const vx = spPos.getX(vi);
             const va = vx / R;
-            spPos.setXYZ(vi, Math.sin(va) * R, spPos.getY(vi), R - Math.cos(va) * R - 0.012);
+            spPos.setXYZ(vi, Math.sin(va) * R, spPos.getY(vi), R - Math.cos(va) * R - 0.024);
         }
         spPos.needsUpdate = true;
         if (screenGeo.computeVertexNormals) screenGeo.computeVertexNormals();
@@ -6562,9 +6536,16 @@ function buildGameCubeStation() {
         wing.scale.set(1.08, 0.48, 1.06);
         wing.position.set(s * 0.050, 0.002, -0.004);
         pad.add(wing);
-        const grip = cyl(0.013, 0.019, 0.088, 16, indigo, s * 0.058, -0.003, 0.042, pad);
-        grip.rotation.x = Math.PI / 2 - 0.09; grip.rotation.z = s * 0.24;
-        sph(0.013, 12, indigo, s * 0.068, -0.006, 0.082, pad);
+        // Aligned per-grip group so shoulder blend & rounded tip sit seamlessly at exact cylinder ends
+        const gripG = new THREE.Group();
+        gripG.position.set(s * 0.056, -0.002, 0.038);
+        gripG.rotation.order = 'YXZ';
+        gripG.rotation.y = s * 0.22;
+        gripG.rotation.x = Math.PI / 2 - 0.08;
+        pad.add(gripG);
+        cyl(0.0125, 0.019, 0.088, 18, indigo, 0, 0, 0, gripG);
+        sph(0.0125, 16, indigo, 0,  0.044, 0, gripG); // exact bottom tip cap
+        sph(0.0190, 14, indigo, 0, -0.044, 0, gripG); // seamless shoulder blend into wing
         // Angled satellite wings for D-pad (left) & C-stick (right)
         const subPod = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 12), indigo);
         subPod.scale.set(1.02, 0.54, 1.02);
@@ -6573,7 +6554,20 @@ function buildGameCubeStation() {
         // Analog L & R shoulder triggers
         box(0.032, 0.009, 0.013, faceGrey, s * 0.046, 0.008, -0.038, pad).rotation.y = -s * 0.20;
     });
-    box(0.022, 0.006, 0.009, indigoLt, 0.048, 0.014, -0.035, pad).castShadow = false; // Z bumper
+    const zBump = box(0.022, 0.006, 0.009, mat.plastic(0x6d5efc, 0.28, 0.0), 0.048, 0.014, -0.035, pad);
+    zBump.castShadow = false; // translucent purple/blue Z bumper
+    // Black strain-relief collar & controller cord emerging cleanly from back center
+    const cordBoot = cyl(0.0038, 0.0046, 0.016, 10, mat.rubber(0x16171d), 0, 0.002, -0.040, pad);
+    cordBoot.rotation.x = Math.PI / 2; cordBoot.castShadow = false;
+    const padCord = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.002, -0.046),
+            new THREE.Vector3(-0.008, -0.002, -0.095),
+            new THREE.Vector3(-0.018, -0.010, -0.145)
+        ]), 14, 0.0028, 8, false),
+        mat.rubber(0x16171d)
+    );
+    padCord.castShadow = false; pad.add(padCord);
 
     // Crisp "NINTENDO GAMECUBE" top logo
     const pcCv = document.createElement('canvas');
@@ -8999,11 +8993,14 @@ const SHELF_Y = [0.11, 0.39, 0.67, 0.96, 1.28, 1.66];
    Model bounds (measured from glTF): x=[-0.30..+0.30], y=[0..0.457], front z=+0.212. */
 function dressTelevision(root) {
     if (!root) return;
+    // Recessed glass aperture sits on the LEFT side of Television_01 (right side holds VTECH dials/speaker)
+    // Measured glTF bounds: x=[-0.30..+0.30], y=[0..0.457], front z=+0.212
+    const tvX = -0.062, tvY = 0.252;
     const bezel = new THREE.Mesh(
-        new THREE.BoxGeometry(0.455, 0.345, 0.012),
-        mat.plastic(0x0b0e14, 0.35)
+        new THREE.BoxGeometry(0.382, 0.278, 0.010),
+        mat.plastic(0x090b10, 0.35)
     );
-    bezel.position.set(0, 0.242, 0.214);
+    bezel.position.set(tvX, tvY, 0.212);
     bezel.castShadow = false;
     root.add(bezel);
 
@@ -9012,84 +9009,187 @@ function dressTelevision(root) {
     const tx = tvCv.getContext('2d');
     const tvTex = new THREE.CanvasTexture(tvCv);
     tvTex.colorSpace = THREE.SRGBColorSpace;
-    let tvLogo = null;
-    try {
-        const ti = new Image();
-        ti.crossOrigin = 'anonymous';
-        ti.onload = function () { tvLogo = ti; };
-        ti.src = 'images/cyber-paw-logo.png';
-    } catch (_) {}
 
-    function drawTvFrame(t) {
-        const gBg = tx.createLinearGradient(0, 0, 0, 480);
-        gBg.addColorStop(0, '#071224');
-        gBg.addColorStop(0.55, '#0b1e38');
-        gBg.addColorStop(1, '#060c18');
-        tx.fillStyle = gBg; tx.fillRect(0, 0, 640, 480);
+    // Preallocated spiral path of isometric grid tiles (zero per-frame allocations)
+    const GC_TILES = [
+        [2, 2], [2, 1], [1, 1], [0, 1], [0, 2], [0, 3], [1, 3], [2, 3],
+        [3, 3], [3, 2], [3, 1], [3, 0], [2, 0], [1, 0], [0, 0],
+        [-1, 0], [-1, 1], [-1, 2], [-1, 3], [-1, 4], [0, 4], [1, 4], [2, 4]
+    ];
+    const GC_CYCLE = 8.0; // seconds per full boot loop
 
-        // Top broadcast bar
-        tx.fillStyle = 'rgba(4, 12, 24, 0.90)'; tx.fillRect(16, 16, 608, 42);
-        tx.strokeStyle = '#00f3ff'; tx.lineWidth = 2; tx.strokeRect(16, 16, 608, 42);
-        tx.fillStyle = '#ff2a55'; tx.font = 'bold 20px monospace'; tx.textAlign = 'left';
-        tx.fillText((Math.sin(t * 4) > 0 ? '● LIVE' : '○ LIVE'), 32, 44);
-        tx.fillStyle = '#39ff14'; tx.textAlign = 'center';
-        tx.fillText('CRITTER TV  •  CH 03', 320, 44);
-        tx.fillStyle = '#facc15'; tx.textAlign = 'right';
-        tx.fillText('GAMECUBE', 608, 44);
+    function isoPt(gx, gy, gz, ox, oy, sc) {
+        return {
+            x: ox + (gx - gy) * sc * 0.866,
+            y: oy + (gx + gy) * sc * 0.50 - gz * sc
+        };
+    }
 
-        // Center feature card with Cyber Paw logo or crisp vector crest
-        tx.fillStyle = 'rgba(0, 243, 255, 0.08)';
-        tx.fillRect(150, 82, 340, 200);
-        tx.strokeStyle = 'rgba(0, 243, 255, 0.45)'; tx.lineWidth = 2;
-        tx.strokeRect(150, 82, 340, 200);
-        if (tvLogo) {
-            tx.drawImage(tvLogo, 256, 98, 128, 128);
+    function drawIsoTile(cx, cy, s, fill, stroke) {
+        tx.beginPath();
+        tx.moveTo(cx, cy - s * 0.5);
+        tx.lineTo(cx + s * 0.866, cy);
+        tx.lineTo(cx, cy + s * 0.5);
+        tx.lineTo(cx - s * 0.866, cy);
+        tx.closePath();
+        tx.fillStyle = fill;
+        tx.fill();
+        if (stroke) { tx.strokeStyle = stroke; tx.lineWidth = 1.5; tx.stroke(); }
+    }
+
+    function drawIsoCube(cx, cy, s, topC, leftC, rightC, edgeC) {
+        // Top face
+        tx.beginPath();
+        tx.moveTo(cx, cy - s);
+        tx.lineTo(cx + s * 0.866, cy - s * 0.5);
+        tx.lineTo(cx, cy);
+        tx.lineTo(cx - s * 0.866, cy - s * 0.5);
+        tx.closePath();
+        tx.fillStyle = topC; tx.fill();
+        if (edgeC) { tx.strokeStyle = edgeC; tx.lineWidth = 1.5; tx.stroke(); }
+        // Left face
+        tx.beginPath();
+        tx.moveTo(cx - s * 0.866, cy - s * 0.5);
+        tx.lineTo(cx, cy);
+        tx.lineTo(cx, cy + s);
+        tx.lineTo(cx - s * 0.866, cy + s * 0.5);
+        tx.closePath();
+        tx.fillStyle = leftC; tx.fill();
+        if (edgeC) { tx.strokeStyle = edgeC; tx.lineWidth = 1.5; tx.stroke(); }
+        // Right face
+        tx.beginPath();
+        tx.moveTo(cx + s * 0.866, cy - s * 0.5);
+        tx.lineTo(cx, cy);
+        tx.lineTo(cx, cy + s);
+        tx.lineTo(cx + s * 0.866, cy + s * 0.5);
+        tx.closePath();
+        tx.fillStyle = rightC; tx.fill();
+        if (edgeC) { tx.strokeStyle = edgeC; tx.lineWidth = 1.5; tx.stroke(); }
+    }
+
+    function drawGameCubeBootFrame(t) {
+        const phase = t % GC_CYCLE;
+        tx.fillStyle = '#000000';
+        tx.fillRect(0, 0, 640, 480);
+
+        // Fade out gently at end of loop
+        let masterAlpha = 1;
+        if (phase > 7.4) masterAlpha = Math.max(0, 1 - (phase - 7.4) / 0.6);
+        tx.save();
+        tx.globalAlpha = masterAlpha;
+
+        if (phase < 4.2) {
+            // Phase 1: Bouncing tumbling purple cube laying down glowing indigo trail tiles
+            const prog = phase / 4.2;
+            const totalSteps = GC_TILES.length - 1;
+            const stepF = prog * totalSteps;
+            const stepIdx = Math.min(totalSteps - 1, Math.floor(stepF));
+            const frac = stepF - stepIdx;
+            const ox = 278, oy = 188, tileS = 38;
+
+            // Draw lit trail tiles behind the bouncing cube
+            for (let i = 0; i <= stepIdx; i++) {
+                const age = stepIdx - i;
+                const fade = Math.max(0.18, 1 - age * 0.055);
+                const pt = isoPt(GC_TILES[i][0], GC_TILES[i][1], 0, ox, oy, tileS);
+                drawIsoTile(
+                    pt.x, pt.y, tileS * 0.88,
+                    'rgba(104, 88, 232, ' + (0.78 * fade).toFixed(2) + ')',
+                    'rgba(196, 181, 253, ' + (0.85 * fade).toFixed(2) + ')'
+                );
+            }
+
+            // Interpolate current bouncing cube position
+            const a = GC_TILES[stepIdx], b = GC_TILES[stepIdx + 1];
+            const gx = a[0] + (b[0] - a[0]) * frac;
+            const gy = a[1] + (b[1] - a[1]) * frac;
+            const gz = Math.sin(frac * Math.PI) * 1.15;
+            const cp = isoPt(gx, gy, gz, ox, oy, tileS);
+            drawIsoCube(
+                cp.x, cp.y - 16, 22,
+                '#a78bfa', '#6352e8', '#4338ca', '#ddd6fe'
+            );
         } else {
-            tx.fillStyle = '#00f3ff';
-            tx.beginPath(); tx.arc(320, 162, 32, 0, Math.PI * 2); tx.fill();
-            [[-30,-30],[-10,-46],[10,-46],[30,-30]].forEach(function (tp) {
-                tx.beginPath(); tx.arc(320 + tp[0], 162 + tp[1], 13, 0, Math.PI * 2); tx.fill();
-            });
+            // Phase 2 & 3: Sharp glowing GameCube-style 'G' cube emblem + NINTENDO GAMECUBE reveal
+            const eTime = phase - 4.2;
+            const settle = Math.min(1, eTime / 0.45);
+            const sc = 76 + (1 - settle) * 18;
+            const cx = 320, cy = 200;
+
+            // Radiant violet ambient halo behind emblem
+            const halo = tx.createRadialGradient(cx, cy, 18, cx, cy, 175);
+            halo.addColorStop(0, 'rgba(139, 92, 246, 0.42)');
+            halo.addColorStop(0.55, 'rgba(79, 70, 229, 0.14)');
+            halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            tx.fillStyle = halo; tx.fillRect(0, 0, 640, 480);
+
+            // Outer isometric purple cube shell
+            drawIsoCube(cx, cy, sc, '#9b8cff', '#6c5ce7', '#4834d4', '#c4b5fd');
+
+            // Cutout inner dark hexagonal cavity to form the iconic "G" silhouette
+            drawIsoCube(cx, cy, sc * 0.62, '#09061a', '#050312', '#0b0822', null);
+
+            // Right-upper gap slot forming the open stroke of the "G"
+            tx.fillStyle = '#070516';
+            tx.beginPath();
+            tx.moveTo(cx, cy - sc * 0.36);
+            tx.lineTo(cx + sc * 0.866, cy - sc * 0.86);
+            tx.lineTo(cx + sc * 0.866, cy - sc * 0.18);
+            tx.lineTo(cx + sc * 0.24, cy + sc * 0.18);
+            tx.closePath();
+            tx.fill();
+
+            // Glowing inner centerpiece cube
+            drawIsoCube(cx, cy, sc * 0.32, '#c4b5fd', '#7c6af7', '#5442d6', '#ede9fe');
+
+            // Brief white-violet snap flash ring right as the cube lands
+            if (eTime < 0.75) {
+                const fa = Math.max(0, 1 - eTime / 0.75);
+                tx.strokeStyle = 'rgba(237, 233, 254, ' + (fa * 0.85).toFixed(2) + ')';
+                tx.lineWidth = 4 + fa * 8;
+                tx.beginPath();
+                tx.arc(cx, cy, sc * (0.9 + eTime * 1.1), 0, Math.PI * 2);
+                tx.stroke();
+            }
+
+            // Crisp NINTENDO GAMECUBE wordmark reveal below the emblem
+            if (eTime > 0.35) {
+                const ta = Math.min(1, (eTime - 0.35) / 0.55);
+                tx.globalAlpha = masterAlpha * ta;
+                tx.textAlign = 'center';
+                tx.fillStyle = '#a5b4fc';
+                tx.font = 'bold 18px "Segoe UI", Arial, sans-serif';
+                tx.fillText('NINTENDO', cx, 336);
+                tx.fillStyle = '#e0e7ff';
+                tx.font = 'bold 38px "Segoe UI", Arial, sans-serif';
+                tx.fillText('GAMECUBE', cx, 376);
+            }
         }
-        tx.fillStyle = '#e0f2fe'; tx.font = 'bold 24px monospace'; tx.textAlign = 'center';
-        tx.fillText('CRITTER SMASH MELEE', 320, 266);
 
-        // Live animated audio/signal spectrum equalizer bars
-        for (let i = 0; i < 16; i++) {
-            const h = 18 + Math.abs(Math.sin(t * 3.8 + i * 0.55)) * 68;
-            tx.fillStyle = i % 3 === 0 ? '#39ff14' : (i % 3 === 1 ? '#00f3ff' : '#ff2a85');
-            tx.fillRect(68 + i * 32, 392 - h, 22, h);
-        }
-        tx.strokeStyle = 'rgba(255, 255, 255, 0.20)'; tx.lineWidth = 1.5;
-        tx.beginPath(); tx.moveTo(56, 396); tx.lineTo(584, 396); tx.stroke();
-
-        // Footer action bar
-        tx.fillStyle = 'rgba(4, 12, 24, 0.88)'; tx.fillRect(16, 418, 608, 42);
-        tx.fillStyle = '#facc15'; tx.font = 'bold 18px monospace'; tx.textAlign = 'center';
-        tx.fillText('CLICK TV TO LAUNCH  •  PLAYER 1 READY', 320, 446);
-
-        // Subtle CRT phosphor scanlines
-        tx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+        // Subtle CRT scanline sheen
+        tx.globalAlpha = 1;
+        tx.fillStyle = 'rgba(0, 0, 0, 0.12)';
         for (let sy = 0; sy < 480; sy += 4) tx.fillRect(0, sy, 640, 1);
+        tx.restore();
 
         tvTex.needsUpdate = true;
     }
 
-    drawTvFrame(0);
+    drawGameCubeBootFrame(0);
     const screen = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.43, 0.32),
+        new THREE.PlaneGeometry(0.364, 0.262),
         new THREE.MeshBasicMaterial({ map: tvTex })
     );
-    screen.position.set(0, 0.242, 0.222);
+    screen.position.set(tvX, tvY, 0.218);
     screen.castShadow = false;
     root.add(screen);
 
-    // Throttled ~8 Hz update so the live TV animates smoothly with near-zero CPU/GPU cost
+    // Throttled ~12 Hz update for smooth animated GameCube boot loop with minimal CPU/GPU cost
     let lastTvDraw = -1;
     crib3d.ticks.push(function (t) {
-        if (t - lastTvDraw >= 0.125) {
+        if (t - lastTvDraw >= 0.085) {
             lastTvDraw = t;
-            drawTvFrame(t);
+            drawGameCubeBootFrame(t);
         }
     });
 }
