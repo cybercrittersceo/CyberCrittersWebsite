@@ -2549,3 +2549,119 @@ body.a3d-open #crib3d canvas{cursor:default;}
     background: rgba(76, 29, 149, 0.45);
     color: #f3e8ff;
 }
+
+
+/* =========================================================================
+   INTRUDER ALERT SYSTEM (Flashing Banner, Screen Vignette & Modal Button)
+   ========================================================================= */
+.cc-rover-btn--alert {
+    border-color: rgba(255, 42, 68, 0.85);
+    background: linear-gradient(90deg, rgba(153, 27, 27, 0.72), rgba(146, 64, 14, 0.62));
+    color: #fff1f2;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+.cc-rover-btn--alert.is-active {
+    animation: ccAlertBtnPulse 0.7s infinite alternate;
+    border-color: #ff9f0a;
+    background: linear-gradient(90deg, rgba(220, 38, 38, 0.92), rgba(217, 119, 6, 0.85));
+}
+@keyframes ccAlertBtnPulse {
+    from { box-shadow: 0 0 8px rgba(255, 26, 53, 0.55); }
+    to { box-shadow: 0 0 22px rgba(255, 160, 10, 0.85); }
+}
+
+.cc-alert-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9994;
+    box-shadow: inset 0 0 110px rgba(255, 26, 53, 0.65);
+    animation: ccVignetteFlash 0.65s infinite alternate ease-in-out;
+}
+.cc-alert-vignette.hidden { display: none; }
+@keyframes ccVignetteFlash {
+    from { box-shadow: inset 0 0 120px rgba(255, 26, 53, 0.72); }
+    to   { box-shadow: inset 0 0 70px rgba(255, 159, 10, 0.45); }
+}
+
+.cc-alert-banner {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9996;
+    width: min(94vw, 680px);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 2px solid #ff2a44;
+    background: linear-gradient(90deg, rgba(38, 8, 14, 0.96), rgba(45, 22, 6, 0.96));
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.8), 0 0 28px rgba(255, 26, 53, 0.55);
+    animation: ccBannerFlash 0.65s infinite alternate;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+.cc-alert-banner.hidden { display: none; }
+@keyframes ccBannerFlash {
+    from { border-color: #ff2a44; box-shadow: 0 16px 42px rgba(0, 0, 0, 0.8), 0 0 30px rgba(255, 26, 53, 0.65); }
+    to   { border-color: #ff9f0a; box-shadow: 0 16px 42px rgba(0, 0, 0, 0.8), 0 0 26px rgba(255, 159, 10, 0.60); }
+}
+.cc-alert-pulse {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ff2a44;
+    box-shadow: 0 0 12px #ff2a44;
+    flex-shrink: 0;
+    animation: ccDotBlink 0.45s infinite alternate;
+}
+@keyframes ccDotBlink {
+    from { background: #ff2a44; transform: scale(1); }
+    to   { background: #ffbe0b; transform: scale(1.22); }
+}
+.cc-alert-copy {
+    flex: 1;
+    min-width: 0;
+}
+.cc-alert-title {
+    font-family: 'Silkscreen', ui-monospace, monospace;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    color: #ffe4e6;
+}
+.cc-alert-reason {
+    font-size: 12px;
+    color: #fed7aa;
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cc-alert-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+.cc-alert-btn {
+    padding: 7px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 190, 11, 0.65);
+    background: rgba(120, 53, 15, 0.65);
+    color: #fef3c7;
+    font-family: 'Silkscreen', ui-monospace, monospace;
+    font-size: 9.5px;
+    cursor: pointer;
+}
+.cc-alert-btn--standdown {
+    border-color: rgba(255, 255, 255, 0.45);
+    background: rgba(153, 27, 27, 0.85);
+    color: #fff;
+}
+.cc-alert-btn:hover { filter: brightness(1.18); }
+
+@media (max-width: 560px) {
+    .cc-alert-banner { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+    .cc-alert-actions { width: 100%; justify-content: flex-end; }
+}

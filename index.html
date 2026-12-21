@@ -32,7 +32,7 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin />
     <link rel="stylesheet" href="tailwind.min.css?v=9616a2ff3b93" />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=9815495f4fcd" />
+    <link rel="stylesheet" href="crib.css?v=67a45a13bd3f" />
     <link rel="stylesheet" href="pcos.css?v=mobperfect38" />
     <script type="importmap">
     {
@@ -2058,6 +2058,20 @@
         </div>
     </div>
 
+    <!-- Intruder Alert System: Vignette & Flashing Emergency Banner -->
+    <div id="intruderAlertVignette" class="cc-alert-vignette hidden" aria-hidden="true"></div>
+    <div id="intruderAlertBanner" class="cc-alert-banner hidden" role="alert" aria-live="assertive">
+        <div class="cc-alert-pulse" aria-hidden="true"></div>
+        <div class="cc-alert-copy">
+            <div class="cc-alert-title">INTRUDER ALERT</div>
+            <div id="intruderAlertReason" class="cc-alert-reason">Security perimeter breach detected.</div>
+        </div>
+        <div class="cc-alert-actions">
+            <button id="intruderAlertMuteBtn" type="button" class="cc-alert-btn" onclick="toggleIntruderSirenMute()">MUTE SIREN</button>
+            <button type="button" class="cc-alert-btn cc-alert-btn--standdown" onclick="standDownIntruderAlert()">STAND DOWN</button>
+        </div>
+    </div>
+
     <!-- Cyber-Rover Command & Simulated Telemetry Modal -->
     <div id="roverCommandModal" class="cc-rover-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ccRoverTitle">
         <div class="cc-rover-panel">
@@ -2090,6 +2104,7 @@
                     <button type="button" class="cc-rover-btn cc-rover-btn--slate" onclick="sendRoverCommand('togglePatrol')">RESUME PATROL</button>
                     <button type="button" class="cc-rover-btn cc-rover-btn--danger" onclick="sendRoverCommand('plasmaBurst')">PLASMA BURST</button>
                     <button type="button" class="cc-rover-btn cc-rover-btn--violet" onclick="sendRoverCommand('empShockwave')">EMP SHOCKWAVE</button>
+                    <button id="roverBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert" onclick="toggleIntruderAlert('Rover Console')" style="grid-column: span 2;">INTRUDER ALERT</button>
                 </div>
                 <p id="roverCommandLog" class="cc-rover-log" aria-live="polite"></p>
                 <p class="cc-rover-note">Simulated desk-rover telemetry — commands drive the 3D patrol rover in real time.</p>
@@ -2109,6 +2124,7 @@
                     <button type="button" class="cc-rover-btn cc-rover-btn--danger" onclick="sendDroneCommand('orbitalLaser')">ORBITAL LASER SWEEP</button>
                     <button type="button" class="cc-rover-btn cc-rover-btn--amber" onclick="sendDroneCommand('missileSalvo')">MICRO-MISSILE SALVO</button>
                     <button type="button" class="cc-rover-btn cc-rover-btn--violet" onclick="sendDroneCommand('stunArcs')" style="grid-column: span 2;">AIR-STRIKE STUN ARCS</button>
+                    <button id="droneBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert" onclick="toggleIntruderAlert('Air Drone Console')" style="grid-column: span 2;">INTRUDER ALERT</button>
                 </div>
                 <p id="droneCommandLog" class="cc-rover-log" aria-live="polite"></p>
                 <p class="cc-rover-note">Simulated aerial strike FX — distinct from the land rover's Plasma Burst &amp; EMP Shockwave.</p>
@@ -2116,12 +2132,12 @@
         </div>
     </div>
 
-    <script defer src="crib.js?v=48e6195ed162"></script>
+    <script defer src="crib.js?v=5d7bd636fdb6"></script>
     <script defer src="arcade.js?v=secfix2029"></script>
     <script defer src="pcos.js?v=secperf2036"></script>
     <script defer src="lounge.js?v=562ce37a43a1"></script>
     <script type="module" src="attract3d.js?v=11e246ced4"></script>
-    <script type="module" src="crib3d.js?v=6436068bb492"></script>
+    <script type="module" src="crib3d.js?v=87f0ff919e7a"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };

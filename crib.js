@@ -5664,3 +5664,178 @@
         if (modal && !modal.classList.contains('hidden')) closeDroneCommand();
     });
 })();
+
+
+// =========================================================================
+// INTRUDER ALERT SYSTEM (UI + Web Audio API Siren + Client-Side Detection)
+// =========================================================================
+(function () {
+    let alertActive = false;
+    let alertReason = '';
+    let sirenMuted = false;
+    let audioCtx = null;
+    let sirenTimer = null;
+    let sirenHigh = false;
+    const recentFlags = []; // timestamps (ms) for rapid-burst rate-limit tripwire
+
+    function syncButtons() {
+        ['roverBtnAlert', 'droneBtnAlert'].forEach(function (id) {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            btn.classList.toggle('is-active', alertActive);
+            btn.textContent = alertActive ? 'STAND DOWN ALERT' : 'INTRUDER ALERT';
+        });
+        const muteBtn = document.getElementById('intruderAlertMuteBtn');
+        if (muteBtn) muteBtn.textContent = sirenMuted ? 'UNMUTE SIREN' : 'MUTE SIREN';
+    }
+
+    function stopSiren() {
+        if (sirenTimer) { clearInterval(sirenTimer); sirenTimer = null; }
+    }
+
+    function playSirenBeep() {
+        if (!alertActive || sirenMuted) return;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!audioCtx) audioCtx = new Ctx();
+            if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+                audioCtx.resume().catch(function () {});
+            }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            const freq = sirenHigh ? 880 : 620;
+            sirenHigh = !sirenHigh;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.045, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.28);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.30);
+        } catch (_) {}
+    }
+
+    function startSiren() {
+        stopSiren();
+        if (sirenMuted) return;
+        playSirenBeep();
+        sirenTimer = setInterval(playSirenBeep, 420);
+    }
+
+    function triggerIntruderAlert(reason, opts) {
+        alertActive = true;
+        alertReason = String(reason || 'Security alert triggered.');
+        const banner = document.getElementById('intruderAlertBanner');
+        const vig = document.getElementById('intruderAlertVignette');
+        const reasonEl = document.getElementById('intruderAlertReason');
+        if (reasonEl) reasonEl.textContent = alertReason;
+        if (banner) banner.classList.remove('hidden');
+        if (vig) vig.classList.remove('hidden');
+        syncButtons();
+        if (typeof window.setIntruderAlert === 'function') {
+            window.setIntruderAlert(true, alertReason);
+        }
+        const rLog = document.getElementById('roverCommandLog');
+        if (rLog) rLog.textContent = 'INTRUDER ALERT ACTIVE: ' + alertReason;
+        const dLog = document.getElementById('droneCommandLog');
+        if (dLog) dLog.textContent = 'INTRUDER ALERT ACTIVE: ' + alertReason;
+        // Start Web Audio siren safely only when allowed (user gesture or explicit opts)
+        if (!sirenMuted && (!opts || opts.audio !== false)) startSiren();
+        return { active: true, reason: alertReason };
+    }
+
+    function standDownIntruderAlert() {
+        alertActive = false;
+        alertReason = '';
+        stopSiren();
+        const banner = document.getElementById('intruderAlertBanner');
+        const vig = document.getElementById('intruderAlertVignette');
+        if (banner) banner.classList.add('hidden');
+        if (vig) vig.classList.add('hidden');
+        syncButtons();
+        if (typeof window.setIntruderAlert === 'function') {
+            window.setIntruderAlert(false, '');
+        }
+        const rLog = document.getElementById('roverCommandLog');
+        if (rLog) rLog.textContent = 'Alert stood down. Returning to normal patrol.';
+        const dLog = document.getElementById('droneCommandLog');
+        if (dLog) dLog.textContent = 'Alert stood down. Air patrol nominal.';
+        return { active: false, reason: '' };
+    }
+
+    function toggleIntruderAlert(source) {
+        if (alertActive) return standDownIntruderAlert();
+        return triggerIntruderAlert('Manual alert activated from ' + (source || 'Security Console') + '.', { audio: true });
+    }
+
+    function toggleIntruderSirenMute() {
+        sirenMuted = !sirenMuted;
+        if (sirenMuted) stopSiren();
+        else if (alertActive) startSiren();
+        syncButtons();
+    }
+
+    // Precision client-side probing/injection signatures (low false-positive rate)
+    const SUSPICIOUS_PATTERNS = [
+        { name: 'Script/XSS injection', re: /<script\b|javascript\s*:|on(?:error|load|mouseover|focus)\s*=|\beval\s*\(/i },
+        { name: 'Path traversal probe', re: /(?:\.\.\/|\.\.\\){2,}|\/etc\/passwd|\\windows\\system32|win\.ini/i },
+        { name: 'SQLi payload pattern', re: /(?:'\s*or\s+['"]?\d+['"]?\s*=\s*['"]?\d+|union\s+(?:all\s+)?select\b|;\s*drop\s+table\b)/i },
+        { name: 'Prototype pollution key', re: /__proto__|constructor\.prototype/i }
+    ];
+
+    function inspectPayloadForIntrusion(rawText, source) {
+        if (!rawText || typeof rawText !== 'string') return null;
+        let sample = rawText;
+        try { sample = decodeURIComponent(rawText); } catch (_) {}
+        for (let i = 0; i < SUSPICIOUS_PATTERNS.length; i++) {
+            const rule = SUSPICIOUS_PATTERNS[i];
+            if (rule.re.test(sample)) {
+                const now = Date.now();
+                recentFlags.push(now);
+                while (recentFlags.length && now - recentFlags[0] > 8000) recentFlags.shift();
+                const burst = recentFlags.length >= 4 ? ' (repeated burst x' + recentFlags.length + ')' : '';
+                triggerIntruderAlert(rule.name + ' detected in ' + (source || 'input') + burst + '.', { audio: false });
+                return rule.name;
+            }
+        }
+        return null;
+    }
+
+    // Inspect URL query params & hash fragment safely on load and hash changes
+    function scanLocation() {
+        try {
+            if (window.location) {
+                if (window.location.search) inspectPayloadForIntrusion(window.location.search, 'URL query');
+                if (window.location.hash) inspectPayloadForIntrusion(window.location.hash, 'URL hash');
+            }
+        } catch (_) {}
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', scanLocation);
+    } else {
+        scanLocation();
+    }
+    window.addEventListener('hashchange', scanLocation);
+
+    // Non-blocking inspection of form submissions for injection payloads or bursts
+    document.addEventListener('submit', function (ev) {
+        try {
+            const form = ev.target;
+            if (!form || !form.querySelectorAll) return;
+            const fields = form.querySelectorAll('input[type="text"], input[type="search"], input[type="url"], textarea');
+            for (let i = 0; i < fields.length; i++) {
+                const val = fields[i].value || '';
+                if (val && inspectPayloadForIntrusion(val, 'form input')) break;
+            }
+        } catch (_) {}
+    }, true);
+
+    window.triggerIntruderAlert = triggerIntruderAlert;
+    window.standDownIntruderAlert = standDownIntruderAlert;
+    window.toggleIntruderAlert = toggleIntruderAlert;
+    window.toggleIntruderSirenMute = toggleIntruderSirenMute;
+    window.inspectPayloadForIntrusion = inspectPayloadForIntrusion;
+})();

@@ -651,183 +651,366 @@ function buildBattlestation() {
     interactive(mon2, '📊 SOC THREAT RADAR (SIMULATED) // OPEN TERMINAL',
                 function () { window.openWindow && window.openWindow('win-terminal'); }, NEON.lime);
 
-    // --- FLAGSHIP iBUYPOWER PANORAMIC TEMPERED-GLASS RGB GAMING PC ---
+    // --- UNBRANDED PANORAMIC TEMPERED-GLASS RGB GAMING PC (ULTRA-DETAILED INTERIOR) ---
     const pc = new THREE.Group();
     pc.position.set(2.32, 0, -0.14);
     g.add(pc);
 
-    const ibpBlk   = mat.plastic(0x111319, 0.36); // Matte-black steel frame
-    const ibpGun   = mat.metal(0x282d38, 0.30);   // Gunmetal structural accents
-    const ibpSteel = mat.metal(0x646c7e, 0.28);   // Brushed feet & VRM heatsinks
-    const ibpGlass = mat.tintGlass(0x0b111c);     // Frameless aquarium tempered glass
+    const pcBlk    = mat.plastic(0x111319, 0.38);  // Matte-charcoal chassis steel
+    const pcDark   = mat.plastic(0x0b0d12, 0.44);  // Deep matte interior backing
+    const pcGun    = mat.metal(0x282d38, 0.28);    // Gunmetal heatsinks & brackets
+    const pcSteel  = mat.metal(0x6e778a, 0.24);    // Brushed aluminum & chrome trim
+    const pcCopper = mat.metal(0xb86f43, 0.26);    // Copper heatpipes & coldplate rim
+    const pcGlass  = mat.tintGlass(0x090f18);      // Frameless aquarium tempered glass
 
-    // Brushed steel angled case feet
+    // Brushed dark-anodized case feet with rubber anti-vibration pads
     [[-0.20, -0.42], [0.20, -0.42], [-0.20, 0.42], [0.20, 0.42]].forEach(function (ft) {
-        box(0.08, 0.03, 0.10, ibpSteel, ft[0], 0.015, ft[1], pc).castShadow = false;
+        box(0.082, 0.024, 0.102, pcGun, ft[0], 0.018, ft[1], pc).castShadow = false;
+        box(0.078, 0.008, 0.098, mat.rubber(0x0c0e13), ft[0], 0.004, ft[1], pc).castShadow = false;
     });
 
-    // Panoramic structural frame (NO front-right corner pillar — aquarium glass view!)
-    box(0.54, 0.04, 1.04, ibpBlk, 0, 0.05, 0, pc);          // bottom floor plate
-    box(0.54, 0.05, 1.04, ibpBlk, 0, 1.06, 0, pc);          // top roof plate
-    box(0.54, 0.98, 0.06, ibpBlk, 0, 0.56, -0.49, pc);      // rear wall frame
-    box(0.08, 0.98, 1.02, ibpBlk, -0.23, 0.56, 0, pc);      // left solid steel motherboard wall
-    // Lower PSU shroud spanning bottom compartment
-    box(0.48, 0.20, 0.96, ibpBlk, 0.01, 0.17, 0, pc);
-    box(0.485, 0.014, 0.965, ibpGun, 0.01, 0.272, 0, pc).castShadow = false;
+    // Clean panoramic structural frame (NO front-right corner pillar, NO logos, NO decorative fascia)
+    box(0.54, 0.04, 1.04, pcBlk, 0, 0.05, 0, pc);          // bottom floor plate
+    box(0.54, 0.05, 1.04, pcBlk, 0, 1.06, 0, pc);          // top roof plate
+    box(0.54, 0.98, 0.06, pcBlk, 0, 0.56, -0.49, pc);      // rear exhaust wall
+    box(0.08, 0.98, 1.02, pcBlk, -0.23, 0.56, 0, pc);      // left solid motherboard tray wall
+    // Perforated matte-dark top mesh strip (subtle ventilation)
+    box(0.32, 0.008, 0.78, pcGun, 0.02, 1.088, -0.02, pc).castShadow = false;
 
-    // Crisp "iBUYPOWER" canvas badge on the lower PSU shroud side face
-    const ibpBadgeCv = document.createElement('canvas');
-    ibpBadgeCv.width = 512; ibpBadgeCv.height = 96;
-    const ibx = ibpBadgeCv.getContext('2d');
-    ibx.fillStyle = '#0e1118'; ibx.fillRect(0, 0, 512, 96);
-    ibx.strokeStyle = '#ff2a55'; ibx.lineWidth = 4; ibx.strokeRect(4, 4, 504, 88);
-    ibx.fillStyle = '#ff2a55';
-    ibx.beginPath(); ibx.moveTo(28, 72); ibx.lineTo(54, 24); ibx.lineTo(80, 72); ibx.closePath(); ibx.fill();
-    ibx.fillStyle = '#ffffff'; ibx.font = 'bold 46px Arial, sans-serif'; ibx.textAlign = 'left';
-    ibx.fillText('iBUYPOWER', 102, 64);
-    const ibpBadgeTex = new THREE.CanvasTexture(ibpBadgeCv);
-    ibpBadgeTex.colorSpace = THREE.SRGBColorSpace;
-    const ibpBadge = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.42, 0.078),
-        new THREE.MeshBasicMaterial({ map: ibpBadgeTex })
-    );
-    ibpBadge.rotation.y = Math.PI / 2;
-    ibpBadge.position.set(0.256, 0.17, 0.06);
-    pc.add(ibpBadge);
-
-    // Signature angular glowing neon prism/triangle iBUYPOWER fascia accent on front (+Z)
-    const ibpTriLeft = box(0.018, 0.44, 0.022, rgbMat(2.2), -0.18, 0.72, 0.515, pc);
-    ibpTriLeft.rotation.z = -0.34; ibpTriLeft.castShadow = false;
-    const ibpTriRight = box(0.018, 0.44, 0.022, rgbMat(2.2), 0.10, 0.72, 0.515, pc);
-    ibpTriRight.rotation.z = 0.34; ibpTriRight.castShadow = false;
-    const ibpTriBase = box(0.32, 0.018, 0.022, rgbMat(2.2), -0.04, 0.51, 0.515, pc);
-    ibpTriBase.castShadow = false;
-
-    // Frameless aquarium tempered glass side (+X) & front (+Z) panels
-    const ibpSideGlass = box(0.010, 0.78, 0.96, ibpGlass, 0.268, 0.66, 0, pc);
-    ibpSideGlass.castShadow = false;
-    const ibpFrontGlass = box(0.46, 0.78, 0.010, ibpGlass, 0.03, 0.66, 0.512, pc);
-    ibpFrontGlass.castShadow = false;
-
-    // Top I/O panel: USB ports, audio jacks & glowing circular power button ring
-    const pwrRing = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.005, 8, 20), rgbMat(2.2));
-    pwrRing.rotation.x = Math.PI / 2;
-    pwrRing.position.set(0.14, 1.09, 0.40);
-    pwrRing.castShadow = false; pc.add(pwrRing);
-    cyl(0.018, 0.018, 0.008, 16, ibpBlk, 0.14, 1.09, 0.40, pc).castShadow = false;
-    [-0.10, -0.03, 0.03].forEach(function (ux) {
-        box(0.030, 0.008, 0.016, ibpSteel, ux, 1.09, 0.40, pc).castShadow = false;
-    });
-
-    // ATX Motherboard PCB with subtle circuit traces texture + VRM heatsinks
-    const moboCv = document.createElement('canvas');
-    moboCv.width = 256; moboCv.height = 384;
-    const mbx = moboCv.getContext('2d');
-    mbx.fillStyle = '#0d1017'; mbx.fillRect(0, 0, 256, 384);
-    mbx.strokeStyle = '#1f2d42'; mbx.lineWidth = 2;
-    for (let ti = 0; ti < 18; ti++) {
-        mbx.beginPath(); mbx.moveTo(12 + ti * 13, 0); mbx.lineTo(12 + ti * 13, 384); mbx.stroke();
+    // Clean matte-dark perforated PSU shroud (NO logo / badge)
+    const shroudCv = document.createElement('canvas');
+    shroudCv.width = 512; shroudCv.height = 128;
+    const scx = shroudCv.getContext('2d');
+    scx.fillStyle = '#10131a'; scx.fillRect(0, 0, 512, 128);
+    scx.fillStyle = '#07090d';
+    for (let sx = 28; sx < 484; sx += 16) {
+        for (let sy = 24; sy < 104; sy += 16) {
+            scx.fillRect(sx, sy, 8, 8);
+        }
     }
-    mbx.strokeStyle = '#264466'; mbx.lineWidth = 3;
-    mbx.strokeRect(20, 24, 216, 336);
+    const shroudTex = new THREE.CanvasTexture(shroudCv);
+    shroudTex.colorSpace = THREE.SRGBColorSpace;
+    box(0.48, 0.20, 0.96, pcBlk, 0.01, 0.17, 0, pc);
+    const shroudPerf = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.92, 0.17),
+        new THREE.MeshStandardMaterial({ map: shroudTex, roughness: 0.58, metalness: 0.35 })
+    );
+    shroudPerf.rotation.x = -Math.PI / 2;
+    shroudPerf.position.set(0.02, 0.272, 0);
+    pc.add(shroudPerf);
+    // Rubber cable pass-through grommets along PSU shroud top
+    [0.16, 0.02, -0.18].forEach(function (gz) {
+        box(0.055, 0.010, 0.085, mat.rubber(0x090b10), -0.08, 0.274, gz, pc).castShadow = false;
+    });
+
+    // Frameless aquarium tempered glass side (+X) & front (+Z) panels (clean, unbranded)
+    const pcSideGlass = box(0.008, 0.78, 0.96, pcGlass, 0.268, 0.66, 0, pc);
+    pcSideGlass.castShadow = false;
+    const pcFrontGlass = box(0.46, 0.78, 0.008, pcGlass, 0.03, 0.66, 0.512, pc);
+    pcFrontGlass.castShadow = false;
+
+    // Top I/O panel: unbranded circular power button LED ring, reset button, USB-A/C & audio jacks
+    const pwrRing = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0045, 8, 22), rgbMat(2.1));
+    pwrRing.rotation.x = Math.PI / 2;
+    pwrRing.position.set(0.15, 1.09, 0.41);
+    pwrRing.castShadow = false; pc.add(pwrRing);
+    cyl(0.017, 0.017, 0.008, 16, pcBlk, 0.15, 1.09, 0.41, pc).castShadow = false;
+    cyl(0.007, 0.007, 0.008, 12, pcSteel, 0.09, 1.09, 0.41, pc).castShadow = false; // reset
+    [-0.12, -0.06, 0.00].forEach(function (ux) {
+        box(0.030, 0.008, 0.015, pcSteel, ux, 1.09, 0.41, pc).castShadow = false; // USB ports
+    });
+    cyl(0.006, 0.006, 0.008, 10, pcGun, 0.045, 1.09, 0.41, pc).castShadow = false; // 3.5mm audio
+
+    // --- FULL-ATX MOTHERBOARD (silkscreen traces, VRM fins, chokes, caps, CMOS, PCIe x16, headers) ---
+    const moboCv = document.createElement('canvas');
+    moboCv.width = 512; moboCv.height = 768;
+    const mbx = moboCv.getContext('2d');
+    mbx.fillStyle = '#0c0f16'; mbx.fillRect(0, 0, 512, 768);
+    // Fine copper/slate silkscreen trace bundles
+    mbx.strokeStyle = '#1d2b40'; mbx.lineWidth = 2;
+    for (let ti = 0; ti < 32; ti++) {
+        mbx.beginPath();
+        mbx.moveTo(16 + ti * 15, 10);
+        mbx.lineTo(16 + ti * 15, 360 + (ti % 5) * 40);
+        mbx.lineTo(40 + ((ti * 19) % 420), 758);
+        mbx.stroke();
+    }
+    // Horizontal memory bus routing between CPU socket and DIMM area
+    mbx.strokeStyle = '#2b4a6e'; mbx.lineWidth = 2;
+    for (let my = 180; my < 360; my += 10) {
+        mbx.beginPath(); mbx.moveTo(210, my); mbx.lineTo(395, my); mbx.stroke();
+    }
+    // Audio PCB isolation line (bottom-left amber trace)
+    mbx.strokeStyle = '#b45309'; mbx.lineWidth = 2;
+    mbx.beginPath(); mbx.moveTo(14, 520); mbx.lineTo(98, 520); mbx.lineTo(98, 754); mbx.stroke();
+    // Standoff solder pads & border silkscreen
+    mbx.strokeStyle = '#28364a'; mbx.lineWidth = 3;
+    mbx.strokeRect(12, 12, 488, 744);
+    [[26,26],[256,26],[486,26],[26,384],[256,384],[486,384],[26,742],[256,742],[486,742]].forEach(function (sp) {
+        mbx.fillStyle = '#94a3b8';
+        mbx.beginPath(); mbx.arc(sp[0], sp[1], 7, 0, Math.PI * 2); mbx.fill();
+        mbx.fillStyle = '#0c0f16';
+        mbx.beginPath(); mbx.arc(sp[0], sp[1], 3.5, 0, Math.PI * 2); mbx.fill();
+    });
+    // Technical silkscreen slot markings (no brand names)
+    mbx.fillStyle = '#475569'; mbx.font = 'bold 14px monospace';
+    mbx.fillText('DDR5_A1/A2/B1/B2', 310, 148);
+    mbx.fillText('PCIEX16_G5', 140, 444);
+    mbx.fillText('M.2_NVME_1', 150, 392);
+    mbx.fillText('M.2_NVME_2', 150, 560);
+    mbx.fillText('SATA6G_1-4', 392, 610);
     const moboTex = new THREE.CanvasTexture(moboCv);
     moboTex.colorSpace = THREE.SRGBColorSpace;
     const moboPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.56, 0.68),
-        new THREE.MeshStandardMaterial({ map: moboTex, roughness: 0.55, metalness: 0.2 })
+        new THREE.PlaneGeometry(0.58, 0.72),
+        new THREE.MeshStandardMaterial({ map: moboTex, roughness: 0.52, metalness: 0.22 })
     );
     moboPlane.rotation.y = Math.PI / 2;
-    moboPlane.position.set(-0.182, 0.63, -0.08);
+    moboPlane.position.set(-0.184, 0.63, -0.07);
     pc.add(moboPlane);
-    box(0.05, 0.22, 0.08, ibpSteel, -0.155, 0.78, -0.32, pc).castShadow = false; // rear VRM heatsink
-    box(0.04, 0.07, 0.22, ibpSteel, -0.155, 0.89, -0.14, pc).castShadow = false; // top VRM heatsink
 
-    // 360mm AIO CPU cooler: glowing infinity-mirror circular pump head + twin braided hoses to top rad
-    box(0.32, 0.05, 0.76, ibpGun, 0.02, 1.00, 0.0, pc).castShadow = false; // top 360mm radiator
-    const aioBody = cyl(0.095, 0.095, 0.055, 28, ibpBlk, -0.14, 0.70, -0.12, pc);
+    // Rear I/O shroud & finned VRM heatsinks (rear vertical + top horizontal)
+    box(0.056, 0.24, 0.088, pcGun, -0.156, 0.79, -0.31, pc).castShadow = false;
+    for (let vf = 0; vf < 7; vf++) {
+        box(0.062, 0.012, 0.076, pcSteel, -0.152, 0.69 + vf * 0.032, -0.31, pc).castShadow = false;
+    }
+    box(0.048, 0.068, 0.24, pcGun, -0.156, 0.90, -0.14, pc).castShadow = false;
+    for (let tf = 0; tf < 8; tf++) {
+        box(0.052, 0.058, 0.010, pcSteel, -0.152, 0.90, -0.24 + tf * 0.028, pc).castShadow = false;
+    }
+
+    // VRM chokes (square matte blocks) & solid aluminum capacitors
+    for (let ci = 0; ci < 7; ci++) {
+        box(0.022, 0.022, 0.022, pcDark, -0.172, 0.67 + ci * 0.032, -0.245, pc).castShadow = false;
+        const cap = cyl(0.008, 0.008, 0.024, 10, pcSteel, -0.172, 0.67 + ci * 0.032, -0.222, pc);
+        cap.rotation.z = Math.PI / 2; cap.castShadow = false;
+    }
+    // Top VRM chokes & caps
+    for (let ci = 0; ci < 6; ci++) {
+        box(0.022, 0.022, 0.022, pcDark, -0.172, 0.848, -0.20 + ci * 0.032, pc).castShadow = false;
+        const tCap = cyl(0.008, 0.008, 0.022, 10, pcSteel, -0.172, 0.824, -0.20 + ci * 0.032, pc);
+        tCap.rotation.z = Math.PI / 2; tCap.castShadow = false;
+    }
+
+    // Silver CR2032 CMOS coin battery in dark retention holder
+    const cmosHolder = cyl(0.026, 0.026, 0.012, 18, pcDark, -0.178, 0.52, -0.22, pc);
+    cmosHolder.rotation.z = Math.PI / 2; cmosHolder.castShadow = false;
+    const cmosCell = cyl(0.021, 0.021, 0.010, 20, pcSteel, -0.174, 0.52, -0.22, pc);
+    cmosCell.rotation.z = Math.PI / 2; cmosCell.castShadow = false;
+
+    // Chipset (PCH) heatsink with machined ribs
+    box(0.028, 0.13, 0.15, pcGun, -0.170, 0.36, 0.09, pc).castShadow = false;
+    for (let pf = 0; pf < 5; pf++) {
+        box(0.032, 0.012, 0.135, pcSteel, -0.168, 0.31 + pf * 0.024, 0.09, pc).castShadow = false;
+    }
+
+    // Reinforced steel PCIe x16 primary slot + secondary PCIe x4/x1 slots
+    box(0.028, 0.024, 0.25, pcSteel, -0.172, 0.455, -0.14, pc).castShadow = false;
+    box(0.024, 0.016, 0.23, pcDark,  -0.168, 0.455, -0.14, pc).castShadow = false;
+    box(0.024, 0.018, 0.11, pcDark,  -0.172, 0.36,  -0.21, pc).castShadow = false;
+    box(0.024, 0.016, 0.07, pcDark,  -0.172, 0.32,  -0.23, pc).castShadow = false;
+
+    // Motherboard headers: 24-pin ATX, 8-pin EPS, SATA port stack, fan/RGB headers
+    box(0.028, 0.145, 0.028, pcDark, -0.170, 0.64, 0.16, pc).castShadow = false;  // 24-pin ATX
+    box(0.026, 0.028, 0.056, pcDark, -0.170, 0.94, -0.26, pc).castShadow = false; // 8-pin EPS
+    box(0.034, 0.088, 0.042, pcGun,  -0.168, 0.39, 0.19, pc).castShadow = false;  // 4-port SATA stack
+    [-0.14, -0.06, 0.02, 0.10].forEach(function (hz) {
+        box(0.018, 0.016, 0.032, pcSteel, -0.175, 0.295, hz, pc).castShadow = false; // fan/RGB headers
+    });
+
+    // --- STORAGE: Dual M.2 NVMe SSDs with ribbed thermal heatsinks + 2.5" SATA SSD ---
+    // M.2 #1 (above GPU)
+    box(0.020, 0.036, 0.165, pcGun, -0.172, 0.56, -0.12, pc).castShadow = false;
+    for (let m1 = 0; m1 < 4; m1++) {
+        box(0.024, 0.005, 0.155, pcSteel, -0.169, 0.548 + m1 * 0.008, -0.12, pc).castShadow = false;
+    }
+    const m2Screw1 = cyl(0.005, 0.005, 0.012, 8, pcSteel, -0.164, 0.56, -0.04, pc);
+    m2Screw1.rotation.z = Math.PI / 2; m2Screw1.castShadow = false;
+    // M.2 #2 (below GPU)
+    box(0.020, 0.034, 0.165, pcGun, -0.172, 0.38, -0.09, pc).castShadow = false;
+    for (let m2 = 0; m2 < 3; m2++) {
+        box(0.024, 0.005, 0.155, pcSteel, -0.169, 0.369 + m2 * 0.010, -0.09, pc).castShadow = false;
+    }
+    // Unbranded 2.5" SATA SSD mounted upright on front motherboard tray shelf + SATA cables
+    box(0.022, 0.155, 0.22, pcGun, -0.172, 0.44, 0.33, pc).castShadow = false;
+    box(0.006, 0.135, 0.195, pcDark, -0.159, 0.44, 0.33, pc).castShadow = false;
+    [[-0.165, 0.39, 0.22], [-0.165, 0.41, 0.22]].forEach(function (sp, si) {
+        const sataWire = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+                new THREE.Vector3(sp[0], sp[1], sp[2]),
+                new THREE.Vector3(-0.13, sp[1] - 0.01, 0.20),
+                new THREE.Vector3(-0.155, 0.38 + si * 0.02, 0.19)
+            ]), 10, 0.0055, 6, false),
+            si === 0 ? mat.rubber(0x1f2937) : mat.rubber(0x374151)
+        );
+        sataWire.castShadow = false; pc.add(sataWire);
+    });
+
+    // --- UNBRANDED 360mm AIO CPU COOLER (copper/dark-anodized block, braided hoses, finned radiator) ---
+    box(0.32, 0.052, 0.78, pcGun, 0.02, 1.005, -0.01, pc).castShadow = false; // top radiator core
+    box(0.325, 0.056, 0.055, pcDark, 0.02, 1.005, 0.36, pc).castShadow = false; // rad front tank
+    box(0.325, 0.056, 0.055, pcDark, 0.02, 1.005, -0.38, pc).castShadow = false; // rad rear tank
+    // CPU socket frame + machined copper coldplate rim + clean dark-anodized AIO pump head (NO logo)
+    box(0.022, 0.155, 0.155, pcSteel, -0.174, 0.70, -0.12, pc).castShadow = false;
+    const coldPlate = cyl(0.088, 0.088, 0.018, 28, pcCopper, -0.160, 0.70, -0.12, pc);
+    coldPlate.rotation.z = Math.PI / 2; coldPlate.castShadow = false;
+    const aioBody = cyl(0.084, 0.088, 0.062, 28, pcDark, -0.126, 0.70, -0.12, pc);
     aioBody.rotation.z = Math.PI / 2;
-    const aioRing = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.011, 10, 28), rgbMat(2.4));
-    aioRing.rotation.y = Math.PI / 2; aioRing.position.set(-0.105, 0.70, -0.12); pc.add(aioRing);
-    const aioMirror = cyl(0.064, 0.064, 0.008, 24, mat.emissive(NEON.cyan, 2.0), -0.108, 0.70, -0.12, pc);
-    aioMirror.rotation.z = Math.PI / 2; aioMirror.castShadow = false;
-    // Twin curved braided AIO hoses
-    [-0.028, 0.028].forEach(function (hz) {
+    const aioRing = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.0085, 10, 28), rgbMat(2.0));
+    aioRing.rotation.y = Math.PI / 2; aioRing.position.set(-0.094, 0.70, -0.12); pc.add(aioRing);
+    // Clean concentric brushed cap (no brand logo/text)
+    const aioCap = cyl(0.054, 0.054, 0.008, 24, pcGun, -0.096, 0.70, -0.12, pc);
+    aioCap.rotation.z = Math.PI / 2; aioCap.castShadow = false;
+    // Twin curved braided AIO hoses routed cleanly to radiator front tank
+    [-0.026, 0.026].forEach(function (hz) {
         const hose = new THREE.Mesh(
             new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-                new THREE.Vector3(-0.10, 0.72 + hz * 0.6, -0.04 + hz),
-                new THREE.Vector3( 0.04, 0.84, 0.16 + hz),
-                new THREE.Vector3( 0.04, 0.98, 0.30 + hz * 0.5)
-            ]), 18, 0.013, 8, false),
-            mat.rubber(0x1b1e26)
+                new THREE.Vector3(-0.10, 0.72 + hz * 0.5, -0.04 + hz),
+                new THREE.Vector3( 0.03, 0.85, 0.17 + hz),
+                new THREE.Vector3( 0.03, 0.99, 0.32 + hz * 0.5)
+            ]), 20, 0.0125, 8, false),
+            mat.rubber(0x1a1d24)
         );
         hose.castShadow = false; pc.add(hose);
     });
 
-    // 4 glowing RGB DDR5 RAM sticks cycling slightly out of phase
+    // --- 4x DETAILED DDR5 RAM STICKS (machined heatspreaders, notches, diffused RGB bars) ---
     const ramMats = [];
     for (let r = 0; r < 4; r++) {
+        const rz = 0.025 + r * 0.027;
         const rMat = mat.emissive(r % 2 === 0 ? NEON.cyan : NEON.pink, 2.0);
         ramMats.push(rMat);
-        box(0.065, 0.19, 0.014, ibpBlk, -0.145, 0.70, 0.02 + r * 0.026, pc).castShadow = false;
-        box(0.016, 0.19, 0.012, rMat,   -0.108, 0.70, 0.02 + r * 0.026, pc).castShadow = false;
+        // DIMM slot latch clips top & bottom
+        box(0.024, 0.016, 0.018, pcSteel, -0.172, 0.805, rz, pc).castShadow = false;
+        box(0.024, 0.016, 0.018, pcSteel, -0.172, 0.595, rz, pc).castShadow = false;
+        // Machined dark heatspreader body
+        box(0.068, 0.188, 0.014, pcGun, -0.142, 0.70, rz, pc).castShadow = false;
+        // Diffused RGB light bar along top edge
+        box(0.016, 0.188, 0.012, rMat,  -0.105, 0.70, rz, pc).castShadow = false;
     }
 
-    // Braided 24-pin ATX motherboard cable + GPU power cables
-    const atxCable = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-            new THREE.Vector3(-0.15, 0.62, 0.14),
-            new THREE.Vector3(-0.08, 0.58, 0.22),
-            new THREE.Vector3(-0.15, 0.44, 0.22)
-        ]), 14, 0.014, 6, false),
-        ibpSteel
-    );
-    atxCable.castShadow = false; pc.add(atxCable);
+    // --- MASSIVE TRIPLE-FAN UNBRANDED FLAGSHIP GPU (finned heatsink, copper heatpipes, vented backplate, anti-sag brace) ---
+    const gpuY = 0.43;
+    const gpuZ = -0.07;
+    box(0.295, 0.092, 0.64, pcDark, -0.02, gpuY, gpuZ, pc); // outer shroud body
+    // Vented brushed aluminum backplate with flow-through cutout
+    box(0.300, 0.012, 0.44, pcSteel, -0.02, gpuY + 0.052, gpuZ - 0.10, pc).castShadow = false;
+    box(0.300, 0.012, 0.14, pcGun,   -0.02, gpuY + 0.052, gpuZ + 0.25, pc).castShadow = false;
+    // Exposed horizontal aluminum fin stack along the +X glass-facing edge
+    for (let gf = 0; gf < 16; gf++) {
+        box(0.018, 0.072, 0.010, pcSteel, 0.126, gpuY - 0.002, gpuZ - 0.27 + gf * 0.036, pc).castShadow = false;
+    }
+    // 3 exposed copper heatpipes running along GPU edge
+    [-0.022, 0.0, 0.022].forEach(function (hy) {
+        const hp = cyl(0.007, 0.007, 0.54, 10, pcCopper, 0.124, gpuY + hy, gpuZ - 0.01, pc);
+        hp.rotation.x = Math.PI / 2; hp.castShadow = false;
+    });
+    // Subtle unbranded RGB edge accent strip on GPU side
+    box(0.010, 0.012, 0.52, rgbMat(2.0), 0.134, gpuY + 0.038, gpuZ - 0.02, pc).castShadow = false;
+    // PCIe steel rear I/O retention bracket
+    box(0.048, 0.115, 0.018, pcSteel, -0.14, gpuY, -0.455, pc).castShadow = false;
+    // Telescopic matte-metal anti-sag brace down to PSU shroud
+    cyl(0.012, 0.014, 0.115, 12, pcGun, 0.095, 0.33, gpuZ + 0.26, pc).castShadow = false;
+    cyl(0.022, 0.022, 0.010, 14, pcSteel, 0.095, 0.278, gpuZ + 0.26, pc).castShadow = false;
 
-    // Flagship triple-fan GPU with ventilated gunmetal backplate & glowing RGB side bar
-    box(0.30, 0.095, 0.64, ibpBlk, -0.02, 0.42, -0.06, pc);
-    box(0.305, 0.014, 0.645, ibpGun, -0.02, 0.472, -0.06, pc).castShadow = false; // ventilated backplate
-    box(0.014, 0.018, 0.58, rgbMat(2.3), 0.132, 0.445, -0.06, pc).castShadow = false; // RGB GPU bar
-    const gpuCable = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-            new THREE.Vector3(0.11, 0.40, 0.12),
-            new THREE.Vector3(0.14, 0.30, 0.16),
-            new THREE.Vector3(0.08, 0.25, 0.14)
-        ]), 12, 0.011, 6, false),
-        mat.rubber(0x1f2430)
-    );
-    gpuCable.castShadow = false; pc.add(gpuCable);
+    // --- COMBED SLEEVED CABLES (24-pin ATX, 8-pin EPS, 12VHPWR GPU) ---
+    // 24-pin ATX (4 bundled strands + 2 cable combs)
+    [-0.024, -0.008, 0.008, 0.024].forEach(function (cz) {
+        const strand = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-0.158, 0.64, 0.16 + cz * 0.6),
+                new THREE.Vector3(-0.088, 0.60, 0.22 + cz * 0.6),
+                new THREE.Vector3(-0.082, 0.42, 0.20 + cz * 0.6),
+                new THREE.Vector3(-0.082, 0.27, 0.16 + cz * 0.6)
+            ]), 14, 0.006, 6, false),
+            cz < 0 ? pcSteel : pcGun
+        );
+        strand.castShadow = false; pc.add(strand);
+    });
+    box(0.022, 0.014, 0.048, pcDark, -0.086, 0.50, 0.21, pc).castShadow = false; // 24-pin comb
+    box(0.022, 0.014, 0.048, pcDark, -0.082, 0.36, 0.185, pc).castShadow = false; // 24-pin comb
 
-    // Helper: spinning RGB halo fan
+    // 8-pin EPS CPU power cable routed cleanly to top rear corner
+    [-0.008, 0.008].forEach(function (ez) {
+        const eps = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-0.160, 0.94, -0.26 + ez),
+                new THREE.Vector3(-0.125, 0.98, -0.32 + ez),
+                new THREE.Vector3(-0.175, 1.00, -0.37 + ez)
+            ]), 12, 0.0055, 6, false),
+            pcGun
+        );
+        eps.castShadow = false; pc.add(eps);
+    });
+
+    // 12VHPWR GPU power cable (2 braided runs + cable comb) into shroud grommet
+    [-0.010, 0.010].forEach(function (gz) {
+        const gCab = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0.115, gpuY - 0.01, 0.08 + gz),
+                new THREE.Vector3(0.135, 0.34, 0.10 + gz),
+                new THREE.Vector3(-0.04, 0.275, 0.04 + gz)
+            ]), 14, 0.008, 6, false),
+            pcDark
+        );
+        gCab.castShadow = false; pc.add(gCab);
+    });
+    box(0.022, 0.014, 0.036, pcSteel, 0.128, 0.365, 0.09, pc).castShadow = false; // GPU comb
+
+    // --- SPINNING RGB HALO FANS (square frame, corner pads, hub, curved blades, RGB ring) ---
     function addRgbFan(fx, fy, fz, radius, axis, speed) {
         const hub = new THREE.Group();
         hub.position.set(fx, fy, fz);
         pc.add(hub);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.013, 8, 26), rgbMat(2.2));
+        // Outer RGB diffuser ring
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.013, 8, 28), rgbMat(2.2));
         if (axis === 'x') ring.rotation.y = Math.PI / 2;
         else if (axis === 'y') ring.rotation.x = Math.PI / 2;
         ring.castShadow = false; hub.add(ring);
+        // Subtle matte square fan frame backing with 4 damper corners
+        const fSize = radius * 2.08;
+        const fr = box(axis === 'x' ? 0.016 : fSize, axis === 'y' ? 0.016 : fSize, axis === 'z' ? 0.016 : fSize, pcDark, 0, 0, 0, hub);
+        fr.castShadow = false;
+        // Center motor hub
+        const mHub = cyl(radius * 0.26, radius * 0.26, 0.022, 16, pcGun, 0, 0, 0, hub);
+        if (axis === 'x') mHub.rotation.z = Math.PI / 2;
+        else if (axis === 'z') mHub.rotation.x = Math.PI / 2;
+        mHub.castShadow = false;
+        // 9 angled spinning fan blades
         const blades = new THREE.Group();
         hub.add(blades);
         for (let b = 0; b < 9; b++) {
             const ang = (b / 9) * Math.PI * 2;
-            const bl = box(axis === 'x' ? 0.010 : radius * 0.72,
-                           axis === 'y' ? 0.010 : radius * 0.30,
-                           axis === 'z' ? 0.010 : radius * 0.30,
-                           ibpGun, 0, 0, 0, blades);
-            if (axis === 'x') { bl.position.set(0, Math.cos(ang) * radius * 0.50, Math.sin(ang) * radius * 0.50); bl.rotation.x = ang; }
-            else if (axis === 'y') { bl.position.set(Math.cos(ang) * radius * 0.50, 0, Math.sin(ang) * radius * 0.50); bl.rotation.y = ang; }
-            else { bl.position.set(Math.cos(ang) * radius * 0.50, Math.sin(ang) * radius * 0.50, 0); bl.rotation.z = ang; }
+            const bl = box(axis === 'x' ? 0.012 : radius * 0.68,
+                           axis === 'y' ? 0.012 : radius * 0.26,
+                           axis === 'z' ? 0.012 : radius * 0.26,
+                           pcSteel, 0, 0, 0, blades);
+            if (axis === 'x') {
+                bl.position.set(0, Math.cos(ang) * radius * 0.50, Math.sin(ang) * radius * 0.50);
+                bl.rotation.x = ang;
+                bl.rotation.y = 0.26;
+            } else if (axis === 'y') {
+                bl.position.set(Math.cos(ang) * radius * 0.50, 0, Math.sin(ang) * radius * 0.50);
+                bl.rotation.y = ang;
+                bl.rotation.z = 0.26;
+            } else {
+                bl.position.set(Math.cos(ang) * radius * 0.50, Math.sin(ang) * radius * 0.50, 0);
+                bl.rotation.z = ang;
+                bl.rotation.x = 0.26;
+            }
             bl.castShadow = false;
         }
         spinners.push({ mesh: blades, speed: speed, axis: axis });
     }
 
-    // 3 side/intake spinning RGB halo fans
-    for (let i = 0; i < 3; i++) addRgbFan(-0.175, 0.42 + i * 0.24, 0.34, 0.105, 'x', 7.8 + i * 0.5);
+    // 3 side intake RGB fans
+    for (let i = 0; i < 3; i++) addRgbFan(-0.175, 0.41 + i * 0.23, 0.34, 0.100, 'x', 7.8 + i * 0.5);
     // 1 rear exhaust RGB fan
-    addRgbFan(0.02, 0.72, -0.455, 0.112, 'z', 8.4);
-    // 3 top AIO radiator RGB fans
-    for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.968, -0.24 + i * 0.24, 0.102, 'y', 8.0 + i * 0.4);
+    addRgbFan(0.02, 0.72, -0.455, 0.108, 'z', 8.4);
+    // 3 top radiator RGB fans
+    for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.968, -0.24 + i * 0.24, 0.098, 'y', 8.0 + i * 0.4);
+    // 3 bottom PSU-shroud intake RGB fans
+    for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.285, -0.22 + i * 0.22, 0.088, 'y', 7.2 + i * 0.35);
 
     // Out-of-phase DDR5 RGB rainbow cycling
     crib3d.ticks.push(function (t) {
@@ -841,8 +1024,8 @@ function buildBattlestation() {
     });
 
     pc.name = 'pcTower';
-    interactive(pc, '🌈 iBUYPOWER RGB RIG // CLICK TO OVERCLOCK',
-                function () { window.inspectGamerGear && window.inspectGamerGear('pc'); }, NEON.pink);
+    interactive(pc, '🌈 CUSTOM RGB RIG // CLICK TO INSPECT',
+                function () { window.inspectGamerGear && window.inspectGamerGear('pc'); }, NEON.cyan);
 
     // --- Custom 75% / TKL RGB Mechanical Keyboard (CNC wedge chassis, sculpted PBT keycaps, volume knob, coiled aviator cable)
     const kb = new THREE.Group();
@@ -3398,6 +3581,8 @@ let roverDocked = false, roverReturning = false, roverUndocking = false, roverCh
 let roverRadarPulseAt = -10;
 let roverBattery = 92;
 let roverPlasmaBolts = [], roverEmpRing = null, roverEmpAt = -10, roverRecoilUntil = -10;
+let intruderAlertActive = false, intruderAlertReason = '';
+let alertStrobeRed = null, alertStrobeAmber = null;
 const ROVER_DOCK_POS = { x: -0.95, z: -2.62 };
 const ROVER_EXIT_POS = { x: -0.64, z: -1.52 };
 
@@ -3707,6 +3892,32 @@ function updateRover(t, dt) {
             }
         }
         roverGroup.rotation.y = roverYaw;
+        // Intruder Alert mode: rapid LiDAR spin, red/amber strobe lights & emergency floor pulse
+        if (intruderAlertActive) {
+            if (!alertStrobeRed && scene) {
+                alertStrobeRed = new THREE.PointLight(0xff1a35, 0, 12, 1.4);
+                alertStrobeRed.position.set(-1.5, 2.4, 0.5);
+                scene.add(alertStrobeRed);
+                alertStrobeAmber = new THREE.PointLight(0xff9f0a, 0, 12, 1.4);
+                alertStrobeAmber.position.set(1.5, 2.4, 0.5);
+                scene.add(alertStrobeAmber);
+            }
+            const flash = Math.sin(t * 18) > 0;
+            if (alertStrobeRed) alertStrobeRed.intensity = flash ? 3.8 : 0.15;
+            if (alertStrobeAmber) alertStrobeAmber.intensity = flash ? 0.15 : 3.4;
+            if (roverLidar) roverLidar.rotation.y += dt * 16.0;
+            if (roverHeadlight && roverHeadlight.material && roverHeadlight.material.emissive) {
+                roverHeadlight.material.emissive.setHex(flash ? 0xff1a35 : 0xffaa00);
+                roverHeadlight.material.emissiveIntensity = 3.2;
+            }
+            if (roverAntennaTip && roverAntennaTip.material && roverAntennaTip.material.emissive) {
+                roverAntennaTip.material.emissive.setHex(flash ? 0xffaa00 : 0xff1a35);
+            }
+            if (t - roverRadarPulseAt > 1.0) roverRadarPulseAt = t;
+        } else {
+            if (alertStrobeRed && alertStrobeRed.intensity > 0) alertStrobeRed.intensity = 0;
+            if (alertStrobeAmber && alertStrobeAmber.intensity > 0) alertStrobeAmber.intensity = 0;
+        }
 
         // Headlight / sensor bar flash effect
         if (roverHeadlight && roverHeadlight.material) {
@@ -7897,7 +8108,7 @@ function updateDrone(t, dt) {
     droneThrottle = Math.min(1, droneThrottle + dt * 0.55);
 
     const scanning = t < droneScanUntil;
-    const pace = scanning ? 0.16 : dronePace(droneAngle);
+    const pace = intruderAlertActive ? 1.65 : (scanning ? 0.16 : dronePace(droneAngle));
 
     droneAngle += DRONE_PATH.omega * pace * dt;
     if (droneAngle > Math.PI * 2) { droneAngle -= Math.PI * 2; }
@@ -7930,9 +8141,20 @@ function updateDrone(t, dt) {
 
     // Scanner lens: a steady pulse on patrol, bright and quick during a scan.
     if (droneEye) {
-        droneEye.material.emissiveIntensity = scanning
-            ? 2.6 + Math.sin(t * 14) * 1.5
-            : 1.5 + Math.sin(t * 2.4) * 0.5;
+        if (intruderAlertActive) {
+            const dFlash = Math.sin(t * 20) > 0;
+            if (droneEye.material && droneEye.material.emissive && droneEye.material.emissive.setHex) {
+                droneEye.material.emissive.setHex(dFlash ? 0xff1a35 : 0xffaa00);
+            }
+            droneEye.material.emissiveIntensity = 3.8;
+        } else {
+            if (droneEye.material && droneEye.material.emissive && droneEye.material.emissive.setHex) {
+                droneEye.material.emissive.setHex(NEON.pink);
+            }
+            droneEye.material.emissiveIntensity = scanning
+                ? 2.6 + Math.sin(t * 14) * 1.5
+                : 1.5 + Math.sin(t * 2.4) * 0.5;
+        }
     }
 }
 
@@ -13080,6 +13302,10 @@ window.roverCommand = function (cmd) {
         } else if (cmd === 'empShockwave') {
             roverScanUntil = now + 1.2;
             roverEmpAt = now;
+        } else if (cmd === 'intruderAlert') {
+            window.setIntruderAlert(true, 'Manual Rover Security Alert');
+        } else if (cmd === 'standDown') {
+            window.setIntruderAlert(false, '');
         }
     } catch (_) {}
     return window.getRoverTelemetry();
@@ -13097,6 +13323,10 @@ window.droneCommand = function (cmd) {
             }
         } else if (cmd === 'stunArcs') {
             droneStunAt = now;
+        } else if (cmd === 'intruderAlert') {
+            window.setIntruderAlert(true, 'Manual Drone Security Alert');
+        } else if (cmd === 'standDown') {
+            window.setIntruderAlert(false, '');
         }
     } catch (_) {}
 };
@@ -13245,4 +13475,35 @@ window.setCrib3DFloorGlow = function (hex) {
             o.material.emissive.copy(c);
         }
     });
+};
+
+/* Safe, isolated 3D Intruder Alert API (coordinates room strobes, rover, and flying drone) */
+window.setIntruderAlert = function (active, reason) {
+    intruderAlertActive = !!active;
+    intruderAlertReason = intruderAlertActive ? String(reason || 'Security Alert Active') : '';
+    try {
+        const now = (typeof clock !== 'undefined' && clock) ? clock.getElapsedTime() : 0;
+        if (intruderAlertActive) {
+            roverScanUntil = now + 6.0;
+            roverRadarPulseAt = now;
+            if (typeof runDroneScan === 'function') runDroneScan();
+        } else {
+            if (alertStrobeRed) alertStrobeRed.intensity = 0;
+            if (alertStrobeAmber) alertStrobeAmber.intensity = 0;
+            if (roverHeadlight && roverHeadlight.material && roverHeadlight.material.emissive && roverHeadlight.material.emissive.setHex) {
+                roverHeadlight.material.emissive.setHex(NEON.cyan);
+                roverHeadlight.material.emissiveIntensity = 2.0;
+            }
+            if (roverAntennaTip && roverAntennaTip.material && roverAntennaTip.material.emissive && roverAntennaTip.material.emissive.setHex) {
+                roverAntennaTip.material.emissive.setHex(NEON.pink);
+            }
+            if (droneEye && droneEye.material && droneEye.material.emissive && droneEye.material.emissive.setHex) {
+                droneEye.material.emissive.setHex(NEON.pink);
+            }
+        }
+    } catch (_) {}
+    return { active: intruderAlertActive, reason: intruderAlertReason };
+};
+window.getIntruderAlert = function () {
+    return { active: !!intruderAlertActive, reason: intruderAlertReason || '' };
 };
