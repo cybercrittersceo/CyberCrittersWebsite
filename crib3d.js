@@ -5536,184 +5536,276 @@ function buildGameCubeStation() {
     const g = group('gameCubeStation', 3.48, 0.68, 1.92);
     g.rotation.y = -Math.PI / 2;
 
-    const indigo   = mat.plastic(0x4f43a8, 0.34); // Authentic DOL-001 Indigo Purple
-    const indigoDk = mat.plastic(0x372d80, 0.42); // Recessed lid & seam shadow
-    const indigoLt = mat.plastic(0x6357bf, 0.30); // Highlight trim & memory card
-    const faceGrey = mat.plastic(0xcbd0dc, 0.44); // Authentic cool light-grey faceplate & buttons
-    const midGrey  = mat.plastic(0x8e95a5, 0.46); // Port inner rings & memory flap edge
-    const darkSlot = mat.plastic(0x14151c, 0.56); // Deep recesses, vents & port sockets
-    const blackMat = mat.plastic(0x121218, 0.36); // DVD cases, rubber feet & rear handle
+    const indigo   = mat.plastic(0x4b3f91, 0.30); // Authentic DOL-001 Indigo Purple
+    const indigoDk = mat.plastic(0x362c72, 0.40); // Recessed lid seam & button bezels
+    const indigoLt = mat.plastic(0x6355b8, 0.28); // Highlight trim & Z bumper
+    const faceGrey = mat.plastic(0xd7dae2, 0.42); // Authentic cool light-grey front bezel
+    const midGrey  = mat.plastic(0x949aa8, 0.44); // Port rings & slot trim
+    const darkSlot = mat.plastic(0x13141b, 0.56); // Deep recesses, vents & port sockets
+    const blackMat = mat.plastic(0x111217, 0.32); // Feet, memory card & rear handle
+    const whiteMat = mat.plastic(0xf1f3f8, 0.38); // Octagonal stick rim & Open button
 
-    // === 1. MUSEUM-ACCURATE INDIGO NINTENDO GAMECUBE (DOL-001) ===
+    // === 1. ACCURATE INDIGO NINTENDO GAMECUBE (DOL-001, matching reference photo) ===
     const gc = new THREE.Group();
     gc.position.set(-0.15, 0, -0.02);
     g.add(gc);
 
-    // 4 rubber corner feet + stepped dark lower expansion skirt (Game Boy Player base lip)
-    [[-0.095, -0.095], [0.095, -0.095], [-0.095, 0.095], [0.095, 0.095]].forEach(function (ft) {
-        cyl(0.015, 0.017, 0.008, 12, blackMat, ft[0], 0.004, ft[1], gc).castShadow = false;
+    // 4 rubber corner feet + stepped lower base skirt
+    [[-0.096, -0.096], [0.096, -0.096], [-0.096, 0.096], [0.096, 0.096]].forEach(function (ft) {
+        box(0.024, 0.008, 0.022, blackMat, ft[0], 0.004, ft[1], gc).castShadow = false;
     });
-    box(0.230, 0.016, 0.242, darkSlot, 0, 0.014, 0, gc);
-    // Main Indigo cube shell with subtle horizontal top-bezel seam & rounded vertical corner rails
-    box(0.242, 0.162, 0.252, indigo, 0, 0.102, 0, gc);
-    box(0.246, 0.005, 0.256, indigoDk, 0, 0.168, 0, gc).castShadow = false; // top lid seam groove
-    box(0.238, 0.016, 0.248, indigo, 0, 0.184, 0, gc);                     // upper cap tier
-
-    // Authentic recessed side cooling vents with individual horizontal louver slats!
+    box(0.232, 0.018, 0.244, indigoDk, 0, 0.016, 0, gc);
+    // Main stepped Indigo cube shell + upper lid lip seam
+    box(0.244, 0.148, 0.252, indigo, 0, 0.096, 0, gc);
+    box(0.248, 0.005, 0.256, indigoDk, 0, 0.168, 0, gc).castShadow = false;
+    box(0.240, 0.018, 0.248, indigo, 0, 0.180, 0, gc);
+    // Subtle lower side seam tabs on bottom skirt (matches real DOL-001 molding)
     [-1, 1].forEach(function (s) {
-        const sx = s * 0.122;
-        box(0.006, 0.104, 0.132, darkSlot, sx, 0.098, -0.012, gc).castShadow = false;
-        // 7 crisp horizontal indigo-dark vent louvers across each flank
-        for (let v = 0; v < 7; v++) {
-            box(0.009, 0.0055, 0.128, indigoDk, sx, 0.056 + v * 0.014, -0.012, gc).castShadow = false;
+        box(0.003, 0.030, 0.068, indigoDk, s * 0.123, 0.032, 0.034, gc).castShadow = false;
+        box(0.003, 0.030, 0.056, indigoDk, s * 0.123, 0.032, -0.048, gc).castShadow = false;
+    });
+
+    // Dark recessed grid side cooling vents on BOTH flanks (horizontal + vertical mesh slats!)
+    [-1, 1].forEach(function (s) {
+        const sx = s * 0.1225;
+        box(0.006, 0.104, 0.122, darkSlot, sx, 0.102, -0.010, gc).castShadow = false;
+        for (let h = 0; h < 9; h++) {
+            box(0.008, 0.0032, 0.118, indigoDk, sx, 0.056 + h * 0.0115, -0.010, gc).castShadow = false;
+        }
+        for (let v = 0; v < 8; v++) {
+            box(0.008, 0.100, 0.0032, indigoDk, sx, 0.102, -0.062 + v * 0.015, gc).castShadow = false;
         }
     });
 
-    // Iconic Top Disc Lid Circle + Raised Bezel + Glossy Black Center Jewel ("NINTENDO GAMECUBE" + Isometric G-Cube!)
-    cyl(0.098, 0.101, 0.009, 32, indigoDk, 0, 0.195, -0.008, gc);
-    cyl(0.092, 0.094, 0.006, 32, indigo,   0, 0.199, -0.008, gc).castShadow = false;
-    // Glossy jet-black circular center jewel with real isometric purple G-cube logo!
+    // Glossy black circular top jewel disc with crisp "NINTENDO GAMECUBE" wordmark
+    cyl(0.098, 0.101, 0.007, 36, indigoDk, 0, 0.191, -0.006, gc);
+    cyl(0.093, 0.095, 0.005, 36, indigo,   0, 0.195, -0.006, gc).castShadow = false;
+    // Slight front thumb notch on disc lid edge
+    box(0.040, 0.005, 0.012, darkSlot, 0, 0.196, 0.088, gc).castShadow = false;
+
     const jewelCv = document.createElement('canvas');
-    jewelCv.width = 256; jewelCv.height = 256;
+    jewelCv.width = 512; jewelCv.height = 512;
     const jx = jewelCv.getContext('2d');
-    jx.fillStyle = '#07070c'; jx.fillRect(0, 0, 256, 256);
-    jx.strokeStyle = '#5f52c7'; jx.lineWidth = 8;
-    jx.beginPath(); jx.arc(128, 128, 118, 0, Math.PI * 2); jx.stroke();
-    // Iconic isometric GameCube "G" cube emblem
-    jx.strokeStyle = '#7c6ff0'; jx.fillStyle = '#6c5ce7'; jx.lineWidth = 10;
-    jx.beginPath();
-    jx.moveTo(128, 42); jx.lineTo(176, 68); jx.lineTo(176, 124); jx.lineTo(128, 150);
-    jx.lineTo(80, 124); jx.lineTo(80, 68); jx.closePath();
-    jx.stroke();
-    // Inner cube faces for unmistakable G-cube silhouette
-    jx.fillStyle = '#a29bfe';
-    jx.beginPath(); jx.moveTo(128, 68); jx.lineTo(154, 82); jx.lineTo(128, 96); jx.lineTo(102, 82); jx.closePath(); jx.fill();
-    jx.fillStyle = '#5c4fd6';
-    jx.beginPath(); jx.moveTo(102, 84); jx.lineTo(126, 98); jx.lineTo(126, 126); jx.lineTo(102, 112); jx.closePath(); jx.fill();
-    jx.fillStyle = '#e2e8f0'; jx.font = 'bold 20px sans-serif'; jx.textAlign = 'center';
-    jx.fillText('NINTENDO', 128, 182);
-    jx.fillStyle = '#a29bfe'; jx.font = 'bold 24px sans-serif';
-    jx.fillText('GAMECUBE', 128, 210);
+    jx.fillStyle = '#07070b';
+    jx.fillRect(0, 0, 512, 512);
+    // Subtle glossy radial sheen
+    const jGrad = jx.createRadialGradient(210, 180, 20, 256, 256, 260);
+    jGrad.addColorStop(0, 'rgba(255,255,255,0.08)');
+    jGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    jx.fillStyle = jGrad;
+    jx.fillRect(0, 0, 512, 512);
+    jx.fillStyle = '#f8fafc';
+    jx.textAlign = 'center';
+    jx.font = 'bold 42px Arial, sans-serif';
+    jx.fillText('NINTENDO', 256, 240);
+    jx.font = 'bold 58px Arial, sans-serif';
+    jx.fillText('GAMECUBE', 256, 298);
     const jewelTex = new THREE.CanvasTexture(jewelCv);
     jewelTex.colorSpace = THREE.SRGBColorSpace;
     const jewel = new THREE.Mesh(
-        new THREE.CircleGeometry(0.046, 28),
-        new THREE.MeshStandardMaterial({ map: jewelTex, roughness: 0.12, metalness: 0.15 })
+        new THREE.CircleGeometry(0.052, 36),
+        new THREE.MeshStandardMaterial({ map: jewelTex, roughness: 0.10, metalness: 0.18 })
     );
     jewel.rotation.x = -Math.PI / 2;
-    jewel.position.set(0, 0.2035, -0.008);
+    jewel.position.set(0, 0.199, -0.006);
     gc.add(jewel);
 
-    // Authentic DOL-001 Top Buttons: Large POWER (front-left), smaller RESET (mid-left), Large OPEN (front-right) + Amber Power LED!
-    cyl(0.0175, 0.0185, 0.011, 18, faceGrey, -0.088, 0.196,  0.078, gc).castShadow = false; // POWER
-    cyl(0.014,  0.014,  0.002, 16, midGrey,  -0.088, 0.202,  0.078, gc).castShadow = false;
-    cyl(0.0105, 0.0115, 0.010, 14, faceGrey, -0.088, 0.196,  0.032, gc).castShadow = false; // RESET (smaller behind Power!)
-    cyl(0.0175, 0.0185, 0.011, 18, faceGrey,  0.088, 0.196,  0.078, gc).castShadow = false; // OPEN
-    cyl(0.014,  0.014,  0.002, 16, midGrey,   0.088, 0.202,  0.078, gc).castShadow = false;
-    // Iconic front-center glowing amber-orange Power LED prism!
-    box(0.022, 0.006, 0.014, darkSlot, 0, 0.195, 0.104, gc).castShadow = false;
-    const pwrLed = box(0.016, 0.005, 0.010, mat.emissive(0xff8400, 2.8), 0, 0.198, 0.104, gc);
-    pwrLed.castShadow = false;
+    // Subtle raised top "Nintendo" oval badge (rear-right near handle)
+    const nbCv = document.createElement('canvas');
+    nbCv.width = 192; nbCv.height = 64;
+    const nx = nbCv.getContext('2d');
+    nx.fillStyle = '#4b3f91';
+    nx.fillRect(0, 0, 192, 64);
+    nx.strokeStyle = '#6c5fc2';
+    nx.lineWidth = 6;
+    nx.beginPath(); nx.roundRect(10, 10, 172, 44, 22); nx.stroke();
+    nx.fillStyle = '#7f73d1';
+    nx.font = 'bold 26px Arial, sans-serif';
+    nx.textAlign = 'center';
+    nx.fillText('Nintendo', 96, 41);
+    const nbTex = new THREE.CanvasTexture(nbCv);
+    nbTex.colorSpace = THREE.SRGBColorSpace;
+    const nBadge = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.056, 0.019),
+        new THREE.MeshStandardMaterial({ map: nbTex, roughness: 0.34, metalness: 0.08 })
+    );
+    nBadge.rotation.x = -Math.PI / 2;
+    nBadge.position.set(0.072, 0.191, -0.098);
+    gc.add(nBadge);
 
-    // Iconic Molded Black Rear Carrying Handle (-Z) + Recessed Back AV/Power Port Panel
-    box(0.168, 0.018, 0.020, blackMat, 0, 0.158, -0.156, gc);
-    [-0.074, 0.074].forEach(function (sx) {
-        box(0.020, 0.018, 0.056, blackMat, sx, 0.158, -0.136, gc);
-    });
-    box(0.175, 0.058, 0.008, darkSlot, 0, 0.056, -0.126, gc).castShadow = false; // rear AV & DC port recess
+    // Authentic top buttons matching photo 10131396.jpg:
+    // - Larger round light-gray OPEN button (right rear)
+    // - Purple POWER button (front-left)
+    // - Smaller purple RESET button (front-right)
+    cyl(0.0185, 0.0195, 0.009, 20, indigoDk, -0.082, 0.192, -0.082, gc).castShadow = false; // OPEN bezel
+    cyl(0.0165, 0.0170, 0.007, 20, whiteMat, -0.082, 0.196, -0.082, gc).castShadow = false; // OPEN (light-gray/white)
+    cyl(0.0175, 0.0185, 0.009, 20, indigoDk, -0.084, 0.192,  0.078, gc).castShadow = false; // POWER bezel
+    cyl(0.0155, 0.0160, 0.006, 20, indigo,   -0.084, 0.196,  0.078, gc).castShadow = false; // POWER (purple)
+    cyl(0.0145, 0.0155, 0.009, 18, indigoDk,  0.084, 0.192,  0.078, gc).castShadow = false; // RESET bezel
+    cyl(0.0120, 0.0125, 0.006, 18, indigo,    0.084, 0.196,  0.078, gc).castShadow = false; // RESET (smaller purple)
 
-    // === AUTHENTIC FRONT LIGHT-GREY CONTROLLER & MEMORY CARD FACEPLATE (+Z) ===
-    box(0.218, 0.154, 0.014, faceGrey, 0, 0.098, 0.125, gc);
-    // Crisp printed front faceplate canvas overlay (Top NINTENDO GAMECUBE logo -> 1-2-3-4 dots & 4 Controller Ports -> Bottom Slot A & Slot B Memory Cards!)
+    // Rear black curved carrying handle (-Z)
+    const handleCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.072, 0.158, -0.118),
+        new THREE.Vector3(-0.074, 0.158, -0.164),
+        new THREE.Vector3( 0.0,   0.158, -0.174),
+        new THREE.Vector3( 0.074, 0.158, -0.164),
+        new THREE.Vector3( 0.072, 0.158, -0.118)
+    ]);
+    const rearHandle = new THREE.Mesh(
+        new THREE.TubeGeometry(handleCurve, 24, 0.0095, 10, false),
+        blackMat
+    );
+    rearHandle.castShadow = true;
+    gc.add(rearHandle);
+    box(0.175, 0.056, 0.008, darkSlot, 0, 0.056, -0.126, gc).castShadow = false;
+
+    // === LIGHT-GRAY FRONT BEZEL (+Z) WITH 4 PORTS & 2 MEMORY CARD SLOTS ===
+    box(0.214, 0.146, 0.014, faceGrey, 0, 0.092, 0.126, gc);
     const fpCv = document.createElement('canvas');
-    fpCv.width = 256; fpCv.height = 180;
+    fpCv.width = 512; fpCv.height = 340;
     const fx = fpCv.getContext('2d');
-    fx.fillStyle = '#cfd4df'; fx.fillRect(0, 0, 256, 180);
-    fx.strokeStyle = '#9aa2b2'; fx.lineWidth = 4; fx.strokeRect(4, 4, 248, 172);
-    // Iconic embossed NINTENDO GAMECUBE wordmark across the top of the front faceplate
-    fx.fillStyle = '#3b2f8f'; fx.font = 'bold 13px sans-serif'; fx.textAlign = 'center';
-    fx.fillText('NINTENDO GAMECUBE', 128, 22);
-    // Classic 1, 2, 3, 4 raised dot markers directly above the 4 upper controller ports!
-    [40, 98, 158, 216].forEach(function (px, idx) {
+    fx.fillStyle = '#d7dae2';
+    fx.fillRect(0, 0, 512, 340);
+    fx.strokeStyle = '#aeb5c4';
+    fx.lineWidth = 6;
+    fx.strokeRect(5, 5, 502, 330);
+    // Raised 1, 2, 3, 4 dot indicators directly above ports 1-4
+    [82, 198, 314, 430].forEach(function (px, idx) {
         for (let d = 0; d <= idx; d++) {
-            const dx = px + (d - idx / 2) * 8;
+            const dx = px + (d - idx / 2) * 14;
             fx.fillStyle = '#475569';
-            fx.beginPath(); fx.arc(dx, 38, 2.6, 0, Math.PI * 2); fx.fill();
+            fx.beginPath(); fx.arc(dx, 64, 4.5, 0, Math.PI * 2); fx.fill();
         }
     });
-    // Slot A & Slot B labels directly above the two lower Memory Card slots
-    fx.fillStyle = '#475569'; fx.font = 'bold 10px sans-serif'; fx.textAlign = 'center';
-    fx.fillText('SLOT A', 71, 114); fx.fillText('SLOT B', 185, 114);
+    // Slot A & Slot B micro labels
+    fx.fillStyle = '#64748b';
+    fx.font = 'bold 16px Arial, sans-serif';
+    fx.textAlign = 'center';
+    fx.fillText('SLOT A', 142, 232);
+    fx.fillText('SLOT B', 370, 232);
     const fpTex = new THREE.CanvasTexture(fpCv);
     fpTex.colorSpace = THREE.SRGBColorSpace;
     const fpDecal = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.214, 0.150),
-        new THREE.MeshStandardMaterial({ map: fpTex, roughness: 0.45, metalness: 0.04 })
+        new THREE.PlaneGeometry(0.210, 0.142),
+        new THREE.MeshStandardMaterial({ map: fpTex, roughness: 0.44, metalness: 0.03 })
     );
-    fpDecal.position.set(0, 0.098, 0.1325);
+    fpDecal.position.set(0, 0.092, 0.1335);
     gc.add(fpDecal);
 
-    // 4 Deeply Recessed Circular Controller Ports ON TOP (with Controller Plug in Port 1!)
+    // 4 recessed dark circular controller ports
     for (let i = 0; i < 4; i++) {
-        const px = -0.074 + i * 0.0493;
-        const rim = cyl(0.0165, 0.0165, 0.007, 18, midGrey, px, 0.118, 0.132, gc);
+        const px = -0.072 + i * 0.048;
+        const rim = cyl(0.0175, 0.0175, 0.007, 22, midGrey, px, 0.114, 0.1325, gc);
         rim.rotation.x = Math.PI / 2; rim.castShadow = false;
-        const hole = cyl(0.013, 0.013, 0.009, 16, darkSlot, px, 0.118, 0.133, gc);
+        const hole = cyl(0.014, 0.014, 0.009, 20, darkSlot, px, 0.114, 0.1335, gc);
         hole.rotation.x = Math.PI / 2; hole.castShadow = false;
     }
-    // Real Indigo Controller Plug inserted into upper Port 1 + curved dark-grey cord draping down to the controller!
-    const plug = cyl(0.012, 0.013, 0.030, 14, indigo, -0.074, 0.118, 0.148, gc);
+
+    // 2 memory card slots (Slot A & Slot B) + BLACK memory card plugged into Slot A!
+    [-0.048, 0.048].forEach(function (mx) {
+        box(0.074, 0.021, 0.008, darkSlot, mx, 0.050, 0.1325, gc).castShadow = false;
+        box(0.068, 0.016, 0.004, faceGrey, mx, 0.050, 0.1355, gc).castShadow = false;
+    });
+    box(0.058, 0.016, 0.040, blackMat, -0.048, 0.050, 0.152, gc); // Black memory card in Slot A
+    box(0.050, 0.005, 0.010, mat.plastic(0x282b36, 0.4), -0.048, 0.058, 0.160, gc).castShadow = false;
+
+    // Indigo controller plug in Port 1 + curved black cable to the controller
+    const plug = cyl(0.0135, 0.0145, 0.036, 16, indigo, -0.072, 0.114, 0.152, gc);
     plug.rotation.x = Math.PI / 2;
+    const plugGrip = cyl(0.009, 0.011, 0.012, 12, indigoDk, -0.072, 0.114, 0.174, gc);
+    plugGrip.rotation.x = Math.PI / 2;
     const gcCord = new THREE.Mesh(
         new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-            new THREE.Vector3(-0.074, 0.118, 0.162),
-            new THREE.Vector3(-0.095, 0.062, 0.205),
-            new THREE.Vector3(-0.068, 0.010, 0.258),
-            new THREE.Vector3( 0.042, 0.014, 0.245)
-        ]), 20, 0.0032, 7, false),
-        mat.rubber(0x2a2d38)
+            new THREE.Vector3(-0.072, 0.114, 0.178),
+            new THREE.Vector3(-0.125, 0.052, 0.212),
+            new THREE.Vector3(-0.168, 0.010, 0.168),
+            new THREE.Vector3(-0.130, 0.009, 0.252),
+            new THREE.Vector3( 0.058, 0.012, 0.268)
+        ]), 28, 0.0034, 8, false),
+        mat.rubber(0x16171d)
     );
     gcCord.castShadow = false;
     gc.add(gcCord);
 
-    // 2 Authentic Recessed Memory Card Bays ON BOTTOM (Slot A & Slot B) + Memory Card 251 plugged into Slot A!
-    [-0.048, 0.048].forEach(function (mx) {
-        box(0.072, 0.022, 0.008, darkSlot, mx, 0.056, 0.132, gc).castShadow = false;
-        box(0.068, 0.017, 0.004, midGrey,  mx, 0.056, 0.135, gc).castShadow = false; // spring flap door
-    });
-    // Authentic Black/Smoke Nintendo Memory Card 251 plugged into lower Slot A with white label strip!
-    box(0.056, 0.016, 0.032, mat.plastic(0x1f2230, 0.28), -0.048, 0.056, 0.146, gc);
-    box(0.044, 0.003, 0.016, mat.plastic(0xf1f5f9, 0.55), -0.048, 0.065, 0.150, gc).castShadow = false;
-
-    // === 2. DETAILED INDIGO GAMECUBE CONTROLLER (resting in front, wired to Port 1!) ===
+    // === 2. ACCURATE INDIGO GAMECUBE CONTROLLER (matching 10131396.jpg!) ===
     const pad = new THREE.Group();
-    pad.position.set(-0.04, 0.022, 0.255);
-    pad.rotation.y = -0.32;
+    pad.position.set(-0.04, 0.022, 0.262);
+    pad.rotation.y = -0.34;
     g.add(pad);
-    // Contoured center deck + rounded twin wing pods + angled ergonomic grip prongs
-    const padBody = new THREE.Mesh(new THREE.SphereGeometry(0.046, 16, 12), indigo);
-    padBody.scale.set(1.38, 0.36, 0.78); padBody.castShadow = true; pad.add(padBody);
+
+    // Contoured center deck + rounded twin wing pods + swept twin-prong grips
+    const padBody = new THREE.Mesh(new THREE.SphereGeometry(0.048, 20, 14), indigo);
+    padBody.scale.set(1.42, 0.36, 0.80); padBody.castShadow = true; pad.add(padBody);
     [-1, 1].forEach(function (s) {
-        const wing = new THREE.Mesh(new THREE.SphereGeometry(0.030, 14, 10), indigo);
-        wing.scale.set(1.05, 0.50, 1.05); wing.position.set(s * 0.048, 0.002, -0.004);
+        const wing = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 12), indigo);
+        wing.scale.set(1.06, 0.50, 1.04);
+        wing.position.set(s * 0.050, 0.002, -0.004);
         pad.add(wing);
-        const grip = cyl(0.015, 0.019, 0.082, 12, indigo, s * 0.056, -0.004, 0.038, pad);
-        grip.rotation.x = Math.PI / 2 - 0.10; grip.rotation.z = s * 0.24;
-        sph(0.015, 10, indigo, s * 0.065, -0.007, 0.076, pad);
+        // Sculpted curved ergonomic prong
+        const grip = cyl(0.014, 0.020, 0.088, 14, indigo, s * 0.058, -0.004, 0.042, pad);
+        grip.rotation.x = Math.PI / 2 - 0.10; grip.rotation.z = s * 0.23;
+        sph(0.014, 12, indigo, s * 0.067, -0.008, 0.082, pad);
+        // Lower analog/D-pad satellite pod
+        const subPod = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 10), indigo);
+        subPod.scale.set(1.0, 0.56, 1.0);
+        subPod.position.set(s * 0.026, -0.001, 0.025);
+        pad.add(subPod);
         // Analog L & R shoulder triggers
-        box(0.030, 0.009, 0.012, faceGrey, s * 0.044, 0.008, -0.038, pad).rotation.y = -s * 0.20;
+        box(0.032, 0.009, 0.013, faceGrey, s * 0.046, 0.009, -0.039, pad).rotation.y = -s * 0.20;
     });
-    box(0.022, 0.006, 0.008, indigoLt, 0.046, 0.015, -0.035, pad).castShadow = false; // Purple Z bumper!
-    // Iconic GameCube face buttons: Big Mint-Green A, Small Red B, Grey bean X & Y, Grey START, Grey Stick, Yellow C-Stick, + D-pad!
-    cyl(0.0105, 0.011, 0.009, 14, mat.plastic(0x10b981, 0.26),  0.046, 0.017, -0.004, pad).castShadow = false; // Big Green A
-    cyl(0.0065, 0.007, 0.008, 12, mat.plastic(0xef4444, 0.28),  0.030, 0.016,  0.006, pad).castShadow = false; // Small Red B
-    box(0.007,  0.007, 0.014, faceGrey, 0.060, 0.016, -0.005, pad).castShadow = false;                          // Grey X
-    box(0.014,  0.007, 0.007, faceGrey, 0.046, 0.016, -0.019, pad).castShadow = false;                          // Grey Y
-    cyl(0.0055, 0.0055,0.007, 12, faceGrey, 0, 0.016, -0.004, pad).castShadow = false;                          // START/PAUSE
-    cyl(0.008,  0.008, 0.014, 12, mat.plastic(0xfacc15, 0.28),  0.026, 0.018,  0.024, pad).castShadow = false; // Yellow C-Stick
-    cyl(0.0115, 0.012, 0.016, 14, faceGrey,                    -0.048, 0.019, -0.006, pad).castShadow = false; // Left Control Stick
-    box(0.020,  0.006, 0.006, faceGrey, -0.026, 0.016, 0.024, pad).castShadow = false;                          // D-pad H
-    box(0.006,  0.006, 0.020, faceGrey, -0.026, 0.016, 0.024, pad).castShadow = false;                          // D-pad V
+    box(0.022, 0.006, 0.009, indigoLt, 0.048, 0.015, -0.036, pad).castShadow = false; // Purple Z bumper
+
+    // Crisp "NINTENDO GAMECUBE" top logo decal above Start button
+    const pcCv = document.createElement('canvas');
+    pcCv.width = 256; pcCv.height = 64;
+    const pcx = pcCv.getContext('2d');
+    pcx.clearRect(0, 0, 256, 64);
+    pcx.fillStyle = '#e2e8f0';
+    pcx.textAlign = 'center';
+    pcx.font = 'bold 18px Arial, sans-serif';
+    pcx.fillText('NINTENDO', 128, 24);
+    pcx.font = 'bold 26px Arial, sans-serif';
+    pcx.fillText('GAMECUBE', 128, 50);
+    const pcTex = new THREE.CanvasTexture(pcCv);
+    pcTex.colorSpace = THREE.SRGBColorSpace;
+    const padLogo = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.056, 0.014),
+        new THREE.MeshBasicMaterial({ map: pcTex, transparent: true })
+    );
+    padLogo.rotation.x = -Math.PI / 2;
+    padLogo.position.set(0, 0.0185, -0.022);
+    pad.add(padLogo);
+
+    // White octagonal gate rim + light-gray textured left analog stick
+    cyl(0.0155, 0.0165, 0.004, 8, whiteMat, -0.050, 0.0155, -0.006, pad).castShadow = false;
+    cyl(0.005, 0.0055, 0.012, 10, faceGrey, -0.050, 0.018, -0.006, pad).castShadow = false;
+    cyl(0.0115, 0.011, 0.005, 16, faceGrey, -0.050, 0.025, -0.006, pad).castShadow = false;
+    cyl(0.0085, 0.0085, 0.002, 16, whiteMat, -0.050, 0.028, -0.006, pad).castShadow = false;
+
+    // Gray cross D-pad
+    box(0.021, 0.006, 0.0065, faceGrey, -0.026, 0.015, 0.025, pad).castShadow = false;
+    box(0.0065, 0.006, 0.021, faceGrey, -0.026, 0.015, 0.025, pad).castShadow = false;
+
+    // Tiny gray/white Start button centered
+    cyl(0.0048, 0.0052, 0.007, 14, whiteMat, 0, 0.0175, -0.002, pad).castShadow = false;
+
+    // Right face buttons: Large green A, smaller red B, curved gray kidney-shaped X & Y!
+    cyl(0.0115, 0.012, 0.009, 20, mat.plastic(0x14b86a, 0.24),  0.048, 0.017, -0.004, pad).castShadow = false; // Green A
+    cyl(0.0070, 0.0075, 0.008, 16, mat.plastic(0xe53935, 0.26), 0.031, 0.016,  0.007, pad).castShadow = false; // Red B
+    // Curved kidney-shaped gray X (right of A)
+    const xBtn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0038, 0.011, 5, 10), faceGrey);
+    xBtn.rotation.x = Math.PI / 2; xBtn.rotation.z = 0.24;
+    xBtn.position.set(0.064, 0.0175, -0.007); xBtn.castShadow = false; pad.add(xBtn);
+    // Curved kidney-shaped gray Y (above A)
+    const yBtn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0038, 0.011, 5, 10), faceGrey);
+    yBtn.rotation.z = Math.PI / 2; yBtn.rotation.y = -0.22;
+    yBtn.position.set(0.046, 0.0175, -0.021); yBtn.castShadow = false; pad.add(yBtn);
+
+    // Yellow C-stick (octagonal indigo collar + yellow rounded thumb cap)
+    cyl(0.012, 0.013, 0.004, 8, indigoDk, 0.026, 0.014, 0.025, pad).castShadow = false;
+    cyl(0.0055, 0.006, 0.010, 12, mat.plastic(0xfacc15, 0.26), 0.026, 0.017, 0.025, pad).castShadow = false;
+    sph(0.0085, 12, mat.plastic(0xfde047, 0.24), 0.026, 0.022, 0.025, pad).castShadow = false;
 
     // === 3. REAL ICONIC NINTENDO GAMECUBE GAME CASES (starring The Wind Waker!) ===
     function makeGameCubeCoverTexture(game) {
@@ -6002,46 +6094,253 @@ function buildKingOfRedLions() {
         sph(0.0045, 8, eyeDk, s * 0.028, 0.088, 0.054, prow).castShadow = false;
     });
 
-    // Tall wooden mast, horizontal yardarm spar & billowing Wind Waker Sail!
-    cyl(0.007, 0.009, 0.30, 10, woodM, 0, 0.205, 0.018, boat);
-    const spar = cyl(0.005, 0.005, 0.21, 8, woodM, 0, 0.315, 0.024, boat);
-    spar.rotation.z = Math.PI / 2;
+    // --- Accurate Wind Waker Mast, Yellow Boom, Pinched Two-Tier Sail & Toon Link ---
+    const tealMastTop = mat.plastic(0x28c7b0, 0.34);
+    const tealMastBot = mat.plastic(0x138c7c, 0.38);
+    const collarMat   = mat.plastic(0x524541, 0.56);
+    const whiteRingM  = mat.plastic(0xf4f1ea, 0.48);
+    const boomGoldM   = mat.plastic(0xf2c531, 0.32);
+    const boomTipM    = mat.plastic(0x4b3830, 0.55);
 
-    // Hand-painted Wind Waker Sail CanvasTexture (warm cream cloth + crimson & gold spiral crest!)
+    // Dark-slate/brown lower mast collar bracket + tapered teal/aqua mast
+    box(0.036, 0.026, 0.036, collarMat, 0, 0.072, 0.044, boat);
+    cyl(0.011, 0.014, 0.022, 12, collarMat, 0, 0.092, 0.044, boat);
+    const mastBot = cyl(0.0085, 0.0115, 0.140, 12, tealMastBot, 0, 0.158, 0.046, boat);
+    mastBot.rotation.x = 0.04;
+    const mastTop = cyl(0.006, 0.0085, 0.165, 12, tealMastTop, 0, 0.305, 0.052, boat);
+    mastTop.rotation.x = 0.04;
+    // White upper lashing ring where the two sail tiers pinch at the mast
+    const lashRing = new THREE.Mesh(new THREE.TorusGeometry(0.0115, 0.0036, 8, 16), whiteRingM);
+    lashRing.rotation.x = Math.PI / 2 - 0.04;
+    lashRing.position.set(0, 0.278, 0.050);
+    boat.add(lashRing);
+
+    // Lower boom collar + golden-yellow horizontal boom extending backward (-Z) with dark tip cap
+    const boomBracket = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.013, 0.022, 10), collarMat);
+    boomBracket.position.set(0, 0.118, 0.045);
+    boat.add(boomBracket);
+    const boom = cyl(0.0042, 0.0062, 0.205, 10, boomGoldM, 0, 0.118, -0.056, boat);
+    boom.rotation.x = Math.PI / 2;
+    const boomTip = new THREE.Mesh(new THREE.ConeGeometry(0.0085, 0.022, 8), boomTipM);
+    boomTip.rotation.x = -Math.PI / 2;
+    boomTip.position.set(0, 0.118, -0.164);
+    boat.add(boomTip);
+
+    // High-res Wind Waker Sail CanvasTexture:
+    // Cream/parchment cloth, warm edge shading, terracotta corner patches & teal wind swirl emblem!
     const sCv = document.createElement('canvas');
-    sCv.width = 160; sCv.height = 192;
+    sCv.width = 512; sCv.height = 640;
     const sc = sCv.getContext('2d');
-    sc.fillStyle = '#fbf3de'; sc.fillRect(0, 0, 160, 192);
-    sc.strokeStyle = '#c81e1e'; sc.lineWidth = 10; sc.strokeRect(8, 8, 144, 176);
-    sc.strokeStyle = '#d97706'; sc.lineWidth = 4;  sc.strokeRect(18, 18, 124, 156);
-    // Iconic crimson-red Wind Waker swirl crest in center of sail
-    sc.strokeStyle = '#c81e1e'; sc.lineWidth = 10;
-    sc.beginPath(); sc.arc(80, 96, 40, 0, Math.PI * 1.75); sc.stroke();
-    sc.beginPath(); sc.arc(80, 96, 22, Math.PI * 0.4, Math.PI * 2.1); sc.stroke();
-    sc.fillStyle = '#facc15';
-    sc.beginPath(); sc.arc(80, 96, 11, 0, Math.PI * 2); sc.fill();
+    sc.clearRect(0, 0, 512, 640);
+
+    // Clip to authentic two-tier pinched Wind Waker sail silhouette
+    // u=0 is mast edge (right side of artwork when prow faces left, or left side here)
+    // We map X=0..512 from mast (+Z) to rear (-Z), Y=0..640 from top peak to boom.
+    sc.save();
+    sc.beginPath();
+    sc.moveTo(22, 16);                                     // top mast peak
+    sc.quadraticCurveTo(240, 62, 320, 148);                // upper sail trailing edge
+    sc.quadraticCurveTo(188, 178, 56, 212);                // pinch back to white mast ring
+    sc.quadraticCurveTo(298, 224, 345, 290);               // lower main sail top curve
+    sc.quadraticCurveTo(395, 458, 496, 616);               // wide billowed trailing leech to boom tip
+    sc.quadraticCurveTo(256, 624, 18, 608);                // bottom foot along yellow boom
+    sc.quadraticCurveTo(10, 420, 48, 218);                 // lower luff along mast
+    sc.quadraticCurveTo(4, 118, 22, 16);                   // upper luff along mast
+    sc.closePath();
+
+    // Base warm cream/parchment gradient
+    const sailGrad = sc.createLinearGradient(0, 0, 512, 640);
+    sailGrad.addColorStop(0.0, '#efe2c6');
+    sailGrad.addColorStop(0.35, '#f6eedc');
+    sailGrad.addColorStop(0.75, '#e8d7b6');
+    sailGrad.addColorStop(1.0, '#cbb48e');
+    sc.fillStyle = sailGrad;
+    sc.fill();
+    sc.clip();
+
+    // Subtle fabric fold shadow at the pinch crease
+    const pinchGrad = sc.createLinearGradient(0, 188, 0, 260);
+    pinchGrad.addColorStop(0, 'rgba(130, 102, 72, 0.24)');
+    pinchGrad.addColorStop(0.5, 'rgba(130, 102, 72, 0.06)');
+    pinchGrad.addColorStop(1, 'rgba(130, 102, 72, 0)');
+    sc.fillStyle = pinchGrad;
+    sc.fillRect(0, 180, 512, 90);
+
+    // Subtle warm edge shading
+    sc.strokeStyle = 'rgba(128, 96, 64, 0.25)';
+    sc.lineWidth = 18;
+    sc.stroke();
+
+    // Terracotta/brown corner reinforcement patches
+    sc.fillStyle = '#b45f36';
+    // Top peak patch
+    sc.beginPath(); sc.moveTo(0, 0); sc.lineTo(74, 0); sc.quadraticCurveTo(42, 42, 0, 72); sc.closePath(); sc.fill();
+    // Lower front tack patch
+    sc.beginPath(); sc.moveTo(0, 640); sc.lineTo(0, 540); sc.quadraticCurveTo(46, 566, 78, 640); sc.closePath(); sc.fill();
+    // Lower rear clew patch
+    sc.beginPath(); sc.moveTo(512, 640); sc.lineTo(418, 640); sc.quadraticCurveTo(448, 588, 496, 558); sc.lineTo(512, 558); sc.closePath(); sc.fill();
+
+    // Iconic teal Wind Waker wind swirl emblem (top crescent moon/wave + lower sweeping S-swirl)
+    sc.fillStyle = '#2d7b74';
+    // Upper crescent moon / wave curl
+    sc.beginPath();
+    sc.moveTo(205, 255);
+    sc.bezierCurveTo(135, 265, 112, 338, 178, 368);
+    sc.bezierCurveTo(222, 386, 268, 362, 274, 318);
+    sc.bezierCurveTo(250, 344, 210, 342, 198, 314);
+    sc.bezierCurveTo(188, 288, 210, 268, 240, 266);
+    sc.bezierCurveTo(230, 258, 218, 254, 205, 255);
+    sc.closePath();
+    sc.fill();
+
+    // Lower sweeping S-swirl
+    sc.beginPath();
+    sc.moveTo(286, 284);
+    sc.bezierCurveTo(352, 332, 344, 418, 260, 444);
+    sc.bezierCurveTo(176, 470, 128, 442, 102, 488);
+    sc.bezierCurveTo(80, 526, 116, 578, 186, 580);
+    sc.bezierCurveTo(246, 582, 294, 548, 290, 502);
+    sc.bezierCurveTo(286, 472, 256, 458, 232, 474);
+    sc.bezierCurveTo(248, 478, 252, 500, 236, 514);
+    sc.bezierCurveTo(212, 534, 166, 524, 166, 492);
+    sc.bezierCurveTo(166, 454, 224, 434, 276, 404);
+    sc.bezierCurveTo(324, 376, 334, 314, 286, 284);
+    sc.closePath();
+    sc.fill();
+    sc.restore();
+
     const sTex = new THREE.CanvasTexture(sCv);
     sTex.colorSpace = THREE.SRGBColorSpace;
     const sailMat = new THREE.MeshStandardMaterial({
-        map: sTex, roughness: 0.72, metalness: 0.0, side: THREE.DoubleSide
+        map: sTex,
+        alphaTest: 0.45,
+        roughness: 0.72,
+        metalness: 0.0,
+        side: THREE.DoubleSide
     });
-    // Gently curved billowing sail geometry
-    const sailGeo = new THREE.PlaneGeometry(0.19, 0.21, 8, 8);
+
+    // Two-sided billowed sail mesh aligned along boat length (Y-Z plane, mast at +Z, trailing to -Z)
+    const sailGeo = new THREE.PlaneGeometry(0.24, 0.275, 16, 20);
     const posAttr = sailGeo.attributes.position;
     for (let i = 0; i < posAttr.count; i++) {
-        const sx = posAttr.getX(i), sy = posAttr.getY(i);
-        const billow = Math.cos((sx / 0.19) * Math.PI) * Math.cos((sy / 0.21) * Math.PI) * 0.044;
+        const u = (posAttr.getX(i) + 0.12) / 0.24; // 0 = mast, 1 = trailing edge
+        const v = (posAttr.getY(i) + 0.1375) / 0.275; // 0 = boom, 1 = top peak
+        // Pinched wind billow sideways out in +X (toward camera side of room)
+        const pinch = 1.0 - Math.exp(-Math.pow((v - 0.67) * 9.0, 2)) * 0.65;
+        const billow = Math.sin(u * Math.PI) * Math.sin(Math.min(1, v * 1.1) * Math.PI) * 0.048 * pinch;
         posAttr.setZ(i, billow);
     }
     sailGeo.computeVertexNormals();
     const sail = new THREE.Mesh(sailGeo, sailMat);
-    sail.position.set(0, 0.212, 0.028);
+    // Rotate +90° around Y so sail plane spans -Z (rear) from mast (+Z)
+    sail.rotation.y = Math.PI / 2;
+    sail.position.set(0.0, 0.256, -0.042);
     sail.castShadow = true;
     boat.add(sail);
 
-    // Tiny crimson masthead wind pennant
-    const flag = box(0.004, 0.018, 0.052, redM, 0, 0.348, -0.012, boat);
-    flag.castShadow = false;
+    // === Charming Low-Poly Cel-Style TOON LINK inside the cockpit ===
+    const link = new THREE.Group();
+    link.position.set(0.0, 0.062, -0.045);
+    boat.add(link);
+
+    const tunicM  = mat.plastic(0x2fa832, 0.42);
+    const tunicLt = mat.plastic(0x6ed34c, 0.42);
+    const skinM   = mat.plastic(0xf5c9a0, 0.48);
+    const hairM   = mat.plastic(0xf5d038, 0.40);
+    const beltM   = mat.plastic(0x4a2810, 0.56);
+    const bootM   = mat.plastic(0x5c3317, 0.58);
+    const tightsM = mat.plastic(0xf3efe6, 0.52);
+
+    // Legs & dark brown boots
+    [-1, 1].forEach(function (s) {
+        cyl(0.008, 0.007, 0.032, 8, tightsM, s * 0.013, 0.016, 0, link);
+        box(0.016, 0.014, 0.024, bootM, s * 0.013, 0.007, 0.004, link);
+    });
+    // Green tunic torso + flared skirt + brown belt & gold buckle
+    cyl(0.019, 0.025, 0.034, 10, tunicM, 0, 0.042, 0, link);
+    cyl(0.016, 0.019, 0.028, 10, tunicM, 0, 0.066, 0, link);
+    cyl(0.021, 0.021, 0.008, 10, beltM,  0, 0.048, 0, link);
+    box(0.010, 0.010, 0.006, goldM, 0, 0.048, 0.020, link).castShadow = false;
+    // Light-green tunic collar
+    cyl(0.018, 0.016, 0.007, 10, tunicLt, 0, 0.080, 0, link);
+
+    // Head with cute Wind Waker painted face CanvasTexture
+    const lfCv = document.createElement('canvas');
+    lfCv.width = 128; lfCv.height = 128;
+    const lx = lfCv.getContext('2d');
+    lx.fillStyle = '#f5c9a0'; lx.fillRect(0, 0, 128, 128);
+    // Expressive dark brows
+    lx.strokeStyle = '#3d2810'; lx.lineWidth = 6; lx.lineCap = 'round';
+    lx.beginPath(); lx.moveTo(26, 42); lx.lineTo(52, 48); lx.stroke();
+    lx.beginPath(); lx.moveTo(102, 42); lx.lineTo(76, 48); lx.stroke();
+    // Big Wind Waker eyes
+    lx.fillStyle = '#18181b';
+    lx.beginPath(); lx.ellipse(42, 66, 12, 16, 0, 0, Math.PI * 2); lx.fill();
+    lx.beginPath(); lx.ellipse(86, 66, 12, 16, 0, 0, Math.PI * 2); lx.fill();
+    lx.fillStyle = '#ffffff';
+    lx.beginPath(); lx.arc(46, 60, 4, 0, Math.PI * 2); lx.fill();
+    lx.beginPath(); lx.arc(90, 60, 4, 0, Math.PI * 2); lx.fill();
+    // Happy determined grin
+    lx.strokeStyle = '#5c3118'; lx.lineWidth = 4;
+    lx.beginPath(); lx.arc(64, 86, 14, 0.15 * Math.PI, 0.85 * Math.PI); lx.stroke();
+    const lfTex = new THREE.CanvasTexture(lfCv);
+    lfTex.colorSpace = THREE.SRGBColorSpace;
+
+    const headGrp = new THREE.Group();
+    headGrp.position.set(0, 0.104, 0.002);
+    link.add(headGrp);
+    sph(0.028, 14, skinM, 0, 0, 0, headGrp);
+    const facePatch = new THREE.Mesh(
+        new THREE.CircleGeometry(0.022, 14),
+        new THREE.MeshStandardMaterial({ map: lfTex, roughness: 0.45 })
+    );
+    facePatch.position.set(0, -0.002, 0.022);
+    headGrp.add(facePatch);
+
+    // Pointed elf ears
+    [-1, 1].forEach(function (s) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.006, 0.020, 6), skinM);
+        ear.position.set(s * 0.029, 0.002, -0.002);
+        ear.rotation.z = -s * 1.2;
+        headGrp.add(ear);
+    });
+
+    // Blonde hair & swept bangs
+    sph(0.027, 12, hairM, 0, 0.009, -0.004, headGrp).scale.set(1.06, 0.85, 1.0);
+    [-1, 1].forEach(function (s) {
+        const sideHair = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.030, 6), hairM);
+        sideHair.position.set(s * 0.022, 0.004, 0.014);
+        sideHair.rotation.z = Math.PI + s * 0.35;
+        sideHair.rotation.x = 0.25;
+        headGrp.add(sideHair);
+    });
+    const bang = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.028, 6), hairM);
+    bang.position.set(-0.004, 0.020, 0.022);
+    bang.rotation.x = 1.25; bang.rotation.z = 0.22;
+    headGrp.add(bang);
+
+    // Iconic pointed green cap trailing backward (-Z)
+    const capBase = cyl(0.029, 0.030, 0.012, 12, tunicM, 0, 0.020, -0.002, headGrp);
+    capBase.rotation.x = -0.25;
+    const capTail = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.072, 10), tunicM);
+    capTail.position.set(0, 0.024, -0.036);
+    capTail.rotation.x = -Math.PI / 2 - 0.18;
+    headGrp.add(capTail);
+
+    // Left arm raised forward-up toward the mast/boom (matching artwork!)
+    const leftArm = cyl(0.0065, 0.0075, 0.044, 8, tunicLt, 0.022, 0.088, 0.020, link);
+    leftArm.rotation.x = -0.58; leftArm.rotation.z = -0.35;
+    sph(0.007, 8, skinM, 0.028, 0.106, 0.032, link);
+
+    // Right arm holding the rear rudder tiller handle
+    const rightArm = cyl(0.0065, 0.0075, 0.038, 8, tunicLt, -0.024, 0.068, -0.014, link);
+    rightArm.rotation.x = 0.62; rightArm.rotation.z = 0.35;
+    sph(0.007, 8, skinM, -0.028, 0.056, -0.030, link);
+    const tiller = cyl(0.0035, 0.004, 0.085, 8, woodM, -0.014, 0.060, -0.072, link);
+    tiller.rotation.x = Math.PI / 2 + 0.12; tiller.rotation.z = -0.32;
+
+    // Dummy flag object reference not needed — animate boat + sail billow gently!
+    const flag = { rotation: { y: 0 } };
 
     crib3d.ticks.push(function (t) {
         boat.rotation.z = Math.sin(t * 1.6) * 0.045;
