@@ -759,36 +759,7 @@ const WM = {
     dialog(title, html, buttons, opts) {
         const el = document.createElement('div');
         el.className = 'pc-dlg';
-        const msgEl = document.createElement('div');
-        msgEl.className = 'pc-dlg-msg';
-        const tpl = document.createElement('template');
-        tpl.innerHTML = String(html || '');
-        const safeTags = new Set(['BR', 'B', 'STRONG', 'EM', 'I', 'CODE', 'SPAN']);
-        const cleanNode = (parent) => {
-            Array.from(parent.childNodes).forEach(node => {
-                if (node.nodeType === 3) return;
-                if (node.nodeType !== 1) { node.remove(); return; }
-                const tag = node.tagName.toUpperCase();
-                if (!safeTags.has(tag)) {
-                    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME' || tag === 'OBJECT' || tag === 'SVG') {
-                        node.remove();
-                        return;
-                    }
-                    cleanNode(node);
-                    while (node.firstChild) parent.insertBefore(node.firstChild, node);
-                    node.remove();
-                    return;
-                }
-                Array.from(node.attributes).forEach(a => node.removeAttribute(a.name));
-                cleanNode(node);
-            });
-        };
-        cleanNode(tpl.content);
-        msgEl.appendChild(tpl.content);
-        const rowEl = document.createElement('div');
-        rowEl.className = 'pc-dlg-row';
-        el.appendChild(msgEl);
-        el.appendChild(rowEl);
+        el.innerHTML = '<div class="pc-dlg-msg">' + html + '</div><div class="pc-dlg-row"></div>';
         const row = el.querySelector('.pc-dlg-row');
         const rec = WM.open({ title, icon: '⚑', el,
                               w: (opts && opts.w) || 380, h: (opts && opts.h) || 170 });
@@ -1052,12 +1023,10 @@ function sanitizeArticleHtml(markup) {
                 return kind === 'src' ? u.protocol === 'https:' : (u.protocol === 'https:' || u.protocol === 'http:');
             } catch (_) { return false; }
         }
-        if (/(?:^|\/)\.\.(?:\/|$)/.test(s)) return false;
         if (kind === 'src') {
-            if (/^data:image\/(?:png|jpe?g|gif|webp|avif);base64,/i.test(s)) return s.length <= 524288;
-            return /^(\/(?!\/)|\.\/)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
+            return /^(\/(?!\/)|\.\/|\.\.\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
         }
-        return /^(mailto:|tel:|#|\/(?!\/)|\.\/)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
+        return /^(mailto:|tel:|#|\/(?!\/)|\.\/|\.\.\/)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
     };
     const walk = (parent) => {
         Array.from(parent.childNodes).forEach(node => {
@@ -3599,6 +3568,7 @@ async function boot() {
     if (booted) return;
     Prefs.load();
     await VFS.open();
+    flushPendingDesktopFiles();
     build();
     applyTheme();
     bindKeys();
@@ -3671,49 +3641,89 @@ window.openCyberPC = function () {
         if (root) { root.remove(); root = null; }
     });
 };
-window.closeCyberPC = shutdown;
 
-/* Allow room devices (Drone, Rover, Security Console) to ping telemetry & sweep
-   reports directly into files on the CritterOS Desktop — works even before
-   CritterOS is booted, and refreshes live if the desktop is already open. */
-window.critterOSWriteDesktopFile = async function (filename, content, opts) {
+/* ---------- Safe external API for Drone / Rover plain-text desktop logs ---------- */
+const PENDING_FILES_KEY = 'cc_pending_desktop_files_v1';
+const MAX_DESKTOP_FILE_LEN = 24000;
+let pendingDesktopFiles = [];
+
+function sanitizeDesktopFilename(raw) {
+    let name = String(raw || 'Log.txt').trim();
+    name = name.replace(/[\\\/:*?"<>|\x00-\x1f]/g, '').replace(/\s+/g, '-');
+    name = name.replace(/[^a-zA-Z0-9._-]/g, '');
+    if (!name || name === '.txt') name = 'CritterOS-Log.txt';
+    if (!/\.txt$/i.test(name)) name = name + '.txt';
+    return name.slice(0, 64);
+}
+
+function loadPendingQueue() {
     try {
-        const options = opts || {};
-        const cleanName = String(filename || 'Device-Log.txt')
-            .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')
-            .trim()
-            .slice(0, 64) || 'Device-Log.txt';
-        const text = String(content || '').slice(0, 24000);
-        if (!VFS.nodes || VFS.nodes.size === 0) {
-            await VFS.open();
+        const raw = JSON.parse(localStorage.getItem(PENDING_FILES_KEY) || '[]');
+        if (Array.isArray(raw)) pendingDesktopFiles = raw.slice(-24);
+    } catch (_) {}
+}
+
+function savePendingQueue() {
+    try {
+        localStorage.setItem(PENDING_FILES_KEY, JSON.stringify(pendingDesktopFiles.slice(-24)));
+    } catch (_) {}
+}
+
+function applyDesktopFileWrite(filename, content, opts) {
+    const safeName = sanitizeDesktopFilename(filename);
+    const append = !!(opts && opts.append);
+    const sep = (opts && typeof opts.separator === 'string') ? opts.separator : '\n\n';
+    const cleanText = String(content == null ? '' : content).slice(0, MAX_DESKTOP_FILE_LEN);
+
+    const existing = [...VFS.nodes.values()].find(
+        n => n.pid === 'desktop' && !n.trashed && n.kind === 'note' &&
+             String(n.name || '').toLowerCase() === safeName.toLowerCase()
+    );
+    if (existing) {
+        let nextBody = append ? (String(existing.body || '') + (existing.body ? sep : '') + cleanText) : cleanText;
+        if (nextBody.length > MAX_DESKTOP_FILE_LEN) {
+            nextBody = nextBody.slice(nextBody.length - MAX_DESKTOP_FILE_LEN);
         }
-        const existing = VFS.children('desktop', false).find(
-            n => n.kind === 'note' && String(n.name || '').toLowerCase() === cleanName.toLowerCase()
-        );
-        let node;
-        if (existing) {
-            const nextBody = options.append && existing.body
-                ? (existing.body + '\n\n' + text).slice(-24000)
-                : text;
-            existing.body = nextBody;
-            existing.updatedAt = Date.now();
-            VFS.persist(existing);
-            node = existing;
-        } else {
-            node = VFS.create('desktop', cleanName, 'note', {
-                body: text,
-                origin: 'user'
-            });
+        VFS.update(existing.id, { body: nextBody });
+        return { ok: true, id: existing.id, name: existing.name, appended: append, bytes: nextBody.length };
+    }
+    const created = VFS.create('desktop', safeName, 'note', { body: cleanText });
+    if (!created) return { ok: false, error: 'create_failed' };
+    return { ok: true, id: created.id, name: created.name, appended: false, bytes: cleanText.length };
+}
+
+function flushPendingDesktopFiles() {
+    try {
+        loadPendingQueue();
+        if (!pendingDesktopFiles.length || !VFS.nodes.has('desktop')) return;
+        const batch = pendingDesktopFiles.slice();
+        pendingDesktopFiles = [];
+        savePendingQueue();
+        batch.forEach(item => {
+            if (item && item.filename) applyDesktopFileWrite(item.filename, item.content, item.opts);
+        });
+    } catch (_) {}
+}
+
+window.critterOSWriteDesktopFile = function (filename, content, opts) {
+    try {
+        const safeName = sanitizeDesktopFilename(filename);
+        const cleanText = String(content == null ? '' : content).slice(0, MAX_DESKTOP_FILE_LEN);
+        const safeOpts = { append: !!(opts && opts.append), separator: (opts && typeof opts.separator === 'string') ? opts.separator : '\n\n' };
+        if (VFS && VFS.nodes && VFS.nodes.has('desktop')) {
+            const res = applyDesktopFileWrite(safeName, cleanText, safeOpts);
+            if (booted && typeof refresh === 'function') refresh();
+            if (typeof WM !== 'undefined' && WM && typeof WM.refreshAll === 'function') WM.refreshAll();
+            return Object.assign({ queued: false }, res);
         }
-        if (typeof Desktop !== 'undefined' && Desktop && typeof Desktop.render === 'function' && root) {
-            try { Desktop.render(); } catch (_) {}
-        }
-        if (typeof toast === 'function' && root) {
-            try { toast('Saved to Desktop: ' + node.name); } catch (_) {}
-        }
-        return { ok: true, id: node.id, name: node.name };
-    } catch (err) {
-        return { ok: false, error: (err && err.message) || 'Could not write desktop file.' };
+        loadPendingQueue();
+        pendingDesktopFiles.push({ filename: safeName, content: cleanText, opts: safeOpts, ts: Date.now() });
+        savePendingQueue();
+        return { ok: true, queued: true, name: safeName, appended: safeOpts.append, bytes: cleanText.length };
+    } catch (e) {
+        return { ok: false, error: String(e && e.message || e) };
     }
 };
+
+window.closeCyberPC = shutdown;
 })();

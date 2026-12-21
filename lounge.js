@@ -3005,17 +3005,26 @@ const SMASH_STAGES = [
 ];
 
 const SMASH_DIFF = {
-    EASY:   { react: 1.9, atkRate: 2.2, dodge: 0.08, recover: 0.65, spdMult: 0.84 },
-    NORMAL: { react: 3.2, atkRate: 4.0, dodge: 0.22, recover: 0.88, spdMult: 1.00 },
-    HARD:   { react: 5.0, atkRate: 6.2, dodge: 0.42, recover: 0.99, spdMult: 1.12 }
+    EASY:   { react: 1.8, atkRate: 2.0, dodge: 0.08, recover: 0.65, spdMult: 0.82, chaseItem: 0.15 },
+    NORMAL: { react: 3.1, atkRate: 3.8, dodge: 0.22, recover: 0.88, spdMult: 1.00, chaseItem: 0.45 },
+    HARD:   { react: 4.8, atkRate: 5.8, dodge: 0.40, recover: 0.98, spdMult: 1.12, chaseItem: 0.78 },
+    INSANE: { react: 7.2, atkRate: 8.6, dodge: 0.62, recover: 1.00, spdMult: 1.24, chaseItem: 0.95 }
 };
+
+const SMASH_ITEMS = [
+    { kind: 'sword',  name: 'USB Beam Sword',  col: '#00f3ff', uses: 5, reach: 78, dmg: 14, kb: 168, scale: 3.0, icon: '⚔' },
+    { kind: 'hammer', name: 'LAN Hammer',      col: '#facc15', uses: 3, reach: 68, dmg: 24, kb: 215, scale: 3.8, icon: '🔨' },
+    { kind: 'whip',   name: 'Patch Cable Whip',col: '#39ff14', uses: 5, reach: 94, dmg: 12, kb: 145, scale: 2.5, icon: '〰' },
+    { kind: 'bomb',   name: 'Thermal Bomb',    col: '#ff2a55', uses: 1, reach: 60, dmg: 22, kb: 205, scale: 3.6, icon: '💣' },
+    { kind: 'heal',   name: 'Battery Pack',    col: '#34d399', uses: 0, reach: 0,  dmg: 0,  kb: 0,   scale: 0,   icon: '🔋' }
+];
 
 const CritterSmash = {
     id: 'win-smash',
     cv: null, ctx: null, raf: null, lastTs: 0, clock: 0,
     rosterIdx: 0, stageIdx: 0, diffKey: 'NORMAL', muted: false, paused: false, touchOpen: false,
     keys: {}, p1: null, cpu: null,
-    fx: [], rings: [], projs: [], orbs: [], orbTimer: 5.5,
+    fx: [], rings: [], projs: [], orbs: [], items: [], orbTimer: 5.5, itemTimer: 4.0,
     winner: null, hitstop: 0, shake: 0, combo: 0, comboTimer: 0,
     hudEl: null, msgEl: null, touchPadEl: null, keyDownFn: null, keyUpFn: null,
     audioCtx: null,
@@ -3077,7 +3086,7 @@ const CritterSmash = {
             leftCtrl.appendChild(sb);
         });
         const diffSel = el('div', 'flex gap-0.5');
-        ['EASY', 'NORMAL', 'HARD'].forEach(dk => {
+        ['EASY', 'NORMAL', 'HARD', 'INSANE'].forEach(dk => {
             const db = el('button', 'y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px]', dk);
             db.setAttribute('data-sm-df', dk);
             db.addEventListener('click', () => { this.diffKey = dk; host.sfx('click'); this.syncSelectors(); this.say('CPU Difficulty set to ' + dk + '.'); });
@@ -3233,7 +3242,7 @@ const CritterSmash = {
             pct: 0, stocks: 3, jumps: 2, onGround: false,
             atkCd: 0, atkAnim: 0, atkType: '', jabStep: 0, jabWindow: 0,
             stun: 0, invuln: 0.9, hitFlash: 0, superReady: false,
-            shield: 100, shielding: false, trail: []
+            shield: 100, shielding: false, heldItem: null, trail: []
         };
     },
 
@@ -3242,8 +3251,8 @@ const CritterSmash = {
         const cSpec = SMASH_FIGHTERS[(this.rosterIdx + 3) % SMASH_FIGHTERS.length];
         this.p1 = this.makeFighter(pSpec, 155, 1, false);
         this.cpu = this.makeFighter(cSpec, 325, -1, true);
-        this.fx = []; this.rings = []; this.projs = []; this.orbs = [];
-        this.orbTimer = 5.5; this.winner = null; this.hitstop = 0; this.shake = 0;
+        this.fx = []; this.rings = []; this.projs = []; this.orbs = []; this.items = [];
+        this.orbTimer = 5.5; this.itemTimer = 3.5; this.winner = null; this.hitstop = 0; this.shake = 0;
         this.combo = 0; this.comboTimer = 0; this.paused = false;
         this.syncSelectors();
         this.say('READY... GO! ' + pSpec.name + ' (' + pSpec.spec + ') vs ' + cSpec.name + ' — ' + SMASH_STAGES[this.stageIdx].name + ' [' + this.diffKey + ']');
@@ -3270,6 +3279,11 @@ const CritterSmash = {
             const pct = el('span', 'font-bold', Math.round(f.pct) + '%');
             pct.style.color = this.pctColor(f.pct);
             wrap.appendChild(name); wrap.appendChild(stocks); wrap.appendChild(pct);
+            if (f.heldItem) {
+                const ib = el('span', 'px-1 rounded bg-[#0f172a] border border-cyan-400/50 text-[7px]', f.heldItem.icon + 'x' + f.heldItem.uses);
+                ib.style.color = f.heldItem.col;
+                wrap.appendChild(ib);
+            }
             return wrap;
         };
         this.hudEl.appendChild(mkSide(this.p1, 'P1'));
@@ -3368,20 +3382,45 @@ const CritterSmash = {
         att.atkAnim = isSmash ? 0.24 : 0.14;
         att.atkType = isSmash ? 'smash' : ('jab' + att.jabStep);
         att.shielding = false;
-        const reach = isSmash ? 56 : 44;
+        if (att.heldItem && att.heldItem.kind === 'bomb') {
+            const bm = att.heldItem;
+            att.heldItem = null;
+            this.projs.push({
+                ownerCpu: att.isCpu, isBomb: true, x: att.x + att.face * 18, y: att.y - 6,
+                vx: att.face * 245, vy: -195, r: 9, dmg: bm.dmg, col: bm.col, life: 1.8
+            });
+            this.spawnFx(att.x + att.face * 18, att.y, bm.col, 9);
+            this.sfx('spec');
+            this.updateHud();
+            return;
+        }
+        const hi = att.heldItem;
+        const reach = hi ? hi.reach : (isSmash ? 56 : 44);
         const dx = def.x - att.x, dy = def.y - att.y;
-        const inFront = (dx * att.face) >= -14 && Math.abs(dx) <= reach && Math.abs(dy) <= 40;
+        const inFront = (dx * att.face) >= -14 && Math.abs(dx) <= reach && Math.abs(dy) <= 44;
+        if (hi) {
+            att.atkType = 'item_' + hi.kind;
+            att.atkAnim = 0.26;
+        }
         if (inFront) {
-            this.applyHit(
-                att, def,
-                (isSmash ? 18 : 7.5 * stepBonus) * att.spec.pwr,
-                isSmash ? 165 : (att.jabStep === 2 ? 125 : 82),
-                isSmash ? 3.2 : (att.jabStep === 2 ? 2.1 : 1.45),
-                isSmash ? 0.28 : 0.14,
-                isSmash ? '#ff00a0' : '#39ff14',
-                isSmash || att.jabStep === 2
-            );
+            if (hi) {
+                this.applyHit(att, def, hi.dmg * att.spec.pwr, hi.kb, hi.scale, 0.30, hi.col, true);
+                hi.uses--;
+                if (hi.uses <= 0) att.heldItem = null;
+                this.updateHud();
+            } else {
+                this.applyHit(
+                    att, def,
+                    (isSmash ? 18 : 7.5 * stepBonus) * att.spec.pwr,
+                    isSmash ? 165 : (att.jabStep === 2 ? 125 : 82),
+                    isSmash ? 3.2 : (att.jabStep === 2 ? 2.1 : 1.45),
+                    isSmash ? 0.28 : 0.14,
+                    isSmash ? '#ff00a0' : '#39ff14',
+                    isSmash || att.jabStep === 2
+                );
+            }
         } else {
+            if (hi && isSmash) { hi.uses--; if (hi.uses <= 0) att.heldItem = null; this.updateHud(); }
             this.sfx('jab');
         }
     },
@@ -3412,7 +3451,7 @@ const CritterSmash = {
             }
         } else {
             f.x = f.isCpu ? 310 : 170; f.y = 65; f.vx = 0; f.vy = 0;
-            f.pct = 0; f.jumps = 2; f.stun = 0; f.invuln = 1.6; f.shield = 100; f.trail = [];
+            f.pct = 0; f.jumps = 2; f.stun = 0; f.invuln = 1.6; f.shield = 100; f.heldItem = null; f.trail = [];
         }
         this.updateHud();
     },
@@ -3512,7 +3551,10 @@ const CritterSmash = {
         const mainPl = SMASH_STAGES[this.stageIdx].plats[0];
         if (c.x < mainPl.x + 18) cDir = 1;
         else if (c.x > mainPl.x + mainPl.w - 18) cDir = -1;
-        else if (Math.abs(p.x - c.x) > 36) cDir = (p.x > c.x ? 1 : -1) * df.spdMult;
+        else if (!c.heldItem && this.items.length && Math.random() < df.chaseItem) {
+            const itT = this.items[0];
+            cDir = (itT.x > c.x ? 1 : -1) * df.spdMult;
+        } else if (Math.abs(p.x - c.x) > 36) cDir = (p.x > c.x ? 1 : -1) * df.spdMult;
 
         if (c.y > 224 && c.vy > 35 && Math.random() < df.recover) {
             if (c.jumps > 0) this.tryJump(c);
@@ -3538,15 +3580,69 @@ const CritterSmash = {
         // Projectiles
         for (let i = this.projs.length - 1; i >= 0; i--) {
             const pr = this.projs[i];
+            if (pr.isBomb) pr.vy += 520 * dt;
             pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
             const target = pr.ownerCpu ? this.p1 : this.cpu;
             const owner = pr.ownerCpu ? this.cpu : this.p1;
-            if (Math.hypot(target.x - pr.x, target.y - pr.y) < 20) {
-                this.applyHit(owner, target, pr.dmg, 120, 2.0, 0.16, pr.col, false);
+            const hitRad = pr.isBomb ? 28 : 20;
+            if (Math.hypot(target.x - pr.x, target.y - pr.y) < hitRad || (pr.isBomb && pr.life <= 0.02)) {
+                if (pr.isBomb) {
+                    this.rings.push({ x: pr.x, y: pr.y, r: 8, maxR: 72, col: '#ff2a55', life: 0.36 });
+                    this.spawnFx(pr.x, pr.y, '#facc15', 22);
+                    this.shake = 7.5;
+                    if (Math.hypot(target.x - pr.x, target.y - pr.y) < 68) {
+                        this.applyHit(owner, target, pr.dmg, 205, 3.6, 0.30, '#ff2a55', true);
+                    }
+                } else {
+                    this.applyHit(owner, target, pr.dmg, 120, 2.0, 0.16, pr.col, false);
+                }
                 this.projs.splice(i, 1);
                 continue;
             }
             if (pr.life <= 0 || pr.x < -30 || pr.x > 510) this.projs.splice(i, 1);
+        }
+
+        // Random Cyber Items (Sword, Hammer, Whip, Bomb, Battery Pack)
+        this.itemTimer -= dt;
+        if (this.itemTimer <= 0 && this.items.length < 2) {
+            const spec = SMASH_ITEMS[Math.floor(Math.random() * SMASH_ITEMS.length)];
+            const mainPl2 = SMASH_STAGES[this.stageIdx].plats[0];
+            const spawnX = mainPl2.x + 30 + Math.random() * Math.max(40, mainPl2.w - 60);
+            this.items.push({
+                kind: spec.kind, name: spec.name, col: spec.col, uses: spec.uses,
+                reach: spec.reach, dmg: spec.dmg, kb: spec.kb, scale: spec.scale, icon: spec.icon,
+                x: spawnX, y: 18, vy: 120, landY: mainPl2.y - 10, life: 16
+            });
+            this.itemTimer = 6.5 + Math.random() * 3.5;
+        }
+        for (let i = this.items.length - 1; i >= 0; i--) {
+            const it = this.items[i];
+            it.life -= dt;
+            if (it.y < it.landY) it.y = Math.min(it.landY, it.y + it.vy * dt);
+            if (it.life <= 0) { this.items.splice(i, 1); continue; }
+            let picked = false;
+            for (const f of [this.p1, this.cpu]) {
+                if (Math.hypot(f.x - it.x, f.y - it.y) < 26) {
+                    if (it.kind === 'heal') {
+                        f.pct = Math.max(0, f.pct - 25);
+                        this.spawnFx(it.x, it.y, '#34d399', 14);
+                        if (!f.isCpu) this.say('🔋 Battery Pack! -25% Damage restored!');
+                    } else {
+                        f.heldItem = {
+                            kind: it.kind, name: it.name, col: it.col, uses: it.uses,
+                            reach: it.reach, dmg: it.dmg, kb: it.kb, scale: it.scale, icon: it.icon
+                        };
+                        this.spawnFx(it.x, it.y, it.col, 10);
+                        if (!f.isCpu) this.say(it.icon + ' Equipped ' + it.name + ' (' + it.uses + ' uses)!');
+                    }
+                    this.sfx('spec');
+                    this.updateHud();
+                    this.items.splice(i, 1);
+                    picked = true;
+                    break;
+                }
+            }
+            if (picked) continue;
         }
 
         // Falling Smash Orbs
@@ -3655,6 +3751,33 @@ const CritterSmash = {
         x.fillStyle = 'rgba(255,95,162,0.6)';
         x.beginPath(); x.arc(2, 2, 2.5, 0, Math.PI * 2); x.fill();
 
+        // Visually draw wielded cyber item on fighter
+        if (f.heldItem) {
+            const hk = f.heldItem.kind;
+            x.save();
+            const swingAng = f.atkAnim > 0 ? 0.65 : -0.35;
+            x.translate(10, 0);
+            x.rotate(swingAng);
+            if (hk === 'sword') {
+                x.fillStyle = '#00f3ff'; x.fillRect(0, -2, 28, 4);
+                x.fillStyle = '#e0f2fe'; x.fillRect(2, -1, 24, 2);
+                x.fillStyle = '#475569'; x.fillRect(-4, -5, 5, 10);
+            } else if (hk === 'hammer') {
+                x.fillStyle = '#64748b'; x.fillRect(0, -2, 22, 4);
+                x.fillStyle = '#facc15'; x.fillRect(18, -9, 10, 18);
+                x.strokeStyle = '#ffffff'; x.lineWidth = 1; x.strokeRect(18, -9, 10, 18);
+            } else if (hk === 'whip') {
+                x.strokeStyle = '#39ff14'; x.lineWidth = 3;
+                x.beginPath(); x.moveTo(0, 0);
+                x.quadraticCurveTo(18, -10, f.atkAnim > 0 ? 48 : 26, 2);
+                x.stroke();
+            } else if (hk === 'bomb') {
+                x.fillStyle = '#1f2937'; x.beginPath(); x.arc(8, -2, 6, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#ff2a55'; x.beginPath(); x.arc(10, -7, 2.5, 0, Math.PI * 2); x.fill();
+            }
+            x.restore();
+        }
+
         // Animated attack arm / slash arc
         if (f.atkAnim > 0) {
             const big = f.atkType === 'smash' || f.atkType === 'jab2' || f.atkType === 'spec';
@@ -3693,27 +3816,100 @@ const CritterSmash = {
         for (let gx = -scroll; gx < W; gx += 40) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
         for (let gy = 0; gy < H; gy += 40) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
 
-        // Subtle skyline silhouette bars for stage atmosphere
-        x.fillStyle = 'rgba(0,0,0,0.22)';
-        for (let bi = 0; bi < 10; bi++) {
-            const bh = 28 + ((bi * 37 + this.stageIdx * 29) % 52);
-            x.fillRect(bi * 50, H - bh, 38, bh);
+        // Stage-specific layered parallax background art
+        if (st.id === 'crt') {
+            // CRT Battleground: arcade glow pillars & subtle scanline framing
+            for (let ai = 0; ai < 6; ai++) {
+                const ax = 20 + ai * 78;
+                x.fillStyle = 'rgba(20, 12, 48, 0.55)';
+                x.fillRect(ax, 120 + (ai % 2) * 18, 44, 165);
+                x.fillStyle = ai % 2 === 0 ? 'rgba(0,243,255,0.24)' : 'rgba(255,0,160,0.24)';
+                x.fillRect(ax + 6, 134 + (ai % 2) * 18, 32, 22);
+            }
+            x.fillStyle = 'rgba(0,0,0,0.14)';
+            for (let sy = 0; sy < H; sy += 4) x.fillRect(0, sy, W, 1);
+        } else if (st.id === 'fd') {
+            // Server Stack FD: blinking rack towers & overhead fiber cable arcs
+            for (let ri = 0; ri < 7; ri++) {
+                const rx = 16 + ri * 66;
+                x.fillStyle = 'rgba(4, 24, 34, 0.72)';
+                x.fillRect(rx, 86, 46, 200);
+                x.strokeStyle = 'rgba(57,255,20,0.18)'; x.lineWidth = 1; x.strokeRect(rx, 86, 46, 200);
+                for (let li = 0; li < 6; li++) {
+                    const blink = Math.sin(this.clock * 4 + ri * 1.3 + li * 0.9) > 0.2;
+                    x.fillStyle = blink ? '#39ff14' : '#0f3d2e';
+                    x.fillRect(rx + 8, 98 + li * 26, 6, 4);
+                    x.fillStyle = '#00f3ff';
+                    x.fillRect(rx + 18, 98 + li * 26, 18, 3);
+                }
+            }
+        } else {
+            // Desk Skyline: neon sunset horizon, drifting clouds & glowing window towers
+            const sun = x.createRadialGradient(240, 195, 10, 240, 195, 125);
+            sun.addColorStop(0, 'rgba(250,204,21,0.34)');
+            sun.addColorStop(0.55, 'rgba(244,63,94,0.18)');
+            sun.addColorStop(1, 'rgba(0,0,0,0)');
+            x.fillStyle = sun; x.fillRect(0, 0, W, H);
+            const cloudOff = (this.clock * 8) % (W + 120);
+            x.fillStyle = 'rgba(255,255,255,0.06)';
+            x.beginPath(); x.ellipse(cloudOff - 60, 58, 52, 12, 0, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.ellipse(((cloudOff + 220) % (W + 120)) - 60, 82, 40, 10, 0, 0, Math.PI * 2); x.fill();
+            for (let bi = 0; bi < 10; bi++) {
+                const bh = 54 + ((bi * 37 + 29) % 72);
+                const bx = bi * 50;
+                x.fillStyle = 'rgba(10, 12, 32, 0.72)';
+                x.fillRect(bx, H - bh, 38, bh);
+                x.fillStyle = 'rgba(250,204,21,0.22)';
+                for (let wy = H - bh + 8; wy < H - 10; wy += 12) {
+                    x.fillRect(bx + 6, wy, 5, 5);
+                    x.fillRect(bx + 18, wy, 5, 5);
+                }
+            }
         }
 
-        // Stage platforms with glowing neon edge
+        // Detailed beveled stage platforms with steel trusses, rivets & LED underglow
         st.plats.forEach(pl => {
-            x.fillStyle = pl.solid ? '#15122f' : 'rgba(0,243,255,0.20)';
+            x.fillStyle = pl.solid ? '#15122f' : 'rgba(0,243,255,0.18)';
             x.fillRect(pl.x, pl.y, pl.w, pl.h);
+            // Glowing top edge strip
+            x.fillStyle = pl.solid ? st.edge : st.platEdge;
+            x.fillRect(pl.x, pl.y, pl.w, 3);
             x.strokeStyle = pl.solid ? st.edge : st.platEdge;
-            x.lineWidth = 2; x.strokeRect(pl.x, pl.y, pl.w, pl.h);
+            x.lineWidth = 1.8; x.strokeRect(pl.x, pl.y, pl.w, pl.h);
+            // Metallic rivets
+            x.fillStyle = 'rgba(255,255,255,0.45)';
+            for (let rvx = pl.x + 12; rvx < pl.x + pl.w - 8; rvx += 28) {
+                x.fillRect(rvx, pl.y + pl.h / 2 - 1, 3, 3);
+            }
             if (pl.solid) {
+                // Steel under-deck keel + diagonal trusses + soft underglow
                 x.fillStyle = '#09071a';
                 x.beginPath();
                 x.moveTo(pl.x + 22, pl.y + pl.h);
                 x.lineTo(pl.x + pl.w - 22, pl.y + pl.h);
-                x.lineTo(pl.x + pl.w / 2, pl.y + pl.h + 26);
+                x.lineTo(pl.x + pl.w / 2, pl.y + pl.h + 30);
                 x.closePath(); x.fill();
+                x.strokeStyle = 'rgba(0,243,255,0.22)'; x.lineWidth = 1.2;
+                x.beginPath();
+                for (let tx = pl.x + 40; tx < pl.x + pl.w - 40; tx += 36) {
+                    x.moveTo(tx, pl.y + pl.h); x.lineTo(pl.x + pl.w / 2, pl.y + pl.h + 26);
+                }
+                x.stroke();
             }
+        });
+
+        // Spawning cyber items with pulsing beacon rings
+        this.items.forEach(it => {
+            const pulse = 1 + Math.sin(this.clock * 8) * 0.18;
+            x.save();
+            x.strokeStyle = it.col; x.lineWidth = 1.6; x.globalAlpha = 0.72;
+            x.beginPath(); x.arc(it.x, it.y, 13 * pulse, 0, Math.PI * 2); x.stroke();
+            x.globalAlpha = 1;
+            x.fillStyle = 'rgba(8,14,28,0.88)';
+            x.beginPath(); x.arc(it.x, it.y, 10, 0, Math.PI * 2); x.fill();
+            x.fillStyle = it.col; x.font = '12px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+            x.fillText(it.icon, it.x, it.y + 1);
+            x.restore();
         });
 
         // Orbs & Projectiles

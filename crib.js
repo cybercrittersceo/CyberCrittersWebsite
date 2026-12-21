@@ -5575,29 +5575,60 @@
         }
     }
 
+    function writeCritterFile(filename, content, opts) {
+        if (typeof window.critterOSWriteDesktopFile === 'function') {
+            return window.critterOSWriteDesktopFile(filename, content, opts);
+        }
+        return { ok: false, error: 'unavailable' };
+    }
+
+    function fmtStamp() {
+        return new Date().toISOString().replace('T', ' ').slice(0, 19);
+    }
+
     function sendRoverCommand(cmd) {
         const tel = (typeof window.roverCommand === 'function') ? window.roverCommand(cmd) : null;
+        const t = tel || (typeof window.getRoverTelemetry === 'function' ? window.getRoverTelemetry() : null) || {
+            battery: 92, mode: 'PATROLLING', heading: 0, x: 0, z: 0, distanceM: 0, obstaclesAvoided: 0, docked: false
+        };
         if (cmd === 'rechargeStation' || cmd === 'returnDock') {
             if (typeof playSfx === 'function') playSfx('click');
             setRoverLog('Heading underneath the desk to recharge at the dock!');
         } else if (cmd === 'togglePatrol') {
             if (typeof playSfx === 'function') playSfx('click');
-            setRoverLog('Undocking and resuming patrol loop.');
+            setRoverLog('Undocking and resuming whole-room exploration.');
         } else if (cmd === 'pingRadar') {
             if (typeof playSfx === 'function') playSfx('powerup');
             setRoverLog('Radar pulse emitted! Spinning LiDAR dome...');
         } else if (cmd === 'flashHeadlights') {
             if (typeof playSfx === 'function') playSfx('coin');
             setRoverLog('Front cyan headlights flashing!');
-        } else if (cmd === 'plasmaBurst') {
+        } else if (cmd === 'logFloorSweep') {
+            if (typeof playSfx === 'function') playSfx('coin');
+            const entry = '[' + fmtStamp() + '] FLOOR SWEEP\n' +
+                'Coords: (' + Number(t.x || 0).toFixed(2) + 'm, ' + Number(t.z || 0).toFixed(2) + 'm) | Heading: ' + (t.heading || 0) + ' deg\n' +
+                'Distance Traveled: ' + Number(t.distanceM || 0).toFixed(1) + ' m | Obstacles Avoided: ' + (t.obstaclesAvoided || 0) + '\n' +
+                'Drive State: ' + (t.mode || 'READY') + ' | Zone: ' + (t.zone || 'Main Floor');
+            const res = writeCritterFile('Rover-Sweeps.txt', entry, { append: true, separator: '\n---\n' });
+            setRoverLog(res.ok ? ('Appended sweep log to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+        } else if (cmd === 'pingHardwareHealth') {
             if (typeof playSfx === 'function') playSfx('powerup');
-            setRoverLog('Plasma Turret Burst fired! 3 amber bolts away.');
-        } else if (cmd === 'empShockwave') {
-            if (typeof playSfx === 'function') playSfx('hit');
-            setRoverLog('EMP Floor Shockwave deployed across the room!');
-        } else if (cmd === 'returnDock') {
-            if (typeof playSfx === 'function') playSfx('click');
-            setRoverLog('Returning to dock to recharge battery.');
+            const report = 'ROVER HARDWARE DIAGNOSTICS\n' +
+                'Timestamp: ' + fmtStamp() + '\n' +
+                'Battery: ' + t.battery + '% (' + (t.docked ? 'DOCKED / CHARGING' : 'ON BATTERY') + ')\n' +
+                'Drive Mode: ' + (t.mode || 'READY') + '\n' +
+                'Motor / Wheel Temp: ' + (t.docked ? '29.4 C' : '34.8 C') + '\n' +
+                'LiDAR State: NOMINAL (360 deg sweep active)\n' +
+                'Clearance Margin: 0.28 m | Bumper Faults: 0';
+            const res = writeCritterFile('Rover-Diagnostics.txt', report, { append: false });
+            setRoverLog(res.ok ? ('Saved health report to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+        } else if (cmd === 'exportFloorMap') {
+            if (typeof playSfx === 'function') playSfx('powerup');
+            const asciiMap = (typeof window.getRoverFloorMapAscii === 'function')
+                ? window.getRoverFloorMapAscii()
+                : 'CRITTER CRIB FLOOR MAP (ASCII)\n[Unavailable until 3D scene finishes loading]';
+            const res = writeCritterFile('Rover-FloorMap.txt', asciiMap, { append: false });
+            setRoverLog(res.ok ? ('Exported ASCII room map to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
         }
         refreshRoverTelemetry();
     }
@@ -5621,17 +5652,26 @@
 
 
 // =========================================================================
-// FLYING SECURITY DRONE — Air-Support Offensive Command Modal
+// FLYING SECURITY DRONE — Aerial Diagnostics & CritterOS .txt Tools Modal
 // =========================================================================
 (function () {
     function setDroneLog(msg) {
         const el = document.getElementById('droneCommandLog');
         if (el) el.textContent = msg;
     }
+    function writeCritterFile(filename, content, opts) {
+        if (typeof window.critterOSWriteDesktopFile === 'function') {
+            return window.critterOSWriteDesktopFile(filename, content, opts);
+        }
+        return { ok: false, error: 'unavailable' };
+    }
+    function fmtStamp() {
+        return new Date().toISOString().replace('T', ' ').slice(0, 19);
+    }
     function openDroneCommand() {
         const modal = document.getElementById('droneCommandModal');
         if (!modal) return;
-        setDroneLog('Air-support uplink active. Choose an aerial strike!');
+        setDroneLog('Aerial scout uplink active. Select a diagnostic or .txt report tool!');
         modal.classList.remove('hidden');
         const closeBtn = modal.querySelector('.cc-rover-close');
         if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
@@ -5642,15 +5682,50 @@
     }
     function sendDroneCommand(cmd) {
         if (typeof window.droneCommand === 'function') window.droneCommand(cmd);
-        if (cmd === 'orbitalLaser') {
+        const dt = (typeof window.getDroneTelemetry === 'function') ? window.getDroneTelemetry() : {
+            altitudeM: 2.35, rotorRpm: 4820, stabilityPct: 99, headingDeg: 0, tempC: 23.6, airflowMps: 0.42
+        };
+        if (cmd === 'pingAerialTelemetry') {
             if (typeof playSfx === 'function') playSfx('powerup');
-            setDroneLog('Orbital Laser Sweep firing across the floor!');
-        } else if (cmd === 'missileSalvo') {
-            if (typeof playSfx === 'function') playSfx('hit');
-            setDroneLog('Micro-Missile Salvo launched from wing pods!');
-        } else if (cmd === 'stunArcs') {
+            const body = 'FLYING DRONE AERIAL TELEMETRY\n' +
+                'Timestamp: ' + fmtStamp() + '\n' +
+                'Altitude: ' + Number(dt.altitudeM || 2.35).toFixed(2) + ' m\n' +
+                'Rotor RPM: ' + (dt.rotorRpm || 4820) + ' RPM (4x brushless nominal)\n' +
+                'Hover Stability: ' + (dt.stabilityPct || 99) + '%\n' +
+                'Heading: ' + (dt.headingDeg || 0) + ' deg\n' +
+                'Optical Flow Lock: ACTIVE';
+            const res = writeCritterFile('Drone-Telemetry.txt', body, { append: false });
+            setDroneLog(res.ok ? ('Saved telemetry to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+        } else if (cmd === 'logPerimeterScan') {
             if (typeof playSfx === 'function') playSfx('coin');
-            setDroneLog('Air-Strike Stun Arcs locked onto target reticle!');
+            const entry = '[' + fmtStamp() + '] ELEVATED PERIMETER SWEEP\n' +
+                'Alt: ' + Number(dt.altitudeM || 2.35).toFixed(2) + ' m | Heading: ' + (dt.headingDeg || 0) + ' deg\n' +
+                'Sweep Status: CLEAR — Desk, TV/GameCube corner, Server Rack, Bookshelf, Fireplace verified.';
+            const res = writeCritterFile('Drone-Perimeter.txt', entry, { append: true, separator: '\n---\n' });
+            setDroneLog(res.ok ? ('Appended perimeter scan to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+        } else if (cmd === 'snapshotInventory') {
+            if (typeof playSfx === 'function') playSfx('powerup');
+            const body = 'CRITTER CRIB OVERHEAD INVENTORY\n' +
+                'Timestamp: ' + fmtStamp() + '\n' +
+                '- Gaming Desk + Ultrawide CritterOS Monitor + Panoramic RGB PC\n' +
+                '- Under-Desk Rover Charging Dock + Autonomous Ground Rover\n' +
+                '- CRITTER-NET Server Rack (Rack 01)\n' +
+                '- Wooden Bookshelf + Cybersecurity Library + Lava Lamp + Trophy Case\n' +
+                '- CRT TV (GameCube Boot) + Indigo DOL-001 GameCube + Controller\n' +
+                '- King of Red Lions Model + Smokey\'s Treat Tin\n' +
+                '- Smart Lounge Table + Cyber-Boombox + Habitat Pod\n' +
+                '- Fireplace + Mini-Fridge + Arcade Wall';
+            const res = writeCritterFile('Crib-Inventory.txt', body, { append: false });
+            setDroneLog(res.ok ? ('Saved room inventory to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+        } else if (cmd === 'logAirflowThermal') {
+            if (typeof playSfx === 'function') playSfx('coin');
+            const entry = '[' + fmtStamp() + '] AIRFLOW & THERMAL SNAPSHOT\n' +
+                'Ceiling Ambient Temp: ' + Number(dt.tempC || 23.6).toFixed(1) + ' C\n' +
+                'Airflow Velocity: ' + Number(dt.airflowMps || 0.42).toFixed(2) + ' m/s (PC exhaust rising normally)\n' +
+                'Server Rack Exhaust Zone: +2.8 C delta (NOMINAL)\n' +
+                'Humidity Estimate: 41% RH';
+            const res = writeCritterFile('Drone-Airflow.txt', entry, { append: true, separator: '\n---\n' });
+            setDroneLog(res.ok ? ('Appended airflow snapshot to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
         }
     }
     window.openDroneCommand = openDroneCommand;

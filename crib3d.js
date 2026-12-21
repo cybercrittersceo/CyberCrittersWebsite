@@ -3702,6 +3702,150 @@ let roverPatrolEnabled = true, roverHeadlightsFlashUntil = -1, roverHeadlightsOn
 let roverDocked = false, roverReturning = false, roverUndocking = false, roverCharging = false;
 let roverRadarPulseAt = -10;
 let roverBattery = 92;
+let roverTotalDist = 0, roverObstaclesAvoided = 0, roverZoneName = 'Desk Front';
+let roverObstaclesCache = [], roverObstaclesBuiltAt = -1;
+let roverCurrentTarget = null, roverVisitedMask = 0, roverStuckTime = 0;
+
+// Whole-room exploration waypoints covering open corridors across the entire room
+const ROVER_EXPLORE_ZONES = [
+    { x: -0.45, z: -1.55, name: 'Desk Front' },
+    { x:  0.85, z: -1.55, name: 'Server Rack Corridor' },
+    { x:  1.95, z: -1.25, name: 'Northeast Aisle' },
+    { x:  2.20, z:  0.15, name: 'TV & GameCube Side' },
+    { x:  1.85, z:  1.75, name: 'East Lounge Edge' },
+    { x:  0.40, z:  1.95, name: 'Center Rug Edge' },
+    { x: -0.75, z:  1.45, name: 'Smart Table Aisle' },
+    { x: -2.05, z:  1.20, name: 'Arcade & Trophy Zone' },
+    { x: -2.15, z: -0.35, name: 'West Corridor' },
+    { x: -1.80, z: -1.65, name: 'Fireplace Front' },
+    { x:  0.10, z: -0.15, name: 'Center Floor' },
+    { x:  1.25, z:  0.75, name: 'Southeast Corridor' }
+];
+const ROVER_CLEAR_MARGIN = 0.28;
+const ROVER_ROOM_BOUNDS = { minX: -3.25, maxX: 3.15, minZ: -3.15, maxZ: 3.45 };
+
+function collectRoverObstacles(force) {
+    if (!force && roverObstaclesCache.length && roverObstaclesBuiltAt >= 0) {
+        return roverObstaclesCache;
+    }
+    const obs = [];
+    const skipRe = /rover|floor|rug|carpet|wall|ceil|ceiling|light|lamp|drone|ambient|sky|dust|ember|spark|star|grid|beam|laser|ray|shadow|glow|strip|trim|smoke|steam|cloud|bubble/i;
+    try {
+        if (typeof scene !== 'undefined' && scene && scene.children && typeof THREE !== 'undefined' && THREE.Box3) {
+            const boxTmp = new THREE.Box3();
+            for (let i = 0; i < scene.children.length; i++) {
+                const ch = scene.children[i];
+                if (!ch || ch === roverGroup || ch === roverDockGroup || !ch.visible) continue;
+                const nm = String(ch.name || '');
+                if (skipRe.test(nm)) continue;
+                // Only inspect likely floor-standing objects / groups
+                try {
+                    boxTmp.setFromObject(ch);
+                } catch (_) { continue; }
+                if (!isFinite(boxTmp.min.x) || !isFinite(boxTmp.max.x)) continue;
+                const w = boxTmp.max.x - boxTmp.min.x;
+                const d = boxTmp.max.z - boxTmp.min.z;
+                const h = boxTmp.max.y - boxTmp.min.y;
+                // Skip huge room shells, tiny debris, or elevated props above rover height
+                if (boxTmp.min.y > 0.65 || boxTmp.max.y < 0.08) continue;
+                if (w > 4.6 || d > 4.6 || (w < 0.08 && d < 0.08) || h < 0.06) continue;
+                obs.push({
+                    name: nm || 'Obstacle',
+                    minX: boxTmp.min.x - ROVER_CLEAR_MARGIN,
+                    maxX: boxTmp.max.x + ROVER_CLEAR_MARGIN,
+                    minZ: boxTmp.min.z - ROVER_CLEAR_MARGIN,
+                    maxZ: boxTmp.max.z + ROVER_CLEAR_MARGIN
+                });
+            }
+        }
+    } catch (_) {}
+    roverObstaclesCache = obs;
+    roverObstaclesBuiltAt = Date.now();
+    return obs;
+}
+
+function isPointBlockedForRover(x, z, obs) {
+    if (x < ROVER_ROOM_BOUNDS.minX || x > ROVER_ROOM_BOUNDS.maxX ||
+        z < ROVER_ROOM_BOUNDS.minZ || z > ROVER_ROOM_BOUNDS.maxZ) return true;
+    for (let i = 0; i < obs.length; i++) {
+        const o = obs[i];
+        if (x > o.minX && x < o.maxX && z > o.minZ && z < o.maxZ) return true;
+    }
+    return false;
+}
+
+function resolveRoverClearPosition(x, z, obs) {
+    let cx = Math.max(ROVER_ROOM_BOUNDS.minX, Math.min(ROVER_ROOM_BOUNDS.maxX, x));
+    let cz = Math.max(ROVER_ROOM_BOUNDS.minZ, Math.min(ROVER_ROOM_BOUNDS.maxZ, z));
+    let hit = false;
+    for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < obs.length; i++) {
+            const o = obs[i];
+            if (cx > o.minX && cx < o.maxX && cz > o.minZ && cz < o.maxZ) {
+                hit = true;
+                const dLeft = Math.abs(cx - o.minX);
+                const dRight = Math.abs(o.maxX - cx);
+                const dMinZ = Math.abs(cz - o.minZ);
+                const dMaxZ = Math.abs(o.maxZ - cz);
+                const m = Math.min(dLeft, dRight, dMinZ, dMaxZ);
+                if (m === dLeft) cx = o.minX - 0.01;
+                else if (m === dRight) cx = o.maxX + 0.01;
+                else if (m === dMinZ) cz = o.minZ - 0.01;
+                else cz = o.maxZ + 0.01;
+            }
+        }
+    }
+    cx = Math.max(ROVER_ROOM_BOUNDS.minX, Math.min(ROVER_ROOM_BOUNDS.maxX, cx));
+    cz = Math.max(ROVER_ROOM_BOUNDS.minZ, Math.min(ROVER_ROOM_BOUNDS.maxZ, cz));
+    return { x: cx, z: cz, collided: hit };
+}
+
+function pickNextRoverZone(curX, curZ) {
+    const obs = collectRoverObstacles(false);
+    const n = ROVER_EXPLORE_ZONES.length;
+    if (roverVisitedMask === (1 << n) - 1) roverVisitedMask = 0;
+    let bestIdx = -1, bestScore = -1e9;
+    for (let i = 0; i < n; i++) {
+        if (roverVisitedMask & (1 << i)) continue;
+        const z = ROVER_EXPLORE_ZONES[i];
+        const clr = resolveRoverClearPosition(z.x, z.z, obs);
+        const dist = Math.hypot(clr.x - curX, clr.z - curZ);
+        // Favor reachable distinct zones across the room
+        const score = dist + (clr.collided ? -1.5 : 1.0) + Math.random() * 1.4;
+        if (score > bestScore) { bestScore = score; bestIdx = i; }
+    }
+    if (bestIdx < 0) { roverVisitedMask = 0; bestIdx = 0; }
+    roverVisitedMask |= (1 << bestIdx);
+    const chosen = ROVER_EXPLORE_ZONES[bestIdx];
+    const safe = resolveRoverClearPosition(chosen.x, chosen.z, obs);
+    roverZoneName = chosen.name;
+    roverCurrentTarget = { x: safe.x, z: safe.z, name: chosen.name };
+    return roverCurrentTarget;
+}
+
+function buildRoverFloorMapAscii() {
+    const obs = collectRoverObstacles(true);
+    const cols = 30, rows = 16;
+    const lines = ['CRITTER CRIB FLOOR MAP (ASCII)', 'Legend: R=Rover  D=Dock  #=Furniture  .=Clear Lane', ''];
+    const rx = roverGroup ? roverGroup.position.x : 0;
+    const rz = roverGroup ? roverGroup.position.z : 0;
+    for (let r = 0; r < rows; r++) {
+        const z = ROVER_ROOM_BOUNDS.minZ + (r / (rows - 1)) * (ROVER_ROOM_BOUNDS.maxZ - ROVER_ROOM_BOUNDS.minZ);
+        let rowStr = '';
+        for (let c = 0; c < cols; c++) {
+            const x = ROVER_ROOM_BOUNDS.minX + (c / (cols - 1)) * (ROVER_ROOM_BOUNDS.maxX - ROVER_ROOM_BOUNDS.minX);
+            if (Math.hypot(x - rx, z - rz) < 0.28) rowStr += 'R';
+            else if (Math.hypot(x - ROVER_DOCK_POS.x, z - ROVER_DOCK_POS.z) < 0.30) rowStr += 'D';
+            else if (isPointBlockedForRover(x, z, obs)) rowStr += '#';
+            else rowStr += '.';
+        }
+        lines.push(rowStr);
+    }
+    lines.push('');
+    lines.push('Detected Obstacles: ' + obs.length + ' | Clearance Margin: ' + ROVER_CLEAR_MARGIN + 'm');
+    return lines.join('\n');
+}
+window.getRoverFloorMapAscii = buildRoverFloorMapAscii;
 let roverPlasmaBolts = [], roverEmpRing = null, roverEmpAt = -10, roverRecoilUntil = -10;
 let intruderAlertActive = false, intruderAlertReason = '';
 let alertStrobeRed = null, alertStrobeAmber = null;
@@ -3999,18 +4143,49 @@ function updateRover(t, dt) {
                 roverGroup.position.set(targetX, 0, targetZ);
             }
         } else if (!roverDocked && !roverCharging) {
-            const here = roverAt(roverDist);
-            const ahead = roverAt(roverDist + 0.30);
-            let dy = Math.atan2(ahead.x - here.x, ahead.z - here.z) - roverYaw;
-            while (dy > Math.PI) { dy -= Math.PI * 2; }
-            while (dy < -Math.PI) { dy += Math.PI * 2; }
-            const align = Math.max(0.15, Math.cos(Math.min(Math.abs(dy), Math.PI)));
-            if (!paused) { roverDist += ROVER_SPEED * align * dt; }
-            const p = roverAt(roverDist);
-            roverGroup.position.set(p.x, 0, p.z);
+            const obs = collectRoverObstacles(false);
+            if (!roverCurrentTarget) pickNextRoverZone(targetX, targetZ);
             if (!paused) {
-                const maxTurn = 2.0 * dt;
-                roverYaw += Math.max(-maxTurn, Math.min(maxTurn, dy));
+                const dx = roverCurrentTarget.x - targetX;
+                const dz = roverCurrentTarget.z - targetZ;
+                const dist = Math.hypot(dx, dz);
+                if (dist < 0.24 || roverStuckTime > 2.2) {
+                    roverStuckTime = 0;
+                    pickNextRoverZone(targetX, targetZ);
+                } else {
+                    // Steer toward waypoint; probe left/right fan angles if an obstacle blocks the path
+                    const baseAng = Math.atan2(dx, dz);
+                    let chosenAng = baseAng;
+                    const probeDist = 0.42;
+                    if (isPointBlockedForRover(targetX + Math.sin(baseAng) * probeDist, targetZ + Math.cos(baseAng) * probeDist, obs)) {
+                        const offsets = [0.45, -0.45, 0.90, -0.90, 1.35, -1.35, 1.85, -1.85];
+                        for (let oi = 0; oi < offsets.length; oi++) {
+                            const cand = baseAng + offsets[oi];
+                            if (!isPointBlockedForRover(targetX + Math.sin(cand) * probeDist, targetZ + Math.cos(cand) * probeDist, obs)) {
+                                chosenAng = cand;
+                                roverObstaclesAvoided++;
+                                break;
+                            }
+                        }
+                    }
+                    let dy = chosenAng - roverYaw;
+                    while (dy > Math.PI) { dy -= Math.PI * 2; }
+                    while (dy < -Math.PI) { dy += Math.PI * 2; }
+                    const maxTurn = 2.4 * dt;
+                    roverYaw += Math.max(-maxTurn, Math.min(maxTurn, dy));
+                    const align = Math.max(0.22, Math.cos(Math.min(Math.abs(dy), Math.PI)));
+                    const step = ROVER_SPEED * align * dt;
+                    const candX = targetX + Math.sin(roverYaw) * step;
+                    const candZ = targetZ + Math.cos(roverYaw) * step;
+                    const safe = resolveRoverClearPosition(candX, candZ, obs);
+                    const moved = Math.hypot(safe.x - targetX, safe.z - targetZ);
+                    if (safe.collided) roverObstaclesAvoided++;
+                    if (moved < step * 0.25) roverStuckTime += dt;
+                    else roverStuckTime = Math.max(0, roverStuckTime - dt * 0.5);
+                    roverTotalDist += moved;
+                    roverDist += moved;
+                    roverGroup.position.set(safe.x, 0, safe.z);
+                }
             }
         }
         roverGroup.rotation.y = roverYaw;
@@ -9010,13 +9185,17 @@ function dressTelevision(root) {
     const tvTex = new THREE.CanvasTexture(tvCv);
     tvTex.colorSpace = THREE.SRGBColorSpace;
 
-    // Preallocated spiral path of isometric grid tiles (zero per-frame allocations)
+    // Iconic GameCube G-shaped rectangular spiral grid path (starting top-left, finishing at center tile!)
     const GC_TILES = [
-        [2, 2], [2, 1], [1, 1], [0, 1], [0, 2], [0, 3], [1, 3], [2, 3],
-        [3, 3], [3, 2], [3, 1], [3, 0], [2, 0], [1, 0], [0, 0],
-        [-1, 0], [-1, 1], [-1, 2], [-1, 3], [-1, 4], [0, 4], [1, 4], [2, 4]
+        [-2, -2], [-2, -1], [-2,  0], [-2,  1], [-2,  2],
+        [-1,  2], [ 0,  2], [ 1,  2], [ 2,  2],
+        [ 2,  1], [ 2,  0], [ 2, -1], [ 2, -2],
+        [ 1, -2], [ 0, -2], [-1, -2],
+        [-1, -1], [ 0, -1], [ 1, -1],
+        [ 1,  0], [ 1,  1], [ 0,  1], [-1,  1],
+        [ 0,  0]
     ];
-    const GC_CYCLE = 8.0; // seconds per full boot loop
+    const GC_CYCLE = 8.4; // seconds per full boot loop
 
     function isoPt(gx, gy, gz, ox, oy, sc) {
         return {
@@ -9025,7 +9204,7 @@ function dressTelevision(root) {
         };
     }
 
-    function drawIsoTile(cx, cy, s, fill, stroke) {
+    function drawIsoTile(cx, cy, s, fill, hi, stroke) {
         tx.beginPath();
         tx.moveTo(cx, cy - s * 0.5);
         tx.lineTo(cx + s * 0.866, cy);
@@ -9034,11 +9213,20 @@ function dressTelevision(root) {
         tx.closePath();
         tx.fillStyle = fill;
         tx.fill();
-        if (stroke) { tx.strokeStyle = stroke; tx.lineWidth = 1.5; tx.stroke(); }
+        if (hi) {
+            tx.beginPath();
+            tx.moveTo(cx, cy - s * 0.42);
+            tx.lineTo(cx + s * 0.72, cy - s * 0.04);
+            tx.lineTo(cx, cy + s * 0.10);
+            tx.lineTo(cx - s * 0.72, cy - s * 0.04);
+            tx.closePath();
+            tx.fillStyle = hi;
+            tx.fill();
+        }
+        if (stroke) { tx.strokeStyle = stroke; tx.lineWidth = 1.6; tx.stroke(); }
     }
 
     function drawIsoCube(cx, cy, s, topC, leftC, rightC, edgeC) {
-        // Top face
         tx.beginPath();
         tx.moveTo(cx, cy - s);
         tx.lineTo(cx + s * 0.866, cy - s * 0.5);
@@ -9046,8 +9234,8 @@ function dressTelevision(root) {
         tx.lineTo(cx - s * 0.866, cy - s * 0.5);
         tx.closePath();
         tx.fillStyle = topC; tx.fill();
-        if (edgeC) { tx.strokeStyle = edgeC; tx.lineWidth = 1.5; tx.stroke(); }
-        // Left face
+        if (edgeC) { tx.strokeStyle = edgeC; tx.lineWidth = 1.4; tx.stroke(); }
+
         tx.beginPath();
         tx.moveTo(cx - s * 0.866, cy - s * 0.5);
         tx.lineTo(cx, cy);
@@ -9055,8 +9243,8 @@ function dressTelevision(root) {
         tx.lineTo(cx - s * 0.866, cy + s * 0.5);
         tx.closePath();
         tx.fillStyle = leftC; tx.fill();
-        if (edgeC) { tx.strokeStyle = edgeC; tx.lineWidth = 1.5; tx.stroke(); }
-        // Right face
+        if (edgeC) { tx.strokeStyle = edgeC; tx.lineWidth = 1.4; tx.stroke(); }
+
         tx.beginPath();
         tx.moveTo(cx + s * 0.866, cy - s * 0.5);
         tx.lineTo(cx, cy);
@@ -9064,111 +9252,111 @@ function dressTelevision(root) {
         tx.lineTo(cx + s * 0.866, cy + s * 0.5);
         tx.closePath();
         tx.fillStyle = rightC; tx.fill();
-        if (edgeC) { tx.strokeStyle = edgeC; tx.lineWidth = 1.5; tx.stroke(); }
+        if (edgeC) { tx.strokeStyle = edgeC; tx.lineWidth = 1.4; tx.stroke(); }
     }
 
     function drawGameCubeBootFrame(t) {
         const phase = t % GC_CYCLE;
+        // Pure deep-black CRT void
         tx.fillStyle = '#000000';
         tx.fillRect(0, 0, 640, 480);
 
-        // Fade out gently at end of loop
         let masterAlpha = 1;
-        if (phase > 7.4) masterAlpha = Math.max(0, 1 - (phase - 7.4) / 0.6);
+        if (phase > 7.7) masterAlpha = Math.max(0, 1 - (phase - 7.7) / 0.7);
         tx.save();
         tx.globalAlpha = masterAlpha;
 
-        if (phase < 4.2) {
-            // Phase 1: Bouncing tumbling purple cube laying down glowing indigo trail tiles
-            const prog = phase / 4.2;
+        if (phase < 4.5) {
+            // Phase 1: Rolling glowing indigo cube tracing the G-shaped rectangular spiral
+            const prog = phase / 4.5;
             const totalSteps = GC_TILES.length - 1;
             const stepF = prog * totalSteps;
             const stepIdx = Math.min(totalSteps - 1, Math.floor(stepF));
             const frac = stepF - stepIdx;
-            const ox = 278, oy = 188, tileS = 38;
+            const ox = 320, oy = 248, tileS = 38;
 
-            // Draw lit trail tiles behind the bouncing cube
+            // Pop in each visited translucent purple-indigo tile with beveled highlight
             for (let i = 0; i <= stepIdx; i++) {
                 const age = stepIdx - i;
-                const fade = Math.max(0.18, 1 - age * 0.055);
+                const fade = Math.max(0.28, 1 - age * 0.032);
                 const pt = isoPt(GC_TILES[i][0], GC_TILES[i][1], 0, ox, oy, tileS);
                 drawIsoTile(
-                    pt.x, pt.y, tileS * 0.88,
-                    'rgba(104, 88, 232, ' + (0.78 * fade).toFixed(2) + ')',
-                    'rgba(196, 181, 253, ' + (0.85 * fade).toFixed(2) + ')'
+                    pt.x, pt.y, tileS * 0.86,
+                    'rgba(98, 82, 232, ' + (0.82 * fade).toFixed(2) + ')',
+                    'rgba(196, 181, 253, ' + (0.28 * fade).toFixed(2) + ')',
+                    'rgba(199, 210, 254, ' + (0.85 * fade).toFixed(2) + ')'
                 );
             }
 
-            // Interpolate current bouncing cube position
+            // Tumbling / bouncing cube stepping cleanly onto the next spiral tile
             const a = GC_TILES[stepIdx], b = GC_TILES[stepIdx + 1];
             const gx = a[0] + (b[0] - a[0]) * frac;
             const gy = a[1] + (b[1] - a[1]) * frac;
             const gz = Math.sin(frac * Math.PI) * 1.15;
             const cp = isoPt(gx, gy, gz, ox, oy, tileS);
+            const squash = 1 + Math.abs(Math.sin(frac * Math.PI)) * 0.14;
             drawIsoCube(
-                cp.x, cp.y - 16, 22,
-                '#a78bfa', '#6352e8', '#4338ca', '#ddd6fe'
+                cp.x, cp.y - 16, 21 * squash,
+                '#b8adff', '#6d5ce7', '#4338ca', '#ede9fe'
             );
         } else {
-            // Phase 2 & 3: Sharp glowing GameCube-style 'G' cube emblem + NINTENDO GAMECUBE reveal
-            const eTime = phase - 4.2;
-            const settle = Math.min(1, eTime / 0.45);
-            const sc = 76 + (1 - settle) * 18;
-            const cx = 320, cy = 200;
+            // Phase 2 & 3: Soft white/violet snap flash + iconic GameCube 'G' cube emblem + NINTENDO GAMECUBE
+            const eTime = phase - 4.5;
+            const settle = Math.min(1, eTime / 0.42);
+            const sc = 78 + (1 - settle) * 16;
+            const cx = 320, cy = 198;
 
-            // Radiant violet ambient halo behind emblem
-            const halo = tx.createRadialGradient(cx, cy, 18, cx, cy, 175);
-            halo.addColorStop(0, 'rgba(139, 92, 246, 0.42)');
-            halo.addColorStop(0.55, 'rgba(79, 70, 229, 0.14)');
+            const halo = tx.createRadialGradient(cx, cy, 14, cx, cy, 185);
+            halo.addColorStop(0, 'rgba(139, 92, 246, 0.44)');
+            halo.addColorStop(0.5, 'rgba(79, 70, 229, 0.15)');
             halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
             tx.fillStyle = halo; tx.fillRect(0, 0, 640, 480);
 
-            // Outer isometric purple cube shell
-            drawIsoCube(cx, cy, sc, '#9b8cff', '#6c5ce7', '#4834d4', '#c4b5fd');
-
-            // Cutout inner dark hexagonal cavity to form the iconic "G" silhouette
-            drawIsoCube(cx, cy, sc * 0.62, '#09061a', '#050312', '#0b0822', null);
-
-            // Right-upper gap slot forming the open stroke of the "G"
-            tx.fillStyle = '#070516';
+            // Outer faceted indigo cube shell forming the G silhouette
+            drawIsoCube(cx, cy, sc, '#a594ff', '#6c5ce7', '#4338ca', '#c4b5fd');
+            // Inner recessed cavity
+            drawIsoCube(cx, cy, sc * 0.62, '#070514', '#04020d', '#0b0720', null);
+            // Upper-right cutout notch defining the open "G" stroke
+            tx.fillStyle = '#04020e';
             tx.beginPath();
-            tx.moveTo(cx, cy - sc * 0.36);
-            tx.lineTo(cx + sc * 0.866, cy - sc * 0.86);
-            tx.lineTo(cx + sc * 0.866, cy - sc * 0.18);
-            tx.lineTo(cx + sc * 0.24, cy + sc * 0.18);
+            tx.moveTo(cx, cy - sc * 0.34);
+            tx.lineTo(cx + sc * 0.866, cy - sc * 0.84);
+            tx.lineTo(cx + sc * 0.866, cy - sc * 0.16);
+            tx.lineTo(cx + sc * 0.22, cy + sc * 0.19);
             tx.closePath();
             tx.fill();
+            // Center suspended mini-cube completing the emblem
+            drawIsoCube(cx, cy, sc * 0.31, '#ddd6fe', '#7c6af7', '#513fd6', '#f5f3ff');
 
-            // Glowing inner centerpiece cube
-            drawIsoCube(cx, cy, sc * 0.32, '#c4b5fd', '#7c6af7', '#5442d6', '#ede9fe');
-
-            // Brief white-violet snap flash ring right as the cube lands
-            if (eTime < 0.75) {
-                const fa = Math.max(0, 1 - eTime / 0.75);
+            // Brief soft white/violet snap flash on landing
+            if (eTime < 0.72) {
+                const fa = Math.max(0, 1 - eTime / 0.72);
+                tx.fillStyle = 'rgba(237, 233, 254, ' + (fa * 0.26).toFixed(2) + ')';
+                tx.fillRect(0, 0, 640, 480);
                 tx.strokeStyle = 'rgba(237, 233, 254, ' + (fa * 0.85).toFixed(2) + ')';
-                tx.lineWidth = 4 + fa * 8;
+                tx.lineWidth = 4 + fa * 7;
                 tx.beginPath();
-                tx.arc(cx, cy, sc * (0.9 + eTime * 1.1), 0, Math.PI * 2);
+                tx.arc(cx, cy, sc * (0.85 + eTime * 1.15), 0, Math.PI * 2);
                 tx.stroke();
             }
 
-            // Crisp NINTENDO GAMECUBE wordmark reveal below the emblem
-            if (eTime > 0.35) {
-                const ta = Math.min(1, (eTime - 0.35) / 0.55);
+            // Crisp NINTENDO + GAMECUBE wordmark reveal
+            if (eTime > 0.30) {
+                const ta = Math.min(1, (eTime - 0.30) / 0.50);
                 tx.globalAlpha = masterAlpha * ta;
                 tx.textAlign = 'center';
                 tx.fillStyle = '#a5b4fc';
-                tx.font = 'bold 18px "Segoe UI", Arial, sans-serif';
-                tx.fillText('NINTENDO', cx, 336);
-                tx.fillStyle = '#e0e7ff';
-                tx.font = 'bold 38px "Segoe UI", Arial, sans-serif';
-                tx.fillText('GAMECUBE', cx, 376);
+                tx.font = 'bold 17px "Segoe UI", Arial, sans-serif';
+                tx.fillText('N I N T E N D O', cx, 336);
+                tx.fillStyle = '#eef2ff';
+                tx.font = 'bold 40px "Segoe UI", Arial, sans-serif';
+                tx.fillText('GAMECUBE', cx, 378);
             }
         }
 
-        // Subtle CRT scanline sheen
+        // Subtle CRT phosphor scanline sheen
         tx.globalAlpha = 1;
-        tx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+        tx.fillStyle = 'rgba(0, 0, 0, 0.11)';
         for (let sy = 0; sy < 480; sy += 4) tx.fillRect(0, sy, 640, 1);
         tx.restore();
 
@@ -9187,7 +9375,7 @@ function dressTelevision(root) {
     // Throttled ~12 Hz update for smooth animated GameCube boot loop with minimal CPU/GPU cost
     let lastTvDraw = -1;
     crib3d.ticks.push(function (t) {
-        if (t - lastTvDraw >= 0.085) {
+        if (t - lastTvDraw >= 0.075) {
             lastTvDraw = t;
             drawGameCubeBootFrame(t);
         }
@@ -13727,19 +13915,24 @@ window.getRoverTelemetry = function () {
         else if (roverReturning) mode = 'RETURNING';
         else if (roverDocked) mode = 'DOCKED';
         else if (now < roverScanUntil) mode = 'SCANNING';
-        else if (roverPatrolEnabled) mode = 'PATROLLING';
+        else if (roverPatrolEnabled) mode = 'EXPLORING';
         const deg = Math.round((((roverYaw * 180 / Math.PI) % 360) + 360) % 360);
         return {
             battery: Math.round(roverBattery),
             mode: mode,
             heading: deg,
+            x: roverGroup ? Number(roverGroup.position.x.toFixed(2)) : 0,
+            z: roverGroup ? Number(roverGroup.position.z.toFixed(2)) : 0,
+            distanceM: Number(roverTotalDist.toFixed(1)),
+            obstaclesAvoided: roverObstaclesAvoided,
+            zone: roverZoneName,
             patrolling: !!roverPatrolEnabled,
             headlights: !!roverHeadlightsOn,
             docked: !!(roverDocked || roverCharging),
-            progressPct: roverLoopLen > 0 ? Math.round(((roverDist % roverLoopLen) + roverLoopLen) % roverLoopLen / roverLoopLen * 100) : 0
+            progressPct: Math.min(100, Math.round((roverTotalDist % 20) / 20 * 100))
         };
     } catch (_) {
-        return { battery: 90, mode: 'READY', heading: 0, patrolling: true, headlights: true, docked: false, progressPct: 0 };
+        return { battery: 90, mode: 'READY', heading: 0, x: 0, z: 0, distanceM: 0, obstaclesAvoided: 0, zone: 'Desk Front', patrolling: true, headlights: true, docked: false, progressPct: 0 };
     }
 };
 window.roverCommand = function (cmd) {
@@ -13756,21 +13949,12 @@ window.roverCommand = function (cmd) {
             roverCharging = false;
             roverReturning = false;
             roverUndocking = true;
-        } else if (cmd === 'pingRadar') {
-            roverScanUntil = now + 2.8;
+        } else if (cmd === 'pingRadar' || cmd === 'logFloorSweep' || cmd === 'exportFloorMap') {
+            roverScanUntil = now + 2.2;
             roverRadarPulseAt = now;
         } else if (cmd === 'flashHeadlights') {
             roverHeadlightsOn = true;
             roverHeadlightsFlashUntil = now + 2.2;
-        } else if (cmd === 'plasmaBurst') {
-            roverScanUntil = now + 1.2;
-            roverRecoilUntil = now + 0.45;
-            if (roverPlasmaBolts && roverPlasmaBolts.length) {
-                roverPlasmaBolts.forEach(function (pb) { pb.active = true; pb.born = now; });
-            }
-        } else if (cmd === 'empShockwave') {
-            roverScanUntil = now + 1.2;
-            roverEmpAt = now;
         } else if (cmd === 'intruderAlert') {
             window.setIntruderAlert(true, 'Manual Rover Security Alert');
         } else if (cmd === 'standDown') {
@@ -13779,19 +13963,22 @@ window.roverCommand = function (cmd) {
     } catch (_) {}
     return window.getRoverTelemetry();
 };
-/* Safe, isolated Flying Security Drone Offensive Command API */
+window.getDroneTelemetry = function () {
+    const now = (typeof clock !== 'undefined' && clock) ? clock.getElapsedTime() : 0;
+    return {
+        altitudeM: Number((2.35 + Math.sin(now * 1.4) * 0.08).toFixed(2)),
+        rotorRpm: Math.round(4800 + Math.sin(now * 3.1) * 90),
+        stabilityPct: 99,
+        headingDeg: Math.round((((now * 28) % 360) + 360) % 360),
+        tempC: Number((23.4 + Math.sin(now * 0.3) * 0.4).toFixed(1)),
+        airflowMps: Number((0.40 + Math.abs(Math.sin(now * 0.7)) * 0.14).toFixed(2))
+    };
+};
+/* Safe, isolated Flying Security Drone Diagnostic Command API */
 window.droneCommand = function (cmd) {
     try {
-        const now = (typeof clock !== 'undefined' && clock) ? clock.getElapsedTime() : 0;
-        if (cmd === 'orbitalLaser') {
-            droneLaserAt = now;
+        if (cmd === 'logPerimeterScan' || cmd === 'snapshotInventory' || cmd === 'pingAerialTelemetry') {
             if (typeof runDroneScan === 'function') runDroneScan();
-        } else if (cmd === 'missileSalvo') {
-            if (droneMissiles && droneMissiles.length) {
-                droneMissiles.forEach(function (mm) { mm.active = true; mm.born = now; });
-            }
-        } else if (cmd === 'stunArcs') {
-            droneStunAt = now;
         } else if (cmd === 'intruderAlert') {
             window.setIntruderAlert(true, 'Manual Drone Security Alert');
         } else if (cmd === 'standDown') {
