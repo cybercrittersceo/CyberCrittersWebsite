@@ -19,3 +19,7 @@ firestore-debug.log
 /iggy-tips.json
 /iggy-tip-mfa.jpg
 
+
+# Accidental GitHub web-upload subfolders
+cybercritters-*/
+CyberCrittersWebsite-*/
