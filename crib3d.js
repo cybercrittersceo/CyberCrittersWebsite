@@ -788,7 +788,7 @@ function buildBattlestation() {
     shroudTex.colorSpace = THREE.SRGBColorSpace;
     box(0.48, 0.20, 0.96, pcBlk, 0.01, 0.17, 0, pc);
     const shroudPerf = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.92, 0.17),
+        new THREE.PlaneGeometry(0.17, 0.92),
         new THREE.MeshStandardMaterial({ map: shroudTex, roughness: 0.58, metalness: 0.35 })
     );
     shroudPerf.rotation.x = -Math.PI / 2;
@@ -1139,16 +1139,38 @@ function buildBattlestation() {
     // 3 top radiator RGB fans
     for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.968, -0.24 + i * 0.24, 0.098, 'y', 8.0 + i * 0.4);
     // 3 bottom PSU-shroud intake RGB fans
-    for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.285, -0.22 + i * 0.22, 0.088, 'y', 7.2 + i * 0.35);
+    for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.302, -0.22 + i * 0.22, 0.088, 'y', 7.2 + i * 0.35);
 
-    // Out-of-phase DDR5 RGB rainbow cycling
+    // Live customizable PC RGB theme state (updated by #pcSpecsModal)
+    let pcRgbTheme = 'rainbow';
+    window.applyPcConfig3D = function (cfg) {
+        if (!cfg || typeof cfg !== 'object') return;
+        if (typeof cfg.rgb === 'string') pcRgbTheme = cfg.rgb;
+        const dimms = cfg.ram === '64GB' ? 4 : (cfg.ram === '32GB' ? 4 : 2);
+        for (let r = 0; r < ramMats.length; r++) {
+            if (ramMats[r]) ramMats[r].visible = (r < dimms);
+        }
+    };
+    // Out-of-phase DDR5 RGB cycling respecting selected theme
     crib3d.ticks.push(function (t) {
         for (let r = 0; r < ramMats.length; r++) {
             const rm = ramMats[r];
-            if (rm && rm.emissive && rm.emissive.setHSL) {
-                rm.emissive.setHSL((t * 0.18 + r * 0.16) % 1, 0.95, 0.55);
+            if (!rm || !rm.emissive) continue;
+            if (pcRgbTheme === 'off') {
+                rm.emissiveIntensity = 0.0;
+            } else if (pcRgbTheme === 'cyan') {
+                rm.emissive.setHex(0x00f3ff);
+                rm.emissiveIntensity = 1.6 + Math.sin(t * 3.0 + r * 0.5) * 0.45;
+            } else if (pcRgbTheme === 'magenta') {
+                rm.emissive.setHex(0xff00a0);
+                rm.emissiveIntensity = 1.6 + Math.sin(t * 3.0 + r * 0.5) * 0.45;
+            } else if (pcRgbTheme === 'white') {
+                rm.emissive.setHex(0xe2e8f0);
+                rm.emissiveIntensity = 1.45;
+            } else {
+                if (rm.emissive.setHSL) rm.emissive.setHSL((t * 0.18 + r * 0.16) % 1, 0.95, 0.55);
+                rm.emissiveIntensity = 1.6 + Math.sin(t * 3.2 + r * 0.8) * 0.5;
             }
-            if (rm) rm.emissiveIntensity = 1.6 + Math.sin(t * 3.2 + r * 0.8) * 0.5;
         }
     });
 
@@ -6653,12 +6675,12 @@ function buildGameCubeStation() {
     const gcCord = new THREE.Mesh(
         new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
             new THREE.Vector3(-0.072, 0.100, 0.176),
-            new THREE.Vector3(-0.118, 0.042, 0.206),
-            new THREE.Vector3(-0.154, 0.006, 0.190),
-            new THREE.Vector3(-0.122, 0.005, 0.246),
-            new THREE.Vector3(-0.040, 0.008, 0.248),
-            new THREE.Vector3( 0.056, 0.010, 0.238)
-        ]), 32, 0.0032, 8, false),
+            new THREE.Vector3(-0.108, 0.036, 0.212),
+            new THREE.Vector3(-0.125, 0.005, 0.262),
+            new THREE.Vector3(-0.045, 0.005, 0.292),
+            new THREE.Vector3( 0.068, 0.008, 0.278),
+            new THREE.Vector3( 0.1251, 0.021, 0.2424)
+        ]), 36, 0.0032, 8, false),
         mat.rubber(0x16171d)
     );
     gcCord.castShadow = false;
@@ -6701,15 +6723,7 @@ function buildGameCubeStation() {
     // Black strain-relief collar & controller cord emerging cleanly from back center
     const cordBoot = cyl(0.0038, 0.0046, 0.016, 10, mat.rubber(0x16171d), 0, 0.002, -0.040, pad);
     cordBoot.rotation.x = Math.PI / 2; cordBoot.castShadow = false;
-    const padCord = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-            new THREE.Vector3(0, 0.002, -0.046),
-            new THREE.Vector3(-0.008, -0.002, -0.095),
-            new THREE.Vector3(-0.018, -0.010, -0.145)
-        ]), 14, 0.0028, 8, false),
-        mat.rubber(0x16171d)
-    );
-    padCord.castShadow = false; pad.add(padCord);
+    // Single continuous cord terminates right here at cordBoot (no stray stub!)
 
     // Crisp "NINTENDO GAMECUBE" top logo
     const pcCv = document.createElement('canvas');
@@ -6769,13 +6783,23 @@ function buildGameCubeStation() {
         const cv = document.createElement('canvas');
         cv.width = 256; cv.height = 360;
         const c = cv.getContext('2d');
-        // Official glossy black Nintendo GameCube top banner strip
-        c.fillStyle = '#090910'; c.fillRect(0, 0, 256, 48);
-        c.fillStyle = '#9b8cff'; c.font = 'bold 17px sans-serif'; c.textAlign = 'center';
-        c.fillText('NINTENDO GAMECUBE', 136, 30);
-        // Tiny purple cube icon in top-left of header
-        c.fillStyle = '#6c5ce7'; c.fillRect(16, 14, 18, 18);
-        c.strokeStyle = '#c4b5fd'; c.lineWidth = 2; c.strokeRect(16, 14, 18, 18);
+        // Official glossy indigo/purple GameCube top banner strip
+        const hg = c.createLinearGradient(0, 0, 0, 48);
+        hg.addColorStop(0, '#120e28'); hg.addColorStop(1, '#2a1f5c');
+        c.fillStyle = hg; c.fillRect(0, 0, 256, 48);
+        c.fillStyle = '#7c6cf0'; c.fillRect(0, 45, 256, 3);
+        // Crisp 3D isometric purple cube emblem in top-left of header
+        c.fillStyle = '#6c5ce7'; c.beginPath(); c.moveTo(25, 11); c.lineTo(36, 17); c.lineTo(36, 30); c.lineTo(25, 36); c.lineTo(14, 30); c.lineTo(14, 17); c.closePath(); c.fill();
+        c.fillStyle = '#a78bfa'; c.beginPath(); c.moveTo(25, 11); c.lineTo(36, 17); c.lineTo(25, 23); c.lineTo(14, 17); c.closePath(); c.fill();
+        c.fillStyle = '#e0e7ff'; c.beginPath(); c.arc(25, 23, 3.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ddd6fe'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center';
+        c.fillText('NINTENDO GAMECUBE', 142, 30);
+        // Silver ONLY FOR corner ribbon on exclusive GameCube titles
+        if (game.id !== 'doubledash') {
+            c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(0, 48); c.lineTo(48, 48); c.lineTo(0, 96); c.closePath(); c.fill();
+            c.save(); c.translate(15, 68); c.rotate(-Math.PI / 4);
+            c.fillStyle = '#1e1b4b'; c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.fillText('ONLY FOR', 0, 0); c.restore();
+        }
 
         // Cover art body (y = 48..360)
         if (game.id === 'windwaker') {

@@ -5932,3 +5932,84 @@
     window.toggleIntruderSirenMute = toggleIntruderSirenMute;
     window.inspectPayloadForIntrusion = inspectPayloadForIntrusion;
 })();
+
+/* === Interactive PC Specs & Upgradeable Hardware Modal === */
+(function () {
+    const PC_STORE_KEY = 'cybercrittersPcSpecs_v1';
+    const PC_OPTS = {
+        cpu:    [{ id: 'r7', label: 'Ryzen 7 7800X3D', w: 120, fps: 185 }, { id: 'r9', label: 'Ryzen 9 9950X3D', w: 170, fps: 235 }, { id: 'i9', label: 'Ultra 9 285K', w: 210, fps: 228 }],
+        gpu:    [{ id: '4070', label: 'RTX 4070 Super', w: 220, fps: 155 }, { id: '4080', label: 'RTX 4080 Super', w: 320, fps: 220 }, { id: '5090', label: 'RTX 5090 OC', w: 450, fps: 310 }],
+        ram:    [{ id: '16GB', label: '16GB DDR5-5600', w: 10, fps: 0 }, { id: '32GB', label: '32GB DDR5-6000', w: 18, fps: 15 }, { id: '64GB', label: '64GB DDR5-6400', w: 28, fps: 28 }],
+        ssd:    [{ id: '1tb', label: '1TB Gen4 NVMe', w: 6, fps: 0 }, { id: '2tb', label: '2TB Gen5 NVMe', w: 9, fps: 6 }, { id: '4tb', label: '4TB Gen5 RAID-0', w: 15, fps: 12 }],
+        cooler: [{ id: 'air', label: 'Dual-Tower Air', w: 8, cool: 76 }, { id: '240', label: '240mm AIO Liquid', w: 14, cool: 88 }, { id: '360', label: '360mm AIO Liquid', w: 20, cool: 98 }],
+        psu:    [{ id: '750', label: '750W 80+ Gold', cap: 750 }, { id: '1000', label: '1000W 80+ Plat', cap: 1000 }, { id: '1200', label: '1200W 80+ Tit.', cap: 1200 }],
+        rgb:    [{ id: 'rainbow', label: 'Rainbow Cycle' }, { id: 'cyan', label: 'Cyan Pulse' }, { id: 'magenta', label: 'Magenta Glow' }, { id: 'white', label: 'Stealth White' }, { id: 'off', label: 'Off' }]
+    };
+    const DEF = { cpu: 'r7', gpu: '4080', ram: '32GB', ssd: '2tb', cooler: '360', psu: '1000', rgb: 'rainbow' };
+    let cfg = Object.assign({}, DEF);
+
+    function loadCfg() {
+        try {
+            const raw = localStorage.getItem(PC_STORE_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+            Object.keys(DEF).forEach(k => {
+                if (typeof parsed[k] === 'string' && PC_OPTS[k].some(o => o.id === parsed[k])) cfg[k] = parsed[k];
+            });
+        } catch (_) {}
+    }
+    function saveCfg() {
+        try { localStorage.setItem(PC_STORE_KEY, JSON.stringify(cfg)); } catch (_) {}
+    }
+    function populateSelects() {
+        const map = { pcSelCpu: 'cpu', pcSelGpu: 'gpu', pcSelRam: 'ram', pcSelSsd: 'ssd', pcSelCooler: 'cooler', pcSelPsu: 'psu', pcSelRgb: 'rgb' };
+        Object.keys(map).forEach(id => {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            if (!sel.options.length) {
+                PC_OPTS[map[id]].forEach(o => {
+                    const opt = document.createElement('option');
+                    opt.value = o.id; opt.textContent = o.label;
+                    sel.appendChild(opt);
+                });
+            }
+            sel.value = cfg[map[id]];
+        });
+    }
+    function renderMetrics() {
+        const f = (k) => PC_OPTS[k].find(o => o.id === cfg[k]) || PC_OPTS[k][0];
+        const watts = f('cpu').w + f('gpu').w + f('ram').w + f('ssd').w + f('cooler').w + 80;
+        const cool = Math.max(55, Math.min(99, f('cooler').cool - Math.round(watts / 95)));
+        const fps = Math.round((f('cpu').fps * 0.4 + f('gpu').fps * 0.6) + f('ram').fps + f('ssd').fps);
+        const wEl = document.getElementById('pcMetricWatts');
+        const cEl = document.getElementById('pcMetricCool');
+        const fEl = document.getElementById('pcMetricFps');
+        if (wEl) { wEl.textContent = watts + 'W / ' + f('psu').cap + 'W'; wEl.style.color = watts > f('psu').cap ? '#ff2a55' : '#39ff14'; }
+        if (cEl) cEl.textContent = cool + '%';
+        if (fEl) fEl.textContent = fps + ' FPS';
+        if (typeof window.applyPcConfig3D === 'function') window.applyPcConfig3D(cfg);
+    }
+    window.openPcSpecsModal = function () {
+        loadCfg(); populateSelects(); renderMetrics();
+        const m = document.getElementById('pcSpecsModal');
+        if (m) m.classList.remove('hidden');
+    };
+    window.closePcSpecsModal = function () {
+        const m = document.getElementById('pcSpecsModal');
+        if (m) m.classList.add('hidden');
+    };
+    window.updatePcSpecs = function () {
+        const map = { pcSelCpu: 'cpu', pcSelGpu: 'gpu', pcSelRam: 'ram', pcSelSsd: 'ssd', pcSelCooler: 'cooler', pcSelPsu: 'psu', pcSelRgb: 'rgb' };
+        Object.keys(map).forEach(id => {
+            const sel = document.getElementById(id);
+            if (sel && PC_OPTS[map[id]].some(o => o.id === sel.value)) cfg[map[id]] = sel.value;
+        });
+        saveCfg(); renderMetrics();
+    };
+    window.resetPcSpecs = function () {
+        cfg = Object.assign({}, DEF);
+        saveCfg(); populateSelects(); renderMetrics();
+    };
+    loadCfg();
+})();
