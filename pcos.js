@@ -759,7 +759,36 @@ const WM = {
     dialog(title, html, buttons, opts) {
         const el = document.createElement('div');
         el.className = 'pc-dlg';
-        el.innerHTML = '<div class="pc-dlg-msg">' + html + '</div><div class="pc-dlg-row"></div>';
+        const msgEl = document.createElement('div');
+        msgEl.className = 'pc-dlg-msg';
+        const tpl = document.createElement('template');
+        tpl.innerHTML = String(html || '');
+        const safeTags = new Set(['BR', 'B', 'STRONG', 'EM', 'I', 'CODE', 'SPAN']);
+        const cleanNode = (parent) => {
+            Array.from(parent.childNodes).forEach(node => {
+                if (node.nodeType === 3) return;
+                if (node.nodeType !== 1) { node.remove(); return; }
+                const tag = node.tagName.toUpperCase();
+                if (!safeTags.has(tag)) {
+                    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME' || tag === 'OBJECT' || tag === 'SVG') {
+                        node.remove();
+                        return;
+                    }
+                    cleanNode(node);
+                    while (node.firstChild) parent.insertBefore(node.firstChild, node);
+                    node.remove();
+                    return;
+                }
+                Array.from(node.attributes).forEach(a => node.removeAttribute(a.name));
+                cleanNode(node);
+            });
+        };
+        cleanNode(tpl.content);
+        msgEl.appendChild(tpl.content);
+        const rowEl = document.createElement('div');
+        rowEl.className = 'pc-dlg-row';
+        el.appendChild(msgEl);
+        el.appendChild(rowEl);
         const row = el.querySelector('.pc-dlg-row');
         const rec = WM.open({ title, icon: '⚑', el,
                               w: (opts && opts.w) || 380, h: (opts && opts.h) || 170 });
@@ -1023,10 +1052,12 @@ function sanitizeArticleHtml(markup) {
                 return kind === 'src' ? u.protocol === 'https:' : (u.protocol === 'https:' || u.protocol === 'http:');
             } catch (_) { return false; }
         }
+        if (/(?:^|\/)\.\.(?:\/|$)/.test(s)) return false;
         if (kind === 'src') {
-            return /^(\/(?!\/)|\.\/|\.\.\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
+            if (/^data:image\/(?:png|jpe?g|gif|webp|avif);base64,/i.test(s)) return s.length <= 524288;
+            return /^(\/(?!\/)|\.\/)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
         }
-        return /^(mailto:|tel:|#|\/(?!\/)|\.\/|\.\.\/)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
+        return /^(mailto:|tel:|#|\/(?!\/)|\.\/)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
     };
     const walk = (parent) => {
         Array.from(parent.childNodes).forEach(node => {

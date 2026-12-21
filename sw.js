@@ -1,6 +1,6 @@
 /* CyberCritters Service Worker — PWA & Android Trusted Web Activity support */
-const SHELL_CACHE = "cybercritters-shell-v4";
-const RUNTIME_CACHE = "cybercritters-runtime-v4";
+const SHELL_CACHE = "cybercritters-shell-v5";
+const RUNTIME_CACHE = "cybercritters-runtime-v5";
 const RUNTIME_MAX_ENTRIES = 80;
 const OFFLINE_URL = "/offline.html";
 
@@ -113,9 +113,15 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(() =>
-          caches
-            .match(request, { ignoreSearch: true })
-            .then((cached) => cached || caches.match(OFFLINE_URL))
+          caches.match(request).then((exact) => {
+            if (exact) return exact;
+            if (url.pathname.endsWith("/article.html")) {
+              return caches.match(OFFLINE_URL);
+            }
+            return caches
+              .match(request, { ignoreSearch: true })
+              .then((cached) => cached || caches.match(OFFLINE_URL));
+          })
         )
     );
     return;

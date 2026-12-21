@@ -421,7 +421,11 @@
         function isSafeExternalLink(url) {
             try {
                 const u = new URL(String(url || '').trim());
-                return (u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password;
+                if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password) return false;
+                const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+                if (!h || h === 'localhost' || h === '0.0.0.0' || h === '::1' || h === '::' || h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.localhost')) return false;
+                if (/^(?:127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(?:1[6-9]|2\d|3[0-1])\.|fc|fd|fe[89ab])/i.test(h)) return false;
+                return true;
             } catch (_) { return false; }
         }
 
@@ -1405,7 +1409,8 @@
                 } catch (_) { return false; }
             }
             if (/(?:^|\/)\.\.(?:\/|$)/.test(s)) return false;
-            return /^(\/(?!\/)|\.\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
+            if (/^data:image\/(?:png|jpe?g|gif|webp|avif);base64,/i.test(s)) return s.length <= 524288;
+            return /^(\/(?!\/)|\.\/)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
         }
 
         function escHtml(value) {
@@ -1448,6 +1453,7 @@
                 <iframe id="cribArticleFrame" title="${escAttr(post.title)}"
                         class="w-full rounded border border-cyan-500/40 bg-transparent"
                         style="height:0;max-height:none;" loading="lazy" referrerpolicy="same-origin"
+                        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
                         src="article.html?id=${encodeURIComponent(post.id)}"></iframe>
             `;
             const backBtn = readerEl.querySelector('[data-close-room-article]');
@@ -5191,6 +5197,19 @@
             }
         }
         window.cribRevealAdminTools = revealAdminTools;
+        if (typeof window.fetch === 'function') {
+            window.fetch('/api/admin-auth', { method: 'GET', credentials: 'same-origin', cache: 'no-store' })
+                .then(function (resp) { return resp.ok ? resp.json().catch(function () { return null; }) : null; })
+                .then(function (data) {
+                    if (!data || typeof data.authenticated !== 'boolean') return;
+                    try {
+                        if (data.authenticated) window.sessionStorage.setItem('cybercritters_blog_admin_unlocked', 'true');
+                        else window.sessionStorage.removeItem('cybercritters_blog_admin_unlocked');
+                    } catch (_) {}
+                    revealAdminTools();
+                })
+                .catch(function () {});
+        }
         // Start fetching tips & adoptions immediately so opening CYBER_BLOG.exe before
         // heavy 3D assets finish window.onload still shows content right away.
         loadIggyTips().then(function () {

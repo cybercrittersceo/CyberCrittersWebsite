@@ -4062,78 +4062,26 @@ window.openCyberLibrary = function () { CyberLibrary.open(); };
    and edit the spotlight headline/name/breed/description with Crew Admin!
    ===================================================================== */
 const SPOTLIGHT_STORAGE_KEY = 'cybercritters_adopt_spotlight_v1';
-const SPOTLIGHT_ADMIN_SALT  = 'cc-admin-v2::';
-const SPOTLIGHT_ADMIN_HASH  = 'e7852f702ad9fdad97b95b4f66e2d08380e2975e2ed7092353af869d33f744f6';
 const SPOTLIGHT_UNLOCK_KEY  = 'cybercritters_blog_admin_unlocked';
-let spotlightFailedAttempts = 0;
-let spotlightLockUntil = 0;
-
-function spotlightConstEq(a, b) {
-    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
-    let diff = 0;
-    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-    return diff === 0;
-}
-
-function spotlightSha256Fallback(ascii) {
-    const rr = (v, n) => (v >>> n) | (v << (32 - n));
-    const maxW = Math.pow(2, 32);
-    let res = '';
-    const words = [], hash = [], k = [], isComp = {};
-    const bitLen = ascii.length * 8;
-    for (let p = 0, cand = 2; p < 64; cand++) {
-        if (!isComp[cand]) {
-            for (let c = 0; c < 313; c += cand) isComp[c] = cand;
-            hash[p] = (Math.pow(cand, 0.5) * maxW) | 0;
-            k[p++] = (Math.pow(cand, 1 / 3) * maxW) | 0;
-        }
-    }
-    ascii += '\x80';
-    while ((ascii.length % 64) - 56) ascii += '\x00';
-    for (let i = 0; i < ascii.length; i++) words[i >> 2] |= ascii.charCodeAt(i) << (((3 - i) % 4) * 8);
-    words.push((bitLen / maxW) | 0, bitLen);
-    for (let j = 0; j < words.length;) {
-        const w = words.slice(j, j += 16), old = hash.slice(0);
-        hash.length = 8;
-        for (let i = 0; i < 64; i++) {
-            const w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
-            const t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i] +
-                (w[i] = i < 16 ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
-            const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-            hash.unshift((t1 + t2) | 0);
-            hash[4] = (hash[4] + t1) | 0;
-        }
-        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + old[i]) | 0;
-    }
-    for (let i = 0; i < 8; i++) for (let j = 3; j >= 0; j--) res += ((hash[i] >> (j * 8)) & 255).toString(16).padStart(2, '0');
-    return res;
-}
 
 async function verifySpotlightPass(entered) {
-    const now = Date.now();
-    if (now < spotlightLockUntil) return { ok: false, locked: true, waitSec: Math.ceil((spotlightLockUntil - now) / 1000) };
-    const payload = SPOTLIGHT_ADMIN_SALT + String(entered || '');
-    let hex = '';
     try {
-        if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
-            const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload));
-            hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-        } else {
-            hex = spotlightSha256Fallback(unescape(encodeURIComponent(payload)));
-        }
+        const resp = await fetch('/api/admin-auth', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'login', password: String(entered || '') })
+        });
+        const data = await resp.json().catch(() => ({}));
+        return {
+            ok: Boolean(resp.ok && data && data.ok),
+            locked: Boolean(data && data.locked),
+            waitSec: Number(data && data.waitSec) || 0,
+            error: (data && data.error) || ''
+        };
     } catch (_) {
-        hex = spotlightSha256Fallback(unescape(encodeURIComponent(payload)));
+        return { ok: false, locked: false, waitSec: 0, error: 'Unable to reach admin authentication service.' };
     }
-    const ok = spotlightConstEq(hex, SPOTLIGHT_ADMIN_HASH);
-    if (ok) {
-        spotlightFailedAttempts = 0; spotlightLockUntil = 0;
-    } else {
-        spotlightFailedAttempts++;
-        if (spotlightFailedAttempts >= 5) {
-            spotlightLockUntil = Date.now() + Math.min(60000, 5000 * Math.pow(2, spotlightFailedAttempts - 5));
-        }
-    }
-    return { ok, locked: false, waitSec: 0 };
 }
 const SPOTLIGHT_DEFAULT = {
     headline: "This Month's Spotlight For Adoptable Pet!",
@@ -4564,7 +4512,7 @@ const AdoptSpotlight = {
             } else {
                 msg.textContent = res.locked
                     ? `Too many attempts. Try again in ${res.waitSec}s.`
-                    : 'Incorrect password. Please try again.';
+                    : (res.error || 'Incorrect password. Please try again.');
                 pw.select();
             }
         };

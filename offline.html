@@ -136,7 +136,7 @@
     </div>
     <div class="body">
       <div class="badge">
-        <img src="/images/cyber-logo.png" alt="CyberCritters Paw" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+        <img id="offlineLogo" src="/images/cyber-logo.png" alt="CyberCritters Paw" width="60" height="60" decoding="async" />
         <svg viewBox="0 0 100 100" style="display:none;" aria-hidden="true">
           <circle cx="50" cy="50" r="46" fill="#150e2e" stroke="#00f3ff" stroke-width="4" />
           <ellipse cx="26" cy="40" rx="8" ry="13" fill="#ff00a0" stroke="#00f3ff" stroke-width="2" />
@@ -155,6 +155,8 @@
   </main>
   <script>
     (function () {
+      var logoImg = document.getElementById("offlineLogo");
+      if (logoImg) { logoImg.addEventListener("error", function () { logoImg.style.display = "none"; if (logoImg.nextElementSibling) logoImg.nextElementSibling.style.display = "block"; }); }
       var retryBtn = document.getElementById("retryBtn");
       var hint = document.getElementById("statusHint");
       function tryReload() {
