@@ -32,7 +32,7 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin />
     <link rel="stylesheet" href="tailwind.min.css?v=9616a2ff3b93" />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=d0933413c724" />
+    <link rel="stylesheet" href="crib.css?v=2faca31d9a0f" />
     <link rel="stylesheet" href="pcos.css?v=mobperfect38" />
     <script type="importmap">
     {
@@ -2099,12 +2099,12 @@
                 </div>
                 <div class="cc-rover-grid">
                     <button id="roverBtnPatrol" type="button" class="cc-rover-btn cc-rover-btn--lime" onclick="sendRoverCommand('rechargeStation')">RECHARGE AT STATION</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--slate" onclick="sendRoverCommand('togglePatrol')">RESUME PATROL</button>
+                    <button id="roverBtnTogglePatrol" type="button" class="cc-rover-btn cc-rover-btn--slate" onclick="sendRoverCommand('togglePatrol')">PAUSE PATROL</button>
                     <button type="button" class="cc-rover-btn" onclick="sendRoverCommand('pingRadar')">PING RADAR</button>
                     <button type="button" class="cc-rover-btn cc-rover-btn--amber" onclick="sendRoverCommand('flashHeadlights')">FLASH HEADLIGHTS</button>
                     <button type="button" class="cc-rover-btn cc-rover-btn--lime" onclick="sendRoverCommand('logFloorSweep')">LOG FLOOR SWEEP (.TXT)</button>
                     <button type="button" class="cc-rover-btn" onclick="sendRoverCommand('pingHardwareHealth')">HARDWARE HEALTH (.TXT)</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--violet" onclick="sendRoverCommand('exportFloorMap')" style="grid-column: span 2;">EXPORT FLOOR MAP (.TXT)</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--violet" onclick="sendRoverCommand('logPowerBattery')" style="grid-column: span 2;">LOG POWER &amp; BATTERY (.TXT)</button>
                     <button id="roverBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert" onclick="toggleIntruderAlert('Rover Console')" style="grid-column: span 2;">INTRUDER ALERT</button>
                 </div>
                 <p id="roverCommandLog" class="cc-rover-log" aria-live="polite"></p>
@@ -2134,12 +2134,12 @@
         </div>
     </div>
 
-    <script defer src="crib.js?v=cf00bf7ad100"></script>
+    <script defer src="crib.js?v=df4bb52f8f60"></script>
     <script defer src="arcade.js?v=secfix2029"></script>
-    <script defer src="pcos.js?v=54595c58f9a2"></script>
-    <script defer src="lounge.js?v=3d343877f2f6"></script>
+    <script defer src="pcos.js?v=5db2fc956ea7"></script>
+    <script defer src="lounge.js?v=3c38f0a8d546"></script>
     <script type="module" src="attract3d.js?v=11e246ced4"></script>
-    <script type="module" src="crib3d.js?v=38bdb84bb243"></script>
+    <script type="module" src="crib3d.js?v=ffd9eb2bb0ad"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };

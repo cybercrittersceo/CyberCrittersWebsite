@@ -136,12 +136,17 @@ function initRenderer() {
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.background = '#07040e';
     renderer.domElement.style.touchAction = 'none';
+    let webglContextLost = false;
+    renderer.setClearColor(0x0b0716, 1);
     renderer.domElement.addEventListener('webglcontextlost', function (ev) {
         ev.preventDefault();
+        webglContextLost = true;
         renderer.setAnimationLoop(null);
     }, false);
     renderer.domElement.addEventListener('webglcontextrestored', function () {
-        onResize();
+        webglContextLost = false;
+        if (renderer && renderer.shadowMap) renderer.shadowMap.needsUpdate = true;
+        if (typeof onResize === 'function') onResize();
         animate();
     }, false);
     host.appendChild(renderer.domElement);
@@ -3705,6 +3710,8 @@ let roverBattery = 92;
 let roverTotalDist = 0, roverObstaclesAvoided = 0, roverZoneName = 'Desk Front';
 let roverObstaclesCache = [], roverObstaclesBuiltAt = -1;
 let roverCurrentTarget = null, roverVisitedMask = 0, roverStuckTime = 0;
+let roverNavPhase = 'turn', roverBestDist = Infinity, roverBestDistTime = 0;
+let roverUserPaused = false, roverChargeCycles = 1;
 
 // Whole-room exploration waypoints covering open corridors across the entire room
 const ROVER_EXPLORE_ZONES = [
@@ -3810,8 +3817,9 @@ function pickNextRoverZone(curX, curZ) {
         const z = ROVER_EXPLORE_ZONES[i];
         const clr = resolveRoverClearPosition(z.x, z.z, obs);
         const dist = Math.hypot(clr.x - curX, clr.z - curZ);
-        // Favor reachable distinct zones across the room
-        const score = dist + (clr.collided ? -1.5 : 1.0) + Math.random() * 1.4;
+        const oppQuad = ((clr.x * curX < 0) ? 1.5 : 0) + ((clr.z * curZ < 0) ? 1.5 : 0);
+        // Favor distant reachable zones in a different room quadrant so rover never orbits
+        const score = (dist >= 1.6 ? dist + 2.0 : dist * 0.4) + oppQuad + (clr.collided ? -2.5 : 1.0) + Math.random() * 0.9;
         if (score > bestScore) { bestScore = score; bestIdx = i; }
     }
     if (bestIdx < 0) { roverVisitedMask = 0; bestIdx = 0; }
@@ -3820,32 +3828,13 @@ function pickNextRoverZone(curX, curZ) {
     const safe = resolveRoverClearPosition(chosen.x, chosen.z, obs);
     roverZoneName = chosen.name;
     roverCurrentTarget = { x: safe.x, z: safe.z, name: chosen.name };
+    roverNavPhase = 'turn';
+    roverBestDist = Math.hypot(safe.x - curX, safe.z - curZ);
+    roverBestDistTime = 0;
     return roverCurrentTarget;
 }
 
-function buildRoverFloorMapAscii() {
-    const obs = collectRoverObstacles(true);
-    const cols = 30, rows = 16;
-    const lines = ['CRITTER CRIB FLOOR MAP (ASCII)', 'Legend: R=Rover  D=Dock  #=Furniture  .=Clear Lane', ''];
-    const rx = roverGroup ? roverGroup.position.x : 0;
-    const rz = roverGroup ? roverGroup.position.z : 0;
-    for (let r = 0; r < rows; r++) {
-        const z = ROVER_ROOM_BOUNDS.minZ + (r / (rows - 1)) * (ROVER_ROOM_BOUNDS.maxZ - ROVER_ROOM_BOUNDS.minZ);
-        let rowStr = '';
-        for (let c = 0; c < cols; c++) {
-            const x = ROVER_ROOM_BOUNDS.minX + (c / (cols - 1)) * (ROVER_ROOM_BOUNDS.maxX - ROVER_ROOM_BOUNDS.minX);
-            if (Math.hypot(x - rx, z - rz) < 0.28) rowStr += 'R';
-            else if (Math.hypot(x - ROVER_DOCK_POS.x, z - ROVER_DOCK_POS.z) < 0.30) rowStr += 'D';
-            else if (isPointBlockedForRover(x, z, obs)) rowStr += '#';
-            else rowStr += '.';
-        }
-        lines.push(rowStr);
-    }
-    lines.push('');
-    lines.push('Detected Obstacles: ' + obs.length + ' | Clearance Margin: ' + ROVER_CLEAR_MARGIN + 'm');
-    return lines.join('\n');
-}
-window.getRoverFloorMapAscii = buildRoverFloorMapAscii;
+
 let roverPlasmaBolts = [], roverEmpRing = null, roverEmpAt = -10, roverRecoilUntil = -10;
 let intruderAlertActive = false, intruderAlertReason = '';
 let alertStrobeRed = null, alertStrobeAmber = null;
@@ -4077,9 +4066,11 @@ function updateRover(t, dt) {
         if (roverCharging || roverDocked) {
             roverBattery = Math.min(100, roverBattery + dt * 14.0);
             if (roverBattery >= 100) {
+                roverChargeCycles++;
                 roverCharging = false;
                 roverDocked = false;
                 roverUndocking = true;
+                roverUserPaused = false;
             }
         } else if (roverPatrolEnabled && !roverReturning && !roverUndocking) {
             roverBattery = Math.max(0, roverBattery - dt * 0.38);
@@ -4145,46 +4136,71 @@ function updateRover(t, dt) {
         } else if (!roverDocked && !roverCharging) {
             const obs = collectRoverObstacles(false);
             if (!roverCurrentTarget) pickNextRoverZone(targetX, targetZ);
-            if (!paused) {
+            if (!paused && !roverUserPaused) {
                 const dx = roverCurrentTarget.x - targetX;
                 const dz = roverCurrentTarget.z - targetZ;
                 const dist = Math.hypot(dx, dz);
-                if (dist < 0.24 || roverStuckTime > 2.2) {
-                    roverStuckTime = 0;
+
+                // Anti-stuck watchdog: if distance hasn't shrunk meaningfully in ~4s, pick a fresh waypoint
+                if (dist < roverBestDist - 0.08) {
+                    roverBestDist = dist;
+                    roverBestDistTime = 0;
+                } else {
+                    roverBestDistTime += dt;
+                }
+
+                if (dist < 0.26) {
+                    // Arrive -> brief 1.25s scan pause -> pick a distant quadrant waypoint
+                    roverPauseUntil = t + 1.25;
+                    pickNextRoverZone(targetX, targetZ);
+                } else if (roverBestDistTime > 4.0) {
+                    roverObstaclesAvoided++;
                     pickNextRoverZone(targetX, targetZ);
                 } else {
-                    // Steer toward waypoint; probe left/right fan angles if an obstacle blocks the path
                     const baseAng = Math.atan2(dx, dz);
-                    let chosenAng = baseAng;
-                    const probeDist = 0.42;
-                    if (isPointBlockedForRover(targetX + Math.sin(baseAng) * probeDist, targetZ + Math.cos(baseAng) * probeDist, obs)) {
-                        const offsets = [0.45, -0.45, 0.90, -0.90, 1.35, -1.35, 1.85, -1.85];
-                        for (let oi = 0; oi < offsets.length; oi++) {
-                            const cand = baseAng + offsets[oi];
-                            if (!isPointBlockedForRover(targetX + Math.sin(cand) * probeDist, targetZ + Math.cos(cand) * probeDist, obs)) {
-                                chosenAng = cand;
-                                roverObstaclesAvoided++;
-                                break;
-                            }
-                        }
-                    }
-                    let dy = chosenAng - roverYaw;
+                    let dy = baseAng - roverYaw;
                     while (dy > Math.PI) { dy -= Math.PI * 2; }
                     while (dy < -Math.PI) { dy += Math.PI * 2; }
-                    const maxTurn = 2.4 * dt;
-                    roverYaw += Math.max(-maxTurn, Math.min(maxTurn, dy));
-                    const align = Math.max(0.22, Math.cos(Math.min(Math.abs(dy), Math.PI)));
-                    const step = ROVER_SPEED * align * dt;
-                    const candX = targetX + Math.sin(roverYaw) * step;
-                    const candZ = targetZ + Math.cos(roverYaw) * step;
-                    const safe = resolveRoverClearPosition(candX, candZ, obs);
-                    const moved = Math.hypot(safe.x - targetX, safe.z - targetZ);
-                    if (safe.collided) roverObstaclesAvoided++;
-                    if (moved < step * 0.25) roverStuckTime += dt;
-                    else roverStuckTime = Math.max(0, roverStuckTime - dt * 0.5);
-                    roverTotalDist += moved;
-                    roverDist += moved;
-                    roverGroup.position.set(safe.x, 0, safe.z);
+
+                    // Clean turn-then-drive state machine eliminates circular orbiting!
+                    if (roverNavPhase === 'turn') {
+                        const turnRate = 3.2 * dt;
+                        roverYaw += Math.max(-turnRate, Math.min(turnRate, dy));
+                        if (Math.abs(dy) <= 0.14) {
+                            roverYaw = baseAng;
+                            roverNavPhase = 'drive';
+                        }
+                    } else {
+                        // Drive straight toward target; steer only gently when clear
+                        if (Math.abs(dy) > 0.75) {
+                            roverNavPhase = 'turn';
+                        } else {
+                            const steer = Math.max(-2.2 * dt, Math.min(2.2 * dt, dy));
+                            roverYaw += steer;
+                            const step = ROVER_SPEED * dt;
+                            let candX = targetX + Math.sin(roverYaw) * step;
+                            let candZ = targetZ + Math.cos(roverYaw) * step;
+
+                            // Tangential slide check if an obstacle sits right ahead
+                            if (isPointBlockedForRover(candX, candZ, obs)) {
+                                roverObstaclesAvoided++;
+                                const sideL = { x: targetX + Math.sin(roverYaw + 1.35) * step, z: targetZ + Math.cos(roverYaw + 1.35) * step };
+                                const sideR = { x: targetX + Math.sin(roverYaw - 1.35) * step, z: targetZ + Math.cos(roverYaw - 1.35) * step };
+                                if (!isPointBlockedForRover(sideL.x, sideL.z, obs)) {
+                                    candX = sideL.x; candZ = sideL.z; roverYaw += 1.0 * dt;
+                                } else if (!isPointBlockedForRover(sideR.x, sideR.z, obs)) {
+                                    candX = sideR.x; candZ = sideR.z; roverYaw -= 1.0 * dt;
+                                } else {
+                                    pickNextRoverZone(targetX, targetZ);
+                                }
+                            }
+                            const safe = resolveRoverClearPosition(candX, candZ, obs);
+                            const moved = Math.hypot(safe.x - targetX, safe.z - targetZ);
+                            roverTotalDist += moved;
+                            roverDist += moved;
+                            roverGroup.position.set(safe.x, 0, safe.z);
+                        }
+                    }
                 }
             }
         }
@@ -7954,6 +7970,7 @@ function buildLoungeAttractions() {
     buildHoloPedestal();
     buildClawMachine();
     buildGameCubeStation();
+    buildCyberCrtTv();
     buildKingOfRedLions();
     buildLoungeDisplay();
     buildTrophyDisplays();
@@ -9112,8 +9129,7 @@ const MODEL_PLAN = [
      '\ud83d\udca1 SMART LOUNGE TABLE // EQ \u00b7 CLIMATE \u00b7 RADAR', 'loungetable', NEON.yellow,
      [1.40, 0, -3.05]],
     // CRT TV front screen (local +Z) aimed directly at the floor seat cushion & Habitat Pod!
-    ['Television_01',             [ 3.50, 0.68,  0.58], -1.51,  1.00,
-     '📺 CRT TV + GAMECUBE // PLAY CRITTER SMASH MELEE', 'tv', NEON.cyan, [-0.25, 0, -0.10]],
+    // (External Television_01 GLTF replaced by custom procedural buildCyberCrtTv() inside buildScene!)
     // (Old SNES 'gamepad' GLB replaced by custom procedural Nintendo 64 3-prong controller on the desk!)
     // (desk_lamp_arm_01 replaced by custom John Deere Tractor Lamp on the PC desk!)
     ['modern_wooden_cabinet',     [ 3.50, 0,     1.25],  1.571, 1.00, null, null, null,
@@ -9166,19 +9182,60 @@ const SHELF_Y = [0.11, 0.39, 0.67, 0.96, 1.28, 1.66];
 
 /* High-res animated retro-cyber display mounted flush over Television_01 front glass.
    Model bounds (measured from glTF): x=[-0.30..+0.30], y=[0..0.457], front z=+0.212. */
-function dressTelevision(root) {
-    if (!root) return;
-    // Recessed glass aperture sits on the LEFT side of Television_01 (right side holds VTECH dials/speaker)
-    // Measured glTF bounds: x=[-0.30..+0.30], y=[0..0.457], front z=+0.212
-    const tvX = -0.062, tvY = 0.252;
-    const bezel = new THREE.Mesh(
-        new THREE.BoxGeometry(0.382, 0.278, 0.010),
-        mat.plastic(0x090b10, 0.35)
-    );
-    bezel.position.set(tvX, tvY, 0.212);
-    bezel.castShadow = false;
-    root.add(bezel);
+function buildCyberCrtTv() {
+    const tvG = new THREE.Group();
+    tvG.name = 'cyberCrtTv';
+    tvG.position.set(3.50, 0.68, 0.58);
+    tvG.rotation.y = -1.51;
+    scene.add(tvG);
 
+    const cabMat   = mat.plastic(0x1f2230, 0.42);   // matte charcoal/deep-indigo front cabinet
+    const rearMat  = mat.plastic(0x151824, 0.50);   // deeper tapered rear CRT housing
+    const bezelMat = mat.plastic(0x090b12, 0.34);   // recessed inner bezel frame
+    const knobMat  = mat.metal(0x94a3b8, 0.30);     // tactile rotary knobs
+    const grilleMat= mat.plastic(0x0b0e16, 0.65);
+
+    // Rubberized plinth feet sitting flush at y=0
+    [[-0.22, -0.14], [0.22, -0.14], [-0.22, 0.14], [0.22, 0.14]].forEach(function (fp) {
+        box(0.06, 0.018, 0.06, grilleMat, fp[0], 0.009, fp[1], tvG);
+    });
+
+    // Main beveled front cabinet body (0.60W x 0.44H x 0.22D)
+    box(0.60, 0.44, 0.22, cabMat, 0, 0.238, 0.05, tvG);
+    // Subtle neon cyan accent trim strip along front top lip
+    box(0.56, 0.008, 0.010, mat.emissive(NEON.cyan, 1.45), 0, 0.446, 0.162, tvG).castShadow = false;
+
+    // Deep tapered rear CRT housing + horizontal louver vents
+    const rear = box(0.46, 0.34, 0.22, rearMat, 0, 0.245, -0.15, tvG);
+    for (let vi = 0; vi < 5; vi++) {
+        box(0.34, 0.010, 0.014, grilleMat, 0, 0.16 + vi * 0.042, -0.262, tvG).castShadow = false;
+    }
+
+    // Recessed inner dark bezel frame strictly on the left/main face (screen centered at x=-0.06)
+    const sx = -0.06, sy = 0.242, sw = 0.376, sh = 0.284;
+    // Top, bottom, left, right bezel bars framing the exact screen opening (zero overlap or z-fighting!)
+    box(sw + 0.044, 0.022, 0.022, bezelMat, sx, sy + sh / 2 + 0.011, 0.162, tvG);
+    box(sw + 0.044, 0.022, 0.022, bezelMat, sx, sy - sh / 2 - 0.011, 0.162, tvG);
+    box(0.022, sh, 0.022, bezelMat, sx - sw / 2 - 0.011, sy, 0.162, tvG);
+    box(0.022, sh, 0.022, bezelMat, sx + sw / 2 + 0.011, sy, 0.162, tvG);
+
+    // Right control column: speaker grille slots, tactile rotary CH/VOL knobs, tiny glowing power LED
+    const rx = 0.215;
+    for (let si = 0; si < 7; si++) {
+        box(0.098, 0.008, 0.012, grilleMat, rx, 0.11 + si * 0.018, 0.162, tvG).castShadow = false;
+    }
+    [0.345, 0.278].forEach(function (ky) {
+        const knob = cyl(0.022, 0.025, 0.022, 18, knobMat, rx, ky, 0.168, tvG);
+        knob.rotation.x = Math.PI / 2;
+        knob.castShadow = false;
+        const cap = cyl(0.014, 0.014, 0.024, 14, bezelMat, rx, ky, 0.172, tvG);
+        cap.rotation.x = Math.PI / 2;
+        cap.castShadow = false;
+    });
+    const pwrLed = box(0.018, 0.010, 0.010, mat.emissive(NEON.lime, 2.2), rx - 0.028, 0.398, 0.165, tvG);
+    pwrLed.castShadow = false;
+
+    // Animated GameCube boot-up CanvasTexture seated precisely inside the recessed bezel aperture
     const tvCv = document.createElement('canvas');
     tvCv.width = 640; tvCv.height = 480;
     const tx = tvCv.getContext('2d');
@@ -9365,14 +9422,13 @@ function dressTelevision(root) {
 
     drawGameCubeBootFrame(0);
     const screen = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.364, 0.262),
+        new THREE.PlaneGeometry(sw, sh),
         new THREE.MeshBasicMaterial({ map: tvTex })
     );
-    screen.position.set(tvX, tvY, 0.218);
+    screen.position.set(sx, sy, 0.164);
     screen.castShadow = false;
-    root.add(screen);
+    tvG.add(screen);
 
-    // Throttled ~12 Hz update for smooth animated GameCube boot loop with minimal CPU/GPU cost
     let lastTvDraw = -1;
     crib3d.ticks.push(function (t) {
         if (t - lastTvDraw >= 0.075) {
@@ -9380,7 +9436,14 @@ function dressTelevision(root) {
             drawGameCubeBootFrame(t);
         }
     });
+
+    interactive(tvG, '📺 CRT TV + GAMECUBE // PLAY CRITTER SMASH MELEE', function () {
+        if (window.openSmashGame) window.openSmashGame();
+        else if (window.openCinemaWall) window.openCinemaWall();
+    }, NEON.cyan);
+    return tvG;
 }
+function dressTelevision(root) { /* replaced by custom procedural buildCyberCrtTv() */ }
 
 function dressBookshelf(root) {
     if (!root) return;
@@ -9470,7 +9533,7 @@ function loadModels(onStep) {
                 });
                 scene.add(root);
                 if (id === 'wooden_bookshelf_worn') { dressBookshelf(root); }
-                if (id === 'Television_01') { dressTelevision(root); }
+                if (id === 'Television_01') { /* handled by buildCyberCrtTv */ }
                 if (fitOffset) {
                     // Framing box = where the prop used to sit, so moving it
                     // for clearance cannot disturb the fixed camera.
@@ -13607,19 +13670,18 @@ function animate() {
 
     renderer.setAnimationLoop(function () {
         // Pause completely when the browser tab is hidden (0% background GPU/CPU!)
-        if (document.hidden) {
+        if (document.hidden || webglContextLost) {
             clock.getDelta();
             return;
         }
         const now = performance.now();
-        // When a fullscreen app (CritterOS #cyber-pc, Arcade #cyber-arcade, or 3D Attract Game)
-        // covers the room, drop background room rendering to ~3fps so the foreground app runs at silky 60fps!
+        // Keep room rendering live behind floating game modals; throttle only under truly fullscreen apps.
         if (!pcOverlay || !pcOverlay.isConnected) pcOverlay = document.getElementById('cyber-pc');
         if (!arcadeOverlay || !arcadeOverlay.isConnected) arcadeOverlay = document.getElementById('cyber-arcade');
         const bgOccluded = document.body.classList.contains('a3d-open') ||
                            (!!pcOverlay && !pcOverlay.classList.contains('hidden')) ||
                            (!!arcadeOverlay && arcadeOverlay.classList.contains('on'));
-        if (bgOccluded && (now - lastBgFrameTs < 330)) return;
+        if (bgOccluded && (now - lastBgFrameTs < 250)) return;
         lastBgFrameTs = now;
 
         const dt = Math.min(clock.getDelta(), 0.1);
@@ -13731,7 +13793,7 @@ function onResize() {
     if (resizeRaf) return;
     resizeRaf = requestAnimationFrame(function () {
         resizeRaf = 0;
-        if (!renderer || !host.clientWidth) return;
+        if (!renderer || !host.clientWidth || !host.clientHeight || host.clientWidth < 16 || host.clientHeight < 16) return;
         camera.aspect = host.clientWidth / host.clientHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(host.clientWidth, host.clientHeight);
@@ -13915,10 +13977,15 @@ window.getRoverTelemetry = function () {
         else if (roverReturning) mode = 'RETURNING';
         else if (roverDocked) mode = 'DOCKED';
         else if (now < roverScanUntil) mode = 'SCANNING';
+        else if (roverUserPaused || !roverPatrolEnabled) mode = 'PAUSED';
         else if (roverPatrolEnabled) mode = 'EXPLORING';
         const deg = Math.round((((roverYaw * 180 / Math.PI) % 360) + 360) % 360);
+        const pct = Math.max(0, Math.min(100, roverBattery));
         return {
-            battery: Math.round(roverBattery),
+            battery: Math.round(pct),
+            voltageV: Number((10.8 + (pct / 100) * 1.8).toFixed(2)),
+            chargeCycles: roverChargeCycles,
+            estMinutes: roverCharging ? Math.round((100 - pct) * 0.45) : Math.round(pct * 1.15),
             mode: mode,
             heading: deg,
             x: roverGroup ? Number(roverGroup.position.x.toFixed(2)) : 0,
@@ -13926,7 +13993,8 @@ window.getRoverTelemetry = function () {
             distanceM: Number(roverTotalDist.toFixed(1)),
             obstaclesAvoided: roverObstaclesAvoided,
             zone: roverZoneName,
-            patrolling: !!roverPatrolEnabled,
+            patrolling: !!(roverPatrolEnabled && !roverUserPaused),
+            paused: !!(roverUserPaused || (!roverPatrolEnabled && !roverReturning && !roverUndocking && !roverDocked && !roverCharging)),
             headlights: !!roverHeadlightsOn,
             docked: !!(roverDocked || roverCharging),
             progressPct: Math.min(100, Math.round((roverTotalDist % 20) / 20 * 100))
@@ -13945,11 +14013,21 @@ window.roverCommand = function (cmd) {
             roverCharging = false;
             roverReturning = true;
         } else if (cmd === 'togglePatrol') {
-            roverDocked = false;
-            roverCharging = false;
-            roverReturning = false;
-            roverUndocking = true;
-        } else if (cmd === 'pingRadar' || cmd === 'logFloorSweep' || cmd === 'exportFloorMap') {
+            if (roverDocked || roverCharging || roverReturning) {
+                roverDocked = false;
+                roverCharging = false;
+                roverReturning = false;
+                roverUserPaused = false;
+                roverUndocking = true;
+            } else if (roverUserPaused || !roverPatrolEnabled) {
+                roverUserPaused = false;
+                roverPatrolEnabled = true;
+                roverNavPhase = 'turn';
+            } else {
+                roverUserPaused = true;
+                roverPatrolEnabled = false;
+            }
+        } else if (cmd === 'pingRadar' || cmd === 'logFloorSweep') {
             roverScanUntil = now + 2.2;
             roverRadarPulseAt = now;
         } else if (cmd === 'flashHeadlights') {

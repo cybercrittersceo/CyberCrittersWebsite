@@ -5596,7 +5596,7 @@
             setRoverLog('Heading underneath the desk to recharge at the dock!');
         } else if (cmd === 'togglePatrol') {
             if (typeof playSfx === 'function') playSfx('click');
-            setRoverLog('Undocking and resuming whole-room exploration.');
+            setRoverLog((t.paused || t.mode === 'PAUSED') ? 'Patrol paused — rover holding position.' : 'Patrol active — exploring open room zones.');
         } else if (cmd === 'pingRadar') {
             if (typeof playSfx === 'function') playSfx('powerup');
             setRoverLog('Radar pulse emitted! Spinning LiDAR dome...');
@@ -5622,13 +5622,17 @@
                 'Clearance Margin: 0.28 m | Bumper Faults: 0';
             const res = writeCritterFile('Rover-Diagnostics.txt', report, { append: false });
             setRoverLog(res.ok ? ('Saved health report to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
-        } else if (cmd === 'exportFloorMap') {
+        } else if (cmd === 'logPowerBattery') {
             if (typeof playSfx === 'function') playSfx('powerup');
-            const asciiMap = (typeof window.getRoverFloorMapAscii === 'function')
-                ? window.getRoverFloorMapAscii()
-                : 'CRITTER CRIB FLOOR MAP (ASCII)\n[Unavailable until 3D scene finishes loading]';
-            const res = writeCritterFile('Rover-FloorMap.txt', asciiMap, { append: false });
-            setRoverLog(res.ok ? ('Exported ASCII room map to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+            const volts = Number(t.voltageV || (10.8 + (Number(t.battery || 90) / 100) * 1.8)).toFixed(2);
+            const cycles = t.chargeCycles || 1;
+            const estMin = t.estMinutes != null ? t.estMinutes : Math.round(Number(t.battery || 90) * 1.15);
+            const entry = '[' + fmtStamp() + '] POWER & BATTERY LOG\n' +
+                'Battery Level: ' + t.battery + '% | Pack Voltage: ' + volts + ' V\n' +
+                'Charge Cycles: ' + cycles + ' | Dock Status: ' + (t.docked ? 'DOCKED / CHARGING' : 'UNDOCKED') + '\n' +
+                'Power Mode: ' + (t.mode || 'READY') + ' | Est. ' + (t.docked ? 'Minutes to Full: ' : 'Runtime Remaining: ') + estMin + ' min';
+            const res = writeCritterFile('Rover-PowerLog.txt', entry, { append: true, separator: '\n---\n' });
+            setRoverLog(res.ok ? ('Appended power log to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
         }
         refreshRoverTelemetry();
     }

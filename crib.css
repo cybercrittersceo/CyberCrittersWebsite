@@ -2377,7 +2377,7 @@ body.a3d-open #crib3d canvas{cursor:default;}
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background: rgba(2, 8, 18, 0.76);
+    background: rgba(2, 8, 18, 0.56);
 }
 .cc-rover-backdrop.hidden {
     display: none;
@@ -2665,4 +2665,35 @@ body.a3d-open #crib3d canvas{cursor:default;}
 @media (max-width: 560px) {
     .cc-alert-banner { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
     .cc-alert-actions { width: 100%; justify-content: flex-end; }
+}
+
+
+/* CritterOS Desktop rubber-band marquee multi-selection */
+.pc-marquee {
+    position: absolute;
+    z-index: 45;
+    pointer-events: none;
+    border: 1.5px solid #00f3ff;
+    background: rgba(0, 243, 255, 0.14);
+    border-radius: 3px;
+    box-shadow: 0 0 10px rgba(0, 243, 255, 0.28);
+}
+.pc-sel-count {
+    position: absolute;
+    right: 14px;
+    bottom: 52px;
+    z-index: 46;
+    pointer-events: none;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 243, 255, 0.65);
+    background: rgba(4, 14, 28, 0.88);
+    color: #00f3ff;
+    font: 700 11px/1.2 'Silkscreen', ui-monospace, monospace;
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.22);
+}
+.pc-ico.sel {
+    outline: 1.5px solid rgba(0, 243, 255, 0.85);
+    background: rgba(0, 243, 255, 0.16);
+    border-radius: 6px;
 }

@@ -3024,7 +3024,7 @@ const CritterSmash = {
     cv: null, ctx: null, raf: null, lastTs: 0, clock: 0,
     rosterIdx: 0, stageIdx: 0, diffKey: 'NORMAL', muted: false, paused: false, touchOpen: false,
     keys: {}, p1: null, cpu: null,
-    fx: [], rings: [], projs: [], orbs: [], items: [], orbTimer: 5.5, itemTimer: 4.0,
+    fx: [], rings: [], projs: [], orbs: [], items: [], orbTimer: 5.5, itemTimer: 4.0, envTimer: 5.5, envActive: 0, envDir: 1, movPlatX: 200,
     winner: null, hitstop: 0, shake: 0, combo: 0, comboTimer: 0,
     hudEl: null, msgEl: null, touchPadEl: null, keyDownFn: null, keyUpFn: null,
     audioCtx: null,
@@ -3252,7 +3252,7 @@ const CritterSmash = {
         this.p1 = this.makeFighter(pSpec, 155, 1, false);
         this.cpu = this.makeFighter(cSpec, 325, -1, true);
         this.fx = []; this.rings = []; this.projs = []; this.orbs = []; this.items = [];
-        this.orbTimer = 5.5; this.itemTimer = 3.5; this.winner = null; this.hitstop = 0; this.shake = 0;
+        this.orbTimer = 5.5; this.itemTimer = 3.5; this.envTimer = 5.0; this.envActive = 0; this.envDir = 1; this.winner = null; this.hitstop = 0; this.shake = 0;
         this.combo = 0; this.comboTimer = 0; this.paused = false;
         this.syncSelectors();
         this.say('READY... GO! ' + pSpec.name + ' (' + pSpec.spec + ') vs ' + cSpec.name + ' — ' + SMASH_STAGES[this.stageIdx].name + ' [' + this.diffKey + ']');
@@ -3645,6 +3645,56 @@ const CritterSmash = {
             if (picked) continue;
         }
 
+        // Active stage-specific environmental mechanics
+        const stObj = SMASH_STAGES[this.stageIdx];
+        this.envTimer -= dt;
+        if (this.envActive > 0) this.envActive = Math.max(0, this.envActive - dt);
+
+        if (stObj.id === 'crt') {
+            // Moving mini scan-pad + periodic Degauss Pulse nudging grounded fighters outward
+            this.movPlatX = 240 + Math.sin(this.clock * 1.1) * 115;
+            if (this.envTimer <= 0) {
+                this.envTimer = 7.5;
+                this.envActive = 0.65;
+                this.rings.push({ x: 240, y: 230, r: 12, maxR: 175, col: '#00f3ff', life: 0.55 });
+                [this.p1, this.cpu].forEach(f => {
+                    if (f && f.onGround) {
+                        const d = f.x >= 240 ? 1 : -1;
+                        f.vx += d * 175;
+                    }
+                });
+                this.sfx('spec');
+            }
+        } else if (stObj.id === 'fd') {
+            // Periodic Thermal Vent Updraft lifting fighters inside center floor grates
+            if (this.envTimer <= 0) {
+                this.envTimer = 6.8;
+                this.envActive = 2.6;
+            }
+            if (this.envActive > 0) {
+                [this.p1, this.cpu].forEach(f => {
+                    if (f && Math.abs(f.x - 240) < 62 && f.y > 95) {
+                        f.vy -= 520 * dt;
+                    }
+                });
+            }
+        } else {
+            // Desk Skyline: moving drone shuttle platform + periodic gentle AC cross-breeze
+            this.movPlatX = 240 + Math.sin(this.clock * 0.95) * 105;
+            if (this.envTimer <= 0) {
+                this.envTimer = 7.2;
+                this.envActive = 2.8;
+                this.envDir = Math.random() > 0.5 ? 1 : -1;
+            }
+            if (this.envActive > 0) {
+                [this.p1, this.cpu].forEach(f => {
+                    if (f && !f.onGround) {
+                        f.vx += this.envDir * 155 * dt;
+                    }
+                });
+            }
+        }
+
         // Falling Smash Orbs
         this.orbTimer -= dt;
         if (this.orbTimer <= 0 && this.orbs.length < 1) {
@@ -3897,6 +3947,51 @@ const CritterSmash = {
                 x.stroke();
             }
         });
+
+        // Visual telegraphs for active stage environmental factors
+        if (st.id === 'crt') {
+            // Moving mini scan-pad
+            const sx = this.movPlatX - 30;
+            x.fillStyle = 'rgba(255,0,160,0.28)';
+            x.fillRect(sx, 112, 60, 7);
+            x.strokeStyle = '#ff00a0'; x.lineWidth = 1.5; x.strokeRect(sx, 112, 60, 7);
+            if (this.envTimer < 1.2 && this.envActive <= 0) {
+                x.save(); x.strokeStyle = 'rgba(0,243,255,0.55)'; x.lineWidth = 2;
+                x.beginPath(); x.arc(240, 232, 16 + (1.2 - this.envTimer) * 20, 0, Math.PI * 2); x.stroke();
+                x.restore();
+            }
+        } else if (st.id === 'fd') {
+            // Glowing thermal floor grate & rising updraft streaks
+            x.fillStyle = this.envActive > 0 ? 'rgba(56,189,248,0.42)' : 'rgba(57,255,20,0.18)';
+            x.fillRect(184, 232, 112, 5);
+            if (this.envActive > 0) {
+                x.save();
+                for (let ui = 0; ui < 6; ui++) {
+                    const ux = 192 + ui * 18;
+                    const uy = 230 - (((this.clock * 140) + ui * 34) % 130);
+                    x.strokeStyle = ui % 2 === 0 ? '#00f3ff' : '#facc15';
+                    x.lineWidth = 2; x.globalAlpha = 0.65;
+                    x.beginPath(); x.moveTo(ux, uy); x.lineTo(ux, uy - 18); x.stroke();
+                }
+                x.restore();
+            }
+        } else {
+            // Moving drone shuttle platform & angled AC cross-breeze wind streaks
+            const dxp = this.movPlatX - 32;
+            x.fillStyle = 'rgba(250,204,21,0.28)';
+            x.fillRect(dxp, 104, 64, 7);
+            x.strokeStyle = '#facc15'; x.lineWidth = 1.5; x.strokeRect(dxp, 104, 64, 7);
+            if (this.envActive > 0) {
+                x.save(); x.strokeStyle = 'rgba(186,230,253,0.52)'; x.lineWidth = 1.6;
+                for (let wi = 0; wi < 7; wi++) {
+                    const wy = 42 + wi * 28;
+                    const rawX = ((this.clock * 210 * this.envDir) + wi * 78) % (W + 80);
+                    const wx = rawX < 0 ? rawX + W + 80 : rawX;
+                    x.beginPath(); x.moveTo(wx - 40, wy); x.lineTo(wx - 40 + this.envDir * 28, wy - 4); x.stroke();
+                }
+                x.restore();
+            }
+        }
 
         // Spawning cyber items with pulsing beacon rings
         this.items.forEach(it => {

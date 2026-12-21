@@ -3335,7 +3335,57 @@ function targetUnder(x, y, self) {
     return null;
 }
 
-function select(id) { selId = id; [...iconsEl.children].forEach(c => c.classList.toggle('sel', c.dataset.id === id)); }
+const selIds = new Set();
+let marqueeEl = null, selCountEl = null, marqueeJustDragged = false;
+
+function syncSelectionUI() {
+    if (iconsEl) {
+        [...iconsEl.children].forEach(c => c.classList.toggle('sel', selIds.has(c.dataset.id)));
+    }
+    if (selCountEl) {
+        if (selIds.size > 1) {
+            selCountEl.textContent = selIds.size + ' selected';
+            selCountEl.hidden = false;
+        } else {
+            selCountEl.hidden = true;
+        }
+    }
+}
+function select(id, opts) {
+    const toggle = !!(opts && opts.toggle);
+    if (!id) {
+        selIds.clear();
+        selId = null;
+    } else if (toggle) {
+        if (selIds.has(id)) {
+            selIds.delete(id);
+            selId = selIds.size ? [...selIds][selIds.size - 1] : null;
+        } else {
+            selIds.add(id);
+            selId = id;
+        }
+    } else {
+        selIds.clear();
+        selIds.add(id);
+        selId = id;
+    }
+    syncSelectionUI();
+}
+function applyMarqueeRect(rx1, ry1, rx2, ry2) {
+    if (!iconsEl) return;
+    selIds.clear();
+    let last = null;
+    [...iconsEl.children].forEach(c => {
+        const rc = c.getBoundingClientRect();
+        const hit = !(rc.right < rx1 || rc.left > rx2 || rc.bottom < ry1 || rc.top > ry2);
+        if (hit && c.dataset.id) {
+            selIds.add(c.dataset.id);
+            last = c.dataset.id;
+        }
+    });
+    selId = last;
+    syncSelectionUI();
+}
 function openNode(n) {
     if (n.kind === 'app') apps.launch(n.app);
     else if (n.kind === 'folder') apps.openExplorer(n.id, n.name);
@@ -3470,7 +3520,48 @@ function build() {
     const winLayer = document.createElement('div'); winLayer.className = 'pc-winlayer';
     desk.appendChild(brandWall); desk.appendChild(iconsEl); desk.appendChild(winLayer);
 
-    desk.addEventListener('click', () => { select(null); closeMenus(); });
+    marqueeEl = document.createElement('div');
+    marqueeEl.className = 'pc-marquee';
+    marqueeEl.hidden = true;
+    selCountEl = document.createElement('div');
+    selCountEl.className = 'pc-sel-count';
+    selCountEl.hidden = true;
+    desk.appendChild(marqueeEl);
+    desk.appendChild(selCountEl);
+
+    let mqStart = null;
+    desk.addEventListener('mousedown', e => {
+        if (e.button !== 0) return;
+        if (e.target !== desk && e.target !== iconsEl) return;
+        const dr = desk.getBoundingClientRect();
+        mqStart = { cx: e.clientX, cy: e.clientY, x: e.clientX - dr.left, y: e.clientY - dr.top, dr };
+        marqueeJustDragged = false;
+    });
+    window.addEventListener('mousemove', e => {
+        if (!mqStart || !marqueeEl) return;
+        const dx = e.clientX - mqStart.cx, dy = e.clientY - mqStart.cy;
+        if (!marqueeJustDragged && Math.hypot(dx, dy) < 6) return;
+        marqueeJustDragged = true;
+        const dr = mqStart.dr;
+        const x1 = Math.min(mqStart.cx, e.clientX), y1 = Math.min(mqStart.cy, e.clientY);
+        const x2 = Math.max(mqStart.cx, e.clientX), y2 = Math.max(mqStart.cy, e.clientY);
+        marqueeEl.hidden = false;
+        marqueeEl.style.left = (x1 - dr.left) + 'px';
+        marqueeEl.style.top = (y1 - dr.top) + 'px';
+        marqueeEl.style.width = (x2 - x1) + 'px';
+        marqueeEl.style.height = (y2 - y1) + 'px';
+        applyMarqueeRect(x1, y1, x2, y2);
+    });
+    window.addEventListener('mouseup', () => {
+        if (!mqStart) return;
+        mqStart = null;
+        if (marqueeEl) marqueeEl.hidden = true;
+    });
+
+    desk.addEventListener('click', () => {
+        if (marqueeJustDragged) { marqueeJustDragged = false; closeMenus(); return; }
+        select(null); closeMenus();
+    });
     desk.addEventListener('contextmenu', e => {
         if (e.target !== desk && e.target !== iconsEl) return;
         e.preventDefault(); select(null); ctxMenu(e, null, refresh);
@@ -3541,6 +3632,7 @@ function bindKeys() {
             shutdown(); return;
         }
         if (typing) { return; }
+        if (e.key === 'Escape' && selIds.size) { select(null); }
         if (e.key === 'Delete' && selId) { const n = VFS.get(selId); if (n) tryTrash(n); e.preventDefault(); }
         if (e.key === 'F2' && selId) {
             const n = VFS.get(selId);
