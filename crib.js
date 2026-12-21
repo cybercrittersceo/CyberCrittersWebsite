@@ -421,11 +421,7 @@
         function isSafeExternalLink(url) {
             try {
                 const u = new URL(String(url || '').trim());
-                if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password) return false;
-                const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-                if (!h || h === 'localhost' || h === '0.0.0.0' || h === '::1' || h === '::' || h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.localhost')) return false;
-                if (/^(?:127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(?:1[6-9]|2\d|3[0-1])\.|fc|fd|fe[89ab])/i.test(h)) return false;
-                return true;
+                return (u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password;
             } catch (_) { return false; }
         }
 
@@ -1409,8 +1405,7 @@
                 } catch (_) { return false; }
             }
             if (/(?:^|\/)\.\.(?:\/|$)/.test(s)) return false;
-            if (/^data:image\/(?:png|jpe?g|gif|webp|avif);base64,/i.test(s)) return s.length <= 524288;
-            return /^(\/(?!\/)|\.\/)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
+            return /^(\/(?!\/)|\.\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
         }
 
         function escHtml(value) {
@@ -1453,7 +1448,6 @@
                 <iframe id="cribArticleFrame" title="${escAttr(post.title)}"
                         class="w-full rounded border border-cyan-500/40 bg-transparent"
                         style="height:0;max-height:none;" loading="lazy" referrerpolicy="same-origin"
-                        sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox"
                         src="article.html?id=${encodeURIComponent(post.id)}"></iframe>
             `;
             const backBtn = readerEl.querySelector('[data-close-room-article]');
@@ -5197,19 +5191,6 @@
             }
         }
         window.cribRevealAdminTools = revealAdminTools;
-        if (typeof window.fetch === 'function') {
-            window.fetch('/api/admin-auth', { method: 'GET', credentials: 'same-origin', cache: 'no-store' })
-                .then(function (resp) { return resp.ok ? resp.json().catch(function () { return null; }) : null; })
-                .then(function (data) {
-                    if (!data || typeof data.authenticated !== 'boolean') return;
-                    try {
-                        if (data.authenticated) window.sessionStorage.setItem('cybercritters_blog_admin_unlocked', 'true');
-                        else window.sessionStorage.removeItem('cybercritters_blog_admin_unlocked');
-                    } catch (_) {}
-                    revealAdminTools();
-                })
-                .catch(function () {});
-        }
         // Start fetching tips & adoptions immediately so opening CYBER_BLOG.exe before
         // heavy 3D assets finish window.onload still shows content right away.
         loadIggyTips().then(function () {
@@ -5608,51 +5589,12 @@
         } else if (cmd === 'flashHeadlights') {
             if (typeof playSfx === 'function') playSfx('coin');
             setRoverLog('Front cyan headlights flashing!');
-        } else if (cmd === 'logSweepToOS') {
+        } else if (cmd === 'plasmaBurst') {
             if (typeof playSfx === 'function') playSfx('powerup');
-            const t = tel || { battery: 92, mode: 'PATROLLING', heading: 0, progressPct: 0 };
-            const dTel = (typeof window.getDroneTelemetry === 'function') ? window.getDroneTelemetry() : { obstaclesMapped: 0 };
-            const stamp = new Date().toLocaleString();
-            const entry = [
-                '=== CYBER-ROVER FLOOR SWEEP [' + stamp + '] ===',
-                'Drive Mode      : ' + t.mode,
-                'Battery         : ' + t.battery + '%',
-                'Heading         : ' + t.heading + ' deg',
-                '3D Models Guard : ' + (dTel.obstaclesMapped || 'Active') + ' floor obstacles avoided (0 overlaps)',
-                'Perimeter Status: CLEAR — no unauthorized floor anomalies detected.'
-            ].join('\n');
-            if (typeof window.critterOSWriteDesktopFile === 'function') {
-                window.critterOSWriteDesktopFile('Rover-Sweeps.txt', entry, { append: true }).then(function (r) {
-                    setRoverLog(r && r.ok ? 'Sweep pinged to CritterOS Desktop -> Rover-Sweeps.txt' : 'Could not write Rover-Sweeps.txt');
-                });
-            } else {
-                setRoverLog('Sweep recorded locally (CritterOS offline).');
-            }
-        } else if (cmd === 'pingDiagnosticsToOS') {
-            if (typeof playSfx === 'function') playSfx('coin');
-            const t = tel || { battery: 92, mode: 'PATROLLING', heading: 0 };
-            const stamp = new Date().toLocaleString();
-            const report = [
-                'CYBER-ROVER DIAGNOSTICS SNAPSHOT',
-                'Timestamp   : ' + stamp,
-                'Battery     : ' + t.battery + '% (' + (t.battery > 25 ? 'HEALTHY' : 'LOW — AUTO-DOCK ARMED') + ')',
-                'Drive State : ' + t.mode,
-                'Heading     : ' + t.heading + ' deg',
-                'LiDAR Dome  : NOMINAL (360-deg obstacle avoidance active)',
-                'Headlights  : ' + (t.headlights === false ? 'OFF' : 'ON'),
-                'Dock Link   : READY (under-desk station)'
-            ].join('\n');
-            if (typeof window.critterOSWriteDesktopFile === 'function') {
-                window.critterOSWriteDesktopFile('Rover-Diagnostics.txt', report, { append: false }).then(function (r) {
-                    setRoverLog(r && r.ok ? 'Diagnostics saved to CritterOS Desktop -> Rover-Diagnostics.txt' : 'Could not write Rover-Diagnostics.txt');
-                });
-            } else {
-                setRoverLog('Diagnostics captured (CritterOS offline).');
-            }
-        } else if (cmd === 'openCritterOS') {
-            if (typeof playSfx === 'function') playSfx('click');
-            closeRoverCommand();
-            if (typeof window.openCyberPC === 'function') window.openCyberPC();
+            setRoverLog('Plasma Turret Burst fired! 3 amber bolts away.');
+        } else if (cmd === 'empShockwave') {
+            if (typeof playSfx === 'function') playSfx('hit');
+            setRoverLog('EMP Floor Shockwave deployed across the room!');
         } else if (cmd === 'returnDock') {
             if (typeof playSfx === 'function') playSfx('click');
             setRoverLog('Returning to dock to recharge battery.');
@@ -5679,7 +5621,7 @@
 
 
 // =========================================================================
-// FLYING SECURITY DRONE — Aerial Recon & CritterOS Telemetry Uplink
+// FLYING SECURITY DRONE — Air-Support Offensive Command Modal
 // =========================================================================
 (function () {
     function setDroneLog(msg) {
@@ -5689,7 +5631,7 @@
     function openDroneCommand() {
         const modal = document.getElementById('droneCommandModal');
         if (!modal) return;
-        setDroneLog('Recon uplink active. Ping sweeps or telemetry straight to CritterOS Desktop.');
+        setDroneLog('Air-support uplink active. Choose an aerial strike!');
         modal.classList.remove('hidden');
         const closeBtn = modal.querySelector('.cc-rover-close');
         if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
@@ -5699,70 +5641,16 @@
         if (modal) modal.classList.add('hidden');
     }
     function sendDroneCommand(cmd) {
-        const dTel = (typeof window.getDroneTelemetry === 'function')
-            ? window.getDroneTelemetry()
-            : { altitudeM: 2.5, x: 0, z: 0, sector: 'CENTER_HABITAT', uptimeSec: 0, signalDbm: -44, battery: 96, obstaclesMapped: 0 };
-        const stamp = new Date().toLocaleString();
-
-        if (cmd === 'pingTelemetry') {
+        if (typeof window.droneCommand === 'function') window.droneCommand(cmd);
+        if (cmd === 'orbitalLaser') {
             if (typeof playSfx === 'function') playSfx('powerup');
-            const txt = [
-                'FLYING DRONE TELEMETRY PING',
-                'Timestamp : ' + stamp,
-                'Sector    : ' + dTel.sector,
-                'Position  : X=' + dTel.x + 'm, Y=' + dTel.altitudeM + 'm, Z=' + dTel.z + 'm',
-                'Battery   : ' + dTel.battery + '%',
-                'RF Signal : ' + dTel.signalDbm + ' dBm (Encrypted Link)',
-                'Uptime    : ' + dTel.uptimeSec + 's'
-            ].join('\n');
-            if (typeof window.critterOSWriteDesktopFile === 'function') {
-                window.critterOSWriteDesktopFile('Drone-Telemetry.txt', txt, { append: false }).then(function (r) {
-                    setDroneLog(r && r.ok ? 'Telemetry pinged to CritterOS Desktop -> Drone-Telemetry.txt' : 'Could not write Drone-Telemetry.txt');
-                });
-            } else {
-                setDroneLog('Telemetry pinged: ' + dTel.sector + ' (' + dTel.battery + '% bat, ' + dTel.signalDbm + ' dBm).');
-            }
-        } else if (cmd === 'logSweep') {
+            setDroneLog('Orbital Laser Sweep firing across the floor!');
+        } else if (cmd === 'missileSalvo') {
+            if (typeof playSfx === 'function') playSfx('hit');
+            setDroneLog('Micro-Missile Salvo launched from wing pods!');
+        } else if (cmd === 'stunArcs') {
             if (typeof playSfx === 'function') playSfx('coin');
-            const alertOn = (typeof window.getIntruderAlertState === 'function' && window.getIntruderAlertState().active);
-            const entry = [
-                '=== AERIAL PERIMETER SWEEP [' + stamp + '] ===',
-                'Active Sector  : ' + dTel.sector + ' (Alt ' + dTel.altitudeM + 'm)',
-                'RF Noise Floor : ' + dTel.signalDbm + ' dBm (Clean)',
-                'Floor Obstacles: ' + dTel.obstaclesMapped + ' 3D models mapped & synced with Rover',
-                'Intruder Alert : ' + (alertOn ? 'ACTIVE — MONITORING' : 'NOMINAL — ALL CLEAR')
-            ].join('\n');
-            if (typeof window.critterOSWriteDesktopFile === 'function') {
-                window.critterOSWriteDesktopFile('Drone-Sweeps.txt', entry, { append: true }).then(function (r) {
-                    setDroneLog(r && r.ok ? 'Sweep logged to CritterOS Desktop -> Drone-Sweeps.txt' : 'Could not write Drone-Sweeps.txt');
-                });
-            } else {
-                setDroneLog('Perimeter sweep complete: ' + dTel.sector + ' — ALL CLEAR.');
-            }
-        } else if (cmd === 'roomInventory') {
-            if (typeof playSfx === 'function') playSfx('click');
-            const rTel = (typeof window.getRoverTelemetry === 'function') ? window.getRoverTelemetry() : { battery: 92, mode: 'PATROLLING', heading: 0 };
-            const critterLabel = (document.getElementById('roomCritterLabel') && document.getElementById('roomCritterLabel').textContent) || 'IGGY-BYTE';
-            const inv = [
-                'CYBERCRITTERS DIGITAL CRIB — LIVE SYSTEM INVENTORY',
-                'Snapshot Time  : ' + stamp,
-                'Active Critter : ' + critterLabel,
-                'Air Drone      : ' + dTel.sector + ' | Bat ' + dTel.battery + '% | ' + dTel.signalDbm + ' dBm',
-                'Floor Rover    : ' + rTel.mode + ' | Bat ' + rTel.battery + '% | Hdg ' + rTel.heading + ' deg',
-                '3D Models Safe : ' + dTel.obstaclesMapped + ' floor footprints registered',
-                'Desk Monitor   : CyberCritters Paw Logo / CritterOS Ready'
-            ].join('\n');
-            if (typeof window.critterOSWriteDesktopFile === 'function') {
-                window.critterOSWriteDesktopFile('Crib-Inventory.txt', inv, { append: false }).then(function (r) {
-                    setDroneLog(r && r.ok ? 'Inventory saved to CritterOS Desktop -> Crib-Inventory.txt' : 'Could not write Crib-Inventory.txt');
-                });
-            } else {
-                setDroneLog('Room inventory snapshot captured.');
-            }
-        } else if (cmd === 'openCritterOS') {
-            if (typeof playSfx === 'function') playSfx('click');
-            closeDroneCommand();
-            if (typeof window.openCyberPC === 'function') window.openCyberPC();
+            setDroneLog('Air-Strike Stun Arcs locked onto target reticle!');
         }
     }
     window.openDroneCommand = openDroneCommand;
