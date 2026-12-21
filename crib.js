@@ -5515,3 +5515,94 @@
         updateSmokeyUI();
     }
 })();
+
+
+// =========================================================================
+// CYBER-ROVER COMMAND — Unique Telemetry & Interactive Controls
+// =========================================================================
+(function () {
+    let roverTimer = null;
+
+    function refreshRoverTelemetry() {
+        try {
+            const tel = (typeof window.getRoverTelemetry === 'function')
+                ? window.getRoverTelemetry()
+                : { battery: 92, mode: 'READY', heading: 0, patrolling: true };
+            const batEl = document.getElementById('roverTelBattery');
+            const batBar = document.getElementById('roverTelBatteryBar');
+            const modeEl = document.getElementById('roverTelMode');
+            const hdgEl = document.getElementById('roverTelHeading');
+            const patrolBtn = document.getElementById('roverBtnPatrol');
+            if (batEl) batEl.textContent = tel.battery + '%';
+            if (batBar) batBar.style.width = Math.max(4, Math.min(100, tel.battery)) + '%';
+            if (modeEl) modeEl.textContent = tel.mode;
+            if (hdgEl) hdgEl.textContent = tel.heading + '°';
+            if (patrolBtn) patrolBtn.textContent = tel.patrolling ? 'PAUSE PATROL' : 'RESUME PATROL';
+        } catch (_) {}
+    }
+
+    function setRoverLog(msg) {
+        const el = document.getElementById('roverCommandLog');
+        if (el) el.textContent = msg;
+    }
+
+    function openRoverCommand() {
+        const modal = document.getElementById('roverCommandModal');
+        if (!modal) {
+            if (typeof window.openRoverReport === 'function') window.openRoverReport();
+            return;
+        }
+        refreshRoverTelemetry();
+        setRoverLog('Simulated telemetry linked. Pick a rover command!');
+        modal.classList.remove('hidden');
+        if (roverTimer) clearInterval(roverTimer);
+        roverTimer = setInterval(refreshRoverTelemetry, 350);
+        if (typeof window.claimRoverScan === 'function') window.claimRoverScan();
+        const closeBtn = modal.querySelector('.cc-rover-close');
+        if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+    }
+
+    function closeRoverCommand() {
+        const modal = document.getElementById('roverCommandModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        if (roverTimer) {
+            clearInterval(roverTimer);
+            roverTimer = null;
+        }
+    }
+
+    function sendRoverCommand(cmd) {
+        const tel = (typeof window.roverCommand === 'function') ? window.roverCommand(cmd) : null;
+        if (cmd === 'togglePatrol') {
+            if (typeof playSfx === 'function') playSfx('click');
+            setRoverLog(tel && tel.patrolling ? 'Patrol resumed along the room loop.' : 'Patrol paused — rover holding position.');
+        } else if (cmd === 'pingRadar') {
+            if (typeof playSfx === 'function') playSfx('powerup');
+            setRoverLog('Radar pulse emitted! Spinning LiDAR dome...');
+        } else if (cmd === 'flashHeadlights') {
+            if (typeof playSfx === 'function') playSfx('coin');
+            setRoverLog('Front cyan headlights flashing!');
+        } else if (cmd === 'returnDock') {
+            if (typeof playSfx === 'function') playSfx('click');
+            setRoverLog('Returning to dock to recharge battery.');
+        }
+        refreshRoverTelemetry();
+    }
+
+    window.openRoverCommand = openRoverCommand;
+    window.closeRoverCommand = closeRoverCommand;
+    window.sendRoverCommand = sendRoverCommand;
+
+    document.addEventListener('click', function (ev) {
+        const modal = document.getElementById('roverCommandModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (ev.target === modal) closeRoverCommand();
+    });
+
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') return;
+        const modal = document.getElementById('roverCommandModal');
+        if (modal && !modal.classList.contains('hidden')) closeRoverCommand();
+    });
+})();

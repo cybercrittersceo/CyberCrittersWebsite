@@ -32,7 +32,7 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin />
     <link rel="stylesheet" href="tailwind.min.css?v=9616a2ff3b93" />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=75f5241d2728" />
+    <link rel="stylesheet" href="crib.css?v=f38f219ec476" />
     <link rel="stylesheet" href="pcos.css?v=mobperfect38" />
     <script type="importmap">
     {
@@ -2058,12 +2058,49 @@
         </div>
     </div>
 
-    <script defer src="crib.js?v=2f846a6c42ce"></script>
+    <!-- Cyber-Rover Command & Simulated Telemetry Modal -->
+    <div id="roverCommandModal" class="cc-rover-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ccRoverTitle">
+        <div class="cc-rover-panel">
+            <div class="cc-rover-head">
+                <h2 id="ccRoverTitle" class="cc-rover-title">ROVER_COMMAND // TELEMETRY</h2>
+                <button type="button" class="cc-rover-close" onclick="closeRoverCommand()" aria-label="Close Rover Command">&times;</button>
+            </div>
+            <div class="cc-rover-body">
+                <div class="cc-rover-stats">
+                    <div class="cc-rover-stat">
+                        <div class="cc-rover-stat-label">BATTERY</div>
+                        <div id="roverTelBattery" class="cc-rover-stat-val">92%</div>
+                    </div>
+                    <div class="cc-rover-stat">
+                        <div class="cc-rover-stat-label">DRIVE</div>
+                        <div id="roverTelMode" class="cc-rover-stat-val cc-rover-stat-val--cyan">PATROLLING</div>
+                    </div>
+                    <div class="cc-rover-stat">
+                        <div class="cc-rover-stat-label">HEADING</div>
+                        <div id="roverTelHeading" class="cc-rover-stat-val">0°</div>
+                    </div>
+                </div>
+                <div class="cc-rover-bar-wrap" aria-hidden="true">
+                    <div id="roverTelBatteryBar" class="cc-rover-bar-fill"></div>
+                </div>
+                <div class="cc-rover-grid">
+                    <button id="roverBtnPatrol" type="button" class="cc-rover-btn cc-rover-btn--lime" onclick="sendRoverCommand('togglePatrol')">PAUSE PATROL</button>
+                    <button type="button" class="cc-rover-btn" onclick="sendRoverCommand('pingRadar')">PING RADAR</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--amber" onclick="sendRoverCommand('flashHeadlights')">FLASH HEADLIGHTS</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--slate" onclick="sendRoverCommand('returnDock')">RETURN TO DOCK</button>
+                </div>
+                <p id="roverCommandLog" class="cc-rover-log" aria-live="polite"></p>
+                <p class="cc-rover-note">Simulated desk-rover telemetry — commands drive the 3D patrol rover in real time.</p>
+            </div>
+        </div>
+    </div>
+
+    <script defer src="crib.js?v=58aa7f6b440d"></script>
     <script defer src="arcade.js?v=secfix2029"></script>
     <script defer src="pcos.js?v=secperf2036"></script>
     <script defer src="lounge.js?v=562ce37a43a1"></script>
     <script type="module" src="attract3d.js?v=11e246ced4"></script>
-    <script type="module" src="crib3d.js?v=43e925ec0291"></script>
+    <script type="module" src="crib3d.js?v=71dcea95c42a"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };

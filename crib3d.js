@@ -3243,8 +3243,12 @@ const ROVER_ROUTE = [
 const ROVER_SPEED = 0.42;              // m/s along the path
 
 let roverGroup = null, roverLidar = null, roverWheels = [];
+let roverHeadlight = null, roverRadarRing = null;
 let roverPath = [], roverLoopLen = 0, roverDist = 0;
 let roverYaw = 0, roverScanUntil = -1, roverPauseUntil = -1, roverNextPause = 7;
+let roverPatrolEnabled = true, roverHeadlightsFlashUntil = -1, roverHeadlightsOn = true;
+let roverDocked = false, roverReturning = false, roverRadarPulseAt = -10;
+let roverBattery = 92;
 
 /* Expand the waypoints into a dense polyline once, with a running arc
    length, so the rover travels at a constant speed however far apart the
@@ -3316,49 +3320,118 @@ function buildRover() {
             roverWheels.push(w);
         });
     });
-    // front sensor bar
-    box(0.26, 0.022, 0.016, mat.emissive(NEON.cyan, 1.7), 0, 0.17, 0.21, g).castShadow = false;
+    // front sensor bar / headlights
+    roverHeadlight = box(0.26, 0.022, 0.016, mat.emissive(NEON.cyan, 1.8), 0, 0.17, 0.21, g);
+    roverHeadlight.castShadow = false;
 
-    interactive(g, '\u{1F916} CYBER-ROVER • RUN A SIMULATED LIDAR SWEEP', function () {
-        roverScanUntil = clock.getElapsedTime() + 3.4;
-        if (window.openRoverReport) { window.openRoverReport(); }
+    // expanding simulated radar pulse ring (hidden until Ping Radar is triggered)
+    try {
+        roverRadarRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.18, 0.23, 32),
+            new THREE.MeshBasicMaterial({
+                color: NEON.lime,
+                transparent: true,
+                opacity: 0.0,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            })
+        );
+        roverRadarRing.rotation.x = -Math.PI / 2;
+        roverRadarRing.position.set(0, 0.03, 0);
+        roverRadarRing.visible = false;
+        g.add(roverRadarRing);
+    } catch (_) { roverRadarRing = null; }
+
+    interactive(g, '\u{1F916} CYBER-ROVER • OPEN COMMAND PANEL', function () {
+        try {
+            if (typeof clock !== 'undefined' && clock) {
+                roverScanUntil = clock.getElapsedTime() + 2.8;
+                roverRadarPulseAt = clock.getElapsedTime();
+            }
+        } catch (_) {}
+        if (window.openRoverCommand) { window.openRoverCommand(); }
+        else if (window.openRoverReport) { window.openRoverReport(); }
     }, NEON.lime);
     return g;
 }
 
 function updateRover(t, dt) {
     if (!roverGroup) { return; }
-    const scanning = t < roverScanUntil;
+    let scanning = false;
+    let paused = false;
+    try {
+        scanning = t < roverScanUntil;
 
-    // Stop now and then to look around, then carry on.
-    if (!scanning && t > roverNextPause) {
-        roverPauseUntil = t + 1.8;
-        roverNextPause = t + 16 + Math.random() * 6;
-    }
-    const paused = scanning || t < roverPauseUntil;
+        if (!roverPatrolEnabled || roverDocked) {
+            roverBattery = Math.min(100, roverBattery + dt * 1.4);
+        } else {
+            roverBattery = Math.max(24, roverBattery - dt * 0.08);
+        }
 
-    // Heading error against the point just ahead on the route.
-    const here = roverAt(roverDist);
-    const ahead = roverAt(roverDist + 0.30);
-    let dy = Math.atan2(ahead.x - here.x, ahead.z - here.z) - roverYaw;
-    while (dy > Math.PI) { dy -= Math.PI * 2; }
-    while (dy < -Math.PI) { dy += Math.PI * 2; }
+        // Stop now and then to look around when patrolling.
+        if (roverPatrolEnabled && !roverReturning && !roverDocked && !scanning && t > roverNextPause) {
+            roverPauseUntil = t + 1.8;
+            roverNextPause = t + 16 + Math.random() * 6;
+        }
+        paused = scanning || (!roverPatrolEnabled && !roverReturning) || roverDocked || t < roverPauseUntil;
 
-    /* Drive slower the further the nose is from where it is going. At the
-       dead end by the coffee table the route doubles back, and without
-       this the rover would slide sideways through the turn instead of
-       pivoting like a real tracked robot. */
-    const align = Math.max(0.12, Math.cos(Math.min(Math.abs(dy), Math.PI)));
-    if (!paused) { roverDist += ROVER_SPEED * align * dt; }
+        // Move toward dock (roverDist -> 0) if returning, else normal patrol loop
+        const here = roverAt(roverDist);
+        const aheadDist = roverReturning ? Math.max(0, roverDist - 0.30) : (roverDist + 0.30);
+        const ahead = roverAt(aheadDist);
+        let dy = Math.atan2(ahead.x - here.x, ahead.z - here.z) - roverYaw;
+        while (dy > Math.PI) { dy -= Math.PI * 2; }
+        while (dy < -Math.PI) { dy += Math.PI * 2; }
 
-    const p = roverAt(roverDist);
-    roverGroup.position.set(p.x, 0, p.z);
+        const align = Math.max(0.12, Math.cos(Math.min(Math.abs(dy), Math.PI)));
+        if (roverReturning) {
+            const step = ROVER_SPEED * 1.35 * dt;
+            if (roverDist <= step || roverDist < 0.04) {
+                roverDist = 0;
+                roverReturning = false;
+                roverDocked = true;
+                roverPatrolEnabled = false;
+            } else {
+                roverDist = Math.max(0, roverDist - step * Math.max(0.35, align));
+            }
+        } else if (!paused) {
+            roverDist += ROVER_SPEED * align * dt;
+        }
 
-    // Turn rate is capped in radians per second, not per frame, so a slow
-    // frame can never produce a visible snap.
-    const maxTurn = 1.8 * dt;
-    roverYaw += Math.max(-maxTurn, Math.min(maxTurn, dy));
-    roverGroup.rotation.y = roverYaw;
+        const p = roverAt(roverDist);
+        roverGroup.position.set(p.x, 0, p.z);
+
+        if (!paused || roverReturning) {
+            const maxTurn = 1.8 * dt;
+            roverYaw += Math.max(-maxTurn, Math.min(maxTurn, dy));
+        }
+        roverGroup.rotation.y = roverYaw;
+
+        // Headlight / sensor bar flash effect
+        if (roverHeadlight && roverHeadlight.material) {
+            if (t < roverHeadlightsFlashUntil) {
+                const pulse = Math.sin(t * 22) > 0 ? 5.2 : 0.35;
+                roverHeadlight.material.emissiveIntensity = pulse;
+            } else {
+                roverHeadlight.material.emissiveIntensity = roverHeadlightsOn ? 1.9 : 0.12;
+            }
+        }
+
+        // Expanding radar pulse ring animation
+        if (roverRadarRing && roverRadarRing.material) {
+            const age = t - roverRadarPulseAt;
+            if (age >= 0 && age < 1.6) {
+                const prog = age / 1.6;
+                roverRadarRing.visible = true;
+                const sc = 0.7 + prog * 5.2;
+                roverRadarRing.scale.set(sc, sc, 1);
+                roverRadarRing.material.opacity = (1 - prog) * 0.85;
+            } else {
+                roverRadarRing.visible = false;
+                roverRadarRing.material.opacity = 0;
+            }
+        }
+    } catch (_) {}
 
     if (roverLidar) {
         roverLidar.rotation.y += dt * (scanning ? 14 : 5);
@@ -5643,6 +5716,10 @@ function buildGameCubeStation() {
     cyl(0.0155, 0.0160, 0.006, 20, indigo,   -0.084, 0.196,  0.078, gc).castShadow = false; // POWER (purple)
     cyl(0.0145, 0.0155, 0.009, 18, indigoDk,  0.084, 0.192,  0.078, gc).castShadow = false; // RESET bezel
     cyl(0.0120, 0.0125, 0.006, 18, indigo,    0.084, 0.196,  0.078, gc).castShadow = false; // RESET (smaller purple)
+    // Iconic front-center glowing amber Power LED prism (restored — fixes ReferenceError in tick loop!)
+    box(0.022, 0.006, 0.014, darkSlot, 0, 0.191, 0.106, gc).castShadow = false;
+    const pwrLed = box(0.016, 0.005, 0.010, mat.emissive(0xff8400, 2.4), 0, 0.194, 0.106, gc);
+    pwrLed.castShadow = false;
 
     // Rear black curved carrying handle (-Z)
     const handleCurve = new THREE.CatmullRomCurve3([
@@ -6013,7 +6090,7 @@ function buildGameCubeStation() {
     });
 
     crib3d.ticks.push(function (t) {
-        pwrLed.material.emissiveIntensity = 2.2 + Math.sin(t * 2.4) * 0.6;
+        if (pwrLed && pwrLed.material) { pwrLed.material.emissiveIntensity = 2.2 + Math.sin(t * 2.4) * 0.6; }
     });
 
     interactive(g, '🎮 NINTENDO GAMECUBE & WIND WAKER // PLAY CRITTER SMASH MELEE', function () {
@@ -12401,6 +12478,51 @@ window.playCritterAction = playCritterAction;
 window.setFireplace3D = setFireplace;
 window.toggleFireplace3D = toggleFireplace3D;
 window.setCrib3DQuality = setQuality;
+
+/* Safe, isolated Cyber-Rover Command API */
+window.getRoverTelemetry = function () {
+    try {
+        const now = (typeof clock !== 'undefined' && clock) ? clock.getElapsedTime() : 0;
+        let mode = 'HOLDING';
+        if (roverReturning) mode = 'RETURNING';
+        else if (roverDocked) mode = 'DOCKED';
+        else if (now < roverScanUntil) mode = 'SCANNING';
+        else if (roverPatrolEnabled) mode = 'PATROLLING';
+        const deg = Math.round((((roverYaw * 180 / Math.PI) % 360) + 360) % 360);
+        return {
+            battery: Math.round(roverBattery),
+            mode: mode,
+            heading: deg,
+            patrolling: !!roverPatrolEnabled,
+            headlights: !!roverHeadlightsOn,
+            docked: !!roverDocked,
+            progressPct: roverLoopLen > 0 ? Math.round(((roverDist % roverLoopLen) + roverLoopLen) % roverLoopLen / roverLoopLen * 100) : 0
+        };
+    } catch (_) {
+        return { battery: 90, mode: 'READY', heading: 0, patrolling: true, headlights: true, docked: false, progressPct: 0 };
+    }
+};
+window.roverCommand = function (cmd) {
+    try {
+        const now = (typeof clock !== 'undefined' && clock) ? clock.getElapsedTime() : 0;
+        if (cmd === 'togglePatrol') {
+            roverDocked = false;
+            roverReturning = false;
+            roverPatrolEnabled = !roverPatrolEnabled;
+        } else if (cmd === 'pingRadar') {
+            roverScanUntil = now + 2.8;
+            roverRadarPulseAt = now;
+        } else if (cmd === 'flashHeadlights') {
+            roverHeadlightsOn = true;
+            roverHeadlightsFlashUntil = now + 2.2;
+        } else if (cmd === 'returnDock') {
+            roverPatrolEnabled = false;
+            roverDocked = false;
+            roverReturning = true;
+        }
+    } catch (_) {}
+    return window.getRoverTelemetry();
+};
 /* RGB control: setCrib3DRGB({ mode:'cycle'|'wave'|'static'|'off', brightness:0..1.5, hue:0..1 }) */
 window.setCrib3DRGB = function (opts) {
     if (!opts) return Object.assign({}, rgbConfig);
