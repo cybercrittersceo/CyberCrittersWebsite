@@ -2683,14 +2683,32 @@ body.a3d-open #crib3d canvas{cursor:default;}
     right: 14px;
     bottom: 52px;
     z-index: 46;
-    pointer-events: none;
-    padding: 3px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+    padding: 4px 6px 4px 12px;
     border-radius: 999px;
     border: 1px solid rgba(0, 243, 255, 0.65);
-    background: rgba(4, 14, 28, 0.88);
+    background: rgba(4, 14, 28, 0.92);
     color: #00f3ff;
     font: 700 11px/1.2 'Silkscreen', ui-monospace, monospace;
     box-shadow: 0 0 12px rgba(0, 243, 255, 0.22);
+}
+.pc-sel-count[hidden] { display: none; }
+.pc-sel-trash {
+    cursor: pointer;
+    border: 1px solid rgba(255, 45, 149, 0.72);
+    background: rgba(255, 45, 149, 0.18);
+    color: #ffd6ea;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font: 700 10px/1.2 'Silkscreen', ui-monospace, monospace;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.pc-sel-trash:hover {
+    background: rgba(255, 45, 149, 0.42);
+    box-shadow: 0 0 8px rgba(255, 45, 149, 0.45);
 }
 .pc-ico.sel {
     outline: 1.5px solid rgba(0, 243, 255, 0.85);

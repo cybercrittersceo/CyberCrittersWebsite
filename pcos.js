@@ -3238,61 +3238,104 @@ function makeDraggable(d, n) {
         if (e.target.closest('a, input, textarea, select')) return;
         const dr = desk.getBoundingClientRect();
         const sx = e.clientX, sy = e.clientY;
-        const ox = parseFloat(d.style.left) || 0, oy = parseFloat(d.style.top) || 0;
+        const isGroupDrag = selIds.has(n.id) && selIds.size > 1;
+        const dragItems = isGroupDrag
+            ? [...iconsEl.children]
+                .filter(el => selIds.has(el.dataset.id))
+                .map(el => ({ el, id: el.dataset.id, ox: parseFloat(el.style.left) || 0, oy: parseFloat(el.style.top) || 0 }))
+            : [{ el: d, id: n.id, ox: parseFloat(d.style.left) || 0, oy: parseFloat(d.style.top) || 0 }];
+        const dragIdSet = new Set(dragItems.map(it => it.id));
         let moved = false, done = false;
         try { d.setPointerCapture(e.pointerId); } catch (err) {}
 
         const mv = (ev) => {
-            const dx = ev.clientX - sx, dy = ev.clientY - sy;
-            if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+            const rawDx = ev.clientX - sx, rawDy = ev.clientY - sy;
+            if (!moved && Math.abs(rawDx) + Math.abs(rawDy) < 5) return;
             moved = true;
-            d.classList.add('dragging');
-            d.style.left = Math.max(0, Math.min(dr.width - GRID.w, ox + dx)) + 'px';
-            d.style.top  = Math.max(0, Math.min(dr.height - GRID.h, oy + dy)) + 'px';
+            // Clamp shared delta so the whole selected group stays inside desktop bounds
+            let minDx = -Infinity, maxDx = Infinity, minDy = -Infinity, maxDy = Infinity;
+            for (const it of dragItems) {
+                minDx = Math.max(minDx, -it.ox);
+                maxDx = Math.min(maxDx, (dr.width - GRID.w) - it.ox);
+                minDy = Math.max(minDy, -it.oy);
+                maxDy = Math.min(maxDy, (dr.height - GRID.h) - it.oy);
+            }
+            const dx = Math.max(minDx, Math.min(maxDx, rawDx));
+            const dy = Math.max(minDy, Math.min(maxDy, rawDy));
+            for (const it of dragItems) {
+                it.el.classList.add('dragging');
+                it.el.style.left = Math.max(0, Math.min(dr.width - GRID.w, it.ox + dx)) + 'px';
+                it.el.style.top  = Math.max(0, Math.min(dr.height - GRID.h, it.oy + dy)) + 'px';
+            }
             const over = targetUnder(ev.clientX, ev.clientY, d);
-            if (over !== hoverTarget) {
+            const validOver = (over && !dragIdSet.has(over.dataset.id)) ? over : null;
+            if (validOver !== hoverTarget) {
                 if (hoverTarget) hoverTarget.classList.remove('drop');
-                hoverTarget = over;
+                hoverTarget = validOver;
                 if (hoverTarget) hoverTarget.classList.add('drop');
             }
         };
         const snapBack = () => {
-            d.style.transition = 'left .16s ease, top .16s ease';
-            d.style.left = ox + 'px'; d.style.top = oy + 'px';
-            setTimeout(() => { if (d.isConnected) d.style.transition = ''; }, 200);
+            for (const it of dragItems) {
+                it.el.style.transition = 'left .16s ease, top .16s ease';
+                it.el.style.left = it.ox + 'px'; it.el.style.top = it.oy + 'px';
+                setTimeout(() => { if (it.el.isConnected) it.el.style.transition = ''; }, 200);
+            }
         };
         const finish = (ev) => {
             if (done) return; done = true;
             cleanup();
-            d.classList.remove('dragging');
+            for (const it of dragItems) it.el.classList.remove('dragging');
             if (hoverTarget) hoverTarget.classList.remove('drop');
             const dropOn = hoverTarget ? VFS.get(hoverTarget.dataset.id) : null;
             hoverTarget = null;
             if (!moved) return;                          // a plain click, not a drag
 
             if (dropOn) {
+                if (dropOn.kind === 'trash' && isGroupDrag) {
+                    const count = tryTrashSelected(dragItems.map(it => it.id));
+                    if (!count) snapBack();
+                    return;
+                }
+                if (isGroupDrag) {
+                    let movedCount = 0;
+                    for (const it of dragItems) {
+                        if (it.id === dropOn.id) continue;
+                        if (VFS.move(it.id, dropOn.id)) movedCount++;
+                    }
+                    if (movedCount) {
+                        Snd.ui('save');
+                        select(null);
+                        toast('Moved ' + movedCount + ' item' + (movedCount === 1 ? '' : 's') + ' to "' + dropOn.name + '".');
+                        refresh(); WM.refreshAll();
+                    } else { snapBack(); }
+                    return;
+                }
                 const okay = VFS.move(n.id, dropOn.id);
                 if (okay) { Snd.ui('save'); refresh(); WM.refreshAll(); }
                 else { snapBack(); }                     // refused: put it back, unchanged
                 return;
             }
-            // free placement: snap to the nearest grid cell and remember it
-            const x = Math.max(0, Math.round((parseFloat(d.style.left) - GRID.pad) / GRID.w) * GRID.w + GRID.pad);
-            const y = Math.max(0, Math.round((parseFloat(d.style.top)  - GRID.pad) / GRID.h) * GRID.h + GRID.pad);
-            const cellKey = Math.round(x / 8) + ':' + Math.round(y / 8);
+            // free placement: snap each dragged icon to its nearest grid cell preserving relative offsets
+            const occupied = new Set();
+            for (const it of dragItems) {
+                const x = Math.max(0, Math.round((parseFloat(it.el.style.left) - GRID.pad) / GRID.w) * GRID.w + GRID.pad);
+                const y = Math.max(0, Math.round((parseFloat(it.el.style.top)  - GRID.pad) / GRID.h) * GRID.h + GRID.pad);
+                const cellKey = Math.round(x / 8) + ':' + Math.round(y / 8);
+                occupied.add(cellKey);
+                VFS.update(it.id, { x, y });
+            }
             VFS.children('desktop').forEach(other => {
-                if (other.id === n.id) return;
+                if (dragIdSet.has(other.id)) return;
                 if (typeof other.x !== 'number' || typeof other.y !== 'number') return;
-                if (Math.round(other.x / 8) + ':' + Math.round(other.y / 8) !== cellKey) return;
-                // that cell is spoken for: let the displaced icon reflow
+                if (!occupied.has(Math.round(other.x / 8) + ':' + Math.round(other.y / 8))) return;
                 delete other.x; delete other.y;
                 VFS.update(other.id, {});
             });
-            VFS.update(n.id, { x, y });
             refresh();          // re-run the layout so nothing is left stacked
         };
         const cancel = () => { if (done) return; done = true; cleanup();
-            d.classList.remove('dragging');
+            for (const it of dragItems) it.el.classList.remove('dragging');
             if (hoverTarget) { hoverTarget.classList.remove('drop'); hoverTarget = null; }
             if (moved) snapBack(); };
         function cleanup() {
@@ -3338,13 +3381,50 @@ function targetUnder(x, y, self) {
 const selIds = new Set();
 let marqueeEl = null, selCountEl = null, marqueeJustDragged = false;
 
+function tryTrashSelected(ids) {
+    const list = (ids || [...selIds]).map(id => VFS.get(id)).filter(Boolean);
+    if (!list.length) return 0;
+    const removable = list.filter(node => node.kind !== 'trash' && VFS.canDelete(node));
+    const skipped = list.length - removable.length;
+    if (!removable.length) {
+        Snd.ui('error');
+        toast(DELETE_REFUSAL, 'warn');
+        return 0;
+    }
+    let trashed = 0;
+    for (const node of removable) {
+        if (VFS.trash(node.id)) trashed++;
+    }
+    if (trashed) {
+        Snd.ui('trash');
+        toast('Moved ' + trashed + ' item' + (trashed === 1 ? '' : 's') + ' to the Recycle Bin' + (skipped ? ' (' + skipped + ' protected kept).' : '.'));
+        select(null);
+        refresh();
+        WM.refreshAll();
+    }
+    return trashed;
+}
+
 function syncSelectionUI() {
     if (iconsEl) {
         [...iconsEl.children].forEach(c => c.classList.toggle('sel', selIds.has(c.dataset.id)));
     }
     if (selCountEl) {
         if (selIds.size > 1) {
-            selCountEl.textContent = selIds.size + ' selected';
+            selCountEl.textContent = '';
+            const lbl = document.createElement('span');
+            lbl.textContent = selIds.size + ' selected';
+            selCountEl.appendChild(lbl);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pc-sel-trash';
+            btn.textContent = 'Trash';
+            btn.title = 'Move selected removable items to the Recycle Bin';
+            btn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                tryTrashSelected([...selIds]);
+            });
+            selCountEl.appendChild(btn);
             selCountEl.hidden = false;
         } else {
             selCountEl.hidden = true;
@@ -3633,14 +3713,31 @@ function bindKeys() {
         }
         if (typing) { return; }
         if (e.key === 'Escape' && selIds.size) { select(null); }
-        if (e.key === 'Delete' && selId) { const n = VFS.get(selId); if (n) tryTrash(n); e.preventDefault(); }
-        if (e.key === 'F2' && selId) {
+        if ((e.key === 'Delete' || e.key === 'Backspace') && (selIds.size || selId)) {
+            if (selIds.size > 1) {
+                tryTrashSelected([...selIds]);
+            } else {
+                const targetId = selIds.size === 1 ? [...selIds][0] : selId;
+                const n = VFS.get(targetId);
+                if (n) tryTrash(n);
+            }
+            e.preventDefault();
+        }
+        if (e.key === 'F2' && selId && selIds.size <= 1) {
             const n = VFS.get(selId);
             if (n && !n.protected) WM.prompt('Rename', 'New name:', n.name, v => { if (v) { VFS.rename(n.id, v); refresh(); } });
             e.preventDefault();
         }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
-            [...iconsEl.children].forEach(c => c.classList.add('sel')); e.preventDefault();
+            selIds.clear();
+            if (iconsEl) {
+                [...iconsEl.children].forEach(c => {
+                    if (c.dataset && c.dataset.id) selIds.add(c.dataset.id);
+                });
+            }
+            selId = selIds.size ? [...selIds][selIds.size - 1] : null;
+            syncSelectionUI();
+            e.preventDefault();
         }
         /* the PC owns the keyboard while it is open - nothing leaks to the site or the arcade */
         if (!e.metaKey && !e.ctrlKey) e.stopPropagation();

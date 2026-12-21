@@ -3688,15 +3688,15 @@ function updatePlushie(t, dt) {
    The flying drone keeps entirely separate state and is untouched.
    --------------------------------------------------------------- */
 const ROVER_ROUTE = [
-    [-0.45, -1.55],
-    [ 0.10, -1.78],
-    [ 0.72, -1.72],
-    [ 1.06, -1.32],
-    [ 1.04, -0.82],
-    [ 0.65, -0.62],
-    [ 0.05, -0.60],
-    [-0.50, -0.78],
-    [-0.64, -1.16]
+    [-0.45, -1.58],
+    [ 0.14, -1.90],
+    [ 0.78, -1.88],
+    [ 1.18, -1.55],
+    [ 1.16, -1.10],
+    [ 0.78, -0.88],
+    [ 0.22, -0.86],
+    [-0.38, -0.96],
+    [-0.66, -1.26]
 ];
 const ROVER_SPEED = 0.42;              // m/s along the path
 
@@ -3841,7 +3841,7 @@ let roverPlasmaBolts = [], roverEmpRing = null, roverEmpAt = -10, roverRecoilUnt
 let intruderAlertActive = false, intruderAlertReason = '';
 let alertStrobeRed = null, alertStrobeAmber = null;
 const ROVER_DOCK_POS = { x: -0.95, z: -2.62 };
-const ROVER_EXIT_POS = { x: -0.64, z: -1.52 };
+const ROVER_EXIT_POS = { x: -0.45, z: -1.58 };
 
 /* Expand the waypoints into a dense polyline once, with a running arc
    length, so the rover travels at a constant speed however far apart the
@@ -3861,7 +3861,7 @@ function buildRoverPath() {
     };
     for (let i = 0; i < n; i++) {
         const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
-        for (let k = 0; k < 4; k++) { pts.push(cr(p0, p1, p2, p3, k / 4)); }
+        for (let k = 0; k < 12; k++) { pts.push(cr(p0, p1, p2, p3, k / 12)); }
     }
     roverPath = [];
     let cum = 0;
@@ -4123,6 +4123,8 @@ function updateRover(t, dt) {
             const step = ROVER_SPEED * 1.25 * dt;
             if (dist <= step || dist < 0.08) {
                 roverDist = 0;
+                const p0 = roverAt(0), p1 = roverAt(0.32);
+                roverYaw = Math.atan2(p1.x - p0.x, p1.z - p0.z);
                 roverUndocking = false;
                 roverPatrolEnabled = true;
             } else {
@@ -9184,7 +9186,7 @@ function buildCyberCrtTv() {
     const pwrLed = box(0.018, 0.010, 0.010, mat.emissive(NEON.lime, 2.2), rx - 0.028, 0.398, 0.165, tvG);
     pwrLed.castShadow = false;
 
-    // Animated GameCube boot-up CanvasTexture seated precisely inside the recessed bezel aperture
+    // Animated CyberCritters intro CanvasTexture seated precisely inside the recessed bezel aperture
     const tvCv = document.createElement('canvas');
     tvCv.width = 640; tvCv.height = 480;
     const tx = tvCv.getContext('2d');
@@ -9390,7 +9392,7 @@ function buildCyberCrtTv() {
         }
     });
 
-    interactive(tvG, '📺 CRT TV + GAMECUBE // PLAY CRITTER SMASH MELEE', function () {
+    interactive(tvG, '📺 CRT TV // PLAY CRITTER SMASH MELEE', function () {
         if (window.openSmashGame) window.openSmashGame();
         else if (window.openCinemaWall) window.openCinemaWall();
     }, NEON.cyan);
