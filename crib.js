@@ -5249,3 +5249,269 @@
         if (modal && !modal.classList.contains('hidden')) closePixelAndroidModal();
     });
 })();
+
+
+// =========================================================================
+// SMOKEY'S TREAT TIN — Inventory, Modal & Dog/Bear Feeding Rule
+// =========================================================================
+(function () {
+    const STORAGE_KEY = 'ccSmokeyTreats';
+    const ELIGIBLE_IDS = new Set(['iggybyte', 'kodavolt', 'bramcore']);
+    const TREAT_META = {
+        bone: {
+            label: 'Dog Bone',
+            emoji: '🦴',
+            hunger: 28,
+            happy: 14,
+            xp: 12,
+            mood: '🦴 CHOMPING BONE!'
+        },
+        trachea: {
+            label: 'Beef Trachea',
+            emoji: '🥩',
+            hunger: 35,
+            happy: 20,
+            xp: 18,
+            mood: '🥩 CHEWING TRACHEA!'
+        }
+    };
+
+    function loadInv() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return { bone: 0, trachea: 0, equipped: null };
+            const parsed = JSON.parse(raw);
+            return {
+                bone: Math.max(0, parseInt(parsed.bone, 10) || 0),
+                trachea: Math.max(0, parseInt(parsed.trachea, 10) || 0),
+                equipped: (parsed.equipped === 'bone' || parsed.equipped === 'trachea') ? parsed.equipped : null
+            };
+        } catch (e) {
+            return { bone: 0, trachea: 0, equipped: null };
+        }
+    }
+
+    function saveInv(inv) {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(inv));
+        } catch (e) {
+            // ignore storage quota errors
+        }
+    }
+
+    function setModalStatus(msg, color) {
+        const el = document.getElementById('smokeyStatusText');
+        if (!el) return;
+        el.textContent = msg || '';
+        if (color) el.style.color = color;
+    }
+
+    function updateSmokeyUI() {
+        const inv = loadInv();
+        if (inv.equipped && inv[inv.equipped] <= 0) {
+            inv.equipped = null;
+            saveInv(inv);
+        }
+
+        ['bone', 'trachea'].forEach(function (id) {
+            const count = inv[id];
+            const isEq = inv.equipped === id;
+            const countEl = document.getElementById('smokeyCount-' + id);
+            if (countEl) {
+                countEl.textContent = count > 0 ? ('×' + count) : '×0';
+                countEl.classList.toggle('is-empty', count <= 0);
+            }
+            const cardEl = document.getElementById('smokeyCard-' + id);
+            if (cardEl) cardEl.classList.toggle('is-equipped', isEq);
+            const eqBtn = document.getElementById('smokeyEquipBtn-' + id);
+            if (eqBtn) {
+                eqBtn.disabled = count <= 0;
+                eqBtn.classList.toggle('is-equipped', isEq);
+                eqBtn.textContent = isEq ? 'EQUIPPED' : 'EQUIP';
+            }
+        });
+
+        const eqSummary = document.getElementById('smokeyEquippedText');
+        const unequipModalBtn = document.getElementById('smokeyUnequipModalBtn');
+        if (eqSummary) {
+            if (inv.equipped) {
+                const m = TREAT_META[inv.equipped];
+                eqSummary.textContent = 'Equipped: ' + m.emoji + ' ' + m.label + ' (×' + inv[inv.equipped] + ')';
+            } else {
+                eqSummary.textContent = 'Equipped: None';
+            }
+        }
+        if (unequipModalBtn) {
+            unequipModalBtn.classList.toggle('hidden', !inv.equipped);
+        }
+
+        // Habitat care bar sync
+        const feedInfo = document.getElementById('smokeyHabitatInfo');
+        const giveBtn = document.getElementById('smokeyGiveBtn');
+        const habUnequip = document.getElementById('smokeyHabitatUnequip');
+        if (feedInfo) {
+            if (inv.equipped) {
+                const m = TREAT_META[inv.equipped];
+                feedInfo.textContent = m.emoji + ' In hand: ' + m.label + ' (×' + inv[inv.equipped] + ')';
+            } else if (inv.bone > 0 || inv.trachea > 0) {
+                feedInfo.textContent = "Smokey's treats ready — equip one from the tin.";
+            } else {
+                feedInfo.textContent = "Grab treats from Smokey's Treat Tin on the fireplace first!";
+            }
+        }
+        if (giveBtn) {
+            const hasAny = inv.bone > 0 || inv.trachea > 0;
+            giveBtn.disabled = !inv.equipped && !hasAny;
+            if (inv.equipped) {
+                giveBtn.textContent = 'GIVE ' + TREAT_META[inv.equipped].label.toUpperCase();
+            } else {
+                giveBtn.textContent = hasAny ? 'OPEN TIN' : 'LOCKED';
+            }
+        }
+        if (habUnequip) {
+            habUnequip.classList.toggle('hidden', !inv.equipped);
+        }
+
+        // Floating HUD pill
+        const hud = document.getElementById('smokeyEquippedHud');
+        const hudText = document.getElementById('smokeyEquippedHudText');
+        if (hud && hudText) {
+            if (inv.equipped) {
+                const m = TREAT_META[inv.equipped];
+                hudText.textContent = m.emoji + ' ' + m.label + ' ×' + inv[inv.equipped];
+                hud.classList.remove('hidden');
+            } else {
+                hud.classList.add('hidden');
+            }
+        }
+    }
+
+    function openSmokeyTinModal() {
+        const modal = document.getElementById('smokeyTinModal');
+        if (!modal) return;
+        updateSmokeyUI();
+        setModalStatus('');
+        modal.classList.remove('hidden');
+        const closeBtn = modal.querySelector('.cc-smokey-close');
+        if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+    }
+
+    function closeSmokeyTinModal() {
+        const modal = document.getElementById('smokeyTinModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+    }
+
+    function grabSmokeyTreat(treatId) {
+        if (!TREAT_META[treatId]) return;
+        const inv = loadInv();
+        inv[treatId] = Math.min(99, inv[treatId] + 1);
+        if (!inv.equipped) inv.equipped = treatId;
+        saveInv(inv);
+        if (typeof playSfx === 'function') playSfx('coin');
+        const m = TREAT_META[treatId];
+        setModalStatus('Grabbed ' + m.emoji + ' ' + m.label + '! Total: ×' + inv[treatId] + '.', '#86efac');
+        updateSmokeyUI();
+    }
+
+    function equipSmokeyTreat(treatId) {
+        if (!TREAT_META[treatId]) return;
+        const inv = loadInv();
+        if (inv[treatId] <= 0) {
+            if (typeof playSfx === 'function') playSfx('hit');
+            setModalStatus("Grab a " + TREAT_META[treatId].label + " from the tin first!", '#fde68a');
+            return;
+        }
+        inv.equipped = (inv.equipped === treatId) ? null : treatId;
+        saveInv(inv);
+        if (typeof playSfx === 'function') playSfx('click');
+        if (inv.equipped) {
+            setModalStatus('Equipped ' + TREAT_META[treatId].emoji + ' ' + TREAT_META[treatId].label + '.', '#7dd3fc');
+        } else {
+            setModalStatus('Unequipped treat.', '#cbd5e1');
+        }
+        updateSmokeyUI();
+    }
+
+    function unequipSmokeyTreat() {
+        const inv = loadInv();
+        inv.equipped = null;
+        saveInv(inv);
+        if (typeof playSfx === 'function') playSfx('click');
+        setModalStatus('Unequipped treat.', '#cbd5e1');
+        updateSmokeyUI();
+    }
+
+    function feedSmokeyTreat(optionalTreatId) {
+        const inv = loadInv();
+        const toast = document.getElementById('petActionToast');
+        const moodText = document.getElementById('roomCritterMoodText');
+        const critter = (typeof CRITTER_DB !== 'undefined' && typeof state !== 'undefined')
+            ? (CRITTER_DB.find(function (c) { return c.id === state.activeCritterId; }) || CRITTER_DB[0])
+            : null;
+
+        const chosen = optionalTreatId || inv.equipped;
+        if (!chosen || !TREAT_META[chosen] || inv[chosen] <= 0) {
+            if (inv.bone > 0 || inv.trachea > 0) {
+                openSmokeyTinModal();
+                setModalStatus('Equip a treat first to feed your pod critter!', '#fde68a');
+                return;
+            }
+            if (typeof playSfx === 'function') playSfx('hit');
+            if (toast) toast.textContent = "Grab treats from Smokey's Treat Tin on the fireplace first!";
+            return;
+        }
+
+        if (!critter || !ELIGIBLE_IDS.has(critter.id)) {
+            if (typeof playSfx === 'function') playSfx('hit');
+            const cName = critter ? critter.name : 'This critter';
+            if (toast) toast.textContent = cName + " sniffs it and passes — only dogs and the bear can have Smokey's treats!";
+            if (moodText) moodText.textContent = '👃 NO THANKS!';
+            return;
+        }
+
+        const m = TREAT_META[chosen];
+        inv[chosen] = Math.max(0, inv[chosen] - 1);
+        if (inv[chosen] <= 0 && inv.equipped === chosen) {
+            inv.equipped = null;
+        }
+        saveInv(inv);
+
+        if (typeof state !== 'undefined') {
+            state.hunger = Math.min(100, state.hunger + m.hunger);
+            state.happy = Math.min(100, state.happy + m.happy);
+        }
+        if (typeof window.playCritterAction === 'function') window.playCritterAction('feed');
+        if (typeof gainXp === 'function') gainXp(m.xp);
+        if (typeof playSfx === 'function') playSfx('powerup');
+        if (toast) toast.textContent = critter.name + " loved the " + m.label + " from Smokey's Treat Tin! (+" + m.xp + " XP)";
+        if (moodText) moodText.textContent = m.mood;
+        if (typeof updateStatsUI === 'function') updateStatsUI();
+        updateSmokeyUI();
+    }
+
+    window.openSmokeyTinModal = openSmokeyTinModal;
+    window.closeSmokeyTinModal = closeSmokeyTinModal;
+    window.grabSmokeyTreat = grabSmokeyTreat;
+    window.equipSmokeyTreat = equipSmokeyTreat;
+    window.unequipSmokeyTreat = unequipSmokeyTreat;
+    window.feedSmokeyTreat = feedSmokeyTreat;
+
+    document.addEventListener('click', function (ev) {
+        const modal = document.getElementById('smokeyTinModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (ev.target === modal) closeSmokeyTinModal();
+    });
+
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') return;
+        const modal = document.getElementById('smokeyTinModal');
+        if (modal && !modal.classList.contains('hidden')) closeSmokeyTinModal();
+    });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', updateSmokeyUI);
+    } else {
+        updateSmokeyUI();
+    }
+})();

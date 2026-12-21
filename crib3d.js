@@ -10705,52 +10705,196 @@ function buildFireplace() {
     interactive(g, '🔥 ELECTRIC HEARTH // SWITCH ON OR OFF',
                 function () { window.toggleFireplace && window.toggleFireplace(); }, 0xff8a3c);
 
-    // --- Vintage red "DOG BISCUITS / GRADE 'A'" Boston Terrier metal tin on mantel (y = 1.24)
+    // --- Smokey's Treat Tin (Creative Co-op DE0791 / B007ZTHV6U vintage red Boston Terrier tin)
+    // Real container dimensions: 15.9cm W x 18.4cm D x 22.9cm H (~6.26" W x 7.24" D x 9.02" H)
     const tin = new THREE.Group();
     tin.name = 'dogBiscuitsTin';
-    tin.position.set(0.06, H + 0.19, 0.06);
-    tin.rotation.y = -0.18;
+    tin.position.set(0.06, H + 0.19, 0.06); // flush on mantel top (y = 1.24)
+    tin.rotation.y = -0.20;
     g.add(tin);
-    const tinW = 0.155, tinH = 0.225, tinD = 0.125;
+
+    const tinW = 0.159, tinH = 0.229, tinD = 0.184;
+    const tinCornerR = 0.0085;
     const tinLoader = new THREE.TextureLoader();
     const tinFrontTex = tinLoader.load('images/dog-biscuits-front.jpg');
     tinFrontTex.colorSpace = THREE.SRGBColorSpace;
     const tinSideTex = tinLoader.load('images/dog-biscuits-side.jpg');
     tinSideTex.colorSpace = THREE.SRGBColorSpace;
-    const tinFrontMat = new THREE.MeshStandardMaterial({ map: tinFrontTex, roughness: 0.56, metalness: 0.32 });
-    const tinSideMat  = new THREE.MeshStandardMaterial({ map: tinSideTex,  roughness: 0.62, metalness: 0.35 });
-    const tinRedMat   = new THREE.MeshStandardMaterial({ color: 0x9b312a, roughness: 0.66, metalness: 0.36 });
-    const tinRustMat  = new THREE.MeshStandardMaterial({ color: 0x4b2f24, roughness: 0.78, metalness: 0.52 });
-    // Main rectangular canister body (faces: +x, -x, +y, -y, +z front, -z back)
-    const tinBody = new THREE.Mesh(
-        new THREE.BoxGeometry(tinW, tinH, tinD),
-        [tinSideMat, tinSideMat, tinRedMat, tinRustMat, tinFrontMat, tinSideMat]
-    );
-    tinBody.position.y = tinH / 2;
-    tinBody.castShadow = true;
-    tinBody.receiveShadow = true;
-    tin.add(tinBody);
-    // Slightly overhanging aged metal lid + rolled seam collar
-    const tinLid = box(tinW + 0.012, 0.028, tinD + 0.012, tinRedMat, 0, tinH + 0.008, 0, tin);
-    tinLid.castShadow = true;
-    box(tinW + 0.016, 0.006, tinD + 0.016, tinRustMat, 0, tinH - 0.006, 0, tin).castShadow = false;
-    // Curved rusted top handle
-    const topHandle = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.0042, 8, 20, Math.PI), tinRustMat);
-    topHandle.position.set(0, tinH + 0.021, 0);
-    topHandle.castShadow = true;
-    tin.add(topHandle);
-    // Two small rusted side handles
+
+    const tinFrontMat = new THREE.MeshStandardMaterial({ map: tinFrontTex, roughness: 0.54, metalness: 0.34 });
+    const tinSideMat  = new THREE.MeshStandardMaterial({ map: tinSideTex,  roughness: 0.60, metalness: 0.36 });
+    const tinRedMat   = new THREE.MeshStandardMaterial({ color: 0x9c2f27, roughness: 0.64, metalness: 0.38 });
+    const tinLidTopMat = new THREE.MeshStandardMaterial({ color: 0xa6392e, roughness: 0.58, metalness: 0.38 });
+    const tinRimMat   = new THREE.MeshStandardMaterial({ color: 0x3b261c, roughness: 0.72, metalness: 0.60 });
+    const tinRustMat  = new THREE.MeshStandardMaterial({ color: 0x523123, roughness: 0.76, metalness: 0.54 });
+    const tinRivetMat = new THREE.MeshStandardMaterial({ color: 0x2f1d15, roughness: 0.68, metalness: 0.68 });
+
+    // Rounded stamped-metal core body (slightly inset so flat UV graphic planes sit cleanly without z-fighting)
+    const tinCoreW = tinW - tinCornerR * 2;
+    const tinCoreD = tinD - tinCornerR * 2;
+    const tinBodyCore = new THREE.Mesh(new THREE.BoxGeometry(tinCoreW, tinH, tinD), tinRedMat);
+    tinBodyCore.position.y = tinH / 2;
+    tinBodyCore.castShadow = true;
+    tinBodyCore.receiveShadow = true;
+    tin.add(tinBodyCore);
+
+    const tinBodyCross = new THREE.Mesh(new THREE.BoxGeometry(tinW, tinH, tinCoreD), tinRedMat);
+    tinBodyCross.position.y = tinH / 2;
+    tinBodyCross.castShadow = true;
+    tinBodyCross.receiveShadow = true;
+    tin.add(tinBodyCross);
+
+    // 4 rounded vertical corner seams
+    const cornerGeo = new THREE.CylinderGeometry(tinCornerR, tinCornerR, tinH, 10);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (cp) {
+        const corner = new THREE.Mesh(cornerGeo, tinRedMat);
+        corner.position.set(cp[0] * (tinW / 2 - tinCornerR), tinH / 2, cp[1] * (tinD / 2 - tinCornerR));
+        corner.castShadow = true;
+        corner.receiveShadow = true;
+        tin.add(corner);
+    });
+
+    // Crisp UV-mapped flat vintage artwork panels
+    const frontPanel = new THREE.Mesh(new THREE.PlaneGeometry(tinCoreW + 0.008, tinH - 0.014), tinFrontMat);
+    frontPanel.position.set(0, tinH / 2 - 0.003, tinD / 2 + 0.0006);
+    frontPanel.receiveShadow = true;
+    tin.add(frontPanel);
+
+    const backPanel = new THREE.Mesh(new THREE.PlaneGeometry(tinCoreW + 0.008, tinH - 0.014), tinSideMat);
+    backPanel.rotation.y = Math.PI;
+    backPanel.position.set(0, tinH / 2 - 0.003, -(tinD / 2 + 0.0006));
+    backPanel.receiveShadow = true;
+    tin.add(backPanel);
+
+    const rightPanel = new THREE.Mesh(new THREE.PlaneGeometry(tinCoreD + 0.008, tinH - 0.014), tinSideMat);
+    rightPanel.rotation.y = Math.PI / 2;
+    rightPanel.position.set(tinW / 2 + 0.0006, tinH / 2 - 0.003, 0);
+    rightPanel.receiveShadow = true;
+    tin.add(rightPanel);
+
+    const leftPanel = new THREE.Mesh(new THREE.PlaneGeometry(tinCoreD + 0.008, tinH - 0.014), tinSideMat);
+    leftPanel.rotation.y = -Math.PI / 2;
+    leftPanel.position.set(-(tinW / 2 + 0.0006), tinH / 2 - 0.003, 0);
+    leftPanel.receiveShadow = true;
+    tin.add(leftPanel);
+
+    // Subtle dark-bronze base rolled bead
+    const baseBeadY = 0.003;
+    const baseBeadR = 0.0028;
+    const baseBeadX = new THREE.CylinderGeometry(baseBeadR, baseBeadR, tinW + 0.004, 8);
+    const baseBeadZ = new THREE.CylinderGeometry(baseBeadR, baseBeadR, tinD + 0.004, 8);
     [-1, 1].forEach(function (s) {
-        const sh = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0036, 6, 14, Math.PI), tinRustMat);
+        const bx = new THREE.Mesh(baseBeadX, tinRimMat);
+        bx.rotation.z = Math.PI / 2;
+        bx.position.set(0, baseBeadY, s * (tinD / 2 + 0.001));
+        tin.add(bx);
+        const bz = new THREE.Mesh(baseBeadZ, tinRimMat);
+        bz.rotation.x = Math.PI / 2;
+        bz.position.set(s * (tinW / 2 + 0.001), baseBeadY, 0);
+        tin.add(bz);
+    });
+
+    // Overhanging flanged pull-on lid with rounded corners
+    const lidW = tinW + 0.014, lidD = tinD + 0.014, lidH = 0.030;
+    const lidR = 0.0095;
+    const lidY = tinH + 0.006;
+    const lidCoreA = box(lidW - lidR * 2, lidH, lidD, tinLidTopMat, 0, lidY, 0, tin);
+    lidCoreA.castShadow = true;
+    const lidCoreB = box(lidW, lidH, lidD - lidR * 2, tinLidTopMat, 0, lidY, 0, tin);
+    lidCoreB.castShadow = true;
+    const lidCornerGeo = new THREE.CylinderGeometry(lidR, lidR, lidH, 10);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (cp) {
+        const lc = new THREE.Mesh(lidCornerGeo, tinLidTopMat);
+        lc.position.set(cp[0] * (lidW / 2 - lidR), lidY, cp[1] * (lidD / 2 - lidR));
+        lc.castShadow = true;
+        tin.add(lc);
+    });
+
+    // Rolled dark-bronze bottom rim seam around lid overhang
+    const lidRimY = lidY - lidH / 2;
+    const lidRimR = 0.0036;
+    const lidRimXGeo = new THREE.CylinderGeometry(lidRimR, lidRimR, lidW + 0.002, 8);
+    const lidRimZGeo = new THREE.CylinderGeometry(lidRimR, lidRimR, lidD + 0.002, 8);
+    [-1, 1].forEach(function (s) {
+        const rx = new THREE.Mesh(lidRimXGeo, tinRimMat);
+        rx.rotation.z = Math.PI / 2;
+        rx.position.set(0, lidRimY, s * (lidD / 2 + 0.001));
+        tin.add(rx);
+        const rz = new THREE.Mesh(lidRimZGeo, tinRimMat);
+        rz.rotation.x = Math.PI / 2;
+        rz.position.set(s * (lidW / 2 + 0.001), lidRimY, 0);
+        tin.add(rz);
+    });
+
+    // Helper: arched flat rusted metal strap handle (matches DE0791 photos, not cylindrical torus)
+    function makeFlatStrapHandle(span, archH, strapW, thick, matStrap, matRivets) {
+        const grp = new THREE.Group();
+        const half = span / 2;
+        const tabLen = 0.011;
+        const shape = new THREE.Shape();
+        // Outer contour (left tab -> arch up -> right tab)
+        shape.moveTo(-half - tabLen, 0);
+        shape.lineTo(-half, 0);
+        shape.quadraticCurveTo(-half * 0.65, archH, 0, archH);
+        shape.quadraticCurveTo(half * 0.65, archH, half, 0);
+        shape.lineTo(half + tabLen, 0);
+        // Inner contour (right tab top -> under arch -> left tab top)
+        shape.lineTo(half + tabLen, thick);
+        shape.lineTo(half - thick * 0.4, thick);
+        shape.quadraticCurveTo(half * 0.56, archH - thick, 0, archH - thick);
+        shape.quadraticCurveTo(-half * 0.56, archH - thick, -half + thick * 0.4, thick);
+        shape.lineTo(-half - tabLen, thick);
+        shape.closePath();
+
+        const geo = new THREE.ExtrudeGeometry(shape, {
+            depth: strapW,
+            bevelEnabled: true,
+            bevelThickness: 0.0005,
+            bevelSize: 0.0004,
+            bevelSegments: 2,
+            curveSegments: 16
+        });
+        geo.translate(0, 0, -strapW / 2);
+        const strap = new THREE.Mesh(geo, matStrap);
+        strap.castShadow = true;
+        strap.receiveShadow = true;
+        grp.add(strap);
+
+        // Rivets on each flat mounting tab
+        const rivetGeo = new THREE.CylinderGeometry(0.0022, 0.0024, thick + 0.0026, 8);
+        [-1, 1].forEach(function (sx) {
+            [-1, 1].forEach(function (sz) {
+                const rv = new THREE.Mesh(rivetGeo, matRivets);
+                rv.position.set(sx * (half + tabLen * 0.52), thick / 2 + 0.0006, sz * (strapW * 0.30));
+                grp.add(rv);
+            });
+        });
+        return grp;
+    }
+
+    // Top arched flat rusted strap handle (mounted along Z/X across lid center)
+    const topStrap = makeFlatStrapHandle(0.068, 0.028, 0.017, 0.0026, tinRustMat, tinRivetMat);
+    topStrap.position.set(0, lidY + lidH / 2 - 0.0004, 0);
+    topStrap.rotation.y = Math.PI / 2;
+    tin.add(topStrap);
+
+    // Two riveted arched flat rusted strap side handles on -X and +X faces
+    [-1, 1].forEach(function (s) {
+        const plate = box(0.0022, 0.022, 0.072, tinRimMat, s * (tinW / 2 + 0.0012), tinH * 0.72, 0, tin);
+        plate.castShadow = false;
+        const sh = makeFlatStrapHandle(0.052, 0.021, 0.015, 0.0024, tinRustMat, tinRivetMat);
         sh.rotation.y = Math.PI / 2;
         sh.rotation.z = s > 0 ? -Math.PI / 2 : Math.PI / 2;
-        sh.position.set((tinW / 2 + 0.003) * s, tinH * 0.72, 0);
+        sh.position.set(s * (tinW / 2 + 0.0018), tinH * 0.72, 0);
         tin.add(sh);
     });
-    interactive(tin, "🦴 GRADE 'A' DOG BISCUITS TIN",
+
+    interactive(tin, "🦴 SMOKEY'S TREAT TIN",
                 function () {
                     window.playSfx && window.playSfx('click');
-                    window.showToast && window.showToast("🦴 Vintage Grade 'A' Dog Biscuits Tin — Boston Terrier Edition!");
+                    if (typeof window.openSmokeyTinModal === 'function') {
+                        window.openSmokeyTinModal();
+                    }
                 }, 0xff5a36);
 
     fireplaceFX = { flames: flames, embers: embers, light: fireLight, glass: glassF };

@@ -32,7 +32,7 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin />
     <link rel="stylesheet" href="tailwind.min.css?v=9616a2ff3b93" />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=a87b3d2c6d3a" />
+    <link rel="stylesheet" href="crib.css?v=75f5241d2728" />
     <link rel="stylesheet" href="pcos.css?v=mobperfect38" />
     <script type="importmap">
     {
@@ -572,6 +572,15 @@
                         <span class="font-pixel text-[8px]">RECHARGE</span>
                         <span class="text-[10px] text-pink-300">FULL NRG</span>
                     </button>
+                </div>
+
+                <!-- Smokey's Treat Tin Quick Feed Bar -->
+                <div class="cc-smokey-feed-bar">
+                    <div id="smokeyHabitatInfo" class="cc-smokey-feed-info">Grab treats from Smokey's Treat Tin on the fireplace first!</div>
+                    <div class="cc-smokey-feed-btns">
+                        <button id="smokeyGiveBtn" type="button" class="cc-smokey-give-btn" onclick="feedSmokeyTreat()" disabled>LOCKED</button>
+                        <button id="smokeyHabitatUnequip" type="button" class="cc-smokey-unequip hidden" onclick="unequipSmokeyTreat()">UNEQUIP</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1975,12 +1984,86 @@
         </div>
     </footer>
 
-    <script defer src="crib.js?v=5e9cc82e23fa"></script>
+    <!-- Smokey's Treat Tin Floating Equipped HUD -->
+    <div id="smokeyEquippedHud" class="cc-smokey-hud hidden" aria-live="polite">
+        <span id="smokeyEquippedHudText" class="cc-smokey-hud-text" onclick="openSmokeyTinModal()">🦴 Dog Bone ×0</span>
+        <button type="button" class="cc-smokey-hud-x" onclick="unequipSmokeyTreat()" aria-label="Unequip treat">UNEQUIP</button>
+    </div>
+
+    <!-- Smokey's Treat Tin Modal -->
+    <div id="smokeyTinModal" class="cc-smokey-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ccSmokeyTitle">
+        <div class="cc-smokey-dialog">
+            <div class="cc-smokey-header">
+                <div class="cc-smokey-title-wrap">
+                    <span aria-hidden="true">🦴</span>
+                    <h2 id="ccSmokeyTitle" class="cc-smokey-title">SMOKEY'S TREAT TIN</h2>
+                </div>
+                <button type="button" class="cc-smokey-close" onclick="closeSmokeyTinModal()" aria-label="Close Smokey's Treat Tin">&times;</button>
+            </div>
+            <div class="cc-smokey-body">
+                <p class="cc-smokey-blurb">Smokey's vintage Boston Terrier biscuit tin from the fireplace mantel. Grab a treat to stock your pocket, then equip it to share with your pod critter.</p>
+                <div class="cc-smokey-rule">Only the <strong>dogs</strong> (IGGY-BYTE, BLIZZARD-BOLT) and the <strong>bear</strong> (BRAM-CORE) can eat Smokey's treats!</div>
+
+                <div class="cc-smokey-grid">
+                    <div id="smokeyCard-bone" class="cc-smokey-card">
+                        <div class="cc-smokey-card-top">
+                            <div class="cc-smokey-icon-box" aria-hidden="true">
+                                <svg width="34" height="34" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M18 25c-4.5-4.5-11.5-1-10.5 5 1 2.2-1 4.2 0 7 1.2 5.4 8 7.6 11.8 3l25.4-13c4.5 4.5 11.5 1 10.5-5-1-2.2 1-4.2 0-7-1.2-5.4-8-7.6-11.8-3L18 25Z" fill="#fde68a" stroke="#b45309" stroke-width="3" stroke-linejoin="round"/>
+                                    <circle cx="14" cy="24" r="3" fill="#fffbeb" opacity="0.65"/>
+                                    <circle cx="50" cy="40" r="3" fill="#d97706" opacity="0.35"/>
+                                </svg>
+                            </div>
+                            <span id="smokeyCount-bone" class="cc-smokey-count is-empty">×0</span>
+                        </div>
+                        <div>
+                            <p class="cc-smokey-name">Dog Bone</p>
+                            <p class="cc-smokey-desc">Crunchy classic biscuit bone. Great for quick tail wags (+28 hunger, +14 happy).</p>
+                        </div>
+                        <div class="cc-smokey-actions">
+                            <button type="button" class="cc-smokey-btn" onclick="grabSmokeyTreat('bone')">GRAB +1</button>
+                            <button id="smokeyEquipBtn-bone" type="button" class="cc-smokey-btn cc-smokey-btn-equip" onclick="equipSmokeyTreat('bone')" disabled>EQUIP</button>
+                        </div>
+                    </div>
+
+                    <div id="smokeyCard-trachea" class="cc-smokey-card">
+                        <div class="cc-smokey-card-top">
+                            <div class="cc-smokey-icon-box" aria-hidden="true">
+                                <svg width="34" height="34" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <ellipse cx="32" cy="32" rx="22" ry="15" transform="rotate(-18 32 32)" fill="#c2410c" stroke="#7c2d12" stroke-width="3"/>
+                                    <ellipse cx="32" cy="32" rx="12" ry="7.5" transform="rotate(-18 32 32)" fill="#1e1b2e" stroke="#fdba74" stroke-width="2"/>
+                                    <path d="M18 28c4-5 12-9 20-8" stroke="#fed7aa" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+                                </svg>
+                            </div>
+                            <span id="smokeyCount-trachea" class="cc-smokey-count is-empty">×0</span>
+                        </div>
+                        <div>
+                            <p class="cc-smokey-name">Beef Trachea</p>
+                            <p class="cc-smokey-desc">Savory chewy ring chew. Big boost for hungry critters (+35 hunger, +20 happy).</p>
+                        </div>
+                        <div class="cc-smokey-actions">
+                            <button type="button" class="cc-smokey-btn" onclick="grabSmokeyTreat('trachea')">GRAB +1</button>
+                            <button id="smokeyEquipBtn-trachea" type="button" class="cc-smokey-btn cc-smokey-btn-equip" onclick="equipSmokeyTreat('trachea')" disabled>EQUIP</button>
+                        </div>
+                    </div>
+                </div>
+
+                <p id="smokeyStatusText" class="cc-smokey-status" aria-live="polite"></p>
+
+                <div class="cc-smokey-footer-bar">
+                    <span id="smokeyEquippedText">Equipped: None</span>
+                    <button id="smokeyUnequipModalBtn" type="button" class="cc-smokey-unequip hidden" onclick="unequipSmokeyTreat()">UNEQUIP</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script defer src="crib.js?v=2f846a6c42ce"></script>
     <script defer src="arcade.js?v=secfix2029"></script>
     <script defer src="pcos.js?v=secperf2036"></script>
     <script defer src="lounge.js?v=562ce37a43a1"></script>
     <script type="module" src="attract3d.js?v=11e246ced4"></script>
-    <script type="module" src="crib3d.js?v=66c19376bf85"></script>
+    <script type="module" src="crib3d.js?v=7994e6c9fa6e"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
