@@ -581,6 +581,104 @@ function buildBattlestation() {
         bias.rotation.y = -ang2;
         bias.castShadow = false;
     }
+    // Curved front display overlay showing the official CyberCritters Paw Logo
+    (function buildDeskMonitorPawScreen() {
+        const scCanvas = document.createElement('canvas');
+        scCanvas.width = 1024;
+        scCanvas.height = 320;
+        const ctx = scCanvas.getContext('2d');
+        const drawScreen = function (logoImg) {
+            const grad = ctx.createLinearGradient(0, 0, 1024, 320);
+            grad.addColorStop(0, '#050816');
+            grad.addColorStop(0.5, '#0b1830');
+            grad.addColorStop(1, '#070a1c');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 1024, 320);
+
+            // Subtle radial cyber glow behind logo
+            const rad = ctx.createRadialGradient(512, 152, 18, 512, 152, 185);
+            rad.addColorStop(0, 'rgba(0, 243, 255, 0.32)');
+            rad.addColorStop(0.55, 'rgba(255, 0, 160, 0.14)');
+            rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = rad;
+            ctx.fillRect(0, 0, 1024, 320);
+
+            // Subtle horizontal scanlines
+            ctx.fillStyle = 'rgba(0, 243, 255, 0.045)';
+            for (let y = 0; y < 320; y += 6) {
+                ctx.fillRect(0, y, 1024, 1);
+            }
+
+            // Corner HUD brackets
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.65)';
+            ctx.lineWidth = 3;
+            const m = 20, bLen = 28;
+            [[m, m, 1, 1], [1024 - m, m, -1, 1], [m, 320 - m, 1, -1], [1024 - m, 320 - m, -1, -1]].forEach(function (c) {
+                ctx.beginPath();
+                ctx.moveTo(c[0] + c[2] * bLen, c[1]);
+                ctx.lineTo(c[0], c[1]);
+                ctx.lineTo(c[0], c[1] + c[3] * bLen);
+                ctx.stroke();
+            });
+
+            if (logoImg) {
+                const sz = 216;
+                ctx.save();
+                ctx.shadowColor = 'rgba(0, 243, 255, 0.65)';
+                ctx.shadowBlur = 22;
+                ctx.drawImage(logoImg, (1024 - sz) / 2, 26, sz, sz);
+                ctx.restore();
+            } else {
+                // Clean vector paw placeholder until PNG finishes loading
+                ctx.fillStyle = '#00f3ff';
+                ctx.beginPath();
+                ctx.ellipse(512, 162, 46, 36, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ff00a0';
+                [[-50, -34], [-18, -56], [18, -56], [50, -34]].forEach(function (p) {
+                    ctx.beginPath();
+                    ctx.ellipse(512 + p[0], 150 + p[1], 16, 22, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            ctx.font = '700 22px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#00f3ff';
+            ctx.fillText('CYBERCRITTERS // CRITTEROS', 512, 286);
+        };
+
+        drawScreen(null);
+        const scTex = new THREE.CanvasTexture(scCanvas);
+        scTex.colorSpace = THREE.SRGBColorSpace;
+        scTex.anisotropy = 4;
+
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = function () {
+            drawScreen(img);
+            scTex.needsUpdate = true;
+        };
+        img.src = 'images/cyber-paw-logo.png';
+
+        const innerSpan = SPAN * ((SEGS - 2) / SEGS);
+        const arcAngle = innerSpan / R;
+        const scGeo = new THREE.CylinderGeometry(R - 0.015, R - 0.015, 0.49, 28, 1, true, Math.PI - arcAngle / 2, arcAngle);
+        // Flip UVs horizontally so the logo reads left-to-right on the inside of the cylinder
+        const uv = scGeo.attributes.uv;
+        for (let i = 0; i < uv.count; i++) {
+            uv.setX(i, 1 - uv.getX(i));
+        }
+        const scMat = new THREE.MeshBasicMaterial({
+            map: scTex,
+            side: THREE.BackSide,
+            toneMapped: false
+        });
+        const scMesh = new THREE.Mesh(scGeo, scMat);
+        scMesh.position.set(0, 0, R - 0.018);
+        curve.add(scMesh);
+    })();
+
     monG.name = 'monitorMain';
     interactive(monG, '🖥️ GAMING PC // BOOT CRITTEROS',
                 function () {
@@ -3619,6 +3717,72 @@ let roverDocked = false, roverReturning = false, roverUndocking = false, roverCh
 let roverRadarPulseAt = -10;
 let roverBattery = 92;
 let roverPlasmaBolts = [], roverEmpRing = null, roverEmpAt = -10, roverRecoilUntil = -10;
+let roverObstacles = null, roverObstacleCount = 0;
+const ROVER_CLEARANCE_RADIUS = 0.28;
+
+function collectRoverObstacles() {
+    if (roverObstacles !== null) return roverObstacles;
+    const boxes = [];
+    try {
+        if (typeof scene === 'undefined' || !scene) return boxes;
+        const tmpBox = new THREE.Box3();
+        const ignoreNames = new Set(['rover', 'cyberRover', 'roverDock', 'floor', 'roomFloor', 'walls', 'ceiling', 'drone', 'train']);
+        scene.children.forEach(function (child) {
+            if (!child || child === roverGroup || child === roverDockGroup) return;
+            if (child.isLight || child.isCamera) return;
+            if (child.name && ignoreNames.has(child.name)) return;
+            if (child.userData && (child.userData.isRover || child.userData.isDrone || child.userData.isFloor)) return;
+            tmpBox.setFromObject(child);
+            if (tmpBox.isEmpty()) return;
+            // Only floor-level obstacles the rover (height ~0.35m) could collide with
+            if (tmpBox.min.y > 0.45 || tmpBox.max.y < 0.02) return;
+            const w = tmpBox.max.x - tmpBox.min.x;
+            const d = tmpBox.max.z - tmpBox.min.z;
+            // Skip room shell / floor / giant enclosing groups (> 5.5m wide)
+            if (w > 5.5 || d > 5.5 || w < 0.08 || d < 0.08) return;
+            // Do not block the rover's own under-desk charging pocket
+            const cx = (tmpBox.min.x + tmpBox.max.x) * 0.5;
+            const cz = (tmpBox.min.z + tmpBox.max.z) * 0.5;
+            if (Math.hypot(cx - ROVER_DOCK_POS.x, cz - ROVER_DOCK_POS.z) < 0.55) return;
+            boxes.push({
+                minX: tmpBox.min.x - ROVER_CLEARANCE_RADIUS,
+                maxX: tmpBox.max.x + ROVER_CLEARANCE_RADIUS,
+                minZ: tmpBox.min.z - ROVER_CLEARANCE_RADIUS,
+                maxZ: tmpBox.max.z + ROVER_CLEARANCE_RADIUS
+            });
+        });
+    } catch (_) {}
+    roverObstacles = boxes;
+    roverObstacleCount = boxes.length;
+    return boxes;
+}
+
+function resolveRoverClearPosition(x, z, allowDockZone) {
+    // Keep within room interior bounds
+    let rx = Math.max(-4.35, Math.min(4.35, x));
+    let rz = Math.max(-3.10, Math.min(3.10, z));
+    if (allowDockZone && Math.hypot(rx - ROVER_DOCK_POS.x, rz - ROVER_DOCK_POS.z) < 0.95) {
+        return { x: rx, z: rz };
+    }
+    const obs = collectRoverObstacles();
+    for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < obs.length; i++) {
+            const b = obs[i];
+            if (rx > b.minX && rx < b.maxX && rz > b.minZ && rz < b.maxZ) {
+                const dLeft  = rx - b.minX;
+                const dRight = b.maxX - rx;
+                const dFront = rz - b.minZ;
+                const dBack  = b.maxZ - rz;
+                const m = Math.min(dLeft, dRight, dFront, dBack);
+                if (m === dLeft) rx = b.minX - 0.01;
+                else if (m === dRight) rx = b.maxX + 0.01;
+                else if (m === dFront) rz = b.minZ - 0.01;
+                else rz = b.maxZ + 0.01;
+            }
+        }
+    }
+    return { x: rx, z: rz };
+}
 let intruderAlertActive = false, intruderAlertReason = '';
 let alertStrobeRed = null, alertStrobeAmber = null;
 const ROVER_DOCK_POS = { x: -0.95, z: -2.62 };
@@ -3893,7 +4057,8 @@ function updateRover(t, dt) {
                 while (dYaw < -Math.PI) { dYaw += Math.PI * 2; }
                 roverYaw += Math.max(-2.6 * dt, Math.min(2.6 * dt, dYaw));
             }
-            roverGroup.position.set(targetX, 0, targetZ);
+            const safeRet = resolveRoverClearPosition(targetX, targetZ, true);
+            roverGroup.position.set(safeRet.x, 0, safeRet.z);
         } else if (roverUndocking) {
             // Drive smoothly back out from under the desk to the open patrol loop
             const dx = ROVER_EXIT_POS.x - targetX;
@@ -3912,7 +4077,8 @@ function updateRover(t, dt) {
                 while (dYaw > Math.PI) { dYaw -= Math.PI * 2; }
                 while (dYaw < -Math.PI) { dYaw += Math.PI * 2; }
                 roverYaw += Math.max(-2.6 * dt, Math.min(2.6 * dt, dYaw));
-                roverGroup.position.set(targetX, 0, targetZ);
+                const safeUndock = resolveRoverClearPosition(targetX, targetZ, true);
+                roverGroup.position.set(safeUndock.x, 0, safeUndock.z);
             }
         } else if (!roverDocked && !roverCharging) {
             const here = roverAt(roverDist);
@@ -13468,25 +13634,35 @@ window.roverCommand = function (cmd) {
     } catch (_) {}
     return window.getRoverTelemetry();
 };
-/* Safe, isolated Flying Security Drone Offensive Command API */
-window.droneCommand = function (cmd) {
+/* Safe, non-offensive Flying Security Drone Recon & Telemetry API */
+window.getDroneTelemetry = function () {
     try {
         const now = (typeof clock !== 'undefined' && clock) ? clock.getElapsedTime() : 0;
-        if (cmd === 'orbitalLaser') {
-            droneLaserAt = now;
-            if (typeof runDroneScan === 'function') runDroneScan();
-        } else if (cmd === 'missileSalvo') {
-            if (droneMissiles && droneMissiles.length) {
-                droneMissiles.forEach(function (mm) { mm.active = true; mm.born = now; });
-            }
-        } else if (cmd === 'stunArcs') {
-            droneStunAt = now;
-        } else if (cmd === 'intruderAlert') {
+        const pos = (typeof droneGroup !== 'undefined' && droneGroup) ? droneGroup.position : { x: 0, y: 2.5, z: 0 };
+        const sector = pos.x < -1.2 ? 'WEST_DESK_WING' : (pos.x > 1.2 ? 'EAST_LOUNGE_WING' : 'CENTER_HABITAT');
+        return {
+            altitudeM: Number((pos.y || 2.5).toFixed(2)),
+            x: Number((pos.x || 0).toFixed(2)),
+            z: Number((pos.z || 0).toFixed(2)),
+            sector: sector,
+            uptimeSec: Math.round(now),
+            signalDbm: -42 - Math.round(Math.abs(Math.sin(now * 0.4)) * 6),
+            battery: Math.max(72, 98 - (Math.floor(now / 90) % 24)),
+            obstaclesMapped: roverObstacleCount || collectRoverObstacles().length
+        };
+    } catch (_) {
+        return { altitudeM: 2.5, x: 0, z: 0, sector: 'CENTER_HABITAT', uptimeSec: 0, signalDbm: -44, battery: 96, obstaclesMapped: 0 };
+    }
+};
+window.droneCommand = function (cmd) {
+    try {
+        if (cmd === 'intruderAlert') {
             window.setIntruderAlert(true, 'Manual Drone Security Alert');
         } else if (cmd === 'standDown') {
             window.setIntruderAlert(false, '');
         }
     } catch (_) {}
+    return window.getDroneTelemetry();
 };
 
 /* RGB control: setCrib3DRGB({ mode:'cycle'|'wave'|'static'|'off', brightness:0..1.5, hue:0..1 }) */

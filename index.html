@@ -2102,8 +2102,9 @@
                     <button type="button" class="cc-rover-btn" onclick="sendRoverCommand('pingRadar')">PING RADAR</button>
                     <button type="button" class="cc-rover-btn cc-rover-btn--amber" onclick="sendRoverCommand('flashHeadlights')">FLASH HEADLIGHTS</button>
                     <button type="button" class="cc-rover-btn cc-rover-btn--slate" onclick="sendRoverCommand('togglePatrol')">RESUME PATROL</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--danger" onclick="sendRoverCommand('plasmaBurst')">PLASMA BURST</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--violet" onclick="sendRoverCommand('empShockwave')">EMP SHOCKWAVE</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--lime" onclick="sendRoverCommand('logSweepToOS')">LOG SWEEP TO CRITTEROS</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--violet" onclick="sendRoverCommand('pingDiagnosticsToOS')">PING HEALTH REPORT</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--slate" onclick="sendRoverCommand('openCritterOS')" style="grid-column: span 2;">OPEN CRITTEROS DESKTOP</button>
                     <button id="roverBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert" onclick="toggleIntruderAlert('Rover Console')" style="grid-column: span 2;">INTRUDER ALERT</button>
                 </div>
                 <p id="roverCommandLog" class="cc-rover-log" aria-live="polite"></p>
@@ -2112,32 +2113,33 @@
         </div>
     </div>
 
-    <!-- Flying Security Drone Command & Aerial Attacks Modal -->
+    <!-- Flying Security Drone Command & Aerial Recon Modal -->
     <div id="droneCommandModal" class="cc-rover-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ccDroneTitle">
         <div class="cc-rover-panel cc-drone-panel">
             <div class="cc-rover-head cc-drone-head">
-                <h2 id="ccDroneTitle" class="cc-rover-title cc-drone-title">DRONE_COMMAND // AIR SUPPORT</h2>
+                <h2 id="ccDroneTitle" class="cc-rover-title cc-drone-title">DRONE_COMMAND // AERIAL RECON</h2>
                 <button type="button" class="cc-rover-close" onclick="closeDroneCommand()" aria-label="Close Drone Command">&times;</button>
             </div>
             <div class="cc-rover-body">
                 <div class="cc-rover-grid">
-                    <button type="button" class="cc-rover-btn cc-rover-btn--danger" onclick="sendDroneCommand('orbitalLaser')">ORBITAL LASER SWEEP</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--amber" onclick="sendDroneCommand('missileSalvo')">MICRO-MISSILE SALVO</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--violet" onclick="sendDroneCommand('stunArcs')" style="grid-column: span 2;">AIR-STRIKE STUN ARCS</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--lime" onclick="sendDroneCommand('pingTelemetry')">PING TELEMETRY TO OS</button>
+                    <button type="button" class="cc-rover-btn" onclick="sendDroneCommand('logSweep')">LOG PERIMETER SWEEP</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--amber" onclick="sendDroneCommand('roomInventory')">SNAPSHOT ROOM INVENTORY</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--slate" onclick="sendDroneCommand('openCritterOS')">OPEN CRITTEROS</button>
                     <button id="droneBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert" onclick="toggleIntruderAlert('Air Drone Console')" style="grid-column: span 2;">INTRUDER ALERT</button>
                 </div>
                 <p id="droneCommandLog" class="cc-rover-log" aria-live="polite"></p>
-                <p class="cc-rover-note">Simulated aerial strike FX — distinct from the land rover's Plasma Burst &amp; EMP Shockwave.</p>
+                <p class="cc-rover-note">Aerial recon &amp; telemetry uplink — pings sweep logs directly to files on your CritterOS Desktop.</p>
             </div>
         </div>
     </div>
 
-    <script defer src="crib.js?v=b876fd97fb9f"></script>
+    <script defer src="crib.js?v=a82125acccb0"></script>
     <script defer src="arcade.js?v=secfix2029"></script>
-    <script defer src="pcos.js?v=7829f218e7f2"></script>
+    <script defer src="pcos.js?v=dc183e3cf312"></script>
     <script defer src="lounge.js?v=c1a2d1cada21"></script>
     <script type="module" src="attract3d.js?v=11e246ced4"></script>
-    <script type="module" src="crib3d.js?v=2fe33072a493"></script>
+    <script type="module" src="crib3d.js?v=788a0c9b182f"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };

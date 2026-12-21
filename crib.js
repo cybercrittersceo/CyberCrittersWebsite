@@ -5608,12 +5608,51 @@
         } else if (cmd === 'flashHeadlights') {
             if (typeof playSfx === 'function') playSfx('coin');
             setRoverLog('Front cyan headlights flashing!');
-        } else if (cmd === 'plasmaBurst') {
+        } else if (cmd === 'logSweepToOS') {
             if (typeof playSfx === 'function') playSfx('powerup');
-            setRoverLog('Plasma Turret Burst fired! 3 amber bolts away.');
-        } else if (cmd === 'empShockwave') {
-            if (typeof playSfx === 'function') playSfx('hit');
-            setRoverLog('EMP Floor Shockwave deployed across the room!');
+            const t = tel || { battery: 92, mode: 'PATROLLING', heading: 0, progressPct: 0 };
+            const dTel = (typeof window.getDroneTelemetry === 'function') ? window.getDroneTelemetry() : { obstaclesMapped: 0 };
+            const stamp = new Date().toLocaleString();
+            const entry = [
+                '=== CYBER-ROVER FLOOR SWEEP [' + stamp + '] ===',
+                'Drive Mode      : ' + t.mode,
+                'Battery         : ' + t.battery + '%',
+                'Heading         : ' + t.heading + ' deg',
+                '3D Models Guard : ' + (dTel.obstaclesMapped || 'Active') + ' floor obstacles avoided (0 overlaps)',
+                'Perimeter Status: CLEAR — no unauthorized floor anomalies detected.'
+            ].join('\n');
+            if (typeof window.critterOSWriteDesktopFile === 'function') {
+                window.critterOSWriteDesktopFile('Rover-Sweeps.txt', entry, { append: true }).then(function (r) {
+                    setRoverLog(r && r.ok ? 'Sweep pinged to CritterOS Desktop -> Rover-Sweeps.txt' : 'Could not write Rover-Sweeps.txt');
+                });
+            } else {
+                setRoverLog('Sweep recorded locally (CritterOS offline).');
+            }
+        } else if (cmd === 'pingDiagnosticsToOS') {
+            if (typeof playSfx === 'function') playSfx('coin');
+            const t = tel || { battery: 92, mode: 'PATROLLING', heading: 0 };
+            const stamp = new Date().toLocaleString();
+            const report = [
+                'CYBER-ROVER DIAGNOSTICS SNAPSHOT',
+                'Timestamp   : ' + stamp,
+                'Battery     : ' + t.battery + '% (' + (t.battery > 25 ? 'HEALTHY' : 'LOW — AUTO-DOCK ARMED') + ')',
+                'Drive State : ' + t.mode,
+                'Heading     : ' + t.heading + ' deg',
+                'LiDAR Dome  : NOMINAL (360-deg obstacle avoidance active)',
+                'Headlights  : ' + (t.headlights === false ? 'OFF' : 'ON'),
+                'Dock Link   : READY (under-desk station)'
+            ].join('\n');
+            if (typeof window.critterOSWriteDesktopFile === 'function') {
+                window.critterOSWriteDesktopFile('Rover-Diagnostics.txt', report, { append: false }).then(function (r) {
+                    setRoverLog(r && r.ok ? 'Diagnostics saved to CritterOS Desktop -> Rover-Diagnostics.txt' : 'Could not write Rover-Diagnostics.txt');
+                });
+            } else {
+                setRoverLog('Diagnostics captured (CritterOS offline).');
+            }
+        } else if (cmd === 'openCritterOS') {
+            if (typeof playSfx === 'function') playSfx('click');
+            closeRoverCommand();
+            if (typeof window.openCyberPC === 'function') window.openCyberPC();
         } else if (cmd === 'returnDock') {
             if (typeof playSfx === 'function') playSfx('click');
             setRoverLog('Returning to dock to recharge battery.');
@@ -5640,7 +5679,7 @@
 
 
 // =========================================================================
-// FLYING SECURITY DRONE — Air-Support Offensive Command Modal
+// FLYING SECURITY DRONE — Aerial Recon & CritterOS Telemetry Uplink
 // =========================================================================
 (function () {
     function setDroneLog(msg) {
@@ -5650,7 +5689,7 @@
     function openDroneCommand() {
         const modal = document.getElementById('droneCommandModal');
         if (!modal) return;
-        setDroneLog('Air-support uplink active. Choose an aerial strike!');
+        setDroneLog('Recon uplink active. Ping sweeps or telemetry straight to CritterOS Desktop.');
         modal.classList.remove('hidden');
         const closeBtn = modal.querySelector('.cc-rover-close');
         if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
@@ -5660,16 +5699,70 @@
         if (modal) modal.classList.add('hidden');
     }
     function sendDroneCommand(cmd) {
-        if (typeof window.droneCommand === 'function') window.droneCommand(cmd);
-        if (cmd === 'orbitalLaser') {
+        const dTel = (typeof window.getDroneTelemetry === 'function')
+            ? window.getDroneTelemetry()
+            : { altitudeM: 2.5, x: 0, z: 0, sector: 'CENTER_HABITAT', uptimeSec: 0, signalDbm: -44, battery: 96, obstaclesMapped: 0 };
+        const stamp = new Date().toLocaleString();
+
+        if (cmd === 'pingTelemetry') {
             if (typeof playSfx === 'function') playSfx('powerup');
-            setDroneLog('Orbital Laser Sweep firing across the floor!');
-        } else if (cmd === 'missileSalvo') {
-            if (typeof playSfx === 'function') playSfx('hit');
-            setDroneLog('Micro-Missile Salvo launched from wing pods!');
-        } else if (cmd === 'stunArcs') {
+            const txt = [
+                'FLYING DRONE TELEMETRY PING',
+                'Timestamp : ' + stamp,
+                'Sector    : ' + dTel.sector,
+                'Position  : X=' + dTel.x + 'm, Y=' + dTel.altitudeM + 'm, Z=' + dTel.z + 'm',
+                'Battery   : ' + dTel.battery + '%',
+                'RF Signal : ' + dTel.signalDbm + ' dBm (Encrypted Link)',
+                'Uptime    : ' + dTel.uptimeSec + 's'
+            ].join('\n');
+            if (typeof window.critterOSWriteDesktopFile === 'function') {
+                window.critterOSWriteDesktopFile('Drone-Telemetry.txt', txt, { append: false }).then(function (r) {
+                    setDroneLog(r && r.ok ? 'Telemetry pinged to CritterOS Desktop -> Drone-Telemetry.txt' : 'Could not write Drone-Telemetry.txt');
+                });
+            } else {
+                setDroneLog('Telemetry pinged: ' + dTel.sector + ' (' + dTel.battery + '% bat, ' + dTel.signalDbm + ' dBm).');
+            }
+        } else if (cmd === 'logSweep') {
             if (typeof playSfx === 'function') playSfx('coin');
-            setDroneLog('Air-Strike Stun Arcs locked onto target reticle!');
+            const alertOn = (typeof window.getIntruderAlertState === 'function' && window.getIntruderAlertState().active);
+            const entry = [
+                '=== AERIAL PERIMETER SWEEP [' + stamp + '] ===',
+                'Active Sector  : ' + dTel.sector + ' (Alt ' + dTel.altitudeM + 'm)',
+                'RF Noise Floor : ' + dTel.signalDbm + ' dBm (Clean)',
+                'Floor Obstacles: ' + dTel.obstaclesMapped + ' 3D models mapped & synced with Rover',
+                'Intruder Alert : ' + (alertOn ? 'ACTIVE — MONITORING' : 'NOMINAL — ALL CLEAR')
+            ].join('\n');
+            if (typeof window.critterOSWriteDesktopFile === 'function') {
+                window.critterOSWriteDesktopFile('Drone-Sweeps.txt', entry, { append: true }).then(function (r) {
+                    setDroneLog(r && r.ok ? 'Sweep logged to CritterOS Desktop -> Drone-Sweeps.txt' : 'Could not write Drone-Sweeps.txt');
+                });
+            } else {
+                setDroneLog('Perimeter sweep complete: ' + dTel.sector + ' — ALL CLEAR.');
+            }
+        } else if (cmd === 'roomInventory') {
+            if (typeof playSfx === 'function') playSfx('click');
+            const rTel = (typeof window.getRoverTelemetry === 'function') ? window.getRoverTelemetry() : { battery: 92, mode: 'PATROLLING', heading: 0 };
+            const critterLabel = (document.getElementById('roomCritterLabel') && document.getElementById('roomCritterLabel').textContent) || 'IGGY-BYTE';
+            const inv = [
+                'CYBERCRITTERS DIGITAL CRIB — LIVE SYSTEM INVENTORY',
+                'Snapshot Time  : ' + stamp,
+                'Active Critter : ' + critterLabel,
+                'Air Drone      : ' + dTel.sector + ' | Bat ' + dTel.battery + '% | ' + dTel.signalDbm + ' dBm',
+                'Floor Rover    : ' + rTel.mode + ' | Bat ' + rTel.battery + '% | Hdg ' + rTel.heading + ' deg',
+                '3D Models Safe : ' + dTel.obstaclesMapped + ' floor footprints registered',
+                'Desk Monitor   : CyberCritters Paw Logo / CritterOS Ready'
+            ].join('\n');
+            if (typeof window.critterOSWriteDesktopFile === 'function') {
+                window.critterOSWriteDesktopFile('Crib-Inventory.txt', inv, { append: false }).then(function (r) {
+                    setDroneLog(r && r.ok ? 'Inventory saved to CritterOS Desktop -> Crib-Inventory.txt' : 'Could not write Crib-Inventory.txt');
+                });
+            } else {
+                setDroneLog('Room inventory snapshot captured.');
+            }
+        } else if (cmd === 'openCritterOS') {
+            if (typeof playSfx === 'function') playSfx('click');
+            closeDroneCommand();
+            if (typeof window.openCyberPC === 'function') window.openCyberPC();
         }
     }
     window.openDroneCommand = openDroneCommand;

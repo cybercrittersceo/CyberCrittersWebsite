@@ -3672,4 +3672,48 @@ window.openCyberPC = function () {
     });
 };
 window.closeCyberPC = shutdown;
+
+/* Allow room devices (Drone, Rover, Security Console) to ping telemetry & sweep
+   reports directly into files on the CritterOS Desktop — works even before
+   CritterOS is booted, and refreshes live if the desktop is already open. */
+window.critterOSWriteDesktopFile = async function (filename, content, opts) {
+    try {
+        const options = opts || {};
+        const cleanName = String(filename || 'Device-Log.txt')
+            .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')
+            .trim()
+            .slice(0, 64) || 'Device-Log.txt';
+        const text = String(content || '').slice(0, 24000);
+        if (!VFS.nodes || VFS.nodes.size === 0) {
+            await VFS.open();
+        }
+        const existing = VFS.children('desktop', false).find(
+            n => n.kind === 'note' && String(n.name || '').toLowerCase() === cleanName.toLowerCase()
+        );
+        let node;
+        if (existing) {
+            const nextBody = options.append && existing.body
+                ? (existing.body + '\n\n' + text).slice(-24000)
+                : text;
+            existing.body = nextBody;
+            existing.updatedAt = Date.now();
+            VFS.persist(existing);
+            node = existing;
+        } else {
+            node = VFS.create('desktop', cleanName, 'note', {
+                body: text,
+                origin: 'user'
+            });
+        }
+        if (typeof Desktop !== 'undefined' && Desktop && typeof Desktop.render === 'function' && root) {
+            try { Desktop.render(); } catch (_) {}
+        }
+        if (typeof toast === 'function' && root) {
+            try { toast('Saved to Desktop: ' + node.name); } catch (_) {}
+        }
+        return { ok: true, id: node.id, name: node.name };
+    } catch (err) {
+        return { ok: false, error: (err && err.message) || 'Could not write desktop file.' };
+    }
+};
 })();
