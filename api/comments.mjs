@@ -17,10 +17,13 @@ const BLOCKED_MODERATION_CATEGORIES = [
 const LOCAL_SPAM_PATTERN = /\b(?:buy\s+now|click\s+here|free\s+(?:bitcoin|crypto|gift\s+cards?)|earn\s+money\s+fast|casino\s+bonus|guaranteed\s+returns)\b/i;
 const COMMENT_MAX_LENGTH = 1500;
 const COMMENT_MAX_BODY_SIZE = 72000;
+const MAX_RAW_REQUEST_BYTES = 100000;
 const COMMENT_RATE_WINDOW_MS = 20000;
+const ARTICLE_ID_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;
 const MEDIA_HOSTS = /^(?:upload\.wikimedia\.org|fonts\.gstatic\.com|(?:media\d*|i)\.giphy\.com|(?:static\d*|media|cdn)\.klipy\.com|(?:media\d*|c)\.tenor\.com|images\.unsplash\.com|i\.imgur\.com|(?:www\.)?cybercritters\.net)$/i;
 
 let firebaseApp;
+const inFlightByUid = new Set();
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -118,6 +121,7 @@ function moderationContent(author, body) {
 
 async function moderateComment(author, body, options) {
   const settings = options || {};
+  const validatedInput = moderationContent(author, body);
   const apiKey = settings.apiKey ?? process.env.OPENAI_API_KEY;
   if (!apiKey) {
     const text = [author, String(body).replace(/\[(?:gif|img|pic):[^\]]+\]/gi, " ")]
@@ -134,7 +138,7 @@ async function moderateComment(author, body, options) {
     },
     body: JSON.stringify({
       model: MODERATION_MODEL,
-      input: moderationContent(author, body)
+      input: validatedInput
     }),
     signal: AbortSignal.timeout(10000)
   });
@@ -168,8 +172,7 @@ function validateId(value) {
 function validateCreate(payload) {
   if (!validateId(payload.id)
     || typeof payload.articleId !== "string"
-    || !payload.articleId.trim()
-    || payload.articleId.length > 100
+    || !ARTICLE_ID_PATTERN.test(payload.articleId.trim())
     || typeof payload.author !== "string"
     || !payload.author.trim()
     || payload.author.length > 60
@@ -223,6 +226,7 @@ function sendJson(res, status, body) {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("Content-Security-Policy", "default-src 'none'");
   res.end(JSON.stringify(body));
@@ -231,15 +235,23 @@ function sendJson(res, status, body) {
 function requestBody(req) {
   if (req.body && typeof req.body === "object") { return req.body; }
   if (typeof req.body === "string") {
+    if (Buffer.byteLength(req.body, "utf8") > MAX_RAW_REQUEST_BYTES) {
+      return { __tooLarge: true };
+    }
     try { return JSON.parse(req.body); } catch (error) { return null; }
   }
   return null;
 }
 
 function hasSameOrigin(req) {
-  const origin = req.headers && req.headers.origin;
+  const headers = (req && req.headers) || {};
+  const fetchSite = String(headers["sec-fetch-site"] || "").toLowerCase().trim();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return false;
+  }
+  const origin = headers.origin;
   if (!origin) { return true; }
-  const rawHost = req.headers["x-forwarded-host"] || req.headers.host || "";
+  const rawHost = headers["x-forwarded-host"] || headers.host || "";
   const forwardedHost = String(rawHost).split(",")[0].trim();
   try { return new URL(origin).host.toLowerCase() === forwardedHost.toLowerCase(); }
   catch (error) { return false; }
@@ -257,24 +269,34 @@ function moderatorRef(db, uid) {
 
 async function createComment(db, uid, payload, now, moderate) {
   validateCreate(payload);
+  moderationContent(payload.author, payload.body);
   if (isObviousSpam(payload.body)) {
     throw new RequestError(422, "That comment looks like repetitive or link-heavy spam. Please revise it.");
   }
-  const rateRef = db.collection("commentRateLimits").doc(uid);
-  const timestamp = now();
-  const rateSnapshot = await rateRef.get();
-  const rate = rateSnapshot.exists ? rateSnapshot.data() : {};
-  if (timestamp - Number(rate.lastModerationAtMs || 0) < COMMENT_RATE_WINDOW_MS) {
+  if (inFlightByUid.has(uid)) {
     throw new RequestError(429, "Please wait a moment before posting another comment.");
   }
+  inFlightByUid.add(uid);
+  try {
+    const rateRef = db.collection("commentRateLimits").doc(uid);
+    const timestamp = now();
+    const rateSnapshot = await rateRef.get();
+    const rate = rateSnapshot.exists ? rateSnapshot.data() : {};
+    if (timestamp - Number(rate.lastModerationAtMs || 0) < COMMENT_RATE_WINDOW_MS) {
+      throw new RequestError(429, "Please wait a moment before posting another comment.");
+    }
+    const digest = fingerprint(payload.body);
+    const preRecent = Array.isArray(rate.recentHashes) ? rate.recentHashes : [];
+    if (preRecent.indexOf(digest) !== -1) {
+      throw new RequestError(409, "That comment is too similar to one you recently posted.");
+    }
 
-  const checked = await moderate(payload.author, payload.body);
-  if (!checked || checked.allowed !== true) {
-    throw new RequestError(422, "This comment did not pass automated moderation. Please revise it and try again.");
-  }
+    const checked = await moderate(payload.author, payload.body);
+    if (!checked || checked.allowed !== true) {
+      throw new RequestError(422, "This comment did not pass automated moderation. Please revise it and try again.");
+    }
 
-  const commentRef = db.collection("comments").doc(payload.id);
-  const digest = fingerprint(payload.body);
+    const commentRef = db.collection("comments").doc(payload.id);
   await db.runTransaction(async function (transaction) {
     const rateSnapshot = await transaction.get(rateRef);
     const rate = rateSnapshot.exists ? rateSnapshot.data() : {};
@@ -286,7 +308,7 @@ async function createComment(db, uid, payload, now, moderate) {
       throw new RequestError(409, "That comment is too similar to one you recently posted.");
     }
     transaction.create(commentRef, {
-      articleId: payload.articleId,
+      articleId: payload.articleId.trim(),
       author: payload.author.trim(),
       authorKey: uid,
       body: payload.body,
@@ -297,28 +319,37 @@ async function createComment(db, uid, payload, now, moderate) {
       recentHashes: [digest].concat(recentHashes).slice(0, 10)
     });
   });
+  } finally {
+    inFlightByUid.delete(uid);
+  }
 }
 
 async function updateComment(db, uid, payload, moderate, now) {
   if (!validateId(payload.id) || !validCommentBody(payload.body)) {
     throw new RequestError(400, "The edited comment is incomplete or too long.");
   }
-  const rateRef = db.collection("commentRateLimits").doc(uid);
-  const timestamp = now();
-  const preRateSnap = await rateRef.get();
-  const preRate = preRateSnap.exists ? preRateSnap.data() : {};
-  if (timestamp - Number(preRate.lastModerationAtMs || 0) < COMMENT_RATE_WINDOW_MS) {
+  if (inFlightByUid.has(uid)) {
     throw new RequestError(429, "Please wait a moment before editing another comment.");
   }
-  const commentRef = db.collection("comments").doc(payload.id);
-  const existing = await commentRef.get();
-  if (!existing.exists) { throw new RequestError(404, "That comment no longer exists."); }
-  const comment = existing.data();
-  if (comment.authorKey !== uid) { throw new RequestError(403, "You can only edit your own comments."); }
-  if (isObviousSpam(payload.body)) {
-    throw new RequestError(422, "That edit looks like repetitive or link-heavy spam. Please revise it.");
-  }
-  const checked = await moderate(comment.author, payload.body);
+  inFlightByUid.add(uid);
+  try {
+    const rateRef = db.collection("commentRateLimits").doc(uid);
+    const timestamp = now();
+    const preRateSnap = await rateRef.get();
+    const preRate = preRateSnap.exists ? preRateSnap.data() : {};
+    if (timestamp - Number(preRate.lastModerationAtMs || 0) < COMMENT_RATE_WINDOW_MS) {
+      throw new RequestError(429, "Please wait a moment before editing another comment.");
+    }
+    const commentRef = db.collection("comments").doc(payload.id);
+    const existing = await commentRef.get();
+    if (!existing.exists) { throw new RequestError(404, "That comment no longer exists."); }
+    const comment = existing.data();
+    if (comment.authorKey !== uid) { throw new RequestError(403, "You can only edit your own comments."); }
+    moderationContent(comment.author, payload.body);
+    if (isObviousSpam(payload.body)) {
+      throw new RequestError(422, "That edit looks like repetitive or link-heavy spam. Please revise it.");
+    }
+    const checked = await moderate(comment.author, payload.body);
   if (!checked || checked.allowed !== true) {
     throw new RequestError(422, "This edit did not pass automated moderation. Please revise it and try again.");
   }
@@ -340,6 +371,9 @@ async function updateComment(db, uid, payload, moderate, now) {
       recentHashes: Array.isArray(rate.recentHashes) ? rate.recentHashes : []
     });
   });
+  } finally {
+    inFlightByUid.delete(uid);
+  }
 }
 
 async function deleteComment(db, uid, payload) {
@@ -372,6 +406,10 @@ function createCommentHandler(dependencies) {
       return;
     }
     const payload = requestBody(req);
+    if (payload && payload.__tooLarge) {
+      sendJson(res, 413, { error: "The comment payload exceeds the maximum allowed size." });
+      return;
+    }
     if (!payload || typeof payload.action !== "string") {
       sendJson(res, 400, { error: "The comment request is invalid." });
       return;

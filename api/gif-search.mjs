@@ -380,7 +380,37 @@ const UNSAFE_TITLE_PATTERN = /\b(fuck|shit|bitch|cunt|cock|dick|pussy|porn|nsfw|
 // zero untrusted tracking domains can leak visitor IPs).
 const TRUSTED_MEDIA_HOST_PATTERN = /^(?:upload\.wikimedia\.org|fonts\.gstatic\.com|(?:media\d*|i)\.giphy\.com|(?:static\d*|media|cdn)\.klipy\.com|(?:media\d*|c)\.tenor\.com|images\.unsplash\.com|i\.imgur\.com|(?:www\.)?cybercritters\.net)$/i;
 
-const ALLOWED_BROWSER_ORIGIN_PATTERN = /^https:\/\/(?:(?:www\.)?cybercritters\.net|[a-z0-9-]+\.vercel\.app)$|^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i;
+const ALLOWED_BROWSER_ORIGIN_PATTERN = /^https:\/\/(?:www\.)?cybercritters\.net$|^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i;
+const RATE_LIMIT_WINDOW_MS = 60000;
+const RATE_LIMIT_MAX_REQUESTS = 60;
+const gifRateStore = new Map();
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  if (ALLOWED_BROWSER_ORIGIN_PATTERN.test(origin)) return true;
+  const extra = String(process.env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return extra.includes(origin.toLowerCase());
+}
+
+function checkGifRateLimit(request) {
+  const now = Date.now();
+  const xff = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "anon";
+  const key = xff.split(",")[0].trim() || "anon";
+  if (gifRateStore.size > 2000) gifRateStore.clear();
+  const entry = gifRateStore.get(key);
+  if (!entry || now >= entry.resetAt) {
+    gifRateStore.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  entry.count += 1;
+  if (entry.count > RATE_LIMIT_MAX_REQUESTS) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
 
 function isSafeHttpsUrl(raw) {
   if (typeof raw !== "string") return false;
@@ -553,8 +583,9 @@ async function searchOpenverse(query, limit) {
 }
 
 export async function GET(request) {
+  const fetchSite = (request.headers.get("sec-fetch-site") || "").trim().toLowerCase();
   const origin = (request.headers.get("origin") || "").trim();
-  if (origin && !ALLOWED_BROWSER_ORIGIN_PATTERN.test(origin)) {
+  if ((fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") || (origin && !isAllowedOrigin(origin))) {
     return new Response(JSON.stringify({ error: "Forbidden origin" }), {
       status: 403,
       headers: {
@@ -562,7 +593,24 @@ export async function GET(request) {
         "Cache-Control": "no-store",
         "Content-Security-Policy": "default-src 'none'",
         "Referrer-Policy": "no-referrer",
-        "X-Content-Type-Options": "nosniff"
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY"
+      }
+    });
+  }
+
+  const rate = checkGifRateLimit(request);
+  if (!rate.allowed) {
+    return new Response(JSON.stringify({ error: "Rate limit exceeded. Try again shortly." }), {
+      status: 429,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Retry-After": String(rate.retryAfterSec),
+        "Content-Security-Policy": "default-src 'none'",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY"
       }
     });
   }
@@ -630,7 +678,8 @@ export async function GET(request) {
         "Content-Security-Policy": "default-src 'none'",
         "Referrer-Policy": "no-referrer",
         "Vary": "Origin",
-        "X-Content-Type-Options": "nosniff"
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY"
       }
     }
   );
@@ -645,7 +694,8 @@ function methodNotAllowed() {
       "Cache-Control": "no-store",
       "Content-Security-Policy": "default-src 'none'",
       "Referrer-Policy": "no-referrer",
-      "X-Content-Type-Options": "nosniff"
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY"
     }
   });
 }
