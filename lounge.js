@@ -2366,12 +2366,12 @@ const CyberNewsGlobe = {
         cv.width = 480; cv.height = 148;
         cv.className = 'w-full rounded border-2 border-[#00f3ff] bg-[#040c18] block';
         this.cv = cv; this.ctx = cv.getContext('2d');
-        const arenaWrap = el('div', 'relative w-full');
+        const arenaWrap = el('div', 'smash-arena-wrap');
         arenaWrap.appendChild(cv);
-        const startOv = el('div', 'absolute inset-0 flex flex-col items-center justify-center gap-2.5 rounded bg-[#050816]/72 border-2 border-[#00f3ff]/80 backdrop-blur-[1px] z-10 p-3 text-center');
-        const startTitle = el('div', 'font-pixel text-[14px] sm:text-[16px] text-[#00f3ff]', 'CRITTER SMASH MELEE');
-        const startMeta = el('div', 'font-silk text-[10px] text-[#facc15]', '');
-        const startBtn = el('button', 'y2k-btn px-5 py-2 rounded font-pixel text-[11px] bg-[#00f3ff]/20 border-2 border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black shadow-[0_0_16px_rgba(57,255,20,0.45)] cursor-pointer', '▶ START MATCH');
+        const startOv = el('div', 'absolute inset-0 flex flex-col items-center justify-center gap-3 rounded bg-[#050816]/68 border-2 border-[#00f3ff]/80 backdrop-blur-[1px] z-10 p-3 text-center');
+        const startTitle = el('div', 'font-pixel text-[14px] sm:text-[18px] text-[#00f3ff] tracking-wide', 'CRITTER SMASH MELEE');
+        const startMeta = el('div', 'font-silk text-[10px] sm:text-[11px] text-[#facc15]', '');
+        const startBtn = el('button', 'y2k-btn smash-start-pulse px-6 py-2.5 rounded font-pixel text-[12px] sm:text-[13px] bg-[#39ff14]/20 border-2 border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black cursor-pointer', '▶ START BATTLE');
         startBtn.setAttribute('data-smash-start', '');
         startBtn.addEventListener('click', () => this.startMatch());
         const startHint = el('div', 'font-pixel text-[7px] text-cyan-200/80', 'Pick fighter, stage & difficulty above — or press ENTER / SPACE');
@@ -3076,6 +3076,8 @@ const CritterSmash = {
     orbTimer: 6.0, itemTimer: 3.8, coreTimer: 16.0,
     envTimer: 5.2, envActive: 0, envDir: 1, movPlatX: 240, vaultLaserY: 160,
     ultBanner: '', ultBannerCol: '#facc15', ultBannerTimer: 0, ultFlash: 0,
+    ultVfxType: '', ultVfxTimer: 0, ultVfxX: 240, ultVfxY: 160, ultVfxFace: 1, ultVfxCol: '#facc15',
+    fsBound: false, VW: 480, VH: 285,
     winner: null, hitstop: 0, shake: 0, combo: 0, comboTimer: 0,
     hudEl: null, msgEl: null, touchPadEl: null, keyDownFn: null, keyUpFn: null,
     audioCtx: null,
@@ -3110,29 +3112,94 @@ const CritterSmash = {
         return '#e2e8f0';
     },
 
+    syncFullscreenUI() {
+        const win = document.getElementById(this.id);
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+        const inFs = !!(win && fsEl === win);
+        if (win) {
+            const maxBtn = win.querySelector('[data-smash-max]');
+            if (maxBtn) {
+                maxBtn.textContent = this.isMax ? '❐' : '□';
+                maxBtn.title = this.isMax ? 'Restore window' : 'Maximize';
+                maxBtn.setAttribute('aria-pressed', String(this.isMax));
+            }
+            const fsBtn = win.querySelector('[data-smash-fs]');
+            if (fsBtn) {
+                fsBtn.textContent = inFs ? '❐' : '⛶';
+                fsBtn.title = inFs ? 'Exit full screen' : 'Full screen';
+                fsBtn.setAttribute('aria-pressed', String(inFs));
+            }
+        }
+    },
+
+    bindFullscreenListener() {
+        if (this.fsBound || typeof document === 'undefined' || !document.addEventListener) return;
+        this.fsBound = true;
+        const onFs = () => {
+            const win = document.getElementById(this.id);
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+            if (!fsEl && win && win.classList.contains('is-max') && this.isMax) {
+                // Keep maximized state cleared cleanly when exiting browser fullscreen via Esc
+                this.isMax = false;
+                win.classList.remove('is-max');
+            }
+            this.syncFullscreenUI();
+        };
+        document.addEventListener('fullscreenchange', onFs);
+        document.addEventListener('webkitfullscreenchange', onFs);
+    },
+
     toggleMaximize() {
         const win = document.getElementById(this.id);
         if (!win) return;
         this.isMax = !this.isMax;
         win.classList.toggle('is-max', this.isMax);
-        const maxBtn = win.querySelector('[data-smash-max]');
-        if (maxBtn) {
-            maxBtn.textContent = this.isMax ? '❐' : '□';
-            maxBtn.title = this.isMax ? 'Restore window' : 'Maximize';
-            maxBtn.setAttribute('aria-pressed', String(this.isMax));
-        }
+        this.syncFullscreenUI();
     },
 
     toggleFullscreen() {
         const win = document.getElementById(this.id);
         if (!win) return;
-        if (document.fullscreenElement === win) {
-            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
-        } else if (win.requestFullscreen) {
-            if (!this.isMax) this.toggleMaximize();
-            win.requestFullscreen().catch(() => {});
+        this.bindFullscreenListener();
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+        if (fsEl === win) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+            this.isMax = false;
+            win.classList.remove('is-max');
+            this.syncFullscreenUI();
+        } else if (win.requestFullscreen || win.webkitRequestFullscreen) {
+            this.isMax = true;
+            win.classList.add('is-max');
+            const req = win.requestFullscreen || win.webkitRequestFullscreen;
+            Promise.resolve(req.call(win)).catch(() => {});
+            this.syncFullscreenUI();
         } else {
             this.toggleMaximize();
+        }
+    },
+
+    closeWindow() {
+        const win = document.getElementById(this.id);
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+        if (fsEl && (fsEl === win || (win && win.contains && win.contains(fsEl)))) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+        }
+        this.isMax = false;
+        this.listeningAction = null;
+        this.keys = {};
+        if (this.raf && typeof cancelAnimationFrame === 'function') {
+            cancelAnimationFrame(this.raf);
+        }
+        this.raf = null;
+        if (win) {
+            win.classList.remove('is-max');
+            win.classList.add('hidden');
+        }
+        this.syncFullscreenUI();
+        if (typeof host !== 'undefined' && host && typeof host.close === 'function') {
+            try { host.close(this.id); } catch (_) {}
         }
     },
 
@@ -3259,8 +3326,10 @@ const CritterSmash = {
             ctrlWrap.appendChild(fsBtn);
             if (closeBtn) {
                 closeBtn.className = 'blog-window-control blog-window-control-close';
+                closeBtn.onclick = (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.closeWindow(); };
                 ctrlWrap.appendChild(closeBtn);
             }
+            this.bindFullscreenListener();
             tb.appendChild(ctrlWrap);
         }
 
@@ -3340,9 +3409,9 @@ const CritterSmash = {
 
         // Arena canvas
         const cv = document.createElement('canvas');
-        cv.width = 480; cv.height = 285;
+        cv.width = 960; cv.height = 570;
         cv.tabIndex = 0;
-        cv.className = 'w-full rounded border-2 border-[#00f3ff] bg-[#050816] block outline-none';
+        cv.className = 'rounded border-2 border-[#00f3ff] bg-[#050816] block outline-none';
         cv.addEventListener('pointerdown', () => { try { cv.focus(); } catch (_) {} });
         this.cv = cv; this.ctx = cv.getContext('2d');
         b.appendChild(cv);
@@ -3548,8 +3617,14 @@ const CritterSmash = {
         att.atkCd = 0.65; att.atkAnim = 0.42; att.atkType = 'ult'; att.shielding = false;
         this.ultBanner = att.spec.name + ' // ' + att.spec.ult.toUpperCase() + '!';
         this.ultBannerCol = att.spec.specCol || '#facc15';
-        this.ultBannerTimer = 1.85;
-        this.ultFlash = 0.32;
+        this.ultBannerTimer = 1.95;
+        this.ultFlash = 0.36;
+        this.ultVfxType = att.spec.ultType || 'beam';
+        this.ultVfxTimer = 1.35;
+        this.ultVfxX = att.x;
+        this.ultVfxY = att.y;
+        this.ultVfxFace = att.face;
+        this.ultVfxCol = att.spec.specCol || '#facc15';
         this.hitstop = 0.11;
         this.shake = 12;
         this.sfx('ult');
@@ -3832,6 +3907,7 @@ const CritterSmash = {
         this.shake = Math.max(0, this.shake - dt * 28);
         if (this.ultBannerTimer > 0) this.ultBannerTimer = Math.max(0, this.ultBannerTimer - dt);
         if (this.ultFlash > 0) this.ultFlash = Math.max(0, this.ultFlash - dt);
+        if (this.ultVfxTimer > 0) this.ultVfxTimer = Math.max(0, this.ultVfxTimer - dt);
         if (this.comboTimer > 0) {
             this.comboTimer -= dt;
             if (this.comboTimer <= 0 && this.combo >= 2) { this.combo = 0; this.updateHud(); }
@@ -4351,9 +4427,12 @@ const CritterSmash = {
     },
 
     draw() {
-        const x = this.ctx, W = this.cv.width, H = this.cv.height;
+        const x = this.ctx;
+        const cw = this.cv.width, ch = this.cv.height;
+        const W = this.VW || 480, H = this.VH || 285;
         const st = SMASH_STAGES[this.stageIdx];
         x.save();
+        if (x.setTransform) x.setTransform(cw / W, 0, 0, ch / H, 0, 0);
         if (this.shake > 0.2) {
             x.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
         }
@@ -4560,16 +4639,26 @@ const CritterSmash = {
             x.setLineDash([]);
         }
 
-        // Cyber weapon items
+        // Cyber weapon items (upgraded vector shading + hover bob + glow halo)
         this.items.forEach(it => {
-            const pulse = 1 + Math.sin(this.clock * 8) * 0.18;
+            const bob = Math.sin(this.clock * 5.2 + it.x * 0.1) * 2.5;
+            const iy = it.y + bob;
+            const pulse = 1 + Math.sin(this.clock * 8) * 0.15;
             x.save();
-            x.strokeStyle = it.col; x.lineWidth = 1.6; x.globalAlpha = 0.72;
-            x.beginPath(); x.arc(it.x, it.y, 13 * pulse, 0, Math.PI * 2); x.stroke();
+            // Ground pedestal glow
+            x.fillStyle = it.col; x.globalAlpha = 0.22;
+            x.beginPath(); x.ellipse(it.x, it.landY + 10, 13, 3.5, 0, 0, Math.PI * 2); x.fill();
+            // Outer energy ring
+            x.strokeStyle = it.col; x.lineWidth = 1.8; x.globalAlpha = 0.80;
+            x.beginPath(); x.arc(it.x, iy, 13.5 * pulse, 0, Math.PI * 2); x.stroke();
+            // Crisp dark capsule badge
             x.globalAlpha = 1;
-            x.fillStyle = 'rgba(8,14,28,0.88)'; x.beginPath(); x.arc(it.x, it.y, 10, 0, Math.PI * 2); x.fill();
-            x.fillStyle = it.col; x.font = '12px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-            x.fillText(it.icon, it.x, it.y + 1);
+            x.fillStyle = 'rgba(8,14,28,0.92)';
+            x.beginPath(); x.arc(it.x, iy, 11.2, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = '#ffffff'; x.lineWidth = 0.9; x.globalAlpha = 0.45; x.stroke();
+            x.globalAlpha = 1;
+            x.fillStyle = it.col; x.font = '13px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+            x.fillText(it.icon, it.x, iy + 1);
             x.restore();
         });
 
@@ -4633,6 +4722,105 @@ const CritterSmash = {
             x.fillRect(p.x - 3, p.y - 3, 6, 6);
         });
         x.globalAlpha = 1;
+
+        // 10 Unique Signature Overclock Ultimate VFX Animations
+        if (this.ultVfxTimer > 0 && this.ultVfxType) {
+            const p = 1 - (this.ultVfxTimer / 1.35);
+            const alpha = Math.max(0, Math.min(1, this.ultVfxTimer * 1.4));
+            const ux = this.ultVfxX, uy = this.ultVfxY, uf = this.ultVfxFace;
+            x.save();
+            x.globalAlpha = alpha;
+            if (this.ultVfxType === 'beam') {
+                // IGGY-BYTE: Omega Bark Beam (sweeping neon-cyan sonic ring beam)
+                const bg = x.createLinearGradient(0, uy - 24, 0, uy + 24);
+                bg.addColorStop(0, 'rgba(0,243,255,0)'); bg.addColorStop(0.5, '#00f3ff'); bg.addColorStop(1, 'rgba(0,243,255,0)');
+                x.fillStyle = bg; x.fillRect(uf > 0 ? ux : 0, uy - 20, W, 40);
+                for (let ri = 0; ri < 4; ri++) {
+                    const rx = ux + uf * ((p * 420 + ri * 65) % 420);
+                    x.strokeStyle = '#ffffff'; x.lineWidth = 2.5;
+                    x.beginPath(); x.ellipse(rx, uy, 8, 22 + ri * 3, 0, 0, Math.PI * 2); x.stroke();
+                }
+            } else if (this.ultVfxType === 'blizzard') {
+                // BLIZZARD-BOLT: Glacier Storm (slanting ice shards + frost vortex)
+                x.fillStyle = 'rgba(125,211,252,0.16)'; x.fillRect(0, 0, W, H);
+                x.strokeStyle = '#e0f2fe'; x.lineWidth = 2;
+                for (let si = 0; si < 24; si++) {
+                    const sx = (si * 37 + p * 320 * uf) % (W + 40) - 20;
+                    const sy = (si * 23 + p * 260) % H;
+                    x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + uf * 16, sy + 18); x.stroke();
+                }
+            } else if (this.ultVfxType === 'tornado') {
+                // GEDDY-SPAGHETTI: Pasta Tornado (spinning golden vortex + orbiting meatballs)
+                for (let ty = 0; ty < 12; ty++) {
+                    const wy = H - 40 - ty * 18;
+                    const rad = 18 + ty * 4.5 + Math.sin(p * 18 + ty) * 6;
+                    x.strokeStyle = ty % 2 === 0 ? '#facc15' : '#fb923c'; x.lineWidth = 3;
+                    x.beginPath(); x.ellipse(ux + Math.sin(p * 14 + ty) * 14, wy, rad, 7, 0, 0, Math.PI * 2); x.stroke();
+                }
+                for (let mb = 0; mb < 5; mb++) {
+                    const a = p * 12 + mb * 1.25;
+                    x.fillStyle = '#991b1b'; x.beginPath(); x.arc(ux + Math.cos(a) * 55, uy + Math.sin(a) * 32, 6, 0, Math.PI * 2); x.fill();
+                }
+            } else if (this.ultVfxType === 'barrage') {
+                // HAMSTER-PLUMBER: Pipe Wrench Barrage (rainbow arc volley of spinning wrenches)
+                const cols = ['#39ff14', '#facc15', '#00f3ff', '#ff00a0', '#fb923c'];
+                for (let wi = 0; wi < 6; wi++) {
+                    const wx = 55 + wi * 74;
+                    const wy = -20 + p * (H + 40) - wi * 22;
+                    x.save(); x.translate(wx, wy); x.rotate(p * 18 + wi);
+                    x.fillStyle = cols[wi % cols.length]; x.fillRect(-10, -3, 20, 6);
+                    x.fillRect(6, -6, 6, 12); x.restore();
+                }
+            } else if (this.ultVfxType === 'quake') {
+                // BRAM-CORE: Reactor Quake (erupting radial plasma shockwave pillars)
+                for (let qi = -3; qi <= 3; qi++) {
+                    const qx = ux + qi * 46;
+                    const qh = Math.max(0, (1 - Math.abs(qi) * 0.16) * (160 + Math.sin(p * 20 + qi) * 28) * Math.sin(p * Math.PI));
+                    x.fillStyle = qi % 2 === 0 ? '#f59e0b' : '#39ff14';
+                    x.fillRect(qx - 10, 236 - qh, 20, qh);
+                }
+            } else if (this.ultVfxType === 'nova') {
+                // SPIKE-NODE: Quill Nova (360-degree starburst rings of needle quills)
+                for (let ni = 0; ni < 16; ni++) {
+                    const a = (ni / 16) * Math.PI * 2 + p * 1.4;
+                    const r1 = 18 + p * 140, r2 = r1 + 36;
+                    x.strokeStyle = ni % 2 === 0 ? '#c084fc' : '#39ff14'; x.lineWidth = 3;
+                    x.beginPath(); x.moveTo(ux + Math.cos(a) * r1, uy + Math.sin(a) * r1);
+                    x.lineTo(ux + Math.cos(a) * r2, uy + Math.sin(a) * r2); x.stroke();
+                }
+            } else if (this.ultVfxType === 'meteor') {
+                // NOVA-FOX: Supernova Meteor (streaking magenta/gold meteor + nova blast)
+                const mx = 60 + p * (W - 120), my = -20 + p * 260;
+                const mg = x.createRadialGradient(mx, my, 4, mx, my, 42);
+                mg.addColorStop(0, '#fde047'); mg.addColorStop(0.5, '#f43f5e'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+                x.fillStyle = mg; x.beginPath(); x.arc(mx, my, 42, 0, Math.PI * 2); x.fill();
+            } else if (this.ultVfxType === 'glitch') {
+                // GLITCH-PANDA: Kernel Panic (screen-wide cyan/magenta glitch bars + binary rain)
+                for (let gi = 0; gi < 9; gi++) {
+                    const gy = (gi * 32 + Math.floor(p * 18) * 17) % H;
+                    x.fillStyle = gi % 2 === 0 ? 'rgba(0,243,255,0.28)' : 'rgba(255,0,160,0.28)';
+                    x.fillRect(0, gy, W, 10);
+                }
+                x.fillStyle = '#34d399'; x.font = 'bold 11px monospace';
+                for (let bi = 0; bi < 10; bi++) {
+                    x.fillText(bi % 2 === 0 ? '0101' : 'ERR!', 30 + bi * 46, (p * 310 + bi * 29) % H);
+                }
+            } else if (this.ultVfxType === 'dive') {
+                // BYTE-OWL: Cyber Talon Dive (diagonal golden wing-slash + feather trails)
+                x.strokeStyle = '#facc15'; x.lineWidth = 6;
+                x.beginPath(); x.moveTo(ux - uf * 120, 10); x.lineTo(ux + uf * 80, 240); x.stroke();
+                x.strokeStyle = '#67e8f9'; x.lineWidth = 2.5;
+                x.beginPath(); x.moveTo(ux - uf * 105, 10); x.lineTo(ux + uf * 95, 240); x.stroke();
+            } else {
+                // VOLT-SHARK: Volt Tsunami (towering cyan tidal wave + crackling lightning bolts)
+                const wx = uf > 0 ? (-60 + p * (W + 120)) : (W + 60 - p * (W + 120));
+                x.fillStyle = 'rgba(14,165,233,0.45)';
+                x.beginPath(); x.arc(wx, 236, 68, Math.PI, Math.PI * 2); x.fill();
+                x.strokeStyle = '#facc15'; x.lineWidth = 3;
+                x.beginPath(); x.moveTo(wx - 20, 175); x.lineTo(wx + 8, 198); x.lineTo(wx - 6, 215); x.lineTo(wx + 18, 236); x.stroke();
+            }
+            x.restore();
+        }
 
         // Cinematic Ultimate flash & callout banner
         if (this.ultFlash > 0) {
