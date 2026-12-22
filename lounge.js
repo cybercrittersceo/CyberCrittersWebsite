@@ -4476,277 +4476,465 @@ const CritterSmash = {
             x.beginPath(); x.arc(0, 0, 27 * pulse, 0, Math.PI * 2); x.fill();
         }
 
+        // Dynamic action lean & recoil tilt
+        if (f.hitFlash > 0) x.rotate(-0.18);
+        else if (f.atkAnim > 0) x.rotate(0.14);
+        else if (Math.abs(f.vx || 0) > 60 && f.onGround) x.rotate(0.06);
+
         // Flip facing + squash-and-stretch
         x.scale(f.face * f.squashX, f.squashY);
 
         const bodyCol = f.hitFlash > 0 ? '#ffffff' : (f.slowTimer > 0 ? '#67e8f9' : f.spec.col);
         const accCol  = f.hitFlash > 0 ? '#ffffff' : f.spec.accent;
         const sh = f.spec.shape;
-        const legSwing = f.onGround ? Math.sin(f.stride) * 4.5 : 3;
+        const legSwing = f.onGround ? Math.sin(f.stride) * 4.8 : 3.2;
+        const armSwing = f.onGround ? -Math.sin(f.stride) * 3.5 : (f.vy < 0 ? -4 : 3);
+        const breath = Math.sin(this.clock * 4.2 + (f.isCpu ? 2.1 : 0)) * 0.7;
+        const isAtk = f.atkAnim > 0;
+        const isHurt = f.hitFlash > 0;
+        const isBlink = !isAtk && !isHurt && (Math.sin(this.clock * 0.9 + (f.isCpu ? 3.2 : 0)) > 0.985);
 
         // Grounded contact shadow (crisper & darker when standing flush on platform)
-        x.fillStyle = f.onGround ? 'rgba(0,0,0,0.48)' : 'rgba(0,0,0,0.20)';
-        x.beginPath(); x.ellipse(0, 16, f.onGround ? 14 : 10, f.onGround ? 3.8 : 2.5, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = f.onGround ? 'rgba(0,0,0,0.52)' : 'rgba(0,0,0,0.22)';
+        x.beginPath(); x.ellipse(0, 16.5, f.onGround ? 15 : 10, f.onGround ? 4 : 2.5, 0, 0, Math.PI * 2); x.fill();
 
-        // Crisp dark contour + highlight rim helpers for sharper 2× HD fighter silhouettes
-        const rimOutline = () => {
-            x.strokeStyle = 'rgba(2, 6, 23, 0.88)';
-            x.lineWidth = 1.5;
+        // Crisp dark contour, gradient fill, eye & paw helpers for HD arcade silhouettes
+        const rimOutline = (w = 1.45, col = 'rgba(2, 6, 23, 0.92)') => {
+            x.strokeStyle = col;
+            x.lineWidth = w;
+            x.lineJoin = 'round';
+            x.lineCap = 'round';
             x.stroke();
+        };
+        const shadedFill = (x0, y0, x1, y1, topCol, botCol) => {
+            if (isHurt) return '#ffffff';
+            const g = x.createLinearGradient(x0, y0, x1, y1);
+            g.addColorStop(0, topCol);
+            g.addColorStop(1, botCol);
+            return g;
         };
         const eyeGlint = (ex, ey, r) => {
             x.fillStyle = '#ffffff';
-            x.beginPath(); x.arc(ex - r * 0.25, ey - r * 0.25, Math.max(0.8, r * 0.42), 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.arc(ex - r * 0.28, ey - r * 0.28, Math.max(0.75, r * 0.42), 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.arc(ex + r * 0.28, ey + r * 0.24, Math.max(0.45, r * 0.2), 0, Math.PI * 2); x.fill();
         };
-
-        // Helper for cute animated paws/feet with dark outline contour
-        const drawFeet = (col, r) => {
+        const drawExprEye = (ex, ey, r, irisCol, browCol = '#0f172a') => {
+            if (isHurt) {
+                x.strokeStyle = '#0f172a'; x.lineWidth = 1.6;
+                x.beginPath(); x.moveTo(ex - r, ey - r * 0.65); x.lineTo(ex + r, ey + r * 0.65);
+                x.moveTo(ex + r, ey - r * 0.65); x.lineTo(ex - r, ey + r * 0.65); x.stroke();
+                return;
+            }
+            if (isBlink) {
+                x.strokeStyle = browCol; x.lineWidth = 1.5;
+                x.beginPath(); x.moveTo(ex - r, ey); x.lineTo(ex + r, ey); x.stroke();
+                return;
+            }
+            x.fillStyle = '#f8fafc'; x.beginPath(); x.arc(ex, ey, r + 0.5, 0, Math.PI * 2); x.fill(); rimOutline(1.0);
+            x.fillStyle = irisCol; x.beginPath(); x.arc(ex + 0.35, ey, r * 0.78, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#020617'; x.beginPath(); x.arc(ex + 0.55, ey, r * 0.42, 0, Math.PI * 2); x.fill();
+            eyeGlint(ex + 0.3, ey, r * 0.85);
+            if (isAtk) {
+                x.strokeStyle = browCol; x.lineWidth = 1.6;
+                x.beginPath(); x.moveTo(ex - r - 0.8, ey - r - 1.2); x.lineTo(ex + r + 0.6, ey - r + 0.6); x.stroke();
+            }
+        };
+        const drawFeet = (col, r, padCol = 'rgba(244,114,182,0.55)') => {
+            // Back foot
             x.fillStyle = col;
-            x.beginPath(); x.ellipse(-5 + legSwing, 14, r, r * 0.65, 0, 0, Math.PI * 2); x.fill(); rimOutline();
-            x.beginPath(); x.ellipse(5 - legSwing, 14, r, r * 0.65, 0, 0, Math.PI * 2); x.fill(); rimOutline();
+            x.beginPath(); x.ellipse(-5 + legSwing, 14.2, r, r * 0.64, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.3);
+            // Front foot
+            x.fillStyle = col;
+            x.beginPath(); x.ellipse(5 - legSwing, 14.2, r, r * 0.64, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.3);
+            if (!isHurt && padCol) {
+                x.fillStyle = padCol;
+                x.beginPath(); x.arc(5 - legSwing + 1.2, 14.6, Math.max(0.8, r * 0.25), 0, Math.PI * 2); x.fill();
+            }
         };
 
         if (sh === 'dog') {
-            // IGGY-BYTE: Boston terrier cyber pup (bat ears, tuxedo mask, stub tail, LED collar, snout)
-            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(-13, 6, 4, 3, -0.5, 0, Math.PI * 2); x.fill(); // stub tail
-            drawFeet('#e2e8f0', 4.5);
-            // Tuxedo body
-            x.fillStyle = '#0f172a'; x.beginPath(); x.roundRect(-11, -4, 22, 18, 7); x.fill();
-            x.fillStyle = '#f8fafc'; x.beginPath(); x.ellipse(2, 5, 6.5, 8, 0, 0, Math.PI * 2); x.fill();
-            // LED collar
-            x.strokeStyle = bodyCol; x.lineWidth = 2.6; x.beginPath(); x.moveTo(-9, -3); x.lineTo(9, -3); x.stroke();
-            x.fillStyle = accCol; x.beginPath(); x.arc(5, -2, 2.2, 0, Math.PI * 2); x.fill();
-            // Head + tall bat ears
-            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(0, -10, 11.5, 10, 0, 0, Math.PI * 2); x.fill();
-            [[-8, -17, -11, -28, -2, -19], [6, -17, 10, -28, 13, -15]].forEach(e => {
-                x.fillStyle = '#0f172a'; x.beginPath(); x.moveTo(e[0], e[1]); x.lineTo(e[2], e[3]); x.lineTo(e[4], e[5]); x.closePath(); x.fill();
-                x.fillStyle = accCol; x.beginPath(); x.moveTo(e[0]+1, e[1]-1); x.lineTo(e[2], e[3]+4); x.lineTo(e[4]-1, e[5]-1); x.closePath(); x.fill();
+            // IGGY-BYTE: Detailed Boston Terrier cyber pup (wagging stub tail, tuxedo body, circuit harness, LED collar, bat ears, snout)
+            const wag = Math.sin(this.clock * (isAtk ? 24 : 11)) * 0.35;
+            x.save(); x.translate(-11.5, 6); x.rotate(-0.55 + wag);
+            x.fillStyle = shadedFill(-4, -3, 4, 3, '#1e293b', '#020617');
+            x.beginPath(); x.ellipse(-2, 0, 4.4, 3, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.2);
+            x.restore();
+            drawFeet('#f1f5f9', 4.6, '#ff4fd8');
+            // Back paw/arm swing
+            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(-9, 3 - armSwing * 0.5, 3.6, 5.2, 0.25, 0, Math.PI * 2); x.fill(); rimOutline(1.2);
+            // Tuxedo body with shaded curve
+            x.fillStyle = shadedFill(-11, -5, 11, 14, '#1e293b', '#020617');
+            x.beginPath(); x.roundRect(-11.5, -4.5 + breath * 0.5, 23, 18.5, 8); x.fill(); rimOutline();
+            // White tuxedo chest bib
+            x.fillStyle = shadedFill(-2, -3, 7, 13, '#ffffff', '#cbd5e1');
+            x.beginPath(); x.ellipse(2.6, 5 + breath * 0.5, 6.8, 8.2, 0.08, 0, Math.PI * 2); x.fill(); rimOutline(0.8, 'rgba(15,23,42,0.35)');
+            // Cyber circuit harness lines on back/flank
+            if (!isHurt) {
+                x.strokeStyle = bodyCol; x.lineWidth = 1.1;
+                x.beginPath(); x.moveTo(-9, 2); x.lineTo(-4, 2); x.lineTo(-2, 6); x.lineTo(-6, 9); x.stroke();
+                x.strokeStyle = accCol; x.lineWidth = 1.0;
+                x.beginPath(); x.moveTo(-8, 6); x.lineTo(-4, 10); x.stroke();
+                x.fillStyle = bodyCol; x.beginPath(); x.arc(-4, 2, 1.3, 0, Math.PI * 2); x.fill();
+                x.fillStyle = accCol; x.beginPath(); x.arc(-6, 9, 1.2, 0, Math.PI * 2); x.fill();
+            }
+            // Glowing LED cyber collar + pulsing buckle tag
+            x.strokeStyle = '#0f172a'; x.lineWidth = 4.2; x.beginPath(); x.moveTo(-9.5, -3 + breath * 0.4); x.lineTo(9.5, -3 + breath * 0.4); x.stroke();
+            x.strokeStyle = bodyCol; x.lineWidth = 2.4; x.beginPath(); x.moveTo(-9, -3 + breath * 0.4); x.lineTo(9, -3 + breath * 0.4); x.stroke();
+            x.fillStyle = accCol; x.beginPath(); x.arc(5.2, -1.6 + breath * 0.4, 2.7, 0, Math.PI * 2); x.fill(); rimOutline(0.9);
+            x.fillStyle = '#00f3ff'; x.beginPath(); x.arc(5.2, -1.6 + breath * 0.4, 1.25, 0, Math.PI * 2); x.fill();
+            // Front arm
+            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(8.5, 4 + armSwing * 0.6, 3.3, 4.8, isAtk ? -0.9 : -0.2, 0, Math.PI * 2); x.fill(); rimOutline(1.2);
+            x.fillStyle = '#f8fafc'; x.beginPath(); x.arc(9.4, 7.6 + armSwing * 0.6, 2.4, 0, Math.PI * 2); x.fill(); rimOutline(0.9);
+            // Head + tall Boston bat ears with inner magenta glow
+            const earTwitch = Math.sin(this.clock * 7) > 0.9 ? -1.4 : 0;
+            [[-8.5, -17, -12, -29.5 + earTwitch, -2, -19.5], [5.5, -17, 10.5, -29.5, 13, -15]].forEach(e => {
+                x.fillStyle = shadedFill(e[0], e[3], e[4], e[1], '#1e293b', '#020617');
+                x.beginPath(); x.moveTo(e[0], e[1]); x.lineTo(e[2], e[3]); x.lineTo(e[4], e[5]); x.closePath(); x.fill(); rimOutline(1.3);
+                x.fillStyle = shadedFill(e[0], e[3] + 4, e[4], e[1], accCol, '#701a75');
+                x.beginPath(); x.moveTo(e[0] + 1.5, e[1] - 1); x.lineTo(e[2], e[3] + 4.5); x.lineTo(e[4] - 1.5, e[5] - 1); x.closePath(); x.fill();
             });
-            // White tuxedo snout & stripe
+            x.fillStyle = shadedFill(-11, -21, 11, -1, '#1e293b', '#020617');
+            x.beginPath(); x.ellipse(0.5, -10.5 + breath * 0.4, 12, 10.4, 0, 0, Math.PI * 2); x.fill(); rimOutline();
+            // White tuxedo blaze + expressive muzzle
             x.fillStyle = '#f8fafc';
-            x.beginPath(); x.ellipse(6, -7, 6.5, 4.8, 0, 0, Math.PI * 2); x.fill();
-            x.fillRect(0, -19, 3.2, 10);
-            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(10.5, -8, 2.3, 1.8, 0, 0, Math.PI * 2); x.fill(); // nose
-            x.fillStyle = bodyCol; x.beginPath(); x.arc(4, -12, 2.4, 0, Math.PI * 2); x.fill(); // cyber eye
+            x.beginPath(); x.roundRect(-0.5, -19.8 + breath * 0.4, 3.6, 11, 1.5); x.fill();
+            x.beginPath(); x.ellipse(6.5, -6.8 + breath * 0.4, 6.8, 5, 0, 0, Math.PI * 2); x.fill(); rimOutline(0.9, 'rgba(15,23,42,0.35)');
+            // Glossy nose + happy smile / attack fang
+            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(11, -8 + breath * 0.4, 2.5, 1.9, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#94a3b8'; x.beginPath(); x.arc(10.3, -8.7 + breath * 0.4, 0.7, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = '#0f172a'; x.lineWidth = 1.2;
+            x.beginPath(); x.arc(7.5, -5.2 + breath * 0.4, isAtk ? 3.2 : 2.6, 0.15, Math.PI * 0.85); x.stroke();
+            if (isAtk) {
+                x.fillStyle = '#fb7185'; x.beginPath(); x.ellipse(9.5, -3.5 + breath * 0.4, 2.2, 2.8, 0.2, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(6.2, -5.1); x.lineTo(7, -3.1); x.lineTo(7.9, -5.1); x.fill();
+            }
+            drawExprEye(4.2, -12.3 + breath * 0.4, 2.6, bodyCol, '#00f3ff');
 
         } else if (sh === 'wolf') {
-            // BLIZZARD-BOLT: Arctic husky/wolf (fluffy tail, pointed ears, frost ruff, icy lightning visor)
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(-14, 2, 7, 10, -0.45, 0, Math.PI * 2); x.fill();
-            drawFeet('#38bdf8', 4.5);
-            x.fillStyle = bodyCol; x.beginPath(); x.roundRect(-11, -5, 22, 19, 8); x.fill();
-            // Fluffy frost neck ruff
-            x.fillStyle = '#ffffff';
-            for (let i = -8; i <= 8; i += 4) { x.beginPath(); x.arc(i, -3, 4.2, 0, Math.PI * 2); x.fill(); }
-            // Head + pointed ears
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(1, -11, 11.5, 9.5, 0, 0, Math.PI * 2); x.fill();
-            x.beginPath(); x.moveTo(-7, -17); x.lineTo(-9, -27); x.lineTo(-1, -18); x.closePath(); x.fill();
-            x.beginPath(); x.moveTo(2, -18); x.lineTo(7, -27); x.lineTo(10, -16); x.closePath(); x.fill();
-            // Pointed snout
-            x.fillStyle = '#f8fafc'; x.beginPath(); x.moveTo(8, -12); x.lineTo(17, -8); x.lineTo(8, -5); x.closePath(); x.fill();
-            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(16, -8.5, 2, 0, Math.PI * 2); x.fill();
-            // Icy lightning visor
-            x.fillStyle = accCol; x.fillRect(-2, -14.5, 11, 4);
-            x.fillStyle = '#facc15'; x.beginPath(); x.moveTo(-1, -14); x.lineTo(4, -12.5); x.lineTo(2, -10.5); x.closePath(); x.fill();
+            // BLIZZARD-BOLT: Arctic cyber-wolf (layered fluffy frost tail, sculpted ruff, metallic snout, glowing lightning visor)
+            const tailSway = Math.sin(this.clock * 8) * 0.18;
+            x.save(); x.translate(-10, 4); x.rotate(-0.45 + tailSway);
+            x.fillStyle = shadedFill(-14, -8, 0, 8, '#f0f9ff', '#38bdf8');
+            x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(-11, -13, -15, -3); x.quadraticCurveTo(-10, 8, 0, 4); x.closePath(); x.fill(); rimOutline(1.3);
+            x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(-11.5, -3, 3.8, 2.6, -0.3, 0, Math.PI * 2); x.fill();
+            x.restore();
+            drawFeet('#38bdf8', 4.6, '#e0f2fe');
+            x.fillStyle = shadedFill(-11, -5, 11, 14, '#e0f2fe', '#0284c7');
+            x.beginPath(); x.roundRect(-11.5, -5 + breath * 0.4, 23, 19, 8); x.fill(); rimOutline();
+            // Chest ice plate
+            x.fillStyle = '#f8fafc'; x.beginPath(); x.ellipse(3, 5 + breath * 0.4, 6.2, 7.6, 0, 0, Math.PI * 2); x.fill();
+            if (!isHurt) {
+                x.strokeStyle = '#38bdf8'; x.lineWidth = 1.1;
+                x.beginPath(); x.moveTo(-7, 2); x.lineTo(-2, 5); x.lineTo(-6, 10); x.stroke();
+            }
+            // Sculpted layered arctic ruff
+            x.fillStyle = shadedFill(-12, -8, 12, 2, '#ffffff', '#bae6fd');
+            x.beginPath();
+            x.moveTo(-12, -4);
+            for (let i = -10; i <= 10; i += 4) x.lineTo(i, (i % 8 === 0 ? 3 : -1.5) + breath * 0.4);
+            x.lineTo(12, -4); x.lineTo(0, -8); x.closePath(); x.fill(); rimOutline(1.1);
+            // Head + double-tone pointed wolf ears
+            [[-7.5, -17, -10.5, -29.5, -1, -18.5], [2, -18, 7.5, -29.5, 10.5, -16]].forEach(e => {
+                x.fillStyle = shadedFill(e[0], e[3], e[4], e[1], '#f0f9ff', '#0284c7');
+                x.beginPath(); x.moveTo(e[0], e[1]); x.lineTo(e[2], e[3]); x.lineTo(e[4], e[5]); x.closePath(); x.fill(); rimOutline(1.3);
+                x.fillStyle = '#7dd3fc';
+                x.beginPath(); x.moveTo(e[0] + 1.4, e[1] - 1); x.lineTo(e[2] + 0.2, e[3] + 4.5); x.lineTo(e[4] - 1.4, e[5] - 1); x.closePath(); x.fill();
+            });
+            x.fillStyle = shadedFill(-11, -21, 12, -2, '#f0f9ff', '#38bdf8');
+            x.beginPath(); x.ellipse(1, -11.2 + breath * 0.4, 11.8, 9.8, 0, 0, Math.PI * 2); x.fill(); rimOutline();
+            // Pointed snout & fang
+            x.fillStyle = shadedFill(7, -13, 18, -5, '#ffffff', '#bae6fd');
+            x.beginPath(); x.moveTo(7.5, -12.5 + breath * 0.4); x.lineTo(18.5, -8.5 + breath * 0.4); x.lineTo(8, -4.5 + breath * 0.4); x.closePath(); x.fill(); rimOutline(1.2);
+            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(17.5, -8.8 + breath * 0.4, 2.2, 1.6, 0, 0, Math.PI * 2); x.fill();
+            if (isAtk) { x.fillStyle = '#e0f2fe'; x.beginPath(); x.moveTo(10, -5.8); x.lineTo(11.5, -3); x.lineTo(13, -6.2); x.fill(); }
+            // Tactical lightning visor
+            x.fillStyle = shadedFill(-3, -15, 11, -10, '#0f172a', '#0369a1');
+            x.beginPath(); x.roundRect(-2.5, -15 + breath * 0.4, 12, 5.2, 2); x.fill(); rimOutline(1.1);
+            x.fillStyle = '#38bdf8'; x.fillRect(-1, -14 + breath * 0.4, 9.5, 3);
+            x.fillStyle = '#facc15';
+            x.beginPath(); x.moveTo(-1, -14.2 + breath * 0.4); x.lineTo(4.2, -12.5 + breath * 0.4); x.lineTo(1.5, -10.5 + breath * 0.4); x.lineTo(6.5, -11.5 + breath * 0.4); x.strokeStyle = '#fef08a'; x.lineWidth = 1.1; x.stroke();
 
         } else if (sh === 'cat') {
-            // GEDDY-SPAGHETTI: Golden-orange cat (curly noodle tail, pointed ears, whiskers, grin, bandana)
-            x.strokeStyle = accCol; x.lineWidth = 4; x.lineCap = 'round';
-            x.beginPath(); x.moveTo(-10, 8); x.bezierCurveTo(-20, 4, -18, -8, -11, -12); x.stroke();
-            drawFeet('#fb923c', 4.2);
-            x.fillStyle = bodyCol; x.beginPath(); x.roundRect(-11, -4, 22, 18, 8); x.fill();
-            // Warm bandana
-            x.fillStyle = '#ef4444'; x.beginPath(); x.moveTo(-10, -3); x.lineTo(10, -3); x.lineTo(2, 4); x.closePath(); x.fill();
-            // Head + ears
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(0, -11, 11, 9.5, 0, 0, Math.PI * 2); x.fill();
-            x.beginPath(); x.moveTo(-9, -15); x.lineTo(-10, -25); x.lineTo(-2, -18); x.closePath(); x.fill();
-            x.beginPath(); x.moveTo(2, -18); x.lineTo(9, -25); x.lineTo(10, -15); x.closePath(); x.fill();
-            // Tabby stripe + whiskers + playful grin
-            x.fillStyle = '#fef08a'; x.fillRect(-1, -19, 3, 5);
-            x.strokeStyle = '#fef9c3'; x.lineWidth = 1.2;
-            x.beginPath(); x.moveTo(8, -9); x.lineTo(16, -11); x.moveTo(8, -7); x.lineTo(16, -6); x.stroke();
-            x.fillStyle = '#1e1b4b'; x.beginPath(); x.arc(5, -12, 2.2, 0, Math.PI * 2); x.fill();
-            x.strokeStyle = '#1e1b4b'; x.lineWidth = 1.4; x.beginPath(); x.arc(5, -7, 3.2, 0.1, Math.PI - 0.1); x.stroke();
+            // GEDDY-SPAGHETTI: Golden-orange tabby cat (curling noodle tail, flowing bandana, whiskers, tabby stripes)
+            const tailWave = Math.sin(this.clock * 9) * 3;
+            x.strokeStyle = '#020617'; x.lineWidth = 6.2; x.lineCap = 'round';
+            x.beginPath(); x.moveTo(-10, 8); x.bezierCurveTo(-22, 4 + tailWave, -19, -9, -11, -13 - tailWave * 0.5); x.stroke();
+            x.strokeStyle = shadedFill(-20, -14, -10, 8, '#facc15', '#ea580c'); x.lineWidth = 3.8;
+            x.beginPath(); x.moveTo(-10, 8); x.bezierCurveTo(-22, 4 + tailWave, -19, -9, -11, -13 - tailWave * 0.5); x.stroke();
+            drawFeet('#fb923c', 4.3, '#fda4af');
+            x.fillStyle = shadedFill(-11, -5, 11, 14, '#fdba74', '#ea580c');
+            x.beginPath(); x.roundRect(-11, -4.5 + breath * 0.4, 22, 18.5, 8); x.fill(); rimOutline();
+            // Cream belly & tabby stripes
+            x.fillStyle = '#fef3c7'; x.beginPath(); x.ellipse(2.5, 6 + breath * 0.4, 5.5, 7, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#c2410c';
+            x.fillRect(-9, 2, 4.5, 2.2); x.fillRect(-8.5, 6.5, 4, 2.2);
+            // Flowing crimson bandana + animated trailing tails
+            const bFlap = Math.sin(this.clock * 12) * 2.5;
+            x.fillStyle = '#dc2626';
+            x.beginPath(); x.moveTo(-9, -2); x.lineTo(-19, -5 + bFlap); x.lineTo(-16, 1 + bFlap); x.closePath(); x.fill(); rimOutline(1.0);
+            x.fillStyle = shadedFill(-10, -4, 10, 5, '#ef4444', '#991b1b');
+            x.beginPath(); x.moveTo(-10.5, -3.2 + breath * 0.4); x.lineTo(10.5, -3.2 + breath * 0.4); x.lineTo(2, 4.8 + breath * 0.4); x.closePath(); x.fill(); rimOutline(1.2);
+            // Head + pointed ears
+            [[-9, -15, -10.5, -26, -2, -18], [2, -18, 9.5, -26, 10.5, -15]].forEach(e => {
+                x.fillStyle = shadedFill(e[0], e[3], e[4], e[1], '#fdba74', '#ea580c');
+                x.beginPath(); x.moveTo(e[0], e[1]); x.lineTo(e[2], e[3]); x.lineTo(e[4], e[5]); x.closePath(); x.fill(); rimOutline(1.3);
+                x.fillStyle = '#fda4af';
+                x.beginPath(); x.moveTo(e[0] + 1.5, e[1] - 1); x.lineTo(e[2], e[3] + 4.5); x.lineTo(e[4] - 1.5, e[5] - 1); x.closePath(); x.fill();
+            });
+            x.fillStyle = shadedFill(-11, -21, 11, -2, '#fdba74', '#ea580c');
+            x.beginPath(); x.ellipse(0.5, -11.2 + breath * 0.4, 11.4, 9.8, 0, 0, Math.PI * 2); x.fill(); rimOutline();
+            // Tabby forehead stripes
+            x.fillStyle = '#b45309';
+            x.beginPath(); x.roundRect(-2.5, -20.2 + breath * 0.4, 2.2, 5.2, 1); x.roundRect(1, -20.5 + breath * 0.4, 2.2, 6, 1); x.roundRect(4.5, -19.8 + breath * 0.4, 2, 4.6, 1); x.fill();
+            // Snout, pink nose, grin & crisp whiskers
+            x.fillStyle = '#fef3c7'; x.beginPath(); x.ellipse(6.2, -7.2 + breath * 0.4, 5.4, 3.8, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#fb7185'; x.beginPath(); x.moveTo(8.5, -8.5); x.lineTo(10.8, -8.5); x.lineTo(9.6, -7); x.closePath(); x.fill();
+            x.strokeStyle = '#1e1b4b'; x.lineWidth = 1.3;
+            x.beginPath(); x.arc(6.5, -6.5 + breath * 0.4, isAtk ? 3.4 : 2.8, 0.1, Math.PI * 0.9); x.stroke();
+            x.strokeStyle = '#fef9c3'; x.lineWidth = 1.0;
+            x.beginPath();
+            x.moveTo(8, -8.2); x.lineTo(17, -10.4); x.moveTo(8.5, -6.8); x.lineTo(17.5, -6.2); x.moveTo(8, -5.5); x.lineTo(16, -3);
+            x.stroke();
+            drawExprEye(4.8, -12.2 + breath * 0.4, 2.5, '#10b981', '#7c2d12');
 
         } else if (sh === 'hamster') {
-            // HAMSTER-PLUMBER: Chubby hamster (round ears, puffy cheeks, peaked plumber cap, blue overalls)
-            drawFeet('#7c2d12', 4.5);
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(0, 2, 13.5, 13, 0, 0, Math.PI * 2); x.fill();
-            // Blue overalls & straps
-            x.fillStyle = '#2563eb'; x.beginPath(); x.roundRect(-11, 2, 22, 12, 4); x.fill();
-            x.fillRect(-8, -5, 3.5, 9); x.fillRect(4, -5, 3.5, 9);
-            x.fillStyle = '#facc15'; x.beginPath(); x.arc(-6.2, 3, 1.8, 0, Math.PI * 2); x.arc(5.8, 3, 1.8, 0, Math.PI * 2); x.fill();
-            // Head + round ears + puffy cheeks
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(0, -10, 12, 9.5, 0, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#a16207'; x.beginPath(); x.arc(-9, -17, 4.2, 0, Math.PI * 2); x.arc(8, -17, 4.2, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#fde68a'; x.beginPath(); x.arc(7, -7, 5, 0, Math.PI * 2); x.fill();
-            // Peaked green plumber cap
-            x.fillStyle = accCol; x.beginPath(); x.ellipse(0, -16, 12, 6, 0, Math.PI, Math.PI * 2); x.fill();
-            x.fillRect(1, -17, 13, 3.5);
-            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(4, -11, 2.2, 0, Math.PI * 2); x.fill();
+            // HAMSTER-PLUMBER: Chubby hamster (stitched denim overalls, brass buttons, peaked green cap w/ emblem, mustache, puffy blush cheeks)
+            drawFeet('#7c2d12', 4.6, '#fb7185');
+            x.fillStyle = shadedFill(-13, -6, 13, 14, '#e0a972', '#92400e');
+            x.beginPath(); x.ellipse(0, 2 + breath * 0.4, 13.8, 13.2, 0, 0, Math.PI * 2); x.fill(); rimOutline();
+            // White shirt sleeve arm
+            x.fillStyle = '#f8fafc'; x.beginPath(); x.ellipse(9.5, 2 + armSwing * 0.5, 4.2, 4.6, isAtk ? -0.9 : -0.2, 0, Math.PI * 2); x.fill(); rimOutline(1.2);
+            // Stitched blue denim overalls
+            x.fillStyle = shadedFill(-11, 1, 11, 14, '#3b82f6', '#1e3a8a');
+            x.beginPath(); x.roundRect(-11.2, 2 + breath * 0.4, 22.4, 12.2, 5); x.fill(); rimOutline(1.3);
+            x.fillRect(-8, -5.5 + breath * 0.4, 3.6, 9.5); x.fillRect(4.4, -5.5 + breath * 0.4, 3.6, 9.5);
+            // Work belt & pocket stitching
+            x.fillStyle = '#451a03'; x.fillRect(-11, 6 + breath * 0.4, 22, 2.4);
+            x.fillStyle = '#facc15'; x.fillRect(-1.5, 5.5 + breath * 0.4, 5, 3.4); // buckle
+            x.beginPath(); x.arc(-6.2, 2.5 + breath * 0.4, 1.9, 0, Math.PI * 2); x.arc(6.2, 2.5 + breath * 0.4, 1.9, 0, Math.PI * 2); x.fill(); rimOutline(0.8);
+            // Head + round inner-pink ears + rosy puffy cheeks
+            [[-9.5, -17.5], [8.5, -17.5]].forEach(([ex, ey]) => {
+                x.fillStyle = '#a16207'; x.beginPath(); x.arc(ex, ey + breath * 0.4, 4.4, 0, Math.PI * 2); x.fill(); rimOutline(1.2);
+                x.fillStyle = '#fda4af'; x.beginPath(); x.arc(ex, ey + breath * 0.4, 2.2, 0, Math.PI * 2); x.fill();
+            });
+            x.fillStyle = shadedFill(-12, -20, 12, 0, '#e5b27a', '#a16207');
+            x.beginPath(); x.ellipse(0, -10.2 + breath * 0.4, 12.2, 9.8, 0, 0, Math.PI * 2); x.fill(); rimOutline();
+            x.fillStyle = '#fef3c7'; x.beginPath(); x.ellipse(6.8, -6.8 + breath * 0.4, 5.8, 4.2, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = 'rgba(251,113,133,0.58)'; x.beginPath(); x.ellipse(2.2, -7.2 + breath * 0.4, 2.7, 1.7, 0, 0, Math.PI * 2); x.fill();
+            // Bushy plumber mustache & pink nose
+            x.fillStyle = '#451a03';
+            x.beginPath(); x.ellipse(7.5, -6.5 + breath * 0.4, 4.5, 2.0, 0.1, 0, Math.PI * 2); x.fill(); rimOutline(0.8);
+            x.fillStyle = '#fb7185'; x.beginPath(); x.arc(10.5, -8.8 + breath * 0.4, 1.8, 0, Math.PI * 2); x.fill();
+            // Peaked green plumber cap with crisp white/gold emblem
+            x.fillStyle = shadedFill(-12, -22, 12, -13, '#4ade80', '#15803d');
+            x.beginPath(); x.ellipse(0, -15.5 + breath * 0.4, 12.5, 7.2, 0, Math.PI, Math.PI * 2); x.fill(); rimOutline(1.3);
+            x.fillStyle = '#166534'; x.beginPath(); x.roundRect(1, -17.5 + breath * 0.4, 13.8, 3.8, 2); x.fill(); rimOutline(1.2);
+            x.fillStyle = '#f8fafc'; x.beginPath(); x.arc(3.5, -18.8 + breath * 0.4, 3, 0, Math.PI * 2); x.fill(); rimOutline(0.8);
+            x.fillStyle = '#15803d'; x.font = 'bold 4.2px sans-serif'; x.textAlign = 'center'; x.fillText('H', 3.5, -17.4 + breath * 0.4);
+            drawExprEye(4.8, -11.4 + breath * 0.4, 2.3, '#0f172a', '#451a03');
 
         } else if (sh === 'bear') {
-            // BRAM-CORE: Armored cyber-bear (round ears, shoulder pauldrons, glowing chest reactor core)
-            drawFeet('#451a03', 5.5);
-            x.fillStyle = bodyCol; x.beginPath(); x.roundRect(-14, -6, 28, 21, 9); x.fill();
-            // Shoulder pauldrons
-            x.fillStyle = '#334155'; x.beginPath(); x.arc(-11, -3, 6, 0, Math.PI * 2); x.arc(11, -3, 6, 0, Math.PI * 2); x.fill();
-            // Glowing chest reactor core
-            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(2, 4, 6.2, 0, Math.PI * 2); x.fill();
-            x.fillStyle = accCol; x.beginPath(); x.arc(2, 4, 3.8, 0, Math.PI * 2); x.fill();
-            // Head + round ears
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(0, -13, 12, 10, 0, 0, Math.PI * 2); x.fill();
-            x.beginPath(); x.arc(-9, -20, 4.5, 0, Math.PI * 2); x.arc(9, -20, 4.5, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#fde68a'; x.beginPath(); x.ellipse(7, -10, 5.5, 4, 0, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(11, -11, 2.2, 0, Math.PI * 2); x.fill();
-            x.fillStyle = accCol; x.fillRect(1, -16, 6, 3);
+            // BRAM-CORE: Armored cyber-bear (faceted armor plating, glowing pauldrons + vents, hex chest reactor core, heavy gauntlets)
+            drawFeet('#334155', 5.6, accCol);
+            x.fillStyle = shadedFill(-14, -7, 14, 15, '#f59e0b', '#78350f');
+            x.beginPath(); x.roundRect(-14.5, -6 + breath * 0.4, 29, 21, 9); x.fill(); rimOutline(1.6);
+            // Chest armor harness plate
+            x.fillStyle = shadedFill(-10, -4, 10, 11, '#475569', '#0f172a');
+            x.beginPath(); x.roundRect(-10.5, -3 + breath * 0.4, 21, 13.5, 4); x.fill(); rimOutline(1.2);
+            // Dual armored shoulder pauldrons with rivets & lime vents
+            [-11.5, 11.5].forEach(px => {
+                x.fillStyle = shadedFill(px - 6, -9, px + 6, 3, '#64748b', '#1e293b');
+                x.beginPath(); x.arc(px, -3 + breath * 0.4, 6.4, 0, Math.PI * 2); x.fill(); rimOutline(1.3);
+                x.fillStyle = accCol; x.fillRect(px - 2.2, -4 + breath * 0.4, 4.4, 1.8);
+                x.fillStyle = '#e2e8f0'; x.beginPath(); x.arc(px - 3, -6 + breath * 0.4, 0.9, 0, Math.PI * 2); x.arc(px + 3, 0 + breath * 0.4, 0.9, 0, Math.PI * 2); x.fill();
+            });
+            // Pulsing hexagonal chest reactor core
+            const corePulse = 1 + Math.sin(this.clock * 7) * 0.14;
+            x.fillStyle = '#020617'; x.beginPath(); x.arc(2, 4 + breath * 0.4, 6.4, 0, Math.PI * 2); x.fill(); rimOutline(1.1);
+            x.fillStyle = accCol; x.beginPath(); x.arc(2, 4 + breath * 0.4, 4.0 * corePulse, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#ffffff'; x.beginPath(); x.arc(2, 4 + breath * 0.4, 1.7, 0, Math.PI * 2); x.fill();
+            // Head + rounded ears + cyber visor
+            [[-9.5, -20.5], [9.5, -20.5]].forEach(([ex, ey]) => {
+                x.fillStyle = shadedFill(ex - 4, ey - 4, ex + 4, ey + 4, '#f59e0b', '#78350f');
+                x.beginPath(); x.arc(ex, ey + breath * 0.4, 4.7, 0, Math.PI * 2); x.fill(); rimOutline(1.3);
+                x.fillStyle = '#fde68a'; x.beginPath(); x.arc(ex, ey + breath * 0.4, 2.1, 0, Math.PI * 2); x.fill();
+            });
+            x.fillStyle = shadedFill(-12, -23, 12, -3, '#f59e0b', '#92400e');
+            x.beginPath(); x.ellipse(0, -13.2 + breath * 0.4, 12.2, 10.2, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.5);
+            x.fillStyle = shadedFill(2, -14, 13, -6, '#fef3c7', '#d97706');
+            x.beginPath(); x.ellipse(7.2, -9.8 + breath * 0.4, 5.8, 4.2, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.0);
+            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(11.4, -10.8 + breath * 0.4, 2.4, 1.8, 0, 0, Math.PI * 2); x.fill();
+            // Fierce glowing visor strip
+            x.fillStyle = '#0f172a'; x.beginPath(); x.roundRect(-1, -17.2 + breath * 0.4, 9.5, 4.4, 1.5); x.fill();
+            x.fillStyle = accCol; x.fillRect(0.2, -16.1 + breath * 0.4, 7.2, 2.2);
 
         } else if (sh === 'hog') {
-            // SPIKE-NODE: Cyber hedgehog (sharp radiating dorsal quills, glow tips, pointed snout)
-            for (let qi = 0; qi < 5; qi++) {
-                const a = Math.PI * 0.65 + qi * 0.34;
-                x.fillStyle = qi % 2 === 0 ? bodyCol : '#7e22ce';
+            // SPIKE-NODE: Cyber hedgehog (7 layered glowing-node quills, metallic speed boots, neon visor, circuit spine)
+            for (let qi = 0; qi < 7; qi++) {
+                const a = Math.PI * 0.56 + qi * 0.25;
+                const qLen = 21 + (qi % 2 === 0 ? 4.5 : 0);
+                x.fillStyle = shadedFill(-18, -22, 0, 8, qi % 2 === 0 ? '#c084fc' : '#6b21a8', '#3b0764');
                 x.beginPath();
                 x.moveTo(-2, -6);
-                x.lineTo(Math.cos(a) * 23, Math.sin(a) * 19 - 8);
-                x.lineTo(-2 + Math.cos(a + 0.25) * 9, -6 + Math.sin(a + 0.25) * 9);
-                x.closePath(); x.fill();
-                x.fillStyle = accCol;
-                x.beginPath(); x.arc(Math.cos(a) * 22, Math.sin(a) * 18 - 8, 2.1, 0, Math.PI * 2); x.fill();
+                x.lineTo(Math.cos(a) * qLen, Math.sin(a) * (qLen - 4) - 8);
+                x.lineTo(-2 + Math.cos(a + 0.24) * 10, -6 + Math.sin(a + 0.24) * 10);
+                x.closePath(); x.fill(); rimOutline(1.1);
+                // Glowing neon circuit node at quill tip
+                const tx = Math.cos(a) * (qLen - 1.5);
+                const ty = Math.sin(a) * (qLen - 5.5) - 8;
+                x.fillStyle = accCol; x.beginPath(); x.arc(tx, ty, 2.2, 0, Math.PI * 2); x.fill(); rimOutline(0.7);
             }
-            drawFeet('#ef4444', 4.5);
-            x.fillStyle = '#f8fafc'; x.beginPath(); x.ellipse(2, 3, 10, 11, 0, 0, Math.PI * 2); x.fill();
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(2, -9, 10, 9.5, 0, 0, Math.PI * 2); x.fill();
-            // Pointed snout
-            x.fillStyle = '#fed7aa'; x.beginPath(); x.moveTo(8, -10); x.lineTo(17, -7); x.lineTo(8, -4); x.closePath(); x.fill();
-            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(16, -7.5, 1.8, 0, Math.PI * 2); x.fill();
-            x.fillStyle = accCol; x.fillRect(1, -13, 8, 3.5);
+            // Speed boots with white stripe
+            drawFeet('#dc2626', 4.8, '#f8fafc');
+            x.fillStyle = '#f8fafc';
+            x.fillRect(-7 + legSwing, 12.8, 5, 1.6); x.fillRect(3 - legSwing, 12.8, 5, 1.6);
+            // Body + chest patch
+            x.fillStyle = shadedFill(-10, -6, 12, 14, '#e2e8f0', '#94a3b8');
+            x.beginPath(); x.ellipse(2, 3 + breath * 0.4, 10.5, 11.2, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.4);
+            x.fillStyle = '#a855f7'; x.beginPath(); x.ellipse(2, -9.2 + breath * 0.4, 10.4, 9.8, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.4);
+            // Pointed snout + peach muzzle
+            x.fillStyle = shadedFill(5, -11, 18, -3, '#ffedd5', '#fdba74');
+            x.beginPath(); x.moveTo(7.5, -10.5 + breath * 0.4); x.lineTo(18, -7 + breath * 0.4); x.lineTo(7.5, -3.5 + breath * 0.4); x.closePath(); x.fill(); rimOutline(1.1);
+            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(17, -7.4 + breath * 0.4, 1.9, 0, Math.PI * 2); x.fill();
+            // Sleek neon visor goggles
+            x.fillStyle = '#0f172a'; x.beginPath(); x.roundRect(-0.5, -14 + breath * 0.4, 10.5, 4.8, 2); x.fill();
+            x.fillStyle = accCol; x.fillRect(0.8, -12.9 + breath * 0.4, 8, 2.5);
+            x.fillStyle = '#ffffff'; x.fillRect(1.5, -12.8 + breath * 0.4, 3, 1);
 
         } else if (sh === 'fox') {
-            // NOVA-FOX: Sleek fox (tall dark-tipped ears, big fluffy white-tipped tail, star visor)
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(-15, 2, 10, 6.5, -0.35, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#ffffff'; x.beginPath(); x.ellipse(-22, -1, 5, 4, -0.35, 0, Math.PI * 2); x.fill();
-            drawFeet('#1e293b', 4);
-            x.fillStyle = bodyCol; x.beginPath(); x.roundRect(-10, -4, 20, 18, 7); x.fill();
-            x.fillStyle = '#fff7ed'; x.beginPath(); x.ellipse(3, 5, 5.5, 7, 0, 0, Math.PI * 2); x.fill();
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(1, -11, 10.5, 8.5, 0, 0, Math.PI * 2); x.fill();
-            // Tall dark-tipped ears
-            x.beginPath(); x.moveTo(-7, -16); x.lineTo(-9, -29); x.lineTo(0, -18); x.closePath(); x.fill();
-            x.beginPath(); x.moveTo(2, -18); x.lineTo(8, -29); x.lineTo(10, -16); x.closePath(); x.fill();
-            x.fillStyle = '#0f172a'; x.beginPath(); x.moveTo(-8, -25); x.lineTo(-9, -29); x.lineTo(-5, -24); x.closePath(); x.fill();
-            x.beginPath(); x.moveTo(6, -24); x.lineTo(8, -29); x.lineTo(9, -23); x.closePath(); x.fill();
-            // Snout & star visor glint
-            x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(8, -12); x.lineTo(17, -8); x.lineTo(8, -5); x.closePath(); x.fill();
-            x.fillStyle = accCol; x.fillRect(-1, -14, 10, 3.2);
+            // NOVA-FOX: Starlight cyber fox (oversized gradient fluffy tail, black-tipped ears, forehead star gem, orbiting stars)
+            const tSway = Math.sin(this.clock * 9) * 0.16;
+            x.save(); x.translate(-10, 4); x.rotate(-0.32 + tSway);
+            x.fillStyle = shadedFill(-18, -6, 0, 8, '#fb7185', '#9f1239');
+            x.beginPath(); x.ellipse(-8, 0, 12.5, 7.2, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.3);
+            x.fillStyle = shadedFill(-20, -4, -10, 4, '#ffffff', '#fde047');
+            x.beginPath(); x.ellipse(-16.5, 0, 5.2, 4.2, 0, 0, Math.PI * 2); x.fill();
+            x.restore();
+            drawFeet('#1e293b', 4.2, '#facc15');
+            x.fillStyle = shadedFill(-10, -5, 10, 14, '#fb7185', '#be123c');
+            x.beginPath(); x.roundRect(-10.2, -4 + breath * 0.4, 20.4, 18, 7.5); x.fill(); rimOutline(1.4);
+            x.fillStyle = '#fff7ed'; x.beginPath(); x.ellipse(3.2, 5.2 + breath * 0.4, 5.8, 7.4, 0, 0, Math.PI * 2); x.fill();
+            // Tall dark-tipped fox ears with gold inner glow
+            [[-7.5, -16, -10, -30.5, 0, -18], [2, -18, 8.5, -30.5, 10.5, -16]].forEach(e => {
+                x.fillStyle = shadedFill(e[0], e[3], e[4], e[1], '#fb7185', '#9f1239');
+                x.beginPath(); x.moveTo(e[0], e[1]); x.lineTo(e[2], e[3]); x.lineTo(e[4], e[5]); x.closePath(); x.fill(); rimOutline(1.3);
+                x.fillStyle = '#0f172a'; x.beginPath(); x.moveTo(e[2] - 1.5, e[3] + 5); x.lineTo(e[2], e[3]); x.lineTo(e[2] + 2.2, e[3] + 5.5); x.closePath(); x.fill();
+                x.fillStyle = '#facc15'; x.beginPath(); x.moveTo(e[0] + 1.5, e[1] - 1); x.lineTo(e[2], e[3] + 7); x.lineTo(e[4] - 1.5, e[5] - 1); x.closePath(); x.fill();
+            });
+            x.fillStyle = shadedFill(-10, -20, 11, -2, '#fb7185', '#be123c');
+            x.beginPath(); x.ellipse(1, -11.2 + breath * 0.4, 10.8, 8.8, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.4);
+            // Forehead star gem + snout
+            x.fillStyle = '#facc15'; x.beginPath(); x.arc(4, -17 + breath * 0.4, 1.8, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(7.5, -12.5 + breath * 0.4); x.lineTo(18, -8.2 + breath * 0.4); x.lineTo(7.5, -4.8 + breath * 0.4); x.closePath(); x.fill(); rimOutline(1.1);
+            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(17.5, -8.4 + breath * 0.4, 1.6, 0, Math.PI * 2); x.fill();
+            // Star visor
+            x.fillStyle = '#0f172a'; x.beginPath(); x.roundRect(-1.5, -14.5 + breath * 0.4, 11, 4.2, 1.8); x.fill();
+            x.fillStyle = accCol; x.fillRect(-0.5, -13.6 + breath * 0.4, 9, 2.4);
+            // Orbiting star sparkle
+            if (!isHurt) {
+                const sa = this.clock * 4.5;
+                x.fillStyle = '#fef08a'; x.beginPath(); x.arc(Math.cos(sa) * 18, -8 + Math.sin(sa) * 9, 1.8, 0, Math.PI * 2); x.fill();
+            }
 
         } else if (sh === 'panda') {
-            // GLITCH-PANDA: Iconic panda (black ears, eye patches, white belly, RGB glitch slice)
-            drawFeet('#0f172a', 5);
-            x.fillStyle = '#0f172a'; x.beginPath(); x.roundRect(-13, -5, 26, 19, 9); x.fill();
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(1, 5, 9.5, 8.5, 0, 0, Math.PI * 2); x.fill();
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(0, -12, 12.5, 10, 0, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#0f172a';
-            x.beginPath(); x.arc(-9, -19, 4.8, 0, Math.PI * 2); x.arc(9, -19, 4.8, 0, Math.PI * 2); x.fill();
-            x.beginPath(); x.ellipse(4, -12, 4.2, 3.5, 0.25, 0, Math.PI * 2); x.fill();
-            x.fillStyle = accCol; x.beginPath(); x.arc(5, -12, 1.8, 0, Math.PI * 2); x.fill();
-            // Subtle RGB glitch slice
-            if (Math.sin(this.clock * 16) > 0.2) {
-                x.fillStyle = 'rgba(0,243,255,0.65)'; x.fillRect(-14, -8, 10, 2);
-                x.fillStyle = 'rgba(255,0,160,0.65)'; x.fillRect(6, -15, 10, 2);
+            // GLITCH-PANDA: Iconic cyber panda (glossy black ears/eye-patches, glowing emerald headphones, circuit belly, RGB glitch slices)
+            drawFeet('#0f172a', 5.2, '#34d399');
+            x.fillStyle = shadedFill(-13, -6, 13, 14, '#1e293b', '#020617');
+            x.beginPath(); x.roundRect(-13.2, -5.2 + breath * 0.4, 26.4, 19.2, 9); x.fill(); rimOutline(1.5);
+            x.fillStyle = shadedFill(-8, -2, 10, 12, '#ffffff', '#cbd5e1');
+            x.beginPath(); x.ellipse(1.5, 5.2 + breath * 0.4, 9.6, 8.6, 0, 0, Math.PI * 2); x.fill();
+            if (!isHurt) {
+                x.strokeStyle = 'rgba(16,185,129,0.5)'; x.lineWidth = 0.9;
+                x.beginPath(); x.moveTo(-5, 5); x.lineTo(8, 5); x.moveTo(1.5, -1); x.lineTo(1.5, 11); x.stroke();
+            }
+            // Ears + head
+            [[-9.2, -19.5], [9.2, -19.5]].forEach(([ex, ey]) => {
+                x.fillStyle = '#0f172a'; x.beginPath(); x.arc(ex, ey + breath * 0.4, 5, 0, Math.PI * 2); x.fill(); rimOutline(1.2);
+            });
+            x.fillStyle = shadedFill(-12, -22, 12, -2, '#ffffff', '#cbd5e1');
+            x.beginPath(); x.ellipse(0, -12 + breath * 0.4, 12.6, 10.2, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.5);
+            // Headphone band + glowing emerald earcup
+            x.strokeStyle = '#334155'; x.lineWidth = 2.8;
+            x.beginPath(); x.arc(0, -13 + breath * 0.4, 13.2, Math.PI * 1.15, Math.PI * 1.85); x.stroke();
+            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(-10.5, -12 + breath * 0.4, 3.6, 5.4, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.1);
+            x.fillStyle = accCol; x.beginPath(); x.ellipse(-10.5, -12 + breath * 0.4, 1.8, 3.2, 0, 0, Math.PI * 2); x.fill();
+            // Dark panda eye patch + glowing cyber eye + nose
+            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(4.8, -12 + breath * 0.4, 4.6, 3.8, 0.2, 0, Math.PI * 2); x.fill();
+            drawExprEye(5, -12 + breath * 0.4, 2.2, accCol, '#10b981');
+            x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(10.2, -9.2 + breath * 0.4, 2, 1.5, 0, 0, Math.PI * 2); x.fill();
+            // Crisp dual-color RGB glitch scanlines
+            if (!isHurt && Math.sin(this.clock * 14) > 0.15) {
+                x.fillStyle = 'rgba(0,243,255,0.72)'; x.fillRect(-15, -8, 11, 2);
+                x.fillStyle = 'rgba(255,0,160,0.72)'; x.fillRect(6, -16, 11, 2);
             }
 
         } else if (sh === 'owl') {
-            // BYTE-OWL: Feathered owl (ear tufts, big golden/binary eyes, hooked beak, flapping wings, talons)
-            drawFeet('#f59e0b', 3.8);
-            const flap = f.onGround ? 0 : Math.sin(this.clock * 22) * 5;
-            x.fillStyle = '#4338ca';
-            x.beginPath(); x.ellipse(-10, 2 - flap, 7, 11, 0.35, 0, Math.PI * 2); x.fill();
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(0, -2, 12.5, 15, 0, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#e0e7ff'; x.beginPath(); x.ellipse(2, 4, 7.5, 8.5, 0, 0, Math.PI * 2); x.fill();
+            // BYTE-OWL: Tactical feathered cyber-owl (layered flapping wings, scalloped chest feathers, oversized golden HUD eyes, sharp talons)
+            drawFeet('#f59e0b', 4.0, '#fef08a');
+            const flap = f.onGround ? Math.sin(this.clock * 4) * 1.2 : Math.sin(this.clock * 22) * 7;
+            // Back layered wing
+            x.fillStyle = shadedFill(-18, -6, -4, 14, '#818cf8', '#312e81');
+            x.beginPath(); x.ellipse(-11.5, 1.5 - flap, 7.8, 12.2, 0.42, 0, Math.PI * 2); x.fill(); rimOutline(1.3);
+            x.strokeStyle = '#67e8f9'; x.lineWidth = 1.0;
+            x.beginPath(); x.moveTo(-16, 2 - flap); x.lineTo(-9, 6 - flap); x.moveTo(-15, 6 - flap); x.lineTo(-9, 10 - flap); x.stroke();
+            // Body + scalloped chest plumage
+            x.fillStyle = shadedFill(-12, -17, 12, 14, '#818cf8', '#312e81');
+            x.beginPath(); x.ellipse(0, -1.8 + breath * 0.4, 12.6, 15.2, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.5);
+            x.fillStyle = '#e0e7ff'; x.beginPath(); x.ellipse(2.4, 4.5 + breath * 0.4, 7.8, 8.8, 0, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = 'rgba(79,70,229,0.55)'; x.lineWidth = 1.0;
+            for (let fy = 1; fy <= 9; fy += 4) { x.beginPath(); x.arc(2.4, fy + breath * 0.4, 4.5, 0.2, Math.PI - 0.2); x.stroke(); }
             // Ear tufts
-            x.fillStyle = bodyCol;
-            x.beginPath(); x.moveTo(-8, -14); x.lineTo(-11, -24); x.lineTo(-2, -16); x.closePath(); x.fill();
-            x.beginPath(); x.moveTo(2, -16); x.lineTo(9, -24); x.lineTo(10, -14); x.closePath(); x.fill();
-            // Big glowing eyes & hooked beak
-            x.fillStyle = '#facc15'; x.beginPath(); x.arc(-1, -10, 4.2, 0, Math.PI * 2); x.arc(7, -10, 4.2, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(0, -10, 2, 0, Math.PI * 2); x.arc(8, -10, 2, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#fb923c'; x.beginPath(); x.moveTo(3, -8); x.lineTo(10, -5); x.lineTo(3, -3); x.closePath(); x.fill();
+            [[-8, -14, -12, -25.5, -1.5, -16], [2, -16, 9.5, -25.5, 10.5, -14]].forEach(e => {
+                x.fillStyle = '#4f46e5'; x.beginPath(); x.moveTo(e[0], e[1]); x.lineTo(e[2], e[3]); x.lineTo(e[4], e[5]); x.closePath(); x.fill(); rimOutline(1.2);
+            });
+            // Big golden HUD eyes + hooked beak
+            [[-1.2, -10.5], [7.2, -10.5]].forEach(([ex, ey]) => {
+                x.fillStyle = '#facc15'; x.beginPath(); x.arc(ex, ey + breath * 0.4, 4.4, 0, Math.PI * 2); x.fill(); rimOutline(1.1);
+                x.fillStyle = '#0f172a'; x.beginPath(); x.arc(ex + 0.8, ey + breath * 0.4, 2.2, 0, Math.PI * 2); x.fill();
+                eyeGlint(ex + 0.6, ey - 0.2 + breath * 0.4, 2.0);
+            });
+            x.fillStyle = shadedFill(2, -9, 11, -2, '#fb923c', '#c2410c');
+            x.beginPath(); x.moveTo(3, -8.5 + breath * 0.4); x.lineTo(11, -5 + breath * 0.4); x.lineTo(3, -2.5 + breath * 0.4); x.closePath(); x.fill(); rimOutline(1.0);
 
         } else {
-            // VOLT-SHARK: Cyber-shark (tall dorsal fin, forked tail fin, toothy grin, glowing cyan gill slits)
-            x.fillStyle = bodyCol;
-            x.beginPath(); x.moveTo(-10, 3); x.lineTo(-23, -7); x.lineTo(-17, 3); x.lineTo(-23, 12); x.closePath(); x.fill(); // tail
-            x.beginPath(); x.moveTo(-4, -14); x.lineTo(-9, -28); x.lineTo(6, -15); x.closePath(); x.fill(); // dorsal fin
-            drawFeet('#0369a1', 4.5);
-            x.fillStyle = bodyCol; x.beginPath(); x.ellipse(1, -2, 13.5, 14.5, 0, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#e0f2fe'; x.beginPath(); x.ellipse(4, 3, 8.5, 9, 0, 0, Math.PI * 2); x.fill();
-            // Glowing gill slits
-            x.strokeStyle = accCol; x.lineWidth = 2;
+            // VOLT-SHARK: Electric cyber-shark (tall dorsal fin w/ volt stripe, forked tail, armor collar, pulsing gills, toothy grin)
+            const tailWag = Math.sin(this.clock * 11) * 0.14;
+            x.save(); x.translate(-10, 3); x.rotate(tailWag);
+            x.fillStyle = shadedFill(-14, -8, 0, 12, '#38bdf8', '#0369a1');
+            x.beginPath(); x.moveTo(0, 0); x.lineTo(-14, -10); x.lineTo(-8, 0); x.lineTo(-14, 10); x.closePath(); x.fill(); rimOutline(1.3);
+            x.restore();
+            // Tall dorsal fin with electric-yellow edge stripe
+            x.fillStyle = shadedFill(-9, -29, 7, -14, '#38bdf8', '#0369a1');
+            x.beginPath(); x.moveTo(-4, -14 + breath * 0.4); x.lineTo(-9.5, -29 + breath * 0.4); x.lineTo(6.5, -15 + breath * 0.4); x.closePath(); x.fill(); rimOutline(1.3);
+            x.strokeStyle = '#facc15'; x.lineWidth = 1.6;
+            x.beginPath(); x.moveTo(-7.5, -25.5 + breath * 0.4); x.lineTo(4.2, -16 + breath * 0.4); x.stroke();
+            drawFeet('#0369a1', 4.6, '#38bdf8');
+            // Torso & white underbelly
+            x.fillStyle = shadedFill(-13, -16, 14, 13, '#38bdf8', '#075985');
+            x.beginPath(); x.ellipse(1, -2 + breath * 0.4, 13.8, 14.8, 0, 0, Math.PI * 2); x.fill(); rimOutline(1.5);
+            x.fillStyle = shadedFill(-3, -4, 12, 12, '#f0f9ff', '#bae6fd');
+            x.beginPath(); x.ellipse(4.5, 3 + breath * 0.4, 8.6, 9.2, 0, 0, Math.PI * 2); x.fill();
+            // Glowing pulsing cyan gill slits
+            x.strokeStyle = '#facc15'; x.lineWidth = 2.0;
             for (let g = 0; g < 3; g++) {
-                x.beginPath(); x.moveTo(-5 + g * 3, -5); x.lineTo(-6 + g * 3, 2); x.stroke();
+                x.beginPath(); x.moveTo(-5.5 + g * 3.2, -5.5 + breath * 0.4); x.lineTo(-6.5 + g * 3.2, 2.5 + breath * 0.4); x.stroke();
             }
-            // Toothy grin & eye
-            x.fillStyle = '#0f172a'; x.beginPath(); x.roundRect(4, -9, 10, 5, 2); x.fill();
+            // Razor-sharp toothy grin
+            x.fillStyle = '#020617'; x.beginPath(); x.roundRect(4, -9.2 + breath * 0.4, 10.6, isAtk ? 6.6 : 5.2, 2.2); x.fill(); rimOutline(0.9);
             x.fillStyle = '#ffffff';
-            for (let t = 5; t < 13; t += 3) { x.beginPath(); x.moveTo(t, -9); x.lineTo(t+1.5, -5.5); x.lineTo(t+3, -9); x.fill(); }
-            x.fillStyle = accCol; x.beginPath(); x.arc(5, -13, 2.3, 0, Math.PI * 2); x.fill();
+            for (let t = 5; t < 13.5; t += 2.8) { x.beginPath(); x.moveTo(t, -9.2 + breath * 0.4); x.lineTo(t + 1.4, -5.4 + breath * 0.4); x.lineTo(t + 2.8, -9.2 + breath * 0.4); x.fill(); }
+            drawExprEye(5.2, -13.2 + breath * 0.4, 2.4, accCol, '#0369a1');
         }
 
-        // Universal crisp specular rim, expressive glint & species accent polish
-        if (!f.hitFlash) {
+        // Subtle rim-light sheen across character silhouette
+        if (!isHurt) {
             x.save();
-            // Soft top-front cel highlight sheen across head/body
-            const sheen = x.createLinearGradient(-10, -20, 10, 10);
-            sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
-            sheen.addColorStop(0.45, 'rgba(255,255,255,0.03)');
-            sheen.addColorStop(1, 'rgba(2,6,23,0.16)');
+            const sheen = x.createLinearGradient(-12, -22, 12, 12);
+            sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+            sheen.addColorStop(0.42, 'rgba(255,255,255,0.02)');
+            sheen.addColorStop(1, 'rgba(2,6,23,0.12)');
             x.fillStyle = sheen;
-            x.beginPath(); x.ellipse(0, -2, 12.5, 14.5, 0, 0, Math.PI * 2); x.fill();
-            // Crisp eye glint + subtle rim contour per fighter archetype
-            if (sh === 'dog') {
-                eyeGlint(4.3, -12.3, 1.9);
-                x.fillStyle = '#00f3ff'; x.beginPath(); x.arc(5, -2, 1.2, 0, Math.PI * 2); x.fill(); // collar LED core
-            } else if (sh === 'wolf') {
-                x.strokeStyle = '#e0f2fe'; x.lineWidth = 1.2;
-                x.beginPath(); x.moveTo(-2, -11); x.lineTo(10, -10); x.stroke(); // ice visor gleam
-                eyeGlint(6, -11.5, 1.5);
-            } else if (sh === 'cat') {
-                x.strokeStyle = '#fef08a'; x.lineWidth = 0.9;
-                x.beginPath(); x.moveTo(9, -8); x.lineTo(16, -9); x.moveTo(9, -6); x.lineTo(16, -5); x.stroke(); // whiskers
-                eyeGlint(4.5, -11.5, 1.6);
-            } else if (sh === 'hamster') {
-                x.fillStyle = 'rgba(251,113,133,0.55)';
-                x.beginPath(); x.ellipse(2, -7, 2.5, 1.6, 0, 0, Math.PI * 2); x.fill(); // rosy cheek
-                eyeGlint(5.2, -10.6, 1.5);
-            } else if (sh === 'bear') {
-                // Armor rivets on shoulder pauldrons
-                x.fillStyle = '#e2e8f0';
-                [[-10, -3], [-8, -1], [8, -3], [10, -1]].forEach(([rx, ry]) => {
-                    x.beginPath(); x.arc(rx, ry, 0.9, 0, Math.PI * 2); x.fill();
-                });
-                eyeGlint(4.2, -12.2, 1.5);
-            } else if (sh === 'hog') {
-                x.fillStyle = '#facc15';
-                x.beginPath(); x.arc(-11, -14, 1.1, 0, Math.PI * 2); x.fill();
-                x.beginPath(); x.arc(-15, -6, 1.1, 0, Math.PI * 2); x.fill(); // quill glow tips
-                eyeGlint(4.8, -11.4, 1.5);
-            } else if (sh === 'fox') {
-                x.fillStyle = '#f8fafc';
-                x.beginPath(); x.ellipse(-18, 1, 3.2, 2.2, -0.3, 0, Math.PI * 2); x.fill(); // fluffy tail tip
-                eyeGlint(5, -12, 1.6);
-            } else if (sh === 'panda') {
-                x.strokeStyle = 'rgba(0,243,255,0.65)'; x.lineWidth = 1;
-                x.beginPath(); x.moveTo(-11, -5); x.lineTo(11, -5); x.stroke(); // subtle RGB scanline
-                eyeGlint(4.5, -11.8, 1.6);
-            } else if (sh === 'owl') {
-                x.strokeStyle = 'rgba(253,224,71,0.75)'; x.lineWidth = 1.1;
-                x.beginPath(); x.arc(3.5, -11, 3.2, 0, Math.PI * 2); x.stroke(); // feather eye ring
-                eyeGlint(4, -11.5, 1.8);
-            } else {
-                // VOLT-SHARK glowing gill arc & dorsal highlight
-                x.strokeStyle = '#67e8f9'; x.lineWidth = 1.2;
-                x.beginPath(); x.moveTo(-5, -24); x.lineTo(2, -16); x.stroke();
-                eyeGlint(5.3, -13.3, 1.6);
-            }
+            x.beginPath(); x.ellipse(0, -2, 12.2, 14.2, 0, 0, Math.PI * 2); x.fill();
             x.restore();
         }
 

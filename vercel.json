@@ -34,7 +34,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://hn.algolia.com https://api.microlink.io https://api.github.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://vitals.vercel-insights.com; worker-src 'self'; manifest-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests;"
+          "value": "default-src 'self'; script-src 'self' 'sha256-DecT6V5D3tn/7toutD/0b7zpAaaCbG26q7BxpOKylrg=' 'sha256-PJHluOe0k/ju86uxuu5pYNHPtT9NNBK/mH/pxr1hlKs=' 'sha256-K0Xfu8+U+8p0/NLd3iW+2ikCFtkw0ZAaqI8uOtxo+uE=' 'sha256-WOfNy8qbo9kVgMRynhYccotG6fVANu9y+5n+gmUz/TM=' 'sha256-GwKhRlglFer1rbnD6yW9zMK5c5UxmPN3+wL9SBXBKz8=' 'sha256-bW7vGvCaj+H9G85ETEOILUhWkm8/xtBf9+WgjlV8tig=' 'sha256-gm8wS8ZcEDYRpVWB0RAWZKQ8HVhcmFyNVynNQzvxDls=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://hn.algolia.com https://api.microlink.io https://api.github.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://vitals.vercel-insights.com; worker-src 'self'; manifest-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests;"
         },
         {
           "key": "X-Permitted-Cross-Domain-Policies",
@@ -43,10 +43,6 @@
         {
           "key": "Cross-Origin-Resource-Policy",
           "value": "same-origin"
-        },
-        {
-          "key": "Content-Security-Policy-Report-Only",
-          "value": "default-src 'self'; script-src 'self' 'sha256-bW7vGvCaj+H9G85ETEOILUhWkm8/xtBf9+WgjlV8tig=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://hn.algolia.com https://api.microlink.io https://api.github.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://vitals.vercel-insights.com; worker-src 'self'; manifest-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests;"
         }
       ]
     },
@@ -165,6 +161,14 @@
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'none'"
+        },
+        {
+          "key": "X-Permitted-Cross-Domain-Policies",
+          "value": "none"
+        },
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "same-origin"
         }
       ]
     }
