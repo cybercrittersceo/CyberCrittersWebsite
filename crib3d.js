@@ -12046,7 +12046,12 @@ function pickDomeRoamPoint(rad) {
     return { x: Math.sin(a) * r, z: Math.cos(a) * r };
 }
 
+let tourGuide;
 function animateCritter(t, dt) {
+    animateRig(t, dt, critterParts, critterGroup, critterState, HAB);
+}
+
+function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guiding = false) {
     if (!critterParts || !critterGroup) return;
     if (critterParts.isModel) return animateCritterModel(t, dt, critterParts);
     const p = critterParts, L = p.look, sp = p.species;
@@ -12116,7 +12121,22 @@ function animateCritter(t, dt) {
         return { arrived: false, dist: d, align: align };
     };
 
-    if (a === 'play') {
+    if (guiding) {
+        const { pitch, turn, quiet, age, excitement, signal, sit, talking } = critterState;
+        wantGait = 0;
+        if (!quiet) {
+            const nod = Math.sin(age * 8) * Math.exp(-age * 2);
+            headYaw = Math.max(-.52, Math.min(.52, turn * .75));
+            headPitch = pitch + .18 * nod + .035 * Math.sin(t * 3);
+            headRoll = signal ? .16 * Math.cos(age * 3) : .08 * Math.sin(t * 2);
+            tailWag = .55 + .45 * wantGait + excitement * .7;
+            tailLift = .22 + excitement * .12;
+            jawOpen = talking ? .16 + .13 * Math.sin(t * 19) + .07 * Math.cos(t * 30) : .04;
+            earFlick = excitement * .35;
+            if (sit) { bodyPitch = -.23; bodyY = -.03; }
+            else if (excitement > 0) bodyPitch = .24 * Math.sin(excitement * 5);
+        }
+    } else if (a === 'play') {
         // Live-moving glowing Cyber Data Orb inside the pod for EVERY critter — rolls,
         // bounces with gravity, spins its holo-rings, and playfully darts away when booped!
         if (!chaseOrbFX) ensureCritterFX();
@@ -12373,7 +12393,7 @@ function animateCritter(t, dt) {
     // Smooth gait ramp & continuous stride phase accumulation (no sudden stride pops!)
     critterState.gaitSmooth = (critterState.gaitSmooth || 0) + (wantGait - (critterState.gaitSmooth || 0)) * damp(8.5);
     const gait = critterState.gaitSmooth;
-    critterState.walkT = (critterState.walkT || 0) + dts * G.freq * gaitMul * L.pace * Math.max(0.15, gait);
+    if (!guiding) critterState.walkT = (critterState.walkT || 0) + dts * G.freq * gaitMul * L.pace * Math.max(0.15, gait);
     const phase = critterState.walkT;
 
     /* ---- containment, from the animal's own measured size ---- */
@@ -12415,13 +12435,18 @@ function animateCritter(t, dt) {
         } else if (bodyPitch > 0.20) {
             hipA = Lg.front ? -0.30 : 0.08; kneeA = Lg.front ? 0.58 : 0.0;
         }
+        if (guiding && !critterState.quiet && i===0 && gait<.05 && !critterState.sit) {
+            const lift = critterState.excitement > 0 ? .8 : critterState.signal ? .46 : 0;
+            hipA -= lift;
+            kneeA += lift * .75;
+        }
         Lg.hip.rotation.x += (hipA - Lg.hip.rotation.x) * kLeg;
         Lg.knee.rotation.x += (kneeA - Lg.knee.rotation.x) * kLeg;
         if (Lg.paw) Lg.paw.rotation.x += ((-hipA - kneeA) * 0.55 - Lg.paw.rotation.x) * kLeg;
     });
 
     // ---- drive the rig with shortest-angle yaw & smooth exponential damping ----
-    critterGroup.rotation.y = wrapAngle(
+    critterGroup.rotation.y = guiding ? critterState.heading : wrapAngle(
         critterGroup.rotation.y + wrapAngle(critterState.heading - critterGroup.rotation.y) * damp(6.2)
     );
     p.body.position.y += (Math.min(0, bodyY) - p.body.position.y) * kBody;
@@ -12434,6 +12459,11 @@ function animateCritter(t, dt) {
     p.head.rotation.y += (headYaw * 0.65 - p.head.rotation.y) * kHead;
     p.head.rotation.z += (headRoll - p.head.rotation.z) * kHead;
     p.jaw.rotation.x += (jawOpen - p.jaw.rotation.x) * damp(15);
+    // Only the independent presenter rig articulates the jaw while speaking.
+    if (guiding) {
+        p.jaw.position.y = -p.plan.headR * (.34 + p.jaw.rotation.x * .76);
+        p.jaw.position.z = p.plan.headR * (.36 + p.jaw.rotation.x * .76);
+    }
 
     p.ears.forEach(function (e, i) {
         const side = i ? -1 : 1;
@@ -12460,9 +12490,11 @@ function animateCritter(t, dt) {
     // ---- BULLETPROOF FLOOR CLAMP: ensure NO paw or belly ever sinks below HAB.FLOOR! ----
     critterGroup.updateMatrixWorld(true);
     _floorClampBox.setFromObject(critterGroup);
-    if (isFinite(_floorClampBox.min.y) && _floorClampBox.min.y < HAB.FLOOR + 0.004) {
+    if (isFinite(_floorClampBox.min.y) && (guiding || _floorClampBox.min.y < HAB.FLOOR + 0.004)) {
         critterGroup.position.y += (HAB.FLOOR + 0.004 - _floorClampBox.min.y);
     }
+
+    if (guiding) return;
 
     // ---- Treat crumbs, Recharge energy rings & Patrol floor radar FX ----
     if (treatFX) {
@@ -13981,7 +14013,16 @@ function animate() {
 
         for (let i = 0; i < crib3d.ticks.length; i++) crib3d.ticks[i](t, dt);
         for (let i = 0; i < crib3d.mixers.length; i++) crib3d.mixers[i].update(dt);
-        animateCritter(t, dt);
+        let guiding = false;
+        if (tourGuide) {
+            try { guiding = tourGuide.frame(t,dt); }
+            catch (error) {
+                console.warn('Tour animation disabled',error);
+                tourGuide.hide();
+                tourGuide = null;
+            }
+        }
+        if (!guiding) animateCritter(t, dt);
         animateTeleport(t);
         animateFireplace(t);
 
@@ -13992,6 +14033,7 @@ function animate() {
         }
 
         renderer.render(scene, camera);
+        tourGuide?.render(renderer);
         } catch (err) {
             const nowErr = Date.now();
             if (nowErr - lastAnimErrAt > 2000) {
@@ -14162,6 +14204,15 @@ async function init() {
         crib3d.ready = true;
         setProgress(100, 'READY');
         setTimeout(hideLoader, 60);
+        // Optional chunk. A failed download must never prevent room startup.
+        import('./tour.js?v=765ed4b9e647').then(({ mountTour }) => mountTour({
+            objects: crib3d.objects, scene, camera, rect: () => cachedCanvasRect,
+            hab: HAB, engine: trainLoco, pet: () => critterParts,
+            transit: () => teleport.active,
+            // One independent set of joints so a pet command cannot move the guide.
+            iggy: () => buildCritter('iggybyte'),
+            pose: (t,dt,p,state,zone) => animateRig(t,dt,p,p.group,state,zone,true)
+        })).then(guide => { tourGuide = guide; }).catch(err => console.warn('Tour unavailable',err));
     } catch (err) {
         console.error('[crib3d]', err);
         fail('The 3D room hit an error while loading: ' + (err && err.message ? err.message : err));

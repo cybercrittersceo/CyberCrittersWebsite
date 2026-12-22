@@ -1,0 +1,80 @@
+#iggy-tour[hidden],#tour-launch[hidden],.tour-label[hidden],#iggy-tour button[hidden]{display:none!important}
+#tour-launch{color:#78fff1;font:bold 11px monospace;white-space:nowrap;min-height:32px;padding:0 9px;border-radius:5px}
+#iggy-tour,.tour-label{
+  position:fixed;z-index:49;color:#f6faff;
+  font:15px/1.38 system-ui,sans-serif;
+  background:linear-gradient(125deg,#171238fa,#080920fa);
+  border:1px solid #53f6ff;box-shadow:0 0 0 3px #09051e,0 6px 30px #03051499;
+  border-radius:12px;
+}
+#iggy-tour{left:16px;bottom:56px;width:min(396px,calc(100vw - 32px));max-height:calc(100dvh - 114px);overflow:auto;isolation:isolate}
+#iggy-tour header{display:flex;align-items:center;gap:12px;background:linear-gradient(100deg,#4b1c89,#172962);padding:0 6px 0 14px;font:bold 13px monospace;letter-spacing:1px}
+#iggy-tour header b{color:#83ffff;margin-right:auto}
+#tour-count{color:#fcff82;font-size:11px}
+#iggy-tour progress{display:block;width:100%;height:3px;border:none;accent-color:#42fdfa;background:#312756}
+#iggy-tour progress::-webkit-progress-bar{background:#312756}
+#iggy-tour progress::-webkit-progress-value{background:#42fdfa}
+#iggy-tour div{padding:12px 15px;overflow-wrap:anywhere}
+#iggy-tour small{font:bold 12px monospace;color:#f5abff}
+#iggy-tour h2{font:bold 20px/1.22 system-ui;color:white;margin:4px 0 6px}
+#iggy-tour p{margin:0;color:#e1e7ff}
+#iggy-tour nav{display:flex;gap:5px;padding:0 10px 10px;flex-wrap:wrap}
+#iggy-tour button{flex:auto;min-height:42px;padding:0 8px;border:1px solid #7163ac;background:#29224b;color:white;border-radius:6px;font:bold 13px system-ui;cursor:pointer}
+#iggy-tour header button{flex:none;width:40px;font-size:22px;background:transparent;border:0}
+#iggy-tour [data-tour=next]{background:#56fbf9;color:#09162d;border-color:white}
+#iggy-tour [data-tour=try]{background:#9cff79;color:#13221a}
+#iggy-tour button:disabled{opacity:.55}
+#iggy-tour button:hover{filter:brightness(1.22)}
+#iggy-tour button:focus-visible,#tour-launch:focus-visible{outline:3px solid #fff55e;outline-offset:1px}
+.tour-label{transform:translate(-50%,-100%) translateY(-16px);pointer-events:none;padding:6px 10px;font:bold 13px monospace;color:#83ffff;text-align:center;max-width:205px;z-index:28;border-radius:6px}
+.tour-label::after{content:"";position:absolute;top:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-top:12px solid #53f6ff}
+#tour-pin.edge::after{display:none}
+#tour-pin.edge::before{content:attr(data-direction) " OFF SCREEN • ";color:#ffeb82}
+@media(prefers-reduced-motion:no-preference){#tour-pin{animation:iggyGlow 1.6s ease-in-out infinite alternate}}
+@keyframes iggyGlow{to{box-shadow:0 0 0 2px #131435,0 0 22px #20ffff}}
+@media(max-width:800px){
+  #iggy-tour{left:8px;bottom:calc(50px + env(safe-area-inset-bottom));width:calc(100vw - 16px);font-size:14px}
+  #iggy-tour div{padding:8px 12px}
+  #iggy-tour button{min-height:44px;padding:0 5px}
+  #iggy-tour nav{gap:4px}
+  #tour-launch{font-size:10px}
+}
+
+/* Compact dialogue stays opposite the projected dog and equipment. */
+#iggy-tour{width:min(365px,calc(100vw - 24px));font-size:14px;line-height:1.3;bottom:54px}
+#iggy-tour header{padding:0 5px 0 10px;gap:7px;letter-spacing:0;font-size:12px}
+#tour-user{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:11px}
+#iggy-tour header button{font: bold 11px system-ui;min-height:34px;width:36px;padding:0}
+#iggy-tour header [data-tour=close]{font-size:20px}
+#iggy-tour div{padding:8px 12px}
+#iggy-tour #tour-phase{float:right;color:#74faff;font: bold 10px monospace;text-transform:uppercase;letter-spacing:.6px;padding-top:4px}
+#iggy-tour h2{font-size:16px;margin:0 0 5px}
+#iggy-tour nav{padding:0 8px 8px}
+@media(min-width:781px){#iggy-tour nav button{min-height:34px;font-size:12px}}
+@media(max-width:780px){#iggy-tour{left:10px;bottom:48px}#iggy-tour header button{min-height:42px}}
+#iggy-tour.presenter{
+  width:min(480px,calc(100vw - 20px));left:clamp(10px,calc(var(--speaker-x,50vw) - 240px),calc(100vw - 490px));
+  bottom:clamp(55px,12vh,120px);font-size:16px;
+  box-shadow:0 0 0 3px #09051e,0 0 24px #21fff339,0 10px 40px #040113ba;
+}
+#iggy-tour.presenter header{padding-left:14px;gap:10px;font-size:13px}
+#iggy-tour.presenter div{padding:10px 15px}
+#iggy-tour.presenter h2{font-size:19px}
+#iggy-tour.presenter nav button{min-height:40px}
+@media(max-width:760px){
+  #iggy-tour.presenter{left:50%;transform:translateX(-50%);bottom:52px;font-size:14px}
+  #iggy-tour.presenter header{gap:5px;font-size:11px}
+  #iggy-tour.presenter nav button{min-height:44px}
+}
+
+[data-iggy-launch][hidden]{display:none!important}
+[data-iggy-launch]{
+  color:#fff692;background:linear-gradient(110deg,#32205a,#171336);
+  border:1px solid #fff173;box-shadow:3px 3px #bf47ff;cursor:pointer;
+}
+#iggy-shortcut{display:flex;gap:9px;align-items:center;text-align:left;padding:6px 10px;border-radius:5px;font-size:19px}
+#iggy-shortcut strong{display:block;font-size:9px}
+#iggy-shortcut small{display:block;color:#fff;font:12px/1.35 system-ui}
+#iggy-shortcut span:last-child{margin-left:auto;font-size:13px}
+[data-iggy-launch]:hover{background:#492880}
+[data-iggy-launch]:focus-visible{outline:3px solid cyan;outline-offset:2px}

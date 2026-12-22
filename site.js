@@ -1,3 +1,4 @@
+import { commentVisitor, getStoredCommentAuth, storeCommentAuth, createCommentId } from "./visitor.js?v=b6601ea259f9";
 document.addEventListener("DOMContentLoaded", function () {
   var menuToggle = document.querySelector(".menu-toggle");
   var siteMenu = document.getElementById("site-menu");
@@ -77,8 +78,6 @@ document.addEventListener("DOMContentLoaded", function () {
   };
   var COMMENTS_COLLECTION = "comments";
   var COMMENTS_STORAGE_KEY = "cybercritters_article_comments";
-  var COMMENT_AUTH_KEY = "cybercritters_comment_auth_v2";
-  var COMMENT_IDENTITY_KEY = "cybercritters_anon_identity";
   var COMMENT_MAX_LENGTH = 1500;
   var COMMENT_MAX_ATTACHMENTS = 2;
   var COMMENT_MAX_UPLOAD_PHOTOS = 1;
@@ -129,16 +128,6 @@ document.addEventListener("DOMContentLoaded", function () {
     { id: "noto-panda", title: "Panda Critter", tags: "panda bear critter cute animal", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f43c/512.gif" },
     { id: "skeleton-dance", title: "Skeleton Dance", tags: "dance skeleton spooky funny lol party", url: "https://upload.wikimedia.org/wikipedia/commons/e/e6/The_Skeleton_Dance_animation.gif" }
   ];
-  var COMMENT_NAME_ADJECTIVES = [
-    "Curious", "Silent", "Brave", "Clever", "Sunny", "Swift", "Cosmic", "Wandering",
-    "Cheerful", "Quantum", "Pixel", "Neon", "Mellow", "Bold", "Lucky", "Rambling",
-    "Stellar", "Witty", "Zesty", "Nimble"
-  ];
-  var COMMENT_NAME_CRITTERS = [
-    "Otter", "Gecko", "Falcon", "Badger", "Panda", "Moth", "Lynx", "Heron",
-    "Beetle", "Raccoon", "Ferret", "Puffin", "Wombat", "Cricket", "Newt", "Tapir",
-    "Marmot", "Axolotl", "Hedgehog", "Sparrow"
-  ];
   var BLOG_REMOTE_CONFIG = {
     owner: "CyberCrittersCEO",
     repo: "CyberCrittersWebsite",
@@ -153,7 +142,6 @@ document.addEventListener("DOMContentLoaded", function () {
   var fallbackUnlocked = false;
   var fallbackDraft = null;
   var fallbackComments = [];
-  var fallbackIdentity = null;
   var dateFormatter =
     typeof Intl !== "undefined" && Intl.DateTimeFormat
       ? new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" })
@@ -3832,37 +3820,6 @@ document.addEventListener("DOMContentLoaded", function () {
     );
   }
 
-  function getStoredCommentAuth() {
-    var raw;
-    var parsed;
-
-    if (!canUseLocalStorage) { return null; }
-
-    try {
-      raw = window.localStorage.getItem(COMMENT_AUTH_KEY);
-      parsed = raw ? JSON.parse(raw) : null;
-    } catch (error) {
-      return null;
-    }
-
-    if (!parsed || typeof parsed.refreshToken !== "string" || typeof parsed.uid !== "string") {
-      return null;
-    }
-
-    return parsed;
-  }
-
-  function storeCommentAuth(auth) {
-    if (!canUseLocalStorage) { return; }
-
-    try {
-      window.localStorage.setItem(
-        COMMENT_AUTH_KEY,
-        JSON.stringify({ refreshToken: auth.refreshToken, uid: auth.uid })
-      );
-    } catch (error) {}
-  }
-
   // Cached access token for this page view; Firebase ID tokens last an hour.
   var commentAuthSession = null;
   var commentAuthPending = null;
@@ -4204,82 +4161,8 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function resolveCommentIdentity() {
-    var identity = getCommentIdentity();
-
-    if (!commentsBackendEnabled()) {
-      return Promise.resolve(identity);
-    }
-
-    return getCommentAuth().then(function (auth) {
-      if (identity.key !== auth.uid) {
-        identity.key = auth.uid;
-        writeCommentIdentity(identity);
-      }
-
-      return identity;
-    });
-  }
-
-  function getCommentIdentity() {
-    var stored = readCommentIdentity();
-    var identity;
-
-    if (stored) { return stored; }
-
-    identity = { name: buildAnonymousName(), key: createCommentId() };
-    writeCommentIdentity(identity);
-    return identity;
-  }
-
-  function readCommentIdentity() {
-    var raw;
-    var parsed;
-
-    if (!canUseLocalStorage) {
-      return fallbackIdentity;
-    }
-
-    try {
-      raw = window.localStorage.getItem(COMMENT_IDENTITY_KEY);
-      parsed = raw ? JSON.parse(raw) : null;
-    } catch (error) {
-      return null;
-    }
-
-    if (!parsed || typeof parsed.name !== "string" || typeof parsed.key !== "string") {
-      return null;
-    }
-
-    return parsed;
-  }
-
-  function writeCommentIdentity(identity) {
-    if (!canUseLocalStorage) {
-      fallbackIdentity = identity;
-      return;
-    }
-
-    try {
-      window.localStorage.setItem(COMMENT_IDENTITY_KEY, JSON.stringify(identity));
-    } catch (error) {
-      fallbackIdentity = identity;
-    }
-  }
-
-  function buildAnonymousName() {
-    var adjective = COMMENT_NAME_ADJECTIVES[Math.floor(Math.random() * COMMENT_NAME_ADJECTIVES.length)];
-    var critter = COMMENT_NAME_CRITTERS[Math.floor(Math.random() * COMMENT_NAME_CRITTERS.length)];
-    var suffix = String(Math.floor(Math.random() * 9000) + 1000);
-
-    return adjective + critter + suffix;
-  }
-
-  function createCommentId() {
-    if (window.crypto && typeof window.crypto.randomUUID === "function") {
-      return window.crypto.randomUUID();
-    }
-
-    return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    if (!commentsBackendEnabled()) return commentVisitor();
+    return getCommentAuth().then(auth => commentVisitor(auth.uid));
   }
 
   function supportsStorage(storageName) {

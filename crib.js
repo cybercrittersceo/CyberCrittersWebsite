@@ -233,7 +233,7 @@
                         <circle cx="29.5" cy="28" r="2.8" fill="#f9a8a8"/>
                         <circle cx="60.5" cy="28" r="5.6" fill="#b77949" stroke="#00f3ff" stroke-width="1.5"/>
                         <circle cx="60.5" cy="28" r="2.8" fill="#f9a8a8"/>
-                        <!-- Natural fur body (no overalls) -->
+                        <!-- Natural fur body -->
                         <ellipse cx="45" cy="53.5" rx="12.6" ry="8.8" fill="#c89262" stroke="#f59e0b" stroke-width="1.5"/>
                         <ellipse cx="45" cy="54" rx="7.2" ry="5.6" fill="#f1dfc4"/>
                         <!-- Cute paws tucked neatly inside ring -->
@@ -2520,10 +2520,20 @@
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
                 osc.connect(gain);
-                gain.connect(audioCtx.destination);
+                gain.connect(type === 'guide' ? masterGain : audioCtx.destination);
 
                 const now = audioCtx.currentTime;
-                if (type === 'click') {
+                if (type === 'guide') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(740, now + .08);
+                    osc.frequency.setValueAtTime(880, now + .10);
+                    gain.gain.setValueAtTime(.001, now);
+                    gain.gain.linearRampToValueAtTime(.38, now + .025);
+                    gain.gain.exponentialRampToValueAtTime(.001, now + .24);
+                    osc.start(now);
+                    osc.stop(now + .25);
+                } else if (type === 'click') {
                     osc.type = 'square';
                     osc.frequency.setValueAtTime(620, now);
                     osc.frequency.exponentialRampToValueAtTime(920, now + 0.05);

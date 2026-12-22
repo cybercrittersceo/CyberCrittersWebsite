@@ -30,10 +30,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin />
-    <link rel="stylesheet" href="tailwind.min.css?v=9616a2ff3b93" />
+    <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=321fbdaeb959" />
-    <link rel="stylesheet" href="pcos.css?v=mobperfect38" />
+    <link rel="stylesheet" href="crib.css?v=b2689d2659a6" />
+    <link rel="stylesheet" href="pcos.css?v=91ff8c36bfa5" />
+    <link rel="stylesheet" href="tour.css?v=25345292e3af">
     <script type="importmap">
     {
       "imports": {
@@ -90,7 +91,7 @@
 
         <!-- Right Stats: Quick Nav, CyberCoins, Active Mascot, CRT Toggle -->
         <div class="flex items-center gap-1.5 sm:gap-2.5">
-            <button data-ev-click="e3" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#00f3ff]" title="Read Cybersecurity Blog">
+            <button id="crib-blog-shortcut" data-ev-click="e3" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#00f3ff]" title="Read Cybersecurity Blog">
                 <span>📡</span><span class="hidden sm:inline">BLOG</span>
             </button>
             <button data-ev-click="e4" class="crib-quicknav y2k-btn px-2 py-0.5 text-xs font-silk rounded flex items-center gap-1 text-[#fff01f]" title="Local Owner Cert & Credentials">
@@ -138,6 +139,11 @@
                 <span>Drag to orbit 360° • Scroll to zoom • Click any gadget to interact!</span>
             </div>
             <div class="flex flex-wrap sm:flex-col gap-2 mt-1 w-fit">
+                <button type="button" id="iggy-shortcut" data-iggy-launch hidden aria-controls="iggy-tour">
+                    <span aria-hidden="true">🐶</span>
+                    <span><strong class="font-pixel">IGGY TUTORIAL</strong><small>Start the guided tour</small></span>
+                    <span aria-hidden="true">▶</span>
+                </button>
                 <button data-ev-click="e3" class="group flex items-center gap-2 bg-[#110b22]/90 hover:bg-[#1f143d] border border-[#00f3ff] px-2.5 py-1.5 rounded shadow-[3px_3px_0px_#ff00a0] transition">
                     <span class="text-lg group-hover:scale-110 transition">📡</span>
                     <div class="text-left">
@@ -202,6 +208,7 @@
             <button type="button" data-ev-click="e12" id="mobileMenuBtn" class="mob-pill mob-pill-primary">
                 <span>☰</span><span>APPS</span>
             </button>
+            <button type="button" class="mob-pill" data-iggy-launch hidden aria-controls="iggy-tour">🐶 TUTORIAL</button>
             <button type="button" data-ev-click="e11" class="mob-pill mob-pill-pink">
                 <span>❤️</span><span>ADOPT PET</span>
             </button>
@@ -1963,12 +1970,33 @@
         </div>
     </div>
 
+    <div id="tour-pin" class="tour-label" aria-hidden="true" hidden></div>
+
+    <aside id="iggy-tour" aria-label="Tour with Iggy" hidden>
+        <header><b>🐾 IGGY-BYTE</b><small id="tour-user"></small><span id="tour-count"></span>
+            <button data-tour="close" aria-label="Close tour">×</button>
+        </header>
+        <progress aria-label="Tour progress"></progress>
+        <div aria-live="polite" aria-atomic="true">
+            <small id="tour-phase"></small>
+            <h2></h2><p></p>
+        </div>
+        <nav aria-label="Tour controls">
+            <button data-tour="back">Back</button>
+            <button data-tour="try">Try it</button>
+            <button data-tour="next"></button>
+            <button data-tour="pause"></button>
+            <button data-tour="skip">Skip</button>
+        </nav>
+    </aside>
+
     <!-- BOTTOM Y2K START TASKBAR (Room Stations & Info — no duplicates of Top Bar!) -->
     <footer class="h-11 bg-[#0d081d] border-t-2 border-[#00f3ff] px-2.5 flex items-center justify-between z-40">
         <div class="flex items-center gap-1.5 overflow-x-auto py-1">
             <button data-ev-click="e1" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[9px] text-[#39ff14] flex items-center gap-1.5 shrink-0">
                 <span>🐾</span><span>START_CRIB</span>
             </button>
+            <button id="tour-launch" class="y2k-btn" hidden>🐶 TOUR WITH IGGY</button>
             <button data-ev-click="e239" class="y2k-btn px-2.5 py-1 rounded font-silk text-xs flex items-center gap-1 shrink-0">
                 <span>🛸</span><span>Adopt Pod</span>
             </button>
@@ -2150,14 +2178,15 @@
         </div>
     </div>
 
-    <script defer src="bootstrap.js?v=3a2d741df3f8"></script>
-  <script defer src="events.js?v=4b547347fc04"></script>
-  <script defer src="crib.js?v=8f93eb04e21c"></script>
-    <script defer src="arcade.js?v=secfix2029"></script>
-    <script defer src="pcos.js?v=293429d773b0"></script>
-    <script defer src="lounge.js?v=9bd93e319570"></script>
-    <script type="module" src="attract3d.js?v=20775ac1e99b"></script>
-    <script type="module" src="crib3d.js?v=ffacd5c3f656"></script>
+    <script defer src="bootstrap.js?v=8d5a91fecd18"></script>
+  <script defer src="events.js?v=ab2fb99f69ca"></script>
+  <script defer src="crib.js?v=619018ad45e8"></script>
+    <script defer src="arcade.js?v=8584ca7a6dbc"></script>
+    <script defer src="pcos.js?v=28c5c6f7dffc"></script>
+    <script defer src="lounge.js?v=9a207948cb50"></script>
+    <script type="module" src="attract3d.js?v=9ec7dac63df6"></script>
+    <script type="module" src="tour.js?v=765ed4b9e647"></script>
+    <script type="module" src="crib3d.js?v=177f52427e7e"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     
     <script defer src="/_vercel/insights/script.js"></script>
