@@ -1363,6 +1363,7 @@ const SmartLight = {
         if (typeof window.setCrib3DFloorGlow === 'function') { try { window.setCrib3DFloorGlow(hex); } catch (e) {} }
         const lbl = document.getElementById('accentHexLabel');
         if (lbl) lbl.textContent = hex.toUpperCase();
+        if (typeof window.syncDecorStudioUI === 'function') { try { window.syncDecorStudioUI(); } catch (e) {} }
         host.save();
     },
     /* Append a section to the Decor Studio that already exists. If that
@@ -1371,41 +1372,35 @@ const SmartLight = {
         if (this.installed) return false;
         const decor = document.getElementById('win-decor');
         if (!decor) return false;
-        const host_ = decor.querySelector('[data-body]') ||
+        const host_ = decor.querySelector('[data-smart-light-slot]') ||
+                      decor.querySelector('[data-body]') ||
                       decor.querySelector('.p-4, .p-3') || decor;
-        const wrap = el('div', 'space-y-2 pt-3 mt-3 border-t border-[#243b55]');
+        const wrap = el('div', 'decor-section flex items-center justify-between gap-2 flex-wrap');
+        wrap.style.borderColor = 'rgba(0, 243, 255, 0.35)';
         wrap.id = 'smartLightSection';
-        wrap.appendChild(head('SMART LIGHTING SCENES', 'text-[#ffe14d]'));
 
-        const grid = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-2');
-        LIGHT_SCENES.forEach((sc) => {
-            const t = btn(sc.name, 'border-[#ffe14d] text-[#ffe14d] hover:bg-[#ffe14d] hover:text-black');
-            t.addEventListener('click', () => this.apply(sc));
-            grid.appendChild(t);
-        });
-        wrap.appendChild(grid);
-
-        const row = el('div', 'flex items-center gap-2 flex-wrap');
-        row.appendChild(el('span', 'font-silk text-[9px] text-[#9fc4dd]', 'CUSTOM ACCENT'));
+        const left = el('div', 'flex items-center gap-1.5');
+        left.appendChild(el('span', 'decor-label text-[#00f3ff]', 'ACCENT'));
         const picker = document.createElement('input');
-        picker.type = 'color'; picker.value = '#39ff14'; picker.id = 'accentPicker';
-        picker.style.cssText = 'width:34px;height:24px;border:1px solid #243b55;background:#02111c;padding:0;cursor:pointer;';
+        picker.type = 'color'; picker.value = '#00f3ff'; picker.id = 'accentPicker';
+        picker.title = 'Syncs RGB hue and floor ring color together';
+        picker.style.cssText = 'width:26px;height:20px;border:1px solid #475569;background:#02111c;padding:0;cursor:pointer;border-radius:3px;';
         picker.addEventListener('input', () => this.accent(picker.value));
-        row.appendChild(picker);
-        const lbl = el('span', 'font-pixel text-[9px] text-[#39ff14]', '#39FF14'); lbl.id = 'accentHexLabel';
-        row.appendChild(lbl);
-        // a few quick swatches
-        ['#39ff14', '#00f3ff', '#ff2d78', '#ffe14d', '#b36bff'].forEach((hx) => {
-            const sw = el('button', 'rounded');
-            sw.style.cssText = 'width:20px;height:20px;border:1px solid #243b55;background:' + hx + ';';
+        left.appendChild(picker);
+        const lbl = el('span', 'font-silk text-[9px] text-[#00f3ff]', '#00F3FF'); lbl.id = 'accentHexLabel';
+        left.appendChild(lbl);
+        wrap.appendChild(left);
+
+        const swWrap = el('div', 'flex items-center gap-1.5');
+        ['#00f3ff', '#39ff14', '#ff2d78', '#f59e0b', '#b36bff'].forEach((hx) => {
+            const sw = el('button', 'decor-swatch rounded');
+            sw.type = 'button';
+            sw.title = 'Accent ' + hx.toUpperCase();
+            sw.style.cssText = 'width:18px;height:18px;border:1px solid #64748b;background:' + hx + ';padding:0;';
             sw.addEventListener('click', () => { picker.value = hx; this.accent(hx); });
-            row.appendChild(sw);
+            swWrap.appendChild(sw);
         });
-        wrap.appendChild(row);
-        wrap.appendChild(simNote(
-            'These drive the room’s existing lighting rig — the same theme, RGB and ' +
-            'floor-glow controls this studio already owns. No second lighting controller ' +
-            'is created, and animal colours are never touched.'));
+        wrap.appendChild(swWrap);
         host_.appendChild(wrap);
         // Also attach an Adoptable Pet Spotlight banner button into #win-adopt
         const adoptWin = document.getElementById('win-adopt');

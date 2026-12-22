@@ -105,6 +105,104 @@
             transform: translate(1px, 1px);
         }
 
+        /* Crisp active states & compact layout for CRIB_DECOR_STUDIO.EXE */
+        #win-decor {
+            max-height: calc(100vh - 96px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        #win-decor.hidden {
+            display: none !important;
+        }
+        #win-decor .decor-scroll-body {
+            overflow-y: auto;
+            overflow-x: hidden;
+            flex: 1 1 auto;
+            min-height: 0;
+            scrollbar-width: thin;
+            scrollbar-color: #00f3ff #100b22;
+        }
+        #win-decor .decor-btn {
+            border: 1px solid rgba(100, 116, 139, 0.55) !important;
+            background: #17122b !important;
+            color: #cbd5e1 !important;
+            box-shadow: none !important;
+            font-family: 'Silkscreen', monospace;
+            font-size: 9px;
+            line-height: 1.1;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        #win-decor .decor-btn:hover {
+            border-color: #00f3ff !important;
+            background: #241b45 !important;
+            color: #ffffff !important;
+        }
+        #win-decor .decor-btn.is-active,
+        #win-decor .decor-btn.is-active-cyan {
+            border: 2px solid #00f3ff !important;
+            background: rgba(0, 243, 255, 0.16) !important;
+            color: #00f3ff !important;
+            box-shadow: 0 0 8px rgba(0, 243, 255, 0.28) !important;
+        }
+        #win-decor .decor-btn.is-active-lime {
+            border: 2px solid #39ff14 !important;
+            background: rgba(57, 255, 20, 0.16) !important;
+            color: #39ff14 !important;
+            box-shadow: 0 0 8px rgba(57, 255, 20, 0.25) !important;
+        }
+        #win-decor .decor-btn.is-active-gold {
+            border: 2px solid #fff01f !important;
+            background: rgba(255, 240, 31, 0.16) !important;
+            color: #fff01f !important;
+            box-shadow: 0 0 8px rgba(255, 240, 31, 0.25) !important;
+        }
+        #win-decor .decor-btn.is-active-amber {
+            border: 2px solid #ffb45c !important;
+            background: rgba(255, 180, 92, 0.18) !important;
+            color: #ffb45c !important;
+            box-shadow: 0 0 8px rgba(255, 180, 92, 0.25) !important;
+        }
+        #win-decor .decor-btn.is-active-orange {
+            border: 2px solid #ff8a3c !important;
+            background: rgba(255, 138, 60, 0.18) !important;
+            color: #ff8a3c !important;
+            box-shadow: 0 0 8px rgba(255, 138, 60, 0.25) !important;
+        }
+        #win-decor .decor-btn.is-active-pink {
+            border: 2px solid #ff5fa2 !important;
+            background: rgba(255, 95, 162, 0.18) !important;
+            color: #ff5fa2 !important;
+            box-shadow: 0 0 8px rgba(255, 95, 162, 0.25) !important;
+        }
+        #win-decor .decor-swatch {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        #win-decor .decor-swatch:hover {
+            transform: scale(1.06);
+        }
+        #win-decor .decor-swatch.is-active-swatch {
+            border: 2px solid #ffffff !important;
+            box-shadow: 0 0 0 2px #090514, 0 0 9px rgba(255, 255, 255, 0.65) !important;
+            transform: scale(1.04);
+        }
+        #win-decor .decor-section {
+            border: 1px solid rgba(100, 116, 139, 0.4);
+            background: rgba(5, 4, 14, 0.58);
+            border-radius: 6px;
+            padding: 7px 8px;
+        }
+        #win-decor .decor-label {
+            font-family: 'Silkscreen', monospace;
+            font-size: 9px;
+            letter-spacing: 0.04em;
+            font-weight: 700;
+        }
+
         .blog-window-controls {
             display: flex;
             flex: 0 0 auto;

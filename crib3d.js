@@ -15,36 +15,20 @@ import { RGBELoader }   from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
 // ---------------------------------------------------------------
-// Quality tiers. Low/Medium keep every object and interaction and
-// only trade rendering cost, as required.
+// Single balanced render profile — crisp, smooth & interactive
+// across desktop and mobile without a manual quality picker.
 // ---------------------------------------------------------------
-const QUALITY = {
-    low:    { dpr: 1.0,  shadows: false, shadowMap: 512,  env: true,  aniso: 2,  spin: true },
-    medium: { dpr: 1.35, shadows: true,  shadowMap: 1024, env: true,  aniso: 4,  spin: true },
-    high:   { dpr: 1.5,  shadows: true,  shadowMap: 1024, env: true,  aniso: 8,  spin: true },
-    ultra:  { dpr: 2.0,  shadows: true,  shadowMap: 2048, env: true,  aniso: 16, spin: true }
+const RENDER_PROFILE = {
+    dpr: 1.5,
+    antialias: true,
+    shadows: true,
+    shadowMap: 1024,
+    aniso: 8,
+    motes: 90
 };
-const QUALITY_KEY = 'cybercritters_crib3d_quality';
-
-function pickDefaultQuality() {
-    const mem = navigator.deviceMemory || 4;
-    const touch = window.matchMedia('(hover: none)').matches;
-    if (touch || mem <= 2) return 'low';
-    if (mem <= 4) return 'medium';
-    return 'high';
-}
-
-function loadQuality() {
-    try {
-        const saved = window.localStorage.getItem(QUALITY_KEY);
-        if (saved && QUALITY[saved]) return saved;
-    } catch (e) { /* storage blocked */ }
-    return pickDefaultQuality();
-}
 
 export const crib3d = {
     ready: false,
-    quality: loadQuality(),
     objects: new Map(),     // name -> { mesh, onClick, tooltip }
     mixers: [],
     ticks: [],              // per-frame callbacks (fans, RGB, pets)
@@ -61,6 +45,24 @@ export const crib3d = {
 let renderer, scene, camera, controls, raycaster, pointer;
 let hovered = null, envMap = null;
 let activeTheme = 'cozy';
+let roomExposureScale = 1.0;
+let roomAmbientLight = null;
+let floorGlowRingMesh = null;
+let floorGlowHex = '#00f3ff';
+let floorRugMesh = null;
+let floorRugHex = '#4a2d55';
+let stringLightBulbs = [];
+let stringLightMode = 'trio';
+let dustMotesPoints = null;
+let dustMotesMode = 'soft';
+let skylineFX = null;
+let skylineMode = 'night';
+let hearthIntensity = 1.0;
+let roverMode = 'patrol';
+let droneMode = 'patrol';
+let ledTickerText = 'PAW: SECURE!  CRITTERS HQ  ZERO TRUST!';
+let ledTickerColor = '#39ff14';
+let ledTickerMode = 'color';
 const clock = new THREE.Clock();
 const PICKABLE = [];
 
@@ -121,9 +123,9 @@ function hideLoader() {
 let webglContextLost = false;
 
 function initRenderer() {
-    const q = QUALITY[crib3d.quality];
+    const q = RENDER_PROFILE;
 
-    renderer = new THREE.WebGLRenderer({ antialias: crib3d.quality !== 'low', powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ antialias: q.antialias, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr, 2));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = q.shadows;
@@ -197,9 +199,10 @@ function initRenderer() {
 const NEON = { cyan: 0x00f3ff, pink: 0xff00a0, lime: 0x39ff14, yellow: 0xfff01f, warm: 0xffb45c };
 
 function initLights() {
-    const q = QUALITY[crib3d.quality];
+    const q = RENDER_PROFILE;
 
-    scene.add(new THREE.AmbientLight(0x2a2140, 0.42));
+    roomAmbientLight = new THREE.AmbientLight(0x2a2140, 0.42);
+    scene.add(roomAmbientLight);
 
     const key = new THREE.DirectionalLight(0xffd3a0, 0.85);
     key.position.set(5.5, 8.5, 4.5);
@@ -267,7 +270,7 @@ function loadTex(path, { repeat = [1, 1], srgb = false } = {}) {
     const t = texLoader.load(path);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeat[0], repeat[1]);
-    t.anisotropy = QUALITY[crib3d.quality].aniso;
+    t.anisotropy = RENDER_PROFILE.aniso;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     texCache.set(key, t);
     return t;
@@ -479,23 +482,30 @@ function buildRoom() {
                                          side: THREE.DoubleSide, roughness: 0.4 }));
     inlay.rotation.x = -Math.PI / 2;
     inlay.position.set(0.55, 0.012, 0.75);
+    inlay.name = 'floorGlowRing';
+    floorGlowRingMesh = inlay;
     scene.add(inlay);
 
     const rug = new THREE.Mesh(new THREE.CircleGeometry(2.25, 64), mat.fabric(0x4a2d55));
     rug.rotation.x = -Math.PI / 2;
     rug.position.set(0.55, 0.008, 0.75);
     rug.receiveShadow = true;
+    rug.name = 'floorRug';
+    floorRugMesh = rug;
     scene.add(rug);
 
     const stringG = group('stringLights', 0, 0, 0);
+    stringLightBulbs = [];
     for (let i = 0; i < 22; i++) {
         const t = i / 21;
         const x = -3.5 + t * (SHELL.farX + 3.0);
         const sag = Math.sin(t * Math.PI * 2.2) * 0.3;
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 10),
-            mat.emissive(i % 3 === 0 ? NEON.warm : (i % 3 === 1 ? NEON.cyan : NEON.pink), 2.6));
+        const baseCol = i % 3 === 0 ? NEON.warm : (i % 3 === 1 ? NEON.cyan : NEON.pink);
+        const bulbMat = mat.emissive(baseCol, 2.4);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 10), bulbMat);
         bulb.position.set(x, SHELL.h - 0.62 - sag, -ROOM.d / 2 + 0.45);
         stringG.add(bulb);
+        stringLightBulbs.push({ mat: bulbMat, idx: i, trioColor: baseCol });
     }
 }
 
@@ -2945,7 +2955,7 @@ function buildCeilingRGB() {
 /* 5. Dust motes - slow drifting specks caught in the light. Drawn as one
    Points object, so the whole effect is a single draw call. */
 function buildDustMotes() {
-    const COUNT = QUALITY[crib3d.quality].shadow ? 90 : 45;
+    const COUNT = RENDER_PROFILE.motes;
     const pos = new Float32Array(COUNT * 3);
     const drift = [];
     const minX = -ROOM.w / 2 + 0.4, spanX = SHELL.farX - minX - 0.4;
@@ -2964,17 +2974,23 @@ function buildDustMotes() {
     }));
     points.name = 'dustMotes';
     points.frustumCulled = false;
+    dustMotesPoints = points;
     scene.add(points);
 
     crib3d.ticks.push(function (t, dt) {
+        if (!points.visible) return;
+        const speedMul = dustMotesMode === 'magic' ? 1.8 : 1.0;
         const a = geo.attributes.position.array;
         for (let i = 0; i < COUNT; i++) {
             const d = drift[i];
-            a[i * 3 + 1] += d.s * dt;
-            a[i * 3]     += Math.sin(t * 0.3 + d.p) * 0.0025;
+            a[i * 3 + 1] += d.s * speedMul * dt;
+            a[i * 3]     += Math.sin(t * 0.3 + d.p) * 0.0025 * speedMul;
             if (a[i * 3 + 1] > 3.6) { a[i * 3 + 1] = 0.45; }   // recycle at the bottom
         }
         geo.attributes.position.needsUpdate = true;
+        if (dustMotesMode === 'magic') {
+            points.material.color.setHSL((t * 0.08) % 1, 0.85, 0.72);
+        }
     });
     return points;
 }
@@ -4466,7 +4482,7 @@ function updateRover(t, dt) {
                 let dy = Math.atan2(ahead.x - here.x, ahead.z - here.z) - roverYaw;
                 while (dy > Math.PI) { dy -= Math.PI * 2; }
                 while (dy < -Math.PI) { dy += Math.PI * 2; }
-                const step = ROVER_SPEED * dt;
+                const step = ROVER_SPEED * (roverMode === 'turbo' ? 1.85 : 1.0) * dt;
                 roverDist += step;
                 roverTotalDist += step;
                 const p = roverAt(roverDist);
@@ -8765,7 +8781,9 @@ function updateDrone(t, dt) {
     droneThrottle = Math.min(1, droneThrottle + dt * 0.55);
 
     const scanning = t < droneScanUntil;
-    const pace = intruderAlertActive ? 1.65 : (scanning ? 0.16 : dronePace(droneAngle));
+    const pace = droneMode === 'hover'
+        ? 0
+        : (intruderAlertActive ? 1.65 : (scanning ? 0.16 : dronePace(droneAngle) * (droneMode === 'turbo' ? 1.9 : 1.0)));
 
     droneAngle += DRONE_PATH.omega * pace * dt;
     if (droneAngle > Math.PI * 2) { droneAngle -= Math.PI * 2; }
@@ -8818,27 +8836,44 @@ function updateDrone(t, dt) {
 function buildWallFixtures() {
     const WX = -ROOM.w / 2 + 0.09;     // inner face of the left wall
 
-    // --- Cyber skyline window (real frame + recessed city — 22cm clear of pegboard)
+    // --- Cyber skyline window (real frame + recessed dynamic sky — 22cm clear of pegboard)
     const win = group('skylineWindow', WX + 0.02, 2.15, -1.30);
     win.rotation.y = Math.PI / 2;
     box(1.9, 1.3, 0.06, mat.plastic(0x120c1f), 0, 0, -0.04, win);          // reveal
-    const sky = box(1.76, 1.16, 0.01, mat.screen(0x0a1030, 0.85), 0, 0, -0.02, win);
+    const skyMat = mat.screen(0x0a1030, 0.85);
+    const sky = box(1.76, 1.16, 0.01, skyMat, 0, 0, -0.02, win);
     sky.castShadow = false;
+    const skyTowers = [];
     for (let i = 0; i < 16; i++) {                                          // city silhouette
         const h = 0.18 + Math.random() * 0.62;
+        const tm = mat.emissive([NEON.cyan, NEON.pink, 0x3a2f66][i % 3], 0.5 + Math.random() * 0.6);
         const b = box(0.07 + Math.random() * 0.05, h, 0.012,
-                      mat.emissive([NEON.cyan, NEON.pink, 0x3a2f66][i % 3], 0.5 + Math.random() * 0.6),
+                      tm,
                       -0.80 + i * 0.107, -0.45 + h / 2, -0.01, win);
         b.castShadow = false;
+        skyTowers.push({ mat: tm, idx: i, base: tm.emissiveIntensity });
     }
-    const moon = cyl(0.14, 0.14, 0.008, 28, mat.emissive(NEON.yellow, 1.6), 0.52, 0.34, -0.012, win);
+    const moonMat = mat.emissive(NEON.yellow, 1.6);
+    const moon = cyl(0.14, 0.14, 0.008, 28, moonMat, 0.52, 0.34, -0.012, win);
     moon.rotation.x = Math.PI / 2; moon.castShadow = false;
+    const skyStars = [];
+    for (let i = 0; i < 12; i++) {
+        const sm = mat.emissive(0xffffff, 1.2);
+        const star = box(0.018, 0.018, 0.006, sm, -0.78 + (i * 0.14), 0.16 + ((i * 7) % 5) * 0.085, -0.015, win);
+        star.castShadow = false;
+        skyStars.push({ mat: sm, phase: i * 1.37 });
+    }
+    const auroraMat = new THREE.MeshBasicMaterial({ color: 0x39ff9a, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false });
+    const auroraBand = new THREE.Mesh(new THREE.PlaneGeometry(1.74, 0.44), auroraMat);
+    auroraBand.position.set(0, 0.28, -0.014);
+    win.add(auroraBand);
     box(1.9, 0.05, 0.08, mat.plastic(0x241a33), 0, 0.64, 0, win);           // frame
     box(1.9, 0.05, 0.08, mat.plastic(0x241a33), 0, -0.64, 0, win);
     box(0.05, 1.3, 0.08, mat.plastic(0x241a33), -0.92, 0, 0, win);
     box(0.05, 1.3, 0.08, mat.plastic(0x241a33), 0.92, 0, 0, win);
     box(0.04, 1.3, 0.06, mat.plastic(0x241a33), 0, 0, 0, win);              // mullions
     box(1.9, 0.04, 0.06, mat.plastic(0x241a33), 0, 0, 0, win);
+    skylineFX = { skyMat, moon, moonMat, towers: skyTowers, stars: skyStars, auroraMat };
     win.name = 'skylineWindow';
     interactive(win, '🌃 CYBER SKYLINE // CUSTOMISE THE CRIB',
                 function () { window.openWindow && window.openWindow('win-decor'); }, NEON.cyan);
@@ -13009,18 +13044,19 @@ export function toggleFireplace3D() { return setFireplace(!fireplaceOn); }
 function animateFireplace(t) {
     if (!fireplaceFX || !fireplaceOn) return;
     const F = fireplaceFX;
+    const mul = hearthIntensity;
     for (let i = 0; i < F.flames.length; i++) {
         const f = F.flames[i], ph = i * 1.7;
-        f.scale.y = 0.82 + Math.sin(t * 7.3 + ph) * 0.20 + Math.sin(t * 17 + ph) * 0.07;
-        f.scale.x = 0.92 + Math.sin(t * 9.1 + ph) * 0.12;
+        f.scale.y = (0.82 + Math.sin(t * 7.3 + ph) * 0.20 + Math.sin(t * 17 + ph) * 0.07) * (0.65 + mul * 0.38);
+        f.scale.x = (0.92 + Math.sin(t * 9.1 + ph) * 0.12) * (0.78 + mul * 0.22);
         f.position.x = (i - 2) * 0.072 + Math.sin(t * 3.1 + ph) * 0.014;
-        f.material.opacity = 0.42 + Math.abs(Math.sin(t * 6.1 + ph)) * 0.26;
+        f.material.opacity = Math.min(0.95, (0.42 + Math.abs(Math.sin(t * 6.1 + ph)) * 0.26) * (0.65 + mul * 0.35));
     }
     for (let i = 0; i < F.embers.length; i++) {
-        F.embers[i].material.emissiveIntensity = 1.1 + Math.sin(t * 2.4 + i * 1.3) * 0.75;
+        F.embers[i].material.emissiveIntensity = (1.1 + Math.sin(t * 2.4 + i * 1.3) * 0.75) * mul;
     }
     // light flickers with the flames, cheaply
-    F.light.intensity = 2.0 + Math.sin(t * 8.2) * 0.28 + Math.sin(t * 19.3) * 0.12;
+    F.light.intensity = (2.0 + Math.sin(t * 8.2) * 0.28 + Math.sin(t * 19.3) * 0.12) * mul;
 }
 
 // ---------------------------------------------------------------
@@ -13896,8 +13932,81 @@ export function resetCamera() {
 // ---------------------------------------------------------------
 // ANIMATION LOOP
 // ---------------------------------------------------------------
-const TICKER_WORDS = ['PAW: SECURE!', 'CRITTERS HQ', 'ZERO TRUST!', '100% UPTIME'];
+// Compact 5x3 pixel bitmap font for the live 3D LED wall ticker (28x5 matrix)
+const LED_FONT_5X3 = {
+    ' ': ['000','000','000','000','000'],
+    'A': ['010','101','111','101','101'],
+    'B': ['110','101','110','101','110'],
+    'C': ['011','100','100','100','011'],
+    'D': ['110','101','101','101','110'],
+    'E': ['111','100','110','100','111'],
+    'F': ['111','100','110','100','100'],
+    'G': ['011','100','101','101','011'],
+    'H': ['101','101','111','101','101'],
+    'I': ['111','010','010','010','111'],
+    'J': ['001','001','001','101','010'],
+    'K': ['101','101','110','101','101'],
+    'L': ['100','100','100','100','111'],
+    'M': ['101','111','111','101','101'],
+    'N': ['111','101','101','101','101'],
+    'O': ['010','101','101','101','010'],
+    'P': ['110','101','110','100','100'],
+    'Q': ['010','101','101','011','001'],
+    'R': ['110','101','110','101','101'],
+    'S': ['011','100','010','001','110'],
+    'T': ['111','010','010','010','010'],
+    'U': ['101','101','101','101','111'],
+    'V': ['101','101','101','101','010'],
+    'W': ['101','101','111','111','101'],
+    'X': ['101','101','010','101','101'],
+    'Y': ['101','101','010','010','010'],
+    'Z': ['111','001','010','100','111'],
+    '0': ['111','101','101','101','111'],
+    '1': ['010','110','010','010','111'],
+    '2': ['110','001','010','100','111'],
+    '3': ['110','001','010','001','110'],
+    '4': ['101','101','111','001','001'],
+    '5': ['111','100','110','001','110'],
+    '6': ['011','100','111','101','111'],
+    '7': ['111','001','010','010','010'],
+    '8': ['111','101','111','101','111'],
+    '9': ['111','101','111','001','110'],
+    '!': ['010','010','010','000','010'],
+    ':': ['000','010','000','010','000'],
+    '.': ['000','000','000','000','010'],
+    '-': ['000','000','111','000','000'],
+    '+': ['000','010','111','010','000'],
+    '?': ['110','001','010','000','010'],
+    '/': ['001','001','010','100','100'],
+    '#': ['101','111','101','111','101'],
+    '*': ['101','010','111','010','101'],
+    '_': ['000','000','000','000','111']
+};
+let ledTickerCols = [];
 let tickerPhase = 0;
+
+function rebuildLedTickerColumns(msg) {
+    const clean = String(msg || 'PAW: SECURE!').toUpperCase().replace(/[^A-Z0-9 !:.\-+?/#*_]/g, ' ').trim() || 'CYBERCRITTERS';
+    const padded = clean + '   ';
+    const cols = [];
+    for (let i = 0; i < padded.length; i++) {
+        const glyph = LED_FONT_5X3[padded[i]] || LED_FONT_5X3[' '];
+        for (let cx = 0; cx < 3; cx++) {
+            let mask = 0;
+            for (let r = 0; r < 5; r++) {
+                if (glyph[r][cx] === '1') mask |= (1 << r);
+            }
+            cols.push(mask);
+        }
+        cols.push(0);
+    }
+    ledTickerCols = cols;
+    const ledObj = crib3d.objects.get('ledTicker');
+    if (ledObj && ledObj.userData) {
+        ledObj.userData.tooltip = '📟 LED MATRIX // ' + clean;
+    }
+}
+rebuildLedTickerColumns(ledTickerText);
 
 function animate() {
     let lastShadowTs = 0;
@@ -13942,35 +14051,74 @@ function animate() {
         syncCameraHud(false);
 
         // Fans, rotors and anything else that spins
-        if (QUALITY[crib3d.quality].spin) {
-            for (let i = 0; i < spinners.length; i++) {
-                const s = spinners[i];
-                const rate = s.drone ? s.speed * droneThrottle : s.speed;
-                s.mesh.rotation[s.axis] += rate * dt;
-            }
+        for (let i = 0; i < spinners.length; i++) {
+            const s = spinners[i];
+            const rate = s.drone ? s.speed * droneThrottle : s.speed;
+            s.mesh.rotation[s.axis] += rate * dt;
         }
 
         // Throttle RGB & per-key mechanical keyboard updates to ~30Hz (visually identical, 50% less material churn)
         if (now - lastRgbTs >= 33) {
             lastRgbTs = now;
             const RB = rgbConfig.brightness, RM = rgbConfig.mode;
-            const hue = RM === 'static' ? rgbConfig.hue : (t * rgbConfig.speed) % 1;
+            const hue = (RM === 'static' || RM === 'breathe') ? rgbConfig.hue : (t * rgbConfig.speed) % 1;
+            const breathe = RM === 'breathe' ? (0.28 + 0.72 * (0.5 + 0.5 * Math.sin(t * (1.6 + rgbConfig.speed * 10)))) : 1.0;
             for (let i = 0; i < rgbMaterials.length; i++) {
                 const m = rgbMaterials[i], base = m.userData.rgbBase || 1;
                 if (RM === 'off') { m.emissiveIntensity = 0; continue; }
-                const h = RM === 'wave' ? hue + Math.sin(i * 0.45) * 0.08 : hue + i * 0.012;
+                const h = RM === 'wave'
+                    ? (rgbConfig.hue + Math.sin(t * (0.8 + rgbConfig.speed * 8) + i * 0.45) * 0.14 + 1) % 1
+                    : (RM === 'breathe' ? hue : (hue + i * 0.012) % 1);
                 m.emissive.setHSL(h, 1.0, 0.55);
-                m.emissiveIntensity = base * RB;
+                m.emissiveIntensity = base * RB * breathe;
             }
             for (let i = 0; i < rgbKeys.length; i++) {
                 const m = rgbKeys[i], k = m.userData.key, base = m.userData.rgbBase || 1;
                 if (RM === 'off') { m.emissiveIntensity = 0; continue; }
-                const sweep = RM === 'static' ? 0 : (k.col * 0.035 + k.row * 0.012);
-                m.emissive.setHSL(hue + sweep, 1.0, 0.56);
+                const sweep = (RM === 'static' || RM === 'breathe') ? 0 : (k.col * 0.035 + k.row * 0.012);
+                const kh = RM === 'wave'
+                    ? (rgbConfig.hue + Math.sin(t * (0.9 + rgbConfig.speed * 7) - k.col * 0.35) * 0.13 + 1) % 1
+                    : (hue + sweep) % 1;
+                m.emissive.setHSL(kh, 1.0, 0.56);
                 const pulse = RM === 'wave'
-                    ? 0.55 + 0.75 * Math.max(0, Math.sin(t * 3.2 - k.col * 0.42))
-                    : 1.0;
+                    ? 0.55 + 0.75 * Math.max(0, Math.sin(t * (2.2 + rgbConfig.speed * 8) - k.col * 0.42))
+                    : breathe;
                 m.emissiveIntensity = base * RB * pulse;
+            }
+            // Ceiling string lights (warm | trio | rgb | off)
+            for (let i = 0; i < stringLightBulbs.length; i++) {
+                const sb = stringLightBulbs[i];
+                if (stringLightMode === 'off') {
+                    sb.mat.emissiveIntensity = 0.04;
+                } else if (stringLightMode === 'warm') {
+                    sb.mat.emissive.setHex(0xffb45c);
+                    sb.mat.emissiveIntensity = (1.9 + Math.sin(t * 1.8 + sb.idx * 0.7) * 0.18) * Math.max(0.35, RB);
+                } else if (stringLightMode === 'rgb') {
+                    if (RM === 'off') {
+                        sb.mat.emissiveIntensity = 0.04;
+                    } else {
+                        const sh = RM === 'wave'
+                            ? (rgbConfig.hue + Math.sin(t * 2 + sb.idx * 0.35) * 0.15 + 1) % 1
+                            : (hue + sb.idx * 0.03) % 1;
+                        sb.mat.emissive.setHSL(sh, 1.0, 0.58);
+                        sb.mat.emissiveIntensity = 2.1 * RB * breathe;
+                    }
+                } else {
+                    sb.mat.emissive.setHex(sb.trioColor);
+                    sb.mat.emissiveIntensity = 2.2 + Math.sin(t * 1.5 + sb.idx) * 0.15;
+                }
+            }
+            if (skylineFX) {
+                for (let i = 0; i < skylineFX.stars.length; i++) {
+                    const st = skylineFX.stars[i];
+                    st.mat.emissiveIntensity = (skylineMode === 'day')
+                        ? 0
+                        : 0.7 + Math.max(0, Math.sin(t * 1.8 + st.phase)) * 1.1;
+                }
+                if (skylineMode === 'aurora') {
+                    skylineFX.auroraMat.color.setHSL((0.36 + Math.sin(t * 0.45) * 0.12 + 1) % 1, 0.9, 0.58);
+                    skylineFX.auroraMat.opacity = 0.38 + Math.sin(t * 0.9) * 0.14;
+                }
             }
         }
 
@@ -13982,17 +14130,24 @@ function animate() {
             r.material.emissiveIntensity = 2.4 * (1 - phase);
         }
 
-        // LED matrix scrolls a word — only mutate 140 materials when the discrete step changes (6Hz)
-        if (ledTickerMats.length) {
-            tickerPhase += dt * 6;
+        // Real 5x3 bitmap scrolling LED matrix (28x5)
+        if (ledTickerMats.length && ledTickerCols.length) {
+            tickerPhase += dt * 5.2;
             const step = Math.floor(tickerPhase);
             if (step !== lastTickerStep) {
                 lastTickerStep = step;
-                const word = TICKER_WORDS[Math.floor(t / 5) % TICKER_WORDS.length];
+                const totalCols = ledTickerCols.length;
+                const baseCol = ledTickerMode === 'rgb' ? null : new THREE.Color(ledTickerColor);
                 for (let i = 0; i < ledTickerMats.length; i++) {
                     const p = ledTickerMats[i];
-                    const lit = ((p.c + step) % 9 < 4) && (p.r + word.length) % 5 !== 4;
-                    p.m.emissiveIntensity = lit ? 1.5 : 0.12;
+                    const mask = ledTickerCols[(p.c + step) % totalCols];
+                    const lit = (mask & (1 << p.r)) !== 0;
+                    if (ledTickerMode === 'rgb') {
+                        p.m.emissive.setHSL((t * 0.25 + p.c * 0.03) % 1, 1.0, 0.56);
+                    } else if (baseCol) {
+                        p.m.emissive.copy(baseCol);
+                    }
+                    p.m.emissiveIntensity = lit ? 1.85 : 0.08;
                 }
             }
         }
@@ -14061,35 +14216,7 @@ function onResize() {
 }
 
 
-// ---------------------------------------------------------------
-// Quality switching (rebuilds only what depends on the tier)
-// ---------------------------------------------------------------
-export function setQuality(name) {
-    if (!QUALITY[name] || !renderer) return;
-    crib3d.quality = name;
-    try { window.localStorage.setItem(QUALITY_KEY, name); } catch (e) {}
-    const q = QUALITY[name];
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr, 2));
-    renderer.shadowMap.enabled = q.shadows;
-    scene.traverse(function (o) {
-        if (o.isDirectionalLight) {
-            o.castShadow = q.shadows;
-            if (q.shadows) o.shadow.mapSize.set(q.shadowMap, q.shadowMap);
-        }
-        if (o.isMesh && o.material) {
-            const mats = Array.isArray(o.material) ? o.material : [o.material];
-            mats.forEach(function (m) {
-                if (m.map) { m.map.anisotropy = q.aniso; m.map.needsUpdate = true; }
-                m.needsUpdate = true;
-            });
-        }
-    });
-    renderer.shadowMap.needsUpdate = true;
-    document.querySelectorAll('[data-quality]').forEach(function (b) {
-        b.classList.toggle('ring-2', b.dataset.quality === name);
-        b.classList.toggle('ring-[#39ff14]', b.dataset.quality === name);
-    });
-}
+// Balanced quality is applied once at boot; no manual tier picker.
 
 // ---------------------------------------------------------------
 // Resource disposal (used if the scene is ever torn down)
@@ -14199,7 +14326,6 @@ async function init() {
         fitCameraToRoom();
         updatePresetButtons();
         syncAuto360Buttons();
-        setQuality(crib3d.quality);
         animate();
         crib3d.ready = true;
         setProgress(100, 'READY');
@@ -14232,7 +14358,6 @@ window.spawnCritter3D = spawnCritter3D;
 window.playCritterAction = playCritterAction;
 window.setFireplace3D = setFireplace;
 window.toggleFireplace3D = toggleFireplace3D;
-window.setCrib3DQuality = setQuality;
 
 /* Safe, isolated Cyber-Rover Command API */
 window.getRoverTelemetry = function () {
@@ -14389,6 +14514,9 @@ window.crib3dTrainControl = function (action) {
         resetCamera();
     }
     syncTrainCabHud();
+    if (typeof window.syncTrainFrom3D === 'function') {
+        window.syncTrainFrom3D(trainRunning, trainSpeedMode);
+    }
 };
 window.getCrib3DCameraState = function () {
     return {
@@ -14410,6 +14538,7 @@ window.setCrib3DTrain = function (opts) {
         if (typeof opts.running === 'boolean') { trainRunning = opts.running; }
         if (TRAIN_SPEEDS[opts.speed]) { trainSpeedMode = opts.speed; }
         if (opts.whistle) { blowTrainWhistle(); }
+        syncTrainCabHud();
     }
     return { running: trainRunning, speed: trainSpeedMode };
 };
@@ -14432,50 +14561,176 @@ if (document.readyState === 'loading') {
    sunset/ice, while cozy/neon/noir are the original internal names and are
    still honoured so older saves keep working. */
 const THEME_TINT = {
-    cozy:   { wall: 0xffffff, accent: NEON.warm, exposure: 1.05 },
-    neon:   { wall: 0x7fa6ff, accent: NEON.cyan, exposure: 1.18 },
-    matrix: { wall: 0x8fffa8, accent: NEON.lime, exposure: 0.98 },
-    sunset: { wall: 0xffb088, accent: NEON.pink, exposure: 1.12 },
-    noir:   { wall: 0x9aa0b4, accent: 0xc8d4ff, exposure: 0.88 }
+    cozy:   { wall: 0xffffff, floor: 0xffffff, bg: 0x07040e, fog: 0x07040e, ambient: 0x2a2140, ambInt: 0.42, accent: NEON.warm, exposure: 1.05 },
+    neon:   { wall: 0x7e96ff, floor: 0x9aa4e8, bg: 0x090418, fog: 0x090418, ambient: 0x2a1858, ambInt: 0.50, accent: NEON.cyan, exposure: 1.16 },
+    matrix: { wall: 0x8effa8, floor: 0x7ed498, bg: 0x030c06, fog: 0x030c06, ambient: 0x103318, ambInt: 0.44, accent: NEON.lime, exposure: 1.00 },
+    sunset: { wall: 0xffa880, floor: 0xe6b496, bg: 0x160712, fog: 0x160712, ambient: 0x451f2f, ambInt: 0.52, accent: NEON.pink, exposure: 1.12 },
+    noir:   { wall: 0x92a4c8, floor: 0x9ba6ba, bg: 0x060b14, fog: 0x060b14, ambient: 0x1a263a, ambInt: 0.46, accent: 0xc8e2ff, exposure: 0.94 }
 };
 
-/* Decor Studio ids -> THEME_TINT keys. Without this, three of the five
-   buttons silently did nothing because the names did not line up. */
+/* Decor Studio ids -> THEME_TINT keys. */
 const THEME_ALIAS = { wood: 'cozy', cyber: 'neon', ice: 'noir' };
+
+function applyExposure() {
+    if (!renderer) return;
+    const t = THEME_TINT[activeTheme] || THEME_TINT.cozy;
+    renderer.toneMappingExposure = t.exposure * roomExposureScale;
+}
 
 window.setCrib3DTheme = function (theme) {
     const key = THEME_ALIAS[theme] || theme;
     const t = THEME_TINT[key];
     if (!t || !scene) return false;
     scene.traverse(function (o) {
-        if (o.isMesh && (o.name === 'wallBack' || o.name === 'wallLeft' || o.name === 'floor')) {
-            // A tint multiplies the texture; it does not paint over it.
+        if (o.isMesh && (o.name === 'wallBack' || o.name === 'wallLeft')) {
             o.material.color.setHex(t.wall);
+        } else if (o.isMesh && o.name === 'floor') {
+            o.material.color.setHex(t.floor);
+        } else if (o.isPointLight && o.userData && o.userData.themeAccent) {
+            o.color.setHex(t.accent);
         }
     });
-    // Accent lights pick up the theme so the mood changes, not just the walls.
-    if (scene) {
-        scene.traverse(function (o) {
-            if (o.isPointLight && o.userData && o.userData.themeAccent) {
-                o.color.setHex(t.accent);
-            }
-        });
+    if (scene.background) scene.background.setHex(t.bg);
+    if (scene.fog) scene.fog.color.setHex(t.fog);
+    if (roomAmbientLight) {
+        roomAmbientLight.color.setHex(t.ambient);
+        roomAmbientLight.intensity = t.ambInt;
     }
-    if (renderer) renderer.toneMappingExposure = t.exposure;
     activeTheme = key;
+    applyExposure();
     return true;
 };
 
 window.getCrib3DTheme = function () { return activeTheme; };
 
 window.setCrib3DFloorGlow = function (hex) {
-    if (!scene) return;
-    const c = new THREE.Color(hex);
-    scene.traverse(function (o) {
-        if (o.isMesh && o.geometry && o.geometry.type === 'RingGeometry' && o.material.emissive) {
-            o.material.emissive.copy(c);
+    floorGlowHex = String(hex || 'off').toLowerCase();
+    if (!floorGlowRingMesh || !floorGlowRingMesh.material) return;
+    if (floorGlowHex === 'off' || floorGlowHex === 'none' || floorGlowHex === '') {
+        floorGlowRingMesh.material.emissiveIntensity = 0;
+        floorGlowRingMesh.visible = false;
+        return;
+    }
+    floorGlowRingMesh.visible = true;
+    floorGlowRingMesh.material.emissive.set(floorGlowHex);
+    floorGlowRingMesh.material.emissiveIntensity = 1.5;
+};
+
+window.getCrib3DFloorGlow = function () { return floorGlowHex; };
+
+window.setCrib3DRugColor = function (hex) {
+    if (!hex) return floorRugHex;
+    floorRugHex = String(hex);
+    if (floorRugMesh && floorRugMesh.material) {
+        floorRugMesh.material.color.set(floorRugHex);
+    }
+    return floorRugHex;
+};
+
+window.setCrib3DStringLights = function (mode) {
+    if (['warm', 'trio', 'rgb', 'off'].indexOf(mode) !== -1) {
+        stringLightMode = mode;
+    }
+    return stringLightMode;
+};
+
+window.setCrib3DDustMotes = function (mode) {
+    if (['off', 'soft', 'magic'].indexOf(mode) === -1) return dustMotesMode;
+    dustMotesMode = mode;
+    if (dustMotesPoints) {
+        dustMotesPoints.visible = mode !== 'off';
+        if (mode === 'soft') {
+            dustMotesPoints.material.color.setHex(0xffd9a8);
+            dustMotesPoints.material.opacity = 0.5;
+            dustMotesPoints.material.size = 0.022;
+        } else if (mode === 'magic') {
+            dustMotesPoints.material.opacity = 0.85;
+            dustMotesPoints.material.size = 0.032;
         }
+    }
+    return dustMotesMode;
+};
+
+window.setCrib3DExposure = function (scale) {
+    const n = Number(scale);
+    if (Number.isFinite(n)) {
+        roomExposureScale = Math.max(0.55, Math.min(1.45, n));
+        applyExposure();
+    }
+    return roomExposureScale;
+};
+
+window.setCrib3DSkyline = function (mode) {
+    if (!skylineFX || !mode) return skylineMode;
+    skylineMode = mode;
+    const S = {
+        night:  { sky: 0x0a1030, moon: 0xfff01f, moonInt: 1.6, moonY: 0.34, aurora: 0,    towers: [NEON.cyan, NEON.pink, 0x3a2f66], tInt: 0.75 },
+        sunset: { sky: 0x5c234a, moon: 0xff9f43, moonInt: 2.1, moonY: 0.14, aurora: 0,    towers: [0x2a142d, 0x3b1834, 0xff7043], tInt: 0.55 },
+        day:    { sky: 0x5db2f2, moon: 0xfff7b8, moonInt: 2.2, moonY: 0.38, aurora: 0,    towers: [0x607d8b, 0x455a64, 0x78909c], tInt: 0.25 },
+        aurora: { sky: 0x071a2c, moon: 0xdff6ff, moonInt: 1.3, moonY: 0.36, aurora: 0.42, towers: [0x00e5ff, 0x39ff14, 0x263259], tInt: 0.65 }
+    }[mode];
+    if (!S) return skylineMode;
+    skylineFX.skyMat.color.setHex(S.sky);
+    if (skylineFX.skyMat.emissive) skylineFX.skyMat.emissive.setHex(S.sky);
+    skylineFX.moonMat.color.setHex(S.moon);
+    skylineFX.moonMat.emissive.setHex(S.moon);
+    skylineFX.moonMat.emissiveIntensity = S.moonInt;
+    skylineFX.moon.position.y = S.moonY;
+    skylineFX.auroraMat.opacity = S.aurora;
+    skylineFX.towers.forEach(function (tw) {
+        tw.mat.color.setHex(S.towers[tw.idx % S.towers.length]);
+        tw.mat.emissive.setHex(S.towers[tw.idx % S.towers.length]);
+        tw.mat.emissiveIntensity = S.tInt * (0.7 + (tw.idx % 3) * 0.2);
     });
+    return skylineMode;
+};
+
+window.setCrib3DHearthIntensity = function (level) {
+    const n = Number(level);
+    if (Number.isFinite(n)) hearthIntensity = Math.max(0.4, Math.min(1.6, n));
+    return hearthIntensity;
+};
+
+window.setCrib3DTicker = function (opts) {
+    if (!opts) return { text: ledTickerText, color: ledTickerColor, mode: ledTickerMode };
+    if (typeof opts.text === 'string') {
+        ledTickerText = opts.text.trim().slice(0, 28) || 'PAW: SECURE!';
+        rebuildLedTickerColumns(ledTickerText);
+        tickerPhase = 0;
+    }
+    if (typeof opts.color === 'string') {
+        if (opts.color === 'rgb') {
+            ledTickerMode = 'rgb';
+        } else {
+            ledTickerMode = 'color';
+            ledTickerColor = opts.color;
+        }
+    }
+    return { text: ledTickerText, color: ledTickerColor, mode: ledTickerMode };
+};
+
+window.setCrib3DRoverMode = function (mode) {
+    if (mode === 'scan') {
+        roverScanUntil = clock.getElapsedTime() + 3.4;
+        return roverMode;
+    }
+    if (['patrol', 'pause', 'turbo'].indexOf(mode) !== -1) {
+        roverMode = mode;
+        roverUserPaused = (mode === 'pause');
+        if (mode !== 'pause' && !roverDocked && !roverCharging && !roverReturning) {
+            roverPatrolEnabled = true;
+        }
+    }
+    return roverMode;
+};
+
+window.setCrib3DDroneMode = function (mode) {
+    if (mode === 'scan') {
+        droneScanUntil = clock.getElapsedTime() + 4.2;
+        return droneMode;
+    }
+    if (['patrol', 'hover', 'turbo'].indexOf(mode) !== -1) droneMode = mode;
+    return droneMode;
 };
 
 /* Safe, isolated 3D Intruder Alert API (coordinates room strobes, rover, and flying drone) */

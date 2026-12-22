@@ -3052,6 +3052,7 @@
             if (winId === 'win-adopt') renderAdoptPodList();
             if (winId === 'win-blog') renderBlogPosts();
             if (winId === 'win-cert') updateCustomCertPreview();
+            if (winId === 'win-decor') syncDecorStudioUI();
         }
 
         async function closeWindow(winId) {
@@ -3492,6 +3493,7 @@
             state.fireplaceOn = !state.fireplaceOn;
             if (window.setFireplace3D) { window.setFireplace3D(state.fireplaceOn); }
             playSfx(state.fireplaceOn ? 'powerup' : 'click');
+            syncDecorStudioUI();
             saveCribProgress();
         }
         window.toggleFireplace = toggleFireplace;
@@ -3577,6 +3579,7 @@
             if (chosen) { state.activeCritterId = chosen.id; }
 
             if (typeof saved.roomTheme === 'string') { cribSavedTheme = saved.roomTheme; }
+            if (typeof saved.floorGlow === 'string') { cribSavedFloorGlow = saved.floorGlow; }
 
             // Rewards already taken. Restoring these is what stops a reload
             // from handing out every one-off bonus a second time.
@@ -3597,20 +3600,34 @@
 
             // Lighting rig.
             if (saved.rgb && typeof saved.rgb === 'object') {
-                if (['cycle', 'wave', 'static', 'off'].indexOf(saved.rgb.mode) !== -1) {
+                if (['cycle', 'wave', 'breathe', 'static', 'off'].indexOf(saved.rgb.mode) !== -1) {
                     rgbSavedConfig.mode = saved.rgb.mode;
                 }
                 rgbSavedConfig.brightness = num(saved.rgb.brightness, 0, 1.5, rgbSavedConfig.brightness);
                 rgbSavedConfig.hue        = num(saved.rgb.hue,        0, 1,   rgbSavedConfig.hue);
-                rgbSavedConfig.speed      = num(saved.rgb.speed,      0, 1,   rgbSavedConfig.speed);
+                rgbSavedConfig.speed      = num(saved.rgb.speed,      0.02, 0.5, rgbSavedConfig.speed);
             }
 
             // Ceiling train.
             if (saved.train && typeof saved.train === 'object') {
                 if (typeof saved.train.running === 'boolean') { trainSavedConfig.running = saved.train.running; }
-                if (['scenic', 'cruise', 'hyper'].indexOf(saved.train.speed) !== -1) {
+                if (['scenic', 'cruise', 'fast', 'hyper'].indexOf(saved.train.speed) !== -1) {
                     trainSavedConfig.speed = saved.train.speed;
                 }
+            }
+
+            // Extra ambience & mover settings.
+            if (saved.decor && typeof saved.decor === 'object') {
+                if (typeof saved.decor.rugColor === 'string') { decorExtras.rugColor = saved.decor.rugColor; }
+                if (['warm', 'trio', 'rgb', 'off'].indexOf(saved.decor.stringMode) !== -1) { decorExtras.stringMode = saved.decor.stringMode; }
+                if (['off', 'soft', 'magic'].indexOf(saved.decor.dustMode) !== -1) { decorExtras.dustMode = saved.decor.dustMode; }
+                decorExtras.exposure = num(saved.decor.exposure, 0.55, 1.45, decorExtras.exposure);
+                if (['night', 'sunset', 'day', 'aurora'].indexOf(saved.decor.skyline) !== -1) { decorExtras.skyline = saved.decor.skyline; }
+                decorExtras.hearthIntensity = num(saved.decor.hearthIntensity, 0.4, 1.6, decorExtras.hearthIntensity);
+                if (typeof saved.decor.tickerText === 'string') { decorExtras.tickerText = saved.decor.tickerText.slice(0, 28); }
+                if (typeof saved.decor.tickerColor === 'string') { decorExtras.tickerColor = saved.decor.tickerColor; }
+                if (['patrol', 'pause', 'turbo'].indexOf(saved.decor.roverMode) !== -1) { decorExtras.roverMode = saved.decor.roverMode; }
+                if (['patrol', 'hover', 'turbo'].indexOf(saved.decor.droneMode) !== -1) { decorExtras.droneMode = saved.decor.droneMode; }
             }
 
             // Boombox.
@@ -3640,6 +3657,7 @@
                     unlocked: CRITTER_DB.filter(function (c) { return c.unlocked; })
                                         .map(function (c) { return c.id; }),
                     roomTheme: cribSavedTheme,
+                    floorGlow: cribSavedFloorGlow,
                     claimed: Object.keys(claimedRewards),
                     deck: {
                         score: deckScore,
@@ -3653,6 +3671,7 @@
                         hue: rgbSavedConfig.hue,
                         speed: rgbSavedConfig.speed
                     },
+                    decor: Object.assign({}, decorExtras),
                     music: {
                         track: currentTrackIndex,
                         volume: musicVolume,
@@ -3914,12 +3933,225 @@
         }
 
         function setFloorStroke(color) {
-            if (window.setCrib3DFloorGlow) { window.setCrib3DFloorGlow(color); }
+            const val = String(color || 'off').toLowerCase();
+            if (window.setCrib3DFloorGlow) { window.setCrib3DFloorGlow(val); }
             playSfx('click');
-            cribSavedFloorGlow = color;
+            cribSavedFloorGlow = val;
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('Floor ring glow: ' + (val === 'off' ? 'OFF' : val.toUpperCase()));
+        }
+        let cribSavedFloorGlow = '#00f3ff';
+
+        const DECOR_DEFAULTS = {
+            rugColor: '#4a2d55',
+            stringMode: 'trio',
+            dustMode: 'soft',
+            exposure: 1.0,
+            skyline: 'night',
+            hearthIntensity: 1.0,
+            tickerText: 'PAW: SECURE!  CRITTERS HQ  ZERO TRUST!',
+            tickerColor: '#39ff14',
+            roverMode: 'patrol',
+            droneMode: 'patrol'
+        };
+        const decorExtras = Object.assign({}, DECOR_DEFAULTS);
+        const THEME_REV_ALIAS = { cozy: 'wood', neon: 'cyber', matrix: 'matrix', sunset: 'sunset', noir: 'ice' };
+
+        function hslToHex(h, s, l) {
+            const a = s * Math.min(l, 1 - l);
+            const f = function (n) {
+                const k = (n + h * 12) % 12;
+                const col = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                return Math.round(255 * col).toString(16).padStart(2, '0');
+            };
+            return '#' + f(0) + f(8) + f(4);
+        }
+
+        function setDecorTab(tab) {
+            ['lights', 'vibe', 'movers'].forEach(function (name) {
+                const panel = document.getElementById('decorTab-' + name);
+                if (panel) panel.classList.toggle('hidden', name !== tab);
+            });
+            document.querySelectorAll('[data-decor-tab]').forEach(function (btn) {
+                btn.classList.toggle('is-active-cyan', btn.getAttribute('data-decor-tab') === tab);
+            });
+            playSfx('click');
+        }
+
+        function applyDecorExtras() {
+            if (window.setCrib3DRugColor) window.setCrib3DRugColor(decorExtras.rugColor);
+            if (window.setCrib3DStringLights) window.setCrib3DStringLights(decorExtras.stringMode);
+            if (window.setCrib3DDustMotes) window.setCrib3DDustMotes(decorExtras.dustMode);
+            if (window.setCrib3DExposure) window.setCrib3DExposure(decorExtras.exposure);
+            if (window.setCrib3DSkyline) window.setCrib3DSkyline(decorExtras.skyline);
+            if (window.setCrib3DHearthIntensity) window.setCrib3DHearthIntensity(decorExtras.hearthIntensity);
+            if (window.setCrib3DTicker) window.setCrib3DTicker({ text: decorExtras.tickerText, color: decorExtras.tickerColor });
+            if (window.setCrib3DRoverMode) window.setCrib3DRoverMode(decorExtras.roverMode);
+            if (window.setCrib3DDroneMode) window.setCrib3DDroneMode(decorExtras.droneMode);
+        }
+
+        function setStringLightsMode(mode) {
+            decorExtras.stringMode = mode;
+            if (window.setCrib3DStringLights) window.setCrib3DStringLights(mode);
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('String lights: ' + mode.toUpperCase());
+        }
+
+        function setRugColor(hex) {
+            decorExtras.rugColor = hex;
+            if (window.setCrib3DRugColor) window.setCrib3DRugColor(hex);
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('Area rug color updated');
+        }
+
+        function setDustMotesMode(mode) {
+            decorExtras.dustMode = mode;
+            if (window.setCrib3DDustMotes) window.setCrib3DDustMotes(mode);
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('Ambient dust motes: ' + mode.toUpperCase());
+        }
+
+        function setRoomExposure(val) {
+            decorExtras.exposure = Math.max(0.55, Math.min(1.45, Number(val) || 1));
+            if (window.setCrib3DExposure) window.setCrib3DExposure(decorExtras.exposure);
+            syncDecorStudioUI();
             saveCribProgress();
         }
-        let cribSavedFloorGlow = '';
+
+        function setSkylineMode(mode) {
+            decorExtras.skyline = mode;
+            if (window.setCrib3DSkyline) window.setCrib3DSkyline(mode);
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('Window view: ' + mode.toUpperCase());
+        }
+
+        function setHearthMode(mode) {
+            if (mode === 'off') {
+                state.fireplaceOn = false;
+                if (window.setFireplace3D) window.setFireplace3D(false);
+                playSfx('click');
+                cribFeedback('Electric hearth: OFF');
+            } else {
+                state.fireplaceOn = true;
+                decorExtras.hearthIntensity = mode === 'roar' ? 1.45 : 0.95;
+                if (window.setFireplace3D) window.setFireplace3D(true);
+                if (window.setCrib3DHearthIntensity) window.setCrib3DHearthIntensity(decorExtras.hearthIntensity);
+                playSfx('powerup');
+                cribFeedback('Electric hearth: ' + (mode === 'roar' ? 'ROARING' : 'COZY'));
+            }
+            syncDecorStudioUI();
+            saveCribProgress();
+        }
+
+        function applyTickerMessage() {
+            const inp = document.getElementById('decorTickerInput');
+            const val = inp ? inp.value.trim().slice(0, 28) : '';
+            decorExtras.tickerText = val || 'PAW: SECURE!';
+            if (window.setCrib3DTicker) window.setCrib3DTicker({ text: decorExtras.tickerText });
+            playSfx('powerup');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('LED ticker updated: ' + decorExtras.tickerText.toUpperCase());
+        }
+
+        function setTickerColor(col) {
+            decorExtras.tickerColor = col;
+            if (window.setCrib3DTicker) window.setCrib3DTicker({ color: col });
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+        }
+
+        function setRoverMode(mode) {
+            if (mode === 'scan') {
+                if (window.setCrib3DRoverMode) window.setCrib3DRoverMode('scan');
+                playSfx('powerup');
+                cribFeedback('Cyber-Rover LIDAR sweep started');
+                return;
+            }
+            decorExtras.roverMode = mode;
+            if (window.setCrib3DRoverMode) window.setCrib3DRoverMode(mode);
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('Cyber-Rover: ' + mode.toUpperCase());
+        }
+
+        function setDroneMode(mode) {
+            if (mode === 'scan') {
+                if (window.setCrib3DDroneMode) window.setCrib3DDroneMode('scan');
+                playSfx('powerup');
+                cribFeedback('Security Drone scan started');
+                return;
+            }
+            decorExtras.droneMode = mode;
+            if (window.setCrib3DDroneMode) window.setCrib3DDroneMode(mode);
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('Security Drone: ' + mode.toUpperCase());
+        }
+
+        function randomizeDecor() {
+            const themes = ['wood', 'cyber', 'matrix', 'sunset', 'ice'];
+            const modes = ['cycle', 'wave', 'breathe', 'static'];
+            const floors = ['#f59e0b', '#00f3ff', '#39ff14', '#ff2d78', '#b36bff'];
+            const rugs = ['#4a2d55', '#1d2f4d', '#1d4736', '#5c1f33', '#2d3138', '#6b3328'];
+            const skies = ['night', 'sunset', 'day', 'aurora'];
+            const strings = ['warm', 'trio', 'rgb'];
+            const motes = ['soft', 'magic'];
+            const pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+            cribSavedTheme = pick(themes);
+            cribSavedFloorGlow = pick(floors);
+            rgbSavedConfig.mode = pick(modes);
+            rgbSavedConfig.hue = Number(Math.random().toFixed(2));
+            rgbSavedConfig.brightness = Number((0.75 + Math.random() * 0.65).toFixed(2));
+            rgbSavedConfig.speed = Number((0.06 + Math.random() * 0.2).toFixed(2));
+            decorExtras.rugColor = pick(rugs);
+            decorExtras.skyline = pick(skies);
+            decorExtras.stringMode = pick(strings);
+            decorExtras.dustMode = pick(motes);
+            if (window.setCrib3DTheme) window.setCrib3DTheme(cribSavedTheme);
+            if (window.setCrib3DFloorGlow) window.setCrib3DFloorGlow(cribSavedFloorGlow);
+            applyRgbConfig();
+            applyDecorExtras();
+            syncDecorStudioUI();
+            saveCribProgress();
+            playSfx('powerup');
+            cribFeedback('Randomized crib vibe!');
+        }
+
+        function resetDecorDefaults() {
+            cribSavedTheme = 'wood';
+            cribSavedFloorGlow = '#00f3ff';
+            rgbSavedConfig.mode = 'cycle';
+            rgbSavedConfig.brightness = 1.0;
+            rgbSavedConfig.hue = 0.52;
+            rgbSavedConfig.speed = 0.11;
+            Object.assign(decorExtras, DECOR_DEFAULTS);
+            state.fireplaceOn = true;
+            trainSavedConfig.running = true;
+            trainSavedConfig.speed = 'cruise';
+            if (window.setCrib3DTheme) window.setCrib3DTheme('wood');
+            if (window.setCrib3DFloorGlow) window.setCrib3DFloorGlow('#00f3ff');
+            if (window.setFireplace3D) window.setFireplace3D(true);
+            applyRgbConfig();
+            applyTrainConfig();
+            applyDecorExtras();
+            syncDecorStudioUI();
+            saveCribProgress();
+            playSfx('click');
+            cribFeedback('Decor studio reset to defaults');
+        }
 
         // -----------------------------------------------------------------
         // 6B. INTERACTIVE GAMER & CYBER ROOM ACCESSORIES
@@ -3978,13 +4210,24 @@
         }
 
         function setTrainSpeed(mode) {
-            if (['scenic', 'cruise', 'hyper'].indexOf(mode) === -1) { return; }
+            if (['scenic', 'cruise', 'fast', 'hyper'].indexOf(mode) === -1) { return; }
             trainSavedConfig.speed = mode;
+            trainSavedConfig.running = true;
             playSfx('click');
             applyTrainConfig();
             saveCribProgress();
             cribFeedback('Train speed: ' + mode.toUpperCase());
         }
+
+        function syncTrainFrom3D(running, speed) {
+            trainSavedConfig.running = !!running;
+            if (['scenic', 'cruise', 'fast', 'hyper'].indexOf(speed) !== -1) {
+                trainSavedConfig.speed = speed;
+            }
+            syncTrainUI();
+            saveCribProgress();
+        }
+        window.syncTrainFrom3D = syncTrainFrom3D;
 
         function soundTrainWhistle() {
             if (window.setCrib3DTrain) { window.setCrib3DTrain({ whistle: true }); }
@@ -4375,16 +4618,18 @@
         };
 
         function syncTrainUI() {
+            const mphMap = { scenic: 22, cruise: 45, fast: 76, hyper: 110 };
             const badge = document.getElementById('trainRunBadge');
             if (badge) {
-                badge.textContent = trainSavedConfig.running ? 'RUN' : 'STOP';
-                badge.className = 'font-pixel text-[7px] px-1 rounded ' +
+                badge.textContent = trainSavedConfig.running
+                    ? ('RUN • ' + (mphMap[trainSavedConfig.speed] || 45) + ' MPH')
+                    : 'HOLD • 0 MPH';
+                badge.className = 'decor-label ' +
                     (trainSavedConfig.running ? 'text-[#39ff14]' : 'text-[#ff5da2]');
             }
             document.querySelectorAll('[data-train-speed]').forEach(function (b) {
-                const on = b.getAttribute('data-train-speed') === trainSavedConfig.speed;
-                b.classList.toggle('text-[#fff01f]', on);
-                b.classList.toggle('border-[#fff01f]', on);
+                const on = b.getAttribute('data-train-speed') === trainSavedConfig.speed && trainSavedConfig.running;
+                b.classList.toggle('is-active-gold', on);
             });
         }
 
@@ -4404,29 +4649,151 @@
 
         function setRgbHue(value) {
             rgbSavedConfig.hue = Math.max(0, Math.min(1, Number(value) || 0));
-            if (rgbSavedConfig.mode === 'off') { rgbSavedConfig.mode = 'static'; }
+            if (rgbSavedConfig.mode === 'off' || rgbSavedConfig.mode === 'cycle') {
+                rgbSavedConfig.mode = 'static';
+            }
             applyRgbConfig();
             saveCribProgress();
         }
 
-        /* Keeps the studio's sliders and mode buttons showing what the room is
-           actually doing -- including after a save is restored. */
+        function setRgbSpeed(value) {
+            rgbSavedConfig.speed = Math.max(0.02, Math.min(0.45, Number(value) || 0.11));
+            applyRgbConfig();
+            saveCribProgress();
+        }
+
         function syncDecorStudioUI() {
+            if (window.getCrib3DTheme) {
+                const liveTheme = THEME_REV_ALIAS[window.getCrib3DTheme()];
+                if (liveTheme) cribSavedTheme = liveTheme;
+            }
+            if (window.setCrib3DRGB) {
+                const liveRgb = window.setCrib3DRGB();
+                if (liveRgb && typeof liveRgb.mode === 'string') {
+                    rgbSavedConfig.mode = liveRgb.mode;
+                    if (typeof liveRgb.brightness === 'number') rgbSavedConfig.brightness = liveRgb.brightness;
+                    if (typeof liveRgb.hue === 'number') rgbSavedConfig.hue = liveRgb.hue;
+                    if (typeof liveRgb.speed === 'number') rgbSavedConfig.speed = liveRgb.speed;
+                }
+            }
+            if (window.getCrib3DFloorGlow) {
+                const liveFloor = window.getCrib3DFloorGlow();
+                if (liveFloor) cribSavedFloorGlow = String(liveFloor).toLowerCase();
+            }
+
             const b = document.getElementById('rgbBrightness');
             const h = document.getElementById('rgbHue');
+            const sp = document.getElementById('rgbSpeed');
+            const hDot = document.getElementById('rgbHueSwatch');
+            const bLbl = document.getElementById('rgbBrightLabel');
+            const spLbl = document.getElementById('rgbSpeedLabel');
             if (b && document.activeElement !== b) { b.value = String(rgbSavedConfig.brightness); }
             if (h && document.activeElement !== h) { h.value = String(rgbSavedConfig.hue); }
+            if (sp && document.activeElement !== sp) { sp.value = String(rgbSavedConfig.speed); }
+            if (hDot) { hDot.style.background = hslToHex(rgbSavedConfig.hue, 1.0, 0.55); }
+            if (bLbl) { bLbl.textContent = Math.round(rgbSavedConfig.brightness * 100) + '%'; }
+            if (spLbl) { spLbl.textContent = Math.round((rgbSavedConfig.speed / 0.4) * 100) + '%'; }
+
             document.querySelectorAll('[data-rgb-mode]').forEach(function (btn) {
-                const on = btn.getAttribute('data-rgb-mode') === rgbSavedConfig.mode;
-                btn.classList.toggle('border-[#39ff14]', on);
-                btn.classList.toggle('text-[#39ff14]', on);
+                btn.classList.toggle('is-active-lime', btn.getAttribute('data-rgb-mode') === rgbSavedConfig.mode);
             });
             const label = document.getElementById('rgbModeLabel');
             if (label) { label.textContent = rgbSavedConfig.mode.toUpperCase(); }
+
             document.querySelectorAll('[data-theme-id]').forEach(function (btn) {
-                const on = btn.getAttribute('data-theme-id') === (cribSavedTheme || 'wood');
-                btn.classList.toggle('border-[#fff01f]', on);
+                btn.classList.toggle('is-active-gold', btn.getAttribute('data-theme-id') === (cribSavedTheme || 'wood'));
             });
+            document.querySelectorAll('[data-floor-glow]').forEach(function (btn) {
+                const val = btn.getAttribute('data-floor-glow').toLowerCase();
+                const on = val === (cribSavedFloorGlow || '#00f3ff').toLowerCase();
+                if (val === 'off') btn.classList.toggle('is-active-pink', on);
+                else btn.classList.toggle('is-active-swatch', on);
+            });
+            document.querySelectorAll('[data-string-mode]').forEach(function (btn) {
+                btn.classList.toggle('is-active-amber', btn.getAttribute('data-string-mode') === decorExtras.stringMode);
+            });
+            document.querySelectorAll('[data-rug-color]').forEach(function (btn) {
+                btn.classList.toggle('is-active-swatch', btn.getAttribute('data-rug-color').toLowerCase() === decorExtras.rugColor.toLowerCase());
+            });
+            document.querySelectorAll('[data-dust-mode]').forEach(function (btn) {
+                btn.classList.toggle('is-active-cyan', btn.getAttribute('data-dust-mode') === decorExtras.dustMode);
+            });
+            document.querySelectorAll('[data-skyline-mode]').forEach(function (btn) {
+                btn.classList.toggle('is-active-gold', btn.getAttribute('data-skyline-mode') === decorExtras.skyline);
+            });
+            const hearthCur = !state.fireplaceOn ? 'off' : (decorExtras.hearthIntensity >= 1.25 ? 'roar' : 'cozy');
+            document.querySelectorAll('[data-hearth-mode]').forEach(function (btn) {
+                btn.classList.toggle('is-active-orange', btn.getAttribute('data-hearth-mode') === hearthCur);
+            });
+            const expSlider = document.getElementById('roomExposureSlider');
+            const expLabel = document.getElementById('roomExposureLabel');
+            if (expSlider && document.activeElement !== expSlider) { expSlider.value = String(decorExtras.exposure); }
+            if (expLabel) { expLabel.textContent = Math.round(decorExtras.exposure * 100) + '%'; }
+
+            const tickInp = document.getElementById('decorTickerInput');
+            if (tickInp && document.activeElement !== tickInp) { tickInp.value = decorExtras.tickerText; }
+            document.querySelectorAll('[data-ticker-color]').forEach(function (btn) {
+                btn.classList.toggle('is-active-swatch', btn.getAttribute('data-ticker-color').toLowerCase() === decorExtras.tickerColor.toLowerCase());
+            });
+            document.querySelectorAll('[data-rover-mode]').forEach(function (btn) {
+                btn.classList.toggle('is-active-lime', btn.getAttribute('data-rover-mode') === decorExtras.roverMode);
+            });
+            document.querySelectorAll('[data-drone-mode]').forEach(function (btn) {
+                btn.classList.toggle('is-active-pink', btn.getAttribute('data-drone-mode') === decorExtras.droneMode);
+            });
+            const picker = document.getElementById('accentPicker');
+            const pickerLbl = document.getElementById('accentHexLabel');
+            if (picker && /^#[0-9a-f]{6}$/i.test(cribSavedFloorGlow)) {
+                picker.value = cribSavedFloorGlow;
+                if (pickerLbl) pickerLbl.textContent = cribSavedFloorGlow.toUpperCase();
+            }
+            syncTrainUI();
+        }
+
+        function initDecorStudioBindings() {
+            const win = document.getElementById('win-decor');
+            if (!win || win.dataset.decorBound) return;
+            win.dataset.decorBound = '1';
+            win.addEventListener('click', function (ev) {
+                const t = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+                if (!t || !win.contains(t)) return;
+                if (t.dataset.decorTab) setDecorTab(t.dataset.decorTab);
+                else if (t.dataset.themeId) setRoomTheme(t.dataset.themeId);
+                else if (t.dataset.rgbMode) setRgbMode(t.dataset.rgbMode);
+                else if (t.dataset.floorGlow) setFloorStroke(t.dataset.floorGlow);
+                else if (t.dataset.stringMode) setStringLightsMode(t.dataset.stringMode);
+                else if (t.dataset.skylineMode) setSkylineMode(t.dataset.skylineMode);
+                else if (t.dataset.rugColor) setRugColor(t.dataset.rugColor);
+                else if (t.dataset.hearthMode) setHearthMode(t.dataset.hearthMode);
+                else if (t.dataset.dustMode) setDustMotesMode(t.dataset.dustMode);
+                else if (t.dataset.tickerColor) setTickerColor(t.dataset.tickerColor);
+                else if (t.dataset.trainSpeed) setTrainSpeed(t.dataset.trainSpeed);
+                else if (t.dataset.roverMode) setRoverMode(t.dataset.roverMode);
+                else if (t.dataset.droneMode) setDroneMode(t.dataset.droneMode);
+                else if (t.dataset.decorAction === 'train-toggle') toggleTrain();
+                else if (t.dataset.decorAction === 'train-whistle') soundTrainWhistle();
+                else if (t.dataset.decorAction === 'train-cab') { window.crib3dFocusView && window.crib3dFocusView('train'); }
+                else if (t.dataset.decorAction === 'ticker-set') applyTickerMessage();
+                else if (t.dataset.decorAction === 'rover-scan') setRoverMode('scan');
+                else if (t.dataset.decorAction === 'drone-scan') setDroneMode('scan');
+                else if (t.dataset.decorAction === 'randomize') randomizeDecor();
+                else if (t.dataset.decorAction === 'reset') resetDecorDefaults();
+            });
+            const bindInput = function (id, fn) {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', function () { fn(el.value); });
+            };
+            bindInput('rgbHue', setRgbHue);
+            bindInput('rgbBrightness', setRgbBrightness);
+            bindInput('rgbSpeed', setRgbSpeed);
+            bindInput('roomExposureSlider', setRoomExposure);
+            const tickInp = document.getElementById('decorTickerInput');
+            if (tickInp) tickInp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') applyTickerMessage(); });
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initDecorStudioBindings);
+        } else {
+            initDecorStudioBindings();
         }
 
         /* The hex wall tiles live in the 3D room now, so this drives the real
@@ -5097,6 +5464,7 @@
                 if (window.crib3d && window.crib3d.ready && window.setCrib3DRGB) {
                     applyRgbConfig();
                     applyTrainConfig();
+                    applyDecorExtras();
                     if (cribSavedTheme) { window.setCrib3DTheme(cribSavedTheme); }
                     if (cribSavedFloorGlow && window.setCrib3DFloorGlow) {
                         window.setCrib3DFloorGlow(cribSavedFloorGlow);

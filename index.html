@@ -32,7 +32,7 @@
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin />
     <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=b2689d2659a6" />
+    <link rel="stylesheet" href="crib.css?v=1c3f88ae103c" />
     <link rel="stylesheet" href="pcos.css?v=91ff8c36bfa5" />
     <link rel="stylesheet" href="tour.css?v=25345292e3af">
     <script type="importmap">
@@ -1376,113 +1376,225 @@
             </div>
         </div>
 
-        <!-- 5. CRIB DECOR & LIGHTING CUSTOMIZER WINDOW -->
-        <div id="win-decor" class="y2k-window hidden fixed top-20 left-1/3 w-[90vw] sm:w-[380px] rounded-md z-30" data-ev-mousedown="e172">
-            <div class="y2k-titlebar" data-ev-mousedown="e173" data-ev-touchstart="e174">
+        <!-- 5. CRIB DECOR & LIGHTING CUSTOMIZER WINDOW (COMPACT, STRICT CSP) -->
+        <div id="win-decor" class="y2k-window hidden fixed top-14 right-3 sm:right-6 w-[94vw] sm:w-[460px] rounded-md z-30" data-ev-mousedown="e172">
+            <div class="y2k-titlebar shrink-0" data-ev-mousedown="e173" data-ev-touchstart="e174">
                 <div class="flex items-center gap-2">
                     <span>🎨</span>
                     <span class="font-pixel text-[10px] text-white">CRIB_DECOR_STUDIO.EXE</span>
                 </div>
                 <button data-ev-click="e175" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
-            <div class="p-4 space-y-4">
-
-                <!-- 3D graphics quality. Low/Medium keep every object and
-                     interaction and only reduce rendering cost. -->
-                <div class="border border-[#39ff14]/50 rounded p-2 bg-black/40">
-                    <label class="block text-xs font-pixel text-[#39ff14] mb-2">3D GRAPHICS QUALITY:</label>
-                    <div class="grid grid-cols-4 gap-1.5">
-                        <button data-quality="low"    data-ev-click="e176"    class="y2k-btn py-1 rounded font-pixel text-[7px]">LOW</button>
-                        <button data-quality="medium" data-ev-click="e177" class="y2k-btn py-1 rounded font-pixel text-[7px]">MED</button>
-                        <button data-quality="high"   data-ev-click="e178"   class="y2k-btn py-1 rounded font-pixel text-[7px]">HIGH</button>
-                        <button data-quality="ultra"  data-ev-click="e179"  class="y2k-btn py-1 rounded font-pixel text-[7px]">ULTRA</button>
-                    </div>
-                    <div class="grid grid-cols-2 gap-1.5 mt-2">
-                        <button data-cam-auto360 data-ev-click="e52" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#39ff14]"><span class="cam-auto-label">360° TOUR</span></button>
-                        <button data-ev-click="e65" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#00f3ff]">↺ RESET VIEW</button>
-                    </div>
-                    <p class="text-[10px] text-gray-400 mt-1.5 leading-snug">Drag to orbit 360°, scroll or pinch to zoom, right-drag to pan. Walls auto-cutaway when viewing from behind.</p>
+            <div class="decor-scroll-body p-2.5 space-y-2">
+                <!-- Category tabs -->
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" data-decor-tab="lights" class="decor-btn is-active-cyan py-1.5 rounded">💡 ROOM LOOK</button>
+                    <button type="button" data-decor-tab="vibe"   class="decor-btn py-1.5 rounded">🌌 ATMOSPHERE</button>
+                    <button type="button" data-decor-tab="movers" class="decor-btn py-1.5 rounded">🚂 MOVERS</button>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-pixel text-cyan-300 mb-2">ROOM THEME:</label>
+                <!-- TAB 1: ROOM LOOK -->
+                <div id="decorTab-lights" class="space-y-2">
+                    <div class="decor-section space-y-1.5">
+                        <label class="block decor-label text-cyan-300">ROOM THEME</label>
+                        <div class="grid grid-cols-5 gap-1">
+                            <button type="button" data-theme-id="wood"   class="decor-btn is-active-gold py-1.5 px-1 rounded flex flex-col items-center gap-1" title="Warm walnut">
+                                <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-amber-900 to-yellow-400 border border-white/80"></span>
+                                <span class="text-[8px]">WOOD</span>
+                            </button>
+                            <button type="button" data-theme-id="cyber"  class="decor-btn py-1.5 px-1 rounded flex flex-col items-center gap-1" title="Neon violet">
+                                <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-purple-900 to-cyan-400 border border-white/80"></span>
+                                <span class="text-[8px]">VIOLET</span>
+                            </button>
+                            <button type="button" data-theme-id="matrix" class="decor-btn py-1.5 px-1 rounded flex flex-col items-center gap-1" title="CRT lime">
+                                <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-emerald-950 to-lime-400 border border-white/80"></span>
+                                <span class="text-[8px]">MATRIX</span>
+                            </button>
+                            <button type="button" data-theme-id="sunset" class="decor-btn py-1.5 px-1 rounded flex flex-col items-center gap-1" title="Warm dusk">
+                                <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-rose-900 to-amber-400 border border-white/80"></span>
+                                <span class="text-[8px]">SUNSET</span>
+                            </button>
+                            <button type="button" data-theme-id="ice"    class="decor-btn py-1.5 px-1 rounded flex flex-col items-center gap-1" title="Cool slate frost">
+                                <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-slate-900 to-sky-300 border border-white/80"></span>
+                                <span class="text-[8px]">ARCTIC</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Unified RGB rig -->
+                    <div class="decor-section space-y-1.5" style="border-color:rgba(0,243,255,0.45)">
+                        <div class="flex items-center justify-between">
+                            <label class="block decor-label text-[#00f3ff]">RGB RIG <span class="text-gray-400 font-sans font-normal text-[9px] ml-1">(hex, desk, PC, keys, strip, dome)</span></label>
+                            <span id="rgbModeLabel" class="decor-label text-[#39ff14]">CYCLE</span>
+                        </div>
+                        <div class="grid grid-cols-5 gap-1">
+                            <button type="button" data-rgb-mode="cycle"   class="decor-btn py-1 rounded">CYCLE</button>
+                            <button type="button" data-rgb-mode="wave"    class="decor-btn py-1 rounded">WAVE</button>
+                            <button type="button" data-rgb-mode="breathe" class="decor-btn py-1 rounded">PULSE</button>
+                            <button type="button" data-rgb-mode="static"  class="decor-btn py-1 rounded">STATIC</button>
+                            <button type="button" data-rgb-mode="off"     class="decor-btn py-1 rounded">OFF</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 pt-0.5">
+                            <label class="flex items-center gap-1.5 text-[9px]">
+                                <span class="decor-label text-cyan-300 shrink-0">HUE</span>
+                                <input id="rgbHue" type="range" min="0" max="1" step="0.01" value="0.52" aria-label="RGB hue" class="w-full min-w-0 accent-pink-400"/>
+                                <span id="rgbHueSwatch" class="w-3.5 h-3.5 rounded-full border border-white/80 shrink-0" style="background:#00e1ff"></span>
+                            </label>
+                            <label class="flex items-center gap-1 text-[9px]">
+                                <span class="decor-label text-cyan-300 shrink-0">BRT</span>
+                                <input id="rgbBrightness" type="range" min="0" max="1.5" step="0.05" value="1" aria-label="RGB brightness" class="w-full min-w-0 accent-cyan-400"/>
+                                <span id="rgbBrightLabel" class="font-silk text-[8px] text-gray-200 w-7 text-right shrink-0">100%</span>
+                            </label>
+                            <label class="flex items-center gap-1 text-[9px]">
+                                <span class="decor-label text-cyan-300 shrink-0">SPD</span>
+                                <input id="rgbSpeed" type="range" min="0.03" max="0.4" step="0.01" value="0.11" aria-label="RGB speed" class="w-full min-w-0 accent-lime-400"/>
+                                <span id="rgbSpeedLabel" class="font-silk text-[8px] text-gray-200 w-6 text-right shrink-0">28%</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Floor ring + String lights side by side -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="decor-section space-y-1.5" style="border-color:rgba(255,95,162,0.4)">
+                            <label class="block decor-label text-pink-400">FLOOR RING</label>
+                            <div class="grid grid-cols-6 gap-1">
+                                <button type="button" data-floor-glow="#f59e0b" title="Warm Amber" class="decor-swatch h-6 rounded border border-white/40" style="background:#f59e0b"></button>
+                                <button type="button" data-floor-glow="#00f3ff" title="Laser Cyan" class="decor-swatch h-6 rounded border border-white/40" style="background:#00f3ff"></button>
+                                <button type="button" data-floor-glow="#39ff14" title="Acid Lime" class="decor-swatch h-6 rounded border border-white/40" style="background:#39ff14"></button>
+                                <button type="button" data-floor-glow="#ff2d78" title="Hot Magenta" class="decor-swatch h-6 rounded border border-white/40" style="background:#ff2d78"></button>
+                                <button type="button" data-floor-glow="#b36bff" title="Neon Violet" class="decor-swatch h-6 rounded border border-white/40" style="background:#b36bff"></button>
+                                <button type="button" data-floor-glow="off"     title="Off" class="decor-btn h-6 rounded text-[8px]">OFF</button>
+                            </div>
+                        </div>
+                        <div class="decor-section space-y-1.5" style="border-color:rgba(255,180,92,0.4)">
+                            <label class="block decor-label text-[#ffb45c]">STRING LIGHTS</label>
+                            <div class="grid grid-cols-4 gap-1">
+                                <button type="button" data-string-mode="warm" class="decor-btn h-6 rounded text-[8px]">WRM</button>
+                                <button type="button" data-string-mode="trio" class="decor-btn h-6 rounded text-[8px]">TRIO</button>
+                                <button type="button" data-string-mode="rgb"  class="decor-btn h-6 rounded text-[8px]">RGB</button>
+                                <button type="button" data-string-mode="off"  class="decor-btn h-6 rounded text-[8px]">OFF</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- lounge.js mounts compact 1-row Accent Color picker here -->
+                    <div data-smart-light-slot></div>
+                </div>
+
+                <!-- TAB 2: ATMOSPHERE -->
+                <div id="decorTab-vibe" class="hidden space-y-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="decor-section space-y-1.5" style="border-color:rgba(255,240,31,0.4)">
+                            <label class="block decor-label text-[#fff01f]">SKYLINE WINDOW</label>
+                            <div class="grid grid-cols-2 gap-1">
+                                <button type="button" data-skyline-mode="night"  class="decor-btn py-1 rounded">🌙 NIGHT</button>
+                                <button type="button" data-skyline-mode="sunset" class="decor-btn py-1 rounded">🌇 SUNSET</button>
+                                <button type="button" data-skyline-mode="day"    class="decor-btn py-1 rounded">☀️ DAY</button>
+                                <button type="button" data-skyline-mode="aurora" class="decor-btn py-1 rounded">🌌 AURORA</button>
+                            </div>
+                        </div>
+                        <div class="decor-section space-y-1.5">
+                            <label class="block decor-label text-purple-300">AREA RUG</label>
+                            <div class="grid grid-cols-6 gap-1">
+                                <button type="button" data-rug-color="#4a2d55" title="Royal Plum" class="decor-swatch h-6 rounded border border-white/40" style="background:#4a2d55"></button>
+                                <button type="button" data-rug-color="#1d2f4d" title="Midnight Blue" class="decor-swatch h-6 rounded border border-white/40" style="background:#1d2f4d"></button>
+                                <button type="button" data-rug-color="#1d4736" title="Forest Emerald" class="decor-swatch h-6 rounded border border-white/40" style="background:#1d4736"></button>
+                                <button type="button" data-rug-color="#5c1f33" title="Burgundy Velvet" class="decor-swatch h-6 rounded border border-white/40" style="background:#5c1f33"></button>
+                                <button type="button" data-rug-color="#2d3138" title="Slate Charcoal" class="decor-swatch h-6 rounded border border-white/40" style="background:#2d3138"></button>
+                                <button type="button" data-rug-color="#6b3328" title="Terracotta" class="decor-swatch h-6 rounded border border-white/40" style="background:#6b3328"></button>
+                            </div>
+                            <div class="flex items-center gap-1.5 pt-1">
+                                <span class="decor-label text-cyan-200 shrink-0">DIM</span>
+                                <input id="roomExposureSlider" type="range" min="0.55" max="1.45" step="0.05" value="1" aria-label="Room brightness dimmer" class="flex-1 min-w-0 accent-amber-400"/>
+                                <span id="roomExposureLabel" class="font-silk text-[9px] text-amber-300 w-8 text-right shrink-0">100%</span>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-2 gap-2">
-                        <button data-theme-id="wood" data-ev-click="e180" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-amber-400">
-                            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-amber-900 to-yellow-400 border border-white"></span>
-                            <span class="text-sm text-amber-200">Cozy Cyber-Wood</span>
-                        </button>
-                        <button data-theme-id="cyber" data-ev-click="e181" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent">
-                            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-purple-900 to-cyan-400 border border-white"></span>
-                            <span class="text-sm">Y2K Cyber Violet</span>
-                        </button>
-                        <button data-theme-id="matrix" data-ev-click="e182" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent">
-                            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-black to-lime-400 border border-white"></span>
-                            <span class="text-sm">Matrix Hacker</span>
-                        </button>
-                        <button data-theme-id="sunset" data-ev-click="e183" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent">
-                            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-rose-900 to-amber-400 border border-white"></span>
-                            <span class="text-sm">Neon Sunset</span>
-                        </button>
-                        <button data-theme-id="ice" data-ev-click="e184" class="y2k-btn p-2 rounded text-left flex items-center gap-2 border border-transparent col-span-2">
-                            <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-slate-800 to-sky-300 border border-white"></span>
-                            <span class="text-sm text-sky-200">Arctic Noir</span>
-                        </button>
+                        <div class="decor-section space-y-1.5" style="border-color:rgba(255,138,60,0.45)">
+                            <label class="block decor-label text-[#ff8a3c]">ELECTRIC HEARTH</label>
+                            <div class="grid grid-cols-3 gap-1">
+                                <button type="button" data-hearth-mode="off"  class="decor-btn py-1 rounded">OFF</button>
+                                <button type="button" data-hearth-mode="cozy" class="decor-btn py-1 rounded">COZY</button>
+                                <button type="button" data-hearth-mode="roar" class="decor-btn py-1 rounded">ROAR</button>
+                            </div>
+                        </div>
+                        <div class="decor-section space-y-1.5" style="border-color:rgba(0,243,255,0.4)">
+                            <label class="block decor-label text-[#00f3ff]">DUST MOTES</label>
+                            <div class="grid grid-cols-3 gap-1">
+                                <button type="button" data-dust-mode="off"   class="decor-btn py-1 rounded">OFF</button>
+                                <button type="button" data-dust-mode="soft"  class="decor-btn py-1 rounded">SOFT</button>
+                                <button type="button" data-dust-mode="magic" class="decor-btn py-1 rounded">MAGIC</button>
+                            </div>
+                        </div>
                     </div>
-                    <p class="text-[9px] text-gray-500 mt-1.5 leading-snug">Themes re-light the room and tint its wood and fabric. The original textures stay.</p>
+
+                    <div class="decor-section space-y-1.5" style="border-color:rgba(57,255,20,0.4)">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="block decor-label text-[#39ff14]">3D LED WALL TICKER</label>
+                            <div class="flex items-center gap-1">
+                                <button type="button" data-ticker-color="#39ff14" title="Lime" class="decor-swatch w-4 h-4 rounded border border-white/40" style="background:#39ff14"></button>
+                                <button type="button" data-ticker-color="#00f3ff" title="Cyan" class="decor-swatch w-4 h-4 rounded border border-white/40" style="background:#00f3ff"></button>
+                                <button type="button" data-ticker-color="#ff2d78" title="Pink" class="decor-swatch w-4 h-4 rounded border border-white/40" style="background:#ff2d78"></button>
+                                <button type="button" data-ticker-color="#fff01f" title="Amber" class="decor-swatch w-4 h-4 rounded border border-white/40" style="background:#fff01f"></button>
+                                <button type="button" data-ticker-color="rgb"     title="Rainbow" class="decor-swatch px-1.5 h-4 rounded border border-white/40 font-silk text-[8px] text-white" style="background:linear-gradient(90deg,#ff2d78,#fff01f,#39ff14,#00f3ff)">RGB</button>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <input id="decorTickerInput" type="text" maxlength="28" placeholder="PAW: SECURE!"
+                                   class="flex-1 bg-black/70 border border-[#39ff14]/50 rounded px-2 py-1 text-xs font-silk text-[#39ff14] focus:outline-none focus:border-[#00f3ff]"/>
+                            <button type="button" data-decor-action="ticker-set" class="decor-btn px-3 py-1 rounded text-[#39ff14]">SET</button>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Packet Express ceiling railway -->
-                <div class="border border-[#fff01f]/40 rounded p-2 bg-black/40 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <label class="block text-xs font-pixel text-[#fff01f]">PACKET EXPRESS TRAIN:</label>
-                        <span id="trainRunBadge" class="font-pixel text-[7px] px-1 rounded text-[#39ff14]">RUN</span>
+                <!-- TAB 3: MOVERS -->
+                <div id="decorTab-movers" class="hidden space-y-2">
+                    <div class="decor-section space-y-1.5" style="border-color:rgba(255,240,31,0.45)">
+                        <div class="flex items-center justify-between">
+                            <label class="block decor-label text-[#fff01f]">🚂 PACKET EXPRESS</label>
+                            <span id="trainRunBadge" class="decor-label text-[#39ff14]">RUN • 45 MPH</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" data-decor-action="train-toggle"  class="decor-btn py-1 rounded">ON / OFF</button>
+                            <button type="button" data-decor-action="train-whistle" class="decor-btn py-1 rounded">📣 WHISTLE</button>
+                            <button type="button" data-decor-action="train-cab"     class="decor-btn py-1 rounded">🎥 RIDE CAB</button>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1">
+                            <button type="button" data-train-speed="scenic" class="decor-btn py-1 rounded">SCENIC 22</button>
+                            <button type="button" data-train-speed="cruise" class="decor-btn py-1 rounded">CRUISE 45</button>
+                            <button type="button" data-train-speed="fast"   class="decor-btn py-1 rounded">FAST 76</button>
+                            <button type="button" data-train-speed="hyper"  class="decor-btn py-1 rounded">HYPER 110</button>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-1.5">
-                        <button data-ev-click="e185" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#00f3ff]">ENGINE ON / OFF</button>
-                        <button data-ev-click="e186" class="y2k-btn py-1 rounded font-pixel text-[7px] text-[#fff01f]">&#128682; WHISTLE</button>
-                    </div>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <button data-train-speed="scenic" data-ev-click="e187" class="y2k-btn py-1 rounded font-pixel text-[7px] border">SCENIC</button>
-                        <button data-train-speed="cruise" data-ev-click="e188" class="y2k-btn py-1 rounded font-pixel text-[7px] border">CRUISE</button>
-                        <button data-train-speed="hyper"  data-ev-click="e189"  class="y2k-btn py-1 rounded font-pixel text-[7px] border">HYPER</button>
-                    </div>
-                    <p class="text-[9px] text-gray-500 leading-snug">Runs on a suspended loop under the rafters, clear of the drone's patrol.</p>
-                </div>
 
-                <!-- The room's one RGB rig: hex wall tiles, desk underglow,
-                     keyboard, case fans, ceiling strip and string lights. -->
-                <div class="border border-[#00f3ff]/40 rounded p-2 bg-black/40 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <label class="block text-xs font-pixel text-[#00f3ff]">RGB LIGHTING RIG:</label>
-                        <span id="rgbModeLabel" class="font-pixel text-[7px] text-[#39ff14]">CYCLE</span>
-                    </div>
-                    <div class="grid grid-cols-4 gap-1.5">
-                        <button data-rgb-mode="cycle"  data-ev-click="e190"  class="y2k-btn py-1 rounded font-pixel text-[7px] border">CYCLE</button>
-                        <button data-rgb-mode="wave"   data-ev-click="e191"   class="y2k-btn py-1 rounded font-pixel text-[7px] border">WAVE</button>
-                        <button data-rgb-mode="static" data-ev-click="e192" class="y2k-btn py-1 rounded font-pixel text-[7px] border">STATIC</button>
-                        <button data-rgb-mode="off"    data-ev-click="e193"    class="y2k-btn py-1 rounded font-pixel text-[7px] border">OFF</button>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="font-pixel text-[7px] text-cyan-300 w-10 shrink-0">HUE</span>
-                        <input id="rgbHue" type="range" min="0" max="1" step="0.01" value="0.52"
-                               data-ev-input="e194" aria-label="RGB hue" class="flex-1 accent-pink-400"/>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="font-pixel text-[7px] text-cyan-300 w-10 shrink-0">BRIGHT</span>
-                        <input id="rgbBrightness" type="range" min="0" max="1.5" step="0.05" value="1"
-                               data-ev-input="e195" aria-label="RGB brightness" class="flex-1 accent-cyan-400"/>
-                    </div>
-                    <button data-ev-click="e196" class="y2k-btn w-full py-1 rounded font-pixel text-[7px] text-[#fff01f]">&#11042; NEXT HEX-WALL PRESET</button>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-pixel text-pink-400 mb-2">FLOOR RING GLOW:</label>
-                    <div class="flex gap-2">
-                        <button data-ev-click="e197" class="y2k-btn flex-1 py-1.5 rounded text-xs text-amber-300">WARM AMBER</button>
-                        <button data-ev-click="e198" class="y2k-btn flex-1 py-1.5 rounded text-xs text-cyan-300">LASER CYAN</button>
-                        <button data-ev-click="e199" class="y2k-btn flex-1 py-1.5 rounded text-xs text-lime-400">ACID LIME</button>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="decor-section space-y-1.5" style="border-color:rgba(57,255,20,0.45)">
+                            <label class="block decor-label text-[#39ff14]">🤖 CYBER-ROVER</label>
+                            <div class="grid grid-cols-4 gap-1">
+                                <button type="button" data-rover-mode="patrol" class="decor-btn py-1 rounded text-[8px]">GO</button>
+                                <button type="button" data-rover-mode="pause"  class="decor-btn py-1 rounded text-[8px]">STOP</button>
+                                <button type="button" data-rover-mode="turbo"  class="decor-btn py-1 rounded text-[8px]">FAST</button>
+                                <button type="button" data-decor-action="rover-scan" class="decor-btn py-1 rounded text-[8px]" style="color:#00f3ff !important">SCAN</button>
+                            </div>
+                        </div>
+                        <div class="decor-section space-y-1.5" style="border-color:rgba(255,95,162,0.45)">
+                            <label class="block decor-label text-[#ff5fa2]">🚁 DRONE</label>
+                            <div class="grid grid-cols-4 gap-1">
+                                <button type="button" data-drone-mode="patrol" class="decor-btn py-1 rounded text-[8px]">GO</button>
+                                <button type="button" data-drone-mode="hover"  class="decor-btn py-1 rounded text-[8px]">HOVR</button>
+                                <button type="button" data-drone-mode="turbo"  class="decor-btn py-1 rounded text-[8px]">FAST</button>
+                                <button type="button" data-decor-action="drone-scan" class="decor-btn py-1 rounded text-[8px]" style="color:#00f3ff !important">SCAN</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
+            </div>
+            <!-- Shared sticky footer -->
+            <div class="grid grid-cols-2 gap-1.5 px-2.5 py-2 border-t border-gray-800 bg-[#0c0919] shrink-0">
+                <button type="button" data-decor-action="randomize" class="decor-btn py-1 rounded" style="color:#fff01f !important;border-color:rgba(255,240,31,0.5) !important">🎲 RANDOM VIBE</button>
+                <button type="button" data-decor-action="reset"     class="decor-btn py-1 rounded">↺ RESET DEFAULTS</button>
             </div>
         </div>
 
@@ -2180,13 +2292,13 @@
 
     <script defer src="bootstrap.js?v=8d5a91fecd18"></script>
   <script defer src="events.js?v=ab2fb99f69ca"></script>
-  <script defer src="crib.js?v=619018ad45e8"></script>
+  <script defer src="crib.js?v=0910f7082766"></script>
     <script defer src="arcade.js?v=8584ca7a6dbc"></script>
     <script defer src="pcos.js?v=28c5c6f7dffc"></script>
-    <script defer src="lounge.js?v=12690fe23b78"></script>
+    <script defer src="lounge.js?v=00e0d388f2fa"></script>
     <script type="module" src="attract3d.js?v=9ec7dac63df6"></script>
     <script type="module" src="tour.js?v=765ed4b9e647"></script>
-    <script type="module" src="crib3d.js?v=177f52427e7e"></script>
+    <script type="module" src="crib3d.js?v=16ace9992e0b"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     
     <script defer src="/_vercel/insights/script.js"></script>
