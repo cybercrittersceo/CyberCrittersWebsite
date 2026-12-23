@@ -366,14 +366,14 @@ function initRenderer() {
         starGeo,
         new THREE.PointsMaterial({
             map: glowTex,
-            size: 3.4,
+            size: 7.0,
             vertexColors: true,
             transparent: true,
             opacity: 0.96,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             fog: false,
-            sizeAttenuation: true
+            sizeAttenuation: false
         })
     );
     spaceStarfield.name = 'spaceStarfield';
@@ -406,14 +406,14 @@ function initRenderer() {
         twkGeo,
         new THREE.PointsMaterial({
             map: glowTex,
-            size: 1.95,
+            size: 3.5,
             vertexColors: true,
             transparent: true,
             opacity: 0.94,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             fog: false,
-            sizeAttenuation: true
+            sizeAttenuation: false
         })
     );
     spaceTwinkleStars.name = 'spaceTwinkleStars';
@@ -460,14 +460,14 @@ function initRenderer() {
         diaGeo,
         new THREE.PointsMaterial({
             map: diamondTex,
-            size: 5.2,
+            size: 12.0,
             vertexColors: true,
             transparent: true,
             opacity: 0.92,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             fog: false,
-            sizeAttenuation: true
+            sizeAttenuation: false
         })
     );
     spaceDiamondStars.name = 'spaceDiamondStars';
@@ -502,7 +502,7 @@ function initRenderer() {
         });
         const orb = new THREE.Sprite(orbMat);
         orb.position.set(dist * s * Math.cos(theta), dist * u, dist * s * Math.sin(theta));
-        const sc = 1.7 + spRand() * 2.1;
+        const sc = 1.15 + spRand() * 1.15;
         orb.scale.set(sc, sc, 1);
         orb.renderOrder = -995;
         orb.raycast = function () {};
@@ -533,7 +533,7 @@ function initRenderer() {
     controls.minPolarAngle = 0.14;
     controls.maxPolarAngle = Math.PI * 0.485;
     controls.minDistance = 2.2;
-    controls.maxDistance = 28;
+    controls.maxDistance = 24;
     controls.autoRotate = false;
     controls.autoRotateSpeed = 2.0;
     controls.addEventListener('start', function () { cancelCameraAnim(); });
@@ -644,14 +644,13 @@ const mat = {
     rubber:   (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, metalness: 0.0 }),
     metal:    (c, r = 0.28) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.95 }),
     alu:      (c = 0x9aa4b2) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.34, metalness: 0.85 }),
-    glass:    (c = 0x99ccdd, o = 0.20) => new THREE.MeshPhysicalMaterial({
-                  color: c, roughness: 0.05, metalness: 0.05,
+    glass:    (c = 0x99ccdd, o = 0.20) => new THREE.MeshStandardMaterial({
+                  color: c, roughness: 0.06, metalness: 0.16,
                   transparent: true, opacity: Math.max(0.14, Math.min(0.45, o)),
-                  clearcoat: 1, clearcoatRoughness: 0.05,
                   envMapIntensity: 1.25, side: THREE.DoubleSide, depthWrite: false }),
-    tintGlass:(c = 0x101826) => new THREE.MeshPhysicalMaterial({
-                  color: c, roughness: 0.08, metalness: 0.12,
-                  transparent: true, opacity: 0.34, clearcoat: 1, depthWrite: false }),
+    tintGlass:(c = 0x101826) => new THREE.MeshStandardMaterial({
+                  color: c, roughness: 0.08, metalness: 0.18,
+                  transparent: true, opacity: 0.34, depthWrite: false }),
     emissive: (c, i = 2.2) => new THREE.MeshStandardMaterial({
                   color: 0x05040a, emissive: c, emissiveIntensity: i, roughness: 0.5 }),
     screen:   (c, i = 1.35) => new THREE.MeshStandardMaterial({
@@ -17931,7 +17930,7 @@ function fitCameraToRoom() {
     fittedDistance = dist;
     if (controls) {
         controls.minDistance = 2.2;
-        controls.maxDistance = Math.max(24, dist * 1.85);
+        controls.maxDistance = Math.max(20, dist * 1.65);
         controls.target.copy(ROOM_FOCUS);
         controls.update();
     }
