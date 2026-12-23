@@ -3284,9 +3284,9 @@ const PB = {
 };
 
 const PB_BUMPERS = [
-    { x:  0.18, z: -0.60, r: 0.066, col: 0xff00a0, pts: 200, tag: 'FIREWALL POP' },
-    { x:  0.31, z: -0.42, r: 0.066, col: 0x00f3ff, pts: 200, tag: 'PACKET POP' },
-    { x:  0.18, z: -0.30, r: 0.066, col: 0x39ff14, pts: 250, tag: 'KERNEL POP' }
+    { x:  0.20,  z: -0.65, r: 0.055, col: 0xff00a0, pts: 200, tag: 'FIREWALL POP' },
+    { x:  0.285, z: -0.45, r: 0.055, col: 0x00f3ff, pts: 200, tag: 'PACKET POP' },
+    { x:  0.155, z: -0.28, r: 0.055, col: 0x39ff14, pts: 250, tag: 'KERNEL POP' }
 ];
 
 const PB_SLINGS = [
@@ -3328,8 +3328,8 @@ const PB_STANDUPS = [
     { ch: 'T', x: 0.385, z:  0.10, col: 0x39ff14 }
 ];
 
-const PB_UPPER_PIV = { x: 0.365, z: 0.23 };
-const PB_UPPER_LEN = 0.132;
+const PB_UPPER_PIV = { x: 0.395, z: 0.23 };
+const PB_UPPER_LEN = 0.145;
 const PB_VAULT = { x: -0.355, z: 0.04 };
 
 class Pinball3D extends Attraction {
@@ -3563,10 +3563,10 @@ class Pinball3D extends Attraction {
             x.strokeStyle = '#ffd54a'; x.lineWidth = 6;
             x.beginPath(); x.arc(446, 576, 108, 0, Math.PI * 2); x.stroke();
 
-            // Upper-right Pop Bumper Nest rings
-            [[636, 436, '#ff00a0'], [768, 566, '#00f3ff'], [592, 626, '#39ff14']].forEach(([bx, by, bc]) => {
+            // Upper-right Pop Bumper Nest rings (exact match to PB_BUMPERS coordinates)
+            [[688, 393, '#ff00a0'], [764, 567, '#00f3ff'], [649, 716, '#39ff14']].forEach(([bx, by, bc]) => {
                 x.strokeStyle = bc; x.lineWidth = 5;
-                x.beginPath(); x.arc(bx, by, 76, 0, Math.PI * 2); x.stroke();
+                x.beginPath(); x.arc(bx, by, 64, 0, Math.PI * 2); x.stroke();
             });
 
             // Iconic LOTR-style Lower-Center FELLOWSHIP RING WHEEL artwork!
@@ -4366,11 +4366,22 @@ class Pinball3D extends Attraction {
 
     spawnSparks(x, z, col, count) {
         const n = Math.min(count || 7, 10);
-        const sm = M.glow(col || 0xfacc15, 2.8);
+        const cHex = col || 0xfacc15;
+        if (!this._sparkGeo) this._sparkGeo = new THREE.SphereGeometry(0.010, 6, 4);
+        if (!this._sparkMats) this._sparkMats = new Map();
+        let sm = this._sparkMats.get(cHex);
+        if (!sm) { sm = M.glow(cHex, 2.8); this._sparkMats.set(cHex, sm); }
+        // Hard cap active sparks so rapid multiball never bloats scene graph
+        while (this.sparks.length + n > 64) {
+            const old = this.sparks.shift();
+            this.cab.remove(old.mesh);
+        }
         for (let i = 0; i < n; i++) {
             const ang = Math.random() * Math.PI * 2;
             const spd = 0.5 + Math.random() * 1.4;
-            const p = sphM(0.010, sm, x, 0.055, z, this.cab, 6);
+            const p = new THREE.Mesh(this._sparkGeo, sm);
+            p.position.set(x, 0.055, z);
+            this.cab.add(p);
             this.sparks.push({ mesh: p, vx: Math.cos(ang) * spd, vy: 0.65 + Math.random() * 0.7, vz: Math.sin(ang) * spd, life: 0.32 + Math.random() * 0.18 });
         }
         if (this.impactLight) {
@@ -4381,15 +4392,19 @@ class Pinball3D extends Attraction {
     }
 
     spawnShockwave(x, z, col, maxR) {
+        if (!this._swGeo) this._swGeo = new THREE.RingGeometry(0.022, 0.044, 24);
         if (this.shockwaves.length >= 12) {
             const old = this.shockwaves.shift();
             this.cab.remove(old.mesh);
+            if (old.mat) old.mat.dispose();
         }
         const rm = new THREE.MeshBasicMaterial({
             color: col || 0x00f3ff, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false
         });
-        const ring = mesh(new THREE.RingGeometry(0.022, 0.044, 24), rm, x, 0.014, z, this.cab);
+        const ring = new THREE.Mesh(this._swGeo, rm);
+        ring.position.set(x, 0.014, z);
         ring.rotation.x = -Math.PI / 2;
+        this.cab.add(ring);
         this.shockwaves.push({ mesh: ring, mat: rm, life: 0.42, maxLife: 0.42, maxR: maxR || 4.8 });
     }
 
@@ -5008,6 +5023,7 @@ class Pinball3D extends Attraction {
             sw.life -= dt;
             if (sw.life <= 0) {
                 this.cab.remove(sw.mesh);
+                if (sw.mat) sw.mat.dispose();
                 this.shockwaves.splice(si, 1);
                 continue;
             }
@@ -5117,7 +5133,8 @@ class Pinball3D extends Attraction {
             if (this.dmdAnim.t >= this.dmdAnim.dur) this.setDMD('', '', '#00f3ff', 'score', 999);
         }
         this._dmdPaintT += dt;
-        if (this.dmdDirty || this._dmdPaintT >= 0.08) {
+        const dmdInterval = (this.dmdAnim.mode === 'score') ? 0.15 : 0.065;
+        if (this.dmdDirty || this._dmdPaintT >= dmdInterval) {
             this._dmdPaintT = 0;
             this.paintDMD();
         }
@@ -5167,45 +5184,58 @@ class Pinball3D extends Attraction {
                 // 1) Dead stall detector
                 if (spd < 0.09) {
                     b.stallT = (b.stallT || 0) + dt;
-                    if (b.stallT > 0.75) {
+                    if (b.stallT > 0.70) {
                         b.vx += (Math.random() - 0.5) * 0.65;
-                        b.vz = 0.78;
+                        b.vz = 0.82;
                         b.stallT = 0;
                     }
                 } else { b.stallT = 0; }
                 // 2) Pure horizontal ping-pong detector
-                if (Math.abs(b.vz) < 0.24 && Math.abs(b.vx) > 0.55) {
+                if (Math.abs(b.vz) < 0.34 && Math.abs(b.vx) > 0.45) {
                     b.horizT = (b.horizT || 0) + dt;
-                    if (b.horizT > 0.65) {
-                        b.vz += 0.62;
-                        b.vx *= 0.86;
+                    if (b.horizT > 0.55) {
+                        b.vz += 0.68;
+                        b.vx *= 0.80;
                         b.horizT = 0;
                     }
                 } else { b.horizT = Math.max(0, (b.horizT || 0) - dt * 0.5); }
                 // 3) Repeated narrow Z-band trap detector (catches bouncing endlessly between two bumpers/slingshots)
-                if (Math.abs(b.z - (b.bandZ || b.z)) < 0.085 && b.z < 0.68) {
+                if (Math.abs(b.z - (b.bandZ || b.z)) < 0.095 && b.z < 0.68) {
                     b.bandT = (b.bandT || 0) + dt;
-                    if (b.bandT > 1.35) {
+                    if (b.bandT > 1.25) {
                         b.vx += (b.x > 0 ? -0.45 : 0.45) + (Math.random() - 0.5) * 0.25;
-                        b.vz = 0.92;
+                        b.vz = 0.96;
                         b.bandT = 0;
                     }
                 } else {
                     b.bandZ = b.z;
                     b.bandT = 0;
                 }
+                // 4) Midfield oscillation breaker (guarantees zero endless sling/target/standup/bumper ping-pong)
+                if (b.z > -0.15 && b.z < 0.65) {
+                    b.oscT = (b.oscT || 0) + dt;
+                    if (b.oscT > 2.6) {
+                        b.vx *= 0.60;
+                        b.vz = Math.max(b.vz + 0.85, 1.05);
+                        b.oscT = 0;
+                    }
+                } else { b.oscT = 0; }
                 if (b.bumperChainT > 0) b.bumperChainT -= dt;
                 else b.bumperChain = 0;
+                if (b.slingCd0 > 0) b.slingCd0 -= dt;
+                if (b.slingCd1 > 0) b.slingCd1 -= dt;
+                if (b.slingChainT > 0) b.slingChainT -= dt;
+                else b.slingChain = 0;
             }
 
-            // Outer walls (slight downward spin break prevents straight horizontal wall-to-wall bounce)
+            // Outer walls (damped + downward spin break prevents straight horizontal wall-to-wall bounce)
             if (b.x > PB.HW - PB.BALL_R) {
-                b.x = PB.HW - PB.BALL_R; b.vx = -Math.abs(b.vx) * 0.74;
-                if (!b.inLane && Math.abs(b.vz) < 0.28) b.vz += 0.34;
+                b.x = PB.HW - PB.BALL_R; b.vx = -Math.abs(b.vx) * 0.70;
+                if (!b.inLane && Math.abs(b.vz) < 0.32) b.vz += 0.38;
             }
             if (b.x < -PB.HW + PB.BALL_R) {
-                b.x = -PB.HW + PB.BALL_R; b.vx = Math.abs(b.vx) * 0.74;
-                if (!b.inLane && Math.abs(b.vz) < 0.28) b.vz += 0.34;
+                b.x = -PB.HW + PB.BALL_R; b.vx = Math.abs(b.vx) * 0.70;
+                if (!b.inLane && Math.abs(b.vz) < 0.32) b.vz += 0.38;
             }
 
             // Top curved arch deflector
@@ -5230,8 +5260,8 @@ class Pinball3D extends Attraction {
                 if (Math.abs(b.x - PB.LANE_X) < halfD) {
                     if (b.inLane || b.x > PB.LANE_X) { b.x = PB.LANE_X + halfD; b.vx = Math.abs(b.vx) * 0.65; }
                     else {
-                        b.x = PB.LANE_X - halfD; b.vx = -Math.abs(b.vx) * 0.68;
-                        if (Math.abs(b.vz) < 0.28) b.vz += 0.34;
+                        b.x = PB.LANE_X - halfD; b.vx = -Math.abs(b.vx) * 0.64;
+                        if (Math.abs(b.vz) < 0.32) b.vz += 0.38;
                     }
                 }
             }
@@ -5310,7 +5340,7 @@ class Pinball3D extends Attraction {
                     continue;
                 }
 
-                // 5. Pop bumpers (natural tangential spin jitter + loop-breaker chain exit!)
+                // 5. Pop bumpers (wider clearances + minimum vertical angle + 4-hit chain exit!)
                 PB_BUMPERS.forEach((bp, idx) => {
                     const dx = b.x - bp.x, dz = b.z - bp.z;
                     const dist = Math.hypot(dx, dz);
@@ -5320,16 +5350,16 @@ class Pinball3D extends Attraction {
                         b.x = bp.x + nx * minD; b.z = bp.z + nz * minD;
                         b.bumperChain = (b.bumperChain || 0) + 1;
                         b.bumperChainT = 1.1;
-                        const jitter = (Math.random() - 0.5) * 0.28;
+                        const jitter = (Math.random() - 0.5) * 0.24;
                         let outNz = nz;
-                        if (Math.abs(outNz) < 0.24) outNz += 0.30;
-                        if (b.bumperChain >= 5) {
-                            b.vx = -Math.sign(b.x || 1) * 0.85 + jitter;
-                            b.vz = 1.85;
+                        if (Math.abs(outNz) < 0.34) outNz = outNz >= -0.05 ? 0.44 : -0.44;
+                        if (b.bumperChain >= 4) {
+                            b.vx = -Math.sign(b.x || 1) * 0.75 + jitter;
+                            b.vz = 1.65;
                             b.bumperChain = 0;
                         } else {
-                            b.vx = (nx + jitter) * 2.15;
-                            b.vz = outNz * 2.15;
+                            b.vx = (nx + jitter) * 1.85;
+                            b.vz = outNz * 1.85;
                         }
                         this.bumperFlash[idx] = 1.0;
                         this.spawnSparks(bp.x + nx * bp.r, bp.z + nz * bp.r, bp.col, 5); this.spawnShockwave(bp.x, bp.z, bp.col, 3.8);
@@ -5344,22 +5374,43 @@ class Pinball3D extends Attraction {
                     }
                 });
 
-                // 6. Slingshots (jitter prevents horizontal ping-pong between left & right slings!)
+                // 6. Slingshots (active front face only, per-ball cooldown, anti-ping-pong chain drop!)
                 PB_SLINGS.forEach((sl, idx) => {
                     const lx = sl.x2 - sl.x1, lz = sl.z2 - sl.z1;
                     const t = clamp(((b.x - sl.x1) * lx + (b.z - sl.z1) * lz) / (lx * lx + lz * lz), 0, 1);
                     const px = sl.x1 + lx * t, pz = sl.z1 + lz * t;
-                    const dist = Math.hypot(b.x - px, b.z - pz);
+                    const dx = b.x - px, dz = b.z - pz;
+                    const dist = Math.hypot(dx, dz);
                     if (dist < PB.BALL_R + 0.020) {
-                        b.x = px + sl.nx * (PB.BALL_R + 0.024);
-                        b.z = pz + sl.nz * (PB.BALL_R + 0.024);
-                        const jx = (Math.random() - 0.5) * 0.24;
-                        b.vx = sl.nx * 1.98 + jx;
-                        b.vz = sl.nz * 2.08 - 0.16;
-                        this.slingFlash[idx] = 1.0;
-                        this.spawnSparks(px, pz, sl.col, 4);
-                        this.addScore(125, 'SLINGSHOT!', '#' + sl.col.toString(16).padStart(6, '0'), 'hit');
-                        sfx('blip');
+                        const frontDot = dx * sl.nx + dz * sl.nz;
+                        const cdKey = idx === 0 ? 'slingCd0' : 'slingCd1';
+                        if (frontDot >= -0.005 && (b[cdKey] || 0) <= 0) {
+                            b[cdKey] = 0.14;
+                            b.slingChain = (b.slingChain || 0) + 1;
+                            b.slingChainT = 1.5;
+                            b.x = px + sl.nx * (PB.BALL_R + 0.024);
+                            b.z = pz + sl.nz * (PB.BALL_R + 0.024);
+                            const jx = (Math.random() - 0.5) * 0.18;
+                            if (b.slingChain >= 2) {
+                                // Break cross-table ping-pong smoothly back toward flippers
+                                b.vx = sl.nx * 1.05 + jx;
+                                b.vz = 0.38;
+                                b.slingChain = 0;
+                            } else {
+                                b.vx = sl.nx * 1.52 + jx;
+                                b.vz = sl.nz * 1.28;
+                            }
+                            this.slingFlash[idx] = 1.0;
+                            this.spawnSparks(px, pz, sl.col, 4);
+                            this.addScore(125, 'SLINGSHOT!', '#' + sl.col.toString(16).padStart(6, '0'), 'hit');
+                            sfx('blip');
+                        } else if (dist > 0.0001) {
+                            const nx = dx / dist, nz = dz / dist;
+                            b.x = px + nx * (PB.BALL_R + 0.021);
+                            b.z = pz + nz * (PB.BALL_R + 0.021);
+                            const dot = b.vx * nx + b.vz * nz;
+                            if (dot < 0) { b.vx -= 1.30 * dot * nx; b.vz -= 1.30 * dot * nz; }
+                        }
                     }
                 });
 
@@ -5381,13 +5432,14 @@ class Pinball3D extends Attraction {
                 guideHit(-0.58, 0.70, -0.34, 0.82);
                 guideHit( 0.43, 0.70,  0.19, 0.82);
 
-                // 8. Drop targets on left bank
+                // 8. Drop targets on left bank (clean push-out + damped downward deflection)
                 this.targets.forEach((tg) => {
                     if (tg.down) return;
                     if (Math.abs(b.x - tg.x) < PB.BALL_R + 0.026 && Math.abs(b.z - tg.z) < 0.064) {
                         tg.down = true;
-                        b.vx = Math.abs(b.vx) * 0.85 + 0.78;
-                        if (Math.abs(b.vz) < 0.32) b.vz += 0.38;
+                        b.x = tg.x + PB.BALL_R + 0.027;
+                        b.vx = Math.max(0.68, Math.min(1.55, Math.abs(b.vx) * 0.70 + 0.35));
+                        if (b.vz < 0.42) b.vz = 0.45 + Math.random() * 0.24;
                         this.spawnSparks(tg.x, tg.z, tg.col, 6);
                         const cleared = this.targets.filter((t) => t.down).length;
                         if (cleared === this.targets.length) {
@@ -5480,12 +5532,13 @@ class Pinball3D extends Attraction {
                     continue;
                 }
 
-                // 10C. 4-Bank Cyber Standup Targets (C-R-I-T)
+                // 10C. 4-Bank Cyber Standup Targets (C-R-I-T: clean push-out + damped downward deflection)
                 this.standups.forEach((st) => {
                     if (st.cd <= 0 && Math.abs(b.x - st.x) < PB.BALL_R + 0.024 && Math.abs(b.z - st.z) < 0.044) {
                         st.cd = 0.35;
-                        b.vx = -Math.abs(b.vx) * 0.88 - 0.85;
-                        if (Math.abs(b.vz) < 0.32) b.vz += 0.38;
+                        b.x = st.x - (PB.BALL_R + 0.025);
+                        b.vx = -Math.max(0.72, Math.min(1.58, Math.abs(b.vx) * 0.70 + 0.36));
+                        if (b.vz < 0.42) b.vz = 0.45 + Math.random() * 0.24;
                         this.spawnSparks(st.x, st.z, st.col, 6);
                         if (!st.lit) {
                             st.lit = true;
@@ -5526,12 +5579,13 @@ class Pinball3D extends Attraction {
                         b.x = px + nx * minD; b.z = pz + nz * minD;
                         if (this.upperFlip.vel > 0.5) {
                             const boost = 1.9 + t * 1.35;
-                            b.vx = -Math.abs(boost * 1.15);
-                            b.vz = -Math.abs(boost * 0.72);
+                            b.vx = -Math.abs(boost * 0.96);
+                            b.vz = -Math.abs(boost * 0.88);
                             sfx('blip');
                         } else {
                             const dot = b.vx * nx + b.vz * nz;
-                            if (dot < 0) { b.vx -= 1.35 * dot * nx; b.vz -= 1.35 * dot * nz; }
+                            if (dot < 0) { b.vx -= 1.28 * dot * nx; b.vz -= 1.28 * dot * nz; }
+                            if (Math.abs(b.vz) < 0.28) b.vz += 0.32;
                         }
                     }
                 }
@@ -5670,6 +5724,18 @@ class Pinball3D extends Attraction {
             SQUAD: sqDone + '/6',
             MODE: this.balls.length > 1 ? 'MULTIBALL ×' + this.balls.length : (this.jackpotLit ? 'RING JACKPOT!' : PB_MODES[this.modeIdx])
         };
+    }
+
+    dispose() {
+        super.dispose();
+        if (this._sparkGeo) { this._sparkGeo.dispose(); this._sparkGeo = null; }
+        if (this._swGeo) { this._swGeo.dispose(); this._swGeo = null; }
+        if (this._sparkMats) {
+            this._sparkMats.forEach((m) => m && m.dispose());
+            this._sparkMats.clear();
+        }
+        this.sparks.length = 0;
+        this.shockwaves.length = 0;
     }
 }
 

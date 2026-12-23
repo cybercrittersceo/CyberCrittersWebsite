@@ -225,8 +225,8 @@ function initRenderer() {
     let spSeed = 20990711;
     const sRand = () => { spSeed = (Math.imul(spSeed, 1664525) + 1013904223) >>> 0; return spSeed / 4294967295; };
 
-    // 1,200 glowing drifting colorful ambient star/orb lights uniformly scattered across ALL 360°!
-    const STAR_COUNT = 1200;
+    // 1,000 glowing drifting colorful ambient star/orb lights uniformly scattered across ALL 360°!
+    const STAR_COUNT = 1000;
     const starPos = new Float32Array(STAR_COUNT * 3);
     const starCol = new Float32Array(STAR_COUNT * 3);
     const starPalette = [
@@ -275,8 +275,8 @@ function initRenderer() {
     spaceStarfield.raycast = function () {};
     scene.add(spaceStarfield);
 
-    // 1,600 crisp twinkling colorful pinpoint stars uniformly scattered everywhere!
-    const TWK_COUNT = 1600;
+    // 1,400 crisp twinkling colorful pinpoint stars uniformly scattered everywhere!
+    const TWK_COUNT = 1400;
     const twkPos = new Float32Array(TWK_COUNT * 3);
     const twkCol = new Float32Array(TWK_COUNT * 3);
     for (let i = 0; i < TWK_COUNT; i++) {
@@ -381,7 +381,7 @@ function initRenderer() {
         { col: 0xa855f7, op: 0.26 },
         { col: 0xff2bb5, op: 0.26 }
     ];
-    for (let ci = 0; ci < 36; ci++) {
+    for (let ci = 0; ci < 18; ci++) {
         const theta = sRand() * Math.PI * 2;
         const u = sRand() * 2 - 1;
         const dist = 54 + sRand() * 44;
@@ -398,15 +398,15 @@ function initRenderer() {
         });
         const spr = new THREE.Sprite(sprMat);
         spr.position.set(dist * s * Math.cos(theta), dist * u, dist * s * Math.sin(theta));
-        const sz = 44 + sRand() * 28;
+        const sz = 46 + sRand() * 28;
         spr.scale.set(sz, sz * 0.80, 1);
         spr.renderOrder = -996;
         spr.raycast = function () {};
         scene.add(spr);
         spaceNebulaClouds.push({ spr, mat: sprMat, baseOp: def.op, phase: sRand() * 6.28 });
     }
-    // 40 brighter colorful floating cosmic glow orbs scattered naturally in 3D space (NO belt line!)
-    for (let li = 0; li < 40; li++) {
+    // 20 brighter colorful floating cosmic glow orbs scattered naturally in 3D space (NO belt line!)
+    for (let li = 0; li < 20; li++) {
         const theta = sRand() * Math.PI * 2;
         const u = sRand() * 2 - 1;
         const dist = 28 + sRand() * 38;
@@ -3387,31 +3387,6 @@ function buildCeilingTrain() {
     const crimsonPanelTex = makeTrainPlateTex('#a81620', 'rgba(45,0,4,0.48)', 'rgba(255,215,175,0.30)', true);
     const woodDeckTex = makeTrainPlateTex('#4a2f1d', 'rgba(20,10,4,0.65)', 'rgba(255,220,180,0.12)', false);
 
-    // Procedural crushed granite ballast roadbed & weathered creosote oak tie textures
-    const makeBallastTex = () => {
-        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
-        const c = cv.getContext('2d');
-        c.fillStyle = '#2d313a'; c.fillRect(0, 0, 256, 256);
-        // Subtle darker gravel shoulders along roadbed edges
-        const sh = c.createLinearGradient(0, 0, 256, 0);
-        sh.addColorStop(0.0, 'rgba(10,12,18,0.55)'); sh.addColorStop(0.18, 'rgba(10,12,18,0)');
-        sh.addColorStop(0.82, 'rgba(10,12,18,0)'); sh.addColorStop(1.0, 'rgba(10,12,18,0.55)');
-        c.fillStyle = sh; c.fillRect(0, 0, 256, 256);
-        // Speckled crushed granite aggregate stones
-        let s = 42099;
-        const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967295; };
-        const cols = ['#4b5260', '#383d48', '#5f6775', '#232730', '#6d6962', '#444852'];
-        for (let i = 0; i < 2400; i++) {
-            c.fillStyle = cols[i % cols.length];
-            const rx = rnd() * 256, ry = rnd() * 256;
-            const rw = 2 + rnd() * 4.5, rh = 2 + rnd() * 3.8;
-            c.fillRect(rx, ry, rw, rh);
-        }
-        const tx = new THREE.CanvasTexture(cv);
-        tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.RepeatWrapping;
-        tx.colorSpace = THREE.SRGBColorSpace;
-        return tx;
-    };
     // Rich procedural varnished oak/cedar wooden railroad roadbed + weathered mahogany sleepers (ZERO z-fighting!)
     const makeRoadbedWoodTex = () => {
         const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
