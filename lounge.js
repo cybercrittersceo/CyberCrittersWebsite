@@ -126,75 +126,112 @@ function head(text, colour) {
    ===================================================================== */
 const CyberGP = {
     id: 'win-cybergp',
-    wheel: null, revNeedle: null, raf: null, t: 0, revving: false,
+    cv: null, ctx: null, raf: null, t: 0,
+    revving: false, boostArmed: true, drsOn: false, tcOn: true,
+    driveMode: 'RACE', // ECO | SPORT | RACE | OVERDRIVE
+    steerTarget: 0, steerCur: 0,
     build() {
-        const win = makeWindow(this.id, '🏎️', 'CYBER_GP_SIMULATOR.EXE',
-                               'top-14 left-1/2 -translate-x-1/2 w-[94vw] sm:w-[520px]');
+        const win = makeWindow(this.id, '🏎️', 'CYBER_GP_COCKPIT.EXE // TELEMETRY & IGNITION',
+                               'top-8 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[680px] max-w-[96vw]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
 
-        b.appendChild(head('CYBER GP // DRIVER STATION', 'text-[#ff5fa2]'));
+        // Top F1 / Cyberpunk Driver Station Banner + Shift-Light LED Strip!
+        const topHead = el('div', 'flex items-center justify-between gap-2');
+        topHead.appendChild(head('🏎️ CYBER GP // F1 TELEMETRY COCKPIT', 'text-[#ff5fa2]'));
+        const modePill = el('span', 'font-pixel text-[7px] px-2 py-0.5 rounded border border-[#00f3ff] bg-[#071a2d] text-[#7df9ff]', 'MODE: RACE');
+        modePill.id = 'gpModeBadge';
+        topHead.appendChild(modePill);
+        b.appendChild(topHead);
 
-        // --- cockpit view: wheel + dials
-        const deck = el('div', 'bg-black border-2 border-[#ff5fa2] rounded p-3 flex items-center gap-4');
-        const wheelWrap = el('div', 'relative shrink-0');
-        wheelWrap.style.width = '96px'; wheelWrap.style.height = '96px';
-        const wheel = el('div', '');
-        wheel.style.cssText =
-            'width:96px;height:96px;border-radius:50%;border:7px solid #39ff14;' +
-            'box-shadow:0 0 14px rgba(57,255,20,.55),inset 0 0 12px rgba(57,255,20,.35);' +
-            'position:relative;transition:transform .12s linear;';
-        // spokes
-        const sp1 = el('div'); sp1.style.cssText = 'position:absolute;left:50%;top:50%;width:62px;height:6px;background:#39ff14;transform:translate(-50%,-50%);';
-        const sp2 = el('div'); sp2.style.cssText = 'position:absolute;left:50%;top:50%;width:6px;height:30px;background:#39ff14;transform:translate(-50%,0);';
-        const hub = el('div'); hub.style.cssText = 'position:absolute;left:50%;top:50%;width:22px;height:22px;border-radius:50%;background:#0a1020;border:2px solid #39ff14;transform:translate(-50%,-50%);';
-        wheel.appendChild(sp1); wheel.appendChild(sp2); wheel.appendChild(hub);
-        wheelWrap.appendChild(wheel);
-        this.wheel = wheel;
+        // Live 15-LED Formula Shift Light Bar
+        const ledBar = el('div', 'grid grid-cols-15 gap-1 bg-[#040710] border border-slate-700 rounded-md px-2 py-1.5');
+        ledBar.style.display = 'grid';
+        ledBar.style.gridTemplateColumns = 'repeat(15, 1fr)';
+        ledBar.id = 'gpShiftLeds';
+        for (let i = 0; i < 15; i++) {
+            const led = el('span', 'h-2 rounded-full transition-opacity duration-75');
+            const col = i < 5 ? '#39ff14' : (i < 10 ? '#facc15' : '#ff2e63');
+            led.style.cssText = 'background:' + col + ';box-shadow:0 0 8px ' + col + ';opacity:0.18;';
+            ledBar.appendChild(led);
+        }
+        b.appendChild(ledBar);
 
-        const dials = el('div', 'flex-1 space-y-2');
-        const mkBar = (label, colour, id) => {
-            const row = el('div', '');
-            const top = el('div', 'flex justify-between');
-            top.appendChild(el('span', 'font-silk text-[9px] text-[#9fc4dd]', label));
-            const val = el('span', 'font-pixel text-[9px]', '0');
+        // Main Interactive Cockpit Cluster Canvas (Live Radial Tachometer, Gear/MPH HUD, Steering Yoke, G-Force Radar, Tire Temps!)
+        const clusterWrap = el('div', 'bg-[#03060f] border-2 border-[#ff5fa2] rounded-lg p-1.5 shadow-[0_0_22px_rgba(255,95,162,0.28)]');
+        const cv = document.createElement('canvas');
+        cv.width = 620; cv.height = 236;
+        cv.className = 'w-full h-auto block rounded';
+        clusterWrap.appendChild(cv);
+        b.appendChild(clusterWrap);
+        this.cv = cv;
+        this.ctx = cv.getContext('2d');
+
+        // Pedal & Telemetry Bars (preserves gpRev, gpThr, gpBrk IDs!)
+        const barsRow = el('div', 'grid grid-cols-3 gap-2 bg-[#060c1a] border border-slate-700/90 rounded-lg p-2');
+        const mkBar = (label, colour, id, unit) => {
+            const cell = el('div', 'space-y-1');
+            const top = el('div', 'flex justify-between items-center');
+            top.appendChild(el('span', 'font-pixel text-[6px] text-[#9fc4dd]', label));
+            const val = el('span', 'font-mono text-[10px] font-bold', '0' + (unit || ''));
             val.style.color = colour; val.id = id + 'Val';
             top.appendChild(val);
-            const track = el('div', 'w-full h-2 bg-[#101b2d] border border-[#243b55] rounded-sm overflow-hidden');
+            const track = el('div', 'w-full h-2 bg-[#0c1628] border border-[#243b55] rounded-sm overflow-hidden');
             const fill = el('div', 'h-full'); fill.id = id;
-            fill.style.cssText = 'width:0%;background:' + colour + ';transition:width .12s linear;';
+            fill.style.cssText = 'width:0%;background:' + colour + ';box-shadow:0 0 8px ' + colour + ';transition:width .08s linear;';
             track.appendChild(fill);
-            row.appendChild(top); row.appendChild(track);
-            return row;
+            cell.appendChild(top); cell.appendChild(track);
+            return cell;
         };
-        dials.appendChild(mkBar('ENGINE RPM', '#ff5fa2', 'gpRev'));
-        dials.appendChild(mkBar('THROTTLE', '#39ff14', 'gpThr'));
-        dials.appendChild(mkBar('BRAKE', '#00f3ff', 'gpBrk'));
-        deck.appendChild(wheelWrap); deck.appendChild(dials);
-        b.appendChild(deck);
+        barsRow.appendChild(mkBar('ENGINE RPM', '#ff5fa2', 'gpRev', ''));
+        barsRow.appendChild(mkBar('THROTTLE',   '#39ff14', 'gpThr', '%'));
+        barsRow.appendChild(mkBar('BRAKE',      '#00f3ff', 'gpBrk', '%'));
+        b.appendChild(barsRow);
 
-        // --- ignition
-        const row = el('div', 'flex flex-wrap gap-2 items-center');
-        const ignite = btn('▶ IGNITION // ENTER THE CIRCUIT',
-            'border-[#ff5fa2] text-[#ff5fa2] hover:bg-[#ff5fa2] hover:text-black');
-        ignite.addEventListener('click', () => this.launch());
-        const warm = btn('REV ENGINE');
+        // Interactive Cockpit Switchboard (Drive Mode Selector + DRS / ERS / TC Toggles + Wheel Test)
+        const swGrid = el('div', 'grid grid-cols-2 sm:grid-cols-4 gap-1.5');
+        const modes = ['ECO', 'SPORT', 'RACE', 'OVERDRIVE'];
+        const modeBtn = btn('⚙️ MODE: RACE', 'border-[#00f3ff] text-[#7df9ff] hover:bg-[#00f3ff] hover:text-black text-[7px]');
+        modeBtn.addEventListener('click', () => {
+            this.driveMode = modes[(modes.indexOf(this.driveMode) + 1) % modes.length];
+            modeBtn.textContent = '⚙️ MODE: ' + this.driveMode;
+            const mb = document.getElementById('gpModeBadge');
+            if (mb) mb.textContent = 'MODE: ' + this.driveMode;
+            host.sfx('click');
+        });
+        const drsBtn = btn('🪽 DRS: CLOSED', 'border-[#facc15] text-[#fde047] hover:bg-[#facc15] hover:text-black text-[7px]');
+        drsBtn.addEventListener('click', () => {
+            this.drsOn = !this.drsOn;
+            drsBtn.textContent = this.drsOn ? '🪽 DRS: OPEN!' : '🪽 DRS: CLOSED';
+            host.sfx('blip');
+        });
+        const ersBtn = btn('⚡ ERS: ARMED', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7px]');
+        ersBtn.addEventListener('click', () => {
+            this.boostArmed = !this.boostArmed;
+            ersBtn.textContent = this.boostArmed ? '⚡ ERS: ARMED' : '⚡ ERS: HARVEST';
+            host.sfx('blip');
+        });
+        const warm = btn('🔥 REV ENGINE', 'border-[#ff9f1c] text-[#ffb84d] hover:bg-[#ff9f1c] hover:text-black text-[7px]');
         warm.addEventListener('click', () => this.rev());
-        row.appendChild(ignite); row.appendChild(warm);
-        b.appendChild(row);
+        swGrid.appendChild(modeBtn); swGrid.appendChild(drsBtn); swGrid.appendChild(ersBtn); swGrid.appendChild(warm);
+        b.appendChild(swGrid);
 
-        const best = el('p', 'font-pixel text-[9px] text-[#ffe14d]');
+        // Big Illuminated IGNITION Launch Bar + Best Score Strip
+        const launchRow = el('div', 'flex flex-col sm:flex-row gap-2 items-stretch sm:items-center');
+        const ignite = btn('▶ IGNITION // LAUNCH CYBER RACER',
+            'flex-1 border-2 border-[#ff38c4] bg-gradient-to-r from-[#5a0b3e] via-[#8f0b5c] to-[#5a0b3e] text-white hover:brightness-125 py-2.5 text-[9px] sm:text-[10px] font-bold shadow-[0_0_20px_rgba(255,0,160,0.45)]');
+        ignite.addEventListener('click', () => this.launch());
+        launchRow.appendChild(ignite);
+        b.appendChild(launchRow);
+
+        const best = el('p', 'font-pixel text-[8px] sm:text-[9px] text-[#ffe14d] text-center bg-black/60 border border-amber-500/35 rounded py-1 px-2');
         best.id = 'gpBestLine';
         b.appendChild(best);
 
         b.appendChild(simNote(
-            'The dials above are a cockpit dressing for the launch button. ' +
-            'They are generated here and are not telemetry from the race. ' +
-            'IGNITION drops you into CYBER RACER — the arcade run down the ' +
-            'projected road, dodging traffic for boosts and overtakes. It is the ' +
-            'same game the cockpit in the room opens, and it keeps the same ' +
-            'high-score entry it always had, so an old best still reads back. ' +
-            'Nothing in this panel awards BITZ.'));
+            'Cockpit telemetry cluster previews your rig setup before race launch. ' +
+            'Press IGNITION to drop straight into CYBER RACER — the arcade circuit run down the ' +
+            'projected road, dodging traffic for boosts and overtakes.'));
         return win;
     },
     open() {
@@ -208,14 +245,124 @@ const CyberGP = {
         if (!line) return;
         let best = 0;
         try { best = window.CyberArcade.Store.high('racer') || 0; } catch (e) { best = 0; }
-        line.textContent = best ? ('CIRCUIT BEST  ' + best + '  (from the cockpit)')
-                                : 'CIRCUIT BEST  --  run a race to set one';
+        line.textContent = best ? ('🏆 CIRCUIT BEST  ' + best + '  (from the cockpit)')
+                                : '🏆 CIRCUIT BEST  --  hit IGNITION to set your first lap record';
     },
-    /* Purely visual: spins the wheel and sweeps the dials for a moment. */
     rev() {
         host.sfx('powerup');
         this.revving = true;
-        setTimeout(() => { this.revving = false; }, 1600);
+        setTimeout(() => { this.revving = false; }, 1900);
+    },
+    drawCluster(rev, thr, brk, steerDeg) {
+        const c = this.ctx; if (!c) return;
+        const W = this.cv.width, H = this.cv.height;
+        c.fillStyle = '#03060f'; c.fillRect(0, 0, W, H);
+        // Subtle carbon cockpit grid
+        c.strokeStyle = 'rgba(0,243,255,0.06)'; c.lineWidth = 1;
+        for (let gx = 0; gx < W; gx += 24) { c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, H); c.stroke(); }
+        for (let gy = 0; gy < H; gy += 24) { c.beginPath(); c.moveTo(0, gy); c.lineTo(W, gy); c.stroke(); }
+
+        // --- LEFT DIAL: RADIAL TACHOMETER (0..9000 RPM) ---
+        const tx = 122, ty = 124, tr = 88;
+        const startA = Math.PI * 0.78, endA = Math.PI * 2.22, spanA = endA - startA;
+        c.strokeStyle = '#142038'; c.lineWidth = 14; c.lineCap = 'round';
+        c.beginPath(); c.arc(tx, ty, tr, startA, endA); c.stroke();
+        // Colored RPM sweep arc
+        const rpmGrad = c.createLinearGradient(tx - tr, ty, tx + tr, ty);
+        rpmGrad.addColorStop(0, '#00f3ff'); rpmGrad.addColorStop(0.55, '#39ff14');
+        rpmGrad.addColorStop(0.82, '#facc15'); rpmGrad.addColorStop(1, '#ff2e63');
+        c.strokeStyle = rpmGrad; c.lineWidth = 14;
+        c.beginPath(); c.arc(tx, ty, tr, startA, startA + spanA * rev); c.stroke();
+        // Tick marks & numbers 0..9
+        for (let k = 0; k <= 9; k++) {
+            const a = startA + (k / 9) * spanA;
+            c.strokeStyle = k >= 7 ? '#ff2e63' : '#94a3b8'; c.lineWidth = 2;
+            c.beginPath();
+            c.moveTo(tx + Math.cos(a) * (tr - 16), ty + Math.sin(a) * (tr - 16));
+            c.lineTo(tx + Math.cos(a) * (tr - 8),  ty + Math.sin(a) * (tr - 8));
+            c.stroke();
+            c.fillStyle = k >= 7 ? '#ff6b8b' : '#cbd5e1'; c.font = 'bold 10px monospace'; c.textAlign = 'center';
+            c.fillText(String(k), tx + Math.cos(a) * (tr - 27), ty + Math.sin(a) * (tr - 27) + 4);
+        }
+        // Glowing sweeping tachometer needle
+        const nA = startA + spanA * rev;
+        c.save(); c.shadowColor = '#ff2e63'; c.shadowBlur = 10;
+        c.strokeStyle = '#ff2e63'; c.lineWidth = 3.5;
+        c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + Math.cos(nA) * (tr - 14), ty + Math.sin(nA) * (tr - 14)); c.stroke();
+        c.restore();
+        c.fillStyle = '#0f172a'; c.beginPath(); c.arc(tx, ty, 28, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 2; c.stroke();
+        const gear = rev < 0.14 ? 'N' : String(Math.min(6, 1 + Math.floor(rev * 6)));
+        c.fillStyle = '#fde047'; c.font = 'bold 26px monospace'; c.textAlign = 'center';
+        c.fillText(gear, tx, ty + 9);
+        c.fillStyle = '#7df9ff'; c.font = 'bold 9px monospace';
+        c.fillText('RPM ×1000', tx, ty + 62);
+
+        // --- CENTER: SCULPTED F1 CYBER STEERING YOKE + DIGITAL SPEEDO READOUT! ---
+        const cx = 310, cy = 114;
+        const mph = Math.round(rev * (this.driveMode === 'OVERDRIVE' ? 255 : (this.driveMode === 'RACE' ? 228 : 190)));
+        c.fillStyle = '#071224'; c.strokeStyle = '#00f3ff'; c.lineWidth = 2;
+        c.beginPath(); c.roundRect(cx - 76, 14, 152, 46, 8); c.fill(); c.stroke();
+        c.fillStyle = '#00f3ff'; c.font = 'bold 28px monospace'; c.textAlign = 'center';
+        c.fillText(String(mph).padStart(3, '0'), cx - 18, 47);
+        c.fillStyle = '#94a3b8'; c.font = 'bold 11px monospace';
+        c.fillText('MPH', cx + 44, 45);
+
+        // Rotating F1 butterfly steering yoke
+        c.save();
+        c.translate(cx, cy + 36);
+        c.rotate((steerDeg * Math.PI) / 180);
+        c.strokeStyle = '#39ff14'; c.lineWidth = 9; c.lineJoin = 'round';
+        c.shadowColor = '#39ff14'; c.shadowBlur = 12;
+        c.beginPath();
+        c.roundRect(-64, -34, 128, 68, 22);
+        c.stroke();
+        c.shadowBlur = 0;
+        // Carbon center hub + colored thumb dials
+        c.fillStyle = '#0f172a'; c.fillRect(-44, -20, 88, 40);
+        c.strokeStyle = '#ff00a0'; c.lineWidth = 2; c.strokeRect(-44, -20, 88, 40);
+        [[-26, -6, '#00f3ff'], [-26, 8, '#facc15'], [26, -6, '#ff00a0'], [26, 8, '#39ff14']].forEach(([bx, by, bc]) => {
+            c.fillStyle = bc; c.beginPath(); c.arc(bx, by, 4.5, 0, Math.PI * 2); c.fill();
+        });
+        c.fillStyle = '#e2f6ff'; c.font = 'bold 10px monospace'; c.textAlign = 'center';
+        c.fillText('CYBER GP', 0, 4);
+        c.restore();
+
+        // DRS & ERS status badges at bottom center
+        c.fillStyle = this.drsOn ? '#39ff14' : '#1e293b';
+        c.fillRect(cx - 66, H - 24, 58, 16);
+        c.fillStyle = this.drsOn ? '#020612' : '#64748b'; c.font = 'bold 9px monospace'; c.textAlign = 'center';
+        c.fillText('DRS ' + (this.drsOn ? 'OPEN' : 'OFF'), cx - 37, H - 13);
+        c.fillStyle = this.boostArmed ? '#ff00a0' : '#1e293b';
+        c.fillRect(cx + 8, H - 24, 58, 16);
+        c.fillStyle = this.boostArmed ? '#ffffff' : '#64748b';
+        c.fillText('ERS ' + (this.boostArmed ? 'HOT' : 'CHG'), cx + 37, H - 13);
+
+        // --- RIGHT PANEL: LIVE G-FORCE RADAR + 4-TIRE THERMAL MONITOR! ---
+        const rx = 502, gy = 76, gr = 48;
+        c.strokeStyle = 'rgba(0,243,255,0.35)'; c.lineWidth = 1.5;
+        [gr, gr * 0.55].forEach(rad => { c.beginPath(); c.arc(rx, gy, rad, 0, Math.PI * 2); c.stroke(); });
+        c.beginPath(); c.moveTo(rx - gr, gy); c.lineTo(rx + gr, gy); c.moveTo(rx, gy - gr); c.lineTo(rx, gy + gr); c.stroke();
+        const gxOff = (steerDeg / 36) * (gr * 0.72);
+        const gyOff = (brk - thr) * (gr * 0.68);
+        c.save(); c.shadowColor = '#ff00a0'; c.shadowBlur = 12;
+        c.fillStyle = '#ff00a0'; c.beginPath(); c.arc(rx + gxOff, gy + gyOff, 6.5, 0, Math.PI * 2); c.fill();
+        c.restore();
+        c.fillStyle = '#94a3b8'; c.font = 'bold 9px monospace'; c.textAlign = 'center';
+        c.fillText('G-FORCE ' + (Math.hypot(gxOff, gyOff) / gr * 2.4).toFixed(1) + 'G', rx, gy + gr + 14);
+
+        // 4 Tire thermal rectangles (FL, FR, RL, RR)
+        const baseT = 76 + Math.round(rev * 28);
+        [['FL', rx - 44, 162], ['FR', rx + 14, 162], ['RL', rx - 44, 194], ['RR', rx + 14, 194]].forEach(([lbl, tx2, ty2], idx) => {
+            const tmp = baseT + (idx % 2 ? 2 : -1);
+            const tc = tmp > 96 ? '#ff2e63' : (tmp > 86 ? '#facc15' : '#39ff14');
+            c.fillStyle = '#091426'; c.strokeStyle = tc; c.lineWidth = 1.8;
+            c.fillRect(tx2, ty2, 34, 24); c.strokeRect(tx2, ty2, 34, 24);
+            c.fillStyle = tc; c.font = 'bold 9px monospace'; c.textAlign = 'center';
+            c.fillText(lbl, tx2 + 17, ty2 + 10);
+            c.fillStyle = '#e2f6ff'; c.font = 'bold 8px monospace';
+            c.fillText(tmp + '°', tx2 + 17, ty2 + 20);
+        });
     },
     loop() {
         if (this.raf) return;
@@ -223,23 +370,32 @@ const CyberGP = {
             const win = document.getElementById(this.id);
             if (!win || win.classList.contains('hidden')) { this.raf = null; return; }
             this.t += 1 / 60;
-            const amp = this.revving ? 1 : 0.22;
-            const rev = (0.5 + 0.5 * Math.sin(this.t * (this.revving ? 9 : 2.1))) * amp;
-            const thr = (0.5 + 0.5 * Math.sin(this.t * (this.revving ? 7 : 1.6) + 1.1)) * amp;
-            const brk = (0.5 + 0.5 * Math.sin(this.t * 1.3 + 2.2)) * amp * 0.5;
+            const modeMul = this.driveMode === 'OVERDRIVE' ? 1.0 : (this.driveMode === 'RACE' ? 0.85 : (this.driveMode === 'SPORT' ? 0.68 : 0.45));
+            const amp = this.revving ? 1.0 : (0.28 * modeMul + 0.14);
+            const rev = Math.min(1, (0.48 + 0.50 * Math.sin(this.t * (this.revving ? 8.5 : 2.1))) * amp + (this.drsOn ? 0.10 : 0));
+            const thr = Math.min(1, (0.50 + 0.50 * Math.sin(this.t * (this.revving ? 7.0 : 1.6) + 1.1)) * amp);
+            const brk = Math.min(1, (0.50 + 0.50 * Math.sin(this.t * 1.3 + 2.2)) * amp * 0.45);
+            const steerDeg = Math.sin(this.t * (this.revving ? 4.2 : 1.3)) * (this.revving ? 34 : 11);
+
             const set = (id, v) => {
                 const f = document.getElementById(id), t = document.getElementById(id + 'Val');
                 if (f) f.style.width = Math.round(v * 100) + '%';
-                if (t) t.textContent = Math.round(v * (id === 'gpRev' ? 9000 : 100));
+                if (t) t.textContent = Math.round(v * (id === 'gpRev' ? 9000 : 100)) + (id === 'gpRev' ? '' : '%');
             };
             set('gpRev', rev); set('gpThr', thr); set('gpBrk', brk);
-            if (this.wheel) this.wheel.style.transform =
-                'rotate(' + (Math.sin(this.t * (this.revving ? 4.5 : 1.2)) * (this.revving ? 34 : 9)) + 'deg)';
+
+            const ledWrap = document.getElementById('gpShiftLeds');
+            if (ledWrap) {
+                const litCount = Math.round(rev * 15);
+                for (let i = 0; i < ledWrap.children.length; i++) {
+                    ledWrap.children[i].style.opacity = i < litCount ? '1' : '0.16';
+                }
+            }
+            this.drawCluster(rev, thr, brk, steerDeg);
             this.raf = requestAnimationFrame(step);
         };
         this.raf = requestAnimationFrame(step);
     },
-    /* The whole point: hand straight off to the rig's race. */
     launch() {
         host.sfx('powerup');
         if (typeof window.openCyberArcadeGame === 'function' && window.openCyberArcadeGame('racer')) {
@@ -247,7 +403,6 @@ const CyberGP = {
             host.say('Cyber GP: green light, get on the throttle.');
             return true;
         }
-        // nothing opened - say so rather than faking a race
         host.say('Cyber GP: the circuit is not available right now.');
         return false;
     }
@@ -1726,252 +1881,200 @@ const ClawGame = {
     id: 'win-claw',
     cv: null, raf: null, lastTs: 0, animT: 0,
     state: 'idle',           // idle | lowering | grabbing | lifting | returning | dropping
-    clawX: 540, clawY: 118, clawOpen: 1, sway: 0, swayV: 0,
+    clawX: 295, clawY: 56, clawOpen: 1, sway: 0, swayV: 0,
     moveDir: 0, turboSpeed: false,
-    streak: 0, drops: 0, charge: 0, winFlashT: 0, shockT: 0, shockX: 0, shockY: 0,
-    lastWonPrize: null, drawerOpen: false,
+    streak: 0, drops: 0, winFlashT: 0, lastWonPrize: null,
     prizes: [], caught: null, falling: null,
-    won: {}, particles: [], floaters: [], stars: [],
-    statusText: 'STEER ◀ ▶ OR DRAG ON GLASS  ·  SPACE / DROP CLAW',
-    _bgCv: null, _hudCache: null,
-
-    initStars() {
-        if (this.stars.length) return;
-        for (let i = 0; i < 65; i++) {
-            this.stars.push({
-                x: (i * 151) % 960,
-                y: 66 + ((i * 89) % 420),
-                r: (i % 5 === 0) ? 2.1 : 1.1,
-                ph: i * 0.73,
-                col: i % 4 === 0 ? '#00f3ff' : (i % 4 === 1 ? '#ff7ad8' : (i % 4 === 2 ? '#ffe14d' : '#e2f4ff'))
-            });
-        }
-    },
+    won: {}, particles: [], floaters: [],
+    statusText: 'Steer with ◀ ▶, A/D, or drag on the glass — press DROP CLAW (Space)!',
 
     resetPile() {
-        this.initStars();
         this.prizes = [];
-        // Two wide staggered tiers inside the spacious 960x540 cabinet pit (x = 248..892)
+        // Two rich staggered collector tiers inside the 520x340 glass pit (x 148..486)
         CLAW_PRIZES.forEach((def, i) => {
             const row = i < 6 ? 0 : 1;
             const colIdx = row === 0 ? i : (i - 6);
-            const span = row === 0 ? 590 : 520;
-            const startX = row === 0 ? 276 : 312;
-            const baseR = def.r * 1.48;
-            const x = startX + (colIdx / 5) * span + (((i * 29) % 15) - 7);
-            const y = row === 0 ? (492 - baseR) : (432 - baseR);
-            this.prizes.push({
-                ...def, r: baseR,
-                x, y, baseY: y, vx: 0, vy: 0,
-                phase: i * 0.85, wobble: 0, collected: false
-            });
+            const count = 6;
+            const span = row === 0 ? 324 : 292;
+            const startX = row === 0 ? 156 : 172;
+            const x = startX + (colIdx / (count - 1)) * span + ((i * 19) % 11 - 5);
+            const y = row === 0 ? (312 - def.r) : (276 - def.r);
+            this.prizes.push({ ...def, x, y, vx: 0, vy: 0, rot: ((i % 5) - 2) * 0.14, collected: false });
         });
         this.caught = null;
         this.falling = null;
         this.state = 'idle';
-        this.clawY = 118;
+        this.clawY = 56;
         this.clawOpen = 1;
-        this.setStatus('12 CYBER-CRITTER CAPSULES READY  ·  LINE UP THE LASER!');
-        this.renderShelf();
+        this.setStatus('Machine restocked with all 12 Cyber-Critter capsules! Line up the laser & DROP!');
+        this.updateHud();
     },
 
     setStatus(msg) {
         this.statusText = msg;
+        const elMsg = document.getElementById('clawStatus');
+        if (elMsg) elMsg.textContent = msg;
     },
 
     getTargetUnderClaw() {
-        let best = null, bestDist = 48;
+        let best = null, bestDist = 30;
         for (const p of this.prizes) {
             if (p.collected || p === this.caught || p === this.falling) continue;
             const dx = Math.abs(p.x - this.clawX);
             if (dx < bestDist) { bestDist = dx; best = p; }
         }
-        return best ? { prize: best, dist: bestDist, pct: Math.round(clamp((1 - bestDist / 48) * 100, 0, 100)) } : null;
+        return best ? { prize: best, dist: bestDist, pct: Math.round(clamp((1 - bestDist / 30) * 100, 0, 100)) } : null;
     },
 
     updateHud() {
-        const cache = this._hudCache || (this._hudCache = {});
-        const deg = this.moveDir * 24;
-        if (cache.deg !== deg) {
-            cache.deg = deg;
-            const stick = document.getElementById('clawJoyStick');
-            if (stick) stick.style.transform = 'rotate(' + deg + 'deg)';
+        const keys = Object.keys(this.won);
+        const countEl = document.getElementById('clawCount');
+        if (countEl) countEl.textContent = keys.length + ' / ' + CLAW_PRIZES.length + ' COLLECTED';
+        const barEl = document.getElementById('clawProgFill');
+        if (barEl) barEl.style.width = Math.round((keys.length / CLAW_PRIZES.length) * 100) + '%';
+        const stEl = document.getElementById('clawStreakVal');
+        if (stEl) stEl.textContent = this.streak + '🔥';
+        const tgt = this.getTargetUnderClaw();
+        const lockEl = document.getElementById('clawLockVal');
+        if (lockEl) {
+            if (this.state !== 'idle') {
+                lockEl.textContent = this.state.toUpperCase();
+                lockEl.className = 'font-pixel text-[8px] text-[#facc15]';
+            } else if (tgt && tgt.pct >= 65) {
+                lockEl.textContent = 'LOCK ' + tgt.pct + '%';
+                lockEl.className = 'font-pixel text-[8px] text-[#39ff14]';
+            } else if (tgt) {
+                lockEl.textContent = 'ALIGN ' + tgt.pct + '%';
+                lockEl.className = 'font-pixel text-[8px] text-[#00f3ff]';
+            } else {
+                lockEl.textContent = 'SCANNING';
+                lockEl.className = 'font-pixel text-[8px] text-slate-400';
+            }
         }
-        const hyper = this.charge >= 100;
-        const dropBtn = document.getElementById('clawDropBtn');
-        if (dropBtn && cache.hyper !== hyper) {
-            cache.hyper = hyper;
-            dropBtn.textContent = hyper ? '⚡ HYPER DROP!' : '▼ DROP CLAW';
-            dropBtn.style.borderColor = hyper ? '#fde047' : '#ff7ad8';
-            dropBtn.style.background = hyper
-                ? 'linear-gradient(180deg, #facc15 0%, #b45309 100%)'
-                : 'linear-gradient(180deg, #ff17ab 0%, #9b0062 100%)';
-            dropBtn.style.color = hyper ? '#120802' : '#ffffff';
+        const stick = document.getElementById('clawJoyStick');
+        if (stick) {
+            const deg = this.moveDir * 22;
+            stick.style.transform = 'rotate(' + deg + 'deg)';
         }
     },
 
     renderShelf() {
-        const pips = document.getElementById('clawPips');
-        if (pips) {
-            pips.textContent = '';
-            CLAW_PRIZES.forEach((def) => {
-                const qty = this.won[def.id] || 0;
-                const pip = document.createElement('button');
-                pip.type = 'button';
-                pip.className = 'claw-pip' + (qty > 0 ? ' won' : '');
-                pip.title = qty > 0
-                    ? (def.name + ' [' + def.tier + '] ×' + qty)
-                    : ('??? ' + def.tier + ' — click to view Trophy Case');
-                if (qty > 0) {
-                    pip.style.borderColor = def.col;
-                    pip.style.boxShadow = '0 0 8px ' + def.col + '66';
-                }
-                const ic = document.createElement('span');
-                ic.textContent = def.icon;
-                pip.appendChild(ic);
-                if (qty > 0) {
-                    const q = document.createElement('span');
-                    q.className = 'claw-pip-qty';
-                    q.textContent = '×' + qty;
-                    q.style.color = def.col;
-                    pip.appendChild(q);
-                }
-                pip.addEventListener('click', () => this.toggleDrawer(true));
-                pips.appendChild(pip);
-            });
-        }
-        const grid = document.getElementById('clawDrawerGrid');
-        if (grid) {
-            grid.textContent = '';
-            CLAW_PRIZES.forEach((def) => {
-                const qty = this.won[def.id] || 0;
-                const card = el('div', '');
-                card.style.cssText = qty > 0
-                    ? ('display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;border:1.5px solid ' + def.col + ';background:linear-gradient(135deg,#0c213b,#050b18);box-shadow:0 0 12px ' + def.col + '33;')
-                    : 'display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;border:1.5px solid #1e293b;background:#060a16;opacity:0.6;';
-                const ic = document.createElement('span');
-                ic.textContent = def.icon;
-                ic.style.cssText = 'font-size:22px;line-height:1;' + (qty > 0 ? '' : 'filter:grayscale(1);opacity:0.45;');
-                const meta = document.createElement('div');
-                const nm = document.createElement('div');
-                nm.textContent = qty > 0 ? def.name : '??? LOCKED';
-                nm.style.cssText = 'font-family:Silkscreen,monospace;font-size:9px;color:' + (qty > 0 ? '#e6f9ff' : '#64748b') + ';';
-                const sub = document.createElement('div');
-                sub.textContent = def.tier + (qty > 0 ? (' · ×' + qty) : '');
-                sub.style.cssText = 'font-family:monospace;font-size:9px;color:' + (qty > 0 ? def.col : '#475569') + ';';
-                meta.appendChild(nm); meta.appendChild(sub);
-                card.appendChild(ic); card.appendChild(meta);
-                grid.appendChild(card);
-            });
-        }
-        const sumEl = document.getElementById('clawDrawerSummary');
-        if (sumEl) {
-            sumEl.textContent = Object.keys(this.won).length + ' / ' + CLAW_PRIZES.length + ' COLLECTED';
-        }
+        const shelf = document.getElementById('clawShelf');
+        if (!shelf) return;
+        shelf.textContent = '';
         this.updateHud();
-    },
-
-    toggleDrawer(force) {
-        const dr = document.getElementById('clawDrawer');
-        if (!dr) return;
-        this.drawerOpen = (typeof force === 'boolean') ? force : !this.drawerOpen;
-        dr.classList.toggle('hidden', !this.drawerOpen);
-        if (this.drawerOpen) this.renderShelf();
+        CLAW_PRIZES.forEach((def) => {
+            const qty = this.won[def.id] || 0;
+            const slot = el('div', 'flex items-center gap-1.5 px-2 py-1 rounded-md border text-[8px] font-silk transition');
+            if (qty > 0) {
+                slot.style.cssText = 'border-color:' + def.col + ';background:linear-gradient(135deg,#09192e 0%,#050b18 100%);color:#e6f9ff;box-shadow:0 0 10px ' + def.col + '33;';
+                slot.appendChild(el('span', 'text-sm leading-none', def.icon));
+                const meta = el('div', 'min-w-0 flex-1');
+                meta.appendChild(el('div', 'truncate font-bold text-[8px]', def.name.replace('MINI ', '')));
+                const sub = el('div', 'font-mono text-[7px]', def.tier + ' · ×' + qty);
+                sub.style.color = def.col;
+                meta.appendChild(sub);
+                slot.appendChild(meta);
+            } else {
+                slot.style.cssText = 'border-color:#1e293b;background:#040812;color:#475569;opacity:0.72;';
+                slot.appendChild(el('span', 'text-sm leading-none grayscale opacity-40', def.icon));
+                const meta = el('div', 'min-w-0 flex-1');
+                meta.appendChild(el('div', 'truncate text-[8px]', '??? LOCKED'));
+                meta.appendChild(el('div', 'font-mono text-[7px] text-slate-600', def.tier));
+                slot.appendChild(meta);
+            }
+            shelf.appendChild(slot);
+        });
     },
 
     build() {
-        const win = makeWindow(this.id, '🧸', 'CYBER_UFO_CLAW_3000.EXE', 'inset-0');
+        const win = makeWindow(this.id, '🧸', 'CYBER_UFO_CLAW_3000.EXE',
+                               'top-8 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[590px] max-w-[96vw]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
-        this._hudCache = {};
 
-        // 1. Full-Screen Canvas Stage (fills ~90% of viewport with crisp 960x540 Cyber UFO arcade cabinet!)
-        const stage = document.createElement('div');
-        stage.className = 'claw-stage';
-        const cv = document.createElement('canvas');
-        cv.width = 960; cv.height = 540;
-        cv.className = 'claw-canvas';
-        stage.appendChild(cv);
-        this.cv = cv;
-        this._bgCv = null;
+        // 1. Illuminated Arcade Marquee Crown Header + Chasing Neon LED Strip!
+        const marquee = el('div', 'rounded-lg border-2 border-[#ff00a0] bg-gradient-to-r from-[#1d062e] via-[#0d1936] to-[#1d062e] px-3 py-2 shadow-[0_0_18px_rgba(255,0,160,0.3)] space-y-1.5');
+        const mTop = el('div', 'flex items-center justify-between gap-2');
+        mTop.appendChild(el('div', 'font-pixel text-[9px] sm:text-[11px] text-[#00f3ff] drop-shadow-[0_0_8px_#00f3ff]', '★ CYBER-CRITTER UFO CATCHER 3000 ★'));
+        const cnt = el('span', 'font-pixel text-[8px] px-2 py-0.5 rounded bg-black/70 border border-[#ffe14d]/60 text-[#ffe14d]', '0 / ' + CLAW_PRIZES.length + ' COLLECTED');
+        cnt.id = 'clawCount';
+        mTop.appendChild(cnt);
+        marquee.appendChild(mTop);
 
-        // Optional clean floating Trophy Case Drawer (hidden during play so screen stays pure & clean!)
-        const drawer = document.createElement('div');
-        drawer.id = 'clawDrawer';
-        drawer.className = 'claw-drawer hidden';
-        const dHead = document.createElement('div');
-        dHead.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(0,243,255,0.35);padding-bottom:8px;';
-        const dTitle = document.createElement('span');
-        dTitle.textContent = '🏆 TROPHY CASE';
-        dTitle.style.cssText = 'font-family:"Press Start 2P",monospace;font-size:11px;color:#00f3ff;';
-        const dSum = document.createElement('span');
-        dSum.id = 'clawDrawerSummary';
-        dSum.style.cssText = 'font-family:Silkscreen,monospace;font-size:10px;color:#fde047;';
-        const dClose = document.createElement('button');
-        dClose.type = 'button';
-        dClose.textContent = '✕ CLOSE';
-        dClose.className = 'claw-btn claw-btn-case';
-        dClose.style.height = '30px';
-        dClose.addEventListener('click', () => this.toggleDrawer(false));
-        dHead.appendChild(dTitle); dHead.appendChild(dSum); dHead.appendChild(dClose);
-        const dGrid = document.createElement('div');
-        dGrid.id = 'clawDrawerGrid';
-        dGrid.className = 'claw-drawer-grid';
-        drawer.appendChild(dHead); drawer.appendChild(dGrid);
-        stage.appendChild(drawer);
-        b.appendChild(stage);
-
-        // Direct pointer drag / click-to-aim / double-tap drop right on the glass!
-        let draggingClaw = false, lastTapTs = 0;
-        const aimClaw = (clientX) => {
-            if (this.state !== 'idle') return;
-            const rc = this.cv.getBoundingClientRect();
-            const scale = Math.min(rc.width / this.cv.width, rc.height / this.cv.height);
-            const drawW = this.cv.width * scale;
-            const leftOff = rc.left + (rc.width - drawW) * 0.5;
-            const normX = ((clientX - leftOff) / Math.max(1, drawW)) * this.cv.width;
-            this.clawX = clamp(normX, 248, 892);
+        // Live Telemetry Strip inside Marquee (Laser Lock, Streak, Speed Mode, Collection Progress)
+        const hudStrip = el('div', 'grid grid-cols-3 gap-1.5 text-center');
+        const mkHudCard = (lbl, id, val, cls) => {
+            const c = el('div', 'bg-black/65 border border-slate-700/80 rounded px-1.5 py-1');
+            c.appendChild(el('div', 'font-mono text-[7px] text-slate-400', lbl));
+            const v = el('div', 'font-pixel text-[8px] ' + cls, val);
+            v.id = id;
+            c.appendChild(v);
+            return c;
         };
-        this.cv.addEventListener('pointerdown', (e) => {
-            if (this.drawerOpen) return;
-            e.preventDefault();
-            draggingClaw = true;
-            this.cv.setPointerCapture && this.cv.setPointerCapture(e.pointerId);
-            aimClaw(e.clientX);
-            const nowTs = performance.now();
-            if (nowTs - lastTapTs < 280) this.drop();
-            lastTapTs = nowTs;
-        });
-        this.cv.addEventListener('pointermove', (e) => {
-            if (!draggingClaw) return;
-            e.preventDefault(); aimClaw(e.clientX);
-        });
-        const stopDrag = () => { draggingClaw = false; };
-        this.cv.addEventListener('pointerup', stopDrag);
-        this.cv.addEventListener('pointercancel', stopDrag);
+        hudStrip.appendChild(mkHudCard('LASER LOCK', 'clawLockVal', 'SCANNING', 'text-[#00f3ff]'));
+        hudStrip.appendChild(mkHudCard('WIN STREAK', 'clawStreakVal', '0🔥', 'text-[#ff5fa2]'));
+        hudStrip.appendChild(mkHudCard('CLAW GRIP', 'clawPowerVal', 'MAX TURBO', 'text-[#39ff14]'));
+        marquee.appendChild(hudStrip);
+        b.appendChild(marquee);
 
-        // 2. Single Sleek Arcade Control Rail (pure CSS flexbox — zero bloat, zero scroll!)
-        const rail = document.createElement('div');
-        rail.className = 'claw-rail';
+        // 2. Heavy Chrome-Trimmed Glass Playfield Case (520x340 high-res canvas!)
+        const frame = el('div', 'relative bg-[#050812] border-2 border-[#00f3ff] rounded-lg p-1.5 shadow-[0_0_24px_rgba(0,243,255,0.26)]');
+        const cv = document.createElement('canvas');
+        cv.width = 520; cv.height = 340;
+        cv.style.cssText = 'width:100%;height:auto;display:block;border-radius:5px;touch-action:none;cursor:ew-resize;';
+        frame.appendChild(cv);
+        b.appendChild(frame);
+        this.cv = cv;
 
-        const leftGrp = document.createElement('div');
-        leftGrp.className = 'claw-group';
-        const joyBase = document.createElement('div');
-        joyBase.className = 'claw-joy-base';
-        const joyStick = document.createElement('div');
+        // Live Neon Marquee Status Ticker
+        const stWrap = el('div', 'bg-[#040916] border border-[#39ff14]/45 rounded px-2.5 py-1.5 flex items-center gap-2');
+        stWrap.appendChild(el('span', 'w-2 h-2 rounded-full bg-[#39ff14] shadow-[0_0_8px_#39ff14] shrink-0'));
+        const st = el('p', 'font-silk text-[9px] sm:text-[10px] text-[#b4ff5a] leading-snug', this.statusText);
+        st.id = 'clawStatus';
+        stWrap.appendChild(st);
+        b.appendChild(stWrap);
+
+        // Direct touch-drag steering right on the Claw Machine glass canvas!
+        if (this.cv) {
+            let draggingClaw = false;
+            const aimClaw = (clientX) => {
+                if (this.state !== 'idle') return;
+                const rc = this.cv.getBoundingClientRect();
+                const normX = ((clientX - rc.left) / Math.max(1, rc.width)) * this.cv.width;
+                this.clawX = clamp(normX, 146, 486);
+            };
+            this.cv.addEventListener('pointerdown', (e) => {
+                e.preventDefault(); draggingClaw = true;
+                this.cv.setPointerCapture && this.cv.setPointerCapture(e.pointerId);
+                aimClaw(e.clientX);
+            });
+            this.cv.addEventListener('pointermove', (e) => {
+                if (!draggingClaw) return;
+                e.preventDefault(); aimClaw(e.clientX);
+            });
+            const stopDrag = () => { draggingClaw = false; };
+            this.cv.addEventListener('pointerup', stopDrag);
+            this.cv.addEventListener('pointercancel', stopDrag);
+        }
+
+        // 3. Tactile Arcade Control Deck: Visual Tilting Joystick + Holdable Bumpers + Big Glowing DROP Button + Speed/Restock!
+        const deck = el('div', 'mob-game-pad grid grid-cols-12 items-center gap-2 bg-gradient-to-b from-[#0f172a] to-[#060a16] border-2 border-[#334155] rounded-lg p-2.5 shadow-inner');
+
+        // Left: Visual Joystick + ◀ / ▶ Holdable Controls
+        const leftCtrl = el('div', 'col-span-6 sm:col-span-5 flex items-center gap-2');
+        // Animated Arcade Joystick Widget
+        const joyBase = el('div', 'relative w-11 h-11 rounded-full bg-[#070b14] border-2 border-slate-600 flex items-center justify-center shrink-0 shadow-inner');
+        const joyStick = el('div', 'w-2 h-6 bg-slate-300 rounded-full origin-bottom transition-transform duration-75 relative -top-1.5');
         joyStick.id = 'clawJoyStick';
-        joyStick.className = 'claw-joy-stick';
-        const joyBall = document.createElement('span');
-        joyBall.className = 'claw-joy-ball';
+        const joyBall = el('span', 'block w-5 h-5 rounded-full bg-gradient-to-br from-[#ff6ec7] via-[#ff00a0] to-[#7a004d] border border-pink-200/70 shadow-[0_0_12px_#ff00a0] absolute -top-3 -left-1.5');
         joyStick.appendChild(joyBall);
         joyBase.appendChild(joyStick);
-        leftGrp.appendChild(joyBase);
+        leftCtrl.appendChild(joyBase);
 
+        const moveWrap = el('div', 'grid grid-cols-2 gap-1.5 flex-1');
         const mkHold = (label, dir) => {
-            const bt = document.createElement('button');
-            bt.type = 'button';
-            bt.textContent = label;
-            bt.className = 'claw-btn claw-btn-move';
+            const bt = btn(label, 'border-[#00f3ff] bg-[#061c2e] text-[#7df9ff] hover:bg-[#00f3ff] hover:text-black px-2 py-2.5 select-none text-[9px] font-bold shadow-[0_3px_0_#03101c]');
             const start = (e) => { e.preventDefault(); this.moveDir = dir; this.updateHud(); };
             const stop = () => { if (this.moveDir === dir) { this.moveDir = 0; this.updateHud(); } };
             bt.addEventListener('pointerdown', start);
@@ -1980,48 +2083,53 @@ const ClawGame = {
             bt.addEventListener('pointercancel', stop);
             return bt;
         };
-        leftGrp.appendChild(mkHold('◀ L', -1));
-        leftGrp.appendChild(mkHold('R ▶', 1));
-        rail.appendChild(leftGrp);
+        moveWrap.appendChild(mkHold('◀ L', -1));
+        moveWrap.appendChild(mkHold('R ▶', 1));
+        leftCtrl.appendChild(moveWrap);
+        deck.appendChild(leftCtrl);
 
-        const dropBtn = document.createElement('button');
-        dropBtn.type = 'button';
+        // Center: Big Chunky Illuminated Arcade DROP CLAW Dome Button!
+        const dropWrap = el('div', 'col-span-6 sm:col-span-4');
+        const dropBtn = btn('▼ DROP CLAW', 'w-full border-2 border-[#ff38c4] bg-gradient-to-b from-[#ff00a0] to-[#8a0058] text-white hover:brightness-125 px-3 py-2.5 text-[9px] sm:text-[10px] font-bold rounded-lg shadow-[0_4px_0_#380024,0_0_18px_rgba(255,0,160,0.55)]');
         dropBtn.id = 'clawDropBtn';
-        dropBtn.textContent = '▼ DROP CLAW';
-        dropBtn.className = 'claw-btn claw-btn-drop';
         dropBtn.addEventListener('click', () => this.drop());
-        rail.appendChild(dropBtn);
+        dropWrap.appendChild(dropBtn);
+        deck.appendChild(dropWrap);
 
-        const rightGrp = document.createElement('div');
-        rightGrp.className = 'claw-group';
-        const pips = document.createElement('div');
-        pips.id = 'clawPips';
-        pips.className = 'claw-pips';
-        rightGrp.appendChild(pips);
-
-        const spdBtn = document.createElement('button');
-        spdBtn.type = 'button';
-        spdBtn.textContent = '⚡ STD';
-        spdBtn.className = 'claw-btn claw-btn-util';
+        // Right: Speed Mode + Restock Buttons
+        const utilWrap = el('div', 'col-span-12 sm:col-span-3 grid grid-cols-2 sm:grid-cols-1 gap-1');
+        const spdBtn = btn('⚡ SPD: STD', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black px-2 py-1 text-[7px]');
         spdBtn.addEventListener('click', () => {
             this.turboSpeed = !this.turboSpeed;
-            spdBtn.textContent = this.turboSpeed ? '⚡ TURBO' : '⚡ STD';
+            spdBtn.textContent = this.turboSpeed ? '⚡ SPD: TURBO' : '⚡ SPD: STD';
             host.sfx('click');
         });
-        const restockBtn = document.createElement('button');
-        restockBtn.type = 'button';
-        restockBtn.textContent = '↻';
-        restockBtn.title = 'Restock all 12 capsules';
-        restockBtn.className = 'claw-btn claw-btn-util claw-btn-gold';
-        restockBtn.addEventListener('click', () => { host.sfx('click'); this.resetPile(); });
-        rightGrp.appendChild(spdBtn);
-        rightGrp.appendChild(restockBtn);
-        rail.appendChild(rightGrp);
-        b.appendChild(rail);
+        const restock = btn('↻ RESTOCK', 'border-[#ffe14d] text-[#ffe14d] hover:bg-[#ffe14d] hover:text-black px-2 py-1 text-[7px]');
+        restock.addEventListener('click', () => { host.sfx('click'); this.resetPile(); });
+        utilWrap.appendChild(spdBtn); utilWrap.appendChild(restock);
+        deck.appendChild(utilWrap);
+        b.appendChild(deck);
+
+        // 4. Collector's Trophy Case Display Shelf (12 visual capsule slots + progress meter!)
+        const shelfBox = el('div', 'bg-[#040914] border border-cyan-500/45 rounded-lg p-2 space-y-1.5');
+        const shHead = el('div', 'flex items-center justify-between gap-2');
+        shHead.appendChild(el('span', 'font-pixel text-[7px] sm:text-[8px] text-[#00f3ff]', '🏆 COLLECTOR TROPHY CASE (12 CAPSULES)'));
+        const progTrack = el('div', 'w-28 h-2 bg-slate-900 rounded-full border border-slate-700 overflow-hidden');
+        const progFill = el('div', 'h-full bg-gradient-to-r from-[#00f3ff] via-[#39ff14] to-[#ffe14d] transition-all');
+        progFill.id = 'clawProgFill'; progFill.style.width = '0%';
+        progTrack.appendChild(progFill);
+        shHead.appendChild(progTrack);
+        shelfBox.appendChild(shHead);
+
+        const shelf = el('div', 'grid grid-cols-2 sm:grid-cols-4 gap-1.5 max-h-[124px] overflow-y-auto pr-0.5');
+        shelf.id = 'clawShelf';
+        shelfBox.appendChild(shelf);
+        b.appendChild(shelfBox);
 
         this.resetPile();
+        this.renderShelf();
 
-        // Keyboard controls active only while Claw window is visible
+        // Keyboard controls active only while the Claw window is visible
         if (!this._keyWired) {
             this._keyWired = true;
             window.addEventListener('keydown', (e) => {
@@ -2029,16 +2137,9 @@ const ClawGame = {
                 if (!w || w.classList.contains('hidden')) return;
                 const tag = (document.activeElement && document.activeElement.tagName) || '';
                 if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-                if (e.key === 'Escape') {
-                    if (this.drawerOpen) { this.toggleDrawer(false); }
-                    else { this.moveDir = 0; host.close(this.id); }
-                    e.preventDefault();
-                } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { this.moveDir = -1; this.updateHud(); e.preventDefault(); }
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { this.moveDir = -1; this.updateHud(); e.preventDefault(); }
                 else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { this.moveDir = 1; this.updateHud(); e.preventDefault(); }
-                else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') {
-                    if (!this.drawerOpen) this.drop();
-                    e.preventDefault();
-                }
+                else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') { this.drop(); e.preventDefault(); }
             });
             window.addEventListener('keyup', (e) => {
                 if ((e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') && this.moveDir === -1) { this.moveDir = 0; this.updateHud(); }
@@ -2050,7 +2151,6 @@ const ClawGame = {
 
     open() {
         this.build();
-        this.toggleDrawer(false);
         host.open(this.id);
         this.loop();
     },
@@ -2067,94 +2167,75 @@ const ClawGame = {
         this.moveDir = 0;
         this.clawOpen = 1;
         host.sfx('click');
-        this.setStatus(this.charge >= 100 ? 'HYPER-GRIP ENGAGED — GUARANTEED LOCK!' : 'WINCH ENGAGED — LOWERING PINCERS…');
+        this.setStatus('Winch engaged — lowering hydraulic pincers…');
         this.updateHud();
     },
 
     spawnSparkles(x, y, col, count) {
-        const n = count || 34;
+        const n = count || 26;
         for (let i = 0; i < n; i++) {
             const a = Math.random() * Math.PI * 2;
-            const sp = 70 + Math.random() * 230;
+            const sp = 45 + Math.random() * 145;
             this.particles.push({
-                x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 70,
-                life: 1, col: i % 4 === 0 ? '#fde047' : (i % 4 === 1 ? col : (i % 4 === 2 ? '#00f3ff' : '#ff00a0')),
-                sz: 3 + Math.random() * 4.5
+                x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 45,
+                life: 1, col: i % 3 === 0 ? '#ffe14d' : (i % 3 === 1 ? col : '#00f3ff'),
+                sz: 2.5 + Math.random() * 3.5
             });
         }
     },
 
     addFloater(x, y, text, col) {
-        this.floaters.push({ x, y, text, col: col || '#ffe14d', life: 1.6 });
+        this.floaters.push({ x, y, text, col: col || '#ffe14d', life: 1.4 });
     },
 
     step(dt) {
         this.animT += dt;
         if (this.winFlashT > 0) this.winFlashT = Math.max(0, this.winFlashT - dt);
-        if (this.shockT > 0) this.shockT = Math.max(0, this.shockT - dt * 2.2);
-        const MIN_X = 248, MAX_X = 892, CHUTE_X = 118, TOP_Y = 118, FLOOR_Y = 492;
+        const MIN_X = 146, MAX_X = 486, CHUTE_X = 68, TOP_Y = 56, FLOOR_Y = 314;
         const spdMul = this.turboSpeed ? 1.55 : 1.0;
 
-        // Smooth trolley motion + realistic damped pendulum cable sway
+        // Trolley motion & realistic damped cable pendulum sway
         let accel = 0;
         if (this.state === 'idle' && this.moveDir !== 0) {
             const prevX = this.clawX;
-            this.clawX = clamp(this.clawX + this.moveDir * 355 * spdMul * dt, MIN_X, MAX_X);
+            this.clawX = clamp(this.clawX + this.moveDir * 195 * spdMul * dt, MIN_X, MAX_X);
             accel = (this.clawX - prevX) / Math.max(dt, 0.01);
         }
-        this.swayV += (-this.sway * 18 - this.swayV * 4.2 - accel * 0.008) * dt;
+        this.swayV += (-this.sway * 19 - this.swayV * 4.4 - accel * 0.014) * dt;
         this.sway += this.swayV * dt;
 
-        // Gentle capsule wobble settling
-        for (const p of this.prizes) {
-            if (p.wobble > 0) p.wobble = Math.max(0, p.wobble - dt * 3.5);
-        }
-
         if (this.state === 'lowering') {
-            this.clawY += 320 * spdMul * dt;
-            let hitY = FLOOR_Y - 34;
-            let best = null, bestDist = 48;
+            this.clawY += 188 * spdMul * dt;
+            let hitY = FLOOR_Y - 22;
+            let best = null, bestDist = 30;
             for (const p of this.prizes) {
                 if (p.collected) continue;
                 const dx = Math.abs(p.x - this.clawX);
-                if (dx < bestDist && this.clawY + 34 >= p.y - p.r * 0.65) {
-                    bestDist = dx; best = p; hitY = Math.min(hitY, p.y - 14);
+                if (dx < bestDist && this.clawY + 22 >= p.y - p.r * 0.65) {
+                    bestDist = dx; best = p; hitY = Math.min(hitY, p.y - 10);
                 }
             }
             if (this.clawY >= hitY) {
                 this.clawY = hitY;
                 this.state = 'grabbing';
                 this.grabTimer = 0.30;
-                // Nudge nearby capsules for tactile arcade weight!
-                for (const p of this.prizes) {
-                    if (!p.collected && Math.abs(p.x - this.clawX) < 88 && Math.abs(p.y - this.clawY) < 95) {
-                        p.wobble = 1.0;
-                    }
-                }
-                const hyper = this.charge >= 100;
-                if (best && bestDist <= 42) {
-                    const edgeFactor = 1 - (bestDist / 48);
-                    const odds = hyper ? 1.0 : (0.60 + edgeFactor * 0.38);
-                    if (Math.random() < odds) {
+                if (best && bestDist <= 26) {
+                    const edgeFactor = 1 - (bestDist / 30);
+                    if (Math.random() < 0.58 + edgeFactor * 0.40) {
                         this.caught = best;
-                        this.charge = hyper ? 0 : Math.min(100, this.charge + 25);
-                        this.shockX = best.x; this.shockY = best.y; this.shockT = 1.0;
-                        this.setStatus((hyper ? '⚡ HYPER-LOCKED ' : 'LOCKED ONTO ') + best.icon + ' ' + best.name + '!');
-                        this.spawnSparkles(best.x, best.y, best.col, 24);
-                        this.addFloater(best.x, best.y - 28, hyper ? 'HYPER GRAB!' : 'GRABBED!', hyper ? '#fde047' : '#39ff14');
+                        this.setStatus('⚡ LOCKED ONTO ' + best.icon + ' ' + best.name + ' (' + best.tier + ')!');
+                        this.spawnSparkles(best.x, best.y, best.col, 14);
+                        this.addFloater(best.x, best.y - 18, 'GRABBED!', '#39ff14');
                         host.sfx('coin');
                     } else {
                         this.streak = 0;
-                        this.charge = Math.min(100, this.charge + 25);
-                        this.setStatus('SLIPPED! +25% HYPER-GRIP CHARGED  ·  AIM DEAD-CENTER!');
-                        this.addFloater(this.clawX, this.clawY - 10, 'SLIP! +25%⚡', '#ff5fa2');
+                        this.setStatus('Slipped off the capsule rim! Center the green laser reticle dead-on!');
+                        this.addFloater(this.clawX, this.clawY, 'SLIP!', '#ff5fa2');
                         host.sfx('glitch');
                     }
                 } else {
                     this.streak = 0;
-                    this.charge = Math.min(100, this.charge + 25);
-                    this.setStatus('MISSED! +25% HYPER-GRIP CHARGED  ·  LINE UP THE GREEN LASER!');
-                    this.addFloater(this.clawX, this.clawY - 10, '+25% CHARGE', '#00f3ff');
+                    this.setStatus('Missed! Line the green laser lock right over a Critter capsule!');
                     host.sfx('glitch');
                 }
                 this.updateHud();
@@ -2164,10 +2245,10 @@ const ClawGame = {
             this.grabTimer -= dt;
             if (this.grabTimer <= 0) this.state = 'lifting';
         } else if (this.state === 'lifting') {
-            this.clawY -= 270 * spdMul * dt;
+            this.clawY -= 162 * spdMul * dt;
             if (this.caught) {
                 this.caught.x += (this.clawX - this.caught.x) * Math.min(1, dt * 14);
-                this.caught.y = this.clawY + 42;
+                this.caught.y = this.clawY + 28;
             }
             if (this.clawY <= TOP_Y) {
                 this.clawY = TOP_Y;
@@ -2177,49 +2258,46 @@ const ClawGame = {
             }
         } else if (this.state === 'returning') {
             const dx = CHUTE_X - this.clawX;
-            const mv = Math.sign(dx) * Math.min(Math.abs(dx), 340 * spdMul * dt);
-            this.clawX += mv;
+            const step = Math.sign(dx) * Math.min(Math.abs(dx), 190 * spdMul * dt);
+            this.clawX += step;
             if (this.caught) {
                 this.caught.x = this.clawX;
-                this.caught.y = this.clawY + 42;
+                this.caught.y = this.clawY + 28;
             }
-            if (Math.abs(this.clawX - CHUTE_X) < 3) {
+            if (Math.abs(this.clawX - CHUTE_X) < 2) {
                 this.clawX = CHUTE_X;
                 this.state = 'dropping';
                 this.falling = this.caught;
                 this.caught = null;
-                if (this.falling) { this.falling.vx = 0; this.falling.vy = 45; this.falling.bounced = false; }
+                if (this.falling) { this.falling.vx = 0; this.falling.vy = 25; }
                 this.updateHud();
             }
         } else if (this.state === 'dropping') {
             this.clawOpen = Math.min(1, this.clawOpen + dt * 5.2);
             if (this.falling) {
-                this.falling.vy += 1280 * dt;
+                this.falling.vy += 760 * dt;
                 this.falling.y += this.falling.vy * dt;
-                if (this.falling.y >= FLOOR_Y - 22 && !this.falling.bounced) {
-                    this.falling.y = FLOOR_Y - 22;
-                    this.falling.vy = -this.falling.vy * 0.34;
-                    this.falling.bounced = true;
-                    this.spawnSparkles(CHUTE_X, FLOOR_Y - 36, this.falling.col, 18);
-                } else if (this.falling.y >= FLOOR_Y - 20 && this.falling.bounced && Math.abs(this.falling.vy) < 160) {
+                if (this.falling.y >= FLOOR_Y - 14) {
                     const prize = this.falling;
                     prize.collected = true;
                     this.falling = null;
                     this.won[prize.id] = (this.won[prize.id] || 0) + 1;
                     this.streak++;
-                    this.winFlashT = 2.6;
-                    this.shockX = CHUTE_X; this.shockY = FLOOR_Y - 40; this.shockT = 1.0;
+                    this.winFlashT = 2.2;
                     this.lastWonPrize = prize;
-                    this.spawnSparkles(CHUTE_X, FLOOR_Y - 40, prize.col, 52);
+                    this.spawnSparkles(CHUTE_X, FLOOR_Y - 26, prize.col, 32);
                     const paid = host.claim('claw-prize-' + prize.id, 10);
-                    this.addFloater(CHUTE_X + 120, 290, '★ ' + prize.name + (paid ? ' +' + paid + ' BITZ!' : ' ★'), '#fde047');
+                    this.addFloater(CHUTE_X + 26, 210, '★ ' + prize.name + (paid ? ' +' + paid + 'B' : '') + ' ★', '#ffe14d');
                     host.sfx('powerup');
-                    this.setStatus('★ WON ' + prize.icon + ' ' + prize.name + ' [' + prize.tier + ']' + (paid ? (' +' + paid + ' BITZ!') : ''));
+                    this.setStatus(
+                        '★ WON ' + prize.icon + ' ' + prize.name + ' [' + prize.tier + ']!' +
+                        (paid ? ('  +' + paid + ' BITZ (NEW!)') : '  (Added to Trophy Case!)')
+                    );
                     host.say('Critter Claw: won ' + prize.name + '!');
                     this.renderShelf();
                     host.save();
                     this.state = 'idle';
-                    this.clawX = 540;
+                    this.clawX = 295;
                     this.updateHud();
                 }
             } else {
@@ -2227,221 +2305,158 @@ const ClawGame = {
             }
         }
 
+        if (this.state === 'idle' && Math.floor(this.animT * 12) !== Math.floor((this.animT - dt) * 12)) {
+            this.updateHud();
+        }
+
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const pt = this.particles[i];
-            pt.vy += 420 * dt;
+            pt.vy += 290 * dt;
             pt.x += pt.vx * dt; pt.y += pt.vy * dt;
-            pt.life -= dt * 1.15;
+            pt.life -= dt * 1.35;
             if (pt.life <= 0) this.particles.splice(i, 1);
         }
         for (let i = this.floaters.length - 1; i >= 0; i--) {
             const fl = this.floaters[i];
-            fl.y -= 48 * dt;
+            fl.y -= 36 * dt;
             fl.life -= dt;
             if (fl.life <= 0) this.floaters.splice(i, 1);
         }
-    },
-
-    getBackdropCanvas(W, H) {
-        if (this._bgCv && this._bgCv.width === W && this._bgCv.height === H) return this._bgCv;
-        const off = document.createElement('canvas');
-        off.width = W; off.height = H;
-        const c = off.getContext('2d');
-        // Rich deep-space CyberCritters glass backdrop
-        const bg = c.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, '#0f0628'); bg.addColorStop(0.5, '#07112a'); bg.addColorStop(1, '#120526');
-        c.fillStyle = bg; c.fillRect(0, 0, W, H);
-        // Soft painted magenta & cyan cosmic nebula glows inside the glass
-        const neb1 = c.createRadialGradient(240, 410, 20, 240, 410, 340);
-        neb1.addColorStop(0, 'rgba(255,0,160,0.20)'); neb1.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = neb1; c.fillRect(0, 0, W, H);
-        const neb2 = c.createRadialGradient(690, 190, 20, 690, 190, 320);
-        neb2.addColorStop(0, 'rgba(0,243,255,0.16)'); neb2.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = neb2; c.fillRect(0, 0, W, H);
-
-        // Recessed inner cabinet frame + perspective struts
-        c.strokeStyle = 'rgba(0,243,255,0.20)'; c.lineWidth = 2;
-        c.strokeRect(28, 66, W - 56, H - 110);
-        [[0, 0, 28, 66], [W, 0, W - 28, 66], [0, H, 28, H - 44], [W, H, W - 28, H - 44]].forEach(([x1, y1, x2, y2]) => {
-            c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
-        });
-        // Subtle cyber-grid
-        c.strokeStyle = 'rgba(0,243,255,0.065)'; c.lineWidth = 1;
-        for (let gx = 28; gx < W - 28; gx += 48) { c.beginPath(); c.moveTo(gx, 66); c.lineTo(gx, H - 44); c.stroke(); }
-        for (let gy = 66; gy < H - 44; gy += 48) { c.beginPath(); c.moveTo(28, gy); c.lineTo(W - 28, gy); c.stroke(); }
-        // Glowing Cyber-Paw watermark center-back
-        c.fillStyle = 'rgba(0,243,255,0.075)';
-        c.beginPath(); c.ellipse(560, 275, 76, 58, 0, 0, Math.PI * 2); c.fill();
-        [[-80, -34], [-28, -72], [28, -72], [80, -34]].forEach(([ox, oy]) => {
-            c.beginPath(); c.arc(560 + ox, 250 + oy, 26, 0, Math.PI * 2); c.fill();
-        });
-        // Integrated Top Marquee Crown Bar
-        const mG = c.createLinearGradient(0, 0, W, 0);
-        mG.addColorStop(0, '#1e0632'); mG.addColorStop(0.5, '#0b183a'); mG.addColorStop(1, '#1e0632');
-        c.fillStyle = mG; c.fillRect(0, 0, W, 58);
-        c.fillStyle = '#ff00a0'; c.fillRect(0, 56, W, 3);
-        // Dual-Rail Brushed Chrome Overhead Gantry Track
-        const rG = c.createLinearGradient(0, 66, 0, 86);
-        rG.addColorStop(0, '#334155'); rG.addColorStop(0.45, '#f1f5f9'); rG.addColorStop(1, '#0f172a');
-        c.fillStyle = rG; c.fillRect(28, 68, W - 56, 16);
-        c.fillStyle = '#00f3ff'; c.fillRect(28, 84, W - 56, 3);
-        // Prize Pit Floor Deck
-        c.fillStyle = '#120a24'; c.fillRect(204, 492, W - 232, 40);
-        c.fillStyle = '#39ff14'; c.fillRect(204, 492, W - 232, 3.5);
-        this._bgCv = off;
-        return off;
     },
 
     draw() {
         const cv = this.cv; if (!cv) return;
         const c = cv.getContext('2d'), W = cv.width, H = cv.height;
         const T = this.animT;
-        const hyper = this.charge >= 100;
 
-        c.drawImage(this.getBackdropCanvas(W, H), 0, 0);
+        // 1. Perspective 3D Arcade Cabinet Interior Backdrop!
+        const bg = c.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#12072b'); bg.addColorStop(0.55, '#0a142a'); bg.addColorStop(1, '#040710');
+        c.fillStyle = bg; c.fillRect(0, 0, W, H);
 
-        // Twinkling deep-space stars inside the cabinet glass
-        for (const st of this.stars) {
-            c.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(T * 1.9 + st.ph));
-            c.fillStyle = st.col;
-            c.beginPath(); c.arc(st.x, st.y, st.r, 0, Math.PI * 2); c.fill();
-        }
-        c.globalAlpha = 1;
+        // Recessed inner back wall panel + perspective corner struts
+        c.fillStyle = '#090e20'; c.fillRect(24, 34, W - 48, H - 56);
+        c.strokeStyle = 'rgba(0,243,255,0.16)'; c.lineWidth = 1.5;
+        c.strokeRect(24, 34, W - 48, H - 56);
+        [[0, 0, 24, 34], [W, 0, W - 24, 34], [0, H, 24, H - 22], [W, H, W - 24, H - 22]].forEach(([x1, y1, x2, y2]) => {
+            c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+        });
 
-        // Integrated Live HUD in the Top Marquee Crown!
-        c.textBaseline = 'middle';
-        c.textAlign = 'left';
-        c.fillStyle = '#00f3ff'; c.font = 'bold 20px monospace';
-        c.fillText('★ CYBER UFO CATCHER 3000', 22, 22);
-        c.fillStyle = '#b4ff5a'; c.font = 'bold 12px monospace';
-        c.fillText(this.statusText, 24, 44);
+        // Subtle glowing Cyber-Grid + Cyber-Paw neon wall emblem in center back!
+        c.strokeStyle = 'rgba(0,243,255,0.075)'; c.lineWidth = 1;
+        for (let gx = 24; gx < W - 24; gx += 32) { c.beginPath(); c.moveTo(gx, 34); c.lineTo(gx, H - 22); c.stroke(); }
+        for (let gy = 34; gy < H - 22; gy += 32) { c.beginPath(); c.moveTo(24, gy); c.lineTo(W - 24, gy); c.stroke(); }
 
-        // Right-side telemetry chips inside the crown: Collected, Streak, Hyper-Grip Charge bar
-        const got = Object.keys(this.won).length;
-        c.textAlign = 'right';
-        c.fillStyle = '#fde047'; c.font = 'bold 16px monospace';
-        c.fillText(got + '/' + CLAW_PRIZES.length + ' PRIZES   🔥' + this.streak, W - 22, 20);
-        // Hyper-Grip Magnet Capacitor bar
-        const bx = W - 220, by = 34, bw = 198, bh = 13;
-        c.fillStyle = '#050814'; c.fillRect(bx, by, bw, bh);
-        c.strokeStyle = hyper ? '#fde047' : '#00f3ff'; c.lineWidth = 1.6; c.strokeRect(bx, by, bw, bh);
-        const fillW = Math.round((this.charge / 100) * (bw - 4));
-        if (fillW > 0) {
-            const fg = c.createLinearGradient(bx, 0, bx + bw, 0);
-            fg.addColorStop(0, '#00f3ff'); fg.addColorStop(0.5, '#ff00a0'); fg.addColorStop(1, '#fde047');
-            c.fillStyle = fg; c.fillRect(bx + 2, by + 2, fillW, bh - 4);
-        }
-        c.textAlign = 'right';
-        c.fillStyle = hyper ? '#fde047' : '#cbd5e1'; c.font = 'bold 11px monospace';
-        c.fillText(hyper ? '⚡ HYPER-GRIP 100% READY!' : ('HYPER-GRIP ' + this.charge + '%'), bx - 10, 41);
+        // Back wall glowing watermark halo
+        const wmG = c.createRadialGradient(305, 160, 12, 305, 160, 110);
+        wmG.addColorStop(0, 'rgba(255,0,160,0.15)'); wmG.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = wmG; c.beginPath(); c.arc(305, 160, 110, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(0,243,255,0.08)';
+        c.beginPath(); c.ellipse(305, 174, 34, 26, 0, 0, Math.PI * 2); c.fill();
+        [[-36, -16], [-12, -32], [12, -32], [36, -16]].forEach(([ox, oy]) => {
+            c.beginPath(); c.arc(305 + ox, 162 + oy, 12, 0, Math.PI * 2); c.fill();
+        });
 
-        // Vertical chasing RGB neon LED pillar strips along left & right cabinet walls
-        for (let i = 0; i < 14; i++) {
-            const ly = 96 + i * 28;
-            const lit = (i === Math.floor(T * 10) % 14) || this.winFlashT > 0;
+        // Vertical chasing RGB neon LED pillar strips along left & right cabinet walls!
+        for (let i = 0; i < 12; i++) {
+            const ly = 44 + i * 22;
+            const chase = Math.floor(T * 8) % 12;
+            const lit = (i === chase || this.winFlashT > 0);
             const col = this.winFlashT > 0
                 ? ['#ff00a0', '#00f3ff', '#39ff14', '#ffe14d'][(i + Math.floor(T * 14)) % 4]
                 : (i % 2 ? '#00f3ff' : '#ff00a0');
             c.fillStyle = col;
-            c.globalAlpha = lit ? 0.95 : 0.28;
-            c.fillRect(8, ly, 10, 16);
-            c.fillRect(W - 18, ly, 10, 16);
+            c.globalAlpha = lit ? 0.95 : 0.32;
+            c.fillRect(8, ly, 6, 12);
+            c.fillRect(W - 14, ly, 6, 12);
         }
         c.globalAlpha = 1;
 
-        // Chasing marquee bulbs along overhead rail
-        for (let b = 0; b < 24; b++) {
-            const rx = 44 + b * 38;
-            const on = (b === Math.floor(T * 11) % 24) || this.winFlashT > 0;
+        // 2. Dual-Rail Brushed Chrome Overhead Gantry Track + Chasing Marquee Bulbs!
+        const railG = c.createLinearGradient(0, 10, 0, 32);
+        railG.addColorStop(0, '#475569'); railG.addColorStop(0.45, '#e2e8f0'); railG.addColorStop(1, '#1e293b');
+        c.fillStyle = railG; c.fillRect(16, 14, W - 32, 12);
+        c.fillStyle = '#00f3ff'; c.fillRect(16, 27, W - 32, 2.5);
+        for (let b = 0; b < 15; b++) {
+            const bx = 30 + b * 33;
+            const on = (b === Math.floor(T * 9) % 15) || this.winFlashT > 0;
             c.fillStyle = on ? '#ffe14d' : 'rgba(255,0,160,0.45)';
-            c.beginPath(); c.arc(rx, 62, on ? 4.2 : 2.6, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(bx, 8, on ? 3.5 : 2.3, 0, Math.PI * 2); c.fill();
         }
 
-        // Dynamic Moving Overhead Spotlight Cone shining down onto the capsules!
-        const spG = c.createLinearGradient(this.clawX, 86, this.clawX, 492);
-        spG.addColorStop(0, hyper ? 'rgba(250,204,21,0.18)' : 'rgba(0,243,255,0.14)');
-        spG.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = spG;
-        c.beginPath();
-        c.moveTo(this.clawX - 28, 86);
-        c.lineTo(this.clawX + 28, 86);
-        c.lineTo(this.clawX + 135, 492);
-        c.lineTo(this.clawX - 135, 492);
-        c.closePath(); c.fill();
-
-        // Illuminated Acrylic Prize Chute (Left Side)
-        const chuteGlow = this.winFlashT > 0 ? (0.34 + Math.sin(T * 22) * 0.16) : 0.11;
+        // 3. Illuminated Acrylic Prize Chute (Left Side) with Animated Downward Chevrons & Rainbow Win Flash!
+        const chuteGlow = this.winFlashT > 0 ? (0.30 + Math.sin(T * 24) * 0.16) : 0.10;
         c.fillStyle = this.winFlashT > 0 ? `rgba(57,255,20,${chuteGlow})` : 'rgba(0,243,255,0.10)';
-        c.fillRect(32, 290, 170, 240);
-        c.fillStyle = 'rgba(255,0,160,0.22)'; c.fillRect(198, 290, 10, 240);
-        c.strokeStyle = '#ff00a0'; c.lineWidth = 4;
-        c.beginPath(); c.moveTo(203, 290); c.lineTo(203, 530); c.stroke();
-        c.fillStyle = '#ff7ad8'; c.beginPath(); c.arc(203, 290, 7, 0, Math.PI * 2); c.fill();
-        for (let ch = 0; ch < 4; ch++) {
-            const cy = 330 + ch * 42 + ((T * 52) % 42);
-            c.strokeStyle = this.winFlashT > 0 ? '#39ff14' : 'rgba(0,243,255,0.52)';
-            c.lineWidth = 3.5;
-            c.beginPath(); c.moveTo(86, cy); c.lineTo(118, cy + 16); c.lineTo(150, cy); c.stroke();
+        c.fillRect(18, 206, 102, H - 216);
+        // Chute glass divider wall with neon pink top bumper cap
+        c.fillStyle = 'rgba(255,0,160,0.22)'; c.fillRect(118, 206, 7, H - 216);
+        c.strokeStyle = '#ff00a0'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(121, 206); c.lineTo(121, H - 10); c.stroke();
+        c.fillStyle = '#ff5fa2'; c.beginPath(); c.arc(121, 206, 5, 0, Math.PI * 2); c.fill();
+        // Animated falling chevrons inside chute
+        for (let ch = 0; ch < 3; ch++) {
+            const cy = 228 + ch * 26 + ((T * 36) % 26);
+            c.strokeStyle = this.winFlashT > 0 ? '#39ff14' : 'rgba(0,243,255,0.45)';
+            c.lineWidth = 2.5;
+            c.beginPath(); c.moveTo(52, cy); c.lineTo(68, cy + 10); c.lineTo(84, cy); c.stroke();
         }
         c.fillStyle = this.winFlashT > 0 ? '#39ff14' : '#7df9ff';
-        c.font = 'bold 16px monospace'; c.textAlign = 'center';
-        c.fillText(this.winFlashT > 0 ? '★ WINNER! ★' : 'PRIZE CHUTE', 118, 314);
+        c.font = 'bold 10px monospace'; c.textAlign = 'center';
+        c.fillText(this.winFlashT > 0 ? '★ WINNER! ★' : 'PRIZE CHUTE', 68, 222);
 
-        // Precision Laser Targeting Reticle
+        // 4. Illuminated Prize Pit Deck with Checker Trim
+        c.fillStyle = '#151029'; c.fillRect(124, 314, W - 140, 20);
+        c.fillStyle = '#39ff14'; c.fillRect(124, 314, W - 140, 2.5);
+
+        // 5. Real-Time Precision Laser Targeting Reticle (turns bright GREEN + LOCK ON when centered!)
         const tgt = this.getTargetUnderClaw();
         if (this.state === 'idle') {
-            const locked = tgt && tgt.pct >= 62;
-            const beamCol = hyper ? '#fde047' : (locked ? '#39ff14' : '#ff00a0');
-            c.save();
+            const locked = tgt && tgt.pct >= 65;
+            const beamCol = locked ? 'rgba(57,255,20,0.52)' : 'rgba(255,0,160,0.28)';
             c.strokeStyle = beamCol;
-            c.globalAlpha = locked || hyper ? 0.72 : 0.35;
-            c.setLineDash([8, 7]); c.lineWidth = locked || hyper ? 3 : 2;
-            c.beginPath(); c.moveTo(this.clawX, this.clawY + 42); c.lineTo(this.clawX, 490); c.stroke();
+            c.setLineDash([5, 5]); c.lineWidth = locked ? 2.2 : 1.5;
+            c.beginPath(); c.moveTo(this.clawX, this.clawY + 30); c.lineTo(this.clawX, 312); c.stroke();
             c.setLineDash([]);
-            c.beginPath(); c.ellipse(this.clawX, 490, locked ? 30 + Math.sin(T * 14) * 5 : 22, 7, 0, 0, Math.PI * 2); c.stroke();
-            c.restore();
+            // Floor targeting ring
+            c.strokeStyle = locked ? '#39ff14' : '#ff00a0';
+            c.lineWidth = 2;
+            c.beginPath(); c.ellipse(this.clawX, 312, locked ? 18 + Math.sin(T * 14) * 3 : 14, 4.5, 0, 0, Math.PI * 2); c.stroke();
             if (locked) {
-                c.fillStyle = hyper ? '#fde047' : '#39ff14';
-                c.font = 'bold 14px monospace'; c.textAlign = 'center';
-                c.fillText((hyper ? 'HYPER ' : 'LOCK ') + tgt.pct + '%', this.clawX, this.clawY + 72);
+                c.fillStyle = '#39ff14'; c.font = 'bold 9px monospace'; c.textAlign = 'center';
+                c.fillText('LOCK ' + tgt.pct + '%', this.clawX, this.clawY + 50);
             }
         }
 
-        // Expanding shockwave ring on grab / win
-        if (this.shockT > 0) {
-            c.save();
-            c.globalAlpha = this.shockT * 0.85;
-            c.strokeStyle = hyper ? '#fde047' : '#39ff14';
-            c.lineWidth = 4;
-            c.beginPath(); c.arc(this.shockX, this.shockY, (1 - this.shockT) * 140 + 24, 0, Math.PI * 2); c.stroke();
-            c.restore();
-        }
-
-        // Glossy 3D CyberCritters Gachapon Capsules
+        // 6. Glossy 3D Gachapon / Plush Prize Capsules with Rarity Glows & Dome Highlights!
         const drawPrize = (p) => {
-            const bob = (p === this.caught || p === this.falling) ? 0 : Math.sin(T * 2.1 + p.phase) * 2.0;
-            const wob = p.wobble > 0 ? Math.sin(T * 38 + p.phase) * p.wobble * 4.5 : 0;
-            const px = p.x + wob, py = p.y + bob;
             c.save();
+            // Soft pit shadow
             if (p !== this.caught && p !== this.falling) {
-                c.fillStyle = 'rgba(0,0,0,0.48)';
-                c.beginPath(); c.ellipse(px, p.baseY + p.r - 1, p.r * 0.88, 6.5, 0, 0, Math.PI * 2); c.fill();
+                c.fillStyle = 'rgba(0,0,0,0.45)';
+                c.beginPath(); c.ellipse(p.x, p.y + p.r - 1, p.r * 0.85, 4.5, 0, 0, Math.PI * 2); c.fill();
             }
-            c.translate(px, py);
+            c.translate(p.x, p.y);
+            // Legendary golden shimmer aura
             if (p.tier === 'LEGENDARY') {
-                c.strokeStyle = `rgba(254,240,138,${0.48 + Math.sin(T * 6 + p.phase) * 0.34})`;
-                c.lineWidth = 3.5;
-                c.beginPath(); c.arc(0, 0, p.r + 5.5, 0, Math.PI * 2); c.stroke();
+                c.strokeStyle = `rgba(254,240,138,${0.45 + Math.sin(T * 7) * 0.3})`;
+                c.lineWidth = 2.5;
+                c.beginPath(); c.arc(0, 0, p.r + 3.5, 0, Math.PI * 2); c.stroke();
             }
-            const g = c.createRadialGradient(-p.r * 0.32, -p.r * 0.36, 3, 0, 0, p.r);
-            g.addColorStop(0, '#ffffff'); g.addColorStop(0.28, p.col); g.addColorStop(1, '#090d1f');
-            c.fillStyle = g; c.beginPath(); c.arc(0, 0, p.r, 0, Math.PI * 2); c.fill();
-            c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 2;
-            c.beginPath(); c.moveTo(-p.r + 2, 3); c.lineTo(p.r - 2, 3); c.stroke();
-            c.strokeStyle = p.rim; c.lineWidth = 3;
+            // Lower colored gachapon hemisphere + upper clear dome
+            const g = c.createRadialGradient(-p.r * 0.32, -p.r * 0.35, 2, 0, 0, p.r);
+            g.addColorStop(0, '#ffffff'); g.addColorStop(0.26, p.col); g.addColorStop(1, '#0b1022');
+            c.fillStyle = g;
+            c.beginPath(); c.arc(0, 0, p.r, 0, Math.PI * 2); c.fill();
+            // Capsule seam band
+            c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 1.6;
+            c.beginPath(); c.moveTo(-p.r + 1, 2); c.lineTo(p.r - 1, 2); c.stroke();
+            // Outer neon rim
+            c.strokeStyle = p.rim; c.lineWidth = 2.2;
             c.beginPath(); c.arc(0, 0, p.r, 0, Math.PI * 2); c.stroke();
-            c.font = '28px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-            c.fillText(p.icon, 0, 2);
+            // Prize icon inside capsule
+            c.font = '18px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText(p.icon, 0, 1);
+            // Glossy acrylic dome reflection highlight
             c.fillStyle = 'rgba(255,255,255,0.42)';
             c.beginPath(); c.ellipse(-p.r * 0.34, -p.r * 0.38, p.r * 0.28, p.r * 0.16, -0.5, 0, Math.PI * 2); c.fill();
             c.restore();
@@ -2452,61 +2467,68 @@ const ClawGame = {
         if (this.caught) drawPrize(this.caught);
         if (this.falling) drawPrize(this.falling);
 
-        // Motorized Wheeled Trolley Carriage + Braided Winch Cable + 3-Prong Hydraulic Claw
-        c.fillStyle = '#1e293b'; c.fillRect(this.clawX - 38, 66, 76, 26);
-        c.strokeStyle = hyper ? '#fde047' : '#ff00a0'; c.lineWidth = 2.8; c.strokeRect(this.clawX - 38, 66, 76, 26);
-        [-24, 24].forEach(wx => {
-            c.fillStyle = '#e2e8f0'; c.beginPath(); c.arc(this.clawX + wx, 70, 5.5, 0, Math.PI * 2); c.fill();
+        // 7. Motorized Wheeled Trolley Carriage + Braided Winch Cable + Articulated 3-Prong Hydraulic Claw!
+        c.fillStyle = '#1e293b'; c.fillRect(this.clawX - 24, 12, 48, 19);
+        c.strokeStyle = '#ff00a0'; c.lineWidth = 2; c.strokeRect(this.clawX - 24, 12, 48, 19);
+        // Tiny steel trolley wheels riding the rail
+        [-16, 16].forEach(wx => {
+            c.fillStyle = '#e2e8f0'; c.beginPath(); c.arc(this.clawX + wx, 15, 4, 0, Math.PI * 2); c.fill();
         });
-        c.fillStyle = hyper ? '#fde047' : (this.state === 'idle' ? '#39ff14' : '#ffe14d');
-        c.fillRect(this.clawX - 15, 74, 30, 8);
+        // Blinking carriage actuator LED
+        c.fillStyle = this.state === 'idle' ? '#39ff14' : '#ffe14d';
+        c.fillRect(this.clawX - 10, 18, 20, 6);
 
-        const tipX = this.clawX + Math.sin(this.sway) * Math.min(46, (this.clawY - 92) * 0.26);
-        c.strokeStyle = '#e2e8f0'; c.lineWidth = 4;
-        c.beginPath(); c.moveTo(this.clawX, 92); c.lineTo(tipX, this.clawY); c.stroke();
+        const tipX = this.clawX + Math.sin(this.sway) * Math.min(30, (this.clawY - 31) * 0.26);
+        c.strokeStyle = '#e2e8f0'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(this.clawX, 31); c.lineTo(tipX, this.clawY); c.stroke();
 
+        // Articulated 3-prong brushed-steel claw assembly
         c.save();
         c.translate(tipX, this.clawY);
         c.rotate(this.sway * 0.35);
-        c.fillStyle = '#334155'; c.fillRect(-16, -12, 32, 18);
-        c.fillStyle = '#e2e8f0'; c.beginPath(); c.arc(0, 5, 14, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = hyper ? '#fde047' : '#00f3ff'; c.lineWidth = 3; c.stroke();
-        c.fillStyle = this.caught ? '#39ff14' : (hyper ? '#fde047' : '#ff00a0');
-        c.beginPath(); c.arc(0, 5, 6.5, 0, Math.PI * 2); c.fill();
+        // Actuator collar + glowing cyan energy core
+        c.fillStyle = '#334155'; c.fillRect(-10, -8, 20, 12);
+        c.fillStyle = '#e2e8f0'; c.beginPath(); c.arc(0, 3, 9, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 2.2; c.stroke();
+        c.fillStyle = this.caught ? '#39ff14' : '#ff00a0';
+        c.beginPath(); c.arc(0, 3, 4, 0, Math.PI * 2); c.fill();
+
         const spread = 0.26 + this.clawOpen * 0.62;
         [-1, 1].forEach((s) => {
-            const jx = s * Math.sin(spread) * 38, jy = 28;
-            const ex = s * Math.sin(spread * 0.48) * 26, ey = 54;
-            c.strokeStyle = '#cbd5e1'; c.lineWidth = 6.5; c.lineCap = 'round'; c.lineJoin = 'round';
-            c.beginPath(); c.moveTo(s * 6, 6); c.lineTo(jx, jy); c.lineTo(ex, ey); c.stroke();
-            c.fillStyle = hyper ? '#fde047' : '#00f3ff'; c.beginPath(); c.arc(jx, jy, 4.2, 0, Math.PI * 2); c.fill();
-            c.fillStyle = '#ff00a0'; c.beginPath(); c.arc(ex, ey, 5.2, 0, Math.PI * 2); c.fill();
+            const jx = s * Math.sin(spread) * 24, jy = 18;
+            const ex = s * Math.sin(spread * 0.48) * 16, ey = 34;
+            c.strokeStyle = '#cbd5e1'; c.lineWidth = 4.2; c.lineCap = 'round'; c.lineJoin = 'round';
+            c.beginPath(); c.moveTo(s * 4, 4); c.lineTo(jx, jy); c.lineTo(ex, ey); c.stroke();
+            // Articulated chrome elbow rivet + pink rubber grip pad tip!
+            c.fillStyle = '#00f3ff'; c.beginPath(); c.arc(jx, jy, 2.8, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#ff00a0'; c.beginPath(); c.arc(ex, ey, 3.4, 0, Math.PI * 2); c.fill();
         });
-        c.strokeStyle = '#94a3b8'; c.lineWidth = 4;
-        c.beginPath(); c.moveTo(0, 9); c.lineTo(0, 48); c.stroke();
+        // Center rear stabilizer prong
+        c.strokeStyle = '#94a3b8'; c.lineWidth = 2.8;
+        c.beginPath(); c.moveTo(0, 6); c.lineTo(0, 31); c.stroke();
         c.restore();
 
-        // Celebratory Confetti Particles & Floating Win Text
+        // 8. Celebratory Sparkle Particles & Floating Score/Win Banners
         for (const pt of this.particles) {
             c.globalAlpha = Math.max(0, pt.life);
             c.fillStyle = pt.col;
-            c.beginPath(); c.arc(pt.x, pt.y, pt.sz || 4, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(pt.x, pt.y, pt.sz || 3.5, 0, Math.PI * 2); c.fill();
         }
         c.globalAlpha = 1;
         for (const fl of this.floaters) {
             c.save();
             c.globalAlpha = clamp(fl.life, 0, 1);
-            c.font = 'bold 20px monospace'; c.textAlign = 'center';
-            c.strokeStyle = '#020612'; c.lineWidth = 5; c.strokeText(fl.text, fl.x, fl.y);
+            c.font = 'bold 12px monospace'; c.textAlign = 'center';
+            c.strokeStyle = '#020612'; c.lineWidth = 4; c.strokeText(fl.text, fl.x, fl.y);
             c.fillStyle = fl.col; c.fillText(fl.text, fl.x, fl.y);
             c.restore();
         }
 
-        // Front Glass Diagonal Gloss Reflections
+        // 9. Crisp Front Glass Diagonal Reflections!
         c.save();
-        c.fillStyle = 'rgba(255,255,255,0.032)';
-        c.beginPath(); c.moveTo(0, 58); c.lineTo(210, 58); c.lineTo(70, H); c.lineTo(0, H); c.closePath(); c.fill();
-        c.beginPath(); c.moveTo(260, 58); c.lineTo(304, 58); c.lineTo(164, H); c.lineTo(120, H); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(255,255,255,0.035)';
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(135, 0); c.lineTo(45, H); c.lineTo(0, H); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(165, 0); c.lineTo(192, 0); c.lineTo(102, H); c.lineTo(75, H); c.closePath(); c.fill();
         c.restore();
     },
 
@@ -2515,7 +2537,7 @@ const ClawGame = {
         this.lastTs = performance.now();
         const tick = (ts) => {
             const w = document.getElementById(this.id);
-            if (!w || w.classList.contains('hidden')) { this.raf = null; this.moveDir = 0; return; }
+            if (!w || w.classList.contains('hidden')) { this.raf = null; if (this._clearTouchInputs) this._clearTouchInputs(); return; }
             const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
             this.lastTs = ts;
             this.step(dt);
@@ -9263,7 +9285,7 @@ const ServerRackSOC = {
     drawChart() {
         if (!this.ctx) return;
         const x = this.ctx, W = this.cv.width, H = this.cv.height;
-        const padL = 36, padR = 76, topY = 22, scopeH = 136, botY = topY + scopeH;
+        const padL = 36, padR = 46, topY = 22, scopeH = 136, botY = topY + scopeH;
         const plotW = W - padL - padR;
         const fftTop = botY + 26, fftH = H - fftTop - 8;
 
@@ -9336,45 +9358,34 @@ const ServerRackSOC = {
             x.restore();
         };
 
-        // Trigger threshold horizontal cursor & clean non-overlapping left-side pill badge
+        // Trigger threshold horizontal cursor & glowing TRIG badge on right rail
         const trigY = yPct(this.scopeTrig);
         const triggered = cpuS[n - 1] >= this.scopeTrig;
         x.save();
         x.setLineDash([3, 4]);
-        x.strokeStyle = triggered ? 'rgba(255,46,99,0.78)' : 'rgba(250,204,21,0.52)';
+        x.strokeStyle = triggered ? 'rgba(255,46,99,0.78)' : 'rgba(250,204,21,0.45)';
         x.lineWidth = 1.2;
         x.beginPath(); x.moveTo(padL, trigY); x.lineTo(padL + plotW, trigY); x.stroke();
         x.restore();
-        const tBadgeY = Math.max(topY + 3, Math.min(botY - 15, trigY - 14));
-        x.fillStyle = 'rgba(4,10,24,0.88)';
-        x.fillRect(padL + 4, tBadgeY, 44, 12);
-        x.strokeStyle = triggered ? '#ff2e63' : '#facc15'; x.lineWidth = 1;
-        x.strokeRect(padL + 4, tBadgeY, 44, 12);
-        x.fillStyle = triggered ? '#ff4d6d' : '#facc15';
+        x.fillStyle = triggered ? '#ff2e63' : '#facc15';
+        x.beginPath(); x.moveTo(padL + plotW + 2, trigY); x.lineTo(padL + plotW + 9, trigY - 4); x.lineTo(padL + plotW + 9, trigY + 4); x.closePath(); x.fill();
         x.font = 'bold 8px monospace';
-        x.fillText('T:' + this.scopeTrig + '%', padL + 8, tBadgeY + 9);
-        // Tiny trigger tick arrow at plot edge (never touches right-gutter channel pills!)
-        x.beginPath(); x.moveTo(padL + plotW - 1, trigY); x.lineTo(padL + plotW + 5, trigY - 3.5); x.lineTo(padL + plotW + 5, trigY + 3.5); x.closePath(); x.fill();
+        x.fillText('T:' + this.scopeTrig + '%', padL + plotW + 10, trigY + 3);
 
-        // Clip all waveforms strictly inside the scope plot box so glow/cursors never bleed over text!
-        x.save();
-        x.beginPath();
-        x.rect(padL + 1, topY + 1, plotW - 2, scopeH - 2);
-        x.clip();
+        // Draw enabled oscilloscope channels + phosphor persistence ghost trace!
         if (this.scopeCh.pwr) strokeSpline(pwrS, '#39ff14', 1.6, 0, false, null);
         if (this.scopeCh.mem) strokeSpline(memS, '#a855f7', 1.8, 0, false, null);
         if (this.scopeCh.net) strokeSpline(netS, '#facc15', 2.0, 5, true, null);
         if (this.scopeCh.cpu) {
             if (this.scopePersist) strokeSpline(prevS, this.sel.col + '55', 1.8, 0, false, null);
             strokeSpline(cpuS, this.sel.col, 2.7, 11, false, '44');
-            // Glowing live CRT beam cursor head inset cleanly from right edge
-            const bx = Math.min(padL + plotW - 7, xAt(n - 1)), by = yPct(cpuS[n - 1]);
-            x.fillStyle = '#ffffff'; x.beginPath(); x.arc(bx, by, 3.4, 0, Math.PI * 2); x.fill();
-            x.strokeStyle = this.sel.col; x.lineWidth = 2; x.beginPath(); x.arc(bx, by, 6.2, 0, Math.PI * 2); x.stroke();
+            // Glowing live CRT beam cursor head
+            const bx = xAt(n - 1), by = yPct(cpuS[n - 1]);
+            x.fillStyle = '#ffffff'; x.beginPath(); x.arc(bx, by, 3.6, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = this.sel.col; x.lineWidth = 2; x.beginPath(); x.arc(bx, by, 7.2, 0, Math.PI * 2); x.stroke();
         }
-        x.restore();
 
-        // Dedicated non-overlapping right-gutter channel telemetry pill cards!
+        // Right-side channel current-value pills
         const rightVals = [
             ['CH1', Math.round(cpuS[n - 1]) + '%', this.sel.col, this.scopeCh.cpu],
             ['CH2', Math.round(memS[n - 1]) + '%', '#a855f7', this.scopeCh.mem],
@@ -9382,35 +9393,24 @@ const ServerRackSOC = {
             ['CH4', Math.round(pwrS[n - 1]) + '%', '#39ff14', this.scopeCh.pwr]
         ];
         rightVals.forEach(([tag, val, col, on], idx) => {
-            const ry = topY + 6 + idx * 32;
-            const rx = padL + plotW + 9;
-            const rw = padR - 13;
-            x.fillStyle = on ? 'rgba(6,16,32,0.92)' : 'rgba(10,14,24,0.6)';
-            x.fillRect(rx, ry, rw, 26);
-            x.strokeStyle = on ? col : '#1e293b'; x.lineWidth = 1;
-            x.strokeRect(rx, ry, rw, 26);
-            x.fillStyle = on ? col : '#475569';
+            const ry = topY + 14 + idx * 28;
+            x.fillStyle = on ? col : '#334155';
             x.font = 'bold 8px monospace';
-            x.fillText(tag, rx + 5, ry + 10);
-            x.fillStyle = on ? '#f8fafc' : '#475569';
-            x.font = 'bold 10px monospace';
-            x.fillText(val, rx + 5, ry + 22);
+            x.fillText(tag, padL + plotW + 6, ry);
+            x.fillStyle = on ? '#f8fafc' : '#334155';
+            x.fillText(val, padL + plotW + 6, ry + 10);
         });
 
-        // Scope border & evenly-spaced non-overlapping top status header
+        // Scope border & top status header
         x.strokeStyle = this.drillTicks > 0 ? '#ff2e63' : 'rgba(0,243,255,0.45)';
         x.lineWidth = 1.4; x.strokeRect(padL, topY, plotW, scopeH);
 
-        x.fillStyle = '#e2f6ff'; x.font = 'bold 9.5px monospace';
+        x.fillStyle = '#e2f6ff'; x.font = 'bold 10px monospace';
         x.fillText('DSO-4200 // ' + this.sel.name, 6, 14);
-        x.save();
-        x.textAlign = 'center';
         x.fillStyle = this.scopeHold ? '#ff2e63' : (this.drillTicks > 0 ? '#ff2e63' : '#39ff14');
-        x.fillText(this.scopeHold ? '■ TRIG HOLD' : (this.drillTicks > 0 ? '▲ DDoS SURGE!' : '● TRIG AUTO'), padL + plotW * 0.5, 14);
-        x.textAlign = 'right';
+        x.fillText(this.scopeHold ? '■ TRIG HOLD' : (this.drillTicks > 0 ? '▲ DDoS SURGE!' : '● TRIG AUTO'), 210, 14);
         const divTxt = this.scopeScale === 1 ? '50ms/div' : (this.scopeScale === 2 ? '20ms/div' : '10ms/div');
-        x.fillStyle = '#7df9ff'; x.fillText('TB: ' + divTxt + ' · 20GSa/s', W - 6, 14);
-        x.restore();
+        x.fillStyle = '#7df9ff'; x.fillText('TB: ' + divTxt + ' · 20GSa/s', W - 156, 14);
 
         // Live Digital Measurement Readout Strip between Scope & FFT!
         const minV = Math.round(Math.min.apply(null, cpuS));

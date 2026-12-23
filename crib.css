@@ -910,268 +910,6 @@ body.a3d-open #crib3d canvas{cursor:default;}
   transition:width .12s ease;
 }
 
-/* Full-Screen Edge-to-Edge Cyber UFO Claw 3000 (Pure CSS — zero uncompiled Tailwind layout deps!) */
-#win-claw:not(.hidden) {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100vw !important;
-    height: 100dvh !important;
-    max-width: 100vw !important;
-    max-height: 100dvh !important;
-    transform: none !important;
-    margin: 0 !important;
-    border-radius: 0 !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    z-index: 95 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
-    background:
-        radial-gradient(circle at 50% 42%, rgba(28, 12, 58, 0.78) 0%, rgba(5, 3, 14, 0.94) 100%),
-        url('images/space-void.jpg?v=87a27dac3093') center / cover no-repeat,
-        #05020c !important;
-}
-#win-claw .y2k-titlebar {
-    flex: 0 0 auto !important;
-    cursor: default !important;
-    padding: 5px 12px !important;
-    min-height: 34px !important;
-}
-#win-claw > :last-child {
-    flex: 1 1 0% !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: hidden !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 6px !important;
-    padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
-}
-#win-claw .claw-stage {
-    position: relative;
-    flex: 1 1 0%;
-    min-height: 0;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-}
-#win-claw .claw-canvas {
-    display: block;
-    width: auto !important;
-    height: 100% !important;
-    max-width: 100% !important;
-    max-height: 100% !important;
-    aspect-ratio: 960 / 540;
-    border-radius: 10px;
-    border: 2px solid rgba(0, 243, 255, 0.85);
-    box-shadow: 0 0 28px rgba(0, 243, 255, 0.30), 0 0 60px rgba(255, 0, 160, 0.14);
-    touch-action: none;
-    cursor: ew-resize;
-    background: #060312;
-}
-@media (max-aspect-ratio: 16/9) {
-    #win-claw .claw-canvas {
-        width: 100% !important;
-        height: auto !important;
-    }
-}
-#win-claw .claw-rail {
-    flex: 0 0 auto;
-    width: 100%;
-    max-width: 1240px;
-    margin: 0 auto;
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 7px 12px;
-    border-radius: 12px;
-    border: 2px solid rgba(0, 243, 255, 0.45);
-    background: linear-gradient(180deg, rgba(15, 22, 46, 0.94) 0%, rgba(6, 9, 22, 0.96) 100%);
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    overflow: hidden;
-}
-#win-claw .claw-group {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    flex: 0 0 auto;
-}
-#win-claw .claw-joy-base {
-    position: relative;
-    width: 40px;
-    height: 40px;
-    border-radius: 9999px;
-    background: radial-gradient(circle at 35% 30%, #1e293b, #050811);
-    border: 2px solid #475569;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-}
-#win-claw .claw-joy-stick {
-    position: relative;
-    width: 7px;
-    height: 22px;
-    border-radius: 9999px;
-    background: linear-gradient(90deg, #94a3b8, #f8fafc, #64748b);
-    transform-origin: bottom center;
-    transition: transform 0.07s ease-out;
-    top: -5px;
-}
-#win-claw .claw-joy-ball {
-    position: absolute;
-    top: -10px;
-    left: -6px;
-    width: 19px;
-    height: 19px;
-    border-radius: 9999px;
-    background: radial-gradient(circle at 32% 30%, #ff9ce0, #ff00a0 55%, #7a004d 100%);
-    border: 1px solid rgba(255, 210, 240, 0.8);
-    box-shadow: 0 0 12px rgba(255, 0, 160, 0.85);
-}
-#win-claw .claw-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    height: 42px;
-    padding: 0 14px;
-    border-radius: 9px;
-    font-family: 'Silkscreen', monospace;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: none;
-    white-space: nowrap;
-    transition: transform 0.06s ease, filter 0.08s ease, background 0.08s ease;
-}
-#win-claw .claw-btn:hover { filter: brightness(1.18); }
-#win-claw .claw-btn:active { transform: translateY(2px) scale(0.97); }
-#win-claw .claw-btn-move {
-    min-width: 52px;
-    border: 2px solid #00f3ff;
-    background: linear-gradient(180deg, #0b2c44 0%, #061524 100%);
-    color: #9df9ff;
-    box-shadow: 0 3px 0 #030b14, 0 0 10px rgba(0, 243, 255, 0.25);
-}
-#win-claw .claw-btn-drop {
-    min-width: 190px;
-    padding: 0 24px;
-    font-size: 12px;
-    letter-spacing: 0.6px;
-    border: 2px solid #ff7ad8;
-    color: #fff;
-    background: linear-gradient(180deg, #ff17ab 0%, #9b0062 100%);
-    box-shadow: 0 4px 0 #3a0024, 0 0 20px rgba(255, 0, 160, 0.62);
-}
-#win-claw .claw-btn-util {
-    height: 36px;
-    padding: 0 10px;
-    font-size: 9px;
-    border: 1.5px solid #39ff14;
-    background: rgba(8, 28, 16, 0.9);
-    color: #9eff8a;
-}
-#win-claw .claw-btn-gold {
-    border-color: #facc15;
-    background: rgba(36, 26, 4, 0.9);
-    color: #fde047;
-}
-#win-claw .claw-btn-case {
-    border-color: #00f3ff;
-    background: rgba(6, 24, 38, 0.9);
-    color: #7df9ff;
-}
-#win-claw .claw-pips {
-    display: grid;
-    grid-template-columns: repeat(12, 26px);
-    gap: 4px;
-    align-items: center;
-}
-#win-claw .claw-pip {
-    position: relative;
-    width: 26px;
-    height: 26px;
-    border-radius: 6px;
-    border: 1.5px solid #1e293b;
-    background: #050914;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    line-height: 1;
-    cursor: pointer;
-    opacity: 0.42;
-    filter: grayscale(1);
-    transition: transform 0.1s ease, opacity 0.15s ease;
-}
-#win-claw .claw-pip:hover { transform: scale(1.16); opacity: 1; }
-#win-claw .claw-pip.won {
-    opacity: 1;
-    filter: none;
-    background: linear-gradient(135deg, #0e2440 0%, #050b18 100%);
-}
-#win-claw .claw-pip-qty {
-    position: absolute;
-    right: -3px;
-    bottom: -4px;
-    font-family: monospace;
-    font-size: 8px;
-    font-weight: 700;
-    padding: 0 2px;
-    border-radius: 3px;
-    background: #040812;
-    line-height: 1.1;
-}
-#win-claw .claw-drawer {
-    position: absolute;
-    inset: 14px;
-    margin: auto;
-    max-width: 760px;
-    max-height: calc(100% - 28px);
-    border-radius: 12px;
-    border: 2px solid #00f3ff;
-    background: rgba(5, 9, 22, 0.96);
-    box-shadow: 0 0 40px rgba(0, 243, 255, 0.35);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    z-index: 20;
-    padding: 12px;
-    gap: 10px;
-}
-#win-claw .claw-drawer.hidden { display: none !important; }
-#win-claw .claw-drawer-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
-    gap: 8px;
-    overflow-y: auto;
-}
-@media (max-width: 960px) {
-    #win-claw .claw-rail {
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 6px;
-        padding: 6px 8px;
-    }
-    #win-claw .claw-btn-drop { min-width: 140px; padding: 0 16px; height: 40px; }
-    #win-claw .claw-btn-move { height: 40px; min-width: 48px; }
-    #win-claw .claw-pips { grid-template-columns: repeat(6, 26px); }
-}
-@media (max-width: 520px) {
-    #win-claw .claw-joy-base { display: none; }
-    #win-claw .claw-pips { grid-template-columns: repeat(12, 22px); gap: 3px; }
-    #win-claw .claw-pip { width: 22px; height: 22px; font-size: 12px; }
-    #win-claw .claw-btn-drop { min-width: 126px; font-size: 10.5px; }
-}
-
 /* Pro Pinball Camera Angle Strip, Zoom Controls & Live Animated DMD Overlay */
 #attract3d .a3-pb-cambar,
 #attract3d .a3-pb-dmd-pip{display:none;}
@@ -4160,4 +3898,369 @@ body.a3d-open #crib3d canvas{cursor:default;}
     min-height: 34px;
     font-size: 7px;
   }
+}
+
+
+/* ============================================================
+   DEDICATED GAME UIs: POOL, TWIN-HOOP, DARTS, FOOSBALL & CYBER RACER
+   ============================================================ */
+
+/* Hide default generic attraction HUD/pad when Pool, Hoops, or Darts is open */
+#attract3d .a3-game-top,
+#attract3d .a3-top-pool,
+#attract3d .a3-top-hoops,
+#attract3d .a3-top-darts,
+#attract3d .a3-pool-deck,
+#attract3d .a3-hoops-deck,
+#attract3d .a3-darts-deck,
+#attract3d .a3-pick-card,
+#attract3d .a3-top-flash{display:none;}
+
+#attract3d.a3-pool .a3-hud,
+#attract3d.a3-hoops .a3-hud,
+#attract3d.a3-darts .a3-hud,
+#attract3d.a3-pool .a3-hint,
+#attract3d.a3-hoops .a3-hint,
+#attract3d.a3-darts .a3-hint,
+#attract3d.a3-pool .a3-pad,
+#attract3d.a3-hoops .a3-pad,
+#attract3d.a3-darts .a3-pad{display:none!important;}
+
+#attract3d.a3-pool .a3-foot,
+#attract3d.a3-hoops .a3-foot,
+#attract3d.a3-darts .a3-foot{
+  padding:8px 10px;
+  background:linear-gradient(180deg,#081020 0%,#050914 100%);
+  border-top:2px solid #233f63;
+}
+
+#attract3d.a3-pool .a3-game-top,
+#attract3d.a3-hoops .a3-game-top,
+#attract3d.a3-darts .a3-game-top{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  position:absolute;
+  top:8px;left:8px;right:8px;
+  z-index:6;
+  pointer-events:none;
+}
+
+/* Shared Flash Banner & Interactive Difficulty Picker Card */
+#attract3d .a3-top-flash.on{
+  display:inline-block;
+  padding:4px 12px;
+  border-radius:99px;
+  background:rgba(6,12,26,.88);
+  border:1px solid #ffe14d;
+  color:#ffe14d;
+  font-family:'Silkscreen',monospace;
+  font-size:12px;
+  letter-spacing:.8px;
+  text-shadow:0 0 10px rgba(255,225,77,.65);
+  box-shadow:0 4px 16px rgba(0,0,0,.55);
+}
+
+#attract3d .a3-pick-card.on{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  margin-top:10px;
+  width:min(440px,92%);
+  padding:14px 16px;
+  border-radius:12px;
+  border:2px solid #00f3ff;
+  background:rgba(5,10,22,.92);
+  backdrop-filter:blur(6px);
+  box-shadow:0 12px 32px rgba(0,0,0,.72),0 0 24px rgba(0,243,255,.28);
+  pointer-events:auto;
+  text-align:center;
+}
+#attract3d .a3-pick-head{font-family:'Silkscreen',monospace;font-size:11px;color:#00f3ff;letter-spacing:1.2px;}
+#attract3d .a3-pick-opts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;}
+#attract3d .a3-pick-opt{
+  flex:1;min-width:96px;
+  padding:7px 10px;border-radius:7px;
+  border:1px solid #334155;background:#0a1426;color:#94a3b8;
+  font-family:'Silkscreen',monospace;font-size:10px;cursor:pointer;
+  transition:all .12s ease;
+}
+#attract3d .a3-pick-opt:hover{border-color:#00f3ff;color:#fff;}
+#attract3d .a3-pick-opt.active{
+  border-color:#39ff14;background:#092616;color:#b4ff5a;
+  box-shadow:0 0 14px rgba(57,255,20,.4);
+}
+#attract3d .a3-pick-blurb{font-size:11px;color:#e2f6ff;line-height:1.35;}
+#attract3d .a3-pick-rules{font-size:10px;color:#94a3b8;line-height:1.35;}
+#attract3d .a3-pick-go{
+  width:100%;padding:9px 14px;border-radius:8px;
+  border:2px solid #39ff14;background:linear-gradient(180deg,#16a34a 0%,#0f5132 100%);
+  color:#fff;font-family:'Silkscreen',monospace;font-size:11px;font-weight:700;cursor:pointer;
+  box-shadow:0 0 16px rgba(57,255,20,.45);
+}
+#attract3d .a3-pick-go:hover{filter:brightness(1.15);}
+
+/* ---- 1. POOL TABLE TOP RACK HUD & CONTROL DECK ---- */
+#attract3d.a3-pool .a3-top-pool{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;padding:6px 10px;border-radius:10px;
+  background:rgba(5,12,24,.84);border:1px solid rgba(57,255,20,.45);
+  backdrop-filter:blur(4px);
+}
+#attract3d .a3-top-pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+#attract3d .a3-pill{
+  display:flex;flex-direction:column;align-items:center;padding:3px 8px;border-radius:6px;
+  background:#091426;border:1px solid #1e3a5f;min-width:56px;
+}
+#attract3d .a3-pill small{font-family:'Silkscreen',monospace;font-size:7px;color:#8ab4d4;}
+#attract3d .a3-pill b{font-family:'Silkscreen',monospace;font-size:12px;color:#fff;}
+#attract3d .a3-pill-cyan b{color:#7df9ff;}
+#attract3d .a3-pill-gold b{color:#ffe14d;}
+#attract3d .a3-pill-lime b{color:#39ff14;}
+#attract3d .a3-pill-pink b{color:#ff5fa2;}
+
+#attract3d .a3-pool-rack{display:flex;align-items:center;gap:4px;}
+#attract3d .a3-ball{
+  width:24px;height:24px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-family:ui-monospace,monospace;font-size:11px;font-weight:900;
+  color:#090c14;border:2px solid rgba(255,255,255,.55);
+  box-shadow:inset -3px -3px 5px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.5);
+  transition:opacity .2s ease, transform .2s ease;
+}
+#attract3d .a3-ball.b1{background:#facc15;}
+#attract3d .a3-ball.b2{background:#2563eb;color:#fff;}
+#attract3d .a3-ball.b3{background:#ef4444;color:#fff;}
+#attract3d .a3-ball.b4{background:#9333ea;color:#fff;}
+#attract3d .a3-ball.b5{background:#f97316;color:#fff;}
+#attract3d .a3-ball.b6{background:#16a34a;color:#fff;}
+#attract3d .a3-ball.b7{background:#991b1b;color:#fff;}
+#attract3d .a3-ball.b8{background:#111827;color:#fff;border-color:#ffe14d;}
+#attract3d .a3-ball.potted{opacity:.20;filter:grayscale(1);transform:scale(.82);}
+#attract3d .a3-ball.ready{box-shadow:0 0 14px #ffe14d,0 0 6px #fff;transform:scale(1.12);}
+
+#attract3d.a3-pool .a3-pool-deck{
+  display:grid;grid-template-columns:1.35fr 1.65fr 118px;gap:8px;width:100%;align-items:stretch;
+}
+#attract3d .a3-pool-aim{display:grid;grid-template-columns:1fr 1fr .75fr .75fr;gap:5px;}
+#attract3d .a3-pbtn-c{border-color:#00f3ff;color:#cffafe;}
+#attract3d .a3p-hand-btn{opacity:.48;}
+#attract3d .a3p-hand-btn.lit{opacity:1;border-color:#39ff14;color:#b4ff5a;box-shadow:0 0 10px rgba(57,255,20,.4);}
+#attract3d .a3-pbtn-strike{
+  flex-direction:column;gap:5px;border-color:#39ff14;
+  background:linear-gradient(180deg,#11381b 0%,#071c0d 100%);
+  color:#dcffcf;box-shadow:0 3px 0 #041006,0 0 14px rgba(57,255,20,.28);
+}
+#attract3d .a3-meter-bar{
+  position:relative;display:block;width:100%;height:10px;border-radius:99px;
+  background:#040a14;border:1px solid rgba(255,255,255,.26);overflow:hidden;
+}
+#attract3d .a3-meter-bar i{
+  display:block;height:100%;width:0%;
+  background:linear-gradient(90deg,#00f3ff 0%,#39ff14 60%,#facc15 82%,#ff2e63 100%);
+  transition:width .04s linear;
+}
+#attract3d .a3-meter-sm{height:8px;}
+
+/* ---- 2. TWIN-HOOP JUMBOTRON HUD & CONTROL DECK ---- */
+#attract3d.a3-hoops .a3-top-hoops{
+  display:flex;flex-direction:column;gap:5px;width:min(680px,100%);
+  padding:6px 10px;border-radius:10px;
+  background:rgba(12,6,22,.86);border:2px solid rgba(255,107,0,.65);
+  box-shadow:0 0 20px rgba(255,107,0,.25);
+  backdrop-filter:blur(4px);
+}
+#attract3d .a3-hp-jumb{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;}
+#attract3d .a3-hp-cell{
+  display:flex;flex-direction:column;align-items:center;padding:3px 4px;border-radius:6px;
+  background:#090d1b;border:1px solid #26354d;
+}
+#attract3d .a3-hp-cell small{font-family:'Silkscreen',monospace;font-size:7px;color:#94a3b8;}
+#attract3d .a3-hp-cell b{font-family:'Silkscreen',monospace;font-size:12px;color:#fff;}
+#attract3d .a3-hp-clk b{color:#39ff14;font-size:14px;}
+#attract3d .a3-hp-clk.low{border-color:#ff2e63;background:#290814;}
+#attract3d .a3-hp-clk.low b{color:#ff4d6d;}
+#attract3d .a3-hp-ring b{color:#ffe14d;font-size:10px;}
+#attract3d .a3-hp-goal{display:flex;align-items:center;gap:8px;}
+#attract3d .a3h-need-lbl{font-family:'Silkscreen',monospace;font-size:8px;color:#ffe14d;white-space:nowrap;}
+#attract3d .a3-hp-track{flex:1;height:8px;border-radius:99px;background:#050914;border:1px solid #334155;overflow:hidden;}
+#attract3d .a3h-need-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#ff6b00,#facc15,#39ff14);transition:width .16s ease;}
+
+#attract3d.a3-hoops .a3-hoops-deck{
+  display:grid;grid-template-columns:1.25fr 1.55fr;gap:8px;width:100%;align-items:stretch;
+}
+#attract3d .a3-hoops-aim{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:5px;}
+#attract3d .a3-hoops-arc{display:flex;flex-direction:column;gap:4px;}
+#attract3d .a3-pbtn-shoot{
+  flex-direction:column;gap:5px;border-color:#ff6b00;
+  background:linear-gradient(180deg,#4a1b06 0%,#220c03 100%);
+  color:#ffedd5;box-shadow:0 3px 0 #160702,0 0 16px rgba(255,107,0,.35);
+}
+#attract3d .a3-sweet-zone{
+  position:absolute;top:0;bottom:0;left:54%;width:24%;
+  border-left:2px solid #ffe14d;border-right:2px solid #ffe14d;background:rgba(255,225,77,.22);pointer-events:none;
+}
+
+/* ---- 3. DARTS 301 OCHE SCOREBOARD & CONTROL DECK ---- */
+#attract3d.a3-darts .a3-top-darts{
+  display:block;width:min(560px,100%);padding:6px 10px;border-radius:10px;
+  background:rgba(6,12,24,.88);border:2px solid rgba(250,204,21,.65);
+  box-shadow:0 0 18px rgba(250,204,21,.22);backdrop-filter:blur(4px);
+}
+#attract3d .a3-dt-main{display:flex;align-items:center;gap:12px;}
+#attract3d .a3-dt-rem{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:96px;padding:4px 10px;border-radius:8px;
+  background:#110a04;border:2px solid #ffe14d;
+}
+#attract3d .a3-dt-rem small{font-family:'Silkscreen',monospace;font-size:7px;color:#facc15;}
+#attract3d .a3-dt-rem b{font-family:'Silkscreen',monospace;font-size:24px;color:#fff;text-shadow:0 0 10px rgba(250,204,21,.65);line-height:1.1;}
+#attract3d .a3-dt-mid{flex:1;display:flex;flex-direction:column;gap:4px;}
+#attract3d .a3-dt-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+#attract3d .a3-dt-tag{font-family:'Silkscreen',monospace;font-size:9px;color:#94a3b8;}
+#attract3d .a3-dt-tag b{color:#7df9ff;}
+#attract3d .a3-dt-flights{display:flex;gap:5px;font-size:14px;}
+#attract3d .a3-dt-flights i{font-style:normal;transition:opacity .15s ease,transform .15s ease;}
+#attract3d .a3-dt-flights i.spent{opacity:.20;filter:grayscale(1);transform:scale(.8);}
+
+#attract3d.a3-darts .a3-darts-deck{
+  display:grid;grid-template-columns:138px 1.2fr 1.1fr;gap:8px;width:100%;align-items:stretch;
+}
+#attract3d .a3-darts-aim{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:4px;}
+#attract3d .a3d-u{grid-column:2;grid-row:1;}
+#attract3d .a3d-l{grid-column:1;grid-row:2;}
+#attract3d .a3d-d{grid-column:2;grid-row:2;}
+#attract3d .a3d-r{grid-column:3;grid-row:2;}
+#attract3d .a3-darts-meters{
+  display:flex;flex-direction:column;justify-content:center;gap:4px;
+  padding:6px 10px;border-radius:8px;background:#071022;border:1px solid #263f63;
+}
+#attract3d .a3-dt-m-row{display:flex;justify-content:space-between;font-family:'Silkscreen',monospace;font-size:8px;color:#94a3b8;}
+#attract3d .a3-dt-m-row b{color:#39ff14;}
+#attract3d .a3-sweet-dart{
+  position:absolute;top:0;bottom:0;left:46%;width:22%;
+  border-left:2px solid #ffe14d;border-right:2px solid #ffe14d;background:rgba(255,225,77,.25);pointer-events:none;
+}
+#attract3d .a3-pbtn-throw{
+  border-color:#ff00a0;background:linear-gradient(180deg,#470c38 0%,#1f061a 100%);
+  color:#ffd6f0;box-shadow:0 3px 0 #140310,0 0 16px rgba(255,0,160,.35);
+}
+
+/* ---- 4. FOOSBALL TABLE & 5. CYBER RACER (COCKPIT) CUSTOM ARCADE UI ---- */
+#cyber-arcade .ca-foos-bar,
+#cyber-arcade .ca-racer-bar,
+#cyber-arcade .ca-foos-deck,
+#cyber-arcade .ca-racer-deck{display:none;}
+
+#cyber-arcade.ca-mode-foos .ca-pad,
+#cyber-arcade.ca-mode-racer .ca-pad{display:none!important;}
+
+/* Foosball Scoreboard & Rod Selector Header */
+#cyber-arcade.ca-mode-foos .ca-foos-bar{
+  display:grid;grid-template-columns:86px 1fr 86px;gap:8px;align-items:center;
+  padding:6px 10px;border-radius:8px;
+  background:linear-gradient(180deg,#081529 0%,#050b18 100%);
+  border:2px solid #00f3ff;box-shadow:0 0 16px rgba(0,243,255,.22);
+}
+#cyber-arcade .ca-fb-side{
+  display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px;border-radius:6px;
+  font-family:'Silkscreen',monospace;
+}
+#cyber-arcade .ca-fb-you{background:#062336;border:1px solid #00f3ff;color:#7df9ff;}
+#cyber-arcade .ca-fb-cpu{background:#2d0920;border:1px solid #ff00a0;color:#ff85d0;}
+#cyber-arcade .ca-fb-side span{font-size:8px;}
+#cyber-arcade .ca-fb-side b{font-size:18px;color:#fff;}
+#cyber-arcade .ca-fb-mid{display:flex;flex-direction:column;align-items:center;gap:4px;}
+#cyber-arcade .ca-fb-title{font-family:'Silkscreen',monospace;font-size:8px;color:#ffe14d;letter-spacing:.6px;}
+#cyber-arcade .ca-fb-rods{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;}
+#cyber-arcade .caf-rod{
+  padding:3px 5px;border-radius:5px;border:1px solid #2a4365;background:#0a1528;color:#94a3b8;
+  font-family:'Silkscreen',monospace;font-size:8px;cursor:pointer;transition:all .1s ease;
+}
+#cyber-arcade .caf-rod.active{
+  border-color:#00f3ff;background:#00f3ff;color:#031018;font-weight:700;box-shadow:0 0 10px rgba(0,243,255,.65);
+}
+
+#cyber-arcade.ca-mode-foos .ca-foos-deck{
+  display:grid;grid-template-columns:1fr 1fr 1.15fr 66px;gap:6px;align-items:stretch;
+  padding:8px;border-radius:8px;background:#071122;border:2px solid #26486e;
+}
+#cyber-arcade .ca-fd-slide,
+#cyber-arcade .ca-fd-rods,
+#cyber-arcade .ca-fd-sys{display:flex;flex-direction:column;gap:4px;}
+#cyber-arcade .ca-fbtn,
+#cyber-arcade .ca-rbtn{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:4px;
+  padding:7px 8px;border-radius:7px;border:2px solid #2b4c72;
+  background:linear-gradient(180deg,#122440 0%,#091326 100%);
+  color:#e2f6ff;font-family:'Silkscreen',monospace;font-size:9px;font-weight:700;cursor:pointer;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+#cyber-arcade .ca-fbtn kbd,
+#cyber-arcade .ca-rbtn kbd{
+  font-family:ui-monospace,monospace;font-size:8px;padding:1px 4px;border-radius:4px;
+  background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.2);color:#9fc4dd;
+}
+#cyber-arcade .ca-fbtn.active,
+#cyber-arcade .ca-rbtn.active{transform:scale(.97);filter:brightness(1.25);}
+#cyber-arcade .ca-fbtn-cy{border-color:#00f3ff;color:#aef7ff;}
+#cyber-arcade .ca-fbtn-kick{
+  border-color:#39ff14;background:linear-gradient(180deg,#166534 0%,#0a2e18 100%);
+  color:#eaffdc;font-size:11px;box-shadow:0 0 16px rgba(57,255,20,.32);
+}
+#cyber-arcade .ca-fbtn-sm,
+#cyber-arcade .ca-rbtn-sm{padding:5px;font-size:9px;}
+
+/* Cyber Racer Cockpit Live Telemetry Header & Pedal/Steer Deck */
+#cyber-arcade.ca-mode-racer .ca-racer-bar{
+  display:grid;grid-template-columns:1.1fr .8fr .75fr .85fr 1.2fr 1.2fr;gap:6px;
+  padding:6px 8px;border-radius:8px;
+  background:linear-gradient(180deg,#160624 0%,#070c1a 100%);
+  border:2px solid #ff00a0;box-shadow:0 0 18px rgba(255,0,160,.28);
+}
+#cyber-arcade .ca-rc-cell{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:3px 5px;border-radius:6px;background:#081122;border:1px solid #263854;
+}
+#cyber-arcade .ca-rc-cell small{font-family:'Silkscreen',monospace;font-size:7px;color:#94a3b8;}
+#cyber-arcade .ca-rc-cell b{font-family:'Silkscreen',monospace;font-size:13px;color:#7df9ff;line-height:1;}
+#cyber-arcade .ca-rc-cell em{font-style:normal;font-family:ui-monospace,monospace;font-size:7px;color:#64748b;}
+#cyber-arcade .ca-rc-lap b{color:#ffe14d;}
+#cyber-arcade .ca-rc-pos b{color:#ff5fa2;}
+#cyber-arcade .ca-rc-pass b{color:#39ff14;}
+#cyber-arcade .car-bar{display:block;width:100%;height:8px;border-radius:99px;background:#030710;border:1px solid #334155;overflow:hidden;}
+#cyber-arcade .car-dmg{display:block;height:100%;width:100%;background:#39ff14;transition:width .1s linear;}
+#cyber-arcade .car-nitro{display:block;height:100%;width:0%;background:linear-gradient(90deg,#00f3ff,#ff00a0,#ffe14d);transition:width .08s linear;}
+
+#cyber-arcade.ca-mode-racer .ca-racer-deck{
+  display:grid;grid-template-columns:1.35fr 1.35fr 84px;gap:6px;align-items:stretch;
+  padding:8px;border-radius:8px;background:#0a0818;border:2px solid #ff00a0;
+}
+#cyber-arcade .ca-rd-steer,
+#cyber-arcade .ca-rd-pedals{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+#cyber-arcade .ca-rd-sys{display:flex;flex-direction:column;gap:4px;}
+#cyber-arcade .ca-rbtn-st{border-color:#00f3ff;color:#cffafe;min-height:48px;}
+#cyber-arcade .ca-rbtn-brk{border-color:#ff2e63;background:linear-gradient(180deg,#4a0d1f 0%,#21060e 100%);color:#ffc2d1;min-height:48px;}
+#cyber-arcade .ca-rbtn-gas{border-color:#39ff14;background:linear-gradient(180deg,#11421d 0%,#071f0d 100%);color:#dcffcf;min-height:48px;}
+
+/* Mobile Responsive Refinements for Pool, Hoops, Darts, Foosball & Cyber Racer */
+@media (max-width: 768px){
+  #attract3d.a3-pool .a3-kbd,
+  #attract3d.a3-hoops .a3-kbd,
+  #attract3d.a3-darts .a3-kbd,
+  #cyber-arcade .ca-fbtn kbd,
+  #cyber-arcade .ca-rbtn kbd{display:none;}
+  #attract3d.a3-pool .a3-pool-deck{grid-template-columns:1fr;gap:5px;}
+  #attract3d.a3-hoops .a3-hp-jumb{grid-template-columns:repeat(3,1fr);}
+  #attract3d.a3-hoops .a3-hoops-deck{grid-template-columns:1fr;gap:5px;}
+  #attract3d.a3-darts .a3-darts-deck{grid-template-columns:110px 1fr;gap:5px;}
+  #attract3d.a3-darts .a3-pbtn-throw{grid-column:1 / -1;min-height:44px;}
+  #cyber-arcade.ca-mode-foos .ca-foos-bar{grid-template-columns:64px 1fr 64px;gap:5px;padding:5px;}
+  #cyber-arcade.ca-mode-foos .ca-foos-deck{grid-template-columns:1fr 1fr 1fr;gap:5px;padding:6px;}
+  #cyber-arcade.ca-mode-foos .ca-fd-sys{display:none;}
+  #cyber-arcade.ca-mode-racer .ca-racer-bar{grid-template-columns:repeat(3,1fr);gap:4px;padding:5px;}
+  #cyber-arcade.ca-mode-racer .ca-racer-deck{grid-template-columns:1fr 1fr;gap:5px;padding:6px;}
+  #cyber-arcade.ca-mode-racer .ca-rd-sys{display:none;}
 }

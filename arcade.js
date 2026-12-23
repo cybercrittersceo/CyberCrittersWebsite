@@ -3060,6 +3060,27 @@ const Shell = {
                 '<button class="ca-ab ca-x" data-a="close">✕</button>' +
               '</div>' +
             '</div>' +
+            '<div class="ca-foos-bar">' +
+              '<div class="ca-fb-side ca-fb-you"><span>YOU</span><b class="caf-you">0</b></div>' +
+              '<div class="ca-fb-mid">' +
+                '<div class="ca-fb-title">⚽ 11-A-SIDE FOOSBALL · FIRST TO 5</div>' +
+                '<div class="ca-fb-rods">' +
+                  '<button type="button" class="caf-rod" data-rod="0">GK×1</button>' +
+                  '<button type="button" class="caf-rod" data-rod="1">DEF×2</button>' +
+                  '<button type="button" class="caf-rod" data-rod="2">MID×5</button>' +
+                  '<button type="button" class="caf-rod" data-rod="3">ATT×3</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ca-fb-side ca-fb-cpu"><b class="caf-cpu">0</b><span>CPU</span></div>' +
+            '</div>' +
+            '<div class="ca-racer-bar">' +
+              '<div class="ca-rc-cell"><small>SPEED</small><b class="car-spd">000</b><em>MPH</em></div>' +
+              '<div class="ca-rc-cell ca-rc-lap"><small>LAP</small><b class="car-lap">1/3</b></div>' +
+              '<div class="ca-rc-cell ca-rc-pos"><small>POS</small><b class="car-pos">P8</b></div>' +
+              '<div class="ca-rc-cell ca-rc-pass"><small>PASSES</small><b class="car-pass">0</b></div>' +
+              '<div class="ca-rc-cell ca-rc-shld"><small>SHIELD</small><span class="car-bar"><i class="car-dmg"></i></span></div>' +
+              '<div class="ca-rc-cell ca-rc-bst"><small>NITRO</small><span class="car-bar"><i class="car-nitro"></i></span></div>' +
+            '</div>' +
             '<div class="ca-screen"><canvas width="' + W + '" height="' + H + '"></canvas>' +
               '<div class="ca-scan"></div></div>' +
             '<div class="ca-pad">' +
@@ -3073,6 +3094,35 @@ const Shell = {
                 '<button data-k="start">START</button>' +
                 '<button data-k="pause">⏸</button>' +
                 '<button data-k="back">BACK</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ca-foos-deck" role="group" aria-label="Foosball controls">' +
+              '<div class="ca-fd-slide">' +
+                '<button type="button" class="ca-fbtn ca-fbtn-cy" data-k="up">▲ SLIDE UP <kbd>↑/W</kbd></button>' +
+                '<button type="button" class="ca-fbtn ca-fbtn-cy" data-k="down">▼ SLIDE DN <kbd>↓/S</kbd></button>' +
+              '</div>' +
+              '<div class="ca-fd-rods">' +
+                '<button type="button" class="ca-fbtn" data-k="left">◀ PREV ROD <kbd>←</kbd></button>' +
+                '<button type="button" class="ca-fbtn" data-k="right">NEXT ROD ▶ <kbd>→</kbd></button>' +
+              '</div>' +
+              '<button type="button" class="ca-fbtn ca-fbtn-kick" data-k="fire">⚡ KICK / SHOOT <kbd>SPACE</kbd></button>' +
+              '<div class="ca-fd-sys">' +
+                '<button type="button" class="ca-fbtn ca-fbtn-sm" data-k="pause">⏸</button>' +
+                '<button type="button" class="ca-fbtn ca-fbtn-sm" data-k="start">↻</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ca-racer-deck" role="group" aria-label="Cyber Racer Cockpit controls">' +
+              '<div class="ca-rd-steer">' +
+                '<button type="button" class="ca-rbtn ca-rbtn-st" data-k="left">◀ STEER L <kbd>←/A</kbd></button>' +
+                '<button type="button" class="ca-rbtn ca-rbtn-st" data-k="right">STEER R ▶ <kbd>→/D</kbd></button>' +
+              '</div>' +
+              '<div class="ca-rd-pedals">' +
+                '<button type="button" class="ca-rbtn ca-rbtn-brk" data-k="down">🛑 BRAKE <kbd>↓/S</kbd></button>' +
+                '<button type="button" class="ca-rbtn ca-rbtn-gas" data-k="up">🔥 THROTTLE <kbd>↑/W</kbd></button>' +
+              '</div>' +
+              '<div class="ca-rd-sys">' +
+                '<button type="button" class="ca-rbtn ca-rbtn-sm" data-k="pause">⏸</button>' +
+                '<button type="button" class="ca-rbtn ca-rbtn-sm" data-k="start">START</button>' +
               '</div>' +
             '</div>' +
           '</div>';
@@ -3096,15 +3146,36 @@ const Shell = {
             el.value = Math.round(Audio.cfg[k] * 100);
             el.addEventListener('input', () => { Audio.cfg[k] = el.value / 100; Audio.applyVolumes(); Store.save(); });
         });
-        // virtual pad - pointer events so it works for mouse and touch
+        // virtual pad & custom Foosball/Racer control decks - multi-touch safe pointer events
         r.querySelectorAll('[data-k]').forEach(btn => {
             const k = btn.getAttribute('data-k');
-            const dn = (e) => { e.preventDefault(); Audio.resume(); Input.setVirtual(k, true); };
-            const up = (e) => { e.preventDefault(); Input.setVirtual(k, false); };
+            const dn = (e) => {
+                e.preventDefault(); Audio.resume();
+                btn.classList.add('active');
+                Input.setVirtual(k, true);
+                try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+            };
+            const up = (e) => {
+                e.preventDefault();
+                btn.classList.remove('active');
+                Input.setVirtual(k, false);
+                try { btn.releasePointerCapture(e.pointerId); } catch (_) {}
+            };
             btn.addEventListener('pointerdown', dn);
             btn.addEventListener('pointerup', up);
-            btn.addEventListener('pointerleave', up);
             btn.addEventListener('pointercancel', up);
+        });
+        // Direct rod-select pills in Foosball scoreboard (tap GK / DEF / MID / ATT immediately!)
+        r.querySelectorAll('[data-rod]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault(); Audio.resume();
+                const idx = Number(btn.getAttribute('data-rod'));
+                if (this.gameId === 'foos' && this.game && this.game.playerRods && this.game.playerRods[idx]) {
+                    this.game.selected = this.game.playerRods[idx].index;
+                    this.game.manualT = 3.2;
+                    Audio.sfx('blip');
+                }
+            });
         });
         // Touchscreen virtual thumb-joystick (drag thumb anywhere inside the circular arena)
         const joy = r.querySelector('.ca-joy');
@@ -3214,12 +3285,24 @@ const Shell = {
         this.gameId = id;
         this.game = new def.cls(def.levels ? this.diff : undefined);
         this.state = 'PLAYING';
+        if (this.root) {
+            this.root.classList.toggle('ca-mode-foos', id === 'foos');
+            this.root.classList.toggle('ca-mode-racer', id === 'racer');
+            const logo = this.root.querySelector('.ca-logo');
+            if (logo) logo.textContent = id === 'foos' ? '⚽ CYBERCRITTERS TABLE FOOSBALL'
+                : (id === 'racer' ? '🏎️ CYBER GP // COCKPIT CIRCUIT' : 'CYBERCRITTERS ARCADE');
+        }
         Input.clearPresses();
         Audio.playMusic(this.game.music || id);
     },
     stopGame() {
         if (this.game) { this.game.destroy && this.game.destroy(); this.game = null; }
         this.gameId = null;
+        if (this.root) {
+            this.root.classList.remove('ca-mode-foos', 'ca-mode-racer');
+            const logo = this.root.querySelector('.ca-logo');
+            if (logo) logo.textContent = 'CYBERCRITTERS ARCADE';
+        }
     },
     pause(on) {
         if (this.state === 'PLAYING' && on !== false) { this.state = 'PAUSED'; Audio.stopMusic(); }
@@ -3254,6 +3337,7 @@ const Shell = {
             else {
                 this.game.update(dt);
                 this.game.draw(ctx);
+                this.syncModeHud();
                 if (this.game.over) this.finish();
             }
         } else if (this.state === 'PAUSED') {
@@ -3266,6 +3350,37 @@ const Shell = {
             if (Input.hit('back')) { this.stopGame(); this.state = 'MENU'; Audio.playMusic('menu'); }
         } else if (this.state === 'OVER') this.gameOver(ctx, dt);
         Input.clearPresses();
+    },
+
+    syncModeHud() {
+        if (!this.root || !this.game) return;
+        if (this.gameId === 'foos') {
+            const g = this.game;
+            const yEl = this.root.querySelector('.caf-you');
+            const cEl = this.root.querySelector('.caf-cpu');
+            if (yEl) yEl.textContent = String(g.goalsFor || 0);
+            if (cEl) cEl.textContent = String(g.goalsAgainst || 0);
+            const pr = g.playerRods || [];
+            this.root.querySelectorAll('.caf-rod').forEach((btn, i) => {
+                btn.classList.toggle('active', !!(pr[i] && pr[i].index === g.selected));
+            });
+        } else if (this.gameId === 'racer') {
+            const g = this.game;
+            const mph = Math.round(((g.speed || 0) / Math.max(1, g.maxSpeed || 1)) * 240);
+            const set = (sel, txt) => { const el = this.root.querySelector(sel); if (el) el.textContent = txt; };
+            set('.car-spd', String(mph).padStart(3, '0'));
+            set('.car-lap', Math.min(g.laps || 3, g.lap || 1) + '/' + (g.laps || 3));
+            set('.car-pos', 'P' + (g.rank || 8));
+            set('.car-pass', String(g.overtakes || 0));
+            const sh = this.root.querySelector('.car-dmg');
+            if (sh) {
+                const hp = Math.max(0, Math.min(100, 100 - (g.damage || 0)));
+                sh.style.width = hp + '%';
+                sh.style.background = hp < 35 ? '#ff2e63' : (hp < 65 ? '#facc15' : '#39ff14');
+            }
+            const ni = this.root.querySelector('.car-nitro');
+            if (ni) ni.style.width = Math.max(0, Math.min(100, Math.round((g.boost || 0) * 50))) + '%';
+        }
     },
 
     frame(ctx) {

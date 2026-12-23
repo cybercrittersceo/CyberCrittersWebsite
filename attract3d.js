@@ -415,7 +415,64 @@ const Stage = {
                 '<button class="a3-pb" data-k="right">▶</button>' +
                 '<button class="a3-pb a3-fire" data-k="fire">ACT</button>' +
               '</span>' +
-              '<div class="a3-pb-deck" role="group" aria-label="Pinball controls">' +
+            '<div class="a3-game-top">' +
+              '<div class="a3-top-pool">' +
+                '<div class="a3-top-pills">' +
+                  '<span class="a3-pill a3-pill-cyan"><small>TABLE</small><b class="a3p-diff">SKILLED</b></span>' +
+                  '<span class="a3-pill a3-pill-gold"><small>SCORE</small><b class="a3p-score">0</b></span>' +
+                  '<span class="a3-pill a3-pill-lime"><small>SHOTS</small><b class="a3p-shots">20</b></span>' +
+                  '<span class="a3-pill a3-pill-pink"><small>FOULS</small><b class="a3p-fouls">●●●</b></span>' +
+                '</div>' +
+                '<div class="a3-pool-rack" aria-label="Solid balls remaining">' +
+                  '<span class="a3-ball b1" data-b="1">1</span>' +
+                  '<span class="a3-ball b2" data-b="2">2</span>' +
+                  '<span class="a3-ball b3" data-b="3">3</span>' +
+                  '<span class="a3-ball b4" data-b="4">4</span>' +
+                  '<span class="a3-ball b5" data-b="5">5</span>' +
+                  '<span class="a3-ball b6" data-b="6">6</span>' +
+                  '<span class="a3-ball b7" data-b="7">7</span>' +
+                  '<span class="a3-ball b8" data-b="8">8</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="a3-top-hoops">' +
+                '<div class="a3-hp-jumb">' +
+                  '<div class="a3-hp-cell"><small>ROUND</small><b class="a3h-round">1/3</b></div>' +
+                  '<div class="a3-hp-cell a3-hp-clk"><small>CLOCK</small><b class="a3h-time">45s</b></div>' +
+                  '<div class="a3-hp-cell"><small>SCORE</small><b class="a3h-score">0</b></div>' +
+                  '<div class="a3-hp-cell"><small>STREAK</small><b class="a3h-streak">-</b></div>' +
+                  '<div class="a3-hp-cell"><small>FG</small><b class="a3h-fg">0/0</b></div>' +
+                  '<div class="a3-hp-cell a3-hp-ring"><small>LIVE RING</small><b class="a3h-ring">BOTH</b></div>' +
+                '</div>' +
+                '<div class="a3-hp-goal">' +
+                  '<span class="a3h-need-lbl">ROUND GOAL: 0 / 50</span>' +
+                  '<span class="a3-hp-track"><i class="a3h-need-fill"></i></span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="a3-top-darts">' +
+                '<div class="a3-dt-main">' +
+                  '<div class="a3-dt-rem"><small>REMAINING</small><b class="a3d-rem">301</b></div>' +
+                  '<div class="a3-dt-mid">' +
+                    '<div class="a3-dt-row">' +
+                      '<span class="a3-dt-tag">CHECKOUT: <b class="a3d-out">-</b></span>' +
+                      '<span class="a3-dt-tag">LAST HIT: <b class="a3d-last">-</b></span>' +
+                    '</div>' +
+                    '<div class="a3-dt-row">' +
+                      '<span class="a3-dt-flights" aria-label="Turn darts"><i class="a3d-f0">🎯</i><i class="a3d-f1">🎯</i><i class="a3d-f2">🎯</i></span>' +
+                      '<span class="a3-dt-tag">RND <b class="a3d-rnd">1</b> · LEFT <b class="a3d-left">18</b></span>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="a3-pick-card">' +
+                '<div class="a3-pick-head">SELECT TABLE / DIFFICULTY</div>' +
+                '<div class="a3-pick-opts"></div>' +
+                '<div class="a3-pick-blurb"></div>' +
+                '<div class="a3-pick-rules"></div>' +
+                '<button type="button" class="a3-pick-go">▶ START SESSION</button>' +
+              '</div>' +
+              '<div class="a3-top-flash"></div>' +
+            '</div>' +
+            '<div class="a3-pb-deck" role="group" aria-label="Pinball controls">' +
                 '<button type="button" class="a3-pbtn a3-pbtn-l" data-k="left">' +
                   '<span class="a3-pbtn-lbl">◀ LEFT FLIP</span>' +
                   '<kbd class="a3-kbd">A / ← / L-SHIFT</kbd>' +
@@ -444,6 +501,56 @@ const Stage = {
                   '<kbd class="a3-kbd">D / → / R-SHIFT</kbd>' +
                 '</button>' +
               '</div>' +
+              '<div class="a3-pool-deck" role="group" aria-label="Pool controls">' +
+                '<div class="a3-pool-aim">' +
+                  '<button type="button" class="a3-pbtn a3-pbtn-c" data-k="left"><span class="a3-pbtn-lbl">◀ AIM L</span><kbd class="a3-kbd">← / A</kbd></button>' +
+                  '<button type="button" class="a3-pbtn a3-pbtn-c" data-k="right"><span class="a3-pbtn-lbl">AIM R ▶</span><kbd class="a3-kbd">→ / D</kbd></button>' +
+                  '<button type="button" class="a3-pbtn a3-pbtn-sm a3p-hand-btn" data-k="up" title="Ball in hand up">▲ HAND</button>' +
+                  '<button type="button" class="a3-pbtn a3-pbtn-sm a3p-hand-btn" data-k="down" title="Ball in hand down">▼ HAND</button>' +
+                '</div>' +
+                '<button type="button" class="a3-pbtn a3-pbtn-strike" data-k="fire">' +
+                  '<span class="a3p-pwr-txt">🎱 HOLD &amp; RELEASE TO STRIKE</span>' +
+                  '<span class="a3-meter-bar"><i class="a3p-pwr-fill"></i></span>' +
+                  '<kbd class="a3-kbd">SPACE</kbd>' +
+                '</button>' +
+                '<button type="button" class="a3-pbtn a3-pbtn-cam" data-k="view" title="Toggle Cue / Overhead Camera (V)">' +
+                  '<span class="a3-pbtn-lbl">🎥 <b class="a3p-view-lbl">CUE</b></span>' +
+                  '<kbd class="a3-kbd">V</kbd>' +
+                '</button>' +
+              '</div>' +
+              '<div class="a3-hoops-deck" role="group" aria-label="Twin-Hoop controls">' +
+                '<div class="a3-hoops-aim">' +
+                  '<button type="button" class="a3-pbtn a3-pbtn-c" data-k="left"><span class="a3-pbtn-lbl">◀ LEFT</span><kbd class="a3-kbd">←</kbd></button>' +
+                  '<div class="a3-hoops-arc">' +
+                    '<button type="button" class="a3-pbtn a3-pbtn-sm" data-k="up">▲ HIGH ARC <kbd class="a3-kbd">↑</kbd></button>' +
+                    '<button type="button" class="a3-pbtn a3-pbtn-sm" data-k="down">▼ LOW ARC <kbd class="a3-kbd">↓</kbd></button>' +
+                  '</div>' +
+                  '<button type="button" class="a3-pbtn a3-pbtn-c" data-k="right"><span class="a3-pbtn-lbl">RIGHT ▶</span><kbd class="a3-kbd">→</kbd></button>' +
+                '</div>' +
+                '<button type="button" class="a3-pbtn a3-pbtn-shoot" data-k="fire">' +
+                  '<span class="a3h-pwr-txt">🏀 HOLD &amp; RELEASE TO SHOOT</span>' +
+                  '<span class="a3-meter-bar"><i class="a3h-pwr-fill"></i><em class="a3-sweet-zone"></em></span>' +
+                  '<kbd class="a3-kbd">SPACE / TAP</kbd>' +
+                '</button>' +
+              '</div>' +
+              '<div class="a3-darts-deck" role="group" aria-label="Darts controls">' +
+                '<div class="a3-darts-aim">' +
+                  '<button type="button" class="a3-pbtn a3-pbtn-sm a3d-u" data-k="up">▲</button>' +
+                  '<button type="button" class="a3-pbtn a3-pbtn-sm a3d-l" data-k="left">◀</button>' +
+                  '<button type="button" class="a3-pbtn a3-pbtn-sm a3d-d" data-k="down">▼</button>' +
+                  '<button type="button" class="a3-pbtn a3-pbtn-sm a3d-r" data-k="right">▶</button>' +
+                '</div>' +
+                '<div class="a3-darts-meters">' +
+                  '<div class="a3-dt-m-row"><span>HAND STEADY</span><b class="a3d-steady-txt">DRIFT</b></div>' +
+                  '<span class="a3-meter-bar a3-meter-sm"><i class="a3d-steady-fill"></i></span>' +
+                  '<div class="a3-dt-m-row"><span>THROW POWER</span><b class="a3d-pwr-val">0%</b></div>' +
+                  '<span class="a3-meter-bar a3-meter-sm"><i class="a3d-pwr-fill"></i><em class="a3-sweet-dart"></em></span>' +
+                '</div>' +
+                '<button type="button" class="a3-pbtn a3-pbtn-throw" data-k="fire">' +
+                  '<span class="a3-pbtn-lbl a3d-btn-txt">🎯 HOLD TO THROW</span>' +
+                  '<kbd class="a3-kbd">SPACE / TAP</kbd>' +
+                '</button>' +
+              '</div>' +
             '</div>' +
           '</div>';
         document.body.appendChild(r);
@@ -468,7 +575,29 @@ const Stage = {
         this.pbZones = r.querySelector('.a3-pb-zones');
         if (this.pbCamBar && this.holder) this.holder.appendChild(this.pbCamBar);
         if (this.pbDmdPip && this.holder) this.holder.appendChild(this.pbDmdPip);
+        this.gameTop = r.querySelector('.a3-game-top');
+        this.pickCard = r.querySelector('.a3-pick-card');
+        this.pickOpts = r.querySelector('.a3-pick-opts');
+        this.pickBlurb = r.querySelector('.a3-pick-blurb');
+        this.pickRules = r.querySelector('.a3-pick-rules');
+        this.pickGo = r.querySelector('.a3-pick-go');
+        this.topFlash = r.querySelector('.a3-top-flash');
+        if (this.gameTop && this.holder) this.holder.appendChild(this.gameTop);
         if (this.pbZones && this.holder) this.holder.appendChild(this.pbZones);
+        if (this.pickCard) this.pickCard.addEventListener('pointerdown', (e) => e.stopPropagation());
+        if (this.pickGo) {
+            this.pickGo.addEventListener('click', (e) => {
+                e.stopPropagation();
+                resumeAudio();
+                const eng = this.engine;
+                if (eng && eng.picking) {
+                    eng.picking = false;
+                    eng._fireLock = false;
+                    sfx('select');
+                    if (eng.onPicked) eng.onPicked(eng.diff);
+                }
+            });
+        }
 
         const cycleDmdOverlay = () => {
             this.pbDmdMode = (this.pbDmdMode + 1) % 3;
@@ -624,7 +753,10 @@ const Stage = {
         this.overEl.classList.remove('on');
         this._resultShown = false;
 
-        this.root.classList.toggle('a3-pinball', id === 'pinball');
+        ['pinball', 'pool', 'hoops', 'darts'].forEach((gid) => {
+            this.root.classList.toggle('a3-' + gid, id === gid);
+        });
+        this._pickSig = '';
         this.root.classList.add('on');
         this.open = true;
         document.body.classList.add('a3d-open');
@@ -811,6 +943,107 @@ const Stage = {
                 this.pbDmdCtx.drawImage(eng.dmd.cv, 0, 0);
             }
         }
+        if (this.topFlash) {
+            const showF = eng && eng.msgT > 0 && eng.msg;
+            this.topFlash.textContent = showF ? eng.msg : '';
+            this.topFlash.classList.toggle('on', !!showF);
+        }
+        if (this.pickCard) {
+            const isPick = !!(eng && eng.picking && eng.diffs && eng.diffs.length);
+            this.pickCard.classList.toggle('on', isPick);
+            if (isPick) {
+                const sig = this.engineId + ':' + eng.diffIdx;
+                if (this._pickSig !== sig) {
+                    this._pickSig = sig;
+                    this.pickOpts.textContent = '';
+                    eng.diffs.forEach((d, idx) => {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'a3-pick-opt' + (idx === eng.diffIdx ? ' active' : '');
+                        b.textContent = d.name;
+                        b.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            resumeAudio();
+                            eng.diffIdx = idx;
+                            sfx('blip');
+                            if (eng.onPickMove) eng.onPickMove();
+                        });
+                        this.pickOpts.appendChild(b);
+                    });
+                    this.pickBlurb.textContent = eng.diff ? (eng.diff.blurb || '') : '';
+                    if (this.engineId === 'pool') {
+                        this.pickRules.textContent = 'Pot SOLIDS 1–7, then sink the 8-BALL. Avoid scratches & wrong-ball fouls.';
+                        this.pickGo.textContent = '🎱 BREAK OFF (' + eng.diff.name + ')';
+                    } else if (this.engineId === 'darts') {
+                        this.pickRules.textContent = 'Start on 301 · ' + eng.diff.darts + ' darts total · ' +
+                            (eng.diff.doubleOut ? 'DOUBLE OUT required to finish on zero.' : 'Straight out — land exactly on zero.');
+                        this.pickGo.textContent = '🎯 STEP TO OCHE (' + eng.diff.name + ')';
+                    }
+                }
+            }
+        }
+        if (this.engineId === 'pool' && eng) {
+            const r = this.root;
+            const q = (s) => r.querySelector(s);
+            const setTxt = (s, v) => { const el = q(s); if (el) el.textContent = v; };
+            setTxt('.a3p-diff', eng.diff ? eng.diff.name : 'SKILLED');
+            setTxt('.a3p-score', String(Math.round(eng.score)));
+            setTxt('.a3p-shots', String(eng.shotsLeft != null ? eng.shotsLeft : '-'));
+            setTxt('.a3p-fouls', '●'.repeat(Math.max(0, eng.lives || 0)) || '0');
+            setTxt('.a3p-view-lbl', eng.view === 'table' ? 'OVERHEAD' : 'CUE');
+            const pwr = Math.round((eng.power || 0) * 100);
+            const pf = q('.a3p-pwr-fill'); if (pf) pf.style.width = pwr + '%';
+            setTxt('.a3p-pwr-txt', eng.state === 'ROLLING' ? '🎱 BALLS ROLLING…' :
+                (eng.charging ? '⚡ RELEASE TO STRIKE (' + pwr + '%)' : (eng.eightReady ? '🎱 SHOOT THE 8-BALL!' : '🎱 HOLD & RELEASE TO STRIKE')));
+            r.querySelectorAll('.a3p-hand-btn').forEach((hb) => hb.classList.toggle('lit', !!eng.cueInHand));
+            const alive = new Set((eng.balls || []).filter((b) => !b.potted).map((b) => b.n));
+            r.querySelectorAll('.a3-ball').forEach((el) => {
+                const n = Number(el.getAttribute('data-b'));
+                el.classList.toggle('potted', !alive.has(n));
+                el.classList.toggle('ready', n === 8 && !!eng.eightReady);
+            });
+        } else if (this.engineId === 'hoops' && eng) {
+            const r = this.root;
+            const q = (s) => r.querySelector(s);
+            const setTxt = (s, v) => { const el = q(s); if (el) el.textContent = v; };
+            const st = eng.stage || { name: 'ROUND 1', target: 50, alt: 0 };
+            const secs = Math.ceil(Math.max(0, eng.timeLeft || 0));
+            setTxt('.a3h-round', (eng.stageIdx + 1) + '/3 ' + st.name.split(' ')[0]);
+            setTxt('.a3h-time', String(secs) + 's');
+            const clk = q('.a3-hp-clk'); if (clk) clk.classList.toggle('low', secs <= 10);
+            setTxt('.a3h-score', String(Math.round(eng.score)));
+            setTxt('.a3h-streak', eng.streak > 1 ? ('×' + eng.streak + '🔥') : '-');
+            setTxt('.a3h-fg', eng.made + '/' + eng.shots);
+            setTxt('.a3h-ring', st.alt > 0 ? (eng.hoops[eng.liveIdx].pts + 'PT LIT') : 'BOTH LIVE');
+            setTxt('.a3h-need-lbl', 'ROUND GOAL: ' + Math.round(eng.stageScore) + ' / ' + st.target);
+            const nf = q('.a3h-need-fill');
+            if (nf) nf.style.width = clamp(Math.round((eng.stageScore / Math.max(1, st.target)) * 100), 0, 100) + '%';
+            const pwr = Math.round((eng.power || 0) * 100);
+            const pf = q('.a3h-pwr-fill'); if (pf) pf.style.width = pwr + '%';
+            setTxt('.a3h-pwr-txt', eng.flight ? '🏀 IN FLIGHT…' :
+                (eng.charging ? '🔥 RELEASE TO SHOOT (' + pwr + '%)' : '🏀 HOLD & RELEASE TO SHOOT'));
+        } else if (this.engineId === 'darts' && eng) {
+            const r = this.root;
+            const q = (s) => r.querySelector(s);
+            const setTxt = (s, v) => { const el = q(s); if (el) el.textContent = v; };
+            setTxt('.a3d-rem', String(eng.remaining));
+            setTxt('.a3d-out', eng.checkoutHint ? eng.checkoutHint() : '-');
+            setTxt('.a3d-last', eng.lastHit ? (eng.lastHit.ring + ' ' + eng.lastHit.value) : '-');
+            setTxt('.a3d-rnd', String(eng.round));
+            setTxt('.a3d-left', String(eng.dartsLeft));
+            for (let fi = 0; fi < 3; fi++) {
+                const fe = q('.a3d-f' + fi);
+                if (fe) fe.classList.toggle('spent', fi < (eng.inRound || 0));
+            }
+            const stPct = Math.round(clamp(eng.steady || 0, 0, 1) * 100);
+            const sf = q('.a3d-steady-fill'); if (sf) sf.style.width = stPct + '%';
+            setTxt('.a3d-steady-txt', eng.flight ? 'FLYING' : (stPct >= 85 ? 'LOCKED!' : (eng.charging ? 'SETTLING' : 'DRIFT')));
+            const pwr = Math.round((eng.power || 0) * 100);
+            const pf = q('.a3d-pwr-fill'); if (pf) pf.style.width = pwr + '%';
+            setTxt('.a3d-pwr-val', pwr + '%');
+            setTxt('.a3d-btn-txt', eng.flight ? '🎯 DART IN FLIGHT…' :
+                (eng.charging ? '⚡ RELEASE TO THROW' : '🎯 HOLD TO THROW'));
+        }
     },
 
     /* The end-of-session card. Scores and the BITZ payout go through the
@@ -849,7 +1082,9 @@ const Stage = {
         if (this.input) this.input.releaseAll();
         this.teardown();
         this.engineId = null;
-        if (this.root) { this.root.classList.remove('on'); this.root.classList.remove('a3-pinball'); }
+        if (this.root) {
+            this.root.classList.remove('on', 'a3-pinball', 'a3-pool', 'a3-hoops', 'a3-darts');
+        }
         document.body.classList.remove('a3d-open');
         this.hudEl.innerHTML = '';
         this.overEl.textContent = '';
