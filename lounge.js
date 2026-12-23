@@ -1123,33 +1123,61 @@ window.openAgilityCenter = function () { Agility.open(); };
    ===================================================================== */
 const LoungeTable = {
     id: 'win-lounge', mode: 'eq', raf: null, t: 0, cv: null,
+    _peaks: new Array(32).fill(0.1), _hoverObj: null,
     build() {
         const win = makeWindow(this.id, '💡', 'SMART_LOUNGE_TABLE.EXE',
-                               'bottom-16 left-4 sm:left-10 w-[94vw] sm:w-[440px]');
+                               'bottom-16 left-4 sm:left-10 w-[94vw] sm:w-[500px]');
+        win.classList.add('lt-win');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
 
-        b.appendChild(head('SMART LOUNGE TABLE // SURFACE', 'text-[#ffe14d]'));
+        // Futuristic Header Strip
+        const hdr = el('div', 'lt-header');
+        const titleWrap = el('div', 'lt-title-wrap');
+        titleWrap.appendChild(el('div', 'lt-kicker', 'CYBER LOUNGE OS v4.0 // SURFACE DECK'));
+        titleWrap.appendChild(el('div', 'lt-title', 'SMART LOUNGE TABLE'));
+        hdr.appendChild(titleWrap);
+        const statusPill = el('span', 'lt-status-pill', '● LIVE');
+        statusPill.id = 'ltStatusPill';
+        hdr.appendChild(statusPill);
+        b.appendChild(hdr);
 
-        const tabs = el('div', 'flex flex-wrap gap-2');
-        [['eq', 'AUDIO EQ'], ['climate', 'ROOM CLIMATE'], ['radar', 'HOLO RADAR']].forEach(([k, lbl]) => {
-            const t = btn(lbl, 'border-[#243b55] text-[#9fc4dd] hover:bg-[#ffe14d] hover:text-black');
+        // Sleek Segmented Mode Tabs
+        const tabs = el('div', 'lt-tabs');
+        [['eq', 'AUDIO EQ'], ['climate', 'CLIMATE'], ['radar', 'HOLO RADAR']].forEach(([k, lbl]) => {
+            const t = el('button', 'lt-tab', lbl);
+            t.type = 'button';
             t.setAttribute('data-ltmode', k);
             t.addEventListener('click', () => this.setMode(k));
             tabs.appendChild(t);
         });
         b.appendChild(tabs);
 
-        const screen = el('div', 'bg-black border-2 border-[#ffe14d] rounded p-2');
+        // High-DPI Obsidian Glass Display Frame
+        const screen = el('div', 'lt-screen');
         const cv = document.createElement('canvas');
-        cv.width = 400; cv.height = 190;
-        cv.style.cssText = 'width:100%;height:auto;display:block;image-rendering:pixelated;';
+        cv.width = 640; cv.height = 300;
+        cv.className = 'lt-canvas';
         screen.appendChild(cv);
+        const hoverTag = el('div', 'lt-hover-tag hidden', '');
+        hoverTag.id = 'ltHoverTag';
+        screen.appendChild(hoverTag);
         b.appendChild(screen);
         this.cv = cv;
 
-        const note = el('p', 'font-silk text-[9px] text-[#7a8ba3] leading-snug'); note.id = 'ltNote';
-        b.appendChild(note);
+        // Compact Footer Quick-Action Bar + Honest Readout Note
+        const foot = el('div', 'lt-footer');
+        const note = el('p', 'lt-note'); note.id = 'ltNote';
+        foot.appendChild(note);
+        const bbBtn = el('button', 'lt-action-btn', 'OPEN BOOMBOX');
+        bbBtn.type = 'button';
+        bbBtn.addEventListener('click', () => {
+            host.sfx('click');
+            if (window.openWindow) window.openWindow('win-boombox');
+        });
+        foot.appendChild(bbBtn);
+        b.appendChild(foot);
+
         this.setMode('eq');
         return win;
     },
@@ -1159,25 +1187,25 @@ const LoungeTable = {
         host.sfx('click');
         document.querySelectorAll('[data-ltmode]').forEach((t) => {
             const on = t.getAttribute('data-ltmode') === m;
-            t.style.borderColor = on ? '#ffe14d' : '#243b55';
-            t.style.color = on ? '#ffe14d' : '#9fc4dd';
+            t.classList.toggle('is-active', on);
         });
+        const pill = document.getElementById('ltStatusPill');
+        if (pill) {
+            pill.textContent = m === 'eq' ? '● AUDIO SYNC' : (m === 'climate' ? '● SIMULATED' : '● LIVE MAP');
+        }
+        const hoverTag = document.getElementById('ltHoverTag');
+        if (hoverTag && m !== 'radar') hoverTag.classList.add('hidden');
         const note = document.getElementById('ltNote');
         if (!note) return;
         if (m === 'eq') {
-            note.textContent = 'Audio EQ follows the boombox’s real playing state: the bars move while a ' +
-                               'track is playing and settle when it is stopped.';
+            note.textContent = 'Synced to boombox playback state — live spectrum animates while playing.';
         } else if (m === 'climate') {
-            note.textContent = 'Room Climate is a simulated lounge readout generated in this panel. ' +
-                               'It is not connected to a thermostat and does not read any real sensor, ' +
-                               'in this room or anywhere else.';
+            note.textContent = 'Simulated lounge telemetry readout (not linked to any physical sensor).';
         } else {
-            note.textContent = 'The radar plots the room’s actual object positions, read from the live ' +
-                               '3D scene. Tap a blip to open that object’s own interaction.';
+            note.textContent = 'Live 3D room map — hover a blip to preview or click to interact.';
         }
         if (m === 'radar') this.wireRadar(); else this.unwireRadar();
     },
-    /* --- boombox state, read not invented ----------------------------- */
     audioPlaying() {
         const badge = document.getElementById('trackStateBadge');
         if (badge) return /play/i.test(badge.textContent || '');
@@ -1193,9 +1221,9 @@ const LoungeTable = {
         const step = (ts) => {
             const win = document.getElementById(this.id);
             if (!win || win.classList.contains('hidden')) { this.raf = null; return; }
-            if (ts - last >= 50) {
+            if (ts - last >= 40) {
                 last = ts;
-                this.t += 1 / 20;
+                this.t += 1 / 25;
                 this.draw();
             }
             this.raf = requestAnimationFrame(step);
@@ -1205,53 +1233,81 @@ const LoungeTable = {
     draw() {
         const cv = this.cv; if (!cv) return;
         const x = cv.getContext('2d'), W = cv.width, H = cv.height;
-        x.fillStyle = '#040a12'; x.fillRect(0, 0, W, H);
+        const bg = x.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#040a18'); bg.addColorStop(0.55, '#071228'); bg.addColorStop(1, '#030812');
+        x.fillStyle = bg; x.fillRect(0, 0, W, H);
+        // Subtle blueprint grid
+        x.strokeStyle = 'rgba(0,243,255,0.07)'; x.lineWidth = 1;
+        for (let gx = 0; gx <= W; gx += 40) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+        for (let gy = 0; gy <= H; gy += 30) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
         if (this.mode === 'eq') this.drawEQ(x, W, H);
         else if (this.mode === 'climate') this.drawClimate(x, W, H);
         else this.drawRadar(x, W, H);
     },
     drawEQ(x, W, H) {
         const playing = this.audioPlaying();
-        const bars = 24, bw = (W - 20) / bars;
+        x.fillStyle = 'rgba(8, 22, 46, 0.9)'; x.fillRect(0, 0, W, 34);
+        x.fillStyle = playing ? '#39ff14' : '#7a9ab8';
+        x.font = 'bold 13px monospace';
+        const label = playing ? ('▶ NOW PLAYING: ' + (this.trackName() || 'BOOMBOX AUDIO').slice(0, 46)) : '■ BOOMBOX STANDBY';
+        x.fillText(label, 14, 22);
+
+        const bars = 32, padX = 18, bw = (W - padX * 2) / bars, baseY = H - 72;
         for (let i = 0; i < bars; i++) {
-            const base = playing
-                ? (0.30 + 0.70 * Math.abs(Math.sin(this.t * (2.1 + i * 0.21) + i * 0.6)))
-                      * (1 - i / (bars * 1.8))
-                : 0.05 + 0.02 * Math.sin(this.t * 0.8 + i);
-            const h = clamp(base, 0.02, 1) * (H - 46);
-            const grd = x.createLinearGradient(0, H - 22 - h, 0, H - 22);
-            grd.addColorStop(0, '#ff5fa2'); grd.addColorStop(0.5, '#ffe14d'); grd.addColorStop(1, '#39ff14');
+            const target = playing
+                ? clamp((0.26 + 0.72 * Math.abs(Math.sin(this.t * (2.2 + i * 0.17) + i * 0.55))) * (1 - i / (bars * 2.1)), 0.06, 1)
+                : 0.06 + 0.025 * Math.sin(this.t * 0.9 + i * 0.6);
+            if (target > this._peaks[i]) this._peaks[i] = target;
+            else this._peaks[i] = Math.max(target, this._peaks[i] - 0.014);
+            const h = target * 165;
+            const grd = x.createLinearGradient(0, baseY - h, 0, baseY);
+            grd.addColorStop(0, '#ff2a85'); grd.addColorStop(0.5, '#ffe14d'); grd.addColorStop(1, '#00f3ff');
             x.fillStyle = grd;
-            x.fillRect(10 + i * bw + 1, H - 22 - h, bw - 2, h);
+            x.fillRect(padX + i * bw + 2, baseY - h, bw - 4, h);
+            x.fillStyle = '#ffffff';
+            x.fillRect(padX + i * bw + 2, baseY - this._peaks[i] * 165 - 4, bw - 4, 2.5);
         }
-        x.fillStyle = playing ? '#39ff14' : '#5f87a6';
-        x.font = '9px monospace';
-        x.fillText(playing ? 'PLAYING  ' + this.trackName().slice(0, 42) : 'BOOMBOX STOPPED', 10, 14);
-        x.fillStyle = '#243b55'; x.fillRect(10, H - 22, W - 20, 1);
+        x.fillStyle = 'rgba(0,243,255,0.35)'; x.fillRect(padX, baseY + 2, W - padX * 2, 1.5);
+        // Live waveform strip below
+        x.strokeStyle = playing ? '#39ff14' : '#33526e'; x.lineWidth = 2;
+        x.beginPath();
+        const amp = playing ? 16 : 3;
+        for (let wx = padX; wx <= W - padX; wx += 6) {
+            const wy = H - 30 + Math.sin(wx * 0.045 + this.t * 6.0) * amp + Math.sin(wx * 0.11 - this.t * 3.4) * (amp * 0.38);
+            if (wx === padX) x.moveTo(wx, wy); else x.lineTo(wx, wy);
+        }
+        x.stroke();
     },
     drawClimate(x, W, H) {
-        // a slow, obviously-synthetic lounge readout
         const temp = 21.5 + Math.sin(this.t * 0.11) * 0.9;
         const hum = 44 + Math.sin(this.t * 0.07 + 1.4) * 5;
         const air = 92 + Math.sin(this.t * 0.05 + 0.4) * 4;
-        x.font = '9px monospace';
-        x.fillStyle = '#5f87a6'; x.fillText('ROOM CLIMATE  (simulated lounge readout)', 10, 14);
-        const rows = [
-            ['TEMPERATURE', temp.toFixed(1) + ' °C', '#ff9f4d', (temp - 16) / 12],
-            ['HUMIDITY',    hum.toFixed(0) + ' %',        '#00f3ff', hum / 100],
-            ['AIR QUALITY', air.toFixed(0) + ' / 100',    '#39ff14', air / 100]
+        x.fillStyle = 'rgba(8, 22, 46, 0.9)'; x.fillRect(0, 0, W, 34);
+        x.fillStyle = '#9fc4dd'; x.font = 'bold 13px monospace';
+        x.fillText('ROOM CLIMATE // SIMULATED LOUNGE TELEMETRY', 14, 22);
+        const cards = [
+            ['TEMPERATURE', temp.toFixed(1) + '°C', '#ff9f4d', clamp((temp - 16) / 12, 0, 1)],
+            ['HUMIDITY',    hum.toFixed(0) + '%',   '#00f3ff', clamp(hum / 100, 0, 1)],
+            ['AIR QUALITY', air.toFixed(0) + '/100', '#39ff14', clamp(air / 100, 0, 1)]
         ];
-        rows.forEach((r, i) => {
-            const y = 40 + i * 46;
-            x.fillStyle = '#9fc4dd'; x.fillText(r[0], 10, y);
-            x.fillStyle = r[2]; x.font = 'bold 15px monospace';
-            x.fillText(r[1], W - 10 - x.measureText(r[1]).width, y + 4);
-            x.font = '9px monospace';
-            x.fillStyle = '#101b2d'; x.fillRect(10, y + 10, W - 20, 7);
-            x.fillStyle = r[2]; x.fillRect(10, y + 10, (W - 20) * clamp(r[3], 0, 1), 7);
+        cards.forEach(([lbl, val, col, frac], i) => {
+            const cx = 18 + i * 204, cy = 54, cw = 192, ch = 222;
+            x.fillStyle = 'rgba(5, 16, 36, 0.85)'; x.fillRect(cx, cy, cw, ch);
+            x.strokeStyle = col; x.lineWidth = 1.8; x.strokeRect(cx, cy, cw, ch);
+            // Radial arc gauge
+            const gx = cx + cw / 2, gy = cy + 106, gr = 56;
+            x.strokeStyle = 'rgba(255,255,255,0.12)'; x.lineWidth = 10;
+            x.beginPath(); x.arc(gx, gy, gr, Math.PI * 0.75, Math.PI * 2.25); x.stroke();
+            x.strokeStyle = col; x.lineWidth = 10;
+            x.beginPath(); x.arc(gx, gy, gr, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * frac)); x.stroke();
+            x.fillStyle = col; x.font = 'bold 26px monospace';
+            const tw = x.measureText(val).width;
+            x.fillText(val, gx - tw / 2, gy + 9);
+            x.fillStyle = '#c8ddf0'; x.font = 'bold 13px monospace';
+            const lw = x.measureText(lbl).width;
+            x.fillText(lbl, gx - lw / 2, cy + 194);
         });
     },
-    /* --- holographic strategy radar over the REAL room ---------------- */
     radarPoints() {
         const pts = [];
         const objs = window.crib3d && window.crib3d.objects;
@@ -1265,51 +1321,61 @@ const LoungeTable = {
         return pts;
     },
     drawRadar(x, W, H) {
-        const cx = W / 2, cy = H / 2 + 6, R = Math.min(W, H) / 2 - 16;
-        x.strokeStyle = '#13405c'; x.lineWidth = 1;
+        x.fillStyle = 'rgba(8, 22, 46, 0.9)'; x.fillRect(0, 0, W, 34);
+        const pts = this.radarPoints();
+        x.fillStyle = '#00f3ff'; x.font = 'bold 13px monospace';
+        x.fillText('HOLO STRATEGY RADAR // ' + pts.length + ' LIVE OBJECTS', 14, 22);
+        const cx = W / 2, cy = H / 2 + 16, R = Math.min(W, H - 40) / 2 - 12;
+        x.strokeStyle = 'rgba(0,243,255,0.34)'; x.lineWidth = 1.3;
         for (let i = 1; i <= 3; i++) {
-            x.beginPath(); x.arc(cx, cy, R * i / 3, 0, 7); x.stroke();
+            x.beginPath(); x.arc(cx, cy, R * i / 3, 0, Math.PI * 2); x.stroke();
         }
         x.beginPath(); x.moveTo(cx - R, cy); x.lineTo(cx + R, cy);
         x.moveTo(cx, cy - R); x.lineTo(cx, cy + R); x.stroke();
-        // sweep
-        const a = (this.t * 1.1) % (Math.PI * 2);
+        const a = (this.t * 1.15) % (Math.PI * 2);
         const g = x.createRadialGradient(cx, cy, 0, cx, cy, R);
-        g.addColorStop(0, 'rgba(57,255,20,.35)'); g.addColorStop(1, 'rgba(57,255,20,0)');
+        g.addColorStop(0, 'rgba(57,255,20,0.38)'); g.addColorStop(1, 'rgba(57,255,20,0)');
         x.save(); x.beginPath(); x.moveTo(cx, cy);
-        x.arc(cx, cy, R, a - 0.45, a); x.closePath(); x.fillStyle = g; x.fill(); x.restore();
+        x.arc(cx, cy, R, a - 0.52, a); x.closePath(); x.fillStyle = g; x.fill(); x.restore();
+        x.strokeStyle = '#39ff14'; x.lineWidth = 2.2;
+        x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); x.stroke();
 
-        const pts = this.radarPoints();
         this._hit = [];
-        /* Scale from the room's ACTUAL extents, not a fixed divisor. A fixed
-           scale quietly dropped whatever fell outside the circle, which made
-           the radar claim to plot the room while hiding its far corner. */
         let far = 0.001;
         pts.forEach((p) => { far = Math.max(far, Math.hypot(p.x, p.z)); });
-        const SCALE = (R - 4) / far;
+        const SCALE = (R - 8) / far;
         pts.forEach((p) => {
             const px = cx + p.x * SCALE, py = cy + p.z * SCALE;
             if (Math.hypot(px - cx, py - cy) > R) return;
-            const lit = Math.abs(((a - Math.atan2(p.z, p.x) + Math.PI * 4) % (Math.PI * 2))) < 0.5;
-            x.fillStyle = p.act ? (lit ? '#b4ff5a' : '#39ff14') : '#2d5f7a';
-            x.beginPath(); x.arc(px, py, p.act ? 3.4 : 2.2, 0, 7); x.fill();
+            const lit = Math.abs(((a - Math.atan2(p.z, p.x) + Math.PI * 4) % (Math.PI * 2))) < 0.55;
+            const isHov = this._hoverObj && this._hoverObj.name === p.name;
+            x.fillStyle = isHov ? '#ffe14d' : (p.act ? (lit ? '#b4ff5a' : '#39ff14') : '#386e8f');
+            x.beginPath(); x.arc(px, py, isHov ? 6.5 : (p.act ? 4.8 : 2.8), 0, Math.PI * 2); x.fill();
+            if (p.act && (lit || isHov)) {
+                x.strokeStyle = isHov ? 'rgba(255,225,77,0.8)' : 'rgba(57,255,20,0.45)';
+                x.lineWidth = 1.5;
+                x.beginPath(); x.arc(px, py, isHov ? 11 : 9, 0, Math.PI * 2); x.stroke();
+            }
             this._hit.push({ px, py, p });
         });
-        x.font = '9px monospace'; x.fillStyle = '#5f87a6';
-        x.fillText('HOLO STRATEGY RADAR · ' + pts.length + ' objects', 10, 14);
+    },
+    _findBlip(ev) {
+        if (!this._hit || !this.cv) return null;
+        const r = this.cv.getBoundingClientRect();
+        const sx = this.cv.width / r.width, sy = this.cv.height / r.height;
+        const mx = (ev.clientX - r.left) * sx, my = (ev.clientY - r.top) * sy;
+        let best = null, bd = 18;
+        for (const h of this._hit) {
+            const d = Math.hypot(h.px - mx, h.py - my);
+            if (d < bd) { bd = d; best = h.p; }
+        }
+        return best;
     },
     wireRadar() {
         if (this._radarFn || !this.cv) return;
         this._radarFn = (ev) => {
-            if (this.mode !== 'radar' || !this._hit) return;
-            const r = this.cv.getBoundingClientRect();
-            const sx = this.cv.width / r.width, sy = this.cv.height / r.height;
-            const mx = (ev.clientX - r.left) * sx, my = (ev.clientY - r.top) * sy;
-            let best = null, bd = 14;
-            for (const h of this._hit) {
-                const d = Math.hypot(h.px - mx, h.py - my);
-                if (d < bd) { bd = d; best = h.p; }
-            }
+            if (this.mode !== 'radar') return;
+            const best = this._findBlip(ev);
             if (!best) return;
             host.sfx('click');
             if (typeof best.act === 'function') {
@@ -1319,15 +1385,32 @@ const LoungeTable = {
                 host.say('Lounge table: ' + (best.tip || best.name));
             }
         };
+        this._radarMoveFn = (ev) => {
+            if (this.mode !== 'radar') return;
+            const best = this._findBlip(ev);
+            this._hoverObj = best;
+            const tag = document.getElementById('ltHoverTag');
+            if (!tag) return;
+            if (best) {
+                tag.textContent = (best.tip || best.name).replace(/[\u{1F300}-\u{1FAFF}]/gu, '').trim();
+                tag.classList.remove('hidden');
+            } else {
+                tag.classList.add('hidden');
+            }
+        };
         this.cv.addEventListener('click', this._radarFn);
+        this.cv.addEventListener('pointermove', this._radarMoveFn);
         this.cv.style.cursor = 'crosshair';
     },
     unwireRadar() {
         if (this._radarFn && this.cv) {
             this.cv.removeEventListener('click', this._radarFn);
+            this.cv.removeEventListener('pointermove', this._radarMoveFn);
             this.cv.style.cursor = '';
         }
         this._radarFn = null;
+        this._radarMoveFn = null;
+        this._hoverObj = null;
     }
 };
 window.openLoungeTable = function () { LoungeTable.open(); };

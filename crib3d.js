@@ -10306,175 +10306,685 @@ function buildKingOfRedLions() {
    rotation.y = 2.40): the Cyber-Boombox sits cleanly at the left end of the
    table while the flush glass cyber touchscreen is recessed into the right
    half of the tabletop — zero blocking, zero overhang! */
+function createCyberWoodTexture(baseHex, grainHex, plankCount) {
+    const W = 512, H = 512;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = baseHex || '#241812';
+    ctx.fillRect(0, 0, W, H);
+    const planks = plankCount || 6;
+    const ph = H / planks;
+    let seed = (baseHex || '').length * 1337 + planks * 97;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let p = 0; p < planks; p++) {
+        const y0 = p * ph;
+        // Subtle tonal shift per plank
+        const shade = (rnd() - 0.5) * 18;
+        ctx.fillStyle = `rgba(${shade > 0 ? 180 : 0}, ${shade > 0 ? 130 : 0}, ${shade > 0 ? 90 : 0}, ${Math.abs(shade) / 140})`;
+        ctx.fillRect(0, y0, W, ph);
+        // Organic horizontal wood grain streaks
+        for (let g = 0; g < 34; g++) {
+            const gy = y0 + rnd() * ph;
+            const amp = 1.2 + rnd() * 2.8;
+            const freq = 0.012 + rnd() * 0.02;
+            const phase = rnd() * Math.PI * 2;
+            ctx.strokeStyle = g % 3 === 0 ? (grainHex || 'rgba(12,6,3,0.42)') : 'rgba(92,58,36,0.22)';
+            ctx.lineWidth = 0.7 + rnd() * 1.4;
+            ctx.beginPath();
+            for (let x = 0; x <= W; x += 16) {
+                const yy = gy + Math.sin(x * freq + phase) * amp;
+                if (x === 0) ctx.moveTo(x, yy);
+                else ctx.lineTo(x, yy);
+            }
+            ctx.stroke();
+        }
+        // Subtle plank seam
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.fillRect(0, y0, W, 1.5);
+        ctx.fillStyle = 'rgba(255,220,185,0.06)';
+        ctx.fillRect(0, y0 + 1.5, W, 1);
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 8;
+    return tex;
+}
+
+function createBoomboxGrillTexture() {
+    const W = 256, H = 256;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#0c0f18';
+    ctx.fillRect(0, 0, W, H);
+    const step = 10;
+    for (let y = 0; y < H; y += step) {
+        const off = (Math.floor(y / step) % 2) * (step / 2);
+        for (let x = -step; x < W + step; x += step) {
+            ctx.fillStyle = '#04060b';
+            ctx.beginPath();
+            ctx.arc(x + off, y, 3.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(180,210,245,0.16)';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+        }
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    tex.anisotropy = 4;
+    return tex;
+}
+
+function createBoomboxDisplayTexture() {
+    const W = 256, H = 96;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#030812';
+    ctx.fillRect(0, 0, W, H);
+    // Subtle scanlines
+    ctx.fillStyle = 'rgba(0,243,255,0.06)';
+    for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+    ctx.strokeStyle = 'rgba(0,243,255,0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(3, 3, W - 6, H - 6);
+    ctx.fillStyle = '#00f3ff';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('CYBER-FM  104.7', 14, 24);
+    ctx.fillStyle = '#39ff14';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('STEREO · DOLBY', 152, 23);
+    // Scale ticks
+    ctx.strokeStyle = 'rgba(255,225,77,0.75)';
+    for (let i = 0; i <= 18; i++) {
+        const tx = 14 + i * 12.6;
+        ctx.beginPath();
+        ctx.moveTo(tx, 34);
+        ctx.lineTo(tx, i % 3 === 0 ? 46 : 41);
+        ctx.stroke();
+    }
+    // Tuning needle
+    ctx.fillStyle = '#ff2a85';
+    ctx.fillRect(118, 31, 3, 18);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText('88   92   96  100  104  108 MHz', 14, 62);
+    ctx.fillStyle = '#ff4fd8';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('DECK A: LOADED   B: READY', 14, 82);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+}
+
+/* Custom futuristic dark cyber-wood Boombox Table matching CoffeeTable_01 EXACT bounds
+   (W = 1.54m, topY = 0.525m, D = 0.9728m) so boombox & embedded screen sit flush. */
+function buildCyberCoffeeTable() {
+    const root = new THREE.Group();
+    root.name = 'CoffeeTable_01';
+
+    const woodTex = createCyberWoodTexture('#241712', 'rgba(10,5,2,0.48)', 6);
+    const woodMat = new THREE.MeshStandardMaterial({
+        map: woodTex, roughness: 0.34, metalness: 0.08, envMapIntensity: 0.85
+    });
+    const darkWoodMat = new THREE.MeshStandardMaterial({
+        map: woodTex, color: 0xbda89a, roughness: 0.42, metalness: 0.06, envMapIntensity: 0.7
+    });
+    const titanium = mat.metal(0x1f2636, 0.24);
+    const brushedChrome = mat.metal(0xaeb8c8, 0.18);
+    const rubberFoot = mat.plastic(0x0c0e14, 0.85);
+    const smokedGlass = new THREE.MeshStandardMaterial({
+        color: 0x07101c, roughness: 0.08, metalness: 0.28,
+        transparent: true, opacity: 0.86, envMapIntensity: 1.2
+    });
+
+    const W = 1.54, D = 0.97, TOP_Y = 0.525;
+    const SLAB_H = 0.044;
+
+    // Main dark cyber-wood tabletop slab (top face exactly at y = 0.525)
+    box(W, SLAB_H, D, woodMat, 0, TOP_Y - SLAB_H / 2, 0, root);
+    // Lower beveled apron collar under the tabletop
+    box(W - 0.06, 0.022, D - 0.06, titanium, 0, TOP_Y - SLAB_H - 0.011, 0, root);
+
+    // Metallic brushed-titanium edge trim rails around all 4 sides
+    const railH = 0.016, railT = 0.010;
+    box(W + 0.008, railH, railT, brushedChrome, 0, TOP_Y - SLAB_H / 2,  D / 2 + 0.002, root);
+    box(W + 0.008, railH, railT, brushedChrome, 0, TOP_Y - SLAB_H / 2, -D / 2 - 0.002, root);
+    box(railT, railH, D + 0.008, brushedChrome,  W / 2 + 0.002, TOP_Y - SLAB_H / 2, 0, root);
+    box(railT, railH, D + 0.008, brushedChrome, -W / 2 - 0.002, TOP_Y - SLAB_H / 2, 0, root);
+
+    // Corner armored bracket caps + tiny hex bolt rivets
+    for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+            box(0.056, SLAB_H + 0.004, 0.056, titanium, sx * (W / 2 - 0.026), TOP_Y - SLAB_H / 2, sz * (D / 2 - 0.026), root);
+            const bolt = cyl(0.007, 0.007, 0.005, 6, brushedChrome, sx * (W / 2 - 0.024), TOP_Y + 0.001, sz * (D / 2 - 0.024), root);
+            bolt.castShadow = false;
+        }
+    }
+
+    // Subtle recessed cyan/pink cyber-neon under-lip halo strips
+    const ledF = box(W - 0.14, 0.006, 0.008, mat.emissive(NEON.cyan, 1.45), 0, TOP_Y - SLAB_H - 0.023,  D / 2 - 0.036, root);
+    const ledB = box(W - 0.14, 0.006, 0.008, mat.emissive(NEON.cyan, 1.45), 0, TOP_Y - SLAB_H - 0.023, -D / 2 + 0.036, root);
+    const ledL = box(0.008, 0.006, D - 0.14, mat.emissive(NEON.pink, 1.35), -W / 2 + 0.036, TOP_Y - SLAB_H - 0.023, 0, root);
+    const ledR = box(0.008, 0.006, D - 0.14, mat.emissive(NEON.pink, 1.35),  W / 2 - 0.036, TOP_Y - SLAB_H - 0.023, 0, root);
+    [ledF, ledB, ledL, ledR].forEach(l => { l.castShadow = false; });
+
+    // Sculpted architectural sled legs (dark cyber-wood outer pillars + matte-steel inner frames)
+    const legH = TOP_Y - SLAB_H - 0.022;
+    for (const sx of [-1, 1]) {
+        const lx = sx * 0.61;
+        // Front & rear tapered dark wood columns
+        for (const sz of [-1, 1]) {
+            const lz = sz * 0.34;
+            box(0.068, legH, 0.072, darkWoodMat, lx, legH / 2 + 0.012, lz, root);
+            // Outer metallic spine accent bar
+            box(0.012, legH - 0.04, 0.028, brushedChrome, lx + sx * 0.035, legH / 2 + 0.012, lz, root);
+            // Floor isolation glide seated at y = 0
+            const foot = cyl(0.028, 0.032, 0.014, 12, rubberFoot, lx, 0.007, lz, root);
+            foot.castShadow = false;
+        }
+        // Horizontal lower sled runner tying front & rear legs together
+        box(0.056, 0.032, 0.72, titanium, lx, 0.046, 0, root);
+        // Upper cross-brace under tabletop
+        box(0.046, 0.028, 0.68, titanium, lx, legH - 0.01, 0, root);
+    }
+
+    // Floating lower slatted cyber-wood storage shelf with smoked-glass center inlay
+    const shelfY = 0.165;
+    box(1.18, 0.022, 0.64, darkWoodMat, 0, shelfY, 0, root);
+    box(0.92, 0.008, 0.42, smokedGlass, 0, shelfY + 0.013, 0, root).castShadow = false;
+    // Brushed metal trim bars flanking the glass inlay
+    box(1.18, 0.012, 0.012, brushedChrome, 0, shelfY,  0.322, root);
+    box(1.18, 0.012, 0.012, brushedChrome, 0, shelfY, -0.322, root);
+    // Subtle soft cyan strip under the shelf
+    const shelfLed = box(0.98, 0.005, 0.008, mat.emissive(NEON.cyan, 1.05), 0, shelfY - 0.013, 0.27, root);
+    shelfLed.castShadow = false;
+
+    crib3d.ticks.push(function (t) {
+        const pulse = 1.25 + Math.sin(t * 1.15) * 0.28;
+        ledF.material.emissiveIntensity = pulse;
+        ledB.material.emissiveIntensity = pulse;
+    });
+
+    return root;
+}
+
+/* Custom futuristic wooden TV & GameCube cabinet matching modern_wooden_cabinet EXACT bounds
+   (W = 2.44m, topY = 0.6802m, D = 0.6844m). TV & GameCube sit untouched at exact height! */
+function buildCyberTvCabinet() {
+    const root = new THREE.Group();
+    root.name = 'modern_wooden_cabinet';
+
+    const woodTex = createCyberWoodTexture('#2b1c14', 'rgba(12,6,3,0.44)', 8);
+    const woodMat = new THREE.MeshStandardMaterial({
+        map: woodTex, roughness: 0.36, metalness: 0.06, envMapIntensity: 0.85
+    });
+    const darkWoodMat = new THREE.MeshStandardMaterial({
+        map: woodTex, color: 0xb29886, roughness: 0.44, metalness: 0.05, envMapIntensity: 0.65
+    });
+    const gunmetal = mat.metal(0x1a202c, 0.26);
+    const champagne = mat.metal(0xc2b296, 0.24);
+    const backVent = mat.plastic(0x0b0e14, 0.78);
+
+    const W = 2.44, D = 0.684, TOP_Y = 0.6802;
+    const PLINTH_H = 0.095;
+    const TOP_H = 0.042;
+    const BODY_H = TOP_Y - PLINTH_H - TOP_H; // 0.5432
+    const BODY_Y = PLINTH_H + BODY_H / 2;
+
+    // Thick chamfered wooden top slab (exact top face y = 0.6802)
+    box(W, TOP_H, D, woodMat, 0, TOP_Y - TOP_H / 2, 0, root);
+    // Subtle brushed champagne inlay strip along front edge of top slab
+    box(W - 0.02, 0.008, 0.008, champagne, 0, TOP_Y - TOP_H / 2, D / 2 + 0.002, root);
+    // Low rear metallic cable-guard lip along back edge (stays clear of TV/GC footprint)
+    box(W - 0.08, 0.016, 0.012, gunmetal, 0, TOP_Y - TOP_H - 0.006, -D / 2 + 0.008, root);
+
+    // Main carcass shell (top, bottom, back, outer sides, vertical dividers)
+    const carD = D - 0.036;
+    box(W - 0.04, 0.026, carD, darkWoodMat, 0, PLINTH_H + 0.013, -0.006, root);
+    box(W - 0.04, 0.022, carD, darkWoodMat, 0, TOP_Y - TOP_H - 0.011, -0.006, root);
+    box(W - 0.04, BODY_H, 0.024, backVent, 0, BODY_Y, -carD / 2 + 0.006, root);
+    // Outer side cheeks + 3 interior vertical dividers creating 4 bays
+    for (const bx of [-1.18, -0.56, 0.0, 0.56, 1.18]) {
+        const thick = Math.abs(bx) > 1.0 ? 0.036 : 0.022;
+        box(thick, BODY_H, carD - 0.02, darkWoodMat, bx, BODY_Y, -0.004, root);
+    }
+
+    // Center 2 open media bays: horizontal smoked-glass/wood shelves + subtle cyan LED accent
+    for (const cx of [-0.28, 0.28]) {
+        box(0.54, 0.020, carD - 0.07, gunmetal, cx, BODY_Y - 0.02, -0.01, root);
+        // Rear ventilation slot grille accent
+        for (let v = 0; v < 4; v++) {
+            box(0.32, 0.008, 0.006, mat.metal(0x283244, 0.4), cx, BODY_Y + 0.12 - v * 0.024, -carD / 2 + 0.022, root).castShadow = false;
+        }
+        // Subtle tiny cyan status light bar inside upper lip of each open bay
+        const bayLed = box(0.46, 0.005, 0.006, mat.emissive(NEON.cyan, 1.15), cx, TOP_Y - TOP_H - 0.025, carD / 2 - 0.045, root);
+        bayLed.castShadow = false;
+    }
+
+    // Outer 2 closed fluted-slat cyber-wood cabinet doors + brushed titanium handles
+    for (const sx of [-1, 1]) {
+        const dx = sx * 0.87;
+        const doorZ = carD / 2 - 0.018;
+        box(0.59, BODY_H - 0.044, 0.022, woodMat, dx, BODY_Y, doorZ, root);
+        // Vertical architectural fluting slats across each door face
+        for (let s = -5; s <= 5; s++) {
+            box(0.016, BODY_H - 0.068, 0.009, darkWoodMat, dx + s * 0.048, BODY_Y, doorZ + 0.013, root).castShadow = false;
+        }
+        // Brushed champagne vertical bar pull handle (inward edge)
+        const hx = dx - sx * 0.22;
+        box(0.012, 0.145, 0.012, champagne, hx, BODY_Y + 0.02, doorZ + 0.032, root);
+        box(0.010, 0.012, 0.022, gunmetal, hx, BODY_Y + 0.075, doorZ + 0.020, root);
+        box(0.010, 0.012, 0.022, gunmetal, hx, BODY_Y - 0.035, doorZ + 0.020, root);
+    }
+
+    // Recessed architectural steel plinth + angled corner feet seated cleanly at y = 0
+    box(W - 0.18, 0.036, carD - 0.12, gunmetal, 0, PLINTH_H - 0.018, -0.01, root);
+    for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+            const fx = sx * (W / 2 - 0.16);
+            const fz = sz * (carD / 2 - 0.09);
+            const leg = cyl(0.022, 0.016, 0.062, 10, gunmetal, fx, 0.031, fz, root);
+            leg.castShadow = false;
+            const ringTrim = cyl(0.024, 0.024, 0.010, 10, champagne, fx, 0.056, fz, root);
+            ringTrim.castShadow = false;
+        }
+    }
+    // Center support leg so wide cabinet feels structurally grounded
+    const midLeg = cyl(0.020, 0.016, 0.062, 10, gunmetal, 0, 0.031, 0, root);
+    midLeg.castShadow = false;
+
+    // Subtle soft ambient cyan under-glow floor wash strip
+    const underLed = box(W - 0.42, 0.006, 0.010, mat.emissive(NEON.cyan, 1.05), 0, PLINTH_H - 0.038, carD / 2 - 0.08, root);
+    underLed.castShadow = false;
+
+    return root;
+}
+
 function buildLoungeDisplay() {
-    // Shared table-aligned root matching CoffeeTable_01 (-0.70, 0, 5.75, rotY 0 — nudged slightly left)
-    const tbl = group('loungeTableTop', -0.70, 0.515, 5.75);
+    // Shared table-aligned root matching CoffeeTable_01 (-0.70, 0.525, 5.75, rotY 0)
+    const tbl = group('loungeTableTop', -0.70, 0.525, 5.75);
     tbl.rotation.y = 0;
 
-    // --- A. Flush Integrated Cyber Smart Lounge Screen (right half of tabletop, local x = +0.18) ---
+    // --- A. Upgraded Flush Cyber Smart Lounge Screen (right half of tabletop, local x = +0.20) ---
     const scr = new THREE.Group();
     scr.name = 'loungeDisplay';
-    scr.position.set(0.18, 0.008, 0.0);
+    scr.position.set(0.20, 0.001, 0.0);
     tbl.add(scr);
 
-    // Ultra-slim flush obsidian bezel recessed seamlessly into the table surface
-    box(0.56, 0.012, 0.42, mat.metal(0x0c1020, 0.25), 0, 0.004, 0, scr).castShadow = false;
-    // Glowing fiber-optic perimeter border (cyan top/bottom, pink left/right)
-    const rimF = box(0.565, 0.008, 0.010, mat.emissive(NEON.cyan, 2.0),  0, 0.011,  0.212, scr);
-    const rimB = box(0.565, 0.008, 0.010, mat.emissive(NEON.cyan, 2.0),  0, 0.011, -0.212, scr);
-    const rimL = box(0.010, 0.008, 0.425, mat.emissive(NEON.pink, 2.0), -0.282, 0.011, 0, scr);
-    const rimR = box(0.010, 0.008, 0.425, mat.emissive(NEON.pink, 2.0),  0.282, 0.011, 0, scr);
+    const bezelMat = mat.metal(0x101624, 0.22);
+    const chromeTrim = mat.metal(0xb8c5d8, 0.16);
+
+    // Multi-tier flush obsidian & titanium bezel recessed cleanly onto tabletop
+    box(0.62, 0.010, 0.46, bezelMat, 0, 0.005, 0, scr).castShadow = false;
+    box(0.585, 0.012, 0.425, mat.plastic(0x060a14, 0.25), 0, 0.006, 0, scr).castShadow = false;
+
+    // Corner metallic L-brackets accenting the embedded display
+    for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+            box(0.055, 0.014, 0.012, chromeTrim, sx * 0.285, 0.007, sz * 0.228, scr).castShadow = false;
+            box(0.012, 0.014, 0.055, chromeTrim, sx * 0.308, 0.007, sz * 0.206, scr).castShadow = false;
+        }
+    }
+
+    // Glowing fiber-optic perimeter border (cyan top/bottom, magenta left/right)
+    const rimF = box(0.59, 0.006, 0.008, mat.emissive(NEON.cyan, 1.9),  0, 0.012,  0.214, scr);
+    const rimB = box(0.59, 0.006, 0.008, mat.emissive(NEON.cyan, 1.9),  0, 0.012, -0.214, scr);
+    const rimL = box(0.008, 0.006, 0.43, mat.emissive(NEON.pink, 1.85), -0.294, 0.012, 0, scr);
+    const rimR = box(0.008, 0.006, 0.43, mat.emissive(NEON.pink, 1.85),  0.294, 0.012, 0, scr);
     [rimF, rimB, rimL, rimR].forEach(r => { r.castShadow = false; });
 
+    // High-DPI glass display plane (1024x768 live HUD CanvasTexture)
     const face = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.52, 0.38),
-        mat.screen(0x040d1a, 0.9)
+        new THREE.PlaneGeometry(0.565, 0.405),
+        mat.screen(0x040d1a, 0.95)
     );
     face.rotation.x = -Math.PI / 2;
-    face.position.set(0, 0.013, 0);
+    face.position.set(0, 0.0135, 0);
     face.castShadow = false;
     scr.add(face);
     buildLoungeTableFeed(face);
 
-    // Sleek flush Qi wireless neon charging pad integrated right beside the screen
-    const padGlow = ring(0.048, 0.006, 20, mat.emissive(NEON.lime, 1.9), -0.02, 0.014, 0.255, scr);
+    // Subtle integrated Qi wireless charging pad beside the front lip of the screen
+    const qiBase = cyl(0.056, 0.060, 0.007, 28, mat.metal(0x141b2b, 0.25), -0.02, 0.004, 0.305, scr);
+    qiBase.castShadow = false;
+    const padGlow = ring(0.048, 0.0045, 28, mat.emissive(NEON.lime, 1.8), -0.02, 0.0085, 0.305, scr);
     padGlow.rotation.x = Math.PI / 2; padGlow.castShadow = false;
+    const padInner = ring(0.028, 0.003, 24, mat.emissive(NEON.cyan, 1.6), -0.02, 0.0088, 0.305, scr);
+    padInner.rotation.x = Math.PI / 2; padInner.castShadow = false;
+
     crib3d.ticks.push(function (t) {
-        padGlow.material.emissiveIntensity = 1.2 + Math.sin(t * 2.4) * 0.7;
-        const p = 1.6 + Math.sin(t * 1.4) * 0.5;
+        padGlow.material.emissiveIntensity = 1.15 + Math.sin(t * 2.4) * 0.65;
+        padInner.material.emissiveIntensity = 0.9 + Math.sin(t * 2.4 + 1.2) * 0.55;
+        const p = 1.5 + Math.sin(t * 1.4) * 0.45;
         rimF.material.emissiveIntensity = p;
         rimB.material.emissiveIntensity = p;
     });
     interactive(scr, '\u{1F4A1} CYBER SMART LOUNGE TABLE // EQ · CLIMATE · RADAR',
                 MODEL_ACTIONS.loungetable, NEON.cyan);
 
-    // --- B. Upgraded Cyber-Boombox parked cleanly on the LEFT end of the table (local x = -0.34) ---
+    // --- B. Hyper-Detailed Retro-Futuristic Cyber Boombox (left half of tabletop, local x = -0.36) ---
     const bb = new THREE.Group();
     bb.name = 'boombox';
-    bb.position.set(-0.34, 0.008, -0.02);
-    bb.rotation.y = 0;   // squared up facing forward into the viewer/camera!
+    bb.position.set(-0.36, 0.001, -0.02);
+    bb.rotation.y = 0;
     tbl.add(bb);
 
-    const chassis = mat.metal(0x131628, 0.28);
-    const chrome  = mat.metal(0xd8e2f0, 0.16);
-    const speakerDark = mat.plastic(0x0a0d16, 0.65);
+    const chassis = mat.metal(0x161a2b, 0.24);
+    const sideArmor = mat.metal(0x23293e, 0.30);
+    const chrome = mat.metal(0xdce6f5, 0.14);
+    const darkTrim = mat.plastic(0x090c14, 0.58);
+    const rubberCone = mat.plastic(0x0e121c, 0.72);
+    const grillTex = createBoomboxGrillTexture();
+    const grillMat = new THREE.MeshStandardMaterial({
+        map: grillTex, roughness: 0.42, metalness: 0.65, envMapIntensity: 0.9
+    });
+    const deckDisplayTex = createBoomboxDisplayTexture();
 
-    // Sleek faceted gunmetal cyber boombox body + angled top control deck
-    box(0.46, 0.21, 0.16, chassis, 0, 0.105, 0, bb);
-    box(0.47, 0.016, 0.165, mat.emissive(NEON.cyan, 1.8), 0, 0.012, 0, bb).castShadow = false;
-    box(0.47, 0.014, 0.165, mat.emissive(NEON.pink, 1.8), 0, 0.212, 0, bb).castShadow = false;
-
-    // Chrome cyber carrying handle with glowing neon cyan underside bar
-    box(0.32, 0.018, 0.022, chrome, 0, 0.275, 0, bb);
-    for (const s of [-1, 1]) {
-        box(0.020, 0.068, 0.024, chrome, s * 0.15, 0.245, 0, bb);
+    // Rubber isolation feet seated cleanly at y = 0
+    for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+            const ft = cyl(0.016, 0.018, 0.010, 12, mat.plastic(0x090a0f, 0.9), sx * 0.20, 0.005, sz * 0.064, bb);
+            ft.castShadow = false;
+        }
     }
-    box(0.28, 0.009, 0.010, mat.emissive(NEON.cyan, 2.2), 0, 0.264, 0, bb).castShadow = false;
 
-    // Twin glowing Cyber Woofer Speakers with pulsing concentric neon rings (left & right!)
+    // Main faceted gunmetal body + armored side cheeks
+    box(0.50, 0.228, 0.175, chassis, 0, 0.124, 0, bb);
+    for (const sx of [-1, 1]) {
+        box(0.020, 0.236, 0.184, sideArmor, sx * 0.252, 0.124, 0, bb);
+        // Side vent ribs
+        for (let r = 0; r < 4; r++) {
+            box(0.008, 0.012, 0.11, darkTrim, sx * 0.264, 0.08 + r * 0.028, 0, bb).castShadow = false;
+        }
+    }
+    // Recessed front fascia plate
+    box(0.478, 0.204, 0.012, darkTrim, 0, 0.124, 0.086, bb).castShadow = false;
+    // Angled upper brushed control deck
+    const deckTop = box(0.48, 0.022, 0.145, sideArmor, 0, 0.238, -0.006, bb);
+    deckTop.rotation.x = 0.08;
+    // Thin neon chassis trim lines (cyan bottom, magenta top)
+    box(0.505, 0.009, 0.180, mat.emissive(NEON.cyan, 1.75), 0, 0.014, 0, bb).castShadow = false;
+    box(0.505, 0.008, 0.180, mat.emissive(NEON.pink, 1.70), 0, 0.236, 0, bb).castShadow = false;
+
+    // Perforated micro-mesh speaker grill bays left & right
+    for (const sx of [-1, 1]) {
+        box(0.160, 0.182, 0.008, grillMat, sx * 0.156, 0.122, 0.091, bb).castShadow = false;
+    }
+
+    // Twin multi-ring glowing Cyber Woofers + upper tweeters
     const wooferRings = [];
-    for (const s of [-1, 1]) {
-        const wx = s * 0.145;
-        const cone = cyl(0.064, 0.044, 0.022, 20, speakerDark, wx, 0.105, 0.075, bb);
+    for (const sx of [-1, 1]) {
+        const wx = sx * 0.156;
+        const accent = sx < 0 ? NEON.cyan : NEON.pink;
+        // Machined aluminum outer bezel flange
+        const flange = ring(0.072, 0.009, 32, chrome, wx, 0.112, 0.096, bb);
+        flange.castShadow = false;
+        // Rubber surround torus
+        const surround = ring(0.062, 0.008, 28, rubberCone, wx, 0.112, 0.098, bb);
+        surround.castShadow = false;
+        // Recessed concave woofer cone
+        const cone = cyl(0.056, 0.026, 0.018, 28, rubberCone, wx, 0.112, 0.090, bb);
         cone.rotation.x = Math.PI / 2; cone.castShadow = false;
-        const cap = sph(0.022, 12, mat.emissive(s < 0 ? NEON.cyan : NEON.pink, 1.9), wx, 0.105, 0.084, bb);
+        // Center glowing dome dust cap
+        const cap = sph(0.021, 16, mat.emissive(accent, 1.85), wx, 0.112, 0.098, bb);
         cap.castShadow = false;
-        const rOuter = ring(0.068, 0.008, 24, mat.emissive(s < 0 ? NEON.cyan : NEON.pink, 2.2), wx, 0.105, 0.085, bb);
-        rOuter.castShadow = false;
-        const rInner = ring(0.042, 0.005, 20, mat.emissive(NEON.lime, 1.8), wx, 0.105, 0.086, bb);
-        rInner.castShadow = false;
+        // Concentric pulsing neon accent rings
+        const rOuter = ring(0.068, 0.005, 32, mat.emissive(accent, 2.2), wx, 0.112, 0.100, bb);
+        const rInner = ring(0.039, 0.0038, 24, mat.emissive(NEON.lime, 1.7), wx, 0.112, 0.100, bb);
+        rOuter.castShadow = false; rInner.castShadow = false;
         wooferRings.push(rOuter, rInner);
+        // 4 tiny chrome mounting screws around woofer bezel
+        for (let i = 0; i < 4; i++) {
+            const a = i * (Math.PI / 2) + Math.PI / 4;
+            const sc = cyl(0.0035, 0.0035, 0.005, 6, chrome, wx + Math.cos(a) * 0.072, 0.112 + Math.sin(a) * 0.072, 0.098, bb);
+            sc.rotation.x = Math.PI / 2; sc.castShadow = false;
+        }
+        // Upper mini tweeter horn
+        const tx = wx - sx * 0.044;
+        const twRing = ring(0.019, 0.004, 20, chrome, tx, 0.194, 0.097, bb);
+        twRing.castShadow = false;
+        const twDome = sph(0.010, 12, mat.emissive(NEON.cyan, 1.6), tx, 0.194, 0.098, bb);
+        twDome.castShadow = false;
     }
 
-    // Center backlit Cyber-Deck EQ Visualizer Window + rotary neon chrome knobs
-    box(0.135, 0.125, 0.016, mat.plastic(0x060a14, 0.35), 0, 0.115, 0.078, bb).castShadow = false;
+    // Center backlit OLED Tuner / Stereo Display (high-res CanvasTexture)
+    box(0.136, 0.056, 0.010, mat.metal(0x0c101a, 0.25), 0, 0.184, 0.093, bb).castShadow = false;
+    const oledFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.124, 0.046),
+        new THREE.MeshStandardMaterial({
+            map: deckDisplayTex, emissiveMap: deckDisplayTex, emissive: 0xffffff,
+            emissiveIntensity: 1.25, roughness: 0.14, metalness: 0.1
+        })
+    );
+    oledFace.position.set(0, 0.184, 0.099);
+    bb.add(oledFace);
+
+    // Center Cassette Deck / 8-band 3D Neon EQ Visualizer window with dual spinning reels
+    box(0.136, 0.096, 0.012, mat.plastic(0x050812, 0.22), 0, 0.098, 0.092, bb).castShadow = false;
+    const reels = [];
+    for (const rx of [-0.032, 0.032]) {
+        const reel = cyl(0.018, 0.018, 0.006, 12, chrome, rx, 0.106, 0.098, bb);
+        reel.rotation.x = Math.PI / 2; reel.castShadow = false;
+        const hub = cyl(0.007, 0.007, 0.008, 6, darkTrim, rx, 0.106, 0.099, bb);
+        hub.rotation.x = Math.PI / 2; hub.castShadow = false;
+        reels.push(reel);
+    }
     const eqBars3D = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
         const bCol = i % 3 === 0 ? NEON.cyan : (i % 3 === 1 ? NEON.pink : NEON.lime);
-        const eb = box(0.014, 0.055, 0.008, mat.emissive(bCol, 2.0), -0.045 + i * 0.018, 0.112, 0.089, bb);
+        const eb = box(0.010, 0.036, 0.005, mat.emissive(bCol, 2.0), -0.049 + i * 0.014, 0.068, 0.100, bb);
         eb.castShadow = false;
         eqBars3D.push(eb);
     }
-    // Rotary knobs along top front lip
-    for (let i = 0; i < 4; i++) {
-        const kn = cyl(0.010, 0.011, 0.016, 10, chrome, -0.045 + i * 0.030, 0.218, 0.045, bb);
-        kn.castShadow = false;
+
+    // 6 Machined Chrome Rotary Knobs + Indicator Dots along angled top control deck
+    for (let i = 0; i < 6; i++) {
+        const kx = -0.10 + i * 0.040;
+        const collar = cyl(0.013, 0.014, 0.006, 16, darkTrim, kx, 0.246, 0.032, bb);
+        const kn = cyl(0.011, 0.012, 0.018, 16, chrome, kx, 0.256, 0.032, bb);
+        const dot = box(0.003, 0.003, 0.007, mat.emissive(NEON.cyan, 1.8), kx, 0.266, 0.037, bb);
+        collar.castShadow = false; kn.castShadow = false; dot.castShadow = false;
     }
-    // Twin angled telescoping chrome antennas with glowing pink signal tips
+    // 6 Tactile Chrome Transport Buttons (PLAY / PAUSE / STOP / RW / FF / REC)
+    for (let i = 0; i < 6; i++) {
+        const btnMat = i === 5 ? mat.emissive(0xff2a55, 1.3) : chrome;
+        const tb = box(0.016, 0.012, 0.018, btnMat, -0.055 + i * 0.022, 0.248, -0.016, bb);
+        tb.castShadow = false;
+    }
+
+    // Sculpted chrome cyber carrying handle with ribbed dark grip + cyan underglow bar
+    box(0.34, 0.018, 0.024, chrome, 0, 0.305, 0, bb);
+    box(0.18, 0.023, 0.030, mat.plastic(0x10141f, 0.72), 0, 0.305, 0, bb);
     for (const s of [-1, 1]) {
-        const ant = cyl(0.004, 0.006, 0.34, 8, chrome, s * 0.19, 0.34, -0.06, bb);
-        ant.rotation.z = -s * 0.28; ant.castShadow = false;
-        sph(0.011, 8, mat.emissive(NEON.pink, 2.2), s * 0.235, 0.50, -0.06, bb).castShadow = false;
+        box(0.022, 0.068, 0.028, chrome, s * 0.16, 0.272, 0, bb);
+        cyl(0.016, 0.018, 0.014, 12, sideArmor, s * 0.16, 0.242, 0, bb).castShadow = false;
+    }
+    box(0.30, 0.007, 0.009, mat.emissive(NEON.cyan, 2.2), 0, 0.293, 0, bb).castShadow = false;
+
+    // Rear heatsink fins for 360-degree realism
+    for (let h = 0; h < 9; h++) {
+        box(0.010, 0.12, 0.014, sideArmor, -0.08 + h * 0.020, 0.11, -0.092, bb).castShadow = false;
+    }
+
+    // Twin angled telescoping chrome whip antennas with brass pivot mounts & glowing pink tips
+    for (const s of [-1, 1]) {
+        const pivot = cyl(0.010, 0.012, 0.016, 10, mat.metal(0xc8a468, 0.3), s * 0.20, 0.244, -0.066, bb);
+        pivot.castShadow = false;
+        const ant = cyl(0.0038, 0.006, 0.34, 10, chrome, s * 0.21, 0.365, -0.066, bb);
+        ant.rotation.z = -s * 0.26; ant.castShadow = false;
+        sph(0.010, 10, mat.emissive(NEON.pink, 2.2), s * 0.253, 0.525, -0.066, bb).castShadow = false;
     }
 
     crib3d.ticks.push(function (t) {
         for (let i = 0; i < wooferRings.length; i++) {
-            wooferRings[i].material.emissiveIntensity = 1.6 + Math.sin(t * 5.5 + i * 1.4) * 0.7;
+            wooferRings[i].material.emissiveIntensity = 1.55 + Math.sin(t * 5.2 + i * 1.4) * 0.72;
         }
         for (let i = 0; i < eqBars3D.length; i++) {
-            const sc = 0.35 + Math.abs(Math.sin(t * 6.5 + i * 0.9)) * 0.95;
+            const sc = 0.35 + Math.abs(Math.sin(t * 6.8 + i * 0.85)) * 1.05;
             eqBars3D[i].scale.y = sc;
+        }
+        for (let i = 0; i < reels.length; i++) {
+            reels[i].rotation.y = t * 1.6;
         }
     });
 
     crib3d.objects.set('boombox', bb);
-    interactive(bb, '📻 CYBER BOOMBOX // 2000s TECHNO, SYNTH & MP3 PLAYER',
+    interactive(bb, '\u{1F4FB} CYBER BOOMBOX // 2000s TECHNO, SYNTH & MP3 PLAYER',
                 MODEL_ACTIONS.boombox, NEON.pink);
     return tbl;
 }
 
-/* Crisp integrated Cyber Smart Lounge Table HUD surface (throttled cleanly to 10Hz). */
+/* High-res 1024x768 embedded Cyber Smart Lounge Table HUD surface (throttled cleanly to 12Hz). */
 function buildLoungeTableFeed(screenMesh) {
-    const W = 256, H = 192;
+    const W = 1024, H = 768;
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
     screenMesh.material = new THREE.MeshStandardMaterial({
         map: tex, emissiveMap: tex, emissive: 0xffffff,
-        emissiveIntensity: 1.35, roughness: 0.14, metalness: 0.08, toneMapped: true
+        emissiveIntensity: 1.42, roughness: 0.08, metalness: 0.14, toneMapped: true
     });
-    const eq = new Array(12).fill(0.3);
+    const eq = new Array(24).fill(0.32);
+    const peaks = new Array(24).fill(0.40);
     let last = 0;
     crib3d.ticks.push(function (t) {
-        if (t - last < 0.10) { return; }
+        if (t - last < 0.083) { return; }
         last = t;
-        ctx.fillStyle = '#040914'; ctx.fillRect(0, 0, W, H);
-        // Fine cyber HUD grid
-        ctx.strokeStyle = 'rgba(0,243,255,0.14)'; ctx.lineWidth = 1;
-        for (let gx = 0; gx <= W; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
-        for (let gy = 0; gy <= H; gy += 24) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
-        // Neon top header bar
-        ctx.fillStyle = '#07182e'; ctx.fillRect(0, 0, W, 24);
-        ctx.fillStyle = '#00f3ff'; ctx.font = 'bold 12px monospace';
-        ctx.fillText('CYBER LOUNGE OS v3.0', 10, 16);
-        ctx.fillStyle = '#39ff14'; ctx.fillText('● ONLINE', 184, 16);
+        // Deep glass background gradient
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#040a18');
+        bg.addColorStop(0.5, '#071026');
+        bg.addColorStop(1, '#040814');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
-        // Left half: Live Neon Audio Spectrum EQ
-        for (let i = 0; i < eq.length; i++) {
-            eq[i] += ((Math.sin(t * 3.1 + i * 0.75) * 0.5 + 0.5) - eq[i]) * 0.28;
-            const bh = 8 + eq[i] * 72;
-            ctx.fillStyle = i % 3 === 0 ? '#ff00a0' : (i % 3 === 1 ? '#00f3ff' : '#39ff14');
-            ctx.fillRect(10 + i * 11, 118 - bh, 8, bh);
-        }
-        // Right half: Rotating Cyber Radar Scope
-        const rx = 200, ry = 80, rr = 38;
-        ctx.strokeStyle = '#00f3ff'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(0,243,255,0.4)';
-        ctx.beginPath(); ctx.arc(rx, ry, rr * 0.55, 0, Math.PI * 2); ctx.stroke();
-        const sw = t * 1.8;
+        // Fine cyber blueprint grid
+        ctx.strokeStyle = 'rgba(0,243,255,0.09)'; ctx.lineWidth = 1.5;
+        for (let gx = 0; gx <= W; gx += 64) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+        for (let gy = 0; gy <= H; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+        // Top glass header bar
+        ctx.fillStyle = 'rgba(9, 26, 52, 0.92)'; ctx.fillRect(0, 0, W, 68);
+        ctx.fillStyle = '#00f3ff'; ctx.fillRect(0, 68, W, 3);
+        ctx.fillStyle = '#00f3ff'; ctx.font = 'bold 30px monospace';
+        ctx.fillText('CYBER LOUNGE OS v4.0', 28, 45);
+        ctx.fillStyle = '#ffe14d'; ctx.font = 'bold 20px monospace';
+        ctx.fillText('SURFACE DECK', 435, 43);
+        // Online pulse pill
+        ctx.fillStyle = 'rgba(57,255,20,0.16)';
+        ctx.fillRect(808, 18, 188, 34);
         ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(sw) * rr, ry + Math.sin(sw) * rr); ctx.stroke();
+        ctx.strokeRect(808, 18, 188, 34);
+        ctx.fillStyle = '#39ff14'; ctx.font = 'bold 21px monospace';
+        ctx.fillText('● ONLINE', 834, 43);
 
-        // Bottom Cyber Telemetry Deck
-        ctx.strokeStyle = '#00f3ff'; ctx.lineWidth = 1;
-        ctx.strokeRect(8, 128, 240, 54);
-        ctx.fillStyle = '#39ff14'; ctx.font = 'bold 12px monospace';
-        ctx.fillText('CLIMATE 21.4°C  ·  RGB SYNC', 16, 148);
-        ctx.fillStyle = '#ff4fd8'; ctx.font = 'bold 11px monospace';
-        ctx.fillText('TAP TABLE FOR EQ & SCENES', 16, 169);
+        // --- Left Panel: 24-Band Glowing Neon Audio Spectrum EQ + Waveform ---
+        ctx.fillStyle = 'rgba(4, 14, 30, 0.72)';
+        ctx.fillRect(28, 96, 560, 444);
+        ctx.strokeStyle = 'rgba(0,243,255,0.45)'; ctx.lineWidth = 2;
+        ctx.strokeRect(28, 96, 560, 444);
+        ctx.fillStyle = '#9fd8ff'; ctx.font = 'bold 20px monospace';
+        ctx.fillText('SPECTRUM ANALYZER // 24-BAND STEREO', 48, 130);
+        for (let i = 0; i < eq.length; i++) {
+            const target = (Math.sin(t * 3.4 + i * 0.58) * 0.5 + 0.5) * 0.78 + Math.sin(t * 1.4 + i * 0.25) * 0.14 + 0.10;
+            eq[i] += (Math.max(0.06, Math.min(0.98, target)) - eq[i]) * 0.30;
+            if (eq[i] > peaks[i]) peaks[i] = eq[i];
+            else peaks[i] = Math.max(eq[i], peaks[i] - 0.018);
+            const bx = 48 + i * 22;
+            const bh = eq[i] * 250;
+            const grad = ctx.createLinearGradient(0, 412 - bh, 0, 412);
+            grad.addColorStop(0, '#ff2a85');
+            grad.addColorStop(0.52, '#ffe14d');
+            grad.addColorStop(1, '#00f3ff');
+            ctx.fillStyle = grad;
+            ctx.fillRect(bx, 412 - bh, 15, bh);
+            // Peak-hold cap
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(bx, 412 - peaks[i] * 250 - 5, 15, 4);
+        }
+        // Frequency legend
+        ctx.fillStyle = '#6b94b8'; ctx.font = 'bold 16px monospace';
+        ctx.fillText('60Hz    250Hz    1kHz     4kHz     16kHz', 52, 438);
+
+        // Live scrolling waveform oscilloscope below EQ
+        ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let wx = 0; wx <= 516; wx += 8) {
+            const wy = 492 + Math.sin(wx * 0.036 + t * 5.2) * 18 + Math.sin(wx * 0.09 - t * 3.1) * 8;
+            if (wx === 0) ctx.moveTo(48 + wx, wy);
+            else ctx.lineTo(48 + wx, wy);
+        }
+        ctx.stroke();
+
+        // --- Right Panel: Holographic Room Radar Scope ---
+        ctx.fillStyle = 'rgba(4, 14, 30, 0.72)';
+        ctx.fillRect(614, 96, 382, 444);
+        ctx.strokeStyle = 'rgba(255,42,133,0.45)'; ctx.lineWidth = 2;
+        ctx.strokeRect(614, 96, 382, 444);
+        ctx.fillStyle = '#ff9ad0'; ctx.font = 'bold 20px monospace';
+        ctx.fillText('HOLO ROOM RADAR', 636, 130);
+
+        const rx = 805, ry = 328, rr = 148;
+        ctx.strokeStyle = 'rgba(0,243,255,0.55)'; ctx.lineWidth = 2;
+        for (let r = 1; r <= 3; r++) {
+            ctx.beginPath(); ctx.arc(rx, ry, rr * r / 3, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(rx - rr, ry); ctx.lineTo(rx + rr, ry);
+        ctx.moveTo(rx, ry - rr); ctx.lineTo(rx, ry + rr); ctx.stroke();
+        // Rotating sweep wedge
+        const sw = t * 1.65;
+        const rg = ctx.createRadialGradient(rx, ry, 0, rx, ry, rr);
+        rg.addColorStop(0, 'rgba(57,255,20,0.42)');
+        rg.addColorStop(1, 'rgba(57,255,20,0.03)');
+        ctx.save(); ctx.beginPath(); ctx.moveTo(rx, ry);
+        ctx.arc(rx, ry, rr, sw - 0.55, sw); ctx.closePath();
+        ctx.fillStyle = rg; ctx.fill(); ctx.restore();
+        ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(sw) * rr, ry + Math.sin(sw) * rr); ctx.stroke();
+        // Simulated target blips
+        const blips = [[-60, -40], [52, -74], [84, 38], [-38, 88], [16, -22]];
+        blips.forEach(([bx, by], i) => {
+            const p = 0.65 + 0.35 * Math.sin(t * 3.8 + i * 1.7);
+            ctx.fillStyle = `rgba(57,255,20,${p})`;
+            ctx.beginPath(); ctx.arc(rx + bx, ry + by, 6.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = `rgba(180,255,90,${p * 0.6})`; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(rx + bx, ry + by, 13, 0, Math.PI * 2); ctx.stroke();
+        });
+
+        // --- Bottom Telemetry Cards ---
+        const cards = [
+            { lbl: 'CLIMATE',  val: (21.3 + Math.sin(t * 0.14) * 0.6).toFixed(1) + '°C', col: '#ff9f4d' },
+            { lbl: 'HUMIDITY', val: Math.round(44 + Math.sin(t * 0.09) * 3) + '%',       col: '#00f3ff' },
+            { lbl: 'AIR QLT',  val: Math.round(94 + Math.sin(t * 0.07) * 2) + '/100',    col: '#39ff14' }
+        ];
+        cards.forEach((c, i) => {
+            const cx = 28 + i * 218;
+            ctx.fillStyle = 'rgba(7, 20, 42, 0.88)'; ctx.fillRect(cx, 566, 202, 118);
+            ctx.strokeStyle = c.col; ctx.lineWidth = 2.2; ctx.strokeRect(cx, 566, 202, 118);
+            ctx.fillStyle = '#9fc4dd'; ctx.font = 'bold 18px monospace'; ctx.fillText(c.lbl, cx + 18, 602);
+            ctx.fillStyle = c.col; ctx.font = 'bold 38px monospace'; ctx.fillText(c.val, cx + 18, 656);
+        });
+        // Action prompt card
+        ctx.fillStyle = 'rgba(38, 12, 52, 0.82)'; ctx.fillRect(682, 566, 314, 118);
+        ctx.strokeStyle = '#ff4fd8'; ctx.lineWidth = 2.5; ctx.strokeRect(682, 566, 314, 118);
+        ctx.fillStyle = '#ffe14d'; ctx.font = 'bold 21px monospace'; ctx.fillText('TAP TABLE SCREEN', 706, 616);
+        ctx.fillStyle = '#ff8fe7'; ctx.font = 'bold 18px monospace'; ctx.fillText('EQ · CLIMATE · RADAR', 706, 654);
+
+        // Corner accent brackets + footer bar
+        ctx.fillStyle = '#00f3ff'; ctx.font = 'bold 17px monospace';
+        ctx.fillText('QI PAD ACTIVE  ·  RGB SYNC LOCKED  ·  BOOMBOX LINKED', 28, 732);
+
         tex.needsUpdate = true;
     });
 }
@@ -12964,6 +13474,25 @@ function loadModels(onStep) {
            transient, so try again before giving up on the prop. */
         const TRIES = 3;
         return new Promise(function (resolve) {
+          if (id === 'CoffeeTable_01' || id === 'modern_wooden_cabinet') {
+              const root = (id === 'CoffeeTable_01') ? buildCyberCoffeeTable() : buildCyberTvCabinet();
+              root.position.set(pos[0], pos[1], pos[2]);
+              root.rotation.y = rotY;
+              root.scale.setScalar(scale);
+              scene.add(root);
+              if (fitOffset) {
+                  root.updateWorldMatrix(true, true);
+                  const fb = new THREE.Box3().setFromObject(root);
+                  fb.translate(new THREE.Vector3(fitOffset[0], fitOffset[1], fitOffset[2]));
+                  root.userData.fitBox = fb;
+              }
+              if (tooltip && actionKey && MODEL_ACTIONS[actionKey]) {
+                  interactive(root, tooltip, MODEL_ACTIONS[actionKey], glow || NEON.cyan);
+              }
+              done++; onStep && onStep(done, MODEL_PLAN.length, id);
+              resolve(root);
+              return;
+          }
           const attempt = function (n) {
             loader.load('models/' + id + '/' + id + '_1k.gltf', function (gltf) {
                 const root = gltf.scene;
