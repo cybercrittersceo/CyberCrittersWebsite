@@ -3485,35 +3485,72 @@ function buildCeilingTrain() {
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         const c = cv.getContext('2d');
         const gr = c.createLinearGradient(0, 0, 0, h);
-        gr.addColorStop(0, '#16213e'); gr.addColorStop(0.5, bgHex); gr.addColorStop(1, '#090e1f');
+        gr.addColorStop(0, '#182449'); gr.addColorStop(0.5, bgHex); gr.addColorStop(1, '#080c1c');
         c.fillStyle = gr; c.fillRect(0, 0, w, h);
         // Subtle brushed horizontal grain
         for (let y = 0; y < h; y += 3) {
-            c.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.028)' : 'rgba(0,0,0,0.04)';
+            c.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.045)';
             c.fillRect(0, y, w, 1.5);
         }
-        // Double ornamental pinstripe border (zero text!)
-        c.strokeStyle = goldHex; c.lineWidth = 6; c.strokeRect(7, 7, w - 14, h - 14);
-        c.strokeStyle = accentHex; c.lineWidth = 2.5; c.strokeRect(16, 16, w - 32, h - 32);
-        // Speed stripes flanking a central brass diamond medallion
-        const my = h / 2, mx = w / 2;
+        // Top & bottom beveled riveted brass rails (no boxy double border!)
         c.fillStyle = goldHex;
-        c.fillRect(28, my - 6, mx - 58, 3.5);
-        c.fillRect(mx + 30, my - 6, mx - 58, 3.5);
+        c.fillRect(0, 5, w, 4);
+        c.fillRect(0, h - 9, w, 4);
+        for (let rx = 16; rx < w; rx += 28) {
+            [14, h - 14].forEach(ry => {
+                c.fillStyle = 'rgba(0,0,0,0.45)';
+                c.beginPath(); c.arc(rx + 0.8, ry + 0.8, 2.2, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#fde68a';
+                c.beginPath(); c.arc(rx, ry, 1.8, 0, Math.PI * 2); c.fill();
+            });
+        }
+        // Sweeping Art-Deco triple speed wings radiating out from center!
+        const mx = w / 2, my = h / 2;
+        const wingH = h * 0.16;
+        for (const dir of [-1, 1]) {
+            const x0 = mx + dir * (h * 0.34);
+            const x1 = dir < 0 ? 18 : w - 18;
+            [[0, goldHex, 1.0], [wingH * 0.72, accentHex, 0.78], [wingH * 1.42, '#ff2bb5', 0.56]].forEach(([offY, col, lenFrac]) => {
+                const ex = x0 + (x1 - x0) * lenFrac;
+                c.fillStyle = col;
+                c.beginPath();
+                c.moveTo(x0, my - wingH * 0.24 + offY * 0.55);
+                c.lineTo(ex, my - wingH * 0.08 + offY * 0.55);
+                c.lineTo(ex - dir * (h * 0.12), my + wingH * 0.22 + offY * 0.55);
+                c.lineTo(x0, my + wingH * 0.16 + offY * 0.55);
+                c.closePath();
+                c.fill();
+                // Mirrored upper wing
+                c.beginPath();
+                c.moveTo(x0, my + wingH * 0.24 - offY * 0.55);
+                c.lineTo(ex, my + wingH * 0.08 - offY * 0.55);
+                c.lineTo(ex - dir * (h * 0.12), my - wingH * 0.22 - offY * 0.55);
+                c.lineTo(x0, my - wingH * 0.16 - offY * 0.55);
+                c.closePath();
+                c.fill();
+            });
+        }
+        // Vintage brass gear / sunburst medallion cradling a miniature cyan Cyber-Paw (zero text!)
+        const mr = h * 0.30;
+        for (let gi = 0; gi < 12; gi++) {
+            const a = (gi / 12) * Math.PI * 2;
+            c.fillStyle = goldHex;
+            c.save();
+            c.translate(mx + Math.cos(a) * mr, my + Math.sin(a) * mr);
+            c.rotate(a);
+            c.fillRect(-3, -h * 0.04, 6, h * 0.08);
+            c.restore();
+        }
+        c.fillStyle = '#090e1f';
+        c.beginPath(); c.arc(mx, my, mr, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = goldHex; c.lineWidth = 3.5; c.stroke();
+        c.strokeStyle = accentHex; c.lineWidth = 1.6;
+        c.beginPath(); c.arc(mx, my, mr * 0.80, 0, Math.PI * 2); c.stroke();
+        // Crisp glowing cyan mini paw pad + 4 toe beans
         c.fillStyle = accentHex;
-        c.fillRect(36, my + 4, mx - 66, 2.5);
-        c.fillRect(mx + 30, my + 4, mx - 66, 2.5);
-        // Center diamond crest
-        c.beginPath();
-        c.moveTo(mx, my - 22); c.lineTo(mx + 22, my); c.lineTo(mx, my + 22); c.lineTo(mx - 22, my); c.closePath();
-        c.fillStyle = '#090e1f'; c.fill();
-        c.strokeStyle = goldHex; c.lineWidth = 4; c.stroke();
-        c.beginPath();
-        c.moveTo(mx, my - 10); c.lineTo(mx + 10, my); c.lineTo(mx, my + 10); c.lineTo(mx - 10, my); c.closePath();
-        c.fillStyle = accentHex; c.fill();
-        // Corner brass bolts
-        [[26, 26], [w - 26, 26], [26, h - 26], [w - 26, h - 26]].forEach(([bx, by]) => {
-            c.fillStyle = goldHex; c.beginPath(); c.arc(bx, by, 3.5, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(mx, my + mr * 0.22, mr * 0.28, mr * 0.21, 0, 0, Math.PI * 2); c.fill();
+        [[-0.32, -0.14], [-0.12, -0.34], [0.12, -0.34], [0.32, -0.14]].forEach(([ox, oy]) => {
+            c.beginPath(); c.arc(mx + ox * mr, my + oy * mr, mr * 0.115, 0, Math.PI * 2); c.fill();
         });
         const tx = new THREE.CanvasTexture(cv);
         tx.colorSpace = THREE.SRGBColorSpace;
@@ -3745,154 +3782,116 @@ function buildCeilingTrain() {
     const velvetMat = new THREE.MeshStandardMaterial({ color: 0x6b1024, roughness: 0.65, metalness: 0.06 });
 
     // =========================================================================
-    // 1. MASTERWORK 1890s VICTORIAN "CYBER-STEAM" LOCOMOTIVE (ZERO TEXT!)
+    // 1. MASTERWORK 4-6-2 PACIFIC CYBER-STEAM LOCOMOTIVE (ZERO TEXT!)
     // =========================================================================
     const loco = new THREE.Group();
-    // Heavy cast-iron chassis frame + crimson buffer beam + brass corner steps + cyan fiber-optic conduit!
+    // Heavy cast-iron chassis frame + red buffer beam + glowing cyan skirt accent
     box(0.215, 0.056, 0.74, darkIron, 0, 0.076, 0.01, loco).castShadow = false;
-    box(0.248, 0.036, 0.034, crimsonMat, 0, 0.088, 0.372, loco).castShadow = false;
-    box(0.252, 0.009, 0.038, brassMat, 0, 0.106, 0.372, loco).castShadow = false;
-    box(0.236, 0.011, 0.68, mat.emissive(NEON.cyan, 1.55), 0, 0.106, 0, loco).castShadow = false;
-    // Subtle pink cyber-accent pipe tucked under the crimson buffer beam
-    box(0.18, 0.007, 0.008, mat.emissive(NEON.pink, 1.3), 0, 0.072, 0.388, loco).castShadow = false;
+    box(0.244, 0.034, 0.032, crimsonMat, 0, 0.088, 0.372, loco).castShadow = false;
+    box(0.236, 0.012, 0.68, mat.emissive(NEON.cyan, 1.5), 0, 0.106, 0, loco).castShadow = false;
 
-    // Swept forged-iron Victorian cowcatcher pilot plow (11 tapered bars + brass edge trim + front knuckle coupler)
-    for (let ci = -5; ci <= 5; ci++) {
-        const bar = box(0.008, 0.084, 0.012, ci === 0 ? brassMat : steelMat, ci * 0.021, 0.054, 0.398 - Math.abs(ci) * 0.009, loco);
-        bar.rotation.x = -0.56; bar.castShadow = false;
+    // Angled steel cowcatcher pilot plow (9 forged bars + bottom V-frame + front knuckle coupler)
+    for (let ci = -4; ci <= 4; ci++) {
+        const bar = box(0.009, 0.078, 0.013, steelMat, ci * 0.024, 0.055, 0.392 - Math.abs(ci) * 0.009, loco);
+        bar.rotation.x = -0.54; bar.castShadow = false;
     }
-    box(0.20, 0.011, 0.018, brassMat, 0, 0.022, 0.412, loco).castShadow = false;
-    addCoupler(loco, 0.404);
+    box(0.18, 0.012, 0.020, darkIron, 0, 0.026, 0.41, loco).castShadow = false;
+    addCoupler(loco, 0.40);
 
-    // Side running boards, mahogany skirting, brass handrails, fluted air pump, copper steam lines & twin cylinders!
+    // Side running boards with white trim, polished brass handrails, air-brake reservoirs & twin steam cylinders!
     for (const s of [-1, 1]) {
-        box(0.026, 0.010, 0.52, mahoganyMat, s * 0.119, 0.122, 0.09, loco).castShadow = false;
-        box(0.005, 0.012, 0.52, brassMat, s * 0.132, 0.122, 0.09, loco).castShadow = false;
-        // Polished brass boiler handrail + 5 turned stanchions
-        cyl(0.0045, 0.0045, 0.48, 6, brassMat, s * 0.116, 0.214, 0.11, loco).rotation.x = Math.PI / 2;
-        [-0.09, 0.01, 0.11, 0.21, 0.31].forEach(hz => {
-            cyl(0.005, 0.006, 0.020, 6, brassMat, s * 0.106, 0.214, hz, loco).rotation.z = Math.PI / 2;
+        box(0.024, 0.010, 0.50, steelMat, s * 0.118, 0.122, 0.09, loco).castShadow = false;
+        box(0.004, 0.010, 0.50, mat.emissive(0xfacc15, 1.0), s * 0.130, 0.122, 0.09, loco).castShadow = false;
+        // Polished brass boiler handrail + 4 stanchions
+        cyl(0.0045, 0.0045, 0.46, 6, brassMat, s * 0.116, 0.212, 0.11, loco).rotation.x = Math.PI / 2;
+        [-0.08, 0.04, 0.16, 0.28].forEach(hz => {
+            box(0.018, 0.006, 0.006, brassMat, s * 0.106, 0.212, hz, loco).castShadow = false;
         });
-        // Copper steam pipes + glowing cyan sight-glass conduit + Westinghouse air reservoir
-        cyl(0.007, 0.007, 0.42, 8, copperMat, s * 0.105, 0.146, 0.09, loco).rotation.x = Math.PI / 2;
-        cyl(0.0035, 0.0035, 0.38, 6, mat.emissive(NEON.cyan, 1.8), s * 0.110, 0.136, 0.09, loco).rotation.x = Math.PI / 2;
-        cyl(0.023, 0.023, 0.15, 10, steelMat, s * 0.115, 0.098, -0.02, loco).rotation.x = Math.PI / 2;
-        ring(0.024, 0.003, 10, brassMat, s * 0.115, 0.098, 0.03, loco).castShadow = false;
-        ring(0.024, 0.003, 10, brassMat, s * 0.115, 0.098, -0.07, loco).castShadow = false;
-        // Heavy front steam cylinder housing + brass end cap + twin steel crosshead guide bars!
-        const cylH = cyl(0.038, 0.038, 0.130, 14, darkIron, s * 0.120, 0.068, 0.285, loco);
+        // Copper steam delivery pipe & compressed-air tank tucked beneath running board
+        cyl(0.007, 0.007, 0.40, 8, copperMat, s * 0.105, 0.145, 0.09, loco).rotation.x = Math.PI / 2;
+        cyl(0.022, 0.022, 0.14, 10, steelMat, s * 0.114, 0.100, -0.02, loco).rotation.x = Math.PI / 2;
+        // Heavy front steam cylinder housing + piston guide rod!
+        const cylH = cyl(0.036, 0.036, 0.125, 14, darkIron, s * 0.120, 0.068, 0.285, loco);
         cylH.rotation.x = Math.PI / 2; cylH.castShadow = false;
-        cyl(0.040, 0.040, 0.014, 14, brassMat, s * 0.120, 0.068, 0.350, loco).rotation.x = Math.PI / 2;
-        cyl(0.040, 0.040, 0.012, 14, brassMat, s * 0.120, 0.068, 0.220, loco).rotation.x = Math.PI / 2;
-        box(0.006, 0.005, 0.13, steelMat, s * 0.114, 0.084, 0.165, loco).castShadow = false;
-        box(0.006, 0.005, 0.13, steelMat, s * 0.114, 0.052, 0.165, loco).castShadow = false;
-        // Miniature brass cab boarding step ladder
-        for (let st = 0; st < 2; st++) {
-            box(0.022, 0.005, 0.038, brassMat, s * 0.122, 0.080 - st * 0.026, -0.320, loco).castShadow = false;
-        }
+        const cylCap = cyl(0.038, 0.038, 0.014, 14, brassMat, s * 0.120, 0.068, 0.348, loco);
+        cylCap.rotation.x = Math.PI / 2; cylCap.castShadow = false;
     }
 
-    // Heavy riveted cylindrical boiler (uses boilerTex!) + 5 brass bands + ornate spoked smokebox door!
+    // Heavy riveted cylindrical boiler (uses boilerTex!) + 4 polished brass bands + conical smokebox front!
     const boiler = cyl(0.096, 0.104, 0.46, 24, darkIron, 0, 0.205, 0.12, loco);
     boiler.rotation.x = Math.PI / 2; boiler.castShadow = false;
-    [-0.08, 0.02, 0.12, 0.22, 0.31].forEach((bz) => {
-        ring(0.103, 0.0058, 24, brassMat, 0, 0.205, bz, loco).castShadow = false;
+    [-0.06, 0.06, 0.18, 0.30].forEach((bz) => {
+        ring(0.103, 0.0055, 22, brassMat, 0, 0.205, bz, loco).castShadow = false;
     });
-    const smokeFront = cyl(0.088, 0.098, 0.032, 20, darkIron, 0, 0.205, 0.352, loco);
+    const smokeFront = cyl(0.088, 0.098, 0.030, 18, darkIron, 0, 0.205, 0.352, loco);
     smokeFront.rotation.x = Math.PI / 2; smokeFront.castShadow = false;
-    // Hinged brass smokebox rim + glowing cyan paw-shaped jewel hub (zero text!)
-    ring(0.072, 0.006, 20, brassMat, 0, 0.205, 0.368, loco).castShadow = false;
-    const smokeHub = cyl(0.038, 0.052, 0.022, 16, darkIron, 0, 0.205, 0.372, loco);
+    const smokeHub = cyl(0.042, 0.056, 0.022, 16, darkIron, 0, 0.205, 0.370, loco);
     smokeHub.rotation.x = Math.PI / 2; smokeHub.castShadow = false;
-    cyl(0.024, 0.024, 0.008, 16, brassMat, 0, 0.205, 0.384, loco).rotation.x = Math.PI / 2;
-    sph(0.011, 10, mat.emissive(NEON.cyan, 2.8), 0, 0.200, 0.389, loco).castShadow = false;
-    [[-0.010, 0.214], [-0.003, 0.220], [0.005, 0.220], [0.012, 0.214]].forEach(([px, py]) => {
-        sph(0.0042, 6, mat.emissive(NEON.pink, 2.6), px, py, 0.389, loco).castShadow = false;
-    });
-    // Dual emerald brass classification lanterns flanking smokebox!
+    // Center smokebox badge + dual green brass classification marker lamps!
+    cyl(0.022, 0.022, 0.008, 14, brassMat, 0, 0.205, 0.382, loco).rotation.x = Math.PI / 2;
     for (const s of [-1, 1]) {
-        cyl(0.013, 0.013, 0.032, 10, brassMat, s * 0.084, 0.276, 0.345, loco).castShadow = false;
-        cyl(0.017, 0.011, 0.010, 10, copperMat, s * 0.084, 0.295, 0.345, loco).castShadow = false;
-        sph(0.011, 8, mat.emissive(NEON.lime, 2.5), s * 0.084, 0.278, 0.359, loco).castShadow = false;
+        cyl(0.012, 0.012, 0.028, 10, brassMat, s * 0.082, 0.275, 0.345, loco).castShadow = false;
+        sph(0.011, 8, mat.emissive(NEON.lime, 2.4), s * 0.082, 0.278, 0.358, loco).castShadow = false;
     }
 
-    // Ornate Victorian Brass Steam Dome (ogee cap + pressure valves), Triple Calliope Whistle, Sand Dome, Bell & Balloon Stack!
-    cyl(0.044, 0.054, 0.076, 18, brassMat, 0, 0.303, 0.005, loco).castShadow = false;
-    sph(0.044, 16, brassMat, 0, 0.341, 0.005, loco).castShadow = false;
-    cyl(0.012, 0.018, 0.024, 10, copperMat, 0, 0.386, 0.005, loco).castShadow = false;
-    // Triple brass calliope steam whistle pipes beside dome
-    [-0.030, -0.046, -0.060].forEach((wx, wi) => {
-        cyl(0.0055, 0.0055, 0.050 + wi * 0.018, 8, brassMat, wx, 0.322 + wi * 0.008, -0.042, loco).castShadow = false;
+    // Polished brass steam dome, sand dome, swinging brass bell in arched yoke, twin whistle chimes & flared smokestack!
+    cyl(0.044, 0.052, 0.080, 16, brassMat, 0, 0.305, 0.01, loco).castShadow = false;
+    sph(0.044, 14, brassMat, 0, 0.344, 0.01, loco).castShadow = false;
+    // Twin brass steam whistle pipes right beside steam dome
+    [-0.032, -0.050].forEach((wx, wi) => {
+        cyl(0.006, 0.006, 0.058 + wi * 0.016, 8, brassMat, wx, 0.325, -0.04, loco).castShadow = false;
     });
-    // Fluted brass-banded sand dome
-    cyl(0.038, 0.046, 0.066, 16, darkIron, 0, 0.300, 0.130, loco).castShadow = false;
-    ring(0.040, 0.0045, 16, brassMat, 0, 0.328, 0.130, loco).rotation.x = Math.PI / 2;
-    sph(0.038, 14, brassMat, 0, 0.332, 0.130, loco).castShadow = false;
-    // Swinging Victorian brass bell in scrolled cast-iron swan-neck yoke
-    for (const s of [-1, 1]) {
-        box(0.007, 0.048, 0.007, steelMat, s * 0.024, 0.316, 0.215, loco).castShadow = false;
-        sph(0.006, 6, brassMat, s * 0.024, 0.341, 0.215, loco).castShadow = false;
-    }
-    cyl(0.011, 0.024, 0.032, 14, brassMat, 0, 0.316, 0.215, loco).castShadow = false;
-    // Tall 1890s Copper-and-Brass "Balloon" Diamond Spark-Arrester Smokestack + glowing cyan plasma collar!
-    cyl(0.028, 0.032, 0.072, 16, darkIron, 0, 0.312, 0.295, loco).castShadow = false;
-    cyl(0.058, 0.028, 0.058, 18, copperMat, 0, 0.368, 0.295, loco).castShadow = false;
-    cyl(0.046, 0.058, 0.040, 18, darkIron, 0, 0.415, 0.295, loco).castShadow = false;
-    ring(0.058, 0.007, 20, brassMat, 0, 0.396, 0.295, loco).rotation.x = Math.PI / 2;
-    ring(0.047, 0.0055, 20, brassMat, 0, 0.435, 0.295, loco).rotation.x = Math.PI / 2;
-    ring(0.038, 0.0045, 18, mat.emissive(NEON.cyan, 2.5), 0, 0.438, 0.295, loco).rotation.x = Math.PI / 2;
+    cyl(0.038, 0.045, 0.068, 14, mat.metal(0x1f2638, 0.32), 0, 0.300, 0.13, loco).castShadow = false;
+    sph(0.038, 12, mat.metal(0x1f2638, 0.32), 0, 0.332, 0.13, loco).castShadow = false;
+    // Brass bell in curved yoke
+    for (const s of [-1, 1]) box(0.007, 0.046, 0.007, steelMat, s * 0.022, 0.315, 0.215, loco).castShadow = false;
+    cyl(0.011, 0.022, 0.028, 14, brassMat, 0, 0.316, 0.215, loco).castShadow = false;
+    // Tall flared diamond smokestack with brass crown
+    cyl(0.046, 0.028, 0.145, 16, darkIron, 0, 0.342, 0.295, loco).castShadow = false;
+    ring(0.048, 0.008, 16, brassMat, 0, 0.414, 0.295, loco).rotation.x = Math.PI / 2;
 
-    // Ornate Victorian Box-Cage Headlamp + brass bracket + golden bullseye lens + volumetric beam cone!
-    box(0.068, 0.076, 0.058, brassMat, 0, 0.290, 0.362, loco).castShadow = false;
-    cyl(0.016, 0.020, 0.020, 10, copperMat, 0, 0.336, 0.362, loco).castShadow = false;
-    sph(0.030, 14, mat.emissive(0xfff6d6, 3.2), 0, 0.290, 0.390, loco).castShadow = false;
+    // Bright brass headlamp housing + glowing glass lens + volumetric warm headlamp beam cone!
+    const lampH = cyl(0.036, 0.038, 0.048, 14, brassMat, 0, 0.285, 0.365, loco);
+    lampH.rotation.x = Math.PI / 2; lampH.castShadow = false;
+    sph(0.030, 12, mat.emissive(0xfff6d6, 3.2), 0, 0.285, 0.388, loco).castShadow = false;
     const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff2c2, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide });
-    const headBeam = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.74, 16, 1, true), beamMat);
-    headBeam.rotation.x = -Math.PI / 2; headBeam.position.set(0, 0.290, 0.76); headBeam.castShadow = false;
+    const headBeam = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.72, 16, 1, true), beamMat);
+    headBeam.rotation.x = -Math.PI / 2; headBeam.position.set(0, 0.285, 0.75); headBeam.castShadow = false;
     loco.add(headBeam);
 
-    // Classic 1890s Mahogany & Navy Victorian Engineer Cab with overhanging curved eaves, finials & arched windows!
-    box(0.228, 0.236, 0.256, navyMat, 0, 0.225, -0.212, loco).castShadow = false;
-    box(0.234, 0.016, 0.260, mahoganyMat, 0, 0.200, -0.212, loco).castShadow = false;
-    // Layered pitched Victorian cab roof with crimson cupola vent & gold corner finials!
-    box(0.276, 0.018, 0.312, mahoganyMat, 0, 0.350, -0.216, loco).castShadow = false;
-    box(0.280, 0.008, 0.316, brassMat, 0, 0.362, -0.216, loco).castShadow = false;
-    box(0.175, 0.022, 0.215, crimsonMat, 0, 0.376, -0.216, loco).castShadow = false;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        sph(0.009, 8, brassMat, sx * 0.132, 0.368, -0.216 + sz * 0.148, loco).castShadow = false;
-    }
-    // Glowing orange coal firebox grate tucked under the cab!
-    box(0.15, 0.044, 0.125, mat.emissive(0xff4d00, 2.5), 0, 0.104, -0.20, loco).castShadow = false;
-    // Twin framed arched glowing warm-amber cab windows with vertical brass mullions on each side
+    // Detailed Engineer Cab with overhanging pitched roof, framed warm windows, glowing firebox, & Art-Deco paw plates!
+    box(0.228, 0.235, 0.25, navyMat, 0, 0.225, -0.21, loco).castShadow = false;
+    box(0.268, 0.022, 0.30, crimsonMat, 0, 0.352, -0.215, loco).castShadow = false;
+    box(0.272, 0.008, 0.304, brassMat, 0, 0.364, -0.215, loco).castShadow = false;
+    // Glowing orange firebox grate tucked under the cab!
+    box(0.15, 0.042, 0.12, mat.emissive(0xff4d00, 2.4), 0, 0.105, -0.20, loco).castShadow = false;
+    // Twin framed glowing cab windows on each side
     for (const s of [-1, 1]) {
-        [-0.15, -0.255].forEach(wz => {
-            box(0.008, 0.092, 0.080, brassMat, s * 0.115, 0.264, wz, loco).castShadow = false;
-            box(0.010, 0.076, 0.064, mat.emissive(NEON.warm, 2.2), s * 0.116, 0.264, wz, loco).castShadow = false;
-            box(0.012, 0.076, 0.005, brassMat, s * 0.117, 0.264, wz, loco).castShadow = false;
+        [-0.15, -0.25].forEach(wz => {
+            box(0.008, 0.088, 0.078, brassMat, s * 0.115, 0.262, wz, loco).castShadow = false;
+            box(0.010, 0.072, 0.062, mat.emissive(NEON.warm, 2.1), s * 0.116, 0.262, wz, loco).castShadow = false;
         });
     }
-    // Ornamental gold-and-cyan cab side crest plates (zero text!)
+    // Art-Deco winged gear & cyber-paw cab side crest plates (zero text!)
     const cabCrestTex = makeOrnamentPlateTex('#0b1020', '#fde047', '#00f3ff', 256, 96);
     const cabCrestMat = new THREE.MeshBasicMaterial({ map: cabCrestTex });
     for (const s of [-1, 1]) {
         const np = new THREE.Mesh(new THREE.PlaneGeometry(0.125, 0.046), cabCrestMat);
-        np.position.set(s * 0.117, 0.160, -0.212);
+        np.position.set(s * 0.117, 0.165, -0.21);
         np.rotation.y = s * Math.PI / 2;
         loco.add(np);
     }
 
-    // Large Crimson-Spoked Driving Wheels (3 pairs) with glowing cyan jewel hubcaps + Leading/Trailing Trucks!
+    // Large Crimson-Spoked Driving Wheels (3 pairs) + Leading Pilot Wheels + Animated Side Connecting Rods!
     [-0.10, 0.04, 0.18].forEach((wz) => {
         for (const s of [-1, 1]) {
             const dw = new THREE.Group();
             dw.position.set(s * 0.096, 0.056, wz);
-            const tire = cyl(0.056, 0.056, 0.018, 20, railMat, 0, 0, 0, dw);
+            const tire = cyl(0.056, 0.056, 0.018, 18, railMat, 0, 0, 0, dw);
             tire.rotation.z = Math.PI / 2; tire.castShadow = false;
             const hub = cyl(0.044, 0.044, 0.020, 14, crimsonMat, 0, 0, 0, dw);
             hub.rotation.z = Math.PI / 2; hub.castShadow = false;
-            const rim = ring(0.036, 0.0032, 16, mat.emissive(NEON.cyan, 1.8), s * 0.011, 0, 0, dw);
-            rim.rotation.y = Math.PI / 2; rim.castShadow = false;
-            const cw = box(0.022, 0.040, 0.014, brassMat, 0, -0.018, 0, dw);
+            const cw = box(0.022, 0.040, 0.014, brassMat, 0, -0.018, 0, dw); // counterweight
             cw.castShadow = false;
             loco.add(dw);
             trainWheels.push(dw);
@@ -3909,12 +3908,11 @@ function buildCeilingTrain() {
             trainWheels.push(pw);
         }
     });
-    // Animated oscillating steel side connecting rods + eccentric crank arm (driven in updateTrain!)
+    // Animated oscillating steel side connecting rods (driven in updateTrain!)
     for (const s of [-1, 1]) {
         const rodGrp = new THREE.Group();
         rodGrp.position.set(s * 0.114, 0.056, 0.04);
         box(0.009, 0.016, 0.34, railMat, 0, 0, 0, rodGrp).castShadow = false;
-        box(0.007, 0.011, 0.16, brassMat, s * 0.005, 0.012, 0.12, rodGrp).castShadow = false;
         [-0.14, 0, 0.14].forEach(pz => {
             cyl(0.011, 0.011, 0.014, 8, brassMat, 0, 0, pz, rodGrp).rotation.z = Math.PI / 2;
         });
@@ -4309,7 +4307,7 @@ function updateTrain(t, dt) {
 
     // Billowing steam plume from the flared smokestack
     if (trainLoco) {
-        steamWorld.set(0, 0.455, 0.295).applyMatrix4(trainLoco.matrixWorld);
+        steamWorld.set(0, 0.43, 0.295).applyMatrix4(trainLoco.matrixWorld);
         for (let i = 0; i < steamPuffs.length; i++) {
             const p = steamPuffs[i];
             p.life += dt * (trainRunning ? (trainBoost > 0.1 ? 1.35 : 0.88) : 0.32);
