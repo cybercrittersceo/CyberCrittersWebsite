@@ -57,6 +57,7 @@ let dustMotesPoints = null;
 let dustMotesMode = 'soft';
 let skylineFX = null;
 let skylineMode = 'night';
+let spaceStarfield = null;
 let hearthIntensity = 1.0;
 let roverMode = 'patrol';
 let droneMode = 'patrol';
@@ -156,8 +157,75 @@ function initRenderer() {
     host.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x07040e);
-    scene.fog = new THREE.Fog(0x07040e, 42, 96);
+    scene.background = new THREE.Color(0x05020c);
+    scene.fog = new THREE.Fog(0x07040e, 54, 122);
+
+    // 360° Deep-Space Nebula Sky Dome (exact uploaded galaxy image + seamless mirrored wrap)
+    const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg');
+    spaceTex.colorSpace = THREE.SRGBColorSpace;
+    spaceTex.wrapS = THREE.MirroredRepeatWrapping;
+    spaceTex.wrapT = THREE.ClampToEdgeWrapping;
+    spaceTex.repeat.set(2, 1);
+    spaceTex.anisotropy = 1;
+    const spaceDome = new THREE.Mesh(
+        new THREE.SphereGeometry(108, 40, 24),
+        new THREE.MeshBasicMaterial({
+            map: spaceTex,
+            side: THREE.BackSide,
+            depthWrite: false,
+            fog: false,
+            toneMapped: false
+        })
+    );
+    spaceDome.name = 'spaceNebulaDome';
+    spaceDome.renderOrder = -1000;
+    spaceDome.frustumCulled = false;
+    spaceDome.raycast = function () {};
+    scene.add(spaceDome);
+
+    // Layered 3D twinkling starfield floating in the void around the room
+    const STAR_COUNT = 420;
+    const starPos = new Float32Array(STAR_COUNT * 3);
+    const starCol = new Float32Array(STAR_COUNT * 3);
+    const starPalette = [
+        new THREE.Color(0xffffff),
+        new THREE.Color(0xa6e7ff),
+        new THREE.Color(0xff9ce6),
+        new THREE.Color(0x7efce8),
+        new THREE.Color(0xffe9a6)
+    ];
+    for (let i = 0; i < STAR_COUNT; i++) {
+        const theta = ((i * 2.399963229728653) % (Math.PI * 2));
+        const u = ((i * 0.61803398875) % 1) * 2 - 1;
+        const r = 64 + (i % 17) * 2.1;
+        const s = Math.sqrt(Math.max(0, 1 - u * u));
+        starPos[i * 3]     = r * s * Math.cos(theta);
+        starPos[i * 3 + 1] = Math.abs(r * u) * 0.82 - 12;
+        starPos[i * 3 + 2] = r * s * Math.sin(theta);
+        const c = starPalette[i % starPalette.length];
+        starCol[i * 3]     = c.r;
+        starCol[i * 3 + 1] = c.g;
+        starCol[i * 3 + 2] = c.b;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+    spaceStarfield = new THREE.Points(
+        starGeo,
+        new THREE.PointsMaterial({
+            size: 0.42,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.88,
+            depthWrite: false,
+            fog: false,
+            sizeAttenuation: true
+        })
+    );
+    spaceStarfield.name = 'spaceStarfield';
+    spaceStarfield.renderOrder = -999;
+    spaceStarfield.raycast = function () {};
+    scene.add(spaceStarfield);
 
     camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.15, 140);
     camera.position.set(8.8, 5.3, 10.6);
@@ -16680,6 +16748,7 @@ function animate() {
     let lastTickerStep = -1;
     let pcOverlay = null;
     let arcadeOverlay = null;
+    let clawOverlay = null;
 
     let lastAnimErrAt = 0;
     renderer.setAnimationLoop(function () {
@@ -16693,14 +16762,19 @@ function animate() {
         // Keep room rendering live behind floating game modals; throttle only under truly fullscreen apps.
         if (!pcOverlay || !pcOverlay.isConnected) pcOverlay = document.getElementById('cyber-pc');
         if (!arcadeOverlay || !arcadeOverlay.isConnected) arcadeOverlay = document.getElementById('cyber-arcade');
+        if (!clawOverlay || !clawOverlay.isConnected) clawOverlay = document.getElementById('win-claw');
         const bgOccluded = document.body.classList.contains('a3d-open') ||
                            (!!pcOverlay && !pcOverlay.classList.contains('hidden')) ||
-                           (!!arcadeOverlay && arcadeOverlay.classList.contains('on'));
+                           (!!arcadeOverlay && arcadeOverlay.classList.contains('on')) ||
+                           (!!clawOverlay && !clawOverlay.classList.contains('hidden'));
         if (bgOccluded && (now - lastBgFrameTs < 250)) return;
         lastBgFrameTs = now;
 
         const dt = Math.min(clock.getDelta(), 0.1);
         const t = clock.getElapsedTime();
+        if (spaceStarfield) {
+            spaceStarfield.rotation.y += dt * 0.008;
+        }
 
         if (cameraMode === 'freeroam') {
             stepFreeRoam(dt);
