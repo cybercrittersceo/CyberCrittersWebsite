@@ -57,6 +57,7 @@ let dustMotesPoints = null;
 let dustMotesMode = 'soft';
 let skylineFX = null;
 let skylineMode = 'night';
+let spaceDomeMesh = null;
 let spaceStarfield = null;
 let hearthIntensity = 1.0;
 let roverMode = 'patrol';
@@ -157,18 +158,18 @@ function initRenderer() {
     host.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x05020c);
-    scene.fog = new THREE.Fog(0x07040e, 54, 122);
+    scene.background = new THREE.Color(0x030109);
+    scene.fog = new THREE.Fog(0x07040e, 58, 165);
 
-    // 360° Original CyberCritters Nebula Sky Dome (seamless equirectangular art + circuit/paw constellations)
-    const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=b9871590754b');
+    // 360° High-Detail 2K CyberCritters Nebula Sky Dome (centered on camera so far clip NEVER slices a hole!)
+    const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=87a27dac3093');
     spaceTex.colorSpace = THREE.SRGBColorSpace;
     spaceTex.wrapS = THREE.RepeatWrapping;
     spaceTex.wrapT = THREE.ClampToEdgeWrapping;
     spaceTex.repeat.set(1, 1);
-    spaceTex.anisotropy = 1;
-    const spaceDome = new THREE.Mesh(
-        new THREE.SphereGeometry(108, 40, 24),
+    spaceTex.anisotropy = 2;
+    spaceDomeMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(165, 64, 36),
         new THREE.MeshBasicMaterial({
             map: spaceTex,
             side: THREE.BackSide,
@@ -177,14 +178,14 @@ function initRenderer() {
             toneMapped: false
         })
     );
-    spaceDome.name = 'spaceNebulaDome';
-    spaceDome.renderOrder = -1000;
-    spaceDome.frustumCulled = false;
-    spaceDome.raycast = function () {};
-    scene.add(spaceDome);
+    spaceDomeMesh.name = 'spaceNebulaDome';
+    spaceDomeMesh.renderOrder = -1000;
+    spaceDomeMesh.frustumCulled = false;
+    spaceDomeMesh.raycast = function () {};
+    scene.add(spaceDomeMesh);
 
-    // Layered 3D twinkling starfield floating in the void around the room
-    const STAR_COUNT = 420;
+    // Layered 3D twinkling starfield floating in the void (centered on camera too)
+    const STAR_COUNT = 520;
     const starPos = new Float32Array(STAR_COUNT * 3);
     const starCol = new Float32Array(STAR_COUNT * 3);
     const starPalette = [
@@ -197,10 +198,10 @@ function initRenderer() {
     for (let i = 0; i < STAR_COUNT; i++) {
         const theta = ((i * 2.399963229728653) % (Math.PI * 2));
         const u = ((i * 0.61803398875) % 1) * 2 - 1;
-        const r = 64 + (i % 17) * 2.1;
+        const r = 92 + (i % 19) * 2.8;
         const s = Math.sqrt(Math.max(0, 1 - u * u));
         starPos[i * 3]     = r * s * Math.cos(theta);
-        starPos[i * 3 + 1] = Math.abs(r * u) * 0.82 - 12;
+        starPos[i * 3 + 1] = r * u * 0.85;
         starPos[i * 3 + 2] = r * s * Math.sin(theta);
         const c = starPalette[i % starPalette.length];
         starCol[i * 3]     = c.r;
@@ -213,10 +214,10 @@ function initRenderer() {
     spaceStarfield = new THREE.Points(
         starGeo,
         new THREE.PointsMaterial({
-            size: 0.42,
+            size: 0.62,
             vertexColors: true,
             transparent: true,
-            opacity: 0.88,
+            opacity: 0.90,
             depthWrite: false,
             fog: false,
             sizeAttenuation: true
@@ -224,10 +225,11 @@ function initRenderer() {
     );
     spaceStarfield.name = 'spaceStarfield';
     spaceStarfield.renderOrder = -999;
+    spaceStarfield.frustumCulled = false;
     spaceStarfield.raycast = function () {};
     scene.add(spaceStarfield);
 
-    camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.15, 140);
+    camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.15, 420);
     camera.position.set(8.8, 5.3, 10.6);
     crib3d.scene = scene;
     crib3d.camera = camera;
@@ -3149,15 +3151,48 @@ function buildCeilingTrain() {
     trackPath.add(new THREE.LineCurve3(V(x0, z1 - CR), V(x0, z0 + CR)));
     trackPath.add(new THREE.QuadraticBezierCurve3(V(x0, z0 + CR), V(x0, z0), V(x0 + CR, z0)));
 
+    // Procedural riveted steel, wood plank deck & panel textures for museum-grade model train detail
+    const makeTrainPlateTex = (base, seam, rivet, vertical) => {
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+        const tx = cv.getContext('2d');
+        tx.fillStyle = base; tx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 650; i++) {
+            const x = (i * 97) % 256, y = (i * 53) % 256;
+            tx.fillStyle = i % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.05)';
+            tx.fillRect(x, y, vertical ? 3 : 22, vertical ? 22 : 3);
+        }
+        tx.strokeStyle = seam; tx.lineWidth = 2;
+        for (let p = 0; p < 256; p += 64) {
+            tx.beginPath();
+            if (vertical) { tx.moveTo(p, 0); tx.lineTo(p, 256); }
+            else { tx.moveTo(0, p); tx.lineTo(256, p); }
+            tx.stroke();
+            tx.fillStyle = rivet;
+            for (let q = 8; q < 256; q += 16) {
+                const rx = vertical ? p + 6 : q, ry = vertical ? q : p + 6;
+                tx.beginPath(); tx.arc(rx, ry, 1.8, 0, Math.PI * 2); tx.fill();
+            }
+        }
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+    };
+    const boilerTex = makeTrainPlateTex('#1b2436', '#0d131f', '#4e607c', false);
+    const navyPlateTex = makeTrainPlateTex('#152242', '#0a1226', '#41557c', true);
+    const crimsonPanelTex = makeTrainPlateTex('#a61622', '#5b0910', '#d64552', true);
+    const woodDeckTex = makeTrainPlateTex('#573922', '#2d1a0c', '#8a6446', false);
+
     const railMat = mat.metal(0xd8e2f0, 0.18);
     const steelMat = mat.metal(0x262c3a, 0.34);
-    const darkIron = mat.metal(0x141822, 0.38);
+    const darkIron = new THREE.MeshStandardMaterial({ map: boilerTex, roughness: 0.38, metalness: 0.72 });
     const bedMat = pbr('dark_wood', { repeat: [1, 1], rough: 0.72 });
     const brassMat = mat.metal(0xe2b24e, 0.22);
     const copperMat = mat.metal(0xc87544, 0.28);
     const couplerMat = mat.metal(0x3a4150, 0.42);
-    const crimsonMat = mat.plastic(0xa81620, 0.34);
-    const navyMat = mat.plastic(0x131d38, 0.32);
+    const crimsonMat = new THREE.MeshStandardMaterial({ map: crimsonPanelTex, roughness: 0.36, metalness: 0.18 });
+    const navyMat = new THREE.MeshStandardMaterial({ map: navyPlateTex, roughness: 0.34, metalness: 0.28 });
+    const deckWoodMat = new THREE.MeshStandardMaterial({ map: woodDeckTex, roughness: 0.80, metalness: 0.04 });
 
     // --- instanced roadbed + oak sleepers/ties + steel tie plates
     const N = 160;
@@ -3497,7 +3532,13 @@ function buildCeilingTrain() {
     // 4. CYBER-FREIGHT FLATCAR (Cryo-Server Vault + Fiber-Optic Cable Reel)
     // =========================================================================
     const flat = new THREE.Group();
-    box(0.232, 0.044, 0.58, steelMat, 0, 0.072, 0, flat).castShadow = false;
+    box(0.232, 0.044, 0.58, deckWoodMat, 0, 0.072, 0, flat).castShadow = false;
+    // Steel side stake pockets along flatcar deck edge
+    for (const s of [-1, 1]) {
+        [-0.22, -0.07, 0.07, 0.22].forEach(pz => {
+            box(0.012, 0.028, 0.018, steelMat, s * 0.118, 0.076, pz, flat).castShadow = false;
+        });
+    }
     box(0.240, 0.016, 0.034, mat.emissive(0xfacc15, 1.3), 0, 0.074, 0.275, flat).castShadow = false;
     box(0.240, 0.016, 0.034, mat.emissive(0xfacc15, 1.3), 0, 0.074, -0.275, flat).castShadow = false;
     // Cryo-Server Vault cargo container with blinking status strip & ratchet straps
@@ -3520,35 +3561,80 @@ function buildCeilingTrain() {
     g.add(flat);
 
     // =========================================================================
-    // 5. CYBERCRITTERS EXPRESS BOXCAR (640x240 graphic + roofwalk + ladders)
+    // 5. CYBERCRITTERS EXPRESS BOXCAR (1024x384 riveted steel + REAL paw logo + zero overlap!)
     // =========================================================================
     const boxcar = new THREE.Group();
-    const bcCv = document.createElement('canvas'); bcCv.width = 640; bcCv.height = 240;
+    const bcCv = document.createElement('canvas'); bcCv.width = 1024; bcCv.height = 384;
     const bx = bcCv.getContext('2d');
-    const bcBg = bx.createLinearGradient(0, 0, 0, 240);
-    bcBg.addColorStop(0, '#12082a'); bcBg.addColorStop(0.5, '#1d1040'); bcBg.addColorStop(1, '#100724');
-    bx.fillStyle = bcBg; bx.fillRect(0, 0, 640, 240);
-    bx.fillStyle = 'rgba(255,255,255,0.045)';
-    for (let rx = 20; rx < 620; rx += 32) bx.fillRect(rx, 14, 6, 212);
-    bx.strokeStyle = '#00f3ff'; bx.lineWidth = 6; bx.strokeRect(10, 10, 620, 220);
-    bx.strokeStyle = '#ff00a0'; bx.lineWidth = 2; bx.strokeRect(19, 19, 602, 202);
-    bx.fillStyle = 'rgba(0,0,0,0.28)'; bx.fillRect(245, 22, 150, 196);
-    bx.strokeStyle = '#334155'; bx.lineWidth = 4; bx.strokeRect(245, 22, 150, 196);
-    bx.fillStyle = '#94a3b8'; bx.fillRect(382, 118, 6, 52);
-    bx.fillStyle = '#00f3ff';
-    bx.beginPath(); bx.arc(105, 134, 24, 0, Math.PI * 2); bx.fill();
-    [[80, 96], [96, 84], [116, 84], [132, 96]].forEach(([px, py]) => {
-        bx.beginPath(); bx.arc(px, py, 9, 0, Math.PI * 2); bx.fill();
-    });
-    bx.textAlign = 'center';
-    bx.fillStyle = '#39ff14'; bx.font = 'bold 54px monospace'; bx.fillText('CYBERCRITTERS', 356, 102);
-    bx.fillStyle = '#00f3ff'; bx.font = 'bold 28px monospace'; bx.fillText('SECURE PACKETS', 356, 148);
-    bx.fillStyle = '#fde047'; bx.font = 'bold 18px monospace'; bx.fillText('UNIT CC-2099  •  EXPRESS LINE 01', 356, 192);
-    const boxTex = new THREE.CanvasTexture(bcCv); boxTex.colorSpace = THREE.SRGBColorSpace;
+    const boxTex = new THREE.CanvasTexture(bcCv);
+    boxTex.colorSpace = THREE.SRGBColorSpace;
+    boxTex.anisotropy = 4;
+
+    const paintBoxcar = (pawImg) => {
+        const bcBg = bx.createLinearGradient(0, 0, 0, 384);
+        bcBg.addColorStop(0, '#0f0724'); bcBg.addColorStop(0.5, '#190e38'); bcBg.addColorStop(1, '#0b061c');
+        bx.fillStyle = bcBg; bx.fillRect(0, 0, 1024, 384);
+        // Corrugated steel vertical ribs + rivet seams
+        for (let rx = 28; rx < 996; rx += 40) {
+            bx.fillStyle = 'rgba(255,255,255,0.048)'; bx.fillRect(rx, 20, 10, 344);
+            bx.fillStyle = 'rgba(0,0,0,0.18)'; bx.fillRect(rx + 10, 20, 4, 344);
+        }
+        for (let ry = 42; ry < 354; ry += 52) {
+            bx.fillStyle = 'rgba(148,163,184,0.34)';
+            bx.beginPath(); bx.arc(28, ry, 3, 0, Math.PI * 2); bx.arc(996, ry, 3, 0, Math.PI * 2); bx.fill();
+        }
+        // Subtle neon frame trim + corner steel gusset plates
+        bx.strokeStyle = '#00f3ff'; bx.lineWidth = 8; bx.strokeRect(12, 12, 1000, 360);
+        bx.strokeStyle = '#ff00a0'; bx.lineWidth = 3; bx.strokeRect(24, 24, 976, 336);
+        // Left illuminated hexagonal badge bay holding the REAL CyberCritters Paw Logo!
+        const cx = 148, cy = 192;
+        bx.save();
+        bx.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
+            const hx = cx + Math.cos(a) * 102, hy = cy + Math.sin(a) * 102;
+            if (i === 0) bx.moveTo(hx, hy); else bx.lineTo(hx, hy);
+        }
+        bx.closePath();
+        const badgeG = bx.createRadialGradient(cx, cy, 12, cx, cy, 106);
+        badgeG.addColorStop(0, 'rgba(0,243,255,0.22)'); badgeG.addColorStop(1, 'rgba(12,6,30,0.92)');
+        bx.fillStyle = badgeG; bx.fill();
+        bx.strokeStyle = '#00f3ff'; bx.lineWidth = 5; bx.stroke();
+        bx.restore();
+        if (pawImg) {
+            bx.drawImage(pawImg, cx - 80, cy - 82, 160, 160);
+        }
+        // Right-side sliding cargo door frame (clear of ALL lettering!) with steel latch bar on far edge!
+        bx.fillStyle = 'rgba(0,0,0,0.22)'; bx.fillRect(284, 34, 686, 316);
+        bx.strokeStyle = '#384664'; bx.lineWidth = 6; bx.strokeRect(284, 34, 686, 316);
+        // Steel latch handle bar positioned cleanly on the far RIGHT door frame (zero text overlap!)
+        bx.fillStyle = '#94a3b8'; bx.fillRect(944, 152, 12, 84);
+        bx.fillStyle = '#e2e8f0'; bx.fillRect(940, 186, 20, 14);
+        // Safety reflector dashes along bottom sill
+        for (let sx = 48; sx < 970; sx += 116) {
+            bx.fillStyle = sx % 232 === 48 ? '#fde047' : '#ff00a0';
+            bx.fillRect(sx, 356, 52, 10);
+        }
+        // Crisp razor-sharp unobstructed lettering centered inside the door panel!
+        bx.textAlign = 'center';
+        bx.shadowColor = 'rgba(57,255,20,0.45)'; bx.shadowBlur = 12;
+        bx.fillStyle = '#39ff14'; bx.font = 'bold 72px monospace'; bx.fillText('CYBERCRITTERS', 612, 148);
+        bx.shadowColor = 'rgba(0,243,255,0.45)'; bx.shadowBlur = 8;
+        bx.fillStyle = '#00f3ff'; bx.font = 'bold 40px monospace'; bx.fillText('SECURE PACKETS', 612, 224);
+        bx.shadowBlur = 0;
+        bx.fillStyle = '#fde047'; bx.font = 'bold 26px monospace'; bx.fillText('UNIT CC-2099  •  EXPRESS LINE 01', 612, 294);
+        boxTex.needsUpdate = true;
+    };
+
+    paintBoxcar(null);
+    const pawLogoImg = new Image();
+    pawLogoImg.decoding = 'async';
+    pawLogoImg.onload = function () { paintBoxcar(pawLogoImg); };
+    pawLogoImg.src = 'images/cyber-paw-logo.png';
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.228, 0.228, 0.60), [
         new THREE.MeshBasicMaterial({ map: boxTex }), new THREE.MeshBasicMaterial({ map: boxTex }),
-        mat.plastic(0x1c1c26, 0.45), mat.plastic(0x1c1c26, 0.45),
-        mat.plastic(0x1c1c26, 0.45), mat.plastic(0x1c1c26, 0.45)
+        darkIron, darkIron,
+        navyMat, navyMat
     ]);
     body.position.y = 0.19; body.castShadow = false; boxcar.add(body);
     box(0.074, 0.012, 0.62, steelMat, 0, 0.310, 0, boxcar).castShadow = false;
@@ -16772,7 +16858,11 @@ function animate() {
 
         const dt = Math.min(clock.getDelta(), 0.1);
         const t = clock.getElapsedTime();
+        if (spaceDomeMesh) {
+            spaceDomeMesh.position.copy(camera.position);
+        }
         if (spaceStarfield) {
+            spaceStarfield.position.copy(camera.position);
             spaceStarfield.rotation.y += dt * 0.008;
         }
 
