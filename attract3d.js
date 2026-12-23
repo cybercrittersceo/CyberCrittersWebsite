@@ -232,6 +232,7 @@ function canvasPanel(w, h, draw) {
     if (draw) draw(ctx, w, h);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
     return { cv, ctx, tex };
 }
 
@@ -940,7 +941,7 @@ const Stage = {
                 if (this.cycleDmdOverlay) this.cycleDmdOverlay();
             }
             if (this.pbDmdCtx && this.pbDmdMode !== 0 && eng.dmd && eng.dmd.cv) {
-                this.pbDmdCtx.drawImage(eng.dmd.cv, 0, 0);
+                this.pbDmdCtx.drawImage(eng.dmd.cv, 0, 0, this.pbDmdCv.width, this.pbDmdCv.height);
             }
         }
         if (this.topFlash) {
@@ -3544,10 +3545,25 @@ class Pinball3D extends Attraction {
             rg.addColorStop(0.55, 'rgba(255,0,160,0.20)');
             rg.addColorStop(1, 'rgba(0,0,0,0)');
             x.fillStyle = rg; x.beginPath(); x.arc(446, 576, 175, 0, Math.PI * 2); x.fill();
+            // Crisp dark-pill label helper so every playfield callout pops clearly!
+            const drawPill = (tx, ty, txt, fg, border, sz) => {
+                x.save();
+                x.font = `bold ${sz || 18}px monospace`;
+                x.textAlign = 'center'; x.textBaseline = 'middle';
+                const tw = x.measureText(txt).width + 22;
+                const th = (sz || 18) + 12;
+                x.fillStyle = 'rgba(6,4,18,0.92)';
+                x.fillRect(tx - tw / 2, ty - th / 2, tw, th);
+                x.strokeStyle = border || fg; x.lineWidth = 3;
+                x.strokeRect(tx - tw / 2, ty - th / 2, tw, th);
+                x.fillStyle = fg;
+                x.fillText(txt, tx, ty + 1);
+                x.restore();
+            };
+
             x.strokeStyle = '#ffd54a'; x.lineWidth = 6;
             x.beginPath(); x.arc(446, 576, 108, 0, Math.PI * 2); x.stroke();
-            x.fillStyle = '#fde047'; x.font = 'bold 28px monospace'; x.textAlign = 'center';
-            x.fillText('CYBER-RING', 446, 714);
+            drawPill(476, 728, 'CYBER-RING', '#ffe066', '#ffd54a', 22);
 
             // Upper-right Pop Bumper Nest rings
             [[636, 436, '#ff00a0'], [768, 566, '#00f3ff'], [592, 626, '#39ff14']].forEach(([bx, by, bc]) => {
@@ -3567,53 +3583,53 @@ class Pinball3D extends Attraction {
             x.strokeStyle = '#ff00a0'; x.lineWidth = 5;
             x.beginPath(); x.arc(wx, wy, 128, 0, Math.PI * 2); x.stroke();
 
-            // Center Boston Terrier Cyber-Paw emblem inside the Ring Wheel
+            // Center Boston Terrier Cyber-Paw emblem (properly fitted INSIDE r=122 so ZERO text ever pokes out!)
             x.fillStyle = '#0d0622';
             x.beginPath(); x.arc(wx, wy, 122, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = 'rgba(253,224,71,0.55)'; x.lineWidth = 2;
+            x.beginPath(); x.arc(wx, wy, 114, 0, Math.PI * 2); x.stroke();
             x.fillStyle = '#00f3ff';
-            x.beginPath(); x.ellipse(wx, wy + 24, 38, 30, 0, 0, Math.PI * 2); x.fill();
-            [[-42, -24], [-15, -42], [15, -42], [42, -24]].forEach(([ox, oy]) => {
-                x.beginPath(); x.arc(wx + ox, wy + oy, 15, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.ellipse(wx, wy - 20, 26, 20, 0, 0, Math.PI * 2); x.fill();
+            [[-30, -52], [-10, -64], [10, -64], [30, -52]].forEach(([ox, oy]) => {
+                x.beginPath(); x.arc(wx + ox, wy + oy, 11, 0, Math.PI * 2); x.fill();
             });
-            x.fillStyle = '#fde047'; x.font = 'bold 28px monospace';
-            x.fillText('CYBERCRITTERS', wx, wy + 86);
-            x.fillStyle = '#ff66cc'; x.font = 'bold 18px monospace';
-            x.fillText('FELLOWSHIP OF THE PAW', wx, wy + 109);
+            x.textAlign = 'center';
+            x.fillStyle = '#fde047'; x.font = 'bold 21px monospace';
+            x.fillText('CYBERCRITTERS', wx, wy + 46);
+            x.fillStyle = '#ff66cc'; x.font = 'bold 11.5px monospace';
+            x.fillText('FELLOWSHIP OF THE PAW', wx, wy + 68);
 
-            // Shot lane directional chevron arrows (Left Orbit, Packet Ramp, Hydra Center, Ring Shot, Cyber-Blade Right)
-            const drawArrow = (ax, ay, ang, col, lbl) => {
+            // Shot lane directional chevron arrows positioned cleanly in open space (ZERO overlap with posts/hood!)
+            const drawArrow = (ax, ay, ang, col, lbl, lyOff) => {
                 x.save(); x.translate(ax, ay); x.rotate(ang);
                 x.fillStyle = col;
-                x.beginPath(); x.moveTo(0, -34); x.lineTo(24, 16); x.lineTo(0, 4); x.lineTo(-24, 16); x.closePath(); x.fill();
-                x.strokeStyle = '#ffffff'; x.lineWidth = 2.5; x.stroke();
+                x.beginPath(); x.moveTo(0, -30); x.lineTo(22, 16); x.lineTo(0, 5); x.lineTo(-22, 16); x.closePath(); x.fill();
+                x.strokeStyle = '#ffffff'; x.lineWidth = 3; x.stroke();
                 x.restore();
-                if (lbl) {
-                    x.fillStyle = col; x.font = 'bold 17px monospace'; x.textAlign = 'center';
-                    x.fillText(lbl, ax, ay + 40);
-                }
+                if (lbl) drawPill(ax, ay + (lyOff || -52), lbl, col, col, 16);
             };
-            drawArrow(110, 820, -0.18, '#00f3ff', 'PACKET RAMP');
-            drawArrow(295, 865, -0.08, '#ff4d2e', 'HYDRA BOSS');
-            drawArrow(476, 835,  0.00, '#ffd54a', 'RING SHOT');
-            drawArrow(785, 835,  0.14, '#39ff14', 'BLADE LOCK');
+            drawArrow(110, 770, -0.18, '#00f3ff', 'PACKET RAMP', -48);
+            drawArrow(290, 815, -0.06, '#ff5544', 'HYDRA BOSS', -48);
+            drawArrow(476, 800,  0.00, '#ffd54a', 'RING SHOT', -46);
+            drawArrow(785, 815,  0.14, '#39ff14', 'BLADE LOCK', -48);
 
             // Squad arc banner right above flippers
-            x.strokeStyle = 'rgba(0,243,255,0.55)'; x.lineWidth = 4;
+            x.strokeStyle = 'rgba(0,243,255,0.62)'; x.lineWidth = 4;
             x.beginPath(); x.arc(446, 1615, 255, Math.PI * 1.15, Math.PI * 1.85); x.stroke();
-            x.fillStyle = '#e2f6ff'; x.font = 'bold 18px monospace';
-            x.fillText('CRITTER SQUAD MEDALLIONS', 446, 1445);
+            drawPill(446, 1428, 'CRITTER SQUAD', '#e2f6ff', '#00f3ff', 17);
 
-            // Shooter lane neon stripes & Skill Shot markers
+            // Shooter lane neon stripes & crisp Skill Shot range markers
             x.fillStyle = 'rgba(255,0,160,0.16)';
             x.fillRect(884, 240, 128, 1620);
             x.strokeStyle = '#ff00a0'; x.lineWidth = 5;
             x.beginPath(); x.moveTo(882, 240); x.lineTo(882, 1860); x.stroke();
-            x.fillStyle = '#fde047'; x.font = 'bold 20px monospace';
             for (let si = 0; si < 5; si++) {
-                x.fillStyle = si === 2 ? '#39ff14' : 'rgba(0,243,255,0.55)';
-                x.fillRect(904, 1180 + si * 90, 86, 10);
+                x.fillStyle = si === 2 ? '#39ff14' : 'rgba(0,243,255,0.65)';
+                x.fillRect(900, 1180 + si * 90, 94, 12);
             }
-            x.fillStyle = '#39ff14'; x.fillText('SKILL', 948, 1345);
+            drawPill(947, 1142, 'MAX', '#ff5fa2', '#ff5fa2', 16);
+            drawPill(947, 1345, '★ SKILL', '#39ff14', '#39ff14', 15);
+            drawPill(947, 1590, 'LOW', '#7df9ff', '#00f3ff', 16);
         });
         const pfMesh = mesh(
             new THREE.PlaneGeometry(PB.W, PB.L),
@@ -3705,50 +3721,58 @@ class Pinball3D extends Attraction {
         topArchRail.rotation.x = Math.PI / 2;
         topArchRail.rotation.z = Math.PI;
 
-        // ---- 1. CENTERPIECE ORNATE CYBER-SANCTUARY ARCH & GOLDEN CYBER-RING ----
+        // ---- 1. CENTERPIECE ORNATE CYBER-SANCTUARY ARCH & GOLDEN CYBER-RING (WIDE ±0.142 CLEARANCE!) ----
         const ringGrp = new THREE.Group();
         ringGrp.position.set(-0.04, 0, -0.46);
         cab.add(ringGrp);
-        // Sculpted beveled pillars with octagonal pedestals, gold collar bands & dual cyan/pink light channels
+        // Sculpted beveled pillars widened to ±0.142 so the spinning ring has a clean air gap at EVERY angle!
         for (const s of [-1, 1]) {
-            cylM(0.026, 0.036, 0.032, 8, darkMetal, s * 0.112, 0.016, -0.018, ringGrp);
-            mesh(new THREE.TorusGeometry(0.030, 0.0045, 8, 16), goldMat, s * 0.112, 0.034, -0.018, ringGrp).rotation.x = Math.PI / 2;
-            boxM(0.030, 0.155, 0.046, darkMetal, s * 0.112, 0.110, -0.018, ringGrp);
-            boxM(0.036, 0.014, 0.052, chrome, s * 0.112, 0.184, -0.018, ringGrp);
-            boxM(0.009, 0.140, 0.010, M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 2.0), s * 0.112, 0.108, 0.009, ringGrp);
+            cylM(0.024, 0.032, 0.030, 8, darkMetal, s * 0.142, 0.015, -0.018, ringGrp);
+            mesh(new THREE.TorusGeometry(0.027, 0.004, 8, 16), goldMat, s * 0.142, 0.032, -0.018, ringGrp).rotation.x = Math.PI / 2;
+            boxM(0.028, 0.160, 0.044, darkMetal, s * 0.142, 0.110, -0.018, ringGrp);
+            boxM(0.034, 0.014, 0.050, chrome, s * 0.142, 0.188, -0.018, ringGrp);
+            boxM(0.009, 0.144, 0.010, M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 2.1), s * 0.142, 0.110, 0.008, ringGrp);
         }
-        // Stepped crown lintel + chamfered winged finials + glowing CYBER-RING marquee sign!
-        boxM(0.285, 0.032, 0.060, darkMetal, 0, 0.200, -0.018, ringGrp);
-        boxM(0.305, 0.012, 0.066, chrome, 0, 0.220, -0.018, ringGrp);
-        boxM(0.18, 0.016, 0.022, goldMat, 0, 0.232, -0.014, ringGrp);
-        const archSign = canvasPanel(256, 48, (cx, w, h) => {
-            cx.fillStyle = '#0c0520'; cx.fillRect(0, 0, w, h);
-            cx.strokeStyle = '#ffd54a'; cx.lineWidth = 4; cx.strokeRect(2, 2, w - 4, h - 4);
+        // Stepped crown lintel + chamfered winged finials + crisp 512×96 CYBER-RING marquee sign!
+        boxM(0.340, 0.034, 0.058, darkMetal, 0, 0.204, -0.018, ringGrp);
+        boxM(0.360, 0.012, 0.064, chrome, 0, 0.224, -0.018, ringGrp);
+        boxM(0.22, 0.016, 0.022, goldMat, 0, 0.236, -0.014, ringGrp);
+        const archSign = canvasPanel(512, 96, (cx, w, h) => {
+            cx.fillStyle = '#090418'; cx.fillRect(0, 0, w, h);
+            cx.strokeStyle = '#ffd54a'; cx.lineWidth = 8; cx.strokeRect(4, 4, w - 8, h - 8);
+            cx.strokeStyle = '#00f3ff'; cx.lineWidth = 3; cx.strokeRect(12, 12, w - 24, h - 24);
             cx.textAlign = 'center'; cx.textBaseline = 'middle';
-            cx.fillStyle = '#ffe066'; cx.font = 'bold 26px monospace'; cx.fillText('CYBER-RING', w / 2, h / 2 + 1);
+            cx.fillStyle = '#ffe680'; cx.font = 'bold 52px monospace'; cx.fillText('CYBER-RING', w / 2, h / 2 + 2);
         });
-        mesh(new THREE.PlaneGeometry(0.22, 0.034),
-            new THREE.MeshBasicMaterial({ map: archSign.tex }), 0, 0.200, 0.014, ringGrp);
+        mesh(new THREE.PlaneGeometry(0.27, 0.040),
+            new THREE.MeshBasicMaterial({ map: archSign.tex }), 0, 0.204, 0.013, ringGrp);
         for (const s of [-1, 1]) {
-            const fin = mesh(new THREE.ConeGeometry(0.015, 0.048, 6), goldMat, s * 0.132, 0.244, -0.016, ringGrp);
-            fin.rotation.z = -s * 0.45;
+            const fin = mesh(new THREE.ConeGeometry(0.015, 0.050, 6), goldMat, s * 0.158, 0.248, -0.016, ringGrp);
+            fin.rotation.z = -s * 0.42;
         }
-        // Glowing Floating Golden Cyber-Ring + counter-rotating cyan rune halo + 4 orbiting gold nodes!
+        // Sleek floating Golden Cyber-Ring (R=0.062 -> outer sweep 0.084 << inner pillar 0.128 -> ZERO overlap!)
+        this.cyberRingPivot = new THREE.Group();
+        this.cyberRingPivot.position.set(0, 0.108, 0.010);
+        ringGrp.add(this.cyberRingPivot);
         this.cyberRingMat = new THREE.MeshStandardMaterial({
-            color: 0xffd54a, emissive: 0xff9f00, emissiveIntensity: 1.55, roughness: 0.16, metalness: 0.92
+            color: 0xffd54a, emissive: 0xff9f00, emissiveIntensity: 1.6, roughness: 0.14, metalness: 0.94
         });
-        this.cyberRingMesh = mesh(new THREE.TorusGeometry(0.072, 0.016, 18, 40), this.cyberRingMat, 0, 0.106, 0.01, ringGrp);
-        this.cyberRingInner = mesh(new THREE.TorusGeometry(0.050, 0.0045, 10, 28), M.glow(0x00f3ff, 2.4), 0, 0.106, 0.01, ringGrp);
-        for (let ni = 0; ni < 4; ni++) {
-            const na = (ni / 4) * Math.PI * 2;
-            sphM(0.007, M.glow(ni % 2 ? 0x00f3ff : 0xffe066, 2.8), Math.cos(na) * 0.072, Math.sin(na) * 0.072, 0, this.cyberRingMesh, 10);
+        this.cyberRingMesh = mesh(new THREE.TorusGeometry(0.062, 0.0135, 18, 42), this.cyberRingMat, 0, 0, 0, this.cyberRingPivot);
+        this.cyberRingInner = mesh(new THREE.TorusGeometry(0.044, 0.0042, 10, 32), M.glow(0x00f3ff, 2.5), 0, 0, 0, this.cyberRingPivot);
+        this.cyberRingOuter = mesh(new THREE.TorusGeometry(0.078, 0.0032, 8, 36), M.glow(0xff2bb5, 2.0), 0, 0, 0, this.cyberRingPivot);
+        for (let ni = 0; ni < 6; ni++) {
+            const na = (ni / 6) * Math.PI * 2;
+            sphM(0.006, M.glow(ni % 2 ? 0x00f3ff : 0xffe066, 2.8), Math.cos(na) * 0.078, Math.sin(na) * 0.078, 0, this.cyberRingOuter, 10);
         }
-        // Concentric glowing vortex floor insert beneath the ring
+        // Vertical plasma capture beam (lights up when a ball is captured in the Cyber-Ring!)
+        this.ringBeamMat = new THREE.MeshBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide });
+        this.ringBeam = cylM(0.036, 0.062, 0.36, 16, this.ringBeamMat, 0, 0.18, 0.010, ringGrp);
+        // Concentric spinning vortex floor inserts beneath the ring
         this.ringPadMat = M.glow(0xffcc22, 1.8);
-        const rPad = mesh(new THREE.RingGeometry(0.042, 0.068, 28), this.ringPadMat, 0, 0.006, 0.02, ringGrp);
-        rPad.rotation.x = -Math.PI / 2;
-        const rPadIn = mesh(new THREE.RingGeometry(0.018, 0.032, 24), M.glow(0x00f3ff, 2.0), 0, 0.007, 0.02, ringGrp);
-        rPadIn.rotation.x = -Math.PI / 2;
+        this.rPad = mesh(new THREE.RingGeometry(0.044, 0.072, 12), this.ringPadMat, 0, 0.006, 0.015, ringGrp);
+        this.rPad.rotation.x = -Math.PI / 2;
+        this.rPadIn = mesh(new THREE.RingGeometry(0.018, 0.034, 8), M.glow(0x00f3ff, 2.2), 0, 0.007, 0.015, ringGrp);
+        this.rPadIn.rotation.x = -Math.PI / 2;
 
         // ---- 2. MOTORIZED SWINGING CYBER-HYDRA BOSS TOY (faceted armored dragon-mech + membrane wings!) ----
         this.bossPivot = new THREE.Group();
@@ -3877,46 +3901,66 @@ class Pinball3D extends Attraction {
         cylM(0.004, 0.004, 0.042, 8, chrome, 0, 0.418, 0, spire);
         sphM(0.010, M.glow(0xff2bb5, 2.8), 0, 0.440, 0, spire, 10);
 
-        // Upper-Left Cyber-Paw Bastion Tower cleanly BEHIND the top cyan arch (matched craftsmanship to Lighthouse!)
+        // Upper-Left: HEROIC CLOAKED IGGY-BYTE FIGURINE standing on a compact illuminated pedestal!
         const bastion = new THREE.Group();
         bastion.position.set(-0.46, 0, -0.96);
         cab.add(bastion);
-        cylM(0.078, 0.096, 0.044, 8, darkMetal, 0, 0.022, 0, bastion);
-        mesh(new THREE.TorusGeometry(0.082, 0.005, 8, 24), M.glow(0xff00a0, 1.9), 0, 0.044, 0, bastion).rotation.x = Math.PI / 2;
-        cylM(0.060, 0.070, 0.056, 12, M.std(0x1f2f52, 0.30, 0.65), 0, 0.072, 0, bastion);
-        mesh(new THREE.TorusGeometry(0.061, 0.0045, 8, 24), goldMat, 0, 0.100, 0, bastion).rotation.x = Math.PI / 2;
-        cylM(0.052, 0.060, 0.088, 12, M.std(0x132038, 0.30, 0.72), 0, 0.145, 0, bastion);
-        for (let bi = 0; bi < 4; bi++) {
-            const ba = (bi / 4) * Math.PI * 2 + Math.PI / 4;
-            boxM(0.012, 0.048, 0.010, M.glow(0x00f3ff, 2.0), Math.cos(ba) * 0.054, 0.145, Math.sin(ba) * 0.054, bastion).rotation.y = -ba;
-        }
-        cylM(0.068, 0.052, 0.020, 16, darkMetal, 0, 0.194, 0, bastion);
-        mesh(new THREE.TorusGeometry(0.066, 0.007, 8, 28), M.glow(0x62f2e4, 2.3), 0, 0.205, 0, bastion).rotation.x = Math.PI / 2;
-        for (let ci = 0; ci < 6; ci++) {
-            const ca = (ci / 6) * Math.PI * 2;
-            sphM(0.007, M.glow(ci % 2 ? 0xff00a0 : 0x62f2e4, 2.4), Math.cos(ca) * 0.064, 0.214, Math.sin(ca) * 0.064, bastion, 8);
-        }
-        // 3D Miniature Iggy-Byte Boston Terrier Guardian that cheers on Jackpots & Multiball!
+        // Low sculpted octagonal trophy pedestal
+        cylM(0.088, 0.102, 0.032, 8, darkMetal, 0, 0.016, 0, bastion);
+        cylM(0.076, 0.082, 0.024, 16, M.std(0x1f2f52, 0.30, 0.65), 0, 0.044, 0, bastion);
+        mesh(new THREE.TorusGeometry(0.080, 0.0055, 8, 26), M.glow(0x62f2e4, 2.3), 0, 0.056, 0, bastion).rotation.x = Math.PI / 2;
+        // Full-scale sculpted Iggy-Byte Boston Terrier Figurine wearing a flowing Fellowship Ranger Cloak!
         const iggyToy = new THREE.Group();
-        iggyToy.position.set(0, 0.210, 0);
+        iggyToy.position.set(0, 0.058, 0);
         bastion.add(iggyToy);
         this.iggyToy = iggyToy;
-        const toyBlk = M.std(0x131620, 0.38, 0.12);
-        const toyWht = M.std(0xf8fafc, 0.40, 0.05);
-        const toyPnk = M.std(0xf28db2, 0.45, 0.05);
-        sphM(0.036, toyBlk, 0, 0.036, 0, iggyToy, 14);
-        // Logo aqua cyber collar + chest glow
-        mesh(new THREE.TorusGeometry(0.028, 0.006, 8, 20), M.glow(0x62f2e4, 2.0), 0, 0.064, 0.004, iggyToy).rotation.x = Math.PI / 2;
-        sphM(0.032, toyBlk, 0, 0.094, 0.008, iggyToy, 16);
-        boxM(0.011, 0.034, 0.010, toyWht, 0, 0.104, 0.036, iggyToy); // forehead blaze
-        sphM(0.017, toyWht, 0, 0.082, 0.035, iggyToy, 12);          // muzzle
-        sphM(0.007, M.std(0x090a10, 0.2, 0.2), 0, 0.087, 0.049, iggyToy, 8); // nose
+        const toyBlk = M.std(0x151824, 0.34, 0.12);
+        const toyWht = M.std(0xf8fafc, 0.36, 0.04);
+        const toyPnk = M.std(0xf28db2, 0.42, 0.04);
+        const cloakMat = M.std(0x0d5c46, 0.68, 0.08);
+        const cloakTrim = M.metal(0xf5c542);
+        // Glowing floating halo behind figurine
+        mesh(new THREE.TorusGeometry(0.088, 0.005, 8, 28), M.glow(0xffe066, 1.8), 0, 0.210, -0.040, iggyToy);
+        // Planted tuxedo legs & white paws
         for (const s of [-1, 1]) {
-            sphM(0.008, toyWht, s * 0.015, 0.098, 0.033, iggyToy, 10);
-            sphM(0.005, M.std(0x3a2010, 0.15, 0.1), s * 0.016, 0.098, 0.038, iggyToy, 8);
-            const ear = mesh(new THREE.ConeGeometry(0.013, 0.044, 8), toyBlk, s * 0.022, 0.132, 0.004, iggyToy);
+            cylM(0.015, 0.013, 0.068, 10, toyBlk, s * 0.026, 0.036, 0.016, iggyToy);
+            sphM(0.017, toyWht, s * 0.026, 0.012, 0.026, iggyToy, 10).scale.set(1, 0.65, 1.35);
+            cylM(0.017, 0.014, 0.056, 10, toyBlk, s * 0.032, 0.030, -0.026, iggyToy);
+            sphM(0.017, toyWht, s * 0.032, 0.011, -0.020, iggyToy, 10).scale.set(1, 0.65, 1.3);
+        }
+        // Muscular Boston Terrier torso + bright white tuxedo chest shirt!
+        sphM(0.048, toyBlk, 0, 0.105, 0, iggyToy, 16).scale.set(1.0, 1.25, 0.92);
+        sphM(0.032, toyWht, 0, 0.112, 0.030, iggyToy, 14).scale.set(0.95, 1.25, 0.55);
+        // Flowing Emerald-Teal & Gold-Trimmed Fellowship Ranger Cloak (animated slight flutter!)
+        const cloakPivot = new THREE.Group();
+        cloakPivot.position.set(0, 0.160, -0.018);
+        iggyToy.add(cloakPivot);
+        this.iggyCloak = cloakPivot;
+        // Draped hood bunched behind shoulders + gold shoulder trim + leaf clasp pin on chest!
+        mesh(new THREE.TorusGeometry(0.048, 0.018, 10, 20), cloakMat, 0, 0.008, 0.006, cloakPivot).rotation.x = Math.PI / 2.2;
+        const capeMain = mesh(new THREE.CylinderGeometry(0.044, 0.098, 0.150, 16, 1, true, Math.PI * 0.58, Math.PI * 0.84),
+            new THREE.MeshStandardMaterial({ color: 0x0f6b50, roughness: 0.66, metalness: 0.08, side: THREE.DoubleSide }),
+            0, -0.068, -0.012, cloakPivot);
+        capeMain.rotation.x = 0.24;
+        const capeTrim = mesh(new THREE.TorusGeometry(0.096, 0.0055, 8, 18, Math.PI * 0.82), cloakTrim, 0, -0.140, -0.028, cloakPivot);
+        capeTrim.rotation.x = Math.PI / 2 + 0.24;
+        capeTrim.rotation.z = Math.PI * 0.59;
+        // Golden Leaf Clasp & Glowing Mint-Aqua Cyber Collar (⊗ chest badge!)
+        mesh(new THREE.TorusGeometry(0.038, 0.008, 8, 22), M.glow(0x62f2e4, 2.2), 0, 0.158, 0.006, iggyToy).rotation.x = Math.PI / 2;
+        sphM(0.011, cloakTrim, 0, 0.148, 0.046, iggyToy, 10).scale.set(1.2, 1.5, 0.5);
+        // Sculpted Boston Terrier Head, white blaze, expressive eyes, cute muzzle & pink-lined bat ears!
+        sphM(0.045, toyBlk, 0, 0.205, 0.010, iggyToy, 18);
+        boxM(0.015, 0.048, 0.012, toyWht, 0, 0.220, 0.048, iggyToy);
+        sphM(0.024, toyWht, 0, 0.186, 0.045, iggyToy, 14).scale.set(1.15, 0.86, 0.92);
+        sphM(0.010, M.std(0x090a10, 0.2, 0.2), 0, 0.194, 0.065, iggyToy, 10);
+        for (const s of [-1, 1]) {
+            sphM(0.012, toyWht, s * 0.020, 0.212, 0.044, iggyToy, 12);
+            sphM(0.008, M.std(0x3a2010, 0.15, 0.1), s * 0.021, 0.212, 0.052, iggyToy, 10);
+            sphM(0.0035, M.glow(0xffffff, 2.0), s * 0.023, 0.216, 0.058, iggyToy, 6);
+            sphM(0.007, toyPnk, s * 0.028, 0.194, 0.040, iggyToy, 8); // cute blush cheek
+            const ear = mesh(new THREE.ConeGeometry(0.018, 0.062, 8), toyBlk, s * 0.030, 0.258, 0.004, iggyToy);
             ear.rotation.z = -s * 0.22; ear.scale.z = 0.5;
-            const iEar = mesh(new THREE.ConeGeometry(0.008, 0.028, 6), toyPnk, s * 0.022, 0.130, 0.010, iggyToy);
+            const iEar = mesh(new THREE.ConeGeometry(0.011, 0.040, 6), toyPnk, s * 0.030, 0.254, 0.012, iggyToy);
             iEar.rotation.z = -s * 0.22; iEar.scale.z = 0.35;
         }
 
@@ -3933,11 +3977,11 @@ class Pinball3D extends Attraction {
         // Sculpted metallic Mystery Scoop hood with chrome bevel trim & printed MYSTERY plaque!
         boxM(0.116, 0.058, 0.056, darkMetal, 0, 0.030, -0.042, vaultGrp);
         boxM(0.122, 0.010, 0.062, chrome, 0, 0.061, -0.042, vaultGrp);
-        const mystSign = canvasPanel(192, 48, (cx, w, h) => {
+        const mystSign = canvasPanel(384, 96, (cx, w, h) => {
             cx.fillStyle = '#0f0624'; cx.fillRect(0, 0, w, h);
-            cx.strokeStyle = '#ff00a0'; cx.lineWidth = 4; cx.strokeRect(2, 2, w - 4, h - 4);
+            cx.strokeStyle = '#ff00a0'; cx.lineWidth = 8; cx.strokeRect(4, 4, w - 8, h - 8);
             cx.textAlign = 'center'; cx.textBaseline = 'middle';
-            cx.fillStyle = '#00f3ff'; cx.font = 'bold 26px monospace'; cx.fillText('MYSTERY', w / 2, h / 2 + 1);
+            cx.fillStyle = '#00f3ff'; cx.font = 'bold 54px monospace'; cx.fillText('MYSTERY', w / 2, h / 2 + 2);
         });
         mesh(new THREE.PlaneGeometry(0.102, 0.028), new THREE.MeshBasicMaterial({ map: mystSign.tex }), 0, 0.040, -0.012, vaultGrp);
         for (const s of [-1, 1]) sphM(0.009, M.glow(0xffb347, 2.4), s * 0.050, 0.068, -0.020, vaultGrp, 8);
@@ -4031,30 +4075,48 @@ class Pinball3D extends Attraction {
             this.squadMats.push(sm);
         });
 
-        // Multiplier diamonds + Jackpot + Ball Save ring
+        // Multiplier diamonds (crisp 2X/3X/4X/5X printed badges!) + glare-free ★ JACKPOT ★ + Ball Save SAVE ring!
+        const mkTopBadge = (txt, bg, fg, sz) => canvasPanel(128, 128, (cx, w, h) => {
+            cx.clearRect(0, 0, w, h);
+            cx.fillStyle = bg;
+            cx.beginPath(); cx.arc(w / 2, h / 2, 54, 0, Math.PI * 2); cx.fill();
+            cx.strokeStyle = fg; cx.lineWidth = 6; cx.stroke();
+            cx.textAlign = 'center'; cx.textBaseline = 'middle';
+            cx.fillStyle = fg; cx.font = `bold ${sz || 46}px monospace`;
+            cx.fillText(txt, w / 2, h / 2 + 2);
+        });
         this.multMats = [];
         [2, 3, 4, 5].forEach((m, i) => {
             const mm = M.glow(0xfacc15, 0.15);
-            const dia = boxM(0.044, 0.008, 0.044, mm, -0.075 + (i - 1.5) * 0.088, 0.005, 0.62, cab);
+            const mx = -0.075 + (i - 1.5) * 0.088;
+            const dia = boxM(0.044, 0.008, 0.044, mm, mx, 0.005, 0.62, cab);
             dia.rotation.y = Math.PI / 4;
+            const mLbl = mkTopBadge(m + 'X', 'rgba(14,10,24,0.88)', '#ffe066', 44);
+            const ml = mesh(new THREE.PlaneGeometry(0.044, 0.044), new THREE.MeshBasicMaterial({ map: mLbl.tex, transparent: true }), mx, 0.010, 0.62, cab);
+            ml.rotation.x = -Math.PI / 2;
             this.multMats.push(mm);
         });
         this.jackpotMat = M.glow(0xff00a0, 0.22);
-        const jpFrame = boxM(0.26, 0.012, 0.064, goldMat, -0.10, 0.006, -0.06, cab);
-        const jpSign = canvasPanel(256, 64, (cx, w, h) => {
-            cx.fillStyle = '#150726'; cx.fillRect(0, 0, w, h);
-            cx.strokeStyle = '#ff00a0'; cx.lineWidth = 5; cx.strokeRect(3, 3, w - 6, h - 6);
+        boxM(0.26, 0.012, 0.064, goldMat, -0.10, 0.006, -0.06, cab);
+        const jpSign = canvasPanel(512, 128, (cx, w, h) => {
+            cx.fillStyle = '#120624'; cx.fillRect(0, 0, w, h);
+            cx.strokeStyle = '#ff00a0'; cx.lineWidth = 10; cx.strokeRect(5, 5, w - 10, h - 10);
+            cx.strokeStyle = '#ffd54a'; cx.lineWidth = 4; cx.strokeRect(14, 14, w - 28, h - 28);
             cx.textAlign = 'center'; cx.textBaseline = 'middle';
-            cx.fillStyle = '#fde047'; cx.font = 'bold 30px monospace'; cx.fillText('★ JACKPOT ★', w / 2, h / 2 + 2);
+            cx.fillStyle = '#ffe66d'; cx.font = 'bold 58px monospace'; cx.fillText('★ JACKPOT ★', w / 2, h / 2 + 2);
         });
-        const jpPlane = mesh(new THREE.PlaneGeometry(0.24, 0.054),
-            new THREE.MeshStandardMaterial({ map: jpSign.tex, emissiveMap: jpSign.tex, emissive: 0xffffff, emissiveIntensity: 0.72, roughness: 0.22 }),
+        // MeshBasicMaterial removes the specular glare spot that washed out "POT"!
+        const jpPlane = mesh(new THREE.PlaneGeometry(0.244, 0.056),
+            new THREE.MeshBasicMaterial({ map: jpSign.tex }),
             -0.10, 0.013, -0.06, cab);
         jpPlane.rotation.x = -Math.PI / 2;
         boxM(0.24, 0.008, 0.056, this.jackpotMat, -0.10, 0.004, -0.06, cab);
         this.ballSaveMat = M.glow(0x39ff14, 2.2);
-        const bsRing = mesh(new THREE.RingGeometry(0.036, 0.058, 22), this.ballSaveMat, -0.075, 0.006, 0.94, cab);
+        const bsRing = mesh(new THREE.RingGeometry(0.036, 0.058, 24), this.ballSaveMat, -0.075, 0.006, 0.94, cab);
         bsRing.rotation.x = -Math.PI / 2;
+        const bsLbl = mkTopBadge('SAVE', 'rgba(8,24,14,0.92)', '#39ff14', 32);
+        const bsPlane = mesh(new THREE.PlaneGeometry(0.062, 0.062), new THREE.MeshBasicMaterial({ map: bsLbl.tex, transparent: true }), -0.075, 0.008, 0.94, cab);
+        bsPlane.rotation.x = -Math.PI / 2;
 
         // Drain apron guides + glowing inlane dividers
         for (const s of [-1, 1]) {
@@ -4274,7 +4336,28 @@ class Pinball3D extends Attraction {
             const mMesh = sphM(0.0065, M.glow(moteCols[mi % moteCols.length], 2.2), mx, my, mz, cab, 6);
             this.playfieldMotes.push({ mesh: mMesh, baseY: my, baseX: mx, phase: mi * 0.85, spd: 0.9 + (mi % 5) * 0.28 });
         }
-        this.dmd = canvasPanel(512, 128);
+        // Add crisp letter badges right on P-A-W rollover lanes, C-R-I-T standups & Squad medallions!
+        const sqAbbr = ['IG', 'BL', 'GT', 'HM', 'BR', 'SP'];
+        this.squadMats.forEach((_, idx) => {
+            const frac = idx / (PB_SQUAD.length - 1);
+            const ang = Math.PI * 1.18 + frac * Math.PI * 0.64;
+            const sx = -0.075 + Math.cos(ang) * 0.285;
+            const sz = 0.72 + Math.sin(ang) * 0.255;
+            const sqLbl = mkTopBadge(sqAbbr[idx], 'rgba(10,8,24,0.88)', '#' + PB_SQUAD[idx].col.toString(16).padStart(6, '0'), 44);
+            const sp = mesh(new THREE.PlaneGeometry(0.044, 0.044), new THREE.MeshBasicMaterial({ map: sqLbl.tex, transparent: true }), sx, 0.010, sz, cab);
+            sp.rotation.x = -Math.PI / 2;
+        });
+        this.lanes.forEach((ln) => {
+            const lLbl = mkTopBadge(ln.ch, 'rgba(6,14,28,0.92)', '#7df9ff', 58);
+            const lp = mesh(new THREE.PlaneGeometry(0.050, 0.050), new THREE.MeshBasicMaterial({ map: lLbl.tex, transparent: true }), ln.x, 0.017, ln.z, cab);
+            lp.rotation.x = -Math.PI / 2;
+        });
+        this.standups.forEach((st) => {
+            const stLbl = mkTopBadge(st.ch, 'rgba(10,6,22,0.92)', '#' + st.col.toString(16).padStart(6, '0'), 58);
+            const stp = mesh(new THREE.PlaneGeometry(0.048, 0.048), new THREE.MeshBasicMaterial({ map: stLbl.tex, transparent: true }), st.x - 0.012, 0.034, st.z, cab);
+            stp.rotation.y = -Math.PI / 2;
+        });
+        this.dmd = canvasPanel(1024, 256);
         this.dmdMesh = mesh(
             new THREE.PlaneGeometry(0.76, 0.22),
             new THREE.MeshBasicMaterial({ map: this.dmd.tex }),
@@ -4319,33 +4402,30 @@ class Pinball3D extends Attraction {
 
     paintDMD() {
         if (!this.dmd || !this.dmd.ctx) return;
-        const x = this.dmd.ctx, W = 512, H = 128;
+        const x = this.dmd.ctx, W = 1024, H = 256;
         const a = this.dmdAnim;
         const T = this.t;
         const at = a.t || 0;
         const pulse = 0.58 + 0.42 * Math.sin(T * 16);
 
-        x.fillStyle = '#08030b'; x.fillRect(0, 0, W, H);
+        x.save();
+        x.fillStyle = '#07030c'; x.fillRect(0, 0, W, H);
 
-        // Helper: animated miniature Iggy-Byte Boston Terrier pixel/vector mascot on the DMD!
+        // Helper: animated miniature Iggy-Byte Boston Terrier mascot on HD DMD!
         const drawDmdIggy = (cx, cy, sc, blink) => {
             x.save(); x.translate(cx, cy); x.scale(sc, sc);
             const earBob = Math.sin(T * 6) * 2.5;
-            // Mint-aqua logo circle ring
-            x.strokeStyle = '#62f2e4'; x.lineWidth = 3;
+            x.strokeStyle = '#62f2e4'; x.lineWidth = 3.5;
             x.beginPath(); x.arc(0, 2, 34, 0, Math.PI * 2); x.stroke();
-            // Pointed bat ears
             x.fillStyle = '#181c28';
             x.beginPath(); x.moveTo(-18, -8); x.lineTo(-26, -34 + earBob); x.lineTo(-6, -18); x.closePath(); x.fill();
             x.beginPath(); x.moveTo( 18, -8); x.lineTo( 26, -34 - earBob); x.lineTo( 6, -18); x.closePath(); x.fill();
             x.fillStyle = '#f28db2';
             x.beginPath(); x.moveTo(-16, -10); x.lineTo(-22, -28 + earBob); x.lineTo(-9, -17); x.closePath(); x.fill();
             x.beginPath(); x.moveTo( 16, -10); x.lineTo( 22, -28 - earBob); x.lineTo( 9, -17); x.closePath(); x.fill();
-            // Head + white blaze + closed white muzzle
             x.fillStyle = '#181c28'; x.beginPath(); x.arc(0, 0, 22, 0, Math.PI * 2); x.fill();
             x.fillStyle = '#f8fafc'; x.fillRect(-4, -20, 8, 22);
             x.beginPath(); x.ellipse(0, 10, 14, 9, 0, 0, Math.PI * 2); x.fill();
-            // Blinking eyes
             [-9, 9].forEach((ex) => {
                 if (blink) {
                     x.strokeStyle = '#ffffff'; x.lineWidth = 2.5;
@@ -4356,7 +4436,6 @@ class Pinball3D extends Attraction {
                     x.fillStyle = '#ffffff'; x.beginPath(); x.arc(ex + 1.5, -3.5, 1.4, 0, Math.PI * 2); x.fill();
                 }
             });
-            // Pink cheeks, black nose, & cyber ⊗ collar
             x.fillStyle = '#f28db2';
             x.beginPath(); x.arc(-16, 6, 3.5, 0, Math.PI * 2); x.arc(16, 6, 3.5, 0, Math.PI * 2); x.fill();
             x.fillStyle = '#090b10'; x.beginPath(); x.ellipse(0, 6, 5, 3.2, 0, 0, Math.PI * 2); x.fill();
@@ -4365,182 +4444,222 @@ class Pinball3D extends Attraction {
             x.fillStyle = '#0a1220'; x.beginPath(); x.arc(0, 24, 5, 0, Math.PI * 2); x.fill(); x.stroke();
             x.restore();
         };
+        // Helper: retro bowling-alley flying pin silhouette!
+        const drawPin = (px, py, rot, sc, col) => {
+            x.save(); x.translate(px, py); x.rotate(rot); x.scale(sc, sc);
+            x.fillStyle = col || '#f8fafc';
+            x.beginPath(); x.ellipse(0, 14, 11, 20, 0, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.arc(0, -14, 7.5, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#ff0066'; x.fillRect(-7, -5, 14, 5);
+            x.restore();
+        };
+        // Helper: chunky 3D-extruded bowling-alley banner headline!
+        const drawBannerText = (txt, cy, sz, fg, sh) => {
+            x.save();
+            x.font = `bold ${sz}px monospace`;
+            x.textAlign = 'center'; x.textBaseline = 'middle';
+            x.fillStyle = sh || '#0b031a';
+            x.fillText(txt, W / 2 + 5, cy + 5);
+            x.lineWidth = 8; x.strokeStyle = '#090418'; x.strokeText(txt, W / 2, cy);
+            x.fillStyle = fg; x.fillText(txt, W / 2, cy);
+            x.restore();
+        };
 
-        // ---- SCENE-SPECIFIC PRO-PINBALL MULTI-FRAME DMD ANIMATIONS ----
+        // ---- RETRO BOWLING-ALLEY ANIMATED DMD MINI-MOVIES (1024×256) ----
         if (a.mode === 'ring') {
-            // Spinning 3D Golden Cyber-Ring Portal + Swirling Binary Matrix + Lightning Arcs!
-            const grad = x.createRadialGradient(W / 2, H / 2, 12, W / 2, H / 2, 240);
-            grad.addColorStop(0, `rgba(255,204,40,${0.34 * pulse})`);
-            grad.addColorStop(0.55, 'rgba(0,243,255,0.14)');
+            const grad = x.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 520);
+            grad.addColorStop(0, `rgba(255,212,60,${0.48 * pulse})`);
+            grad.addColorStop(0.45, 'rgba(0,243,255,0.22)');
             grad.addColorStop(1, 'rgba(0,0,0,0)');
             x.fillStyle = grad; x.fillRect(0, 0, W, H);
-            const rx = Math.max(7, Math.abs(Math.cos(T * 5.8)) * 42);
-            [62, W - 62].forEach((cx) => {
-                x.strokeStyle = '#ffd54a'; x.lineWidth = 7;
-                x.beginPath(); x.ellipse(cx, 64, rx, 40, 0, 0, Math.PI * 2); x.stroke();
-                x.strokeStyle = '#00f3ff'; x.lineWidth = 2.5;
-                x.beginPath(); x.arc(cx, 64, 16 + ((T * 45) % 28), 0, Math.PI * 2); x.stroke();
+            for (let ri = 0; ri < 6; ri++) {
+                const rad = (((T * 180 + ri * 90) % 540) + 18);
+                x.strokeStyle = ri % 2 ? 'rgba(255,213,74,0.55)' : 'rgba(0,243,255,0.45)';
+                x.lineWidth = 5;
+                x.beginPath(); x.ellipse(W / 2, H / 2, rad * 1.4, rad * 0.45, 0, 0, Math.PI * 2); x.stroke();
+            }
+            const rx = Math.max(14, Math.abs(Math.cos(T * 6.0)) * 74);
+            [115, W - 115].forEach((cx) => {
+                x.strokeStyle = '#ffd54a'; x.lineWidth = 12;
+                x.beginPath(); x.ellipse(cx, H / 2, rx, 76, 0, 0, Math.PI * 2); x.stroke();
+                x.strokeStyle = '#00f3ff'; x.lineWidth = 4;
+                x.beginPath(); x.arc(cx, H / 2, 28 + ((T * 80) % 48), 0, Math.PI * 2); x.stroke();
             });
-            // Binary digits streaming inward
-            x.fillStyle = 'rgba(98,242,228,0.6)'; x.font = 'bold 12px monospace';
-            for (let b = 0; b < 8; b++) {
-                const bx = ((T * 110 + b * 68) % W);
-                x.fillText((b + Math.floor(T * 6)) % 2 ? '1' : '0', bx, 18 + (b % 3) * 44);
+            for (let si = 0; si < 12; si++) {
+                const ang = (si / 12) * Math.PI * 2 + T * 2.2;
+                const d = 60 + ((T * 240 + si * 35) % 420);
+                x.fillStyle = si % 2 ? '#ffe066' : '#ff2bb5';
+                x.beginPath(); x.arc(W / 2 + Math.cos(ang) * d, H / 2 + Math.sin(ang) * d * 0.36, 7, 0, Math.PI * 2); x.fill();
             }
         } else if (a.mode === 'boss') {
-            // Animated Cyber-Hydra Boss Battle Scene (flapping wings, laser eyes, roaring jaw & HP gauge!)
             const fire = x.createLinearGradient(0, H, 0, 0);
-            fire.addColorStop(0, `rgba(255,40,10,${0.40 * pulse})`);
-            fire.addColorStop(1, 'rgba(15,4,22,0)');
+            fire.addColorStop(0, `rgba(255,50,15,${0.48 * pulse})`);
+            fire.addColorStop(1, 'rgba(20,5,30,0)');
             x.fillStyle = fire; x.fillRect(0, 0, W, H);
-            const flap = Math.sin(T * 16) * 14;
-            [60, W - 60].forEach((cx, side) => {
-                x.save(); x.translate(cx, 66);
-                // Flapping mechanical Hydra wings
-                x.strokeStyle = '#ff4d2e'; x.lineWidth = 4;
-                x.beginPath();
-                x.moveTo(-12, 0); x.lineTo(-42, -24 + flap); x.lineTo(-34, 16);
-                x.moveTo( 12, 0); x.lineTo( 42, -24 + flap); x.lineTo( 34, 16);
-                x.stroke();
-                // Armored Hydra head & glowing eyes
-                x.fillStyle = '#241232'; x.fillRect(-16, -20, 32, 36);
+            const prog = Math.min(1, at * 2.2);
+            const shake = prog > 0.35 && prog < 0.78 ? Math.sin(T * 58) * 14 : 0;
+            const bx = Math.min(W * 0.5 - 30, 40 + prog * 680);
+            const bg = x.createLinearGradient(Math.max(0, bx - 180), 0, bx, 0);
+            bg.addColorStop(0, 'rgba(0,243,255,0)'); bg.addColorStop(1, '#ffe066');
+            x.strokeStyle = bg; x.lineWidth = 18;
+            x.beginPath(); x.moveTo(Math.max(0, bx - 180), H / 2); x.lineTo(bx, H / 2); x.stroke();
+            x.fillStyle = '#ffffff'; x.beginPath(); x.arc(bx, H / 2, 19, 0, Math.PI * 2); x.fill();
+            const flap = Math.sin(T * 18) * 26;
+            [125, W - 125].forEach((cx) => {
+                x.save(); x.translate(cx + shake, 128);
+                x.strokeStyle = '#ff4d2e'; x.lineWidth = 8;
+                x.beginPath(); x.moveTo(-24, 0); x.lineTo(-76, -42 + flap); x.lineTo(-64, 30);
+                x.moveTo( 24, 0); x.lineTo( 76, -42 + flap); x.lineTo( 64, 30); x.stroke();
+                x.fillStyle = '#241232'; x.fillRect(-30, -36, 60, 66);
                 x.fillStyle = '#ff2200';
-                x.beginPath(); x.arc(-6, -6, 4.5, 0, Math.PI * 2); x.arc(6, -6, 4.5, 0, Math.PI * 2); x.fill();
-                // Horns
-                x.strokeStyle = '#fde047'; x.lineWidth = 3;
-                x.beginPath(); x.moveTo(-12, -20); x.lineTo(-22, -36); x.moveTo(12, -20); x.lineTo(22, -36); x.stroke();
+                x.beginPath(); x.arc(-11, -10, 8, 0, Math.PI * 2); x.arc(11, -10, 8, 0, Math.PI * 2); x.fill();
                 x.restore();
             });
-            // Boss HP meter bar at very bottom
             const hpPct = this.bossDefeated ? 0 : (this.bossHP / 3);
-            x.fillStyle = '#1f0b14'; x.fillRect(146, 108, 220, 10);
-            x.fillStyle = '#ff3311'; x.fillRect(146, 108, 220 * hpPct, 10);
-            x.strokeStyle = '#fde047'; x.lineWidth = 1.5; x.strokeRect(146, 108, 220, 10);
+            x.fillStyle = '#1f0b14'; x.fillRect(282, 214, 460, 20);
+            x.fillStyle = '#ff3311'; x.fillRect(282, 214, 460 * hpPct, 20);
+            x.strokeStyle = '#fde047'; x.lineWidth = 3; x.strokeRect(282, 214, 460, 20);
         } else if (a.mode === 'blade') {
-            // Animated Unsheathing Plasma Cyber-Blade + 3 Charging Emerald Lock Orbs!
-            const sweep = Math.min(1, at * 2.4);
-            x.strokeStyle = '#39ff14'; x.lineWidth = 8;
-            x.beginPath(); x.moveTo(40, 22); x.lineTo(40 + 432 * sweep, 22); x.stroke();
-            x.strokeStyle = '#ffffff'; x.lineWidth = 3;
-            x.beginPath(); x.moveTo(40, 22); x.lineTo(40 + 432 * sweep, 22); x.stroke();
+            const sweep = Math.min(1, at * 2.5);
+            x.strokeStyle = 'rgba(57,255,20,0.45)'; x.lineWidth = 34;
+            x.beginPath(); x.moveTo(40, 224); x.lineTo(40 + 944 * sweep, 26); x.stroke();
+            x.strokeStyle = '#39ff14'; x.lineWidth = 14;
+            x.beginPath(); x.moveTo(40, 224); x.lineTo(40 + 944 * sweep, 26); x.stroke();
+            x.strokeStyle = '#ffffff'; x.lineWidth = 5;
+            x.beginPath(); x.moveTo(40, 224); x.lineTo(40 + 944 * sweep, 26); x.stroke();
             for (let li = 0; li < 3; li++) {
                 const on = li < this.bladeLocks || this.multiballActive;
                 x.fillStyle = on ? '#39ff14' : '#1e293b';
-                x.beginPath(); x.arc(176 + li * 80, 110, 9, 0, Math.PI * 2); x.fill();
-                x.strokeStyle = '#fde047'; x.lineWidth = 2; x.stroke();
+                x.beginPath(); x.arc(352 + li * 160, 218, 17, 0, Math.PI * 2); x.fill();
+                x.strokeStyle = '#fde047'; x.lineWidth = 4; x.stroke();
+            }
+        } else if (a.mode === 'multiball' || a.mode === 'jackpot') {
+            // FULL 1990s BOWLING-ALLEY "STRIKE!" CELEBRATION — rainbow checkerboard, tumbling neon pins, disco rays!
+            const sq = 32;
+            const rb = ['#ff3b5c', '#ff9f43', '#ffe066', '#39ff14', '#00f3ff', '#a855f7', '#ff2bb5'];
+            for (let c = 0; c < Math.ceil(W / sq); c++) {
+                x.fillStyle = rb[(c + Math.floor(T * 10)) % rb.length];
+                x.fillRect(c * sq, 0, sq - 2, 18);
+                x.fillRect(c * sq, H - 18, sq - 2, 18);
+            }
+            const bg = x.createLinearGradient(0, 0, W, 0);
+            bg.addColorStop(0, `rgba(255,0,160,${0.36 * pulse})`);
+            bg.addColorStop(0.5, `rgba(255,214,60,${0.40 * pulse})`);
+            bg.addColorStop(1, `rgba(0,243,255,${0.36 * pulse})`);
+            x.fillStyle = bg; x.fillRect(0, 18, W, H - 36);
+            x.fillStyle = 'rgba(255,255,255,0.11)';
+            for (let r = -2; r < 10; r++) {
+                const rx = ((r * 148 + T * 300) % (W + 280)) - 140;
+                x.beginPath(); x.moveTo(rx, 0); x.lineTo(rx + 56, 0); x.lineTo(rx - 44, H); x.lineTo(rx - 100, H); x.closePath(); x.fill();
+            }
+            const pT = (at * 0.9) % 1.0;
+            for (let pi = 0; pi < 6; pi++) {
+                const dir = pi < 3 ? -1 : 1;
+                const k = pi % 3;
+                const px = W / 2 + dir * (160 + pT * 310 + k * 42);
+                const py = 128 + (k - 1) * 44 - Math.sin(pT * Math.PI) * 58;
+                drawPin(px, py, dir * (T * 9 + k * 1.4), 1.05, pi % 2 ? '#ffffff' : '#ffe066');
             }
         } else if (a.mode === 'vault') {
-            // Spinning Cyber-Vault Combination Dial Unlocking!
-            [62, W - 62].forEach((cx) => {
-                x.save(); x.translate(cx, 64); x.rotate(T * 5.0);
-                x.strokeStyle = '#00f3ff'; x.lineWidth = 5;
-                x.beginPath(); x.arc(0, 0, 32, 0, Math.PI * 2); x.stroke();
+            const wc = ['#ff2bb5', '#00f3ff', '#ffe066', '#39ff14', '#a855f7', '#ff6b1a'];
+            [124, W - 124].forEach((cx) => {
+                x.save(); x.translate(cx, H / 2); x.rotate(T * 5.2);
                 for (let sp = 0; sp < 6; sp++) {
-                    const ang = (sp / 6) * Math.PI * 2;
-                    x.beginPath(); x.moveTo(Math.cos(ang) * 10, Math.sin(ang) * 10);
-                    x.lineTo(Math.cos(ang) * 32, Math.sin(ang) * 32); x.stroke();
+                    const a0 = (sp / 6) * Math.PI * 2, a1 = ((sp + 1) / 6) * Math.PI * 2;
+                    x.fillStyle = wc[sp]; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 72, a0, a1); x.closePath(); x.fill();
                 }
+                x.strokeStyle = '#ffffff'; x.lineWidth = 6; x.beginPath(); x.arc(0, 0, 72, 0, Math.PI * 2); x.stroke();
                 x.restore();
             });
         } else if (a.mode === 'launch') {
-            // Animated Spring Plunger & Speeding Chrome Pinball Streak!
             const prog = Math.min(1, at * 1.9);
-            const bx = 46 + prog * 420;
-            const gr = x.createLinearGradient(Math.max(20, bx - 120), 0, bx, 0);
+            for (let ch = 0; ch < 8; ch++) {
+                const cx = ((ch * 140 + T * 520) % (W + 120)) - 60;
+                x.strokeStyle = 'rgba(0,243,255,0.45)'; x.lineWidth = 10;
+                x.beginPath(); x.moveTo(cx - 26, 36); x.lineTo(cx + 16, H / 2); x.lineTo(cx - 26, H - 36); x.stroke();
+            }
+            const bx = 90 + prog * 844;
+            const gr = x.createLinearGradient(Math.max(20, bx - 240), 0, bx, 0);
             gr.addColorStop(0, 'rgba(0,243,255,0)'); gr.addColorStop(1, '#39ff14');
-            x.strokeStyle = gr; x.lineWidth = 10;
-            x.beginPath(); x.moveTo(Math.max(20, bx - 120), 108); x.lineTo(bx, 108); x.stroke();
-            x.fillStyle = '#ffffff'; x.beginPath(); x.arc(bx, 108, 9, 0, Math.PI * 2); x.fill();
-        } else if (a.mode === 'multiball' || a.mode === 'jackpot') {
-            // Strobe Multiball Extravaganza with 3 Bouncing Neon Pinballs & Diagonal Light Beams!
-            const bg = x.createLinearGradient(0, 0, W, 0);
-            bg.addColorStop(0, `rgba(255,0,160,${0.34 * pulse})`);
-            bg.addColorStop(0.5, `rgba(255,204,40,${0.38 * pulse})`);
-            bg.addColorStop(1, `rgba(0,243,255,${0.34 * pulse})`);
-            x.fillStyle = bg; x.fillRect(0, 0, W, H);
-            // Scrolling diagonal disco rays
-            x.fillStyle = 'rgba(255,255,255,0.08)';
-            for (let r = -2; r < 10; r++) {
-                const rx = ((r * 74 + T * 150) % (W + 140)) - 70;
-                x.beginPath(); x.moveTo(rx, 0); x.lineTo(rx + 28, 0); x.lineTo(rx - 22, H); x.lineTo(rx - 50, H); x.closePath(); x.fill();
-            }
-            for (let k = 0; k < 3; k++) {
-                const bx = ((T * (190 + k * 55) + k * 165) % (W - 36)) + 18;
-                const by = 64 + Math.sin(T * (8 + k * 2.2) + k) * 36;
-                x.fillStyle = ['#ff2bb5', '#00f3ff', '#fde047'][k];
-                x.beginPath(); x.arc(bx, by, 13, 0, Math.PI * 2); x.fill();
-                x.fillStyle = '#ffffff';
-                x.beginPath(); x.arc(bx - 4, by - 4, 4, 0, Math.PI * 2); x.fill();
-            }
+            x.strokeStyle = gr; x.lineWidth = 22;
+            x.beginPath(); x.moveTo(Math.max(20, bx - 240), 212); x.lineTo(bx, 212); x.stroke();
+            x.fillStyle = '#ffffff'; x.beginPath(); x.arc(bx, 212, 18, 0, Math.PI * 2); x.fill();
         } else if (a.mode === 'tilt') {
-            // Swinging Mechanical Tilt Bob Pendulum!
-            const sw = Math.sin(T * 24) * 26;
-            [56, W - 56].forEach((cx) => {
-                x.strokeStyle = '#ff2244'; x.lineWidth = 4;
-                x.beginPath(); x.moveTo(cx, 16); x.lineTo(cx + sw, 86); x.stroke();
-                x.fillStyle = '#ff2244'; x.beginPath(); x.arc(cx + sw, 90, 12, 0, Math.PI * 2); x.fill();
+            const sw = Math.sin(T * 24) * 52;
+            [112, W - 112].forEach((cx) => {
+                x.strokeStyle = '#ff2244'; x.lineWidth = 8;
+                x.beginPath(); x.moveTo(cx, 32); x.lineTo(cx + sw, 172); x.stroke();
+                x.fillStyle = '#ff2244'; x.beginPath(); x.arc(cx + sw, 180, 24, 0, Math.PI * 2); x.fill();
             });
         } else if (a.mode === 'save') {
-            // Pulsing Green Energy Shield Dome!
-            [56, W - 56].forEach((cx) => {
-                x.strokeStyle = '#39ff14'; x.lineWidth = 4;
-                x.beginPath(); x.arc(cx, 64, 18 + pulse * 18, 0, Math.PI * 2); x.stroke();
-                x.beginPath(); x.arc(cx, 64, 10 + pulse * 8, 0, Math.PI * 2); x.stroke();
+            [116, W - 116].forEach((cx) => {
+                x.strokeStyle = '#39ff14'; x.lineWidth = 8;
+                x.beginPath(); x.arc(cx, H / 2, 36 + pulse * 36, 0, Math.PI * 2); x.stroke();
+                x.beginPath(); x.arc(cx, H / 2, 18 + pulse * 18, 0, Math.PI * 2); x.stroke();
             });
         } else if (a.mode === 'score' || a.mode === 'attract') {
-            // Live Score / Attract Mode with Animated Blinking Iggy-Byte Mascot + Spectrum Equalizer!
             const blink = (T % 3.4) > 3.22;
-            drawDmdIggy(58, 64, 1.15, blink);
+            drawDmdIggy(116, 128, 2.25, blink);
             const sqDone = this.squadLit.filter(Boolean).length;
             for (let b = 0; b < 6; b++) {
-                const bh = 12 + Math.abs(Math.sin(T * 5.0 + b * 0.9)) * 42;
-                x.fillStyle = b < sqDone ? '#39ff14' : 'rgba(0,243,255,0.35)';
-                x.fillRect(W - 84 + b * 11, H - 16 - bh, 7, bh);
+                const bh = 24 + Math.abs(Math.sin(T * 5.0 + b * 0.9)) * 84;
+                x.fillStyle = b < sqDone ? '#39ff14' : 'rgba(0,243,255,0.42)';
+                x.fillRect(W - 168 + b * 22, H - 30 - bh, 14, bh);
             }
-            // Live Ball Save badge on right if active
             if (this.ballSaveT > 0) {
                 x.fillStyle = Math.sin(T * 18) > 0 ? '#39ff14' : '#0f3d1a';
-                x.font = 'bold 12px monospace'; x.textAlign = 'center';
-                x.fillText('SHIELD', W - 50, 26);
+                x.font = 'bold 24px monospace'; x.textAlign = 'center';
+                x.fillText('SHIELD', W - 100, 48);
             }
         } else {
-            // Crisp Expanding Impact Starburst Rays on side panels
-            x.strokeStyle = a.color; x.lineWidth = 3;
-            for (let r = 0; r < 10; r++) {
-                const ang = (r / 10) * Math.PI * 2 + T * 7;
-                const r0 = 10, r1 = 22 + pulse * 18;
-                [52, W - 52].forEach((cx) => {
+            // Bowling-alley "SPARE / HIT!" flying lane chevrons & spinning pins bursting outward!
+            for (let ch = 0; ch < 6; ch++) {
+                const cx = ((ch * 180 + T * 360) % (W + 100)) - 50;
+                x.strokeStyle = a.color + '44'; x.lineWidth = 10;
+                x.beginPath(); x.moveTo(cx - 22, 42); x.lineTo(cx + 12, H / 2); x.lineTo(cx - 22, H - 42); x.stroke();
+            }
+            const scP = Math.min(1, at * 1.4);
+            drawPin(118 - scP * 38, 128 - scP * 28, -at * 10, 1.15, '#ffffff');
+            drawPin(W - 118 + scP * 38, 128 - scP * 28, at * 10, 1.15, '#ffe066');
+            x.strokeStyle = a.color; x.lineWidth = 5;
+            for (let r = 0; r < 8; r++) {
+                const ang = (r / 8) * Math.PI * 2 + T * 7;
+                [108, W - 108].forEach((cx) => {
                     x.beginPath();
-                    x.moveTo(cx + Math.cos(ang) * r0, 64 + Math.sin(ang) * r0);
-                    x.lineTo(cx + Math.cos(ang) * r1, 64 + Math.sin(ang) * r1);
+                    x.moveTo(cx + Math.cos(ang) * 26, 128 + Math.sin(ang) * 26);
+                    x.lineTo(cx + Math.cos(ang) * (54 + pulse * 24), 128 + Math.sin(ang) * (54 + pulse * 24));
                     x.stroke();
                 });
             }
         }
 
         // Animated marquee corner border
-        x.strokeStyle = a.color; x.lineWidth = 5; x.strokeRect(4, 4, W - 8, H - 8);
+        x.strokeStyle = a.color; x.lineWidth = 10; x.strokeRect(6, 6, W - 12, H - 12);
         x.textAlign = 'center';
         if (a.mode === 'score') {
-            x.fillStyle = '#ff9f1c';
-            x.font = 'bold 54px monospace';
-            x.fillText(String(Math.round(this.score)).padStart(7, '0'), 264, 66);
-            x.fillStyle = '#00f3ff'; x.font = 'bold 12px monospace';
+            x.fillStyle = '#5c2d06';
+            x.font = 'bold 108px monospace';
+            x.fillText(String(Math.round(this.score)).padStart(7, '0'), 528, 134);
+            x.fillStyle = '#ffaa2b';
+            x.fillText(String(Math.round(this.score)).padStart(7, '0'), 522, 128);
+            x.fillStyle = '#00f3ff'; x.font = 'bold 26px monospace';
             const modeTag = this.balls.length > 1 ? `MULTI ×${this.balls.length}` : PB_MODES[this.modeIdx].slice(0, 14);
-            x.fillText(`B${4 - this.ballsLeft}/3 · ${this.mult}X · L${this.bladeLocks}/3 · ${modeTag}`, 264, 104);
+            x.fillText(`B${4 - this.ballsLeft}/3 · ${this.mult}X · L${this.bladeLocks}/3 · ${modeTag}`, 522, 206);
         } else {
-            x.fillStyle = a.color;
-            x.font = a.text.length > 15 ? 'bold 30px monospace' : 'bold 42px monospace';
-            const bounce = at < 0.28 ? Math.sin(at * 38) * 5 : 0;
-            x.fillText(a.text, W / 2, 58 + bounce);
-            x.fillStyle = '#fde047'; x.font = 'bold 19px monospace';
-            x.fillText(a.sub || `SCORE ${Math.round(this.score)}`, W / 2, 98);
+            const sz = a.text.length > 15 ? 58 : 82;
+            const bounce = at < 0.30 ? Math.sin(at * 36) * 12 : 0;
+            drawBannerText(a.text, 108 + bounce, sz, a.color, '#120424');
+            x.font = 'bold 38px monospace'; x.lineWidth = 6; x.strokeStyle = '#090314';
+            const sub = a.sub || `SCORE ${Math.round(this.score)}`;
+            x.strokeText(sub, W / 2, 188);
+            x.fillStyle = '#ffe066'; x.fillText(sub, W / 2, 188);
         }
 
-        // Authentic high-contrast LED dot-matrix grille
-        x.fillStyle = 'rgba(0,0,0,0.34)';
-        for (let py = 0; py < H; py += 4) x.fillRect(0, py, W, 1.3);
-        for (let px = 0; px < W; px += 6) x.fillRect(px, 0, 1.1, H);
+        // Subtle crisp LED scan-grille (much brighter & easier to read than 0.34!)
+        x.fillStyle = 'rgba(0,0,0,0.16)';
+        for (let py = 0; py < H; py += 6) x.fillRect(0, py, W, 1.4);
+        for (let px = 0; px < W; px += 10) x.fillRect(px, 0, 1.2, H);
+        x.restore();
         this.dmd.tex.needsUpdate = true;
         this.dmdDirty = false;
     }
@@ -4832,15 +4951,31 @@ class Pinball3D extends Attraction {
         this.ballSaveMat.emissiveIntensity = this.ballSaveT > 0
             ? (this.ballSaveT < 3.0 ? (Math.sin(this.t * 24) > 0 ? 3.0 : 0.2) : 2.6) : 0.15;
 
-        // Cyber-Ring Levitation, Articulated Flapping Cyber-Hydra Boss, Blade Energy Pulse & Lightshow!
+        // Cyber-Ring Gyroscopic Precession, Capture Plasma Beam, Swirling Vortex Floor & Cloak Flutter!
         this.ringFlash = Math.max(0, this.ringFlash - dt * 3.0);
-        const ringBob = 0.105 + Math.sin(this.t * 3.2) * 0.014 + (this.ringHoldBall ? 0.022 : 0);
-        this.cyberRingMesh.position.y = ringBob;
-        this.cyberRingInner.position.y = ringBob;
-        this.cyberRingMesh.rotation.y = this.t * (this.ringHoldBall ? 9.5 : 1.8);
-        this.cyberRingInner.rotation.z = -this.t * (this.ringHoldBall ? 8.0 : 3.2);
-        this.cyberRingMat.emissiveIntensity = 1.4 + this.ringFlash * 3.4 + Math.sin(this.t * 5) * 0.3;
-        this.ringLight.intensity = 1.6 + this.ringFlash * 3.2;
+        const ringBob = 0.108 + Math.sin(this.t * 3.0) * 0.012 + (this.ringHoldBall ? 0.020 : 0);
+        if (this.cyberRingPivot) {
+            this.cyberRingPivot.position.y = ringBob;
+            this.cyberRingPivot.rotation.y = this.t * (this.ringHoldBall ? 11.0 : 1.9);
+        }
+        if (this.cyberRingMesh) {
+            this.cyberRingMesh.rotation.x = Math.sin(this.t * 1.6) * 0.34;
+        }
+        if (this.cyberRingInner) {
+            this.cyberRingInner.rotation.z = -this.t * (this.ringHoldBall ? 9.0 : 3.4);
+            this.cyberRingInner.rotation.x = Math.cos(this.t * 2.1) * 0.55;
+        }
+        if (this.cyberRingOuter) {
+            this.cyberRingOuter.rotation.z = this.t * (this.ringHoldBall ? 8.5 : 2.2);
+            this.cyberRingOuter.rotation.y = Math.sin(this.t * 1.4) * 0.48;
+        }
+        if (this.ringBeamMat) {
+            this.ringBeamMat.opacity = this.ringHoldBall ? (0.34 + Math.sin(this.t * 28) * 0.12) : (0.04 + this.ringFlash * 0.24);
+        }
+        if (this.rPad) this.rPad.rotation.z = this.t * 0.9;
+        if (this.rPadIn) this.rPadIn.rotation.z = -this.t * 1.8;
+        this.cyberRingMat.emissiveIntensity = 1.45 + this.ringFlash * 3.4 + Math.sin(this.t * 5) * 0.3;
+        this.ringLight.intensity = 1.7 + this.ringFlash * 3.4;
 
         this.bossFlash = Math.max(0, this.bossFlash - dt * 4.2);
         this.bossLunge = Math.max(0, this.bossLunge - dt * 3.8);
@@ -4923,12 +5058,15 @@ class Pinball3D extends Attraction {
         }
         if (this.iggyToy) {
             if (this.iggyCheerT > 0) {
-                this.iggyToy.position.y = 0.210 + Math.abs(Math.sin(this.t * 16)) * 0.055;
+                this.iggyToy.position.y = 0.058 + Math.abs(Math.sin(this.t * 16)) * 0.055;
                 this.iggyToy.rotation.y = this.t * 8.0;
             } else {
-                this.iggyToy.position.y = 0.210;
-                this.iggyToy.rotation.y = Math.sin(this.t * 1.8) * 0.25;
+                this.iggyToy.position.y = 0.058;
+                this.iggyToy.rotation.y = Math.sin(this.t * 1.4) * 0.28 + 0.32;
             }
+        }
+        if (this.iggyCloak) {
+            this.iggyCloak.rotation.x = Math.sin(this.t * 2.8) * 0.08 + (this.iggyCheerT > 0 ? 0.22 : 0.0);
         }
         if (this.standups) {
             this.standups.forEach((st) => {
@@ -5026,9 +5164,51 @@ class Pinball3D extends Attraction {
             const spd = Math.hypot(b.vx, b.vz);
             if (spd > 4.3) { b.vx *= 4.3 / spd; b.vz *= 4.3 / spd; }
 
-            // Outer walls
-            if (b.x > PB.HW - PB.BALL_R) { b.x = PB.HW - PB.BALL_R; b.vx = -Math.abs(b.vx) * 0.75; }
-            if (b.x < -PB.HW + PB.BALL_R) { b.x = -PB.HW + PB.BALL_R; b.vx = Math.abs(b.vx) * 0.75; }
+            // Anti-loop & anti-stall physics guard (prevents endless horizontal ping-pong or trapped balls!)
+            if (!b.inLane && !b.rail && b !== this.ringHoldBall && b !== this.vaultBall) {
+                // 1) Dead stall detector
+                if (spd < 0.09) {
+                    b.stallT = (b.stallT || 0) + dt;
+                    if (b.stallT > 0.75) {
+                        b.vx += (Math.random() - 0.5) * 0.65;
+                        b.vz = 0.78;
+                        b.stallT = 0;
+                    }
+                } else { b.stallT = 0; }
+                // 2) Pure horizontal ping-pong detector
+                if (Math.abs(b.vz) < 0.24 && Math.abs(b.vx) > 0.55) {
+                    b.horizT = (b.horizT || 0) + dt;
+                    if (b.horizT > 0.65) {
+                        b.vz += 0.62;
+                        b.vx *= 0.86;
+                        b.horizT = 0;
+                    }
+                } else { b.horizT = Math.max(0, (b.horizT || 0) - dt * 0.5); }
+                // 3) Repeated narrow Z-band trap detector (catches bouncing endlessly between two bumpers/slingshots)
+                if (Math.abs(b.z - (b.bandZ || b.z)) < 0.085 && b.z < 0.68) {
+                    b.bandT = (b.bandT || 0) + dt;
+                    if (b.bandT > 1.35) {
+                        b.vx += (b.x > 0 ? -0.45 : 0.45) + (Math.random() - 0.5) * 0.25;
+                        b.vz = 0.92;
+                        b.bandT = 0;
+                    }
+                } else {
+                    b.bandZ = b.z;
+                    b.bandT = 0;
+                }
+                if (b.bumperChainT > 0) b.bumperChainT -= dt;
+                else b.bumperChain = 0;
+            }
+
+            // Outer walls (slight downward spin break prevents straight horizontal wall-to-wall bounce)
+            if (b.x > PB.HW - PB.BALL_R) {
+                b.x = PB.HW - PB.BALL_R; b.vx = -Math.abs(b.vx) * 0.74;
+                if (!b.inLane && Math.abs(b.vz) < 0.28) b.vz += 0.34;
+            }
+            if (b.x < -PB.HW + PB.BALL_R) {
+                b.x = -PB.HW + PB.BALL_R; b.vx = Math.abs(b.vx) * 0.74;
+                if (!b.inLane && Math.abs(b.vz) < 0.28) b.vz += 0.34;
+            }
 
             // Top curved arch deflector
             if (b.z < -0.52) {
@@ -5041,6 +5221,7 @@ class Pinball3D extends Attraction {
                     b.z = -0.52 + nz * maxR;
                     const dot = b.vx * nx + b.vz * nz;
                     if (dot > 0) { b.vx -= 1.65 * dot * nx; b.vz -= 1.65 * dot * nz; }
+                    if (!b.inLane && Math.abs(b.vx) < 0.14 && b.z < -0.92) b.vx += (Math.random() > 0.5 ? 0.24 : -0.24);
                     if (b.inLane && b.x < PB.LANE_X - 0.04) b.inLane = false;
                 }
             }
@@ -5050,7 +5231,10 @@ class Pinball3D extends Attraction {
                 const halfD = 0.011 + PB.BALL_R;
                 if (Math.abs(b.x - PB.LANE_X) < halfD) {
                     if (b.inLane || b.x > PB.LANE_X) { b.x = PB.LANE_X + halfD; b.vx = Math.abs(b.vx) * 0.65; }
-                    else { b.x = PB.LANE_X - halfD; b.vx = -Math.abs(b.vx) * 0.68; }
+                    else {
+                        b.x = PB.LANE_X - halfD; b.vx = -Math.abs(b.vx) * 0.68;
+                        if (Math.abs(b.vz) < 0.28) b.vz += 0.34;
+                    }
                 }
             }
             if (b.inLane && b.z > 0.88) { b.z = 0.88; if (b.vz > 0) b.vz = -b.vz * 0.25; }
@@ -5128,7 +5312,7 @@ class Pinball3D extends Attraction {
                     continue;
                 }
 
-                // 5. Pop bumpers
+                // 5. Pop bumpers (natural tangential spin jitter + loop-breaker chain exit!)
                 PB_BUMPERS.forEach((bp, idx) => {
                     const dx = b.x - bp.x, dz = b.z - bp.z;
                     const dist = Math.hypot(dx, dz);
@@ -5136,7 +5320,19 @@ class Pinball3D extends Attraction {
                     if (dist < minD && dist > 0.0001) {
                         const nx = dx / dist, nz = dz / dist;
                         b.x = bp.x + nx * minD; b.z = bp.z + nz * minD;
-                        b.vx = nx * 2.2; b.vz = nz * 2.2;
+                        b.bumperChain = (b.bumperChain || 0) + 1;
+                        b.bumperChainT = 1.1;
+                        const jitter = (Math.random() - 0.5) * 0.28;
+                        let outNz = nz;
+                        if (Math.abs(outNz) < 0.24) outNz += 0.30;
+                        if (b.bumperChain >= 5) {
+                            b.vx = -Math.sign(b.x || 1) * 0.85 + jitter;
+                            b.vz = 1.85;
+                            b.bumperChain = 0;
+                        } else {
+                            b.vx = (nx + jitter) * 2.15;
+                            b.vz = outNz * 2.15;
+                        }
                         this.bumperFlash[idx] = 1.0;
                         this.spawnSparks(bp.x + nx * bp.r, bp.z + nz * bp.r, bp.col, 5); this.spawnShockwave(bp.x, bp.z, bp.col, 3.8);
                         if (this.jackpotLit) {
@@ -5150,7 +5346,7 @@ class Pinball3D extends Attraction {
                     }
                 });
 
-                // 6. Slingshots
+                // 6. Slingshots (jitter prevents horizontal ping-pong between left & right slings!)
                 PB_SLINGS.forEach((sl, idx) => {
                     const lx = sl.x2 - sl.x1, lz = sl.z2 - sl.z1;
                     const t = clamp(((b.x - sl.x1) * lx + (b.z - sl.z1) * lz) / (lx * lx + lz * lz), 0, 1);
@@ -5159,7 +5355,9 @@ class Pinball3D extends Attraction {
                     if (dist < PB.BALL_R + 0.020) {
                         b.x = px + sl.nx * (PB.BALL_R + 0.024);
                         b.z = pz + sl.nz * (PB.BALL_R + 0.024);
-                        b.vx = sl.nx * 2.1; b.vz = sl.nz * 2.1;
+                        const jx = (Math.random() - 0.5) * 0.24;
+                        b.vx = sl.nx * 1.98 + jx;
+                        b.vz = sl.nz * 2.08 - 0.16;
                         this.slingFlash[idx] = 1.0;
                         this.spawnSparks(px, pz, sl.col, 4);
                         this.addScore(125, 'SLINGSHOT!', '#' + sl.col.toString(16).padStart(6, '0'), 'hit');
@@ -5191,6 +5389,7 @@ class Pinball3D extends Attraction {
                     if (Math.abs(b.x - tg.x) < PB.BALL_R + 0.026 && Math.abs(b.z - tg.z) < 0.064) {
                         tg.down = true;
                         b.vx = Math.abs(b.vx) * 0.85 + 0.78;
+                        if (Math.abs(b.vz) < 0.32) b.vz += 0.38;
                         this.spawnSparks(tg.x, tg.z, tg.col, 6);
                         const cleared = this.targets.filter((t) => t.down).length;
                         if (cleared === this.targets.length) {
@@ -5249,9 +5448,10 @@ class Pinball3D extends Attraction {
                         b.x = px + nx * minD; b.z = pz + nz * minD;
                         const activeSwing = (dir > 0 ? flip.vel < -0.5 : flip.vel > 0.5);
                         if (activeSwing) {
-                            const boost = 2.0 + t * 1.52;
-                            b.vx = nx * boost + (b.x - piv.x) * 1.85;
-                            b.vz = -Math.abs(boost * 1.28);
+                            const boost = 2.1 + t * 1.48;
+                            const aimSpread = (t - 0.52) * 1.95 * dir;
+                            b.vx = nx * boost * 0.65 + aimSpread + (Math.random() - 0.5) * 0.10;
+                            b.vz = -Math.abs(boost * 1.24);
                             sfx('blip');
                         } else {
                             const dot = b.vx * nx + b.vz * nz;
@@ -5287,6 +5487,7 @@ class Pinball3D extends Attraction {
                     if (st.cd <= 0 && Math.abs(b.x - st.x) < PB.BALL_R + 0.024 && Math.abs(b.z - st.z) < 0.044) {
                         st.cd = 0.35;
                         b.vx = -Math.abs(b.vx) * 0.88 - 0.85;
+                        if (Math.abs(b.vz) < 0.32) b.vz += 0.38;
                         this.spawnSparks(st.x, st.z, st.col, 6);
                         if (!st.lit) {
                             st.lit = true;
