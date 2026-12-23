@@ -3481,77 +3481,110 @@ function buildCeilingTrain() {
         tx.anisotropy = 4;
         return tx;
     };
-    const makeOrnamentPlateTex = (bgHex, goldHex, accentHex, w, h) => {
+    const makeCabEmblemTex = (w, h) => {
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         const c = cv.getContext('2d');
         const gr = c.createLinearGradient(0, 0, 0, h);
-        gr.addColorStop(0, '#182449'); gr.addColorStop(0.5, bgHex); gr.addColorStop(1, '#080c1c');
+        gr.addColorStop(0, '#5a1220'); gr.addColorStop(0.5, '#3b0b15'); gr.addColorStop(1, '#1e060c');
         c.fillStyle = gr; c.fillRect(0, 0, w, h);
-        // Subtle brushed horizontal grain
         for (let y = 0; y < h; y += 3) {
-            c.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.045)';
+            c.fillStyle = y % 6 === 0 ? 'rgba(255,215,170,0.035)' : 'rgba(0,0,0,0.05)';
             c.fillRect(0, y, w, 1.5);
         }
-        // Top & bottom beveled riveted brass rails (no boxy double border!)
-        c.fillStyle = goldHex;
-        c.fillRect(0, 5, w, 4);
-        c.fillRect(0, h - 9, w, 4);
-        for (let rx = 16; rx < w; rx += 28) {
-            [14, h - 14].forEach(ry => {
-                c.fillStyle = 'rgba(0,0,0,0.45)';
-                c.beginPath(); c.arc(rx + 0.8, ry + 0.8, 2.2, 0, Math.PI * 2); c.fill();
-                c.fillStyle = '#fde68a';
-                c.beginPath(); c.arc(rx, ry, 1.8, 0, Math.PI * 2); c.fill();
-            });
-        }
-        // Sweeping Art-Deco triple speed wings radiating out from center!
+        // Corner brass brackets (zero text, no paw, no wings!)
+        c.strokeStyle = '#fde047'; c.lineWidth = 4;
+        const br = 18;
+        [[6, 6, 1, 1], [w - 6, 6, -1, 1], [6, h - 6, 1, -1], [w - 6, h - 6, -1, -1]].forEach(([x, y, sx, sy]) => {
+            c.beginPath(); c.moveTo(x, y + sy * br); c.lineTo(x, y); c.lineTo(x + sx * br, y); c.stroke();
+        });
+        // Fine horizontal cyan & gold micro-circuit traces meeting center shield
         const mx = w / 2, my = h / 2;
-        const wingH = h * 0.16;
         for (const dir of [-1, 1]) {
-            const x0 = mx + dir * (h * 0.34);
-            const x1 = dir < 0 ? 18 : w - 18;
-            [[0, goldHex, 1.0], [wingH * 0.72, accentHex, 0.78], [wingH * 1.42, '#ff2bb5', 0.56]].forEach(([offY, col, lenFrac]) => {
-                const ex = x0 + (x1 - x0) * lenFrac;
+            c.strokeStyle = '#00f3ff'; c.lineWidth = 2;
+            c.beginPath(); c.moveTo(mx + dir * 32, my - 10); c.lineTo(mx + dir * 82, my - 10); c.lineTo(mx + dir * 94, my - 20); c.stroke();
+            c.beginPath(); c.moveTo(mx + dir * 32, my + 10); c.lineTo(mx + dir * 82, my + 10); c.lineTo(mx + dir * 94, my + 20); c.stroke();
+            c.fillStyle = '#00f3ff';
+            c.beginPath(); c.arc(mx + dir * 96, my - 20, 3, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(mx + dir * 96, my + 20, 3, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#fde047';
+            c.fillRect(mx + dir * 40 - (dir < 0 ? 44 : 0), my - 2, 44, 4);
+        }
+        // Central Victorian brass hexagonal shield with glowing cyan 4-point compass star
+        const sr = h * 0.34;
+        c.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
+            const px = mx + Math.cos(a) * sr, py = my + Math.sin(a) * sr;
+            if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.closePath();
+        c.fillStyle = '#0d1428'; c.fill();
+        c.strokeStyle = '#fde047'; c.lineWidth = 4; c.stroke();
+        c.fillStyle = '#00f3ff';
+        c.beginPath();
+        for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+            const r = i % 2 === 0 ? sr * 0.72 : sr * 0.22;
+            const px = mx + Math.cos(a) * r, py = my + Math.sin(a) * r;
+            if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.closePath(); c.fill();
+        c.fillStyle = '#fff6b3';
+        c.beginPath(); c.arc(mx, my, 4.2, 0, Math.PI * 2); c.fill();
+        const tx = new THREE.CanvasTexture(cv);
+        tx.colorSpace = THREE.SRGBColorSpace;
+        tx.anisotropy = 4;
+        return tx;
+    };
+    const makeTenderLiveryTex = (w, h) => {
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const c = cv.getContext('2d');
+        const gr = c.createLinearGradient(0, 0, w, 0);
+        gr.addColorStop(0, '#0a1026'); gr.addColorStop(0.5, '#19264d'); gr.addColorStop(1, '#0a1026');
+        c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        // Vertical brushed seam lines + top/bottom riveted Pullman brass trim rails
+        for (let x = 0; x < w; x += 64) {
+            c.fillStyle = 'rgba(0,0,0,0.34)'; c.fillRect(x, 0, 2.5, h);
+            c.fillStyle = 'rgba(255,255,255,0.05)'; c.fillRect(x + 2.5, 0, 1.5, h);
+        }
+        c.fillStyle = '#fde047';
+        c.fillRect(0, 6, w, 4); c.fillRect(0, h - 10, w, 4);
+        c.fillStyle = '#00f3ff';
+        c.fillRect(0, 14, w, 2); c.fillRect(0, h - 16, w, 2);
+        // Stepped Grand Pacific diagonal chevron bars flanking a sleek hollow diamond emblem (no paw, no text!)
+        const mx = w / 2, my = h / 2;
+        for (const dir of [-1, 1]) {
+            const cols = ['#fde047', '#00f3ff', '#ff2bb5', '#fde047'];
+            cols.forEach((col, idx) => {
+                const bx = mx + dir * (66 + idx * 38);
                 c.fillStyle = col;
                 c.beginPath();
-                c.moveTo(x0, my - wingH * 0.24 + offY * 0.55);
-                c.lineTo(ex, my - wingH * 0.08 + offY * 0.55);
-                c.lineTo(ex - dir * (h * 0.12), my + wingH * 0.22 + offY * 0.55);
-                c.lineTo(x0, my + wingH * 0.16 + offY * 0.55);
-                c.closePath();
-                c.fill();
-                // Mirrored upper wing
-                c.beginPath();
-                c.moveTo(x0, my + wingH * 0.24 - offY * 0.55);
-                c.lineTo(ex, my + wingH * 0.08 - offY * 0.55);
-                c.lineTo(ex - dir * (h * 0.12), my - wingH * 0.22 - offY * 0.55);
-                c.lineTo(x0, my - wingH * 0.16 - offY * 0.55);
+                c.moveTo(bx, 24);
+                c.lineTo(bx + dir * 20, my);
+                c.lineTo(bx, h - 24);
+                c.lineTo(bx - dir * 12, h - 24);
+                c.lineTo(bx + dir * 8, my);
+                c.lineTo(bx - dir * 12, 24);
                 c.closePath();
                 c.fill();
             });
+            // Subtle riveted end-cap bars
+            c.fillStyle = '#9f1239';
+            c.fillRect(dir < 0 ? 10 : w - 34, 24, 24, h - 48);
+            c.strokeStyle = '#fde047'; c.lineWidth = 2;
+            c.strokeRect(dir < 0 ? 10 : w - 34, 24, 24, h - 48);
         }
-        // Vintage brass gear / sunburst medallion cradling a miniature cyan Cyber-Paw (zero text!)
-        const mr = h * 0.30;
-        for (let gi = 0; gi < 12; gi++) {
-            const a = (gi / 12) * Math.PI * 2;
-            c.fillStyle = goldHex;
-            c.save();
-            c.translate(mx + Math.cos(a) * mr, my + Math.sin(a) * mr);
-            c.rotate(a);
-            c.fillRect(-3, -h * 0.04, 6, h * 0.08);
-            c.restore();
-        }
-        c.fillStyle = '#090e1f';
-        c.beginPath(); c.arc(mx, my, mr, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = goldHex; c.lineWidth = 3.5; c.stroke();
-        c.strokeStyle = accentHex; c.lineWidth = 1.6;
-        c.beginPath(); c.arc(mx, my, mr * 0.80, 0, Math.PI * 2); c.stroke();
-        // Crisp glowing cyan mini paw pad + 4 toe beans
-        c.fillStyle = accentHex;
-        c.beginPath(); c.ellipse(mx, my + mr * 0.22, mr * 0.28, mr * 0.21, 0, 0, Math.PI * 2); c.fill();
-        [[-0.32, -0.14], [-0.12, -0.34], [0.12, -0.34], [0.32, -0.14]].forEach(([ox, oy]) => {
-            c.beginPath(); c.arc(mx + ox * mr, my + oy * mr, mr * 0.115, 0, Math.PI * 2); c.fill();
-        });
+        // Central sleek brass diamond lattice frame with glowing magenta core jewel
+        c.beginPath();
+        c.moveTo(mx, my - 34); c.lineTo(mx + 44, my); c.lineTo(mx, my + 34); c.lineTo(mx - 44, my); c.closePath();
+        c.fillStyle = '#090e1f'; c.fill();
+        c.strokeStyle = '#fde047'; c.lineWidth = 4; c.stroke();
+        c.beginPath();
+        c.moveTo(mx, my - 21); c.lineTo(mx + 27, my); c.lineTo(mx, my + 21); c.lineTo(mx - 27, my); c.closePath();
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 2.5; c.stroke();
+        c.beginPath();
+        c.moveTo(mx, my - 11); c.lineTo(mx + 14, my); c.lineTo(mx, my + 11); c.lineTo(mx - 14, my); c.closePath();
+        c.fillStyle = '#ff2bb5'; c.fill();
         const tx = new THREE.CanvasTexture(cv);
         tx.colorSpace = THREE.SRGBColorSpace;
         tx.anisotropy = 4;
@@ -3872,8 +3905,8 @@ function buildCeilingTrain() {
             box(0.010, 0.072, 0.062, mat.emissive(NEON.warm, 2.1), s * 0.116, 0.262, wz, loco).castShadow = false;
         });
     }
-    // Art-Deco winged gear & cyber-paw cab side crest plates (zero text!)
-    const cabCrestTex = makeOrnamentPlateTex('#0b1020', '#fde047', '#00f3ff', 256, 96);
+    // Crimson & brass hexagonal compass-star cab emblem plate (distinct from tender, zero text, no paw!)
+    const cabCrestTex = makeCabEmblemTex(256, 96);
     const cabCrestMat = new THREE.MeshBasicMaterial({ map: cabCrestTex });
     for (const s of [-1, 1]) {
         const np = new THREE.Mesh(new THREE.PlaneGeometry(0.125, 0.046), cabCrestMat);
@@ -3932,8 +3965,8 @@ function buildCeilingTrain() {
     box(0.244, 0.018, 0.506, mahoganyMat, 0, 0.258, -0.01, tender).castShadow = false;
     box(0.248, 0.007, 0.510, brassMat, 0, 0.269, -0.01, tender).castShadow = false;
     box(0.236, 0.009, 0.485, mat.emissive(NEON.cyan, 1.3), 0, 0.110, -0.01, tender).castShadow = false;
-    // Ornamental riveted navy-and-gold tender side livery panels (zero text!)
-    const tendTex = makeOrnamentPlateTex('#0d152a', '#fde047', '#00f3ff', 512, 128);
+    // Grand Pacific Art-Deco chevron tender side livery panel (distinct from cab, zero text, no paw!)
+    const tendTex = makeTenderLiveryTex(512, 128);
     const tendMat = new THREE.MeshBasicMaterial({ map: tendTex });
     for (const s of [-1, 1]) {
         const tp = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.11), tendMat);
