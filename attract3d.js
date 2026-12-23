@@ -3128,12 +3128,11 @@ class Pinball3D extends Attraction {
             boxM(0.044, 0.036, 0.014, M.std(0x07080d, 0.5, 0.4), cx, -0.32, PB.HL + 0.11, cab);
         }
         boxM(0.052, 0.034, 0.018, M.glow(0x39ff14, 2.1), -0.38, 0.02, PB.HL + 0.10, cab);
-        // Chrome legs + leveling feet + under-cab neon glow
+        // Chrome legs + leveling feet
         for (const [lx, lz] of [[-0.58, -0.96], [0.58, -0.96], [-0.58, 0.96], [0.58, 0.96]]) {
             cylM(0.028, 0.023, 0.94, 12, chrome, lx, -0.64, lz, cab);
             boxM(0.07, 0.12, 0.07, chrome, lx, -0.20, lz, cab);
         }
-        boxM(PB.W + 0.08, 0.016, PB.L + 0.08, M.glow(0xff00a0, 0.95), 0, -0.295, 0, cab);
 
         // ---- ULTRA-DETAILED CYBERCRITTERS PLAYFIELD ART (1024x1920) ----
         const pf = canvasPanel(1024, 1920, (x, w, h) => {

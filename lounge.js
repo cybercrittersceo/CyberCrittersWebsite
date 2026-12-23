@@ -1708,49 +1708,51 @@ window.openCollectibles = function () { Collectibles.open(); };
    unique prize pays a one-time discovery bonus through claimOnce (no farming).
    ===================================================================== */
 const CLAW_PRIZES = [
-    { id: 'iggy',   name: 'MINI IGGY-BYTE',    icon: '🐶', col: '#00f3ff', rim: '#ff00a0', r: 17 },
-    { id: 'koda',   name: 'MINI BLIZZARD-BOLT', icon: '🐺', col: '#38bdf8', rim: '#e0f2fe', r: 17 },
-    { id: 'getty',  name: 'MINI GEDDY-SPAGHETTI', icon: '🐱', col: '#f97316', rim: '#fde68a', r: 17 },
-    { id: 'hamster',name: 'MINI HAMSTER-PLUMBER',  icon: '🐹', col: '#39ff14', rim: '#00f3ff', r: 16 },
-    { id: 'bram',   name: 'MINI BRAM-CORE',    icon: '🐻', col: '#f59e0b', rim: '#39ff14', r: 18 },
-    { id: 'spike',  name: 'MINI SPIKE-NODE',   icon: '🦔', col: '#ec4899', rim: '#00f3ff', r: 16 },
-    { id: 'orb',    name: 'CYBER DATA ORB',    icon: '🔵', col: '#06b6d4', rim: '#a5f3fc', r: 16 },
-    { id: 'bone',   name: 'CYBER CHEW-BONE',   icon: '🦴', col: '#84cc16', rim: '#ecfccb', r: 16 },
-    { id: 'shield', name: 'ZERO-TRUST SHIELD', icon: '🛡️', col: '#10b981', rim: '#39ff14', r: 17 },
-    { id: 'trophy', name: 'GOLDEN PAW TROPHY', icon: '🏆', col: '#eab308', rim: '#fef08a', r: 17 },
-    { id: 'synth',  name: 'SYNTHWAVE HEADSET', icon: '🎧', col: '#a855f7', rim: '#f472b6', r: 16 },
-    { id: 'glitch', name: 'GLITCH CORE CUBE',  icon: '⚡', col: '#f43f5e', rim: '#fff01f', r: 16 }
+    { id: 'iggy',    name: 'MINI IGGY-BYTE',       icon: '🐶', col: '#00f3ff', rim: '#ff00a0', r: 19, tier: 'LEGENDARY' },
+    { id: 'koda',    name: 'MINI BLIZZARD-BOLT',   icon: '🐺', col: '#38bdf8', rim: '#e0f2fe', r: 19, tier: 'EPIC' },
+    { id: 'getty',   name: 'MINI GEDDY-SPAGHETTI', icon: '🐱', col: '#f97316', rim: '#fde68a', r: 19, tier: 'EPIC' },
+    { id: 'hamster', name: 'MINI HAMSTER-PLUMBER', icon: '🐹', col: '#39ff14', rim: '#00f3ff', r: 18, tier: 'RARE' },
+    { id: 'bram',    name: 'MINI BRAM-CORE',       icon: '🐻', col: '#f59e0b', rim: '#39ff14', r: 20, tier: 'EPIC' },
+    { id: 'spike',   name: 'MINI SPIKE-NODE',      icon: '🦔', col: '#ec4899', rim: '#00f3ff', r: 18, tier: 'RARE' },
+    { id: 'orb',     name: 'CYBER DATA ORB',       icon: '🔵', col: '#06b6d4', rim: '#a5f3fc', r: 18, tier: 'COMMON' },
+    { id: 'bone',    name: 'CYBER CHEW-BONE',      icon: '🦴', col: '#84cc16', rim: '#ecfccb', r: 18, tier: 'COMMON' },
+    { id: 'shield',  name: 'ZERO-TRUST SHIELD',    icon: '🛡️', col: '#10b981', rim: '#39ff14', r: 19, tier: 'RARE' },
+    { id: 'trophy',  name: 'GOLDEN PAW TROPHY',    icon: '🏆', col: '#eab308', rim: '#fef08a', r: 19, tier: 'LEGENDARY' },
+    { id: 'synth',   name: 'SYNTHWAVE HEADSET',    icon: '🎧', col: '#a855f7', rim: '#f472b6', r: 18, tier: 'RARE' },
+    { id: 'glitch',  name: 'GLITCH CORE CUBE',     icon: '⚡', col: '#f43f5e', rim: '#fff01f', r: 18, tier: 'LEGENDARY' }
 ];
 
 const ClawGame = {
     id: 'win-claw',
-    cv: null, raf: null, lastTs: 0,
+    cv: null, raf: null, lastTs: 0, animT: 0,
     state: 'idle',           // idle | lowering | grabbing | lifting | returning | dropping
-    clawX: 250, clawY: 46, clawOpen: 1, sway: 0, swayV: 0,
-    moveDir: 0,
+    clawX: 295, clawY: 56, clawOpen: 1, sway: 0, swayV: 0,
+    moveDir: 0, turboSpeed: false,
+    streak: 0, drops: 0, winFlashT: 0, lastWonPrize: null,
     prizes: [], caught: null, falling: null,
-    won: {}, particles: [],
-    statusText: 'Use ◀ ▶ (or A/D) to aim, then press DROP CLAW (Space)!',
+    won: {}, particles: [], floaters: [],
+    statusText: 'Steer with ◀ ▶, A/D, or drag on the glass — press DROP CLAW (Space)!',
 
     resetPile() {
         this.prizes = [];
-        // Two neat staggered rows of collectible capsules inside the pit (x 126..412)
+        // Two rich staggered collector tiers inside the 520x340 glass pit (x 148..486)
         CLAW_PRIZES.forEach((def, i) => {
             const row = i < 6 ? 0 : 1;
             const colIdx = row === 0 ? i : (i - 6);
-            const count = row === 0 ? 6 : 4;
-            const span = row === 0 ? 276 : 210;
-            const startX = row === 0 ? 132 : 164;
-            const x = startX + (count > 1 ? (colIdx / (count - 1)) * span : 0) + ((i * 17) % 9 - 4);
-            const y = row === 0 ? (262 - def.r) : (232 - def.r);
-            this.prizes.push({ ...def, x, y, vx: 0, vy: 0, collected: false });
+            const count = 6;
+            const span = row === 0 ? 324 : 292;
+            const startX = row === 0 ? 156 : 172;
+            const x = startX + (colIdx / (count - 1)) * span + ((i * 19) % 11 - 5);
+            const y = row === 0 ? (312 - def.r) : (276 - def.r);
+            this.prizes.push({ ...def, x, y, vx: 0, vy: 0, rot: ((i % 5) - 2) * 0.14, collected: false });
         });
         this.caught = null;
         this.falling = null;
         this.state = 'idle';
-        this.clawY = 46;
+        this.clawY = 56;
         this.clawOpen = 1;
-        this.setStatus('Machine restocked! Aim the claw and drop to win a Critter prize!');
+        this.setStatus('Machine restocked with all 12 Cyber-Critter capsules! Line up the laser & DROP!');
+        this.updateHud();
     },
 
     setStatus(msg) {
@@ -1759,61 +1761,133 @@ const ClawGame = {
         if (elMsg) elMsg.textContent = msg;
     },
 
+    getTargetUnderClaw() {
+        let best = null, bestDist = 30;
+        for (const p of this.prizes) {
+            if (p.collected || p === this.caught || p === this.falling) continue;
+            const dx = Math.abs(p.x - this.clawX);
+            if (dx < bestDist) { bestDist = dx; best = p; }
+        }
+        return best ? { prize: best, dist: bestDist, pct: Math.round(clamp((1 - bestDist / 30) * 100, 0, 100)) } : null;
+    },
+
+    updateHud() {
+        const keys = Object.keys(this.won);
+        const countEl = document.getElementById('clawCount');
+        if (countEl) countEl.textContent = keys.length + ' / ' + CLAW_PRIZES.length + ' COLLECTED';
+        const barEl = document.getElementById('clawProgFill');
+        if (barEl) barEl.style.width = Math.round((keys.length / CLAW_PRIZES.length) * 100) + '%';
+        const stEl = document.getElementById('clawStreakVal');
+        if (stEl) stEl.textContent = this.streak + '🔥';
+        const tgt = this.getTargetUnderClaw();
+        const lockEl = document.getElementById('clawLockVal');
+        if (lockEl) {
+            if (this.state !== 'idle') {
+                lockEl.textContent = this.state.toUpperCase();
+                lockEl.className = 'font-pixel text-[8px] text-[#facc15]';
+            } else if (tgt && tgt.pct >= 65) {
+                lockEl.textContent = 'LOCK ' + tgt.pct + '%';
+                lockEl.className = 'font-pixel text-[8px] text-[#39ff14]';
+            } else if (tgt) {
+                lockEl.textContent = 'ALIGN ' + tgt.pct + '%';
+                lockEl.className = 'font-pixel text-[8px] text-[#00f3ff]';
+            } else {
+                lockEl.textContent = 'SCANNING';
+                lockEl.className = 'font-pixel text-[8px] text-slate-400';
+            }
+        }
+        const stick = document.getElementById('clawJoyStick');
+        if (stick) {
+            const deg = this.moveDir * 22;
+            stick.style.transform = 'rotate(' + deg + 'deg)';
+        }
+    },
+
     renderShelf() {
         const shelf = document.getElementById('clawShelf');
         if (!shelf) return;
         shelf.textContent = '';
-        const keys = Object.keys(this.won);
-        const countEl = document.getElementById('clawCount');
-        if (countEl) countEl.textContent = keys.length + ' / ' + CLAW_PRIZES.length + ' COLLECTED';
-        if (!keys.length) {
-            shelf.appendChild(el('span', 'font-silk text-[9px] text-[#7a8ba3]', 'No prizes won yet — drop the claw to grab your first Critter plush!'));
-            return;
-        }
-        keys.forEach((k) => {
-            const def = CLAW_PRIZES.find((p) => p.id === k);
-            if (!def) return;
-            const tag = el('span', 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9px] font-silk');
-            tag.style.cssText = 'border-color:' + def.col + ';background:#061220;color:#e2f8ff;';
-            tag.textContent = def.icon + ' ' + def.name;
-            shelf.appendChild(tag);
+        this.updateHud();
+        CLAW_PRIZES.forEach((def) => {
+            const qty = this.won[def.id] || 0;
+            const slot = el('div', 'flex items-center gap-1.5 px-2 py-1 rounded-md border text-[8px] font-silk transition');
+            if (qty > 0) {
+                slot.style.cssText = 'border-color:' + def.col + ';background:linear-gradient(135deg,#09192e 0%,#050b18 100%);color:#e6f9ff;box-shadow:0 0 10px ' + def.col + '33;';
+                slot.appendChild(el('span', 'text-sm leading-none', def.icon));
+                const meta = el('div', 'min-w-0 flex-1');
+                meta.appendChild(el('div', 'truncate font-bold text-[8px]', def.name.replace('MINI ', '')));
+                const sub = el('div', 'font-mono text-[7px]', def.tier + ' · ×' + qty);
+                sub.style.color = def.col;
+                meta.appendChild(sub);
+                slot.appendChild(meta);
+            } else {
+                slot.style.cssText = 'border-color:#1e293b;background:#040812;color:#475569;opacity:0.72;';
+                slot.appendChild(el('span', 'text-sm leading-none grayscale opacity-40', def.icon));
+                const meta = el('div', 'min-w-0 flex-1');
+                meta.appendChild(el('div', 'truncate text-[8px]', '??? LOCKED'));
+                meta.appendChild(el('div', 'font-mono text-[7px] text-slate-600', def.tier));
+                slot.appendChild(meta);
+            }
+            shelf.appendChild(slot);
         });
     },
 
     build() {
-        const win = makeWindow(this.id, '🧸', 'CRITTER_CLAW_MACHINE.EXE',
-                               'top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[500px]');
+        const win = makeWindow(this.id, '🧸', 'CYBER_UFO_CLAW_3000.EXE',
+                               'top-8 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[590px] max-w-[96vw]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
 
-        const topRow = el('div', 'flex items-center justify-between gap-2');
-        topRow.appendChild(head('CYBER-CRITTER CLAW MACHINE', 'text-[#ff5fa2]'));
-        const cnt = el('span', 'font-pixel text-[8px] text-[#ffe14d]', '0 / ' + CLAW_PRIZES.length + ' COLLECTED');
+        // 1. Illuminated Arcade Marquee Crown Header + Chasing Neon LED Strip!
+        const marquee = el('div', 'rounded-lg border-2 border-[#ff00a0] bg-gradient-to-r from-[#1d062e] via-[#0d1936] to-[#1d062e] px-3 py-2 shadow-[0_0_18px_rgba(255,0,160,0.3)] space-y-1.5');
+        const mTop = el('div', 'flex items-center justify-between gap-2');
+        mTop.appendChild(el('div', 'font-pixel text-[9px] sm:text-[11px] text-[#00f3ff] drop-shadow-[0_0_8px_#00f3ff]', '★ CYBER-CRITTER UFO CATCHER 3000 ★'));
+        const cnt = el('span', 'font-pixel text-[8px] px-2 py-0.5 rounded bg-black/70 border border-[#ffe14d]/60 text-[#ffe14d]', '0 / ' + CLAW_PRIZES.length + ' COLLECTED');
         cnt.id = 'clawCount';
-        topRow.appendChild(cnt);
-        b.appendChild(topRow);
+        mTop.appendChild(cnt);
+        marquee.appendChild(mTop);
 
-        const frame = el('div', 'bg-black border-2 border-[#00f3ff] rounded p-1.5 shadow-[0_0_18px_rgba(0,243,255,0.22)]');
+        // Live Telemetry Strip inside Marquee (Laser Lock, Streak, Speed Mode, Collection Progress)
+        const hudStrip = el('div', 'grid grid-cols-3 gap-1.5 text-center');
+        const mkHudCard = (lbl, id, val, cls) => {
+            const c = el('div', 'bg-black/65 border border-slate-700/80 rounded px-1.5 py-1');
+            c.appendChild(el('div', 'font-mono text-[7px] text-slate-400', lbl));
+            const v = el('div', 'font-pixel text-[8px] ' + cls, val);
+            v.id = id;
+            c.appendChild(v);
+            return c;
+        };
+        hudStrip.appendChild(mkHudCard('LASER LOCK', 'clawLockVal', 'SCANNING', 'text-[#00f3ff]'));
+        hudStrip.appendChild(mkHudCard('WIN STREAK', 'clawStreakVal', '0🔥', 'text-[#ff5fa2]'));
+        hudStrip.appendChild(mkHudCard('CLAW GRIP', 'clawPowerVal', 'MAX TURBO', 'text-[#39ff14]'));
+        marquee.appendChild(hudStrip);
+        b.appendChild(marquee);
+
+        // 2. Heavy Chrome-Trimmed Glass Playfield Case (520x340 high-res canvas!)
+        const frame = el('div', 'relative bg-[#050812] border-2 border-[#00f3ff] rounded-lg p-1.5 shadow-[0_0_24px_rgba(0,243,255,0.26)]');
         const cv = document.createElement('canvas');
-        cv.width = 440; cv.height = 285;
-        cv.style.cssText = 'width:100%;height:auto;display:block;border-radius:4px;';
+        cv.width = 520; cv.height = 340;
+        cv.style.cssText = 'width:100%;height:auto;display:block;border-radius:5px;touch-action:none;cursor:ew-resize;';
         frame.appendChild(cv);
         b.appendChild(frame);
         this.cv = cv;
 
-        const st = el('p', 'font-silk text-[10px] text-[#39ff14] min-h-[16px]', this.statusText);
+        // Live Neon Marquee Status Ticker
+        const stWrap = el('div', 'bg-[#040916] border border-[#39ff14]/45 rounded px-2.5 py-1.5 flex items-center gap-2');
+        stWrap.appendChild(el('span', 'w-2 h-2 rounded-full bg-[#39ff14] shadow-[0_0_8px_#39ff14] shrink-0'));
+        const st = el('p', 'font-silk text-[9px] sm:text-[10px] text-[#b4ff5a] leading-snug', this.statusText);
         st.id = 'clawStatus';
-        b.appendChild(st);
+        stWrap.appendChild(st);
+        b.appendChild(stWrap);
 
         // Direct touch-drag steering right on the Claw Machine glass canvas!
         if (this.cv) {
-            this.cv.style.touchAction = 'none';
             let draggingClaw = false;
             const aimClaw = (clientX) => {
                 if (this.state !== 'idle') return;
                 const rc = this.cv.getBoundingClientRect();
                 const normX = ((clientX - rc.left) / Math.max(1, rc.width)) * this.cv.width;
-                this.clawX = clamp(normX, 122, 408);
+                this.clawX = clamp(normX, 146, 486);
             };
             this.cv.addEventListener('pointerdown', (e) => {
                 e.preventDefault(); draggingClaw = true;
@@ -1829,36 +1903,70 @@ const ClawGame = {
             this.cv.addEventListener('pointercancel', stopDrag);
         }
 
-        // Arcade controls row: holdable Left / Right + big DROP CLAW + Restock
-        const ctrls = el('div', 'mob-game-pad flex flex-wrap items-center justify-between gap-2 bg-[#070d1c] border border-[#243b55] rounded p-2');
-        const moveWrap = el('div', 'flex items-center gap-1.5');
+        // 3. Tactile Arcade Control Deck: Visual Tilting Joystick + Holdable Bumpers + Big Glowing DROP Button + Speed/Restock!
+        const deck = el('div', 'mob-game-pad grid grid-cols-12 items-center gap-2 bg-gradient-to-b from-[#0f172a] to-[#060a16] border-2 border-[#334155] rounded-lg p-2.5 shadow-inner');
+
+        // Left: Visual Joystick + ◀ / ▶ Holdable Controls
+        const leftCtrl = el('div', 'col-span-6 sm:col-span-5 flex items-center gap-2');
+        // Animated Arcade Joystick Widget
+        const joyBase = el('div', 'relative w-11 h-11 rounded-full bg-[#070b14] border-2 border-slate-600 flex items-center justify-center shrink-0 shadow-inner');
+        const joyStick = el('div', 'w-2 h-6 bg-slate-300 rounded-full origin-bottom transition-transform duration-75 relative -top-1.5');
+        joyStick.id = 'clawJoyStick';
+        const joyBall = el('span', 'block w-5 h-5 rounded-full bg-gradient-to-br from-[#ff6ec7] via-[#ff00a0] to-[#7a004d] border border-pink-200/70 shadow-[0_0_12px_#ff00a0] absolute -top-3 -left-1.5');
+        joyStick.appendChild(joyBall);
+        joyBase.appendChild(joyStick);
+        leftCtrl.appendChild(joyBase);
+
+        const moveWrap = el('div', 'grid grid-cols-2 gap-1.5 flex-1');
         const mkHold = (label, dir) => {
-            const bt = btn(label, 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black px-3 py-1.5 select-none');
-            const start = (e) => { e.preventDefault(); this.moveDir = dir; };
-            const stop = () => { if (this.moveDir === dir) this.moveDir = 0; };
+            const bt = btn(label, 'border-[#00f3ff] bg-[#061c2e] text-[#7df9ff] hover:bg-[#00f3ff] hover:text-black px-2 py-2.5 select-none text-[9px] font-bold shadow-[0_3px_0_#03101c]');
+            const start = (e) => { e.preventDefault(); this.moveDir = dir; this.updateHud(); };
+            const stop = () => { if (this.moveDir === dir) { this.moveDir = 0; this.updateHud(); } };
             bt.addEventListener('pointerdown', start);
             bt.addEventListener('pointerup', stop);
             bt.addEventListener('pointerleave', stop);
             bt.addEventListener('pointercancel', stop);
             return bt;
         };
-        moveWrap.appendChild(mkHold('◀ LEFT', -1));
-        moveWrap.appendChild(mkHold('RIGHT ▶', 1));
-        ctrls.appendChild(moveWrap);
+        moveWrap.appendChild(mkHold('◀ L', -1));
+        moveWrap.appendChild(mkHold('R ▶', 1));
+        leftCtrl.appendChild(moveWrap);
+        deck.appendChild(leftCtrl);
 
-        const dropBtn = btn('▼ DROP CLAW', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black px-4 py-1.5');
+        // Center: Big Chunky Illuminated Arcade DROP CLAW Dome Button!
+        const dropWrap = el('div', 'col-span-6 sm:col-span-4');
+        const dropBtn = btn('▼ DROP CLAW', 'w-full border-2 border-[#ff38c4] bg-gradient-to-b from-[#ff00a0] to-[#8a0058] text-white hover:brightness-125 px-3 py-2.5 text-[9px] sm:text-[10px] font-bold rounded-lg shadow-[0_4px_0_#380024,0_0_18px_rgba(255,0,160,0.55)]');
         dropBtn.id = 'clawDropBtn';
         dropBtn.addEventListener('click', () => this.drop());
-        ctrls.appendChild(dropBtn);
+        dropWrap.appendChild(dropBtn);
+        deck.appendChild(dropWrap);
 
-        const restock = btn('↻ RESTOCK', 'border-[#ffe14d] text-[#ffe14d] hover:bg-[#ffe14d] hover:text-black px-2.5 py-1.5');
+        // Right: Speed Mode + Restock Buttons
+        const utilWrap = el('div', 'col-span-12 sm:col-span-3 grid grid-cols-2 sm:grid-cols-1 gap-1');
+        const spdBtn = btn('⚡ SPD: STD', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black px-2 py-1 text-[7px]');
+        spdBtn.addEventListener('click', () => {
+            this.turboSpeed = !this.turboSpeed;
+            spdBtn.textContent = this.turboSpeed ? '⚡ SPD: TURBO' : '⚡ SPD: STD';
+            host.sfx('click');
+        });
+        const restock = btn('↻ RESTOCK', 'border-[#ffe14d] text-[#ffe14d] hover:bg-[#ffe14d] hover:text-black px-2 py-1 text-[7px]');
         restock.addEventListener('click', () => { host.sfx('click'); this.resetPile(); });
-        ctrls.appendChild(restock);
-        b.appendChild(ctrls);
+        utilWrap.appendChild(spdBtn); utilWrap.appendChild(restock);
+        deck.appendChild(utilWrap);
+        b.appendChild(deck);
 
-        const shelfBox = el('div', 'bg-black/70 border border-cyan-500/40 rounded p-2 space-y-1');
-        shelfBox.appendChild(el('div', 'font-pixel text-[8px] text-[#00f3ff]', 'YOUR PRIZE SHELF:'));
-        const shelf = el('div', 'flex flex-wrap gap-1.5');
+        // 4. Collector's Trophy Case Display Shelf (12 visual capsule slots + progress meter!)
+        const shelfBox = el('div', 'bg-[#040914] border border-cyan-500/45 rounded-lg p-2 space-y-1.5');
+        const shHead = el('div', 'flex items-center justify-between gap-2');
+        shHead.appendChild(el('span', 'font-pixel text-[7px] sm:text-[8px] text-[#00f3ff]', '🏆 COLLECTOR TROPHY CASE (12 CAPSULES)'));
+        const progTrack = el('div', 'w-28 h-2 bg-slate-900 rounded-full border border-slate-700 overflow-hidden');
+        const progFill = el('div', 'h-full bg-gradient-to-r from-[#00f3ff] via-[#39ff14] to-[#ffe14d] transition-all');
+        progFill.id = 'clawProgFill'; progFill.style.width = '0%';
+        progTrack.appendChild(progFill);
+        shHead.appendChild(progTrack);
+        shelfBox.appendChild(shHead);
+
+        const shelf = el('div', 'grid grid-cols-2 sm:grid-cols-4 gap-1.5 max-h-[124px] overflow-y-auto pr-0.5');
         shelf.id = 'clawShelf';
         shelfBox.appendChild(shelf);
         b.appendChild(shelfBox);
@@ -1874,13 +1982,13 @@ const ClawGame = {
                 if (!w || w.classList.contains('hidden')) return;
                 const tag = (document.activeElement && document.activeElement.tagName) || '';
                 if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { this.moveDir = -1; e.preventDefault(); }
-                else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { this.moveDir = 1; e.preventDefault(); }
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { this.moveDir = -1; this.updateHud(); e.preventDefault(); }
+                else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { this.moveDir = 1; this.updateHud(); e.preventDefault(); }
                 else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') { this.drop(); e.preventDefault(); }
             });
             window.addEventListener('keyup', (e) => {
-                if ((e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') && this.moveDir === -1) this.moveDir = 0;
-                if ((e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') && this.moveDir === 1) this.moveDir = 0;
+                if ((e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') && this.moveDir === -1) { this.moveDir = 0; this.updateHud(); }
+                if ((e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') && this.moveDir === 1) { this.moveDir = 0; this.updateHud(); }
             });
         }
         return win;
@@ -1899,178 +2007,303 @@ const ClawGame = {
             this.resetPile();
             return;
         }
+        this.drops++;
         this.state = 'lowering';
         this.moveDir = 0;
         this.clawOpen = 1;
         host.sfx('click');
-        this.setStatus('Dropping claw…');
+        this.setStatus('Winch engaged — lowering hydraulic pincers…');
+        this.updateHud();
     },
 
-    spawnSparkles(x, y, col) {
-        for (let i = 0; i < 18; i++) {
+    spawnSparkles(x, y, col, count) {
+        const n = count || 26;
+        for (let i = 0; i < n; i++) {
             const a = Math.random() * Math.PI * 2;
-            const sp = 40 + Math.random() * 110;
-            this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, life: 1, col });
+            const sp = 45 + Math.random() * 145;
+            this.particles.push({
+                x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 45,
+                life: 1, col: i % 3 === 0 ? '#ffe14d' : (i % 3 === 1 ? col : '#00f3ff'),
+                sz: 2.5 + Math.random() * 3.5
+            });
         }
+    },
+
+    addFloater(x, y, text, col) {
+        this.floaters.push({ x, y, text, col: col || '#ffe14d', life: 1.4 });
     },
 
     step(dt) {
-        const MIN_X = 122, MAX_X = 408, CHUTE_X = 56, TOP_Y = 46, FLOOR_Y = 264;
+        this.animT += dt;
+        if (this.winFlashT > 0) this.winFlashT = Math.max(0, this.winFlashT - dt);
+        const MIN_X = 146, MAX_X = 486, CHUTE_X = 68, TOP_Y = 56, FLOOR_Y = 314;
+        const spdMul = this.turboSpeed ? 1.55 : 1.0;
 
-        // Trolley motion & natural pendulum sway
+        // Trolley motion & realistic damped cable pendulum sway
         let accel = 0;
         if (this.state === 'idle' && this.moveDir !== 0) {
             const prevX = this.clawX;
-            this.clawX = clamp(this.clawX + this.moveDir * 175 * dt, MIN_X, MAX_X);
+            this.clawX = clamp(this.clawX + this.moveDir * 195 * spdMul * dt, MIN_X, MAX_X);
             accel = (this.clawX - prevX) / Math.max(dt, 0.01);
         }
-        this.swayV += (-this.sway * 18 - this.swayV * 4.2 - accel * 0.015) * dt;
+        this.swayV += (-this.sway * 19 - this.swayV * 4.4 - accel * 0.014) * dt;
         this.sway += this.swayV * dt;
 
         if (this.state === 'lowering') {
-            this.clawY += 165 * dt;
-            // Check contact with highest prize directly underneath or floor
-            let hitY = FLOOR_Y - 18;
-            let best = null, bestDist = 26;
+            this.clawY += 188 * spdMul * dt;
+            let hitY = FLOOR_Y - 22;
+            let best = null, bestDist = 30;
             for (const p of this.prizes) {
                 if (p.collected) continue;
                 const dx = Math.abs(p.x - this.clawX);
-                if (dx < bestDist && this.clawY + 18 >= p.y - p.r * 0.6) {
-                    bestDist = dx; best = p; hitY = Math.min(hitY, p.y - 8);
+                if (dx < bestDist && this.clawY + 22 >= p.y - p.r * 0.65) {
+                    bestDist = dx; best = p; hitY = Math.min(hitY, p.y - 10);
                 }
             }
             if (this.clawY >= hitY) {
                 this.clawY = hitY;
                 this.state = 'grabbing';
-                this.grabTimer = 0.28;
-                // Catch prize if aligned nicely!
-                if (best && bestDist <= 22) {
-                    const edgeFactor = 1 - (bestDist / 26);
-                    if (Math.random() < 0.55 + edgeFactor * 0.42) {
+                this.grabTimer = 0.30;
+                if (best && bestDist <= 26) {
+                    const edgeFactor = 1 - (bestDist / 30);
+                    if (Math.random() < 0.58 + edgeFactor * 0.40) {
                         this.caught = best;
-                        this.setStatus('Got a grip on ' + best.icon + ' ' + best.name + '!');
+                        this.setStatus('⚡ LOCKED ONTO ' + best.icon + ' ' + best.name + ' (' + best.tier + ')!');
+                        this.spawnSparkles(best.x, best.y, best.col, 14);
+                        this.addFloater(best.x, best.y - 18, 'GRABBED!', '#39ff14');
                         host.sfx('coin');
                     } else {
-                        this.setStatus('Oof — slipped off the edge! Try lining up dead-center!');
+                        this.streak = 0;
+                        this.setStatus('Slipped off the capsule rim! Center the green laser reticle dead-on!');
+                        this.addFloater(this.clawX, this.clawY, 'SLIP!', '#ff5fa2');
                         host.sfx('glitch');
                     }
                 } else {
-                    this.setStatus('Missed! Line the claw right over a Critter capsule!');
+                    this.streak = 0;
+                    this.setStatus('Missed! Line the green laser lock right over a Critter capsule!');
                     host.sfx('glitch');
                 }
+                this.updateHud();
             }
         } else if (this.state === 'grabbing') {
-            this.clawOpen = Math.max(0.15, this.clawOpen - dt * 4.5);
+            this.clawOpen = Math.max(0.14, this.clawOpen - dt * 4.8);
             this.grabTimer -= dt;
-            if (this.grabTimer <= 0) {
-                this.state = 'lifting';
-            }
+            if (this.grabTimer <= 0) this.state = 'lifting';
         } else if (this.state === 'lifting') {
-            this.clawY -= 145 * dt;
+            this.clawY -= 162 * spdMul * dt;
             if (this.caught) {
                 this.caught.x += (this.clawX - this.caught.x) * Math.min(1, dt * 14);
-                this.caught.y = this.clawY + 24;
+                this.caught.y = this.clawY + 28;
             }
             if (this.clawY <= TOP_Y) {
                 this.clawY = TOP_Y;
                 this.state = this.caught ? 'returning' : 'idle';
                 if (!this.caught) this.clawOpen = 1;
+                this.updateHud();
             }
         } else if (this.state === 'returning') {
             const dx = CHUTE_X - this.clawX;
-            const step = Math.sign(dx) * Math.min(Math.abs(dx), 165 * dt);
+            const step = Math.sign(dx) * Math.min(Math.abs(dx), 190 * spdMul * dt);
             this.clawX += step;
             if (this.caught) {
                 this.caught.x = this.clawX;
-                this.caught.y = this.clawY + 24;
+                this.caught.y = this.clawY + 28;
             }
             if (Math.abs(this.clawX - CHUTE_X) < 2) {
                 this.clawX = CHUTE_X;
                 this.state = 'dropping';
                 this.falling = this.caught;
                 this.caught = null;
-                if (this.falling) { this.falling.vx = 0; this.falling.vy = 20; }
+                if (this.falling) { this.falling.vx = 0; this.falling.vy = 25; }
+                this.updateHud();
             }
         } else if (this.state === 'dropping') {
-            this.clawOpen = Math.min(1, this.clawOpen + dt * 5);
+            this.clawOpen = Math.min(1, this.clawOpen + dt * 5.2);
             if (this.falling) {
-                this.falling.vy += 680 * dt;
+                this.falling.vy += 760 * dt;
                 this.falling.y += this.falling.vy * dt;
-                if (this.falling.y >= FLOOR_Y - 12) {
+                if (this.falling.y >= FLOOR_Y - 14) {
                     const prize = this.falling;
                     prize.collected = true;
                     this.falling = null;
                     this.won[prize.id] = (this.won[prize.id] || 0) + 1;
-                    this.spawnSparkles(CHUTE_X, FLOOR_Y - 26, prize.col);
+                    this.streak++;
+                    this.winFlashT = 2.2;
+                    this.lastWonPrize = prize;
+                    this.spawnSparkles(CHUTE_X, FLOOR_Y - 26, prize.col, 32);
                     const paid = host.claim('claw-prize-' + prize.id, 10);
+                    this.addFloater(CHUTE_X + 26, 210, '★ ' + prize.name + (paid ? ' +' + paid + 'B' : '') + ' ★', '#ffe14d');
                     host.sfx('powerup');
                     this.setStatus(
-                        '★ WON ' + prize.icon + ' ' + prize.name + '!' +
-                        (paid ? ('  +' + paid + ' BITZ (new prize!)') : '  (Added to shelf!)')
+                        '★ WON ' + prize.icon + ' ' + prize.name + ' [' + prize.tier + ']!' +
+                        (paid ? ('  +' + paid + ' BITZ (NEW!)') : '  (Added to Trophy Case!)')
                     );
                     host.say('Critter Claw: won ' + prize.name + '!');
                     this.renderShelf();
                     host.save();
                     this.state = 'idle';
-                    this.clawX = 250;
+                    this.clawX = 295;
+                    this.updateHud();
                 }
             } else {
                 this.state = 'idle';
             }
         }
 
-        // Update celebratory particles
+        if (this.state === 'idle' && Math.floor(this.animT * 12) !== Math.floor((this.animT - dt) * 12)) {
+            this.updateHud();
+        }
+
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const pt = this.particles[i];
-            pt.vy += 260 * dt;
+            pt.vy += 290 * dt;
             pt.x += pt.vx * dt; pt.y += pt.vy * dt;
-            pt.life -= dt * 1.4;
+            pt.life -= dt * 1.35;
             if (pt.life <= 0) this.particles.splice(i, 1);
+        }
+        for (let i = this.floaters.length - 1; i >= 0; i--) {
+            const fl = this.floaters[i];
+            fl.y -= 36 * dt;
+            fl.life -= dt;
+            if (fl.life <= 0) this.floaters.splice(i, 1);
         }
     },
 
     draw() {
         const cv = this.cv; if (!cv) return;
         const c = cv.getContext('2d'), W = cv.width, H = cv.height;
+        const T = this.animT;
 
-        // Cyber cabinet interior background
+        // 1. Perspective 3D Arcade Cabinet Interior Backdrop!
         const bg = c.createLinearGradient(0, 0, 0, H);
-        bg.addColorStop(0, '#100826'); bg.addColorStop(0.65, '#091224'); bg.addColorStop(1, '#050812');
+        bg.addColorStop(0, '#12072b'); bg.addColorStop(0.55, '#0a142a'); bg.addColorStop(1, '#040710');
         c.fillStyle = bg; c.fillRect(0, 0, W, H);
 
-        // Subtle neon grid
-        c.strokeStyle = 'rgba(0, 243, 255, 0.08)'; c.lineWidth = 1;
-        for (let gx = 0; gx < W; gx += 28) { c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, H); c.stroke(); }
-        for (let gy = 0; gy < H; gy += 28) { c.beginPath(); c.moveTo(0, gy); c.lineTo(W, gy); c.stroke(); }
+        // Recessed inner back wall panel + perspective corner struts
+        c.fillStyle = '#090e20'; c.fillRect(24, 34, W - 48, H - 56);
+        c.strokeStyle = 'rgba(0,243,255,0.16)'; c.lineWidth = 1.5;
+        c.strokeRect(24, 34, W - 48, H - 56);
+        [[0, 0, 24, 34], [W, 0, W - 24, 34], [0, H, 24, H - 22], [W, H, W - 24, H - 22]].forEach(([x1, y1, x2, y2]) => {
+            c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+        });
 
-        // Top chrome gantry rail
-        c.fillStyle = '#252a38'; c.fillRect(10, 14, W - 20, 10);
-        c.fillStyle = '#00f3ff'; c.fillRect(10, 24, W - 20, 2);
+        // Subtle glowing Cyber-Grid + Cyber-Paw neon wall emblem in center back!
+        c.strokeStyle = 'rgba(0,243,255,0.075)'; c.lineWidth = 1;
+        for (let gx = 24; gx < W - 24; gx += 32) { c.beginPath(); c.moveTo(gx, 34); c.lineTo(gx, H - 22); c.stroke(); }
+        for (let gy = 34; gy < H - 22; gy += 32) { c.beginPath(); c.moveTo(24, gy); c.lineTo(W - 24, gy); c.stroke(); }
 
-        // Prize drop chute (left side) + neon glass divider
-        c.fillStyle = 'rgba(0, 243, 255, 0.08)';
-        c.fillRect(14, 178, 84, H - 186);
+        // Back wall glowing watermark halo
+        const wmG = c.createRadialGradient(305, 160, 12, 305, 160, 110);
+        wmG.addColorStop(0, 'rgba(255,0,160,0.15)'); wmG.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = wmG; c.beginPath(); c.arc(305, 160, 110, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(0,243,255,0.08)';
+        c.beginPath(); c.ellipse(305, 174, 34, 26, 0, 0, Math.PI * 2); c.fill();
+        [[-36, -16], [-12, -32], [12, -32], [36, -16]].forEach(([ox, oy]) => {
+            c.beginPath(); c.arc(305 + ox, 162 + oy, 12, 0, Math.PI * 2); c.fill();
+        });
+
+        // Vertical chasing RGB neon LED pillar strips along left & right cabinet walls!
+        for (let i = 0; i < 12; i++) {
+            const ly = 44 + i * 22;
+            const chase = Math.floor(T * 8) % 12;
+            const lit = (i === chase || this.winFlashT > 0);
+            const col = this.winFlashT > 0
+                ? ['#ff00a0', '#00f3ff', '#39ff14', '#ffe14d'][(i + Math.floor(T * 14)) % 4]
+                : (i % 2 ? '#00f3ff' : '#ff00a0');
+            c.fillStyle = col;
+            c.globalAlpha = lit ? 0.95 : 0.32;
+            c.fillRect(8, ly, 6, 12);
+            c.fillRect(W - 14, ly, 6, 12);
+        }
+        c.globalAlpha = 1;
+
+        // 2. Dual-Rail Brushed Chrome Overhead Gantry Track + Chasing Marquee Bulbs!
+        const railG = c.createLinearGradient(0, 10, 0, 32);
+        railG.addColorStop(0, '#475569'); railG.addColorStop(0.45, '#e2e8f0'); railG.addColorStop(1, '#1e293b');
+        c.fillStyle = railG; c.fillRect(16, 14, W - 32, 12);
+        c.fillStyle = '#00f3ff'; c.fillRect(16, 27, W - 32, 2.5);
+        for (let b = 0; b < 15; b++) {
+            const bx = 30 + b * 33;
+            const on = (b === Math.floor(T * 9) % 15) || this.winFlashT > 0;
+            c.fillStyle = on ? '#ffe14d' : 'rgba(255,0,160,0.45)';
+            c.beginPath(); c.arc(bx, 8, on ? 3.5 : 2.3, 0, Math.PI * 2); c.fill();
+        }
+
+        // 3. Illuminated Acrylic Prize Chute (Left Side) with Animated Downward Chevrons & Rainbow Win Flash!
+        const chuteGlow = this.winFlashT > 0 ? (0.30 + Math.sin(T * 24) * 0.16) : 0.10;
+        c.fillStyle = this.winFlashT > 0 ? `rgba(57,255,20,${chuteGlow})` : 'rgba(0,243,255,0.10)';
+        c.fillRect(18, 206, 102, H - 216);
+        // Chute glass divider wall with neon pink top bumper cap
+        c.fillStyle = 'rgba(255,0,160,0.22)'; c.fillRect(118, 206, 7, H - 216);
         c.strokeStyle = '#ff00a0'; c.lineWidth = 3;
-        c.beginPath(); c.moveTo(100, 178); c.lineTo(100, H - 8); c.stroke();
-        c.fillStyle = '#00f3ff'; c.font = 'bold 10px monospace'; c.textAlign = 'center';
-        c.fillText('PRIZE', 56, 214);
-        c.fillText('CHUTE', 56, 228);
+        c.beginPath(); c.moveTo(121, 206); c.lineTo(121, H - 10); c.stroke();
+        c.fillStyle = '#ff5fa2'; c.beginPath(); c.arc(121, 206, 5, 0, Math.PI * 2); c.fill();
+        // Animated falling chevrons inside chute
+        for (let ch = 0; ch < 3; ch++) {
+            const cy = 228 + ch * 26 + ((T * 36) % 26);
+            c.strokeStyle = this.winFlashT > 0 ? '#39ff14' : 'rgba(0,243,255,0.45)';
+            c.lineWidth = 2.5;
+            c.beginPath(); c.moveTo(52, cy); c.lineTo(68, cy + 10); c.lineTo(84, cy); c.stroke();
+        }
+        c.fillStyle = this.winFlashT > 0 ? '#39ff14' : '#7df9ff';
+        c.font = 'bold 10px monospace'; c.textAlign = 'center';
+        c.fillText(this.winFlashT > 0 ? '★ WINNER! ★' : 'PRIZE CHUTE', 68, 222);
 
-        // Prize floor deck
-        c.fillStyle = '#18142b'; c.fillRect(102, 264, W - 112, 16);
-        c.fillStyle = '#39ff14'; c.fillRect(102, 264, W - 112, 2);
+        // 4. Illuminated Prize Pit Deck with Checker Trim
+        c.fillStyle = '#151029'; c.fillRect(124, 314, W - 140, 20);
+        c.fillStyle = '#39ff14'; c.fillRect(124, 314, W - 140, 2.5);
 
-        // Draw prizes
+        // 5. Real-Time Precision Laser Targeting Reticle (turns bright GREEN + LOCK ON when centered!)
+        const tgt = this.getTargetUnderClaw();
+        if (this.state === 'idle') {
+            const locked = tgt && tgt.pct >= 65;
+            const beamCol = locked ? 'rgba(57,255,20,0.52)' : 'rgba(255,0,160,0.28)';
+            c.strokeStyle = beamCol;
+            c.setLineDash([5, 5]); c.lineWidth = locked ? 2.2 : 1.5;
+            c.beginPath(); c.moveTo(this.clawX, this.clawY + 30); c.lineTo(this.clawX, 312); c.stroke();
+            c.setLineDash([]);
+            // Floor targeting ring
+            c.strokeStyle = locked ? '#39ff14' : '#ff00a0';
+            c.lineWidth = 2;
+            c.beginPath(); c.ellipse(this.clawX, 312, locked ? 18 + Math.sin(T * 14) * 3 : 14, 4.5, 0, 0, Math.PI * 2); c.stroke();
+            if (locked) {
+                c.fillStyle = '#39ff14'; c.font = 'bold 9px monospace'; c.textAlign = 'center';
+                c.fillText('LOCK ' + tgt.pct + '%', this.clawX, this.clawY + 50);
+            }
+        }
+
+        // 6. Glossy 3D Gachapon / Plush Prize Capsules with Rarity Glows & Dome Highlights!
         const drawPrize = (p) => {
             c.save();
+            // Soft pit shadow
+            if (p !== this.caught && p !== this.falling) {
+                c.fillStyle = 'rgba(0,0,0,0.45)';
+                c.beginPath(); c.ellipse(p.x, p.y + p.r - 1, p.r * 0.85, 4.5, 0, 0, Math.PI * 2); c.fill();
+            }
             c.translate(p.x, p.y);
-            const g = c.createRadialGradient(-p.r * 0.3, -p.r * 0.3, 2, 0, 0, p.r);
-            g.addColorStop(0, '#ffffff'); g.addColorStop(0.28, p.col); g.addColorStop(1, '#0c1020');
+            // Legendary golden shimmer aura
+            if (p.tier === 'LEGENDARY') {
+                c.strokeStyle = `rgba(254,240,138,${0.45 + Math.sin(T * 7) * 0.3})`;
+                c.lineWidth = 2.5;
+                c.beginPath(); c.arc(0, 0, p.r + 3.5, 0, Math.PI * 2); c.stroke();
+            }
+            // Lower colored gachapon hemisphere + upper clear dome
+            const g = c.createRadialGradient(-p.r * 0.32, -p.r * 0.35, 2, 0, 0, p.r);
+            g.addColorStop(0, '#ffffff'); g.addColorStop(0.26, p.col); g.addColorStop(1, '#0b1022');
             c.fillStyle = g;
             c.beginPath(); c.arc(0, 0, p.r, 0, Math.PI * 2); c.fill();
-            c.strokeStyle = p.rim; c.lineWidth = 2; c.stroke();
-            c.font = '16px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+            // Capsule seam band
+            c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 1.6;
+            c.beginPath(); c.moveTo(-p.r + 1, 2); c.lineTo(p.r - 1, 2); c.stroke();
+            // Outer neon rim
+            c.strokeStyle = p.rim; c.lineWidth = 2.2;
+            c.beginPath(); c.arc(0, 0, p.r, 0, Math.PI * 2); c.stroke();
+            // Prize icon inside capsule
+            c.font = '18px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
             c.fillText(p.icon, 0, 1);
+            // Glossy acrylic dome reflection highlight
+            c.fillStyle = 'rgba(255,255,255,0.42)';
+            c.beginPath(); c.ellipse(-p.r * 0.34, -p.r * 0.38, p.r * 0.28, p.r * 0.16, -0.5, 0, Math.PI * 2); c.fill();
             c.restore();
         };
         for (const p of this.prizes) {
@@ -2079,53 +2312,69 @@ const ClawGame = {
         if (this.caught) drawPrize(this.caught);
         if (this.falling) drawPrize(this.falling);
 
-        // Trolley carriage + swaying cable + 3-prong chrome claw
-        c.fillStyle = '#ff00a0';
-        c.fillRect(this.clawX - 18, 12, 36, 16);
-        c.fillStyle = '#fff01f';
-        c.fillRect(this.clawX - 8, 16, 16, 6);
+        // 7. Motorized Wheeled Trolley Carriage + Braided Winch Cable + Articulated 3-Prong Hydraulic Claw!
+        c.fillStyle = '#1e293b'; c.fillRect(this.clawX - 24, 12, 48, 19);
+        c.strokeStyle = '#ff00a0'; c.lineWidth = 2; c.strokeRect(this.clawX - 24, 12, 48, 19);
+        // Tiny steel trolley wheels riding the rail
+        [-16, 16].forEach(wx => {
+            c.fillStyle = '#e2e8f0'; c.beginPath(); c.arc(this.clawX + wx, 15, 4, 0, Math.PI * 2); c.fill();
+        });
+        // Blinking carriage actuator LED
+        c.fillStyle = this.state === 'idle' ? '#39ff14' : '#ffe14d';
+        c.fillRect(this.clawX - 10, 18, 20, 6);
 
-        const tipX = this.clawX + Math.sin(this.sway) * Math.min(28, (this.clawY - 28) * 0.25);
-        c.strokeStyle = '#cbd5e1'; c.lineWidth = 2.5;
-        c.beginPath(); c.moveTo(this.clawX, 28); c.lineTo(tipX, this.clawY); c.stroke();
+        const tipX = this.clawX + Math.sin(this.sway) * Math.min(30, (this.clawY - 31) * 0.26);
+        c.strokeStyle = '#e2e8f0'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(this.clawX, 31); c.lineTo(tipX, this.clawY); c.stroke();
 
-        // Claw head + prongs
+        // Articulated 3-prong brushed-steel claw assembly
         c.save();
         c.translate(tipX, this.clawY);
         c.rotate(this.sway * 0.35);
-        c.fillStyle = '#e2e8f0';
-        c.beginPath(); c.arc(0, 0, 7, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#00f3ff'; c.lineWidth = 2; c.stroke();
+        // Actuator collar + glowing cyan energy core
+        c.fillStyle = '#334155'; c.fillRect(-10, -8, 20, 12);
+        c.fillStyle = '#e2e8f0'; c.beginPath(); c.arc(0, 3, 9, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 2.2; c.stroke();
+        c.fillStyle = this.caught ? '#39ff14' : '#ff00a0';
+        c.beginPath(); c.arc(0, 3, 4, 0, Math.PI * 2); c.fill();
 
-        const spread = 0.28 + this.clawOpen * 0.58;
-        c.strokeStyle = '#cbd5e1'; c.lineWidth = 3.5; c.lineCap = 'round';
+        const spread = 0.26 + this.clawOpen * 0.62;
         [-1, 1].forEach((s) => {
-            c.beginPath();
-            c.moveTo(0, 3);
-            c.lineTo(s * Math.sin(spread) * 20, 16);
-            c.lineTo(s * Math.sin(spread * 0.52) * 14, 28);
-            c.stroke();
+            const jx = s * Math.sin(spread) * 24, jy = 18;
+            const ex = s * Math.sin(spread * 0.48) * 16, ey = 34;
+            c.strokeStyle = '#cbd5e1'; c.lineWidth = 4.2; c.lineCap = 'round'; c.lineJoin = 'round';
+            c.beginPath(); c.moveTo(s * 4, 4); c.lineTo(jx, jy); c.lineTo(ex, ey); c.stroke();
+            // Articulated chrome elbow rivet + pink rubber grip pad tip!
+            c.fillStyle = '#00f3ff'; c.beginPath(); c.arc(jx, jy, 2.8, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#ff00a0'; c.beginPath(); c.arc(ex, ey, 3.4, 0, Math.PI * 2); c.fill();
         });
-        // center back prong
-        c.strokeStyle = '#94a3b8'; c.lineWidth = 2.5;
-        c.beginPath(); c.moveTo(0, 4); c.lineTo(0, 26); c.stroke();
+        // Center rear stabilizer prong
+        c.strokeStyle = '#94a3b8'; c.lineWidth = 2.8;
+        c.beginPath(); c.moveTo(0, 6); c.lineTo(0, 31); c.stroke();
         c.restore();
 
-        // Subtle laser aiming drop line when idle
-        if (this.state === 'idle') {
-            c.strokeStyle = 'rgba(255, 0, 160, 0.26)';
-            c.setLineDash([4, 5]); c.lineWidth = 1.5;
-            c.beginPath(); c.moveTo(this.clawX, this.clawY + 26); c.lineTo(this.clawX, 262); c.stroke();
-            c.setLineDash([]);
-        }
-
-        // Celebratory sparkles
+        // 8. Celebratory Sparkle Particles & Floating Score/Win Banners
         for (const pt of this.particles) {
             c.globalAlpha = Math.max(0, pt.life);
             c.fillStyle = pt.col;
-            c.beginPath(); c.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(pt.x, pt.y, pt.sz || 3.5, 0, Math.PI * 2); c.fill();
         }
         c.globalAlpha = 1;
+        for (const fl of this.floaters) {
+            c.save();
+            c.globalAlpha = clamp(fl.life, 0, 1);
+            c.font = 'bold 12px monospace'; c.textAlign = 'center';
+            c.strokeStyle = '#020612'; c.lineWidth = 4; c.strokeText(fl.text, fl.x, fl.y);
+            c.fillStyle = fl.col; c.fillText(fl.text, fl.x, fl.y);
+            c.restore();
+        }
+
+        // 9. Crisp Front Glass Diagonal Reflections!
+        c.save();
+        c.fillStyle = 'rgba(255,255,255,0.035)';
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(135, 0); c.lineTo(45, H); c.lineTo(0, H); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(165, 0); c.lineTo(192, 0); c.lineTo(102, H); c.lineTo(75, H); c.closePath(); c.fill();
+        c.restore();
     },
 
     loop() {
@@ -8506,7 +8755,7 @@ const ServerRackSOC = {
         paneTel.appendChild(scopeBar);
 
         const cv = document.createElement('canvas');
-        cv.width = 560; cv.height = 250;
+        cv.width = 560; cv.height = 274;
         cv.className = 'w-full rounded-lg border-2 border-[#00f3ff]/55 bg-[#02060f] block shadow-[0_0_20px_rgba(0,243,255,0.20)]';
         this.cv = cv; this.ctx = cv.getContext('2d');
         paneTel.appendChild(cv);
@@ -9020,35 +9269,54 @@ const ServerRackSOC = {
         x.fillStyle = '#94a3b8';
         x.fillText(`MIN:${minV}%  AVG:${avgV}%  MAX:${maxV}%  RMS:${rmsV}%  JITTER:${jitMs}ms  Vpp:${maxV - minV}%`, padL + 8, botY + 15);
 
-        // ---- LOWER STRIP: 24-BAND LIVE FFT PACKET SPECTRUM ANALYZER WITH PEAK-HOLD CAPS! ----
+        // ---- LOWER STRIP: 24-BAND LIVE FFT PACKET SPECTRUM ANALYZER (DEDICATED HEADER STRIP -> ZERO BAR OVERLAP!) ----
+        const fftHeadH = 18;
+        const fftPlotTop = fftTop + fftHeadH + 3;
+        const fftPlotBot = fftTop + fftH - 3;
+        const fftPlotH = Math.max(24, fftPlotBot - fftPlotTop);
+
         x.fillStyle = '#030814'; x.fillRect(padL, fftTop, plotW, fftH);
-        x.strokeStyle = 'rgba(0,243,255,0.28)'; x.lineWidth = 1; x.strokeRect(padL, fftTop, plotW, fftH);
+        // Dedicated isolated header bar strictly ABOVE the spectrum bars!
+        x.fillStyle = this.drillTicks > 0 ? '#240714' : '#061122';
+        x.fillRect(padL, fftTop, plotW, fftHeadH);
+        x.strokeStyle = this.drillTicks > 0 ? 'rgba(255,46,99,0.55)' : 'rgba(0,243,255,0.28)';
+        x.lineWidth = 1;
+        x.beginPath(); x.moveTo(padL, fftTop + fftHeadH); x.lineTo(padL + plotW, fftTop + fftHeadH); x.stroke();
+        x.strokeRect(padL, fftTop, plotW, fftH);
+
         x.fillStyle = '#64748b'; x.font = 'bold 8px monospace';
-        x.fillText('FFT', 6, fftTop + 16);
-        x.fillText('dBm', 6, fftTop + 28);
+        x.fillText('FFT', 6, fftPlotTop + 14);
+        x.fillText('dBm', 6, fftPlotTop + 26);
+
+        const ppsRate = Math.round((this.drillTicks > 0 ? 460 : 88) + this.fftBins[4] * 1.4);
+        x.font = 'bold 8px monospace';
+        x.fillStyle = '#cbd5e1';
+        x.fillText('SPECTRUM 0Hz..10GHz · ' + ppsRate + 'k pkt/s', padL + 6, fftTop + 12);
+        x.save();
+        x.textAlign = 'right';
+        x.fillStyle = this.drillTicks > 0 ? '#ff4d6d' : '#7df9ff';
+        x.fillText(this.drillTicks > 0 ? '● SYN FLOOD SCRUBBING' : 'NOISE FLOOR -92dBm', padL + plotW - 6, fftTop + 12);
+        x.restore();
 
         const nb = this.fftBins.length;
         const bw = (plotW - 10) / nb;
         for (let i = 0; i < nb; i++) {
             const v = Math.max(4, Math.min(100, this.fftBins[i]));
             const pk = Math.max(v, Math.min(100, this.fftPeaks[i]));
-            const bh = (v / 100) * (fftH - 12);
-            const py = fftTop + fftH - 3 - bh;
+            const bh = (v / 100) * (fftPlotH - 4);
+            const py = Math.max(fftPlotTop + 3, fftPlotBot - bh);
             const bx = padL + 5 + i * bw;
-            const bgBar = x.createLinearGradient(0, fftTop + 4, 0, fftTop + fftH);
+            const bgBar = x.createLinearGradient(0, fftPlotTop, 0, fftPlotBot);
             bgBar.addColorStop(0, '#ff00a0');
             bgBar.addColorStop(0.45, '#facc15');
             bgBar.addColorStop(1, '#00f3ff');
             x.fillStyle = bgBar;
-            x.fillRect(bx + 1, py, Math.max(3, bw - 3), bh);
-            // Floating white/amber falling peak-hold cap!
-            const capY = fftTop + fftH - 3 - (pk / 100) * (fftH - 12);
+            x.fillRect(bx + 1, py, Math.max(3, bw - 3), fftPlotBot - py);
+            // Floating peak-hold cap strictly clamped inside plot region below header!
+            const capY = Math.max(fftPlotTop + 2, fftPlotBot - (pk / 100) * (fftPlotH - 4));
             x.fillStyle = pk > 78 ? '#ff4d6d' : '#fef08a';
             x.fillRect(bx + 1, capY - 2, Math.max(3, bw - 3), 2.5);
         }
-        x.fillStyle = '#94a3b8'; x.font = 'bold 8px monospace';
-        const ppsRate = Math.round((this.drillTicks > 0 ? 460 : 88) + this.fftBins[4] * 1.4);
-        x.fillText('SPECTRUM 0Hz..10GHz · ' + ppsRate + 'k pkt/s' + (this.drillTicks > 0 ? ' [SYN FLOOD SCRUBBING]' : ' · NOISE FLOOR -92dBm'), padL + 6, fftTop + 10);
     },
 
     topoNodes() {
