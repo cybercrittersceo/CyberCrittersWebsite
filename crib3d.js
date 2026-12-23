@@ -18900,8 +18900,11 @@ async function init() {
         crib3d.ready = true;
         setProgress(100, 'READY');
         setTimeout(hideLoader, 60);
+        import('./train-sound.js?v=a9bebd7df179')
+            .then(({ startTrainSound }) => startTrainSound(() => trainCurSpeed / TRAIN_SPEEDS.cruise))
+            .catch(err => console.warn('[crib3d] train sound unavailable', err));
         // Optional chunk. A failed download must never prevent room startup.
-        import('./tour.js?v=765ed4b9e647').then(({ mountTour }) => mountTour({
+        import('./tour.js?v=0cec71b4fa09').then(({ mountTour }) => mountTour({
             objects: crib3d.objects, scene, camera, rect: () => cachedCanvasRect,
             hab: HAB, engine: trainLoco, pet: () => critterParts,
             transit: () => teleport.active,

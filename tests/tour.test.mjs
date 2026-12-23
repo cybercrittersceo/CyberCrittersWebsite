@@ -26,6 +26,12 @@ const record=()=>p.eval(()=>JSON.parse(localStorage.cybercritters_anon_identity)
 const memory=()=>p.eval(()=>JSON.parse(localStorage['cybercritters_tour:'+JSON.parse(localStorage.cybercritters_anon_identity).name]));
 try {
   await send('Page.addScriptToEvaluateOnNewDocument',{source:`{
+    window.barks=0;
+    const play=HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play=function(){
+      if(this.src.includes('iggy-bark')){barks++;window.yap=this;}
+      return play.call(this);
+    };
     const real=window.fetch;window.signups=0;
     window.confirm=()=>true;
     let body='Original comment';
@@ -56,7 +62,7 @@ try {
   assert((await title()).includes(user.name));
   assert.equal(await p.eval(()=>signups),0);
   await shot('welcome');
-  // The tour is text only: no Voice control, and no speech API in the bundle.
+  // Iggy barks but never speaks: no Voice control, and no speech API in the bundle.
   // Clicking nothing here on purpose - the welcome state matters to the
   // 'later' assertion just below.
   assert.equal(await p.eval(()=>document.querySelectorAll('[data-tour=voice]').length),0);
@@ -79,7 +85,10 @@ try {
   assert.equal(names.length,6);
   for(const name of names) assert(stops.map(s=>s.text).join(' ').toUpperCase().includes(name));
   assert.equal(await p.eval(()=>navigator.serviceWorker.ready.then(r=>!!r.active)),true);
+  assert.equal(await p.eval(()=>barks),1);
   await click('next'); await click('back');
+  assert.equal(await p.eval(()=>barks),3);
+  await p.waitFor(()=>yap.ended,{label:'bark heard to the end'});
   assert.equal(await title(),stops[0].title);
   await click('pause'); assert.equal((await memory()).status,'paused');
   await p.goto(base+'/');
@@ -133,12 +142,14 @@ try {
       await visible();
     }
     if(s.id==='arcade'){
+      const beforeTry=await p.eval(()=>barks);
       await shot('controls');
       await click('try');
       await p.waitFor(()=>document.querySelector('#cyber-arcade.on') && document.querySelector('#iggy-tour').hidden);
       await shot('demo');
       await p.eval(()=>CyberArcade.close());
       await visible();assert.equal(await title(),s.title);
+      assert.equal(await p.eval(()=>barks),beforeTry);
       await shot('resumed');
     }
     if(s.id==='train'){
@@ -257,3 +268,4 @@ try {
   await shot('failure');
   throw e;
 } finally {await close()}
+process.exit(); // the harness keeps its request timers for three minutes
