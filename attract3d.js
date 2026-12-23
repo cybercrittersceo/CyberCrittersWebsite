@@ -1297,23 +1297,20 @@ class Pool3D extends Attraction {
         boxM(1.28, 0.02, 0.22, M.glow(0xfff1c9, 1.9), 0, PT.SURF + 1.575, 0, table);
         for (const lz of [-0.36, 0.36]) cylM(0.008, 0.008, 0.9, 6, M.metal(0x94a3b8), 0, PT.SURF + 2.08, lz, table);
 
-        // pockets: a dark well plus a brass ring, so they read as holes
+        // pockets: a dark well plus a brass ring & corner bracket casting
         const well = new THREE.MeshBasicMaterial({ color: 0x04070c });
-        /* The pocket you can see IS the pocket the ball is tested against:
-           one radius drives the well, the brass ring and the capture, and
-           showJaws() scales all three together when the table changes. A
-           single number here was the only way to keep a pro-cut table from
-           looking exactly like a wide one. */
-        const brass = M.metal(0xc9a227);
+        const brass = M.metal(0xd4af37);
         this.jawMarks = POCKETS.map((p) => {
             const px = clamp(p.x, -PT.X, PT.X), pz = clamp(p.z, -PT.Z, PT.Z);
             const grp = new THREE.Group();
             grp.position.set(px, 0, pz);
             table.add(grp);
-            const w = cylM(p.mouth, p.mouth * 0.8, 0.14, 18, well, 0, PT.SURF - 0.075, 0, grp);
+            const w = cylM(p.mouth, p.mouth * 0.8, 0.14, 20, well, 0, PT.SURF - 0.075, 0, grp);
             w.rotation.x = 0;
-            const r = mesh(new THREE.TorusGeometry(p.mouth, 0.008, 8, 20), brass, 0, PT.SURF + 0.002, 0, grp);
+            const r = mesh(new THREE.TorusGeometry(p.mouth, 0.010, 10, 24), brass, 0, PT.SURF + 0.004, 0, grp);
             r.rotation.x = Math.PI / 2;
+            const collar = mesh(new THREE.TorusGeometry(p.mouth + 0.018, 0.006, 8, 22), M.std(0x2a1409, 0.5, 0.2), 0, PT.SURF + 0.012, 0, grp);
+            collar.rotation.x = Math.PI / 2;
             return grp;
         });
 
@@ -2758,6 +2755,11 @@ class Darts3D extends Attraction {
         }
         boxM(0.75, 0.042, 0.092, cabWood, 0, DB.Y + 0.375, DB.Z - 0.018, s);
         boxM(0.75, 0.042, 0.092, cabWood, 0, DB.Y - 0.375, DB.Z - 0.018, s);
+        // Brass corner brackets + chalk shelf rail under the cabinet
+        for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+            boxM(0.055, 0.018, 0.098, M.metal(0xd4af37), sx * 0.352, DB.Y + sy * 0.372, DB.Z - 0.018, s);
+        }
+        boxM(0.70, 0.018, 0.045, M.std(0x28160c, 0.65, 0.08), 0, DB.Y - 0.402, DB.Z + 0.025, s);
         // Pro tournament overhead bristle-board light ring halo
         mesh(new THREE.TorusGeometry(DB.R_BOARD + 0.16, 0.012, 10, 56),
             M.glow(0xfff5db, 1.6), 0, DB.Y, DB.Z + 0.14, s);
@@ -3909,16 +3911,37 @@ class Pinball3D extends Attraction {
             boxM(0.012, 0.046, 0.34, s < 0 ? acrylicPink : acrylicCyan, s < 0 ? -0.49 : 0.34, 0.026, 0.56, cab);
         }
 
-        // ---- 7. 3D MULTI-TIER CYBER-PAW POP BUMPERS ----
+        // ---- 7. 3D ULTRA-DEFINED CYBER-PAW POP BUMPERS (concentric decals, chrome skirts, halo rings) ----
         this.bumperMeshes = PB_BUMPERS.map((b) => {
             const grp = new THREE.Group();
             grp.position.set(b.x, 0, b.z);
             cab.add(grp);
-            cylM(b.r * 0.88, b.r * 0.98, 0.022, 20, chrome, 0, 0.011, 0, grp);
-            const glowMat = M.glow(b.col, 1.9);
-            cylM(b.r, b.r * 0.96, 0.052, 22, glowMat, 0, 0.048, 0, grp);
-            const cap = cylM(b.r * 0.92, b.r * 0.78, 0.030, 22, M.std(b.col, 0.22, 0.45), 0, 0.088, 0, grp);
-            cylM(b.r * 0.48, b.r * 0.48, 0.012, 16, M.glow(0xffffff, 1.5), 0, 0.106, 0, grp);
+            const hexCol = '#' + b.col.toString(16).padStart(6, '0');
+            const capTex = canvasPanel(256, 256, (cx, w, h) => {
+                const cg = cx.createRadialGradient(w / 2, h / 2, 12, w / 2, h / 2, 120);
+                cg.addColorStop(0, '#0d0822'); cg.addColorStop(0.55, hexCol); cg.addColorStop(1, '#090514');
+                cx.fillStyle = cg; cx.fillRect(0, 0, w, h);
+                cx.strokeStyle = '#ffffff'; cx.lineWidth = 8;
+                cx.beginPath(); cx.arc(w / 2, h / 2, 106, 0, Math.PI * 2); cx.stroke();
+                cx.strokeStyle = '#fde047'; cx.lineWidth = 5;
+                cx.beginPath(); cx.arc(w / 2, h / 2, 76, 0, Math.PI * 2); cx.stroke();
+                cx.fillStyle = '#ffffff'; cx.font = 'bold 34px monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+                cx.fillText(String(b.pts), w / 2, h / 2 - 12);
+                cx.fillStyle = '#fde047'; cx.font = 'bold 18px monospace';
+                cx.fillText(b.tag.split(' ')[0], w / 2, h / 2 + 22);
+            });
+            // Glowing base halo ring on playfield
+            const baseHalo = mesh(new THREE.TorusGeometry(b.r * 1.12, 0.008, 8, 28), M.glow(b.col, 2.2), 0, 0.006, 0, grp);
+            baseHalo.rotation.x = Math.PI / 2;
+            cylM(b.r * 0.90, b.r * 1.02, 0.024, 24, chrome, 0, 0.012, 0, grp);
+            const glowMat = M.glow(b.col, 2.1);
+            cylM(b.r, b.r * 0.96, 0.052, 24, glowMat, 0, 0.048, 0, grp);
+            const cap = cylM(b.r * 0.94, b.r * 0.80, 0.032, 24,
+                new THREE.MeshStandardMaterial({ color: b.col, roughness: 0.16, metalness: 0.55 }), 0, 0.088, 0, grp);
+            const decal = mesh(new THREE.CircleGeometry(b.r * 0.90, 24),
+                new THREE.MeshStandardMaterial({ map: capTex.tex, emissiveMap: capTex.tex, emissive: 0xffffff, emissiveIntensity: 0.85, roughness: 0.18 }),
+                0, 0.106, 0, grp);
+            decal.rotation.x = -Math.PI / 2;
             return { grp, glowMat, cap };
         });
 
@@ -3956,15 +3979,17 @@ class Pinball3D extends Attraction {
         boxM(0.092, 0.056, 0.010, M.glow(0xfacc15, 2.2), 0, 0, 0, this.spinnerPivot);
         for (const s of [-1, 1]) cylM(0.007, 0.007, 0.11, 8, chrome, -0.48 + s * 0.056, 0.058, -0.50, cab);
 
-        // ---- 10. TWIN SCULPTED 3D FLIPPER BATS ----
+        // ---- 10. TWIN SCULPTED 3D FLIPPER BATS (gold pivot bolts, rubber bands, recessed neon stripes) ----
         const makeFlipper = (piv, col, dir) => {
             const g = new THREE.Group();
             g.position.set(piv.x, 0.030, piv.z);
             cab.add(g);
-            cylM(0.030, 0.030, 0.054, 16, M.std(0xf8fafc, 0.26, 0.12), 0, 0, 0, g);
-            boxM(PB.FLIP_LEN, 0.048, 0.044, M.std(0xf8fafc, 0.26, 0.12), dir * PB.FLIP_LEN * 0.5, 0, 0, g);
-            boxM(PB.FLIP_LEN * 0.94, 0.052, 0.018, M.glow(col, 1.7), dir * PB.FLIP_LEN * 0.5, 0, -0.018, g);
-            cylM(0.018, 0.018, 0.054, 14, M.std(col, 0.28, 0.22), dir * PB.FLIP_LEN, 0, 0, g);
+            cylM(0.032, 0.032, 0.054, 18, M.std(0xf8fafc, 0.20, 0.16), 0, 0, 0, g);
+            cylM(0.014, 0.014, 0.062, 14, goldMat, 0, 0.002, 0, g);
+            boxM(PB.FLIP_LEN, 0.048, 0.046, M.std(0xf8fafc, 0.22, 0.14), dir * PB.FLIP_LEN * 0.5, 0, 0, g);
+            boxM(PB.FLIP_LEN * 0.96, 0.052, 0.018, M.glow(col, 2.0), dir * PB.FLIP_LEN * 0.5, 0, -0.020, g);
+            boxM(PB.FLIP_LEN * 0.88, 0.008, 0.014, M.glow(col, 2.2), dir * PB.FLIP_LEN * 0.5, 0.026, 0, g);
+            cylM(0.019, 0.019, 0.056, 16, M.std(col, 0.22, 0.28), dir * PB.FLIP_LEN, 0, 0, g);
             return g;
         };
         this.leftFlipMesh = makeFlipper(PB.L_PIV, 0xff00a0, 1);
@@ -4067,12 +4092,18 @@ class Pinball3D extends Attraction {
             0, 0.16, 0.008, bb
         );
 
-        // Twin Illuminated Speaker Grilles flanking recessed Live Animated DMD Screen!
-        boxM(PB.W + 0.14, 0.30, 0.04, M.std(0x07080e, 0.45, 0.5), 0, -0.30, 0.002, bb);
+        // Twin Illuminated Acoustic Speaker Grilles flanking recessed Live Animated DMD Screen!
+        boxM(PB.W + 0.14, 0.30, 0.04, M.std(0x07080e, 0.40, 0.55), 0, -0.30, 0.002, bb);
         for (const s of [-1, 1]) {
-            const spk = cylM(0.092, 0.092, 0.016, 22, darkMetal, s * 0.48, -0.30, 0.020, bb);
+            const spkCol = s < 0 ? 0xff00a0 : 0x00f3ff;
+            const spk = cylM(0.094, 0.094, 0.016, 26, darkMetal, s * 0.48, -0.30, 0.020, bb);
             spk.rotation.x = Math.PI / 2;
-            mesh(new THREE.TorusGeometry(0.094, 0.008, 8, 26), M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 1.8), s * 0.48, -0.30, 0.028, bb);
+            const cone = cylM(0.068, 0.032, 0.018, 22, M.std(0x181c28, 0.45, 0.35), s * 0.48, -0.30, 0.024, bb);
+            cone.rotation.x = Math.PI / 2;
+            const dust = sphM(0.022, M.metal(0x3a455a), s * 0.48, -0.30, 0.028, bb, 14);
+            dust.scale.z = 0.55;
+            mesh(new THREE.TorusGeometry(0.096, 0.009, 8, 28), M.glow(spkCol, 2.2), s * 0.48, -0.30, 0.028, bb);
+            mesh(new THREE.TorusGeometry(0.072, 0.004, 6, 24), M.glow(0xffffff, 1.1), s * 0.48, -0.30, 0.030, bb);
         }
         this.dmd = canvasPanel(512, 128);
         this.dmdMesh = mesh(

@@ -9500,15 +9500,9 @@ const ServerRackSOC = {
         x.lineWidth = 1.2;
         x.beginPath(); x.moveTo(padL, trigY); x.lineTo(padL + plotW, trigY); x.stroke();
         x.restore();
-        const tBadgeY = Math.max(topY + 3, Math.min(botY - 15, trigY - 14));
-        x.fillStyle = 'rgba(4,10,24,0.88)';
-        x.fillRect(padL + 4, tBadgeY, 44, 12);
-        x.strokeStyle = triggered ? '#ff2e63' : '#facc15'; x.lineWidth = 1;
-        x.strokeRect(padL + 4, tBadgeY, 44, 12);
+        // Tiny trigger tick arrow at plot edges (T:% readout lives cleanly in the top header bar!)
         x.fillStyle = triggered ? '#ff4d6d' : '#facc15';
-        x.font = 'bold 8px monospace';
-        x.fillText('T:' + this.scopeTrig + '%', padL + 8, tBadgeY + 9);
-        // Tiny trigger tick arrow at plot edge (never touches right-gutter channel pills!)
+        x.beginPath(); x.moveTo(padL + 1, trigY); x.lineTo(padL - 5, trigY - 3.5); x.lineTo(padL - 5, trigY + 3.5); x.closePath(); x.fill();
         x.beginPath(); x.moveTo(padL + plotW - 1, trigY); x.lineTo(padL + plotW + 5, trigY - 3.5); x.lineTo(padL + plotW + 5, trigY + 3.5); x.closePath(); x.fill();
 
         // Clip all waveforms strictly inside the scope plot box so glow/cursors never bleed over text!
@@ -9561,7 +9555,8 @@ const ServerRackSOC = {
         x.save();
         x.textAlign = 'center';
         x.fillStyle = this.scopeHold ? '#ff2e63' : (this.drillTicks > 0 ? '#ff2e63' : '#39ff14');
-        x.fillText(this.scopeHold ? '■ TRIG HOLD' : (this.drillTicks > 0 ? '▲ DDoS SURGE!' : '● TRIG AUTO'), padL + plotW * 0.5, 14);
+        const trigMode = this.scopeHold ? '■ TRIG HOLD' : (this.drillTicks > 0 ? '▲ DDoS SURGE!' : '● TRIG AUTO');
+        x.fillText(`${trigMode} · T:${this.scopeTrig}%`, padL + plotW * 0.5, 14);
         x.textAlign = 'right';
         const divTxt = this.scopeScale === 1 ? '50ms/div' : (this.scopeScale === 2 ? '20ms/div' : '10ms/div');
         x.fillStyle = '#7df9ff'; x.fillText('TB: ' + divTxt + ' · 20GSa/s', W - 6, 14);

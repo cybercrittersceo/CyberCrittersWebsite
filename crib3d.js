@@ -163,7 +163,7 @@ function initRenderer() {
     scene.fog = new THREE.Fog(0x07040e, 58, 165);
 
     // 360° Original CyberCritters Fluid Nebula Sky Dome (zero far-plane clipping!)
-    const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=031fc688e890');
+    const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=f4adac31129c');
     spaceTex.colorSpace = THREE.SRGBColorSpace;
     spaceTex.wrapS = THREE.RepeatWrapping;
     spaceTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -192,7 +192,7 @@ function initRenderer() {
             map: spaceTex,
             side: THREE.BackSide,
             transparent: true,
-            opacity: 0.26,
+            opacity: 0.36,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             fog: false,
@@ -250,10 +250,10 @@ function initRenderer() {
         starGeo,
         new THREE.PointsMaterial({
             map: glowTex,
-            size: 3.1,
+            size: 3.8,
             vertexColors: true,
             transparent: true,
-            opacity: 0.90,
+            opacity: 0.96,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             fog: false,
@@ -16900,9 +16900,9 @@ function animate() {
         }
         if (spaceAuroraVeil) {
             spaceAuroraVeil.position.copy(camera.position);
-            spaceAuroraVeil.rotation.y -= dt * 0.0072;
-            spaceAuroraVeil.rotation.x = 0.28 + Math.sin(t * 0.14) * 0.05;
-            spaceAuroraVeil.material.opacity = 0.24 + Math.sin(t * 0.26) * 0.07;
+            spaceAuroraVeil.rotation.y -= dt * 0.0085;
+            spaceAuroraVeil.rotation.x = 0.28 + Math.sin(t * 0.16) * 0.06;
+            spaceAuroraVeil.material.opacity = 0.34 + Math.sin(t * 0.28) * 0.09;
         }
         if (spaceStarfield) {
             spaceStarfield.position.copy(camera.position);
