@@ -126,7 +126,8 @@ function head(text, colour) {
    ===================================================================== */
 const CyberGP = {
     id: 'win-cybergp',
-    cv: null, ctx: null, raf: null, t: 0,
+    cv: null, ctx: null, bgCv: null, rpmGrad: null, raf: null, t: 0, lastTs: 0, lastDrawTs: 0,
+    dom: null, revTimer: 0,
     revving: false, boostArmed: true, drsOn: false, tcOn: true,
     driveMode: 'RACE', // ECO | SPORT | RACE | OVERDRIVE
     steerTarget: 0, steerCur: 0,
@@ -178,7 +179,7 @@ const CyberGP = {
             top.appendChild(val);
             const track = el('div', 'w-full h-2 bg-[#0c1628] border border-[#243b55] rounded-sm overflow-hidden');
             const fill = el('div', 'h-full'); fill.id = id;
-            fill.style.cssText = 'width:0%;background:' + colour + ';box-shadow:0 0 8px ' + colour + ';transition:width .08s linear;';
+            fill.style.cssText = 'width:0%;background:' + colour + ';box-shadow:0 0 6px ' + colour + ';';
             track.appendChild(fill);
             cell.appendChild(top); cell.appendChild(track);
             return cell;
@@ -248,32 +249,22 @@ const CyberGP = {
         line.textContent = best ? ('🏆 CIRCUIT BEST  ' + best + '  (from the cockpit)')
                                 : '🏆 CIRCUIT BEST  --  hit IGNITION to set your first lap record';
     },
-    rev() {
-        host.sfx('powerup');
-        this.revving = true;
-        setTimeout(() => { this.revving = false; }, 1900);
-    },
-    drawCluster(rev, thr, brk, steerDeg) {
-        const c = this.ctx; if (!c) return;
+    initCache() {
+        if (this.bgCv || !this.cv) return;
         const W = this.cv.width, H = this.cv.height;
+        const bg = document.createElement('canvas');
+        bg.width = W; bg.height = H;
+        const c = bg.getContext('2d');
         c.fillStyle = '#03060f'; c.fillRect(0, 0, W, H);
-        // Subtle carbon cockpit grid
+        // Static carbon cockpit grid
         c.strokeStyle = 'rgba(0,243,255,0.06)'; c.lineWidth = 1;
         for (let gx = 0; gx < W; gx += 24) { c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, H); c.stroke(); }
         for (let gy = 0; gy < H; gy += 24) { c.beginPath(); c.moveTo(0, gy); c.lineTo(W, gy); c.stroke(); }
-
-        // --- LEFT DIAL: RADIAL TACHOMETER (0..9000 RPM) ---
+        // Static tachometer housing & tick marks
         const tx = 122, ty = 124, tr = 88;
         const startA = Math.PI * 0.78, endA = Math.PI * 2.22, spanA = endA - startA;
         c.strokeStyle = '#142038'; c.lineWidth = 14; c.lineCap = 'round';
         c.beginPath(); c.arc(tx, ty, tr, startA, endA); c.stroke();
-        // Colored RPM sweep arc
-        const rpmGrad = c.createLinearGradient(tx - tr, ty, tx + tr, ty);
-        rpmGrad.addColorStop(0, '#00f3ff'); rpmGrad.addColorStop(0.55, '#39ff14');
-        rpmGrad.addColorStop(0.82, '#facc15'); rpmGrad.addColorStop(1, '#ff2e63');
-        c.strokeStyle = rpmGrad; c.lineWidth = 14;
-        c.beginPath(); c.arc(tx, ty, tr, startA, startA + spanA * rev); c.stroke();
-        // Tick marks & numbers 0..9
         for (let k = 0; k <= 9; k++) {
             const a = startA + (k / 9) * spanA;
             c.strokeStyle = k >= 7 ? '#ff2e63' : '#94a3b8'; c.lineWidth = 2;
@@ -284,41 +275,76 @@ const CyberGP = {
             c.fillStyle = k >= 7 ? '#ff6b8b' : '#cbd5e1'; c.font = 'bold 10px monospace'; c.textAlign = 'center';
             c.fillText(String(k), tx + Math.cos(a) * (tr - 27), ty + Math.sin(a) * (tr - 27) + 4);
         }
-        // Glowing sweeping tachometer needle
+        c.fillStyle = '#7df9ff'; c.font = 'bold 9px monospace';
+        c.fillText('RPM ×1000', tx, ty + 62);
+        // Static center speedo bezel
+        const cx = 310;
+        c.fillStyle = '#071224'; c.strokeStyle = '#00f3ff'; c.lineWidth = 2;
+        c.beginPath(); c.rect(cx - 76, 14, 152, 46); c.fill(); c.stroke();
+        c.fillStyle = '#94a3b8'; c.font = 'bold 11px monospace'; c.textAlign = 'center';
+        c.fillText('MPH', cx + 44, 45);
+        // Static G-force radar rings & crosshairs
+        const rx = 502, gy = 76, gr = 48;
+        c.strokeStyle = 'rgba(0,243,255,0.35)'; c.lineWidth = 1.5;
+        [gr, gr * 0.55].forEach(rad => { c.beginPath(); c.arc(rx, gy, rad, 0, Math.PI * 2); c.stroke(); });
+        c.beginPath(); c.moveTo(rx - gr, gy); c.lineTo(rx + gr, gy); c.moveTo(rx, gy - gr); c.lineTo(rx, gy + gr); c.stroke();
+        this.bgCv = bg;
+        const rpmGrad = this.ctx.createLinearGradient(tx - tr, ty, tx + tr, ty);
+        rpmGrad.addColorStop(0, '#00f3ff'); rpmGrad.addColorStop(0.55, '#39ff14');
+        rpmGrad.addColorStop(0.82, '#facc15'); rpmGrad.addColorStop(1, '#ff2e63');
+        this.rpmGrad = rpmGrad;
+        const ledWrap = document.getElementById('gpShiftLeds');
+        this.dom = {
+            rev: document.getElementById('gpRev'), revVal: document.getElementById('gpRevVal'),
+            thr: document.getElementById('gpThr'), thrVal: document.getElementById('gpThrVal'),
+            brk: document.getElementById('gpBrk'), brkVal: document.getElementById('gpBrkVal'),
+            leds: ledWrap ? Array.from(ledWrap.children) : [],
+            lastLit: -1
+        };
+    },
+    rev() {
+        host.sfx('powerup');
+        this.revving = true;
+        if (this.revTimer) clearTimeout(this.revTimer);
+        this.revTimer = setTimeout(() => { this.revving = false; this.revTimer = 0; }, 1900);
+    },
+    drawCluster(rev, thr, brk, steerDeg) {
+        const c = this.ctx; if (!c) return;
+        this.initCache();
+        const H = this.cv.height;
+        c.drawImage(this.bgCv, 0, 0);
+
+        // --- LEFT DIAL: RADIAL TACHOMETER (zero shadowBlur — layered glow strokes!) ---
+        const tx = 122, ty = 124, tr = 88;
+        const startA = Math.PI * 0.78, endA = Math.PI * 2.22, spanA = endA - startA;
+        c.strokeStyle = this.rpmGrad; c.lineWidth = 14; c.lineCap = 'round';
+        c.beginPath(); c.arc(tx, ty, tr, startA, startA + spanA * rev); c.stroke();
         const nA = startA + spanA * rev;
-        c.save(); c.shadowColor = '#ff2e63'; c.shadowBlur = 10;
-        c.strokeStyle = '#ff2e63'; c.lineWidth = 3.5;
-        c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + Math.cos(nA) * (tr - 14), ty + Math.sin(nA) * (tr - 14)); c.stroke();
-        c.restore();
+        const nx = tx + Math.cos(nA) * (tr - 14), ny = ty + Math.sin(nA) * (tr - 14);
+        c.strokeStyle = 'rgba(255,46,99,0.34)'; c.lineWidth = 8;
+        c.beginPath(); c.moveTo(tx, ty); c.lineTo(nx, ny); c.stroke();
+        c.strokeStyle = '#ff2e63'; c.lineWidth = 3.2;
+        c.beginPath(); c.moveTo(tx, ty); c.lineTo(nx, ny); c.stroke();
         c.fillStyle = '#0f172a'; c.beginPath(); c.arc(tx, ty, 28, 0, Math.PI * 2); c.fill();
         c.strokeStyle = '#00f3ff'; c.lineWidth = 2; c.stroke();
         const gear = rev < 0.14 ? 'N' : String(Math.min(6, 1 + Math.floor(rev * 6)));
         c.fillStyle = '#fde047'; c.font = 'bold 26px monospace'; c.textAlign = 'center';
         c.fillText(gear, tx, ty + 9);
-        c.fillStyle = '#7df9ff'; c.font = 'bold 9px monospace';
-        c.fillText('RPM ×1000', tx, ty + 62);
 
-        // --- CENTER: SCULPTED F1 CYBER STEERING YOKE + DIGITAL SPEEDO READOUT! ---
+        // --- CENTER: DIGITAL SPEEDO + F1 STEERING YOKE (layered halo, zero shadowBlur!) ---
         const cx = 310, cy = 114;
         const mph = Math.round(rev * (this.driveMode === 'OVERDRIVE' ? 255 : (this.driveMode === 'RACE' ? 228 : 190)));
-        c.fillStyle = '#071224'; c.strokeStyle = '#00f3ff'; c.lineWidth = 2;
-        c.beginPath(); c.roundRect(cx - 76, 14, 152, 46, 8); c.fill(); c.stroke();
         c.fillStyle = '#00f3ff'; c.font = 'bold 28px monospace'; c.textAlign = 'center';
         c.fillText(String(mph).padStart(3, '0'), cx - 18, 47);
-        c.fillStyle = '#94a3b8'; c.font = 'bold 11px monospace';
-        c.fillText('MPH', cx + 44, 45);
 
-        // Rotating F1 butterfly steering yoke
         c.save();
         c.translate(cx, cy + 36);
         c.rotate((steerDeg * Math.PI) / 180);
-        c.strokeStyle = '#39ff14'; c.lineWidth = 9; c.lineJoin = 'round';
-        c.shadowColor = '#39ff14'; c.shadowBlur = 12;
-        c.beginPath();
-        c.roundRect(-64, -34, 128, 68, 22);
-        c.stroke();
-        c.shadowBlur = 0;
-        // Carbon center hub + colored thumb dials
+        c.lineJoin = 'round';
+        c.strokeStyle = 'rgba(57,255,20,0.28)'; c.lineWidth = 15;
+        c.beginPath(); c.rect(-64, -34, 128, 68); c.stroke();
+        c.strokeStyle = '#39ff14'; c.lineWidth = 8.5;
+        c.beginPath(); c.rect(-64, -34, 128, 68); c.stroke();
         c.fillStyle = '#0f172a'; c.fillRect(-44, -20, 88, 40);
         c.strokeStyle = '#ff00a0'; c.lineWidth = 2; c.strokeRect(-44, -20, 88, 40);
         [[-26, -6, '#00f3ff'], [-26, 8, '#facc15'], [26, -6, '#ff00a0'], [26, 8, '#39ff14']].forEach(([bx, by, bc]) => {
@@ -338,20 +364,15 @@ const CyberGP = {
         c.fillStyle = this.boostArmed ? '#ffffff' : '#64748b';
         c.fillText('ERS ' + (this.boostArmed ? 'HOT' : 'CHG'), cx + 37, H - 13);
 
-        // --- RIGHT PANEL: LIVE G-FORCE RADAR + 4-TIRE THERMAL MONITOR! ---
+        // --- RIGHT PANEL: LIVE G-FORCE DOT + 4-TIRE THERMAL MONITOR ---
         const rx = 502, gy = 76, gr = 48;
-        c.strokeStyle = 'rgba(0,243,255,0.35)'; c.lineWidth = 1.5;
-        [gr, gr * 0.55].forEach(rad => { c.beginPath(); c.arc(rx, gy, rad, 0, Math.PI * 2); c.stroke(); });
-        c.beginPath(); c.moveTo(rx - gr, gy); c.lineTo(rx + gr, gy); c.moveTo(rx, gy - gr); c.lineTo(rx, gy + gr); c.stroke();
         const gxOff = (steerDeg / 36) * (gr * 0.72);
         const gyOff = (brk - thr) * (gr * 0.68);
-        c.save(); c.shadowColor = '#ff00a0'; c.shadowBlur = 12;
+        c.fillStyle = 'rgba(255,0,160,0.28)'; c.beginPath(); c.arc(rx + gxOff, gy + gyOff, 11, 0, Math.PI * 2); c.fill();
         c.fillStyle = '#ff00a0'; c.beginPath(); c.arc(rx + gxOff, gy + gyOff, 6.5, 0, Math.PI * 2); c.fill();
-        c.restore();
         c.fillStyle = '#94a3b8'; c.font = 'bold 9px monospace'; c.textAlign = 'center';
         c.fillText('G-FORCE ' + (Math.hypot(gxOff, gyOff) / gr * 2.4).toFixed(1) + 'G', rx, gy + gr + 14);
 
-        // 4 Tire thermal rectangles (FL, FR, RL, RR)
         const baseT = 76 + Math.round(rev * 28);
         [['FL', rx - 44, 162], ['FR', rx + 14, 162], ['RL', rx - 44, 194], ['RR', rx + 14, 194]].forEach(([lbl, tx2, ty2], idx) => {
             const tmp = baseT + (idx % 2 ? 2 : -1);
@@ -366,10 +387,17 @@ const CyberGP = {
     },
     loop() {
         if (this.raf) return;
-        const step = () => {
+        this.initCache();
+        this.lastTs = performance.now();
+        this.lastDrawTs = 0;
+        const step = (ts) => {
             const win = document.getElementById(this.id);
             if (!win || win.classList.contains('hidden')) { this.raf = null; return; }
-            this.t += 1 / 60;
+            this.raf = requestAnimationFrame(step);
+            if (ts - this.lastDrawTs < 33) return; // smooth 30Hz cluster saves half the CPU/GPU budget
+            const dt = Math.min(0.1, Math.max(0.016, (ts - this.lastTs) / 1000));
+            this.lastTs = ts; this.lastDrawTs = ts;
+            this.t += dt;
             const modeMul = this.driveMode === 'OVERDRIVE' ? 1.0 : (this.driveMode === 'RACE' ? 0.85 : (this.driveMode === 'SPORT' ? 0.68 : 0.45));
             const amp = this.revving ? 1.0 : (0.28 * modeMul + 0.14);
             const rev = Math.min(1, (0.48 + 0.50 * Math.sin(this.t * (this.revving ? 8.5 : 2.1))) * amp + (this.drsOn ? 0.10 : 0));
@@ -377,22 +405,21 @@ const CyberGP = {
             const brk = Math.min(1, (0.50 + 0.50 * Math.sin(this.t * 1.3 + 2.2)) * amp * 0.45);
             const steerDeg = Math.sin(this.t * (this.revving ? 4.2 : 1.3)) * (this.revving ? 34 : 11);
 
-            const set = (id, v) => {
-                const f = document.getElementById(id), t = document.getElementById(id + 'Val');
-                if (f) f.style.width = Math.round(v * 100) + '%';
-                if (t) t.textContent = Math.round(v * (id === 'gpRev' ? 9000 : 100)) + (id === 'gpRev' ? '' : '%');
-            };
-            set('gpRev', rev); set('gpThr', thr); set('gpBrk', brk);
-
-            const ledWrap = document.getElementById('gpShiftLeds');
-            if (ledWrap) {
+            const d = this.dom;
+            if (d) {
+                if (d.rev) d.rev.style.width = Math.round(rev * 100) + '%';
+                if (d.revVal) d.revVal.textContent = String(Math.round(rev * 9000));
+                if (d.thr) d.thr.style.width = Math.round(thr * 100) + '%';
+                if (d.thrVal) d.thrVal.textContent = Math.round(thr * 100) + '%';
+                if (d.brk) d.brk.style.width = Math.round(brk * 100) + '%';
+                if (d.brkVal) d.brkVal.textContent = Math.round(brk * 100) + '%';
                 const litCount = Math.round(rev * 15);
-                for (let i = 0; i < ledWrap.children.length; i++) {
-                    ledWrap.children[i].style.opacity = i < litCount ? '1' : '0.16';
+                if (litCount !== d.lastLit) {
+                    d.lastLit = litCount;
+                    for (let i = 0; i < d.leds.length; i++) d.leds[i].style.opacity = i < litCount ? '1' : '0.16';
                 }
             }
             this.drawCluster(rev, thr, brk, steerDeg);
-            this.raf = requestAnimationFrame(step);
         };
         this.raf = requestAnimationFrame(step);
     },
@@ -7442,7 +7469,7 @@ const FirewallTD = {
                 this.timerFill.style.background = pct < 25 ? '#ff0055' : (pct < 55 ? '#facc15' : '#00f3ff');
             }
             if (this.timerTxt) this.timerTxt.textContent = this.waveTimer.toFixed(1) + 's';
-            this.syncControls();
+            if (this.timerWrap && this.timerWrap.classList.contains('hidden')) this.timerWrap.classList.remove('hidden');
             if (this.waveTimer <= 0) this.startWave(false);
         } else if (this.timerWrap && !this.timerWrap.classList.contains('hidden')) {
             this.timerWrap.classList.add('hidden');

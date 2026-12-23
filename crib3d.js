@@ -175,7 +175,7 @@ function initRenderer() {
     spaceTex.repeat.set(1, 1);
     spaceTex.anisotropy = 2;
     spaceDomeMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(170, 64, 36),
+        new THREE.SphereGeometry(170, 48, 28),
         new THREE.MeshBasicMaterial({
             map: spaceTex,
             side: THREE.BackSide,
@@ -192,7 +192,7 @@ function initRenderer() {
 
     // Fluid counter-rotating translucent additive nebula veil for live cosmic drift!
     spaceAuroraVeil = new THREE.Mesh(
-        new THREE.SphereGeometry(156, 48, 28),
+        new THREE.SphereGeometry(156, 32, 20),
         new THREE.MeshBasicMaterial({
             map: spaceTex,
             side: THREE.BackSide,
@@ -227,8 +227,8 @@ function initRenderer() {
     let spSeed = 20990711;
     const sRand = () => { spSeed = (Math.imul(spSeed, 1664525) + 1013904223) >>> 0; return spSeed / 4294967295; };
 
-    // 1,000 glowing drifting colorful ambient star/orb lights uniformly scattered across ALL 360°!
-    const STAR_COUNT = 1000;
+    // 650 glowing drifting colorful ambient star/orb lights uniformly scattered across ALL 360°!
+    const STAR_COUNT = 650;
     const starPos = new Float32Array(STAR_COUNT * 3);
     const starCol = new Float32Array(STAR_COUNT * 3);
     const starPalette = [
@@ -277,8 +277,8 @@ function initRenderer() {
     spaceStarfield.raycast = function () {};
     scene.add(spaceStarfield);
 
-    // 1,400 crisp twinkling colorful pinpoint stars uniformly scattered everywhere!
-    const TWK_COUNT = 1400;
+    // 850 crisp twinkling colorful pinpoint stars uniformly scattered everywhere!
+    const TWK_COUNT = 850;
     const twkPos = new Float32Array(TWK_COUNT * 3);
     const twkCol = new Float32Array(TWK_COUNT * 3);
     for (let i = 0; i < TWK_COUNT; i++) {
@@ -331,8 +331,8 @@ function initRenderer() {
     const diamondTex = new THREE.CanvasTexture(diaCv);
     diamondTex.colorSpace = THREE.SRGBColorSpace;
 
-    // 480 crisp twinkling diamond stars scattered uniformly across ALL 360° (ZERO belt!)
-    const DIA_COUNT = 480;
+    // 300 crisp twinkling diamond stars scattered uniformly across ALL 360° (ZERO belt!)
+    const DIA_COUNT = 300;
     const diaPos = new Float32Array(DIA_COUNT * 3);
     const diaCol = new Float32Array(DIA_COUNT * 3);
     for (let i = 0; i < DIA_COUNT; i++) {
@@ -383,7 +383,7 @@ function initRenderer() {
         { col: 0xa855f7, op: 0.26 },
         { col: 0xff2bb5, op: 0.26 }
     ];
-    for (let ci = 0; ci < 18; ci++) {
+    for (let ci = 0; ci < 12; ci++) {
         const theta = sRand() * Math.PI * 2;
         const u = sRand() * 2 - 1;
         const dist = 54 + sRand() * 44;
@@ -407,8 +407,8 @@ function initRenderer() {
         scene.add(spr);
         spaceNebulaClouds.push({ spr, mat: sprMat, baseOp: def.op, phase: sRand() * 6.28 });
     }
-    // 20 brighter colorful floating cosmic glow orbs scattered naturally in 3D space (NO belt line!)
-    for (let li = 0; li < 20; li++) {
+    // 14 brighter colorful floating cosmic glow orbs scattered naturally in 3D space (NO belt line!)
+    for (let li = 0; li < 14; li++) {
         const theta = sRand() * Math.PI * 2;
         const u = sRand() * 2 - 1;
         const dist = 28 + sRand() * 38;
@@ -7424,8 +7424,8 @@ function buildRacePreview(screenMesh) {
     skyGrad.addColorStop(0, '#120a2e'); skyGrad.addColorStop(1, '#4b1d5e');
 
     crib3d.ticks.push(function (t) {
-        if (t - last < 0.083) { return; }      // ~12fps is crisp & cuts GPU texture uploads 40%
-        const dt = Math.min(0.2, t - last || 0.083);
+        if (t - last < 0.14) { return; }       // ~7fps saves GPU texture uploads while staying fluid
+        const dt = Math.min(0.25, t - last || 0.14);
         last = t;
         scroll = (scroll + dt * 2.6) % 1;
         curve = Math.sin(t * 0.55) * 0.75;
@@ -7824,15 +7824,17 @@ function buildCinemaWall() {
     return g;
 }
 
-/* Attract loop for the cinema screen: HD multi-channel live broadcast carousel. */
+/* Attract loop for the cinema screen: cached multi-channel live broadcast carousel. */
 function buildCinemaFeed(screenMesh) {
     const W = 768, H = 448;
+    const CW = 512, CH = 298; // ~2.25x fewer upload bytes while staying sharp at room distance
     const cv = document.createElement('canvas');
-    cv.width = W; cv.height = H;
+    cv.width = CW; cv.height = CH;
     const ctx = cv.getContext('2d');
+    ctx.scale(CW / W, CH / H);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.anisotropy = 2;
     screenMesh.material = new THREE.MeshStandardMaterial({
         map: tex, emissiveMap: tex, emissive: 0xffffff,
         emissiveIntensity: 1.25, roughness: 0.18, metalness: 0.0, toneMapped: true
@@ -7844,20 +7846,32 @@ function buildCinemaFeed(screenMesh) {
         { name: 'CYBER GP LIVE', bg0: '#040d24', bg1: '#0c2452', accent: '#00f3ff', sub: 'LAP 2/3  •  POS 1ST  •  312 KM/H' },
         { name: 'DEVLOG',        bg0: '#181104', bg1: '#322108', accent: '#fff01f', sub: 'TELEMETRY // CORE SIGNAL OK' }
     ];
+    const chBgs = CHANNELS.map(C => {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, C.bg0); g.addColorStop(0.55, C.bg1); g.addColorStop(1, '#04060c');
+        return g;
+    });
+    const midTop = 64, midBot = H - 68, midH = midBot - midTop;
+    const hy = midTop + midH * 0.46;
+    const gpSg = ctx.createRadialGradient(W * 0.5, hy - 8, 12, W * 0.5, hy - 8, 118);
+    gpSg.addColorStop(0, '#fff29c'); gpSg.addColorStop(0.45, '#ff4da6'); gpSg.addColorStop(1, 'rgba(255,0,160,0)');
+    const gpSunG = ctx.createLinearGradient(0, hy - 74, 0, hy);
+    gpSunG.addColorStop(0, '#fde047'); gpSunG.addColorStop(1, '#ff00a0');
+    const cachedEqG = ctx.createLinearGradient(0, midBot - 24, 0, midTop + 26);
+    cachedEqG.addColorStop(0.0, '#00f3ff'); cachedEqG.addColorStop(0.55, '#ff00a0'); cachedEqG.addColorStop(1.0, '#fde047');
+
     let ch = 2, nextCh = 7.5, last = 0; // start on CYBER GP LIVE so it looks killer immediately!
     const bars = Array.from({ length: 28 }, (_, i) => 0.25 + 0.35 * Math.abs(Math.sin(i * 0.45)));
     const peaks = bars.slice();
 
     crib3d.ticks.push(function (t) {
-        if (t - last < 0.095) { return; }
+        if (t - last < 0.18) { return; } // ~5.5fps slashes GPU upload bandwidth 4x
         last = t;
         if (t > nextCh) { nextCh = t + 7.5; ch = (ch + 1) % CHANNELS.length; }
         const C = CHANNELS[ch];
         const chProg = Math.max(0, Math.min(1, 1 - (nextCh - t) / 7.5));
 
-        const bg = ctx.createLinearGradient(0, 0, 0, H);
-        bg.addColorStop(0, C.bg0); bg.addColorStop(0.55, C.bg1); bg.addColorStop(1, '#04060c');
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = chBgs[ch]; ctx.fillRect(0, 0, W, H);
 
         // Update animated EQ bar values + peak-hold caps
         for (let i = 0; i < bars.length; i++) {
@@ -7867,19 +7881,12 @@ function buildCinemaFeed(screenMesh) {
             else peaks[i] = Math.max(bars[i], peaks[i] - 0.022);
         }
 
-        const midTop = 64, midBot = H - 68, midH = midBot - midTop;
-
         if (ch === 2) {
             // CH 03: CYBER GP LIVE — synthwave sunset + perspective grid highway + racing light-trails!
-            const hy = midTop + midH * 0.46;
-            const sg = ctx.createRadialGradient(W * 0.5, hy - 8, 12, W * 0.5, hy - 8, 118);
-            sg.addColorStop(0, '#fff29c'); sg.addColorStop(0.45, '#ff4da6'); sg.addColorStop(1, 'rgba(255,0,160,0)');
-            ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(W * 0.5, hy - 8, 118, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = gpSg; ctx.beginPath(); ctx.arc(W * 0.5, hy - 8, 118, 0, Math.PI * 2); ctx.fill();
             // Horizon scan-cut sun disc
             ctx.save(); ctx.beginPath(); ctx.arc(W * 0.5, hy - 8, 66, Math.PI, 0); ctx.closePath(); ctx.clip();
-            const sunG = ctx.createLinearGradient(0, hy - 74, 0, hy);
-            sunG.addColorStop(0, '#fde047'); sunG.addColorStop(1, '#ff00a0');
-            ctx.fillStyle = sunG; ctx.fillRect(W * 0.5 - 70, hy - 76, 140, 80);
+            ctx.fillStyle = gpSunG; ctx.fillRect(W * 0.5 - 70, hy - 76, 140, 80);
             ctx.fillStyle = C.bg1;
             for (let sy = 0; sy < 4; sy++) ctx.fillRect(W * 0.5 - 70, hy - 14 - sy * 13, 140, 3 + sy * 0.8);
             ctx.restore();
@@ -7935,14 +7942,12 @@ function buildCinemaFeed(screenMesh) {
             }
         } else if (ch === 1) {
             // CH 02: RETRO ARCADE — segmented neon spectrum analyzer with peak caps!
-            const eqG = ctx.createLinearGradient(0, midBot - 24, 0, midTop + 26);
-            eqG.addColorStop(0.0, '#00f3ff'); eqG.addColorStop(0.55, '#ff00a0'); eqG.addColorStop(1.0, '#fde047');
             const segs = 14, bw = 20, gap = 5, sx0 = 36;
             for (let i = 0; i < bars.length; i++) {
                 const lit = Math.max(1, Math.round(bars[i] * segs));
                 const pk = Math.min(segs - 1, Math.round(peaks[i] * segs));
                 for (let s = 0; s < lit; s++) {
-                    ctx.fillStyle = eqG;
+                    ctx.fillStyle = cachedEqG;
                     ctx.fillRect(sx0 + i * (bw + gap), midBot - 22 - s * 18, bw, 13);
                 }
                 ctx.fillStyle = '#ffffff';
@@ -11399,7 +11404,7 @@ function buildLoungeDisplay() {
     return tbl;
 }
 
-/* High-res 1024x768 embedded Cyber Smart Lounge Table HUD surface (throttled cleanly to 12Hz). */
+/* High-res 1024x768 embedded Cyber Smart Lounge Table HUD surface (cached static layer, ~5Hz). */
 function buildLoungeTableFeed(screenMesh) {
     const W = 1024, H = 768;
     const cv = document.createElement('canvas');
@@ -11407,51 +11412,59 @@ function buildLoungeTableFeed(screenMesh) {
     const ctx = cv.getContext('2d');
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
+    tex.anisotropy = 4;
     screenMesh.material = new THREE.MeshStandardMaterial({
         map: tex, emissiveMap: tex, emissive: 0xffffff,
         emissiveIntensity: 1.42, roughness: 0.08, metalness: 0.14, toneMapped: true
     });
+    // Pre-render static backdrop, grid, header, panel borders & footer once
+    const bgCv = document.createElement('canvas');
+    bgCv.width = W; bgCv.height = H;
+    const bctx = bgCv.getContext('2d');
+    const bg = bctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#040a18'); bg.addColorStop(0.5, '#071026'); bg.addColorStop(1, '#040814');
+    bctx.fillStyle = bg; bctx.fillRect(0, 0, W, H);
+    bctx.strokeStyle = 'rgba(0,243,255,0.09)'; bctx.lineWidth = 1.5;
+    for (let gx = 0; gx <= W; gx += 64) { bctx.beginPath(); bctx.moveTo(gx, 0); bctx.lineTo(gx, H); bctx.stroke(); }
+    for (let gy = 0; gy <= H; gy += 48) { bctx.beginPath(); bctx.moveTo(0, gy); bctx.lineTo(W, gy); bctx.stroke(); }
+    bctx.fillStyle = 'rgba(9, 26, 52, 0.92)'; bctx.fillRect(0, 0, W, 68);
+    bctx.fillStyle = '#00f3ff'; bctx.fillRect(0, 68, W, 3);
+    bctx.fillStyle = '#00f3ff'; bctx.font = 'bold 30px monospace'; bctx.fillText('CYBER LOUNGE OS v4.0', 28, 45);
+    bctx.fillStyle = '#ffe14d'; bctx.font = 'bold 20px monospace'; bctx.fillText('SURFACE DECK', 435, 43);
+    bctx.fillStyle = 'rgba(57,255,20,0.16)'; bctx.fillRect(808, 18, 188, 34);
+    bctx.strokeStyle = '#39ff14'; bctx.lineWidth = 2; bctx.strokeRect(808, 18, 188, 34);
+    bctx.fillStyle = '#39ff14'; bctx.font = 'bold 21px monospace'; bctx.fillText('● ONLINE', 834, 43);
+    bctx.fillStyle = 'rgba(4, 14, 30, 0.72)'; bctx.fillRect(28, 96, 560, 444);
+    bctx.strokeStyle = 'rgba(0,243,255,0.45)'; bctx.lineWidth = 2; bctx.strokeRect(28, 96, 560, 444);
+    bctx.fillStyle = '#9fd8ff'; bctx.font = 'bold 20px monospace'; bctx.fillText('SPECTRUM ANALYZER // 24-BAND STEREO', 48, 130);
+    bctx.fillStyle = '#6b94b8'; bctx.font = 'bold 16px monospace'; bctx.fillText('60Hz    250Hz    1kHz     4kHz     16kHz', 52, 438);
+    bctx.fillStyle = 'rgba(4, 14, 30, 0.72)'; bctx.fillRect(614, 96, 382, 444);
+    bctx.strokeStyle = 'rgba(255,42,133,0.45)'; bctx.lineWidth = 2; bctx.strokeRect(614, 96, 382, 444);
+    bctx.fillStyle = '#ff9ad0'; bctx.font = 'bold 20px monospace'; bctx.fillText('HOLO ROOM RADAR', 636, 130);
+    const rx = 805, ry = 328, rr = 148;
+    bctx.strokeStyle = 'rgba(0,243,255,0.55)'; bctx.lineWidth = 2;
+    for (let r = 1; r <= 3; r++) { bctx.beginPath(); bctx.arc(rx, ry, rr * r / 3, 0, Math.PI * 2); bctx.stroke(); }
+    bctx.beginPath(); bctx.moveTo(rx - rr, ry); bctx.lineTo(rx + rr, ry); bctx.moveTo(rx, ry - rr); bctx.lineTo(rx, ry + rr); bctx.stroke();
+    bctx.fillStyle = 'rgba(38, 12, 52, 0.82)'; bctx.fillRect(682, 566, 314, 118);
+    bctx.strokeStyle = '#ff4fd8'; bctx.lineWidth = 2.5; bctx.strokeRect(682, 566, 314, 118);
+    bctx.fillStyle = '#ffe14d'; bctx.font = 'bold 21px monospace'; bctx.fillText('TAP TABLE SCREEN', 706, 616);
+    bctx.fillStyle = '#ff8fe7'; bctx.font = 'bold 18px monospace'; bctx.fillText('EQ · CLIMATE · RADAR', 706, 654);
+    bctx.fillStyle = '#00f3ff'; bctx.font = 'bold 17px monospace';
+    bctx.fillText('QI PAD ACTIVE  ·  RGB SYNC LOCKED  ·  BOOMBOX LINKED', 28, 732);
+
+    const eqGrad = ctx.createLinearGradient(0, 412 - 250, 0, 412);
+    eqGrad.addColorStop(0, '#ff2a85'); eqGrad.addColorStop(0.52, '#ffe14d'); eqGrad.addColorStop(1, '#00f3ff');
+    const rg = ctx.createRadialGradient(rx, ry, 0, rx, ry, rr);
+    rg.addColorStop(0, 'rgba(57,255,20,0.42)'); rg.addColorStop(1, 'rgba(57,255,20,0.03)');
+
     const eq = new Array(24).fill(0.32);
     const peaks = new Array(24).fill(0.40);
     let last = 0;
     crib3d.ticks.push(function (t) {
-        if (t - last < 0.083) { return; }
+        if (t - last < 0.20) { return; } // ~5Hz saves ~22MB/sec GPU uploads!
         last = t;
-        // Deep glass background gradient
-        const bg = ctx.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, '#040a18');
-        bg.addColorStop(0.5, '#071026');
-        bg.addColorStop(1, '#040814');
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(bgCv, 0, 0);
 
-        // Fine cyber blueprint grid
-        ctx.strokeStyle = 'rgba(0,243,255,0.09)'; ctx.lineWidth = 1.5;
-        for (let gx = 0; gx <= W; gx += 64) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
-        for (let gy = 0; gy <= H; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
-
-        // Top glass header bar
-        ctx.fillStyle = 'rgba(9, 26, 52, 0.92)'; ctx.fillRect(0, 0, W, 68);
-        ctx.fillStyle = '#00f3ff'; ctx.fillRect(0, 68, W, 3);
-        ctx.fillStyle = '#00f3ff'; ctx.font = 'bold 30px monospace';
-        ctx.fillText('CYBER LOUNGE OS v4.0', 28, 45);
-        ctx.fillStyle = '#ffe14d'; ctx.font = 'bold 20px monospace';
-        ctx.fillText('SURFACE DECK', 435, 43);
-        // Online pulse pill
-        ctx.fillStyle = 'rgba(57,255,20,0.16)';
-        ctx.fillRect(808, 18, 188, 34);
-        ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 2;
-        ctx.strokeRect(808, 18, 188, 34);
-        ctx.fillStyle = '#39ff14'; ctx.font = 'bold 21px monospace';
-        ctx.fillText('● ONLINE', 834, 43);
-
-        // --- Left Panel: 24-Band Glowing Neon Audio Spectrum EQ + Waveform ---
-        ctx.fillStyle = 'rgba(4, 14, 30, 0.72)';
-        ctx.fillRect(28, 96, 560, 444);
-        ctx.strokeStyle = 'rgba(0,243,255,0.45)'; ctx.lineWidth = 2;
-        ctx.strokeRect(28, 96, 560, 444);
-        ctx.fillStyle = '#9fd8ff'; ctx.font = 'bold 20px monospace';
-        ctx.fillText('SPECTRUM ANALYZER // 24-BAND STEREO', 48, 130);
         for (let i = 0; i < eq.length; i++) {
             const target = (Math.sin(t * 3.4 + i * 0.58) * 0.5 + 0.5) * 0.78 + Math.sin(t * 1.4 + i * 0.25) * 0.14 + 0.10;
             eq[i] += (Math.max(0.06, Math.min(0.98, target)) - eq[i]) * 0.30;
@@ -11459,56 +11472,27 @@ function buildLoungeTableFeed(screenMesh) {
             else peaks[i] = Math.max(eq[i], peaks[i] - 0.018);
             const bx = 48 + i * 22;
             const bh = eq[i] * 250;
-            const grad = ctx.createLinearGradient(0, 412 - bh, 0, 412);
-            grad.addColorStop(0, '#ff2a85');
-            grad.addColorStop(0.52, '#ffe14d');
-            grad.addColorStop(1, '#00f3ff');
-            ctx.fillStyle = grad;
+            ctx.fillStyle = eqGrad;
             ctx.fillRect(bx, 412 - bh, 15, bh);
-            // Peak-hold cap
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(bx, 412 - peaks[i] * 250 - 5, 15, 4);
         }
-        // Frequency legend
-        ctx.fillStyle = '#6b94b8'; ctx.font = 'bold 16px monospace';
-        ctx.fillText('60Hz    250Hz    1kHz     4kHz     16kHz', 52, 438);
 
-        // Live scrolling waveform oscilloscope below EQ
         ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 3;
         ctx.beginPath();
-        for (let wx = 0; wx <= 516; wx += 8) {
+        for (let wx = 0; wx <= 516; wx += 10) {
             const wy = 492 + Math.sin(wx * 0.036 + t * 5.2) * 18 + Math.sin(wx * 0.09 - t * 3.1) * 8;
             if (wx === 0) ctx.moveTo(48 + wx, wy);
             else ctx.lineTo(48 + wx, wy);
         }
         ctx.stroke();
 
-        // --- Right Panel: Holographic Room Radar Scope ---
-        ctx.fillStyle = 'rgba(4, 14, 30, 0.72)';
-        ctx.fillRect(614, 96, 382, 444);
-        ctx.strokeStyle = 'rgba(255,42,133,0.45)'; ctx.lineWidth = 2;
-        ctx.strokeRect(614, 96, 382, 444);
-        ctx.fillStyle = '#ff9ad0'; ctx.font = 'bold 20px monospace';
-        ctx.fillText('HOLO ROOM RADAR', 636, 130);
-
-        const rx = 805, ry = 328, rr = 148;
-        ctx.strokeStyle = 'rgba(0,243,255,0.55)'; ctx.lineWidth = 2;
-        for (let r = 1; r <= 3; r++) {
-            ctx.beginPath(); ctx.arc(rx, ry, rr * r / 3, 0, Math.PI * 2); ctx.stroke();
-        }
-        ctx.beginPath(); ctx.moveTo(rx - rr, ry); ctx.lineTo(rx + rr, ry);
-        ctx.moveTo(rx, ry - rr); ctx.lineTo(rx, ry + rr); ctx.stroke();
-        // Rotating sweep wedge
         const sw = t * 1.65;
-        const rg = ctx.createRadialGradient(rx, ry, 0, rx, ry, rr);
-        rg.addColorStop(0, 'rgba(57,255,20,0.42)');
-        rg.addColorStop(1, 'rgba(57,255,20,0.03)');
         ctx.save(); ctx.beginPath(); ctx.moveTo(rx, ry);
         ctx.arc(rx, ry, rr, sw - 0.55, sw); ctx.closePath();
         ctx.fillStyle = rg; ctx.fill(); ctx.restore();
         ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(sw) * rr, ry + Math.sin(sw) * rr); ctx.stroke();
-        // Simulated target blips
         const blips = [[-60, -40], [52, -74], [84, 38], [-38, 88], [16, -22]];
         blips.forEach(([bx, by], i) => {
             const p = 0.65 + 0.35 * Math.sin(t * 3.8 + i * 1.7);
@@ -11518,7 +11502,6 @@ function buildLoungeTableFeed(screenMesh) {
             ctx.beginPath(); ctx.arc(rx + bx, ry + by, 13, 0, Math.PI * 2); ctx.stroke();
         });
 
-        // --- Bottom Telemetry Cards ---
         const cards = [
             { lbl: 'CLIMATE',  val: (21.3 + Math.sin(t * 0.14) * 0.6).toFixed(1) + '°C', col: '#ff9f4d' },
             { lbl: 'HUMIDITY', val: Math.round(44 + Math.sin(t * 0.09) * 3) + '%',       col: '#00f3ff' },
@@ -11531,15 +11514,6 @@ function buildLoungeTableFeed(screenMesh) {
             ctx.fillStyle = '#9fc4dd'; ctx.font = 'bold 18px monospace'; ctx.fillText(c.lbl, cx + 18, 602);
             ctx.fillStyle = c.col; ctx.font = 'bold 38px monospace'; ctx.fillText(c.val, cx + 18, 656);
         });
-        // Action prompt card
-        ctx.fillStyle = 'rgba(38, 12, 52, 0.82)'; ctx.fillRect(682, 566, 314, 118);
-        ctx.strokeStyle = '#ff4fd8'; ctx.lineWidth = 2.5; ctx.strokeRect(682, 566, 314, 118);
-        ctx.fillStyle = '#ffe14d'; ctx.font = 'bold 21px monospace'; ctx.fillText('TAP TABLE SCREEN', 706, 616);
-        ctx.fillStyle = '#ff8fe7'; ctx.font = 'bold 18px monospace'; ctx.fillText('EQ · CLIMATE · RADAR', 706, 654);
-
-        // Corner accent brackets + footer bar
-        ctx.fillStyle = '#00f3ff'; ctx.font = 'bold 17px monospace';
-        ctx.fillText('QI PAD ACTIVE  ·  RGB SYNC LOCKED  ·  BOOMBOX LINKED', 28, 732);
 
         tex.needsUpdate = true;
     });
@@ -13795,24 +13769,23 @@ function buildCyberCrtTv() {
         tx.restore();
     }
 
+    const tvBgGrad = tx.createLinearGradient(0, 0, 0, 480);
+    tvBgGrad.addColorStop(0, '#040714');
+    tvBgGrad.addColorStop(0.55, '#0b102c');
+    tvBgGrad.addColorStop(1, '#120624');
+    const tvHaloGrad = tx.createRadialGradient(320, 205, 12, 320, 205, 240);
+    tvHaloGrad.addColorStop(0, 'rgba(0, 243, 255, 0.26)');
+    tvHaloGrad.addColorStop(0.5, 'rgba(139, 92, 246, 0.14)');
+    tvHaloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
     function drawCyberCrittersIntroFrame(t) {
         const phase = t % CC_CYCLE;
         const cx = 320, cy = 205;
 
-        // Deep midnight-cyber gradient backdrop
-        const bg = tx.createLinearGradient(0, 0, 0, 480);
-        bg.addColorStop(0, '#040714');
-        bg.addColorStop(0.55, '#0b102c');
-        bg.addColorStop(1, '#120624');
-        tx.fillStyle = bg;
+        tx.fillStyle = tvBgGrad;
         tx.fillRect(0, 0, 640, 480);
 
-        // Ambient radial backlight
-        const halo = tx.createRadialGradient(cx, cy, 12, cx, cy, 240);
-        halo.addColorStop(0, 'rgba(0, 243, 255, 0.26)');
-        halo.addColorStop(0.5, 'rgba(139, 92, 246, 0.14)');
-        halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        tx.fillStyle = halo;
+        tx.fillStyle = tvHaloGrad;
         tx.fillRect(0, 0, 640, 480);
 
         // Subtle perspective grid floor
@@ -13942,7 +13915,7 @@ function buildCyberCrtTv() {
 
     let lastTvDraw = -1;
     crib3d.ticks.push(function (t) {
-        if (t - lastTvDraw >= 0.075) {
+        if (t - lastTvDraw >= 0.16) {
             lastTvDraw = t;
             drawCyberCrittersIntroFrame(t);
         }
@@ -18551,6 +18524,7 @@ function animate() {
     let pcOverlay = null;
     let arcadeOverlay = null;
     let clawOverlay = null;
+    let floatGameEls = null;
 
     let lastAnimErrAt = 0;
     renderer.setAnimationLoop(function () {
@@ -18561,15 +18535,35 @@ function animate() {
             return;
         }
         const now = performance.now();
-        // Keep room rendering live behind floating game modals; throttle only under truly fullscreen apps.
         if (!pcOverlay || !pcOverlay.isConnected) pcOverlay = document.getElementById('cyber-pc');
         if (!arcadeOverlay || !arcadeOverlay.isConnected) arcadeOverlay = document.getElementById('cyber-arcade');
         if (!clawOverlay || !clawOverlay.isConnected) clawOverlay = document.getElementById('win-claw');
-        const bgOccluded = document.body.classList.contains('a3d-open') ||
-                           (!!pcOverlay && !pcOverlay.classList.contains('hidden')) ||
-                           (!!arcadeOverlay && arcadeOverlay.classList.contains('on')) ||
-                           (!!clawOverlay && !clawOverlay.classList.contains('hidden'));
-        if (bgOccluded && (now - lastBgFrameTs < 250)) return;
+        // Fullscreen / opaque games & apps: pause 3D room rendering completely (0% background GPU!)
+        const fullOccluded = document.body.classList.contains('a3d-open') ||
+                             (!!pcOverlay && !pcOverlay.classList.contains('hidden')) ||
+                             (!!arcadeOverlay && arcadeOverlay.classList.contains('on')) ||
+                             (!!clawOverlay && !clawOverlay.classList.contains('hidden'));
+        if (fullOccluded) {
+            clock.getDelta();
+            return;
+        }
+        // Floating game windows: keep room visibly alive at ~10 FPS so CPU/GPU goes to the game!
+        if (!floatGameEls) {
+            floatGameEls = {
+                ids: ['win-cybergp', 'win-solder', 'win-cinema-td', 'win-smash', 'win-agility', 'win-printer'],
+                els: []
+            };
+        }
+        let floatGameOpen = false;
+        for (let fi = 0; fi < floatGameEls.ids.length; fi++) {
+            let fe = floatGameEls.els[fi];
+            if (!fe || !fe.isConnected) {
+                fe = document.getElementById(floatGameEls.ids[fi]);
+                floatGameEls.els[fi] = fe;
+            }
+            if (fe && !fe.classList.contains('hidden')) { floatGameOpen = true; break; }
+        }
+        if (floatGameOpen && (now - lastBgFrameTs < 100)) return;
         lastBgFrameTs = now;
 
         const dt = Math.min(clock.getDelta(), 0.1);
@@ -18756,8 +18750,8 @@ function animate() {
         animateTeleport(t);
         animateFireplace(t);
 
-        // Throttled shadow map refresh (~13Hz) slashes GPU shadow pass draw calls by ~78%
-        if (renderer.shadowMap.enabled && (now - lastShadowTs >= 75)) {
+        // Throttled shadow map refresh (~6.25Hz) slashes GPU shadow pass draw calls by ~89%
+        if (renderer.shadowMap.enabled && (now - lastShadowTs >= 160)) {
             lastShadowTs = now;
             renderer.shadowMap.needsUpdate = true;
         }

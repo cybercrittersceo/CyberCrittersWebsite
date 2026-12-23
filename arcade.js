@@ -605,7 +605,7 @@ class NeonInvaders extends Game {
    ============================================================ */
 const SEG_LEN = 200;          // world units per road segment
 const ROAD_W  = 2000;         // half width of the tarmac
-const DRAW_N  = 140;          // segments drawn into the distance
+const DRAW_N  = 96;           // segments drawn into the distance (crisp horizon, ~31% fewer fills)
 const CAM_H   = 1300;
 const CAM_DEPTH = 1 / Math.tan((98 / 2) * Math.PI / 180);
 const LANES = 3;
@@ -845,48 +845,52 @@ class CyberRacer extends Game {
         ctx.closePath(); ctx.fill();
     }
 
+    ensureGrads(ctx) {
+        if (this._grads) return this._grads;
+        const sky = ctx.createLinearGradient(0, 0, 0, this.horizon + 12);
+        sky.addColorStop(0, '#07041c'); sky.addColorStop(0.42, '#2d0f4c'); sky.addColorStop(0.78, '#9b2466'); sky.addColorStop(1, '#ff7f4a');
+        const flare = ctx.createLinearGradient(0, this.horizon - 2, W, this.horizon - 2);
+        flare.addColorStop(0, 'rgba(0,243,255,0)'); flare.addColorStop(0.5, 'rgba(255,215,150,0.42)'); flare.addColorStop(1, 'rgba(255,0,160,0)');
+        const grd = ctx.createLinearGradient(0, this.horizon, 0, H);
+        grd.addColorStop(0, '#100c24'); grd.addColorStop(0.35, '#0b1d1c'); grd.addColorStop(1, '#081715');
+        const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.28, W / 2, H / 2, W * 0.62);
+        vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(125,249,255,0.18)');
+        this._grads = { sky, flare, grd, vig };
+        return this._grads;
+    }
+
     draw(ctx) {
         this.horizon = H * 0.42;
+        const gr = this.ensureGrads(ctx);
         const base = this.segAt(this.pos);
         const camY = CAM_H + base.p1.world.y;
         const camZ = this.pos;
 
-        /* sky + synthwave sunset corona, horizon lens flare, dusk stars & dual parallax ridges */
-        const g = ctx.createLinearGradient(0, 0, 0, this.horizon + 12);
-        g.addColorStop(0, '#07041c'); g.addColorStop(0.42, '#2d0f4c'); g.addColorStop(0.78, '#9b2466'); g.addColorStop(1, '#ff7f4a');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, this.horizon + 12);
+        /* sky + synthwave sunset corona, cached horizon lens flare, dusk stars & dual parallax ridges */
+        ctx.fillStyle = gr.sky; ctx.fillRect(0, 0, W, this.horizon + 12);
         // Subtle twilight starfield with soft twinkle
-        for (let si = 0; si < 34; si++) {
+        for (let si = 0; si < 24; si++) {
             const sx = ((si * 83 + 17) % W), sy = (si * 29) % Math.max(10, Math.floor(this.horizon * 0.68));
-            const tw = 0.4 + 0.55 * Math.abs(Math.sin(this.t * 1.6 + si));
-            ctx.globalAlpha = tw;
+            ctx.globalAlpha = 0.45 + 0.5 * Math.abs(Math.sin(this.t * 1.6 + si));
             ctx.fillStyle = si % 3 === 0 ? '#7df9ff' : (si % 5 === 0 ? '#ff7ad9' : '#ffffff');
             ctx.fillRect(sx, sy, si % 6 === 0 ? 2 : 1, si % 6 === 0 ? 2 : 1);
         }
         ctx.globalAlpha = 1;
         const sunX = W / 2 - this.skyShift(), sunY = this.horizon - 42;
-        const corona = ctx.createRadialGradient(sunX, sunY, 14, sunX, sunY, 78);
-        corona.addColorStop(0, 'rgba(255,240,145,0.78)'); corona.addColorStop(0.45, 'rgba(255,95,162,0.34)'); corona.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = corona; ctx.beginPath(); ctx.arc(sunX, sunY, 78, 0, Math.PI * 2); ctx.fill();
-        // Horizontal synthwave lens flare beam across horizon
-        const flare = ctx.createLinearGradient(0, this.horizon - 2, W, this.horizon - 2);
-        flare.addColorStop(0, 'rgba(0,243,255,0)'); flare.addColorStop(0.5, 'rgba(255,215,150,0.42)'); flare.addColorStop(1, 'rgba(255,0,160,0)');
-        ctx.fillStyle = flare; ctx.fillRect(0, this.horizon - 5, W, 10);
+        ctx.fillStyle = 'rgba(255,95,162,0.22)'; ctx.beginPath(); ctx.arc(sunX, sunY, 54, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,220,120,0.34)'; ctx.beginPath(); ctx.arc(sunX, sunY, 40, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = gr.flare; ctx.fillRect(0, this.horizon - 5, W, 10);
         const sg = ctx.createLinearGradient(0, sunY - 31, 0, sunY + 31);
         sg.addColorStop(0, '#fff7b2'); sg.addColorStop(0.55, '#ffb347'); sg.addColorStop(1, '#ff2b78');
         ctx.fillStyle = sg;
         ctx.beginPath(); ctx.arc(sunX, sunY, 31, 0, Math.PI * 2); ctx.fill();
         for (let i = 0; i < 6; i++) px(ctx, sunX - 33, sunY - 12 + i * 7.5, 66, 1.5 + (i >> 1), '#441a52');
         this.skyline(ctx);
-        // Cyber-tinted synthwave ground grid bed
-        const grd = ctx.createLinearGradient(0, this.horizon, 0, H);
-        grd.addColorStop(0, '#100c24'); grd.addColorStop(0.35, '#0b1d1c'); grd.addColorStop(1, '#081715');
-        ctx.fillStyle = grd; ctx.fillRect(0, this.horizon, W, H - this.horizon);
+        ctx.fillStyle = gr.grd; ctx.fillRect(0, this.horizon, W, H - this.horizon);
 
         /* road: far to near so nearer segments overdraw */
         let x = 0, dx = 0, maxY = H;
         const baseIndex = Math.floor(this.pos / SEG_LEN);
-        const prevSegs = [];
         for (let n = 0; n < DRAW_N; n++) {
             const idx = (baseIndex + n) % this.track.length;
             const seg = this.track[idx];
@@ -898,18 +902,19 @@ class CyberRacer extends Game {
             if (seg.p1.camera.z <= CAM_DEPTH || seg.p2.screen.y >= maxY) continue;
             seg._vis = true;
             const p1 = seg.p1.screen, p2 = seg.p2.screen;
+            const segH = p1.y - p2.y;
             const dark = seg.colour === 'dark';
-            // Neon-tinted dusk turf shoulder + faint horizon cyber grid lines
+            // Neon-tinted dusk turf shoulder + crisp detail only when segment is visibly tall
             this.poly(ctx, W / 2, p1.y, W, W / 2, p2.y, W, dark ? '#101f2b' : '#132a2c');
-            if (!dark) {
-                this.poly(ctx, W / 2, p1.y, W, W / 2, p1.y + 1, W, 'rgba(0,243,255,0.12)');
+            if (segH >= 1.5) {
+                if (!dark) this.poly(ctx, W / 2, p1.y, W, W / 2, p1.y + 1, W, 'rgba(0,243,255,0.12)');
+                this.poly(ctx, p1.x, p1.y, p1.w * 1.24, p2.x, p2.y, p2.w * 1.24, dark ? 'rgba(0,243,255,0.38)' : 'rgba(255,0,160,0.42)');
             }
-            // Illuminated rumble strips + glowing shoulder neon piping
-            this.poly(ctx, p1.x, p1.y, p1.w * 1.24, p2.x, p2.y, p2.w * 1.24, dark ? 'rgba(0,243,255,0.38)' : 'rgba(255,0,160,0.42)');
             this.poly(ctx, p1.x, p1.y, p1.w * 1.18, p2.x, p2.y, p2.w * 1.18, dark ? '#e11d64' : '#f1f5ff');
-            // Sheen-graded tarmac
             this.poly(ctx, p1.x, p1.y, p1.w, p2.x, p2.y, p2.w, dark ? '#181c28' : '#222838');
-            this.poly(ctx, p1.x, p1.y, p1.w * 0.42, p2.x, p2.y, p2.w * 0.42, dark ? 'rgba(255,255,255,0.025)' : 'rgba(125,249,255,0.04)');
+            if (segH >= 1.5) {
+                this.poly(ctx, p1.x, p1.y, p1.w * 0.42, p2.x, p2.y, p2.w * 0.42, dark ? 'rgba(255,255,255,0.025)' : 'rgba(125,249,255,0.04)');
+            }
             // Checkered start / finish line on segments 0-1
             if (idx === 0 || idx === 1) {
                 for (let ch = 0; ch < 8; ch++) {
@@ -918,8 +923,7 @@ class CyberRacer extends Game {
                     const col = ((ch + idx) % 2 === 0) ? '#f8fafc' : '#0f172a';
                     this.poly(ctx, p1.x + p1.w * fm, p1.y, p1.w * 0.125, p2.x + p2.w * fm, p2.y, p2.w * 0.125, col);
                 }
-            } else if (!dark) {
-                // Crisp lane markers
+            } else if (!dark && segH >= 1) {
                 for (let L = 1; L < LANES; L++) {
                     const o = (L / LANES) * 2 - 1;
                     this.poly(ctx, p1.x + p1.w * o, p1.y, p1.w * 0.020,
@@ -927,7 +931,6 @@ class CyberRacer extends Game {
                 }
             }
             maxY = p2.y;
-            prevSegs.push(seg);
         }
 
         /* sprites + overhead start/finish gantry + cars, drawn near-last so far things sit behind */
@@ -962,12 +965,12 @@ class CyberRacer extends Game {
         }
 
         this.drawPlayer(ctx);
-        // Dynamic synthwave warp speed lines & subtle turbo edge vignette
+        // Dynamic synthwave warp speed lines & cached turbo edge vignette
         const speedPct = this.speed / this.maxSpeed;
         if (speedPct > 0.70 || this.boost > 0) {
             ctx.strokeStyle = this.boost > 0 ? 'rgba(180,255,90,0.52)' : 'rgba(125,249,255,0.32)';
             ctx.lineWidth = this.boost > 0 ? 2 : 1;
-            for (let i = 0; i < 14; i++) {
+            for (let i = 0; i < 12; i++) {
                 const side = i % 2 ? 1 : -1;
                 const phase = ((this.t * (this.boost > 0 ? 6.2 : 4.5) + i * 0.29) % 1);
                 const x1 = W / 2 + side * (58 + phase * 155);
@@ -976,17 +979,14 @@ class CyberRacer extends Game {
             }
         }
         this.fx.draw(ctx);
-        if (this.boost > 0) {
-            const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.28, W / 2, H / 2, W * 0.62);
-            vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(125,249,255,0.18)');
-            ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
-        }
+        if (this.boost > 0) { ctx.fillStyle = gr.vig; ctx.fillRect(0, 0, W, H); }
         if (this.flash > 0) { ctx.fillStyle = 'rgba(255,160,80,' + (this.flash * 0.45) + ')'; ctx.fillRect(0, 0, W, H); }
         this.hud(ctx);
         if (this.count > 0) {
             px(ctx, 0, 0, W, H, 'rgba(3,8,16,0.55)');
             const n = Math.ceil(this.count);
-            glowText(ctx, n > 3 ? 'GET READY' : String(n), W / 2, H / 2 - 18, n > 3 ? 16 : 30, '#ffe14d', 'center');
+            text(ctx, n > 3 ? 'GET READY' : String(n), W / 2 + 2, H / 2 - 16, n > 3 ? 16 : 30, '#09090b', 'center');
+            text(ctx, n > 3 ? 'GET READY' : String(n), W / 2, H / 2 - 18, n > 3 ? 16 : 30, '#ffe14d', 'center');
         }
     }
     skyShift() { const s = this.segAt(this.pos); return (s.curve || 0) * 26 + this.playerX * 18; }
@@ -1221,7 +1221,8 @@ class CyberRacer extends Game {
             px(ctx, W / 2 - 36, 23, 72, 14, 'rgba(11,36,22,0.85)');
             ctx.strokeStyle = '#b4ff5a'; ctx.lineWidth = 1;
             ctx.strokeRect(W / 2 - 36.5, 22.5, 73, 15);
-            glowText(ctx, '⚡ TURBO', W / 2, 26, 9, '#b4ff5a', 'center');
+            text(ctx, '⚡ TURBO', W / 2 + 1, 27, 9, '#091f10', 'center');
+            text(ctx, '⚡ TURBO', W / 2, 26, 9, '#b4ff5a', 'center');
         }
     }
 }
@@ -3441,7 +3442,8 @@ const Shell = {
             Audio.playMusic('menu');
         }
         this.last = performance.now();
-        if (!this.raf) this.raf = requestAnimationFrame(this.tick.bind(this));
+        if (!this._tickFn) this._tickFn = this.tick.bind(this);
+        if (!this.raf) this.raf = requestAnimationFrame(this._tickFn);
     },
     close() {
         this.stopGame();
@@ -3497,7 +3499,8 @@ const Shell = {
 
     /* ---------- loop ---------- */
     tick(now) {
-        this.raf = requestAnimationFrame(this.tick.bind(this));
+        if (!this._tickFn) this._tickFn = this.tick.bind(this);
+        this.raf = requestAnimationFrame(this._tickFn);
         let dt = (now - this.last) / 1000;
         this.last = now;
         if (dt > 0.05) dt = 0.05;            // clamp so a stall never teleports anything
@@ -3529,32 +3532,55 @@ const Shell = {
 
     syncModeHud() {
         if (!this.root || !this.game) return;
+        if (!this._hudCache || this._hudCache.root !== this.root) {
+            this._hudCache = {
+                root: this.root,
+                fbYou: this.root.querySelector('.caf-you'),
+                fbCpu: this.root.querySelector('.caf-cpu'),
+                fbRods: Array.from(this.root.querySelectorAll('.caf-rod')),
+                rcSpd: this.root.querySelector('.car-spd'),
+                rcLap: this.root.querySelector('.car-lap'),
+                rcPos: this.root.querySelector('.car-pos'),
+                rcPass: this.root.querySelector('.car-pass'),
+                rcDmg: this.root.querySelector('.car-dmg'),
+                rcNitro: this.root.querySelector('.car-nitro'),
+                last: {}
+            };
+        }
+        const h = this._hudCache, last = h.last;
         if (this.gameId === 'foos') {
             const g = this.game;
-            const yEl = this.root.querySelector('.caf-you');
-            const cEl = this.root.querySelector('.caf-cpu');
-            if (yEl) yEl.textContent = String(g.goalsFor || 0);
-            if (cEl) cEl.textContent = String(g.goalsAgainst || 0);
-            const pr = g.playerRods || [];
-            this.root.querySelectorAll('.caf-rod').forEach((btn, i) => {
-                btn.classList.toggle('active', !!(pr[i] && pr[i].index === g.selected));
-            });
+            const y = String(g.goalsFor || 0), c = String(g.goalsAgainst || 0);
+            if (h.fbYou && last.y !== y) { h.fbYou.textContent = y; last.y = y; }
+            if (h.fbCpu && last.c !== c) { h.fbCpu.textContent = c; last.c = c; }
+            const sel = g.selected;
+            if (last.sel !== sel) {
+                last.sel = sel;
+                const pr = g.playerRods || [];
+                h.fbRods.forEach((btn, i) => btn.classList.toggle('active', !!(pr[i] && pr[i].index === sel)));
+            }
         } else if (this.gameId === 'racer') {
             const g = this.game;
-            const mph = Math.round(((g.speed || 0) / Math.max(1, g.maxSpeed || 1)) * 240);
-            const set = (sel, txt) => { const el = this.root.querySelector(sel); if (el) el.textContent = txt; };
-            set('.car-spd', String(mph).padStart(3, '0'));
-            set('.car-lap', Math.min(g.laps || 3, g.lap || 1) + '/' + (g.laps || 3));
-            set('.car-pos', 'P' + (g.rank || 8));
-            set('.car-pass', String(g.overtakes || 0));
-            const sh = this.root.querySelector('.car-dmg');
-            if (sh) {
-                const hp = Math.max(0, Math.min(100, 100 - (g.damage || 0)));
-                sh.style.width = hp + '%';
-                sh.style.background = hp < 35 ? '#ff2e63' : (hp < 65 ? '#facc15' : '#39ff14');
+            const spd = String(Math.round(((g.speed || 0) / Math.max(1, g.maxSpeed || 1)) * 240)).padStart(3, '0');
+            const lap = Math.min(g.laps || 3, g.lap || 1) + '/' + (g.laps || 3);
+            const pos = 'P' + (g.rank || 8);
+            const pass = String(g.overtakes || 0);
+            if (h.rcSpd && last.spd !== spd) { h.rcSpd.textContent = spd; last.spd = spd; }
+            if (h.rcLap && last.lap !== lap) { h.rcLap.textContent = lap; last.lap = lap; }
+            if (h.rcPos && last.pos !== pos) { h.rcPos.textContent = pos; last.pos = pos; }
+            if (h.rcPass && last.pass !== pass) { h.rcPass.textContent = pass; last.pass = pass; }
+            if (h.rcDmg) {
+                const hp = Math.max(0, Math.min(100, Math.round(100 - (g.damage || 0))));
+                if (last.hp !== hp) {
+                    last.hp = hp;
+                    h.rcDmg.style.width = hp + '%';
+                    h.rcDmg.style.background = hp < 35 ? '#ff2e63' : (hp < 65 ? '#facc15' : '#39ff14');
+                }
             }
-            const ni = this.root.querySelector('.car-nitro');
-            if (ni) ni.style.width = Math.max(0, Math.min(100, Math.round((g.boost || 0) * 50))) + '%';
+            if (h.rcNitro) {
+                const np = Math.max(0, Math.min(100, Math.round((g.boost || 0) * 50)));
+                if (last.np !== np) { last.np = np; h.rcNitro.style.width = np + '%'; }
+            }
         }
     },
 
