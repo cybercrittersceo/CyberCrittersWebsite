@@ -1328,19 +1328,39 @@ class Pool3D extends Attraction {
         const strip = boxM(PT.X * 2, 0.012, PT.Z * 2, M.glow(0x39ff14, 1.4), 0, PT.SURF - 0.055, 0, table);
         strip.scale.set(0.98, 1, 0.98);
 
-        // floor so the table is not floating in a void
-        const floor = mesh(new THREE.PlaneGeometry(26, 26), M.std(0x0d1420, 0.9, 0.02), 0, 0, 0, s);
+        // dark-slate geometric lounge floor tiles so the table reads grounded
+        const pFloorTex = canvasPanel(512, 512, (ctx, w, h) => {
+            ctx.fillStyle = '#0c131f'; ctx.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 64) {
+                for (let x = 0; x < w; x += 64) {
+                    const alt = ((x + y) / 64) % 2 === 0;
+                    ctx.fillStyle = alt ? '#111b2c' : '#0d1522';
+                    ctx.fillRect(x + 1, y + 1, 62, 62);
+                }
+            }
+            ctx.strokeStyle = 'rgba(0,243,255,0.06)'; ctx.lineWidth = 2;
+            ctx.strokeRect(0, 0, w, h);
+        });
+        pFloorTex.tex.wrapS = THREE.RepeatWrapping; pFloorTex.tex.wrapT = THREE.RepeatWrapping;
+        pFloorTex.tex.repeat.set(8, 8);
+        const floor = mesh(new THREE.PlaneGeometry(26, 26),
+            new THREE.MeshStandardMaterial({ map: pFloorTex.tex, roughness: 0.72, metalness: 0.08 }), 0, 0, 0, s);
         floor.rotation.x = -Math.PI / 2;
 
-        /* ---- cue stick ---- */
+        /* ---- cue stick (maple shaft, white ferrule, chalked tip, brass joint, inlaid butt) ---- */
         const cue = new THREE.Group();
-        const shaft = cylM(0.007, 0.013, 1.42, 12, M.std(0xc99b5e, 0.5, 0.06), 0, 0, 0, cue);
-        shaft.rotation.z = Math.PI / 2;
-        shaft.position.x = -0.71;
-        const tip = cylM(0.0068, 0.0068, 0.02, 10, M.std(0x2a6fb0, 0.6, 0.05), -0.005, 0, 0, cue);
+        const shaft = cylM(0.007, 0.0125, 1.06, 14, M.std(0xdab176, 0.36, 0.05), 0, 0, 0, cue);
+        shaft.rotation.z = Math.PI / 2; shaft.position.x = -0.54;
+        const ferrule = cylM(0.0069, 0.007, 0.022, 12, M.std(0xf8fafc, 0.25, 0.05), -0.014, 0, 0, cue);
+        ferrule.rotation.z = Math.PI / 2;
+        const tip = cylM(0.0067, 0.0069, 0.014, 12, M.std(0x2563eb, 0.75, 0.02), -0.002, 0, 0, cue);
         tip.rotation.z = Math.PI / 2;
-        const wrap = cylM(0.0135, 0.0142, 0.30, 12, M.std(0x16181c, 0.75, 0.1), -1.25, 0, 0, cue);
+        const joint = cylM(0.0128, 0.0128, 0.024, 14, M.metal(0xe2b24e), -1.07, 0, 0, cue);
+        joint.rotation.z = Math.PI / 2;
+        const wrap = cylM(0.0132, 0.0144, 0.34, 14, M.std(0x16181c, 0.72, 0.12), -1.25, 0, 0, cue);
         wrap.rotation.z = Math.PI / 2;
+        const buttRing = cylM(0.0145, 0.0145, 0.016, 14, M.glow(0x00f3ff, 1.1), -1.425, 0, 0, cue);
+        buttRing.rotation.z = Math.PI / 2;
         s.add(cue);
         this.cue = cue;
 
@@ -1378,18 +1398,25 @@ class Pool3D extends Attraction {
             const isStripe = n >= 9;
             const base = isStripe ? 0xf4f1e8 : BALL_COLOUR[n];
             const col = n === 0 ? 0xf7f5ee : base;
-            sphM(PT.R, M.std(col, 0.18, 0.02), 0, 0, 0, g, 22);
+            sphM(PT.R, new THREE.MeshStandardMaterial({ color: col, roughness: 0.09, metalness: 0.08 }), 0, 0, 0, g, 24);
             if (isStripe) {
                 const band = mesh(
-                    new THREE.CylinderGeometry(PT.R * 1.004, PT.R * 1.004, PT.R * 0.98, 20, 1, true),
-                    M.std(BALL_COLOUR[n], 0.2, 0.02), 0, 0, 0, g);
+                    new THREE.CylinderGeometry(PT.R * 1.004, PT.R * 1.004, PT.R * 0.98, 22, 1, true),
+                    new THREE.MeshStandardMaterial({ color: BALL_COLOUR[n], roughness: 0.10, metalness: 0.06 }), 0, 0, 0, g);
                 band.rotation.z = 0.5;
             }
             if (n > 0) {
-                /* the number patch - small, but it is what makes a rack read
-                   as a rack rather than coloured marbles */
-                const patch = sphM(PT.R * 0.42, M.std(0xf7f5ee, 0.25, 0.02), 0, PT.R * 0.93, 0, g, 12);
-                patch.scale.y = 0.22;
+                /* crisp numbered circle badge on top of each ball */
+                const nTex = canvasPanel(64, 64, (ctx, w, h) => {
+                    ctx.fillStyle = '#f8f6f0'; ctx.beginPath(); ctx.arc(w / 2, h / 2, 30, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#111827'; ctx.font = 'bold 34px sans-serif';
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(String(n), w / 2, h / 2 + 2);
+                });
+                const badge = mesh(new THREE.CircleGeometry(PT.R * 0.44, 16),
+                    new THREE.MeshStandardMaterial({ map: nTex.tex, roughness: 0.2, metalness: 0.02 }),
+                    0, PT.R * 1.002, 0, g);
+                badge.rotation.x = -Math.PI / 2;
             }
             g.position.set(x, PT.SURF + PT.R, z);
             this.scene.add(g);
@@ -2096,19 +2123,22 @@ class Hoops3D extends Attraction {
             s.add(g);
             h.group = g;
 
-            // backboard, 0.30 behind the ring, centred 0.26 above it
+            // backboard heavy anodized frame + translucent glass + shooter square
+            boxM(1.16, 0.74, 0.032, M.metal(0x161f2d), 0, 0.26, -0.326, g);
             mesh(new THREE.PlaneGeometry(1.08, 0.66),
                 new THREE.MeshStandardMaterial({
-                    color: 0xdfe9f3, roughness: 0.15, metalness: 0.0,
-                    transparent: true, opacity: 0.42, side: THREE.DoubleSide
+                    color: 0xe6f2ff, roughness: 0.08, metalness: 0.12,
+                    transparent: true, opacity: 0.46, side: THREE.DoubleSide
                 }), 0, 0.26, -0.30, g);
-            // board outline + the square over the ring
-            const line = M.glow(i ? 0xff00a0 : 0x00f3ff, 1.5);
-            boxM(1.08, 0.02, 0.012, line, 0, 0.59, -0.305, g);
-            boxM(1.08, 0.02, 0.012, line, 0, -0.07, -0.305, g);
-            boxM(0.40, 0.015, 0.012, line, 0, 0.30, -0.302, g);
-            boxM(0.015, 0.26, 0.012, line, -0.20, 0.17, -0.302, g);
-            boxM(0.015, 0.26, 0.012, line, 0.20, 0.17, -0.302, g);
+            // board outline + illuminated shooter square + top LED shot-clock bar
+            const line = M.glow(i ? 0xff00a0 : 0x00f3ff, 1.8);
+            boxM(1.08, 0.024, 0.014, line, 0, 0.59, -0.305, g);
+            boxM(1.08, 0.024, 0.014, line, 0, -0.07, -0.305, g);
+            boxM(0.40, 0.018, 0.014, line, 0, 0.30, -0.302, g);
+            boxM(0.018, 0.26, 0.014, line, -0.20, 0.17, -0.302, g);
+            boxM(0.018, 0.26, 0.018, line, 0.20, 0.17, -0.302, g);
+            boxM(0.44, 0.036, 0.028, M.std(0x0b101b, 0.4, 0.6), 0, 0.64, -0.308, g);
+            boxM(0.36, 0.012, 0.010, M.glow(i ? 0xff2bb5 : 0x39ff14, 2.0), 0, 0.64, -0.292, g);
 
             // ring - its own material so the live ring can be lit
             const ringMat = new THREE.MeshStandardMaterial({
@@ -2142,18 +2172,24 @@ class Hoops3D extends Attraction {
                 }), 0, 0.70, -0.295, g);
         });
 
-        // ---- the ball
-        const ballTex = canvasPanel(256, 128, (ctx, w, h) => {
-            ctx.fillStyle = '#d2691e'; ctx.fillRect(0, 0, w, h);
-            ctx.strokeStyle = '#20150c'; ctx.lineWidth = 5;
+        // ---- the ball (pebbled leather orange grain + recessed dark channels)
+        const ballTex = canvasPanel(512, 256, (ctx, w, h) => {
+            const bg = ctx.createLinearGradient(0, 0, 0, h);
+            bg.addColorStop(0, '#ea7926'); bg.addColorStop(0.5, '#d25f18'); bg.addColorStop(1, '#b84c0e');
+            ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+            for (let i = 0; i < 1600; i++) {
+                ctx.fillStyle = i % 2 ? 'rgba(0,0,0,0.09)' : 'rgba(255,210,160,0.08)';
+                ctx.fillRect((i * 97) % w, (i * 53) % h, 2, 2);
+            }
+            ctx.strokeStyle = '#1f1208'; ctx.lineWidth = 8;
             ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(w * 0.25, 0); ctx.lineTo(w * 0.25, h); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(w * 0.75, 0); ctx.lineTo(w * 0.75, h); ctx.stroke();
             ctx.beginPath(); ctx.ellipse(w * 0.5, h / 2, w * 0.22, h * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
         });
         this.ball = sphM(HP.BALL, new THREE.MeshStandardMaterial({
-            map: ballTex.tex, roughness: 0.72, metalness: 0.02
-        }), HP.HAND.x, HP.HAND.y, HP.HAND.z, s, 24);
+            map: ballTex.tex, roughness: 0.62, metalness: 0.04
+        }), HP.HAND.x, HP.HAND.y, HP.HAND.z, s, 28);
 
         /* ---- the aim trail. Short, and it stops at the first basket plane it
            would cross: a full solved arc drawn to the floor is a targeting
@@ -2708,10 +2744,23 @@ class Darts3D extends Attraction {
         boxM(4.2, 0.022, 0.022, M.glow(0xff00a0, 1.2), 0, 0.58, DB.Z - 0.06, s);
         const floor = mesh(new THREE.PlaneGeometry(9, 9), M.std(0x16111c, 0.82, 0.04), 0, 0, -1, s);
         floor.rotation.x = -Math.PI / 2;
-        boxM(1.5, 0.035, 0.08, M.glow(0xfff01f, 1.3), 0, 0.018, 0.06, s);
+        // Dark rubber tournament oche mat + illuminated throw line
+        boxM(0.86, 0.008, 2.52, M.std(0x11131a, 0.92, 0.04), 0, 0.004, -1.18, s);
+        boxM(1.5, 0.035, 0.08, M.glow(0xfff01f, 1.4), 0, 0.018, 0.06, s);
+        // Hinged walnut pub dartboard cabinet framing the bristle board + twin brass sconces
+        const cabWood = M.std(0x3b2114, 0.58, 0.06);
+        boxM(0.68, 0.72, 0.055, cabWood, 0, DB.Y, DB.Z - 0.038, s);
+        for (const sx of [-1, 1]) {
+            boxM(0.038, 0.74, 0.085, cabWood, sx * 0.355, DB.Y, DB.Z - 0.022, s);
+            const sconce = sphM(0.032, M.glow(0xffdfa0, 1.9), sx * 0.48, DB.Y + 0.30, DB.Z - 0.015, s, 12);
+            sconce.scale.set(1, 1.3, 0.8);
+            cylM(0.010, 0.014, 0.075, 10, M.metal(0xc9a227), sx * 0.48, DB.Y + 0.24, DB.Z - 0.025, s);
+        }
+        boxM(0.75, 0.042, 0.092, cabWood, 0, DB.Y + 0.375, DB.Z - 0.018, s);
+        boxM(0.75, 0.042, 0.092, cabWood, 0, DB.Y - 0.375, DB.Z - 0.018, s);
         // Pro tournament overhead bristle-board light ring halo
         mesh(new THREE.TorusGeometry(DB.R_BOARD + 0.16, 0.012, 10, 56),
-            M.glow(0xfff5db, 1.5), 0, DB.Y, DB.Z + 0.14, s);
+            M.glow(0xfff5db, 1.6), 0, DB.Y, DB.Z + 0.14, s);
 
         // ---- surround and board
         const surround = cylM(DB.R_BOARD + 0.055, DB.R_BOARD + 0.055, 0.035, 48,
@@ -2805,18 +2854,24 @@ class Darts3D extends Attraction {
 
     makeDart() {
         const g = new THREE.Group();
-        const tip = cylM(0.0004, 0.0016, 0.030, 8, M.metal(0xb8c0cc), 0, 0, 0.015, g);
+        const tip = cylM(0.0004, 0.0017, 0.030, 10, M.metal(0xdbe4f0), 0, 0, 0.015, g);
         tip.rotation.x = Math.PI / 2;
-        const barrel = cylM(0.0038, 0.0034, 0.048, 10, M.std(0x2b2f36, 0.35, 0.7), 0, 0, 0.054, g);
+        const barrel = cylM(0.0040, 0.0036, 0.048, 12, M.metal(0x3a4250), 0, 0, 0.054, g);
         barrel.rotation.x = Math.PI / 2;
-        const shaft = cylM(0.0017, 0.0017, 0.034, 8, M.std(0x11141a, 0.5, 0.2), 0, 0, 0.095, g);
+        // Knurled tungsten grip bands + glowing accent collar
+        for (const bz of [0.040, 0.050, 0.060, 0.070]) {
+            const band = mesh(new THREE.TorusGeometry(0.0039, 0.0007, 6, 12),
+                bz === 0.050 ? M.glow(0x00f3ff, 1.8) : M.metal(0xc9a227), 0, 0, bz, g);
+            band.rotation.x = 0;
+        }
+        const shaft = cylM(0.0018, 0.0018, 0.034, 8, M.std(0x11141a, 0.45, 0.35), 0, 0, 0.095, g);
         shaft.rotation.x = Math.PI / 2;
         for (let i = 0; i < 4; i++) {
-            const fl = mesh(new THREE.PlaneGeometry(0.022, 0.026),
+            const fl = mesh(new THREE.PlaneGeometry(0.023, 0.028),
                 new THREE.MeshStandardMaterial({
-                    color: i % 2 ? 0x39ff14 : 0x00f3ff, roughness: 0.6,
-                    side: THREE.DoubleSide
-                }), 0, 0, 0.122, g);
+                    color: i % 2 ? 0x39ff14 : 0x00f3ff, emissive: i % 2 ? 0x15803d : 0x0369a1,
+                    emissiveIntensity: 0.35, roughness: 0.42, side: THREE.DoubleSide
+                }), 0, 0, 0.123, g);
             fl.rotation.z = i * Math.PI / 4;
         }
         return g;
@@ -3350,6 +3405,8 @@ class Pinball3D extends Attraction {
         this._dmdPaintT = 0;
         this._camInit = false;
         this._camLook = new THREE.Vector3(0, 0.14, -0.22);
+        this.camera.fov = 44;
+        this.camera.updateProjectionMatrix();
         this.buildScene();
         this.spawnBallInLane(false);
     }
@@ -3359,20 +3416,27 @@ class Pinball3D extends Attraction {
         this.scene.fog = new THREE.Fog(0x05030d, 6.5, 17);
         lightRig(this.scene, { amb: 0.72, key: 1.38, kx: 1.1, ky: 4.6, kz: 2.7, rim: 2.3, rimD: 13 });
 
-        const playSpot = new THREE.PointLight(0x9be9ff, 1.45, 5.5);
-        playSpot.position.set(0, 1.42, 0.15);
+        const playSpot = new THREE.PointLight(0xb5f0ff, 1.85, 6.2);
+        playSpot.position.set(0, 1.50, 0.22);
         this.scene.add(playSpot);
-        const ringLight = new THREE.PointLight(0xffbe2e, 1.8, 2.2);
+        const flipSpot = new THREE.PointLight(0xffb8e8, 0.95, 3.6);
+        flipSpot.position.set(0, 0.78, 1.12);
+        this.scene.add(flipSpot);
+        const ringLight = new THREE.PointLight(0xffbe2e, 2.2, 2.6);
         ringLight.position.set(-0.08, 0.48, -0.44);
         this.scene.add(ringLight);
         this.ringLight = ringLight;
 
-        // Lounge backdrop + neon strips
-        const floor = mesh(new THREE.PlaneGeometry(16, 16), M.std(0x0a0716, 0.92, 0.1), 0, -0.96, -0.5, this.scene);
+        // Lounge backdrop + neon strips + cabinet underglow bounce
+        const floor = mesh(new THREE.PlaneGeometry(16, 16), M.std(0x0a0716, 0.88, 0.14), 0, -0.96, -0.5, this.scene);
         floor.rotation.x = -Math.PI / 2;
+        const underGlow = mesh(new THREE.PlaneGeometry(1.75, 2.75),
+            new THREE.MeshBasicMaterial({ color: 0xff00a0, transparent: true, opacity: 0.12, depthWrite: false }),
+            0, -0.955, 0.05, this.scene);
+        underGlow.rotation.x = -Math.PI / 2;
         mesh(new THREE.PlaneGeometry(16, 9), M.std(0x0e0722, 0.86, 0.06), 0, 2.5, -2.65, this.scene);
-        boxM(6.8, 0.025, 0.025, M.glow(0xff00a0, 1.7), 0, 2.02, -2.60, this.scene);
-        boxM(6.8, 0.025, 0.025, M.glow(0x00f3ff, 1.7), 0, 0.08, -2.60, this.scene);
+        boxM(6.8, 0.028, 0.028, M.glow(0xff00a0, 1.9), 0, 2.02, -2.60, this.scene);
+        boxM(6.8, 0.028, 0.028, M.glow(0x00f3ff, 1.9), 0, 0.08, -2.60, this.scene);
 
         // Sloped cabinet root group
         const cab = new THREE.Group();
@@ -3537,7 +3601,7 @@ class Pinball3D extends Attraction {
         });
         const pfMesh = mesh(
             new THREE.PlaneGeometry(PB.W, PB.L),
-            new THREE.MeshStandardMaterial({ map: pf.tex, emissiveMap: pf.tex, emissive: 0xffffff, emissiveIntensity: 0.44, roughness: 0.22, metalness: 0.16 }),
+            new THREE.MeshStandardMaterial({ map: pf.tex, emissiveMap: pf.tex, emissive: 0xffffff, emissiveIntensity: 0.56, roughness: 0.14, metalness: 0.22 }),
             0, 0, 0, cab
         );
         pfMesh.rotation.x = -Math.PI / 2;
@@ -5131,37 +5195,37 @@ class Pinball3D extends Attraction {
     }
 
     adjustZoom(delta) {
-        this.camZoom = clamp(this.camZoom + delta, 0.56, 1.38);
+        this.camZoom = clamp(this.camZoom + delta, 0.48, 1.48);
     }
 
     updateCamera(dt) {
         let want, look;
         if (this.viewMode === 0) {
-            // 1. PRO PLAY: Classic Pro Pinball framing — flippers at bottom, full table + live DMD + backglass at top!
-            want = new THREE.Vector3(0.0, 1.72, 2.52);
-            look = new THREE.Vector3(0.0, 0.08, -0.14);
+            // 1. PRO PLAY: Balanced Pro Pinball framing — flippers crisp at bottom, entire playfield + live DMD + backglass framed cleanly!
+            want = new THREE.Vector3(0.0, 1.92, 2.48);
+            look = new THREE.Vector3(0.0, 0.14, -0.18);
         } else if (this.viewMode === 1) {
-            // 2. LOW ARCADE: Standing right at the lockdown bar peering straight across the ramps into the live DMD!
-            want = new THREE.Vector3(0.0, 1.04, 2.38);
-            look = new THREE.Vector3(0.0, 0.22, -0.58);
+            // 2. LOW ARCADE: Standing right at the lockdown bar peering across the ramps & lit bumpers into the DMD!
+            want = new THREE.Vector3(0.0, 1.12, 2.28);
+            look = new THREE.Vector3(0.0, 0.28, -0.56);
         } else if (this.viewMode === 2) {
-            // 3. TOURNAMENT: Steep, crystal-clear overhead playfield view for surgical flipper accuracy!
-            want = new THREE.Vector3(0.0, 2.38, 1.24);
-            look = new THREE.Vector3(0.0, -0.02, 0.04);
+            // 3. TOURNAMENT: Steep, crystal-clear overhead playfield view for surgical flipper shots!
+            want = new THREE.Vector3(0.0, 2.52, 0.98);
+            look = new THREE.Vector3(0.0, -0.02, 0.02);
         } else if (this.viewMode === 3) {
-            // 4. ACTION CAM: Smooth dynamic Pro Pinball ball-tracking camera gliding between flippers & upper ramps!
+            // 4. ACTION CAM: Smooth dynamic ball-tracking camera gliding between flippers & upper ramps!
             const b = this.balls[0];
             const bz = b ? clamp(b.z, -0.85, 0.85) : 0.10;
-            const bx = b ? clamp(b.x * 0.26, -0.22, 0.22) : 0;
-            want = new THREE.Vector3(bx, 1.48 + (0.36 - bz * 0.20), 1.82 + bz * 0.50);
-            look = new THREE.Vector3(bx * 0.35, 0.10, bz * 0.44 - 0.16);
+            const bx = b ? clamp(b.x * 0.24, -0.20, 0.20) : 0;
+            want = new THREE.Vector3(bx, 1.56 + (0.34 - bz * 0.20), 1.88 + bz * 0.46);
+            look = new THREE.Vector3(bx * 0.35, 0.12, bz * 0.42 - 0.16);
         } else if (this.viewMode === 4) {
-            // 5. TOYS HERO: Dramatic 3/4 angled showcase of the Cyber-Ring, Hydra Boss, Blade Lock Ramp, Iggy Toy & DMD!
-            want = new THREE.Vector3(-0.68, 1.06, 1.02);
-            look = new THREE.Vector3(0.00, 0.22, -0.54);
+            // 5. TOYS HERO: Dramatic 3/4 showcase of the Cyber-Ring, Hydra Boss, Blade Lock Ramp, Iggy Toy & Backglass!
+            want = new THREE.Vector3(-0.76, 1.14, 1.10);
+            look = new THREE.Vector3(0.02, 0.24, -0.50);
         } else {
             // 6. DMD & GLASS: Crisp straight-on zoom right onto the animated DMD screen, twin speakers & Backglass!
-            want = new THREE.Vector3(0.0, 0.90, 0.56);
+            want = new THREE.Vector3(0.0, 0.96, 0.62);
             look = new THREE.Vector3(0.0, 0.72, -1.06);
         }
         // Apply continuous Pro-Pinball zoom multiplier smoothly along the camera look vector
@@ -5172,8 +5236,8 @@ class Pinball3D extends Attraction {
             this._camLook.copy(look);
             this._camInit = true;
         } else {
-            this.camera.position.lerp(zoomed, clamp(dt * 5.2, 0, 1));
-            this._camLook.lerp(look, clamp(dt * 5.6, 0, 1));
+            this.camera.position.lerp(zoomed, clamp(dt * 6.5, 0, 1));
+            this._camLook.lerp(look, clamp(dt * 7.0, 0, 1));
         }
         this.camera.lookAt(this._camLook);
     }

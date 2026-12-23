@@ -3188,15 +3188,50 @@ function buildCeilingTrain() {
     trackPath.add(new THREE.LineCurve3(V(x0, z1 - CR), V(x0, z0 + CR)));
     trackPath.add(new THREE.QuadraticBezierCurve3(V(x0, z0 + CR), V(x0, z0), V(x0 + CR, z0)));
 
+    // Procedural riveted steel, painted panel, and weathered oak deck textures
+    const makeTrainPlateTex = (base, seam, rivet, vertical = false) => {
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+        const c = cv.getContext('2d');
+        c.fillStyle = base; c.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 1200; i++) {
+            const x = (i * 73) % 256, y = (i * 151) % 256;
+            c.fillStyle = i % 2 ? 'rgba(255,255,255,0.028)' : 'rgba(0,0,0,0.05)';
+            c.fillRect(x, y, 2, 2);
+        }
+        c.strokeStyle = seam; c.lineWidth = 3;
+        for (let p = 0; p <= 256; p += 64) {
+            c.beginPath();
+            if (vertical) { c.moveTo(p, 0); c.lineTo(p, 256); }
+            else { c.moveTo(0, p); c.lineTo(256, p); }
+            c.stroke();
+        }
+        c.fillStyle = rivet;
+        for (let p = 64; p < 256; p += 64) {
+            for (let r = 10; r < 256; r += 20) {
+                const rx = vertical ? p - 6 : r, ry = vertical ? r : p - 6;
+                c.beginPath(); c.arc(rx, ry, 2.2, 0, Math.PI * 2); c.fill();
+            }
+        }
+        const tx = new THREE.CanvasTexture(cv);
+        tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.RepeatWrapping;
+        tx.colorSpace = THREE.SRGBColorSpace;
+        return tx;
+    };
+    const boilerTex = makeTrainPlateTex('#161b26', 'rgba(0,0,0,0.55)', 'rgba(200,215,240,0.34)', false);
+    const navyPlateTex = makeTrainPlateTex('#131d38', 'rgba(4,8,20,0.52)', 'rgba(180,205,255,0.28)', true);
+    const crimsonPanelTex = makeTrainPlateTex('#a81620', 'rgba(45,0,4,0.48)', 'rgba(255,215,175,0.30)', true);
+    const woodDeckTex = makeTrainPlateTex('#4a2f1d', 'rgba(20,10,4,0.65)', 'rgba(255,220,180,0.12)', false);
+
     const railMat = mat.metal(0xd8e2f0, 0.18);
     const steelMat = mat.metal(0x262c3a, 0.34);
-    const darkIron = mat.metal(0x141822, 0.38);
+    const darkIron = new THREE.MeshStandardMaterial({ color: 0xffffff, map: boilerTex, metalness: 0.68, roughness: 0.34 });
     const bedMat = pbr('dark_wood', { repeat: [1, 1], rough: 0.72 });
     const brassMat = mat.metal(0xe2b24e, 0.22);
     const copperMat = mat.metal(0xc87544, 0.28);
     const couplerMat = mat.metal(0x3a4150, 0.42);
-    const crimsonMat = mat.plastic(0xa81620, 0.34);
-    const navyMat = mat.plastic(0x131d38, 0.32);
+    const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: crimsonPanelTex, metalness: 0.26, roughness: 0.36 });
+    const navyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: navyPlateTex, metalness: 0.30, roughness: 0.32 });
+    const deckWoodMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: woodDeckTex, metalness: 0.06, roughness: 0.80 });
 
     // --- instanced roadbed + oak sleepers/ties + steel tie plates
     const N = 160;
@@ -3533,10 +3568,16 @@ function buildCeilingTrain() {
     g.add(coach);
 
     // =========================================================================
-    // 4. CYBER-FREIGHT FLATCAR (Cryo-Server Vault + Fiber-Optic Cable Reel)
+    // 4. CYBER-FREIGHT FLATCAR (Wood deck, stake pockets, Cryo-Server Vault + Fiber-Optic Reel)
     // =========================================================================
     const flat = new THREE.Group();
     box(0.232, 0.044, 0.58, steelMat, 0, 0.072, 0, flat).castShadow = false;
+    box(0.226, 0.008, 0.56, deckWoodMat, 0, 0.097, 0, flat).castShadow = false;
+    for (const s of [-1, 1]) {
+        [-0.22, -0.07, 0.08, 0.23].forEach(pz => {
+            box(0.012, 0.022, 0.020, darkIron, s * 0.118, 0.076, pz, flat).castShadow = false;
+        });
+    }
     box(0.240, 0.016, 0.034, mat.emissive(0xfacc15, 1.3), 0, 0.074, 0.275, flat).castShadow = false;
     box(0.240, 0.016, 0.034, mat.emissive(0xfacc15, 1.3), 0, 0.074, -0.275, flat).castShadow = false;
     // Cryo-Server Vault cargo container with blinking status strip & ratchet straps
@@ -3559,31 +3600,77 @@ function buildCeilingTrain() {
     g.add(flat);
 
     // =========================================================================
-    // 5. CYBERCRITTERS EXPRESS BOXCAR (640x240 graphic + roofwalk + ladders)
+    // 5. CYBERCRITTERS EXPRESS BOXCAR (1024x384 high-res livery + real paw logo + roofwalk + ladders)
     // =========================================================================
     const boxcar = new THREE.Group();
-    const bcCv = document.createElement('canvas'); bcCv.width = 640; bcCv.height = 240;
+    const bcCv = document.createElement('canvas'); bcCv.width = 1024; bcCv.height = 384;
     const bx = bcCv.getContext('2d');
-    const bcBg = bx.createLinearGradient(0, 0, 0, 240);
-    bcBg.addColorStop(0, '#12082a'); bcBg.addColorStop(0.5, '#1d1040'); bcBg.addColorStop(1, '#100724');
-    bx.fillStyle = bcBg; bx.fillRect(0, 0, 640, 240);
-    bx.fillStyle = 'rgba(255,255,255,0.045)';
-    for (let rx = 20; rx < 620; rx += 32) bx.fillRect(rx, 14, 6, 212);
-    bx.strokeStyle = '#00f3ff'; bx.lineWidth = 6; bx.strokeRect(10, 10, 620, 220);
-    bx.strokeStyle = '#ff00a0'; bx.lineWidth = 2; bx.strokeRect(19, 19, 602, 202);
-    bx.fillStyle = 'rgba(0,0,0,0.28)'; bx.fillRect(245, 22, 150, 196);
-    bx.strokeStyle = '#334155'; bx.lineWidth = 4; bx.strokeRect(245, 22, 150, 196);
-    bx.fillStyle = '#94a3b8'; bx.fillRect(382, 118, 6, 52);
-    bx.fillStyle = '#00f3ff';
-    bx.beginPath(); bx.arc(105, 134, 24, 0, Math.PI * 2); bx.fill();
-    [[80, 96], [96, 84], [116, 84], [132, 96]].forEach(([px, py]) => {
-        bx.beginPath(); bx.arc(px, py, 9, 0, Math.PI * 2); bx.fill();
-    });
-    bx.textAlign = 'center';
-    bx.fillStyle = '#39ff14'; bx.font = 'bold 54px monospace'; bx.fillText('CYBERCRITTERS', 356, 102);
-    bx.fillStyle = '#00f3ff'; bx.font = 'bold 28px monospace'; bx.fillText('SECURE PACKETS', 356, 148);
-    bx.fillStyle = '#fde047'; bx.font = 'bold 18px monospace'; bx.fillText('UNIT CC-2099  •  EXPRESS LINE 01', 356, 192);
+    const drawBoxcarSide = (pawImg) => {
+        const bcBg = bx.createLinearGradient(0, 0, 0, 384);
+        bcBg.addColorStop(0, '#0f0726'); bcBg.addColorStop(0.5, '#1d1042'); bcBg.addColorStop(1, '#0c061d');
+        bx.fillStyle = bcBg; bx.fillRect(0, 0, 1024, 384);
+
+        // Corrugated steel side ribs + subtle riveted perimeter seam
+        for (let rx = 28; rx < 996; rx += 38) {
+            bx.fillStyle = 'rgba(255,255,255,0.042)'; bx.fillRect(rx, 20, 7, 344);
+            bx.fillStyle = 'rgba(0,0,0,0.22)'; bx.fillRect(rx + 7, 20, 3, 344);
+        }
+        bx.fillStyle = 'rgba(180,225,255,0.26)';
+        for (let rv = 26; rv < 1000; rv += 24) {
+            bx.beginPath(); bx.arc(rv, 32, 2.2, 0, Math.PI * 2); bx.fill();
+            bx.beginPath(); bx.arc(rv, 352, 2.2, 0, Math.PI * 2); bx.fill();
+        }
+        // Double neon perimeter frame + corner safety reflectors
+        bx.strokeStyle = '#00f3ff'; bx.lineWidth = 8; bx.strokeRect(14, 14, 996, 356);
+        bx.strokeStyle = '#ff00a0'; bx.lineWidth = 3; bx.strokeRect(26, 26, 972, 332);
+        [[30, 30], [964, 30], [30, 342], [964, 342]].forEach(([rx, ry]) => {
+            bx.fillStyle = '#fde047'; bx.fillRect(rx, ry, 30, 12);
+        });
+
+        // Sliding steel cargo door on the RIGHT edge (clear of text!)
+        bx.fillStyle = 'rgba(0,0,0,0.26)'; bx.fillRect(904, 34, 86, 316);
+        bx.strokeStyle = '#475569'; bx.lineWidth = 4; bx.strokeRect(904, 34, 86, 316);
+        bx.fillStyle = '#cbd5e1'; bx.fillRect(944, 162, 10, 78);
+        bx.fillStyle = '#64748b'; bx.fillRect(940, 168, 4, 66);
+
+        // Glowing hexagonal crest on the left housing the real CyberCritters paw logo
+        const cx = 178, cy = 192, cr = 112;
+        const glow = bx.createRadialGradient(cx, cy, 24, cx, cy, cr + 26);
+        glow.addColorStop(0, 'rgba(0,243,255,0.34)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+        bx.fillStyle = glow; bx.beginPath(); bx.arc(cx, cy, cr + 26, 0, Math.PI * 2); bx.fill();
+        bx.save();
+        bx.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const a = Math.PI / 3 * i - Math.PI / 6;
+            const px = cx + Math.cos(a) * cr, py = cy + Math.sin(a) * cr;
+            if (i === 0) bx.moveTo(px, py); else bx.lineTo(px, py);
+        }
+        bx.closePath();
+        bx.fillStyle = 'rgba(9,6,26,0.92)'; bx.fill();
+        bx.strokeStyle = '#00f3ff'; bx.lineWidth = 5; bx.stroke();
+        bx.restore();
+
+        if (pawImg) {
+            bx.drawImage(pawImg, cx - 86, cy - 86, 172, 172);
+        } else {
+            bx.fillStyle = '#00f3ff';
+            bx.beginPath(); bx.arc(cx, cy + 20, 34, 0, Math.PI * 2); bx.fill();
+            [[cx - 38, cy - 32], [cx - 14, cy - 52], [cx + 14, cy - 52], [cx + 38, cy - 32]].forEach(([px, py]) => {
+                bx.beginPath(); bx.arc(px, py, 14, 0, Math.PI * 2); bx.fill();
+            });
+        }
+
+        // Crisp unobstructed express typography centered at x = 612
+        bx.textAlign = 'center';
+        bx.fillStyle = '#39ff14'; bx.font = 'bold 74px monospace'; bx.fillText('CYBERCRITTERS', 602, 162);
+        bx.fillStyle = '#00f3ff'; bx.font = 'bold 38px monospace'; bx.fillText('SECURE PACKETS', 602, 228);
+        bx.fillStyle = '#fde047'; bx.font = 'bold 26px monospace'; bx.fillText('UNIT CC-2099  •  EXPRESS LINE 01', 602, 286);
+    };
+    drawBoxcarSide(null);
     const boxTex = new THREE.CanvasTexture(bcCv); boxTex.colorSpace = THREE.SRGBColorSpace;
+    const pawLogoImg = new Image();
+    pawLogoImg.onload = () => { drawBoxcarSide(pawLogoImg); boxTex.needsUpdate = true; };
+    pawLogoImg.src = 'images/cyber-paw-logo.png';
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.228, 0.228, 0.60), [
         new THREE.MeshBasicMaterial({ map: boxTex }), new THREE.MeshBasicMaterial({ map: boxTex }),
         mat.plastic(0x1c1c26, 0.45), mat.plastic(0x1c1c26, 0.45),

@@ -851,16 +851,27 @@ class CyberRacer extends Game {
         const camY = CAM_H + base.p1.world.y;
         const camZ = this.pos;
 
-        /* sky + distant skyline, parallaxed by the current curve */
-        const g = ctx.createLinearGradient(0, 0, 0, this.horizon + 10);
-        g.addColorStop(0, '#1a1040'); g.addColorStop(0.55, '#53275e'); g.addColorStop(1, '#ff7a5c');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, this.horizon + 10);
-        const sunY = this.horizon - 44;
-        ctx.fillStyle = '#ffd36b';
-        ctx.beginPath(); ctx.arc(W / 2 - this.skyShift(), sunY, 30, 0, Math.PI * 2); ctx.fill();
-        for (let i = 0; i < 6; i++) px(ctx, W / 2 - this.skyShift() - 32, sunY - 18 + i * 9, 64, 3, '#53275e');
+        /* sky + synthwave sunset corona, dusk stars & distant skyline */
+        const g = ctx.createLinearGradient(0, 0, 0, this.horizon + 12);
+        g.addColorStop(0, '#0c0726'); g.addColorStop(0.45, '#3b1554'); g.addColorStop(0.82, '#9b2c68'); g.addColorStop(1, '#ff8552');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, this.horizon + 12);
+        // Subtle twilight starfield
+        for (let si = 0; si < 26; si++) {
+            const sx = ((si * 83 + 17) % W), sy = (si * 29) % Math.max(10, Math.floor(this.horizon * 0.68));
+            ctx.fillStyle = si % 3 === 0 ? 'rgba(125,249,255,0.65)' : 'rgba(255,255,255,0.55)';
+            ctx.fillRect(sx, sy, si % 5 === 0 ? 2 : 1, si % 5 === 0 ? 2 : 1);
+        }
+        const sunX = W / 2 - this.skyShift(), sunY = this.horizon - 42;
+        const corona = ctx.createRadialGradient(sunX, sunY, 16, sunX, sunY, 68);
+        corona.addColorStop(0, 'rgba(255,230,120,0.65)'); corona.addColorStop(0.5, 'rgba(255,95,162,0.28)'); corona.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = corona; ctx.beginPath(); ctx.arc(sunX, sunY, 68, 0, Math.PI * 2); ctx.fill();
+        const sg = ctx.createLinearGradient(0, sunY - 30, 0, sunY + 30);
+        sg.addColorStop(0, '#fff3a1'); sg.addColorStop(0.6, '#ffb347'); sg.addColorStop(1, '#ff3d81');
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.arc(sunX, sunY, 30, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 6; i++) px(ctx, sunX - 32, sunY - 14 + i * 8, 64, 2 + (i >> 1), '#53275e');
         this.skyline(ctx);
-        px(ctx, 0, this.horizon, W, H - this.horizon, '#14301f');   // ground
+        px(ctx, 0, this.horizon, W, H - this.horizon, '#10261b');   // ground
 
         /* road: far to near so nearer segments overdraw */
         let x = 0, dx = 0, maxY = H;
@@ -932,6 +943,19 @@ class CyberRacer extends Game {
         }
 
         this.drawPlayer(ctx);
+        // Dynamic synthwave speed lines at high velocity or turbo
+        const speedPct = this.speed / this.maxSpeed;
+        if (speedPct > 0.78 || this.boost > 0) {
+            ctx.strokeStyle = this.boost > 0 ? 'rgba(180,255,90,0.45)' : 'rgba(125,249,255,0.28)';
+            ctx.lineWidth = this.boost > 0 ? 2 : 1;
+            for (let i = 0; i < 10; i++) {
+                const side = i % 2 ? 1 : -1;
+                const phase = ((this.t * 4.5 + i * 0.37) % 1);
+                const x1 = W / 2 + side * (55 + phase * 140);
+                const y1 = this.horizon + 14 + phase * (H - this.horizon - 18);
+                ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + side * 26, y1 + 14); ctx.stroke();
+            }
+        }
         this.fx.draw(ctx);
         if (this.flash > 0) { ctx.fillStyle = 'rgba(255,160,80,' + (this.flash * 0.45) + ')'; ctx.fillRect(0, 0, W, H); }
         this.hud(ctx);
@@ -944,12 +968,24 @@ class CyberRacer extends Game {
     skyShift() { const s = this.segAt(this.pos); return (s.curve || 0) * 26 + this.playerX * 18; }
     skyline(ctx) {
         const sh = this.skyShift();
-        for (let i = 0; i < 22; i++) {
-            const bx = ((i * 53 + 11) % (W + 80)) - 40 - sh * 0.5;
-            const bh = 14 + ((i * 37) % 30);
-            px(ctx, bx, this.horizon - bh, 22, bh, '#2a1838');
-            for (let wdy = 4; wdy < bh - 3; wdy += 7)
-                px(ctx, bx + 4, this.horizon - bh + wdy, 4, 3, i % 3 ? '#ffd36b' : '#7df9ff');
+        // Distant misty mountain ridge behind the city
+        ctx.fillStyle = '#2d1444';
+        ctx.beginPath(); ctx.moveTo(0, this.horizon);
+        for (let x = 0; x <= W + 24; x += 28) {
+            const mh = 18 + Math.sin((x + sh * 0.25) * 0.025) * 14 + Math.cos((x + sh * 0.25) * 0.06) * 8;
+            ctx.lineTo(x, this.horizon - mh);
+        }
+        ctx.lineTo(W, this.horizon); ctx.closePath(); ctx.fill();
+        // Nearer cyber skyline with glowing rooftops & lit window grids
+        for (let i = 0; i < 24; i++) {
+            const bx = ((i * 51 + 11) % (W + 84)) - 42 - sh * 0.52;
+            const bh = 16 + ((i * 37) % 34);
+            px(ctx, bx, this.horizon - bh, 22, bh, '#1c102d');
+            if (i % 4 === 0) px(ctx, bx, this.horizon - bh, 22, 2, i % 8 ? '#00f3ff' : '#ff2bb5');
+            for (let wdy = 5; wdy < bh - 4; wdy += 6) {
+                if (((i + wdy) % 3) !== 0) px(ctx, bx + 4, this.horizon - bh + wdy, 4, 2, i % 3 ? '#ffd36b' : '#7df9ff');
+                if (((i * 2 + wdy) % 4) !== 0) px(ctx, bx + 13, this.horizon - bh + wdy, 4, 2, i % 2 ? '#7df9ff' : '#ff5fa2');
+            }
         }
     }
     drawScenery(ctx, sp, p) {
@@ -977,25 +1013,42 @@ class CyberRacer extends Game {
         px(ctx, sx - s / 2, p.y - s - bob, s, s * 0.55, '#b4ff5a');
         px(ctx, sx - s / 6, p.y - s * 0.92 - bob, s / 3, s * 0.35, '#0d2a10');
     }
-    /* original low-poly-style car: shaded body, cabin, lights, shadow */
+    /* enhanced arcade racer car: underglow, spoiler, glossy windshield & light bloom */
     carShape(ctx, sx, sy, w, h, hue, rear, bright) {
-        const body = 'hsl(' + hue + ',72%,' + (bright ? 58 : 46) + '%)';
-        const dark = 'hsl(' + hue + ',70%,' + (bright ? 38 : 28) + '%)';
-        const light = 'hsl(' + hue + ',66%,' + (bright ? 72 : 60) + '%)';
-        ctx.globalAlpha = 0.33;
-        px(ctx, sx - w * 0.52, sy - h * 0.10, w * 1.04, h * 0.20, '#000');
+        const body = 'hsl(' + hue + ',76%,' + (bright ? 56 : 45) + '%)';
+        const dark = 'hsl(' + hue + ',72%,' + (bright ? 34 : 25) + '%)';
+        const light = 'hsl(' + hue + ',70%,' + (bright ? 74 : 62) + '%)';
+        // Ground shadow + subtle neon underbody reflection
+        ctx.globalAlpha = 0.40;
+        px(ctx, sx - w * 0.54, sy - h * 0.10, w * 1.08, h * 0.22, '#000');
+        ctx.globalAlpha = bright ? 0.45 : 0.20;
+        px(ctx, sx - w * 0.46, sy - h * 0.04, w * 0.92, h * 0.10, bright ? '#00f3ff' : 'hsl(' + hue + ',90%,60%)');
         ctx.globalAlpha = 1;
-        px(ctx, sx - w * 0.50, sy - h * 0.70, w, h * 0.52, body);          // lower body
-        px(ctx, sx - w * 0.50, sy - h * 0.70, w, h * 0.10, light);         // top highlight
-        px(ctx, sx - w * 0.50, sy - h * 0.24, w, h * 0.10, dark);          // sill shadow
-        px(ctx, sx - w * 0.33, sy - h * 1.02, w * 0.66, h * 0.34, dark);   // cabin
-        px(ctx, sx - w * 0.27, sy - h * 0.96, w * 0.54, h * 0.22,
-           rear ? '#101826' : '#9fe3ff');                                   // glass
-        px(ctx, sx - w * 0.56, sy - h * 0.56, w * 0.08, h * 0.26, dark);   // wheels
-        px(ctx, sx + w * 0.48, sy - h * 0.56, w * 0.08, h * 0.26, dark);
+        // Wide rear tyres + rims
+        px(ctx, sx - w * 0.57, sy - h * 0.52, w * 0.11, h * 0.34, '#11161f');
+        px(ctx, sx + w * 0.46, sy - h * 0.52, w * 0.11, h * 0.34, '#11161f');
+        // Sculpted lower chassis + top bevel + diffuser sill
+        px(ctx, sx - w * 0.50, sy - h * 0.70, w, h * 0.52, body);
+        px(ctx, sx - w * 0.48, sy - h * 0.70, w * 0.96, h * 0.11, light);
+        px(ctx, sx - w * 0.50, sy - h * 0.24, w, h * 0.12, dark);
+        // Cabin & tinted windshield with diagonal gloss streak
+        px(ctx, sx - w * 0.34, sy - h * 1.02, w * 0.68, h * 0.34, dark);
+        px(ctx, sx - w * 0.27, sy - h * 0.96, w * 0.54, h * 0.22, rear ? '#0b1424' : '#9fe3ff');
+        px(ctx, sx - w * 0.20, sy - h * 0.95, w * 0.12, h * 0.18, 'rgba(255,255,255,0.22)');
+        // Rear aero spoiler wing
         if (rear) {
-            px(ctx, sx - w * 0.44, sy - h * 0.56, w * 0.18, h * 0.12, '#ff3b30');
-            px(ctx, sx + w * 0.26, sy - h * 0.56, w * 0.18, h * 0.12, '#ff3b30');
+            px(ctx, sx - w * 0.48, sy - h * 0.80, w * 0.96, h * 0.08, dark);
+            px(ctx, sx - w * 0.48, sy - h * 0.82, w * 0.96, h * 0.03, bright ? '#00f3ff' : light);
+        }
+        // Taillights / headlights with soft bloom
+        if (rear) {
+            px(ctx, sx - w * 0.46, sy - h * 0.58, w * 0.22, h * 0.16, 'rgba(255,40,80,0.40)');
+            px(ctx, sx + w * 0.24, sy - h * 0.58, w * 0.22, h * 0.16, 'rgba(255,40,80,0.40)');
+            px(ctx, sx - w * 0.44, sy - h * 0.56, w * 0.18, h * 0.11, '#ff3b30');
+            px(ctx, sx + w * 0.26, sy - h * 0.56, w * 0.18, h * 0.11, '#ff3b30');
+            // Twin exhaust pipes
+            px(ctx, sx - w * 0.20, sy - h * 0.21, w * 0.10, h * 0.08, '#94a3b8');
+            px(ctx, sx + w * 0.10, sy - h * 0.21, w * 0.10, h * 0.08, '#94a3b8');
         } else {
             px(ctx, sx - w * 0.44, sy - h * 0.60, w * 0.18, h * 0.12, '#fff6c9');
             px(ctx, sx + w * 0.26, sy - h * 0.60, w * 0.18, h * 0.12, '#fff6c9');
