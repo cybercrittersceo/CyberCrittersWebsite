@@ -670,8 +670,13 @@ const mat = {
                   () => new THREE.MeshStandardMaterial({
                       color: c, roughness: 0.08, metalness: 0.18,
                       transparent: true, opacity: 0.34, depthWrite: false })),
-    emissive: (c, i = 2.2) => new THREE.MeshStandardMaterial({
-                  color: 0x05040a, emissive: c, emissiveIntensity: i, roughness: 0.5 }),
+    emissive: (c, i = 2.2) => {
+                  const m = new THREE.MeshStandardMaterial({
+                      color: 0x05040a, emissive: c, emissiveIntensity: i, roughness: 0.5
+                  });
+                  m.userData._isEmissive = true;
+                  return m;
+              },
     screen:   (c, i = 1.35) => new THREE.MeshStandardMaterial({
                   color: 0x04060c, emissive: c, emissiveIntensity: i, roughness: 0.22, metalness: 0.0 }),
     fabric:   (c) => _cachedMat('f_' + _hexKey(c),
@@ -1412,6 +1417,7 @@ function buildBattlestation() {
 
     // --- PSU TIER LED TRIM INDICATOR ON SHROUD ---
     const psuLedMat = mat.emissive(0xe2e8f0, 1.35);
+    psuLedMat.userData.dynEm = true;
     const psuLedStrip = box(0.012, 0.014, 0.24, psuLedMat, 0.172, 0.22, -0.26, pc);
     psuLedStrip.castShadow = false;
 
@@ -1705,6 +1711,7 @@ function buildBattlestation() {
         return cloned;
     });
     const nvmeAccentMat = nvme2Stripe.material;
+    if (nvmeAccentMat && nvmeAccentMat.userData) nvmeAccentMat.userData.dynEm = true;
 
     // Live customizable PC hardware & RGB theme state (updated by #pcSpecsModal)
     let pcRgbTheme = 'rainbow';
@@ -1712,6 +1719,8 @@ function buildBattlestation() {
     let lastLcdTemp = 42;
     let lcdTick = -1;
     const pcAccentMats = [aioRingMat, gpuLedMat, airRgbMat, coolantMat];
+    pcAccentMats.forEach(m => { if (m && m.userData) m.userData.dynEm = true; });
+    ramMats.forEach(m => { if (m && m.userData) m.userData.dynEm = true; });
 
     window.applyPcConfig3D = function (cfg) {
         if (!cfg || typeof cfg !== 'object') return;
@@ -1990,9 +1999,9 @@ function buildBattlestation() {
     const nxBaseWood = mat.plastic(0x281810, 0.48);
     const nxBrass    = mat.metal(0xd4a442, 0.25);
     const nxBackMat  = mat.plastic(0x110c09, 0.80);
-    const nxGlass    = new THREE.MeshPhysicalMaterial({
+    const nxGlass    = new THREE.MeshStandardMaterial({
         color: 0xe6f6ff, transparent: true, opacity: 0.16,
-        roughness: 0.06, metalness: 0.05, clearcoat: 1.0, depthWrite: false
+        roughness: 0.06, metalness: 0.12, depthWrite: false
     });
     const nxAmber = mat.emissive(0xff6b1a, 2.8);
     // Sleek walnut & brass plinth base
@@ -2031,6 +2040,8 @@ function buildBattlestation() {
     // Twin pulsing amber neon colon bulbs between hours & minutes
     const nxColonTop = sph(0.0036, 8, nxAmber.clone(), 0, 0.070, 0.003, nixie);
     const nxColonBot = sph(0.0036, 8, nxAmber.clone(), 0, 0.052, 0.003, nixie);
+    nxColonTop.material.userData.dynEm = true;
+    nxColonBot.material.userData.dynEm = true;
     nxColonTop.castShadow = false; nxColonBot.castShadow = false;
 
     function drawNixieDigit(canvas, tex, ch) {
@@ -2080,6 +2091,7 @@ function buildBattlestation() {
     const pbAmber  = mat.emissive(0xffaa22, 2.3); // Warm glowing left Geiger / vacuum tube bulb
     const pbRedLed = mat.emissive(0xff2a2a, 1.8); // RAD warning LED
     const pbPwrLed = mat.emissive(0x28ff4c, 2.2); // Phosphor power status LED
+    pbPwrLed.userData.dynEm = true;
 
     // Heavy matte-black RobCo Industries display stand with Vault-Tec yellow/blue trim plaque
     box(0.194, 0.014, 0.138, pbDark, 0, 0.007, 0, pip);
@@ -2621,6 +2633,7 @@ function buildBattlestation() {
         new THREE.TorusGeometry(0.0125, 0.0022, 8, 20),
         mat.emissive(NEON.cyan, 2.0)
     );
+    dialLed.material.userData.dynEm = true;
     dialLed.position.set(0, -0.018, 0.035);
     dialLed.castShadow = false;
     podBody.add(dialLed);
@@ -2696,6 +2709,7 @@ function buildBattlestation() {
     box(0.058, 0.038, 0.008, jdYellow, 0, 0.37, 0.078, jdLamp).castShadow = false;
     // Glowing warm lamp bulb + cozy desk pool light
     const jdBulbMat = mat.emissive(0xffe599, 2.4);
+    jdBulbMat.userData.dynEm = true;
     sph(0.030, 12, jdBulbMat, 0, 0.34, -0.048, jdLamp).castShadow = false;
     // Emissive bulb & shade glow replace a dedicated PointLight to keep fragment shader fast
     let jdLampOn = true;
@@ -2844,9 +2858,9 @@ function buildBattlestation() {
     const sdMetal   = mat.metal(0x2c303e, 0.28);
     const sdSilver  = mat.metal(0x8c96aa, 0.22);
     const sdRubber  = mat.rubber(0x0d0e14);
-    const sdLens    = new THREE.MeshPhysicalMaterial({
+    const sdLens    = new THREE.MeshStandardMaterial({
         color: 0xffffff, transparent: true, opacity: 0.22,
-        roughness: 0.08, metalness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.08
+        roughness: 0.08, metalness: 0.14
     });
 
     // Weighted non-slip desktop stand base + subtle RGB under-trim
@@ -3319,12 +3333,13 @@ function buildHoloDisplay() {
     // Holo-crystal: a faceted bipyramid that turns and bobs.
     const crystal = new THREE.Mesh(
         new THREE.OctahedronGeometry(0.115, 0),
-        new THREE.MeshPhysicalMaterial({
+        new THREE.MeshStandardMaterial({
             color: 0x7fe9ff, emissive: NEON.cyan, emissiveIntensity: 0.95,
-            roughness: 0.08, metalness: 0.05, clearcoat: 1,
+            roughness: 0.08, metalness: 0.14,
             transparent: true, opacity: 0.78, depthWrite: false
         })
     );
+    crystal.userData.noBatch = true;
     crystal.position.set(-0.23, 0.155, 0.11);
     crystal.castShadow = false;
     g.add(crystal);
@@ -4705,6 +4720,7 @@ function buildPinball() {
     cyl(0.027, 0.020, 0.008, 16, darkMetal, 0, 0.095, 0, miniLh).castShadow = false;
     ring(0.026, 0.0022, 18, mat.emissive(NEON.cyan, 2.0), 0, 0.103, 0, miniLh).rotation.x = Math.PI / 2;
     const miniEye = sph(0.011, 10, mat.emissive(0xffdd66, 3.0), 0, 0.108, 0, miniLh);
+    miniEye.material.userData.dynEm = true;
     miniEye.castShadow = false;
     cyl(0.003, 0.019, 0.020, 14, mat.metal(0xc87544, 0.25), 0, 0.125, 0, miniLh).castShadow = false;
     sph(0.0045, 8, mat.emissive(NEON.pink, 2.8), 0, 0.138, 0, miniLh).castShadow = false;
@@ -4742,7 +4758,7 @@ function buildPinball() {
         ring(0.045, 0.003, 20, mat.emissive(col, 2.2), bx, 0.013, bz, field).rotation.x = Math.PI / 2;
         cyl(0.038, 0.042, 0.012, 18, chrome, bx, 0.017, bz, field).castShadow = false;
         const cap = cyl(0.035, 0.038, 0.028, 18, mat.emissive(col, 2.2), bx, 0.036, bz, field);
-        cap.castShadow = false; bumperCaps.push(cap);
+        cap.castShadow = false; cap.material.userData.dynEm = true; bumperCaps.push(cap);
         ring(0.037, 0.0025, 18, chrome, bx, 0.050, bz, field).rotation.x = Math.PI / 2;
         cyl(0.024, 0.028, 0.010, 16, mat.plastic(0xffffff, 0.18), bx, 0.056, bz, field).castShadow = false;
     });
@@ -4768,7 +4784,7 @@ function buildPinball() {
     const miniFlashers = [];
     [[-0.25, -0.30, 0xffd54a], [0.19, -0.30, NEON.pink], [-0.25, 0.12, NEON.cyan], [0.18, 0.12, NEON.lime]].forEach(([fx, fz, fc]) => {
         const fd = sph(0.013, 10, mat.emissive(fc, 2.0), fx, 0.034, fz, field);
-        fd.castShadow = false; miniFlashers.push(fd);
+        fd.castShadow = false; fd.material.userData.dynEm = true; miniFlashers.push(fd);
     });
 
     // 3G. Clean Inlane Return Guides, Flippers (strictly aligned & properly spaced!), & Dark Apron with Rule Cards!
@@ -4822,8 +4838,8 @@ function buildPinball() {
     field.add(ball);
 
     // Crystal-clear low-glare anti-reflective pinball glass recessed flush inside the siderails (ZERO milky haze!)
-    pinballGlassMat = new THREE.MeshPhysicalMaterial({
-        color: 0xeafaff, transparent: true, opacity: 0.09, roughness: 0.06, metalness: 0.08, depthWrite: false
+    pinballGlassMat = new THREE.MeshStandardMaterial({
+        color: 0xeafaff, transparent: true, opacity: 0.09, roughness: 0.06, metalness: 0.14, depthWrite: false
     });
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.61, 1.01), pinballGlassMat);
     glass.rotation.x = -Math.PI / 2;
@@ -4864,7 +4880,7 @@ function buildPinball() {
     for (let tb = 0; tb < 7; tb++) {
         const b = sph(0.011, 10, mat.emissive([NEON.cyan, NEON.pink, NEON.yellow, NEON.lime][tb % 4], 2.2),
                       -0.24 + tb * 0.08, 2.056, -0.485, g);
-        b.castShadow = false; topBulbs.push(b);
+        b.castShadow = false; b.material.userData.dynEm = true; topBulbs.push(b);
     }
 
 
@@ -6749,9 +6765,8 @@ function buildArcade() {
         new THREE.MeshStandardMaterial({ color: 0x000000, transparent: true, opacity: 0.18, roughness: 1 }),
         0, (BEZEL_HI + BEZEL_LO) / 2, BEZEL_X - 0.014, g).castShadow = false;
     box(W - 0.10, BEZEL_HI - BEZEL_LO - 0.02, 0.008,
-        new THREE.MeshPhysicalMaterial({ color: 0x0a1424, roughness: 0.06, metalness: 0,
-                                         transparent: true, opacity: 0.16,
-                                         clearcoat: 1, clearcoatRoughness: 0.04 }),
+        new THREE.MeshStandardMaterial({ color: 0x0a1424, roughness: 0.06, metalness: 0.14,
+                                         transparent: true, opacity: 0.16 }),
         0, (BEZEL_HI + BEZEL_LO) / 2, BEZEL_X - 0.022, g).castShadow = false;
 
     // --- Speaker grille in the brow between marquee and screen
@@ -6783,8 +6798,7 @@ function buildArcade() {
     cyl(0.031, 0.042, 0.014, 18, mat.rubber(0x15151b), -0.20, 0.036, 0.02, deck);
     cyl(0.011, 0.011, 0.082, 12, mat.metal(0xc3c9d4, 0.22), -0.20, 0.080, 0.02, deck);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.034, 20, 16),
-        new THREE.MeshPhysicalMaterial({ color: 0xe8143c, roughness: 0.12, clearcoat: 1,
-                                         clearcoatRoughness: 0.05, metalness: 0 }));
+        new THREE.MeshStandardMaterial({ color: 0xe8143c, roughness: 0.12, metalness: 0.18 }));
     ball.position.set(-0.20, 0.136, 0.02); ball.castShadow = true; deck.add(ball);
 
     // six action buttons in the classic two-row arc, plus start buttons
@@ -7981,6 +7995,7 @@ function buildHoopsCabinet() {
         const bulb = sph(0.016, 8, mat.emissive([NEON.pink, NEON.cyan, NEON.lime][i % 3], 2.0),
                          -0.36 + i * 0.12, 1.91, -0.22, g);
         bulb.castShadow = false;
+        bulb.material.userData.dynEm = true;
         chasers.push(bulb);
     }
     // twin score panels on the cabinet front
@@ -8022,6 +8037,7 @@ function buildDartboard() {
     // the glowing LED surround
     const led = ring(0.258, 0.013, 36, mat.emissive(NEON.lime, 2.4), 0, 1.53, 0.040, g);
     const led2 = ring(0.282, 0.007, 36, mat.emissive(NEON.cyan, 1.6), 0, 1.53, 0.030, g);
+    led.material.userData.dynEm = true; led2.material.userData.dynEm = true;
     // wire surround + number ring carrier
     cyl(0.245, 0.245, 0.02, 36, mat.metal(0x55606e, 0.3), 0, 1.53, 0.012, g).rotation.x = Math.PI / 2;
     // three darts stuck in the board
@@ -8417,6 +8433,7 @@ function buildBarCounter() {
     }
     // Lower cyan accent kick LED strip + warm under-counter glow strip
     const underLed = box(1.06, 0.016, 0.016, mat.emissive(NEON.warm, 2.0), 0, 0.985, 0.30, g);
+    underLed.material.userData.dynEm = true;
     underLed.castShadow = false;
     box(1.00, 0.010, 0.010, mat.emissive(NEON.cyan, 1.3), 0, 0.075, 0.255, g).castShadow = false;
 
@@ -8478,6 +8495,7 @@ function buildBarCounter() {
     // Decorative brushed chrome cap dome on tower top
     cyl(0.042, 0.040, 0.018, 18, mat.metal(0x9aa4b2, 0.20), 0, 0.386, 0, tap);
     const towerCapGlow = ring(0.036, 0.004, 18, mat.emissive(NEON.cyan, 1.6), 0, 0.396, 0, tap);
+    towerCapGlow.material.userData.dynEm = true;
     towerCapGlow.rotation.x = Math.PI / 2; towerCapGlow.castShadow = false;
     // Small front pressure/temperature gauge on tower column
     const gaugeRim = cyl(0.019, 0.019, 0.012, 16, mat.metal(0x2d3340, 0.3), 0, 0.23, 0.040, tap);
@@ -8527,6 +8545,7 @@ function buildBarCounter() {
         levers.push(pivot);
     }
     const tapGlow = ring(0.104, 0.008, 22, mat.emissive(NEON.lime, 2.0), 0, 0.048, 0, tap);
+    tapGlow.material.userData.dynEm = true;
     tapGlow.rotation.x = Math.PI / 2; tapGlow.castShadow = false;
 
     // --- perforated stainless drip tray, detailed poured glass with ice/bubbles/straw, and waiting glass
@@ -8715,7 +8734,7 @@ function buildBarGantry() {
     box(1.06, 0.09, 0.22, woodDark, 0, 1.905, 0, g);
     // back panel, lit from behind
     const panel = box(0.96, 0.78, 0.018, mat.emissive(NEON.pink, 0.9), 0, 1.52, -0.085, g);
-    panel.castShadow = false;
+    panel.castShadow = false; panel.material.userData.dynEm = true;
     const panel2 = box(0.90, 0.72, 0.012, mat.emissive(NEON.cyan, 0.6), 0, 1.52, -0.072, g);
     panel2.castShadow = false;
 
@@ -8761,6 +8780,7 @@ function buildBarGantry() {
         box(0.98, 0.028, 0.19, woodDark, 0, y, 0, g);
         const strip = box(0.96, 0.013, 0.013, mat.emissive(NEON.cyan, 2.0), 0, y + 0.022, 0.088, g);
         strip.castShadow = false;
+        strip.material.userData.dynEm = true;
         strips.push(strip);
         // Stocked exclusively with CyberCritters neon energy cans & craft cyber-soda bottles!
         const n = 6 + (s % 2);
@@ -9119,6 +9139,7 @@ function buildAgilityArea() {
     const chute = cyl(0.052, 0.056, 0.17, 16, darkFrame, -0.105, 0.59, 0.02, bl);
     chute.rotation.z = 1.05;
     const muzzle = ring(0.056, 0.010, 18, mat.emissive(NEON.lime, 2.0), -0.175, 0.552, 0.02, bl);
+    muzzle.material.userData.dynEm = true;
     muzzle.rotation.y = Math.PI / 2; muzzle.rotation.x = 1.05;
     crib3d.ticks.push(function (t) {
         muzzle.material.emissiveIntensity = 1.3 + Math.max(0, Math.sin(t * 2.0)) * 2.0;
@@ -9269,8 +9290,10 @@ function buildMerchRack() {
     const signB = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.25), signMat);
     signB.position.set(0, 0, -0.035); signB.rotation.y = Math.PI; header.add(signB);
     const signTopLed = box(1.46, 0.018, 0.018, mat.emissive(NEON.cyan, 2.2), 0, 0.16, 0.03, header);
+    signTopLed.material.userData.dynEm = true;
     signTopLed.castShadow = false;
     const signBotLed = box(1.46, 0.018, 0.018, mat.emissive(NEON.pink, 2.0), 0, -0.16, 0.03, header);
+    signBotLed.material.userData.dynEm = true;
     signBotLed.castShadow = false;
 
     // --- Authentic Fourthwall Store Lineup (matches https://cybercritters-shop.fourthwall.com/) ---
@@ -9389,6 +9412,7 @@ function buildMerchRack() {
         backMesh.rotation.y = Math.PI; backMesh.position.set(0, -0.30, -dBody / 2 - 0.003); hg.add(backMesh);
 
         hanging.push({ g: hg, phase: idx * 1.15 });
+        hg.userData.noBatch = true;
     });
 
     // --- Lower Merch Display Shelf featuring the EXACT 4 accessory products from Fourthwall! ---
@@ -9792,6 +9816,7 @@ function buildGameCubeStation() {
     cyl(0.0098, 0.0102, 0.004, 20, indigo,   -0.082, 0.1695, -0.072, gc).castShadow = false; // RESET button (recessed)
     box(0.022, 0.005, 0.013, darkSlot, 0, 0.167, 0.108, gc).castShadow = false;
     const pwrLed = box(0.016, 0.004, 0.009, mat.emissive(0xff8400, 2.4), 0, 0.170, 0.108, gc);
+    pwrLed.material.userData.dynEm = true;
     pwrLed.castShadow = false;
 
     // Rear black rounded carrying handle tucked cleanly behind the lid (-Z)
@@ -11087,6 +11112,7 @@ function buildCyberCoffeeTable() {
     // Subtle recessed cyan/pink cyber-neon under-lip halo strips
     const ledF = box(W - 0.14, 0.006, 0.008, mat.emissive(NEON.cyan, 1.45), 0, TOP_Y - SLAB_H - 0.023,  D / 2 - 0.036, root);
     const ledB = box(W - 0.14, 0.006, 0.008, mat.emissive(NEON.cyan, 1.45), 0, TOP_Y - SLAB_H - 0.023, -D / 2 + 0.036, root);
+    ledF.material.userData.dynEm = true; ledB.material.userData.dynEm = true;
     const ledL = box(0.008, 0.006, D - 0.14, mat.emissive(NEON.pink, 1.35), -W / 2 + 0.036, TOP_Y - SLAB_H - 0.023, 0, root);
     const ledR = box(0.008, 0.006, D - 0.14, mat.emissive(NEON.pink, 1.35),  W / 2 - 0.036, TOP_Y - SLAB_H - 0.023, 0, root);
     [ledF, ledB, ledL, ledR].forEach(l => { l.castShadow = false; });
@@ -11550,6 +11576,7 @@ function buildLoungeDisplay() {
     // Glowing fiber-optic perimeter border (cyan top/bottom, magenta left/right)
     const rimF = box(0.59, 0.006, 0.008, mat.emissive(NEON.cyan, 1.9),  0, 0.012,  0.214, scr);
     const rimB = box(0.59, 0.006, 0.008, mat.emissive(NEON.cyan, 1.9),  0, 0.012, -0.214, scr);
+    rimF.material.userData.dynEm = true; rimB.material.userData.dynEm = true;
     const rimL = box(0.008, 0.006, 0.43, mat.emissive(NEON.pink, 1.85), -0.294, 0.012, 0, scr);
     const rimR = box(0.008, 0.006, 0.43, mat.emissive(NEON.pink, 1.85),  0.294, 0.012, 0, scr);
     [rimF, rimB, rimL, rimR].forEach(r => { r.castShadow = false; });
@@ -11569,8 +11596,10 @@ function buildLoungeDisplay() {
     const qiBase = cyl(0.056, 0.060, 0.007, 28, mat.metal(0x141b2b, 0.25), -0.02, 0.004, 0.305, scr);
     qiBase.castShadow = false;
     const padGlow = ring(0.048, 0.0045, 28, mat.emissive(NEON.lime, 1.8), -0.02, 0.0085, 0.305, scr);
+    padGlow.material.userData.dynEm = true;
     padGlow.rotation.x = Math.PI / 2; padGlow.castShadow = false;
     const padInner = ring(0.028, 0.003, 24, mat.emissive(NEON.cyan, 1.6), -0.02, 0.0088, 0.305, scr);
+    padInner.material.userData.dynEm = true;
     padInner.rotation.x = Math.PI / 2; padInner.castShadow = false;
 
     crib3d.ticks.push(function (t) {
@@ -11653,6 +11682,7 @@ function buildLoungeDisplay() {
         const rOuter = ring(0.068, 0.005, 32, mat.emissive(accent, 2.2), wx, 0.112, 0.100, bb);
         const rInner = ring(0.039, 0.0038, 24, mat.emissive(NEON.lime, 1.7), wx, 0.112, 0.100, bb);
         rOuter.castShadow = false; rInner.castShadow = false;
+        rOuter.material.userData.dynEm = true; rInner.material.userData.dynEm = true;
         wooferRings.push(rOuter, rInner);
         // 4 tiny chrome mounting screws around woofer bezel
         for (let i = 0; i < 4; i++) {
@@ -11908,6 +11938,7 @@ function buildTrophyDisplays() {
             p.castShadow = false;
             triG.add(p);
         });
+        triG.userData.noBatch = true;
         spinningRelics.push(triG);
         return triG;
     }
@@ -12026,6 +12057,7 @@ function buildTrophyDisplays() {
     }
     const cupGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.024, 0), mat.emissive(NEON.cyan, 2.1));
     cupGem.position.set(0, yMid + 0.165, 0); cupGem.castShadow = false;
+    cupGem.userData.noBatch = true;
     g.add(cupGem); spinningRelics.push(cupGem);
 
     // Right (+0.15): Detailed Gold Zelda 8-Bit Cartridge (printed label!) + Mini Neon Arcade Fightstick
@@ -12117,6 +12149,7 @@ function buildTrophyDisplays() {
     box(1.78, 0.030, 0.24, mat.plastic(0x1b1528, 0.45), 0, 3.60, 0.12, sh);
     for (const s of [-1, 1]) box(0.022, 0.33, 0.24, mat.metal(0x283040, 0.35), s * 0.88, 3.45, 0.12, sh);
     const lip2 = box(1.74, 0.012, 0.012, mat.emissive(NEON.pink, 2.0), 0, 3.320, 0.236, sh);
+    lip2.material.userData.dynEm = true;
     lip2.castShadow = false;
     const topLip = box(1.74, 0.008, 0.008, mat.emissive(NEON.cyan, 1.8), 0, 3.584, 0.234, sh);
     topLip.castShadow = false;
@@ -12245,6 +12278,7 @@ function buildTrophyDisplays() {
     halo.rotation.set(0.7, 0.4, 0);
     const halo2 = ring(0.068, 0.0045, 24, mat.emissive(NEON.cyan, 2.0), 0, 0, 0, coreRelic);
     halo2.rotation.set(-0.6, 0.9, 0.4);
+    coreRelic.userData.noBatch = true;
     spinningRelics.push(coreRelic);
 
     // 6. (+0.50): TRUE Wedge-Cut Pac-Man & Neon Ghosts Arcade Diorama (NO black box sticking out!)
@@ -12376,6 +12410,7 @@ function buildAdoptSpotlightStand() {
     topper.scale.set(1.2, 1.0, 0.5);
     topper.position.set(0, 0.61, 0);
     topper.castShadow = false;
+    topper.userData.noBatch = true;
     panelG.add(topper);
 
     // Live-updating Canvas screen showing This Month's Adoptable Pet!
@@ -12648,6 +12683,7 @@ function buildAppliances() {
     box(0.028, 0.026, 0.40, prAlu, -0.22, 1.40, 0, pr);
     box(0.028, 0.026, 0.40, prAlu,  0.22, 1.40, 0, pr);
     const ledBar = box(0.38, 0.010, 0.016, mat.emissive(0xe0f2fe, 1.8), 0, 1.384, 0.16, pr);
+    ledBar.material.userData.dynEm = true;
     ledBar.castShadow = false;
     // Translucent acrylic side enclosure panels
     const acrMat = mat.glass(0xdaf0ff, 0.10);
@@ -12726,6 +12762,7 @@ function buildAppliances() {
     const nozTip = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.020, 10), mat.metal(0xd97706, 0.25));
     nozTip.rotation.x = Math.PI; nozTip.position.set(0, -0.040, 0); nozzle.add(nozTip);
     const hotGlow = sph(0.007, 8, mat.emissive(0xff6b00, 2.5), 0, -0.046, 0, nozzle);
+    hotGlow.material.userData.dynEm = true;
     hotGlow.castShadow = false;
 
     // Workbench side tool clutter: scraper spatula & flush cutters
@@ -12833,9 +12870,9 @@ function buildAppliances() {
     cyl(0.045, 0.045, 0.14, 12, rackTrim, -0.18, 1.74, -0.22, sv).castShadow = false; // top conduit
 
     // Shared batched emissive LED materials (3 materials instead of 28+ separate updates per frame!)
-    const ledGrnMat = mat.emissive(NEON.lime, 1.7);
-    const ledCynMat = mat.emissive(NEON.cyan, 1.7);
-    const ledAmbMat = mat.emissive(0xffaa00, 1.6);
+    const ledGrnMat = mat.emissive(NEON.lime, 1.7); ledGrnMat.userData.dynEm = true;
+    const ledCynMat = mat.emissive(NEON.cyan, 1.7); ledCynMat.userData.dynEm = true;
+    const ledAmbMat = mat.emissive(0xffaa00, 1.6); ledAmbMat.userData.dynEm = true;
 
     // Top LCD KVM / Telemetry Console Unit (crisp high-res CanvasTexture)
     const lcdCv = document.createElement('canvas');
@@ -13061,10 +13098,9 @@ function buildPodAndOrb() {
     // Crystal-clear glass hemisphere + sleek 4-arch titanium frame (replacing
     // the heavy 8-bar cage so the pet has an unobstructed hero showcase view)
     const dome = new THREE.Mesh(new THREE.SphereGeometry(HAB.R, 48, 28, 0, Math.PI * 2, 0, Math.PI / 2),
-                                new THREE.MeshPhysicalMaterial({
-                                    color: 0xdaf6ff, roughness: 0.05, metalness: 0.0,
+                                new THREE.MeshStandardMaterial({
+                                    color: 0xdaf6ff, roughness: 0.05, metalness: 0.14,
                                     transparent: true, opacity: 0.10,
-                                    clearcoat: 1, clearcoatRoughness: 0.04,
                                     envMapIntensity: 0.75, side: THREE.DoubleSide,
                                     depthWrite: false }));
     dome.renderOrder = 2;
@@ -13530,7 +13566,7 @@ function buildWallFixtures() {
     // Subtle clear glass front sheen
     const pGlass = new THREE.Mesh(
         new THREE.PlaneGeometry(0.88, 0.64),
-        new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, roughness: 0.08, clearcoat: 1 })
+        new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, roughness: 0.08, metalness: 0.12 })
     );
     pGlass.position.set(0, 0, 0.012); plaque.add(pGlass);
     plaque.name = 'plaque';
@@ -13695,6 +13731,7 @@ function buildWallFixtures() {
         const m = mat.emissive(sp[2], 2.0);
         const ledDot = box(0.018, 0.010, 0.008, m, sp[0], sp[1], 0.262, rack);
         ledDot.castShadow = false;
+        m.userData.dynEm = true;
         rackLeds.push({ m: m, phase: idx * 1.15 });
     });
 
@@ -13748,6 +13785,7 @@ function buildWallFixtures() {
     // Blinking rear red & green nav LEDs
     const navRed = sph(0.012, 8, mat.emissive(0xff2a44, 2.2), -0.072, 0.018, -0.105, droneGroup);
     const navGrn = sph(0.012, 8, mat.emissive(0x39ff14, 2.2),  0.072, 0.018, -0.105, droneGroup);
+    navRed.material.userData.dynEm = true; navGrn.material.userData.dynEm = true;
     navRed.castShadow = false; navGrn.castShadow = false;
     crib3d.ticks.push(function (t) {
         const blink = Math.sin(t * 6.0) > 0.2 ? 2.8 : 0.3;
@@ -15397,15 +15435,15 @@ function buildCritter(id) {
     const tongueMat = new THREE.MeshStandardMaterial({ color: 0xf46c8e, roughness: 0.35, metalness: 0.0 });
     const noseMat   = sp === 'husky'
         ? new THREE.MeshBasicMaterial({ color: look.nose })
-        : new THREE.MeshPhysicalMaterial({ color: look.nose, roughness: 0.18, metalness: 0.02, clearcoat: 0.85, clearcoatRoughness: 0.15 });
+        : new THREE.MeshStandardMaterial({ color: look.nose, roughness: 0.18, metalness: 0.12 });
     const irisTex   = makeIrisTex(sp === 'husky' ? 0x22d3ee : sp === 'cat' ? 0xc8891a : sp === 'hamster' ? 0x5b3827 : sp === 'terrier' ? 0x6b3a1c : sp === 'bear' ? 0x5c3416 : 0x261a14,
                                   sp === 'hedgehog' ? 0.62 : sp === 'cat' ? 0.70 : sp === 'terrier' ? 0.60 : 0.44,
                                   sp === 'terrier');
-    const eyeIrisM  = new THREE.MeshPhysicalMaterial({
+    const eyeIrisM  = new THREE.MeshStandardMaterial({
         map: irisTex,
         emissive: sp === 'husky' ? 0x169bd5 : 0x000000,
         emissiveIntensity: sp === 'husky' ? 0.35 : 0.0,
-        roughness: 0.05, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.04
+        roughness: 0.08, metalness: 0.12
     });
     const eyeRimM   = new THREE.MeshStandardMaterial({ color: 0x0b0a10, roughness: 0.22, metalness: 0.0 });
     const wetMat    = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -15819,8 +15857,8 @@ function buildCritter(id) {
         const rimGlowMat = new THREE.MeshStandardMaterial({
             color: 0x00e5ff, emissive: 0x00c8ff, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.5
         });
-        const lensMat = new THREE.MeshPhysicalMaterial({
-            color: 0xbef5ff, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.12,
+        const lensMat = new THREE.MeshStandardMaterial({
+            color: 0xbef5ff, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.16,
             side: THREE.DoubleSide, depthWrite: false
         });
         const glassZ = R * 1.08;
@@ -17947,11 +17985,13 @@ function setEmissiveBoost(root, on) {
                 if (!hc) {
                     hc = m.clone();
                     hc.userData = {};
-                    if (hc.vertexColors) {
+                    if (hc.emissive && hc.vertexColors) {
                         hc.emissive.setHex(0x223344);
                         hc.emissiveIntensity = 0.55;
                     } else if (hc.emissive && (hc.emissiveIntensity || 0) > 0) {
                         hc.emissiveIntensity += 0.55;
+                    } else if (hc.isMeshBasicMaterial) {
+                        hc.color.setHex(0xffffff);
                     } else if (hc.color) {
                         hc.color.offsetHSL(0, 0, 0.08);
                     }
@@ -19240,92 +19280,133 @@ const _ledTmpCol = new THREE.Color();
 const _ledDimCol = new THREE.Color(0x0d1b12);
 const _vcBatchMatCache = new Map();
 
-/* Safely merges immutable static _shared meshes inside each top-level scene group.
-   Preserves: cutaway visibility, hover picking, shadows, wall/floor theme tinting,
-   textured PBR materials, animated subtrees, and instanced/skinned meshes. */
+/* Safe Phase-2 Static Batcher:
+   1. Merges immutable _shared meshes by (metalnessQ, roughnessQ) with vertex colors.
+   2. Merges non-animated static emissive meshes (never mutated in ticks/RGB arrays)
+      into 1 unlit vertex-colored MeshBasicMaterial per group — eliminates hundreds of
+      PBR emissive shaders!
+   3. Also batches rigid moving groups (trainLoco, trainCars, boat, plushie, rover, drone)
+      in their own local space while keeping wheels/rotors/lidar/LEDs dynamic. */
+const _emBatchMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, toneMapped: true });
+_emBatchMat.userData._shared = true;
+
 function batchStaticMeshes() {
     if (!scene || typeof mergeGeometries !== 'function') return;
     const dynamicNodes = new Set();
+    const dynMats = new Set();
     const markSub = (obj) => {
         if (!obj || typeof obj.traverse !== 'function') return;
         obj.traverse(n => dynamicNodes.add(n));
     };
-    // Skip dynamic top-level groups & groups with animated sub-arrays (hanging garments, relics, reels)
+    const markDynMat = (x) => {
+        if (!x) return;
+        const m = x.material || x;
+        if (m && m.isMaterial) dynMats.add(m);
+    };
+    // Mark all animated emissive materials so static emissive batching NEVER freezes a pulsing LED
+    rgbMaterials.forEach(markDynMat);
+    rgbKeys.forEach(markDynMat);
+    stringLightBulbs.forEach(b => markDynMat(b && b.mat));
+    workshopLeds.forEach(l => markDynMat(l && l.m));
+    if (typeof crossbuckLeds !== 'undefined') crossbuckLeds.forEach(p => { if (Array.isArray(p)) p.forEach(markDynMat); });
+    if (skylineFX && skylineFX.stars) skylineFX.stars.forEach(s => markDynMat(s && s.mat));
+    podRings.forEach(r => { markSub(r); markDynMat(r); });
+    if (fireplaceFX) {
+        (fireplaceFX.flames || []).forEach(markSub);
+        (fireplaceFX.embers || []).forEach(e => { markSub(e); markDynMat(e); });
+    }
+    if (floorGlowRingMesh) markDynMat(floorGlowRingMesh);
+    if (roverHeadlight) markDynMat(roverHeadlight);
+    if (roverAntennaTip) markDynMat(roverAntennaTip);
+    if (roverDockLed) markDynMat(roverDockLed);
+    if (roverLidar) { markSub(roverLidar); markDynMat(roverLidar); }
+    if (Array.isArray(roverChargeSegs)) roverChargeSegs.forEach(markDynMat);
+    if (Array.isArray(roverWheels)) roverWheels.forEach(markSub);
+    if (Array.isArray(trainWheels)) trainWheels.forEach(markSub);
+    lavaBlobs.forEach(b => markSub(b && b.m));
+    spinners.forEach(s => markSub(s && s.mesh));
+    if (typeof spaceNebulaClouds !== 'undefined') spaceNebulaClouds.forEach(c => markSub(c && c.spr));
+
+    // Also skip any material tagged userData.dynEm === true anywhere in the scene
+    // Conservative extra guard: skip emissive meshes inside groups that animate individual LEDs
+    const SKIP_EM_GROUPS = new Set([
+        'arcade', 'drone', 'rover', 'roverDock', 'habitat', 'fireplace', 'skylineWindow'
+    ]);
     const SKIP_TOP_NAMES = new Set([
-        'critter', 'drone', 'plushie', 'fireplace', 'kingOfRedLions',
-        'merchRack', 'trophyShelf', 'trophyTower',
+        'critter', 'fireplace',
         'spaceDome', 'spaceStarfield', 'spaceTwinkleStars', 'spaceDiamondStars', 'dustMotes'
     ]);
     const SKIP_MESH_NAMES = new Set(['wallBack', 'wallLeft', 'floor', 'floorRug']);
     if (critterParts && critterParts.group) markSub(critterParts.group);
-    if (trainLoco) markSub(trainLoco);
-    if (Array.isArray(trainCars)) trainCars.forEach(c => markSub(c && c.obj));
-    if (Array.isArray(trainWheels)) trainWheels.forEach(w => markSub(w));
-    if (droneGroup) markSub(droneGroup);
-    if (roverGroup) markSub(roverGroup);
-    if (roverDockGroup) markSub(roverDockGroup);
-    if (plushGroup) markSub(plushGroup);
-    if (globeMesh) markSub(globeMesh);
-    if (fireplaceFX) {
-        (fireplaceFX.flames || []).forEach(markSub);
-        (fireplaceFX.embers || []).forEach(markSub);
-    }
-    podRings.forEach(markSub);
-    lavaBlobs.forEach(b => markSub(b && b.m));
-    spinners.forEach(s => markSub(s && s.mesh));
-    if (typeof spaceNebulaClouds !== 'undefined') spaceNebulaClouds.forEach(c => markSub(c && c.spr));
+
+    // Rigid moving groups batched in their OWN local space (not merged into world/parent!)
+    const rigidRoots = [];
+    if (trainLoco) rigidRoots.push(trainLoco);
+    if (Array.isArray(trainCars)) trainCars.forEach(c => { if (c && c.obj) rigidRoots.push(c.obj); });
+    if (droneGroup) rigidRoots.push(droneGroup);
+    if (roverGroup) rigidRoots.push(roverGroup);
+    if (plushGroup) rigidRoots.push(plushGroup);
+    const kingBoat = scene.getObjectByName('kingOfRedLions');
+    if (kingBoat) rigidRoots.push(kingBoat);
+    const rigidSet = new Set(rigidRoots);
 
     const pickSet = new Set(PICKABLE);
     const removedPick = new Set();
     const addedPick = [];
     const invRoot = new THREE.Matrix4();
     const relMat = new THREE.Matrix4();
-    let mergedSourceCount = 0, mergedDrawCount = 0;
+    let mergedSourceCount = 0, mergedDrawCount = 0, mergedEmCount = 0;
 
     scene.updateMatrixWorld(true);
 
-    for (let ci = 0; ci < scene.children.length; ci++) {
-        const root = scene.children[ci];
-        if (!root || !root.isGroup || SKIP_TOP_NAMES.has(root.name)) continue;
-        if (dynamicNodes.has(root) || (root.userData && root.userData.noBatch)) continue;
-
+    const processRoot = (root, allowEmBatch, stopAtRigid) => {
+        if (!root || !root.visible) return;
         const buckets = new Map();
-        const walk = (node, blocked) => {
+        const walk = (node) => {
             if (!node || !node.visible) return;
-            const isBlocked = blocked || dynamicNodes.has(node) || (node.userData && node.userData.noBatch);
-            if (isBlocked) return;
+            if (node !== root && stopAtRigid && rigidSet.has(node)) return;
+            if (dynamicNodes.has(node) || (node.userData && node.userData.noBatch)) return;
             if (node.isMesh && !node.isInstancedMesh && !node.isSkinnedMesh && node.children.length === 0) {
                 if (SKIP_MESH_NAMES.has(node.name) || node.name) return;
+                if (node.userData && node.userData.batched) return;
                 const m = node.material;
-                if (!m || Array.isArray(m) || !m.userData || !m.userData._shared || m.transparent) return;
+                if (!m || Array.isArray(m) || m.transparent) return;
                 const g = node.geometry;
                 if (!g || !g.attributes || !g.attributes.position || !g.attributes.normal) return;
                 const hasTex = !!(m.map || m.normalMap || m.roughnessMap || m.aoMap || m.metalnessMap || m.emissiveMap);
                 const pickKey = node.userData.pickRoot ? node.userData.pickRoot.uuid : '0';
                 const cs = node.castShadow ? 1 : 0;
                 const rs = node.receiveShadow ? 1 : 0;
-                let key, isVC = false, metalQ = 0, roughQ = 0, hasUv = 0;
-                if (!hasTex && m.color) {
-                    isVC = true;
-                    metalQ = Math.round((m.metalness || 0) * 10) / 10;
-                    roughQ = Math.max(0.1, Math.min(1.0, Math.round((m.roughness || 0.5) / 0.15) * 0.15));
-                    key = `vc|${pickKey}|${metalQ}|${roughQ}|${cs}|${rs}`;
+
+                let key, isVC = false, isEm = false, metalQ = 0, roughQ = 0, hasUv = 0;
+                if (m.userData && m.userData._shared) {
+                    if (!hasTex && m.color) {
+                        isVC = true;
+                        metalQ = Math.round((m.metalness || 0) * 10) / 10;
+                        roughQ = Math.max(0.1, Math.min(1.0, Math.round((m.roughness || 0.5) / 0.15) * 0.15));
+                        key = `vc|${pickKey}|${metalQ}|${roughQ}|${cs}|${rs}`;
+                    } else {
+                        hasUv = g.attributes.uv ? 1 : 0;
+                        key = `tx|${m.uuid}|${pickKey}|${hasUv}|${cs}|${rs}`;
+                    }
+                } else if (allowEmBatch && !hasTex && m.userData && m.userData._isEmissive && !m.userData.dynEm && !dynMats.has(m) && m.emissive) {
+                    isVC = true; isEm = true;
+                    key = `em|${pickKey}`;
                 } else {
-                    hasUv = g.attributes.uv ? 1 : 0;
-                    key = `tx|${m.uuid}|${pickKey}|${hasUv}|${cs}|${rs}`;
+                    return;
                 }
                 let b = buckets.get(key);
                 if (!b) {
-                    b = { isVC, mat: m, metalQ, roughQ, hasUv: !!hasUv, cs: !!cs, rs: !!rs, pickRoot: node.userData.pickRoot || null, hasTex, meshes: [] };
+                    b = { isVC, isEm, mat: m, metalQ, roughQ, hasUv: !!hasUv, cs: isEm ? false : !!cs, rs: isEm ? false : !!rs, pickRoot: node.userData.pickRoot || null, hasTex, meshes: [] };
                     buckets.set(key, b);
                 }
                 b.meshes.push(node);
                 return;
             }
             const ch = node.children;
-            for (let i = 0; i < ch.length; i++) walk(ch[i], false);
+            for (let i = 0; i < ch.length; i++) walk(ch[i]);
         };
-        walk(root, false);
+        walk(root);
 
         invRoot.copy(root.matrixWorld).invert();
         for (const b of buckets.values()) {
@@ -19345,8 +19426,15 @@ function batchStaticMeshes() {
                 if (b.isVC) {
                     const count = src.attributes.position.count;
                     const cols = new Float32Array(count * 3);
-                    const col = mesh.material.color;
-                    const cr = col.r, cg = col.g, cb = col.b;
+                    let cr, cg, cb;
+                    if (b.isEm) {
+                        const em = mesh.material.emissive;
+                        const k = Math.min(1.25, Math.max(0.25, mesh.material.emissiveIntensity || 1.0));
+                        cr = Math.min(1.0, em.r * k); cg = Math.min(1.0, em.g * k); cb = Math.min(1.0, em.b * k);
+                    } else {
+                        const col = mesh.material.color;
+                        cr = col.r; cg = col.g; cb = col.b;
+                    }
                     for (let v = 0; v < count; v++) {
                         cols[v * 3] = cr; cols[v * 3 + 1] = cg; cols[v * 3 + 2] = cb;
                     }
@@ -19359,7 +19447,9 @@ function batchStaticMeshes() {
             geos.forEach(gg => gg.dispose());
             if (!merged) continue;
             let matToUse = b.mat;
-            if (b.isVC) {
+            if (b.isEm) {
+                matToUse = _emBatchMat;
+            } else if (b.isVC) {
                 const mk = `${b.metalQ}_${b.roughQ}`;
                 matToUse = _vcBatchMatCache.get(mk);
                 if (!matToUse) {
@@ -19384,8 +19474,20 @@ function batchStaticMeshes() {
             }
             if (anyPicked) addedPick.push(batched);
             mergedSourceCount += b.meshes.length;
+            if (b.isEm) mergedEmCount += b.meshes.length;
             mergedDrawCount++;
         }
+    };
+
+    for (let ci = 0; ci < scene.children.length; ci++) {
+        const root = scene.children[ci];
+        if (!root || !root.isGroup || SKIP_TOP_NAMES.has(root.name)) continue;
+        if (rigidSet.has(root)) continue;
+        if (dynamicNodes.has(root) || (root.userData && root.userData.noBatch)) continue;
+        processRoot(root, !SKIP_EM_GROUPS.has(root.name), true);
+    }
+    for (let ri = 0; ri < rigidRoots.length; ri++) {
+        processRoot(rigidRoots[ri], false, false);
     }
     if (removedPick.size) {
         for (let i = PICKABLE.length - 1; i >= 0; i--) {
@@ -19393,7 +19495,7 @@ function batchStaticMeshes() {
         }
         for (let i = 0; i < addedPick.length; i++) PICKABLE.push(addedPick[i]);
     }
-    console.info('[crib3d] static batch: merged', mergedSourceCount, 'meshes ->', mergedDrawCount, 'draw calls');
+    console.info('[crib3d] static batch: merged', mergedSourceCount, 'meshes (incl.', mergedEmCount, 'static emissive) ->', mergedDrawCount, 'draw calls');
 }
 
 // ---------------------------------------------------------------
