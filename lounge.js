@@ -2807,59 +2807,113 @@ const SOLDER_BOARDS = [
     }
 ];
 
+const SOLDER_DIFFS = {
+    easy:   { label: 'EASY',   speedMul: 0.72, sweetBonus:  0.08, tipWear: 0.60, timeLimit: 75, scoreMul: 1.0, col: '#39ff14' },
+    normal: { label: 'NORMAL', speedMul: 1.00, sweetBonus:  0.00, tipWear: 1.00, timeLimit: 55, scoreMul: 1.5, col: '#00f3ff' },
+    pro:    { label: 'PRO',    speedMul: 1.32, sweetBonus: -0.05, tipWear: 1.45, timeLimit: 40, scoreMul: 2.2, col: '#ff00a0' }
+};
+
 const SolderGame = {
     id: 'win-solder',
     cv: null, ctx: null, raf: null, lastTs: 0,
-    level: 0, score: 0, combo: 0, perfects: 0, fluxCharges: 2, tipClean: 100,
+    level: 0, diffKey: 'normal', timerOn: false, timeLeft: 55, timeMax: 55, timedOut: false,
+    score: 0, combo: 0, perfects: 0, fluxCharges: 2, fluxBoost: 0, tipClean: 100,
     pads: [], ironX: 230, ironY: 140, heatingIdx: -1, heat: 0, holding: false,
-    sparks: [], smoke: [], boardWon: false,
-    statusEl: null, hudEl: null,
+    sparks: [], smoke: [], popups: [], boardWon: false,
+    statusEl: null, hudEl: null, timerBarEl: null, timerTxtEl: null, timerWrapEl: null,
+    get diff() { return SOLDER_DIFFS[this.diffKey] || SOLDER_DIFFS.normal; },
     build() {
         const win = makeWindow(this.id, '🔥', 'PCB_SOLDER_MASTER.EXE',
-                               'top-12 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[530px]');
+                               'top-10 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[560px]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
 
-        b.appendChild(head('🔥 PCB SOLDER MASTER // WORKBENCH CHALLENGE', 'text-[#39ff14]'));
+        const hdr = el('div', 'flex flex-wrap items-center justify-between gap-2');
+        hdr.appendChild(head('🔥 PCB SOLDER MASTER // WORKBENCH', 'text-[#39ff14]'));
+        // Difficulty & optional Timer controls right in top bar
+        const opts = el('div', 'flex flex-wrap items-center gap-1');
+        ['easy', 'normal', 'pro'].forEach((dk) => {
+            const db = btn(SOLDER_DIFFS[dk].label, 'text-[7px] py-0.5 px-2');
+            db.setAttribute('data-sd-diff', dk);
+            db.addEventListener('click', () => {
+                this.diffKey = dk;
+                host.sfx('click');
+                this.syncControls();
+                this.loadLevel(this.level);
+            });
+            opts.appendChild(db);
+        });
+        const tgl = btn('⏱ TIMER: OFF', 'text-[7px] py-0.5 px-2 border-[#facc15] text-[#facc15]');
+        tgl.id = 'solderTimerBtn';
+        tgl.addEventListener('click', () => {
+            this.timerOn = !this.timerOn;
+            this.timedOut = false;
+            this.timeMax = this.diff.timeLimit;
+            this.timeLeft = this.diff.timeLimit;
+            host.sfx('click');
+            this.syncControls();
+            this.updateHud();
+        });
+        opts.appendChild(tgl);
+        hdr.appendChild(opts);
+        b.appendChild(hdr);
 
-        const hud = el('div', 'flex flex-wrap items-center justify-between gap-2 bg-[#070f1e] border border-[#39ff14]/60 rounded px-2.5 py-1.5 font-pixel text-[8px] text-[#e2e8f0]');
+        const hud = el('div', 'grid grid-cols-5 gap-1.5 bg-[#060d1c] border border-[#39ff14]/50 rounded p-1.5 font-pixel text-[7px] text-[#e2e8f0] text-center');
         this.hudEl = hud;
         b.appendChild(hud);
 
+        // Optional Timer Bar (shown only when TIMER is toggled ON)
+        const tWrap = el('div', 'hidden flex items-center gap-2 bg-[#050a16] border border-[#facc15]/50 rounded px-2 py-1');
+        const tTrack = el('div', 'flex-1 h-2 bg-[#111a2e] rounded overflow-hidden');
+        const tFill = el('div', 'h-full bg-[#39ff14] transition-all duration-100');
+        tFill.style.width = '100%';
+        tTrack.appendChild(tFill);
+        const tTxt = el('span', 'font-pixel text-[7px] text-[#facc15] w-10 text-right', '55s');
+        tWrap.appendChild(el('span', 'font-pixel text-[7px] text-[#facc15]', '⏱'));
+        tWrap.appendChild(tTrack);
+        tWrap.appendChild(tTxt);
+        this.timerWrapEl = tWrap;
+        this.timerBarEl = tFill;
+        this.timerTxtEl = tTxt;
+        b.appendChild(tWrap);
+
         const cv = document.createElement('canvas');
-        cv.width = 460; cv.height = 280;
-        cv.className = 'w-full rounded border-2 border-[#00f3ff] bg-[#06120c] block';
-        cv.style.cssText = 'cursor:crosshair;touch-action:none;max-height:300px;';
+        cv.width = 500; cv.height = 296;
+        cv.className = 'w-full rounded border-2 border-[#00f3ff] bg-[#04100a] block shadow-[0_0_20px_rgba(0,243,255,0.18)]';
+        cv.style.cssText = 'cursor:none;touch-action:none;max-height:316px;';
         this.cv = cv;
         this.ctx = cv.getContext('2d');
         b.appendChild(cv);
 
-        const msg = el('p', 'font-pixel text-[8px] text-[#ffe14d] min-h-[16px]',
-                       'Aim at a pulsing copper pad, HOLD mouse/touch to heat into the GREEN sweet spot, then RELEASE!');
+        const msg = el('p', 'font-pixel text-[8px] text-[#ffe14d] min-h-[18px] leading-relaxed',
+                       'Aim at a pulsing gold pad, HOLD to heat into the GREEN sweet spot, then RELEASE!');
         this.statusEl = msg;
         b.appendChild(msg);
 
-        const row = el('div', 'flex flex-wrap gap-2 items-center');
-        const fluxBtn = btn('🧪 FLUX PEN (2)', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black');
+        const row = el('div', 'flex flex-wrap gap-1.5 items-center');
+        const fluxBtn = btn('🧪 FLUX PEN (2)', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[8px] py-1 px-2.5');
         fluxBtn.id = 'solderFluxBtn';
         fluxBtn.addEventListener('click', () => this.useFlux());
-        const woolBtn = btn('✨ CLEAN TIP', 'border-[#ffe14d] text-[#ffe14d] hover:bg-[#ffe14d] hover:text-black');
+        const woolBtn = btn('✨ CLEAN TIP', 'border-[#ffe14d] text-[#ffe14d] hover:bg-[#ffe14d] hover:text-black text-[8px] py-1 px-2.5');
         woolBtn.addEventListener('click', () => {
             this.tipClean = 100;
+            this.spawnBurst(this.ironX, this.ironY, '#ffe14d', 8);
             this.say('Tip dipped in brass wool — shiny & thermally stable!');
             host.sfx('click');
             this.updateHud();
         });
-        const nextBtn = btn('▶ NEXT BOARD', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black');
+        const retryBtn = btn('↻ RETRY', 'border-[#ff66aa] text-[#ff66aa] hover:bg-[#ff66aa] hover:text-black text-[8px] py-1 px-2.5');
+        retryBtn.addEventListener('click', () => { this.loadLevel(this.level); host.sfx('click'); });
+        const nextBtn = btn('▶ NEXT BOARD', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[8px] py-1 px-2.5');
         nextBtn.addEventListener('click', () => {
             this.loadLevel((this.level + 1) % SOLDER_BOARDS.length);
             host.sfx('click');
         });
-        const labBtn = btn('📟 LAB SCOPE', 'border-[#a855f7] text-[#a855f7] hover:bg-[#a855f7] hover:text-black');
+        const labBtn = btn('📟 LAB SCOPE', 'border-[#a855f7] text-[#a855f7] hover:bg-[#a855f7] hover:text-black text-[8px] py-1 px-2.5');
         labBtn.addEventListener('click', () => {
             if (window.openWorkshopBench) { window.openWorkshopBench(); }
         });
-        row.appendChild(fluxBtn); row.appendChild(woolBtn); row.appendChild(nextBtn); row.appendChild(labBtn);
+        row.appendChild(fluxBtn); row.appendChild(woolBtn); row.appendChild(retryBtn); row.appendChild(nextBtn); row.appendChild(labBtn);
         b.appendChild(row);
 
         const toBoard = (ev) => {
@@ -2883,14 +2937,35 @@ const SolderGame = {
         cv.addEventListener('pointerup', stop);
         cv.addEventListener('pointercancel', stop);
 
+        this.syncControls();
         this.loadLevel(0);
         return win;
     },
+    syncControls() {
+        document.querySelectorAll('[data-sd-diff]').forEach((elBtn) => {
+            const dk = elBtn.getAttribute('data-sd-diff');
+            const on = dk === this.diffKey;
+            elBtn.style.borderColor = on ? SOLDER_DIFFS[dk].col : 'rgba(148,163,184,0.35)';
+            elBtn.style.color = on ? SOLDER_DIFFS[dk].col : '#94a3b8';
+            elBtn.style.backgroundColor = on ? 'rgba(15,23,42,0.9)' : '';
+        });
+        const tgl = document.getElementById('solderTimerBtn');
+        if (tgl) {
+            tgl.textContent = this.timerOn ? '⏱ TIMER: ON' : '⏱ TIMER: OFF';
+            tgl.style.borderColor = this.timerOn ? '#39ff14' : '#facc15';
+            tgl.style.color = this.timerOn ? '#39ff14' : '#facc15';
+        }
+        if (this.timerWrapEl) this.timerWrapEl.classList.toggle('hidden', !this.timerOn);
+    },
     say(t) { if (this.statusEl) this.statusEl.textContent = t; },
+    addPopup(x, y, txt, col) {
+        this.popups.push({ x, y, txt, col, life: 0.95 });
+    },
     useFlux() {
         if (this.fluxCharges <= 0) { this.say('No flux charges left on this board!'); host.sfx('glitch'); return; }
         this.fluxCharges--;
         this.fluxBoost = 2;
+        this.addPopup(this.ironX, this.ironY - 12, 'FLUX +2', '#00f3ff');
         this.say('Flux applied! Next 2 joints have a wider green sweet spot!');
         host.sfx('powerup');
         this.updateHud();
@@ -2898,26 +2973,39 @@ const SolderGame = {
     loadLevel(idx) {
         this.level = idx;
         const B = SOLDER_BOARDS[idx];
-        this.pads = B.pads.map((p) => ({ x: p.x, y: p.y, lbl: p.lbl, state: 'open', quality: '' }));
-        this.heatingIdx = -1; this.heat = 0; this.holding = false; this.boardWon = false;
+        // Scale 460x280 layout cleanly into 500x296 canvas
+        const sx = 500 / 460, sy = 296 / 280;
+        this.pads = B.pads.map((p) => ({ x: Math.round(p.x * sx), y: Math.round(p.y * sy), lbl: p.lbl, state: 'open', quality: '' }));
+        this.heatingIdx = -1; this.heat = 0; this.holding = false; this.boardWon = false; this.timedOut = false;
         this.fluxCharges = 2; this.fluxBoost = 0; this.tipClean = 100;
-        this.sparks = []; this.smoke = [];
-        this.say(B.name + ' — hold iron on pulsing copper pads & release in the GREEN zone!');
+        this.timeMax = this.diff.timeLimit;
+        this.timeLeft = this.diff.timeLimit;
+        this.sparks = []; this.smoke = []; this.popups = [];
+        this.say(B.name + ' [' + this.diff.label + '] — hold iron on gold pads & release in GREEN!');
         this.updateHud();
     },
     updateHud() {
         if (!this.hudEl) return;
-        const B = SOLDER_BOARDS[this.level];
         const done = this.pads.filter(p => p.state === 'good').length;
-        this.hudEl.textContent = B.name + '  |  JOINTS: ' + done + '/' + this.pads.length +
-            '  |  SCORE: ' + this.score + '  |  COMBO x' + Math.max(1, this.combo) +
-            '  |  TIP: ' + Math.round(this.tipClean) + '%';
+        const tipCol = this.tipClean >= 70 ? '#39ff14' : (this.tipClean >= 45 ? '#facc15' : '#ff3355');
+        this.hudEl.innerHTML =
+            '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">BOARD</div><div class="text-[#00f3ff] mt-0.5">LVL ' + (this.level + 1) + '/' + SOLDER_BOARDS.length + '</div></div>' +
+            '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">JOINTS</div><div class="text-[#39ff14] mt-0.5">' + done + '/' + this.pads.length + '</div></div>' +
+            '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">SCORE</div><div class="text-[#ffe14d] mt-0.5">' + this.score + '</div></div>' +
+            '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">COMBO</div><div class="text-[#ff66cc] mt-0.5">x' + Math.max(1, this.combo) + '</div></div>' +
+            '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">TIP</div><div style="color:' + tipCol + '" class="mt-0.5">' + Math.round(this.tipClean) + '%</div></div>';
+        if (this.timerOn && this.timerBarEl && this.timerTxtEl) {
+            const pct = Math.max(0, Math.min(100, (this.timeLeft / Math.max(1, this.timeMax)) * 100));
+            this.timerBarEl.style.width = pct.toFixed(1) + '%';
+            this.timerBarEl.style.backgroundColor = pct > 50 ? '#39ff14' : (pct > 25 ? '#facc15' : '#ff3355');
+            this.timerTxtEl.textContent = Math.ceil(Math.max(0, this.timeLeft)) + 's';
+        }
         const fb = document.getElementById('solderFluxBtn');
         if (fb) fb.textContent = '🧪 FLUX PEN (' + this.fluxCharges + ')' + (this.fluxBoost > 0 ? ' ★' : '');
     },
     startHeat() {
-        if (this.boardWon) return;
-        let best = -1, bestD = 30;
+        if (this.boardWon || this.timedOut) return;
+        let best = -1, bestD = 32;
         for (let i = 0; i < this.pads.length; i++) {
             if (this.pads[i].state === 'good') continue;
             const d = Math.hypot(this.ironX - this.pads[i].x, this.ironY - this.pads[i].y);
@@ -2933,17 +3021,18 @@ const SolderGame = {
     spawnBurst(x, y, col, n) {
         for (let i = 0; i < n; i++) {
             const a = Math.random() * Math.PI * 2;
-            const sp = 40 + Math.random() * 110;
-            this.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.45 + Math.random() * 0.25, col });
+            const sp = 45 + Math.random() * 125;
+            this.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.42 + Math.random() * 0.28, col });
         }
     },
     releaseHeat() {
         if (!this.holding || this.heatingIdx < 0) { this.holding = false; return; }
         const pad = this.pads[this.heatingIdx];
         const B = SOLDER_BOARDS[this.level];
-        const bonus = this.fluxBoost > 0 ? 0.08 : 0;
-        const lo = Math.max(0.42, B.sweetLo - bonus);
-        const hi = Math.min(0.92, B.sweetHi + bonus);
+        const d = this.diff;
+        const bonus = (this.fluxBoost > 0 ? 0.08 : 0) + d.sweetBonus;
+        const lo = Math.max(0.36, Math.min(0.76, B.sweetLo - bonus));
+        const hi = Math.min(0.95, Math.max(lo + 0.14, B.sweetHi + bonus));
         const h = this.heat;
         this.holding = false;
         this.heatingIdx = -1;
@@ -2954,34 +3043,38 @@ const SolderGame = {
             this.combo++;
             this.perfects++;
             if (this.fluxBoost > 0) this.fluxBoost--;
-            this.tipClean = Math.max(35, this.tipClean - 12);
-            const pts = 100 * this.combo;
+            this.tipClean = Math.max(30, this.tipClean - 12 * d.tipWear);
+            const pts = Math.round(100 * this.combo * d.scoreMul);
             this.score += pts;
-            this.spawnBurst(pad.x, pad.y, '#39ff14', 14);
-            this.spawnBurst(pad.x, pad.y, '#ffe14d', 8);
+            this.spawnBurst(pad.x, pad.y, '#39ff14', 16);
+            this.spawnBurst(pad.x, pad.y, '#ffe14d', 10);
+            this.addPopup(pad.x, pad.y - 18, '+' + pts + ' PERFECT!', '#39ff14');
             this.say('✨ PERFECT SILVER FILLET on ' + pad.lbl + '! +' + pts + ' PTS (Combo x' + this.combo + ')');
             host.sfx('powerup');
             if (this.pads.every(p => p.state === 'good')) {
                 this.boardWon = true;
-                const bonusPts = 250 * (this.level + 1);
+                const bonusPts = Math.round(250 * (this.level + 1) * d.scoreMul);
                 this.score += bonusPts;
-                const bitz = 12 + this.level * 6;
+                const bitz = Math.round((12 + this.level * 6) * d.scoreMul);
                 if (window.CyberArcade && window.CyberArcade.Reward) {
                     window.CyberArcade.Reward.award(bitz, 'PCB Solder Master');
                 }
+                this.addPopup(250, 92, '⚡ BOARD POWERED!', '#ffe14d');
                 this.say('⚡ BOARD POWERED UP! +' + bonusPts + ' PTS & +' + bitz + ' BITZ! Click NEXT BOARD!');
                 host.say('Soldering Station: completed ' + B.name + '!');
             }
         } else if (h < lo) {
             this.combo = 0;
             pad.state = 'cold';
-            this.say('❄️ COLD JOINT on ' + pad.lbl + ' — hold a bit longer until the bar enters GREEN!');
+            this.addPopup(pad.x, pad.y - 18, 'COLD JOINT', '#38bdf8');
+            this.say('❄️ COLD JOINT on ' + pad.lbl + ' — hold a bit longer until the arc enters GREEN!');
             host.sfx('glitch');
         } else {
             this.combo = 0;
             pad.state = 'burnt';
-            this.tipClean = Math.max(20, this.tipClean - 22);
-            this.spawnBurst(pad.x, pad.y, '#ff3355', 12);
+            this.tipClean = Math.max(20, this.tipClean - 22 * d.tipWear);
+            this.spawnBurst(pad.x, pad.y, '#ff3355', 14);
+            this.addPopup(pad.x, pad.y - 18, 'OVERHEATED!', '#ff3355');
             this.say('🔥 OVERHEATED ' + pad.lbl + '! Clean tip & retry before the red zone!');
             host.sfx('glitch');
         }
@@ -2989,117 +3082,229 @@ const SolderGame = {
     },
     step(dt) {
         const B = SOLDER_BOARDS[this.level];
+        if (this.timerOn && !this.boardWon && !this.timedOut) {
+            this.timeLeft = Math.max(0, this.timeLeft - dt);
+            if (Math.floor((this.timeLeft + dt) * 4) !== Math.floor(this.timeLeft * 4)) this.updateHud();
+            if (this.timeLeft <= 0) {
+                this.timedOut = true;
+                this.holding = false; this.heatingIdx = -1; this.heat = 0;
+                this.say('⏱ TIME UP! Click RETRY (or toggle TIMER OFF for relaxed mode).');
+                host.sfx('glitch');
+            }
+        }
         if (this.holding && this.heatingIdx >= 0) {
             const pad = this.pads[this.heatingIdx];
             const cleanMul = 1 + (100 - this.tipClean) * 0.004;
-            this.heat += dt * B.speed * cleanMul;
-            if (Math.random() < 0.45) {
-                this.smoke.push({ x: pad.x + (Math.random() - 0.5) * 8, y: pad.y - 6, vy: -24 - Math.random() * 20, r: 4, life: 0.75 });
+            this.heat += dt * B.speed * this.diff.speedMul * cleanMul;
+            if (Math.random() < 0.55) {
+                this.smoke.push({ x: pad.x + (Math.random() - 0.5) * 10, y: pad.y - 6, vy: -28 - Math.random() * 24, r: 4, life: 0.8 });
             }
-            if (this.heat >= 1.02) {
-                this.releaseHeat();
-            }
+            if (this.heat >= 1.02) this.releaseHeat();
         }
         for (let i = this.sparks.length - 1; i >= 0; i--) {
             const s = this.sparks[i];
-            s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 180 * dt; s.life -= dt;
+            s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 200 * dt; s.life -= dt;
             if (s.life <= 0) this.sparks.splice(i, 1);
         }
         for (let i = this.smoke.length - 1; i >= 0; i--) {
             const sm = this.smoke[i];
-            sm.y += sm.vy * dt; sm.r += 14 * dt; sm.life -= dt;
+            sm.y += sm.vy * dt; sm.x += Math.sin(sm.life * 8) * 10 * dt; sm.r += 16 * dt; sm.life -= dt;
             if (sm.life <= 0) this.smoke.splice(i, 1);
+        }
+        for (let i = this.popups.length - 1; i >= 0; i--) {
+            const pp = this.popups[i];
+            pp.y -= 28 * dt; pp.life -= dt;
+            if (pp.life <= 0) this.popups.splice(i, 1);
         }
     },
     draw() {
         const x = this.ctx, W = this.cv.width, H = this.cv.height;
         const B = SOLDER_BOARDS[this.level];
+        const sx = W / 460, sy = H / 280;
         const t = performance.now() * 0.001;
-        // PCB Solder Mask
-        x.fillStyle = B.bg; x.fillRect(0, 0, W, H);
-        // Subtle silkscreen grid
-        x.strokeStyle = 'rgba(255,255,255,0.06)'; x.lineWidth = 1;
-        for (let gx = 20; gx < W; gx += 20) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
-        for (let gy = 20; gy < H; gy += 20) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
-        // Gold PCB mounting holes in corners
-        [[18,18],[W-18,18],[18,H-18],[W-18,H-18]].forEach(([mx, my]) => {
-            x.fillStyle = '#090d16'; x.beginPath(); x.arc(mx, my, 7, 0, Math.PI * 2); x.fill();
-            x.strokeStyle = '#d4a44a'; x.lineWidth = 3; x.stroke();
+
+        // Lush FR-4 soldermask gradient with subtle fiberglass diagonal weave sheen
+        const bgG = x.createRadialGradient(W * 0.5, H * 0.45, 20, W * 0.5, H * 0.5, W * 0.65);
+        bgG.addColorStop(0, this.boardWon ? '#11442c' : B.bg);
+        bgG.addColorStop(1, '#040c0a');
+        x.fillStyle = bgG; x.fillRect(0, 0, W, H);
+        x.strokeStyle = 'rgba(255,255,255,0.035)'; x.lineWidth = 1;
+        for (let gx = 16; gx < W; gx += 16) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+        for (let gy = 16; gy < H; gy += 16) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+        // Inner silkscreen border frame
+        x.strokeStyle = 'rgba(255,255,255,0.14)'; x.lineWidth = 1.5;
+        x.strokeRect(10, 10, W - 20, H - 20);
+
+        // Decorative SMD resistors & ceramic caps around board corners for authentic PCB richness
+        const drawSmd = (rx, ry, col, vert) => {
+            const rw = vert ? 9 : 18, rh = vert ? 18 : 9;
+            x.fillStyle = '#d4d4d8'; x.fillRect(rx - rw / 2, ry - rh / 2, rw, rh);
+            x.fillStyle = col;
+            if (vert) x.fillRect(rx - rw / 2, ry - 4, rw, 8);
+            else x.fillRect(rx - 4, ry - rh / 2, 8, rh);
+        };
+        drawSmd(52, 46, '#2563eb', false); drawSmd(W - 52, 46, '#b45309', false);
+        drawSmd(52, H - 46, '#b45309', false); drawSmd(W - 52, H - 46, '#2563eb', false);
+        drawSmd(W / 2 - 82, 34, '#0f172a', false); drawSmd(W / 2 + 82, 34, '#0f172a', false);
+
+        // Gold ENIG corner mounting holes with chamfered rings
+        [[20,20],[W-20,20],[20,H-20],[W-20,H-20]].forEach(([mx, my]) => {
+            x.fillStyle = '#070a12'; x.beginPath(); x.arc(mx, my, 8, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = '#eab308'; x.lineWidth = 3.2; x.stroke();
+            x.strokeStyle = 'rgba(255,255,255,0.45)'; x.lineWidth = 1;
+            x.beginPath(); x.arc(mx, my, 10.5, -0.8, 0.9); x.stroke();
         });
 
-        // Copper / energized neon traces from each pad to central IC chip
-        const c = B.chip, ccx = c.x + c.w / 2, ccy = c.y + c.h / 2;
+        // Copper / energized glowing PCB traces with smooth elbows & vias
+        const c = { x: B.chip.x * sx, y: B.chip.y * sy, w: B.chip.w * sx, h: B.chip.h * sy };
+        const ccx = c.x + c.w / 2, ccy = c.y + c.h / 2;
         this.pads.forEach((p) => {
-            x.strokeStyle = p.state === 'good' ? B.trace : 'rgba(212,164,74,0.35)';
-            x.lineWidth = p.state === 'good' ? 3.5 : 2;
+            const lit = p.state === 'good';
+            if (lit) {
+                x.strokeStyle = B.trace; x.globalAlpha = 0.25; x.lineWidth = 8;
+                x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x, ccy); x.lineTo(ccx, ccy); x.stroke();
+                x.globalAlpha = 1;
+            }
+            x.strokeStyle = lit ? B.trace : 'rgba(218,165,72,0.42)';
+            x.lineWidth = lit ? 3.2 : 2.2;
+            x.lineJoin = 'round';
             x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x, ccy); x.lineTo(ccx, ccy); x.stroke();
+            // Micro copper via ring at elbow
+            x.fillStyle = '#06110d'; x.beginPath(); x.arc(p.x, ccy, 3.2, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = lit ? B.trace : '#b8860b'; x.lineWidth = 1.4; x.stroke();
         });
 
-        // Central Microchip IC
-        x.fillStyle = '#111622'; x.fillRect(c.x, c.y, c.w, c.h);
+        // Central QFP Microchip IC with gold gull-wing leads, recessed bevel & glowing LEDs!
+        const leadCol = this.boardWon ? '#39ff14' : '#eab308';
+        x.fillStyle = leadCol;
+        for (let i = 0; i < 6; i++) {
+            const lx = c.x + 12 + i * ((c.w - 24) / 5);
+            x.fillRect(lx - 2, c.y - 7, 4, 8);
+            x.fillRect(lx - 2, c.y + c.h - 1, 4, 8);
+        }
+        for (let j = 0; j < 4; j++) {
+            const ly = c.y + 10 + j * ((c.h - 20) / 3);
+            x.fillRect(c.x - 7, ly - 2, 8, 4);
+            x.fillRect(c.x + c.w - 1, ly - 2, 8, 4);
+        }
+        const icG = x.createLinearGradient(c.x, c.y, c.x + c.w, c.y + c.h);
+        icG.addColorStop(0, '#1e293b'); icG.addColorStop(0.5, '#0f172a'); icG.addColorStop(1, '#090d16');
+        x.fillStyle = icG; x.fillRect(c.x, c.y, c.w, c.h);
         x.strokeStyle = this.boardWon ? '#39ff14' : B.trace;
         x.lineWidth = this.boardWon ? 3 : 2;
         x.strokeRect(c.x, c.y, c.w, c.h);
-        x.fillStyle = this.boardWon ? '#39ff14' : '#e2e8f0';
-        x.font = 'bold 12px monospace'; x.textAlign = 'center';
-        x.fillText(c.label, ccx, ccy + 4);
+        // Pin-1 orientation notch dot
+        x.fillStyle = '#94a3b8'; x.beginPath(); x.arc(c.x + 9, c.y + 9, 2.8, 0, Math.PI * 2); x.fill();
+        x.fillStyle = this.boardWon ? '#39ff14' : '#f1f5f9';
+        x.font = 'bold 13px monospace'; x.textAlign = 'center';
+        x.fillText(c.label || B.chip.label, ccx, ccy + 4);
+        // Dual status LEDs above/below chip (glow bright on win!)
+        const allDone = this.boardWon;
+        [ccx - 24, ccx + 24].forEach((lx, li) => {
+            x.fillStyle = allDone ? (li ? '#00f3ff' : '#39ff14') : '#1e293b';
+            x.beginPath(); x.arc(lx, c.y + c.h - 9, 3.2, 0, Math.PI * 2); x.fill();
+        });
 
-        // Solder Pads
-        const bonus = this.fluxBoost > 0 ? 0.08 : 0;
-        const lo = Math.max(0.42, B.sweetLo - bonus);
-        const hi = Math.min(0.92, B.sweetHi + bonus);
+        // Solder Pads (ENIG gold rings, gleaming domed fillets, scorch marks, radial heat arc!)
+        const bonus = (this.fluxBoost > 0 ? 0.08 : 0) + this.diff.sweetBonus;
+        const lo = Math.max(0.36, Math.min(0.76, B.sweetLo - bonus));
+        const hi = Math.min(0.95, Math.max(lo + 0.14, B.sweetHi + bonus));
         this.pads.forEach((p, idx) => {
             if (p.state === 'good') {
-                // Shiny metallic silver solder fillet!
-                const gr = x.createRadialGradient(p.x - 4, p.y - 4, 2, p.x, p.y, 15);
-                gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#cbd5e1'); gr.addColorStop(1, '#475569');
-                x.fillStyle = gr; x.beginPath(); x.arc(p.x, p.y, 14, 0, Math.PI * 2); x.fill();
+                // Gleaming metallic domed solder fillet + emerald halo
+                const halo = x.createRadialGradient(p.x, p.y, 10, p.x, p.y, 24);
+                halo.addColorStop(0, 'rgba(57,255,20,0.38)'); halo.addColorStop(1, 'rgba(57,255,20,0)');
+                x.fillStyle = halo; x.beginPath(); x.arc(p.x, p.y, 24, 0, Math.PI * 2); x.fill();
+                const gr = x.createRadialGradient(p.x - 5, p.y - 5, 1.5, p.x, p.y, 15);
+                gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#e2e8f0');
+                gr.addColorStop(0.75, '#64748b'); gr.addColorStop(1, '#334155');
+                x.fillStyle = gr; x.beginPath(); x.arc(p.x, p.y, 14.5, 0, Math.PI * 2); x.fill();
                 x.strokeStyle = '#39ff14'; x.lineWidth = 2; x.stroke();
             } else {
-                // Pulsing open copper pad
-                const pulse = 15 + Math.sin(t * 5 + idx) * 3;
-                x.strokeStyle = p.state === 'burnt' ? '#ff3355' : '#facc15';
-                x.lineWidth = 1.5; x.beginPath(); x.arc(p.x, p.y, pulse, 0, Math.PI * 2); x.stroke();
-                x.fillStyle = p.state === 'burnt' ? '#451a1a' : '#b87333';
-                x.beginPath(); x.arc(p.x, p.y, 13, 0, Math.PI * 2); x.fill();
-                x.fillStyle = '#070b12'; x.beginPath(); x.arc(p.x, p.y, 5, 0, Math.PI * 2); x.fill();
+                // Optional scorch bloom on burnt pads
+                if (p.state === 'burnt') {
+                    const sg = x.createRadialGradient(p.x, p.y, 6, p.x, p.y, 23);
+                    sg.addColorStop(0, 'rgba(20,6,6,0.9)'); sg.addColorStop(1, 'rgba(255,40,70,0)');
+                    x.fillStyle = sg; x.beginPath(); x.arc(p.x, p.y, 23, 0, Math.PI * 2); x.fill();
+                }
+                const pulse = 17 + Math.sin(t * 5 + idx) * 3;
+                x.strokeStyle = p.state === 'burnt' ? '#ff3355' : (p.state === 'cold' ? '#38bdf8' : '#fde047');
+                x.lineWidth = 1.6; x.beginPath(); x.arc(p.x, p.y, pulse, 0, Math.PI * 2); x.stroke();
+                const cpG = x.createRadialGradient(p.x - 4, p.y - 4, 2, p.x, p.y, 14);
+                if (p.state === 'cold') { cpG.addColorStop(0, '#94a3b8'); cpG.addColorStop(1, '#334155'); }
+                else if (p.state === 'burnt') { cpG.addColorStop(0, '#7f1d1d'); cpG.addColorStop(1, '#2a0808'); }
+                else { cpG.addColorStop(0, '#fde047'); cpG.addColorStop(0.55, '#c87d2e'); cpG.addColorStop(1, '#7c3f14'); }
+                x.fillStyle = cpG; x.beginPath(); x.arc(p.x, p.y, 14, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#050810'; x.beginPath(); x.arc(p.x, p.y, 5.2, 0, Math.PI * 2); x.fill();
             }
-            x.fillStyle = '#cbd5e1'; x.font = 'bold 9px monospace'; x.textAlign = 'center';
-            x.fillText(p.lbl, p.x, p.y + 26);
+            // Crisp silkscreen label pill
+            x.fillStyle = 'rgba(4,8,16,0.72)'; x.fillRect(p.x - 18, p.y + 18, 36, 12);
+            x.fillStyle = '#e2e8f0'; x.font = 'bold 9px monospace'; x.textAlign = 'center';
+            x.fillText(p.lbl, p.x, p.y + 27);
 
-            // Live circular thermal sweet-spot gauge while heating this pad!
+            // Dual radial heat-arc ring + bar thermal sweet-spot gauge while heating!
             if (this.holding && this.heatingIdx === idx) {
-                const bw = 64, bh = 10, bx = p.x - bw / 2, by = p.y - 34;
+                const a0 = -Math.PI * 0.5;
+                x.lineWidth = 4.5;
+                x.strokeStyle = 'rgba(56,189,248,0.45)';
+                x.beginPath(); x.arc(p.x, p.y, 23, a0, a0 + lo * Math.PI * 2); x.stroke();
+                x.strokeStyle = 'rgba(57,255,20,0.88)';
+                x.beginPath(); x.arc(p.x, p.y, 23, a0 + lo * Math.PI * 2, a0 + hi * Math.PI * 2); x.stroke();
+                x.strokeStyle = 'rgba(255,40,80,0.85)';
+                x.beginPath(); x.arc(p.x, p.y, 23, a0 + hi * Math.PI * 2, a0 + Math.PI * 2); x.stroke();
+                // Horizontal fine bar + live °C readout
+                const bw = 72, bh = 10, bx = p.x - bw / 2, by = p.y - 40;
                 x.fillStyle = '#050914'; x.fillRect(bx, by, bw, bh);
-                x.fillStyle = 'rgba(57,255,20,0.45)'; x.fillRect(bx + bw * lo, by, bw * (hi - lo), bh);
-                x.fillStyle = 'rgba(255,40,80,0.55)'; x.fillRect(bx + bw * hi, by, bw * (1 - hi), bh);
+                x.fillStyle = 'rgba(57,255,20,0.48)'; x.fillRect(bx + bw * lo, by, bw * (hi - lo), bh);
+                x.fillStyle = 'rgba(255,40,80,0.58)'; x.fillRect(bx + bw * hi, by, bw * (1 - hi), bh);
                 const hc = this.heat > hi ? '#ff3355' : (this.heat >= lo ? '#39ff14' : '#38bdf8');
                 x.fillStyle = hc; x.fillRect(bx, by, Math.min(1, this.heat) * bw, bh);
                 x.strokeStyle = '#ffffff'; x.lineWidth = 1.2; x.strokeRect(bx, by, bw, bh);
+                x.fillStyle = hc; x.font = 'bold 9px monospace';
+                x.fillText(Math.round(180 + this.heat * 260) + '°C', p.x, by - 4);
             }
         });
 
-        // Rising smoke wisps & sparks
+        // Smoke wisps, golden sparks & floating feedback popups
         this.smoke.forEach((sm) => {
-            x.fillStyle = 'rgba(226,232,240,' + Math.max(0, sm.life * 0.45) + ')';
+            x.fillStyle = 'rgba(226,232,240,' + Math.max(0, sm.life * 0.42) + ')';
             x.beginPath(); x.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2); x.fill();
         });
         this.sparks.forEach((s) => {
             x.fillStyle = s.col; x.fillRect(s.x - 2, s.y - 2, 4, 4);
         });
+        this.popups.forEach((pp) => {
+            x.globalAlpha = Math.max(0, Math.min(1, pp.life * 1.4));
+            x.fillStyle = pp.col; x.font = 'bold 11px monospace'; x.textAlign = 'center';
+            x.fillText(pp.txt, pp.x, pp.y);
+            x.globalAlpha = 1;
+        });
 
-        // Heated 350°C Soldering Iron Tip following cursor!
+        // Heated 350°C Soldering Iron with glowing halo, vents, rubber grip & cable!
         x.save();
         x.translate(this.ironX, this.ironY);
-        x.rotate(-0.65);
-        // Handle
-        x.fillStyle = '#0284c7'; x.fillRect(28, -7, 56, 14);
-        x.fillStyle = '#38bdf8'; x.fillRect(34, -4, 44, 4);
-        // Metal barrel
-        x.fillStyle = '#94a3b8'; x.fillRect(10, -4, 18, 8);
-        // Glowing hot conical tip
-        x.fillStyle = this.holding ? '#ff5500' : '#fb923c';
-        x.beginPath(); x.moveTo(0, 0); x.lineTo(12, -4); x.lineTo(12, 4); x.closePath(); x.fill();
+        x.rotate(-0.62);
+        // Power cord tail
+        x.strokeStyle = '#0f172a'; x.lineWidth = 4;
+        x.beginPath(); x.moveTo(86, 0); x.quadraticCurveTo(108, 12, 126, -6); x.stroke();
+        // Ergonomic grip handle + cyan collar + cooling vents
+        const hg = x.createLinearGradient(28, -8, 28, 8);
+        hg.addColorStop(0, '#38bdf8'); hg.addColorStop(0.5, '#0369a1'); hg.addColorStop(1, '#082f49');
+        x.fillStyle = hg; x.fillRect(28, -8, 58, 16);
+        x.fillStyle = '#00f3ff'; x.fillRect(36, -8, 4, 16);
+        x.fillStyle = '#0f172a';
+        for (let vi = 0; vi < 4; vi++) x.fillRect(48 + vi * 7, -6, 3, 12);
+        // Steel barrel + heat-shield collar
+        x.fillStyle = '#cbd5e1'; x.fillRect(12, -4, 16, 8);
+        x.fillStyle = '#475569'; x.fillRect(25, -6, 5, 12);
+        // Glowing heated tip + thermal bloom halo
+        if (this.holding) {
+            const tg = x.createRadialGradient(3, 0, 1, 3, 0, 16);
+            tg.addColorStop(0, 'rgba(255,240,150,0.85)'); tg.addColorStop(1, 'rgba(255,80,0,0)');
+            x.fillStyle = tg; x.beginPath(); x.arc(3, 0, 16, 0, Math.PI * 2); x.fill();
+        }
+        x.fillStyle = this.holding ? '#ffea61' : '#fb923c';
+        x.beginPath(); x.moveTo(0, 0); x.lineTo(13, -4); x.lineTo(13, 4); x.closePath(); x.fill();
         x.restore();
     },
     open() {
@@ -6943,61 +7148,131 @@ const TD_PATH = [
     [6,1],[7,1],[8,1],[8,2],[8,3],[8,4],[8,5],
     [9,5],[10,5],[10,4],[10,3],[11,3]
 ];
+const TD_DIFFS = {
+    easy:   { label: 'EASY',   credits: 190, hp: 15, hpMul: 0.78, spdMul: 0.85, waves: 5, waveSec: 18, reward: 20, col: '#39ff14' },
+    normal: { label: 'NORMAL', credits: 145, hp: 10, hpMul: 1.00, spdMul: 1.00, waves: 5, waveSec: 14, reward: 30, col: '#00f3ff' },
+    pro:    { label: 'PRO',    credits: 120, hp: 7,  hpMul: 1.38, spdMul: 1.18, waves: 6, waveSec: 10, reward: 45, col: '#ff00a0' }
+};
 const TD_TOWERS = {
-    laser:  { name: '⚡ LASER ($40)',  cost: 40, range: 98,  rate: 0.42, dmg: 16, col: '#00f3ff', splash: 0,  slow: 0 },
-    frost:  { name: '❄️ FROST ($60)',  cost: 60, range: 90,  rate: 0.90, dmg: 10, col: '#38bdf8', splash: 48, slow: 0.5 },
-    plasma: { name: '💥 PLASMA ($90)', cost: 90, range: 118, rate: 1.20, dmg: 44, col: '#ff00a0', splash: 44, slow: 0 }
+    laser:  { name: 'LASER',  tag: 'FAST', icon: '⚡', cost: 40, range: 102, rate: 0.40, dmg: 16, col: '#00f3ff', splash: 0,  slow: 0 },
+    frost:  { name: 'FROST',  tag: 'SLOW', icon: '❄',  cost: 60, range: 94,  rate: 0.86, dmg: 11, col: '#38bdf8', splash: 50, slow: 0.5 },
+    plasma: { name: 'PLASMA', tag: 'AOE',  icon: '💥', cost: 90, range: 122, rate: 1.15, dmg: 46, col: '#ff00a0', splash: 48, slow: 0 }
 };
 
 const FirewallTD = {
     id: 'win-cinema-td',
-    cv: null, ctx: null, raf: null, lastTs: 0,
-    selType: 'laser', credits: 140, hp: 10, wave: 0, maxWaves: 5,
-    towers: [], enemies: [], shots: [], spawnQ: [], spawnCd: 0,
-    won: false, lost: false, hudEl: null, msgEl: null,
+    cv: null, ctx: null, raf: null, lastTs: 0, time: 0,
+    diffKey: 'normal', timerOn: false, waveTimer: 0, waveTotalTime: 14,
+    selType: 'laser', credits: 145, hp: 10, maxHp: 10, wave: 0, maxWaves: 5,
+    kills: 0, hoverCol: -1, hoverRow: -1,
+    towers: [], enemies: [], shots: [], particles: [], popups: [], spawnQ: [], spawnCd: 0,
+    won: false, lost: false, hudEl: null, msgEl: null, timerWrap: null, timerFill: null, timerTxt: null,
+    timerBtn: null, waveBtn: null,
+    diff() { return TD_DIFFS[this.diffKey] || TD_DIFFS.normal; },
     isPath(c, r) { return TD_PATH.some(p => p[0] === c && p[1] === r); },
     build() {
         const win = makeWindow(this.id, '🛡️', 'FIREWALL_TOWER_DEFENSE.EXE',
-                               'top-10 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[540px]');
+                               'top-8 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[560px]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
 
-        b.appendChild(head('🛡️ CINEMA WALL // FIREWALL TOWER DEFENSE', 'text-[#00f3ff]'));
+        const hdr = el('div', 'flex flex-wrap items-center justify-between gap-1.5');
+        hdr.appendChild(head('🛡️ FIREWALL // CYBER TOWER DEFENSE', 'text-[#00f3ff]'));
+        const diffBar = el('div', 'flex items-center gap-1');
+        ['easy', 'normal', 'pro'].forEach(k => {
+            const db = el('button', 'px-2 py-0.5 rounded border font-pixel text-[7px] transition cursor-pointer bg-[#070f1e]');
+            db.textContent = TD_DIFFS[k].label;
+            db.setAttribute('data-td-diff', k);
+            db.addEventListener('click', () => {
+                if (this.diffKey === k) return;
+                this.diffKey = k;
+                host.sfx('click');
+                this.reset();
+            });
+            diffBar.appendChild(db);
+        });
+        const tBtn = el('button', 'px-2 py-0.5 rounded border font-pixel text-[7px] transition cursor-pointer bg-[#070f1e]');
+        tBtn.setAttribute('data-td-timer', '1');
+        tBtn.addEventListener('click', () => {
+            this.timerOn = !this.timerOn;
+            host.sfx('click');
+            if (this.timerOn && !this.spawnQ.length && !this.enemies.length && !this.won && !this.lost && this.wave < this.maxWaves) {
+                this.waveTotalTime = this.diff().waveSec;
+                this.waveTimer = this.waveTotalTime;
+            }
+            this.syncControls();
+            this.say(this.timerOn
+                ? '⏱ Wave timer ENABLED — auto-sends next wave at 0s (send early for +$15 bonus)!'
+                : '⏱ Wave timer DISABLED — build freely & click SEND WAVE when ready.');
+        });
+        this.timerBtn = tBtn;
+        diffBar.appendChild(tBtn);
+        hdr.appendChild(diffBar);
+        b.appendChild(hdr);
 
-        const hud = el('div', 'bg-[#070f1e] border border-[#00f3ff]/60 rounded px-2.5 py-1.5 font-pixel text-[8px] text-[#e2e8f0]');
+        const hud = el('div', 'grid grid-cols-4 gap-1.5');
         this.hudEl = hud;
         b.appendChild(hud);
 
+        const tWrap = el('div', 'hidden bg-[#060c18] border border-[#00f3ff]/40 rounded px-2 py-1 flex items-center gap-2');
+        const tLbl = el('span', 'font-pixel text-[7px] text-[#7df9ff] whitespace-nowrap', 'NEXT WAVE');
+        const tTrack = el('div', 'flex-1 h-2 bg-[#0f172a] rounded overflow-hidden border border-[#1e293b]');
+        const tFill = el('div', 'h-full bg-[#00f3ff] transition-[width] duration-75');
+        tFill.style.width = '100%';
+        tTrack.appendChild(tFill);
+        const tTxt = el('span', 'font-pixel text-[7px] text-[#facc15] w-[34px] text-right', '14.0s');
+        tWrap.appendChild(tLbl); tWrap.appendChild(tTrack); tWrap.appendChild(tTxt);
+        this.timerWrap = tWrap; this.timerFill = tFill; this.timerTxt = tTxt;
+        b.appendChild(tWrap);
+
         const cv = document.createElement('canvas');
         cv.width = TD_COLS * TD_CELL; cv.height = TD_ROWS * TD_CELL;
-        cv.className = 'w-full rounded border-2 border-[#ff00a0] bg-[#040916] block cursor-crosshair';
+        cv.className = 'w-full rounded-md border-2 border-[#ff00a0]/85 bg-[#040916] block cursor-crosshair shadow-[0_0_20px_rgba(0,243,255,0.16)]';
         this.cv = cv; this.ctx = cv.getContext('2d');
-        cv.addEventListener('click', (e) => {
+        const gridOf = (e) => {
             const r = cv.getBoundingClientRect();
-            const col = Math.floor(((e.clientX - r.left) / r.width) * TD_COLS);
-            const row = Math.floor(((e.clientY - r.top) / r.height) * TD_ROWS);
-            this.placeTower(col, row);
+            return {
+                c: Math.floor(((e.clientX - r.left) / r.width) * TD_COLS),
+                r: Math.floor(((e.clientY - r.top) / r.height) * TD_ROWS)
+            };
+        };
+        cv.addEventListener('mousemove', (e) => {
+            const g = gridOf(e);
+            this.hoverCol = g.c; this.hoverRow = g.r;
+        });
+        cv.addEventListener('mouseleave', () => { this.hoverCol = -1; this.hoverRow = -1; });
+        cv.addEventListener('click', (e) => {
+            const g = gridOf(e);
+            this.placeTower(g.c, g.r);
         });
         b.appendChild(cv);
 
-        const bar = el('div', 'flex flex-wrap gap-1.5 items-center');
+        const bar = el('div', 'flex flex-wrap gap-1.5 items-center justify-between');
+        const towerBar = el('div', 'flex flex-wrap gap-1.5 items-center');
         Object.keys(TD_TOWERS).forEach((k) => {
-            const bt = btn(TD_TOWERS[k].name, 'text-[8px] py-1 px-2');
+            const sp = TD_TOWERS[k];
+            const bt = el('button', 'flex items-center gap-1 rounded border bg-[#071022] px-2 py-1 font-pixel text-[7.5px] cursor-pointer transition');
             bt.setAttribute('data-td-t', k);
+            bt.textContent = sp.icon + ' ' + sp.name + ' $' + sp.cost + ' [' + sp.tag + ']';
             bt.addEventListener('click', () => { this.selType = k; host.sfx('click'); this.syncSel(); });
-            bar.appendChild(bt);
+            towerBar.appendChild(bt);
         });
-        const waveBtn = btn('▶ SEND WAVE', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[8px] py-1 px-2');
-        waveBtn.addEventListener('click', () => this.startWave());
-        const rstBtn = btn('↻ RESET', 'border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[8px] py-1 px-2');
+        bar.appendChild(towerBar);
+
+        const actBar = el('div', 'flex flex-wrap gap-1.5 items-center');
+        const waveBtn = btn('▶ SEND WAVE', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7.5px] py-1 px-2');
+        waveBtn.addEventListener('click', () => this.startWave(true));
+        this.waveBtn = waveBtn;
+        const rstBtn = btn('↻ RESET', 'border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[7.5px] py-1 px-2');
         rstBtn.addEventListener('click', () => { host.sfx('click'); this.reset(); });
-        const chBtn = btn('📺 CHANNELS', 'border-[#a855f7] text-[#a855f7] hover:bg-[#a855f7] hover:text-black text-[8px] py-1 px-2');
+        const chBtn = btn('📺 CHANNELS', 'border-[#a855f7] text-[#a855f7] hover:bg-[#a855f7] hover:text-black text-[7.5px] py-1 px-2');
         chBtn.addEventListener('click', () => { if (window.openCinemaWall) window.openCinemaWall(); });
-        bar.appendChild(waveBtn); bar.appendChild(rstBtn); bar.appendChild(chBtn);
+        actBar.appendChild(waveBtn); actBar.appendChild(rstBtn); actBar.appendChild(chBtn);
+        bar.appendChild(actBar);
         b.appendChild(bar);
 
-        const msg = el('p', 'font-pixel text-[8px] text-[#39ff14]',
-                       'Click dark grid tiles beside the neon circuit to place Defense Turrets, then hit SEND WAVE!');
+        const msg = el('p', 'font-pixel text-[7.5px] text-[#39ff14] bg-[#06101e] border border-[#1e293b] rounded px-2 py-1',
+                       'Hover dark tiles beside the fiber bus to preview range, click to deploy!');
         this.msgEl = msg;
         b.appendChild(msg);
 
@@ -7005,92 +7280,205 @@ const FirewallTD = {
         return win;
     },
     say(t) { if (this.msgEl) this.msgEl.textContent = t; },
+    syncControls() {
+        document.querySelectorAll('[data-td-diff]').forEach(elBtn => {
+            const k = elBtn.getAttribute('data-td-diff');
+            const d = TD_DIFFS[k];
+            const on = k === this.diffKey;
+            elBtn.style.borderColor = on ? d.col : '#334155';
+            elBtn.style.color = on ? '#040916' : '#94a3b8';
+            elBtn.style.background = on ? d.col : '#070f1e';
+            elBtn.style.boxShadow = on ? '0 0 10px ' + d.col + '88' : '';
+        });
+        if (this.timerBtn) {
+            this.timerBtn.textContent = this.timerOn ? '⏱ TIMER: ON' : '⏱ TIMER: OFF';
+            this.timerBtn.style.borderColor = this.timerOn ? '#facc15' : '#475569';
+            this.timerBtn.style.color = this.timerOn ? '#facc15' : '#94a3b8';
+            this.timerBtn.style.boxShadow = this.timerOn ? '0 0 8px rgba(250,204,21,0.35)' : '';
+        }
+        if (this.timerWrap) {
+            const show = this.timerOn && !this.won && !this.lost && !this.spawnQ.length && !this.enemies.length && this.wave < this.maxWaves;
+            this.timerWrap.classList.toggle('hidden', !show);
+        }
+    },
     syncSel() {
-        document.querySelectorAll('[data-td-t]').forEach(b => {
-            const on = b.getAttribute('data-td-t') === this.selType;
-            b.style.borderColor = on ? TD_TOWERS[this.selType].col : '';
-            b.style.color = on ? TD_TOWERS[this.selType].col : '';
+        document.querySelectorAll('[data-td-t]').forEach(bt => {
+            const k = bt.getAttribute('data-td-t');
+            const sp = TD_TOWERS[k];
+            const on = k === this.selType;
+            bt.style.borderColor = on ? sp.col : '#334155';
+            bt.style.color = on ? sp.col : '#cbd5e1';
+            bt.style.background = on ? 'rgba(15,23,42,0.95)' : '#071022';
+            bt.style.boxShadow = on ? '0 0 10px ' + sp.col + '55' : '';
         });
     },
     reset() {
-        this.credits = 140; this.hp = 10; this.wave = 0;
-        this.towers = []; this.enemies = []; this.shots = []; this.spawnQ = [];
+        const d = this.diff();
+        this.credits = d.credits;
+        this.maxHp = d.hp;
+        this.hp = d.hp;
+        this.maxWaves = d.waves;
+        this.wave = 0;
+        this.kills = 0;
+        this.towers = []; this.enemies = []; this.shots = []; this.particles = []; this.popups = []; this.spawnQ = [];
         this.won = false; this.lost = false;
-        this.syncSel(); this.updateHud();
-        this.say('Place turrets on open tiles along the path, then click SEND WAVE (5 waves to win)!');
+        this.waveTotalTime = d.waveSec;
+        this.waveTimer = this.timerOn ? d.waveSec : 0;
+        this.syncSel(); this.syncControls(); this.updateHud();
+        this.say(d.label + ' mode — ' + d.waves + ' waves! Place turrets along the glowing bus & hit SEND WAVE.');
     },
     updateHud() {
         if (!this.hudEl) return;
-        this.hudEl.textContent = 'WAVE: ' + this.wave + '/' + this.maxWaves +
-            '  |  CORE HP: ' + this.hp + '/10  |  CREDITS: $' + this.credits +
-            '  |  TURRETS: ' + this.towers.length;
+        const hpPct = Math.max(0, Math.min(100, Math.round((this.hp / this.maxHp) * 100)));
+        const hpCol = hpPct > 60 ? '#39ff14' : (hpPct > 30 ? '#facc15' : '#ff3b5c');
+        this.hudEl.innerHTML =
+            '<div class="bg-[#071022] border border-[#00f3ff]/45 rounded px-2 py-1">' +
+                '<div class="font-pixel text-[6px] text-[#64748b]">WAVE</div>' +
+                '<div class="font-pixel text-[9px] text-[#00f3ff] mt-0.5">' + this.wave + '/' + this.maxWaves + '</div>' +
+            '</div>' +
+            '<div class="bg-[#071022] border border-[#39ff14]/45 rounded px-2 py-1">' +
+                '<div class="flex justify-between items-center font-pixel text-[6px] text-[#64748b]"><span>CORE HP</span><span style="color:' + hpCol + '">' + this.hp + '/' + this.maxHp + '</span></div>' +
+                '<div class="w-full h-1.5 bg-[#0f172a] rounded overflow-hidden mt-1 border border-[#1e293b]"><div class="h-full" style="width:' + hpPct + '%;background:' + hpCol + '"></div></div>' +
+            '</div>' +
+            '<div class="bg-[#071022] border border-[#facc15]/45 rounded px-2 py-1">' +
+                '<div class="font-pixel text-[6px] text-[#64748b]">CREDITS</div>' +
+                '<div class="font-pixel text-[9px] text-[#facc15] mt-0.5">$' + this.credits + '</div>' +
+            '</div>' +
+            '<div class="bg-[#071022] border border-[#ff00a0]/45 rounded px-2 py-1">' +
+                '<div class="font-pixel text-[6px] text-[#64748b]">TURRETS</div>' +
+                '<div class="font-pixel text-[9px] text-[#ff5fa2] mt-0.5">' + this.towers.length + ' · ' + this.kills + ' KO</div>' +
+            '</div>';
+    },
+    spawnBurst(px, py, col, count) {
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = 26 + Math.random() * 82;
+            this.particles.push({ x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s, col, life: 0.25 + Math.random() * 0.25, max: 0.5, r: 1.4 + Math.random() * 2.2 });
+        }
+        if (this.particles.length > 140) this.particles.splice(0, this.particles.length - 140);
+    },
+    addPopup(px, py, txt, col) {
+        this.popups.push({ x: px, y: py, txt, col, life: 0.9, max: 0.9 });
     },
     placeTower(c, r) {
         if (this.lost || this.won) return;
         if (c < 0 || r < 0 || c >= TD_COLS || r >= TD_ROWS || this.isPath(c, r)) {
-            this.say('Cannot build on the active network cable — pick an open tile beside it!');
+            this.say('Cannot build on the active fiber bus — choose an open tile beside it!');
             host.sfx('glitch'); return;
         }
         if (this.towers.some(t => t.c === c && t.r === r)) return;
         const spec = TD_TOWERS[this.selType];
         if (this.credits < spec.cost) {
-            this.say('Need $' + spec.cost + ' for ' + spec.name + ' (defeat malware packets to earn $!)');
+            this.say('Need $' + spec.cost + ' for ' + spec.name + ' (defeat packets to earn $!)');
             host.sfx('glitch'); return;
         }
         this.credits -= spec.cost;
-        this.towers.push({ c, r, x: (c + 0.5) * TD_CELL, y: (r + 0.5) * TD_CELL, type: this.selType, spec, cd: 0 });
+        const tx = (c + 0.5) * TD_CELL, ty = (r + 0.5) * TD_CELL;
+        this.towers.push({ c, r, x: tx, y: ty, type: this.selType, spec, cd: 0, aim: -Math.PI / 2, kick: 0 });
+        this.spawnBurst(tx, ty, spec.col, 10);
+        this.addPopup(tx, ty - 10, '-' + '$' + spec.cost, spec.col);
         host.sfx('click');
         this.updateHud();
     },
-    startWave() {
+    startWave(manual) {
         if (this.lost || this.won) { this.reset(); return; }
         if (this.spawnQ.length || this.enemies.length) {
             this.say('Current wave is still active!'); return;
         }
         if (this.wave >= this.maxWaves) return;
+        if (manual && this.timerOn && this.wave > 0 && this.waveTimer > 2) {
+            this.credits += 15;
+            this.addPopup(TD_COLS * TD_CELL * 0.5, 24, 'EARLY +$15', '#facc15');
+        }
+        const d = this.diff();
         this.wave++;
-        const n = 5 + this.wave * 3;
+        this.waveTimer = 0;
+        const n = 5 + this.wave * 3 + (this.diffKey === 'pro' ? 2 : 0);
         for (let i = 0; i < n; i++) {
-            const isBoss = (this.wave >= 3 && i === n - 1);
+            const isBoss = (this.wave >= 3 && i === n - 1) || (this.wave === this.maxWaves && i === Math.floor(n / 2));
             const isWorm = (!isBoss && i % 3 === 1);
+            const baseHp = isBoss ? (165 + this.wave * 62) : (isWorm ? 28 + this.wave * 8 : 50 + this.wave * 15);
+            const baseSpd = isBoss ? 34 : (isWorm ? 80 : 52);
             this.spawnQ.push({
                 kind: isBoss ? 'BOSS' : (isWorm ? 'WORM' : 'TROJAN'),
-                hp: isBoss ? (160 + this.wave * 60) : (isWorm ? 28 + this.wave * 8 : 48 + this.wave * 14),
-                spd: isBoss ? 34 : (isWorm ? 78 : 52),
+                hp: Math.round(baseHp * d.hpMul),
+                spd: baseSpd * d.spdMul,
                 bounty: isBoss ? 55 : (isWorm ? 18 : 14),
                 col: isBoss ? '#ff0055' : (isWorm ? '#facc15' : '#fb923c')
             });
         }
         this.spawnCd = 0.2;
-        this.say('🚨 WAVE ' + this.wave + ' INCOMING — ' + n + ' malware packets detected!');
+        this.syncControls();
+        this.say('🚨 WAVE ' + this.wave + '/' + this.maxWaves + ' — ' + n + ' malware packets inbound!');
         host.sfx('powerup');
         this.updateHud();
     },
     step(dt) {
+        this.time += dt;
+        // Particles & floating popups always fade nicely
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94;
+            if (p.life <= 0) this.particles.splice(i, 1);
+        }
+        for (let i = this.popups.length - 1; i >= 0; i--) {
+            const f = this.popups[i];
+            f.life -= dt; f.y -= 24 * dt;
+            if (f.life <= 0) this.popups.splice(i, 1);
+        }
         if (this.lost || this.won) return;
+
+        // Optional wave countdown timer when idle between waves
+        const idle = !this.spawnQ.length && !this.enemies.length;
+        if (this.timerOn && idle && this.wave < this.maxWaves) {
+            if (this.waveTimer <= 0) {
+                this.waveTotalTime = this.diff().waveSec;
+                this.waveTimer = this.waveTotalTime;
+            }
+            this.waveTimer = Math.max(0, this.waveTimer - dt);
+            if (this.timerFill) {
+                const pct = Math.max(0, Math.min(100, (this.waveTimer / this.waveTotalTime) * 100));
+                this.timerFill.style.width = pct + '%';
+                this.timerFill.style.background = pct < 25 ? '#ff0055' : (pct < 55 ? '#facc15' : '#00f3ff');
+            }
+            if (this.timerTxt) this.timerTxt.textContent = this.waveTimer.toFixed(1) + 's';
+            this.syncControls();
+            if (this.waveTimer <= 0) this.startWave(false);
+        } else if (this.timerWrap && !this.timerWrap.classList.contains('hidden')) {
+            this.timerWrap.classList.add('hidden');
+        }
+
         // Spawn wave packets
         if (this.spawnQ.length) {
             this.spawnCd -= dt;
             if (this.spawnCd <= 0) {
                 const q = this.spawnQ.shift();
                 this.enemies.push({
-                    ...q, maxHp: q.hp, seg: 0,
+                    ...q, maxHp: q.hp, seg: 0, hitT: 0,
                     x: (TD_PATH[0][0] + 0.5) * TD_CELL, y: (TD_PATH[0][1] + 0.5) * TD_CELL, slowT: 0
                 });
-                this.spawnCd = 0.65;
+                this.spawnCd = this.diffKey === 'pro' ? 0.52 : 0.62;
             }
         }
         // Move enemies along path
         for (let i = this.enemies.length - 1; i >= 0; i--) {
             const e = this.enemies[i];
             e.slowT = Math.max(0, e.slowT - dt);
+            e.hitT = Math.max(0, e.hitT - dt);
             const spd = e.spd * (e.slowT > 0 ? 0.5 : 1);
             const nxt = TD_PATH[e.seg + 1];
             if (!nxt) {
-                this.hp = Math.max(0, this.hp - (e.kind === 'BOSS' ? 3 : 1));
+                const dmg = e.kind === 'BOSS' ? 3 : 1;
+                this.hp = Math.max(0, this.hp - dmg);
+                this.spawnBurst(e.x, e.y, '#ff0055', 14);
+                this.addPopup(e.x - 14, e.y - 12, '-' + dmg + ' HP', '#ff3b5c');
                 this.enemies.splice(i, 1);
                 host.sfx('glitch');
-                if (this.hp <= 0) { this.lost = true; this.say('💀 CORE BREACHED! Click RESET to rebuild your firewall!'); }
+                if (this.hp <= 0) {
+                    this.lost = true;
+                    this.syncControls();
+                    this.say('💀 CORE BREACHED! Click RESET to rebuild your firewall!');
+                }
                 this.updateHud(); continue;
             }
             const tx = (nxt[0] + 0.5) * TD_CELL, ty = (nxt[1] + 0.5) * TD_CELL;
@@ -7098,32 +7486,41 @@ const FirewallTD = {
             if (d <= spd * dt) { e.x = tx; e.y = ty; e.seg++; }
             else { e.x += (dx / d) * spd * dt; e.y += (dy / d) * spd * dt; }
         }
-        // Turrets acquire leading target & fire
+        // Turrets acquire leading target, rotate barrel & fire
         this.towers.forEach(tw => {
             tw.cd = Math.max(0, tw.cd - dt);
-            if (tw.cd > 0) return;
+            tw.kick = Math.max(0, tw.kick - dt * 10);
+            if (tw.type === 'frost') tw.aim += dt * 1.4;
             let best = null;
             for (const e of this.enemies) {
                 if (Math.hypot(e.x - tw.x, e.y - tw.y) <= tw.spec.range) {
                     if (!best || e.seg > best.seg) best = e;
                 }
             }
-            if (best) {
+            if (best && tw.type !== 'frost') tw.aim = Math.atan2(best.y - tw.y, best.x - tw.x);
+            if (best && tw.cd <= 0) {
                 tw.cd = tw.spec.rate;
-                this.shots.push({ x1: tw.x, y1: tw.y, x2: best.x, y2: best.y, col: tw.spec.col, splash: tw.spec.splash, life: 0.16 });
+                tw.kick = 1;
+                this.shots.push({ x1: tw.x, y1: tw.y, x2: best.x, y2: best.y, col: tw.spec.col, splash: tw.spec.splash, life: 0.19, max: 0.19 });
                 const hitList = tw.spec.splash > 0
                     ? this.enemies.filter(e => Math.hypot(e.x - best.x, e.y - best.y) <= tw.spec.splash)
                     : [best];
                 hitList.forEach(e => {
                     e.hp -= tw.spec.dmg;
-                    if (tw.spec.slow > 0) e.slowT = 2.0;
+                    e.hitT = 0.10;
+                    if (tw.spec.slow > 0) e.slowT = 2.1;
                 });
+                if (tw.spec.splash > 0) this.spawnBurst(best.x, best.y, tw.spec.col, 6);
             }
         });
         // Collect defeated enemies
         for (let i = this.enemies.length - 1; i >= 0; i--) {
-            if (this.enemies[i].hp <= 0) {
-                this.credits += this.enemies[i].bounty;
+            const e = this.enemies[i];
+            if (e.hp <= 0) {
+                this.credits += e.bounty;
+                this.kills++;
+                this.spawnBurst(e.x, e.y, e.col, e.kind === 'BOSS' ? 22 : 11);
+                this.addPopup(e.x, e.y - 8, '+$' + e.bounty, '#facc15');
                 this.enemies.splice(i, 1);
                 this.updateHud();
             }
@@ -7136,65 +7533,267 @@ const FirewallTD = {
         if (this.wave > 0 && !this.spawnQ.length && !this.enemies.length) {
             if (this.wave >= this.maxWaves) {
                 this.won = true;
-                if (window.CyberArcade && window.CyberArcade.Reward) window.CyberArcade.Reward.award(30, 'Firewall Tower Defense');
-                this.say('🏆 ALL 5 WAVES DEFENDED! CORE SECURE +30 BITZ!');
+                this.syncControls();
+                const rew = this.diff().reward;
+                if (window.CyberArcade && window.CyberArcade.Reward) window.CyberArcade.Reward.award(rew, 'Firewall Tower Defense');
+                this.say('🏆 ALL ' + this.maxWaves + ' WAVES DEFENDED (' + this.diff().label + ')! +' + rew + ' BITZ!');
                 host.say('Cinema Gaming Wall: cleared Firewall Tower Defense!');
                 host.sfx('powerup');
+            } else if (this.timerOn && this.waveTimer <= 0) {
+                this.waveTotalTime = this.diff().waveSec;
+                this.waveTimer = this.waveTotalTime;
+                this.syncControls();
+                this.say('✅ Wave ' + this.wave + ' cleared! Next wave auto-launching soon...');
             }
         }
     },
     draw() {
-        const x = this.ctx, W = this.cv.width, H = this.cv.height;
-        x.fillStyle = '#040916'; x.fillRect(0, 0, W, H);
-        // Buildable grid tiles
+        const x = this.ctx, W = this.cv.width, H = this.cv.height, t = this.time;
+        // Deep cyber board radial gradient
+        const bg = x.createRadialGradient(W * 0.5, H * 0.45, 30, W * 0.5, H * 0.5, W * 0.68);
+        bg.addColorStop(0, '#0a1428'); bg.addColorStop(1, '#030712');
+        x.fillStyle = bg; x.fillRect(0, 0, W, H);
+
+        // Tactical grid tiles with subtle corner micro-dots
         for (let r = 0; r < TD_ROWS; r++) {
             for (let c = 0; c < TD_COLS; c++) {
                 const path = this.isPath(c, r);
-                x.fillStyle = path ? '#0d1b36' : '#061124';
-                x.fillRect(c * TD_CELL + 1, r * TD_CELL + 1, TD_CELL - 2, TD_CELL - 2);
-                x.strokeStyle = path ? 'rgba(0,243,255,0.28)' : 'rgba(57,255,20,0.12)';
-                x.lineWidth = 1; x.strokeRect(c * TD_CELL + 1, r * TD_CELL + 1, TD_CELL - 2, TD_CELL - 2);
+                const px0 = c * TD_CELL, py0 = r * TD_CELL;
+                x.fillStyle = path ? '#0e1d3b' : ((c + r) % 2 ? '#061022' : '#071328');
+                x.fillRect(px0 + 1, py0 + 1, TD_CELL - 2, TD_CELL - 2);
+                x.strokeStyle = path ? 'rgba(0,243,255,0.22)' : 'rgba(57,255,20,0.09)';
+                x.lineWidth = 1; x.strokeRect(px0 + 1, py0 + 1, TD_CELL - 2, TD_CELL - 2);
+                if (!path) {
+                    x.fillStyle = 'rgba(0,243,255,0.16)';
+                    x.fillRect(px0 + 3, py0 + 3, 2, 2);
+                    x.fillRect(px0 + TD_CELL - 5, py0 + TD_CELL - 5, 2, 2);
+                }
             }
         }
-        // Neon circuit trace along path
-        x.strokeStyle = '#00f3ff'; x.lineWidth = 3; x.beginPath();
-        TD_PATH.forEach((p, i) => {
-            const px = (p[0] + 0.5) * TD_CELL, py = (p[1] + 0.5) * TD_CELL;
-            i === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
-        });
-        x.stroke();
-        // Core Server icon at end of path
-        const end = TD_PATH[TD_PATH.length - 1];
-        x.fillStyle = '#39ff14';
-        x.fillRect(end[0] * TD_CELL + 6, end[1] * TD_CELL + 6, TD_CELL - 12, TD_CELL - 12);
-        x.fillStyle = '#052e16'; x.font = 'bold 9px monospace'; x.textAlign = 'center';
-        x.fillText('CORE', (end[0] + 0.5) * TD_CELL, (end[1] + 0.5) * TD_CELL + 3);
 
-        // Towers
+        // Fiber-optic conduit bus: recessed trough + neon outer glow + inner bright trace
+        const tracePath = () => {
+            x.beginPath();
+            TD_PATH.forEach((p, i) => {
+                const px = (p[0] + 0.5) * TD_CELL, py = (p[1] + 0.5) * TD_CELL;
+                if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+            });
+        };
+        x.lineCap = 'round'; x.lineJoin = 'round';
+        tracePath(); x.strokeStyle = 'rgba(0,243,255,0.16)'; x.lineWidth = 16; x.stroke();
+        tracePath(); x.strokeStyle = 'rgba(0,243,255,0.34)'; x.lineWidth = 7; x.stroke();
+        tracePath(); x.strokeStyle = '#00f3ff'; x.lineWidth = 2.5; x.stroke();
+
+        // Animated flowing data chevrons along the conduit
+        x.save();
+        x.setLineDash([7, 13]);
+        x.lineDashOffset = -t * 38;
+        tracePath(); x.strokeStyle = 'rgba(255,255,255,0.65)'; x.lineWidth = 1.6; x.stroke();
+        x.restore();
+
+        // Ingress IN portal badge at TD_PATH[0]
+        const start = TD_PATH[0];
+        const sx0 = (start[0] + 0.5) * TD_CELL, sy0 = (start[1] + 0.5) * TD_CELL;
+        const pPulse = 1 + Math.sin(t * 5) * 0.14;
+        x.strokeStyle = '#ff00a0'; x.lineWidth = 2;
+        x.beginPath(); x.arc(sx0, sy0, 12 * pPulse, 0, Math.PI * 2); x.stroke();
+        x.fillStyle = '#3b0764'; x.beginPath(); x.arc(sx0, sy0, 9.5, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#ff7ad9'; x.font = 'bold 8px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText('IN', sx0, sy0 + 0.5);
+
+        // Ornate Core Server reactor fortress at end of path
+        const end = TD_PATH[TD_PATH.length - 1];
+        const cx = (end[0] + 0.5) * TD_CELL, cy = (end[1] + 0.5) * TD_CELL;
+        const hpRatio = this.maxHp > 0 ? this.hp / this.maxHp : 0;
+        const coreCol = hpRatio > 0.6 ? '#39ff14' : (hpRatio > 0.3 ? '#facc15' : '#ff3b5c');
+        x.save();
+        x.translate(cx, cy);
+        x.rotate(t * 0.8);
+        x.strokeStyle = coreCol; x.lineWidth = 2; x.setLineDash([6, 4]);
+        x.beginPath(); x.arc(0, 0, 18, 0, Math.PI * 2); x.stroke();
+        x.setLineDash([]);
+        x.restore();
+        const cg = x.createRadialGradient(cx, cy, 2, cx, cy, 17);
+        cg.addColorStop(0, coreCol); cg.addColorStop(0.55, '#0f2f22'); cg.addColorStop(1, '#040916');
+        x.fillStyle = cg; x.beginPath(); x.arc(cx, cy, 15, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = coreCol; x.lineWidth = 2; x.stroke();
+        x.fillStyle = '#04120c'; x.font = 'bold 8px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText('CORE', cx, cy + 0.5);
+
+        // Hover placement preview OR existing turret range inspect
+        if (!this.lost && !this.won && this.hoverCol >= 0 && this.hoverRow >= 0 && this.hoverCol < TD_COLS && this.hoverRow < TD_ROWS) {
+            const existing = this.towers.find(tw => tw.c === this.hoverCol && tw.r === this.hoverRow);
+            const hx = (this.hoverCol + 0.5) * TD_CELL, hy = (this.hoverRow + 0.5) * TD_CELL;
+            if (existing) {
+                x.save();
+                x.fillStyle = existing.spec.col + '18';
+                x.beginPath(); x.arc(existing.x, existing.y, existing.spec.range, 0, Math.PI * 2); x.fill();
+                x.strokeStyle = existing.spec.col; x.setLineDash([5, 4]); x.lineWidth = 1.5; x.stroke();
+                x.restore();
+            } else {
+                const sp = TD_TOWERS[this.selType];
+                const ok = !this.isPath(this.hoverCol, this.hoverRow) && this.credits >= sp.cost;
+                const hCol = ok ? sp.col : '#ff3b5c';
+                x.save();
+                x.fillStyle = ok ? sp.col + '18' : 'rgba(255,59,92,0.16)';
+                x.beginPath(); x.arc(hx, hy, sp.range, 0, Math.PI * 2); x.fill();
+                x.strokeStyle = hCol; x.setLineDash([5, 5]); x.lineWidth = 1.5; x.stroke();
+                x.setLineDash([]);
+                x.strokeRect(this.hoverCol * TD_CELL + 2, this.hoverRow * TD_CELL + 2, TD_CELL - 4, TD_CELL - 4);
+                x.globalAlpha = 0.55;
+                x.fillStyle = hCol; x.beginPath(); x.arc(hx, hy, 9, 0, Math.PI * 2); x.fill();
+                x.restore();
+            }
+        }
+
+        // Deployed 3D-shaded octagonal turrets with rotating barrels
         this.towers.forEach(tw => {
-            x.fillStyle = '#0f172a'; x.beginPath(); x.arc(tw.x, tw.y, 14, 0, Math.PI * 2); x.fill();
-            x.strokeStyle = tw.spec.col; x.lineWidth = 2.5; x.stroke();
-            x.fillStyle = tw.spec.col; x.beginPath(); x.arc(tw.x, tw.y, 6, 0, Math.PI * 2); x.fill();
+            const col = tw.spec.col;
+            x.save();
+            x.translate(tw.x, tw.y);
+            // Octagonal pedestal shadow & steel base
+            x.fillStyle = 'rgba(0,0,0,0.45)';
+            x.beginPath(); x.arc(0, 2, 15, 0, Math.PI * 2); x.fill();
+            x.beginPath();
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+                const vx = Math.cos(a) * 14.5, vy = Math.sin(a) * 14.5;
+                if (i === 0) x.moveTo(vx, vy); else x.lineTo(vx, vy);
+            }
+            x.closePath();
+            x.fillStyle = '#0f172a'; x.fill();
+            x.strokeStyle = col; x.lineWidth = 2; x.stroke();
+
+            // Inner glowing power ring
+            x.fillStyle = col + '26';
+            x.beginPath(); x.arc(0, 0, 10, 0, Math.PI * 2); x.fill();
+
+            // Rotating turret head
+            x.rotate(tw.aim);
+            const rec = tw.kick * 3;
+            if (tw.type === 'laser') {
+                x.fillStyle = '#cbd5e1';
+                x.fillRect(2 - rec, -5, 13, 3);
+                x.fillRect(2 - rec, 2, 13, 3);
+                x.fillStyle = col;
+                x.beginPath(); x.arc(0, 0, 6.5, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#fff'; x.beginPath(); x.arc(1, 0, 2.5, 0, Math.PI * 2); x.fill();
+            } else if (tw.type === 'frost') {
+                for (let k = 0; k < 6; k++) {
+                    const a = (k / 6) * Math.PI * 2;
+                    x.strokeStyle = '#bae6fd'; x.lineWidth = 2;
+                    x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * 11, Math.sin(a) * 11); x.stroke();
+                }
+                x.fillStyle = '#38bdf8'; x.beginPath(); x.arc(0, 0, 6, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#e0f2fe'; x.beginPath(); x.arc(0, 0, 2.6, 0, Math.PI * 2); x.fill();
+            } else {
+                x.fillStyle = '#3b0764';
+                x.fillRect(0 - rec, -5.5, 14, 11);
+                x.strokeStyle = '#ff00a0'; x.lineWidth = 1.5;
+                x.strokeRect(0 - rec, -5.5, 14, 11);
+                x.fillStyle = '#ff00a0'; x.beginPath(); x.arc(0, 0, 7, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#fde047'; x.beginPath(); x.arc(2 - rec, 0, 2.8, 0, Math.PI * 2); x.fill();
+            }
+            x.restore();
         });
-        // Shots & splash rings
+
+        // Double-layer energy beams & splash shockwaves
         this.shots.forEach(s => {
-            x.strokeStyle = s.col; x.lineWidth = 2.5;
+            const k = Math.max(0, s.life / s.max);
+            x.save();
+            x.globalAlpha = k * 0.55;
+            x.strokeStyle = s.col; x.lineWidth = 7; x.lineCap = 'round';
+            x.beginPath(); x.moveTo(s.x1, s.y1); x.lineTo(s.x2, s.y2); x.stroke();
+            x.globalAlpha = k;
+            x.strokeStyle = '#ffffff'; x.lineWidth = 2;
             x.beginPath(); x.moveTo(s.x1, s.y1); x.lineTo(s.x2, s.y2); x.stroke();
             if (s.splash > 0) {
-                x.strokeStyle = s.col; x.globalAlpha = 0.45;
-                x.beginPath(); x.arc(s.x2, s.y2, s.splash * 0.7, 0, Math.PI * 2); x.stroke();
-                x.globalAlpha = 1;
+                const rad = s.splash * (1.1 - k * 0.55);
+                x.globalAlpha = k * 0.7;
+                x.strokeStyle = s.col; x.lineWidth = 2.5;
+                x.beginPath(); x.arc(s.x2, s.y2, rad, 0, Math.PI * 2); x.stroke();
             }
+            x.restore();
         });
-        // Malware enemies + health bars
+
+        // Distinct malware packet silhouettes + health bars
         this.enemies.forEach(e => {
-            const r = e.kind === 'BOSS' ? 12 : (e.kind === 'WORM' ? 7 : 9);
-            x.fillStyle = e.slowT > 0 ? '#38bdf8' : e.col;
-            x.beginPath(); x.arc(e.x, e.y, r, 0, Math.PI * 2); x.fill();
-            const bw = 22;
-            x.fillStyle = '#1e293b'; x.fillRect(e.x - bw / 2, e.y - r - 7, bw, 4);
-            x.fillStyle = '#39ff14'; x.fillRect(e.x - bw / 2, e.y - r - 7, bw * Math.max(0, e.hp / e.maxHp), 4);
+            const r = e.kind === 'BOSS' ? 12.5 : (e.kind === 'WORM' ? 7.5 : 9.5);
+            const col = e.hitT > 0 ? '#ffffff' : (e.slowT > 0 ? '#38bdf8' : e.col);
+            x.save();
+            x.translate(e.x, e.y);
+            if (e.slowT > 0) {
+                x.strokeStyle = 'rgba(186,230,253,0.75)'; x.lineWidth = 1.5;
+                x.beginPath(); x.arc(0, 0, r + 3.5, 0, Math.PI * 2); x.stroke();
+            }
+            if (e.kind === 'BOSS') {
+                x.save(); x.rotate(t * 2.2);
+                x.strokeStyle = '#ff0055'; x.lineWidth = 1.6;
+                x.beginPath();
+                for (let i = 0; i < 8; i++) {
+                    const a = (i / 8) * Math.PI * 2;
+                    const rr = i % 2 ? r + 2 : r + 6;
+                    if (i === 0) x.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                    else x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                }
+                x.closePath(); x.stroke(); x.restore();
+                x.fillStyle = col; x.beginPath(); x.arc(0, 0, r - 1, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#fef08a'; x.beginPath(); x.arc(-3.5, -1, 2, 0, Math.PI * 2); x.arc(3.5, -1, 2, 0, Math.PI * 2); x.fill();
+            } else if (e.kind === 'WORM') {
+                x.fillStyle = col;
+                x.beginPath();
+                x.moveTo(0, -r); x.lineTo(r, 0); x.lineTo(0, r); x.lineTo(-r, 0); x.closePath();
+                x.fill();
+                x.strokeStyle = '#1e293b'; x.lineWidth = 1; x.stroke();
+                x.fillStyle = '#0f172a'; x.beginPath(); x.arc(0, 0, 2.2, 0, Math.PI * 2); x.fill();
+            } else {
+                x.fillStyle = col;
+                x.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2;
+                    if (i === 0) x.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                    else x.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                }
+                x.closePath(); x.fill();
+                x.strokeStyle = '#fff3'; x.lineWidth = 1; x.stroke();
+                x.fillStyle = '#09090b'; x.fillRect(-4, -2.5, 3, 2.5); x.fillRect(1, -2.5, 3, 2.5);
+            }
+            x.restore();
+
+            const bw = e.kind === 'BOSS' ? 28 : 20;
+            const hpPct = Math.max(0, e.hp / e.maxHp);
+            x.fillStyle = '#020617'; x.fillRect(e.x - bw / 2 - 1, e.y - r - 9, bw + 2, 5);
+            x.fillStyle = hpPct > 0.5 ? '#39ff14' : (hpPct > 0.25 ? '#facc15' : '#ff3b5c');
+            x.fillRect(e.x - bw / 2, e.y - r - 8, bw * hpPct, 3);
         });
+
+        // Sparks & floating popups
+        this.particles.forEach(p => {
+            x.globalAlpha = Math.max(0, p.life / p.max);
+            x.fillStyle = p.col;
+            x.beginPath(); x.arc(p.x, p.y, p.r, 0, Math.PI * 2); x.fill();
+        });
+        x.globalAlpha = 1;
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 9px monospace';
+        this.popups.forEach(f => {
+            x.globalAlpha = Math.max(0, f.life / f.max);
+            x.fillStyle = '#020617'; x.fillText(f.txt, f.x + 1, f.y + 1);
+            x.fillStyle = f.col; x.fillText(f.txt, f.x, f.y);
+        });
+        x.globalAlpha = 1;
+
+        // Win / Loss overlay banner
+        if (this.won || this.lost) {
+            x.fillStyle = 'rgba(3,7,18,0.72)'; x.fillRect(0, 0, W, H);
+            const col = this.won ? '#39ff14' : '#ff3b5c';
+            x.strokeStyle = col; x.lineWidth = 2.5;
+            x.strokeRect(W / 2 - 148, H / 2 - 42, 296, 84);
+            x.fillStyle = '#071022'; x.fillRect(W / 2 - 146, H / 2 - 40, 292, 80);
+            x.fillStyle = col; x.font = 'bold 17px monospace';
+            x.fillText(this.won ? 'FIREWALL SECURE!' : 'CORE BREACHED!', W / 2, H / 2 - 10);
+            x.fillStyle = '#e2e8f0'; x.font = 'bold 10px monospace';
+            x.fillText(this.diff().label + '  ·  ' + this.kills + ' PACKETS BLOCKED', W / 2, H / 2 + 16);
+        }
     },
     open() {
         this.build();

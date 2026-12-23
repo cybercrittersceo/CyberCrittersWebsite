@@ -2657,11 +2657,11 @@
             if (!cv) return;
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const rect = cv.getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) {
-                const tw = Math.round(rect.width * dpr);
-                const th = Math.round(rect.height * dpr);
-                if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
-            }
+            const rw = rect.width > 0 ? rect.width : (cv.clientWidth || 420);
+            const rh = rect.height > 0 ? rect.height : (cv.clientHeight || 64);
+            const tw = Math.max(240, Math.round(rw * dpr));
+            const th = Math.max(48, Math.round(rh * dpr));
+            if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
             const ctx = cv.getContext('2d');
             const W = cv.width, H = cv.height;
             ctx.clearRect(0, 0, W, H);
@@ -3318,6 +3318,13 @@
                 syncBlogWindowControls(win);
             }
             if (winId === 'win-adopt') renderAdoptPodList();
+            if (winId === 'win-boombox') {
+                waBindDeckControls();
+                waSyncHeaderMeta(currentTrackIndex);
+                waDrawCanvasFrame();
+                requestAnimationFrame(waDrawCanvasFrame);
+                if (isMusicPlaying) waStartVisLoop();
+            }
             if (winId === 'win-blog') renderBlogPosts();
             if (winId === 'win-cert') updateCustomCertPreview();
             if (winId === 'win-decor') syncDecorStudioUI();
@@ -5684,6 +5691,7 @@
             renderTrackList();
             const titleEl = document.getElementById('trackTitleDisplay');
             if (titleEl) { titleEl.textContent = trackLabel(currentTrackIndex); }
+            waSyncHeaderMeta(currentTrackIndex);
             const volEl = document.getElementById('musicVolume');
             if (volEl) { volEl.value = String(musicVolume); }
             setMusicVolume(musicVolume);

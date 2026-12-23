@@ -7758,31 +7758,46 @@ function buildCinemaWall() {
     const bezel = mat.plastic(0x0c0c13, 0.52);
     const alu = mat.alu(0x8e97a6);
 
-    // backlit wall treatment: a wide glow plate behind a slimmer bezel
-    const wash = box(1.86, 1.30, 0.012, mat.emissive(NEON.pink, 1.15), 0, 2.60, -0.055, g);
+    // backlit wall treatment: strictly separated Z layers (ZERO z-fighting!)
+    const wash = box(1.86, 1.30, 0.010, mat.emissive(NEON.pink, 1.15), 0, 2.60, -0.062, g);
     wash.castShadow = false;
-    const wash2 = box(1.78, 1.21, 0.012, mat.emissive(NEON.cyan, 0.85), 0, 2.60, -0.045, g);
+    const wash2 = box(1.78, 1.21, 0.010, mat.emissive(NEON.cyan, 0.85), 0, 2.60, -0.046, g);
     wash2.castShadow = false;
-    // bezel + screen
-    box(1.75, 1.10, 0.07, bezel, 0, 2.60, 0, g);
-    const face = box(1.62, 0.96, 0.014, mat.screen(0x08121e, 0.9), 0, 2.62, 0.042, g);
+    // bezel (z: -0.035..+0.035) + crisp screen (z: +0.036..+0.050, y: 2.14..3.10)
+    box(1.75, 1.10, 0.070, bezel, 0, 2.60, 0, g);
+    const face = box(1.62, 0.96, 0.014, mat.screen(0x08121e, 0.9), 0, 2.62, 0.043, g);
     face.castShadow = false;
     buildCinemaFeed(face);
-    // acoustic side fins
+    // acoustic side fins flanking bezel cleanly
     for (const s of [-1, 1]) {
-        const fin = box(0.10, 1.10, 0.14, mat.fabric(0x201826), s * 0.93, 2.60, 0.03, g);
+        const fin = box(0.10, 1.12, 0.14, mat.fabric(0x201826), s * 0.93, 2.60, 0.03, g);
         fin.rotation.y = -s * 0.22;
+        box(0.010, 1.04, 0.012, mat.emissive(s < 0 ? NEON.cyan : NEON.pink, 1.5), s * 0.878, 2.60, 0.048, g).castShadow = false;
     }
-    // Glossy cyan bevel frame around cinema screen + console detail LEDs
-    box(1.66, 0.018, 0.022, mat.emissive(NEON.cyan, 1.8), 0, 3.11, 0.045, g).castShadow = false;
-    box(1.66, 0.018, 0.022, mat.emissive(NEON.pink, 1.8), 0, 2.13, 0.045, g).castShadow = false;
-    // soundbar directly under the screen with center digital status strip
-    box(1.30, 0.11, 0.13, bezel, 0, 2.00, 0.05, g);
-    box(0.24, 0.024, 0.010, mat.emissive(NEON.cyan, 1.6), 0, 2.00, 0.119, g).castShadow = false;
-    for (let i = 0; i < 9; i++)
-        cyl(0.028, 0.028, 0.012, 10, mat.plastic(0x1b1b24, 0.8),
-            -0.52 + i * 0.13, 2.00, 0.118, g).rotation.x = Math.PI / 2;
-    const barLed = box(1.22, 0.014, 0.014, mat.emissive(NEON.lime, 1.8), 0, 1.945, 0.115, g);
+    // Glossy neon bezel strips strictly OUTSIDE the screen rectangle (ZERO overlap with face!)
+    box(1.66, 0.016, 0.016, mat.emissive(NEON.cyan, 1.8), 0, 3.122, 0.046, g).castShadow = false;
+    box(1.66, 0.016, 0.016, mat.emissive(NEON.pink, 1.8), 0, 2.118, 0.046, g).castShadow = false;
+
+    // Soundbar directly under screen: 8 drivers flanking a CLEAR center digital status bay (ZERO overlap/flicker!)
+    box(1.32, 0.112, 0.130, bezel, 0, 2.00, 0.050, g);               // front face: z = 0.115
+    box(0.24, 0.058, 0.008, mat.plastic(0x070a12, 0.35), 0, 2.00, 0.119, g).castShadow = false;
+    box(0.19, 0.014, 0.006, mat.emissive(NEON.cyan, 1.9), 0, 2.012, 0.126, g).castShadow = false;
+    [-0.06, -0.02, 0.02, 0.06].forEach((px, pi) => {
+        const pip = cyl(0.006, 0.006, 0.006, 8, mat.emissive(pi === 0 ? NEON.lime : (pi === 3 ? NEON.pink : NEON.cyan), 2.1), px, 1.988, 0.126, g);
+        pip.rotation.x = Math.PI / 2; pip.castShadow = false;
+    });
+    const drvMat = mat.plastic(0x1b1e28, 0.72);
+    const domeMat = mat.metal(0x64748b, 0.24);
+    [-0.54, -0.41, -0.28, -0.17, 0.17, 0.28, 0.41, 0.54].forEach((dx) => {
+        const rim = ring(0.032, 0.004, 16, mat.metal(0x475569, 0.35), dx, 2.00, 0.118, g);
+        rim.castShadow = false;
+        const cone = cyl(0.029, 0.029, 0.008, 16, drvMat, dx, 2.00, 0.119, g);
+        cone.rotation.x = Math.PI / 2; cone.castShadow = false;
+        const cap = cyl(0.010, 0.010, 0.006, 12, domeMat, dx, 2.00, 0.124, g);
+        cap.rotation.x = Math.PI / 2; cap.castShadow = false;
+    });
+    // Underslung lime accent bar strictly BELOW the soundbar chassis (y = 1.936 < 1.944!)
+    const barLed = box(1.24, 0.012, 0.014, mat.emissive(NEON.lime, 1.8), 0, 1.936, 0.106, g);
     barLed.castShadow = false;
 
     /* Console shelf under the left half - real hardware, not a decal.
@@ -7809,69 +7824,177 @@ function buildCinemaWall() {
     return g;
 }
 
-/* Attract loop for the cinema screen: a slow channel carousel. No media is
-   played and no state is kept - clicking the wall opens the real cinema. */
+/* Attract loop for the cinema screen: HD multi-channel live broadcast carousel. */
 function buildCinemaFeed(screenMesh) {
-    const W = 352, H = 208;
+    const W = 768, H = 448;
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
     screenMesh.material = new THREE.MeshStandardMaterial({
         map: tex, emissiveMap: tex, emissive: 0xffffff,
-        emissiveIntensity: 1.3, roughness: 0.2, metalness: 0.0, toneMapped: true
+        emissiveIntensity: 1.25, roughness: 0.18, metalness: 0.0, toneMapped: true
     });
 
     const CHANNELS = [
-        { name: 'CRITTER CAM',   tint: '#0d7a33', accent: '#39ff14' },
-        { name: 'RETRO ARCADE',  tint: '#2a1046', accent: '#ff00a0' },
-        { name: 'CYBER GP LIVE', tint: '#0a2140', accent: '#00f3ff' },
-        { name: 'DEVLOG',        tint: '#3a2208', accent: '#fff01f' }
+        { name: 'CRITTER CAM',   bg0: '#04140d', bg1: '#0a2d1b', accent: '#39ff14', sub: 'PERIMETER SHIELD // SECTOR 01' },
+        { name: 'RETRO ARCADE',  bg0: '#160524', bg1: '#2f0a42', accent: '#ff00a0', sub: 'HIGH SCORE LIVE // 24-BAND EQ' },
+        { name: 'CYBER GP LIVE', bg0: '#040d24', bg1: '#0c2452', accent: '#00f3ff', sub: 'LAP 2/3  •  POS 1ST  •  312 KM/H' },
+        { name: 'DEVLOG',        bg0: '#181104', bg1: '#322108', accent: '#fff01f', sub: 'TELEMETRY // CORE SIGNAL OK' }
     ];
-    let ch = 0, nextCh = 0, last = 0, bars = [];
-    for (let i = 0; i < 24; i++) bars.push(Math.random());
-    const sheenGrad = ctx.createLinearGradient(0, 0, W, H);
-    sheenGrad.addColorStop(0, 'rgba(255,255,255,0.05)');
-    sheenGrad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
-    sheenGrad.addColorStop(1, 'rgba(255,255,255,0.06)');
+    let ch = 2, nextCh = 7.5, last = 0; // start on CYBER GP LIVE so it looks killer immediately!
+    const bars = Array.from({ length: 28 }, (_, i) => 0.25 + 0.35 * Math.abs(Math.sin(i * 0.45)));
+    const peaks = bars.slice();
 
     crib3d.ticks.push(function (t) {
-        if (t - last < 0.10) { return; }
+        if (t - last < 0.095) { return; }
         last = t;
         if (t > nextCh) { nextCh = t + 7.5; ch = (ch + 1) % CHANNELS.length; }
         const C = CHANNELS[ch];
+        const chProg = Math.max(0, Math.min(1, 1 - (nextCh - t) / 7.5));
 
-        ctx.fillStyle = C.tint; ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = sheenGrad; ctx.fillRect(0, 0, W, H);
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, C.bg0); bg.addColorStop(0.55, C.bg1); bg.addColorStop(1, '#04060c');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
-        // a moving abstract "programme": stacked bars that breathe
+        // Update animated EQ bar values + peak-hold caps
         for (let i = 0; i < bars.length; i++) {
-            bars[i] += (Math.sin(t * 1.1 + i * 0.6) * 0.5 + 0.5 - bars[i]) * 0.12;
-            const bh = 10 + bars[i] * 92;
-            ctx.fillStyle = C.accent;
-            ctx.globalAlpha = 0.25 + bars[i] * 0.55;
-            ctx.fillRect(12 + i * 14, H - 46 - bh, 9, bh);
+            const target = 0.14 + 0.78 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 0.42)) * (0.65 + 0.35 * Math.cos(t * 1.1 - i * 0.2));
+            bars[i] += (target - bars[i]) * 0.28;
+            if (bars[i] >= peaks[i]) peaks[i] = bars[i];
+            else peaks[i] = Math.max(bars[i], peaks[i] - 0.022);
         }
-        ctx.globalAlpha = 1;
 
-        // letterbox bars + channel plate
-        ctx.fillStyle = 'rgba(4,4,8,0.85)';
-        ctx.fillRect(0, 0, W, 30); ctx.fillRect(0, H - 34, W, 34);
-        ctx.fillStyle = C.accent;
-        ctx.font = 'bold 17px monospace';
-        ctx.fillText(C.name, 12, 21);
-        ctx.fillStyle = '#f4f1e8';
-        ctx.font = 'bold 11px monospace';
-        ctx.fillText('CH ' + String(ch + 1).padStart(2, '0'), W - 62, 20);
-        ctx.fillStyle = '#9fb0c8';
-        ctx.font = '10px monospace';
-        ctx.fillText('CINEMA GAMING WALL  //  CLICK TO OPEN', 12, H - 13);
-        // a blinking REC dot, so it reads as live at a glance
-        if (Math.floor(t * 1.5) % 2 === 0) {
-            ctx.fillStyle = '#d81e5b';
-            ctx.beginPath(); ctx.arc(W - 20, H - 17, 5, 0, Math.PI * 2); ctx.fill();
+        const midTop = 64, midBot = H - 68, midH = midBot - midTop;
+
+        if (ch === 2) {
+            // CH 03: CYBER GP LIVE — synthwave sunset + perspective grid highway + racing light-trails!
+            const hy = midTop + midH * 0.46;
+            const sg = ctx.createRadialGradient(W * 0.5, hy - 8, 12, W * 0.5, hy - 8, 118);
+            sg.addColorStop(0, '#fff29c'); sg.addColorStop(0.45, '#ff4da6'); sg.addColorStop(1, 'rgba(255,0,160,0)');
+            ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(W * 0.5, hy - 8, 118, 0, Math.PI * 2); ctx.fill();
+            // Horizon scan-cut sun disc
+            ctx.save(); ctx.beginPath(); ctx.arc(W * 0.5, hy - 8, 66, Math.PI, 0); ctx.closePath(); ctx.clip();
+            const sunG = ctx.createLinearGradient(0, hy - 74, 0, hy);
+            sunG.addColorStop(0, '#fde047'); sunG.addColorStop(1, '#ff00a0');
+            ctx.fillStyle = sunG; ctx.fillRect(W * 0.5 - 70, hy - 76, 140, 80);
+            ctx.fillStyle = C.bg1;
+            for (let sy = 0; sy < 4; sy++) ctx.fillRect(W * 0.5 - 70, hy - 14 - sy * 13, 140, 3 + sy * 0.8);
+            ctx.restore();
+            // Perspective scrolling neon road & side grid
+            ctx.strokeStyle = 'rgba(0,243,255,0.42)'; ctx.lineWidth = 2;
+            const scroll = (t * 2.2) % 1;
+            for (let gi = 0; gi < 9; gi++) {
+                const p = ((gi + scroll) / 9);
+                const yy = hy + p * p * (midBot - hy);
+                ctx.beginPath(); ctx.moveTo(20, yy); ctx.lineTo(W - 20, yy); ctx.stroke();
+            }
+            for (let li = -6; li <= 6; li++) {
+                ctx.strokeStyle = Math.abs(li) <= 2 ? 'rgba(255,0,160,0.65)' : 'rgba(0,243,255,0.32)';
+                ctx.beginPath(); ctx.moveTo(W * 0.5 + li * 16, hy); ctx.lineTo(W * 0.5 + li * 112, midBot); ctx.stroke();
+            }
+            // Twin neon racer silhouettes darting up the track
+            const rx = W * 0.5 + Math.sin(t * 1.4) * 90;
+            ctx.fillStyle = '#00f3ff';
+            ctx.beginPath(); ctx.moveTo(rx, midBot - 82); ctx.lineTo(rx - 30, midBot - 36); ctx.lineTo(rx + 30, midBot - 36); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#fde047'; ctx.fillRect(rx - 14, midBot - 44, 28, 6);
+            // Compact mini equalizer overlay on bottom-left
+            for (let i = 0; i < 10; i++) {
+                const bh = 8 + bars[i] * 52;
+                ctx.fillStyle = 'rgba(0,243,255,0.75)';
+                ctx.fillRect(28 + i * 11, midBot - 14 - bh, 7, bh);
+            }
+            // Mini race telemetry card on right
+            ctx.fillStyle = 'rgba(6,14,32,0.78)'; ctx.fillRect(W - 196, midTop + 16, 172, 92);
+            ctx.strokeStyle = '#00f3ff'; ctx.lineWidth = 2; ctx.strokeRect(W - 196, midTop + 16, 172, 92);
+            ctx.fillStyle = '#39ff14'; ctx.font = 'bold 20px monospace'; ctx.fillText('312 KM/H', W - 180, midTop + 48);
+            ctx.fillStyle = '#fde047'; ctx.font = 'bold 16px monospace'; ctx.fillText('LAP 2 / 3', W - 180, midTop + 74);
+            ctx.fillStyle = '#ff66cc'; ctx.font = 'bold 15px monospace'; ctx.fillText('POS: 1ST ★', W - 180, midTop + 96);
+        } else if (ch === 0) {
+            // CH 01: CRITTER CAM — radar sweep scope + telemetry bars
+            const cx = W * 0.34, cy = midTop + midH * 0.5, rr = 122;
+            ctx.strokeStyle = 'rgba(57,255,20,0.28)'; ctx.lineWidth = 2;
+            for (let r = 1; r <= 4; r++) { ctx.beginPath(); ctx.arc(cx, cy, rr * r / 4, 0, Math.PI * 2); ctx.stroke(); }
+            ctx.beginPath(); ctx.moveTo(cx - rr, cy); ctx.lineTo(cx + rr, cy); ctx.moveTo(cx, cy - rr); ctx.lineTo(cx, cy + rr); ctx.stroke();
+            const ang = (t * 1.9) % (Math.PI * 2);
+            ctx.fillStyle = 'rgba(57,255,20,0.20)';
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, rr, ang - 0.55, ang); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr); ctx.stroke();
+            [[0.4, -0.35], [-0.52, 0.28], [0.22, 0.62]].forEach(([bx, by], bi) => {
+                ctx.fillStyle = bi === 1 ? '#00f3ff' : '#fde047';
+                ctx.beginPath(); ctx.arc(cx + bx * rr, cy + by * rr, 5 + Math.sin(t * 6 + bi) * 1.5, 0, Math.PI * 2); ctx.fill();
+            });
+            // Right telemetry bars
+            for (let i = 0; i < 6; i++) {
+                const yy = midTop + 34 + i * 44;
+                ctx.fillStyle = 'rgba(57,255,20,0.16)'; ctx.fillRect(W * 0.58, yy, 276, 18);
+                ctx.fillStyle = i % 2 ? '#00f3ff' : '#39ff14'; ctx.fillRect(W * 0.58, yy, 276 * bars[i * 3], 18);
+            }
+        } else if (ch === 1) {
+            // CH 02: RETRO ARCADE — segmented neon spectrum analyzer with peak caps!
+            const eqG = ctx.createLinearGradient(0, midBot - 24, 0, midTop + 26);
+            eqG.addColorStop(0.0, '#00f3ff'); eqG.addColorStop(0.55, '#ff00a0'); eqG.addColorStop(1.0, '#fde047');
+            const segs = 14, bw = 20, gap = 5, sx0 = 36;
+            for (let i = 0; i < bars.length; i++) {
+                const lit = Math.max(1, Math.round(bars[i] * segs));
+                const pk = Math.min(segs - 1, Math.round(peaks[i] * segs));
+                for (let s = 0; s < lit; s++) {
+                    ctx.fillStyle = eqG;
+                    ctx.fillRect(sx0 + i * (bw + gap), midBot - 22 - s * 18, bw, 13);
+                }
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(sx0 + i * (bw + gap), midBot - 22 - pk * 18, bw, 4);
+            }
+        } else {
+            // CH 04: DEVLOG — dual glowing oscilloscope waveforms!
+            ctx.strokeStyle = 'rgba(255,240,31,0.16)'; ctx.lineWidth = 1.5;
+            for (let gx = 32; gx < W - 32; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, midTop + 16); ctx.lineTo(gx, midBot - 16); ctx.stroke(); }
+            for (let gy = midTop + 20; gy < midBot - 10; gy += 48) { ctx.beginPath(); ctx.moveTo(32, gy); ctx.lineTo(W - 32, gy); ctx.stroke(); }
+            [['#fff01f', 1.0, 0.0], ['#00f3ff', 1.6, 1.4]].forEach(([col, fq, ph]) => {
+                ctx.strokeStyle = col; ctx.lineWidth = 4;
+                ctx.beginPath();
+                for (let x = 32; x <= W - 32; x += 6) {
+                    const y = midTop + midH * 0.5 + Math.sin(x * 0.022 * fq + t * 3.8 + ph) * 76 * Math.cos(x * 0.005 + t * 0.6);
+                    if (x === 32) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            });
         }
+
+        // Subtle CRT scanlines
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        for (let sy = midTop; sy < midBot; sy += 6) ctx.fillRect(0, sy, W, 2);
+
+        // Top broadcast bar
+        ctx.fillStyle = 'rgba(4,6,14,0.92)'; ctx.fillRect(0, 0, W, midTop);
+        ctx.fillStyle = C.accent; ctx.fillRect(0, midTop - 3, W, 3);
+        ctx.fillStyle = C.accent; ctx.font = 'bold 30px monospace'; ctx.textAlign = 'left';
+        ctx.fillText(C.name, 24, 42);
+        ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(W - 226, 14, 96, 34);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 20px monospace'; ctx.fillText('HD 60P', W - 214, 38);
+        ctx.fillStyle = C.accent; ctx.fillRect(W - 118, 14, 94, 34);
+        ctx.fillStyle = '#050812'; ctx.font = 'bold 22px monospace'; ctx.fillText('CH 0' + (ch + 1), W - 104, 38);
+
+        // Bottom broadcast ticker bar + channel progress line + blinking LIVE dot
+        ctx.fillStyle = 'rgba(4,6,14,0.94)'; ctx.fillRect(0, midBot, W, H - midBot);
+        ctx.fillStyle = C.accent; ctx.fillRect(0, midBot, W * chProg, 4);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 19px monospace';
+        ctx.fillText('CINEMA GAMING WALL  //  CLICK TO OPEN', 24, H - 30);
+        ctx.fillStyle = C.accent; ctx.font = '15px monospace';
+        ctx.fillText(C.sub, 24, H - 10);
+        // Signal bars + pulsing LIVE pill
+        for (let sb = 0; sb < 4; sb++) {
+            ctx.fillStyle = '#39ff14';
+            ctx.fillRect(W - 156 + sb * 10, H - 22 - sb * 5, 6, 8 + sb * 5);
+        }
+        const liveOn = Math.floor(t * 2) % 2 === 0;
+        ctx.fillStyle = liveOn ? '#ff2244' : '#7f1d1d';
+        ctx.beginPath(); ctx.arc(W - 92, H - 30, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 19px monospace';
+        ctx.fillText('LIVE', W - 76, H - 24);
         tex.needsUpdate = true;
     });
 }
@@ -9947,130 +10070,12 @@ function buildGameCubeStation() {
         }
     }
 
-    // Crisp high-res 512x384 The Chronicles of Narnia: LWW (GBA, 2005) title screen CanvasTexture
-    const gbaCv = document.createElement('canvas'); gbaCv.width = 512; gbaCv.height = 384;
-    const gbx = gbaCv.getContext('2d');
-    // Snowy Narnia twilight sky gradient
-    const nSky = gbx.createLinearGradient(0, 0, 0, 384);
-    nSky.addColorStop(0.0, '#091529');
-    nSky.addColorStop(0.45, '#132d4c');
-    nSky.addColorStop(0.76, '#1f4f6e');
-    nSky.addColorStop(1.0, '#cde7f5');
-    gbx.fillStyle = nSky; gbx.fillRect(0, 0, 512, 384);
-
-    // Subtle soft twilight moon glow behind upper clouds
-    const moonGlow = gbx.createRadialGradient(392, 68, 8, 392, 68, 130);
-    moonGlow.addColorStop(0, 'rgba(224,242,254,0.55)');
-    moonGlow.addColorStop(0.5, 'rgba(125,211,252,0.16)');
-    moonGlow.addColorStop(1, 'rgba(19,45,76,0)');
-    gbx.fillStyle = moonGlow; gbx.fillRect(0, 0, 512, 384);
-
-    // Distant snow-dusted pine forest silhouettes
-    const drawPine = (px, py, ph, col) => {
-        gbx.fillStyle = col;
-        for (let t = 0; t < 3; t++) {
-            const topY = py - ph + t * (ph * 0.24);
-            const w = ph * (0.18 + t * 0.11);
-            gbx.beginPath();
-            gbx.moveTo(px, topY);
-            gbx.lineTo(px - w, topY + ph * 0.34);
-            gbx.lineTo(px + w, topY + ph * 0.34);
-            gbx.closePath();
-            gbx.fill();
-        }
-    };
-    [[48,302,118,'#0e2438'],[96,306,142,'#0c2033'],[154,300,98,'#112d45'],
-     [364,300,104,'#112d45'],[414,306,146,'#0c2033'],[468,304,122,'#0e2438'],
-     [24,316,96,'#091826'],[486,318,92,'#091826']].forEach(p => drawPine(p[0], p[1], p[2], p[3]));
-
-    // Snowy ground drift
-    const snowG = gbx.createLinearGradient(0, 290, 0, 384);
-    snowG.addColorStop(0, '#dbeafe');
-    snowG.addColorStop(0.5, '#bfdbfe');
-    snowG.addColorStop(1, '#93c5fd');
-    gbx.fillStyle = snowG;
-    gbx.beginPath();
-    gbx.moveTo(0, 316);
-    gbx.quadraticCurveTo(140, 286, 270, 308);
-    gbx.quadraticCurveTo(400, 326, 512, 298);
-    gbx.lineTo(512, 384); gbx.lineTo(0, 384);
-    gbx.closePath(); gbx.fill();
-
-    // Iconic glowing warm golden lamppost on the left
-    const lpX = 82;
-    const lpGlow = gbx.createRadialGradient(lpX, 198, 4, lpX, 198, 92);
-    lpGlow.addColorStop(0, 'rgba(255,245,180,0.92)');
-    lpGlow.addColorStop(0.28, 'rgba(251,191,36,0.42)');
-    lpGlow.addColorStop(1, 'rgba(251,191,36,0)');
-    gbx.fillStyle = lpGlow; gbx.fillRect(0, 96, 200, 210);
-    gbx.fillStyle = '#0f172a';
-    gbx.fillRect(lpX - 4, 212, 8, 108);
-    gbx.fillRect(lpX - 11, 312, 22, 8);
-    gbx.fillRect(lpX - 10, 186, 20, 26);
-    gbx.fillStyle = '#fef08a';
-    gbx.fillRect(lpX - 6, 190, 12, 18);
-
-    // Gentle falling snow specks
-    for (let s = 0; s < 54; s++) {
-        const sx = (s * 97 + 19) % 512;
-        const sy = (s * 53 + 11) % 320;
-        const sr = (s % 3 === 0) ? 2.4 : 1.5;
-        gbx.fillStyle = (s % 4 === 0) ? 'rgba(255,255,255,0.85)' : 'rgba(224,242,254,0.58)';
-        gbx.beginPath(); gbx.arc(sx, sy, sr, 0, Math.PI * 2); gbx.fill();
-    }
-
-    // Subtle regal golden lion / crest emblem accent behind title
-    gbx.save();
-    gbx.strokeStyle = 'rgba(251,191,36,0.28)';
-    gbx.lineWidth = 3;
-    gbx.beginPath(); gbx.arc(266, 152, 66, 0, Math.PI * 2); gbx.stroke();
-    gbx.beginPath(); gbx.moveTo(266, 80); gbx.lineTo(286, 128); gbx.lineTo(246, 128); gbx.closePath(); gbx.stroke();
-    gbx.restore();
-
-    // Ornate metallic-gold serif title typography
-    gbx.textAlign = 'center'; gbx.textBaseline = 'middle';
-    gbx.fillStyle = '#e2e8f0';
-    gbx.font = 'bold 17px Georgia, "Times New Roman", serif';
-    gbx.fillText('THE CHRONICLES OF', 266, 98);
-
-    const goldGrad = gbx.createLinearGradient(0, 122, 0, 198);
-    goldGrad.addColorStop(0.0, '#fef9c3');
-    goldGrad.addColorStop(0.45, '#f59e0b');
-    goldGrad.addColorStop(1.0, '#b45309');
-    gbx.font = 'bold 76px Georgia, "Times New Roman", serif';
-    gbx.strokeStyle = 'rgba(15,23,42,0.92)';
-    gbx.lineWidth = 7;
-    gbx.strokeText('NARNIA', 266, 154);
-    gbx.fillStyle = goldGrad;
-    gbx.fillText('NARNIA', 266, 154);
-
-    // Subtle subtitle ribbon + crisp text
-    gbx.fillStyle = 'rgba(10,20,38,0.68)';
-    gbx.fillRect(66, 196, 400, 28);
-    gbx.strokeStyle = 'rgba(251,191,36,0.55)'; gbx.lineWidth = 1.5;
-    gbx.strokeRect(66, 196, 400, 28);
-    gbx.fillStyle = '#fef3c7';
-    gbx.font = 'bold 13.5px Georgia, "Times New Roman", serif';
-    gbx.fillText('THE LION, THE WITCH AND THE WARDROBE', 266, 211);
-
-    // PRESS START prompt & tiny footer credit
-    gbx.fillStyle = '#fef08a';
-    gbx.shadowColor = 'rgba(251,191,36,0.75)'; gbx.shadowBlur = 10;
-    gbx.font = 'bold 21px monospace';
-    gbx.fillText('PRESS START', 266, 336);
-    gbx.shadowBlur = 0;
-
-    gbx.fillStyle = 'rgba(15,23,42,0.78)';
-    gbx.font = 'bold 12px monospace';
-    gbx.fillText('© DISNEY / WALDEN', 266, 366);
-
-    // Faint GBA LCD pixel grid sheen for realism
-    gbx.fillStyle = 'rgba(0,0,0,0.06)';
-    for (let y = 0; y < 384; y += 6) gbx.fillRect(0, y, 512, 2);
-
-    const gbaTex = new THREE.CanvasTexture(gbaCv);
+    // Real verbatim Narnia: LWW (GBA) title screen image loaded cleanly under img-src 'self'
+    const gbaTex = new THREE.TextureLoader().load('images/narnia-gba-title.jpg?v=359c77dc6e13');
     gbaTex.colorSpace = THREE.SRGBColorSpace;
     gbaTex.anisotropy = 4;
+    gbaTex.magFilter = THREE.LinearFilter;
+    gbaTex.minFilter = THREE.LinearMipmapLinearFilter;
     const gbaScreen = new THREE.Mesh(
         new THREE.PlaneGeometry(0.062, 0.044),
         new THREE.MeshStandardMaterial({ map: gbaTex, emissiveMap: gbaTex, emissive: 0xffffff, emissiveIntensity: 0.72, roughness: 0.22 })
@@ -11165,10 +11170,10 @@ function buildLoungeDisplay() {
     const tbl = group('loungeTableTop', -0.70, 0.525, 5.75);
     tbl.rotation.y = 0;
 
-    // --- A. Upgraded Flush Cyber Smart Lounge Screen (right half of tabletop, local x = +0.20) ---
+    // --- A. Upgraded Flush Cyber Smart Lounge Screen (right half of tabletop, local x = +0.34) ---
     const scr = new THREE.Group();
     scr.name = 'loungeDisplay';
-    scr.position.set(0.20, 0.001, 0.0);
+    scr.position.set(0.34, 0.001, 0.0);
     tbl.add(scr);
 
     const bezelMat = mat.metal(0x101624, 0.22);
@@ -11222,10 +11227,10 @@ function buildLoungeDisplay() {
     interactive(scr, '\u{1F4A1} CYBER SMART LOUNGE TABLE // EQ · CLIMATE · RADAR',
                 MODEL_ACTIONS.loungetable, NEON.cyan);
 
-    // --- B. Hyper-Detailed Retro-Futuristic Cyber Boombox (left half of tabletop, local x = -0.36) ---
+    // --- B. Hyper-Detailed Retro-Futuristic Cyber Boombox (left half of tabletop, local x = -0.40) ---
     const bb = new THREE.Group();
     bb.name = 'boombox';
-    bb.position.set(-0.36, 0.001, -0.02);
+    bb.position.set(-0.40, 0.001, -0.04);
     bb.rotation.y = 0;
     tbl.add(bb);
 
