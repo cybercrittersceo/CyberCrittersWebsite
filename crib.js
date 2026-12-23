@@ -3482,11 +3482,13 @@
             const critter = CRITTER_DB.find(c => c.id === id) || CRITTER_DB[0];
             const canSpawn = !!(window.spawnCritter3D && window.crib3d && window.crib3d.ready);
             renderCritterEverywhere(canSpawn);
+            // Close adoption modal cleanly first, then kick off pod beam on the
+            // next frame so the UI responds immediately with zero click hitch.
             closeWindow('win-adopt');
             triggerCenterOrbSpawnAnimation(critter);
-            // Teleporter pod charges, the critter materialises inside it and
-            // rides the beam into the central dome.
-            if (canSpawn) { window.spawnCritter3D(id); }
+            if (canSpawn) {
+                requestAnimationFrame(() => { window.spawnCritter3D(id); });
+            }
         }
 
         function toggleFireplace() {

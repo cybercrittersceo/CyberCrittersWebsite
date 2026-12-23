@@ -723,13 +723,23 @@ const Agility = {
         const why = el('p', 'font-silk text-[9px] text-[#7a8ba3] leading-snug'); why.id = 'agWhy';
         b.appendChild(why);
 
-        // --- the course track
+        // --- upgraded interactive course track with icons, live stopwatch & cheer boost!
+        const hudBar = el('div', 'flex items-center justify-between bg-[#04101d] border border-[#b4ff5a]/40 rounded px-2.5 py-1 font-pixel text-[8px]');
+        const tSpan = el('span', 'text-[#00f3ff]', '⏱️ 0.0s'); tSpan.id = 'agTimer';
+        const cSpan = el('span', 'text-[#facc15]', 'BOOSTS: 0'); cSpan.id = 'agBoostCount';
+        const mSpan = el('span', 'text-[#b4ff5a]', 'MEDAL: —'); mSpan.id = 'agMedal';
+        hudBar.appendChild(tSpan); hudBar.appendChild(cSpan); hudBar.appendChild(mSpan);
+        b.appendChild(hudBar);
+
         const track = el('div', 'bg-black border-2 border-[#b4ff5a] rounded p-3 space-y-2');
-        const lane = el('div', 'relative h-9 rounded bg-[#06121e] border border-[#1d3a2a] overflow-hidden');
+        const lane = el('div', 'relative h-11 rounded border border-[#1d3a2a] overflow-hidden');
+        lane.style.background = 'repeating-linear-gradient(90deg,#082012 0 36px,#0b2b18 36px 72px)';
         const runner = el('div'); runner.id = 'agRunner';
+        runner.textContent = '🐾';
         runner.style.cssText =
-            'position:absolute;top:50%;left:0;width:18px;height:18px;border-radius:50%;' +
-            'transform:translate(-50%,-50%);background:#b4ff5a;box-shadow:0 0 10px #b4ff5a;' +
+            'position:absolute;top:50%;left:4%;width:28px;height:28px;border-radius:50%;' +
+            'display:flex;align-items:center;justify-content:center;font-size:15px;' +
+            'transform:translate(-50%,-50%);background:#b4ff5a;box-shadow:0 0 14px #b4ff5a;' +
             'transition:left .25s linear;';
         lane.appendChild(runner);
         track.appendChild(lane);
@@ -744,7 +754,18 @@ const Agility = {
         const row = el('div', 'flex flex-wrap gap-2');
         const run = btn('▶ RUN COURSE', 'border-[#b4ff5a] text-[#b4ff5a] hover:bg-[#b4ff5a] hover:text-black');
         run.addEventListener('click', () => this.run());
-        row.appendChild(run);
+        const cheer = btn('⚡ CHEER BOOST!', 'border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black');
+        cheer.addEventListener('click', () => {
+            if (!this.running) { host.sfx('click'); return; }
+            this.boosts = (this.boosts || 0) + 1;
+            const bEl = document.getElementById('agBoostCount');
+            if (bEl) bEl.textContent = 'BOOSTS: ' + this.boosts;
+            const mEl = document.getElementById('agMedal');
+            if (mEl) mEl.textContent = this.boosts >= 4 ? 'MEDAL: 🥇 GOLD' : (this.boosts >= 2 ? 'MEDAL: 🥈 SILVER' : 'MEDAL: 🥉 BRONZE');
+            host.sfx('powerup');
+            if (status) status.textContent = '⚡ GREAT CHEER! Speed boost x' + this.boosts + '!';
+        });
+        row.appendChild(run); row.appendChild(cheer);
         b.appendChild(row);
 
         b.appendChild(simNote(
@@ -820,7 +841,15 @@ const Agility = {
             return;
         }
         const c = COURSES[this.pet];
-        this.running = true; this.lastRun = now;
+        this.running = true; this.lastRun = now; this.boosts = 0;
+        const tStart = performance.now();
+        const bEl = document.getElementById('agBoostCount'); if (bEl) bEl.textContent = 'BOOSTS: 0';
+        const mEl = document.getElementById('agMedal'); if (mEl) mEl.textContent = 'MEDAL: —';
+        if (this._sw) { clearInterval(this._sw); this._sw = null; }
+        this._sw = setInterval(() => {
+            const tEl = document.getElementById('agTimer');
+            if (tEl && this.running) tEl.textContent = '⏱️ ' + ((performance.now() - tStart) / 1000).toFixed(1) + 's';
+        }, 100);
         if (this._timer) { clearTimeout(this._timer); this._timer = null; }
         host.sfx('powerup');
         if (typeof window.setCritter3D === 'function') {
@@ -831,7 +860,10 @@ const Agility = {
         const runner = document.getElementById('agRunner');
         const nextStation = () => {
             if (!this.running) return;
-            if (i >= c.stations.length) return this.finish();
+            if (i >= c.stations.length) {
+                if (this._sw) { clearInterval(this._sw); this._sw = null; }
+                return this.finish();
+            }
             const station = c.stations[i];
             this.paintStations(i);
             if (runner) runner.style.left = Math.round(((i + 0.5) / c.stations.length) * 100) + '%';
@@ -8056,6 +8088,157 @@ const NetworkRackGame = {
         }
     }
 };
+const RACK_BLADES = [
+    { id: 'sw1',  u: 'U1', name: 'CORE-SW-10G',  role: '48-Port Fiber Core Switch', temp: 34, cpu: 18, mem: 31, ip: '10.0.0.1',  col: '#00f3ff', status: 'ONLINE' },
+    { id: 'fw1',  u: 'U2', name: 'PAW-NGFW-01',  role: 'Zero-Trust Perimeter FW',   temp: 39, cpu: 44, mem: 52, ip: '10.0.0.2',  col: '#ff00a0', status: 'PROTECTING' },
+    { id: 'pp1',  u: 'U3', name: 'CAT6-PATCH',   role: '24-Port Structured Patch',  temp: 26, cpu: 0,  mem: 0,  ip: 'L1-PASSIVE',col: '#facc15', status: 'LINKED' },
+    { id: 'cmpA', u: 'U4', name: 'CRITTER-AI-A', role: 'Tensor Compute Blade A',    temp: 51, cpu: 72, mem: 64, ip: '10.0.10.4', col: '#39ff14', status: 'ACTIVE' },
+    { id: 'cmpB', u: 'U5', name: 'CRITTER-AI-B', role: 'Simulation Node Blade B',   temp: 46, cpu: 58, mem: 49, ip: '10.0.10.5', col: '#38bdf8', status: 'ACTIVE' },
+    { id: 'raid', u: 'U6', name: 'RAID-ZFS-01',  role: '8-Bay NVMe Storage Array',  temp: 36, cpu: 22, mem: 68, ip: '10.0.20.8', col: '#a855f7', status: 'HEALTHY' },
+    { id: 'ups',  u: 'U7', name: 'UPS-240V-PRO', role: 'Online Sinewave Battery',   temp: 29, cpu: 100,mem: 32, ip: '10.0.0.99', col: '#fb923c', status: '100% CHG' }
+];
+
+const ServerRackSOC = {
+    id: 'win-racksoc',
+    sel: RACK_BLADES[0],
+    turbo: false,
+    audited: false,
+    raf: null,
+    hist: [24, 32, 28, 41, 37, 45, 39, 52, 48, 36, 42, 34, 49, 44, 38, 31],
+    build() {
+        const win = makeWindow(this.id, '🖥️', 'RACK_SOC_TELEMETRY.EXE // CRITTER-NET 01',
+                               'top-12 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[590px]');
+        const b = bodyOf(win);
+        if (b.childElementCount) return win;
+
+        b.appendChild(head('🛡️ CRITTER-NET // RACK 01 TELEMETRY CONSOLE', 'text-[#39ff14]'));
+
+        const split = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+        // Left: visual clickable 42U front rack elevation
+        const rackBox = el('div', 'bg-[#050811] border-2 border-[#334155] rounded-lg p-2 space-y-1.5');
+        rackBox.appendChild(el('div', 'font-pixel text-[7px] text-[#00f3ff] text-center pb-1 border-b border-slate-700', 'FRONT ELEVATION // CLICK A BLADE'));
+        RACK_BLADES.forEach((bl) => {
+            const row = el('button', 'w-full rounded border px-2 py-1.5 flex items-center justify-between text-left transition hover:brightness-125');
+            row.setAttribute('data-blade', bl.id);
+            row.style.cssText = 'border-color:#1e293b;background:#0b1222;';
+            const left = el('div', 'flex items-center gap-2 min-w-0');
+            const dot = el('span', 'w-2 h-2 rounded-full shrink-0');
+            dot.style.cssText = 'background:' + bl.col + ';box-shadow:0 0 8px ' + bl.col + ';';
+            const nm = el('span', 'font-pixel text-[7px] text-white truncate', bl.u + ' · ' + bl.name);
+            left.appendChild(dot); left.appendChild(nm);
+            const right = el('span', 'font-pixel text-[6px] shrink-0', bl.temp + '°C');
+            right.style.color = bl.col;
+            row.appendChild(left); row.appendChild(right);
+            row.addEventListener('click', () => this.select(bl.id));
+            rackBox.appendChild(row);
+        });
+        split.appendChild(rackBox);
+
+        // Right: live blade inspector + telemetry sparkline canvas
+        const rightCol = el('div', 'space-y-2 flex flex-col justify-between');
+        const info = el('div', 'bg-[#060f1f] border border-[#00f3ff]/50 rounded-lg p-2.5 space-y-1.5');
+        info.id = 'rackBladeInfo';
+        rightCol.appendChild(info);
+
+        const cv = document.createElement('canvas');
+        cv.width = 260; cv.height = 96;
+        cv.className = 'w-full rounded border border-[#39ff14]/50 bg-[#030710] block';
+        this.cv = cv; this.ctx = cv.getContext('2d');
+        rightCol.appendChild(cv);
+
+        const ctrls = el('div', 'grid grid-cols-2 gap-1.5');
+        const fanBtn = btn('🌀 FAN TURBO: OFF', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[8px]');
+        fanBtn.id = 'rackFanBtn';
+        fanBtn.addEventListener('click', () => {
+            this.turbo = !this.turbo;
+            fanBtn.textContent = '🌀 FAN TURBO: ' + (this.turbo ? 'MAX' : 'OFF');
+            host.sfx('click');
+            this.updateBlade();
+        });
+        const auditBtn = btn('🔍 RUN AUDIT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[8px]');
+        auditBtn.addEventListener('click', () => {
+            const paid = host.claim('rack-soc-audit', 20);
+            this.audited = true;
+            const st = document.getElementById('rackSocStatus');
+            if (st) st.textContent = '✅ All 7 blades verified healthy · 0 open exploits!' + (paid ? ' (+' + paid + ' BITZ!)' : '');
+            host.sfx('powerup');
+        });
+        ctrls.appendChild(fanBtn); ctrls.appendChild(auditBtn);
+        rightCol.appendChild(ctrls);
+
+        const patchBtn = btn('🔌 OPEN PATCH & FIREWALL LAB ▸', 'w-full border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[8px]');
+        patchBtn.addEventListener('click', () => {
+            if (window.openNetworkRackGame) window.openNetworkRackGame();
+        });
+        rightCol.appendChild(patchBtn);
+        split.appendChild(rightCol);
+        b.appendChild(split);
+
+        const status = el('p', 'font-pixel text-[8px] text-[#39ff14] min-h-[14px]',
+                          'Simulated datacenter telemetry — click any rack blade to inspect live load & thermals.');
+        status.id = 'rackSocStatus';
+        b.appendChild(status);
+
+        this.select(this.sel.id);
+        return win;
+    },
+    select(id) {
+        this.sel = RACK_BLADES.find(x => x.id === id) || RACK_BLADES[0];
+        host.sfx('click');
+        document.querySelectorAll('[data-blade]').forEach(el => {
+            const on = el.getAttribute('data-blade') === this.sel.id;
+            el.style.borderColor = on ? this.sel.col : '#1e293b';
+            el.style.boxShadow = on ? ('0 0 10px ' + this.sel.col + '55') : '';
+        });
+        this.updateBlade();
+    },
+    updateBlade() {
+        const info = document.getElementById('rackBladeInfo');
+        if (!info) return;
+        const b = this.sel;
+        const tNow = this.turbo ? Math.max(22, b.temp - 8) : b.temp;
+        info.textContent = '';
+        const h = el('div', 'font-pixel text-[9px]', b.u + ' // ' + b.name);
+        h.style.color = b.col;
+        info.appendChild(h);
+        info.appendChild(el('div', 'font-silk text-[8px] text-slate-300', b.role));
+        info.appendChild(el('div', 'font-mono text-[10px] text-cyan-200', 'IP: ' + b.ip + '  |  STATUS: ' + b.status));
+        info.appendChild(el('div', 'font-pixel text-[7px] text-[#39ff14]', 'CPU: ' + b.cpu + '%  ·  MEM: ' + b.mem + '%  ·  TEMP: ' + tNow + '°C'));
+    },
+    drawChart() {
+        if (!this.ctx) return;
+        const x = this.ctx, W = this.cv.width, H = this.cv.height;
+        x.fillStyle = '#030710'; x.fillRect(0, 0, W, H);
+        x.strokeStyle = 'rgba(0,243,255,0.12)'; x.lineWidth = 1;
+        for (let gy = 20; gy < H; gy += 20) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+        x.strokeStyle = this.sel.col; x.lineWidth = 2.5;
+        x.beginPath();
+        this.hist.forEach((v, idx) => {
+            const px = (idx / (this.hist.length - 1)) * (W - 12) + 6;
+            const py = H - 10 - (v / 100) * (H - 28);
+            idx === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
+        });
+        x.stroke();
+        x.fillStyle = '#94a3b8'; x.font = 'bold 9px monospace';
+        x.fillText('LIVE LOAD % · ' + this.sel.name, 8, 13);
+    },
+    open() {
+        this.build();
+        host.open(this.id);
+        this.drawChart();
+        if (!this._iv) {
+            this._iv = setInterval(() => {
+                const w = document.getElementById(this.id);
+                if (!w || w.classList.contains('hidden')) { clearInterval(this._iv); this._iv = null; return; }
+                const base = Math.max(12, this.sel.cpu || 20);
+                this.hist.shift();
+                this.hist.push(Math.max(8, Math.min(96, base + (Math.random() - 0.5) * 24)));
+                this.drawChart();
+            }, 650);
+        }
+    }
+};
+window.openServerRackSOC = function () { ServerRackSOC.open(); };
 window.openNetworkRackGame = function () { NetworkRackGame.open(); };
 
 /* =====================================================================

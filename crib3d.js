@@ -3953,12 +3953,29 @@ function createDetailedGameCubeController() {
         subPod.scale.set(1.02, 0.54, 1.02);
         subPod.position.set(s * 0.027, -0.001, 0.025);
         pad.add(subPod);
-        box(0.032, 0.009, 0.013, faceGrey, s * 0.046, 0.008, -0.038, pad).rotation.y = -s * 0.20;
     });
-    const zBump = box(0.022, 0.006, 0.009, mat.plastic(0x6d5efc, 0.28, 0.0), 0.048, 0.014, -0.035, pad);
-    zBump.castShadow = false;
-    const cordBoot = cyl(0.0038, 0.0046, 0.016, 10, mat.rubber(0x16171d), 0, 0.002, -0.040, pad);
+    // Dual contoured analog L & R triggers with rounded top shoulder ridges
+    [-1, 1].forEach(function (s) {
+        const trig = new THREE.Mesh(new THREE.CapsuleGeometry(0.0065, 0.022, 6, 12), faceGrey);
+        trig.rotation.z = Math.PI / 2;
+        trig.rotation.y = -s * 0.22;
+        trig.position.set(s * 0.046, 0.007, -0.038);
+        pad.add(trig);
+    });
+    // Glossy royal-purple Z bumper perched slightly forward above R trigger
+    const zBump = new THREE.Mesh(new THREE.CapsuleGeometry(0.0038, 0.016, 6, 10), mat.plastic(0x6d5efc, 0.24));
+    zBump.rotation.z = Math.PI / 2; zBump.rotation.y = -0.22;
+    zBump.position.set(0.049, 0.0145, -0.032);
+    zBump.castShadow = false; pad.add(zBump);
+
+    const cordBoot = cyl(0.0038, 0.0048, 0.018, 12, mat.rubber(0x16171d), 0, 0.002, -0.041, pad);
     cordBoot.rotation.x = Math.PI / 2; cordBoot.castShadow = false;
+
+    // Subtle molded center bridge shell seam & face wells around A/B/X/Y and D-pad
+    const abxyWell = cyl(0.024, 0.025, 0.003, 24, indigoDk, 0.047, 0.0125, -0.005, pad);
+    abxyWell.castShadow = false;
+    const dpadWell = cyl(0.016, 0.017, 0.003, 20, indigoDk, -0.027, 0.0115, 0.025, pad);
+    dpadWell.castShadow = false;
 
     const pcCv = document.createElement('canvas');
     pcCv.width = 256; pcCv.height = 64;
@@ -3977,40 +3994,70 @@ function createDetailedGameCubeController() {
         new THREE.MeshBasicMaterial({ map: pcTex, transparent: true })
     );
     padLogo.rotation.x = -Math.PI / 2;
-    padLogo.position.set(0, 0.0175, -0.021);
+    padLogo.position.set(0, 0.0176, -0.021);
     pad.add(padLogo);
 
-    // White octagonal analog gate + thumbstick
-    cyl(0.0155, 0.0165, 0.004, 8, whiteMat, -0.050, 0.015, -0.006, pad).castShadow = false;
-    cyl(0.0048, 0.0055, 0.011, 10, faceGrey, -0.050, 0.018, -0.006, pad).castShadow = false;
-    cyl(0.0112, 0.0108, 0.005, 18, faceGrey, -0.050, 0.024, -0.006, pad).castShadow = false;
-    const stickRing = new THREE.Mesh(new THREE.TorusGeometry(0.0080, 0.0014, 8, 18), whiteMat);
-    stickRing.rotation.x = Math.PI / 2;
-    stickRing.position.set(-0.050, 0.0268, -0.006);
-    stickRing.castShadow = false;
-    pad.add(stickRing);
+    // Helper for crisp letter-stamped GameCube button caps
+    const makeBtnCapTex = (letter, bg, fg) => {
+        const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+        const cx = cv.getContext('2d');
+        cx.fillStyle = bg; cx.beginPath(); cx.arc(32, 32, 32, 0, Math.PI * 2); cx.fill();
+        cx.fillStyle = fg; cx.font = 'bold 38px Arial, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+        cx.fillText(letter, 32, 35);
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+    };
 
-    // Gray cross D-pad
+    // Authentic white octagonal analog gate + concentric ridged grey rubber thumbstick
+    cyl(0.0158, 0.0168, 0.004, 8, whiteMat, -0.050, 0.015, -0.006, pad).castShadow = false;
+    cyl(0.0048, 0.0055, 0.011, 12, faceGrey, -0.050, 0.018, -0.006, pad).castShadow = false;
+    cyl(0.0114, 0.0108, 0.005, 22, mat.rubber(0xcbd5e1), -0.050, 0.024, -0.006, pad).castShadow = false;
+    [0.0084, 0.0052].forEach(function (rr) {
+        const stickRing = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.0011, 8, 22), whiteMat);
+        stickRing.rotation.x = Math.PI / 2;
+        stickRing.position.set(-0.050, 0.0268, -0.006);
+        stickRing.castShadow = false; pad.add(stickRing);
+    });
+
+    // Gray sculpted cross D-pad with slight recessed center dimple
     box(0.021, 0.006, 0.0065, faceGrey, -0.027, 0.014, 0.025, pad).castShadow = false;
     box(0.0065, 0.006, 0.021, faceGrey, -0.027, 0.014, 0.025, pad).castShadow = false;
+    cyl(0.0032, 0.0032, 0.002, 12, indigoDk, -0.027, 0.0172, 0.025, pad).castShadow = false;
 
-    // Start button
-    cyl(0.0046, 0.0050, 0.0065, 14, whiteMat, 0, 0.0165, -0.002, pad).castShadow = false;
+    // Recessed START/PAUSE pill + micro label
+    cyl(0.0050, 0.0054, 0.004, 14, indigoDk, 0, 0.0152, -0.002, pad).castShadow = false;
+    cyl(0.0042, 0.0046, 0.006, 14, whiteMat, 0, 0.0168, -0.002, pad).castShadow = false;
 
-    // A / B / X / Y buttons
-    cyl(0.0118, 0.0124, 0.009, 22, mat.plastic(0x14b86a, 0.22),  0.048, 0.016, -0.004, pad).castShadow = false;
-    cyl(0.0068, 0.0074, 0.008, 18, mat.plastic(0xe53935, 0.24),  0.030, 0.015,  0.008, pad).castShadow = false;
-    const xBtn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0038, 0.0115, 6, 12), faceGrey);
+    // A / B / X / Y buttons with crisp printed letters & authentic kidney shapes!
+    const aCap = new THREE.Mesh(
+        new THREE.CircleGeometry(0.0112, 24),
+        new THREE.MeshBasicMaterial({ map: makeBtnCapTex('A', '#14b86a', '#064e3b') })
+    );
+    aCap.rotation.x = -Math.PI / 2; aCap.position.set(0.048, 0.0208, -0.004); pad.add(aCap);
+    cyl(0.0118, 0.0124, 0.009, 24, mat.plastic(0x14b86a, 0.18),  0.048, 0.016, -0.004, pad).castShadow = false;
+
+    const bCap = new THREE.Mesh(
+        new THREE.CircleGeometry(0.0064, 18),
+        new THREE.MeshBasicMaterial({ map: makeBtnCapTex('B', '#e53935', '#fef2f2') })
+    );
+    bCap.rotation.x = -Math.PI / 2; bCap.position.set(0.030, 0.0193, 0.008); pad.add(bCap);
+    cyl(0.0068, 0.0074, 0.008, 20, mat.plastic(0xe53935, 0.20),  0.030, 0.015,  0.008, pad).castShadow = false;
+
+    const xBtn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0040, 0.0122, 6, 14), faceGrey);
     xBtn.rotation.x = Math.PI / 2; xBtn.rotation.z = 0.26;
-    xBtn.position.set(0.0645, 0.0165, -0.006); xBtn.castShadow = false; pad.add(xBtn);
-    const yBtn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0038, 0.0115, 6, 12), faceGrey);
+    xBtn.position.set(0.0648, 0.0165, -0.006); xBtn.castShadow = false; pad.add(xBtn);
+    const yBtn = new THREE.Mesh(new THREE.CapsuleGeometry(0.0040, 0.0122, 6, 14), faceGrey);
     yBtn.rotation.z = Math.PI / 2; yBtn.rotation.y = -0.24;
-    yBtn.position.set(0.0465, 0.0165, -0.0215); yBtn.castShadow = false; pad.add(yBtn);
+    yBtn.position.set(0.0465, 0.0165, -0.0218); yBtn.castShadow = false; pad.add(yBtn);
 
-    // Yellow C-stick with octagonal collar
-    cyl(0.0122, 0.0132, 0.004, 8, indigoDk, 0.027, 0.013, 0.025, pad).castShadow = false;
-    cyl(0.0052, 0.0058, 0.010, 12, mat.plastic(0xfacc15, 0.26), 0.027, 0.016, 0.025, pad).castShadow = false;
-    sph(0.0084, 14, mat.plastic(0xfde047, 0.22), 0.027, 0.021, 0.025, pad).castShadow = false;
+    // Iconic Yellow C-stick with octagonal gate & flat-top "C" cap
+    cyl(0.0126, 0.0136, 0.004, 8, indigoDk, 0.027, 0.013, 0.025, pad).castShadow = false;
+    cyl(0.0052, 0.0058, 0.010, 12, mat.plastic(0xfacc15, 0.24), 0.027, 0.016, 0.025, pad).castShadow = false;
+    cyl(0.0084, 0.0076, 0.004, 18, mat.plastic(0xfde047, 0.20), 0.027, 0.0215, 0.025, pad).castShadow = false;
+    const cCap = new THREE.Mesh(
+        new THREE.CircleGeometry(0.0068, 16),
+        new THREE.MeshBasicMaterial({ map: makeBtnCapTex('C', '#fde047', '#92400e') })
+    );
+    cCap.rotation.x = -Math.PI / 2; cCap.position.set(0.027, 0.0238, 0.025); pad.add(cCap);
 
     return { group: pad, cordBoot: cordBoot };
 }
@@ -7006,27 +7053,62 @@ function buildAgilityArea() {
     const made = [];
     const turf = new THREE.MeshStandardMaterial({ color: 0x1d5f33, roughness: 0.98, metalness: 0.0 });
 
-    // --- the mat, with a pet bed and a couple of toys on it
+    // --- Detailed Competition Agility Turf Mat (stitched lanes, rubber border, timing pylons!) ---
     const mat0 = group('petMat', 1.35, 0, 5.20);
+    const agCv = document.createElement('canvas'); agCv.width = 512; agCv.height = 416;
+    const ax = agCv.getContext('2d');
+    ax.fillStyle = '#185c30'; ax.fillRect(0, 0, 512, 416);
+    // Subtle mowing-stripe turf shading & grass texture speckles
+    for (let s = 0; s < 8; s++) {
+        ax.fillStyle = s % 2 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.045)';
+        ax.fillRect(s * 64, 0, 64, 416);
+    }
+    ax.strokeStyle = '#b4ff5a'; ax.lineWidth = 6; ax.strokeRect(18, 18, 476, 380);
+    // Dashed center run lane + start/finish checkerboard strips
+    ax.strokeStyle = '#dcfce7'; ax.lineWidth = 4; ax.setLineDash([14, 12]);
+    ax.beginPath(); ax.moveTo(256, 26); ax.lineTo(256, 390); ax.stroke();
+    ax.setLineDash([]);
+    ax.fillStyle = '#fde047'; ax.font = 'bold 20px monospace'; ax.textAlign = 'center';
+    ax.fillText('START', 92, 54); ax.fillText('FINISH', 420, 378);
+    // Crisp white directional agility chevrons along lane
+    ax.strokeStyle = 'rgba(0,243,255,0.65)'; ax.lineWidth = 5;
+    [140, 210, 280, 350].forEach(cx2 => {
+        ax.beginPath(); ax.moveTo(cx2 - 12, 192); ax.lineTo(cx2 + 6, 208); ax.lineTo(cx2 - 12, 224); ax.stroke();
+    });
+    const agTex = new THREE.CanvasTexture(agCv); agTex.colorSpace = THREE.SRGBColorSpace;
     const pad = box(1.64, 0.025, 1.30, turf, 0, 0.013, 0, mat0);
     pad.castShadow = false;
-    // painted lane markings
-    for (const lz of [-0.50, 0.50])
-        box(1.52, 0.004, 0.035, mat.emissive(NEON.lime, 0.8), 0, 0.028, lz, mat0).castShadow = false;
-    box(0.035, 0.004, 1.18, mat.emissive(NEON.lime, 0.5), 0, 0.028, 0, mat0).castShadow = false;
-    // bolster bed in the mat's near-left corner
+    const padTop = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.62, 1.28),
+        new THREE.MeshStandardMaterial({ map: agTex, roughness: 0.94, metalness: 0.0 })
+    );
+    padTop.rotation.x = -Math.PI / 2; padTop.position.set(0, 0.0265, 0); mat0.add(padTop);
+    // Rubber interlocking perimeter trim rails around mat
+    box(1.68, 0.018, 0.04, mat.rubber(0x161822), 0, 0.010, -0.66, mat0).castShadow = false;
+    box(1.68, 0.018, 0.04, mat.rubber(0x161822), 0, 0.010,  0.66, mat0).castShadow = false;
+    box(0.04, 0.018, 1.32, mat.rubber(0x161822), -0.83, 0.010, 0, mat0).castShadow = false;
+    box(0.04, 0.018, 1.32, mat.rubber(0x161822),  0.83, 0.010, 0, mat0).castShadow = false;
+    // 4 Corner neon timing-gate sensor pylons
+    [[-0.78, -0.60], [0.78, -0.60], [-0.78, 0.60], [0.78, 0.60]].forEach(function (cp) {
+        cyl(0.026, 0.032, 0.022, 12, mat.plastic(0x181b26, 0.5), cp[0], 0.028, cp[1], mat0).castShadow = false;
+        cyl(0.010, 0.010, 0.14, 10, mat.metal(0x94a3b8, 0.3), cp[0], 0.10, cp[1], mat0).castShadow = false;
+        sph(0.015, 10, mat.emissive(NEON.lime, 2.0), cp[0], 0.175, cp[1], mat0).castShadow = false;
+    });
+    // bolster bed in the mat's near-left corner with tufted center pillow
     const bedC = mat.fabric(0x3a1f52);
-    cyl(0.23, 0.25, 0.055, 18, bedC, -0.56, 0.053, 0.42, mat0);
-    const bolster = ring(0.215, 0.055, 18, bedC, -0.56, 0.085, 0.42, mat0);
+    cyl(0.23, 0.25, 0.055, 20, bedC, -0.56, 0.053, 0.42, mat0);
+    const bolster = ring(0.215, 0.055, 22, bedC, -0.56, 0.085, 0.42, mat0);
     bolster.rotation.x = Math.PI / 2; bolster.castShadow = true;
-    cyl(0.175, 0.175, 0.02, 16, mat.fabric(0x20142e), -0.56, 0.088, 0.42, mat0).castShadow = false;
-    /* Toys live in the open lane between the weave poles and the tunnel. At
-       their first position they were literally inside the tunnel's mesh. */
-    sph(0.048, 10, mat.rubber(0xfff01f), 0.63, 0.073, -0.07, mat0);
-    sph(0.040, 10, mat.rubber(0xff00a0), 0.33, 0.065, -0.07, mat0);
-    const bone = cyl(0.022, 0.022, 0.15, 8, mat.rubber(0xe8e2cc), 0.11, 0.047, -0.05, mat0);
+    cyl(0.175, 0.175, 0.024, 18, mat.fabric(0x20142e), -0.56, 0.088, 0.42, mat0).castShadow = false;
+    // tiny cyan piping ring around pet bed cushion
+    const bedPipe = ring(0.185, 0.006, 20, mat.emissive(NEON.cyan, 1.3), -0.56, 0.104, 0.42, mat0);
+    bedPipe.rotation.x = Math.PI / 2; bedPipe.castShadow = false;
+    /* Toys live in the open lane between the weave poles and the tunnel. */
+    sph(0.048, 12, mat.rubber(0xc8ff1a), 0.63, 0.073, -0.07, mat0);
+    sph(0.040, 12, mat.rubber(0xff00a0), 0.33, 0.065, -0.07, mat0);
+    const bone = cyl(0.022, 0.022, 0.15, 10, mat.rubber(0xe8e2cc), 0.11, 0.047, -0.05, mat0);
     bone.rotation.z = Math.PI / 2; bone.rotation.y = 0.5;
-    for (const s of [-1, 1]) sph(0.034, 8, mat.rubber(0xe8e2cc), 0.11 + s * 0.082, 0.047, -0.05, mat0);
+    for (const s of [-1, 1]) sph(0.034, 10, mat.rubber(0xe8e2cc), 0.11 + s * 0.082, 0.047, -0.05, mat0);
     made.push(interactive(mat0, '\u{1F43E} AGILITY MAT // OPEN THE AGILITY CENTRE',
                           agilityAction, NEON.lime));
 
@@ -7183,25 +7265,30 @@ function makeMerchSignTex() {
 
 function makeGarmentPrintTex(bgHex, accentHex, label) {
     const cv = document.createElement('canvas');
-    cv.width = 128; cv.height = 128;
+    cv.width = 256; cv.height = 256;
     const c = cv.getContext('2d');
-    c.fillStyle = bgHex; c.fillRect(0, 0, 128, 128);
-    // minimalist cyber paw shield graphic on chest
-    c.strokeStyle = accentHex; c.lineWidth = 5;
+    c.fillStyle = bgHex; c.fillRect(0, 0, 256, 256);
+    // Double hexagonal streetwear emblem + glowing cyber paw + barcode trim
+    c.strokeStyle = accentHex; c.lineWidth = 8;
     c.beginPath();
-    c.moveTo(64, 18); c.lineTo(104, 34); c.lineTo(96, 86); c.lineTo(64, 108); c.lineTo(32, 86); c.lineTo(24, 34);
+    c.moveTo(128, 28); c.lineTo(208, 62); c.lineTo(192, 168); c.lineTo(128, 208); c.lineTo(64, 168); c.lineTo(48, 62);
+    c.closePath(); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.4)'; c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(128, 42); c.lineTo(194, 70); c.lineTo(180, 158); c.lineTo(128, 192); c.lineTo(76, 158); c.lineTo(62, 70);
     c.closePath(); c.stroke();
     c.fillStyle = accentHex;
-    c.beginPath(); c.ellipse(64, 68, 14, 11, 0, 0, Math.PI * 2); c.fill();
-    [[47, 48], [58, 41], [70, 41], [81, 48]].forEach(function (p) {
-        c.beginPath(); c.arc(p[0], p[1], 5, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(128, 136, 28, 22, 0, 0, Math.PI * 2); c.fill();
+    [[94, 96], [116, 82], [140, 82], [162, 96]].forEach(function (p) {
+        c.beginPath(); c.arc(p[0], p[1], 10, 0, Math.PI * 2); c.fill();
     });
-    c.fillStyle = '#ffffff';
-    c.font = 'bold 11px monospace';
+    c.fillStyle = bgHex === '#e9edf5' ? '#0f172a' : '#ffffff';
+    c.font = 'bold 24px monospace';
     c.textAlign = 'center';
-    c.fillText(label, 64, 120);
+    c.fillText(label, 128, 238);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
     return tex;
 }
 
@@ -7336,6 +7423,14 @@ function buildMerchRack() {
         );
         printMesh.position.set(0, -0.27, dBody / 2 + 0.003);
         hg.add(printMesh);
+        // Double-stitched cuff hems on sleeves + dangling boutique hang-tag
+        for (const s of [-1, 1]) {
+            const cuffR = ring(0.029, 0.004, 10, mat.emissive(item.trim, 0.9),
+                               s * (wBody / 2 + 0.035 + Math.sin(s * 0.12) * slvLen * 0.48), -0.12 - slvLen, 0, hg);
+            cuffR.rotation.x = Math.PI / 2; cuffR.castShadow = false;
+        }
+        const hTag = box(0.022, 0.036, 0.003, mat.emissive(item.trim, 0.85), wBody / 2 - 0.02, -0.14, dBody / 2 + 0.014, hg);
+        hTag.rotation.z = -0.18; hTag.castShadow = false;
 
         hanging.push({ g: hg, phase: idx * 1.15 });
     });
@@ -8260,55 +8355,170 @@ function buildGameCubeStation() {
     );
     gbaScreen.position.set(0, 0.040, 0.006); gbaLid.add(gbaScreen);
 
-    // === 4. RIGHT-LEDGE HERO PROP: MASTER SWORD & HYLIAN SHIELD IN STONE PEDESTAL ===
-    // Placed cleanly on the wide open wooden ledge to the RIGHT of the games (disc removed!).
+    // === 4. RIGHT-LEDGE HERO PROP: SCULPTED MASTER SWORD & HYLIAN SHIELD IN PEDESTAL ===
     const msPed = new THREE.Group();
-    msPed.position.set(0.38, 0, 0.14);
+    msPed.position.set(0.39, 0, 0.14);
     msPed.rotation.y = -0.35;
     g.add(msPed);
-    const stoneM = mat.plastic(0x64748b, 0.72);
-    const stoneDk = mat.plastic(0x334155, 0.78);
-    // Stepped Temple of Time stone pedestal
-    box(0.11, 0.018, 0.09, stoneDk, 0, 0.009, 0, msPed);
-    box(0.082, 0.024, 0.068, stoneM, 0, 0.030, 0, msPed);
-    // Subtle glowing Triforce crest embedded on front of stone pedestal
-    const pedGlow = box(0.028, 0.008, 0.004, mat.emissive(0xfacc15, 1.8), 0, 0.028, 0.036, msPed);
-    pedGlow.castShadow = false;
-    // Master Sword rising from the pedestal
-    const swBlade = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.145, 0.005), mat.metal(0xe2e8f0, 0.16));
-    swBlade.position.set(0, 0.112, 0); msPed.add(swBlade);
-    const swFuller = box(0.006, 0.110, 0.007, mat.metal(0x94a3b8, 0.25), 0, 0.105, 0, msPed);
-    swFuller.castShadow = false;
-    // Iconic royal-indigo winged crossguard + gold center jewel
-    const swGuard = box(0.068, 0.016, 0.014, mat.metal(0x312e81, 0.28), 0, 0.184, 0, msPed);
-    swGuard.castShadow = false;
-    for (const s of [-1, 1]) {
-        const wing = box(0.022, 0.012, 0.012, mat.metal(0x4338ca, 0.26), s * 0.038, 0.194, 0, msPed);
-        wing.rotation.z = s * 0.55; wing.castShadow = false;
-    }
-    sph(0.008, 8, mat.emissive(0xfacc15, 1.9), 0, 0.184, 0.008, msPed).castShadow = false;
-    cyl(0.006, 0.006, 0.044, 10, mat.plastic(0x166534, 0.55), 0, 0.212, 0, msPed); // green wrapped grip
-    sph(0.009, 10, mat.metal(0xfacc15, 0.25), 0, 0.238, 0, msPed);                   // gold pommel
-    // Leaning Hylian Shield beside the Master Sword!
-    const shield = new THREE.Group();
-    shield.position.set(0.068, 0.044, 0.020);
-    shield.rotation.set(-0.28, -0.35, 0.12);
-    msPed.add(shield);
-    const shCv = document.createElement('canvas'); shCv.width = 128; shCv.height = 160;
-    const shx = shCv.getContext('2d');
-    shx.fillStyle = '#1e3a8a'; shx.fillRect(0, 0, 128, 160);
-    shx.strokeStyle = '#cbd5e1'; shx.lineWidth = 10; shx.strokeRect(5, 5, 118, 150);
-    shx.fillStyle = '#facc15';
-    shx.beginPath(); shx.moveTo(64, 24); shx.lineTo(44, 58); shx.lineTo(84, 58); shx.closePath(); shx.fill(); // Triforce top
-    shx.fillStyle = '#dc2626';
-    shx.beginPath(); shx.moveTo(64, 72); shx.lineTo(100, 106); shx.lineTo(64, 134); shx.lineTo(28, 106); shx.closePath(); shx.fill(); // crimson crest
-    const shTex = new THREE.CanvasTexture(shCv); shTex.colorSpace = THREE.SRGBColorSpace;
-    box(0.064, 0.082, 0.008, mat.metal(0xcbd5e1, 0.25), 0, 0, 0, shield);
-    const shFace = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.058, 0.076),
-        new THREE.MeshStandardMaterial({ map: shTex, roughness: 0.28, metalness: 0.35 })
+    const stoneM  = mat.plastic(0x6b7688, 0.78);
+    const stoneDk = mat.plastic(0x2f3745, 0.84);
+    const steelBr = mat.metal(0xe6ecf5, 0.14);
+    const guardM  = mat.metal(0x3a2e9e, 0.24);
+    const goldBevel = mat.metal(0xf5c542, 0.22);
+
+    // Beveled Temple of Time stone pedestal with crisp recessed inlay & 3-triangle Triforce!
+    box(0.118, 0.016, 0.096, stoneDk, 0, 0.008, 0, msPed);
+    box(0.096, 0.014, 0.078, stoneM,  0, 0.022, 0, msPed);
+    box(0.078, 0.022, 0.062, stoneM,  0, 0.036, 0, msPed);
+    const pedTriCv = document.createElement('canvas'); pedTriCv.width = 128; pedTriCv.height = 64;
+    const ptx = pedTriCv.getContext('2d');
+    ptx.fillStyle = '#3d4759'; ptx.fillRect(0, 0, 128, 64);
+    const drawMiniTri = (cx, cy, s) => {
+        ptx.fillStyle = '#fde047'; ptx.strokeStyle = '#92400e'; ptx.lineWidth = 2;
+        ptx.beginPath(); ptx.moveTo(cx, cy - s); ptx.lineTo(cx - s, cy + s * 0.75); ptx.lineTo(cx + s, cy + s * 0.75); ptx.closePath();
+        ptx.fill(); ptx.stroke();
+    };
+    drawMiniTri(64, 18, 12); drawMiniTri(52, 38, 12); drawMiniTri(76, 38, 12);
+    const pedTriTex = new THREE.CanvasTexture(pedTriCv); pedTriTex.colorSpace = THREE.SRGBColorSpace;
+    const pedFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.056, 0.024),
+        new THREE.MeshStandardMaterial({ map: pedTriTex, emissiveMap: pedTriTex, emissive: 0xfacc15, emissiveIntensity: 0.35, roughness: 0.65 })
     );
-    shFace.position.set(0, 0, 0.005); shield.add(shFace);
+    pedFace.position.set(0, 0.034, 0.032); msPed.add(pedFace);
+
+    // Sculpted Master Sword (ExtrudeGeometry tapered blade + curved winged crossguard + cross-wrapped hilt!)
+    const bladeShape = new THREE.Shape();
+    bladeShape.moveTo(-0.0085, 0);
+    bladeShape.lineTo( 0.0085, 0);
+    bladeShape.lineTo( 0.0110, 0.132);  // widens near ricasso
+    bladeShape.lineTo( 0.0145, 0.148);  // ricasso flare
+    bladeShape.lineTo(-0.0145, 0.148);
+    bladeShape.lineTo(-0.0110, 0.132);
+    bladeShape.closePath();
+    const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, { depth: 0.0036, bevelEnabled: true, bevelThickness: 0.0022, bevelSize: 0.0018, bevelSegments: 2 });
+    bladeGeo.translate(0, 0.042, -0.0018);
+    const swBlade = new THREE.Mesh(bladeGeo, steelBr);
+    swBlade.castShadow = true; msPed.add(swBlade);
+    // Center fuller spine ridge on both sides
+    box(0.0038, 0.116, 0.0088, mat.metal(0x94a3b8, 0.24), 0, 0.114, 0, msPed).castShadow = false;
+    // Etched gold Triforce dot right below crossguard
+    const swRic = new THREE.Mesh(new THREE.OctahedronGeometry(0.0042, 0), goldBevel);
+    swRic.scale.set(1.0, 1.0, 0.45); swRic.position.set(0, 0.172, 0.005); msPed.add(swRic);
+
+    // True curved winged royal-indigo Master Sword crossguard!
+    const guardShape = new THREE.Shape();
+    guardShape.moveTo(-0.014, -0.009);
+    guardShape.lineTo( 0.014, -0.009);
+    guardShape.lineTo( 0.036,  0.002);
+    guardShape.lineTo( 0.052,  0.022); // swept left wingtip
+    guardShape.lineTo( 0.040,  0.024);
+    guardShape.lineTo( 0.024,  0.011);
+    guardShape.lineTo( 0.000,  0.014);
+    guardShape.lineTo(-0.024,  0.011);
+    guardShape.lineTo(-0.040,  0.024);
+    guardShape.lineTo(-0.052,  0.022); // swept right wingtip
+    guardShape.lineTo(-0.036,  0.002);
+    guardShape.closePath();
+    const guardGeo = new THREE.ExtrudeGeometry(guardShape, { depth: 0.010, bevelEnabled: true, bevelThickness: 0.0026, bevelSize: 0.0018, bevelSegments: 2 });
+    guardGeo.translate(0, 0.191, -0.005);
+    const swGuard = new THREE.Mesh(guardGeo, guardM);
+    swGuard.castShadow = true; msPed.add(swGuard);
+    // Gold center diamond bezel on crossguard
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.0085, 0), goldBevel);
+    gem.scale.set(1.1, 0.9, 0.55); gem.position.set(0, 0.196, 0.008); msPed.add(gem);
+    const gemBack = gem.clone(); gemBack.position.z = -0.008; msPed.add(gemBack);
+    // Flared collar ferrule + ribbed dark-green leather grip + golden diamond wrap rings + faceted pommel!
+    cyl(0.009, 0.011, 0.008, 8, guardM, 0, 0.207, 0, msPed);
+    cyl(0.0068, 0.0062, 0.048, 12, mat.plastic(0x14532d, 0.58), 0, 0.232, 0, msPed);
+    for (let wi = 0; wi < 4; wi++) {
+        const wr = ring(0.0072, 0.0012, 12, mat.metal(0x86efac, 0.35), 0, 0.214 + wi * 0.011, 0, msPed);
+        wr.rotation.x = Math.PI / 2 + (wi % 2 ? 0.32 : -0.32); wr.castShadow = false;
+    }
+    cyl(0.0095, 0.007, 0.010, 8, guardM, 0, 0.258, 0, msPed);
+    const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.010, 0), goldBevel);
+    pommel.scale.set(0.95, 1.15, 0.95); pommel.position.set(0, 0.268, 0); msPed.add(pommel);
+
+    // Authentic Sculpted Heater-Shape Hylian Shield (curved shoulders + pointed tip + Loftwing crest!)
+    const shield = new THREE.Group();
+    shield.position.set(0.078, 0.056, 0.018);
+    shield.rotation.set(-0.26, -0.32, 0.09);
+    msPed.add(shield);
+
+    const shShape = new THREE.Shape();
+    shShape.moveTo(0, -0.058);                            // bottom tip
+    shShape.quadraticCurveTo( 0.036, -0.026,  0.038, 0.026); // curved right flank
+    shShape.lineTo( 0.034, 0.048);                        // upper right corner
+    shShape.quadraticCurveTo( 0.018,  0.040,  0.000, 0.052); // right arch scallop to peak
+    shShape.quadraticCurveTo(-0.018,  0.040, -0.034, 0.048); // left arch scallop
+    shShape.lineTo(-0.038, 0.026);                        // upper left corner
+    shShape.quadraticCurveTo(-0.036, -0.026,  0.000, -0.058); // curved left flank to tip
+
+    // Beveled brushed-steel shield outer shell
+    const shGeo = new THREE.ExtrudeGeometry(shShape, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.0024, bevelSize: 0.0022, bevelSegments: 2 });
+    shGeo.translate(0, 0, -0.003);
+    const shBody = new THREE.Mesh(shGeo, mat.metal(0xcbd5e1, 0.22));
+    shBody.castShadow = true; shield.add(shBody);
+
+    // High-res 512x640 authentic Hylian Shield painted face mapped accurately to heater silhouette UVs!
+    const shCv = document.createElement('canvas'); shCv.width = 512; shCv.height = 640;
+    const shx = shCv.getContext('2d');
+    const sbg = shx.createLinearGradient(0, 0, 512, 640);
+    sbg.addColorStop(0, '#1d4ed8'); sbg.addColorStop(0.45, '#1e3a8a'); sbg.addColorStop(1, '#0f172a');
+    shx.fillStyle = sbg; shx.fillRect(0, 0, 512, 640);
+    // Silver metallic border curve inside shield
+    shx.strokeStyle = '#e2e8f0'; shx.lineWidth = 22; shx.strokeRect(18, 18, 476, 604);
+    shx.strokeStyle = '#94a3b8'; shx.lineWidth = 5;  shx.strokeRect(32, 32, 448, 576);
+    // Complete 3-triangle golden Triforce in upper field
+    const drawGoldTri = (tx, ty, s) => {
+        shx.fillStyle = '#fde047'; shx.strokeStyle = '#a16207'; shx.lineWidth = 4;
+        shx.beginPath(); shx.moveTo(tx, ty - s); shx.lineTo(tx - s, ty + s * 0.74); shx.lineTo(tx + s, ty + s * 0.74); shx.closePath();
+        shx.fill(); shx.stroke();
+    };
+    drawGoldTri(256, 138, 42); drawGoldTri(214, 212, 42); drawGoldTri(298, 212, 42);
+    // Iconic Crimson Hylian Loftwing Crest (arched wings, body, head, tail!)
+    shx.fillStyle = '#dc2626'; shx.strokeStyle = '#7f1d1d'; shx.lineWidth = 4;
+    // Left & right sweeping wings
+    for (const s of [-1, 1]) {
+        shx.beginPath();
+        shx.moveTo(256 + s * 22, 340);
+        shx.quadraticCurveTo(256 + s * 98, 270, 256 + s * 172, 294);
+        shx.lineTo(256 + s * 150, 336);
+        shx.lineTo(256 + s * 168, 356);
+        shx.lineTo(256 + s * 124, 384);
+        shx.lineTo(256 + s * 134, 404);
+        shx.quadraticCurveTo(256 + s * 76, 424, 256 + s * 22, 386);
+        shx.closePath(); shx.fill(); shx.stroke();
+    }
+    // Central Loftwing torso & head
+    shx.beginPath(); shx.moveTo(256, 286); shx.lineTo(286, 334); shx.lineTo(270, 424); shx.lineTo(256, 456); shx.lineTo(242, 424); shx.lineTo(226, 334); shx.closePath();
+    shx.fill(); shx.stroke();
+    // Silver wing-scroll corner flourishes below Loftwing + bottom gold chevron
+    shx.strokeStyle = '#e2e8f0'; shx.lineWidth = 10; shx.lineCap = 'round';
+    for (const s of [-1, 1]) {
+        shx.beginPath(); shx.arc(256 + s * 92, 492, 28, s > 0 ? Math.PI * 0.2 : Math.PI * 0.8, s > 0 ? Math.PI * 1.4 : Math.PI * 1.8); shx.stroke();
+        shx.beginPath(); shx.moveTo(256 + s * 54, 470); shx.lineTo(256, 540); shx.stroke();
+    }
+    const shTex = new THREE.CanvasTexture(shCv); shTex.colorSpace = THREE.SRGBColorSpace;
+    shTex.anisotropy = 4;
+    // Slightly inset heater face matching exact shape with normalized UVs
+    const shFaceGeo = new THREE.ShapeGeometry(shShape, 24);
+    const pos = shFaceGeo.attributes.position;
+    const uvs = [];
+    for (let i = 0; i < pos.count; i++) {
+        uvs.push((pos.getX(i) + 0.038) / 0.076, (pos.getY(i) + 0.058) / 0.110);
+    }
+    shFaceGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    const shFace = new THREE.Mesh(
+        shFaceGeo,
+        new THREE.MeshStandardMaterial({ map: shTex, roughness: 0.26, metalness: 0.42 })
+    );
+    shFace.scale.set(0.88, 0.88, 1);
+    shFace.position.set(0, 0, 0.0058);
+    shield.add(shFace);
+    // Corner rivets on the silver border
+    [[-0.030, 0.036], [0.030, 0.036], [-0.030, -0.004], [0.030, -0.004], [0, -0.048]].forEach(rv => {
+        sph(0.0024, 6, mat.metal(0xf1f5f9, 0.18), rv[0], rv[1], 0.006, shield).castShadow = false;
+    });
 
     crib3d.ticks.push(function (t) {
         if (pwrLed && pwrLed.material) { pwrLed.material.emissiveIntensity = 2.2 + Math.sin(t * 2.4) * 0.6; }
@@ -9832,9 +10042,10 @@ function buildAppliances() {
 
     sv.name = 'server';
     pinFraming(sv, 0.30, 0);
-    interactive(sv, '🛡️ SERVER RACK & FIREWALL // PLAY NETWORK PATCH LAB',
+    interactive(sv, '🛡️ SERVER RACK & FIREWALL // OPEN RACK TELEMETRY SOC',
                 function () {
-                    if (window.openNetworkRackGame) { window.openNetworkRackGame(); }
+                    if (window.openServerRackSOC) { window.openServerRackSOC(); }
+                    else if (window.openNetworkRackGame) { window.openNetworkRackGame(); }
                     else if (window.inspectGamerGear) { window.inspectGamerGear('server'); }
                 }, NEON.lime);
 }
@@ -11304,9 +11515,12 @@ function loadModels(onStep) {
    own cyber details, including circuits and the hamster's cyber glasses.
    --------------------------------------------------------------- */
 
-/* Fur material from the CC0 coat textures. 'curly' is a deep fluffy pile for
-   the husky and bear; 'short' is a fine pile for the terrier and hedgehog. */
+/* Fur material from the CC0 coat textures — cached so swapping critters never
+   allocates duplicate PBR materials or triggers shader recompilation stalls. */
+const _furMatCache = new Map();
 function fur(color, { kind = 'short', repeat = [3, 3], nScale = 0.6, rough = 0.95 } = {}) {
+    const key = `${color}|${kind}|${repeat[0]}x${repeat[1]}|${nScale}|${rough}`;
+    if (_furMatCache.has(key)) return _furMatCache.get(key);
     const dir = kind === 'curly' ? 'curly_teddy_natural' : 'polar_fleece';
     const m = new THREE.MeshStandardMaterial({
         color: color,
@@ -11316,6 +11530,7 @@ function fur(color, { kind = 'short', repeat = [3, 3], nScale = 0.6, rough = 0.9
         metalness: 0.0
     });
     m.normalScale = new THREE.Vector2(nScale, nScale);
+    _furMatCache.set(key, m);
     return m;
 }
 
@@ -11721,56 +11936,54 @@ const PREFER_HIGHCRAFT_CRITTERS = true;
    - Expressive white sclera + warm brown iris + glossy pupil eyes.
    - Cybernetic motherboard chest/neck plate with glowing cyan/green/pink PCB
      traces and microchips. */
+let _cachedBostonTorsoTex = null;
 function makeBostonTorsoTex() {
-    const W = 512, H = 512;
+    if (_cachedBostonTorsoTex) return _cachedBostonTorsoTex;
+    const W = 1024, H = 1024;
     const diff = document.createElement('canvas'); diff.width = W; diff.height = H;
     const d = diff.getContext('2d');
     const em = document.createElement('canvas'); em.width = W; em.height = H;
     const e = em.getContext('2d');
 
-    // LatheGeometry U wraps around circumference (0..1):
-    // After rotateX(PI/2), angle 0 is +X (right flank), 0.25 is +Y (back/top),
-    // 0.50 is -X (left flank), 0.75 is -Y (belly/underside).
-    // V runs from 0 (rump) to 1 (chest front).
-    d.fillStyle = '#141720';
+    // Rich glossy jet-black short-hair Boston Terrier coat with directional micro-fur sheen!
+    d.fillStyle = '#12151e';
     d.fillRect(0, 0, W, H);
+    for (let i = 0; i < 4800; i++) {
+        const fx = (i * 197) % W, fy = (i * 353) % H;
+        d.strokeStyle = i % 3 === 0 ? 'rgba(56,64,84,0.22)' : 'rgba(6,8,14,0.34)';
+        d.lineWidth = 1.4;
+        d.beginPath(); d.moveTo(fx, fy); d.lineTo(fx + ((i % 5) - 2), fy + 10); d.stroke();
+    }
     e.fillStyle = '#000000';
     e.fillRect(0, 0, W, H);
 
-    // Crisp white belly stripe & broad white chest bib
-    d.fillStyle = '#f2f4f8';
-    // belly band around u = 0.75 (x ~ 384)
-    d.beginPath();
-    d.ellipse(W * 0.75, H * 0.52, W * 0.14, H * 0.44, 0, 0, Math.PI * 2);
-    d.fill();
-    // white chest collar/bib wrapping near the front (v near 0..0.24 in canvas top)
-    const bibGrad = d.createLinearGradient(0, 0, 0, H * 0.26);
-    bibGrad.addColorStop(0, '#f2f4f8');
-    bibGrad.addColorStop(0.75, '#f2f4f8');
-    bibGrad.addColorStop(1, 'rgba(242,244,248,0)');
+    // Crisp feathered white tuxedo belly stripe & broad white chest bib
+    const bGrad = d.createRadialGradient(W * 0.75, H * 0.52, W * 0.06, W * 0.75, H * 0.52, W * 0.16);
+    bGrad.addColorStop(0, '#f8fafc'); bGrad.addColorStop(0.82, '#f1f5f9'); bGrad.addColorStop(1, 'rgba(241,245,249,0)');
+    d.fillStyle = bGrad;
+    d.beginPath(); d.ellipse(W * 0.75, H * 0.52, W * 0.16, H * 0.44, 0, 0, Math.PI * 2); d.fill();
+    const bibGrad = d.createLinearGradient(0, 0, 0, H * 0.28);
+    bibGrad.addColorStop(0, '#f8fafc'); bibGrad.addColorStop(0.76, '#f1f5f9'); bibGrad.addColorStop(1, 'rgba(241,245,249,0)');
     d.fillStyle = bibGrad;
-    d.fillRect(W * 0.52, 0, W * 0.46, H * 0.26);
+    d.fillRect(W * 0.52, 0, W * 0.46, H * 0.28);
 
-    // Glowing neon pink/magenta + cyan circuit-board traces on BOTH flanks
-    // Right flank centered around u = 0.06 / 0.96, left flank around u = 0.48
+    // Razor-sharp glowing neon magenta + cyan + electric-lime PCB bus traces & SMD pads on BOTH flanks
     const drawFlankPCB = (cx, mirror) => {
         const s = mirror ? -1 : 1;
         const lines = [
-            // magenta primary bus traces (Reference Image 1)
-            { col: '#ff1ea8', w: 5, pts: [[0, 0.28], [26, 0.32], [26, 0.58], [8, 0.66], [8, 0.76]] },
-            { col: '#ff1ea8', w: 4, pts: [[-10, 0.34], [14, 0.38], [14, 0.62], [-8, 0.70]] },
-            { col: '#ff2ec4', w: 3.5, pts: [[18, 0.44], [38, 0.48], [38, 0.72], [22, 0.76]] },
-            // cyan parallel circuit traces & nodes
-            { col: '#00f3ff', w: 4, pts: [[6, 0.24], [34, 0.30], [34, 0.52], [18, 0.60], [18, 0.72]] },
-            { col: '#00f3ff', w: 3, pts: [[-18, 0.40], [4, 0.44], [4, 0.64], [-14, 0.74]] },
-            { col: '#39ff14', w: 2.5, pts: [[10, 0.36], [24, 0.42], [24, 0.54]] }
+            { col: '#ff1ea8', w: 9, pts: [[0, 0.26], [56, 0.30], [56, 0.58], [16, 0.66], [16, 0.78]] },
+            { col: '#ff1ea8', w: 7, pts: [[-20, 0.34], [30, 0.38], [30, 0.62], [-16, 0.72]] },
+            { col: '#ff3dc8', w: 6, pts: [[38, 0.44], [82, 0.48], [82, 0.74], [46, 0.79]] },
+            { col: '#00f3ff', w: 8, pts: [[14, 0.22], [72, 0.29], [72, 0.52], [38, 0.60], [38, 0.74]] },
+            { col: '#00f3ff', w: 6, pts: [[-36, 0.40], [10, 0.44], [10, 0.64], [-28, 0.76]] },
+            { col: '#39ff14', w: 5, pts: [[22, 0.36], [50, 0.42], [50, 0.56]] },
+            { col: '#facc15', w: 4, pts: [[-8, 0.50], [22, 0.54], [22, 0.68]] }
         ];
         lines.forEach(function (tr) {
             [d, e].forEach(function (ctx, isEm) {
                 ctx.strokeStyle = tr.col;
-                ctx.lineWidth = isEm ? tr.w + 1.5 : tr.w;
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
+                ctx.lineWidth = isEm ? tr.w + 3 : tr.w;
+                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
                 ctx.beginPath();
                 tr.pts.forEach(function (pt, idx) {
                     const px = ((cx + s * pt[0]) % W + W) % W;
@@ -11778,12 +11991,12 @@ function makeBostonTorsoTex() {
                     if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
                 });
                 ctx.stroke();
-                // glowing circuit solder nodes at ends
                 const last = tr.pts[tr.pts.length - 1];
-                const lx = ((cx + s * last[0]) % W + W) % W;
-                const ly = last[1] * H;
+                const lx = ((cx + s * last[0]) % W + W) % W, ly = last[1] * H;
                 ctx.fillStyle = tr.col;
-                ctx.beginPath(); ctx.arc(lx, ly, tr.w * 0.95, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(lx, ly, tr.w * 1.15, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#07101f';
+                ctx.beginPath(); ctx.arc(lx, ly, tr.w * 0.42, 0, Math.PI * 2); ctx.fill();
             });
         });
     };
@@ -11791,38 +12004,57 @@ function makeBostonTorsoTex() {
     drawFlankPCB(W * 0.46, true);
 
     const map = new THREE.CanvasTexture(diff); map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
     const emMap = new THREE.CanvasTexture(em); emMap.colorSpace = THREE.SRGBColorSpace;
-    return { map: map, emissiveMap: emMap };
+    _cachedBostonTorsoTex = { map: map, emissiveMap: emMap };
+    return _cachedBostonTorsoTex;
 }
 
+let _cachedBostonChestTex = null;
 function makeBostonChestCircuitTex() {
-    const N = 256;
+    if (_cachedBostonChestTex) return _cachedBostonChestTex;
+    const N = 512;
     const cv = document.createElement('canvas'); cv.width = N; cv.height = N;
     const c = cv.getContext('2d');
-    c.fillStyle = '#111622'; c.fillRect(0, 0, N, N);
-    // Motherboard traces (matching Reference Image 2!)
+    const bg = c.createRadialGradient(256, 256, 24, 256, 256, 300);
+    bg.addColorStop(0, '#1e293b'); bg.addColorStop(1, '#0b0f1a');
+    c.fillStyle = bg; c.fillRect(0, 0, N, N);
+    // Brushed metallic outer frame border
+    c.strokeStyle = '#00f3ff'; c.lineWidth = 8; c.strokeRect(18, 18, 476, 476);
+    c.strokeStyle = '#334155'; c.lineWidth = 4; c.strokeRect(30, 30, 452, 452);
+    // High-res motherboard buses & gold pin traces
     const traces = [
-        ['#00f3ff', [[36, 18], [36, 90], [64, 118], [64, 230]]],
-        ['#00f3ff', [[72, 22], [72, 74], [94, 96], [94, 225]]],
-        ['#39ff14', [[128, 28], [128, 232]]],
-        ['#00f3ff', [[184, 22], [184, 74], [162, 96], [162, 225]]],
-        ['#ff1ea8', [[220, 18], [220, 90], [192, 118], [192, 230]]],
-        ['#ff1ea8', [[52, 165], [88, 165], [104, 182]]],
-        ['#00f3ff', [[204, 165], [168, 165], [152, 182]]]
+        ['#00f3ff', [[72, 36], [72, 180], [128, 236], [128, 460]]],
+        ['#00f3ff', [[144, 44], [144, 148], [188, 192], [188, 450]]],
+        ['#39ff14', [[256, 56], [256, 464]]],
+        ['#00f3ff', [[368, 44], [368, 148], [324, 192], [324, 450]]],
+        ['#ff1ea8', [[440, 36], [440, 180], [384, 236], [384, 460]]],
+        ['#facc15', [[104, 330], [176, 330], [208, 364]]],
+        ['#facc15', [[408, 330], [336, 330], [304, 364]]]
     ];
     traces.forEach(function ([col, pts]) {
-        c.strokeStyle = col; c.lineWidth = 4; c.lineCap = 'round'; c.lineJoin = 'round';
-        c.beginPath();
-        pts.forEach(function (p, i) { i === 0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]); });
-        c.stroke();
+        c.strokeStyle = col; c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round';
+        c.beginPath(); pts.forEach((p, i) => i === 0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1])); c.stroke();
         const end = pts[pts.length - 1];
-        c.fillStyle = col; c.beginPath(); c.arc(end[0], end[1], 5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(end[0], end[1], 10, 0, Math.PI * 2); c.fill();
     });
-    // 3 microchips on the chest plate (cyan / silver / pink-dark)
-    c.fillStyle = '#00f3ff'; c.fillRect(54, 128, 28, 28);
-    c.fillStyle = '#cbd5e1'; c.fillRect(114, 134, 28, 28);
-    c.fillStyle = '#ff1ea8'; c.fillRect(174, 128, 28, 28);
+    // Glowing central Cyber-Paw Reactor Core
+    c.beginPath(); c.arc(256, 256, 54, 0, Math.PI * 2);
+    c.fillStyle = '#071426'; c.fill(); c.strokeStyle = '#00f3ff'; c.lineWidth = 6; c.stroke();
+    c.fillStyle = '#ff1ea8';
+    c.beginPath(); c.ellipse(256, 266, 20, 16, 0, 0, Math.PI * 2); c.fill();
+    [[232, 240], [248, 228], [264, 228], [280, 240]].forEach(p => {
+        c.beginPath(); c.arc(p[0], p[1], 7, 0, Math.PI * 2); c.fill();
+    });
+    // 2 detailed side SMD IC microchips
+    [[100, 246, '#00f3ff'], [356, 246, '#ff1ea8']].forEach(([mx, my, mc]) => {
+        c.fillStyle = '#0f172a'; c.fillRect(mx, my, 56, 56);
+        c.strokeStyle = mc; c.lineWidth = 4; c.strokeRect(mx, my, 56, 56);
+        c.fillStyle = mc; c.fillRect(mx + 14, my + 14, 28, 28);
+    });
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    _cachedBostonChestTex = tex;
     return tex;
 }
 
@@ -12295,8 +12527,22 @@ function buildCritter(id) {
         [-1, 1].forEach(function (s) {
             blob(muzMat, R * 0.30, 1.16, 0.78, 0.80, s * R * 0.24, -R * 0.12, R * 0.15, muz, 14);
         });
-        // cute dark smile crease under nose
+        // cute dark smile crease under nose + fine whiskers + sculpted brow dots!
         box(0.005, R * 0.22, 0.006, eyeRimM, 0, -R * 0.10, R * 0.42, muz).castShadow = false;
+        [-1, 1].forEach(function (s) {
+            for (let wi = 0; wi < 3; wi++) {
+                const wh = box(R * 0.42, 0.0022, 0.0022, eyeRimM,
+                               s * R * 0.56, -R * (0.04 + wi * 0.06), R * 0.26, muz);
+                wh.rotation.z = s * (wi - 1) * 0.14; wh.castShadow = false;
+            }
+            // cyber cheek accent LED pip & subtle brow highlight
+            sph(R * 0.036, 8, mat.emissive(s > 0 ? NEON.cyan : NEON.pink, 1.8),
+                s * R * 0.72, -R * 0.02, R * 0.46, head).castShadow = false;
+        });
+        // Iconic glowing cyber ear-cuff antenna ring on Iggy-Byte's left ear!
+        const earCuff = new THREE.Mesh(new THREE.TorusGeometry(R * 0.16, R * 0.024, 8, 16), mat.emissive(NEON.cyan, 2.1));
+        earCuff.position.set(R * 0.58, R * 0.88, R * 0.08);
+        earCuff.rotation.set(Math.PI / 2, 0.22, 0); earCuff.castShadow = false; head.add(earCuff);
     } else if (sp === 'husky') {
         blob(muzMat, R * 0.44, 1.04, 0.84, 1.55, 0, 0, P.snout * 0.36, muz, 20);
         blob(muzMat, R * 0.30, 1.04, 0.78, 1.08, 0, -R * 0.08, P.snout * 0.74, muz, 16);
@@ -12950,6 +13196,7 @@ function buildToy(kind, accent) {
 }
 
 const critterSculptCache = new Map();
+const _toyCache = new Map();
 
 function setToy(kind, accent) {
     if (!habitatOrbGroup) return;
@@ -12959,7 +13206,9 @@ function setToy(kind, accent) {
         habitatOrbGroup.remove(toyGroup);
         toyGroup = null; toyParts = null;
     }
-    const built = buildToy(kind, accent);
+    const key = kind + '|' + accent;
+    if (!_toyCache.has(key)) _toyCache.set(key, buildToy(kind, accent));
+    const built = _toyCache.get(key);
     toyParts = built;
     toyGroup = built.group;
     // parked off to one side of the dome floor, well inside the glass
@@ -14127,19 +14376,25 @@ function buildTeleportFX() {
 }
 
 /* Called by the site when the visitor picks a critter. */
+let _spawningLock = false;
 export function spawnCritter3D(id) {
-    setCritter3D(id);
+    if (_spawningLock && critterParts && critterParts.id === id) return;
+    _spawningLock = true;
+    try {
+        setCritter3D(id);
+    } finally {
+        setTimeout(function () { _spawningLock = false; }, 180);
+    }
     if (!podFX || !critterGroup) return;
     teleport.active = true;
     teleport.t0 = clock.getElapsedTime();
-    /* Building a critter creates ~50 new meshes, and the first frame that
-       renders them pays for shader compilation -- measured at ~1.4s. Starting
-       the clock immediately meant that single stalled frame swallowed the
-       charge and materialise phases, so the dog appeared already in flight.
-       Hold the sequence at its first phase for a few frames to absorb it. */
-    teleport.warm = 3;
-    critterGroup.visible = false;
-    critterGroup.scale.setScalar(0.001);
+    /* Keep the newly mounted critter visible at microscopic scale INSIDE the
+       charging pod during TP.CHARGE so Three.js compiles its shaders on the
+       first frame instead of stalling mid-animation when TP.FORM pops it in! */
+    teleport.warm = 1;
+    critterGroup.visible = true;
+    critterGroup.position.set(POD_AT.x, POD_AT.y, POD_AT.z);
+    critterGroup.scale.setScalar(0.0001);
 }
 
 function animateTeleport(t) {
@@ -14168,7 +14423,11 @@ function animateTeleport(t) {
         F.pad.material.opacity = 0.30 * u + 0.18 * pulse * u;
         F.light.intensity = 2.6 * u * (0.6 + 0.4 * pulse);
         F.col.rotation.y = e * 7;
-        if (critterGroup) critterGroup.visible = false;
+        if (critterGroup) {
+            critterGroup.visible = true;
+            critterGroup.position.set(POD_AT.x, POD_AT.y, POD_AT.z);
+            critterGroup.scale.setScalar(0.0001);
+        }
     } else if (e < TP.FORM) {                  // 4-5: the dog materialises in the pod
         const u = (e - TP.CHARGE) / (TP.FORM - TP.CHARGE);
         F.col.material.opacity = 0.34;
