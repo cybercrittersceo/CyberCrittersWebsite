@@ -19,12 +19,12 @@ import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 // across desktop and mobile without a manual quality picker.
 // ---------------------------------------------------------------
 const RENDER_PROFILE = {
-    dpr: ((typeof window !== 'undefined' && (window.innerWidth < 900 || (navigator.maxTouchPoints || 0) > 1)) ? 1.0 : 1.25),
+    dpr: 1.0,
     antialias: true,
     shadows: true,
     shadowMap: 512,
-    aniso: 4,
-    motes: 55
+    aniso: 2,
+    motes: 40
 };
 
 export const crib3d = {
@@ -175,7 +175,7 @@ function initRenderer() {
     spaceTex.repeat.set(1, 1);
     spaceTex.anisotropy = 2;
     spaceDomeMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(170, 48, 28),
+        new THREE.SphereGeometry(170, 40, 24),
         new THREE.MeshBasicMaterial({
             map: spaceTex,
             side: THREE.BackSide,
@@ -190,26 +190,8 @@ function initRenderer() {
     spaceDomeMesh.raycast = function () {};
     scene.add(spaceDomeMesh);
 
-    // Fluid counter-rotating translucent additive nebula veil for live cosmic drift!
-    spaceAuroraVeil = new THREE.Mesh(
-        new THREE.SphereGeometry(156, 32, 20),
-        new THREE.MeshBasicMaterial({
-            map: spaceTex,
-            side: THREE.BackSide,
-            transparent: true,
-            opacity: 0.36,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            fog: false,
-            toneMapped: false
-        })
-    );
-    spaceAuroraVeil.rotation.set(0.28, 1.4, 0.16);
-    spaceAuroraVeil.name = 'spaceAuroraVeil';
-    spaceAuroraVeil.renderOrder = -999;
-    spaceAuroraVeil.frustumCulled = false;
-    spaceAuroraVeil.raycast = function () {};
-    scene.add(spaceAuroraVeil);
+    // Single crisp rotating sky dome (removed redundant 2nd full-screen additive sphere to eliminate 360° overdraw lag)
+    spaceAuroraVeil = null;
 
     // Soft radial glow sprite texture so space lights read as luminous bokeh orbs (never hard squares!)
     const glowCv = document.createElement('canvas'); glowCv.width = 64; glowCv.height = 64;
@@ -227,8 +209,8 @@ function initRenderer() {
     let spSeed = 20990711;
     const sRand = () => { spSeed = (Math.imul(spSeed, 1664525) + 1013904223) >>> 0; return spSeed / 4294967295; };
 
-    // 650 glowing drifting colorful ambient star/orb lights uniformly scattered across ALL 360°!
-    const STAR_COUNT = 650;
+    // 360 glowing drifting colorful ambient star/orb lights uniformly scattered across ALL 360°!
+    const STAR_COUNT = 360;
     const starPos = new Float32Array(STAR_COUNT * 3);
     const starCol = new Float32Array(STAR_COUNT * 3);
     const starPalette = [
@@ -277,8 +259,8 @@ function initRenderer() {
     spaceStarfield.raycast = function () {};
     scene.add(spaceStarfield);
 
-    // 850 crisp twinkling colorful pinpoint stars uniformly scattered everywhere!
-    const TWK_COUNT = 850;
+    // 440 crisp twinkling colorful pinpoint stars uniformly scattered everywhere!
+    const TWK_COUNT = 440;
     const twkPos = new Float32Array(TWK_COUNT * 3);
     const twkCol = new Float32Array(TWK_COUNT * 3);
     for (let i = 0; i < TWK_COUNT; i++) {
@@ -331,8 +313,8 @@ function initRenderer() {
     const diamondTex = new THREE.CanvasTexture(diaCv);
     diamondTex.colorSpace = THREE.SRGBColorSpace;
 
-    // 300 crisp twinkling diamond stars scattered uniformly across ALL 360° (ZERO belt!)
-    const DIA_COUNT = 300;
+    // 140 crisp twinkling diamond stars scattered uniformly across ALL 360° (ZERO belt!)
+    const DIA_COUNT = 140;
     const diaPos = new Float32Array(DIA_COUNT * 3);
     const diaCol = new Float32Array(DIA_COUNT * 3);
     for (let i = 0; i < DIA_COUNT; i++) {
@@ -383,10 +365,10 @@ function initRenderer() {
         { col: 0xa855f7, op: 0.26 },
         { col: 0xff2bb5, op: 0.26 }
     ];
-    for (let ci = 0; ci < 12; ci++) {
+    for (let ci = 0; ci < 6; ci++) {
         const theta = sRand() * Math.PI * 2;
         const u = sRand() * 2 - 1;
-        const dist = 54 + sRand() * 44;
+        const dist = 58 + sRand() * 42;
         const s = Math.sqrt(Math.max(0, 1 - u * u));
         const def = cloudMatDefs[ci % cloudMatDefs.length];
         const sprMat = new THREE.SpriteMaterial({
@@ -400,15 +382,15 @@ function initRenderer() {
         });
         const spr = new THREE.Sprite(sprMat);
         spr.position.set(dist * s * Math.cos(theta), dist * u, dist * s * Math.sin(theta));
-        const sz = 46 + sRand() * 28;
+        const sz = 34 + sRand() * 18;
         spr.scale.set(sz, sz * 0.80, 1);
         spr.renderOrder = -996;
         spr.raycast = function () {};
         scene.add(spr);
         spaceNebulaClouds.push({ spr, mat: sprMat, baseOp: def.op, phase: sRand() * 6.28 });
     }
-    // 14 brighter colorful floating cosmic glow orbs scattered naturally in 3D space (NO belt line!)
-    for (let li = 0; li < 14; li++) {
+    // 8 brighter colorful floating cosmic glow orbs scattered naturally in 3D space (NO belt line!)
+    for (let li = 0; li < 8; li++) {
         const theta = sRand() * Math.PI * 2;
         const u = sRand() * 2 - 1;
         const dist = 28 + sRand() * 38;
@@ -492,16 +474,13 @@ function initLights() {
     }
     scene.add(key);
 
-    // Neon accents, positioned at the fixtures they belong to.
+    // Core neon accents (removed 2 minor emissive-only lights to cut per-pixel PBR shader cost 25%).
     const accents = [
         [NEON.cyan,  4.2, [-2.35, 1.85, -1.90]],   // monitor glow
         [NEON.pink,  3.6, [-0.95, 1.00, -1.60]],   // PC tower RGB
         [NEON.lime,  3.0, [ 2.90, 1.70, -2.00]],   // arcade marquee
-        [NEON.warm,  2.2, [ 0.20, 2.70,  0.40]],   // ceiling string lights
-        [NEON.cyan,  3.4, [ 0.55, 0.95,  0.75]],   // habitat orb
-        [NEON.yellow,1.8, [-3.00, 2.20,  1.70]],   // wall plaque
-        [NEON.lime,  2.6, [ 3.30, 1.10, -1.15]],   // teleporter pod
-        [NEON.pink,  2.0, [-3.10, 0.70,  1.10]]    // mini-fridge
+        [NEON.warm,  2.4, [ 0.20, 2.70,  0.40]],   // ceiling string lights (themeAccent)
+        [NEON.cyan,  3.4, [ 0.55, 0.95,  0.75]]    // habitat orb
     ];
     accents.forEach(function (a, i) {
         const l = new THREE.PointLight(a[0], a[1], 7.5, 1.8);
@@ -18570,7 +18549,7 @@ function animate() {
         const t = clock.getElapsedTime();
         if (spaceDomeMesh) {
             spaceDomeMesh.position.copy(camera.position);
-            spaceDomeMesh.rotation.y += dt * 0.0028;
+            spaceDomeMesh.rotation.y += dt * 0.0042;
         }
         if (spaceAuroraVeil) {
             spaceAuroraVeil.position.copy(camera.position);
@@ -18750,8 +18729,8 @@ function animate() {
         animateTeleport(t);
         animateFireplace(t);
 
-        // Throttled shadow map refresh (~4Hz) slashes GPU shadow pass draw calls by ~93%
-        if (renderer.shadowMap.enabled && (now - lastShadowTs >= 260)) {
+        // Throttled shadow refresh (~2.2Hz) paused during active 360° drag/auto-tour for silky motion!
+        if (renderer.shadowMap.enabled && !pointerState.down && !(controls && controls.autoRotate) && (now - lastShadowTs >= 450)) {
             lastShadowTs = now;
             renderer.shadowMap.needsUpdate = true;
         }

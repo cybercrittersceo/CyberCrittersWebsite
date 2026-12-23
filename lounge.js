@@ -7215,9 +7215,14 @@ const FirewallTD = {
     },
     build() {
         const win = makeWindow(this.id, '🛡️', 'FIREWALL_TOWER_DEFENSE.EXE',
-                               'top-6 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[564px]');
+                               'top-4 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[560px]');
+        // Explicit inline bounds guarantee single-screen no-scroll fit on every monitor (never relies on missing Tailwind width classes)
+        win.style.width = 'min(96vw, 590px)';
+        win.style.maxHeight = 'calc(100dvh - 48px)';
+        win.style.top = '12px';
         const b = bodyOf(win);
         if (b.childElementCount) return win;
+        b.className = 'p-2 space-y-1.5 overflow-hidden';
 
         const hdr = el('div', 'flex flex-wrap items-center justify-between gap-1.5');
         hdr.appendChild(head('🛡️ FIREWALL // CYBER TOWER DEFENSE', 'text-[#00f3ff]'));
@@ -7243,7 +7248,8 @@ const FirewallTD = {
 
         const cv = document.createElement('canvas');
         cv.width = TD_COLS * TD_CELL; cv.height = TD_ROWS * TD_CELL;
-        cv.className = 'w-full rounded-md border-2 border-[#ff00a0]/85 bg-[#040916] block cursor-crosshair shadow-[0_0_20px_rgba(0,243,255,0.16)]';
+        cv.className = 'rounded-md border-2 border-[#ff00a0]/85 bg-[#040916] block cursor-crosshair shadow-[0_0_14px_rgba(0,243,255,0.16)]';
+        cv.style.cssText = 'width:auto;max-width:100%;height:auto;max-height:calc(100dvh - 280px);aspect-ratio:12/7;margin:0 auto;';
         this.cv = cv; this.ctx = cv.getContext('2d');
         const gridOf = (e) => {
             const r = cv.getBoundingClientRect();
