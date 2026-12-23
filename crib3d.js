@@ -3737,97 +3737,138 @@ function buildCeilingTrain() {
     const addCoupler = (parent, zPos) => {
         box(0.026, 0.016, 0.050, couplerMat, 0, 0.064, zPos, parent).castShadow = false;
         box(0.044, 0.024, 0.020, couplerMat, 0, 0.064, zPos + Math.sign(zPos) * 0.024, parent).castShadow = false;
+        // Curved brass brake air-hose arch tucked cleanly beside coupler
+        const hose = ring(0.018, 0.0035, 8, copperMat, 0.024, 0.050, zPos, parent);
+        hose.rotation.y = Math.PI / 2; hose.castShadow = false;
     };
+    const mahoganyMat = new THREE.MeshStandardMaterial({ color: 0x4b1d12, roughness: 0.42, metalness: 0.08 });
+    const velvetMat = new THREE.MeshStandardMaterial({ color: 0x6b1024, roughness: 0.65, metalness: 0.06 });
 
     // =========================================================================
-    // 1. MASTERWORK 4-6-2 PACIFIC CYBER-STEAM LOCOMOTIVE (CC-2099)
+    // 1. MASTERWORK 1890s VICTORIAN "CYBER-STEAM" LOCOMOTIVE (ZERO TEXT!)
     // =========================================================================
     const loco = new THREE.Group();
-    // Heavy cast-iron chassis frame + red buffer beam + glowing cyan skirt accent
+    // Heavy cast-iron chassis frame + crimson buffer beam + brass corner steps + cyan fiber-optic conduit!
     box(0.215, 0.056, 0.74, darkIron, 0, 0.076, 0.01, loco).castShadow = false;
-    box(0.244, 0.034, 0.032, crimsonMat, 0, 0.088, 0.372, loco).castShadow = false;
-    box(0.236, 0.012, 0.68, mat.emissive(NEON.cyan, 1.5), 0, 0.106, 0, loco).castShadow = false;
+    box(0.248, 0.036, 0.034, crimsonMat, 0, 0.088, 0.372, loco).castShadow = false;
+    box(0.252, 0.009, 0.038, brassMat, 0, 0.106, 0.372, loco).castShadow = false;
+    box(0.236, 0.011, 0.68, mat.emissive(NEON.cyan, 1.55), 0, 0.106, 0, loco).castShadow = false;
+    // Subtle pink cyber-accent pipe tucked under the crimson buffer beam
+    box(0.18, 0.007, 0.008, mat.emissive(NEON.pink, 1.3), 0, 0.072, 0.388, loco).castShadow = false;
 
-    // Angled steel cowcatcher pilot plow (9 forged bars + bottom V-frame + front knuckle coupler)
-    for (let ci = -4; ci <= 4; ci++) {
-        const bar = box(0.009, 0.078, 0.013, steelMat, ci * 0.024, 0.055, 0.392 - Math.abs(ci) * 0.009, loco);
-        bar.rotation.x = -0.54; bar.castShadow = false;
+    // Swept forged-iron Victorian cowcatcher pilot plow (11 tapered bars + brass edge trim + front knuckle coupler)
+    for (let ci = -5; ci <= 5; ci++) {
+        const bar = box(0.008, 0.084, 0.012, ci === 0 ? brassMat : steelMat, ci * 0.021, 0.054, 0.398 - Math.abs(ci) * 0.009, loco);
+        bar.rotation.x = -0.56; bar.castShadow = false;
     }
-    box(0.18, 0.012, 0.020, darkIron, 0, 0.026, 0.41, loco).castShadow = false;
-    addCoupler(loco, 0.40);
+    box(0.20, 0.011, 0.018, brassMat, 0, 0.022, 0.412, loco).castShadow = false;
+    addCoupler(loco, 0.404);
 
-    // Side running boards with white trim, polished brass handrails, air-brake reservoirs & twin steam cylinders!
+    // Side running boards, mahogany skirting, brass handrails, fluted air pump, copper steam lines & twin cylinders!
     for (const s of [-1, 1]) {
-        box(0.024, 0.010, 0.50, steelMat, s * 0.118, 0.122, 0.09, loco).castShadow = false;
-        box(0.004, 0.010, 0.50, mat.emissive(0xfacc15, 1.0), s * 0.130, 0.122, 0.09, loco).castShadow = false;
-        // Polished brass boiler handrail + 4 stanchions
-        cyl(0.0045, 0.0045, 0.46, 6, brassMat, s * 0.116, 0.212, 0.11, loco).rotation.x = Math.PI / 2;
-        [-0.08, 0.04, 0.16, 0.28].forEach(hz => {
-            box(0.018, 0.006, 0.006, brassMat, s * 0.106, 0.212, hz, loco).castShadow = false;
+        box(0.026, 0.010, 0.52, mahoganyMat, s * 0.119, 0.122, 0.09, loco).castShadow = false;
+        box(0.005, 0.012, 0.52, brassMat, s * 0.132, 0.122, 0.09, loco).castShadow = false;
+        // Polished brass boiler handrail + 5 turned stanchions
+        cyl(0.0045, 0.0045, 0.48, 6, brassMat, s * 0.116, 0.214, 0.11, loco).rotation.x = Math.PI / 2;
+        [-0.09, 0.01, 0.11, 0.21, 0.31].forEach(hz => {
+            cyl(0.005, 0.006, 0.020, 6, brassMat, s * 0.106, 0.214, hz, loco).rotation.z = Math.PI / 2;
         });
-        // Copper steam delivery pipe & compressed-air tank tucked beneath running board
-        cyl(0.007, 0.007, 0.40, 8, copperMat, s * 0.105, 0.145, 0.09, loco).rotation.x = Math.PI / 2;
-        cyl(0.022, 0.022, 0.14, 10, steelMat, s * 0.114, 0.100, -0.02, loco).rotation.x = Math.PI / 2;
-        // Heavy front steam cylinder housing + piston guide rod!
-        const cylH = cyl(0.036, 0.036, 0.125, 14, darkIron, s * 0.120, 0.068, 0.285, loco);
+        // Copper steam pipes + glowing cyan sight-glass conduit + Westinghouse air reservoir
+        cyl(0.007, 0.007, 0.42, 8, copperMat, s * 0.105, 0.146, 0.09, loco).rotation.x = Math.PI / 2;
+        cyl(0.0035, 0.0035, 0.38, 6, mat.emissive(NEON.cyan, 1.8), s * 0.110, 0.136, 0.09, loco).rotation.x = Math.PI / 2;
+        cyl(0.023, 0.023, 0.15, 10, steelMat, s * 0.115, 0.098, -0.02, loco).rotation.x = Math.PI / 2;
+        ring(0.024, 0.003, 10, brassMat, s * 0.115, 0.098, 0.03, loco).castShadow = false;
+        ring(0.024, 0.003, 10, brassMat, s * 0.115, 0.098, -0.07, loco).castShadow = false;
+        // Heavy front steam cylinder housing + brass end cap + twin steel crosshead guide bars!
+        const cylH = cyl(0.038, 0.038, 0.130, 14, darkIron, s * 0.120, 0.068, 0.285, loco);
         cylH.rotation.x = Math.PI / 2; cylH.castShadow = false;
-        const cylCap = cyl(0.038, 0.038, 0.014, 14, brassMat, s * 0.120, 0.068, 0.348, loco);
-        cylCap.rotation.x = Math.PI / 2; cylCap.castShadow = false;
+        cyl(0.040, 0.040, 0.014, 14, brassMat, s * 0.120, 0.068, 0.350, loco).rotation.x = Math.PI / 2;
+        cyl(0.040, 0.040, 0.012, 14, brassMat, s * 0.120, 0.068, 0.220, loco).rotation.x = Math.PI / 2;
+        box(0.006, 0.005, 0.13, steelMat, s * 0.114, 0.084, 0.165, loco).castShadow = false;
+        box(0.006, 0.005, 0.13, steelMat, s * 0.114, 0.052, 0.165, loco).castShadow = false;
+        // Miniature brass cab boarding step ladder
+        for (let st = 0; st < 2; st++) {
+            box(0.022, 0.005, 0.038, brassMat, s * 0.122, 0.080 - st * 0.026, -0.320, loco).castShadow = false;
+        }
     }
 
-    // Heavy riveted cylindrical boiler (uses boilerTex!) + 4 polished brass bands + conical smokebox front!
+    // Heavy riveted cylindrical boiler (uses boilerTex!) + 5 brass bands + ornate spoked smokebox door!
     const boiler = cyl(0.096, 0.104, 0.46, 24, darkIron, 0, 0.205, 0.12, loco);
     boiler.rotation.x = Math.PI / 2; boiler.castShadow = false;
-    [-0.06, 0.06, 0.18, 0.30].forEach((bz) => {
-        ring(0.103, 0.0055, 22, brassMat, 0, 0.205, bz, loco).castShadow = false;
+    [-0.08, 0.02, 0.12, 0.22, 0.31].forEach((bz) => {
+        ring(0.103, 0.0058, 24, brassMat, 0, 0.205, bz, loco).castShadow = false;
     });
-    const smokeFront = cyl(0.088, 0.098, 0.030, 18, darkIron, 0, 0.205, 0.352, loco);
+    const smokeFront = cyl(0.088, 0.098, 0.032, 20, darkIron, 0, 0.205, 0.352, loco);
     smokeFront.rotation.x = Math.PI / 2; smokeFront.castShadow = false;
-    const smokeHub = cyl(0.042, 0.056, 0.022, 16, darkIron, 0, 0.205, 0.370, loco);
+    // Hinged brass smokebox rim + glowing cyan paw-shaped jewel hub (zero text!)
+    ring(0.072, 0.006, 20, brassMat, 0, 0.205, 0.368, loco).castShadow = false;
+    const smokeHub = cyl(0.038, 0.052, 0.022, 16, darkIron, 0, 0.205, 0.372, loco);
     smokeHub.rotation.x = Math.PI / 2; smokeHub.castShadow = false;
-    // Center smokebox number badge + dual green brass classification marker lamps!
-    cyl(0.022, 0.022, 0.008, 14, brassMat, 0, 0.205, 0.382, loco).rotation.x = Math.PI / 2;
+    cyl(0.024, 0.024, 0.008, 16, brassMat, 0, 0.205, 0.384, loco).rotation.x = Math.PI / 2;
+    sph(0.011, 10, mat.emissive(NEON.cyan, 2.8), 0, 0.200, 0.389, loco).castShadow = false;
+    [[-0.010, 0.214], [-0.003, 0.220], [0.005, 0.220], [0.012, 0.214]].forEach(([px, py]) => {
+        sph(0.0042, 6, mat.emissive(NEON.pink, 2.6), px, py, 0.389, loco).castShadow = false;
+    });
+    // Dual emerald brass classification lanterns flanking smokebox!
     for (const s of [-1, 1]) {
-        cyl(0.012, 0.012, 0.028, 10, brassMat, s * 0.082, 0.275, 0.345, loco).castShadow = false;
-        sph(0.011, 8, mat.emissive(NEON.lime, 2.4), s * 0.082, 0.278, 0.358, loco).castShadow = false;
+        cyl(0.013, 0.013, 0.032, 10, brassMat, s * 0.084, 0.276, 0.345, loco).castShadow = false;
+        cyl(0.017, 0.011, 0.010, 10, copperMat, s * 0.084, 0.295, 0.345, loco).castShadow = false;
+        sph(0.011, 8, mat.emissive(NEON.lime, 2.5), s * 0.084, 0.278, 0.359, loco).castShadow = false;
     }
 
-    // Polished brass steam dome, sand dome, swinging brass bell in arched yoke, twin whistle chimes & flared smokestack!
-    cyl(0.044, 0.052, 0.080, 16, brassMat, 0, 0.305, 0.01, loco).castShadow = false;
-    sph(0.044, 14, brassMat, 0, 0.344, 0.01, loco).castShadow = false;
-    // Twin brass steam whistle pipes right beside steam dome
-    [-0.032, -0.050].forEach((wx, wi) => {
-        cyl(0.006, 0.006, 0.058 + wi * 0.016, 8, brassMat, wx, 0.325, -0.04, loco).castShadow = false;
+    // Ornate Victorian Brass Steam Dome (ogee cap + pressure valves), Triple Calliope Whistle, Sand Dome, Bell & Balloon Stack!
+    cyl(0.044, 0.054, 0.076, 18, brassMat, 0, 0.303, 0.005, loco).castShadow = false;
+    sph(0.044, 16, brassMat, 0, 0.341, 0.005, loco).castShadow = false;
+    cyl(0.012, 0.018, 0.024, 10, copperMat, 0, 0.386, 0.005, loco).castShadow = false;
+    // Triple brass calliope steam whistle pipes beside dome
+    [-0.030, -0.046, -0.060].forEach((wx, wi) => {
+        cyl(0.0055, 0.0055, 0.050 + wi * 0.018, 8, brassMat, wx, 0.322 + wi * 0.008, -0.042, loco).castShadow = false;
     });
-    cyl(0.038, 0.045, 0.068, 14, mat.metal(0x1f2638, 0.32), 0, 0.300, 0.13, loco).castShadow = false;
-    sph(0.038, 12, mat.metal(0x1f2638, 0.32), 0, 0.332, 0.13, loco).castShadow = false;
-    // Brass bell in curved yoke
-    for (const s of [-1, 1]) box(0.007, 0.046, 0.007, steelMat, s * 0.022, 0.315, 0.215, loco).castShadow = false;
-    cyl(0.011, 0.022, 0.028, 14, brassMat, 0, 0.316, 0.215, loco).castShadow = false;
-    // Tall flared diamond smokestack with brass crown
-    cyl(0.046, 0.028, 0.145, 16, darkIron, 0, 0.342, 0.295, loco).castShadow = false;
-    ring(0.048, 0.008, 16, brassMat, 0, 0.414, 0.295, loco).rotation.x = Math.PI / 2;
+    // Fluted brass-banded sand dome
+    cyl(0.038, 0.046, 0.066, 16, darkIron, 0, 0.300, 0.130, loco).castShadow = false;
+    ring(0.040, 0.0045, 16, brassMat, 0, 0.328, 0.130, loco).rotation.x = Math.PI / 2;
+    sph(0.038, 14, brassMat, 0, 0.332, 0.130, loco).castShadow = false;
+    // Swinging Victorian brass bell in scrolled cast-iron swan-neck yoke
+    for (const s of [-1, 1]) {
+        box(0.007, 0.048, 0.007, steelMat, s * 0.024, 0.316, 0.215, loco).castShadow = false;
+        sph(0.006, 6, brassMat, s * 0.024, 0.341, 0.215, loco).castShadow = false;
+    }
+    cyl(0.011, 0.024, 0.032, 14, brassMat, 0, 0.316, 0.215, loco).castShadow = false;
+    // Tall 1890s Copper-and-Brass "Balloon" Diamond Spark-Arrester Smokestack + glowing cyan plasma collar!
+    cyl(0.028, 0.032, 0.072, 16, darkIron, 0, 0.312, 0.295, loco).castShadow = false;
+    cyl(0.058, 0.028, 0.058, 18, copperMat, 0, 0.368, 0.295, loco).castShadow = false;
+    cyl(0.046, 0.058, 0.040, 18, darkIron, 0, 0.415, 0.295, loco).castShadow = false;
+    ring(0.058, 0.007, 20, brassMat, 0, 0.396, 0.295, loco).rotation.x = Math.PI / 2;
+    ring(0.047, 0.0055, 20, brassMat, 0, 0.435, 0.295, loco).rotation.x = Math.PI / 2;
+    ring(0.038, 0.0045, 18, mat.emissive(NEON.cyan, 2.5), 0, 0.438, 0.295, loco).rotation.x = Math.PI / 2;
 
-    // Bright brass headlamp housing + glowing glass lens + volumetric warm headlamp beam cone!
-    const lampH = cyl(0.036, 0.038, 0.048, 14, brassMat, 0, 0.285, 0.365, loco);
-    lampH.rotation.x = Math.PI / 2; lampH.castShadow = false;
-    sph(0.030, 12, mat.emissive(0xfff6d6, 3.2), 0, 0.285, 0.388, loco).castShadow = false;
+    // Ornate Victorian Box-Cage Headlamp + brass bracket + golden bullseye lens + volumetric beam cone!
+    box(0.068, 0.076, 0.058, brassMat, 0, 0.290, 0.362, loco).castShadow = false;
+    cyl(0.016, 0.020, 0.020, 10, copperMat, 0, 0.336, 0.362, loco).castShadow = false;
+    sph(0.030, 14, mat.emissive(0xfff6d6, 3.2), 0, 0.290, 0.390, loco).castShadow = false;
     const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff2c2, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide });
-    const headBeam = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.72, 16, 1, true), beamMat);
-    headBeam.rotation.x = -Math.PI / 2; headBeam.position.set(0, 0.285, 0.75); headBeam.castShadow = false;
+    const headBeam = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.74, 16, 1, true), beamMat);
+    headBeam.rotation.x = -Math.PI / 2; headBeam.position.set(0, 0.290, 0.76); headBeam.castShadow = false;
     loco.add(headBeam);
 
-    // Detailed Engineer Cab with overhanging pitched roof, framed warm windows, glowing firebox, & gold CC-2099 plates!
-    box(0.228, 0.235, 0.25, navyMat, 0, 0.225, -0.21, loco).castShadow = false;
-    box(0.268, 0.022, 0.30, crimsonMat, 0, 0.352, -0.215, loco).castShadow = false;
-    box(0.272, 0.008, 0.304, brassMat, 0, 0.364, -0.215, loco).castShadow = false;
-    // Glowing orange firebox grate tucked under the cab!
-    box(0.15, 0.042, 0.12, mat.emissive(0xff4d00, 2.4), 0, 0.105, -0.20, loco).castShadow = false;
-    // Twin framed glowing cab windows on each side
+    // Classic 1890s Mahogany & Navy Victorian Engineer Cab with overhanging curved eaves, finials & arched windows!
+    box(0.228, 0.236, 0.256, navyMat, 0, 0.225, -0.212, loco).castShadow = false;
+    box(0.234, 0.016, 0.260, mahoganyMat, 0, 0.200, -0.212, loco).castShadow = false;
+    // Layered pitched Victorian cab roof with crimson cupola vent & gold corner finials!
+    box(0.276, 0.018, 0.312, mahoganyMat, 0, 0.350, -0.216, loco).castShadow = false;
+    box(0.280, 0.008, 0.316, brassMat, 0, 0.362, -0.216, loco).castShadow = false;
+    box(0.175, 0.022, 0.215, crimsonMat, 0, 0.376, -0.216, loco).castShadow = false;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        sph(0.009, 8, brassMat, sx * 0.132, 0.368, -0.216 + sz * 0.148, loco).castShadow = false;
+    }
+    // Glowing orange coal firebox grate tucked under the cab!
+    box(0.15, 0.044, 0.125, mat.emissive(0xff4d00, 2.5), 0, 0.104, -0.20, loco).castShadow = false;
+    // Twin framed arched glowing warm-amber cab windows with vertical brass mullions on each side
     for (const s of [-1, 1]) {
-        [-0.15, -0.25].forEach(wz => {
-            box(0.008, 0.088, 0.078, brassMat, s * 0.115, 0.262, wz, loco).castShadow = false;
-            box(0.010, 0.072, 0.062, mat.emissive(NEON.warm, 2.1), s * 0.116, 0.262, wz, loco).castShadow = false;
+        [-0.15, -0.255].forEach(wz => {
+            box(0.008, 0.092, 0.080, brassMat, s * 0.115, 0.264, wz, loco).castShadow = false;
+            box(0.010, 0.076, 0.064, mat.emissive(NEON.warm, 2.2), s * 0.116, 0.264, wz, loco).castShadow = false;
+            box(0.012, 0.076, 0.005, brassMat, s * 0.117, 0.264, wz, loco).castShadow = false;
         });
     }
     // Ornamental gold-and-cyan cab side crest plates (zero text!)
@@ -3835,21 +3876,23 @@ function buildCeilingTrain() {
     const cabCrestMat = new THREE.MeshBasicMaterial({ map: cabCrestTex });
     for (const s of [-1, 1]) {
         const np = new THREE.Mesh(new THREE.PlaneGeometry(0.125, 0.046), cabCrestMat);
-        np.position.set(s * 0.117, 0.165, -0.21);
+        np.position.set(s * 0.117, 0.160, -0.212);
         np.rotation.y = s * Math.PI / 2;
         loco.add(np);
     }
 
-    // Large Crimson-Spoked Driving Wheels (3 pairs) + Leading Pilot Wheels + Animated Side Connecting Rods!
+    // Large Crimson-Spoked Driving Wheels (3 pairs) with glowing cyan jewel hubcaps + Leading/Trailing Trucks!
     [-0.10, 0.04, 0.18].forEach((wz) => {
         for (const s of [-1, 1]) {
             const dw = new THREE.Group();
             dw.position.set(s * 0.096, 0.056, wz);
-            const tire = cyl(0.056, 0.056, 0.018, 18, railMat, 0, 0, 0, dw);
+            const tire = cyl(0.056, 0.056, 0.018, 20, railMat, 0, 0, 0, dw);
             tire.rotation.z = Math.PI / 2; tire.castShadow = false;
             const hub = cyl(0.044, 0.044, 0.020, 14, crimsonMat, 0, 0, 0, dw);
             hub.rotation.z = Math.PI / 2; hub.castShadow = false;
-            const cw = box(0.022, 0.040, 0.014, brassMat, 0, -0.018, 0, dw); // counterweight
+            const rim = ring(0.036, 0.0032, 16, mat.emissive(NEON.cyan, 1.8), s * 0.011, 0, 0, dw);
+            rim.rotation.y = Math.PI / 2; rim.castShadow = false;
+            const cw = box(0.022, 0.040, 0.014, brassMat, 0, -0.018, 0, dw);
             cw.castShadow = false;
             loco.add(dw);
             trainWheels.push(dw);
@@ -3866,11 +3909,12 @@ function buildCeilingTrain() {
             trainWheels.push(pw);
         }
     });
-    // Animated oscillating steel side connecting rods (driven in updateTrain!)
+    // Animated oscillating steel side connecting rods + eccentric crank arm (driven in updateTrain!)
     for (const s of [-1, 1]) {
         const rodGrp = new THREE.Group();
         rodGrp.position.set(s * 0.114, 0.056, 0.04);
         box(0.009, 0.016, 0.34, railMat, 0, 0, 0, rodGrp).castShadow = false;
+        box(0.007, 0.011, 0.16, brassMat, s * 0.005, 0.012, 0.12, rodGrp).castShadow = false;
         [-0.14, 0, 0.14].forEach(pz => {
             cyl(0.011, 0.011, 0.014, 8, brassMat, 0, 0, pz, rodGrp).rotation.z = Math.PI / 2;
         });
@@ -3881,101 +3925,135 @@ function buildCeilingTrain() {
     g.add(loco); trainLoco = loco;
 
     // =========================================================================
-    // 2. CYBER-COAL & PLASMA POWER TENDER (Riveted bunker + glowing coal mound!)
+    // 2. ORNATE VICTORIAN COAL & PLASMA-CRYSTAL TENDER (ZERO TEXT!)
     // =========================================================================
     const tender = new THREE.Group();
-    box(0.224, 0.048, 0.54, darkIron, 0, 0.072, 0, tender).castShadow = false;
-    box(0.218, 0.165, 0.48, navyMat, 0, 0.175, -0.01, tender).castShadow = false;
-    box(0.236, 0.016, 0.50, crimsonMat, 0, 0.258, -0.01, tender).castShadow = false;
+    box(0.228, 0.048, 0.54, darkIron, 0, 0.072, 0, tender).castShadow = false;
+    box(0.220, 0.165, 0.48, navyMat, 0, 0.175, -0.01, tender).castShadow = false;
+    // Vintage flared mahogany & brass bunker coping rim!
+    box(0.244, 0.018, 0.506, mahoganyMat, 0, 0.258, -0.01, tender).castShadow = false;
+    box(0.248, 0.007, 0.510, brassMat, 0, 0.269, -0.01, tender).castShadow = false;
+    box(0.236, 0.009, 0.485, mat.emissive(NEON.cyan, 1.3), 0, 0.110, -0.01, tender).castShadow = false;
     // Ornamental riveted navy-and-gold tender side livery panels (zero text!)
     const tendTex = makeOrnamentPlateTex('#0d152a', '#fde047', '#00f3ff', 512, 128);
     const tendMat = new THREE.MeshBasicMaterial({ map: tendTex });
     for (const s of [-1, 1]) {
         const tp = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.11), tendMat);
-        tp.position.set(s * 0.111, 0.175, -0.01);
+        tp.position.set(s * 0.112, 0.178, -0.01);
         tp.rotation.y = s * Math.PI / 2;
         tender.add(tp);
+        cyl(0.0038, 0.0038, 0.15, 6, brassMat, s * 0.104, 0.178, -0.256, tender).castShadow = false;
     }
-    // Realistic heaped coal bunker with glowing cyan/amber plasma ember crystals!
-    for (let ci = 0; ci < 10; ci++) {
+    // Heaped anthracite coal mound + glowing faceted Cyan & Magenta Cyber-Crystal energy shards!
+    for (let ci = 0; ci < 12; ci++) {
         const cx = ((ci * 37) % 10 - 4.5) * 0.014;
-        const cz = -0.14 + (ci / 9) * 0.30;
-        const isEmber = ci % 3 === 0;
-        sph(0.034 + (ci % 3) * 0.008, 7, isEmber ? mat.emissive(ci % 2 ? NEON.cyan : 0xff6b00, 1.8) : mat.plastic(0x16181f, 0.92),
-            cx, 0.268 + Math.sin((ci / 9) * Math.PI) * 0.025, cz, tender).castShadow = false;
+        const cz = -0.15 + (ci / 11) * 0.30;
+        const isShard = ci % 3 === 0;
+        if (isShard) {
+            const sh = cyl(0.004, 0.018, 0.056, 6, mat.emissive(ci % 2 ? NEON.cyan : NEON.pink, 2.3),
+                cx, 0.285 + Math.sin((ci / 11) * Math.PI) * 0.022, cz, tender);
+            sh.rotation.z = (ci % 4 - 1.5) * 0.22; sh.rotation.x = 0.15; sh.castShadow = false;
+        } else {
+            sph(0.032 + (ci % 3) * 0.007, 7, mat.plastic(0x16181f, 0.92),
+                cx, 0.268 + Math.sin((ci / 11) * Math.PI) * 0.024, cz, tender).castShadow = false;
+        }
     }
-    // Rear backup lantern + water tank hatch + rear grab ladder
-    cyl(0.028, 0.028, 0.018, 12, brassMat, 0, 0.268, -0.20, tender).castShadow = false;
-    sph(0.016, 8, mat.emissive(0xfff5d6, 2.2), 0, 0.22, -0.255, tender).castShadow = false;
+    // Brass hinged water hatch + rear hooded oil lantern + rear brass ladder!
+    cyl(0.030, 0.030, 0.018, 12, brassMat, 0, 0.272, -0.205, tender).castShadow = false;
+    ring(0.015, 0.003, 10, copperMat, 0, 0.284, -0.205, tender).rotation.x = Math.PI / 2;
+    box(0.032, 0.038, 0.026, brassMat, 0, 0.222, -0.258, tender).castShadow = false;
+    sph(0.015, 8, mat.emissive(0xfff5d6, 2.4), 0, 0.222, -0.272, tender).castShadow = false;
+    for (let r = 0; r < 4; r++) {
+        box(0.048, 0.005, 0.005, brassMat, -0.068, 0.105 + r * 0.040, -0.254, tender).castShadow = false;
+    }
     addCoupler(tender, 0.285); addCoupler(tender, -0.285);
     addBogieTruck(tender, 0.16); addBogieTruck(tender, -0.16);
     g.add(tender);
 
     // =========================================================================
-    // 3. VISTA-DOME OBSERVATION PASSENGER COACH (Illuminated glass dome + seats!)
+    // 3. 1890s GRAND PULLMAN CLERESTORY PALACE OBSERVATION COACH (ZERO TEXT!)
     // =========================================================================
     const coach = new THREE.Group();
     box(0.228, 0.042, 0.64, darkIron, 0, 0.070, 0, coach).castShadow = false;
-    box(0.222, 0.195, 0.56, navyMat, 0, 0.185, 0, coach).castShadow = false;
-    // Gold Pullman pinstripe bands above & below windows
-    box(0.228, 0.012, 0.565, brassMat, 0, 0.125, 0, coach).castShadow = false;
-    box(0.228, 0.010, 0.565, mat.emissive(NEON.cyan, 1.3), 0, 0.275, 0, coach).castShadow = false;
-    // Rounded clerestory roof
-    const coachRoof = cyl(0.114, 0.114, 0.60, 16, mat.metal(0x283246, 0.34), 0, 0.275, 0, coach, 0, Math.PI);
-    coachRoof.rotation.x = Math.PI / 2; coachRoof.scale.set(1.0, 1.0, 0.38); coachRoof.castShadow = false;
-    // 5 Warm Glowing Framed Passenger Windows per side!
+    box(0.222, 0.195, 0.54, navyMat, 0, 0.185, 0, coach).castShadow = false;
+    // Mahogany Pullman belt rail + brass & neon cyan pinstripes
+    box(0.230, 0.016, 0.546, mahoganyMat, 0, 0.125, 0, coach).castShadow = false;
+    box(0.232, 0.007, 0.548, brassMat, 0, 0.135, 0, coach).castShadow = false;
+    box(0.230, 0.009, 0.548, mat.emissive(NEON.cyan, 1.35), 0, 0.275, 0, coach).castShadow = false;
+    // Double-decked Victorian clerestory roof with tiny glowing transom lights along BOTH sides!
+    const coachRoof = cyl(0.114, 0.114, 0.60, 16, mahoganyMat, 0, 0.275, 0, coach, 0, Math.PI);
+    coachRoof.rotation.x = Math.PI / 2; coachRoof.scale.set(1.0, 1.0, 0.36); coachRoof.castShadow = false;
+    box(0.140, 0.022, 0.52, crimsonMat, 0, 0.312, 0, coach).castShadow = false;
+    box(0.144, 0.010, 0.50, mat.emissive(0xffbe55, 1.45), 0, 0.312, 0, coach).castShadow = false;
+    // 5 Warm Glowing Framed Palladian Windows per side with brass mullions!
     for (const s of [-1, 1]) {
         for (let wi = -2; wi <= 2; wi++) {
-            box(0.008, 0.080, 0.076, brassMat, s * 0.112, 0.198, wi * 0.102, coach).castShadow = false;
-            box(0.010, 0.066, 0.062, mat.emissive(0xffd27d, 1.95), s * 0.113, 0.198, wi * 0.102, coach).castShadow = false;
+            box(0.008, 0.084, 0.076, brassMat, s * 0.112, 0.198, wi * 0.100, coach).castShadow = false;
+            box(0.010, 0.068, 0.062, mat.emissive(0xffd27d, 2.0), s * 0.113, 0.198, wi * 0.100, coach).castShadow = false;
+            box(0.012, 0.005, 0.064, mahoganyMat, s * 0.114, 0.214, wi * 0.100, coach).castShadow = false;
         }
-        // End vestibule brass grab rails
+        // Ornate open wrought-iron & brass end vestibule balconies + hanging brass coach lanterns!
         [-0.295, 0.295].forEach(vz => {
-            cyl(0.004, 0.004, 0.14, 6, brassMat, s * 0.095, 0.155, vz, coach).castShadow = false;
+            cyl(0.0045, 0.0045, 0.145, 6, brassMat, s * 0.098, 0.155, vz, coach).castShadow = false;
+            sph(0.008, 6, mat.emissive(0xffe49a, 2.2), s * 0.098, 0.232, vz, coach).castShadow = false;
         });
     }
-    // Iconic Sculpted Glass Vista Dome rising from the coach roof with glowing interior seats!
+    // Iconic Ornate Brass-Ribbed Glass Palace Observatory Cupola with velvet seats & mini holo-lantern!
     const domeGlass = new THREE.MeshStandardMaterial({
-        color: 0x99f2ff, emissive: 0x00a8cc, emissiveIntensity: 0.45, transparent: true, opacity: 0.52, roughness: 0.12, metalness: 0.18
+        color: 0x99f2ff, emissive: 0x00a8cc, emissiveIntensity: 0.48, transparent: true, opacity: 0.50, roughness: 0.10, metalness: 0.22
     });
-    box(0.185, 0.082, 0.26, domeGlass, 0, 0.342, 0, coach).castShadow = false;
-    box(0.194, 0.014, 0.27, crimsonMat, 0, 0.388, 0, coach).castShadow = false;
-    // Glowing observation dome ribs & miniature cozy glowing cabin seats inside
+    box(0.186, 0.086, 0.26, domeGlass, 0, 0.348, 0, coach).castShadow = false;
+    box(0.200, 0.016, 0.28, mahoganyMat, 0, 0.396, 0, coach).castShadow = false;
+    box(0.204, 0.007, 0.284, brassMat, 0, 0.406, 0, coach).castShadow = false;
+    // Decorative brass observatory spire finial
+    cyl(0.004, 0.012, 0.046, 8, brassMat, 0, 0.432, 0, coach).castShadow = false;
+    sph(0.009, 8, mat.emissive(NEON.cyan, 2.4), 0, 0.456, 0, coach).castShadow = false;
     [-0.08, 0, 0.08].forEach(dz => {
-        box(0.190, 0.084, 0.010, brassMat, 0, 0.342, dz, coach).castShadow = false;
-        box(0.12, 0.036, 0.042, mat.emissive(0xffbe55, 1.3), 0, 0.318, dz, coach).castShadow = false;
+        box(0.192, 0.088, 0.010, brassMat, 0, 0.348, dz, coach).castShadow = false;
+        box(0.125, 0.036, 0.040, velvetMat, 0, 0.320, dz, coach).castShadow = false;
     });
+    // Tiny glowing cyan parlor chandelier orb inside the observatory dome
+    sph(0.015, 8, mat.emissive(NEON.cyan, 2.2), 0, 0.372, 0, coach).castShadow = false;
     addCoupler(coach, 0.335); addCoupler(coach, -0.335);
     addBogieTruck(coach, 0.20); addBogieTruck(coach, -0.20);
     g.add(coach);
 
     // =========================================================================
-    // 4. CYBER-FREIGHT FLATCAR (Wood deck, stake pockets, Cryo-Server Vault + Fiber-Optic Reel)
+    // 4. VICTORIAN TIMBER & BRASS CYBER-CARGO FLATCAR (ZERO TEXT!)
     // =========================================================================
     const flat = new THREE.Group();
     box(0.232, 0.044, 0.58, steelMat, 0, 0.072, 0, flat).castShadow = false;
-    box(0.226, 0.008, 0.56, deckWoodMat, 0, 0.097, 0, flat).castShadow = false;
+    box(0.228, 0.009, 0.56, deckWoodMat, 0, 0.098, 0, flat).castShadow = false;
     for (const s of [-1, 1]) {
         [-0.22, -0.07, 0.08, 0.23].forEach(pz => {
-            box(0.012, 0.022, 0.020, darkIron, s * 0.118, 0.076, pz, flat).castShadow = false;
+            box(0.012, 0.024, 0.020, darkIron, s * 0.118, 0.076, pz, flat).castShadow = false;
+            box(0.014, 0.008, 0.022, brassMat, s * 0.118, 0.092, pz, flat).castShadow = false;
         });
     }
-    box(0.240, 0.016, 0.034, mat.emissive(0xfacc15, 1.3), 0, 0.074, 0.275, flat).castShadow = false;
-    box(0.240, 0.016, 0.034, mat.emissive(0xfacc15, 1.3), 0, 0.074, -0.275, flat).castShadow = false;
-    // Cryo-Server Vault cargo container with louvered steel texture, blinking status strip & ratchet straps
-    box(0.182, 0.160, 0.24, vaultMat, 0, 0.175, 0.11, flat).castShadow = false;
-    box(0.190, 0.018, 0.205, mat.emissive(NEON.cyan, 1.9), 0, 0.195, 0.11, flat).castShadow = false;
-    [0.045, 0.175].forEach(sz => {
-        box(0.194, 0.172, 0.016, mat.plastic(0xf59e0b, 0.52), 0, 0.176, sz, flat).castShadow = false;
-        box(0.034, 0.018, 0.024, steelMat, 0, 0.265, sz, flat).castShadow = false;
+    box(0.242, 0.015, 0.032, mat.emissive(0xfacc15, 1.3), 0, 0.074, 0.275, flat).castShadow = false;
+    box(0.242, 0.015, 0.032, mat.emissive(0xfacc15, 1.3), 0, 0.074, -0.275, flat).castShadow = false;
+    // Front cargo: "Cryo-Babbage" Brass & Louvered-Steel Vault with twin Tesla-coil glass capacitors!
+    box(0.184, 0.160, 0.23, vaultMat, 0, 0.176, 0.115, flat).castShadow = false;
+    box(0.192, 0.016, 0.205, mat.emissive(NEON.cyan, 1.95), 0, 0.196, 0.115, flat).castShadow = false;
+    box(0.188, 0.012, 0.234, brassMat, 0, 0.258, 0.115, flat).castShadow = false;
+    [-0.048, 0.048].forEach(tx => {
+        cyl(0.020, 0.024, 0.068, 10, copperMat, tx, 0.296, 0.115, flat).castShadow = false;
+        ring(0.026, 0.004, 12, mat.emissive(NEON.cyan, 2.4), tx, 0.305, 0.115, flat).rotation.x = Math.PI / 2;
+        sph(0.014, 8, brassMat, tx, 0.335, 0.115, flat).castShadow = false;
     });
-    // Fiber-optic reel with brass flanges + timber chocks
-    const spool = cyl(0.070, 0.070, 0.115, 18, mat.emissive(NEON.warm, 1.3), 0, 0.172, -0.14, flat);
+    [0.048, 0.180].forEach(sz => {
+        box(0.196, 0.172, 0.015, mat.plastic(0x9a5b1e, 0.55), 0, 0.177, sz, flat).castShadow = false;
+        box(0.036, 0.018, 0.024, brassMat, 0, 0.268, sz, flat).castShadow = false;
+    });
+    // Rear cargo: Giant Brass-Flanged Fiber-Optic Conduit Spool + antique brass-bound tool chest!
+    const spool = cyl(0.068, 0.068, 0.112, 18, mat.emissive(NEON.cyan, 1.25), 0, 0.172, -0.145, flat);
     spool.rotation.z = Math.PI / 2; spool.castShadow = false;
+    ring(0.072, 0.006, 18, mat.emissive(NEON.warm, 1.7), 0, 0.172, -0.145, flat).rotation.y = Math.PI / 2;
     for (const s of [-1, 1]) {
-        const fl = cyl(0.086, 0.086, 0.012, 18, brassMat, s * 0.062, 0.172, -0.14, flat);
+        const fl = cyl(0.088, 0.088, 0.014, 20, mahoganyMat, s * 0.062, 0.172, -0.145, flat);
         fl.rotation.z = Math.PI / 2; fl.castShadow = false;
-        box(0.15, 0.022, 0.026, mat.plastic(0x3a2616, 0.8), 0, 0.106, -0.14 + s * 0.070, flat).castShadow = false;
+        ring(0.088, 0.004, 20, brassMat, s * 0.068, 0.172, -0.145, flat).rotation.y = Math.PI / 2;
+        box(0.15, 0.022, 0.026, mahoganyMat, 0, 0.108, -0.145 + s * 0.072, flat).castShadow = false;
     }
     addCoupler(flat, 0.305); addCoupler(flat, -0.305);
     addBogieTruck(flat, 0.19); addBogieTruck(flat, -0.19);
@@ -4069,16 +4147,18 @@ function buildCeilingTrain() {
         mat.plastic(0x1c1c26, 0.45), mat.plastic(0x1c1c26, 0.45)
     ]);
     body.position.y = 0.19; body.castShadow = false; boxcar.add(body);
-    box(0.074, 0.012, 0.62, steelMat, 0, 0.310, 0, boxcar).castShadow = false;
+    box(0.228, 0.009, 0.62, deckWoodMat, 0, 0.308, 0, boxcar).castShadow = false;
+    box(0.082, 0.012, 0.63, mahoganyMat, 0, 0.316, 0, boxcar).castShadow = false;
     [-0.17, 0.17].forEach(vz => {
-        box(0.11, 0.024, 0.10, steelMat, 0, 0.320, vz, boxcar).castShadow = false;
-        box(0.09, 0.008, 0.07, mat.emissive(NEON.cyan, 1.1), 0, 0.334, vz, boxcar).castShadow = false;
+        cyl(0.044, 0.050, 0.026, 12, brassMat, 0, 0.332, vz, boxcar).castShadow = false;
+        ring(0.046, 0.005, 14, mat.emissive(NEON.cyan, 1.7), 0, 0.346, vz, boxcar).rotation.x = Math.PI / 2;
+        sph(0.016, 8, copperMat, 0, 0.352, vz, boxcar).castShadow = false;
     });
     for (const s of [-1, 1]) {
-        box(0.010, 0.012, 0.30, railMat, s * 0.118, 0.298, 0, boxcar).castShadow = false;
-        box(0.010, 0.012, 0.30, railMat, s * 0.118, 0.088, 0, boxcar).castShadow = false;
-        for (let r = 0; r < 5; r++) box(0.052, 0.006, 0.006, railMat, 0.068, 0.105 + r * 0.044, s * 0.306, boxcar).castShadow = false;
-        [-0.026, 0.026].forEach(lx => cyl(0.003, 0.003, 0.21, 5, railMat, 0.068 + lx, 0.195, s * 0.306, boxcar).castShadow = false);
+        box(0.010, 0.012, 0.30, brassMat, s * 0.118, 0.298, 0, boxcar).castShadow = false;
+        box(0.010, 0.012, 0.30, brassMat, s * 0.118, 0.088, 0, boxcar).castShadow = false;
+        for (let r = 0; r < 5; r++) box(0.052, 0.006, 0.006, brassMat, 0.068, 0.105 + r * 0.044, s * 0.306, boxcar).castShadow = false;
+        [-0.026, 0.026].forEach(lx => cyl(0.003, 0.003, 0.21, 5, brassMat, 0.068 + lx, 0.195, s * 0.306, boxcar).castShadow = false);
     }
     box(0.238, 0.012, 0.56, mat.emissive(NEON.pink, 1.1), 0, 0.084, 0, boxcar).castShadow = false;
     addCoupler(boxcar, 0.315); addCoupler(boxcar, -0.315);
@@ -4086,35 +4166,47 @@ function buildCeilingTrain() {
     g.add(boxcar);
 
     // =========================================================================
-    // 6. CLASSIC CRIMSON CUPOLA CABOOSE (Balcony, Handbrake, Twin Marker Lamps!)
+    // 6. 1890s GRAND CRIMSON CUPOLA OBSERVATION CABOOSE (ZERO TEXT!)
     // =========================================================================
     const caboose = new THREE.Group();
-    const darkRed = mat.plastic(0x78131a, 0.44);
+    const darkRed = mahoganyMat;
     box(0.232, 0.032, 0.58, darkIron, 0, 0.074, 0, caboose).castShadow = false;
     box(0.226, 0.195, 0.44, crimsonMat, 0, 0.180, 0.01, caboose).castShadow = false;
-    box(0.248, 0.016, 0.52, darkRed, 0, 0.284, 0.01, caboose).castShadow = false;
-    box(0.195, 0.105, 0.22, crimsonMat, 0, 0.335, 0.01, caboose).castShadow = false;
-    box(0.220, 0.016, 0.246, darkRed, 0, 0.394, 0.01, caboose).castShadow = false;
-    // Gold pinstripe & framed glowing main & cupola windows
+    box(0.254, 0.016, 0.53, darkRed, 0, 0.284, 0.01, caboose).castShadow = false;
+    box(0.258, 0.007, 0.534, brassMat, 0, 0.294, 0.01, caboose).castShadow = false;
+    box(0.196, 0.108, 0.22, crimsonMat, 0, 0.338, 0.01, caboose).castShadow = false;
+    box(0.226, 0.016, 0.252, darkRed, 0, 0.398, 0.01, caboose).castShadow = false;
+    box(0.230, 0.006, 0.256, brassMat, 0, 0.408, 0.01, caboose).castShadow = false;
+    // Copper stove chimney with spark cap + brass weathervane lightning finial!
+    cyl(0.013, 0.015, 0.095, 10, copperMat, 0.062, 0.332, 0.155, caboose).castShadow = false;
+    cyl(0.024, 0.012, 0.016, 10, brassMat, 0.062, 0.382, 0.155, caboose).castShadow = false;
+    cyl(0.0035, 0.008, 0.042, 8, brassMat, 0, 0.430, 0.01, caboose).castShadow = false;
+    sph(0.008, 8, mat.emissive(NEON.pink, 2.2), 0, 0.452, 0.01, caboose).castShadow = false;
+    // Gold pinstripe, roof grab rails & framed glowing main/cupola windows with brass mullions
     box(0.232, 0.010, 0.445, brassMat, 0, 0.125, 0.01, caboose).castShadow = false;
+    box(0.230, 0.007, 0.445, mat.emissive(NEON.cyan, 1.15), 0, 0.102, 0.01, caboose).castShadow = false;
     for (const s of [-1, 1]) {
-        cyl(0.003, 0.003, 0.46, 6, brassMat, s * 0.106, 0.304, 0.01, caboose).rotation.x = Math.PI / 2;
-        cyl(0.003, 0.003, 0.20, 6, brassMat, s * 0.090, 0.410, 0.01, caboose).rotation.x = Math.PI / 2;
+        cyl(0.0035, 0.0035, 0.46, 6, brassMat, s * 0.106, 0.304, 0.01, caboose).rotation.x = Math.PI / 2;
+        cyl(0.0035, 0.0035, 0.20, 6, brassMat, s * 0.090, 0.415, 0.01, caboose).rotation.x = Math.PI / 2;
         [-0.09, 0.11].forEach(wz => {
-            box(0.008, 0.074, 0.088, brassMat, s * 0.114, 0.196, wz, caboose).castShadow = false;
-            box(0.010, 0.060, 0.074, mat.emissive(NEON.warm, 1.85), s * 0.115, 0.196, wz, caboose).castShadow = false;
+            box(0.008, 0.078, 0.088, brassMat, s * 0.114, 0.198, wz, caboose).castShadow = false;
+            box(0.010, 0.064, 0.074, mat.emissive(NEON.warm, 1.9), s * 0.115, 0.198, wz, caboose).castShadow = false;
+            box(0.012, 0.064, 0.005, brassMat, s * 0.116, 0.198, wz, caboose).castShadow = false;
         });
     }
-    box(0.204, 0.050, 0.145, mat.emissive(NEON.warm, 1.75), 0, 0.335, 0.01, caboose).castShadow = false;
-    cyl(0.014, 0.014, 0.09, 8, darkIron, 0.06, 0.328, 0.15, caboose).castShadow = false;
-    // Rear observation porch railing, handbrake wheel & glowing red tail + green/red corner marker lanterns!
+    box(0.206, 0.052, 0.148, mat.emissive(NEON.warm, 1.8), 0, 0.338, 0.01, caboose).castShadow = false;
+    // Wrap-around Victorian brass observation porch railing, spoked brake wheel, emerald markers & faceted ruby tail!
     for (const s of [-1, 1]) {
-        cyl(0.005, 0.005, 0.11, 6, brassMat, s * 0.098, 0.135, -0.272, caboose).castShadow = false;
-        sph(0.014, 8, mat.emissive(NEON.lime, 2.2), s * 0.105, 0.285, -0.225, caboose).castShadow = false;
+        cyl(0.0055, 0.0055, 0.115, 6, brassMat, s * 0.098, 0.135, -0.272, caboose).castShadow = false;
+        cyl(0.004, 0.004, 0.058, 6, brassMat, s * 0.098, 0.188, -0.242, caboose).rotation.x = Math.PI / 2;
+        cyl(0.012, 0.012, 0.022, 8, brassMat, s * 0.105, 0.285, -0.225, caboose).castShadow = false;
+        sph(0.014, 8, mat.emissive(NEON.lime, 2.3), s * 0.105, 0.296, -0.225, caboose).castShadow = false;
+        // Rear wooden porch step treads
+        box(0.030, 0.005, 0.022, mahoganyMat, s * 0.100, 0.060, -0.270, caboose).castShadow = false;
     }
     box(0.206, 0.008, 0.008, brassMat, 0, 0.188, -0.272, caboose).castShadow = false;
-    ring(0.022, 0.004, 12, brassMat, -0.055, 0.188, -0.268, caboose).castShadow = false; // handbrake wheel
-    sph(0.026, 10, mat.emissive(0xff2a3c, 3.0), 0, 0.188, -0.288, caboose).castShadow = false;
+    ring(0.024, 0.004, 14, brassMat, -0.055, 0.188, -0.268, caboose).castShadow = false;
+    sph(0.028, 10, mat.emissive(0xff2a3c, 3.2), 0, 0.188, -0.290, caboose).castShadow = false;
     addCoupler(caboose, 0.305);
     addBogieTruck(caboose, 0.17); addBogieTruck(caboose, -0.17);
     g.add(caboose);
@@ -4217,7 +4309,7 @@ function updateTrain(t, dt) {
 
     // Billowing steam plume from the flared smokestack
     if (trainLoco) {
-        steamWorld.set(0, 0.43, 0.295).applyMatrix4(trainLoco.matrixWorld);
+        steamWorld.set(0, 0.455, 0.295).applyMatrix4(trainLoco.matrixWorld);
         for (let i = 0; i < steamPuffs.length; i++) {
             const p = steamPuffs[i];
             p.life += dt * (trainRunning ? (trainBoost > 0.1 ? 1.35 : 0.88) : 0.32);
