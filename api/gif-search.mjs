@@ -397,23 +397,9 @@ function isAllowedOrigin(origin) {
 
 function checkGifRateLimit(request) {
   const now = Date.now();
-  const vff = request.headers.get("x-vercel-forwarded-for");
-  const realIp = request.headers.get("x-real-ip");
-  const xff = request.headers.get("x-forwarded-for");
-  const key = (vff ? vff.split(",")[0].trim()
-    : realIp ? realIp.trim()
-    : xff ? xff.split(",")[0].trim()
-    : "anon").slice(0, 128) || "anon";
-  if (gifRateStore.size >= 2000) {
-    for (const [k, rec] of gifRateStore.entries()) {
-      if (now >= rec.resetAt) gifRateStore.delete(k);
-    }
-    while (gifRateStore.size >= 2000) {
-      const oldestKey = gifRateStore.keys().next().value;
-      if (oldestKey === undefined) break;
-      gifRateStore.delete(oldestKey);
-    }
-  }
+  const xff = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "anon";
+  const key = xff.split(",")[0].trim() || "anon";
+  if (gifRateStore.size > 2000) gifRateStore.clear();
   const entry = gifRateStore.get(key);
   if (!entry || now >= entry.resetAt) {
     gifRateStore.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
@@ -608,8 +594,7 @@ export async function GET(request) {
         "Content-Security-Policy": "default-src 'none'",
         "Referrer-Policy": "no-referrer",
         "X-Content-Type-Options": "nosniff",
-        "X-Frame-Options": "DENY",
-        "Cross-Origin-Resource-Policy": "same-origin"
+        "X-Frame-Options": "DENY"
       }
     });
   }
@@ -625,8 +610,7 @@ export async function GET(request) {
         "Content-Security-Policy": "default-src 'none'",
         "Referrer-Policy": "no-referrer",
         "X-Content-Type-Options": "nosniff",
-        "X-Frame-Options": "DENY",
-        "Cross-Origin-Resource-Policy": "same-origin"
+        "X-Frame-Options": "DENY"
       }
     });
   }
@@ -695,8 +679,7 @@ export async function GET(request) {
         "Referrer-Policy": "no-referrer",
         "Vary": "Origin",
         "X-Content-Type-Options": "nosniff",
-        "X-Frame-Options": "DENY",
-        "Cross-Origin-Resource-Policy": "same-origin"
+        "X-Frame-Options": "DENY"
       }
     }
   );
@@ -712,8 +695,7 @@ function methodNotAllowed() {
       "Content-Security-Policy": "default-src 'none'",
       "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
-      "X-Frame-Options": "DENY",
-      "Cross-Origin-Resource-Policy": "same-origin"
+      "X-Frame-Options": "DENY"
     }
   });
 }

@@ -17,7 +17,6 @@ function sendJson(res, status, body, extraHeaders) {
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("Content-Security-Policy", "default-src 'none'");
-  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
   if (extraHeaders) {
     Object.keys(extraHeaders).forEach(function (key) {
       res.setHeader(key, extraHeaders[key]);
@@ -27,15 +26,9 @@ function sendJson(res, status, body, extraHeaders) {
 }
 
 function getClientKey(req) {
-  const headers = (req && req.headers) || {};
-  const vff = headers["x-vercel-forwarded-for"];
-  const realIp = headers["x-real-ip"];
-  const xff = headers["x-forwarded-for"];
-  const raw = vff ? String(vff).split(",")[0].trim()
-    : realIp ? String(realIp).trim()
-    : xff ? String(xff).split(",")[0].trim()
-    : "unknown";
-  return createHash("sha256").update(raw.slice(0, 128)).digest("hex").slice(0, 24);
+  const xff = req.headers && (req.headers["x-forwarded-for"] || req.headers["x-real-ip"]);
+  const ip = xff ? String(xff).split(",")[0].trim() : "unknown";
+  return createHash("sha256").update(ip).digest("hex").slice(0, 24);
 }
 
 function hasSameOrigin(req) {
@@ -254,15 +247,8 @@ function createAdminAuthHandler(dependencies) {
 
     const clientKey = getClientKey(req);
     const currentMs = now();
-    if (store.size >= MAX_TRACKED_CLIENTS) {
-      for (const [k, rec] of store.entries()) {
-        if (currentMs >= rec.lockUntil && rec.failures < 5) store.delete(k);
-      }
-      while (store.size >= MAX_TRACKED_CLIENTS) {
-        const oldestKey = store.keys().next().value;
-        if (oldestKey === undefined) break;
-        store.delete(oldestKey);
-      }
+    if (store.size > MAX_TRACKED_CLIENTS) {
+      store.clear();
     }
     const record = store.get(clientKey) || { failures: 0, lockUntil: 0 };
     if (currentMs < record.lockUntil) {
