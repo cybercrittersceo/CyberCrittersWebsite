@@ -7827,9 +7827,7 @@ const NetworkRackGame = {
                 nextB.addEventListener('click', () => this.loadMission(this.levelIdx + 1));
                 btnRow.appendChild(nextB);
             }
-            const osBtn = btn('🖥️ VIEW .TXT IN CRITTEROS', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black');
-            osBtn.addEventListener('click', () => { if (window.openCyberPC) window.openCyberPC(); });
-            btnRow.appendChild(osBtn);
+
             this.resultBox.appendChild(btnRow);
             host.toast('🔌 Rack Mission ' + m.code + ' Cleared & Audit .txt sent to CritterOS!');
         } else {
@@ -8217,10 +8215,20 @@ const ServerRackSOC = {
     offline: Object.create(null),
     tickCount: 0,
     logs: [],
-    histCpu: [24, 32, 28, 41, 37, 45, 39, 52, 48, 36, 42, 34, 49, 44, 38, 33, 41, 37, 44, 40, 36, 48, 43, 39],
-    histMem: [42, 43, 45, 44, 46, 48, 47, 50, 51, 49, 48, 50, 52, 51, 49, 47, 48, 50, 52, 53, 51, 50, 49, 51],
-    histNet: [3.2, 4.1, 3.8, 5.2, 4.7, 6.1, 5.4, 6.8, 6.2, 4.9, 5.6, 5.1, 6.4, 5.8, 5.0, 4.4, 5.2, 4.9, 5.8, 6.3, 5.5, 6.9, 6.1, 5.7],
-    histPps: [38, 52, 44, 68, 60, 74, 58, 86, 72, 48, 64, 55, 79, 66, 52, 45, 61, 57, 73, 81, 63, 91, 74, 65],
+    // Pro Lab Digital Storage Oscilloscope (DSO) state
+    scopeCh: { cpu: true, mem: true, net: true, pwr: true },
+    scopeHold: false,
+    scopePersist: true,
+    scopeScale: 1,      // 1x, 2x, 4x timebase zoom
+    scopeTrig: 68,      // trigger threshold %
+    drillTicks: 0,      // live DDoS / Load Drill countdown ticks
+    histCpu: [24, 32, 28, 41, 37, 45, 39, 52, 48, 36, 42, 34, 49, 44, 38, 33, 41, 37, 44, 40, 36, 48, 43, 39, 45, 42, 38, 47, 41, 39, 43, 40],
+    histPrevCpu: [22, 30, 26, 39, 36, 42, 37, 50, 46, 35, 40, 32, 46, 42, 36, 31, 39, 35, 42, 39, 34, 46, 41, 37, 43, 40, 36, 45, 39, 37, 41, 38],
+    histMem: [42, 43, 45, 44, 46, 48, 47, 50, 51, 49, 48, 50, 52, 51, 49, 47, 48, 50, 52, 53, 51, 50, 49, 51, 50, 52, 51, 53, 52, 50, 51, 52],
+    histNet: [3.2, 4.1, 3.8, 5.2, 4.7, 6.1, 5.4, 6.8, 6.2, 4.9, 5.6, 5.1, 6.4, 5.8, 5.0, 4.4, 5.2, 4.9, 5.8, 6.3, 5.5, 6.9, 6.1, 5.7, 6.0, 5.4, 5.9, 6.5, 5.8, 5.3, 5.7, 6.1],
+    histPwr: [48, 50, 49, 54, 52, 56, 53, 60, 58, 51, 55, 52, 59, 56, 53, 50, 54, 53, 57, 58, 55, 61, 57, 55, 58, 56, 54, 59, 56, 54, 56, 55],
+    fftBins:  Array.from({ length: 24 }, (_, i) => 22 + ((i * 19) % 48)),
+    fftPeaks: Array.from({ length: 24 }, (_, i) => 30 + ((i * 19) % 48)),
     topoPackets: [],
     _iv: null,
 
@@ -8230,7 +8238,8 @@ const ServerRackSOC = {
 
     bladeTemp(b) {
         if (this.offline[b.id]) return 22;
-        return Math.max(21, b.temp + this.coolDelta() + (this.rebooting[b.id] ? 3 : 0));
+        const drillBump = this.drillTicks > 0 ? 7 : 0;
+        return Math.max(21, b.temp + this.coolDelta() + drillBump + (this.rebooting[b.id] ? 3 : 0));
     },
 
     writeAuditToCritterOS(kind) {
@@ -8272,7 +8281,7 @@ const ServerRackSOC = {
             'Rack Load     : ' + (totalW / 1000).toFixed(2) + ' kW (' + onlineCount + '/' + RACK_BLADES.length + ' blades active)',
             'Throughput    : ' + totalNet.toFixed(1) + ' Gbps agg | Peak ' + peakNet + ' Gbps',
             'Selected Node : ' + this.sel.name + ' (' + this.sel.u + ') — CPU Avg ' + avgCpu + '% / Peak ' + peakCpu + '%',
-            'Threat Level  : DEFCON 5 (NOMINAL — 0 OPEN EXPLOITS / 0 CRITICAL CVES)',
+            'Threat Level  : ' + (this.drillTicks > 0 ? 'DEFCON 2 (DDoS MITIGATION DRILL ACTIVE)' : 'DEFCON 5 (NOMINAL — 0 OPEN EXPLOITS / 0 CRITICAL CVES)'),
             '',
             '[1] 42U RACK BLADE INVENTORY & LIVE TELEMETRY',
             '  SLOT NODE          | IP          | VLAN        | CPU      | MEM     | TMP | FAN      | STATUS',
@@ -8311,11 +8320,11 @@ const ServerRackSOC = {
 
     build() {
         const win = makeWindow(this.id, '🖥️', 'CRITTER-NET // RACK 01 SOC TELEMETRY CONSOLE',
-                               'top-6 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[860px] max-w-[96vw]');
+                               'top-5 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[880px] max-w-[96vw]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
 
-        // Top Datacenter KPI Telemetry Header Strip (6 glowing SOC tiles!)
+        // Top Datacenter KPI Telemetry Header Strip (6 glowing SOC tiles)
         const kpiBar = el('div', 'grid grid-cols-3 sm:grid-cols-6 gap-1.5 bg-[#030712] border border-[#00f3ff]/45 rounded-lg p-2 shadow-inner');
         kpiBar.id = 'rackKpiBar';
         const kpiDefs = [
@@ -8336,7 +8345,7 @@ const ServerRackSOC = {
         });
         b.appendChild(kpiBar);
 
-        // Main Split: Left Realistic 42U Rack Elevation | Right 4-Tab SOC Command & Live Graphing Deck
+        // Main Split: Left Realistic 42U Rack Elevation | Right 4-Tab SOC Command & Pro Lab Oscilloscope
         const split = el('div', 'grid grid-cols-1 md:grid-cols-12 gap-3');
 
         // ---- LEFT: REALISTIC 42U RACK CABINET ELEVATION ----
@@ -8346,7 +8355,7 @@ const ServerRackSOC = {
         rackHead.appendChild(el('span', 'font-mono text-[9px] text-[#39ff14]', '● LINK SYNC'));
         rackWrap.appendChild(rackHead);
 
-        const rackChassis = el('div', 'space-y-1.5 bg-[#02040a] p-1.5 rounded border border-slate-800 relative');
+        const rackChassis = el('div', 'space-y-1.5 bg-[#02040a] p-1.5 rounded border border-slate-800 relative flex-1');
         rackChassis.id = 'rackElevationList';
         RACK_BLADES.forEach((bl) => {
             const row = el('button', 'w-full rounded border px-1.5 py-1.5 text-left transition hover:brightness-125 relative overflow-hidden');
@@ -8420,24 +8429,14 @@ const ServerRackSOC = {
             rackChassis.appendChild(row);
         });
         rackWrap.appendChild(rackChassis);
-
-        // Bottom quick CritterOS Audit Archive status badge inside rack panel
-        const archiveBar = el('div', 'bg-[#060f1f] border border-[#00f3ff]/35 rounded p-1.5 flex items-center justify-between gap-1');
-        const archTxt = el('span', 'font-mono text-[9px] text-cyan-200 truncate', 'CritterOS Sync: Ready (.txt)');
-        archTxt.id = 'rackCritterOsSync';
-        const openOsMini = btn('🖥️ CRITTEROS', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[6px] py-0.5 px-1.5 shrink-0');
-        openOsMini.addEventListener('click', () => { if (window.openCyberPC) window.openCyberPC(); });
-        archiveBar.appendChild(archTxt); archiveBar.appendChild(openOsMini);
-        rackWrap.appendChild(archiveBar);
-
         split.appendChild(rackWrap);
 
-        // ---- RIGHT: 4-TAB INTERACTIVE SOC COMMAND & GRAPHING DECK ----
+        // ---- RIGHT: 4-TAB INTERACTIVE SOC COMMAND & PRO LAB OSCILLOSCOPE DECK ----
         const rightCol = el('div', 'md:col-span-7 flex flex-col gap-2 min-w-0');
 
         const tabBar = el('div', 'grid grid-cols-2 sm:grid-cols-4 gap-1');
         [
-            ['telemetry', '📊 GRAPH & NODE'],
+            ['telemetry', '📊 DSO SCOPE'],
             ['topology',  '🌐 TOPOLOGY'],
             ['thermal',   '🌡️ THERMAL/PDU'],
             ['soclog',    '🛡️ SIEM & AUDIT']
@@ -8450,16 +8449,65 @@ const ServerRackSOC = {
         });
         rightCol.appendChild(tabBar);
 
-        // TAB 1: NODE INSPECTOR + MULTI-CHANNEL SOC OSCILLOSCOPE + PPS HISTOGRAM
-        const paneTel = el('div', 'space-y-2');
+        // TAB 1: NODE INSPECTOR + PRO LAB 4-CHANNEL DIGITAL STORAGE OSCILLOSCOPE + FFT SPECTRUM!
+        const paneTel = el('div', 'space-y-1.5');
         paneTel.id = 'rackPaneTelemetry';
-        const info = el('div', 'bg-[#060f1f] border border-[#00f3ff]/50 rounded-lg p-2.5 space-y-2');
+        const info = el('div', 'bg-[#060f1f] border border-[#00f3ff]/50 rounded-lg p-2 space-y-1.5');
         info.id = 'rackBladeInfo';
         paneTel.appendChild(info);
 
+        // Interactive Pro Lab Oscilloscope Controls Toolbar (Channels, Hold, Timebase, Persistence!)
+        const scopeBar = el('div', 'flex flex-wrap items-center justify-between gap-1 bg-[#040a16] border border-slate-700/90 rounded-md px-1.5 py-1');
+        const chWrap = el('div', 'flex flex-wrap items-center gap-1');
+        [
+            ['cpu', 'CH1 CPU', '#00f3ff'],
+            ['mem', 'CH2 MEM', '#a855f7'],
+            ['net', 'CH3 NET', '#facc15'],
+            ['pwr', 'CH4 PWR', '#39ff14']
+        ].forEach(([ck, clbl, ccol]) => {
+            const cb = el('button', 'font-mono text-[8px] font-bold px-1.5 py-0.5 rounded border transition', clbl);
+            cb.type = 'button';
+            cb.setAttribute('data-ch', ck);
+            cb.addEventListener('click', () => {
+                this.scopeCh[ck] = !this.scopeCh[ck];
+                host.sfx('click');
+                this.syncScopeToolbar();
+                this.drawChart();
+            });
+            chWrap.appendChild(cb);
+        });
+        const modWrap = el('div', 'flex items-center gap-1');
+        const holdB = el('button', 'font-mono text-[8px] font-bold px-1.5 py-0.5 rounded border border-amber-400/60 text-amber-300 bg-[#1a1304]', 'RUN');
+        holdB.type = 'button'; holdB.id = 'rackScopeHold';
+        holdB.addEventListener('click', () => {
+            this.scopeHold = !this.scopeHold;
+            host.sfx('click');
+            this.syncScopeToolbar();
+            this.drawChart();
+        });
+        const tbB = el('button', 'font-mono text-[8px] font-bold px-1.5 py-0.5 rounded border border-cyan-500/60 text-cyan-200 bg-[#07182b]', '50ms/d');
+        tbB.type = 'button'; tbB.id = 'rackScopeScale';
+        tbB.addEventListener('click', () => {
+            this.scopeScale = this.scopeScale === 1 ? 2 : (this.scopeScale === 2 ? 4 : 1);
+            host.sfx('click');
+            this.syncScopeToolbar();
+            this.drawChart();
+        });
+        const persB = el('button', 'font-mono text-[8px] font-bold px-1.5 py-0.5 rounded border border-emerald-400/60 text-emerald-300 bg-[#061f12]', 'PERSIST');
+        persB.type = 'button'; persB.id = 'rackScopePersist';
+        persB.addEventListener('click', () => {
+            this.scopePersist = !this.scopePersist;
+            host.sfx('click');
+            this.syncScopeToolbar();
+            this.drawChart();
+        });
+        modWrap.appendChild(holdB); modWrap.appendChild(tbB); modWrap.appendChild(persB);
+        scopeBar.appendChild(chWrap); scopeBar.appendChild(modWrap);
+        paneTel.appendChild(scopeBar);
+
         const cv = document.createElement('canvas');
-        cv.width = 520; cv.height = 198;
-        cv.className = 'w-full rounded-lg border-2 border-[#00f3ff]/50 bg-[#020610] block shadow-[0_0_16px_rgba(0,243,255,0.18)]';
+        cv.width = 560; cv.height = 250;
+        cv.className = 'w-full rounded-lg border-2 border-[#00f3ff]/55 bg-[#02060f] block shadow-[0_0_20px_rgba(0,243,255,0.20)]';
         this.cv = cv; this.ctx = cv.getContext('2d');
         paneTel.appendChild(cv);
         rightCol.appendChild(paneTel);
@@ -8468,17 +8516,17 @@ const ServerRackSOC = {
         const paneTopo = el('div', 'space-y-2 hidden');
         paneTopo.id = 'rackPaneTopology';
         const topoCv = document.createElement('canvas');
-        topoCv.width = 520; topoCv.height = 246;
+        topoCv.width = 560; topoCv.height = 266;
         topoCv.className = 'w-full rounded-lg border-2 border-[#a855f7]/55 bg-[#030612] block cursor-pointer';
         this.topoCv = topoCv; this.topoCtx = topoCv.getContext('2d');
         topoCv.addEventListener('click', (e) => this.handleTopoClick(e));
         paneTopo.appendChild(topoCv);
         const topoHint = el('div', 'font-mono text-[10px] text-cyan-200 bg-[#060f1f] border border-slate-700 rounded p-2 flex items-center justify-between gap-2');
         topoHint.appendChild(el('span', '', 'Live L2/L3 optical mesh — click any rack node in the graph to inspect.'));
-        const burstBtn = btn('⚡ SIMULATE TRAFFIC BURST', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black text-[7px] shrink-0');
+        const burstBtn = btn('⚡ INJECT BURST', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black text-[7px] shrink-0');
         burstBtn.addEventListener('click', () => {
             host.sfx('blip');
-            for (let k = 0; k < 10; k++) this.spawnTopoPacket(true);
+            for (let k = 0; k < 12; k++) this.spawnTopoPacket(true);
             this.pushLog('NET', '#ff00a0', 'Stress-test packet burst injected across CORE-SW-10G (10G full-duplex)');
             this.drawTopology();
         });
@@ -8490,7 +8538,7 @@ const ServerRackSOC = {
         const paneThm = el('div', 'space-y-2 hidden');
         paneThm.id = 'rackPaneThermal';
         const hmCv = document.createElement('canvas');
-        hmCv.width = 520; hmCv.height = 176;
+        hmCv.width = 560; hmCv.height = 196;
         hmCv.className = 'w-full rounded-lg border-2 border-[#fb923c]/55 bg-[#050814] block';
         this.hmCv = hmCv; this.hmCtx = hmCv.getContext('2d');
         paneThm.appendChild(hmCv);
@@ -8518,10 +8566,10 @@ const ServerRackSOC = {
         paneThm.appendChild(pduBox);
         rightCol.appendChild(paneThm);
 
-        // TAB 4: LIVE SIEM FIREWALL LOG + CRITTEROS AUDIT EXPORT
+        // TAB 4: LIVE SIEM FIREWALL LOG + TELEMETRY AUDIT EXPORT
         const paneLog = el('div', 'space-y-2 hidden');
         paneLog.id = 'rackPaneSoclog';
-        const logBox = el('div', 'bg-[#020610] border border-[#39ff14]/50 rounded-lg p-2 font-mono text-[10px] leading-relaxed h-[222px] overflow-y-auto space-y-1');
+        const logBox = el('div', 'bg-[#020610] border border-[#39ff14]/50 rounded-lg p-2 font-mono text-[10px] leading-relaxed h-[242px] overflow-y-auto space-y-1');
         logBox.id = 'rackSiemLog';
         paneLog.appendChild(logBox);
 
@@ -8538,14 +8586,14 @@ const ServerRackSOC = {
             this.pushLog('IDS', '#ff00a0', 'PAW-NGFW-01: Threat intel signatures refreshed (48,920 rules active)');
             this.renderLogs();
         });
-        const dumpBtn = btn('📄 EXPORT .TXT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7px]');
+        const dumpBtn = btn('📄 SAVE AUDIT .TXT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7px]');
         dumpBtn.addEventListener('click', () => this.runAuditAndExport('MANUAL TELEMETRY SNAPSHOT'));
         logBtns.appendChild(pingBtn); logBtns.appendChild(flushBtn); logBtns.appendChild(dumpBtn);
         paneLog.appendChild(logBtns);
         rightCol.appendChild(paneLog);
 
-        // Persistent Bottom Action Deck (Cool cycle, Deep Audit -> CritterOS .txt, 6U Firewall Lab)
-        const ctrls = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-1');
+        // Persistent Bottom Action Deck: Cooling Cycle | Deep Audit -> .txt | Live DDoS & Load Stress Drill!
+        const ctrls = el('div', 'grid grid-cols-3 gap-1.5 pt-1');
         const fanBtn = btn('🌀 COOL: NORMAL', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[7px] sm:text-[8px]');
         fanBtn.id = 'rackFanBtn';
         fanBtn.addEventListener('click', () => {
@@ -8555,30 +8603,77 @@ const ServerRackSOC = {
             this.pushLog('COOL', '#00f3ff', 'Rack cooling cycled to ' + this.coolMode);
             this.syncUI();
         });
-        const auditBtn = btn('🔍 AUDIT → .TXT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7px] sm:text-[8px]');
+        const auditBtn = btn('🔍 RUN AUDIT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7px] sm:text-[8px]');
         auditBtn.addEventListener('click', () => this.runAuditAndExport('ZERO-TRUST DEEP AUDIT'));
-        const patchBtn = btn('🔌 6U PATCH LAB ▸', 'border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[7px] sm:text-[8px]');
-        patchBtn.addEventListener('click', () => {
-            if (window.openNetworkRackGame) window.openNetworkRackGame();
-        });
-        ctrls.appendChild(fanBtn); ctrls.appendChild(auditBtn); ctrls.appendChild(patchBtn);
+        const drillBtn = btn('⚡ DDoS DRILL', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black text-[7px] sm:text-[8px]');
+        drillBtn.id = 'rackDrillBtn';
+        drillBtn.addEventListener('click', () => this.triggerStressDrill());
+        ctrls.appendChild(fanBtn); ctrls.appendChild(auditBtn); ctrls.appendChild(drillBtn);
         rightCol.appendChild(ctrls);
 
         split.appendChild(rightCol);
         b.appendChild(split);
 
         const status = el('p', 'font-pixel text-[7px] sm:text-[8px] text-[#39ff14] min-h-[14px]',
-                          'CRITTER-NET Rack 01 online — run an audit to export a live .txt report straight to CritterOS Desktop.');
+                          'CRITTER-NET Rack 01 online — inspect 4-channel DSO oscilloscope, FFT spectrum, or launch a live DDoS mitigation drill.');
         status.id = 'rackSocStatus';
         b.appendChild(status);
 
         if (!this.logs.length) {
             SOC_LOG_POOL.slice(0, 5).forEach(([t, c, m]) => this.pushLog(t, c, m));
         }
-        for (let k = 0; k < 7; k++) this.spawnTopoPacket(false);
+        for (let k = 0; k < 8; k++) this.spawnTopoPacket(false);
+        this.syncScopeToolbar();
         this.switchTab('telemetry');
         this.select(this.sel.id);
         return win;
+    },
+
+    triggerStressDrill() {
+        if (this.drillTicks > 0) {
+            this.drillTicks = 0;
+            this.pushLog('IDS', '#39ff14', 'DDoS Mitigation Drill aborted — traffic normalized to baseline.');
+            const st = document.getElementById('rackSocStatus');
+            if (st) st.textContent = '🛡️ DDoS Mitigation Drill ended · Rack returned to DEFCON 5 nominal.';
+            host.sfx('click');
+            this.syncUI();
+            return;
+        }
+        this.drillTicks = 36; // ~7 seconds of intense live oscilloscope + FFT + topology surge!
+        this.scopeHold = false;
+        host.sfx('powerup');
+        for (let k = 0; k < 14; k++) this.spawnTopoPacket(true);
+        this.pushLog('ALERT', '#ff2e63', 'SYN-FLOOD DRILL INITIATED: 480k pkt/s botnet wave hitting PAW-NGFW-01!');
+        this.pushLog('IDS', '#facc15', 'AUTOSCRUB ENGAGED: Rate-limiting edge ASNs & spinning up AI-A telemetry filter...');
+        const st = document.getElementById('rackSocStatus');
+        if (st) st.textContent = '⚡ LIVE DDoS & LOAD DRILL ACTIVE — Watch DSO waveforms & FFT spectrum surge as PAW-NGFW mitigates!';
+        this.syncScopeToolbar();
+        this.syncUI();
+    },
+
+    syncScopeToolbar() {
+        const chCols = { cpu: this.sel.col, mem: '#a855f7', net: '#facc15', pwr: '#39ff14' };
+        document.querySelectorAll('[data-ch]').forEach((btnEl) => {
+            const k = btnEl.getAttribute('data-ch');
+            const on = !!this.scopeCh[k];
+            const c = chCols[k] || '#00f3ff';
+            btnEl.style.cssText = on
+                ? ('border-color:' + c + ';color:' + c + ';background:' + c + '1f;box-shadow:0 0 8px ' + c + '44;')
+                : 'border-color:#334155;color:#475569;background:#050912;';
+        });
+        const hb = document.getElementById('rackScopeHold');
+        if (hb) {
+            hb.textContent = this.scopeHold ? '⏸ HOLD' : '● RUN';
+            hb.style.cssText = this.scopeHold
+                ? 'border-color:#ff2e63;color:#ff8aa8;background:#2b0914;'
+                : 'border-color:#39ff14;color:#86efac;background:#072212;';
+        }
+        const tb = document.getElementById('rackScopeScale');
+        if (tb) tb.textContent = (this.scopeScale === 1 ? '50ms/d' : this.scopeScale === 2 ? '20ms/d' : '10ms/d');
+        const pb = document.getElementById('rackScopePersist');
+        if (pb) {
+            pb.style.opacity = this.scopePersist ? '1' : '0.42';
+        }
     },
 
     runAuditAndExport(kind) {
@@ -8591,10 +8686,8 @@ const ServerRackSOC = {
             st.textContent = '✅ Audit saved to CritterOS Desktop: ' + (res.name || 'Rack-SOC-Audit.txt') +
                 (res.queued ? ' (queued for PC boot)' : '') + (paid ? ' · +' + paid + ' BITZ!' : '');
         }
-        const syncEl = document.getElementById('rackCritterOsSync');
-        if (syncEl && res.ok) syncEl.textContent = '📄 Saved: ' + res.name;
         host.sfx('powerup');
-        if (host.toast && res.ok) host.toast('📄 Sent ' + res.name + ' to CritterOS Desktop!');
+        if (host.toast && res.ok) host.toast('📄 Audit report ' + res.name + ' saved to CritterOS Desktop!');
         this.renderLogs();
     },
 
@@ -8629,13 +8722,14 @@ const ServerRackSOC = {
             el.style.borderColor = on ? this.sel.col : '#1e293b';
             el.style.boxShadow = on ? ('0 0 12px ' + this.sel.col + '66') : '';
         });
+        this.syncScopeToolbar();
         this.syncUI();
     },
 
     rebootBlade(id) {
         const bl = RACK_BLADES.find(x => x.id === id);
         if (!bl || this.rebooting[id]) return;
-        this.rebooting[id] = 4;
+        this.rebooting[id] = 6;
         this.offline[id] = false;
         host.sfx('blip');
         this.pushLog('PDU', '#facc15', 'Power-cycling ' + bl.name + ' (' + bl.u + ') via smart PDU...');
@@ -8647,6 +8741,10 @@ const ServerRackSOC = {
     syncUI() {
         const fanBtn = document.getElementById('rackFanBtn');
         if (fanBtn) fanBtn.textContent = '🌀 COOL: ' + this.coolMode;
+        const drillBtn = document.getElementById('rackDrillBtn');
+        if (drillBtn) {
+            drillBtn.textContent = this.drillTicks > 0 ? '🛑 STOP DRILL' : '⚡ DDoS DRILL';
+        }
         document.querySelectorAll('[data-cool]').forEach((el) => {
             const on = el.getAttribute('data-cool') === this.coolMode;
             el.style.background = on ? '#00f3ff' : '';
@@ -8654,11 +8752,12 @@ const ServerRackSOC = {
         });
 
         let totalW = 0, totalNet = 0, sumTemp = 0, sumLat = 0, activeN = 0;
+        const drillOn = this.drillTicks > 0;
         RACK_BLADES.forEach((bl) => {
             if (!this.offline[bl.id]) {
-                totalW += bl.watts + (this.coolMode === 'TURBO' ? 28 : this.coolMode === 'LIQUID' ? 42 : 0);
-                totalNet += bl.net;
-                sumLat += bl.lat;
+                totalW += bl.watts + (this.coolMode === 'TURBO' ? 28 : this.coolMode === 'LIQUID' ? 42 : 0) + (drillOn ? 65 : 0);
+                totalNet += bl.net * (drillOn ? 1.85 : 1.0);
+                sumLat += bl.lat * (drillOn ? 2.4 : 1.0);
                 activeN++;
             }
             const t = this.bladeTemp(bl);
@@ -8671,11 +8770,16 @@ const ServerRackSOC = {
         const kTmp = document.getElementById('rackKpiTemp');
         const kPps = document.getElementById('rackKpiPps');
         const kLat = document.getElementById('rackKpiLat');
+        const kDef = document.getElementById('rackKpiDefcon');
         if (kPwr) kPwr.textContent = (totalW / 1000).toFixed(2) + ' kW';
         if (kPue) kPue.textContent = (this.coolMode === 'LIQUID' ? '1.08' : this.coolMode === 'TURBO' ? '1.21' : '1.14') + ' · ' + this.coolMode.slice(0, 3);
         if (kTmp) kTmp.textContent = '+' + Math.max(2.1, (sumTemp / RACK_BLADES.length - 23)).toFixed(1) + '°C';
         if (kPps) kPps.textContent = Math.max(0, totalNet + (Math.random() - 0.5) * 0.8).toFixed(1) + ' Gbps';
         if (kLat) kLat.textContent = (activeN ? (sumLat / activeN + (Math.random() - 0.5) * 0.08) : 0).toFixed(2) + ' ms';
+        if (kDef) {
+            kDef.textContent = drillOn ? 'DEFCON 2' : 'DEFCON 5';
+            kDef.className = 'font-pixel text-[8px] sm:text-[9px] ' + (drillOn ? 'text-[#ff2e63]' : 'text-[#39ff14]');
+        }
 
         this.updateBlade();
         this.updatePduPanel();
@@ -8692,31 +8796,31 @@ const ServerRackSOC = {
         const tNow = this.bladeTemp(b);
         const isBoot = !!this.rebooting[b.id];
         const isOff = !!this.offline[b.id];
-        const stTxt = isBoot ? 'REBOOTING (' + this.rebooting[b.id] + 's)' : (isOff ? 'POWERED OFF' : b.status);
-        const cpuNow = isOff ? 0 : (isBoot ? 92 : b.cpu);
-        const memNow = isOff ? 0 : (isBoot ? 18 : b.mem);
-        const fanNow = isOff ? 0 : Math.round(b.fan * (this.coolMode === 'TURBO' ? 1.45 : this.coolMode === 'LIQUID' ? 0.85 : 1.0));
+        const drillOn = this.drillTicks > 0;
+        const stTxt = isBoot ? 'REBOOTING' : (isOff ? 'POWERED OFF' : (drillOn ? 'MITIGATING' : b.status));
+        const cpuNow = isOff ? 0 : (isBoot ? 92 : Math.min(99, b.cpu + (drillOn ? 26 : 0)));
+        const memNow = isOff ? 0 : (isBoot ? 18 : Math.min(96, b.mem + (drillOn ? 14 : 0)));
+        const fanNow = isOff ? 0 : Math.round(b.fan * (this.coolMode === 'TURBO' ? 1.45 : this.coolMode === 'LIQUID' ? 0.85 : 1.0) * (drillOn ? 1.25 : 1.0));
 
         info.textContent = '';
         const headRow = el('div', 'flex items-center justify-between gap-2');
         const h = el('div', 'font-pixel text-[9px] sm:text-[10px]', b.u + ' (' + b.h + ') // ' + b.name);
         h.style.color = b.col;
         const badge = el('span', 'font-pixel text-[6px] px-1.5 py-0.5 rounded border', stTxt);
-        badge.style.cssText = 'border-color:' + (isOff ? '#ef4444' : b.col) + ';color:' + (isOff ? '#fca5a5' : b.col) + ';';
+        badge.style.cssText = 'border-color:' + (isOff || drillOn ? '#ff2e63' : b.col) + ';color:' + (isOff || drillOn ? '#ff8aa8' : b.col) + ';';
         headRow.appendChild(h); headRow.appendChild(badge);
         info.appendChild(headRow);
 
-        info.appendChild(el('div', 'font-silk text-[8px] text-slate-300', b.role));
         const meta = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-1 font-mono text-[9px] text-cyan-200 bg-[#040915] rounded p-1.5 border border-slate-800');
         meta.appendChild(el('span', '', 'IP: ' + b.ip));
         meta.appendChild(el('span', '', 'VLAN: ' + b.vlan));
         meta.appendChild(el('span', '', 'FW: ' + b.fw));
-        meta.appendChild(el('span', '', 'PWR: ' + (isOff ? 0 : b.watts) + 'W'));
+        meta.appendChild(el('span', '', 'PWR: ' + (isOff ? 0 : b.watts + (drillOn ? 65 : 0)) + 'W'));
         meta.appendChild(el('span', '', 'FAN: ' + fanNow + ' RPM'));
-        meta.appendChild(el('span', '', 'LINK: ' + (isOff ? '0.0' : b.net.toFixed(1)) + ' Gbps · ' + b.lat + 'ms'));
+        meta.appendChild(el('span', '', 'LINK: ' + (isOff ? '0.0' : (b.net * (drillOn ? 1.85 : 1)).toFixed(1)) + 'G · ' + b.lat + 'ms'));
         info.appendChild(meta);
 
-        const bars = el('div', 'grid grid-cols-3 gap-2 pt-0.5');
+        const bars = el('div', 'grid grid-cols-3 gap-2');
         [
             ['CPU', cpuNow + '%', cpuNow, b.col],
             ['MEM', memNow + '%', memNow, '#a855f7'],
@@ -8773,123 +8877,189 @@ const ServerRackSOC = {
         });
     },
 
-    // ULTRA-DETAILED 3-CHANNEL SOC OSCILLOSCOPE + LIVE PPS HISTOGRAM GRAPH!
+    // ULTRA-DETAILED PRO LAB 4-CHANNEL DIGITAL STORAGE OSCILLOSCOPE (DSO) + 24-BAND FFT SPECTRUM ANALYZER!
     drawChart() {
         if (!this.ctx) return;
         const x = this.ctx, W = this.cv.width, H = this.cv.height;
-        const topH = 132, botY = 140, botH = H - botY - 8;
-        const padL = 34, padR = 12, plotW = W - padL - padR;
+        const padL = 36, padR = 46, topY = 22, scopeH = 136, botY = topY + scopeH;
+        const plotW = W - padL - padR;
+        const fftTop = botY + 26, fftH = H - fftTop - 8;
 
-        x.fillStyle = '#020610'; x.fillRect(0, 0, W, H);
+        // Deep CRT phosphor backdrop
+        x.fillStyle = '#02060f'; x.fillRect(0, 0, W, H);
+        const crtG = x.createRadialGradient(padL + plotW * 0.5, topY + scopeH * 0.5, 24, padL + plotW * 0.5, topY + scopeH * 0.5, plotW * 0.65);
+        crtG.addColorStop(0, this.drillTicks > 0 ? '#1c0818' : '#07172b');
+        crtG.addColorStop(1, '#02050c');
+        x.fillStyle = crtG; x.fillRect(padL, topY, plotW, scopeH);
 
-        // Upper oscilloscope backdrop + crisp grid + Y-axis labels
-        const bg = x.createLinearGradient(0, 18, 0, topH);
-        bg.addColorStop(0, '#071326'); bg.addColorStop(1, '#020610');
-        x.fillStyle = bg; x.fillRect(padL, 20, plotW, topH - 22);
-
-        x.strokeStyle = 'rgba(0,243,255,0.12)'; x.lineWidth = 1;
-        for (let pct = 0; pct <= 100; pct += 25) {
-            const gy = topH - 4 - (pct / 100) * (topH - 28);
-            x.beginPath(); x.moveTo(padL, gy); x.lineTo(W - padR, gy); x.stroke();
-            x.fillStyle = '#64748b'; x.font = 'bold 9px monospace';
-            x.fillText(String(pct).padStart(3, ' '), 4, gy + 3);
+        // Precision Oscilloscope Graticule (8x4 major divisions + center crosshair minor sub-ticks!)
+        x.strokeStyle = 'rgba(0,243,255,0.13)'; x.lineWidth = 1;
+        for (let r = 0; r <= 4; r++) {
+            const gy = topY + (r / 4) * scopeH;
+            x.beginPath(); x.moveTo(padL, gy); x.lineTo(padL + plotW, gy); x.stroke();
+            x.fillStyle = '#64748b'; x.font = 'bold 8px monospace';
+            x.fillText(String(100 - r * 25).padStart(3, ' ') + '%', 2, gy + 3);
         }
-        for (let gx = padL; gx <= W - padR; gx += plotW / 8) {
-            x.beginPath(); x.moveTo(gx, 20); x.lineTo(gx, topH - 4); x.stroke();
+        for (let c = 0; c <= 8; c++) {
+            const gx = padL + (c / 8) * plotW;
+            x.beginPath(); x.moveTo(gx, topY); x.lineTo(gx, botY); x.stroke();
+        }
+        // Center crosshair ticks (authentic Tektronix / Rigol DSO look!)
+        const midX = padL + plotW * 0.5, midY = topY + scopeH * 0.5;
+        x.strokeStyle = 'rgba(0,243,255,0.34)'; x.lineWidth = 1;
+        for (let t = 0; t <= 40; t++) {
+            const tx = padL + (t / 40) * plotW;
+            x.beginPath(); x.moveTo(tx, midY - 2.5); x.lineTo(tx, midY + 2.5); x.stroke();
+        }
+        for (let t = 0; t <= 20; t++) {
+            const ty = topY + (t / 20) * scopeH;
+            x.beginPath(); x.moveTo(midX - 2.5, ty); x.lineTo(midX + 2.5, ty); x.stroke();
         }
 
-        const n = this.histCpu.length;
-        const xAt = (i) => padL + (i / (n - 1)) * plotW;
-        const yPct = (v) => topH - 4 - (Math.max(0, Math.min(100, v)) / 100) * (topH - 28);
+        // Slice sample window according to timebase zoom (1x=32pts, 2x=18pts, 4x=10pts)
+        const takeN = this.scopeScale === 1 ? this.histCpu.length : (this.scopeScale === 2 ? 18 : 10);
+        const sliceOf = (arr) => arr.slice(-takeN);
+        const cpuS = sliceOf(this.histCpu);
+        const prevS = sliceOf(this.histPrevCpu);
+        const memS = sliceOf(this.histMem);
+        const netS = sliceOf(this.histNet).map(v => Math.min(100, v * 10));
+        const pwrS = sliceOf(this.histPwr);
+        const n = cpuS.length;
+        const xAt = (i) => padL + (i / Math.max(1, n - 1)) * plotW;
+        const yPct = (v) => botY - 4 - (Math.max(0, Math.min(100, v)) / 100) * (scopeH - 8);
 
-        // Peak-hold horizontal reference line
-        const peakCpu = Math.max.apply(null, this.histCpu);
-        const curCpu = Math.round(this.histCpu[n - 1]);
-        const curNet = this.histNet[n - 1].toFixed(1);
-        const pyPeak = yPct(peakCpu);
+        // Smooth spline helper for pro laboratory curve rendering
+        const strokeSpline = (arr, col, lw, glow, dashed, fillAlpha) => {
+            if (!arr.length) return;
+            x.save();
+            if (dashed) x.setLineDash([5, 3]);
+            if (glow) { x.shadowColor = col; x.shadowBlur = glow; }
+            x.strokeStyle = col; x.lineWidth = lw; x.lineJoin = 'round'; x.lineCap = 'round';
+            x.beginPath();
+            x.moveTo(xAt(0), yPct(arr[0]));
+            for (let i = 1; i < arr.length - 1; i++) {
+                const xc = (xAt(i) + xAt(i + 1)) * 0.5;
+                const yc = (yPct(arr[i]) + yPct(arr[i + 1])) * 0.5;
+                x.quadraticCurveTo(xAt(i), yPct(arr[i]), xc, yc);
+            }
+            x.lineTo(xAt(arr.length - 1), yPct(arr[arr.length - 1]));
+            x.stroke();
+            if (fillAlpha) {
+                x.shadowBlur = 0;
+                x.lineTo(padL + plotW, botY); x.lineTo(padL, botY); x.closePath();
+                const ag = x.createLinearGradient(0, topY, 0, botY);
+                ag.addColorStop(0, col + fillAlpha); ag.addColorStop(1, 'rgba(0,0,0,0)');
+                x.fillStyle = ag; x.fill();
+            }
+            x.restore();
+        };
+
+        // Trigger threshold horizontal cursor & glowing TRIG badge on right rail
+        const trigY = yPct(this.scopeTrig);
+        const triggered = cpuS[n - 1] >= this.scopeTrig;
         x.save();
-        x.setLineDash([4, 4]);
-        x.strokeStyle = 'rgba(255,77,109,0.65)'; x.lineWidth = 1.2;
-        x.beginPath(); x.moveTo(padL, pyPeak); x.lineTo(W - padR, pyPeak); x.stroke();
+        x.setLineDash([3, 4]);
+        x.strokeStyle = triggered ? 'rgba(255,46,99,0.78)' : 'rgba(250,204,21,0.45)';
+        x.lineWidth = 1.2;
+        x.beginPath(); x.moveTo(padL, trigY); x.lineTo(padL + plotW, trigY); x.stroke();
         x.restore();
-        x.fillStyle = '#ff6b8b'; x.font = 'bold 8px monospace';
-        x.fillText('PEAK ' + Math.round(peakCpu) + '%', W - 76, Math.max(29, pyPeak - 3));
+        x.fillStyle = triggered ? '#ff2e63' : '#facc15';
+        x.beginPath(); x.moveTo(padL + plotW + 2, trigY); x.lineTo(padL + plotW + 9, trigY - 4); x.lineTo(padL + plotW + 9, trigY + 4); x.closePath(); x.fill();
+        x.font = 'bold 8px monospace';
+        x.fillText('T:' + this.scopeTrig + '%', padL + plotW + 10, trigY + 3);
 
-        // Channel 2: Memory % (smooth violet line)
-        x.strokeStyle = '#a855f7'; x.lineWidth = 1.8;
-        x.beginPath();
-        this.histMem.forEach((v, i) => i === 0 ? x.moveTo(xAt(i), yPct(v)) : x.lineTo(xAt(i), yPct(v)));
-        x.stroke();
+        // Draw enabled oscilloscope channels + phosphor persistence ghost trace!
+        if (this.scopeCh.pwr) strokeSpline(pwrS, '#39ff14', 1.6, 0, false, null);
+        if (this.scopeCh.mem) strokeSpline(memS, '#a855f7', 1.8, 0, false, null);
+        if (this.scopeCh.net) strokeSpline(netS, '#facc15', 2.0, 5, true, null);
+        if (this.scopeCh.cpu) {
+            if (this.scopePersist) strokeSpline(prevS, this.sel.col + '55', 1.8, 0, false, null);
+            strokeSpline(cpuS, this.sel.col, 2.7, 11, false, '44');
+            // Glowing live CRT beam cursor head
+            const bx = xAt(n - 1), by = yPct(cpuS[n - 1]);
+            x.fillStyle = '#ffffff'; x.beginPath(); x.arc(bx, by, 3.6, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = this.sel.col; x.lineWidth = 2; x.beginPath(); x.arc(bx, by, 7.2, 0, Math.PI * 2); x.stroke();
+        }
 
-        // Channel 3: Network Throughput Gbps (gold glowing dashed waveform)
-        x.save();
-        x.setLineDash([5, 3]);
-        x.strokeStyle = '#facc15'; x.lineWidth = 2.0;
-        x.beginPath();
-        this.histNet.forEach((v, i) => {
-            const py = yPct((Math.min(10, v) / 10) * 100);
-            i === 0 ? x.moveTo(xAt(i), py) : x.lineTo(xAt(i), py);
+        // Right-side channel current-value pills
+        const rightVals = [
+            ['CH1', Math.round(cpuS[n - 1]) + '%', this.sel.col, this.scopeCh.cpu],
+            ['CH2', Math.round(memS[n - 1]) + '%', '#a855f7', this.scopeCh.mem],
+            ['CH3', this.histNet[this.histNet.length - 1].toFixed(1) + 'G', '#facc15', this.scopeCh.net],
+            ['CH4', Math.round(pwrS[n - 1]) + '%', '#39ff14', this.scopeCh.pwr]
+        ];
+        rightVals.forEach(([tag, val, col, on], idx) => {
+            const ry = topY + 14 + idx * 28;
+            x.fillStyle = on ? col : '#334155';
+            x.font = 'bold 8px monospace';
+            x.fillText(tag, padL + plotW + 6, ry);
+            x.fillStyle = on ? '#f8fafc' : '#334155';
+            x.fillText(val, padL + plotW + 6, ry + 10);
         });
-        x.stroke();
-        x.restore();
 
-        // Channel 1: CPU Load % (bright glowing spline + translucent neon area gradient + live pulse marker!)
-        x.save();
-        x.shadowColor = this.sel.col; x.shadowBlur = 10;
-        x.strokeStyle = this.sel.col; x.lineWidth = 2.8;
-        x.beginPath();
-        this.histCpu.forEach((v, i) => i === 0 ? x.moveTo(xAt(i), yPct(v)) : x.lineTo(xAt(i), yPct(v)));
-        x.stroke();
-        x.restore();
+        // Scope border & top status header
+        x.strokeStyle = this.drillTicks > 0 ? '#ff2e63' : 'rgba(0,243,255,0.45)';
+        x.lineWidth = 1.4; x.strokeRect(padL, topY, plotW, scopeH);
 
-        x.beginPath();
-        this.histCpu.forEach((v, i) => i === 0 ? x.moveTo(xAt(i), yPct(v)) : x.lineTo(xAt(i), yPct(v)));
-        x.lineTo(W - padR, topH - 4); x.lineTo(padL, topH - 4); x.closePath();
-        const areaG = x.createLinearGradient(0, 22, 0, topH);
-        areaG.addColorStop(0, this.sel.col + '52'); areaG.addColorStop(1, 'rgba(0,0,0,0)');
-        x.fillStyle = areaG; x.fill();
-
-        // Glowing live terminal dot on the latest CPU sample
-        const lx = xAt(n - 1), ly = yPct(this.histCpu[n - 1]);
-        x.fillStyle = '#ffffff'; x.beginPath(); x.arc(lx, ly, 3.8, 0, Math.PI * 2); x.fill();
-        x.strokeStyle = this.sel.col; x.lineWidth = 2; x.beginPath(); x.arc(lx, ly, 7, 0, Math.PI * 2); x.stroke();
-
-        // Header telemetry legend bar
         x.fillStyle = '#e2f6ff'; x.font = 'bold 10px monospace';
-        x.fillText('SOC TELEMETRY · ' + this.sel.name, 8, 13);
-        x.fillStyle = this.sel.col; x.fillText('■ CPU ' + curCpu + '%', W - 266, 13);
-        x.fillStyle = '#a855f7'; x.fillText('■ MEM ' + Math.round(this.histMem[n - 1]) + '%', W - 184, 13);
-        x.fillStyle = '#facc15'; x.fillText('-- NET ' + curNet + 'G', W - 98, 13);
+        x.fillText('DSO-4200 // ' + this.sel.name, 6, 14);
+        x.fillStyle = this.scopeHold ? '#ff2e63' : (this.drillTicks > 0 ? '#ff2e63' : '#39ff14');
+        x.fillText(this.scopeHold ? '■ TRIG HOLD' : (this.drillTicks > 0 ? '▲ DDoS SURGE!' : '● TRIG AUTO'), 210, 14);
+        const divTxt = this.scopeScale === 1 ? '50ms/div' : (this.scopeScale === 2 ? '20ms/div' : '10ms/div');
+        x.fillStyle = '#7df9ff'; x.fillText('TB: ' + divTxt + ' · 20GSa/s', W - 156, 14);
 
-        // Lower Strip: Live Packet-Per-Second (PPS) & Anomaly Spike Bar Histogram!
-        x.strokeStyle = 'rgba(0,243,255,0.22)'; x.lineWidth = 1;
-        x.strokeRect(padL, botY, plotW, botH);
+        // Live Digital Measurement Readout Strip between Scope & FFT!
+        const minV = Math.round(Math.min.apply(null, cpuS));
+        const maxV = Math.round(Math.max.apply(null, cpuS));
+        const avgV = Math.round(cpuS.reduce((a, b) => a + b, 0) / n);
+        const rmsV = Math.round(Math.sqrt(cpuS.reduce((a, b) => a + b * b, 0) / n));
+        const jitMs = (0.12 + Math.abs(cpuS[n - 1] - cpuS[Math.max(0, n - 2)]) * 0.018).toFixed(2);
+        x.fillStyle = '#061122'; x.fillRect(padL, botY + 3, plotW, 18);
+        x.strokeStyle = 'rgba(0,243,255,0.25)'; x.lineWidth = 1; x.strokeRect(padL, botY + 3, plotW, 18);
+        x.font = 'bold 9px monospace';
+        x.fillStyle = '#94a3b8';
+        x.fillText(`MIN:${minV}%  AVG:${avgV}%  MAX:${maxV}%  RMS:${rmsV}%  JITTER:${jitMs}ms  Vpp:${maxV - minV}%`, padL + 8, botY + 15);
+
+        // ---- LOWER STRIP: 24-BAND LIVE FFT PACKET SPECTRUM ANALYZER WITH PEAK-HOLD CAPS! ----
+        x.fillStyle = '#030814'; x.fillRect(padL, fftTop, plotW, fftH);
+        x.strokeStyle = 'rgba(0,243,255,0.28)'; x.lineWidth = 1; x.strokeRect(padL, fftTop, plotW, fftH);
         x.fillStyle = '#64748b'; x.font = 'bold 8px monospace';
-        x.fillText('PPS', 6, botY + 14);
-        x.fillText('k/s', 6, botY + 26);
+        x.fillText('FFT', 6, fftTop + 16);
+        x.fillText('dBm', 6, fftTop + 28);
 
-        const barW = (plotW - 8) / this.histPps.length;
-        this.histPps.forEach((v, i) => {
-            const bh = Math.max(3, (v / 100) * (botH - 6));
-            const bx = padL + 4 + i * barW;
-            const by = botY + botH - 3 - bh;
-            x.fillStyle = v > 80 ? '#ff00a0' : (v > 62 ? '#facc15' : '#00f3ff');
-            x.fillRect(bx + 1, by, Math.max(3, barW - 3), bh);
-        });
+        const nb = this.fftBins.length;
+        const bw = (plotW - 10) / nb;
+        for (let i = 0; i < nb; i++) {
+            const v = Math.max(4, Math.min(100, this.fftBins[i]));
+            const pk = Math.max(v, Math.min(100, this.fftPeaks[i]));
+            const bh = (v / 100) * (fftH - 12);
+            const py = fftTop + fftH - 3 - bh;
+            const bx = padL + 5 + i * bw;
+            const bgBar = x.createLinearGradient(0, fftTop + 4, 0, fftTop + fftH);
+            bgBar.addColorStop(0, '#ff00a0');
+            bgBar.addColorStop(0.45, '#facc15');
+            bgBar.addColorStop(1, '#00f3ff');
+            x.fillStyle = bgBar;
+            x.fillRect(bx + 1, py, Math.max(3, bw - 3), bh);
+            // Floating white/amber falling peak-hold cap!
+            const capY = fftTop + fftH - 3 - (pk / 100) * (fftH - 12);
+            x.fillStyle = pk > 78 ? '#ff4d6d' : '#fef08a';
+            x.fillRect(bx + 1, capY - 2, Math.max(3, bw - 3), 2.5);
+        }
         x.fillStyle = '#94a3b8'; x.font = 'bold 8px monospace';
-        x.fillText('LIVE PACKET RATE: ' + Math.round(this.histPps[this.histPps.length - 1] * 1.45) + 'k pkt/s  |  0 DROPS', padL + 8, botY + 11);
+        const ppsRate = Math.round((this.drillTicks > 0 ? 460 : 88) + this.fftBins[4] * 1.4);
+        x.fillText('SPECTRUM 0Hz..10GHz · ' + ppsRate + 'k pkt/s' + (this.drillTicks > 0 ? ' [SYN FLOOD SCRUBBING]' : ' · NOISE FLOOR -92dBm'), padL + 6, fftTop + 10);
     },
 
-    // LIVE ANIMATED NETWORK TOPOLOGY & PACKET FLOW CANVAS!
     topoNodes() {
         return [
-            { id: 'wan',  x: 56,  y: 122, lbl: 'WAN',    sub: '10G ISP',  col: '#facc15', blade: null },
-            { id: 'fw1',  x: 162, y: 122, lbl: 'NGFW',   sub: '10.0.0.2', col: '#ff00a0', blade: 'fw1' },
-            { id: 'sw1',  x: 282, y: 122, lbl: 'CORE-SW',sub: '10.0.0.1', col: '#00f3ff', blade: 'sw1' },
-            { id: 'cmpA', x: 432, y: 46,  lbl: 'AI-A',   sub: 'GPU NODE', col: '#39ff14', blade: 'cmpA' },
-            { id: 'cmpB', x: 432, y: 100, lbl: 'AI-B',   sub: 'SIM NODE', col: '#38bdf8', blade: 'cmpB' },
-            { id: 'raid', x: 432, y: 154, lbl: 'ZFS-01', sub: '96TB SAN', col: '#a855f7', blade: 'raid' },
-            { id: 'ups',  x: 432, y: 208, lbl: 'UPS-PRO',sub: '240V OOB', col: '#fb923c', blade: 'ups' }
+            { id: 'wan',  x: 60,  y: 132, lbl: 'WAN',    sub: '10G ISP',  col: '#facc15', blade: null },
+            { id: 'fw1',  x: 174, y: 132, lbl: 'NGFW',   sub: '10.0.0.2', col: '#ff00a0', blade: 'fw1' },
+            { id: 'sw1',  x: 304, y: 132, lbl: 'CORE-SW',sub: '10.0.0.1', col: '#00f3ff', blade: 'sw1' },
+            { id: 'cmpA', x: 468, y: 48,  lbl: 'AI-A',   sub: 'GPU NODE', col: '#39ff14', blade: 'cmpA' },
+            { id: 'cmpB', x: 468, y: 106, lbl: 'AI-B',   sub: 'SIM NODE', col: '#38bdf8', blade: 'cmpB' },
+            { id: 'raid', x: 468, y: 164, lbl: 'ZFS-01', sub: '96TB SAN', col: '#a855f7', blade: 'raid' },
+            { id: 'ups',  x: 468, y: 222, lbl: 'UPS-PRO',sub: '240V OOB', col: '#fb923c', blade: 'ups' }
         ];
     },
 
@@ -8899,17 +9069,17 @@ const ServerRackSOC = {
             ['wan', 'fw1', 'sw1', 'cmpB'],
             ['wan', 'fw1', 'sw1', 'raid'],
             ['cmpA', 'sw1', 'raid'],
-            ['wan', 'fw1'] // blocked IDS probe!
+            ['wan', 'fw1']
         ];
-        const p = paths[Math.floor(Math.random() * paths.length)];
+        const p = (this.drillTicks > 0 && Math.random() < 0.55) ? ['wan', 'fw1'] : paths[Math.floor(Math.random() * paths.length)];
         const blocked = p.length === 2;
         this.topoPackets.push({
             path: p, seg: 0, t: 0,
-            spd: burst ? (0.34 + Math.random() * 0.16) : (0.18 + Math.random() * 0.12),
+            spd: (burst || this.drillTicks > 0) ? (0.30 + Math.random() * 0.16) : (0.16 + Math.random() * 0.10),
             col: blocked ? '#ff2e63' : (burst ? '#facc15' : '#00f3ff'),
             blocked
         });
-        if (this.topoPackets.length > 26) this.topoPackets.shift();
+        if (this.topoPackets.length > 30) this.topoPackets.shift();
     },
 
     handleTopoClick(e) {
@@ -8917,7 +9087,7 @@ const ServerRackSOC = {
         const r = this.topoCv.getBoundingClientRect();
         const mx = (e.clientX - r.left) * (this.topoCv.width / Math.max(1, r.width));
         const my = (e.clientY - r.top) * (this.topoCv.height / Math.max(1, r.height));
-        const hit = this.topoNodes().find(nd => nd.blade && Math.hypot(mx - nd.x, my - nd.y) < 34);
+        const hit = this.topoNodes().find(nd => nd.blade && Math.hypot(mx - nd.x, my - nd.y) < 36);
         if (hit) this.select(hit.blade);
     },
 
@@ -8925,7 +9095,6 @@ const ServerRackSOC = {
         if (!this.topoCtx) return;
         const x = this.topoCtx, W = this.topoCv.width, H = this.topoCv.height;
         x.fillStyle = '#030612'; x.fillRect(0, 0, W, H);
-        // Subtle cyber blueprint grid
         x.strokeStyle = 'rgba(0,243,255,0.08)'; x.lineWidth = 1;
         for (let gy = 24; gy < H; gy += 24) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
         for (let gx = 32; gx < W; gx += 32) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
@@ -8934,20 +9103,14 @@ const ServerRackSOC = {
         const byId = Object.create(null);
         nodes.forEach(nd => { byId[nd.id] = nd; });
 
-        // Draw optical fiber links
-        const links = [
-            ['wan', 'fw1'], ['fw1', 'sw1'],
-            ['sw1', 'cmpA'], ['sw1', 'cmpB'], ['sw1', 'raid'], ['sw1', 'ups']
-        ];
-        links.forEach(([a, b]) => {
+        [['wan', 'fw1'], ['fw1', 'sw1'], ['sw1', 'cmpA'], ['sw1', 'cmpB'], ['sw1', 'raid'], ['sw1', 'ups']].forEach(([a, b]) => {
             const na = byId[a], nb = byId[b];
             const isOff = (na.blade && this.offline[na.blade]) || (nb.blade && this.offline[nb.blade]);
-            x.strokeStyle = isOff ? 'rgba(239,68,68,0.35)' : 'rgba(0,243,255,0.38)';
+            x.strokeStyle = isOff ? 'rgba(239,68,68,0.35)' : (this.drillTicks > 0 && a === 'wan' ? 'rgba(255,46,99,0.75)' : 'rgba(0,243,255,0.38)');
             x.lineWidth = 2.4;
             x.beginPath(); x.moveTo(na.x, na.y); x.lineTo(nb.x, nb.y); x.stroke();
         });
 
-        // Advance & draw glowing animated packets along links
         for (let i = this.topoPackets.length - 1; i >= 0; i--) {
             const pk = this.topoPackets[i];
             pk.t += pk.spd;
@@ -8966,11 +9129,10 @@ const ServerRackSOC = {
             x.save();
             x.shadowColor = pk.col; x.shadowBlur = 10;
             x.fillStyle = pk.col;
-            x.beginPath(); x.arc(px, py, pk.blocked ? 4.5 : 3.8, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.arc(px, py, pk.blocked ? 4.8 : 3.8, 0, Math.PI * 2); x.fill();
             x.restore();
         }
 
-        // Draw rack topology nodes
         nodes.forEach((nd) => {
             const isSel = nd.blade && this.sel && this.sel.id === nd.blade;
             const isOff = nd.blade && this.offline[nd.blade];
@@ -8979,7 +9141,7 @@ const ServerRackSOC = {
             x.fillStyle = isOff ? '#1f0b12' : '#081428';
             x.strokeStyle = isOff ? '#ef4444' : (isSel ? '#ffffff' : nd.col);
             x.lineWidth = isSel ? 3 : 2;
-            x.beginPath(); x.roundRect(nd.x - 42, nd.y - 20, 84, 40, 7); x.fill(); x.stroke();
+            x.beginPath(); x.roundRect(nd.x - 44, nd.y - 21, 88, 42, 7); x.fill(); x.stroke();
             x.restore();
             x.textAlign = 'center';
             x.fillStyle = isOff ? '#fca5a5' : nd.col;
@@ -8999,34 +9161,33 @@ const ServerRackSOC = {
         const x = this.hmCtx, W = this.hmCv.width, H = this.hmCv.height;
         x.fillStyle = '#040814'; x.fillRect(0, 0, W, H);
         x.fillStyle = '#e2f6ff'; x.font = 'bold 10px monospace';
-        x.fillText('LIVE 42U THERMAL AIRFLOW MAP (' + this.coolMode + ' · INTAKE 21°C)', 10, 15);
-        const topY = 26, rowH = 20;
+        x.fillText('LIVE 42U THERMAL AIRFLOW MAP (' + this.coolMode + ' · INTAKE 21°C)', 10, 16);
+        const topY = 28, rowH = 22;
         RACK_BLADES.forEach((bl, idx) => {
             const t = this.bladeTemp(bl);
             const norm = Math.max(0, Math.min(1, (t - 20) / 40));
             const y = topY + idx * (rowH + 1);
-            const g = x.createLinearGradient(118, y, W - 56, y);
+            const g = x.createLinearGradient(122, y, W - 56, y);
             const hotCol = norm > 0.65 ? '#ff2e4c' : (norm > 0.38 ? '#facc15' : '#39ff14');
             g.addColorStop(0, '#0ea5e9');
             g.addColorStop(0.45, hotCol);
             g.addColorStop(1, norm > 0.55 ? '#ff006e' : '#22c55e');
-            x.fillStyle = '#091224'; x.fillRect(118, y, W - 178, rowH - 3);
+            x.fillStyle = '#091224'; x.fillRect(122, y, W - 182, rowH - 3);
             x.fillStyle = g;
-            x.fillRect(118, y, (W - 178) * (0.28 + norm * 0.72), rowH - 3);
-            // Animated cool-air -> exhaust flow chevron dots
-            const flowX = 122 + ((this.tickCount * 19 + idx * 31) % Math.max(40, Math.round((W - 190) * (0.28 + norm * 0.72))));
-            x.fillStyle = 'rgba(255,255,255,0.65)';
-            x.fillRect(flowX, y + 6, 8, 3);
+            x.fillRect(122, y, (W - 182) * (0.28 + norm * 0.72), rowH - 3);
+            const flowX = 126 + ((this.tickCount * 16 + idx * 31) % Math.max(40, Math.round((W - 194) * (0.28 + norm * 0.72))));
+            x.fillStyle = 'rgba(255,255,255,0.68)';
+            x.fillRect(flowX, y + 7, 9, 3);
             x.fillStyle = '#cbd5e1'; x.font = 'bold 9px monospace';
-            x.fillText(bl.u + ' ' + bl.name.slice(0, 10), 8, y + 12);
+            x.fillText(bl.u + ' ' + bl.name.slice(0, 10), 8, y + 13);
             x.fillStyle = hotCol;
-            x.fillText(t + '°C', W - 46, y + 12);
+            x.fillText(t + '°C', W - 46, y + 13);
         });
     },
 
     blinkLeds() {
         document.querySelectorAll('[data-port]').forEach((p) => {
-            if (Math.random() < 0.38) p.style.opacity = Math.random() > 0.4 ? '0.98' : '0.22';
+            if (Math.random() < (this.drillTicks > 0 ? 0.72 : 0.34)) p.style.opacity = Math.random() > 0.38 ? '0.98' : '0.20';
         });
     },
 
@@ -9040,6 +9201,18 @@ const ServerRackSOC = {
                 if (!w || w.classList.contains('hidden')) { clearInterval(this._iv); this._iv = null; return; }
                 this.tickCount++;
                 let changed = false;
+                if (this.drillTicks > 0) {
+                    this.drillTicks--;
+                    if (this.drillTicks === 0) {
+                        changed = true;
+                        this.pushLog('ALLOW', '#39ff14', 'DDoS MITIGATION COMPLETE: 100% malicious packets dropped · 0ms downtime!');
+                        const st = document.getElementById('rackSocStatus');
+                        if (st) st.textContent = '✅ DDoS Drill mitigated cleanly · Rack restored to DEFCON 5 nominal!';
+                    } else if (this.drillTicks % 8 === 0) {
+                        this.pushLog('IDS', '#ff2e63', 'PAW-NGFW-01: Dropped 64k SYN flood frames · DDoS scrubbing ' + Math.round((1 - this.drillTicks / 36) * 100) + '%');
+                        this.renderLogs();
+                    }
+                }
                 for (const k in this.rebooting) {
                     if (this.rebooting[k] > 0) {
                         this.rebooting[k]--;
@@ -9051,32 +9224,51 @@ const ServerRackSOC = {
                         }
                     }
                 }
-                const isOff = !!this.offline[this.sel.id];
-                const base = isOff ? 0 : Math.max(8, this.sel.cpu || 18);
-                this.histCpu.shift();
-                this.histCpu.push(isOff ? 0 : Math.max(4, Math.min(98, base + (Math.random() - 0.5) * 20)));
-                const baseMem = isOff ? 0 : Math.max(6, this.sel.mem || 24);
-                this.histMem.shift();
-                this.histMem.push(isOff ? 0 : Math.max(4, Math.min(96, baseMem + (Math.random() - 0.5) * 8)));
-                const baseNet = isOff ? 0 : Math.max(0.4, this.sel.net || 1.2);
-                this.histNet.shift();
-                this.histNet.push(isOff ? 0 : Math.max(0.1, Math.min(9.9, baseNet + (Math.random() - 0.5) * 1.8)));
-                this.histPps.shift();
-                this.histPps.push(isOff ? 2 : Math.max(12, Math.min(96, 48 + (Math.random() - 0.35) * 44)));
 
-                if (this.tickCount % 4 === 0) {
+                if (!this.scopeHold) {
+                    const isOff = !!this.offline[this.sel.id];
+                    const drillOn = this.drillTicks > 0;
+                    const wave = Math.sin(this.tickCount * 0.48) * 9 + Math.cos(this.tickCount * 1.12) * 5;
+                    const base = isOff ? 0 : Math.min(96, Math.max(8, (this.sel.cpu || 18) + (drillOn ? 32 : 0)));
+                    this.histPrevCpu.shift();
+                    this.histPrevCpu.push(this.histCpu[this.histCpu.length - 1]);
+                    this.histCpu.shift();
+                    this.histCpu.push(isOff ? 0 : Math.max(4, Math.min(99, base + wave + (Math.random() - 0.5) * (drillOn ? 18 : 10))));
+
+                    const baseMem = isOff ? 0 : Math.min(95, Math.max(6, (this.sel.mem || 24) + (drillOn ? 14 : 0)));
+                    this.histMem.shift();
+                    this.histMem.push(isOff ? 0 : Math.max(4, Math.min(97, baseMem + Math.sin(this.tickCount * 0.22) * 4 + (Math.random() - 0.5) * 3)));
+
+                    const baseNet = isOff ? 0 : Math.max(0.4, (this.sel.net || 1.2) * (drillOn ? 1.55 : 1.0));
+                    this.histNet.shift();
+                    this.histNet.push(isOff ? 0 : Math.max(0.1, Math.min(9.9, baseNet + Math.cos(this.tickCount * 0.65) * 1.1 + (Math.random() - 0.5) * 1.0)));
+
+                    const basePwr = isOff ? 4 : Math.min(96, (this.bladeTemp(this.sel) / 72) * 100);
+                    this.histPwr.shift();
+                    this.histPwr.push(Math.max(4, Math.min(98, basePwr + Math.sin(this.tickCount * 0.35) * 4)));
+
+                    // Update 24-band live FFT spectrum + slow-falling peak-hold caps
+                    for (let i = 0; i < this.fftBins.length; i++) {
+                        const harmonic = Math.abs(Math.sin(this.tickCount * 0.32 + i * 0.45)) * (drillOn ? 58 : 34);
+                        const target = isOff ? 5 : Math.min(98, (drillOn ? 34 : 14) + harmonic + Math.random() * (drillOn ? 24 : 16));
+                        this.fftBins[i] = this.fftBins[i] * 0.42 + target * 0.58;
+                        this.fftPeaks[i] = Math.max(this.fftBins[i], this.fftPeaks[i] - 2.6);
+                    }
+                }
+
+                if (this.tickCount % 9 === 0) {
                     const pick = SOC_LOG_POOL[Math.floor(Math.random() * SOC_LOG_POOL.length)];
                     this.pushLog(pick[0], pick[1], pick[2]);
                     this.renderLogs();
                 }
-                this.blinkLeds();
+                if (this.tickCount % 2 === 0) this.blinkLeds();
                 if (changed) this.syncUI();
                 else {
                     if (this.tab === 'telemetry') this.drawChart();
                     else if (this.tab === 'topology') this.drawTopology();
                     else if (this.tab === 'thermal') this.drawHeatmap();
                 }
-            }, 420);
+            }, 180);
         }
     }
 };
