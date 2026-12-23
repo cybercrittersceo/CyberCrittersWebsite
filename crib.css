@@ -643,9 +643,9 @@
    The chrome is a thin equipment bar so the 3D view fills it.
    ============================================================ */
 #attract3d{position:fixed;inset:0;z-index:125;display:none;
-    background:radial-gradient(circle at 50% 38%,rgba(10,18,34,.93),rgba(2,4,9,.985));
+    background:radial-gradient(circle at 50% 38%,rgba(10,18,34,.96),rgba(2,4,9,.99));
     align-items:center;justify-content:center;padding:10px;
-    font-family:'VT323',monospace;backdrop-filter:blur(2px);}
+    font-family:'VT323',monospace;}
 #attract3d.on{display:flex;}
 #attract3d .a3-frame{width:min(97vw,1120px);height:min(94vh,760px);
     display:flex;flex-direction:column;gap:7px;}
@@ -1192,14 +1192,13 @@ body.a3d-open #crib3d canvas{cursor:default;}
   padding:4px 7px;
   border-radius:6px;
   border:1px solid rgba(0,243,255,.38);
-  background:rgba(6,13,28,.82);
+  background:rgba(6,13,28,.92);
   color:#b6e3ff;
   font-family:'Silkscreen',monospace;
   font-size:9px;
   font-weight:700;
   letter-spacing:.4px;
   cursor:pointer;
-  backdrop-filter:blur(4px);
   transition:background .1s ease, border-color .1s ease, color .1s ease, box-shadow .1s ease;
 }
 #attract3d .a3-cam-pill:hover{
@@ -2552,9 +2551,7 @@ body.a3d-open #crib3d canvas{cursor:default;}
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background: rgba(5, 3, 14, 0.78);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background: rgba(5, 3, 14, 0.90);
 }
 .cc-pixel-backdrop.hidden {
     display: none !important;
@@ -3700,8 +3697,7 @@ body.a3d-open #crib3d canvas{cursor:default;}
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(3, 6, 18, 0.34);
-    backdrop-filter: blur(1.5px);
+    background: rgba(3, 6, 18, 0.62);
     padding: 12px;
 }
 @media (min-width: 960px) {
@@ -4233,8 +4229,7 @@ body.a3d-open #crib3d canvas{cursor:default;}
   padding:14px 16px;
   border-radius:12px;
   border:2px solid #00f3ff;
-  background:rgba(5,10,22,.92);
-  backdrop-filter:blur(6px);
+  background:rgba(5,10,22,.96);
   box-shadow:0 12px 32px rgba(0,0,0,.72),0 0 24px rgba(0,243,255,.28);
   pointer-events:auto;
   text-align:center;
@@ -4266,9 +4261,8 @@ body.a3d-open #crib3d canvas{cursor:default;}
 /* ---- 1. POOL TABLE TOP RACK HUD & CONTROL DECK ---- */
 #attract3d.a3-pool .a3-top-pool{
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
-  width:100%;padding:6px 10px;border-radius:10px;
-  background:rgba(5,12,24,.84);border:1px solid rgba(57,255,20,.45);
-  backdrop-filter:blur(4px);
+  width:100%;padding:5px 10px;border-radius:10px;
+  background:rgba(5,12,24,.94);border:1px solid rgba(57,255,20,.45);
 }
 #attract3d .a3-top-pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
 #attract3d .a3-pill{
@@ -4327,26 +4321,25 @@ body.a3d-open #crib3d canvas{cursor:default;}
 
 /* ---- 2. TWIN-HOOP JUMBOTRON HUD & CONTROL DECK ---- */
 #attract3d.a3-hoops .a3-top-hoops{
-  display:flex;flex-direction:column;gap:5px;width:min(680px,100%);
-  padding:6px 10px;border-radius:10px;
-  background:rgba(12,6,22,.86);border:2px solid rgba(255,107,0,.65);
-  box-shadow:0 0 20px rgba(255,107,0,.25);
-  backdrop-filter:blur(4px);
+  display:flex;flex-direction:column;gap:3px;width:min(740px,100%);
+  padding:4px 8px;border-radius:8px;
+  background:rgba(12,6,22,.94);border:2px solid rgba(255,107,0,.65);
+  box-shadow:0 0 14px rgba(255,107,0,.22);
 }
-#attract3d .a3-hp-jumb{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;}
+#attract3d .a3-hp-jumb{display:grid;grid-template-columns:1.35fr .85fr .85fr .85fr .85fr 1.15fr;gap:4px;}
 #attract3d .a3-hp-cell{
-  display:flex;flex-direction:column;align-items:center;padding:3px 4px;border-radius:6px;
-  background:#090d1b;border:1px solid #26354d;
+  display:flex;flex-direction:column;align-items:center;padding:2px 4px;border-radius:5px;
+  background:#090d1b;border:1px solid #26354d;white-space:nowrap;
 }
-#attract3d .a3-hp-cell small{font-family:'Silkscreen',monospace;font-size:7px;color:#94a3b8;}
-#attract3d .a3-hp-cell b{font-family:'Silkscreen',monospace;font-size:12px;color:#fff;}
-#attract3d .a3-hp-clk b{color:#39ff14;font-size:14px;}
+#attract3d .a3-hp-cell small{font-family:'Silkscreen',monospace;font-size:6px;color:#94a3b8;line-height:1.1;}
+#attract3d .a3-hp-cell b{font-family:'Silkscreen',monospace;font-size:10px;color:#fff;line-height:1.2;}
+#attract3d .a3-hp-clk b{color:#39ff14;font-size:12px;}
 #attract3d .a3-hp-clk.low{border-color:#ff2e63;background:#290814;}
 #attract3d .a3-hp-clk.low b{color:#ff4d6d;}
-#attract3d .a3-hp-ring b{color:#ffe14d;font-size:10px;}
-#attract3d .a3-hp-goal{display:flex;align-items:center;gap:8px;}
-#attract3d .a3h-need-lbl{font-family:'Silkscreen',monospace;font-size:8px;color:#ffe14d;white-space:nowrap;}
-#attract3d .a3-hp-track{flex:1;height:8px;border-radius:99px;background:#050914;border:1px solid #334155;overflow:hidden;}
+#attract3d .a3-hp-ring b{color:#ffe14d;font-size:9px;}
+#attract3d .a3-hp-goal{display:flex;align-items:center;gap:6px;}
+#attract3d .a3h-need-lbl{font-family:'Silkscreen',monospace;font-size:7px;color:#ffe14d;white-space:nowrap;}
+#attract3d .a3-hp-track{flex:1;height:6px;border-radius:99px;background:#050914;border:1px solid #334155;overflow:hidden;}
 #attract3d .a3h-need-fill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#ff6b00,#facc15,#39ff14);transition:width .16s ease;}
 
 #attract3d.a3-hoops .a3-hoops-deck{
@@ -4366,9 +4359,9 @@ body.a3d-open #crib3d canvas{cursor:default;}
 
 /* ---- 3. DARTS 301 OCHE SCOREBOARD & CONTROL DECK ---- */
 #attract3d.a3-darts .a3-top-darts{
-  display:block;width:min(560px,100%);padding:6px 10px;border-radius:10px;
-  background:rgba(6,12,24,.88);border:2px solid rgba(250,204,21,.65);
-  box-shadow:0 0 18px rgba(250,204,21,.22);backdrop-filter:blur(4px);
+  display:block;width:min(560px,100%);padding:5px 10px;border-radius:10px;
+  background:rgba(6,12,24,.95);border:2px solid rgba(250,204,21,.65);
+  box-shadow:0 0 14px rgba(250,204,21,.22);
 }
 #attract3d .a3-dt-main{display:flex;align-items:center;gap:12px;}
 #attract3d .a3-dt-rem{

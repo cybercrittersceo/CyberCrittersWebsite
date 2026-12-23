@@ -7164,9 +7164,9 @@ window.openSmashGame = function () { CritterSmash.open(); };
 
 /* =====================================================================
    13. FIREWALL TOWER DEFENSE — UNIQUE CINEMA GAMING WALL STRATEGY GAME
-   Deploy Laser Nodes, Frost Proxies, and Plasma Cannons along a glowing
-   cyber network path to defend your Core Server against 5 escalating
-   waves of Trojan Bots, Fast Worms, and Armored Ransomware Bosses!
+   Deploy capped squads of Laser, Frost, Plasma, Tesla, Sniper & EMP units
+   (no timer!) to stop escalating waves of Trojans, Worms, Swarms,
+   Shielded armor, Bosses & the Zero-Day Mega Boss!
    ===================================================================== */
 const TD_COLS = 12, TD_ROWS = 7, TD_CELL = 40;
 const TD_PATH = [
@@ -7176,30 +7176,46 @@ const TD_PATH = [
     [9,5],[10,5],[10,4],[10,3],[11,3]
 ];
 const TD_DIFFS = {
-    easy:   { label: 'EASY',   credits: 190, hp: 15, hpMul: 0.78, spdMul: 0.85, waves: 5, waveSec: 18, reward: 20, col: '#39ff14' },
-    normal: { label: 'NORMAL', credits: 145, hp: 10, hpMul: 1.00, spdMul: 1.00, waves: 5, waveSec: 14, reward: 30, col: '#00f3ff' },
-    pro:    { label: 'PRO',    credits: 120, hp: 7,  hpMul: 1.38, spdMul: 1.18, waves: 6, waveSec: 10, reward: 45, col: '#ff00a0' }
+    easy:   { label: 'EASY',   credits: 210, hp: 15, hpMul: 0.85, spdMul: 0.88, waves: 6, maxUnits: 10, reward: 22, col: '#39ff14' },
+    normal: { label: 'NORMAL', credits: 170, hp: 10, hpMul: 1.05, spdMul: 1.00, waves: 7, maxUnits: 9,  reward: 35, col: '#00f3ff' },
+    pro:    { label: 'PRO',    credits: 145, hp: 7,  hpMul: 1.32, spdMul: 1.15, waves: 8, maxUnits: 8,  reward: 50, col: '#ff00a0' }
 };
 const TD_TOWERS = {
-    laser:  { name: 'LASER',  tag: 'FAST', icon: '⚡', cost: 40, range: 102, rate: 0.40, dmg: 16, col: '#00f3ff', splash: 0,  slow: 0 },
-    frost:  { name: 'FROST',  tag: 'SLOW', icon: '❄',  cost: 60, range: 94,  rate: 0.86, dmg: 11, col: '#38bdf8', splash: 50, slow: 0.5 },
-    plasma: { name: 'PLASMA', tag: 'AOE',  icon: '💥', cost: 90, range: 122, rate: 1.15, dmg: 46, col: '#ff00a0', splash: 48, slow: 0 }
+    laser:  { name: 'LASER',  tag: 'FAST',   icon: '⚡', cost: 40,  cap: 4, range: 102, rate: 0.38, dmg: 16, col: '#00f3ff', splash: 0,  slow: 0,   chain: 0, pierce: false, stun: 0 },
+    frost:  { name: 'FROST',  tag: 'SLOW',   icon: '❄',  cost: 55,  cap: 3, range: 94,  rate: 0.85, dmg: 11, col: '#38bdf8', splash: 50, slow: 0.5, chain: 0, pierce: false, stun: 0 },
+    plasma: { name: 'PLASMA', tag: 'AOE',    icon: '💥', cost: 90,  cap: 2, range: 120, rate: 1.15, dmg: 48, col: '#ff00a0', splash: 50, slow: 0,   chain: 0, pierce: false, stun: 0 },
+    tesla:  { name: 'TESLA',  tag: 'CHAIN',  icon: '🌩', cost: 75,  cap: 2, range: 108, rate: 0.72, dmg: 22, col: '#facc15', splash: 0,  slow: 0,   chain: 3, pierce: false, stun: 0 },
+    sniper: { name: 'SNIPER', tag: 'PIERCE', icon: '🎯', cost: 110, cap: 2, range: 215, rate: 1.62, dmg: 84, col: '#fb7185', splash: 0,  slow: 0,   chain: 0, pierce: true,  stun: 0 },
+    emp:    { name: 'EMP',    tag: 'STUN',   icon: '🛡', cost: 80,  cap: 2, range: 86,  rate: 2.10, dmg: 14, col: '#a855f7', splash: 86, slow: 0,   chain: 0, pierce: true,  stun: 0.78 }
 };
 
 const FirewallTD = {
     id: 'win-cinema-td',
     cv: null, ctx: null, raf: null, lastTs: 0, time: 0,
-    diffKey: 'normal', timerOn: false, waveTimer: 0, waveTotalTime: 14,
-    selType: 'laser', credits: 145, hp: 10, maxHp: 10, wave: 0, maxWaves: 5,
+    diffKey: 'normal', sellMode: false,
+    selType: 'laser', credits: 170, hp: 10, maxHp: 10, wave: 0, maxWaves: 7,
     kills: 0, hoverCol: -1, hoverRow: -1,
     towers: [], enemies: [], shots: [], particles: [], popups: [], spawnQ: [], spawnCd: 0,
-    won: false, lost: false, hudEl: null, msgEl: null, timerWrap: null, timerFill: null, timerTxt: null,
-    timerBtn: null, waveBtn: null,
+    won: false, lost: false, hudEl: null, msgEl: null, sellBtn: null, waveBtn: null,
     diff() { return TD_DIFFS[this.diffKey] || TD_DIFFS.normal; },
     isPath(c, r) { return TD_PATH.some(p => p[0] === c && p[1] === r); },
+    countType(k) {
+        let n = 0;
+        for (let i = 0; i < this.towers.length; i++) if (this.towers[i].type === k) n++;
+        return n;
+    },
+    wavePreview(w) {
+        if (w > this.maxWaves) return 'FINAL VICTORY';
+        if (w === 1) return 'TROJAN';
+        if (w === 2) return 'TROJAN + WORM';
+        if (w === 3) return 'WORM + SWARM + SHIELD';
+        if (w === this.maxWaves) return 'ZERO-DAY MEGA BOSS + ESCORTS!';
+        if (w >= 6) return 'MULTI-BOSS + SHIELD + SWARM';
+        return 'BOSS + SHIELD + WORM';
+    },
     build() {
         const win = makeWindow(this.id, '🛡️', 'FIREWALL_TOWER_DEFENSE.EXE',
-                               'top-8 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[560px]');
+                               'top-6 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[564px]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
 
@@ -7218,39 +7234,12 @@ const FirewallTD = {
             });
             diffBar.appendChild(db);
         });
-        const tBtn = el('button', 'px-2 py-0.5 rounded border font-pixel text-[7px] transition cursor-pointer bg-[#070f1e]');
-        tBtn.setAttribute('data-td-timer', '1');
-        tBtn.addEventListener('click', () => {
-            this.timerOn = !this.timerOn;
-            host.sfx('click');
-            if (this.timerOn && !this.spawnQ.length && !this.enemies.length && !this.won && !this.lost && this.wave < this.maxWaves) {
-                this.waveTotalTime = this.diff().waveSec;
-                this.waveTimer = this.waveTotalTime;
-            }
-            this.syncControls();
-            this.say(this.timerOn
-                ? '⏱ Wave timer ENABLED — auto-sends next wave at 0s (send early for +$15 bonus)!'
-                : '⏱ Wave timer DISABLED — build freely & click SEND WAVE when ready.');
-        });
-        this.timerBtn = tBtn;
-        diffBar.appendChild(tBtn);
         hdr.appendChild(diffBar);
         b.appendChild(hdr);
 
         const hud = el('div', 'grid grid-cols-4 gap-1.5');
         this.hudEl = hud;
         b.appendChild(hud);
-
-        const tWrap = el('div', 'hidden bg-[#060c18] border border-[#00f3ff]/40 rounded px-2 py-1 flex items-center gap-2');
-        const tLbl = el('span', 'font-pixel text-[7px] text-[#7df9ff] whitespace-nowrap', 'NEXT WAVE');
-        const tTrack = el('div', 'flex-1 h-2 bg-[#0f172a] rounded overflow-hidden border border-[#1e293b]');
-        const tFill = el('div', 'h-full bg-[#00f3ff] transition-[width] duration-75');
-        tFill.style.width = '100%';
-        tTrack.appendChild(tFill);
-        const tTxt = el('span', 'font-pixel text-[7px] text-[#facc15] w-[34px] text-right', '14.0s');
-        tWrap.appendChild(tLbl); tWrap.appendChild(tTrack); tWrap.appendChild(tTxt);
-        this.timerWrap = tWrap; this.timerFill = tFill; this.timerTxt = tTxt;
-        b.appendChild(tWrap);
 
         const cv = document.createElement('canvas');
         cv.width = TD_COLS * TD_CELL; cv.height = TD_ROWS * TD_CELL;
@@ -7270,36 +7259,57 @@ const FirewallTD = {
         cv.addEventListener('mouseleave', () => { this.hoverCol = -1; this.hoverRow = -1; });
         cv.addEventListener('click', (e) => {
             const g = gridOf(e);
-            this.placeTower(g.c, g.r);
+            if (this.sellMode) this.sellTower(g.c, g.r);
+            else this.placeTower(g.c, g.r);
+        });
+        cv.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            const g = gridOf(e);
+            this.sellTower(g.c, g.r);
         });
         b.appendChild(cv);
 
-        const bar = el('div', 'flex flex-wrap gap-1.5 items-center justify-between');
-        const towerBar = el('div', 'flex flex-wrap gap-1.5 items-center');
+        // Compact 3-column arsenal grid with live per-unit caps!
+        const towerGrid = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-1.5');
         Object.keys(TD_TOWERS).forEach((k) => {
             const sp = TD_TOWERS[k];
-            const bt = el('button', 'flex items-center gap-1 rounded border bg-[#071022] px-2 py-1 font-pixel text-[7.5px] cursor-pointer transition');
+            const bt = el('button', 'flex flex-col items-start rounded border bg-[#071022] px-2 py-1 font-pixel text-[6.8px] leading-tight cursor-pointer transition');
             bt.setAttribute('data-td-t', k);
-            bt.textContent = sp.icon + ' ' + sp.name + ' $' + sp.cost + ' [' + sp.tag + ']';
-            bt.addEventListener('click', () => { this.selType = k; host.sfx('click'); this.syncSel(); });
-            towerBar.appendChild(bt);
+            bt.addEventListener('click', () => {
+                this.sellMode = false;
+                this.selType = k;
+                host.sfx('click');
+                this.syncSel();
+            });
+            towerGrid.appendChild(bt);
         });
-        bar.appendChild(towerBar);
+        b.appendChild(towerGrid);
 
-        const actBar = el('div', 'flex flex-wrap gap-1.5 items-center');
+        const actBar = el('div', 'flex flex-wrap gap-1.5 items-center justify-between');
+        const leftActs = el('div', 'flex flex-wrap gap-1.5 items-center');
         const waveBtn = btn('▶ SEND WAVE', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7.5px] py-1 px-2');
-        waveBtn.addEventListener('click', () => this.startWave(true));
+        waveBtn.addEventListener('click', () => this.startWave());
         this.waveBtn = waveBtn;
+        const sellBtn = btn('💰 SELL (75%)', 'border-[#fb923c] text-[#fb923c] hover:bg-[#fb923c] hover:text-black text-[7.5px] py-1 px-2');
+        sellBtn.addEventListener('click', () => {
+            this.sellMode = !this.sellMode;
+            host.sfx('click');
+            this.syncSel();
+            this.say(this.sellMode ? 'SELL MODE: click any placed unit (or right-click anytime) for 75% refund!' : 'Build mode active.');
+        });
+        this.sellBtn = sellBtn;
+        leftActs.appendChild(waveBtn); leftActs.appendChild(sellBtn);
+        const rightActs = el('div', 'flex flex-wrap gap-1.5 items-center');
         const rstBtn = btn('↻ RESET', 'border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[7.5px] py-1 px-2');
         rstBtn.addEventListener('click', () => { host.sfx('click'); this.reset(); });
         const chBtn = btn('📺 CHANNELS', 'border-[#a855f7] text-[#a855f7] hover:bg-[#a855f7] hover:text-black text-[7.5px] py-1 px-2');
         chBtn.addEventListener('click', () => { if (window.openCinemaWall) window.openCinemaWall(); });
-        actBar.appendChild(waveBtn); actBar.appendChild(rstBtn); actBar.appendChild(chBtn);
-        bar.appendChild(actBar);
-        b.appendChild(bar);
+        rightActs.appendChild(rstBtn); rightActs.appendChild(chBtn);
+        actBar.appendChild(leftActs); actBar.appendChild(rightActs);
+        b.appendChild(actBar);
 
-        const msg = el('p', 'font-pixel text-[7.5px] text-[#39ff14] bg-[#06101e] border border-[#1e293b] rounded px-2 py-1',
-                       'Hover dark tiles beside the fiber bus to preview range, click to deploy!');
+        const msg = el('p', 'font-pixel text-[7px] text-[#39ff14] bg-[#06101e] border border-[#1e293b] rounded px-2 py-1',
+                       'Deploy units (limits per type & squad), right-click to sell, then hit SEND WAVE!');
         this.msgEl = msg;
         b.appendChild(msg);
 
@@ -7315,29 +7325,29 @@ const FirewallTD = {
             elBtn.style.borderColor = on ? d.col : '#334155';
             elBtn.style.color = on ? '#040916' : '#94a3b8';
             elBtn.style.background = on ? d.col : '#070f1e';
-            elBtn.style.boxShadow = on ? '0 0 10px ' + d.col + '88' : '';
+            elBtn.style.boxShadow = on ? '0 0 8px ' + d.col + '66' : '';
         });
-        if (this.timerBtn) {
-            this.timerBtn.textContent = this.timerOn ? '⏱ TIMER: ON' : '⏱ TIMER: OFF';
-            this.timerBtn.style.borderColor = this.timerOn ? '#facc15' : '#475569';
-            this.timerBtn.style.color = this.timerOn ? '#facc15' : '#94a3b8';
-            this.timerBtn.style.boxShadow = this.timerOn ? '0 0 8px rgba(250,204,21,0.35)' : '';
-        }
-        if (this.timerWrap) {
-            const show = this.timerOn && !this.won && !this.lost && !this.spawnQ.length && !this.enemies.length && this.wave < this.maxWaves;
-            this.timerWrap.classList.toggle('hidden', !show);
-        }
     },
     syncSel() {
+        const deckFull = this.towers.length >= this.diff().maxUnits;
         document.querySelectorAll('[data-td-t]').forEach(bt => {
             const k = bt.getAttribute('data-td-t');
             const sp = TD_TOWERS[k];
-            const on = k === this.selType;
-            bt.style.borderColor = on ? sp.col : '#334155';
-            bt.style.color = on ? sp.col : '#cbd5e1';
+            const used = this.countType(k);
+            const atCap = used >= sp.cap;
+            const on = !this.sellMode && k === this.selType;
+            bt.textContent = sp.icon + ' ' + sp.name + ' $' + sp.cost + '\n[' + sp.tag + ']  ' + used + '/' + sp.cap;
+            bt.style.whiteSpace = 'pre-line';
+            bt.style.opacity = (atCap || deckFull) && !on ? '0.48' : '1';
+            bt.style.borderColor = on ? sp.col : (atCap ? '#475569' : '#1e293b');
+            bt.style.color = on ? sp.col : (atCap ? '#64748b' : '#cbd5e1');
             bt.style.background = on ? 'rgba(15,23,42,0.95)' : '#071022';
-            bt.style.boxShadow = on ? '0 0 10px ' + sp.col + '55' : '';
+            bt.style.boxShadow = on ? '0 0 8px ' + sp.col + '44' : '';
         });
+        if (this.sellBtn) {
+            this.sellBtn.style.background = this.sellMode ? '#fb923c' : '';
+            this.sellBtn.style.color = this.sellMode ? '#040916' : '';
+        }
     },
     reset() {
         const d = this.diff();
@@ -7346,22 +7356,24 @@ const FirewallTD = {
         this.hp = d.hp;
         this.maxWaves = d.waves;
         this.wave = 0;
+        this._clearedWave = 0;
         this.kills = 0;
+        this.sellMode = false;
         this.towers = []; this.enemies = []; this.shots = []; this.particles = []; this.popups = []; this.spawnQ = [];
         this.won = false; this.lost = false;
-        this.waveTotalTime = d.waveSec;
-        this.waveTimer = this.timerOn ? d.waveSec : 0;
-        this.syncSel(); this.syncControls(); this.updateHud();
-        this.say(d.label + ' mode — ' + d.waves + ' waves! Place turrets along the glowing bus & hit SEND WAVE.');
+        this.syncControls(); this.syncSel(); this.updateHud();
+        this.say(d.label + ' — ' + d.waves + ' waves | Limit: ' + d.maxUnits + ' units max. Next: ' + this.wavePreview(1));
     },
     updateHud() {
         if (!this.hudEl) return;
+        const d = this.diff();
         const hpPct = Math.max(0, Math.min(100, Math.round((this.hp / this.maxHp) * 100)));
         const hpCol = hpPct > 60 ? '#39ff14' : (hpPct > 30 ? '#facc15' : '#ff3b5c');
+        const capFull = this.towers.length >= d.maxUnits;
         this.hudEl.innerHTML =
             '<div class="bg-[#071022] border border-[#00f3ff]/45 rounded px-2 py-1">' +
                 '<div class="font-pixel text-[6px] text-[#64748b]">WAVE</div>' +
-                '<div class="font-pixel text-[9px] text-[#00f3ff] mt-0.5">' + this.wave + '/' + this.maxWaves + '</div>' +
+                '<div class="font-pixel text-[8.5px] text-[#00f3ff] mt-0.5">' + this.wave + '/' + this.maxWaves + '</div>' +
             '</div>' +
             '<div class="bg-[#071022] border border-[#39ff14]/45 rounded px-2 py-1">' +
                 '<div class="flex justify-between items-center font-pixel text-[6px] text-[#64748b]"><span>CORE HP</span><span style="color:' + hpCol + '">' + this.hp + '/' + this.maxHp + '</span></div>' +
@@ -7369,23 +7381,35 @@ const FirewallTD = {
             '</div>' +
             '<div class="bg-[#071022] border border-[#facc15]/45 rounded px-2 py-1">' +
                 '<div class="font-pixel text-[6px] text-[#64748b]">CREDITS</div>' +
-                '<div class="font-pixel text-[9px] text-[#facc15] mt-0.5">$' + this.credits + '</div>' +
+                '<div class="font-pixel text-[8.5px] text-[#facc15] mt-0.5">$' + this.credits + '</div>' +
             '</div>' +
             '<div class="bg-[#071022] border border-[#ff00a0]/45 rounded px-2 py-1">' +
-                '<div class="font-pixel text-[6px] text-[#64748b]">TURRETS</div>' +
-                '<div class="font-pixel text-[9px] text-[#ff5fa2] mt-0.5">' + this.towers.length + ' · ' + this.kills + ' KO</div>' +
+                '<div class="font-pixel text-[6px] text-[#64748b]">SQUAD / KO</div>' +
+                '<div class="font-pixel text-[8.5px] mt-0.5" style="color:' + (capFull ? '#facc15' : '#ff5fa2') + '">' + this.towers.length + '/' + d.maxUnits + ' · ' + this.kills + '</div>' +
             '</div>';
     },
     spawnBurst(px, py, col, count) {
         for (let i = 0; i < count; i++) {
             const a = Math.random() * Math.PI * 2;
             const s = 26 + Math.random() * 82;
-            this.particles.push({ x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s, col, life: 0.25 + Math.random() * 0.25, max: 0.5, r: 1.4 + Math.random() * 2.2 });
+            this.particles.push({ x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s, col, life: 0.25 + Math.random() * 0.22, max: 0.47, r: 1.4 + Math.random() * 2.1 });
         }
-        if (this.particles.length > 140) this.particles.splice(0, this.particles.length - 140);
+        if (this.particles.length > 130) this.particles.splice(0, this.particles.length - 130);
     },
     addPopup(px, py, txt, col) {
         this.popups.push({ x: px, y: py, txt, col, life: 0.9, max: 0.9 });
+    },
+    sellTower(c, r) {
+        const idx = this.towers.findIndex(t => t.c === c && t.r === r);
+        if (idx < 0) return;
+        const tw = this.towers.splice(idx, 1)[0];
+        const refund = Math.round(tw.spec.cost * 0.75);
+        this.credits += refund;
+        this.spawnBurst(tw.x, tw.y, '#facc15', 8);
+        this.addPopup(tw.x, tw.y - 8, '+$' + refund, '#facc15');
+        this.say('Sold ' + tw.spec.name + ' for $' + refund + ' — slot freed!');
+        host.sfx('click');
+        this.syncSel(); this.updateHud();
     },
     placeTower(c, r) {
         if (this.lost || this.won) return;
@@ -7394,58 +7418,83 @@ const FirewallTD = {
             host.sfx('glitch'); return;
         }
         if (this.towers.some(t => t.c === c && t.r === r)) return;
+        const d = this.diff();
+        if (this.towers.length >= d.maxUnits) {
+            this.say('Squad limit reached (' + d.maxUnits + '/' + d.maxUnits + ') — SELL a unit to reposition!');
+            host.sfx('glitch'); return;
+        }
         const spec = TD_TOWERS[this.selType];
+        const used = this.countType(this.selType);
+        if (used >= spec.cap) {
+            this.say(spec.name + ' cap reached (' + used + '/' + spec.cap + ') — pick another defense type!');
+            host.sfx('glitch'); return;
+        }
         if (this.credits < spec.cost) {
-            this.say('Need $' + spec.cost + ' for ' + spec.name + ' (defeat packets to earn $!)');
+            this.say('Need $' + spec.cost + ' for ' + spec.name + ' (defeat packets or SELL to earn $!)');
             host.sfx('glitch'); return;
         }
         this.credits -= spec.cost;
         const tx = (c + 0.5) * TD_CELL, ty = (r + 0.5) * TD_CELL;
         this.towers.push({ c, r, x: tx, y: ty, type: this.selType, spec, cd: 0, aim: -Math.PI / 2, kick: 0 });
-        this.spawnBurst(tx, ty, spec.col, 10);
-        this.addPopup(tx, ty - 10, '-' + '$' + spec.cost, spec.col);
+        this.spawnBurst(tx, ty, spec.col, 9);
+        this.addPopup(tx, ty - 10, '-$' + spec.cost, spec.col);
         host.sfx('click');
-        this.updateHud();
+        this.syncSel(); this.updateHud();
     },
-    startWave(manual) {
+    startWave() {
         if (this.lost || this.won) { this.reset(); return; }
         if (this.spawnQ.length || this.enemies.length) {
             this.say('Current wave is still active!'); return;
         }
         if (this.wave >= this.maxWaves) return;
-        if (manual && this.timerOn && this.wave > 0 && this.waveTimer > 2) {
-            this.credits += 15;
-            this.addPopup(TD_COLS * TD_CELL * 0.5, 24, 'EARLY +$15', '#facc15');
-        }
         const d = this.diff();
         this.wave++;
-        this.waveTimer = 0;
-        const n = 5 + this.wave * 3 + (this.diffKey === 'pro' ? 2 : 0);
-        for (let i = 0; i < n; i++) {
-            const isBoss = (this.wave >= 3 && i === n - 1) || (this.wave === this.maxWaves && i === Math.floor(n / 2));
-            const isWorm = (!isBoss && i % 3 === 1);
-            const baseHp = isBoss ? (165 + this.wave * 62) : (isWorm ? 28 + this.wave * 8 : 50 + this.wave * 15);
-            const baseSpd = isBoss ? 34 : (isWorm ? 80 : 52);
-            this.spawnQ.push({
-                kind: isBoss ? 'BOSS' : (isWorm ? 'WORM' : 'TROJAN'),
-                hp: Math.round(baseHp * d.hpMul),
-                spd: baseSpd * d.spdMul,
-                bounty: isBoss ? 55 : (isWorm ? 18 : 14),
-                col: isBoss ? '#ff0055' : (isWorm ? '#facc15' : '#fb923c')
-            });
+        const w = this.wave;
+        const scaleHp = d.hpMul * (1 + (w - 1) * 0.25 + (w - 1) * (w - 1) * 0.048);
+        const scaleSpd = d.spdMul * (1 + (w - 1) * 0.048);
+        const mk = (kind) => {
+            if (kind === 'ZERODAY') return { kind, hp: Math.round(440 * scaleHp), spd: 32 * scaleSpd, bounty: 110, shield: true, col: '#d946ef', gap: 0.72, dmg: 5 };
+            if (kind === 'BOSS')    return { kind, hp: Math.round(215 * scaleHp), spd: 35 * scaleSpd, bounty: 58,  shield: w >= 5, col: '#ff0055', gap: 0.78, dmg: 3 };
+            if (kind === 'SHIELD')  return { kind, hp: Math.round(96  * scaleHp), spd: 46 * scaleSpd, bounty: 28,  shield: true, col: '#06b6d4', gap: 0.66, dmg: 2 };
+            if (kind === 'SWARM')   return { kind, hp: Math.round(24  * scaleHp), spd: 76 * scaleSpd, bounty: 9,   shield: false, col: '#a3e635', gap: 0.28, dmg: 1 };
+            if (kind === 'WORM')    return { kind, hp: Math.round(36  * scaleHp), spd: 86 * scaleSpd, bounty: 19,  shield: false, col: '#facc15', gap: 0.45, dmg: 1 };
+            return { kind: 'TROJAN', hp: Math.round(54 * scaleHp), spd: 52 * scaleSpd, bounty: 14, shield: false, col: '#fb923c', gap: 0.56, dmg: 1 };
+        };
+        const count = 6 + w * 3 + (this.diffKey === 'pro' ? 2 : 0);
+        for (let i = 0; i < count; i++) {
+            if (w >= 3 && i % 5 === 2) { this.spawnQ.push(mk('SHIELD')); continue; }
+            if (w >= 3 && i % 4 === 3) { this.spawnQ.push(mk('SWARM')); this.spawnQ.push(mk('SWARM')); continue; }
+            if (w >= 2 && i % 3 === 1) { this.spawnQ.push(mk('WORM')); continue; }
+            this.spawnQ.push(mk('TROJAN'));
         }
-        this.spawnCd = 0.2;
-        this.syncControls();
-        this.say('🚨 WAVE ' + this.wave + '/' + this.maxWaves + ' — ' + n + ' malware packets inbound!');
+        if (w >= 4 && w < this.maxWaves) {
+            this.spawnQ.push(mk('BOSS'));
+            if (w >= 6) this.spawnQ.splice(Math.floor(this.spawnQ.length * 0.5), 0, mk('BOSS'));
+        }
+        if (w === this.maxWaves) {
+            this.spawnQ.splice(Math.floor(this.spawnQ.length * 0.45), 0, mk('BOSS'));
+            this.spawnQ.push(mk('BOSS'));
+            this.spawnQ.push(mk('ZERODAY'));
+        }
+        this.spawnCd = 0.16;
+        this.say('🚨 WAVE ' + w + '/' + this.maxWaves + ' — ' + this.spawnQ.length + ' threats: ' + this.wavePreview(w));
         host.sfx('powerup');
         this.updateHud();
     },
+    applyDamage(e, rawDmg, pierce, stripShield) {
+        if (stripShield && e.shield) {
+            e.shield = false;
+            this.addPopup(e.x, e.y - 16, 'SHIELD OFF!', '#38bdf8');
+        }
+        const dmg = (e.shield && !pierce) ? rawDmg * 0.5 : rawDmg;
+        e.hp -= dmg;
+        e.hitT = 0.10;
+    },
     step(dt) {
         this.time += dt;
-        // Particles & floating popups always fade nicely
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];
-            p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94;
+            p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.93; p.vy *= 0.93;
             if (p.life <= 0) this.particles.splice(i, 1);
         }
         for (let i = this.popups.length - 1; i >= 0; i--) {
@@ -7455,56 +7504,37 @@ const FirewallTD = {
         }
         if (this.lost || this.won) return;
 
-        // Optional wave countdown timer when idle between waves
-        const idle = !this.spawnQ.length && !this.enemies.length;
-        if (this.timerOn && idle && this.wave < this.maxWaves) {
-            if (this.waveTimer <= 0) {
-                this.waveTotalTime = this.diff().waveSec;
-                this.waveTimer = this.waveTotalTime;
-            }
-            this.waveTimer = Math.max(0, this.waveTimer - dt);
-            if (this.timerFill) {
-                const pct = Math.max(0, Math.min(100, (this.waveTimer / this.waveTotalTime) * 100));
-                this.timerFill.style.width = pct + '%';
-                this.timerFill.style.background = pct < 25 ? '#ff0055' : (pct < 55 ? '#facc15' : '#00f3ff');
-            }
-            if (this.timerTxt) this.timerTxt.textContent = this.waveTimer.toFixed(1) + 's';
-            if (this.timerWrap && this.timerWrap.classList.contains('hidden')) this.timerWrap.classList.remove('hidden');
-            if (this.waveTimer <= 0) this.startWave(false);
-        } else if (this.timerWrap && !this.timerWrap.classList.contains('hidden')) {
-            this.timerWrap.classList.add('hidden');
-        }
-
-        // Spawn wave packets
+        // Spawn wave packets with per-type cadence
         if (this.spawnQ.length) {
             this.spawnCd -= dt;
             if (this.spawnCd <= 0) {
                 const q = this.spawnQ.shift();
                 this.enemies.push({
-                    ...q, maxHp: q.hp, seg: 0, hitT: 0,
-                    x: (TD_PATH[0][0] + 0.5) * TD_CELL, y: (TD_PATH[0][1] + 0.5) * TD_CELL, slowT: 0
+                    ...q, maxHp: q.hp, seg: 0, hitT: 0, slowT: 0, stunT: 0,
+                    x: (TD_PATH[0][0] + 0.5) * TD_CELL, y: (TD_PATH[0][1] + 0.5) * TD_CELL
                 });
-                this.spawnCd = this.diffKey === 'pro' ? 0.52 : 0.62;
+                this.spawnCd = Math.max(0.22, (q.gap || 0.55) * (this.diffKey === 'pro' ? 0.85 : 1));
             }
         }
         // Move enemies along path
         for (let i = this.enemies.length - 1; i >= 0; i--) {
             const e = this.enemies[i];
             e.slowT = Math.max(0, e.slowT - dt);
+            e.stunT = Math.max(0, e.stunT - dt);
             e.hitT = Math.max(0, e.hitT - dt);
+            if (e.stunT > 0) continue; // EMP freeze!
             const spd = e.spd * (e.slowT > 0 ? 0.5 : 1);
             const nxt = TD_PATH[e.seg + 1];
             if (!nxt) {
-                const dmg = e.kind === 'BOSS' ? 3 : 1;
+                const dmg = e.dmg || 1;
                 this.hp = Math.max(0, this.hp - dmg);
                 this.spawnBurst(e.x, e.y, '#ff0055', 14);
-                this.addPopup(e.x - 14, e.y - 12, '-' + dmg + ' HP', '#ff3b5c');
+                this.addPopup(e.x - 16, e.y - 12, '-' + dmg + ' HP', '#ff3b5c');
                 this.enemies.splice(i, 1);
                 host.sfx('glitch');
                 if (this.hp <= 0) {
                     this.lost = true;
-                    this.syncControls();
-                    this.say('💀 CORE BREACHED! Click RESET to rebuild your firewall!');
+                    this.say('💀 CORE BREACHED on Wave ' + this.wave + '! Click RESET to rebuild.');
                 }
                 this.updateHud(); continue;
             }
@@ -7513,75 +7543,116 @@ const FirewallTD = {
             if (d <= spd * dt) { e.x = tx; e.y = ty; e.seg++; }
             else { e.x += (dx / d) * spd * dt; e.y += (dy / d) * spd * dt; }
         }
-        // Turrets acquire leading target, rotate barrel & fire
+        // Diverse defense targeting & firing
         this.towers.forEach(tw => {
             tw.cd = Math.max(0, tw.cd - dt);
             tw.kick = Math.max(0, tw.kick - dt * 10);
-            if (tw.type === 'frost') tw.aim += dt * 1.4;
+            if (tw.type === 'frost' || tw.type === 'emp') tw.aim += dt * (tw.type === 'emp' ? 2.2 : 1.4);
             let best = null;
             for (const e of this.enemies) {
                 if (Math.hypot(e.x - tw.x, e.y - tw.y) <= tw.spec.range) {
-                    if (!best || e.seg > best.seg) best = e;
+                    if (tw.type === 'sniper') {
+                        if (!best || e.hp > best.hp) best = e; // snipes highest HP!
+                    } else {
+                        if (!best || e.seg > best.seg) best = e;
+                    }
                 }
             }
-            if (best && tw.type !== 'frost') tw.aim = Math.atan2(best.y - tw.y, best.x - tw.x);
+            if (best && tw.type !== 'frost' && tw.type !== 'emp') {
+                tw.aim = Math.atan2(best.y - tw.y, best.x - tw.x);
+            }
             if (best && tw.cd <= 0) {
                 tw.cd = tw.spec.rate;
                 tw.kick = 1;
-                this.shots.push({ x1: tw.x, y1: tw.y, x2: best.x, y2: best.y, col: tw.spec.col, splash: tw.spec.splash, life: 0.19, max: 0.19 });
-                const hitList = tw.spec.splash > 0
-                    ? this.enemies.filter(e => Math.hypot(e.x - best.x, e.y - best.y) <= tw.spec.splash)
-                    : [best];
-                hitList.forEach(e => {
-                    e.hp -= tw.spec.dmg;
-                    e.hitT = 0.10;
-                    if (tw.spec.slow > 0) e.slowT = 2.1;
-                });
-                if (tw.spec.splash > 0) this.spawnBurst(best.x, best.y, tw.spec.col, 6);
+                const sp = tw.spec;
+                if (tw.type === 'emp') {
+                    // Radial EMP shockwave stuns & strips armor in range!
+                    this.shots.push({ kind: 'emp', x1: tw.x, y1: tw.y, x2: tw.x, y2: tw.y, col: sp.col, splash: sp.range, life: 0.34, max: 0.34 });
+                    this.enemies.forEach(e => {
+                        if (Math.hypot(e.x - tw.x, e.y - tw.y) <= sp.range) {
+                            this.applyDamage(e, sp.dmg, true, true);
+                            e.stunT = Math.max(e.stunT, sp.stun);
+                        }
+                    });
+                } else if (tw.type === 'tesla') {
+                    // Chain lightning across up to 3 nearby enemies!
+                    const hit = [best];
+                    let cur = best;
+                    for (let j = 1; j < sp.chain; j++) {
+                        let nxtE = null, nxtD = 88;
+                        for (const e of this.enemies) {
+                            if (hit.includes(e)) continue;
+                            const dist = Math.hypot(e.x - cur.x, e.y - cur.y);
+                            if (dist < nxtD) { nxtD = dist; nxtE = e; }
+                        }
+                        if (!nxtE) break;
+                        hit.push(nxtE); cur = nxtE;
+                    }
+                    let px1 = tw.x, py1 = tw.y;
+                    hit.forEach(e => {
+                        this.shots.push({ kind: 'arc', x1: px1, y1: py1, x2: e.x, y2: e.y, col: sp.col, splash: 0, life: 0.22, max: 0.22 });
+                        this.applyDamage(e, sp.dmg, false, false);
+                        px1 = e.x; py1 = e.y;
+                    });
+                } else {
+                    this.shots.push({ kind: tw.type, x1: tw.x, y1: tw.y, x2: best.x, y2: best.y, col: sp.col, splash: sp.splash, life: tw.type === 'sniper' ? 0.28 : 0.19, max: tw.type === 'sniper' ? 0.28 : 0.19 });
+                    const hitList = sp.splash > 0
+                        ? this.enemies.filter(e => Math.hypot(e.x - best.x, e.y - best.y) <= sp.splash)
+                        : [best];
+                    hitList.forEach(e => {
+                        this.applyDamage(e, sp.dmg, sp.pierce, false);
+                        if (sp.slow > 0) e.slowT = 2.2;
+                    });
+                    if (sp.splash > 0) this.spawnBurst(best.x, best.y, sp.col, 6);
+                    if (tw.type === 'sniper') this.spawnBurst(best.x, best.y, '#fef08a', 7);
+                }
             }
         });
         // Collect defeated enemies
+        let changed = false;
         for (let i = this.enemies.length - 1; i >= 0; i--) {
             const e = this.enemies[i];
             if (e.hp <= 0) {
                 this.credits += e.bounty;
                 this.kills++;
-                this.spawnBurst(e.x, e.y, e.col, e.kind === 'BOSS' ? 22 : 11);
+                changed = true;
+                this.spawnBurst(e.x, e.y, e.col, e.kind === 'ZERODAY' ? 28 : (e.kind === 'BOSS' ? 18 : 9));
                 this.addPopup(e.x, e.y - 8, '+$' + e.bounty, '#facc15');
                 this.enemies.splice(i, 1);
-                this.updateHud();
             }
         }
+        if (changed) this.updateHud();
         for (let i = this.shots.length - 1; i >= 0; i--) {
             this.shots[i].life -= dt;
             if (this.shots[i].life <= 0) this.shots.splice(i, 1);
         }
-        // Wave cleared / victory check
-        if (this.wave > 0 && !this.spawnQ.length && !this.enemies.length) {
-            if (this.wave >= this.maxWaves) {
-                this.won = true;
-                this.syncControls();
-                const rew = this.diff().reward;
-                if (window.CyberArcade && window.CyberArcade.Reward) window.CyberArcade.Reward.award(rew, 'Firewall Tower Defense');
-                this.say('🏆 ALL ' + this.maxWaves + ' WAVES DEFENDED (' + this.diff().label + ')! +' + rew + ' BITZ!');
-                host.say('Cinema Gaming Wall: cleared Firewall Tower Defense!');
-                host.sfx('powerup');
-            } else if (this.timerOn && this.waveTimer <= 0) {
-                this.waveTotalTime = this.diff().waveSec;
-                this.waveTimer = this.waveTotalTime;
-                this.syncControls();
-                this.say('✅ Wave ' + this.wave + ' cleared! Next wave auto-launching soon...');
+        // Wave cleared / victory check (with wave bonus credits!)
+        if (this.wave > 0 && !this.spawnQ.length && !this.enemies.length && !this.won) {
+            if (!this._clearedWave || this._clearedWave < this.wave) {
+                this._clearedWave = this.wave;
+                if (this.wave >= this.maxWaves) {
+                    this.won = true;
+                    const rew = this.diff().reward;
+                    if (window.CyberArcade && window.CyberArcade.Reward) window.CyberArcade.Reward.award(rew, 'Firewall Tower Defense');
+                    this.say('🏆 ALL ' + this.maxWaves + ' WAVES DEFENDED (' + this.diff().label + ')! +' + rew + ' BITZ!');
+                    host.say('Cinema Gaming Wall: cleared Firewall Tower Defense!');
+                    host.sfx('powerup');
+                } else {
+                    const bonus = 24 + this.wave * 7;
+                    this.credits += bonus;
+                    this.addPopup(TD_COLS * TD_CELL * 0.5, 34, 'WAVE CLEAR +$' + bonus, '#39ff14');
+                    this.say('✅ Wave ' + this.wave + ' cleared (+$' + bonus + ')! Next: ' + this.wavePreview(this.wave + 1) + ' — hit SEND WAVE!');
+                    host.sfx('powerup');
+                    this.updateHud();
+                }
             }
         }
     },
     draw() {
         const x = this.ctx, W = this.cv.width, H = this.cv.height, t = this.time;
-        // Deep cyber board radial gradient
-        const bg = x.createRadialGradient(W * 0.5, H * 0.45, 30, W * 0.5, H * 0.5, W * 0.68);
-        bg.addColorStop(0, '#0a1428'); bg.addColorStop(1, '#030712');
-        x.fillStyle = bg; x.fillRect(0, 0, W, H);
+        x.fillStyle = '#050b18'; x.fillRect(0, 0, W, H);
 
-        // Tactical grid tiles with subtle corner micro-dots
+        // Tactical grid tiles
         for (let r = 0; r < TD_ROWS; r++) {
             for (let c = 0; c < TD_COLS; c++) {
                 const path = this.isPath(c, r);
@@ -7593,12 +7664,11 @@ const FirewallTD = {
                 if (!path) {
                     x.fillStyle = 'rgba(0,243,255,0.16)';
                     x.fillRect(px0 + 3, py0 + 3, 2, 2);
-                    x.fillRect(px0 + TD_CELL - 5, py0 + TD_CELL - 5, 2, 2);
                 }
             }
         }
 
-        // Fiber-optic conduit bus: recessed trough + neon outer glow + inner bright trace
+        // Glowing fiber-optic conduit bus + animated packet flow
         const tracePath = () => {
             x.beginPath();
             TD_PATH.forEach((p, i) => {
@@ -7607,59 +7677,51 @@ const FirewallTD = {
             });
         };
         x.lineCap = 'round'; x.lineJoin = 'round';
-        tracePath(); x.strokeStyle = 'rgba(0,243,255,0.16)'; x.lineWidth = 16; x.stroke();
+        tracePath(); x.strokeStyle = 'rgba(0,243,255,0.15)'; x.lineWidth = 15; x.stroke();
         tracePath(); x.strokeStyle = 'rgba(0,243,255,0.34)'; x.lineWidth = 7; x.stroke();
-        tracePath(); x.strokeStyle = '#00f3ff'; x.lineWidth = 2.5; x.stroke();
-
-        // Animated flowing data chevrons along the conduit
-        x.save();
-        x.setLineDash([7, 13]);
-        x.lineDashOffset = -t * 38;
-        tracePath(); x.strokeStyle = 'rgba(255,255,255,0.65)'; x.lineWidth = 1.6; x.stroke();
+        tracePath(); x.strokeStyle = '#00f3ff'; x.lineWidth = 2.4; x.stroke();
+        x.save(); x.setLineDash([7, 13]); x.lineDashOffset = -t * 38;
+        tracePath(); x.strokeStyle = 'rgba(255,255,255,0.62)'; x.lineWidth = 1.6; x.stroke();
         x.restore();
 
-        // Ingress IN portal badge at TD_PATH[0]
+        // Ingress IN portal badge
         const start = TD_PATH[0];
         const sx0 = (start[0] + 0.5) * TD_CELL, sy0 = (start[1] + 0.5) * TD_CELL;
-        const pPulse = 1 + Math.sin(t * 5) * 0.14;
         x.strokeStyle = '#ff00a0'; x.lineWidth = 2;
-        x.beginPath(); x.arc(sx0, sy0, 12 * pPulse, 0, Math.PI * 2); x.stroke();
+        x.beginPath(); x.arc(sx0, sy0, 12 + Math.sin(t * 5) * 1.5, 0, Math.PI * 2); x.stroke();
         x.fillStyle = '#3b0764'; x.beginPath(); x.arc(sx0, sy0, 9.5, 0, Math.PI * 2); x.fill();
         x.fillStyle = '#ff7ad9'; x.font = 'bold 8px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillText('IN', sx0, sy0 + 0.5);
 
-        // Ornate Core Server reactor fortress at end of path
+        // Ornate Core Server reactor fortress
         const end = TD_PATH[TD_PATH.length - 1];
         const cx = (end[0] + 0.5) * TD_CELL, cy = (end[1] + 0.5) * TD_CELL;
         const hpRatio = this.maxHp > 0 ? this.hp / this.maxHp : 0;
         const coreCol = hpRatio > 0.6 ? '#39ff14' : (hpRatio > 0.3 ? '#facc15' : '#ff3b5c');
-        x.save();
-        x.translate(cx, cy);
-        x.rotate(t * 0.8);
+        x.save(); x.translate(cx, cy); x.rotate(t * 0.8);
         x.strokeStyle = coreCol; x.lineWidth = 2; x.setLineDash([6, 4]);
-        x.beginPath(); x.arc(0, 0, 18, 0, Math.PI * 2); x.stroke();
-        x.setLineDash([]);
-        x.restore();
-        const cg = x.createRadialGradient(cx, cy, 2, cx, cy, 17);
-        cg.addColorStop(0, coreCol); cg.addColorStop(0.55, '#0f2f22'); cg.addColorStop(1, '#040916');
-        x.fillStyle = cg; x.beginPath(); x.arc(cx, cy, 15, 0, Math.PI * 2); x.fill();
-        x.strokeStyle = coreCol; x.lineWidth = 2; x.stroke();
-        x.fillStyle = '#04120c'; x.font = 'bold 8px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.beginPath(); x.arc(0, 0, 18, 0, Math.PI * 2); x.stroke(); x.restore();
+        x.fillStyle = '#0a2218'; x.beginPath(); x.arc(cx, cy, 15, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = coreCol; x.lineWidth = 2.2; x.stroke();
+        x.fillStyle = coreCol; x.font = 'bold 8px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillText('CORE', cx, cy + 0.5);
 
-        // Hover placement preview OR existing turret range inspect
+        // Hover preview OR existing turret range inspect
         if (!this.lost && !this.won && this.hoverCol >= 0 && this.hoverRow >= 0 && this.hoverCol < TD_COLS && this.hoverRow < TD_ROWS) {
             const existing = this.towers.find(tw => tw.c === this.hoverCol && tw.r === this.hoverRow);
             const hx = (this.hoverCol + 0.5) * TD_CELL, hy = (this.hoverRow + 0.5) * TD_CELL;
             if (existing) {
                 x.save();
-                x.fillStyle = existing.spec.col + '18';
+                x.fillStyle = this.sellMode ? 'rgba(251,146,60,0.20)' : existing.spec.col + '18';
                 x.beginPath(); x.arc(existing.x, existing.y, existing.spec.range, 0, Math.PI * 2); x.fill();
-                x.strokeStyle = existing.spec.col; x.setLineDash([5, 4]); x.lineWidth = 1.5; x.stroke();
+                x.strokeStyle = this.sellMode ? '#fb923c' : existing.spec.col; x.setLineDash([5, 4]); x.lineWidth = 1.5; x.stroke();
                 x.restore();
-            } else {
+            } else if (!this.sellMode) {
                 const sp = TD_TOWERS[this.selType];
-                const ok = !this.isPath(this.hoverCol, this.hoverRow) && this.credits >= sp.cost;
+                const ok = !this.isPath(this.hoverCol, this.hoverRow) &&
+                           this.credits >= sp.cost &&
+                           this.countType(this.selType) < sp.cap &&
+                           this.towers.length < this.diff().maxUnits;
                 const hCol = ok ? sp.col : '#ff3b5c';
                 x.save();
                 x.fillStyle = ok ? sp.col + '18' : 'rgba(255,59,92,0.16)';
@@ -7667,44 +7729,30 @@ const FirewallTD = {
                 x.strokeStyle = hCol; x.setLineDash([5, 5]); x.lineWidth = 1.5; x.stroke();
                 x.setLineDash([]);
                 x.strokeRect(this.hoverCol * TD_CELL + 2, this.hoverRow * TD_CELL + 2, TD_CELL - 4, TD_CELL - 4);
-                x.globalAlpha = 0.55;
-                x.fillStyle = hCol; x.beginPath(); x.arc(hx, hy, 9, 0, Math.PI * 2); x.fill();
                 x.restore();
             }
         }
 
-        // Deployed 3D-shaded octagonal turrets with rotating barrels
+        // Deployed 3D-shaded octagonal turrets (6 distinct silhouettes!)
         this.towers.forEach(tw => {
             const col = tw.spec.col;
-            x.save();
-            x.translate(tw.x, tw.y);
-            // Octagonal pedestal shadow & steel base
-            x.fillStyle = 'rgba(0,0,0,0.45)';
-            x.beginPath(); x.arc(0, 2, 15, 0, Math.PI * 2); x.fill();
+            x.save(); x.translate(tw.x, tw.y);
+            x.fillStyle = 'rgba(0,0,0,0.45)'; x.beginPath(); x.arc(0, 2, 15, 0, Math.PI * 2); x.fill();
             x.beginPath();
             for (let i = 0; i < 8; i++) {
                 const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
                 const vx = Math.cos(a) * 14.5, vy = Math.sin(a) * 14.5;
                 if (i === 0) x.moveTo(vx, vy); else x.lineTo(vx, vy);
             }
-            x.closePath();
-            x.fillStyle = '#0f172a'; x.fill();
-            x.strokeStyle = col; x.lineWidth = 2; x.stroke();
+            x.closePath(); x.fillStyle = '#0f172a'; x.fill(); x.strokeStyle = col; x.lineWidth = 2; x.stroke();
+            x.fillStyle = col + '24'; x.beginPath(); x.arc(0, 0, 10, 0, Math.PI * 2); x.fill();
 
-            // Inner glowing power ring
-            x.fillStyle = col + '26';
-            x.beginPath(); x.arc(0, 0, 10, 0, Math.PI * 2); x.fill();
-
-            // Rotating turret head
             x.rotate(tw.aim);
             const rec = tw.kick * 3;
             if (tw.type === 'laser') {
-                x.fillStyle = '#cbd5e1';
-                x.fillRect(2 - rec, -5, 13, 3);
-                x.fillRect(2 - rec, 2, 13, 3);
-                x.fillStyle = col;
-                x.beginPath(); x.arc(0, 0, 6.5, 0, Math.PI * 2); x.fill();
-                x.fillStyle = '#fff'; x.beginPath(); x.arc(1, 0, 2.5, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#cbd5e1'; x.fillRect(2 - rec, -5, 13, 3); x.fillRect(2 - rec, 2, 13, 3);
+                x.fillStyle = col; x.beginPath(); x.arc(0, 0, 6.5, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#fff'; x.beginPath(); x.arc(1, 0, 2.4, 0, Math.PI * 2); x.fill();
             } else if (tw.type === 'frost') {
                 for (let k = 0; k < 6; k++) {
                     const a = (k / 6) * Math.PI * 2;
@@ -7712,93 +7760,118 @@ const FirewallTD = {
                     x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * 11, Math.sin(a) * 11); x.stroke();
                 }
                 x.fillStyle = '#38bdf8'; x.beginPath(); x.arc(0, 0, 6, 0, Math.PI * 2); x.fill();
-                x.fillStyle = '#e0f2fe'; x.beginPath(); x.arc(0, 0, 2.6, 0, Math.PI * 2); x.fill();
+            } else if (tw.type === 'tesla') {
+                x.strokeStyle = '#facc15'; x.lineWidth = 2;
+                x.beginPath(); x.arc(0, 0, 8.5, 0, Math.PI * 2); x.stroke();
+                x.fillStyle = '#fef08a'; x.beginPath(); x.arc(0, 0, 4.8, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#00f3ff'; x.fillRect(-2, -11, 4, 22);
+            } else if (tw.type === 'sniper') {
+                x.fillStyle = '#e2e8f0'; x.fillRect(-2 - rec, -2, 19, 4);
+                x.fillStyle = '#fb7185'; x.fillRect(4 - rec, -3.5, 8, 7);
+                x.fillStyle = '#fef08a'; x.beginPath(); x.arc(0, 0, 4.5, 0, Math.PI * 2); x.fill();
+            } else if (tw.type === 'emp') {
+                x.strokeStyle = '#c084fc'; x.lineWidth = 2; x.setLineDash([4, 3]);
+                x.beginPath(); x.arc(0, 0, 10, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+                x.fillStyle = '#39ff14'; x.beginPath(); x.arc(0, 0, 5.2, 0, Math.PI * 2); x.fill();
             } else {
-                x.fillStyle = '#3b0764';
-                x.fillRect(0 - rec, -5.5, 14, 11);
-                x.strokeStyle = '#ff00a0'; x.lineWidth = 1.5;
-                x.strokeRect(0 - rec, -5.5, 14, 11);
+                x.fillStyle = '#3b0764'; x.fillRect(0 - rec, -5.5, 14, 11);
+                x.strokeStyle = '#ff00a0'; x.lineWidth = 1.5; x.strokeRect(0 - rec, -5.5, 14, 11);
                 x.fillStyle = '#ff00a0'; x.beginPath(); x.arc(0, 0, 7, 0, Math.PI * 2); x.fill();
                 x.fillStyle = '#fde047'; x.beginPath(); x.arc(2 - rec, 0, 2.8, 0, Math.PI * 2); x.fill();
             }
             x.restore();
         });
 
-        // Double-layer energy beams & splash shockwaves
+        // Weapon VFX: beams, jagged Tesla chain arcs, Sniper rail lances & radial EMP waves!
         this.shots.forEach(s => {
             const k = Math.max(0, s.life / s.max);
             x.save();
-            x.globalAlpha = k * 0.55;
-            x.strokeStyle = s.col; x.lineWidth = 7; x.lineCap = 'round';
-            x.beginPath(); x.moveTo(s.x1, s.y1); x.lineTo(s.x2, s.y2); x.stroke();
-            x.globalAlpha = k;
-            x.strokeStyle = '#ffffff'; x.lineWidth = 2;
-            x.beginPath(); x.moveTo(s.x1, s.y1); x.lineTo(s.x2, s.y2); x.stroke();
-            if (s.splash > 0) {
-                const rad = s.splash * (1.1 - k * 0.55);
-                x.globalAlpha = k * 0.7;
-                x.strokeStyle = s.col; x.lineWidth = 2.5;
-                x.beginPath(); x.arc(s.x2, s.y2, rad, 0, Math.PI * 2); x.stroke();
+            if (s.kind === 'emp') {
+                const rad = s.splash * (1 - k * 0.85);
+                x.globalAlpha = k * 0.85;
+                x.strokeStyle = '#a855f7'; x.lineWidth = 4;
+                x.beginPath(); x.arc(s.x1, s.y1, rad, 0, Math.PI * 2); x.stroke();
+                x.strokeStyle = '#39ff14'; x.lineWidth = 1.5;
+                x.beginPath(); x.arc(s.x1, s.y1, rad * 0.86, 0, Math.PI * 2); x.stroke();
+            } else if (s.kind === 'arc') {
+                x.globalAlpha = k;
+                x.strokeStyle = '#facc15'; x.lineWidth = 3.2;
+                x.beginPath(); x.moveTo(s.x1, s.y1);
+                for (let j = 1; j <= 3; j++) {
+                    const p = j / 4;
+                    x.lineTo(s.x1 + (s.x2 - s.x1) * p + (Math.random() - 0.5) * 14,
+                             s.y1 + (s.y2 - s.y1) * p + (Math.random() - 0.5) * 14);
+                }
+                x.lineTo(s.x2, s.y2); x.stroke();
+                x.strokeStyle = '#ffffff'; x.lineWidth = 1.2; x.stroke();
+            } else {
+                x.globalAlpha = k * 0.55;
+                x.strokeStyle = s.col; x.lineWidth = s.kind === 'sniper' ? 8 : 6.5; x.lineCap = 'round';
+                x.beginPath(); x.moveTo(s.x1, s.y1); x.lineTo(s.x2, s.y2); x.stroke();
+                x.globalAlpha = k;
+                x.strokeStyle = '#ffffff'; x.lineWidth = s.kind === 'sniper' ? 2.6 : 1.8;
+                x.beginPath(); x.moveTo(s.x1, s.y1); x.lineTo(s.x2, s.y2); x.stroke();
+                if (s.splash > 0) {
+                    x.globalAlpha = k * 0.7; x.strokeStyle = s.col; x.lineWidth = 2.4;
+                    x.beginPath(); x.arc(s.x2, s.y2, s.splash * (1.1 - k * 0.55), 0, Math.PI * 2); x.stroke();
+                }
             }
             x.restore();
         });
 
-        // Distinct malware packet silhouettes + health bars
+        // Distinct malware silhouettes + shield/frost/stun indicators + health bars
         this.enemies.forEach(e => {
-            const r = e.kind === 'BOSS' ? 12.5 : (e.kind === 'WORM' ? 7.5 : 9.5);
-            const col = e.hitT > 0 ? '#ffffff' : (e.slowT > 0 ? '#38bdf8' : e.col);
-            x.save();
-            x.translate(e.x, e.y);
-            if (e.slowT > 0) {
-                x.strokeStyle = 'rgba(186,230,253,0.75)'; x.lineWidth = 1.5;
-                x.beginPath(); x.arc(0, 0, r + 3.5, 0, Math.PI * 2); x.stroke();
+            const r = e.kind === 'ZERODAY' ? 14 : (e.kind === 'BOSS' ? 12 : (e.kind === 'SWARM' ? 6 : (e.kind === 'WORM' ? 7.5 : 9.5)));
+            const col = e.hitT > 0 ? '#ffffff' : (e.stunT > 0 ? '#c084fc' : (e.slowT > 0 ? '#38bdf8' : e.col));
+            x.save(); x.translate(e.x, e.y);
+            if (e.shield) {
+                x.strokeStyle = '#22d3ee'; x.lineWidth = 2;
+                x.beginPath(); x.arc(0, 0, r + 4, 0, Math.PI * 2); x.stroke();
             }
-            if (e.kind === 'BOSS') {
-                x.save(); x.rotate(t * 2.2);
-                x.strokeStyle = '#ff0055'; x.lineWidth = 1.6;
+            if (e.stunT > 0) {
+                x.strokeStyle = '#39ff14'; x.setLineDash([3, 3]); x.lineWidth = 1.6;
+                x.beginPath(); x.arc(0, 0, r + 6.5, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+            }
+            if (e.kind === 'ZERODAY' || e.kind === 'BOSS') {
+                x.save(); x.rotate(t * (e.kind === 'ZERODAY' ? 3.2 : 2.1));
+                x.strokeStyle = e.kind === 'ZERODAY' ? '#e879f9' : '#ff0055'; x.lineWidth = 1.8;
                 x.beginPath();
                 for (let i = 0; i < 8; i++) {
                     const a = (i / 8) * Math.PI * 2;
                     const rr = i % 2 ? r + 2 : r + 6;
-                    if (i === 0) x.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
-                    else x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                    if (i === 0) x.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
                 }
                 x.closePath(); x.stroke(); x.restore();
                 x.fillStyle = col; x.beginPath(); x.arc(0, 0, r - 1, 0, Math.PI * 2); x.fill();
                 x.fillStyle = '#fef08a'; x.beginPath(); x.arc(-3.5, -1, 2, 0, Math.PI * 2); x.arc(3.5, -1, 2, 0, Math.PI * 2); x.fill();
+            } else if (e.kind === 'SWARM') {
+                x.fillStyle = col; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#052e16'; x.fillRect(-2, -1, 4, 2);
             } else if (e.kind === 'WORM') {
-                x.fillStyle = col;
-                x.beginPath();
-                x.moveTo(0, -r); x.lineTo(r, 0); x.lineTo(0, r); x.lineTo(-r, 0); x.closePath();
-                x.fill();
-                x.strokeStyle = '#1e293b'; x.lineWidth = 1; x.stroke();
-                x.fillStyle = '#0f172a'; x.beginPath(); x.arc(0, 0, 2.2, 0, Math.PI * 2); x.fill();
+                x.fillStyle = col; x.beginPath(); x.moveTo(0, -r); x.lineTo(r, 0); x.lineTo(0, r); x.lineTo(-r, 0); x.closePath(); x.fill();
+                x.fillStyle = '#0f172a'; x.beginPath(); x.arc(0, 0, 2, 0, Math.PI * 2); x.fill();
             } else {
-                x.fillStyle = col;
-                x.beginPath();
-                for (let i = 0; i < 6; i++) {
-                    const a = (i / 6) * Math.PI * 2;
-                    if (i === 0) x.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-                    else x.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                x.fillStyle = col; x.beginPath();
+                const sides = e.kind === 'SHIELD' ? 8 : 6;
+                for (let i = 0; i < sides; i++) {
+                    const a = (i / sides) * Math.PI * 2;
+                    if (i === 0) x.moveTo(Math.cos(a) * r, Math.sin(a) * r); else x.lineTo(Math.cos(a) * r, Math.sin(a) * r);
                 }
                 x.closePath(); x.fill();
-                x.strokeStyle = '#fff3'; x.lineWidth = 1; x.stroke();
                 x.fillStyle = '#09090b'; x.fillRect(-4, -2.5, 3, 2.5); x.fillRect(1, -2.5, 3, 2.5);
             }
             x.restore();
 
-            const bw = e.kind === 'BOSS' ? 28 : 20;
+            const bw = (e.kind === 'BOSS' || e.kind === 'ZERODAY') ? 30 : 20;
             const hpPct = Math.max(0, e.hp / e.maxHp);
             x.fillStyle = '#020617'; x.fillRect(e.x - bw / 2 - 1, e.y - r - 9, bw + 2, 5);
             x.fillStyle = hpPct > 0.5 ? '#39ff14' : (hpPct > 0.25 ? '#facc15' : '#ff3b5c');
             x.fillRect(e.x - bw / 2, e.y - r - 8, bw * hpPct, 3);
         });
 
-        // Sparks & floating popups
         this.particles.forEach(p => {
             x.globalAlpha = Math.max(0, p.life / p.max);
-            x.fillStyle = p.col;
-            x.beginPath(); x.arc(p.x, p.y, p.r, 0, Math.PI * 2); x.fill();
+            x.fillStyle = p.col; x.beginPath(); x.arc(p.x, p.y, p.r, 0, Math.PI * 2); x.fill();
         });
         x.globalAlpha = 1;
         x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 9px monospace';
@@ -7809,13 +7882,12 @@ const FirewallTD = {
         });
         x.globalAlpha = 1;
 
-        // Win / Loss overlay banner
         if (this.won || this.lost) {
-            x.fillStyle = 'rgba(3,7,18,0.72)'; x.fillRect(0, 0, W, H);
+            x.fillStyle = 'rgba(3,7,18,0.78)'; x.fillRect(0, 0, W, H);
             const col = this.won ? '#39ff14' : '#ff3b5c';
             x.strokeStyle = col; x.lineWidth = 2.5;
-            x.strokeRect(W / 2 - 148, H / 2 - 42, 296, 84);
-            x.fillStyle = '#071022'; x.fillRect(W / 2 - 146, H / 2 - 40, 292, 80);
+            x.strokeRect(W / 2 - 152, H / 2 - 42, 304, 84);
+            x.fillStyle = '#071022'; x.fillRect(W / 2 - 150, H / 2 - 40, 300, 80);
             x.fillStyle = col; x.font = 'bold 17px monospace';
             x.fillText(this.won ? 'FIREWALL SECURE!' : 'CORE BREACHED!', W / 2, H / 2 - 10);
             x.fillStyle = '#e2e8f0'; x.font = 'bold 10px monospace';

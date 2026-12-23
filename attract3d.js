@@ -2043,7 +2043,7 @@ class Hoops3D extends Attraction {
            3.7 m off the near ring, and at the default 50 degrees the whole
            cage shrank to a fifth of the frame with black all round it. */
         this.pipDt = HP.PIP_DT;        // read by the preview-vs-flight test
-        this.camera.fov = 38;
+        this.camera.fov = 48;
         this.camera.updateProjectionMatrix();
         this.buildScene();
         this.applyStage();
@@ -2140,14 +2140,14 @@ class Hoops3D extends Attraction {
             new THREE.MeshStandardMaterial({ map: backTex.tex, roughness: 0.9, metalness: 0.05 }),
             0, HP.CAGE_H / 2, -5.2, s);
 
-        /* Light strips down both sides of the lane at floor level, and a pair
-           of ribs overhead - they tell you where the walls and the floor are. */
+        /* Light strips down both sides of the lane at floor level and top rim,
+           leaving the sightline to both backboards & 10PT/20PT badges completely clear. */
         for (const sx of [-1, 1]) {
             boxM(0.05, 0.05, 6.3, M.glow(0x00f3ff, 1.5), sx * (HP.CAGE_W - 0.04), 0.03, -2.0, s);
-            boxM(0.04, 0.04, 6.3, M.glow(0x3a6ea8, 0.7), sx * (HP.CAGE_W - 0.04), HP.CAGE_H - 0.6, -2.0, s);
+            boxM(0.04, 0.04, 6.3, M.glow(0x3a6ea8, 0.7), sx * (HP.CAGE_W - 0.04), HP.CAGE_H - 0.05, -2.0, s);
         }
-        for (const z of [-1.4, -3.3, -5.0]) {
-            boxM(HP.CAGE_W * 2, 0.04, 0.04, M.glow(0x163a55, 0.55), 0, HP.CAGE_H - 0.6, z, s);
+        for (const z of [-0.6, -5.0]) {
+            boxM(HP.CAGE_W * 2, 0.04, 0.04, M.glow(0x163a55, 0.55), 0, HP.CAGE_H - 0.02, z, s);
         }
 
         // frame rails in the room's neon
@@ -2260,14 +2260,14 @@ class Hoops3D extends Attraction {
         ramp.rotation.x = 0.10;
         for (const sx of [-1, 1]) boxM(0.04, 0.17, 2.0, M.std(0x39ff14, 0.5, 0.2), sx * 0.35, 0.40, -0.6, s);
 
-        // ---- the cabinet's own readout
+        // ---- the cabinet's own readout (mounted cleanly below both nets so nothing obscures it)
         const sb = canvasPanel(512, 256);
         this.sb = sb;
-        mesh(new THREE.PlaneGeometry(1.1, 0.55),
+        mesh(new THREE.PlaneGeometry(1.42, 0.71),
             new THREE.MeshStandardMaterial({
                 map: sb.tex, emissiveMap: sb.tex, emissive: 0xffffff,
                 emissiveIntensity: 1.25, roughness: 0.3, metalness: 0
-            }), 0, 2.30, -5.15, s);
+            }), 0, 1.32, -5.14, s);
         this.drawBoard();
     }
 
@@ -2631,11 +2631,11 @@ class Hoops3D extends Attraction {
         /* Over the shoulder from the shooting mark, rising a little with the
            aim so a high lob still shows the ring. */
         if (!this._camWant) { this._camWant = new THREE.Vector3(); this._camLookTmp = new THREE.Vector3(); }
-        this._camWant.set(Math.sin(this.yaw) * 0.25, 1.52 + this.pitch * 0.22, 1.05);
+        this._camWant.set(Math.sin(this.yaw) * 0.25, 1.62 + this.pitch * 0.14, 1.85);
         if (!this._camInit) { this.camera.position.copy(this._camWant); this._camInit = true; }
         else this.camera.position.lerp(this._camWant, clamp(dt * 4.0, 0, 1));
-        if (this.flight) this._camLookTmp.set(this.ball.position.x * 0.5, clamp(this.ball.position.y, 1.2, 2.9), -2.4);
-        else this._camLookTmp.set(Math.sin(this.yaw) * 1.4, 2.05, -2.9);
+        if (this.flight) this._camLookTmp.set(this.ball.position.x * 0.5, clamp(this.ball.position.y, 1.25, 2.95), -2.4);
+        else this._camLookTmp.set(Math.sin(this.yaw) * 1.4, 2.02, -2.9);
         this.camera.lookAt(this._camLookTmp);
     }
 

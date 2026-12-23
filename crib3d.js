@@ -19,12 +19,12 @@ import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 // across desktop and mobile without a manual quality picker.
 // ---------------------------------------------------------------
 const RENDER_PROFILE = {
-    dpr: 1.5,
+    dpr: ((typeof window !== 'undefined' && (window.innerWidth < 900 || (navigator.maxTouchPoints || 0) > 1)) ? 1.0 : 1.25),
     antialias: true,
     shadows: true,
-    shadowMap: 1024,
-    aniso: 8,
-    motes: 90
+    shadowMap: 512,
+    aniso: 4,
+    motes: 55
 };
 
 export const crib3d = {
@@ -137,7 +137,7 @@ function initRenderer() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr, 2));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = q.shadows;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     // Throttle shadow-map redraws in animate() (~18Hz) instead of re-rasterizing
     // hundreds of static furniture meshes every single 60Hz frame.
     renderer.shadowMap.autoUpdate = false;
@@ -18622,8 +18622,8 @@ function animate() {
             s.mesh.rotation[s.axis] += rate * dt;
         }
 
-        // Throttle RGB & per-key mechanical keyboard updates to ~30Hz (visually identical, 50% less material churn)
-        if (now - lastRgbTs >= 33) {
+        // Throttle RGB & per-key mechanical keyboard updates to ~15Hz (smooth glow, 75% less uniform churn vs 60Hz)
+        if (now - lastRgbTs >= 66) {
             lastRgbTs = now;
             const RB = rgbConfig.brightness, RM = rgbConfig.mode;
             const hue = (RM === 'static' || RM === 'breathe') ? rgbConfig.hue : (t * rgbConfig.speed) % 1;
@@ -18750,8 +18750,8 @@ function animate() {
         animateTeleport(t);
         animateFireplace(t);
 
-        // Throttled shadow map refresh (~6.25Hz) slashes GPU shadow pass draw calls by ~89%
-        if (renderer.shadowMap.enabled && (now - lastShadowTs >= 160)) {
+        // Throttled shadow map refresh (~4Hz) slashes GPU shadow pass draw calls by ~93%
+        if (renderer.shadowMap.enabled && (now - lastShadowTs >= 260)) {
             lastShadowTs = now;
             renderer.shadowMap.needsUpdate = true;
         }
