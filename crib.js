@@ -3891,7 +3891,11 @@
                 if (['scenic', 'cruise', 'fast', 'hyper'].indexOf(saved.train.speed) !== -1) {
                     trainSavedConfig.speed = saved.train.speed;
                 }
+                if (typeof saved.train.sound === 'boolean') { trainSavedConfig.sound = saved.train.sound; }
             }
+            try {
+                if (window.localStorage.getItem('cc_train_sound') === '0') { trainSavedConfig.sound = false; }
+            } catch (_) {}
 
             // Extra ambience & mover settings.
             if (saved.decor && typeof saved.decor === 'object') {
@@ -3962,7 +3966,8 @@
                     },
                     train: {
                         running: trainSavedConfig.running,
-                        speed: trainSavedConfig.speed
+                        speed: trainSavedConfig.speed,
+                        sound: trainSavedConfig.sound
                     }
                 }));
             } catch (e) {
@@ -4424,6 +4429,7 @@
             state.fireplaceOn = true;
             trainSavedConfig.running = true;
             trainSavedConfig.speed = 'cruise';
+            trainSavedConfig.sound = true;
             if (window.setCrib3DTheme) window.setCrib3DTheme('wood');
             if (window.setCrib3DFloorGlow) window.setCrib3DFloorGlow('#00f3ff');
             if (window.setFireplace3D) window.setFireplace3D(true);
@@ -4475,14 +4481,33 @@
            crib3d.js owns the railway and its animation; these only pass the
            visitor's choices through and remember them in the one crib save.
            --------------------------------------------------------------- */
-        const trainSavedConfig = { running: true, speed: 'cruise' };
+        const trainSavedConfig = { running: true, speed: 'cruise', sound: true };
 
         function applyTrainConfig() {
             if (window.setCrib3DTrain) {
-                window.setCrib3DTrain({ running: trainSavedConfig.running, speed: trainSavedConfig.speed });
+                window.setCrib3DTrain({
+                    running: trainSavedConfig.running,
+                    speed: trainSavedConfig.speed,
+                    sound: trainSavedConfig.sound
+                });
             }
             syncTrainUI();
         }
+
+        function toggleTrainSound() {
+            trainSavedConfig.sound = !trainSavedConfig.sound;
+            playSfx('click');
+            applyTrainConfig();
+            saveCribProgress();
+            cribFeedback('Packet Express audio ' + (trainSavedConfig.sound ? 'ON' : 'MUTED'));
+        }
+
+        function syncTrainSoundFrom3D(enabled) {
+            trainSavedConfig.sound = !!enabled;
+            syncTrainUI();
+            saveCribProgress();
+        }
+        window.syncTrainSoundFrom3D = syncTrainSoundFrom3D;
 
         function toggleTrain() {
             trainSavedConfig.running = !trainSavedConfig.running;
@@ -4514,7 +4539,7 @@
 
         function soundTrainWhistle() {
             if (window.setCrib3DTrain) { window.setCrib3DTrain({ whistle: true }); }
-            else { playSfx('whistle'); }
+            else if (trainSavedConfig.sound) { playSfx('whistle'); }
         }
 
         /* Paid once, like every other one-off in the crib. Blowing the
@@ -4914,6 +4939,12 @@
                 const on = b.getAttribute('data-train-speed') === trainSavedConfig.speed && trainSavedConfig.running;
                 b.classList.toggle('is-active-gold', on);
             });
+            const sndBtn = document.getElementById('trainSoundDecorBtn');
+            if (sndBtn) {
+                sndBtn.textContent = trainSavedConfig.sound ? '🔊 SOUND: ON' : '🔇 SOUND: OFF';
+                sndBtn.setAttribute('aria-pressed', String(trainSavedConfig.sound));
+                sndBtn.classList.toggle('is-active-gold', !trainSavedConfig.sound);
+            }
         }
 
         function setRgbMode(mode) {
@@ -5054,6 +5085,7 @@
                 else if (t.dataset.roverMode) setRoverMode(t.dataset.roverMode);
                 else if (t.dataset.droneMode) setDroneMode(t.dataset.droneMode);
                 else if (t.dataset.decorAction === 'train-toggle') toggleTrain();
+                else if (t.dataset.decorAction === 'train-sound') toggleTrainSound();
                 else if (t.dataset.decorAction === 'train-whistle') soundTrainWhistle();
                 else if (t.dataset.decorAction === 'train-cab') { window.crib3dFocusView && window.crib3dFocusView('train'); }
                 else if (t.dataset.decorAction === 'ticker-set') applyTickerMessage();

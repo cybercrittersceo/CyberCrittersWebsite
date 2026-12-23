@@ -356,6 +356,7 @@
             <button type="button" data-ev-click="e36" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#fff01f] border-[#fff01f]" title="Blow Train Whistle">📯 WHISTLE</button>
             <button type="button" data-ev-click="e37" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#39ff14] border-[#39ff14]" title="Increase Train Speed">⚡ SPEED UP</button>
             <button type="button" id="trainBrakeBtn" data-ev-click="e38" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#ff5fa2] border-[#ff5fa2]" title="Apply Train Brake">🛑 BRAKE</button>
+            <button type="button" id="trainSoundCabBtn" data-ev-click="e268" aria-pressed="true" class="y2k-btn px-3 py-1.5 rounded font-pixel text-[8px] text-[#00f3ff] border-[#00f3ff]" title="Toggle Packet Express Train Sound">🔊 SOUND</button>
             <button type="button" data-ev-click="e39" class="y2k-btn px-2 py-1.5 rounded font-pixel text-[8px] text-[#00f3ff]" title="Recenter Cab View">◎</button>
             <button type="button" data-ev-click="e40" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-white bg-[#50102e] border-[#ff00a0]">✕ EXIT CAB</button>
         </div>
@@ -1614,8 +1615,9 @@
                             <label class="block decor-label text-[#fff01f]">🚂 PACKET EXPRESS</label>
                             <span id="trainRunBadge" class="decor-label text-[#39ff14]">RUN • 45 MPH</span>
                         </div>
-                        <div class="grid grid-cols-3 gap-1.5">
+                        <div class="grid grid-cols-2 gap-1.5">
                             <button type="button" data-decor-action="train-toggle"  class="decor-btn py-1 rounded">ON / OFF</button>
+                            <button type="button" id="trainSoundDecorBtn" data-decor-action="train-sound" aria-pressed="true" class="decor-btn py-1 rounded">🔊 SOUND: ON</button>
                             <button type="button" data-decor-action="train-whistle" class="decor-btn py-1 rounded">📣 WHISTLE</button>
                             <button type="button" data-decor-action="train-cab"     class="decor-btn py-1 rounded">🎥 RIDE CAB</button>
                         </div>
@@ -2349,14 +2351,14 @@
     </div>
 
     <script defer src="bootstrap.js?v=8d5a91fecd18"></script>
-  <script defer src="events.js?v=ab2fb99f69ca"></script>
-  <script defer src="crib.js?v=e1c3fbaac020"></script>
+  <script defer src="events.js?v=6141242adf25"></script>
+  <script defer src="crib.js?v=e90d2fd65dc3"></script>
     <script defer src="arcade.js?v=02f4b250a256"></script>
     <script defer src="pcos.js?v=3b5fe35d466c"></script>
     <script defer src="lounge.js?v=1331ff7ee081"></script>
     <script type="module" src="attract3d.js?v=9001c27f2eea"></script>
     <script type="module" src="tour.js?v=ee5ded81ce3c"></script>
-    <script type="module" src="crib3d.js?v=b7395165c4ac"></script>
+    <script type="module" src="crib3d.js?v=704c39ea94d7"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     
     <script defer src="/_vercel/insights/script.js"></script>

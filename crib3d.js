@@ -4355,9 +4355,13 @@ function placeTrain() {
     }
 }
 
+let trainSoundCtrl = null;
+let trainSoundEnabled = true;
+try { trainSoundEnabled = localStorage.getItem('cc_train_sound') !== '0'; } catch (_) {}
+
 function blowTrainWhistle() {
     trainBoost = 1.6;
-    if (window.playSfx) { window.playSfx('whistle'); }
+    if (trainSoundEnabled && window.playSfx) { window.playSfx('whistle'); }
     if (window.claimTrainWhistle) { window.claimTrainWhistle(); }
 }
 
@@ -4365,6 +4369,7 @@ function syncTrainCabHud() {
     const mphEl = document.getElementById('trainCabMph');
     const modeEl = document.getElementById('trainCabMode');
     const brakeBtn = document.getElementById('trainBrakeBtn');
+    const soundBtn = document.getElementById('trainSoundCabBtn');
     const liveMph = Math.round((trainCurSpeed / TRAIN_SPEEDS.hyper) * 110);
     if (mphEl) mphEl.textContent = String(liveMph).padStart(3, '0') + ' MPH';
     if (modeEl) {
@@ -4375,6 +4380,11 @@ function syncTrainCabHud() {
     if (brakeBtn) {
         const stopped = !trainRunning || trainSpeedMode === 'stop';
         brakeBtn.classList.toggle('cam-preset-active', stopped);
+    }
+    if (soundBtn) {
+        soundBtn.textContent = trainSoundEnabled ? '🔊 SOUND' : '🔇 MUTED';
+        soundBtn.setAttribute('aria-pressed', String(trainSoundEnabled));
+        soundBtn.classList.toggle('cam-preset-active', !trainSoundEnabled);
     }
 }
 
@@ -5223,11 +5233,11 @@ function buildWorkshop() {
     const fFace = new THREE.Mesh(new THREE.PlaneGeometry(0.105, 0.105), new THREE.MeshBasicMaterial({ map: fumeTex }));
     fFace.position.set(-0.32, 0.898, -0.107); g.add(fFace);
 
-    // Amber rosin flux bottle + blue solder-sucker pump beside the PCB vise
+    // Amber rosin flux bottle + blue solder-sucker pump resting clear of the PCB & Flipper box
     cyl(0.017, 0.018, 0.056, 12, mat.plastic(0xd97706, 0.25), -0.18, 0.866, 0.19, g).castShadow = false;
     cyl(0.006, 0.010, 0.022, 10, mat.plastic(0xf8fafc, 0.4), -0.18, 0.902, 0.19, g).castShadow = false;
-    const sucker = cyl(0.010, 0.010, 0.155, 10, mat.metal(0x0284c7, 0.30), 0.17, 0.848, 0.21, g);
-    sucker.rotation.z = Math.PI / 2; sucker.rotation.y = 0.25; sucker.castShadow = false;
+    const sucker = cyl(0.010, 0.010, 0.155, 10, mat.metal(0x0284c7, 0.30), 0.19, 0.848, -0.04, g);
+    sucker.rotation.z = Math.PI / 2; sucker.rotation.y = -0.18; sucker.castShadow = false;
 
     // --- 5. Realistic Helping-Hands PCB Vise clamping a detailed CyberCritters FR-4 PCB ---
     box(0.14, 0.024, 0.10, steelDark, -0.02, 0.848, 0.12, g).castShadow = false;
@@ -5313,10 +5323,12 @@ function buildWorkshop() {
     const psuFace = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.125), new THREE.MeshBasicMaterial({ map: psuTex }));
     psuFace.position.set(-0.34, 1.16, -0.128); g.add(psuFace);
 
-    // Upgraded Handheld Digital Multimeter with printed faceplate LCD & jacks
+    // Upgraded Handheld Digital Multimeter resting flush on its bench cradle right of the ESD mat
+    const dmmStand = box(0.088, 0.014, 0.072, steelDark, 0.445, 0.8345, 0.04, g);
+    dmmStand.rotation.y = -0.22; dmmStand.castShadow = false;
     const dmm = new THREE.Group();
-    dmm.position.set(0.34, 0.875, 0.12);
-    dmm.rotation.x = -0.45; dmm.rotation.y = -0.28;
+    dmm.position.set(0.445, 0.906, 0.04);
+    dmm.rotation.x = -0.45; dmm.rotation.y = -0.22;
     g.add(dmm);
     box(0.095, 0.155, 0.036, mat.plastic(0xdc2626, 0.38), 0, 0, 0, dmm).castShadow = false;
     const dmmFaceTex = makeCvTex(128, 192, (c, w, h) => {
@@ -5346,9 +5358,9 @@ function buildWorkshop() {
         led.castShadow = false;
         workshopLeds.push({ m: led.material, phase: i * 1.3 });
     }
-    box(0.13, 0.030, 0.09, steelDark, 0.58, 0.845, 0.10, g).castShadow = false;
+    box(0.13, 0.030, 0.09, steelDark, 0.58, 0.843, 0.10, g).castShadow = false;
     [0xff2a3c, 0xff8200, NEON.yellow, NEON.lime, NEON.cyan].forEach(function (c, i) {
-        box(0.006, 0.006, 0.11, mat.emissive(c, 1.1), 0.53 + i * 0.018, 0.845, 0.18, g).castShadow = false;
+        box(0.006, 0.006, 0.11, mat.emissive(c, 1.1), 0.53 + i * 0.018, 0.843, 0.18, g).castShadow = false;
     });
 
     // --- 8. Workshop Lab Swivel Stool + Flipper-style Cyber Multi-Tool ---
@@ -5372,8 +5384,8 @@ function buildWorkshop() {
     cyl(0.205, 0.205, 0.014, 22, chBaseM, 0, 0.46, 0, wChair);
     box(0.036, 0.26, 0.020, chBaseM, 0, 0.59, 0.19, wChair);
     box(0.32, 0.14, 0.042, chPadM,  0, 0.72, 0.18, wChair);
-    box(0.13, 0.036, 0.075, mat.plastic(0xf8fafc, 0.4), 0.16, 0.855, 0.20, g).castShadow = false;
-    box(0.065, 0.010, 0.046, mat.emissive(0xff8200, 2.0), 0.14, 0.876, 0.20, g).castShadow = false;
+    box(0.13, 0.036, 0.075, mat.plastic(0xf8fafc, 0.4), 0.16, 0.856, 0.20, g).castShadow = false;
+    box(0.065, 0.010, 0.046, mat.emissive(0xff8200, 2.0), 0.14, 0.877, 0.20, g).castShadow = false;
 
     interactive(g, '\u{1F525} SOLDERING STATION // PLAY PCB SOLDER MASTER', function () {
         if (window.openSolderGame) { window.openSolderGame(); }
@@ -7538,7 +7550,7 @@ function buildRacingCockpit() {
 
     // RGB floor platform
     box(1.42, 0.07, 0.98, mat.plastic(0x15131d, 0.5), 0, 0.035, 0, g);
-    const glowRing = box(1.46, 0.022, 1.02, mat.emissive(NEON.pink, 1.9), 0, 0.012, 0, g);
+    const glowRing = box(1.46, 0.022, 1.02, mat.emissive(NEON.cyan, 1.7), 0, 0.012, 0, g);
     glowRing.castShadow = false;
 
     // chassis rails
@@ -7557,22 +7569,22 @@ function buildRacingCockpit() {
     const back = box(0.44, 0.62, 0.10, mat.fabric(0x1b1b24), 0, 0.33, 0.20, seat);
     back.rotation.x = -0.18;
     for (const sx of [-0.22, 0.22]) {                                     // bolsters
-        box(0.07, 0.52, 0.16, mat.fabric(0x2a1230), sx, 0.30, 0.14, seat).rotation.x = -0.18;
-        box(0.09, 0.07, 0.42, mat.fabric(0x2a1230), sx, 0.045, -0.02, seat);
+        box(0.07, 0.52, 0.16, mat.fabric(0x162235), sx, 0.30, 0.14, seat).rotation.x = -0.18;
+        box(0.09, 0.07, 0.42, mat.fabric(0x162235), sx, 0.045, -0.02, seat);
     }
-    const headrest = box(0.26, 0.16, 0.09, mat.fabric(0x2a1230), 0, 0.66, 0.26, seat);
+    const headrest = box(0.26, 0.16, 0.09, mat.fabric(0x162235), 0, 0.66, 0.26, seat);
     headrest.rotation.x = -0.18;
     // Chrome harness passthrough shoulder slots + embroidered racing crest
     for (const sx of [-0.075, 0.075]) {
         const slot = box(0.068, 0.036, 0.022, mat.metal(0x64748b, 0.35), sx, 0.56, 0.155, seat);
         slot.rotation.x = -0.18; slot.castShadow = false;
     }
-    const hCrest = labelTexture('CYBER GP', '#2a1230', '#00f3ff', '#ff00a0', 160, 56);
+    const hCrest = labelTexture('CYBER GP', '#0b1628', '#00f3ff', '#39ff14', 160, 56);
     const hPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.056), new THREE.MeshBasicMaterial({ map: hCrest }));
     hPlate.position.set(0, 0.66, 0.213); hPlate.rotation.x = -0.18; hPlate.rotation.y = Math.PI; seat.add(hPlate);
     // Racing harness straps
     for (const sx of [-0.085, 0.085])
-        box(0.048, 0.44, 0.012, mat.plastic(0xd81e5b, 0.6), sx, 0.34, 0.11, seat).rotation.x = -0.2;
+        box(0.048, 0.44, 0.012, mat.plastic(0xdc2626, 0.6), sx, 0.34, 0.11, seat).rotation.x = -0.2;
 
     // Carbon-fiber F1 Yoke Steering Wheel, OLED shift strip, paddle shifters & handbrake console!
     const carbonMat = mat.plastic(0x10131a, 0.28);
@@ -7589,7 +7601,7 @@ function buildRacingCockpit() {
     for (const s of [-1, 1]) {
         box(0.046, 0.14, 0.028, mat.rubber(0x1b1e28), s * 0.135, 0, 0.004, yoke);
         box(0.012, 0.09, 0.014, redAnod, s * 0.112, -0.02, -0.022, yoke); // aluminum paddle shifters
-        sph(0.011, 8, mat.emissive(s < 0 ? NEON.cyan : NEON.pink, 2.0), s * 0.072, -0.025, 0.016, yoke).castShadow = false;
+        sph(0.011, 8, mat.emissive(s < 0 ? NEON.cyan : NEON.yellow, 2.0), s * 0.072, -0.025, 0.016, yoke).castShadow = false;
     }
     // Embedded OLED telemetry screen + 7 RPM shift LEDs across the top brow
     const stCv = document.createElement('canvas'); stCv.width = 128; stCv.height = 48;
@@ -7642,12 +7654,12 @@ function buildRacingCockpit() {
         const wCv = document.createElement('canvas'); wCv.width = 256; wCv.height = 192;
         const wx = wCv.getContext('2d');
         wx.fillStyle = '#070b18'; wx.fillRect(0, 0, 256, 192);
-        wx.strokeStyle = s < 0 ? '#00f3ff' : '#ff00a0'; wx.lineWidth = 4; wx.strokeRect(4, 4, 248, 184);
+        wx.strokeStyle = s < 0 ? '#00f3ff' : '#39ff14'; wx.lineWidth = 4; wx.strokeRect(4, 4, 248, 184);
         if (s < 0) {
             wx.strokeStyle = '#39ff14'; wx.lineWidth = 4;
             wx.beginPath(); wx.moveTo(64, 146); wx.quadraticCurveTo(40, 62, 126, 44);
             wx.quadraticCurveTo(212, 42, 188, 130); wx.quadraticCurveTo(130, 168, 64, 146); wx.stroke();
-            wx.fillStyle = '#ff00a0'; wx.beginPath(); wx.arc(146, 54, 7, 0, Math.PI * 2); wx.fill();
+            wx.fillStyle = '#facc15'; wx.beginPath(); wx.arc(146, 54, 7, 0, Math.PI * 2); wx.fill();
             wx.fillStyle = '#00f3ff'; wx.font = 'bold 18px monospace'; wx.fillText('CIRCUIT MAP', 20, 28);
             wx.fillStyle = '#facc15'; wx.font = 'bold 16px monospace'; wx.fillText('DELTA -0.42s', 20, 174);
         } else {
@@ -7657,7 +7669,7 @@ function buildRacingCockpit() {
                 wx.fillStyle = cl; wx.fillRect(tx, ty, 64, 34);
                 wx.fillStyle = '#070b18'; wx.font = 'bold 15px monospace'; wx.fillText(`${lb} ${tp}°`, tx + 5, ty + 22);
             });
-            wx.fillStyle = '#ff00a0'; wx.font = 'bold 16px monospace'; wx.fillText('BOOST 100%', 20, 176);
+            wx.fillStyle = '#39ff14'; wx.font = 'bold 16px monospace'; wx.fillText('BOOST 100%', 20, 176);
         }
         const wTex = new THREE.CanvasTexture(wCv); wTex.colorSpace = THREE.SRGBColorSpace;
         const wFace = new THREE.Mesh(
@@ -7667,15 +7679,17 @@ function buildRacingCockpit() {
         wFace.position.set(s * 0.21, 0, 0.004);
         wGrp.add(wFace);
     });
-    // Overhead racing flag LED strip
+    // Overhead racing flag LED strip (cyan/lime/amber — no pink slab on rear)
+    const flagCols = [0x39ff14, 0x39ff14, 0x00f3ff, 0xfacc15, 0xfacc15];
     for (let fi = 0; fi < 5; fi++) {
-        sph(0.012, 8, mat.emissive(fi % 2 ? NEON.pink : NEON.cyan, 2.0), -0.18 + fi * 0.09, 0.228, 0.015, monitor).castShadow = false;
+        sph(0.012, 8, mat.emissive(flagCols[fi], 2.0), -0.18 + fi * 0.09, 0.228, 0.015, monitor).castShadow = false;
     }
-    const halo = box(1.00, 0.46, 0.012, mat.emissive(NEON.pink, 1.2), 0, 0, -0.05, monitor);
-    halo.castShadow = false;
+    // Matte-steel rear VESA mount plate matching the side monitors
+    const vesa = box(0.24, 0.20, 0.014, frame, 0, -0.02, -0.048, monitor);
+    vesa.castShadow = false;
 
     interactive(g, '\u{1F3CE}\u{FE0F} CYBER GP COCKPIT // START THE RACE',
-                MODEL_ACTIONS.cybergp, NEON.pink);
+                MODEL_ACTIONS.cybergp, NEON.cyan);
     return g;
 }
 
@@ -19205,8 +19219,11 @@ async function init() {
         crib3d.ready = true;
         setProgress(100, 'READY');
         setTimeout(hideLoader, 60);
-        import('./train-sound.js?v=a9bebd7df179')
-            .then(({ startTrainSound }) => startTrainSound(() => trainCurSpeed / TRAIN_SPEEDS.cruise))
+        import('./train-sound.js?v=e775e0d4799d')
+            .then(({ startTrainSound }) => {
+                trainSoundCtrl = startTrainSound(() => trainCurSpeed / TRAIN_SPEEDS.cruise);
+                trainSoundCtrl.setEnabled(trainSoundEnabled);
+            })
             .catch(err => console.warn('[crib3d] train sound unavailable', err));
         // Optional chunk. A failed download must never prevent room startup.
         import('./tour.js?v=0cec71b4fa09').then(({ mountTour }) => mountTour({
@@ -19384,6 +19401,10 @@ window.crib3dTrainControl = function (action) {
         }
         window.playSfx && window.playSfx('click');
         window.cribFeedback && window.cribFeedback(trainRunning ? '🛑 Braking to ' + trainSpeedMode.toUpperCase() + ' (' + TRAIN_SPEED_MPH[trainSpeedMode] + ' MPH)' : '🛑 Train braked to full STOP!');
+    } else if (action === 'sound') {
+        window.setTrainSoundEnabled(!trainSoundEnabled);
+        window.playSfx && window.playSfx('click');
+        window.cribFeedback && window.cribFeedback(trainSoundEnabled ? '🔊 Packet Express audio ON' : '🔇 Packet Express audio MUTED');
     } else if (action === 'center') {
         trainLookYaw = 0; trainLookPitch = -0.06;
         window.playSfx && window.playSfx('click');
@@ -19409,16 +19430,39 @@ window.getCrib3DCameraState = function () {
     };
 };
 
+window.isTrainSoundEnabled = function () { return trainSoundEnabled; };
+window.setTrainSoundEnabled = function (on) {
+    trainSoundEnabled = !!on;
+    if (trainSoundCtrl && trainSoundCtrl.setEnabled) {
+        trainSoundCtrl.setEnabled(trainSoundEnabled);
+    } else {
+        try { localStorage.setItem('cc_train_sound', trainSoundEnabled ? '1' : '0'); } catch (_) {}
+    }
+    syncTrainCabHud();
+    if (typeof window.syncTrainSoundFrom3D === 'function') {
+        window.syncTrainSoundFrom3D(trainSoundEnabled);
+    }
+    return trainSoundEnabled;
+};
+
 /* Ceiling train: the Decor Studio drives it through here. Returns the live
    settings so the panel can render the current state. */
 window.setCrib3DTrain = function (opts) {
     if (opts) {
         if (typeof opts.running === 'boolean') { trainRunning = opts.running; }
         if (TRAIN_SPEEDS[opts.speed]) { trainSpeedMode = opts.speed; }
+        if (typeof opts.sound === 'boolean') {
+            trainSoundEnabled = opts.sound;
+            if (trainSoundCtrl && trainSoundCtrl.setEnabled) {
+                trainSoundCtrl.setEnabled(trainSoundEnabled);
+            } else {
+                try { localStorage.setItem('cc_train_sound', trainSoundEnabled ? '1' : '0'); } catch (_) {}
+            }
+        }
         if (opts.whistle) { blowTrainWhistle(); }
         syncTrainCabHud();
     }
-    return { running: trainRunning, speed: trainSpeedMode };
+    return { running: trainRunning, speed: trainSpeedMode, sound: trainSoundEnabled };
 };
 
 if (document.readyState === 'loading') {
