@@ -910,6 +910,268 @@ body.a3d-open #crib3d canvas{cursor:default;}
   transition:width .12s ease;
 }
 
+/* Full-Screen Edge-to-Edge Cyber UFO Claw 3000 (Pure CSS — zero uncompiled Tailwind layout deps!) */
+#win-claw:not(.hidden) {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    transform: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    z-index: 95 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    background:
+        radial-gradient(circle at 50% 42%, rgba(28, 12, 58, 0.78) 0%, rgba(5, 3, 14, 0.94) 100%),
+        url('images/space-void.jpg?v=b9871590754b') center / cover no-repeat,
+        #05020c !important;
+}
+#win-claw .y2k-titlebar {
+    flex: 0 0 auto !important;
+    cursor: default !important;
+    padding: 5px 12px !important;
+    min-height: 34px !important;
+}
+#win-claw > :last-child {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+}
+#win-claw .claw-stage {
+    position: relative;
+    flex: 1 1 0%;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+#win-claw .claw-canvas {
+    display: block;
+    width: auto !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    aspect-ratio: 960 / 540;
+    border-radius: 10px;
+    border: 2px solid rgba(0, 243, 255, 0.85);
+    box-shadow: 0 0 28px rgba(0, 243, 255, 0.30), 0 0 60px rgba(255, 0, 160, 0.14);
+    touch-action: none;
+    cursor: ew-resize;
+    background: #060312;
+}
+@media (max-aspect-ratio: 16/9) {
+    #win-claw .claw-canvas {
+        width: 100% !important;
+        height: auto !important;
+    }
+}
+#win-claw .claw-rail {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    border: 2px solid rgba(0, 243, 255, 0.45);
+    background: linear-gradient(180deg, rgba(15, 22, 46, 0.94) 0%, rgba(6, 9, 22, 0.96) 100%);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+#win-claw .claw-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 0 0 auto;
+}
+#win-claw .claw-joy-base {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 35% 30%, #1e293b, #050811);
+    border: 2px solid #475569;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+}
+#win-claw .claw-joy-stick {
+    position: relative;
+    width: 7px;
+    height: 22px;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #94a3b8, #f8fafc, #64748b);
+    transform-origin: bottom center;
+    transition: transform 0.07s ease-out;
+    top: -5px;
+}
+#win-claw .claw-joy-ball {
+    position: absolute;
+    top: -10px;
+    left: -6px;
+    width: 19px;
+    height: 19px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 32% 30%, #ff9ce0, #ff00a0 55%, #7a004d 100%);
+    border: 1px solid rgba(255, 210, 240, 0.8);
+    box-shadow: 0 0 12px rgba(255, 0, 160, 0.85);
+}
+#win-claw .claw-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 9px;
+    font-family: 'Silkscreen', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    white-space: nowrap;
+    transition: transform 0.06s ease, filter 0.08s ease, background 0.08s ease;
+}
+#win-claw .claw-btn:hover { filter: brightness(1.18); }
+#win-claw .claw-btn:active { transform: translateY(2px) scale(0.97); }
+#win-claw .claw-btn-move {
+    min-width: 52px;
+    border: 2px solid #00f3ff;
+    background: linear-gradient(180deg, #0b2c44 0%, #061524 100%);
+    color: #9df9ff;
+    box-shadow: 0 3px 0 #030b14, 0 0 10px rgba(0, 243, 255, 0.25);
+}
+#win-claw .claw-btn-drop {
+    min-width: 190px;
+    padding: 0 24px;
+    font-size: 12px;
+    letter-spacing: 0.6px;
+    border: 2px solid #ff7ad8;
+    color: #fff;
+    background: linear-gradient(180deg, #ff17ab 0%, #9b0062 100%);
+    box-shadow: 0 4px 0 #3a0024, 0 0 20px rgba(255, 0, 160, 0.62);
+}
+#win-claw .claw-btn-util {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 9px;
+    border: 1.5px solid #39ff14;
+    background: rgba(8, 28, 16, 0.9);
+    color: #9eff8a;
+}
+#win-claw .claw-btn-gold {
+    border-color: #facc15;
+    background: rgba(36, 26, 4, 0.9);
+    color: #fde047;
+}
+#win-claw .claw-btn-case {
+    border-color: #00f3ff;
+    background: rgba(6, 24, 38, 0.9);
+    color: #7df9ff;
+}
+#win-claw .claw-pips {
+    display: grid;
+    grid-template-columns: repeat(12, 26px);
+    gap: 4px;
+    align-items: center;
+}
+#win-claw .claw-pip {
+    position: relative;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: 1.5px solid #1e293b;
+    background: #050914;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.42;
+    filter: grayscale(1);
+    transition: transform 0.1s ease, opacity 0.15s ease;
+}
+#win-claw .claw-pip:hover { transform: scale(1.16); opacity: 1; }
+#win-claw .claw-pip.won {
+    opacity: 1;
+    filter: none;
+    background: linear-gradient(135deg, #0e2440 0%, #050b18 100%);
+}
+#win-claw .claw-pip-qty {
+    position: absolute;
+    right: -3px;
+    bottom: -4px;
+    font-family: monospace;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 0 2px;
+    border-radius: 3px;
+    background: #040812;
+    line-height: 1.1;
+}
+#win-claw .claw-drawer {
+    position: absolute;
+    inset: 14px;
+    margin: auto;
+    max-width: 760px;
+    max-height: calc(100% - 28px);
+    border-radius: 12px;
+    border: 2px solid #00f3ff;
+    background: rgba(5, 9, 22, 0.96);
+    box-shadow: 0 0 40px rgba(0, 243, 255, 0.35);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 20;
+    padding: 12px;
+    gap: 10px;
+}
+#win-claw .claw-drawer.hidden { display: none !important; }
+#win-claw .claw-drawer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    gap: 8px;
+    overflow-y: auto;
+}
+@media (max-width: 960px) {
+    #win-claw .claw-rail {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px 8px;
+    }
+    #win-claw .claw-btn-drop { min-width: 140px; padding: 0 16px; height: 40px; }
+    #win-claw .claw-btn-move { height: 40px; min-width: 48px; }
+    #win-claw .claw-pips { grid-template-columns: repeat(6, 26px); }
+}
+@media (max-width: 520px) {
+    #win-claw .claw-joy-base { display: none; }
+    #win-claw .claw-pips { grid-template-columns: repeat(12, 22px); gap: 3px; }
+    #win-claw .claw-pip { width: 22px; height: 22px; font-size: 12px; }
+    #win-claw .claw-btn-drop { min-width: 126px; font-size: 10.5px; }
+}
+
 /* Pro Pinball Camera Angle Strip, Zoom Controls & Live Animated DMD Overlay */
 #attract3d .a3-pb-cambar,
 #attract3d .a3-pb-dmd-pip{display:none;}
@@ -3899,7 +4161,6 @@ body.a3d-open #crib3d canvas{cursor:default;}
     font-size: 7px;
   }
 }
-
 
 /* ============================================================
    DEDICATED GAME UIs: POOL, TWIN-HOOP, DARTS, FOOSBALL & CYBER RACER

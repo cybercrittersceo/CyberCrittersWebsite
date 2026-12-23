@@ -229,6 +229,7 @@ function sendJson(res, status, body) {
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("Content-Security-Policy", "default-src 'none'");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
   res.end(JSON.stringify(body));
 }
 
@@ -276,7 +277,8 @@ function hasSameOrigin(req) {
 
 function bearerToken(req) {
   const header = req.headers && req.headers.authorization;
-  const match = typeof header === "string" && header.match(/^Bearer\s+(.+)$/i);
+  if (typeof header !== "string" || header.length > 8200) { return ""; }
+  const match = header.match(/^Bearer\s+(\S+)$/i);
   return match ? match[1] : "";
 }
 
