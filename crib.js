@@ -3626,7 +3626,13 @@
                 decorExtras.exposure = num(saved.decor.exposure, 0.55, 1.45, decorExtras.exposure);
                 if (['night', 'sunset', 'day', 'aurora'].indexOf(saved.decor.skyline) !== -1) { decorExtras.skyline = saved.decor.skyline; }
                 decorExtras.hearthIntensity = num(saved.decor.hearthIntensity, 0.4, 1.6, decorExtras.hearthIntensity);
-                if (typeof saved.decor.tickerText === 'string') { decorExtras.tickerText = saved.decor.tickerText.slice(0, 28); }
+                if (typeof saved.decor.tickerText === 'string') {
+                    const tClean = saved.decor.tickerText.trim().slice(0, 32);
+                    const oldDefaults = ['PAW: SECURE!', 'PAW: SECURE!  CRITTERS HQ  Z', 'PAW: SECURE!  CRITTERS HQ  ZERO', 'PAW: SECURE!  CRITTERS HQ  ZERO TRUST!'];
+                    decorExtras.tickerText = (!tClean || oldDefaults.indexOf(tClean) !== -1 || tClean === 'CYBERCRITTERS SECURE YOUR PA')
+                        ? 'CYBERCRITTERS SECURE YOUR PAW!'
+                        : tClean;
+                }
                 if (typeof saved.decor.tickerColor === 'string') { decorExtras.tickerColor = saved.decor.tickerColor; }
                 if (['patrol', 'pause', 'turbo'].indexOf(saved.decor.roverMode) !== -1) { decorExtras.roverMode = saved.decor.roverMode; }
                 if (['patrol', 'hover', 'turbo'].indexOf(saved.decor.droneMode) !== -1) { decorExtras.droneMode = saved.decor.droneMode; }
@@ -3952,7 +3958,7 @@
             exposure: 1.0,
             skyline: 'night',
             hearthIntensity: 1.0,
-            tickerText: 'PAW: SECURE!  CRITTERS HQ  ZERO TRUST!',
+            tickerText: 'CYBERCRITTERS SECURE YOUR PAW!',
             tickerColor: '#39ff14',
             roverMode: 'patrol',
             droneMode: 'patrol'
@@ -4056,8 +4062,8 @@
 
         function applyTickerMessage() {
             const inp = document.getElementById('decorTickerInput');
-            const val = inp ? inp.value.trim().slice(0, 28) : '';
-            decorExtras.tickerText = val || 'PAW: SECURE!';
+            const val = inp ? inp.value.trim().slice(0, 32) : '';
+            decorExtras.tickerText = val || 'CYBERCRITTERS SECURE YOUR PAW!';
             if (window.setCrib3DTicker) window.setCrib3DTicker({ text: decorExtras.tickerText });
             playSfx('powerup');
             syncDecorStudioUI();
