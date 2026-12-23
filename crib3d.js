@@ -9796,53 +9796,217 @@ function buildGameCubeStation() {
         }
     });
 
-    // === 4. COOL LEDGE PROPS: OPEN COBALT GAME BOY ADVANCE SP + 8CM GAMECUBE MINI-DISC ===
-    // Cobalt Blue GBA SP clamshell resting flush on the wooden cabinet ledge beside the GameCube!
+    // === 4. COOL LEDGE PROPS: OPEN COBALT GAME BOY ADVANCE SP (TINGLE TUNER) ===
+    // Authentic rounded Cobalt Blue GBA SP clamshell flush on the 0.6802m cabinet top
     const gba = new THREE.Group();
     gba.position.set(-0.35, 0, 0.145);
     gba.rotation.y = 0.32;
     g.add(gba);
-    const cobalt = mat.metal(0x1e40af, 0.28);
-    const cobaltDk = mat.plastic(0x172554, 0.42);
-    // Lower deck (closed base height 0.012)
-    box(0.082, 0.012, 0.080, cobalt, 0, 0.006, 0, gba);
-    // Subtle dark bezel recessed screen/button wells
-    box(0.022, 0.003, 0.008, cobaltDk, -0.024, 0.013, 0.012, gba).castShadow = false; // D-pad H
-    box(0.008, 0.003, 0.022, cobaltDk, -0.024, 0.013, 0.012, gba).castShadow = false; // D-pad V
-    cyl(0.006, 0.006, 0.004, 12, mat.plastic(0x334155, 0.4), 0.018, 0.013, 0.016, gba).castShadow = false; // B
-    cyl(0.006, 0.006, 0.004, 12, mat.plastic(0x334155, 0.4), 0.030, 0.013, 0.008, gba).castShadow = false; // A
-    cyl(0.004, 0.004, 0.004, 10, mat.plastic(0x475569, 0.4), -0.005, 0.013, 0.030, gba).castShadow = false; // Select
-    cyl(0.004, 0.004, 0.004, 10, mat.plastic(0x475569, 0.4),  0.007, 0.013, 0.030, gba).castShadow = false; // Start
-    // Tiny speaker grille dots in center
-    for (let sr = -1; sr <= 1; sr++) for (let sc = -1; sc <= 1; sc++) {
-        sph(0.0014, 4, cobaltDk, sc * 0.0045, 0.0125, -0.006 + sr * 0.0045, gba).castShadow = false;
+
+    const makeRoundRect = (w, h, r) => {
+        const s = new THREE.Shape();
+        const hw = w / 2, hh = h / 2;
+        s.moveTo(-hw + r, -hh);
+        s.lineTo(hw - r, -hh);
+        s.quadraticCurveTo(hw, -hh, hw, -hh + r);
+        s.lineTo(hw, hh - r);
+        s.quadraticCurveTo(hw, hh, hw - r, hh);
+        s.lineTo(-hw + r, hh);
+        s.quadraticCurveTo(-hw, hh, -hw, hh - r);
+        s.lineTo(-hw, -hh + r);
+        s.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+        return s;
+    };
+
+    const cobalt = new THREE.MeshStandardMaterial({
+        color: 0x1b3f9f, roughness: 0.24, metalness: 0.32, envMapIntensity: 1.05
+    });
+    const cobaltDk = mat.plastic(0x132663, 0.44);
+    const cobaltWell = mat.plastic(0x0f1e4f, 0.56);
+    const gbaBtnMat = mat.plastic(0x475569, 0.34);
+    const gbaSilver = mat.metal(0x9aa4b2, 0.28);
+    const gbaRubber = mat.plastic(0x0f131b, 0.85);
+    const gbaBezelMat = mat.plastic(0x090d14, 0.30);
+
+    // Lower deck: smooth beveled rounded clamshell shell (flush at y = 0..0.0125)
+    const lowerGeo = new THREE.ExtrudeGeometry(makeRoundRect(0.080, 0.078, 0.0085), {
+        depth: 0.0095, bevelEnabled: true, bevelThickness: 0.0014, bevelSize: 0.0014, bevelSegments: 2
+    });
+    lowerGeo.rotateX(Math.PI / 2);
+    const lowerShell = new THREE.Mesh(lowerGeo, cobalt);
+    lowerShell.position.set(0, 0.0109, 0);
+    lowerShell.castShadow = true;
+    lowerShell.receiveShadow = true;
+    gba.add(lowerShell);
+
+    const DECK_Y = 0.0123;
+
+    // Subtle upper deck panel seam groove
+    const deckInsetGeo = new THREE.ExtrudeGeometry(makeRoundRect(0.073, 0.068, 0.006), {
+        depth: 0.0005, bevelEnabled: false
+    });
+    deckInsetGeo.rotateX(Math.PI / 2);
+    const deckInset = new THREE.Mesh(deckInsetGeo, new THREE.MeshStandardMaterial({
+        color: 0x1e44ab, roughness: 0.28, metalness: 0.28
+    }));
+    deckInset.position.set(0, DECK_Y + 0.0001, 0.002);
+    gba.add(deckInset);
+
+    // Left: circular recessed dish + curved-cross D-pad
+    cyl(0.0138, 0.0138, 0.0012, 20, cobaltWell, -0.0225, DECK_Y + 0.0001, 0.012, gba).castShadow = false;
+    box(0.021, 0.0028, 0.0068, gbaBtnMat, -0.0225, DECK_Y + 0.0015, 0.012, gba).castShadow = false;
+    box(0.0068, 0.0028, 0.021, gbaBtnMat, -0.0225, DECK_Y + 0.0015, 0.012, gba).castShadow = false;
+    cyl(0.0026, 0.0028, 0.0012, 12, cobaltDk, -0.0225, DECK_Y + 0.0025, 0.012, gba).castShadow = false;
+
+    // Right: circular recessed dishes + staggered A (upper-right) & B (lower-left) buttons
+    const addDishBtn = (bx, bz, r) => {
+        cyl(r + 0.0026, r + 0.0026, 0.0010, 16, cobaltWell, bx, DECK_Y + 0.0001, bz, gba).castShadow = false;
+        cyl(r, r * 0.94, 0.0028, 16, gbaBtnMat, bx, DECK_Y + 0.0016, bz, gba).castShadow = false;
+    };
+    addDishBtn(0.0165, 0.0155, 0.0052); // B
+    addDishBtn(0.0290, 0.0075, 0.0052); // A
+
+    // Upper center: tiny round recessed brightness button above staggered speaker hole cluster
+    cyl(0.0036, 0.0036, 0.0009, 12, cobaltWell, 0, DECK_Y + 0.0001, -0.0185, gba).castShadow = false;
+    cyl(0.0024, 0.0024, 0.0019, 12, gbaSilver, 0, DECK_Y + 0.0012, -0.0185, gba).castShadow = false;
+
+    // Authentic GBA SP staggered oval speaker dot cluster (rows: 3-4-5-4-3)
+    const spkRows = [
+        { z: -0.0065, n: 3 },
+        { z: -0.0032, n: 4 },
+        { z:  0.0001, n: 5 },
+        { z:  0.0034, n: 4 },
+        { z:  0.0067, n: 3 }
+    ];
+    for (const row of spkRows) {
+        for (let i = 0; i < row.n; i++) {
+            const ox = (i - (row.n - 1) / 2) * 0.0034;
+            cyl(0.0010, 0.0010, 0.0008, 6, cobaltWell, ox, DECK_Y + 0.0003, row.z + 0.002, gba).castShadow = false;
+        }
     }
-    // Glowing green power LED on right flank
-    box(0.004, 0.003, 0.006, mat.emissive(NEON.lime, 2.0), 0.041, 0.009, 0.014, gba).castShadow = false;
-    // Hinge barrel at rear edge (-Z)
-    const gbaHinge = cyl(0.007, 0.007, 0.082, 12, cobaltDk, 0, 0.012, -0.038, gba);
-    gbaHinge.rotation.z = Math.PI / 2;
-    // Upper flip-lid opened at ~115° facing viewer with glowing backlit Wind Waker Tingle Tuner screen!
+
+    // Lower center: Start & Select small round grey buttons in slight recesses
+    for (const sx of [-0.0072, 0.0072]) {
+        cyl(0.0044, 0.0044, 0.0009, 12, cobaltWell, sx, DECK_Y + 0.0001, 0.0295, gba).castShadow = false;
+        cyl(0.0030, 0.0030, 0.0020, 12, gbaSilver, sx, DECK_Y + 0.0012, 0.0295, gba).castShadow = false;
+    }
+
+    // Right edge: twin green (power) & amber (charge) LED indicator slits + power switch bump
+    box(0.0018, 0.0022, 0.0052, mat.emissive(0x38ff5a, 2.0), 0.0414, 0.0078, 0.011, gba).castShadow = false;
+    box(0.0018, 0.0022, 0.0042, mat.emissive(0xff9922, 1.7), 0.0414, 0.0078, 0.0185, gba).castShadow = false;
+    box(0.0026, 0.0032, 0.0095, gbaSilver, 0.0415, 0.0062, -0.008, gba).castShadow = false;
+
+    // Left edge: tiny silver-grey volume slider
+    box(0.0026, 0.0030, 0.0115, gbaSilver, -0.0415, 0.0062, -0.006, gba).castShadow = false;
+
+    // Rear edge flanking hinge: silver-grey L and R shoulder triggers
+    for (const sx of [-1, 1]) {
+        const trig = box(0.018, 0.0075, 0.0095, gbaSilver, sx * 0.032, 0.0068, -0.0395, gba);
+        trig.castShadow = false;
+    }
+
+    // Dual-knuckle cylindrical hinge barrel across middle with darker recessed end caps & seam
+    const hLeft = cyl(0.0068, 0.0068, 0.034, 16, cobalt, -0.020, 0.0132, -0.0375, gba);
+    hLeft.rotation.z = Math.PI / 2;
+    const hRight = cyl(0.0068, 0.0068, 0.034, 16, cobalt, 0.020, 0.0132, -0.0375, gba);
+    hRight.rotation.z = Math.PI / 2;
+    const hMid = cyl(0.0065, 0.0065, 0.007, 14, cobaltDk, 0, 0.0132, -0.0375, gba);
+    hMid.rotation.z = Math.PI / 2;
+    for (const sx of [-1, 1]) {
+        const hCap = cyl(0.0062, 0.0062, 0.003, 14, cobaltDk, sx * 0.0385, 0.0132, -0.0375, gba);
+        hCap.rotation.z = Math.PI / 2;
+    }
+
+    // Upper flip-lid opened ~160° facing viewer (rounded beveled shell)
     const gbaLid = new THREE.Group();
-    gbaLid.position.set(0, 0.012, -0.038);
-    gbaLid.rotation.x = -0.35;
+    gbaLid.position.set(0, 0.0135, -0.0375);
+    gbaLid.rotation.x = -0.34;
     gba.add(gbaLid);
-    box(0.082, 0.078, 0.008, cobalt, 0, 0.039, 0, gbaLid);
-    box(0.070, 0.056, 0.003, mat.plastic(0x0b0e16, 0.35), 0, 0.040, 0.004, gbaLid).castShadow = false;
-    const gbaCv = document.createElement('canvas'); gbaCv.width = 128; gbaCv.height = 96;
+
+    const lidGeo = new THREE.ExtrudeGeometry(makeRoundRect(0.080, 0.075, 0.0085), {
+        depth: 0.0056, bevelEnabled: true, bevelThickness: 0.0014, bevelSize: 0.0014, bevelSegments: 2
+    });
+    const lidShell = new THREE.Mesh(lidGeo, cobalt);
+    lidShell.position.set(0, 0.0395, -0.0028);
+    lidShell.castShadow = true;
+    gbaLid.add(lidShell);
+
+    // Black inner screen bezel (rounded) + 4 dark rubber corner bumper pads
+    const bezGeo = new THREE.ExtrudeGeometry(makeRoundRect(0.070, 0.056, 0.003), {
+        depth: 0.0012, bevelEnabled: false
+    });
+    const bezMesh = new THREE.Mesh(bezGeo, gbaBezelMat);
+    bezMesh.position.set(0, 0.0415, 0.0038);
+    gbaLid.add(bezMesh);
+
+    for (const bx of [-0.033, 0.033]) {
+        for (const by of [0.010, 0.070]) {
+            const padM = cyl(0.0022, 0.0022, 0.0018, 10, gbaRubber, bx, by, 0.0046, gbaLid);
+            padM.rotation.x = Math.PI / 2;
+            padM.castShadow = false;
+        }
+    }
+
+    // Crisp high-res 512x384 Wind Waker Tingle Tuner LCD CanvasTexture
+    const gbaCv = document.createElement('canvas'); gbaCv.width = 512; gbaCv.height = 384;
     const gbx = gbaCv.getContext('2d');
-    gbx.fillStyle = '#0284c7'; gbx.fillRect(0, 0, 128, 96);
-    gbx.strokeStyle = 'rgba(186,230,253,0.45)'; gbx.lineWidth = 2;
-    for (let i = 1; i < 4; i++) { gbx.beginPath(); gbx.moveTo(i * 32, 0); gbx.lineTo(i * 32, 96); gbx.moveTo(0, i * 24); gbx.lineTo(128, i * 24); gbx.stroke(); }
-    gbx.fillStyle = '#4ade80'; gbx.fillRect(44, 34, 24, 18); // Outset Island blob
-    gbx.fillStyle = '#facc15'; gbx.beginPath(); gbx.arc(64, 48, 5, 0, Math.PI * 2); gbx.fill();
-    gbx.fillStyle = '#fef08a'; gbx.font = 'bold 10px monospace'; gbx.textAlign = 'center'; gbx.fillText('TINGLE TUNER', 64, 16);
-    const gbaTex = new THREE.CanvasTexture(gbaCv); gbaTex.colorSpace = THREE.SRGBColorSpace;
+    const seaGrad = gbx.createLinearGradient(0, 0, 0, 384);
+    seaGrad.addColorStop(0, '#0ea5e9'); seaGrad.addColorStop(1, '#0284c7');
+    gbx.fillStyle = seaGrad; gbx.fillRect(0, 0, 512, 384);
+    // Subtle LCD grid
+    gbx.strokeStyle = 'rgba(224,242,254,0.38)'; gbx.lineWidth = 3;
+    for (let i = 1; i < 6; i++) { gbx.beginPath(); gbx.moveTo(i * 85.3, 48); gbx.lineTo(i * 85.3, 384); gbx.stroke(); }
+    for (let j = 1; j < 5; j++) { gbx.beginPath(); gbx.moveTo(0, 48 + j * 67.2); gbx.lineTo(512, 48 + j * 67.2); gbx.stroke(); }
+    // Header strip
+    gbx.fillStyle = '#0c4a6e'; gbx.fillRect(0, 0, 512, 50);
+    gbx.fillStyle = '#fde047'; gbx.font = 'bold 28px monospace'; gbx.textAlign = 'center'; gbx.textBaseline = 'middle';
+    gbx.fillText('TINGLE TUNER', 256, 26);
+    // Outset Island map silhouette + Link/Tingle radar rings
+    gbx.fillStyle = '#22c55e';
+    gbx.beginPath(); gbx.roundRect(176, 146, 118, 92, 18); gbx.fill();
+    gbx.fillStyle = '#86efac';
+    gbx.beginPath(); gbx.roundRect(198, 166, 62, 44, 10); gbx.fill();
+    gbx.strokeStyle = 'rgba(250,204,21,0.65)'; gbx.lineWidth = 4;
+    gbx.beginPath(); gbx.arc(262, 204, 34, 0, Math.PI * 2); gbx.stroke();
+    gbx.fillStyle = '#facc15';
+    gbx.beginPath(); gbx.arc(262, 204, 13, 0, Math.PI * 2); gbx.fill();
+    gbx.fillStyle = '#ef4444';
+    gbx.beginPath(); gbx.arc(262, 204, 5, 0, Math.PI * 2); gbx.fill();
+    // Corner compass indicator
+    gbx.fillStyle = 'rgba(255,255,255,0.85)'; gbx.font = 'bold 20px monospace'; gbx.textAlign = 'right';
+    gbx.fillText('B7  OK', 494, 362);
+    // Subtle LCD scanlines
+    gbx.fillStyle = 'rgba(0,0,0,0.08)';
+    for (let y = 0; y < 384; y += 6) gbx.fillRect(0, y, 512, 2);
+
+    const gbaTex = new THREE.CanvasTexture(gbaCv);
+    gbaTex.colorSpace = THREE.SRGBColorSpace;
+    gbaTex.anisotropy = 4;
     const gbaScreen = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.062, 0.046),
-        new THREE.MeshStandardMaterial({ map: gbaTex, emissiveMap: gbaTex, emissive: 0xffffff, emissiveIntensity: 0.75, roughness: 0.25 })
+        new THREE.PlaneGeometry(0.062, 0.044),
+        new THREE.MeshStandardMaterial({ map: gbaTex, emissiveMap: gbaTex, emissive: 0xffffff, emissiveIntensity: 0.72, roughness: 0.22 })
     );
-    gbaScreen.position.set(0, 0.040, 0.006); gbaLid.add(gbaScreen);
+    gbaScreen.position.set(0, 0.0445, 0.0052);
+    gbaLid.add(gbaScreen);
+
+    // Silver silkscreen "GAME BOY ADVANCE SP" logo strip along lower black bezel
+    const logoCv = document.createElement('canvas'); logoCv.width = 512; logoCv.height = 48;
+    const lcx = logoCv.getContext('2d');
+    lcx.clearRect(0, 0, 512, 48);
+    lcx.fillStyle = '#cbd5e1';
+    lcx.font = 'italic bold 26px "Segoe UI", Arial, sans-serif';
+    lcx.textAlign = 'center';
+    lcx.textBaseline = 'middle';
+    lcx.fillText('GAME BOY ADVANCE SP', 256, 25);
+    const logoTex = new THREE.CanvasTexture(logoCv);
+    logoTex.colorSpace = THREE.SRGBColorSpace;
+    logoTex.anisotropy = 4;
+    const gbaLogo = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.056, 0.0054),
+        new THREE.MeshBasicMaterial({ map: logoTex, transparent: true })
+    );
+    gbaLogo.position.set(0, 0.0178, 0.00525);
+    gbaLid.add(gbaLogo);
 
     // === 4. RIGHT-LEDGE HERO PROP: SCULPTED MASTER SWORD & HYLIAN SHIELD IN PEDESTAL ===
     const msPed = new THREE.Group();
@@ -10545,6 +10709,50 @@ function buildCyberTvCabinet() {
     const amberLedMat = mat.emissive(0xffaa33, 1.1);
     const greenLedMat = mat.emissive(0x38e58c, 1.05);
 
+    // Helper: crisp procedural game case spine texture (title band, logo dot, stripe)
+    const makeSpineTex = (bgHex, accentHex, title) => {
+        const cv = document.createElement('canvas'); cv.width = 64; cv.height = 384;
+        const cx = cv.getContext('2d');
+        cx.fillStyle = bgHex; cx.fillRect(0, 0, 64, 384);
+        cx.fillStyle = 'rgba(0,0,0,0.22)'; cx.fillRect(0, 0, 10, 384); cx.fillRect(54, 0, 10, 384);
+        cx.fillStyle = '#0f172a'; cx.fillRect(0, 0, 64, 52);
+        cx.fillStyle = '#f8fafc'; cx.font = 'bold 16px sans-serif'; cx.textAlign = 'center';
+        cx.fillText('GC', 32, 32);
+        cx.fillStyle = accentHex; cx.fillRect(0, 52, 64, 8);
+        cx.save(); cx.translate(32, 200); cx.rotate(-Math.PI / 2);
+        cx.fillStyle = '#f8fafc'; cx.font = 'bold 20px monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+        cx.fillText(title, 0, 0);
+        cx.restore();
+        cx.fillStyle = accentHex; cx.beginPath(); cx.arc(32, 344, 11, 0, Math.PI * 2); cx.fill();
+        cx.fillStyle = 'rgba(255,255,255,0.65)'; cx.fillRect(14, 362, 36, 6);
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+        return t;
+    };
+
+    // Helper: network switch labeled front faceplate CanvasTexture
+    const makeSwitchFaceTex = () => {
+        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 84;
+        const cx = cv.getContext('2d');
+        cx.fillStyle = '#0c111a'; cx.fillRect(0, 0, 512, 84);
+        cx.fillStyle = '#1e293b'; cx.fillRect(4, 4, 504, 76);
+        cx.fillStyle = '#090d14'; cx.fillRect(10, 10, 492, 64);
+        cx.fillStyle = '#94a3b8'; cx.font = 'bold 11px monospace'; cx.textAlign = 'center';
+        for (let i = 0; i < 6; i++) {
+            const x = 36 + i * 62;
+            cx.fillStyle = '#cbd5e1'; cx.fillText(String(i + 1), x + 18, 22);
+            // Metallic RJ45 shield frame
+            cx.fillStyle = '#475569'; cx.fillRect(x, 30, 36, 28);
+            cx.fillStyle = '#05080d'; cx.fillRect(x + 4, 34, 28, 20);
+            cx.fillStyle = '#eab308';
+            for (let p = 0; p < 4; p++) cx.fillRect(x + 8 + p * 6, 35, 2, 7);
+        }
+        cx.fillStyle = '#38bdf8'; cx.font = 'bold 13px monospace'; cx.textAlign = 'right';
+        cx.fillText('SW-6G PRO', 490, 26);
+        cx.fillStyle = '#64748b'; cx.font = '10px monospace'; cx.fillText('PWR  LINK', 490, 62);
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+        return t;
+    };
+
     const W = 2.44, D = 0.684, TOP_Y = 0.6802;
     const PLINTH_H = 0.095;
     const TOP_H = 0.042;
@@ -10556,9 +10764,7 @@ function buildCyberTvCabinet() {
 
     // Thick chamfered wooden top slab (exact top face y = 0.6802)
     box(W, TOP_H, D, woodMat, 0, TOP_Y - TOP_H / 2, 0, inner);
-    // Subtle brushed champagne inlay strip along front edge of top slab
     box(W - 0.02, 0.008, 0.008, champagne, 0, TOP_Y - TOP_H / 2, D / 2 + 0.002, inner);
-    // Low rear metallic cable-guard lip along back edge (stays clear of TV/GC footprint)
     box(W - 0.08, 0.016, 0.012, gunmetal, 0, TOP_Y - TOP_H - 0.006, -D / 2 + 0.008, inner);
 
     // Main carcass shell (top, bottom, back, outer sides, vertical dividers)
@@ -10566,181 +10772,240 @@ function buildCyberTvCabinet() {
     box(W - 0.04, 0.026, carD, darkWoodMat, 0, PLINTH_H + 0.013, -0.006, inner);
     box(W - 0.04, 0.022, carD, darkWoodMat, 0, TOP_Y - TOP_H - 0.011, -0.006, inner);
     box(W - 0.04, BODY_H, 0.024, backVent, 0, BODY_Y, -carD / 2 + 0.006, inner);
-    // Outer side cheeks + 3 interior vertical dividers creating 4 bays
     for (const bx of [-1.18, -0.56, 0.0, 0.56, 1.18]) {
         const thick = Math.abs(bx) > 1.0 ? 0.036 : 0.022;
         box(thick, BODY_H, carD - 0.02, darkWoodMat, bx, BODY_Y, -0.004, inner);
     }
 
-    // Center 2 open media bays: horizontal smoked-glass/wood shelves + subtle cyan LED accent
+    // Center 2 open media bays: horizontal shelves + rear vent grilles + subtle cyan LED accent
     for (const cx of [-0.28, 0.28]) {
         box(0.54, 0.020, carD - 0.07, gunmetal, cx, SHELF_Y, -0.01, inner);
-        // Rear ventilation slot grille accent
         for (let v = 0; v < 4; v++) {
             box(0.32, 0.008, 0.006, satinSlate, cx, BODY_Y + 0.12 - v * 0.024, -carD / 2 + 0.022, inner).castShadow = false;
         }
-        // Subtle tiny cyan status light bar inside upper lip of each open bay
-        const bayLed = box(0.46, 0.005, 0.006, cyanLedMat, cx, TOP_Y - TOP_H - 0.025, carD / 2 - 0.045, inner);
-        bayLed.castShadow = false;
+        box(0.46, 0.005, 0.006, cyanLedMat, cx, TOP_Y - TOP_H - 0.025, carD / 2 - 0.045, inner).castShadow = false;
     }
 
-    // --- Stocked Open Center Media Bays (all flush on UPPER_Y / LOWER_Y, zero overhang) ---
-    // Helper: sleek low-poly pro controller on a compact stand
+    // Helper: viewer-facing pro controller pitched FORWARD ~62° on an angled charging cradle
     const addDockedController = (px, py, pz, yaw, bodyColor, accentMat) => {
         const cg = new THREE.Group();
         cg.position.set(px, py, pz);
         cg.rotation.y = yaw;
         inner.add(cg);
-        const bodyMat = mat.plastic(bodyColor, 0.38);
-        // Dock base + tiny glowing charge bar
-        box(0.115, 0.014, 0.088, gunmetal, 0, 0.007, 0, cg).castShadow = false;
-        box(0.044, 0.004, 0.005, accentMat, 0, 0.011, 0.043, cg).castShadow = false;
-        // Angled controller cradle
+        const bodyMat = mat.plastic(bodyColor, 0.34);
+        // Low weighted charging base + rear spine support + subtle glowing charge LED
+        box(0.106, 0.012, 0.082, gunmetal, 0, 0.006, 0, cg).castShadow = false;
+        box(0.042, 0.004, 0.004, accentMat, 0, 0.009, 0.041, cg).castShadow = false;
+        box(0.024, 0.046, 0.010, satinSlate, 0, 0.032, -0.022, cg).castShadow = false;
+        // Controller pitched FORWARD (+1.08 rad around X) so face, sticks, D-pad & buttons face outward (+Z)
         const pad = new THREE.Group();
-        pad.position.set(0, 0.044, 0.002);
-        pad.rotation.x = -0.36;
+        pad.position.set(0, 0.056, 0.004);
+        pad.rotation.x = 1.08;
         cg.add(pad);
-        box(0.118, 0.024, 0.058, bodyMat, 0, 0, 0, pad).castShadow = false;
-        // Ergonomic side grips
-        const gl = box(0.028, 0.020, 0.048, bodyMat, -0.050, -0.012, 0.020, pad);
-        gl.rotation.y = 0.24;
-        gl.castShadow = false;
-        const gr = box(0.028, 0.020, 0.048, bodyMat, 0.050, -0.012, 0.020, pad);
-        gr.rotation.y = -0.24;
-        gr.castShadow = false;
-        // Dual thumbsticks + D-pad + action button clusters
-        cyl(0.008, 0.009, 0.010, 8, satinSlate, -0.026, 0.014, -0.004, pad).castShadow = false;
-        cyl(0.008, 0.009, 0.010, 8, satinSlate, 0.018, 0.014, 0.010, pad).castShadow = false;
-        box(0.018, 0.005, 0.005, champagne, -0.026, 0.013, 0.014, pad).castShadow = false;
-        box(0.005, 0.005, 0.018, champagne, -0.026, 0.013, 0.014, pad).castShadow = false;
-        box(0.007, 0.005, 0.007, accentMat, 0.032, 0.013, -0.008, pad).castShadow = false;
-        box(0.007, 0.005, 0.007, amberLedMat, 0.041, 0.013, 0.000, pad).castShadow = false;
-        box(0.007, 0.005, 0.007, greenLedMat, 0.023, 0.013, 0.000, pad).castShadow = false;
+        box(0.114, 0.022, 0.056, bodyMat, 0, 0, 0, pad).castShadow = false;
+        // Contoured angled side grips
+        const gl = box(0.026, 0.019, 0.048, bodyMat, -0.048, -0.008, 0.020, pad);
+        gl.rotation.y = 0.28; gl.castShadow = false;
+        const gr = box(0.026, 0.019, 0.048, bodyMat, 0.048, -0.008, 0.020, pad);
+        gr.rotation.y = -0.28; gr.castShadow = false;
+        // Raised thumbsticks + caps + D-pad + colored ABXY buttons + subtle center guide LED
+        cyl(0.0085, 0.0095, 0.012, 10, satinSlate, -0.028, 0.014, -0.008, pad).castShadow = false;
+        cyl(0.010, 0.010, 0.003, 10, matteBlk, -0.028, 0.020, -0.008, pad).castShadow = false;
+        cyl(0.0085, 0.0095, 0.012, 10, satinSlate, 0.018, 0.014, 0.010, pad).castShadow = false;
+        cyl(0.010, 0.010, 0.003, 10, matteBlk, 0.018, 0.020, 0.010, pad).castShadow = false;
+        box(0.018, 0.005, 0.005, champagne, -0.018, 0.012, 0.012, pad).castShadow = false;
+        box(0.005, 0.005, 0.018, champagne, -0.018, 0.012, 0.012, pad).castShadow = false;
+        cyl(0.0042, 0.0042, 0.005, 8, accentMat, 0.032, 0.012, -0.010, pad).castShadow = false;
+        cyl(0.0042, 0.0042, 0.005, 8, amberLedMat, 0.040, 0.012, -0.002, pad).castShadow = false;
+        cyl(0.0042, 0.0042, 0.005, 8, greenLedMat, 0.024, 0.012, -0.002, pad).castShadow = false;
+        cyl(0.0042, 0.0042, 0.005, 8, mat.emissive(0xff4da6, 1.0), 0.032, 0.012, 0.006, pad).castShadow = false;
+        box(0.012, 0.004, 0.006, accentMat, 0, 0.012, -0.014, pad).castShadow = false;
     };
 
-    // 1. Left Upper Bay (cx = -0.28, y = UPPER_Y)
-    // Pro-style controller on charging dock
-    addDockedController(-0.39, UPPER_Y, 0.115, 0.18, 0x1b2029, cyanLedMat);
-    // Retro mini console / set-top companion box with glowing cyan power LED
-    const miniBox = new THREE.Group();
-    miniBox.position.set(-0.15, UPPER_Y, 0.075);
-    miniBox.rotation.y = -0.08;
-    inner.add(miniBox);
-    box(0.165, 0.058, 0.145, mat.plastic(0x362b63, 0.34), 0, 0.029, 0, miniBox).castShadow = false;
-    box(0.145, 0.008, 0.125, gunmetal, 0, 0.060, 0, miniBox).castShadow = false;
-    box(0.135, 0.016, 0.006, matteBlk, 0, 0.020, 0.072, miniBox).castShadow = false;
-    for (let p = 0; p < 4; p++) {
-        cyl(0.006, 0.006, 0.006, 8, satinSlate, -0.042 + p * 0.028, 0.020, 0.074, miniBox).rotation.x = Math.PI / 2;
-    }
-    box(0.024, 0.005, 0.005, cyanLedMat, 0.050, 0.046, 0.072, miniBox).castShadow = false;
-    // Docked retro handheld leaning beside mini console
+    // 1. LEFT UPPER BAY (inner X: -0.549..-0.011, Y: UPPER_Y) — generous gaps, zero touching!
+    // Left: viewer-facing docked pro controller (-0.455)
+    addDockedController(-0.455, UPPER_Y, 0.115, 0.16, 0x1b2029, cyanLedMat);
+
+    // Center: refined retro handheld on compact cradle (-0.295) — 61mm clear of controller, 58mm clear of mini console!
     const hh = new THREE.Group();
-    hh.position.set(-0.26, UPPER_Y, 0.125);
-    hh.rotation.y = 0.22;
+    hh.position.set(-0.295, UPPER_Y, 0.115);
+    hh.rotation.y = 0.08;
     inner.add(hh);
-    box(0.068, 0.012, 0.050, gunmetal, 0, 0.006, 0, hh).castShadow = false;
+    box(0.066, 0.011, 0.048, gunmetal, 0, 0.0055, 0, hh).castShadow = false;
     const hhBody = new THREE.Group();
     hhBody.position.set(0, 0.052, -0.004);
-    hhBody.rotation.x = -0.22;
+    hhBody.rotation.x = -0.18;
     hh.add(hhBody);
-    box(0.056, 0.088, 0.016, mat.plastic(0x9ca3af, 0.38), 0, 0, 0, hhBody).castShadow = false;
-    box(0.042, 0.036, 0.004, mat.emissive(0x2898a8, 0.85), 0, 0.016, 0.008, hhBody).castShadow = false;
-    box(0.012, 0.004, 0.004, matteBlk, -0.014, -0.022, 0.009, hhBody).castShadow = false;
-    box(0.004, 0.012, 0.004, matteBlk, -0.014, -0.022, 0.009, hhBody).castShadow = false;
-    cyl(0.004, 0.004, 0.004, 8, mat.plastic(0x9c1c4c, 0.4), 0.012, -0.018, 0.009, hhBody).rotation.x = Math.PI / 2;
+    box(0.056, 0.090, 0.016, mat.plastic(0xcbd5e1, 0.36), 0, 0, 0, hhBody).castShadow = false;
+    box(0.048, 0.040, 0.003, mat.plastic(0x1f2937, 0.38), 0, 0.018, 0.008, hhBody).castShadow = false;
+    const hhCv = document.createElement('canvas'); hhCv.width = 96; hhCv.height = 80;
+    const hhx = hhCv.getContext('2d');
+    hhx.fillStyle = '#0d9488'; hhx.fillRect(0, 0, 96, 80);
+    hhx.fillStyle = '#5eead4'; hhx.fillRect(10, 14, 76, 8);
+    hhx.fillStyle = '#ccfbf1'; hhx.fillRect(22, 34, 52, 24);
+    hhx.fillStyle = '#115e59'; hhx.fillRect(30, 42, 14, 14);
+    const hhTex = new THREE.CanvasTexture(hhCv); hhTex.colorSpace = THREE.SRGBColorSpace;
+    const hhScr = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.040, 0.032),
+        new THREE.MeshStandardMaterial({ map: hhTex, emissiveMap: hhTex, emissive: 0xffffff, emissiveIntensity: 0.65, roughness: 0.25 })
+    );
+    hhScr.position.set(0, 0.018, 0.010); hhBody.add(hhScr);
+    box(0.012, 0.004, 0.004, matteBlk, -0.014, -0.020, 0.009, hhBody).castShadow = false;
+    box(0.004, 0.012, 0.004, matteBlk, -0.014, -0.020, 0.009, hhBody).castShadow = false;
+    cyl(0.0042, 0.0042, 0.004, 8, mat.plastic(0x9f1239, 0.4), 0.015, -0.016, 0.009, hhBody).rotation.x = Math.PI / 2;
+    cyl(0.0042, 0.0042, 0.004, 8, mat.plastic(0x9f1239, 0.4), 0.008, -0.024, 0.009, hhBody).rotation.x = Math.PI / 2;
 
-    // 2. Right Upper Bay (cx = +0.28, y = UPPER_Y)
-    // LED-lit mini network switch / media hub with dual rear antennas
+    // Right: refined indigo mini console box (-0.125) — chamfered top lid, port rings, power/reset buttons
+    const miniBox = new THREE.Group();
+    miniBox.position.set(-0.125, UPPER_Y, 0.075);
+    miniBox.rotation.y = -0.06;
+    inner.add(miniBox);
+    box(0.150, 0.056, 0.138, mat.plastic(0x3a2f72, 0.32), 0, 0.028, 0, miniBox).castShadow = false;
+    box(0.154, 0.006, 0.142, gunmetal, 0, 0.057, 0, miniBox).castShadow = false;
+    // Disc lid circular emblem recess
+    cyl(0.044, 0.046, 0.005, 16, satinSlate, 0, 0.061, -0.006, miniBox).castShadow = false;
+    // Front silver-grey port bezel + 4 ringed controller ports
+    box(0.128, 0.019, 0.006, mat.plastic(0xd1d5db, 0.42), 0, 0.019, 0.069, miniBox).castShadow = false;
+    for (let p = 0; p < 4; p++) {
+        const pRing = cyl(0.0068, 0.0068, 0.004, 10, satinSlate, -0.040 + p * 0.0265, 0.019, 0.072, miniBox);
+        pRing.rotation.x = Math.PI / 2; pRing.castShadow = false;
+        const pHole = cyl(0.0042, 0.0042, 0.005, 8, matteBlk, -0.040 + p * 0.0265, 0.019, 0.073, miniBox);
+        pHole.rotation.x = Math.PI / 2; pHole.castShadow = false;
+    }
+    // Power/reset tiny buttons & cyan power LED strip
+    cyl(0.006, 0.006, 0.004, 10, champagne, -0.048, 0.061, 0.042, miniBox).castShadow = false;
+    cyl(0.005, 0.005, 0.004, 10, satinSlate, 0.048, 0.061, 0.042, miniBox).castShadow = false;
+    box(0.024, 0.005, 0.005, cyanLedMat, 0.046, 0.045, 0.069, miniBox).castShadow = false;
+
+    // 2. RIGHT UPPER BAY (inner X: +0.011..+0.549, Y: UPPER_Y)
+    // Detailed LED-lit 6-port network switch / router (+0.195) with labeled faceplate & hinged antennas
     const sw = new THREE.Group();
-    sw.position.set(0.24, UPPER_Y, 0.055);
+    sw.position.set(0.195, UPPER_Y, 0.060);
     inner.add(sw);
-    box(0.30, 0.046, 0.145, gunmetal, 0, 0.023, 0, sw).castShadow = false;
-    box(0.28, 0.032, 0.006, backVent, 0, 0.023, 0.072, sw).castShadow = false;
+    box(0.285, 0.046, 0.145, gunmetal, 0, 0.023, 0, sw).castShadow = false;
+    // Chamfered top plate & side ventilation slots
+    box(0.289, 0.005, 0.149, satinSlate, 0, 0.046, 0, sw).castShadow = false;
+    const swFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.275, 0.040),
+        new THREE.MeshBasicMaterial({ map: makeSwitchFaceTex() })
+    );
+    swFace.position.set(0, 0.023, 0.0732); sw.add(swFace);
+    // Tiny glowing status LEDs aligned above ports
     for (let p = 0; p < 6; p++) {
-        box(0.020, 0.016, 0.005, satinSlate, -0.10 + p * 0.030, 0.020, 0.075, sw).castShadow = false;
         const ledM = (p % 3 === 0) ? greenLedMat : (p % 3 === 1 ? cyanLedMat : amberLedMat);
-        box(0.007, 0.004, 0.004, ledM, -0.10 + p * 0.030, 0.034, 0.076, sw).castShadow = false;
+        box(0.006, 0.0035, 0.004, ledM, -0.104 + p * 0.032, 0.034, 0.074, sw).castShadow = false;
     }
-    box(0.022, 0.005, 0.004, cyanLedMat, 0.105, 0.023, 0.076, sw).castShadow = false;
-    for (const ax of [-0.11, 0.11]) {
-        const ant = cyl(0.004, 0.005, 0.115, 6, matteBlk, ax, 0.095, -0.055, sw);
-        ant.rotation.z = ax < 0 ? 0.16 : -0.16;
-        ant.castShadow = false;
-    }
-    // Upright game cases neatly flanking the right divider
-    const caseColors = [0x1d4ed8, 0xb91c1c, 0x0f766e, 0x4338ca];
-    for (let i = 0; i < 4; i++) {
-        const cx = 0.435 + i * 0.022;
-        box(0.017, 0.165, 0.125, mat.plastic(caseColors[i], 0.36), cx, UPPER_Y + 0.0825, 0.085, inner).castShadow = false;
-        box(0.010, 0.028, 0.004, champagne, cx, UPPER_Y + 0.132, 0.148, inner).castShadow = false;
+    box(0.009, 0.004, 0.004, cyanLedMat, 0.108, 0.016, 0.074, sw).castShadow = false;
+    box(0.009, 0.004, 0.004, greenLedMat, 0.122, 0.016, 0.074, sw).castShadow = false;
+    // Dual hinged rear antennas with collar knuckles
+    for (const ax of [-0.105, 0.105]) {
+        cyl(0.008, 0.009, 0.014, 8, satinSlate, ax, 0.046, -0.052, sw).castShadow = false;
+        const ant = cyl(0.004, 0.0055, 0.118, 8, matteBlk, ax, 0.102, -0.052, sw);
+        ant.rotation.z = ax < 0 ? 0.14 : -0.14; ant.castShadow = false;
     }
 
-    // 3. Left Lower Bay (cx = -0.28, y = LOWER_Y)
-    // Cyber-pro over-ear gaming headset on a gunmetal stand (total height ~0.188m < 0.215m)
+    // 4 Upright Game Cases with real CanvasTexture spines (+0.415..+0.487) — clear gap from switch & right wall
+    const spineSpecs = [
+        { bg: '#1d4ed8', acc: '#38bdf8', title: 'WIND WAKER' },
+        { bg: '#b91c1c', acc: '#facc15', title: 'MARIO KART' },
+        { bg: '#0f766e', acc: '#5eead4', title: 'METROID P.' },
+        { bg: '#4338ca', acc: '#c084fc', title: 'SMASH BROS' }
+    ];
+    for (let i = 0; i < 4; i++) {
+        const cx = 0.415 + i * 0.024;
+        const sp = spineSpecs[i];
+        box(0.018, 0.165, 0.125, mat.plastic(new THREE.Color(sp.bg).getHex(), 0.36), cx, UPPER_Y + 0.0825, 0.085, inner).castShadow = false;
+        const spMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.0175, 0.162),
+            new THREE.MeshBasicMaterial({ map: makeSpineTex(sp.bg, sp.acc, sp.title) })
+        );
+        spMesh.position.set(cx, UPPER_Y + 0.0825, 0.1482);
+        inner.add(spMesh);
+    }
+
+    // 3. LEFT LOWER BAY (inner X: -0.549..-0.011, Y: LOWER_Y)
+    // Cyber-pro over-ear gaming headset on weighted stand (-0.430) — total height ~0.188m < 0.215m
     const hs = new THREE.Group();
-    hs.position.set(-0.39, LOWER_Y, 0.105);
+    hs.position.set(-0.430, LOWER_Y, 0.105);
     hs.rotation.y = 0.24;
     inner.add(hs);
-    cyl(0.052, 0.058, 0.014, 12, gunmetal, 0, 0.007, 0, hs).castShadow = false;
-    cyl(0.044, 0.044, 0.004, 12, cyanLedMat, 0, 0.015, 0, hs).castShadow = false;
-    cyl(0.008, 0.010, 0.162, 8, satinSlate, 0, 0.092, -0.010, hs).castShadow = false;
-    box(0.052, 0.012, 0.028, champagne, 0, 0.172, -0.006, hs).castShadow = false;
-    // Headband arch + dual ear cups with subtle cyan rings
+    cyl(0.052, 0.058, 0.014, 14, gunmetal, 0, 0.007, 0, hs).castShadow = false;
+    cyl(0.044, 0.044, 0.004, 14, cyanLedMat, 0, 0.015, 0, hs).castShadow = false;
+    cyl(0.008, 0.010, 0.160, 10, satinSlate, 0, 0.092, -0.010, hs).castShadow = false;
+    box(0.054, 0.012, 0.028, champagne, 0, 0.172, -0.006, hs).castShadow = false;
     box(0.098, 0.016, 0.024, matteBlk, 0, 0.180, -0.002, hs).castShadow = false;
     for (const sx of [-1, 1]) {
         box(0.012, 0.072, 0.018, satinSlate, sx * 0.050, 0.142, -0.002, hs).castShadow = false;
-        const cup = cyl(0.032, 0.032, 0.026, 12, matteBlk, sx * 0.046, 0.100, -0.002, hs);
-        cup.rotation.z = Math.PI / 2;
-        cup.castShadow = false;
-        const trim = cyl(0.022, 0.022, 0.005, 12, cyanLedMat, sx * 0.060, 0.100, -0.002, hs);
-        trim.rotation.z = Math.PI / 2;
-        trim.castShadow = false;
-    }
-    // Horizontal stack of 4 classic game cases beside the headset stand
-    const stackColors = [0x0f766e, 0x9d174d, 0x1e3a8a, 0xb45309];
-    for (let i = 0; i < 4; i++) {
-        const sy = LOWER_Y + 0.011 + i * 0.022;
-        const rot = (i === 3) ? 0.12 : ((i % 2 === 0) ? 0.02 : -0.03);
-        const cg = new THREE.Group();
-        cg.position.set(-0.145, sy, 0.105);
-        cg.rotation.y = rot;
-        inner.add(cg);
-        box(0.185, 0.020, 0.132, mat.plastic(stackColors[i], 0.36), 0, 0, 0, cg).castShadow = false;
-        box(0.068, 0.012, 0.004, champagne, -0.040, 0, 0.066, cg).castShadow = false;
+        const cup = cyl(0.032, 0.032, 0.026, 14, matteBlk, sx * 0.046, 0.100, -0.002, hs);
+        cup.rotation.z = Math.PI / 2; cup.castShadow = false;
+        const cush = cyl(0.033, 0.033, 0.010, 14, mat.plastic(0x272c36, 0.72), sx * 0.032, 0.100, -0.002, hs);
+        cush.rotation.z = Math.PI / 2; cush.castShadow = false;
+        const trim = cyl(0.022, 0.022, 0.005, 14, cyanLedMat, sx * 0.060, 0.100, -0.002, hs);
+        trim.rotation.z = Math.PI / 2; trim.castShadow = false;
     }
 
-    // 4. Right Lower Bay (cx = +0.28, y = LOWER_Y)
-    // Sleek anodized media set-top box / mini PC with subtle cyan/green front status strip
-    const stb = new THREE.Group();
-    stb.position.set(0.185, LOWER_Y, 0.085);
-    inner.add(stb);
-    box(0.285, 0.064, 0.205, gunmetal, 0, 0.032, 0, stb).castShadow = false;
-    box(0.268, 0.046, 0.008, backVent, 0, 0.032, 0.101, stb).castShadow = false;
-    box(0.165, 0.005, 0.004, cyanLedMat, -0.035, 0.022, 0.105, stb).castShadow = false;
-    box(0.010, 0.005, 0.004, greenLedMat, 0.105, 0.022, 0.105, stb).castShadow = false;
-    for (let s = 0; s < 5; s++) {
-        box(0.028, 0.004, 0.004, satinSlate, 0.065 + (s % 2) * 0.038, 0.044 - Math.floor(s / 2) * 0.008, 0.105, stb).castShadow = false;
+    // Horizontal stack of 4 classic game cases (-0.165) with CanvasTexture spines
+    const stackSpecs = [
+        { bg: '#0f766e', acc: '#5eead4', title: 'LUIGI MANS.' },
+        { bg: '#9d174d', acc: '#f472b6', title: 'ANIMAL CRS.' },
+        { bg: '#1e3a8a', acc: '#60a5fa', title: 'SUNSHINE' },
+        { bg: '#b45309', acc: '#fde047', title: 'PAPER MARIO' }
+    ];
+    for (let i = 0; i < 4; i++) {
+        const sy = LOWER_Y + 0.011 + i * 0.022;
+        const sp = stackSpecs[i];
+        const cg = new THREE.Group();
+        cg.position.set(-0.165, sy, 0.105);
+        cg.rotation.y = (i === 3) ? 0.10 : ((i % 2 === 0) ? 0.02 : -0.03);
+        inner.add(cg);
+        box(0.180, 0.020, 0.132, mat.plastic(new THREE.Color(sp.bg).getHex(), 0.36), 0, 0, 0, cg).castShadow = false;
+        const hSp = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.176, 0.019),
+            new THREE.MeshBasicMaterial({ map: makeSpineTex(sp.bg, sp.acc, sp.title) })
+        );
+        hSp.rotation.z = Math.PI / 2;
+        hSp.position.set(0, 0, 0.0666);
+        cg.add(hSp);
     }
-    // Second docked retro controller tucked on top of the flat set-top box
-    addDockedController(0.185, LOWER_Y + 0.064, 0.095, -0.14, 0x2d3345, amberLedMat);
-    // Matte charcoal accessory / cable organizer box with champagne pull tab
+
+    // 4. RIGHT LOWER BAY (inner X: +0.011..+0.549, Y: LOWER_Y)
+    // Mini media PC / set-top box (+0.180) with rubber feet, chamfered vents, recessed power button & LED strip
+    const stb = new THREE.Group();
+    stb.position.set(0.180, LOWER_Y, 0.085);
+    inner.add(stb);
+    for (const fx of [-0.105, 0.105]) {
+        for (const fz of [-0.078, 0.078]) {
+            cyl(0.012, 0.014, 0.008, 8, matteBlk, fx, 0.004, fz, stb).castShadow = false;
+        }
+    }
+    box(0.260, 0.058, 0.198, gunmetal, 0, 0.037, 0, stb).castShadow = false;
+    box(0.246, 0.042, 0.008, backVent, 0, 0.037, 0.098, stb).castShadow = false;
+    box(0.140, 0.0045, 0.004, cyanLedMat, -0.042, 0.026, 0.102, stb).castShadow = false;
+    cyl(0.007, 0.007, 0.004, 12, satinSlate, 0.098, 0.028, 0.101, stb).rotation.x = Math.PI / 2;
+    cyl(0.0035, 0.0035, 0.005, 10, greenLedMat, 0.098, 0.028, 0.102, stb).rotation.x = Math.PI / 2;
+    for (let s = 0; s < 5; s++) {
+        box(0.030, 0.004, 0.004, satinSlate, 0.058 + (s % 2) * 0.038, 0.048 - Math.floor(s / 2) * 0.0075, 0.102, stb).castShadow = false;
+    }
+    // Second viewer-facing docked retro controller seated cleanly on top of the media PC (y = 0.066)
+    addDockedController(0.180, LOWER_Y + 0.066, 0.092, -0.10, 0x2d3345, amberLedMat);
+
+    // Matte charcoal accessory / cable organizer box (+0.435) — overhanging lid, trim seam & champagne pull
     const acc = new THREE.Group();
     acc.position.set(0.435, LOWER_Y, 0.105);
     inner.add(acc);
-    box(0.145, 0.092, 0.155, matteBlk, 0, 0.046, 0, acc).castShadow = false;
-    box(0.151, 0.018, 0.161, satinSlate, 0, 0.088, 0, acc).castShadow = false;
-    box(0.042, 0.009, 0.009, champagne, 0, 0.052, 0.080, acc).castShadow = false;
+    box(0.142, 0.088, 0.152, matteBlk, 0, 0.044, 0, acc).castShadow = false;
+    box(0.150, 0.018, 0.160, satinSlate, 0, 0.086, 0, acc).castShadow = false;
+    box(0.146, 0.003, 0.003, champagne, 0, 0.078, 0.080, acc).castShadow = false;
+    box(0.044, 0.009, 0.009, champagne, 0, 0.048, 0.079, acc).castShadow = false;
 
     // Outer 2 closed fluted-slat cyber-wood cabinet doors + brushed titanium handles
     for (const sx of [-1, 1]) {
         const dx = sx * 0.87;
         const doorZ = carD / 2 - 0.018;
         box(0.59, BODY_H - 0.044, 0.022, woodMat, dx, BODY_Y, doorZ, inner);
-        // Vertical architectural fluting slats across each door face
         for (let s = -5; s <= 5; s++) {
             box(0.016, BODY_H - 0.068, 0.009, darkWoodMat, dx + s * 0.048, BODY_Y, doorZ + 0.013, inner).castShadow = false;
         }
-        // Brushed champagne vertical bar pull handle (inward edge)
         const hx = dx - sx * 0.22;
         box(0.012, 0.145, 0.012, champagne, hx, BODY_Y + 0.02, doorZ + 0.032, inner);
         box(0.010, 0.012, 0.022, gunmetal, hx, BODY_Y + 0.075, doorZ + 0.020, inner);
@@ -10753,19 +11018,12 @@ function buildCyberTvCabinet() {
         for (const sz of [-1, 1]) {
             const fx = sx * (W / 2 - 0.16);
             const fz = sz * (carD / 2 - 0.09);
-            const leg = cyl(0.022, 0.016, 0.062, 10, gunmetal, fx, 0.031, fz, inner);
-            leg.castShadow = false;
-            const ringTrim = cyl(0.024, 0.024, 0.010, 10, champagne, fx, 0.056, fz, inner);
-            ringTrim.castShadow = false;
+            cyl(0.022, 0.016, 0.062, 10, gunmetal, fx, 0.031, fz, inner).castShadow = false;
+            cyl(0.024, 0.024, 0.010, 10, champagne, fx, 0.056, fz, inner).castShadow = false;
         }
     }
-    // Center support leg so wide cabinet feels structurally grounded
-    const midLeg = cyl(0.020, 0.016, 0.062, 10, gunmetal, 0, 0.031, 0, inner);
-    midLeg.castShadow = false;
-
-    // Subtle soft ambient cyan under-glow floor wash strip
-    const underLed = box(W - 0.42, 0.006, 0.010, mat.emissive(NEON.cyan, 1.05), 0, PLINTH_H - 0.038, carD / 2 - 0.08, inner);
-    underLed.castShadow = false;
+    cyl(0.020, 0.016, 0.062, 10, gunmetal, 0, 0.031, 0, inner).castShadow = false;
+    box(W - 0.42, 0.006, 0.010, mat.emissive(NEON.cyan, 1.05), 0, PLINTH_H - 0.038, carD / 2 - 0.08, inner).castShadow = false;
 
     return root;
 }
