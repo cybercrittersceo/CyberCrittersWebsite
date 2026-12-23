@@ -22,46 +22,46 @@
                 svg: `
                     <g>
                         <!-- Outer Holo Ring -->
-                        <circle cx="45" cy="36" r="34" fill="rgba(19, 27, 38, 0.85)" stroke="#5ef2e4" stroke-width="2.5"/>
-                        <!-- Tall Boston Terrier Ears -->
-                        <polygon points="22,28 16,3 36,18" fill="#131720" stroke="#5ef2e4" stroke-width="2"/>
-                        <polygon points="23,25 19,8 33,19" fill="#e598a8"/>
-                        <polygon points="68,28 74,3 54,18" fill="#131720" stroke="#5ef2e4" stroke-width="2"/>
-                        <polygon points="67,25 71,8 57,19" fill="#e598a8"/>
-                        <!-- Cybernetic Motherboard Neck & Chest -->
-                        <path d="M25,46 L29,66 L61,66 L65,46 Z" fill="#131720" stroke="#5ef2e4" stroke-width="2"/>
-                        <!-- Glowing Circuit Traces on Chest -->
-                        <line x1="36" y1="50" x2="36" y2="64" stroke="#00f3ff" stroke-width="2"/>
-                        <line x1="45" y1="50" x2="45" y2="64" stroke="#39ff14" stroke-width="2"/>
-                        <line x1="54" y1="50" x2="54" y2="64" stroke="#ff00a0" stroke-width="2"/>
-                        <rect x="33" y="55" width="5" height="5" fill="#00f3ff"/>
-                        <rect x="42.5" y="56" width="5" height="5" fill="#cbd5e1"/>
-                        <rect x="52" y="55" width="5" height="5" fill="#ff00a0"/>
+                        <circle cx="45" cy="36" r="34" fill="rgba(12, 22, 42, 0.92)" stroke="#38e8ff" stroke-width="2.5"/>
+                        <!-- Tall Pointed Boston Terrier Bat Ears -->
+                        <polygon points="22,28 15,2 37,18" fill="#131720" stroke="#38e8ff" stroke-width="1.8"/>
+                        <polygon points="24,25 19,8 33,19" fill="#e89cb0"/>
+                        <polygon points="68,28 75,2 53,18" fill="#131720" stroke="#38e8ff" stroke-width="1.8"/>
+                        <polygon points="66,25 71,8 57,19" fill="#e89cb0"/>
+                        <!-- White Tuxedo Chest & Sleek Black Shoulders with Pink/Cyan Traces -->
+                        <path d="M25,47 L28,66 L62,66 L65,47 Z" fill="#131720" stroke="#38e8ff" stroke-width="1.6"/>
+                        <path d="M35,48 L38,66 L52,66 L55,48 Z" fill="#f8fafc"/>
+                        <path d="M29,51 L33,56 L33,63" fill="none" stroke="#ff2ec4" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M61,51 L57,56 L57,63" fill="none" stroke="#00f3ff" stroke-width="2" stroke-linecap="round"/>
                         <!-- Boston Terrier Tuxedo Head -->
-                        <ellipse cx="45" cy="30" rx="21" ry="18" fill="#131720" stroke="#5ef2e4" stroke-width="2"/>
-                        <!-- White Blaze & Muzzle -->
-                        <path d="M41,13 C45,12 49,13 49,13 L53,42 C45,47 37,42 37,42 Z" fill="#ffffff"/>
-                        <!-- White Eyebrow Spots -->
-                        <ellipse cx="36" cy="21" rx="2.5" ry="1.8" fill="#ffffff"/>
-                        <ellipse cx="54" cy="21" rx="2.5" ry="1.8" fill="#ffffff"/>
-                        <!-- Expressive Brown/Black Eyes with White Catchlights -->
-                        <circle cx="34" cy="28" r="5.5" fill="#422614" stroke="#ffffff" stroke-width="1.5"/>
-                        <circle cx="34" cy="28" r="3" fill="#090414"/>
-                        <circle cx="32.5" cy="26.5" r="1.3" fill="#ffffff"/>
-                        <circle cx="56" cy="28" r="5.5" fill="#422614" stroke="#ffffff" stroke-width="1.5"/>
-                        <circle cx="56" cy="28" r="3" fill="#090414"/>
-                        <circle cx="54.5" cy="26.5" r="1.3" fill="#ffffff"/>
-                        <!-- Pink Cyber Cheeks -->
-                        <circle cx="26" cy="34" r="3.5" fill="#f472b6"/>
-                        <circle cx="64" cy="34" r="3.5" fill="#f472b6"/>
-                        <!-- Nose & Smile -->
-                        <ellipse cx="45" cy="34" rx="5.5" ry="4" fill="#0f172a"/>
-                        <path d="M39,40 Q45,44 51,40" fill="none" stroke="#131720" stroke-width="2" stroke-linecap="round"/>
-                        <!-- Cyber Collar with X Node -->
-                        <path d="M27,46 Q45,51 63,46" fill="none" stroke="#00f3ff" stroke-width="3.5"/>
-                        <circle cx="45" cy="48" r="4" fill="#131720" stroke="#00f3ff" stroke-width="1.5"/>
-                        <!-- Floating Glowing Cyan Data Orb -->
-                        <circle cx="77" cy="48" r="8" fill="#00f3ff" stroke="#ffffff" stroke-width="1.5"/>
+                        <ellipse cx="45" cy="30" rx="21" ry="18" fill="#131720" stroke="#38e8ff" stroke-width="1.8"/>
+                        <!-- Broad White Forehead Blaze & Rounded Muzzle -->
+                        <path d="M40,13 Q45,11 50,13 L55,39 Q45,48 35,39 Z" fill="#f8fafc"/>
+                        <!-- Sparkling Dark Brown Eyes with Dual Catchlights -->
+                        <circle cx="34" cy="27" r="5.6" fill="#4e2c18" stroke="#ffffff" stroke-width="1.3"/>
+                        <circle cx="34" cy="27" r="3.2" fill="#090414"/>
+                        <circle cx="32.4" cy="25.2" r="1.5" fill="#ffffff"/>
+                        <circle cx="35.6" cy="28.6" r="0.7" fill="#ffffff"/>
+                        <circle cx="56" cy="27" r="5.6" fill="#4e2c18" stroke="#ffffff" stroke-width="1.3"/>
+                        <circle cx="56" cy="27" r="3.2" fill="#090414"/>
+                        <circle cx="54.4" cy="25.2" r="1.5" fill="#ffffff"/>
+                        <circle cx="57.6" cy="28.6" r="0.7" fill="#ffffff"/>
+                        <!-- Cute Rosy Cheek Blush Strokes -->
+                        <line x1="23" y1="34" x2="27" y2="31" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="27" y1="35" x2="30" y2="32" stroke="#f472b6" stroke-width="1.8" stroke-linecap="round"/>
+                        <line x1="63" y1="34" x2="67" y2="31" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="60" y1="35" x2="63" y2="32" stroke="#f472b6" stroke-width="1.8" stroke-linecap="round"/>
+                        <!-- Glossy Nose & Happy Open Smile with Pink Tongue -->
+                        <ellipse cx="45" cy="33" rx="5.2" ry="3.6" fill="#0f172a"/>
+                        <path d="M37,39 Q45,45 53,39 Q50,47 45,47 Q40,47 37,39 Z" fill="#450a0a"/>
+                        <path d="M41,42 Q45,49 49,42 Z" fill="#fb7185"/>
+                        <!-- Segmented Teal Cyber Collar + Glowing Pink Square Reactor Tag -->
+                        <path d="M26,46 Q45,52 64,46" fill="none" stroke="#28d6e8" stroke-width="4.5" stroke-linecap="round"/>
+                        <rect x="40" y="47" width="10" height="8" rx="2" fill="#1e293b" stroke="#28d6e8" stroke-width="1.2"/>
+                        <rect x="42" y="49" width="6" height="4" rx="1" fill="#ff2ec4"/>
+                        <!-- Glowing Cyber Tennis Ball -->
+                        <circle cx="77" cy="48" r="8" fill="#c8ff1a" stroke="#00f3ff" stroke-width="1.6"/>
+                        <path d="M71,44 Q77,48 71,52 M83,44 Q77,48 83,52" fill="none" stroke="#ffffff" stroke-width="1.3"/>
                     </g>
                 `
             },
