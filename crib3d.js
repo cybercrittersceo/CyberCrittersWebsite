@@ -4988,168 +4988,359 @@ function drawPinballBackglass() {
    hardware, and the RF tool performs no wireless scanning of any kind.
    --------------------------------------------------------------- */
 function buildWorkshop() {
-    /* The turned pinball cabinet took this bay, so the bench moves forward:
-       0.26m clear of the coffee table, fully framed, and still well to the
-       screen-left of the plushie (ndc.x -0.70 against the plushie's -0.06). */
-    /* Swapped with the coffee table (see MODEL_PLAN). Judged in SCREEN space,
-       not world x: measured from the fixed camera on the real vertices, the
-       bench's right edge now sits 0.020 ndc from the plushie's left edge,
-       against 0.377 before, and nothing stands between them -- the table used
-       to, and no amount of moving the BENCH could fix that, only moving the
-       table out of the band.
-
-       World x alone would be badly misleading here. The bench actually moved
-       0.25m FURTHER LEFT in world x, and still crossed most of the screen to
-       reach the plushie, because it also came 1.45m nearer the camera: on this
-       45-degree view, dropping z carries a piece to the right far faster than
-       gaining x does. Anything placed by world coordinates alone would have
-       landed in the wrong place.
-
-       Picked by sweeping the floor in the live scene rather than on paper,
-       because Box3.setFromObject over-states any ROTATED object (it re-boxes
-       an already-rotated box) -- that inflated the plushie by 19cm a side and
-       made several spots look illegal that are not. Both pieces are checked
-       un-cropped against real vertices at 4:3, 16:10, 16:9 and 21:9; the bench
-       sits at 0.70 of the half-frame and the table at 0.92, against a 0.97
-       limit. An earlier attempt put the table at (-0.50, 4.90), which measured
-       fine at one window shape and then cropped at 16:9 -- hence the sweep
-       over five shapes rather than one.
-
-       Rotation is deliberately unchanged: the bench still faces the camera
-       broadside as designed, so the soldering station, scope and PCB stay
-       readable. */
-    // Realistic Industrial Electronics & Soldering Workbench — moved downward toward the obstacle course
+    // Detailed Hakko/Weller-grade Electronics & Soldering Workbench — exact footprint preserved
     const g = group('workshop', -0.30, 0, 3.45);
     g.rotation.y = 0;
 
     const steel     = mat.metal(0x1f2430, 0.36);
     const steelDark = mat.metal(0x13161f, 0.42);
-    const chrome    = mat.metal(0xd4dce8, 0.18);
-    const benchTop  = pbr('dark_wood', { repeat: [2, 1], rough: 0.55, metal: 0.04 });
+    const chrome    = mat.metal(0xd4dce8, 0.16);
+    const brass     = mat.metal(0xd4af37, 0.26);
+    const benchTop  = pbr('dark_wood', { repeat: [2, 1], rough: 0.52, metal: 0.04 });
+
+    const makeCvTex = (w, h, draw) => {
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const c = cv.getContext('2d'); draw(c, w, h);
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 2;
+        return t;
+    };
 
     // --- 1. Heavy-duty H-frame steel workbench chassis + lower shelf + tool drawer ---
-    // Thick butcher-block wood benchtop + protective dark steel edge trim
     box(1.56, 0.055, 0.66, benchTop, 0, 0.80, 0, g);
     box(1.58, 0.018, 0.68, steelDark, 0, 0.768, 0, g);
-    // 4 square-tube steel legs + rubber leveling feet
     [[-0.73, -0.28], [0.73, -0.28], [-0.73, 0.28], [0.73, 0.28]].forEach(([lx, lz]) => {
         box(0.052, 0.76, 0.052, steel, lx, 0.39, lz, g);
         cyl(0.032, 0.036, 0.022, 12, mat.rubber(0x0b0c10), lx, 0.011, lz, g);
     });
-    // Side tie-bars, rear crossbar & lower steel storage shelf
     [-0.73, 0.73].forEach(lx => { box(0.036, 0.036, 0.56, steel, lx, 0.20, 0, g); });
     box(1.46, 0.036, 0.036, steel, 0, 0.20, -0.28, g);
     box(1.42, 0.022, 0.50, steelDark, 0, 0.215, -0.02, g);
-    // Parts organizer bins resting neatly on the lower shelf
-    [[-0.45, 0x1d4ed8], [-0.15, 0x15803d], [0.15, 0xb91c1c]].forEach(([bx, col]) => {
+    // Parts organizer bins with crisp labels on lower shelf
+    [[-0.45, 0x1d4ed8, 'CAPS'], [-0.15, 0x15803d, 'RES'], [0.15, 0xb91c1c, 'ICs']].forEach(([bx, col, lbl]) => {
         box(0.24, 0.11, 0.32, mat.plastic(col, 0.45), bx, 0.28, 0.02, g);
-        box(0.10, 0.028, 0.012, mat.plastic(0xe2e8f0, 0.35), bx, 0.30, 0.182, g).castShadow = false;
+        const bt = labelTexture(lbl, '#f1f5f9', '#0f172a', '#64748b', 96, 32);
+        const bm = new THREE.Mesh(new THREE.PlaneGeometry(0.10, 0.030), new THREE.MeshBasicMaterial({ map: bt }));
+        bm.position.set(bx, 0.30, 0.183); g.add(bm);
     });
-    // Under-bench slide-out steel tool drawer on the right with brushed handle
+    // Under-bench dual-handle steel tool drawer with subtle key lock
     box(0.56, 0.12, 0.54, steel, 0.40, 0.70, 0.01, g);
-    box(0.16, 0.014, 0.022, chrome, 0.40, 0.70, 0.29, g);
+    box(0.18, 0.014, 0.022, chrome, 0.40, 0.70, 0.29, g).castShadow = false;
+    cyl(0.010, 0.010, 0.008, 10, chrome, 0.61, 0.725, 0.282, g).rotation.x = Math.PI / 2;
 
-    // --- 2. Rear instrument riser shelf + twin-post overhead LED task light gantry ---
+    // --- 2. Rear gantry + perforated pegboard tool rack + overhead LED task bar ---
     [-0.73, 0.73].forEach(lx => {
         box(0.036, 0.64, 0.036, steel, lx, 1.14, -0.28, g);
-        // angled top overhead light arms reaching over the soldering mat
         box(0.030, 0.030, 0.38, steel, lx, 1.45, -0.10, g);
     });
-    // Overhead cool-white linear LED workbench light fixture (physically connected to gantry!)
+    // Perforated steel pegboard between gantry posts
+    const pegTex = makeCvTex(512, 160, (c, w, h) => {
+        c.fillStyle = '#141a26'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#334155'; c.lineWidth = 4; c.strokeRect(2, 2, w - 4, h - 4);
+        c.fillStyle = '#070a10';
+        for (let py = 16; py < h - 8; py += 16) {
+            for (let px = 16; px < w - 8; px += 16) {
+                c.beginPath(); c.arc(px, py, 2.4, 0, Math.PI * 2); c.fill();
+            }
+        }
+        c.fillStyle = 'rgba(0,243,255,0.22)'; c.font = 'bold 14px monospace';
+        c.fillText('ESD TOOL BAY // CYBERCRITTERS LAB', 16, h - 10);
+    });
+    const peg = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.25, 0.016),
+        new THREE.MeshStandardMaterial({ map: pegTex, roughness: 0.65, metalness: 0.35 }));
+    peg.position.set(0, 0.955, -0.275); peg.castShadow = false; g.add(peg);
+    // Hanging tools on pegboard (3 precision screwdrivers, flush cutters, tweezers)
+    [[-0.52, 0x0ea5e9], [-0.46, 0xfacc15], [-0.40, 0xef4444]].forEach(([tx, col]) => {
+        cyl(0.010, 0.008, 0.068, 8, mat.plastic(col, 0.38), tx, 1.00, -0.258, g).castShadow = false;
+        cyl(0.0025, 0.0025, 0.075, 6, chrome, tx, 0.935, -0.258, g).castShadow = false;
+    });
+    // Flush cutters & needle-nose pliers silhouette handles on pegboard
+    [[-0.24, 0x22c55e], [-0.14, 0x3b82f6]].forEach(([tx, col]) => {
+        const h1 = cyl(0.005, 0.006, 0.078, 8, mat.rubber(col), tx - 0.012, 0.955, -0.258, g);
+        h1.rotation.z = -0.18; h1.castShadow = false;
+        const h2 = cyl(0.005, 0.006, 0.078, 8, mat.rubber(col), tx + 0.012, 0.955, -0.258, g);
+        h2.rotation.z = 0.18; h2.castShadow = false;
+        cyl(0.009, 0.003, 0.036, 8, chrome, tx, 1.005, -0.258, g).castShadow = false;
+    });
+    // Overhead cool-white linear LED workbench light bar
     box(1.48, 0.038, 0.085, steelDark, 0, 1.45, 0.08, g);
     box(1.40, 0.012, 0.056, mat.emissive(0xe6f8ff, 2.2), 0, 1.428, 0.08, g).castShadow = false;
-    // Rear raised steel shelf + built-in 6-outlet benchtop power strip
     box(1.48, 0.026, 0.22, steel, 0, 1.07, -0.22, g);
-    box(0.52, 0.038, 0.044, steelDark, -0.44, 0.85, -0.29, g);
+    // 6-outlet surge power strip with glowing master switch
+    box(0.52, 0.038, 0.044, steelDark, -0.44, 0.85, -0.29, g).castShadow = false;
     box(0.024, 0.018, 0.010, mat.emissive(0xff2e63, 2.0), -0.66, 0.85, -0.265, g).castShadow = false;
     for (let o = 0; o < 5; o++) {
         box(0.028, 0.022, 0.008, mat.plastic(0x050608, 0.8), -0.58 + o * 0.075, 0.85, -0.266, g).castShadow = false;
     }
 
-    // --- 3. Detailed ESD-safe silicone soldering mat with component tray ---
-    box(0.98, 0.010, 0.44, mat.rubber(0x0c6aa8), -0.12, 0.833, 0.05, g).castShadow = false;
-    // Molded top organizer tray compartments along back of the silicone mat
-    for (let c = 0; c < 6; c++) {
-        box(0.11, 0.012, 0.065, mat.rubber(0x084d7a), -0.50 + c * 0.145, 0.838, -0.12, g).castShadow = false;
-    }
-
-    // --- 4. Hakko/Weller-style Digital Soldering Station + Weighted Cradle + Iron ---
-    const stX = -0.50, stZ = 0.02;
-    box(0.18, 0.12, 0.19, mat.plastic(0x1d4ed8, 0.35), stX, 0.89, stZ, g);         // blue base unit
-    box(0.184, 0.022, 0.194, mat.plastic(0xfacc15, 0.35), stX, 0.84, stZ, g);      // yellow rubber bezel
-    const tempTex = labelTexture('350°C', '#06190c', '#39ff14', '#39ff14', 128, 64);
-    const temp = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 0.054), new THREE.MeshBasicMaterial({ map: tempTex }));
-    temp.position.set(stX - 0.018, 0.905, stZ + 0.097); g.add(temp);
-    // Rotary temperature control dial
-    const dial = cyl(0.018, 0.020, 0.022, 14, steelDark, stX + 0.062, 0.895, stZ + 0.096, g);
-    dial.rotation.x = Math.PI / 2;
-    // Weighted iron stand + angled spring holder + seated soldering iron wand (NOT floating!)
-    box(0.11, 0.022, 0.16, steelDark, -0.31, 0.848, 0.08, g);
-    const cradle = cyl(0.024, 0.028, 0.11, 14, chrome, -0.31, 0.90, 0.06, g);
-    cradle.rotation.x = -0.62;
-    const ironHandle = cyl(0.014, 0.016, 0.13, 12, mat.plastic(0x0284c7, 0.38), -0.31, 0.955, 0.105, g);
-    ironHandle.rotation.x = -0.62;
-    const ironBarrel = cyl(0.006, 0.007, 0.085, 10, chrome, -0.31, 0.895, 0.048, g);
-    ironBarrel.rotation.x = -0.62;
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0055, 0.028, 8), mat.emissive(0xff4400, 2.5));
-    tip.position.set(-0.31, 0.865, 0.018); tip.rotation.x = -0.62 - Math.PI; tip.castShadow = false; g.add(tip);
-    // Brass wool tip-cleaner dome cup + solder-wire spool dispenser on steel frame
-    cyl(0.036, 0.042, 0.044, 16, mat.metal(0xd4af37, 0.28), -0.65, 0.86, 0.15, g);
-    cyl(0.026, 0.026, 0.012, 12, mat.metal(0xf59e0b, 0.45), -0.65, 0.884, 0.15, g).castShadow = false;
-    box(0.085, 0.012, 0.075, steelDark, -0.64, 0.84, -0.12, g);
-    cyl(0.005, 0.005, 0.09, 8, chrome, -0.64, 0.89, -0.12, g);
-    const spool = cyl(0.036, 0.036, 0.050, 16, mat.metal(0xcbd5e1, 0.22), -0.64, 0.895, -0.12, g);
-    spool.rotation.x = Math.PI / 2;
-
-    // --- 5. Realistic Helping-Hands PCB Vise physically clamping a green CyberCritters PCB ---
-    box(0.14, 0.024, 0.10, steelDark, -0.02, 0.848, 0.12, g);              // heavy cast-iron base
-    cyl(0.006, 0.006, 0.085, 8, chrome, -0.02, 0.895, 0.12, g);            // vertical post
-    box(0.18, 0.010, 0.010, chrome, -0.02, 0.92, 0.12, g);                 // horizontal clamp bar
-    [-0.095, 0.095].forEach(ax => {
-        cyl(0.005, 0.005, 0.038, 8, chrome, -0.02 + ax, 0.935, 0.12, g);   // articulated clamp stems
-        box(0.022, 0.014, 0.016, chrome, -0.02 + ax * 0.84, 0.952, 0.12, g); // alligator jaws
+    // --- 3. Blueprint-printed ESD-safe Silicone Soldering Mat + Grounding Snap Cord ---
+    const matTex = makeCvTex(512, 256, (c, w, h) => {
+        c.fillStyle = '#0c6aa8'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 2;
+        c.strokeRect(8, 8, w - 16, h - 16);
+        // Subtle 16px working grid
+        c.strokeStyle = 'rgba(255,255,255,0.10)'; c.lineWidth = 1;
+        for (let gx = 24; gx < w - 16; gx += 20) { c.beginPath(); c.moveTo(gx, 52); c.lineTo(gx, h - 32); c.stroke(); }
+        for (let gy = 52; gy < h - 32; gy += 20) { c.beginPath(); c.moveTo(24, gy); c.lineTo(w - 16, gy); c.stroke(); }
+        // Numbered molded component pockets across top edge
+        for (let p = 0; p < 8; p++) {
+            const px = 22 + p * 59;
+            c.fillStyle = '#084d7a'; c.fillRect(px, 14, 51, 30);
+            c.strokeStyle = 'rgba(255,255,255,0.28)'; c.strokeRect(px, 14, 51, 30);
+            c.fillStyle = 'rgba(255,255,255,0.68)'; c.font = 'bold 11px monospace'; c.fillText('#' + (p + 1), px + 6, 29);
+        }
+        // Bottom metric ruler ticks + ESD SAFE branding
+        c.fillStyle = 'rgba(255,255,255,0.82)'; c.font = 'bold 11px monospace';
+        c.fillText('ESD SAFE · 500°C SILICONE · CYBERCRITTERS LAB', 24, h - 15);
+        for (let mm = 0; mm <= 30; mm++) {
+            const rx = 24 + mm * 15;
+            const tall = mm % 5 === 0 ? 12 : 6;
+            c.fillRect(rx, h - 32, 1.5, tall);
+        }
     });
-    // Green PCB with gold pads, DIP IC chip & tiny capacitors physically gripped between the jaws!
-    box(0.16, 0.012, 0.11, mat.plastic(0x15803d, 0.40), -0.02, 0.952, 0.12, g);
-    box(0.044, 0.016, 0.044, mat.plastic(0x111218, 0.35), -0.02, 0.964, 0.12, g);
-    [-0.05, 0.05].forEach(cx => {
+    const esdMat = new THREE.Mesh(
+        new THREE.BoxGeometry(0.98, 0.010, 0.44),
+        new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.86, metalness: 0.02 })
+    );
+    esdMat.position.set(-0.12, 0.833, 0.05); esdMat.castShadow = false; esdMat.receiveShadow = true; g.add(esdMat);
+    // Brass grounding snap button on mat corner
+    cyl(0.012, 0.013, 0.006, 12, brass, 0.34, 0.840, 0.23, g).castShadow = false;
+
+    // --- 4. Hakko FX-888D / Weller-accurate Digital Soldering Station + Coiled Cord + Iron ---
+    const stX = -0.50, stZ = 0.02;
+    box(0.18, 0.12, 0.19, mat.plastic(0x1d4ed8, 0.34), stX, 0.89, stZ, g);
+    box(0.186, 0.024, 0.196, mat.plastic(0xfacc15, 0.32), stX, 0.842, stZ, g).castShadow = false;
+    box(0.186, 0.014, 0.018, mat.plastic(0xfacc15, 0.32), stX, 0.946, stZ + 0.090, g).castShadow = false;
+    // Side heat ventilation slots
+    for (let v = 0; v < 4; v++) {
+        box(0.004, 0.058, 0.010, steelDark, stX - 0.091, 0.895, stZ - 0.045 + v * 0.026, g).castShadow = false;
+    }
+    const stationFaceTex = makeCvTex(256, 128, (c, w, h) => {
+        c.fillStyle = '#07131d'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#38bdf8'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8);
+        c.fillStyle = '#052212'; c.fillRect(14, 16, 162, 74);
+        c.strokeStyle = '#39ff14'; c.lineWidth = 2; c.strokeRect(14, 16, 162, 74);
+        c.fillStyle = '#94a3b8'; c.font = 'bold 12px monospace'; c.fillText('SET 350°C', 24, 34);
+        c.fillStyle = '#39ff14'; c.font = 'bold 42px monospace'; c.fillText('350°', 22, 76);
+        c.fillStyle = '#ef4444'; c.fillRect(24, 98, 70, 12);
+        c.fillStyle = '#facc15'; c.fillRect(102, 98, 42, 12);
+        c.fillStyle = '#38bdf8'; c.fillRect(190, 22, 50, 22);
+        c.fillStyle = '#0f172a'; c.font = 'bold 11px monospace'; c.fillText('UP/*', 197, 37);
+        c.fillStyle = '#facc15'; c.fillRect(190, 56, 50, 22);
+        c.fillStyle = '#0f172a'; c.fillText('SET', 202, 71);
+        c.fillStyle = '#e2e8f0'; c.font = 'bold 10px monospace'; c.fillText('CC-888D', 190, 108);
+    });
+    const temp = new THREE.Mesh(new THREE.PlaneGeometry(0.145, 0.072), new THREE.MeshBasicMaterial({ map: stationFaceTex }));
+    temp.position.set(stX - 0.008, 0.896, stZ + 0.097); g.add(temp);
+    // Front rotary encoder dial + iron cable strain-relief jack
+    const dial = cyl(0.017, 0.019, 0.022, 14, steelDark, stX + 0.068, 0.895, stZ + 0.096, g);
+    dial.rotation.x = Math.PI / 2; dial.castShadow = false;
+    cyl(0.011, 0.012, 0.024, 10, mat.rubber(0x0a0b0e), stX + 0.056, 0.858, stZ + 0.098, g).rotation.x = Math.PI / 2;
+    // Coiled black silicone cable curving from station socket directly into the iron wand tail!
+    const ironAng = 0.68;
+    const ironCos = Math.cos(ironAng), ironSin = Math.sin(ironAng);
+    const ironP = (s) => [-0.31, 0.868 + s * ironCos, 0.024 + s * ironSin];
+    const [tailX, tailY, tailZ] = ironP(0.238);
+    const cordPts = [
+        new THREE.Vector3(stX + 0.056, 0.858, stZ + 0.110),
+        new THREE.Vector3(stX + 0.115, 0.844, stZ + 0.185),
+        new THREE.Vector3(-0.30, 0.846, 0.215),
+        new THREE.Vector3(tailX + 0.015, tailY - 0.055, tailZ + 0.048),
+        new THREE.Vector3(tailX, tailY + 0.010 * ironCos, tailZ + 0.010 * ironSin),
+        new THREE.Vector3(tailX, tailY, tailZ)
+    ];
+    const cordMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 28, 0.0045, 7, false),
+        mat.rubber(0x0b0e14)
+    );
+    cordMesh.castShadow = false; g.add(cordMesh);
+
+    // Weighted iron stand + yellow damp cellulose cleaning sponge + spring cage + iron wand
+    box(0.118, 0.026, 0.175, steelDark, -0.31, 0.848, 0.08, g);
+    box(0.068, 0.016, 0.052, mat.rubber(0xfacc15), -0.31, 0.863, 0.132, g).castShadow = false;
+    box(0.020, 0.006, 0.018, mat.rubber(0x1f2937), -0.31, 0.870, 0.132, g).castShadow = false; // sponge slit
+    // Stepped iron holder spring cage (coaxial with wand)
+    for (let sr = 0; sr < 4; sr++) {
+        const [rx, ry, rz] = ironP(0.040 + sr * 0.020);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.022 - sr * 0.002, 0.0028, 6, 14), chrome);
+        ring.position.set(rx, ry, rz);
+        ring.rotation.x = ironAng - Math.PI / 2;
+        ring.castShadow = false; g.add(ring);
+    }
+    const [hX, hY, hZ] = ironP(0.191);
+    const ironHandle = cyl(0.0125, 0.0155, 0.095, 12, mat.plastic(0x0284c7, 0.36), hX, hY, hZ, g);
+    ironHandle.rotation.x = ironAng; ironHandle.castShadow = false;
+    const [gX, gY, gZ] = ironP(0.125);
+    const ironGrip = cyl(0.0155, 0.014, 0.038, 12, mat.rubber(0xfacc15), gX, gY, gZ, g);
+    ironGrip.rotation.x = ironAng; ironGrip.castShadow = false;
+    const [nX, nY, nZ] = ironP(0.099);
+    const ironNut = cyl(0.0105, 0.0105, 0.014, 10, chrome, nX, nY, nZ, g);
+    ironNut.rotation.x = ironAng; ironNut.castShadow = false;
+    const [bX, bY, bZ] = ironP(0.058);
+    const ironBarrel = cyl(0.0068, 0.0056, 0.068, 10, chrome, bX, bY, bZ, g);
+    ironBarrel.rotation.x = ironAng; ironBarrel.castShadow = false;
+    const [tX, tY, tZ] = ironP(0.012);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0055, 0.024, 8), mat.emissive(0xff4800, 2.7));
+    tip.position.set(tX, tY, tZ); tip.rotation.x = ironAng - Math.PI; tip.castShadow = false; g.add(tip);
+
+    // Brass wool tip-cleaner dome cup with golden coils
+    cyl(0.036, 0.042, 0.044, 16, brass, -0.65, 0.86, 0.15, g).castShadow = false;
+    const woolTex = makeCvTex(128, 128, (c, w, h) => {
+        c.fillStyle = '#92400e'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#fbbf24'; c.lineWidth = 3;
+        for (let k = 0; k < 28; k++) {
+            c.beginPath();
+            c.arc(20 + (k * 37) % 88, 20 + (k * 53) % 88, 12 + (k % 6) * 2, 0, Math.PI * 1.4);
+            c.stroke();
+        }
+    });
+    const woolTop = cyl(0.028, 0.028, 0.010, 14,
+        new THREE.MeshStandardMaterial({ map: woolTex, roughness: 0.35, metalness: 0.85 }),
+        -0.65, 0.884, 0.15, g);
+    woolTop.castShadow = false;
+
+    // Solder-wire spool dispenser + protruding tin wire tail
+    box(0.088, 0.012, 0.078, steelDark, -0.64, 0.84, -0.12, g).castShadow = false;
+    cyl(0.005, 0.005, 0.09, 8, chrome, -0.64, 0.89, -0.12, g).castShadow = false;
+    const spool = cyl(0.036, 0.036, 0.052, 16, mat.metal(0xcbd5e1, 0.22), -0.64, 0.895, -0.12, g);
+    spool.rotation.x = Math.PI / 2; spool.castShadow = false;
+    const spoolFlange = cyl(0.040, 0.040, 0.005, 16, mat.plastic(0x1d4ed8, 0.4), -0.64, 0.895, -0.094, g);
+    spoolFlange.rotation.x = Math.PI / 2; spoolFlange.castShadow = false;
+
+    // Compact benchtop carbon-filter fume extractor fan behind the iron stand
+    const fumeTex = makeCvTex(128, 128, (c, w, h) => {
+        c.fillStyle = '#0f172a'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#334155'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8);
+        c.fillStyle = '#020617'; c.beginPath(); c.arc(64, 64, 48, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#475569'; c.lineWidth = 2;
+        for (let i = 0; i < 6; i++) {
+            c.beginPath(); c.arc(64, 64, 14 + i * 6, 0, Math.PI * 2); c.stroke();
+        }
+        c.fillStyle = '#00f3ff'; c.beginPath(); c.arc(64, 64, 8, 0, Math.PI * 2); c.fill();
+    });
+    box(0.115, 0.120, 0.072, steelDark, -0.32, 0.898, -0.145, g).castShadow = false;
+    const fFace = new THREE.Mesh(new THREE.PlaneGeometry(0.105, 0.105), new THREE.MeshBasicMaterial({ map: fumeTex }));
+    fFace.position.set(-0.32, 0.898, -0.107); g.add(fFace);
+
+    // Amber rosin flux bottle + blue solder-sucker pump beside the PCB vise
+    cyl(0.017, 0.018, 0.056, 12, mat.plastic(0xd97706, 0.25), -0.18, 0.866, 0.19, g).castShadow = false;
+    cyl(0.006, 0.010, 0.022, 10, mat.plastic(0xf8fafc, 0.4), -0.18, 0.902, 0.19, g).castShadow = false;
+    const sucker = cyl(0.010, 0.010, 0.155, 10, mat.metal(0x0284c7, 0.30), 0.17, 0.848, 0.21, g);
+    sucker.rotation.z = Math.PI / 2; sucker.rotation.y = 0.25; sucker.castShadow = false;
+
+    // --- 5. Realistic Helping-Hands PCB Vise clamping a detailed CyberCritters FR-4 PCB ---
+    box(0.14, 0.024, 0.10, steelDark, -0.02, 0.848, 0.12, g).castShadow = false;
+    cyl(0.006, 0.006, 0.085, 8, chrome, -0.02, 0.895, 0.12, g).castShadow = false;
+    box(0.18, 0.010, 0.010, chrome, -0.02, 0.92, 0.12, g).castShadow = false;
+    [-0.095, 0.095].forEach((ax, ji) => {
+        cyl(0.005, 0.005, 0.038, 8, chrome, -0.02 + ax, 0.935, 0.12, g).castShadow = false;
+        box(0.022, 0.014, 0.016, mat.rubber(ji === 0 ? 0xef4444 : 0x111827), -0.02 + ax * 0.84, 0.952, 0.12, g).castShadow = false;
+    });
+    const pcbTex = makeCvTex(256, 192, (c, w, h) => {
+        c.fillStyle = '#0d5e35'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 3; c.strokeRect(8, 8, w - 16, h - 16);
+        c.strokeStyle = '#eab308'; c.lineWidth = 3;
+        [[30,30],[w-30,30],[30,h-30],[w-30,h-30]].forEach(([px, py]) => {
+            c.beginPath(); c.arc(px, py, 9, 0, Math.PI * 2); c.stroke();
+            c.fillStyle = '#07120c'; c.beginPath(); c.arc(px, py, 4.5, 0, Math.PI * 2); c.fill();
+        });
+        c.strokeStyle = '#4ade80'; c.lineWidth = 2.5;
+        [[46,60,96,96],[46,130,96,96],[210,60,160,96],[210,130,160,96]].forEach(([x1,y1,x2,y2]) => {
+            c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1, y2); c.lineTo(x2, y2); c.stroke();
+        });
+        c.fillStyle = '#facc15';
+        [[46,60],[46,130],[210,60],[210,130],[128,36],[128,156]].forEach(([px, py]) => {
+            c.beginPath(); c.arc(px, py, 7, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#1f2937'; c.beginPath(); c.arc(px, py, 2.5, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#facc15';
+        });
+        c.fillStyle = '#111827'; c.fillRect(96, 68, 64, 56);
+        c.strokeStyle = '#94a3b8'; c.lineWidth = 2; c.strokeRect(96, 68, 64, 56);
+        c.fillStyle = '#39ff14'; c.font = 'bold 10px monospace'; c.textAlign = 'center';
+        c.fillText('PAW-MCU', 128, 99);
+        c.fillStyle = '#e2e8f0'; c.font = 'bold 9px monospace';
+        c.fillText('CYBERCRITTERS REV 4.2', 128, 174);
+    });
+    const pcbMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.165, 0.012, 0.115),
+        new THREE.MeshStandardMaterial({ map: pcbTex, roughness: 0.36, metalness: 0.18 })
+    );
+    pcbMesh.position.set(-0.02, 0.952, 0.12); pcbMesh.castShadow = false; g.add(pcbMesh);
+    box(0.044, 0.016, 0.044, mat.plastic(0x111218, 0.35), -0.02, 0.964, 0.12, g).castShadow = false;
+    [-0.052, 0.052].forEach(cx => {
         cyl(0.008, 0.008, 0.020, 8, mat.plastic(0x1e3a8a, 0.4), -0.02 + cx, 0.968, 0.095, g).castShadow = false;
     });
-    // Magnifying glass lens mounted on a real articulated chrome arm attached to the helping-hands post
-    cyl(0.004, 0.004, 0.10, 8, chrome, -0.02, 0.97, 0.09, g);
-    const magRim = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.006, 8, 20), chrome);
-    magRim.rotation.x = Math.PI / 2 - 0.35; magRim.position.set(-0.02, 1.03, 0.12); g.add(magRim);
-    const magGlass = cyl(0.044, 0.044, 0.004, 18, mat.glass(0xc8f4ff, 0.25), -0.02, 1.03, 0.12, g);
+    // LED-ring illuminated magnifying glass mounted on articulated chrome arm
+    cyl(0.004, 0.004, 0.10, 8, chrome, -0.02, 0.97, 0.09, g).castShadow = false;
+    const magRim = new THREE.Mesh(new THREE.TorusGeometry(0.050, 0.006, 8, 20), chrome);
+    magRim.rotation.x = Math.PI / 2 - 0.35; magRim.position.set(-0.02, 1.03, 0.12); magRim.castShadow = false; g.add(magRim);
+    const magLed = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.0025, 6, 20), mat.emissive(0xe0f8ff, 2.0));
+    magLed.rotation.x = Math.PI / 2 - 0.35; magLed.position.set(-0.02, 1.028, 0.121); magLed.castShadow = false; g.add(magLed);
+    const magGlass = cyl(0.044, 0.044, 0.004, 18, mat.glass(0xc8f4ff, 0.22), -0.02, 1.03, 0.12, g);
     magGlass.rotation.x = -0.35; magGlass.castShadow = false;
 
-    // --- 6. Benchtop Digital Oscilloscope (on rear riser shelf) + Digital Multimeter ---
-    box(0.36, 0.20, 0.19, mat.plastic(0xe2e8f0, 0.42), 0.16, 1.185, -0.21, g);     // realistic lab-grey housing
-    box(0.34, 0.18, 0.012, steelDark, 0.16, 1.185, -0.114, g).castShadow = false;  // front faceplate
+    // --- 6. Dual-Channel Digital Oscilloscope + Mini DC Bench Power Supply + Multimeter ---
+    box(0.36, 0.20, 0.19, mat.plastic(0xe2e8f0, 0.42), 0.16, 1.185, -0.21, g);
+    box(0.34, 0.18, 0.012, steelDark, 0.16, 1.185, -0.114, g).castShadow = false;
     const oscCv = document.createElement('canvas');
-    oscCv.width = 128; oscCv.height = 96;
+    oscCv.width = 256; oscCv.height = 160;
     const oscTex = new THREE.CanvasTexture(oscCv);
-    const osc = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.135), new THREE.MeshBasicMaterial({ map: oscTex }));
-    osc.position.set(0.10, 1.19, -0.106); g.add(osc);
+    const osc = new THREE.Mesh(new THREE.PlaneGeometry(0.195, 0.135), new THREE.MeshBasicMaterial({ map: oscTex }));
+    osc.position.set(0.098, 1.19, -0.106); g.add(osc);
     workshopScope = { cv: oscCv, tex: oscTex };
-    // Oscilloscope rotary knobs & BNC probe jacks
-    for (let k = 0; k < 3; k++) {
-        const kn = cyl(0.012, 0.013, 0.014, 12, mat.plastic(0x334155, 0.4), 0.255 + (k % 2) * 0.042, 1.225 - Math.floor(k / 2) * 0.045, -0.106, g);
+    // Color-coded scope rotary knobs (CH1 yellow, CH2 cyan, Trig white) + BNC probe jacks
+    [0xfacc15, 0x00f3ff, 0xe2e8f0, 0x39ff14].forEach((kc, k) => {
+        const kn = cyl(0.011, 0.012, 0.014, 12, mat.plastic(kc, 0.36), 0.245 + (k % 2) * 0.044, 1.228 - Math.floor(k / 2) * 0.044, -0.106, g);
         kn.rotation.x = Math.PI / 2; kn.castShadow = false;
-    }
-    // Red & black handheld Digital Multimeter resting on its kickstand on the right benchtop
+    });
+    [0.245, 0.289].forEach(bx => {
+        const bnc = cyl(0.008, 0.008, 0.016, 10, chrome, bx, 1.132, -0.104, g);
+        bnc.rotation.x = Math.PI / 2; bnc.castShadow = false;
+    });
+    // Compact DC Bench Power Supply on left side of rear riser shelf
+    box(0.24, 0.15, 0.16, mat.plastic(0xcbd5e1, 0.42), -0.34, 1.16, -0.21, g).castShadow = false;
+    const psuTex = makeCvTex(192, 112, (c, w, h) => {
+        c.fillStyle = '#090f18'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#334155'; c.lineWidth = 4; c.strokeRect(2, 2, w - 4, h - 4);
+        c.fillStyle = '#39ff14'; c.font = 'bold 28px monospace'; c.fillText('12.0V', 14, 42);
+        c.fillStyle = '#00f3ff'; c.fillText('2.40A', 14, 80);
+        c.fillStyle = '#ef4444'; c.beginPath(); c.arc(146, 86, 11, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#0f172a'; c.beginPath(); c.arc(146, 86, 5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#1e293b'; c.beginPath(); c.arc(174, 86, 11, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#94a3b8'; c.font = 'bold 10px monospace'; c.fillText('DC PSU', 132, 26);
+    });
+    const psuFace = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.125), new THREE.MeshBasicMaterial({ map: psuTex }));
+    psuFace.position.set(-0.34, 1.16, -0.128); g.add(psuFace);
+
+    // Upgraded Handheld Digital Multimeter with printed faceplate LCD & jacks
     const dmm = new THREE.Group();
     dmm.position.set(0.34, 0.875, 0.12);
     dmm.rotation.x = -0.45; dmm.rotation.y = -0.28;
     g.add(dmm);
-    box(0.095, 0.155, 0.036, mat.plastic(0xdc2626, 0.40), 0, 0, 0, dmm);
-    box(0.080, 0.140, 0.040, steelDark, 0, 0, 0.002, dmm).castShadow = false;
-    box(0.068, 0.042, 0.006, mat.emissive(0x86efac, 0.7), 0, 0.040, 0.022, dmm).castShadow = false;
-    const dmmDial = cyl(0.022, 0.022, 0.010, 14, mat.plastic(0x334155, 0.4), 0, -0.015, 0.024, dmm);
+    box(0.095, 0.155, 0.036, mat.plastic(0xdc2626, 0.38), 0, 0, 0, dmm).castShadow = false;
+    const dmmFaceTex = makeCvTex(128, 192, (c, w, h) => {
+        c.fillStyle = '#111827'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#86efac'; c.fillRect(14, 14, w - 28, 46);
+        c.fillStyle = '#052e16'; c.font = 'bold 28px monospace'; c.textAlign = 'right';
+        c.fillText('3.30V', w - 20, 46);
+        c.strokeStyle = '#64748b'; c.lineWidth = 2; c.beginPath(); c.arc(64, 108, 30, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = '#f8fafc'; c.font = 'bold 10px monospace'; c.textAlign = 'center';
+        c.fillText('V⎓', 26, 98); c.fillText('Ω', 102, 98); c.fillText('A', 64, 72);
+        [[30, '#ef4444'], [64, '#0f172a'], [98, '#ef4444']].forEach(([jx, jc]) => {
+            c.fillStyle = jc; c.beginPath(); c.arc(jx, 166, 9, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = '#cbd5e1'; c.lineWidth = 2; c.stroke();
+        });
+    });
+    const dmmFace = new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.140), new THREE.MeshBasicMaterial({ map: dmmFaceTex }));
+    dmmFace.position.set(0, 0, 0.020); dmm.add(dmmFace);
+    const dmmDial = cyl(0.020, 0.020, 0.010, 14, mat.plastic(0x334155, 0.4), 0, -0.012, 0.024, dmm);
     dmmDial.rotation.x = Math.PI / 2; dmmDial.castShadow = false;
 
-    // --- 7. Compact 4-node Raspberry Pi Cluster on rear riser + Logic Analyzer ---
+    // --- 7. Compact 4-node Raspberry Pi Cluster + Logic Analyzer ---
     for (let i = 0; i < 4; i++) {
         box(0.15, 0.014, 0.10, mat.plastic(0x166534, 0.45), 0.56, 1.095 + i * 0.042, -0.21, g).castShadow = false;
+        box(0.026, 0.018, 0.024, chrome, 0.51, 1.106 + i * 0.042, -0.175, g).castShadow = false; // Ethernet jack
         const led = box(0.022, 0.010, 0.020, mat.emissive(i % 2 ? NEON.lime : NEON.cyan, 1.8),
                         0.60, 1.104 + i * 0.042, -0.17, g);
         led.castShadow = false;
@@ -5160,14 +5351,13 @@ function buildWorkshop() {
         box(0.006, 0.006, 0.11, mat.emissive(c, 1.1), 0.53 + i * 0.018, 0.845, 0.18, g).castShadow = false;
     });
 
-    // --- 8. Simple Workshop Lab Chair / Swivel Stool tucked neatly in front of the bench ---
+    // --- 8. Workshop Lab Swivel Stool + Flipper-style Cyber Multi-Tool ---
     const wChair = new THREE.Group();
     wChair.position.set(-0.08, 0, 0.62);
     wChair.rotation.y = 0.14;
     g.add(wChair);
     const chBaseM = mat.metal(0x20242e, 0.36);
     const chPadM  = mat.fabric(0x1b202c);
-    // 5-star caster base + pneumatic stem + chrome foot-ring
     cyl(0.032, 0.038, 0.055, 14, chBaseM, 0, 0.08, 0, wChair);
     for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
@@ -5178,11 +5368,10 @@ function buildWorkshop() {
     cyl(0.020, 0.024, 0.38, 14, chrome, 0, 0.28, 0, wChair);
     const fRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.009, 8, 22), chrome);
     fRing.rotation.x = Math.PI / 2; fRing.position.y = 0.20; wChair.add(fRing);
-    // Cushioned round/contoured seat + simple low-profile curved backrest
     cyl(0.20, 0.19, 0.055, 22, chPadM, 0, 0.49, 0, wChair);
     cyl(0.205, 0.205, 0.014, 22, chBaseM, 0, 0.46, 0, wChair);
-    box(0.036, 0.26, 0.020, chBaseM, 0, 0.59, 0.19, wChair);              // rear back bar
-    box(0.32, 0.14, 0.042, chPadM,  0, 0.72, 0.18, wChair);               // simple padded backrest
+    box(0.036, 0.26, 0.020, chBaseM, 0, 0.59, 0.19, wChair);
+    box(0.32, 0.14, 0.042, chPadM,  0, 0.72, 0.18, wChair);
     box(0.13, 0.036, 0.075, mat.plastic(0xf8fafc, 0.4), 0.16, 0.855, 0.20, g).castShadow = false;
     box(0.065, 0.010, 0.046, mat.emissive(0xff8200, 2.0), 0.14, 0.876, 0.20, g).castShadow = false;
 
@@ -5197,27 +5386,42 @@ let workshopScope = null;
 const workshopLeds = [];
 let workshopTick = -1;
 
-/* Simulated scope trace. Throttled to a few frames a second; the canvas is
-   reused, never recreated. */
+/* Dual-channel digital oscilloscope trace (paused during active camera spin, ~6Hz). */
 function updateWorkshop(t) {
+    if (camMoving) return;
     for (let i = 0; i < workshopLeds.length; i++) {
         workshopLeds[i].m.emissiveIntensity = Math.sin(t * 6 + workshopLeds[i].phase) > 0 ? 2.1 : 0.25;
     }
     if (!workshopScope) return;
-    const k = Math.floor(t * 8);
+    const k = Math.floor(t * 6);
     if (k === workshopTick) return;
     workshopTick = k;
+    const W = workshopScope.cv.width, H = workshopScope.cv.height;
     const x = workshopScope.ctx || (workshopScope.ctx = workshopScope.cv.getContext('2d'));
-    x.fillStyle = '#03120b'; x.fillRect(0, 0, 128, 96);
-    x.strokeStyle = 'rgba(57,255,20,0.18)'; x.lineWidth = 1;
-    for (let gx = 0; gx < 128; gx += 16) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, 96); x.stroke(); }
-    for (let gy = 0; gy < 96; gy += 16) { x.beginPath(); x.moveTo(0, gy); x.lineTo(128, gy); x.stroke(); }
-    x.strokeStyle = '#39ff14'; x.lineWidth = 2; x.beginPath();
-    for (let px2 = 0; px2 < 128; px2 += 2) {
-        const y = 48 + Math.sin(px2 * 0.14 + t * 7) * 22 + Math.cos(px2 * 0.06 - t * 3.5) * 7;
+    x.fillStyle = '#03120b'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(57,255,20,0.16)'; x.lineWidth = 1;
+    for (let gx = 0; gx < W; gx += 32) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+    for (let gy = 0; gy < H; gy += 32) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+    // CH1 green sine
+    x.strokeStyle = '#39ff14'; x.lineWidth = 2.4; x.beginPath();
+    for (let px2 = 0; px2 <= W; px2 += 4) {
+        const y = H * 0.42 + Math.sin(px2 * 0.08 + t * 6.4) * 28 + Math.cos(px2 * 0.03 - t * 3.0) * 8;
         px2 === 0 ? x.moveTo(px2, y) : x.lineTo(px2, y);
     }
     x.stroke();
+    // CH2 cyan PWM wave
+    x.strokeStyle = '#00f3ff'; x.lineWidth = 2.0; x.beginPath();
+    for (let px2 = 0; px2 <= W; px2 += 4) {
+        const sq = Math.sin(px2 * 0.075 - t * 4.2) >= 0 ? -16 : 16;
+        const y = H * 0.68 + sq;
+        px2 === 0 ? x.moveTo(px2, y) : x.lineTo(px2, y);
+    }
+    x.stroke();
+    x.fillStyle = 'rgba(3,18,11,0.82)'; x.fillRect(0, 0, W, 20);
+    x.font = 'bold 11px monospace';
+    x.fillStyle = '#39ff14'; x.fillText('CH1 3.3V', 6, 14);
+    x.fillStyle = '#00f3ff'; x.fillText('CH2 PWM', 88, 14);
+    x.fillStyle = '#facc15'; x.fillText('TRIG OK', 172, 14);
     workshopScope.tex.needsUpdate = true;
 }
 
