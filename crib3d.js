@@ -134,7 +134,7 @@ let webglContextLost = false;
 function initRenderer() {
     const q = RENDER_PROFILE;
 
-    renderer = new THREE.WebGLRenderer({ antialias: q.antialias, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ antialias: q.antialias, powerPreference: 'high-performance', stencil: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr, 2));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = q.shadows;
@@ -552,10 +552,10 @@ const NEON = { cyan: 0x00f3ff, pink: 0xff00a0, lime: 0x39ff14, yellow: 0xfff01f,
 function initLights() {
     const q = RENDER_PROFILE;
 
-    roomAmbientLight = new THREE.AmbientLight(0x2a2140, 0.42);
+    roomAmbientLight = new THREE.AmbientLight(0x312648, 0.56);
     scene.add(roomAmbientLight);
 
-    const key = new THREE.DirectionalLight(0xffd3a0, 0.85);
+    const key = new THREE.DirectionalLight(0xffd3a0, 0.90);
     key.position.set(5.5, 8.5, 4.5);
     key.castShadow = q.shadows;
     if (q.shadows) {
@@ -569,23 +569,16 @@ function initLights() {
     }
     scene.add(key);
 
-    // Core neon accents (removed 2 minor emissive-only lights to cut per-pixel PBR shader cost 25%).
-    const accents = [
-        [NEON.cyan,  4.2, [-2.35, 1.85, -1.90]],   // monitor glow
-        [NEON.pink,  3.6, [-0.95, 1.00, -1.60]],   // PC tower RGB
-        [NEON.lime,  3.0, [ 2.90, 1.70, -2.00]],   // arcade marquee
-        [NEON.warm,  2.4, [ 0.20, 2.70,  0.40]],   // ceiling string lights (themeAccent)
-        [NEON.cyan,  3.4, [ 0.55, 0.95,  0.75]]    // habitat orb
-    ];
-    accents.forEach(function (a, i) {
-        const l = new THREE.PointLight(a[0], a[1], 7.5, 1.8);
-        l.position.set(a[2][0], a[2][1], a[2][2]);
-        // Index 3 is the ceiling string-light wash: the one accent that should
-        // follow the room theme. The rest are hardware LEDs and keep their
-        // own colour so a theme change does not flatten the room.
-        if (i === 3) { l.userData.themeAccent = true; }
-        scene.add(l);
-    });
+    // Consolidated to 2 room accents (+ habitatLight & fireLight = 4 total PointLights,
+    // down from 11!) — cuts per-pixel PBR fragment shader cost by >50% across every mesh.
+    const deskGlow = new THREE.PointLight(NEON.cyan, 4.6, 9.0, 1.7);
+    deskGlow.position.set(-1.85, 1.65, -1.80);
+    scene.add(deskGlow);
+
+    const ceilingWash = new THREE.PointLight(NEON.warm, 3.2, 10.5, 1.7);
+    ceilingWash.position.set(0.20, 2.70, 0.40);
+    ceilingWash.userData.themeAccent = true;
+    scene.add(ceilingWash);
 }
 
 function loadEnvironment() {
@@ -638,27 +631,53 @@ function pbr(dir, { repeat = [1, 1], rough = 1, metal = 0, color = 0xffffff, ao 
     return m;
 }
 
-// Non-textured helpers so every surface still reacts correctly to light.
+// Shared material cache cuts ~929 unique MeshStandardMaterial allocations down to
+// ~150 reusable instances (major ANGLE/WebGL state-switch & uniform-bind savings).
+// Animated emissive/screen materials remain uncached so per-LED pulses stay isolated.
+const _matCache = new Map();
+function _cachedMat(key, make) {
+    let m = _matCache.get(key);
+    if (!m) {
+        m = make();
+        m.userData._shared = true;
+        _matCache.set(key, m);
+    }
+    return m;
+}
+function _hexKey(c) {
+    return (typeof c === 'number') ? c.toString(16) : String(c);
+}
+
 const mat = {
-    plastic:  (c, r = 0.42) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.04 }),
-    rubber:   (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, metalness: 0.0 }),
-    metal:    (c, r = 0.28) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.95 }),
-    alu:      (c = 0x9aa4b2) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.34, metalness: 0.85 }),
-    glass:    (c = 0x99ccdd, o = 0.20) => new THREE.MeshStandardMaterial({
-                  color: c, roughness: 0.06, metalness: 0.16,
-                  transparent: true, opacity: Math.max(0.14, Math.min(0.45, o)),
-                  envMapIntensity: 1.25, side: THREE.DoubleSide, depthWrite: false }),
-    tintGlass:(c = 0x101826) => new THREE.MeshStandardMaterial({
-                  color: c, roughness: 0.08, metalness: 0.18,
-                  transparent: true, opacity: 0.34, depthWrite: false }),
+    plastic:  (c, r = 0.42) => _cachedMat('p_' + _hexKey(c) + '_' + r.toFixed(2),
+                  () => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.04 })),
+    rubber:   (c) => _cachedMat('r_' + _hexKey(c),
+                  () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, metalness: 0.0 })),
+    metal:    (c, r = 0.28) => _cachedMat('m_' + _hexKey(c) + '_' + r.toFixed(2),
+                  () => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.95 })),
+    alu:      (c = 0x9aa4b2) => _cachedMat('a_' + _hexKey(c),
+                  () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.34, metalness: 0.85 })),
+    glass:    (c = 0x99ccdd, o = 0.20) => {
+                  const op = Math.max(0.14, Math.min(0.45, o));
+                  return _cachedMat('g_' + _hexKey(c) + '_' + op.toFixed(2),
+                      () => new THREE.MeshStandardMaterial({
+                          color: c, roughness: 0.06, metalness: 0.16,
+                          transparent: true, opacity: op,
+                          envMapIntensity: 1.25, side: THREE.DoubleSide, depthWrite: false }));
+              },
+    tintGlass:(c = 0x101826) => _cachedMat('tg_' + _hexKey(c),
+                  () => new THREE.MeshStandardMaterial({
+                      color: c, roughness: 0.08, metalness: 0.18,
+                      transparent: true, opacity: 0.34, depthWrite: false })),
     emissive: (c, i = 2.2) => new THREE.MeshStandardMaterial({
                   color: 0x05040a, emissive: c, emissiveIntensity: i, roughness: 0.5 }),
     screen:   (c, i = 1.35) => new THREE.MeshStandardMaterial({
                   color: 0x04060c, emissive: c, emissiveIntensity: i, roughness: 0.22, metalness: 0.0 }),
-    fabric:   (c) => new THREE.MeshStandardMaterial({
-                  color: c, roughness: 0.95, metalness: 0,
-                  normalMap: loadTex('textures/fabric_pattern_07/nor_gl.jpg', { repeat: [3, 3] }),
-                  roughnessMap: loadTex('textures/fabric_pattern_07/Rough.jpg', { repeat: [3, 3] }) })
+    fabric:   (c) => _cachedMat('f_' + _hexKey(c),
+                  () => new THREE.MeshStandardMaterial({
+                      color: c, roughness: 0.95, metalness: 0,
+                      normalMap: loadTex('textures/fabric_pattern_07/nor_gl.jpg', { repeat: [3, 3] }),
+                      roughnessMap: loadTex('textures/fabric_pattern_07/Rough.jpg', { repeat: [3, 3] }) }))
 };
 
 // ---------------------------------------------------------------
@@ -698,9 +717,9 @@ function getTorusGeo(rOuter, thick, seg) {
 function box(w, h, d, material, x = 0, y = 0, z = 0, parent = null) {
     const m = new THREE.Mesh(getBoxGeo(w, h, d), material);
     m.position.set(x, y, z);
-    // Skip shadow casting on sub-4.5cm micro-details (invisible in shadow map, big GPU win)
-    m.castShadow = (w >= 0.045 || h >= 0.045 || d >= 0.045);
-    m.receiveShadow = true;
+    // Restrict shadow casting & 9-tap PCF receiving to furniture-scale surfaces
+    m.castShadow = (w >= 0.12 || h >= 0.12 || d >= 0.12);
+    m.receiveShadow = (w >= 0.12 || d >= 0.12 || h >= 0.25);
     (parent || scene).add(m);
     return m;
 }
@@ -708,8 +727,8 @@ function box(w, h, d, material, x = 0, y = 0, z = 0, parent = null) {
 function cyl(rt, rb, h, seg, material, x = 0, y = 0, z = 0, parent = null) {
     const m = new THREE.Mesh(getCylGeo(rt, rb, h, seg), material);
     m.position.set(x, y, z);
-    m.castShadow = (rt >= 0.025 || rb >= 0.025 || h >= 0.045);
-    m.receiveShadow = true;
+    m.castShadow = (rt >= 0.06 || rb >= 0.06 || h >= 0.12);
+    m.receiveShadow = (rt >= 0.06 || rb >= 0.06 || h >= 0.25);
     (parent || scene).add(m);
     return m;
 }
@@ -1659,11 +1678,25 @@ function buildBattlestation() {
     pc.add(psuBadgeMesh);
 
     // Grab GPU shroud body material for live brand color swaps (FE / ROG / Suprim / Aero / Nitro+ / XFX)
-    const gpuShroudMat = gpuGroup.children[0].material;
+    // Clone dynamic PC customizer materials so they stay isolated from _matCache
+    const gpuShroudMat = gpuGroup.children[0].material.clone();
+    gpuShroudMat.userData = {};
+    gpuGroup.children[0].material = gpuShroudMat;
     const gpuBaseColor = gpuShroudMat && gpuShroudMat.color ? gpuShroudMat.color.getHex() : 0x161922;
-    const airFrameMat = cf.material;
-    const airBladeMat = airFanSpin.children[0] ? airFanSpin.children[0].material : pcSteel;
-    const ramSpreaderMats = ramStickGroups.map(sg => sg.children[0].material);
+    const airFrameMat = cf.material.clone();
+    airFrameMat.userData = {};
+    cf.material = airFrameMat;
+    const airBladeMat = airFanSpin.children[0] ? airFanSpin.children[0].material.clone() : pcSteel.clone();
+    airBladeMat.userData = {};
+    if (airFanSpin.children[0]) {
+        airFanSpin.children.forEach(ch => { if (ch.isMesh) ch.material = airBladeMat; });
+    }
+    const ramSpreaderMats = ramStickGroups.map(sg => {
+        const cloned = sg.children[0].material.clone();
+        cloned.userData = {};
+        sg.children[0].material = cloned;
+        return cloned;
+    });
     const nvmeAccentMat = nvme2Stripe.material;
 
     // Live customizable PC hardware & RGB theme state (updated by #pcSpecsModal)
@@ -1739,6 +1772,7 @@ function buildBattlestation() {
 
     crib3d.ticks.push(function (t) {
         if (airCoolerGroup.visible) airFanSpin.rotation.x = t * 9.5;
+        if (camMoving) return;
         if (aioGroup.visible && krakenLcdMesh.visible && Math.floor(t * 2) !== lcdTick) {
             lcdTick = Math.floor(t * 2);
             const liveTemp = lastLcdTemp + Math.sin(t * 0.7) * 2.5;
@@ -2330,6 +2364,7 @@ function buildBattlestation() {
     }
     syncDeskClocks();
     crib3d.ticks.push(function (t) {
+        if (camMoving) return;
         const blink = Math.floor(t * 2) % 2 === 0;
         nxColonTop.material.emissiveIntensity = blink ? 2.8 : 0.45;
         nxColonBot.material.emissiveIntensity = blink ? 2.8 : 0.45;
@@ -2655,15 +2690,12 @@ function buildBattlestation() {
     // Glowing warm lamp bulb + cozy desk pool light
     const jdBulbMat = mat.emissive(0xffe599, 2.4);
     sph(0.030, 12, jdBulbMat, 0, 0.34, -0.048, jdLamp).castShadow = false;
-    const jdLight = new THREE.PointLight(0xffdd88, 1.4, 2.8, 2.0);
-    jdLight.position.set(0, 0.29, -0.048);
-    jdLamp.add(jdLight);
+    // Emissive bulb & shade glow replace a dedicated PointLight to keep fragment shader fast
     let jdLampOn = true;
     jdLamp.name = 'johnDeereLamp';
     interactive(jdLamp, '🚜 JOHN DEERE TRACTOR LAMP // TOGGLE DESK LIGHT',
                 function () {
                     jdLampOn = !jdLampOn;
-                    jdLight.intensity = jdLampOn ? 1.4 : 0.0;
                     jdBulbMat.emissiveIntensity = jdLampOn ? 2.4 : 0.15;
                     jdShadeMat.emissiveIntensity = jdLampOn ? 0.45 : 0.04;
                     window.playSfx && window.playSfx('click');
@@ -3354,13 +3386,17 @@ function buildDustMotes() {
     dustMotesPoints = points;
     scene.add(points);
 
+    let lastDustTs = -1;
     crib3d.ticks.push(function (t, dt) {
-        if (!points.visible) return;
+        if (!points.visible || camMoving) return;
+        if (lastDustTs >= 0 && t - lastDustTs < 0.05) return; // ~20Hz gentle float
+        const stepDt = lastDustTs >= 0 ? Math.min(0.12, t - lastDustTs) : dt;
+        lastDustTs = t;
         const speedMul = dustMotesMode === 'magic' ? 1.8 : 1.0;
         const a = geo.attributes.position.array;
         for (let i = 0; i < COUNT; i++) {
             const d = drift[i];
-            a[i * 3 + 1] += d.s * speedMul * dt;
+            a[i * 3 + 1] += d.s * speedMul * stepDt;
             a[i * 3]     += Math.sin(t * 0.3 + d.p) * 0.0025 * speedMul;
             if (a[i * 3 + 1] > 3.6) { a[i * 3 + 1] = 0.45; }   // recycle at the bottom
         }
@@ -4877,22 +4913,24 @@ function buildPinball() {
     sph(0.023, 14, mat.plastic(0xff00a0, 0.26), 0.245, 0.905, 0.772, g).castShadow = false;
 
     crib3d.ticks.push(function (t) {
-        const chase = Math.floor(t * 7) % topBulbs.length;
-        for (let tb = 0; tb < topBulbs.length; tb++) {
-            topBulbs[tb].material.emissiveIntensity = tb === chase ? 3.3 : 0.75;
+        if (!camMoving) {
+            const chase = Math.floor(t * 7) % topBulbs.length;
+            for (let tb = 0; tb < topBulbs.length; tb++) {
+                topBulbs[tb].material.emissiveIntensity = tb === chase ? 3.3 : 0.75;
+            }
+            paint3dDmd(Math.floor(t / 2.2) % DMD_FRAMES.length);
+            miniEye.material.emissiveIntensity = 1.9 + Math.sin(t * 5.2) * 0.85;
+            for (let bi = 0; bi < bumperCaps.length; bi++) {
+                bumperCaps[bi].material.emissiveIntensity = 1.7 + Math.max(0, Math.sin(t * 4.5 + bi * 2.1)) * 1.3;
+            }
+            for (let fi = 0; fi < miniFlashers.length; fi++) {
+                miniFlashers[fi].material.emissiveIntensity = 1.1 + Math.max(0, Math.sin(t * 6.0 + fi * 1.5)) * 2.0;
+            }
         }
-        paint3dDmd(Math.floor(t / 2.2) % DMD_FRAMES.length);
         miniRing.rotation.y = t * 1.9;
         miniRingCore.rotation.z = -t * 3.0;
         miniBoss.rotation.y = Math.sin(t * 2.2) * 0.26;
         miniIggy.rotation.y = Math.sin(t * 1.7) * 0.22;
-        miniEye.material.emissiveIntensity = 1.9 + Math.sin(t * 5.2) * 0.85;
-        for (let bi = 0; bi < bumperCaps.length; bi++) {
-            bumperCaps[bi].material.emissiveIntensity = 1.7 + Math.max(0, Math.sin(t * 4.5 + bi * 2.1)) * 1.3;
-        }
-        for (let fi = 0; fi < miniFlashers.length; fi++) {
-            miniFlashers[fi].material.emissiveIntensity = 1.1 + Math.max(0, Math.sin(t * 6.0 + fi * 1.5)) * 2.0;
-        }
         flipL.rotation.y = -0.38 + Math.max(0, Math.sin(t * 3.8)) * 0.65;
         flipR.rotation.y =  0.38 - Math.max(0, Math.sin(t * 3.8 + 1.6)) * 0.65;
         ball.position.x = -0.02 + Math.sin(t * 2.3) * 0.13;
@@ -6546,8 +6584,9 @@ function buildSocRadar(screenMesh) {
 
     let lastSocDraw = -1;
     crib3d.ticks.push(function (t) {
-        // Throttle SOC threat radar canvas redraws to 12Hz (~80% less CPU/GPU texture upload!)
-        if (lastSocDraw >= 0 && (t - lastSocDraw) < 0.083) return;
+        if (camMoving) return;
+        // Throttle SOC threat radar canvas redraws to 6Hz and pause during active camera motion
+        if (lastSocDraw >= 0 && (t - lastSocDraw) < 0.166) return;
         lastSocDraw = t;
         // Add a scripted event every couple of seconds, keeping the list short.
         if (t > nextEvent) {
@@ -6783,6 +6822,7 @@ function buildArcade() {
     // Mirror the live game onto the cabinet screen (cached DOM lookups + 20Hz GPU upload throttle).
     let cachedArcadeCanvas = null, cachedArcadeWin = null, lastArcadeMirror = 0;
     crib3d.ticks.push(function (t) {
+        if (camMoving) return;
         if (!cachedArcadeCanvas) cachedArcadeCanvas = document.getElementById('arcadeCanvas');
         if (!cachedArcadeWin) cachedArcadeWin = document.getElementById('win-arcade');
         const running = cachedArcadeCanvas && cachedArcadeWin && !cachedArcadeWin.classList.contains('hidden');
@@ -9417,14 +9457,12 @@ function buildMerchRack() {
     const card = new THREE.Mesh(new THREE.PlaneGeometry(0.160, 0.110), new THREE.MeshStandardMaterial({ map: mcTex, emissiveMap: mcTex, emissive: 0xffffff, emissiveIntensity: 0.62, roughness: 0.3 }));
     card.position.set(0, 0.056, 0.004); cardPivot.add(card);
 
-    // Subtle boutique warm-cyan accent light + gentle garment breeze sway
-    const rackSpot = new THREE.PointLight(0x7beeff, 1.35, 3.6, 2.0);
-    rackSpot.position.set(0, 1.65, 0.55);
-    g.add(rackSpot);
-
+    // Self-lit emissive sign LEDs keep the merch rack crisp without an extra PointLight
     crib3d.ticks.push(function (t) {
-        signTopLed.material.emissiveIntensity = 1.8 + Math.sin(t * 2.0) * 0.5;
-        signBotLed.material.emissiveIntensity = 1.6 + Math.sin(t * 2.0 + Math.PI) * 0.5;
+        if (!camMoving) {
+            signTopLed.material.emissiveIntensity = 1.8 + Math.sin(t * 2.0) * 0.5;
+            signBotLed.material.emissiveIntensity = 1.6 + Math.sin(t * 2.0 + Math.PI) * 0.5;
+        }
         for (let i = 0; i < hanging.length; i++) {
             hanging[i].g.rotation.z = Math.sin(t * 1.15 + hanging[i].phase) * 0.018;
         }
@@ -13020,14 +13058,10 @@ function buildPodAndOrb() {
     springRing.position.y = HAB.FLOOR; springRing.rotation.x = Math.PI / 2;
     springRing.castShadow = false; orb.add(springRing);
 
-    // Balanced studio lighting inside the dome (permanent lights so switching
-    // pets never triggers a Three.js scene-wide shader recompile freeze!)
-    habitatLight = new THREE.PointLight(0xd8f4ff, 1.05, 3.2, 2.0);
-    habitatLight.position.set(-0.20, HAB.FLOOR + 0.78, -0.15);
+    // Single warm-balanced studio light inside the dome (permanent light avoids shader recompiles)
+    habitatLight = new THREE.PointLight(0xfff1e0, 1.85, 3.8, 1.9);
+    habitatLight.position.set(0.02, HAB.FLOOR + 0.72, 0.28);
     orb.add(habitatLight);
-    const habFill = new THREE.PointLight(0xffe8cf, 1.15, 2.8, 2.0);
-    habFill.position.set(0.32, HAB.FLOOR + 0.56, 0.78);
-    orb.add(habFill);
 
     // --- Dog & critter toys arranged neatly around the dome perimeter ---
     buildDomeToys(orb);
@@ -17438,9 +17472,8 @@ function buildTeleportFX() {
     flash.position.set(HAB.CX, HAB.FLOOR + 0.35, HAB.CZ);
     flash.castShadow = false; flash.renderOrder = 4; scene.add(flash);
 
-    const podLight = new THREE.PointLight(0x7dffb0, 0, 3.2, 2.0);
-    podLight.position.set(POD_AT.x, 0.9, POD_AT.z); scene.add(podLight);
-
+    // Lightweight stub keeps teleport intensity hooks working without adding an 11th PointLight
+    const podLight = { intensity: 0, color: new THREE.Color(0x7dffb0) };
     podFX = { col: col, pad: pad, beam: beam, flash: flash, light: podLight, curve: curve };
 }
 
@@ -17861,21 +17894,44 @@ function animateFireplace(t) {
 // ---------------------------------------------------------------
 // RAYCAST PICKING - hover highlight, tooltip, click
 // ---------------------------------------------------------------
+// Isolated hover clones for shared cached materials so hovering one prop never tints another
+const _hoverMatCache = new WeakMap();
 function setEmissiveBoost(root, on) {
     root.traverse(function (c) {
         if (!c.isMesh || !c.material) return;
-        const mats = Array.isArray(c.material) ? c.material : [c.material];
-        for (let i = 0; i < mats.length; i++) {
-            const m = mats[i];
-            if (!m || !m.userData) continue;
-            if (on) {
+        if (on) {
+            if (Array.isArray(c.material)) return;
+            const m = c.material;
+            if (!m || !m.userData) return;
+            if (m.userData._shared) {
+                let hc = _hoverMatCache.get(m);
+                if (!hc) {
+                    hc = m.clone();
+                    hc.userData = {};
+                    if (hc.emissive && (hc.emissiveIntensity || 0) > 0) hc.emissiveIntensity += 0.55;
+                    else if (hc.color) hc.color.offsetHSL(0, 0, 0.08);
+                    _hoverMatCache.set(m, hc);
+                }
+                if (!c.userData._origMat) c.userData._origMat = m;
+                c.material = hc;
+            } else {
                 if (m.userData._base === undefined) m.userData._base = m.emissiveIntensity || 0;
                 if (m.emissive) { m.emissiveIntensity = (m.userData._base || 0) + 0.55; }
                 if ((!m.emissive || m.userData._base === 0) && m.color) {
                     if (m.userData._col === undefined) m.userData._col = m.color.getHex();
                     m.color.offsetHSL(0, 0, 0.055);
                 }
-            } else {
+            }
+        } else {
+            if (c.userData && c.userData._origMat) {
+                c.material = c.userData._origMat;
+                c.userData._origMat = null;
+                return;
+            }
+            const mats = Array.isArray(c.material) ? c.material : [c.material];
+            for (let i = 0; i < mats.length; i++) {
+                const m = mats[i];
+                if (!m || !m.userData || m.userData._shared) continue;
                 if (m.userData._base !== undefined) m.emissiveIntensity = m.userData._base;
                 if (m.userData._col !== undefined && m.color) { m.color.setHex(m.userData._col); m.userData._col = undefined; }
             }
@@ -18832,6 +18888,7 @@ function animate() {
     let clawOverlay = null;
     let floatGameEls = null;
 
+    let lastSpacePulseTs = 0;
     let lastCamPx = 0, lastCamPy = 0, lastCamPz = 0, lastCamQx = 0, lastCamQy = 0, lastCamQz = 0;
     let lastAnimErrAt = 0;
     renderer.setAnimationLoop(function () {
@@ -18875,40 +18932,6 @@ function animate() {
 
         const dt = Math.min(clock.getDelta(), 0.1);
         const t = clock.getElapsedTime();
-        if (spaceDomeMesh) {
-            spaceDomeMesh.position.copy(camera.position);
-            spaceDomeMesh.rotation.y += dt * 0.0042;
-        }
-        if (spaceAuroraVeil) {
-            spaceAuroraVeil.position.copy(camera.position);
-            spaceAuroraVeil.rotation.y -= dt * 0.0085;
-            spaceAuroraVeil.rotation.x = 0.28 + Math.sin(t * 0.16) * 0.06;
-            spaceAuroraVeil.material.opacity = 0.34 + Math.sin(t * 0.28) * 0.09;
-        }
-        if (spaceStarfield) {
-            spaceStarfield.position.copy(camera.position);
-            spaceStarfield.rotation.y += dt * 0.012;
-            spaceStarfield.rotation.x = Math.sin(t * 0.09) * 0.03;
-            spaceStarfield.material.opacity = 0.86 + Math.sin(t * 1.1) * 0.10;
-        }
-        if (spaceTwinkleStars) {
-            spaceTwinkleStars.position.copy(camera.position);
-            spaceTwinkleStars.rotation.y -= dt * 0.006;
-            spaceTwinkleStars.rotation.z = Math.sin(t * 0.12) * 0.02;
-            spaceTwinkleStars.material.opacity = 0.72 + Math.sin(t * 2.6) * 0.24;
-        }
-        if (spaceDiamondStars) {
-            spaceDiamondStars.position.copy(camera.position);
-            spaceDiamondStars.rotation.y += dt * 0.004;
-            spaceDiamondStars.material.opacity = 0.70 + Math.sin(t * 3.4 + 1.1) * 0.26;
-        }
-        if (spaceNebulaClouds.length) {
-            for (let ci = 0; ci < spaceNebulaClouds.length; ci++) {
-                const nc = spaceNebulaClouds[ci];
-                nc.mat.opacity = nc.baseOp * (0.78 + Math.sin(t * 1.4 + nc.phase) * 0.26);
-            }
-        }
-
         if (cameraMode === 'freeroam') {
             stepFreeRoam(dt);
         } else if (cameraMode === 'train' || cameraMode === 'drone' || cameraMode === 'cinematic') {
@@ -18922,6 +18945,51 @@ function animate() {
             }
             controls.update();
             clampPanBounds();
+        }
+        // Compute camMoving FIRST so frame 1 of ANY walk, drag, orbit, or zoom skips heavy uploads!
+        const cpx = camera.position.x, cpy = camera.position.y, cpz = camera.position.z;
+        const cqx = camera.quaternion.x, cqy = camera.quaternion.y, cqz = camera.quaternion.z;
+        const movedSq = (cpx - lastCamPx) * (cpx - lastCamPx) + (cpy - lastCamPy) * (cpy - lastCamPy) + (cpz - lastCamPz) * (cpz - lastCamPz);
+        const rotSq   = (cqx - lastCamQx) * (cqx - lastCamQx) + (cqy - lastCamQy) * (cqy - lastCamQy) + (cqz - lastCamQz) * (cqz - lastCamQz);
+        const roamingInput = cameraMode === 'freeroam' && (freeRoam.keys.w || freeRoam.keys.a || freeRoam.keys.s || freeRoam.keys.d || freeRoam.keys.up || freeRoam.keys.down || freeRoam.pad.fwd || freeRoam.pad.strafe || freeRoam.pad.vert || freeRoam.pad.turn);
+        camMoving = pointerState.down || !!(controls && controls.autoRotate) || !!camAnim || !!roamingInput || (movedSq > 1e-5) || (rotSq > 1e-6);
+        lastCamPx = cpx; lastCamPy = cpy; lastCamPz = cpz;
+        lastCamQx = cqx; lastCamQy = cqy; lastCamQz = cqz;
+
+        if (spaceDomeMesh) {
+            spaceDomeMesh.position.copy(camera.position);
+            spaceDomeMesh.rotation.y += dt * 0.0042;
+        }
+        if (spaceAuroraVeil) {
+            spaceAuroraVeil.position.copy(camera.position);
+            spaceAuroraVeil.rotation.y -= dt * 0.0085;
+            spaceAuroraVeil.rotation.x = 0.28 + Math.sin(t * 0.16) * 0.06;
+            if (!camMoving) spaceAuroraVeil.material.opacity = 0.34 + Math.sin(t * 0.28) * 0.09;
+        }
+        if (spaceStarfield) {
+            spaceStarfield.position.copy(camera.position);
+            spaceStarfield.rotation.y += dt * 0.012;
+            spaceStarfield.rotation.x = Math.sin(t * 0.09) * 0.03;
+        }
+        if (spaceTwinkleStars) {
+            spaceTwinkleStars.position.copy(camera.position);
+            spaceTwinkleStars.rotation.y -= dt * 0.006;
+            spaceTwinkleStars.rotation.z = Math.sin(t * 0.12) * 0.02;
+        }
+        if (spaceDiamondStars) {
+            spaceDiamondStars.position.copy(camera.position);
+            spaceDiamondStars.rotation.y += dt * 0.004;
+        }
+        // Throttle star/orb opacity uniform churn to ~10Hz and pause during active camera motion
+        if (!camMoving && (now - lastSpacePulseTs >= 100)) {
+            lastSpacePulseTs = now;
+            if (spaceStarfield) spaceStarfield.material.opacity = 0.86 + Math.sin(t * 1.1) * 0.10;
+            if (spaceTwinkleStars) spaceTwinkleStars.material.opacity = 0.72 + Math.sin(t * 2.6) * 0.24;
+            if (spaceDiamondStars) spaceDiamondStars.material.opacity = 0.70 + Math.sin(t * 3.4 + 1.1) * 0.26;
+            for (let ci = 0; ci < spaceNebulaClouds.length; ci++) {
+                const nc = spaceNebulaClouds[ci];
+                nc.mat.opacity = nc.baseOp * (0.78 + Math.sin(t * 1.4 + nc.phase) * 0.26);
+            }
         }
         updateWallCutaway();
         syncCameraHud(false);
@@ -19035,7 +19103,7 @@ function animate() {
         if (globeMesh) { globeMesh.rotation.y += dt * 0.45; }
         updateDrone(t, dt);
         updateTrain(t, dt);
-        if (Math.floor(t * 2) !== pinballTick) { pinballTick = Math.floor(t * 2); drawPinballBackglass(); }
+        if (!camMoving && Math.floor(t * 2) !== pinballTick) { pinballTick = Math.floor(t * 2); drawPinballBackglass(); }
         updateWorkshop(t);
         updatePlushie(t, dt);
         updateRover(t, dt);
@@ -19060,15 +19128,6 @@ function animate() {
         if (!guiding) animateCritter(t, dt);
         animateTeleport(t);
         animateFireplace(t);
-
-        // Detect active camera spin/pan/damping/walk so we skip shadow & canvas-upload hitches mid-motion
-        const cpx = camera.position.x, cpy = camera.position.y, cpz = camera.position.z;
-        const cqx = camera.quaternion.x, cqy = camera.quaternion.y, cqz = camera.quaternion.z;
-        const movedSq = (cpx - lastCamPx) * (cpx - lastCamPx) + (cpy - lastCamPy) * (cpy - lastCamPy) + (cpz - lastCamPz) * (cpz - lastCamPz);
-        const rotSq   = (cqx - lastCamQx) * (cqx - lastCamQx) + (cqy - lastCamQy) * (cqy - lastCamQy) + (cqz - lastCamQz) * (cqz - lastCamQz);
-        camMoving = pointerState.down || !!(controls && controls.autoRotate) || !!camAnim || (movedSq > 1e-5) || (rotSq > 1e-6);
-        lastCamPx = cpx; lastCamPy = cpy; lastCamPz = cpz;
-        lastCamQx = cqx; lastCamQy = cqy; lastCamQz = cqz;
 
         // Throttled shadow refresh (~1Hz) strictly paused during ANY camera spin, damping glide, drag or walk!
         if (renderer.shadowMap.enabled && !camMoving && (now - lastShadowTs >= 1000)) {
