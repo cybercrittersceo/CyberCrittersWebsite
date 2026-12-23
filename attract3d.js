@@ -3621,7 +3621,7 @@ class Pinball3D extends Attraction {
             0, 0, 0, cab
         );
         pfMesh.rotation.x = -Math.PI / 2;
-        // Replace center ring wheel paw with the real CyberCritters paw logo PNG!
+        // Replace center ring wheel paw with the real CyberCritters paw logo PNG — cleanly sized & fitted inside the circle!
         const pfPawImg = new Image();
         pfPawImg.onload = () => {
             const x = pf.ctx, wx = 446, wy = 1130;
@@ -3629,16 +3629,20 @@ class Pinball3D extends Attraction {
             x.fillStyle = '#0d0622';
             x.beginPath(); x.arc(wx, wy, 122, 0, Math.PI * 2); x.fill();
             x.strokeStyle = '#ff00a0'; x.lineWidth = 5;
-            x.beginPath(); x.arc(wx, wy, 124, 0, Math.PI * 2); x.stroke();
-            const g = x.createRadialGradient(wx, wy - 20, 8, wx, wy - 20, 86);
-            g.addColorStop(0, 'rgba(0,243,255,0.28)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-            x.fillStyle = g; x.beginPath(); x.arc(wx, wy - 20, 86, 0, Math.PI * 2); x.fill();
-            x.drawImage(pfPawImg, wx - 74, wy - 96, 148, 148);
+            x.beginPath(); x.arc(wx, wy, 123, 0, Math.PI * 2); x.stroke();
+            x.strokeStyle = 'rgba(253,224,71,0.55)'; x.lineWidth = 2;
+            x.beginPath(); x.arc(wx, wy, 114, 0, Math.PI * 2); x.stroke();
+            const g = x.createRadialGradient(wx, wy - 28, 6, wx, wy - 28, 66);
+            g.addColorStop(0, 'rgba(0,243,255,0.30)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+            x.fillStyle = g; x.beginPath(); x.arc(wx, wy - 28, 66, 0, Math.PI * 2); x.fill();
+            // Centered paw neatly inside upper hemisphere (y: wy-92 .. wy+20)
+            x.drawImage(pfPawImg, wx - 56, wy - 92, 112, 112);
+            // Typography sized to sit comfortably inside the circle chord with generous padding!
             x.textAlign = 'center';
-            x.fillStyle = '#fde047'; x.font = 'bold 28px monospace';
-            x.fillText('CYBERCRITTERS', wx, wy + 76);
-            x.fillStyle = '#ff66cc'; x.font = 'bold 16px monospace';
-            x.fillText('FELLOWSHIP OF THE PAW', wx, wy + 99);
+            x.fillStyle = '#fde047'; x.font = 'bold 21px monospace';
+            x.fillText('CYBERCRITTERS', wx, wy + 46);
+            x.fillStyle = '#ff66cc'; x.font = 'bold 11.5px monospace';
+            x.fillText('FELLOWSHIP OF THE PAW', wx, wy + 68);
             x.restore();
             pf.tex.needsUpdate = true;
         };
@@ -4246,6 +4250,7 @@ class Pinball3D extends Attraction {
 
         // Twin Illuminated Acoustic Speaker Grilles flanking recessed Live Animated DMD Screen!
         boxM(PB.W + 0.14, 0.30, 0.04, M.std(0x07080e, 0.40, 0.55), 0, -0.30, 0.002, bb);
+        this.spkRingMats = [];
         for (const s of [-1, 1]) {
             const spkCol = s < 0 ? 0xff00a0 : 0x00f3ff;
             const spk = cylM(0.094, 0.094, 0.016, 26, darkMetal, s * 0.48, -0.30, 0.020, bb);
@@ -4254,8 +4259,20 @@ class Pinball3D extends Attraction {
             cone.rotation.x = Math.PI / 2;
             const dust = sphM(0.022, M.metal(0x3a455a), s * 0.48, -0.30, 0.028, bb, 14);
             dust.scale.z = 0.55;
-            mesh(new THREE.TorusGeometry(0.096, 0.009, 8, 28), M.glow(spkCol, 2.2), s * 0.48, -0.30, 0.028, bb);
+            const outerRingMat = M.glow(spkCol, 2.2);
+            mesh(new THREE.TorusGeometry(0.096, 0.009, 8, 28), outerRingMat, s * 0.48, -0.30, 0.028, bb);
             mesh(new THREE.TorusGeometry(0.072, 0.004, 6, 24), M.glow(0xffffff, 1.1), s * 0.48, -0.30, 0.030, bb);
+            this.spkRingMats.push(outerRingMat);
+        }
+        // Floating glowing cosmic energy motes drifting gently above the playfield under the glass!
+        this.playfieldMotes = [];
+        const moteCols = [0x00f3ff, 0xff2bb5, 0xffe066, 0x39ff14, 0xa855f7];
+        for (let mi = 0; mi < 22; mi++) {
+            const mx = ((mi * 0.37) % 1 - 0.5) * (PB.W - 0.24);
+            const mz = ((mi * 0.53) % 1 - 0.5) * (PB.L - 0.36);
+            const my = 0.06 + (mi % 4) * 0.032;
+            const mMesh = sphM(0.0065, M.glow(moteCols[mi % moteCols.length], 2.2), mx, my, mz, cab, 6);
+            this.playfieldMotes.push({ mesh: mMesh, baseY: my, baseX: mx, phase: mi * 0.85, spd: 0.9 + (mi % 5) * 0.28 });
         }
         this.dmd = canvasPanel(512, 128);
         this.dmdMesh = mesh(
@@ -4883,6 +4900,17 @@ class Pinball3D extends Attraction {
         if (this.eyeBeam) {
             this.eyeBeam.rotation.y = this.t * 1.45;
         }
+        if (this.spkRingMats) {
+            const beat = 1.65 + Math.abs(Math.sin(this.t * (this.multiballActive ? 14 : 6))) * (this.flasherBurst > 0.1 ? 2.6 : 1.1);
+            this.spkRingMats.forEach((rm, idx) => { rm.emissiveIntensity = beat + (idx === 0 ? 0 : Math.sin(this.t * 4) * 0.35); });
+        }
+        if (this.playfieldMotes) {
+            for (let mi = 0; mi < this.playfieldMotes.length; mi++) {
+                const mt = this.playfieldMotes[mi];
+                mt.mesh.position.y = mt.baseY + Math.sin(this.t * mt.spd + mt.phase) * 0.024;
+                mt.mesh.position.x = mt.baseX + Math.cos(this.t * mt.spd * 0.6 + mt.phase) * 0.018;
+            }
+        }
         if (this.pbSpaceDome) {
             this.pbSpaceDome.rotation.y += dt * 0.006;
         }
@@ -5391,31 +5419,32 @@ class Pinball3D extends Attraction {
     updateCamera(dt) {
         let want, look;
         if (this.viewMode === 0) {
-            // 1. PRO PLAY: Balanced Pro Pinball framing — flippers crisp at bottom, entire playfield + live DMD + backglass framed cleanly!
-            want = new THREE.Vector3(0.0, 1.92, 2.48);
-            look = new THREE.Vector3(0.0, 0.14, -0.18);
+            // 1. PRO PLAY: Ideal tournament-pro framing — flippers crisp at bottom, entire playfield + backbox cleanly framed!
+            want = new THREE.Vector3(0.0, 1.98, 2.38);
+            look = new THREE.Vector3(0.0, 0.12, -0.14);
         } else if (this.viewMode === 1) {
-            // 2. LOW ARCADE: Standing right at the lockdown bar peering across the ramps & lit bumpers into the DMD!
-            want = new THREE.Vector3(0.0, 1.12, 2.28);
-            look = new THREE.Vector3(0.0, 0.28, -0.56);
+            // 2. LOW ARCADE: Standing right over the lockdown bar peering cleanly across the playfield into the live DMD!
+            want = new THREE.Vector3(0.0, 1.06, 2.16);
+            look = new THREE.Vector3(0.0, 0.24, -0.46);
         } else if (this.viewMode === 2) {
-            // 3. TOURNAMENT: Steep, crystal-clear overhead playfield view for surgical flipper shots!
-            want = new THREE.Vector3(0.0, 2.52, 0.98);
-            look = new THREE.Vector3(0.0, -0.02, 0.02);
+            // 3. TOURNAMENT: Steep, razor-sharp overhead angle for surgical flipper shots & clear Cyber-Paw medallion!
+            want = new THREE.Vector3(0.0, 2.48, 0.88);
+            look = new THREE.Vector3(0.0, -0.02, 0.06);
         } else if (this.viewMode === 3) {
-            // 4. ACTION CAM: Smooth dynamic ball-tracking camera gliding between flippers & upper ramps!
+            // 4. ACTION CAM: Smooth Pinball-FX ball-tracking glide between flippers, ramps, and upper toys!
             const b = this.balls[0];
-            const bz = b ? clamp(b.z, -0.85, 0.85) : 0.10;
-            const bx = b ? clamp(b.x * 0.24, -0.20, 0.20) : 0;
-            want = new THREE.Vector3(bx, 1.56 + (0.34 - bz * 0.20), 1.88 + bz * 0.46);
-            look = new THREE.Vector3(bx * 0.35, 0.12, bz * 0.42 - 0.16);
+            const bz = b ? clamp(b.z, -0.82, 0.82) : 0.10;
+            const bx = b ? clamp(b.x * 0.22, -0.18, 0.18) : 0;
+            want = new THREE.Vector3(bx, 1.52 + (0.34 - bz * 0.22), 1.84 + bz * 0.44);
+            look = new THREE.Vector3(bx * 0.32, 0.12, bz * 0.40 - 0.16);
         } else if (this.viewMode === 4) {
-            // 5. TOYS HERO: Dramatic 3/4 showcase of the Cyber-Ring, Hydra Boss, Blade Lock Ramp, Iggy Toy & Backglass!
-            want = new THREE.Vector3(-0.76, 1.14, 1.10);
-            look = new THREE.Vector3(0.02, 0.24, -0.50);
+            // 5. TOYS HERO: Dramatic cinematic 3/4 showcase of Cyber-Ring, Hydra, Bastion, Iggy, Lighthouse & rainbow nebula!
+            const sway = Math.sin(this.t * 0.42) * 0.10;
+            want = new THREE.Vector3(-0.82 + sway, 1.08, 0.92);
+            look = new THREE.Vector3(0.04, 0.22, -0.48);
         } else {
-            // 6. DMD & GLASS: Crisp straight-on zoom right onto the animated DMD screen, twin speakers & Backglass!
-            want = new THREE.Vector3(0.0, 0.96, 0.62);
+            // 6. DMD & GLASS: Crisp straight-on zoom onto the live animated DMD screen, pulsing speakers & Backglass!
+            want = new THREE.Vector3(0.0, 0.92, 0.54);
             look = new THREE.Vector3(0.0, 0.72, -1.06);
         }
         // Apply continuous Pro-Pinball zoom multiplier smoothly along the camera look vector

@@ -60,6 +60,8 @@ let skylineMode = 'night';
 let spaceDomeMesh = null;
 let spaceAuroraVeil = null;
 let spaceStarfield = null;
+let spaceTwinkleStars = null;
+let spaceNebulaClouds = [];
 let hearthIntensity = 1.0;
 let roverMode = 'patrol';
 let droneMode = 'patrol';
@@ -218,8 +220,8 @@ function initRenderer() {
     const glowTex = new THREE.CanvasTexture(glowCv);
     glowTex.colorSpace = THREE.SRGBColorSpace;
 
-    // 720 glowing drifting ambient star/orb lights floating around the entire 360° void
-    const STAR_COUNT = 720;
+    // 960 glowing drifting ambient star/orb lights floating around the entire 360° void
+    const STAR_COUNT = 960;
     const starPos = new Float32Array(STAR_COUNT * 3);
     const starCol = new Float32Array(STAR_COUNT * 3);
     const starPalette = [
@@ -252,7 +254,7 @@ function initRenderer() {
         starGeo,
         new THREE.PointsMaterial({
             map: glowTex,
-            size: 3.8,
+            size: 4.1,
             vertexColors: true,
             transparent: true,
             opacity: 0.96,
@@ -268,7 +270,48 @@ function initRenderer() {
     spaceStarfield.raycast = function () {};
     scene.add(spaceStarfield);
 
-    // Lush colorful deep-space RAINBOW nebula clouds surrounding the room!
+    // 1,200 crisp twinkling pinpoint stars for rich multi-depth cosmic sparkle!
+    const TWK_COUNT = 1200;
+    const twkPos = new Float32Array(TWK_COUNT * 3);
+    const twkCol = new Float32Array(TWK_COUNT * 3);
+    for (let i = 0; i < TWK_COUNT; i++) {
+        const theta = ((i * 3.88322207745) % (Math.PI * 2));
+        const u = ((i * 0.75487766624) % 1) * 2 - 1;
+        const r = 112 + (i % 19) * 2.4;
+        const s = Math.sqrt(Math.max(0, 1 - u * u));
+        twkPos[i * 3]     = r * s * Math.cos(theta);
+        twkPos[i * 3 + 1] = r * u * 0.94;
+        twkPos[i * 3 + 2] = r * s * Math.sin(theta);
+        const c = starPalette[(i * 3) % starPalette.length];
+        twkCol[i * 3]     = Math.min(1, c.r * 0.6 + 0.45);
+        twkCol[i * 3 + 1] = Math.min(1, c.g * 0.6 + 0.45);
+        twkCol[i * 3 + 2] = Math.min(1, c.b * 0.6 + 0.45);
+    }
+    const twkGeo = new THREE.BufferGeometry();
+    twkGeo.setAttribute('position', new THREE.BufferAttribute(twkPos, 3));
+    twkGeo.setAttribute('color', new THREE.BufferAttribute(twkCol, 3));
+    spaceTwinkleStars = new THREE.Points(
+        twkGeo,
+        new THREE.PointsMaterial({
+            map: glowTex,
+            size: 1.75,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.92,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            fog: false,
+            sizeAttenuation: true
+        })
+    );
+    spaceTwinkleStars.name = 'spaceTwinkleStars';
+    spaceTwinkleStars.renderOrder = -997;
+    spaceTwinkleStars.frustumCulled = false;
+    spaceTwinkleStars.raycast = function () {};
+    scene.add(spaceTwinkleStars);
+
+    // Lush colorful deep-space RAINBOW nebula clouds surrounding the room (animated gentle glow!)
+    spaceNebulaClouds = [];
     const cloudMatDefs = [
         { col: 0xff3b5c, op: 0.22 },
         { col: 0xff8c2b, op: 0.20 },
@@ -279,10 +322,10 @@ function initRenderer() {
         { col: 0xa855f7, op: 0.24 },
         { col: 0xff2bb5, op: 0.24 }
     ];
-    for (let ci = 0; ci < 28; ci++) {
+    for (let ci = 0; ci < 36; ci++) {
         const theta = ((ci * 2.3999632) % (Math.PI * 2));
-        const elev = ((ci % 7) - 3) * 0.28;
-        const dist = 62 + (ci % 4) * 14;
+        const elev = ((ci % 9) - 4) * 0.24;
+        const dist = 54 + (ci % 4) * 14;
         const def = cloudMatDefs[ci % cloudMatDefs.length];
         const sprMat = new THREE.SpriteMaterial({
             map: glowTex,
@@ -294,12 +337,37 @@ function initRenderer() {
             fog: false
         });
         const spr = new THREE.Sprite(sprMat);
-        spr.position.set(Math.cos(theta) * dist * Math.cos(elev), Math.sin(elev) * dist * 0.72, Math.sin(theta) * dist * Math.cos(elev));
+        spr.position.set(Math.cos(theta) * dist * Math.cos(elev), Math.sin(elev) * dist * 0.78, Math.sin(theta) * dist * Math.cos(elev));
         const sz = 42 + (ci % 5) * 14;
         spr.scale.set(sz, sz * 0.72, 1);
-        spr.renderOrder = -997;
+        spr.renderOrder = -996;
         spr.raycast = function () {};
         scene.add(spr);
+        spaceNebulaClouds.push({ spr, mat: sprMat, baseOp: def.op, phase: ci * 0.71 });
+    }
+    // 24 brighter miniature floating cosmic light lanterns/orbs drifting outside the room!
+    for (let li = 0; li < 24; li++) {
+        const theta = ((li * 2.6179938) % (Math.PI * 2));
+        const elev = ((li % 5) - 2) * 0.28;
+        const dist = 26 + (li % 4) * 9;
+        const def = cloudMatDefs[(li * 2) % cloudMatDefs.length];
+        const orbMat = new THREE.SpriteMaterial({
+            map: glowTex,
+            color: def.col,
+            transparent: true,
+            opacity: 0.72,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            fog: false
+        });
+        const orb = new THREE.Sprite(orbMat);
+        orb.position.set(Math.cos(theta) * dist, 1.5 + Math.sin(elev) * 11, Math.sin(theta) * dist);
+        const s = 2.8 + (li % 3) * 1.4;
+        orb.scale.set(s, s, 1);
+        orb.renderOrder = -995;
+        orb.raycast = function () {};
+        scene.add(orb);
+        spaceNebulaClouds.push({ spr: orb, mat: orbMat, baseOp: 0.62, phase: li * 1.13 });
     }
 
     camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.15, 420);
@@ -3283,29 +3351,54 @@ function buildCeilingTrain() {
         tx.colorSpace = THREE.SRGBColorSpace;
         return tx;
     };
+    // Rich procedural varnished oak/cedar wooden railroad roadbed + weathered mahogany sleepers (ZERO z-fighting!)
+    const makeRoadbedWoodTex = () => {
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+        const c = cv.getContext('2d');
+        c.fillStyle = '#5a351e'; c.fillRect(0, 0, 256, 256);
+        for (let x = 0; x < 256; x += 64) {
+            c.fillStyle = (x / 64) % 2 ? '#643c22' : '#4e2d18';
+            c.fillRect(x, 0, 62, 256);
+            c.fillStyle = 'rgba(20,8,2,0.55)';
+            c.fillRect(x + 62, 0, 2, 256);
+        }
+        for (let i = 0; i < 650; i++) {
+            c.fillStyle = i % 2 ? 'rgba(255,215,175,0.07)' : 'rgba(20,8,2,0.16)';
+            c.fillRect((i * 47) % 256, (i * 29) % 256, 2, 22 + (i % 34));
+        }
+        c.strokeStyle = 'rgba(255,210,160,0.08)'; c.lineWidth = 2; c.strokeRect(1, 1, 254, 254);
+        const tx = new THREE.CanvasTexture(cv);
+        tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.RepeatWrapping;
+        tx.colorSpace = THREE.SRGBColorSpace;
+        return tx;
+    };
     const makeTieWoodTex = () => {
         const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
         const c = cv.getContext('2d');
-        c.fillStyle = '#331d11'; c.fillRect(0, 0, 256, 64);
+        c.fillStyle = '#3b2112'; c.fillRect(0, 0, 256, 64);
         for (let y = 0; y < 64; y += 2) {
-            c.fillStyle = y % 4 === 0 ? 'rgba(255,210,170,0.06)' : 'rgba(0,0,0,0.16)';
+            c.fillStyle = y % 4 === 0 ? 'rgba(255,215,175,0.09)' : 'rgba(0,0,0,0.20)';
             c.fillRect(0, y, 256, 1.5);
         }
-        for (let i = 0; i < 240; i++) {
-            c.fillStyle = i % 2 ? 'rgba(92,58,34,0.28)' : 'rgba(18,8,4,0.34)';
-            c.fillRect((i * 53) % 256, (i * 19) % 64, 18 + (i % 22), 2);
+        for (let i = 0; i < 320; i++) {
+            c.fillStyle = i % 2 ? 'rgba(110,68,38,0.32)' : 'rgba(18,8,4,0.36)';
+            c.fillRect((i * 53) % 256, (i * 19) % 64, 18 + (i % 24), 2);
         }
-        c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 4; c.strokeRect(1, 1, 254, 62);
+        // Subtle darker weathered oak end-caps
+        c.fillStyle = 'rgba(12,5,2,0.45)';
+        c.fillRect(0, 0, 12, 64); c.fillRect(244, 0, 12, 64);
+        c.strokeStyle = 'rgba(15,6,2,0.52)'; c.lineWidth = 3; c.strokeRect(1, 1, 254, 62);
         const tx = new THREE.CanvasTexture(cv);
         tx.colorSpace = THREE.SRGBColorSpace;
         return tx;
     };
 
-    const railMat = mat.metal(0xe2ecf8, 0.14);
-    const steelMat = mat.metal(0x262c3a, 0.34);
+    const railMat = mat.metal(0xe8f1fc, 0.13);
+    const steelMat = mat.metal(0x283040, 0.32);
     const darkIron = new THREE.MeshStandardMaterial({ color: 0xffffff, map: boilerTex, metalness: 0.68, roughness: 0.34 });
-    const bedMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeBallastTex(), roughness: 0.94, metalness: 0.04 });
-    const tieMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeTieWoodTex(), roughness: 0.88, metalness: 0.05 });
+    const bedMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeRoadbedWoodTex(), roughness: 0.78, metalness: 0.05 });
+    const tieMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeTieWoodTex(), roughness: 0.84, metalness: 0.04 });
+    const stringerMat = new THREE.MeshStandardMaterial({ color: 0x3b2011, roughness: 0.72, metalness: 0.08 });
     const brassMat = mat.metal(0xe2b24e, 0.22);
     const copperMat = mat.metal(0xc87544, 0.28);
     const couplerMat = mat.metal(0x3a4150, 0.42);
@@ -3313,19 +3406,22 @@ function buildCeilingTrain() {
     const navyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: navyPlateTex, metalness: 0.30, roughness: 0.32 });
     const deckWoodMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: woodDeckTex, metalness: 0.06, roughness: 0.80 });
 
-    // --- instanced granite ballast roadbed + creosote oak sleepers/ties + steel tie plates & rail spikes
+    // --- NON-FLICKERING wooden trestle roadbed + oak sleepers + forged tie plates + rail spikes!
+    // Exact arc-length segment sizing guarantees ZERO overlap / ZERO z-fighting anywhere around the loop!
     const N = 160;
-    const bed = new THREE.InstancedMesh(new THREE.BoxGeometry(0.30, 0.038, 0.30), bedMat, N);
-    const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(0.28, 0.022, 0.054), tieMat, N);
-    const tiePlates = new THREE.InstancedMesh(new THREE.BoxGeometry(0.036, 0.008, 0.046), steelMat, N * 2);
-    const bedTrim = new THREE.InstancedMesh(new THREE.BoxGeometry(0.312, 0.008, 0.295), darkIron, N);
+    const totalLen = trackPath.getLength();
+    const segLen = Math.max(0.08, (totalLen / N) - 0.004);
+    const bed = new THREE.InstancedMesh(new THREE.BoxGeometry(0.285, 0.022, segLen), bedMat, N);
+    const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(0.275, 0.016, 0.050), tieMat, N);
+    const tiePlates = new THREE.InstancedMesh(new THREE.BoxGeometry(0.036, 0.005, 0.044), steelMat, N * 2);
+    const tieSpikes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.007, 0.004, 0.007), brassMat, N * 4);
     bed.castShadow = false; bed.receiveShadow = false;
     ties.castShadow = false; ties.receiveShadow = false;
     tiePlates.castShadow = false; tiePlates.receiveShadow = false;
-    bedTrim.castShadow = false; bedTrim.receiveShadow = false;
+    tieSpikes.castShadow = false; tieSpikes.receiveShadow = false;
     const dummy = new THREE.Object3D();
     const up = new THREE.Vector3(0, 1, 0);
-    const inner = [], outer = [];
+    const inner = [], outer = [], strIn = [], strOut = [];
 
     for (let i = 0; i < N; i++) {
         const u = i / N;
@@ -3334,31 +3430,48 @@ function buildCeilingTrain() {
         const right = new THREE.Vector3().crossVectors(tan, up).normalize();
         const yaw = Math.atan2(tan.x, tan.z);
 
-        dummy.position.set(pt.x, Y - 0.032, pt.z);
+        // Layer 1 (bottom): Wooden deck plank — top at Y - 0.017
+        dummy.position.set(pt.x, Y - 0.028, pt.z);
         dummy.rotation.set(0, yaw, 0);
         dummy.updateMatrix(); bed.setMatrixAt(i, dummy.matrix);
 
-        dummy.position.set(pt.x, Y - 0.050, pt.z);
-        dummy.updateMatrix(); bedTrim.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(pt.x, Y, pt.z);
+        // Layer 2 (+0.003m gap above deck!): Hand-crafted oak sleeper tie — Y-0.014 .. Y+0.002
+        dummy.position.set(pt.x, Y - 0.006, pt.z);
         dummy.updateMatrix(); ties.setMatrixAt(i, dummy.matrix);
 
-        // Twin forged steel tie plates under each running rail
-        dummy.position.set(pt.x - right.x * 0.090, Y + 0.013, pt.z - right.z * 0.090);
-        dummy.updateMatrix(); tiePlates.setMatrixAt(i * 2, dummy.matrix);
-        dummy.position.set(pt.x + right.x * 0.090, Y + 0.013, pt.z + right.z * 0.090);
-        dummy.updateMatrix(); tiePlates.setMatrixAt(i * 2 + 1, dummy.matrix);
+        // Layer 3 (+0.0015m gap above tie!): Twin forged steel tie plates — Y+0.0035 .. Y+0.0085
+        const lx = pt.x - right.x * 0.090, lz = pt.z - right.z * 0.090;
+        const rx = pt.x + right.x * 0.090, rz = pt.z + right.z * 0.090;
+        dummy.position.set(lx, Y + 0.006, lz); dummy.updateMatrix(); tiePlates.setMatrixAt(i * 2, dummy.matrix);
+        dummy.position.set(rx, Y + 0.006, rz); dummy.updateMatrix(); tiePlates.setMatrixAt(i * 2 + 1, dummy.matrix);
 
-        inner.push(pt.clone().addScaledVector(right, -0.090).setY(Y + 0.022));
-        outer.push(pt.clone().addScaledVector(right, 0.090).setY(Y + 0.022));
+        // Layer 4: Raised brass rail spikes flanking both running rails!
+        dummy.position.set(lx - right.x * 0.014, Y + 0.0105, lz - right.z * 0.014); dummy.updateMatrix(); tieSpikes.setMatrixAt(i * 4, dummy.matrix);
+        dummy.position.set(lx + right.x * 0.014, Y + 0.0105, lz + right.z * 0.014); dummy.updateMatrix(); tieSpikes.setMatrixAt(i * 4 + 1, dummy.matrix);
+        dummy.position.set(rx - right.x * 0.014, Y + 0.0105, rz - right.z * 0.014); dummy.updateMatrix(); tieSpikes.setMatrixAt(i * 4 + 2, dummy.matrix);
+        dummy.position.set(rx + right.x * 0.014, Y + 0.0105, rz + right.z * 0.014); dummy.updateMatrix(); tieSpikes.setMatrixAt(i * 4 + 3, dummy.matrix);
+
+        // Running rails sit cleanly at Y + 0.0185 (r = 0.0095 -> bottom flush on Y + 0.0090!)
+        inner.push(pt.clone().addScaledVector(right, -0.090).setY(Y + 0.0185));
+        outer.push(pt.clone().addScaledVector(right,  0.090).setY(Y + 0.0185));
+        // Continuous outer mahogany timber guard stringers beneath deck edges!
+        strIn.push(pt.clone().addScaledVector(right, -0.132).setY(Y - 0.044));
+        strOut.push(pt.clone().addScaledVector(right,  0.132).setY(Y - 0.044));
     }
-    g.add(bed); g.add(bedTrim); g.add(ties); g.add(tiePlates);
+    g.add(bed); g.add(ties); g.add(tiePlates); g.add(tieSpikes);
 
-    // --- twin polished nickel-silver running rails (beveled top + fishplate glow bolts)
+    // --- continuous mahogany side timber stringers (gives trestle warmth & zero seam flicker!)
+    [strIn, strOut].forEach(pts => {
+        const beam = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 200, 0.012, 6, true), stringerMat);
+        beam.castShadow = false;
+        g.add(beam);
+    });
+
+    // --- twin polished nickel-silver running rails (smooth seamless continuous tubes!)
     [inner, outer].forEach(pts => {
         const rail = new THREE.Mesh(
-            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 200, 0.0105, 8, true), railMat);
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 200, 0.0095, 8, true), railMat);
         rail.castShadow = false;
         g.add(rail);
     });
@@ -17011,8 +17124,21 @@ function animate() {
         }
         if (spaceStarfield) {
             spaceStarfield.position.copy(camera.position);
-            spaceStarfield.rotation.y += dt * 0.011;
+            spaceStarfield.rotation.y += dt * 0.012;
             spaceStarfield.rotation.x = Math.sin(t * 0.09) * 0.03;
+            spaceStarfield.material.opacity = 0.86 + Math.sin(t * 1.1) * 0.10;
+        }
+        if (spaceTwinkleStars) {
+            spaceTwinkleStars.position.copy(camera.position);
+            spaceTwinkleStars.rotation.y -= dt * 0.006;
+            spaceTwinkleStars.rotation.z = Math.sin(t * 0.12) * 0.02;
+            spaceTwinkleStars.material.opacity = 0.72 + Math.sin(t * 2.6) * 0.24;
+        }
+        if (spaceNebulaClouds.length) {
+            for (let ci = 0; ci < spaceNebulaClouds.length; ci++) {
+                const nc = spaceNebulaClouds[ci];
+                nc.mat.opacity = nc.baseOp * (0.78 + Math.sin(t * 1.4 + nc.phase) * 0.26);
+            }
         }
 
         if (cameraMode === 'freeroam') {
