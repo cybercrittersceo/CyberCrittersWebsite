@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { GLTFLoader }   from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader }   from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---------------------------------------------------------------
 // Single balanced render profile — crisp, smooth & interactive
@@ -1324,6 +1325,7 @@ function buildBattlestation() {
     coldPlate.rotation.z = Math.PI / 2; coldPlate.castShadow = false;
 
     const aioGroup = new THREE.Group();
+    aioGroup.userData.noBatch = true;
     pc.add(aioGroup);
     const aioRadGroup = new THREE.Group();
     aioRadGroup.position.set(0.02, 1.005, -0.01);
@@ -1360,6 +1362,7 @@ function buildBattlestation() {
 
     // Unbranded Dual-Tower Finned Air Cooler (shown when cooler === 'air')
     const airCoolerGroup = new THREE.Group();
+    airCoolerGroup.userData.noBatch = true;
     airCoolerGroup.visible = false;
     airCoolerGroup.position.set(-0.065, 0.70, -0.12);
     pc.add(airCoolerGroup);
@@ -1400,6 +1403,7 @@ function buildBattlestation() {
 
     // --- 2ND M.2 NVMe HEATSINK (visible for 4TB Gen5 RAID-0) ---
     const nvme2Mesh = box(0.018, 0.036, 0.135, pcSteel, -0.166, 0.505, -0.10, pc);
+    nvme2Mesh.userData.noBatch = true;
     nvme2Mesh.castShadow = false;
     const nvme2Stripe = box(0.020, 0.006, 0.115, mat.emissive(NEON.cyan, 1.3), -0.165, 0.520, -0.10, pc);
     nvme2Stripe.castShadow = false;
@@ -1434,6 +1438,7 @@ function buildBattlestation() {
     const gpuY = 0.475; // generous clear air gap above all 3 bottom intake RGB fans
     const gpuZ = -0.07;
     const gpuGroup = new THREE.Group();
+    gpuGroup.userData.noBatch = true;
     gpuGroup.position.set(-0.02, gpuY, gpuZ);
     pc.add(gpuGroup);
     box(0.295, 0.092, 0.64, pcDark, 0, 0, 0, gpuGroup); // outer shroud body
@@ -1612,6 +1617,7 @@ function buildBattlestation() {
 
     // --- EKWB QUANTUM CUSTOM LIQUID LOOP (acrylic pump-res cylinder + hardline coolant tubes + compression fittings) ---
     const customLoopGroup = new THREE.Group();
+    customLoopGroup.userData.noBatch = true;
     customLoopGroup.visible = false;
     pc.add(customLoopGroup);
     const coolantMat = mat.emissive(0x00f3ff, 1.9);
@@ -1692,6 +1698,7 @@ function buildBattlestation() {
         airFanSpin.children.forEach(ch => { if (ch.isMesh) ch.material = airBladeMat; });
     }
     const ramSpreaderMats = ramStickGroups.map(sg => {
+        sg.userData.noBatch = true;
         const cloned = sg.children[0].material.clone();
         cloned.userData = {};
         sg.children[0].material = cloned;
@@ -2783,6 +2790,7 @@ function buildBattlestation() {
     figXTag.position.set(0, 0.115, 0.045); iggyFig.add(figXTag);
     // Expressive Boston Terrier head group (gently bobs!)
     const figHead = new THREE.Group();
+    figHead.userData.noBatch = true;
     figHead.position.set(0, 0.152, 0.014);
     iggyFig.add(figHead);
     const skull = new THREE.Mesh(new THREE.SphereGeometry(0.046, 18, 16), figBlack);
@@ -3325,7 +3333,7 @@ function buildHoloDisplay() {
     pedestal.castShadow = false;
 
     // Cyber cube: a wireframe shell around a glowing core.
-    const cubeG = new THREE.Group(); cubeG.position.set(0.24, 0.145, 0.11); g.add(cubeG);
+    const cubeG = new THREE.Group(); cubeG.userData.noBatch = true; cubeG.position.set(0.24, 0.145, 0.11); g.add(cubeG);
     const shell = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.17, 0.17),
         new THREE.MeshBasicMaterial({ color: NEON.lime, wireframe: true, transparent: true, opacity: 0.85 }));
     cubeG.add(shell);
@@ -4644,11 +4652,14 @@ function buildPinball() {
     box(0.130, 0.006, 0.006, mat.emissive(0xffd54a, 2.2), -0.035, 0.114, -0.176, field).castShadow = false;
     const miniRing = ring(0.028, 0.007, 24, goldMat, -0.035, 0.062, -0.19, field);
     miniRing.castShadow = false;
+    miniRing.userData.noBatch = true;
     const miniRingCore = ring(0.019, 0.003, 20, mat.emissive(NEON.cyan, 2.4), -0.035, 0.062, -0.19, field);
     miniRingCore.castShadow = false;
+    miniRingCore.userData.noBatch = true;
 
     // 3B. Detailed Mini Cyber-Hydra Boss Toy (faceted armor, gold belt, glowing visor, horns & ruby membrane wings!)
     const miniBoss = new THREE.Group();
+    miniBoss.userData.noBatch = true;
     miniBoss.position.set(-0.155, 0.012, -0.105);
     field.add(miniBoss);
     const mBossArmor = mat.metal(0x2a1842, 0.28);
@@ -4704,6 +4715,7 @@ function buildPinball() {
     cyl(0.032, 0.038, 0.020, 8, darkMetal, 0, 0.010, 0, miniBast).castShadow = false;
     ring(0.031, 0.0028, 18, mat.emissive(0x62f2e4, 2.2), 0, 0.020, 0, miniBast).rotation.x = Math.PI / 2;
     const miniIggy = new THREE.Group();
+    miniIggy.userData.noBatch = true;
     miniIggy.position.set(0, 0.022, 0);
     miniBast.add(miniIggy);
     const mBlk = mat.plastic(0x151824, 0.34), mWht = mat.plastic(0xf8fafc, 0.36), mPnk = mat.plastic(0xf28db2, 0.42);
@@ -4766,6 +4778,7 @@ function buildPinball() {
     guideR.rotation.y = 0.45; guideR.castShadow = false;
 
     const flipL = new THREE.Group();
+    flipL.userData.noBatch = true;
     flipL.position.set(-0.145, 0.024, 0.335);
     field.add(flipL);
     box(0.105, 0.022, 0.022, mat.plastic(0xf8fafc, 0.26), 0.052, 0, 0, flipL).castShadow = false;
@@ -4774,6 +4787,7 @@ function buildPinball() {
     cyl(0.007, 0.007, 0.028, 10, goldMat, 0, 0.001, 0, flipL).castShadow = false;
 
     const flipR = new THREE.Group();
+    flipR.userData.noBatch = true;
     flipR.position.set(0.095, 0.024, 0.335);
     field.add(flipR);
     box(0.105, 0.022, 0.022, mat.plastic(0xf8fafc, 0.26), -0.052, 0, 0, flipR).castShadow = false;
@@ -4803,6 +4817,7 @@ function buildPinball() {
     });
 
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.020, 16, 14), chrome);
+    ball.userData.noBatch = true;
     ball.position.set(-0.02, 0.032, 0.10); ball.castShadow = false;
     field.add(ball);
 
@@ -8537,9 +8552,11 @@ function buildBarCounter() {
     glassRim.rotation.x = Math.PI / 2; glassRim.castShadow = false;
     const fillMat = mat.emissive(0xff8a1e, 0.85);
     const fill = cyl(0.036, 0.029, 0.088, 16, fillMat, 0.132, 1.126, 0.16, g);
+    fill.userData.noBatch = true;
     fill.castShadow = false;
     const foamMat = new THREE.MeshStandardMaterial({ color: 0xfff7ed, emissive: 0xffedd5, emissiveIntensity: 0.35, roughness: 0.6 });
     const foam = cyl(0.0365, 0.036, 0.014, 16, foamMat, 0.132, 1.170, 0.16, g);
+    foam.userData.noBatch = true;
     foam.castShadow = false;
     // Translucent ice cubes floating near the top
     const iceMat = mat.glass(0xe0f2fe, 0.38);
@@ -8559,6 +8576,7 @@ function buildBarCounter() {
     // the pour itself: nozzle mouth is at y 1.31, the glass rim at y 1.221
     const streamMat = mat.emissive(0xff8a1e, 1.5);
     const stream = cyl(0.0062, 0.0078, 0.115, 10, streamMat, 0.132, 1.255, 0.16, g);
+    stream.userData.noBatch = true;
     stream.castShadow = false; stream.receiveShadow = false;
 
     // Waiting clean glass on neon coaster
@@ -9506,6 +9524,7 @@ function buildHoloPedestal() {
 
     // floating wireframe security globe + orbiting neon packet rings
     const holo = new THREE.Group();
+    holo.userData.noBatch = true;
     holo.position.set(0, 1.32, 0);
     g.add(holo);
     const wire = new THREE.Mesh(
@@ -9597,10 +9616,12 @@ function buildClawMachine() {
 
     // animated chrome 3-prong claw gantry
     const gantry = new THREE.Group();
+    gantry.userData.noBatch = true;
     gantry.position.set(0, 1.56, 0);
     g.add(gantry);
     box(0.72, 0.025, 0.03, chromeM, 0, 0, 0, gantry);
     const clawHead = new THREE.Group();
+    clawHead.userData.noBatch = true;
     gantry.add(clawHead);
     cyl(0.008, 0.008, 0.24, 6, chromeM, 0, -0.12, 0, clawHead);
     cyl(0.034, 0.028, 0.05, 10, mat.emissive(NEON.yellow, 1.6), 0, -0.24, 0, clawHead).castShadow = false;
@@ -10635,6 +10656,7 @@ function buildKingOfRedLions() {
 
     // Boat group gently rocks on the waves!
     const boat = new THREE.Group();
+    boat.userData.noBatch = true;
     boat.position.set(0, 0.022, 0);
     g.add(boat);
 
@@ -11666,6 +11688,7 @@ function buildLoungeDisplay() {
         reel.rotation.x = Math.PI / 2; reel.castShadow = false;
         const hub = cyl(0.007, 0.007, 0.008, 6, darkTrim, rx, 0.106, 0.099, bb);
         hub.rotation.x = Math.PI / 2; hub.castShadow = false;
+        reel.userData.noBatch = true;
         reels.push(reel);
     }
     const eqBars3D = [];
@@ -11673,6 +11696,7 @@ function buildLoungeDisplay() {
         const bCol = i % 3 === 0 ? NEON.cyan : (i % 3 === 1 ? NEON.pink : NEON.lime);
         const eb = box(0.010, 0.036, 0.005, mat.emissive(bCol, 2.0), -0.049 + i * 0.014, 0.068, 0.100, bb);
         eb.castShadow = false;
+        eb.userData.noBatch = true;
         eqBars3D.push(eb);
     }
 
@@ -12673,7 +12697,7 @@ function buildAppliances() {
     box(0.11, 0.018, 0.026, prSteel, 0.04, 0, 0, spHolder);
     const spOuter1 = cyl(0.085, 0.085, 0.008, 22, prDark, -0.02, 0, 0, spHolder); spOuter1.rotation.z = Math.PI / 2;
     const spOuter2 = cyl(0.085, 0.085, 0.008, 22, prDark,  0.035, 0, 0, spHolder); spOuter2.rotation.z = Math.PI / 2;
-    const spFil = cyl(0.072, 0.072, 0.048, 22, mat.emissive(NEON.cyan, 0.8), 0.008, 0, 0, spHolder); spFil.rotation.z = Math.PI / 2;
+    const spFil = cyl(0.072, 0.072, 0.048, 22, mat.emissive(NEON.cyan, 0.8), 0.008, 0, 0, spHolder); spFil.rotation.z = Math.PI / 2; spFil.userData.noBatch = true;
     const bowdenTube = new THREE.Mesh(
         new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
             new THREE.Vector3(-0.29, 1.30, -0.02),
@@ -12687,11 +12711,13 @@ function buildAppliances() {
 
     // Animated X/Y Gantry & detailed Extruder / Hotend carriage
     const gantry = new THREE.Group();
+    gantry.userData.noBatch = true;
     gantry.position.set(0, 1.06, -0.02);
     pr.add(gantry);
     box(0.42, 0.024, 0.028, prAlu, 0, 0, 0, gantry); // X rail
     const stepper = box(0.042, 0.042, 0.042, prDark, -0.20, 0, -0.01, gantry);
     const nozzle = new THREE.Group();
+    nozzle.userData.noBatch = true;
     nozzle.position.set(0, -0.02, 0.024);
     gantry.add(nozzle);
     box(0.068, 0.072, 0.056, prDark, 0, 0.020, 0, nozzle);            // extruder shroud
@@ -13181,7 +13207,7 @@ function buildPodAndOrb() {
 // WALL FIXTURES: skyline window, neon sign, plaque, LED ticker,
 // pegboard + gear, holo globe, banner portrait
 // ---------------------------------------------------------------
-let ledTickerMats = [], globeMesh = null, droneGroup = null, lavaBlobs = [];
+let ledTickerInst = null, ledTickerMats = [], globeMesh = null, droneGroup = null, lavaBlobs = [];
 let droneLaserBeam = null, droneLaserSpot = null, droneLaserAt = -10;
 let droneMissiles = [], droneStunBolts = [], droneStunReticle = null, droneStunAt = -10;
 
@@ -13511,17 +13537,30 @@ function buildWallFixtures() {
     interactive(plaque, '🏅 LOCALLY OWNED & OPERATED // VIEW OFFICIAL CERTIFICATE',
                 function () { window.openWindow && window.openWindow('win-cert'); }, NEON.yellow);
 
-    // --- Pixel LED matrix ticker (upper back wall — cleanly above wallArt, left of vinylTrio)
+    // --- Pixel LED matrix ticker (28x5 = 1 InstancedMesh draw call instead of 140 PBR meshes!)
     const led = group('ledTicker', 1.45, 2.92, -ROOM.d / 2 + 0.12);
     box(2.3, 0.42, 0.07, mat.plastic(0x0e0a18), 0, 0, -0.02, led);
+    const ledGeo = new THREE.BoxGeometry(0.058, 0.058, 0.01);
+    const ledMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    ledTickerInst = new THREE.InstancedMesh(ledGeo, ledMat, 5 * 28);
+    ledTickerInst.castShadow = false;
+    ledTickerInst.receiveShadow = false;
+    ledTickerInst.userData.noBatch = true;
+    const _lm = new THREE.Matrix4();
+    const _dimLedCol = new THREE.Color(0x0d1b12);
+    let li = 0;
     for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 28; c++) {
-            const m = mat.emissive(NEON.lime, 0.25);
-            const px = box(0.058, 0.058, 0.01, m, -1.05 + c * 0.0765, 0.13 - r * 0.065, 0.02, led);
-            px.castShadow = false;
-            ledTickerMats.push({ m: m, r: r, c: c });
+            _lm.makeTranslation(-1.05 + c * 0.0765, 0.13 - r * 0.065, 0.02);
+            ledTickerInst.setMatrixAt(li, _lm);
+            ledTickerInst.setColorAt(li, _dimLedCol);
+            ledTickerMats.push({ i: li, r: r, c: c });
+            li++;
         }
     }
+    ledTickerInst.instanceMatrix.needsUpdate = true;
+    if (ledTickerInst.instanceColor) ledTickerInst.instanceColor.needsUpdate = true;
+    led.add(ledTickerInst);
     led.name = 'ledTicker';
     interactive(led, '📟 LED MATRIX // CYBERCRITTERS SECURE YOUR PAW!',
                 function () { window.inspectGamerGear && window.inspectGamerGear('led'); }, NEON.lime);
@@ -17908,8 +17947,14 @@ function setEmissiveBoost(root, on) {
                 if (!hc) {
                     hc = m.clone();
                     hc.userData = {};
-                    if (hc.emissive && (hc.emissiveIntensity || 0) > 0) hc.emissiveIntensity += 0.55;
-                    else if (hc.color) hc.color.offsetHSL(0, 0, 0.08);
+                    if (hc.vertexColors) {
+                        hc.emissive.setHex(0x223344);
+                        hc.emissiveIntensity = 0.55;
+                    } else if (hc.emissive && (hc.emissiveIntensity || 0) > 0) {
+                        hc.emissiveIntensity += 0.55;
+                    } else if (hc.color) {
+                        hc.color.offsetHSL(0, 0, 0.08);
+                    }
                     _hoverMatCache.set(m, hc);
                 }
                 if (!c.userData._origMat) c.userData._origMat = m;
@@ -19074,8 +19119,8 @@ function animate() {
             r.material.emissiveIntensity = 2.4 * (1 - phase);
         }
 
-        // Real 5x3 bitmap scrolling LED matrix (28x5) — skip uniform churn during active 360° spin
-        if (!camMoving && ledTickerMats.length && ledTickerCols.length) {
+        // Real 5x3 bitmap scrolling LED matrix (28x5 InstancedMesh = 1 draw call!)
+        if (!camMoving && ledTickerInst && ledTickerMats.length && ledTickerCols.length) {
             tickerPhase += dt * 5.2;
             const step = Math.floor(tickerPhase);
             if (step !== lastTickerStep) {
@@ -19085,18 +19130,23 @@ function animate() {
                     ledTickerBaseHex = ledTickerColor;
                     ledTickerBaseCol.set(ledTickerColor);
                 }
-                const baseCol = ledTickerMode === 'rgb' ? null : ledTickerBaseCol;
+                const dimCol = _ledDimCol;
                 for (let i = 0; i < ledTickerMats.length; i++) {
                     const p = ledTickerMats[i];
                     const mask = ledTickerCols[(p.c + step) % totalCols];
                     const lit = (mask & (1 << p.r)) !== 0;
-                    if (ledTickerMode === 'rgb') {
-                        p.m.emissive.setHSL((t * 0.25 + p.c * 0.03) % 1, 1.0, 0.56);
-                    } else if (baseCol) {
-                        p.m.emissive.copy(baseCol);
+                    if (lit) {
+                        if (ledTickerMode === 'rgb') {
+                            _ledTmpCol.setHSL((t * 0.25 + p.c * 0.03) % 1, 1.0, 0.56);
+                            ledTickerInst.setColorAt(p.i, _ledTmpCol);
+                        } else {
+                            ledTickerInst.setColorAt(p.i, ledTickerBaseCol);
+                        }
+                    } else {
+                        ledTickerInst.setColorAt(p.i, dimCol);
                     }
-                    p.m.emissiveIntensity = lit ? 1.85 : 0.08;
                 }
+                if (ledTickerInst.instanceColor) ledTickerInst.instanceColor.needsUpdate = true;
             }
         }
 
@@ -19186,6 +19236,166 @@ export function dispose() {
     renderer && renderer.dispose();
 }
 
+const _ledTmpCol = new THREE.Color();
+const _ledDimCol = new THREE.Color(0x0d1b12);
+const _vcBatchMatCache = new Map();
+
+/* Safely merges immutable static _shared meshes inside each top-level scene group.
+   Preserves: cutaway visibility, hover picking, shadows, wall/floor theme tinting,
+   textured PBR materials, animated subtrees, and instanced/skinned meshes. */
+function batchStaticMeshes() {
+    if (!scene || typeof mergeGeometries !== 'function') return;
+    const dynamicNodes = new Set();
+    const markSub = (obj) => {
+        if (!obj || typeof obj.traverse !== 'function') return;
+        obj.traverse(n => dynamicNodes.add(n));
+    };
+    // Skip dynamic top-level groups & groups with animated sub-arrays (hanging garments, relics, reels)
+    const SKIP_TOP_NAMES = new Set([
+        'critter', 'drone', 'plushie', 'fireplace', 'kingOfRedLions',
+        'merchRack', 'trophyShelf', 'trophyTower',
+        'spaceDome', 'spaceStarfield', 'spaceTwinkleStars', 'spaceDiamondStars', 'dustMotes'
+    ]);
+    const SKIP_MESH_NAMES = new Set(['wallBack', 'wallLeft', 'floor', 'floorRug']);
+    if (critterParts && critterParts.group) markSub(critterParts.group);
+    if (trainLoco) markSub(trainLoco);
+    if (Array.isArray(trainCars)) trainCars.forEach(c => markSub(c && c.obj));
+    if (Array.isArray(trainWheels)) trainWheels.forEach(w => markSub(w));
+    if (droneGroup) markSub(droneGroup);
+    if (roverGroup) markSub(roverGroup);
+    if (roverDockGroup) markSub(roverDockGroup);
+    if (plushGroup) markSub(plushGroup);
+    if (globeMesh) markSub(globeMesh);
+    if (fireplaceFX) {
+        (fireplaceFX.flames || []).forEach(markSub);
+        (fireplaceFX.embers || []).forEach(markSub);
+    }
+    podRings.forEach(markSub);
+    lavaBlobs.forEach(b => markSub(b && b.m));
+    spinners.forEach(s => markSub(s && s.mesh));
+    if (typeof spaceNebulaClouds !== 'undefined') spaceNebulaClouds.forEach(c => markSub(c && c.spr));
+
+    const pickSet = new Set(PICKABLE);
+    const removedPick = new Set();
+    const addedPick = [];
+    const invRoot = new THREE.Matrix4();
+    const relMat = new THREE.Matrix4();
+    let mergedSourceCount = 0, mergedDrawCount = 0;
+
+    scene.updateMatrixWorld(true);
+
+    for (let ci = 0; ci < scene.children.length; ci++) {
+        const root = scene.children[ci];
+        if (!root || !root.isGroup || SKIP_TOP_NAMES.has(root.name)) continue;
+        if (dynamicNodes.has(root) || (root.userData && root.userData.noBatch)) continue;
+
+        const buckets = new Map();
+        const walk = (node, blocked) => {
+            if (!node || !node.visible) return;
+            const isBlocked = blocked || dynamicNodes.has(node) || (node.userData && node.userData.noBatch);
+            if (isBlocked) return;
+            if (node.isMesh && !node.isInstancedMesh && !node.isSkinnedMesh && node.children.length === 0) {
+                if (SKIP_MESH_NAMES.has(node.name) || node.name) return;
+                const m = node.material;
+                if (!m || Array.isArray(m) || !m.userData || !m.userData._shared || m.transparent) return;
+                const g = node.geometry;
+                if (!g || !g.attributes || !g.attributes.position || !g.attributes.normal) return;
+                const hasTex = !!(m.map || m.normalMap || m.roughnessMap || m.aoMap || m.metalnessMap || m.emissiveMap);
+                const pickKey = node.userData.pickRoot ? node.userData.pickRoot.uuid : '0';
+                const cs = node.castShadow ? 1 : 0;
+                const rs = node.receiveShadow ? 1 : 0;
+                let key, isVC = false, metalQ = 0, roughQ = 0, hasUv = 0;
+                if (!hasTex && m.color) {
+                    isVC = true;
+                    metalQ = Math.round((m.metalness || 0) * 10) / 10;
+                    roughQ = Math.max(0.1, Math.min(1.0, Math.round((m.roughness || 0.5) / 0.15) * 0.15));
+                    key = `vc|${pickKey}|${metalQ}|${roughQ}|${cs}|${rs}`;
+                } else {
+                    hasUv = g.attributes.uv ? 1 : 0;
+                    key = `tx|${m.uuid}|${pickKey}|${hasUv}|${cs}|${rs}`;
+                }
+                let b = buckets.get(key);
+                if (!b) {
+                    b = { isVC, mat: m, metalQ, roughQ, hasUv: !!hasUv, cs: !!cs, rs: !!rs, pickRoot: node.userData.pickRoot || null, hasTex, meshes: [] };
+                    buckets.set(key, b);
+                }
+                b.meshes.push(node);
+                return;
+            }
+            const ch = node.children;
+            for (let i = 0; i < ch.length; i++) walk(ch[i], false);
+        };
+        walk(root, false);
+
+        invRoot.copy(root.matrixWorld).invert();
+        for (const b of buckets.values()) {
+            if (b.meshes.length < 2) continue;
+            const geos = [];
+            for (let i = 0; i < b.meshes.length; i++) {
+                const mesh = b.meshes[i];
+                let src = mesh.geometry;
+                if (src.index) src = src.toNonIndexed();
+                else src = src.clone();
+                relMat.multiplyMatrices(invRoot, mesh.matrixWorld);
+                src.applyMatrix4(relMat);
+                const keepAttrs = (b.hasTex && b.hasUv) ? ['position', 'normal', 'uv'] : ['position', 'normal'];
+                for (const attrName of Object.keys(src.attributes)) {
+                    if (keepAttrs.indexOf(attrName) === -1) src.deleteAttribute(attrName);
+                }
+                if (b.isVC) {
+                    const count = src.attributes.position.count;
+                    const cols = new Float32Array(count * 3);
+                    const col = mesh.material.color;
+                    const cr = col.r, cg = col.g, cb = col.b;
+                    for (let v = 0; v < count; v++) {
+                        cols[v * 3] = cr; cols[v * 3 + 1] = cg; cols[v * 3 + 2] = cb;
+                    }
+                    src.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+                }
+                geos.push(src);
+            }
+            if (geos.length < 2) { geos.forEach(gg => gg.dispose()); continue; }
+            const merged = mergeGeometries(geos, false);
+            geos.forEach(gg => gg.dispose());
+            if (!merged) continue;
+            let matToUse = b.mat;
+            if (b.isVC) {
+                const mk = `${b.metalQ}_${b.roughQ}`;
+                matToUse = _vcBatchMatCache.get(mk);
+                if (!matToUse) {
+                    matToUse = new THREE.MeshStandardMaterial({
+                        color: 0xffffff, vertexColors: true, metalness: b.metalQ, roughness: b.roughQ
+                    });
+                    matToUse.userData._shared = true;
+                    _vcBatchMatCache.set(mk, matToUse);
+                }
+            }
+            const batched = new THREE.Mesh(merged, matToUse);
+            batched.castShadow = b.cs;
+            batched.receiveShadow = b.rs;
+            batched.userData.batched = true;
+            if (b.pickRoot) batched.userData.pickRoot = b.pickRoot;
+            root.add(batched);
+            let anyPicked = false;
+            for (let i = 0; i < b.meshes.length; i++) {
+                const mesh = b.meshes[i];
+                if (pickSet.has(mesh)) { removedPick.add(mesh); anyPicked = true; }
+                if (mesh.parent) mesh.parent.remove(mesh);
+            }
+            if (anyPicked) addedPick.push(batched);
+            mergedSourceCount += b.meshes.length;
+            mergedDrawCount++;
+        }
+    }
+    if (removedPick.size) {
+        for (let i = PICKABLE.length - 1; i >= 0; i--) {
+            if (removedPick.has(PICKABLE[i])) PICKABLE.splice(i, 1);
+        }
+        for (let i = 0; i < addedPick.length; i++) PICKABLE.push(addedPick[i]);
+    }
+    console.info('[crib3d] static batch: merged', mergedSourceCount, 'meshes ->', mergedDrawCount, 'draw calls');
+}
+
 // ---------------------------------------------------------------
 // INIT
 // ---------------------------------------------------------------
@@ -19239,6 +19449,7 @@ async function init() {
         if (window.state && typeof window.state.fireplaceOn === 'boolean') {
             setFireplace(window.state.fireplaceOn);
         }
+        batchStaticMeshes();
 
         // Input
         renderer.domElement.addEventListener('pointerdown', onPointerDown);
@@ -19305,6 +19516,7 @@ Object.defineProperty(crib3d, '__cam',   { get: function () { return camera; } }
 Object.defineProperty(crib3d, '__scene', { get: function () { return scene; } });
 Object.defineProperty(crib3d, '__ray',   { get: function () { return raycaster; } });
 Object.defineProperty(crib3d, '__ctl',   { get: function () { return controls; } });
+Object.defineProperty(crib3d, '__renderer', { get: function () { return renderer; } });
 
 window.crib3d = crib3d;
 window.setCritter3D = setCritter3D;
