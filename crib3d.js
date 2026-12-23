@@ -9947,36 +9947,125 @@ function buildGameCubeStation() {
         }
     }
 
-    // Crisp high-res 512x384 Wind Waker Tingle Tuner LCD CanvasTexture
+    // Crisp high-res 512x384 The Chronicles of Narnia: LWW (GBA, 2005) title screen CanvasTexture
     const gbaCv = document.createElement('canvas'); gbaCv.width = 512; gbaCv.height = 384;
     const gbx = gbaCv.getContext('2d');
-    const seaGrad = gbx.createLinearGradient(0, 0, 0, 384);
-    seaGrad.addColorStop(0, '#0ea5e9'); seaGrad.addColorStop(1, '#0284c7');
-    gbx.fillStyle = seaGrad; gbx.fillRect(0, 0, 512, 384);
-    // Subtle LCD grid
-    gbx.strokeStyle = 'rgba(224,242,254,0.38)'; gbx.lineWidth = 3;
-    for (let i = 1; i < 6; i++) { gbx.beginPath(); gbx.moveTo(i * 85.3, 48); gbx.lineTo(i * 85.3, 384); gbx.stroke(); }
-    for (let j = 1; j < 5; j++) { gbx.beginPath(); gbx.moveTo(0, 48 + j * 67.2); gbx.lineTo(512, 48 + j * 67.2); gbx.stroke(); }
-    // Header strip
-    gbx.fillStyle = '#0c4a6e'; gbx.fillRect(0, 0, 512, 50);
-    gbx.fillStyle = '#fde047'; gbx.font = 'bold 28px monospace'; gbx.textAlign = 'center'; gbx.textBaseline = 'middle';
-    gbx.fillText('TINGLE TUNER', 256, 26);
-    // Outset Island map silhouette + Link/Tingle radar rings
-    gbx.fillStyle = '#22c55e';
-    gbx.beginPath(); gbx.roundRect(176, 146, 118, 92, 18); gbx.fill();
-    gbx.fillStyle = '#86efac';
-    gbx.beginPath(); gbx.roundRect(198, 166, 62, 44, 10); gbx.fill();
-    gbx.strokeStyle = 'rgba(250,204,21,0.65)'; gbx.lineWidth = 4;
-    gbx.beginPath(); gbx.arc(262, 204, 34, 0, Math.PI * 2); gbx.stroke();
-    gbx.fillStyle = '#facc15';
-    gbx.beginPath(); gbx.arc(262, 204, 13, 0, Math.PI * 2); gbx.fill();
-    gbx.fillStyle = '#ef4444';
-    gbx.beginPath(); gbx.arc(262, 204, 5, 0, Math.PI * 2); gbx.fill();
-    // Corner compass indicator
-    gbx.fillStyle = 'rgba(255,255,255,0.85)'; gbx.font = 'bold 20px monospace'; gbx.textAlign = 'right';
-    gbx.fillText('B7  OK', 494, 362);
-    // Subtle LCD scanlines
-    gbx.fillStyle = 'rgba(0,0,0,0.08)';
+    // Snowy Narnia twilight sky gradient
+    const nSky = gbx.createLinearGradient(0, 0, 0, 384);
+    nSky.addColorStop(0.0, '#091529');
+    nSky.addColorStop(0.45, '#132d4c');
+    nSky.addColorStop(0.76, '#1f4f6e');
+    nSky.addColorStop(1.0, '#cde7f5');
+    gbx.fillStyle = nSky; gbx.fillRect(0, 0, 512, 384);
+
+    // Subtle soft twilight moon glow behind upper clouds
+    const moonGlow = gbx.createRadialGradient(392, 68, 8, 392, 68, 130);
+    moonGlow.addColorStop(0, 'rgba(224,242,254,0.55)');
+    moonGlow.addColorStop(0.5, 'rgba(125,211,252,0.16)');
+    moonGlow.addColorStop(1, 'rgba(19,45,76,0)');
+    gbx.fillStyle = moonGlow; gbx.fillRect(0, 0, 512, 384);
+
+    // Distant snow-dusted pine forest silhouettes
+    const drawPine = (px, py, ph, col) => {
+        gbx.fillStyle = col;
+        for (let t = 0; t < 3; t++) {
+            const topY = py - ph + t * (ph * 0.24);
+            const w = ph * (0.18 + t * 0.11);
+            gbx.beginPath();
+            gbx.moveTo(px, topY);
+            gbx.lineTo(px - w, topY + ph * 0.34);
+            gbx.lineTo(px + w, topY + ph * 0.34);
+            gbx.closePath();
+            gbx.fill();
+        }
+    };
+    [[48,302,118,'#0e2438'],[96,306,142,'#0c2033'],[154,300,98,'#112d45'],
+     [364,300,104,'#112d45'],[414,306,146,'#0c2033'],[468,304,122,'#0e2438'],
+     [24,316,96,'#091826'],[486,318,92,'#091826']].forEach(p => drawPine(p[0], p[1], p[2], p[3]));
+
+    // Snowy ground drift
+    const snowG = gbx.createLinearGradient(0, 290, 0, 384);
+    snowG.addColorStop(0, '#dbeafe');
+    snowG.addColorStop(0.5, '#bfdbfe');
+    snowG.addColorStop(1, '#93c5fd');
+    gbx.fillStyle = snowG;
+    gbx.beginPath();
+    gbx.moveTo(0, 316);
+    gbx.quadraticCurveTo(140, 286, 270, 308);
+    gbx.quadraticCurveTo(400, 326, 512, 298);
+    gbx.lineTo(512, 384); gbx.lineTo(0, 384);
+    gbx.closePath(); gbx.fill();
+
+    // Iconic glowing warm golden lamppost on the left
+    const lpX = 82;
+    const lpGlow = gbx.createRadialGradient(lpX, 198, 4, lpX, 198, 92);
+    lpGlow.addColorStop(0, 'rgba(255,245,180,0.92)');
+    lpGlow.addColorStop(0.28, 'rgba(251,191,36,0.42)');
+    lpGlow.addColorStop(1, 'rgba(251,191,36,0)');
+    gbx.fillStyle = lpGlow; gbx.fillRect(0, 96, 200, 210);
+    gbx.fillStyle = '#0f172a';
+    gbx.fillRect(lpX - 4, 212, 8, 108);
+    gbx.fillRect(lpX - 11, 312, 22, 8);
+    gbx.fillRect(lpX - 10, 186, 20, 26);
+    gbx.fillStyle = '#fef08a';
+    gbx.fillRect(lpX - 6, 190, 12, 18);
+
+    // Gentle falling snow specks
+    for (let s = 0; s < 54; s++) {
+        const sx = (s * 97 + 19) % 512;
+        const sy = (s * 53 + 11) % 320;
+        const sr = (s % 3 === 0) ? 2.4 : 1.5;
+        gbx.fillStyle = (s % 4 === 0) ? 'rgba(255,255,255,0.85)' : 'rgba(224,242,254,0.58)';
+        gbx.beginPath(); gbx.arc(sx, sy, sr, 0, Math.PI * 2); gbx.fill();
+    }
+
+    // Subtle regal golden lion / crest emblem accent behind title
+    gbx.save();
+    gbx.strokeStyle = 'rgba(251,191,36,0.28)';
+    gbx.lineWidth = 3;
+    gbx.beginPath(); gbx.arc(266, 152, 66, 0, Math.PI * 2); gbx.stroke();
+    gbx.beginPath(); gbx.moveTo(266, 80); gbx.lineTo(286, 128); gbx.lineTo(246, 128); gbx.closePath(); gbx.stroke();
+    gbx.restore();
+
+    // Ornate metallic-gold serif title typography
+    gbx.textAlign = 'center'; gbx.textBaseline = 'middle';
+    gbx.fillStyle = '#e2e8f0';
+    gbx.font = 'bold 17px Georgia, "Times New Roman", serif';
+    gbx.fillText('THE CHRONICLES OF', 266, 98);
+
+    const goldGrad = gbx.createLinearGradient(0, 122, 0, 198);
+    goldGrad.addColorStop(0.0, '#fef9c3');
+    goldGrad.addColorStop(0.45, '#f59e0b');
+    goldGrad.addColorStop(1.0, '#b45309');
+    gbx.font = 'bold 76px Georgia, "Times New Roman", serif';
+    gbx.strokeStyle = 'rgba(15,23,42,0.92)';
+    gbx.lineWidth = 7;
+    gbx.strokeText('NARNIA', 266, 154);
+    gbx.fillStyle = goldGrad;
+    gbx.fillText('NARNIA', 266, 154);
+
+    // Subtle subtitle ribbon + crisp text
+    gbx.fillStyle = 'rgba(10,20,38,0.68)';
+    gbx.fillRect(66, 196, 400, 28);
+    gbx.strokeStyle = 'rgba(251,191,36,0.55)'; gbx.lineWidth = 1.5;
+    gbx.strokeRect(66, 196, 400, 28);
+    gbx.fillStyle = '#fef3c7';
+    gbx.font = 'bold 13.5px Georgia, "Times New Roman", serif';
+    gbx.fillText('THE LION, THE WITCH AND THE WARDROBE', 266, 211);
+
+    // PRESS START prompt & tiny footer credit
+    gbx.fillStyle = '#fef08a';
+    gbx.shadowColor = 'rgba(251,191,36,0.75)'; gbx.shadowBlur = 10;
+    gbx.font = 'bold 21px monospace';
+    gbx.fillText('PRESS START', 266, 336);
+    gbx.shadowBlur = 0;
+
+    gbx.fillStyle = 'rgba(15,23,42,0.78)';
+    gbx.font = 'bold 12px monospace';
+    gbx.fillText('© DISNEY / WALDEN', 266, 366);
+
+    // Faint GBA LCD pixel grid sheen for realism
+    gbx.fillStyle = 'rgba(0,0,0,0.06)';
     for (let y = 0; y < 384; y += 6) gbx.fillRect(0, y, 512, 2);
 
     const gbaTex = new THREE.CanvasTexture(gbaCv);
@@ -10855,27 +10944,42 @@ function buildCyberTvCabinet() {
     cyl(0.0042, 0.0042, 0.004, 8, mat.plastic(0x9f1239, 0.4), 0.015, -0.016, 0.009, hhBody).rotation.x = Math.PI / 2;
     cyl(0.0042, 0.0042, 0.004, 8, mat.plastic(0x9f1239, 0.4), 0.008, -0.024, 0.009, hhBody).rotation.x = Math.PI / 2;
 
-    // Right: refined indigo mini console box (-0.125) — chamfered top lid, port rings, power/reset buttons
-    const miniBox = new THREE.Group();
-    miniBox.position.set(-0.125, UPPER_Y, 0.075);
-    miniBox.rotation.y = -0.06;
-    inner.add(miniBox);
-    box(0.150, 0.056, 0.138, mat.plastic(0x3a2f72, 0.32), 0, 0.028, 0, miniBox).castShadow = false;
-    box(0.154, 0.006, 0.142, gunmetal, 0, 0.057, 0, miniBox).castShadow = false;
-    // Disc lid circular emblem recess
-    cyl(0.044, 0.046, 0.005, 16, satinSlate, 0, 0.061, -0.006, miniBox).castShadow = false;
-    // Front silver-grey port bezel + 4 ringed controller ports
-    box(0.128, 0.019, 0.006, mat.plastic(0xd1d5db, 0.42), 0, 0.019, 0.069, miniBox).castShadow = false;
-    for (let p = 0; p < 4; p++) {
-        const pRing = cyl(0.0068, 0.0068, 0.004, 10, satinSlate, -0.040 + p * 0.0265, 0.019, 0.072, miniBox);
-        pRing.rotation.x = Math.PI / 2; pRing.castShadow = false;
-        const pHole = cyl(0.0042, 0.0042, 0.005, 8, matteBlk, -0.040 + p * 0.0265, 0.019, 0.073, miniBox);
-        pHole.rotation.x = Math.PI / 2; pHole.castShadow = false;
+    // Right: compact 4-bay Cyber NAS / Home-Lab Mini Server (-0.125) with OLED status readout
+    const nas = new THREE.Group();
+    nas.position.set(-0.125, UPPER_Y, 0.080);
+    nas.rotation.y = -0.06;
+    inner.add(nas);
+    // Rubber leveling feet
+    for (const fx of [-0.058, 0.058]) {
+        for (const fz of [-0.050, 0.050]) {
+            cyl(0.008, 0.009, 0.006, 8, matteBlk, fx, 0.003, fz, nas).castShadow = false;
+        }
     }
-    // Power/reset tiny buttons & cyan power LED strip
-    cyl(0.006, 0.006, 0.004, 10, champagne, -0.048, 0.061, 0.042, miniBox).castShadow = false;
-    cyl(0.005, 0.005, 0.004, 10, satinSlate, 0.048, 0.061, 0.042, miniBox).castShadow = false;
-    box(0.024, 0.005, 0.005, cyanLedMat, 0.046, 0.045, 0.069, miniBox).castShadow = false;
+    // Brushed gunmetal aluminum enclosure + chamfered top lid
+    box(0.148, 0.124, 0.132, gunmetal, 0, 0.068, 0, nas).castShadow = false;
+    box(0.152, 0.008, 0.136, satinSlate, 0, 0.132, 0, nas).castShadow = false;
+    // Recessed dark front bezel face
+    box(0.134, 0.110, 0.006, backVent, 0, 0.068, 0.065, nas).castShadow = false;
+    // Tiny backlit OLED status readout ("NAS 24TB · 32°C")
+    const nasCv = document.createElement('canvas'); nasCv.width = 256; nasCv.height = 48;
+    const nax = nasCv.getContext('2d');
+    nax.fillStyle = '#04101c'; nax.fillRect(0, 0, 256, 48);
+    nax.strokeStyle = 'rgba(0,229,255,0.6)'; nax.lineWidth = 3; nax.strokeRect(2, 2, 252, 44);
+    nax.fillStyle = '#67f3ff'; nax.font = 'bold 22px monospace'; nax.textAlign = 'center'; nax.textBaseline = 'middle';
+    nax.fillText('NAS 24TB · 32°C', 128, 25);
+    const nasTex = new THREE.CanvasTexture(nasCv); nasTex.colorSpace = THREE.SRGBColorSpace;
+    const nasOled = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.118, 0.021),
+        new THREE.MeshBasicMaterial({ map: nasTex })
+    );
+    nasOled.position.set(0, 0.110, 0.069); nas.add(nasOled);
+    // 4 vertical hot-swap drive bays + dark latch handles + subtle cyan/green LEDs
+    for (let b = 0; b < 4; b++) {
+        const bx = -0.0465 + b * 0.031;
+        box(0.026, 0.072, 0.006, satinSlate, bx, 0.056, 0.067, nas).castShadow = false;
+        box(0.018, 0.008, 0.006, matteBlk, bx, 0.030, 0.071, nas).castShadow = false;
+        box(0.005, 0.004, 0.004, (b % 2 === 0) ? cyanLedMat : greenLedMat, bx - 0.007, 0.084, 0.071, nas).castShadow = false;
+    }
 
     // 2. RIGHT UPPER BAY (inner X: +0.011..+0.549, Y: UPPER_Y)
     // Detailed LED-lit 6-port network switch / router (+0.195) with labeled faceplate & hinged antennas
@@ -10904,12 +11008,13 @@ function buildCyberTvCabinet() {
         ant.rotation.z = ax < 0 ? 0.14 : -0.14; ant.castShadow = false;
     }
 
-    // 4 Upright Game Cases with real CanvasTexture spines (+0.415..+0.487) — clear gap from switch & right wall
+    // 4 Upright GameCube Cases (+0.415..+0.487) — 4 distinct classics NOT on the table counter!
+    // (Counter already has: Melee, Sunshine, Metroid Prime, Mario Kart DD!!, Wind Waker)
     const spineSpecs = [
-        { bg: '#1d4ed8', acc: '#38bdf8', title: 'WIND WAKER' },
-        { bg: '#b91c1c', acc: '#facc15', title: 'MARIO KART' },
-        { bg: '#0f766e', acc: '#5eead4', title: 'METROID P.' },
-        { bg: '#4338ca', acc: '#c084fc', title: 'SMASH BROS' }
+        { bg: '#0f766e', acc: '#5eead4', title: 'LUIGI MANS.' },
+        { bg: '#b45309', acc: '#fde047', title: 'PAPER MARIO' },
+        { bg: '#1e3a8a', acc: '#38bdf8', title: 'F-ZERO GX'   },
+        { bg: '#166534', acc: '#f472b6', title: 'PIKMIN 2'    }
     ];
     for (let i = 0; i < 4; i++) {
         const cx = 0.415 + i * 0.024;
@@ -10944,28 +11049,55 @@ function buildCyberTvCabinet() {
         trim.rotation.z = Math.PI / 2; trim.castShadow = false;
     }
 
-    // Horizontal stack of 4 classic game cases (-0.165) with CanvasTexture spines
-    const stackSpecs = [
-        { bg: '#0f766e', acc: '#5eead4', title: 'LUIGI MANS.' },
-        { bg: '#9d174d', acc: '#f472b6', title: 'ANIMAL CRS.' },
-        { bg: '#1e3a8a', acc: '#60a5fa', title: 'SUNSHINE' },
-        { bg: '#b45309', acc: '#fde047', title: 'PAPER MARIO' }
+    // Cyber MIDI Beat-Pad / Stream Macro Deck (-0.165) — 4x4 glowing silicone pads, 4 knobs & OLED strip
+    const mpc = new THREE.Group();
+    mpc.position.set(-0.165, LOWER_Y, 0.105);
+    inner.add(mpc);
+    // Low rubber feet
+    for (const fx of [-0.078, 0.078]) {
+        for (const fz of [-0.056, 0.056]) {
+            cyl(0.009, 0.010, 0.007, 8, matteBlk, fx, 0.0035, fz, mpc).castShadow = false;
+        }
+    }
+    // Slight ergonomic wedge tilted toward the viewer
+    const mBody = new THREE.Group();
+    mBody.position.set(0, 0.032, 0);
+    mBody.rotation.x = 0.24;
+    mpc.add(mBody);
+    box(0.188, 0.024, 0.146, gunmetal, 0, 0, 0, mBody).castShadow = false;
+    box(0.178, 0.004, 0.136, backVent, 0, 0.013, 0, mBody).castShadow = false;
+    // Tiny top OLED strip ("BPM 128 · LIVE")
+    const mpCv = document.createElement('canvas'); mpCv.width = 256; mpCv.height = 48;
+    const mpx = mpCv.getContext('2d');
+    mpx.fillStyle = '#030812'; mpx.fillRect(0, 0, 256, 48);
+    mpx.fillStyle = '#38bdf8'; mpx.font = 'bold 24px monospace'; mpx.textAlign = 'center'; mpx.textBaseline = 'middle';
+    mpx.fillText('BPM 128 · LIVE', 128, 25);
+    const mpTex = new THREE.CanvasTexture(mpCv); mpTex.colorSpace = THREE.SRGBColorSpace;
+    const mpOled = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.074, 0.018),
+        new THREE.MeshBasicMaterial({ map: mpTex })
+    );
+    mpOled.rotation.x = -Math.PI / 2;
+    mpOled.position.set(-0.044, 0.016, -0.048); mBody.add(mpOled);
+    // 4 machined silver rotary knobs along top right
+    for (let k = 0; k < 4; k++) {
+        const kx = 0.014 + k * 0.022;
+        cyl(0.0075, 0.0085, 0.014, 12, champagne, kx, 0.021, -0.048, mBody).castShadow = false;
+        box(0.002, 0.004, 0.006, matteBlk, kx, 0.027, -0.052, mBody).castShadow = false;
+    }
+    // 4x4 glowing silicone trigger pads (cyan / magenta / amber / emerald)
+    const padMats = [
+        mat.emissive(NEON.cyan, 1.05),
+        mat.emissive(0xff2da6, 1.0),
+        mat.emissive(0xffaa33, 0.95),
+        mat.emissive(0x38e58c, 0.95)
     ];
-    for (let i = 0; i < 4; i++) {
-        const sy = LOWER_Y + 0.011 + i * 0.022;
-        const sp = stackSpecs[i];
-        const cg = new THREE.Group();
-        cg.position.set(-0.165, sy, 0.105);
-        cg.rotation.y = (i === 3) ? 0.10 : ((i % 2 === 0) ? 0.02 : -0.03);
-        inner.add(cg);
-        box(0.180, 0.020, 0.132, mat.plastic(new THREE.Color(sp.bg).getHex(), 0.36), 0, 0, 0, cg).castShadow = false;
-        const hSp = new THREE.Mesh(
-            new THREE.PlaneGeometry(0.176, 0.019),
-            new THREE.MeshBasicMaterial({ map: makeSpineTex(sp.bg, sp.acc, sp.title) })
-        );
-        hSp.rotation.z = Math.PI / 2;
-        hSp.position.set(0, 0, 0.0666);
-        cg.add(hSp);
+    for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+            const px = -0.062 + c * 0.041;
+            const pz = -0.014 + r * 0.024;
+            box(0.032, 0.008, 0.018, padMats[(r + c) % 4], px, 0.018, pz, mBody).castShadow = false;
+        }
     }
 
     // 4. RIGHT LOWER BAY (inner X: +0.011..+0.549, Y: LOWER_Y)

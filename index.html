@@ -32,7 +32,7 @@
     <link rel="preload" as="image" href="images/space-void.jpg?v=5cea26ac8df3" fetchpriority="low" />
     <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=4afdcbda3836" />
+    <link rel="stylesheet" href="crib.css?v=c03491a455c3" />
     <link rel="stylesheet" href="pcos.css?v=91ff8c36bfa5" />
     <link rel="stylesheet" href="tour.css?v=25345292e3af">
     <script type="importmap">
@@ -1298,80 +1298,138 @@
         </div>
 
         <!-- 4. BOOMBOX SYNTHWAVE / CHIPTUNE AUDIO PLAYER WINDOW -->
-        <div id="win-boombox" class="y2k-window hidden fixed bottom-16 right-8 w-[92vw] sm:w-[380px] rounded-md z-30" data-ev-mousedown="e151">
-            <div class="y2k-titlebar" data-ev-mousedown="e152" data-ev-touchstart="e153">
-                <div class="flex items-center gap-2">
-                    <span>📻</span>
-                    <span class="font-pixel text-[10px] text-white">WINAMP_CRIB_SYNTH.EXE</span>
+        <div id="win-boombox" class="y2k-window wa-win hidden fixed bottom-16 right-4 sm:right-8 w-[94vw] sm:w-[432px] rounded-lg z-30" data-ev-mousedown="e151">
+            <div class="y2k-titlebar wa-titlebar" data-ev-mousedown="e152" data-ev-touchstart="e153">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="wa-title-icon" aria-hidden="true">📻</span>
+                    <span class="font-pixel text-[10px] text-white tracking-wider truncate">WINAMP_CRIB_SYNTH.EXE</span>
+                    <span class="wa-ver-pill font-pixel">v2.9</span>
                 </div>
-                <button data-ev-click="e154" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
+                <button data-ev-click="e154" class="wa-close-btn font-pixel text-[10px]" aria-label="Close music player">X</button>
             </div>
-            <div class="p-4 space-y-3">
-                <!-- Digital Visualizer Screen -->
-                <div class="bg-black border-2 border-[#39ff14] p-3 rounded flex flex-col gap-2">
-                    <div class="flex justify-between items-center">
-                        <span id="trackTitleDisplay" class="font-pixel text-[9px] text-[#39ff14]">01. Y2K CRIB ANTHEM (128 BPM)</span>
-                        <span id="trackStateBadge" class="text-xs bg-red-900 text-red-200 px-1.5 rounded font-silk">STOPPED</span>
+            <div class="wa-body">
+                <!-- OLED Cyber-HUD Visualizer Deck -->
+                <div class="wa-oled">
+                    <div class="wa-oled-scanlines" aria-hidden="true"></div>
+                    <span class="wa-brk wa-brk-tl" aria-hidden="true"></span>
+                    <span class="wa-brk wa-brk-tr" aria-hidden="true"></span>
+                    <span class="wa-brk wa-brk-bl" aria-hidden="true"></span>
+                    <span class="wa-brk wa-brk-br" aria-hidden="true"></span>
+
+                    <!-- Top Telemetry Header -->
+                    <div class="wa-oled-top">
+                        <div class="wa-oled-meta">
+                            <span id="waTrackNum" class="wa-pill wa-pill-num">#01</span>
+                            <span id="waTrackBpm" class="wa-pill wa-pill-bpm">128 BPM</span>
+                            <span id="waTrackCat" class="wa-pill wa-pill-cat">2000s TECHNO</span>
+                        </div>
+                        <span id="trackStateBadge" class="wa-status wa-status-stopped">STOPPED</span>
                     </div>
-                    <!-- Animated Visualizer Bars -->
-                    <div id="boomboxVisualizer" class="h-12 flex items-end gap-1 pt-2">
-                        <!-- Bars created by JS -->
+
+                    <!-- Track Title + Reels + Mini Stereo VU -->
+                    <div class="wa-oled-main">
+                        <div class="wa-reels" aria-hidden="true">
+                            <span class="wa-reel"></span>
+                            <span class="wa-reel wa-reel-r"></span>
+                        </div>
+                        <div class="wa-title-wrap">
+                            <div id="trackTitleDisplay" class="wa-track-title">01. Y2K CRIB ANTHEM (128 BPM)</div>
+                            <div class="wa-vu-row" aria-hidden="true">
+                                <span class="wa-vu-ch">L</span>
+                                <span class="wa-vu-track"><span id="waVuL" class="wa-vu-fill"></span></span>
+                                <span class="wa-vu-ch">R</span>
+                                <span class="wa-vu-track"><span id="waVuR" class="wa-vu-fill"></span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- High-DPI Live Canvas Visualizer -->
+                    <div class="wa-vis-wrap">
+                        <canvas id="waVisCanvas" class="wa-vis-canvas" width="760" height="144" title="Click to switch visualizer mode"></canvas>
+                        <button type="button" id="waVisModeBtn" class="wa-vis-mode-btn" title="Cycle visualizer mode">SPECTRUM</button>
+                        <div id="boomboxVisualizer" class="hidden" aria-hidden="true"></div>
+                    </div>
+
+                    <!-- Timer & Scrubbable Progress Bar -->
+                    <div id="waProgressWrap" class="wa-progress-wrap">
+                        <div id="waProgressBar" class="wa-progress-bar" role="progressbar" aria-label="Track progress">
+                            <div id="waProgressFill" class="wa-progress-fill"></div>
+                        </div>
+                        <div class="wa-time-row">
+                            <span id="waTimeLabel" class="wa-time-label">00:00 / SYNTH</span>
+                            <span id="waSourceLabel" class="wa-source-label">WEB AUDIO SYNTH</span>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Search + category filter -->
-                <div class="space-y-1.5">
-                    <div class="flex items-center gap-2">
+                <!-- Search + Track Counter -->
+                <div class="wa-search-row">
+                    <div class="wa-search-box">
+                        <svg class="wa-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+                        </svg>
                         <input id="trackSearch" type="search" data-ev-input="e155"
-                               placeholder="Search tracks…" aria-label="Search tracks"
-                               class="flex-1 bg-black border border-cyan-500/60 px-2 py-1 rounded text-xs text-cyan-100 focus:outline-none focus:border-[#00f3ff]"/>
-                        <span id="trackCount" class="font-pixel text-[7px] text-gray-400 shrink-0">159 / 159 TRACKS</span>
+                               placeholder="Search tracks or genre…" aria-label="Search tracks"
+                               class="wa-search-input"/>
+                        <button type="button" id="waSearchClear" class="wa-search-clear hidden" aria-label="Clear search">×</button>
                     </div>
-                    <div class="flex flex-wrap gap-1">
-                        <button data-music-cat="ALL"           data-ev-click="e156"           class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">ALL</button>
-                        <button data-music-cat="2000s TECHNO"  data-ev-click="e157"  class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border text-[#ff00a0]">TECHNO</button>
-                        <button data-music-cat="MY MP3s"       data-ev-click="e158"       class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border text-[#39ff14]">MY MP3s</button>
-                        <button data-music-cat="CHIPTUNE"      data-ev-click="e159"      class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">CHIP</button>
-                        <button data-music-cat="SYNTHWAVE"     data-ev-click="e160"     class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">SYNTH</button>
-                        <button data-music-cat="LO-FI"         data-ev-click="e161"         class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">LO-FI</button>
-                        <button data-music-cat="ARCADE"        data-ev-click="e162"        class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">ARCADE</button>
-                        <button data-music-cat="RETRO HITS"    data-ev-click="e163"    class="y2k-btn px-1.5 py-0.5 rounded font-pixel text-[7px] border">HITS</button>
-                    </div>
-                    <!-- Local MP3 Uploader -->
-                    <div class="flex items-center gap-2 pt-0.5">
-                        <input id="mp3FileInput" type="file" accept="audio/mpeg,audio/mp3,audio/*" multiple data-ev-change="e164" class="hidden"/>
-                        <button type="button" data-ev-click="e165" class="y2k-btn flex-1 py-1 px-2 rounded font-pixel text-[8px] text-[#39ff14] border border-[#39ff14]">
-                            📂 LOAD MP3 SONGS (ADD TO BOOMBOX)
-                        </button>
-                    </div>
-                    <div id="mp3TimeRow" class="hidden flex items-center justify-between text-[10px] font-silk text-cyan-300 bg-black/60 px-2 py-0.5 rounded border border-cyan-500/40">
-                        <span id="mp3TimeLabel">00:00 / 00:00</span>
-                        <span class="text-[#39ff14]">MP3 AUDIO ACTIVE</span>
-                    </div>
+                    <span id="trackCount" class="wa-count-pill">162 / 162</span>
                 </div>
 
-                <!-- Playlist (built by crib.js) -->
-                <div id="trackList" class="space-y-1 max-h-40 overflow-y-auto pr-0.5"></div>
-
-                <!-- Transport -->
-                <div class="flex gap-1.5">
-                    <button data-ev-click="e166" title="Previous track" aria-label="Previous track" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-cyan-300">&#9198;</button>
-                    <button data-ev-click="e167" id="playPauseBtn" class="y2k-btn flex-1 py-2 rounded font-pixel text-[10px] text-[#39ff14]">&#9654; PLAY</button>
-                    <button data-ev-click="e168" title="Next track" aria-label="Next track" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-cyan-300">&#9197;</button>
-                    <button data-ev-click="e169" title="Stop" aria-label="Stop" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-pink-400">&#9632;</button>
-                    <button id="shuffleBtn" data-ev-click="e170" title="Shuffle" aria-label="Shuffle" aria-pressed="false" class="y2k-btn px-2.5 py-2 rounded font-pixel text-[10px] text-gray-300 border">&#128256;</button>
+                <!-- Balanced Genre Filter Grid -->
+                <div class="wa-cat-grid">
+                    <button data-music-cat="ALL"          data-ev-click="e156" class="wa-cat-btn" data-cat-tone="cyan">ALL</button>
+                    <button data-music-cat="2000s TECHNO" data-ev-click="e157" class="wa-cat-btn" data-cat-tone="pink">TECHNO</button>
+                    <button data-music-cat="MY MP3s"      data-ev-click="e158" class="wa-cat-btn" data-cat-tone="lime">MY MP3s</button>
+                    <button data-music-cat="CHIPTUNE"     data-ev-click="e159" class="wa-cat-btn" data-cat-tone="cyan">CHIP</button>
+                    <button data-music-cat="SYNTHWAVE"    data-ev-click="e160" class="wa-cat-btn" data-cat-tone="purple">SYNTH</button>
+                    <button data-music-cat="LO-FI"        data-ev-click="e161" class="wa-cat-btn" data-cat-tone="amber">LO-FI</button>
+                    <button data-music-cat="ARCADE"       data-ev-click="e162" class="wa-cat-btn" data-cat-tone="cyan">ARCADE</button>
+                    <button data-music-cat="RETRO HITS"   data-ev-click="e163" class="wa-cat-btn" data-cat-tone="pink">HITS</button>
                 </div>
 
-                <!-- Volume -->
-                <div class="flex items-center gap-2">
-                    <span class="font-pixel text-[7px] text-cyan-300 shrink-0">VOL</span>
-                    <input id="musicVolume" type="range" min="0" max="1" step="0.01" value="0.5"
-                           data-ev-input="e171" aria-label="Volume"
-                           class="flex-1 accent-cyan-400"/>
-                    <span id="volumeLabel" class="font-pixel text-[7px] text-gray-300 shrink-0 w-8 text-right">50%</span>
+                <!-- Cartridge-Style MP3 Upload / Drop Zone -->
+                <div id="waDropZone" class="wa-drop-zone">
+                    <input id="mp3FileInput" type="file" accept="audio/mpeg,audio/mp3,audio/*" multiple data-ev-change="e164" class="hidden"/>
+                    <button type="button" data-ev-click="e165" class="wa-load-btn">
+                        <span class="wa-load-icon" aria-hidden="true">⏏</span>
+                        <span>LOAD MP3 SONGS</span>
+                        <span class="wa-load-sub">OR DROP .MP3 / .WAV</span>
+                    </button>
                 </div>
-                <p class="text-[9px] text-gray-400 leading-snug">
-                    Includes built-in 2000s Techno / Basshunter / S3RL style chiptune synths + drop in any of your own <b class="text-[#39ff14]">.mp3</b> files!
+                <div id="mp3TimeRow" class="wa-mp3-banner hidden">
+                    <span id="mp3TimeLabel">00:00 / 00:00</span>
+                    <span class="wa-mp3-dot">● MP3 AUDIO ACTIVE</span>
+                </div>
+
+                <!-- Pro-Grade Tracklist -->
+                <div id="trackList" class="wa-tracklist"></div>
+
+                <!-- Tactile Cyber-Deck Transport Controls -->
+                <div class="wa-transport">
+                    <button data-ev-click="e166" title="Previous track" aria-label="Previous track" class="wa-tbtn">&#9198;</button>
+                    <button data-ev-click="e167" id="playPauseBtn" class="wa-tbtn wa-tbtn-play">&#9654; PLAY</button>
+                    <button data-ev-click="e168" title="Next track" aria-label="Next track" class="wa-tbtn">&#9197;</button>
+                    <button data-ev-click="e169" title="Stop" aria-label="Stop" class="wa-tbtn wa-tbtn-stop">&#9632;</button>
+                    <button id="shuffleBtn" data-ev-click="e170" title="Shuffle" aria-label="Shuffle" aria-pressed="false" class="wa-tbtn wa-tbtn-shuf">&#128256;</button>
+                </div>
+
+                <!-- Hardware Volume Fader -->
+                <div class="wa-vol-row">
+                    <button type="button" id="waMuteBtn" class="wa-mute-btn" title="Mute / Unmute" aria-label="Mute or unmute volume">🔊</button>
+                    <span class="wa-vol-lbl">VOL</span>
+                    <div class="wa-fader-wrap">
+                        <input id="musicVolume" type="range" min="0" max="1" step="0.01" value="0.5"
+                               data-ev-input="e171" aria-label="Volume"
+                               class="wa-fader"/>
+                        <div class="wa-fader-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                    </div>
+                    <span id="volumeLabel" class="wa-vol-pct">50%</span>
+                </div>
+
+                <p class="wa-footer-hint">
+                    Built-in 2000s Techno / Eurodance / Chiptune synths + drop in your own <b>.mp3</b>, <b>.wav</b>, or <b>.ogg</b> files.
                 </p>
             </div>
         </div>
@@ -2292,13 +2350,13 @@
 
     <script defer src="bootstrap.js?v=8d5a91fecd18"></script>
   <script defer src="events.js?v=ab2fb99f69ca"></script>
-  <script defer src="crib.js?v=2462a5113eac"></script>
+  <script defer src="crib.js?v=e1c71e378ccf"></script>
     <script defer src="arcade.js?v=da68891e9902"></script>
     <script defer src="pcos.js?v=3b5fe35d466c"></script>
     <script defer src="lounge.js?v=3789b79bc9c4"></script>
     <script type="module" src="attract3d.js?v=0e290b115478"></script>
     <script type="module" src="tour.js?v=765ed4b9e647"></script>
-    <script type="module" src="crib3d.js?v=73dfcd08e0f5"></script>
+    <script type="module" src="crib3d.js?v=32bb550286dc"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     
     <script defer src="/_vercel/insights/script.js"></script>
