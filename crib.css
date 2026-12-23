@@ -1419,10 +1419,18 @@ body.a3d-open #crib3d canvas{cursor:default;}
 }
 
 .cam-auto-active {
-    background: #0d2b1c !important;
+    background: #093520 !important;
     color: #39ff14 !important;
     border-color: #39ff14 !important;
-    box-shadow: 0 0 12px rgba(57, 255, 20, 0.65) !important;
+    box-shadow: 0 0 12px rgba(57, 255, 20, 0.55) !important;
+}
+.cam-auto-active .cam-compass-needle {
+    display: inline-block;
+    animation: ccSpin360 3.2s linear infinite;
+}
+@keyframes ccSpin360 {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
 }
 
 .cam-roam-active {
