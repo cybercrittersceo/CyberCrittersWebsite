@@ -1889,13 +1889,37 @@ class Cyberball extends Game {
             ctx.beginPath(); ctx.moveTo(LX, gy2); ctx.lineTo(RX, gy2); ctx.stroke();
         }
 
-        // Playfield painted neon rings & bonus arrows
+        // Playfield painted neon rings, A-B-C rollover lanes & multiplier diamonds
         ctx.save();
-        ctx.strokeStyle = 'rgba(255,0,160,0.35)'; ctx.lineWidth = 2;
+        // Upper A-B-C rollover lane inserts
+        ['A', 'B', 'C'].forEach((ltr, idx) => {
+            const lx = cx - 34 + idx * 34;
+            const lit = (Math.floor(now * 3) + idx) % 3 === 0;
+            ctx.beginPath(); ctx.arc(lx, 48, 9, 0, Math.PI * 2);
+            ctx.fillStyle = lit ? '#00f3ff' : 'rgba(0,243,255,0.16)'; ctx.fill();
+            ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 1.5; ctx.stroke();
+            text(ctx, ltr, lx, 51, 7, lit ? '#040814' : '#7df9ff', 'center');
+            if (idx < 2) {
+                ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(lx + 17, 38); ctx.lineTo(lx + 17, 58); ctx.stroke();
+            }
+        });
+        ctx.strokeStyle = 'rgba(255,0,160,0.40)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(cx, 108, 48, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(180,255,90,0.28)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(cx, 204, 24, 0, Math.PI * 2); ctx.stroke();
-        text(ctx, this.combo > 1 ? ('x' + Math.min(8, this.combo)) : 'CYBER', cx, 207, 8, this.combo > 1 ? '#ffe14d' : 'rgba(125,249,255,0.45)', 'center');
+        // Bonus multiplier diamonds (2X, 3X, 4X) above flippers
+        ['2X', '3X', '4X'].forEach((lbl, idx) => {
+            const dx = cx - 30 + idx * 30, dy = 234;
+            const active = this.combo >= (idx + 2);
+            ctx.beginPath();
+            ctx.moveTo(dx, dy - 10); ctx.lineTo(dx + 10, dy); ctx.lineTo(dx, dy + 10); ctx.lineTo(dx - 10, dy);
+            ctx.closePath();
+            ctx.fillStyle = active ? '#ffe14d' : 'rgba(255,225,77,0.12)'; ctx.fill();
+            ctx.strokeStyle = active ? '#ffffff' : 'rgba(255,225,77,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+            text(ctx, lbl, dx, dy + 3, 6, active ? '#080416' : '#ffe14d', 'center');
+        });
+        ctx.strokeStyle = 'rgba(180,255,90,0.34)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, 200, 22, 0, Math.PI * 2); ctx.stroke();
+        text(ctx, this.combo > 1 ? ('x' + Math.min(8, this.combo)) : 'JACKPOT', cx, 203, this.combo > 1 ? 8 : 6, this.combo > 1 ? '#ffe14d' : 'rgba(125,249,255,0.65)', 'center');
         // Animated shooter lane chevrons pointing up
         for (let ci = 0; ci < 5; ci++) {
             const cy = 264 - ci * 34;
@@ -2022,10 +2046,11 @@ class Cyberball extends Game {
         text(ctx, 'BONUS +500', rx, 236, 6, '#ffe14d');
 
         this.hudTop(ctx, 'CYBERBALL 2099');
-        if (this.msgT > 0) {
-            px(ctx, 0, H - 15, W, 15, 'rgba(4,8,20,0.92)');
-            text(ctx, this.msg, W / 2, H - 11, 8, '#ffe14d', 'center');
-        }
+        // Glowing amber DMD Dot-Matrix Display bar along the bottom cabinet apron
+        px(ctx, 0, H - 17, W, 17, '#120600');
+        ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 1.5; ctx.strokeRect(1, H - 16, W - 2, 15);
+        const dmdMsg = this.msgT > 0 ? this.msg : (this.combo > 1 ? ('★ COMBO x' + Math.min(8, this.combo) + ' ACTIVE — KEEP SHOOTING! ★') : '★ CYBERBALL 2099  ·  HIT BUMPERS & CLEAR A-B-C ★');
+        text(ctx, dmdMsg, W / 2, H - 5, 8, '#ff9f1c', 'center');
     }
 }
 

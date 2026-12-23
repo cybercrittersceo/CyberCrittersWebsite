@@ -2735,9 +2735,30 @@ const PrinterGame = {
         selRow.appendChild(mWrap); selRow.appendChild(sWrap);
         b.appendChild(selRow);
 
-        const hud = el('div', 'bg-[#070f1e] border border-[#facc15]/60 rounded px-2.5 py-1.5 font-pixel text-[8px] text-[#e2e8f0]');
+        const hud = el('div', 'grid grid-cols-4 gap-1.5');
+        hud.id = 'printerHudGrid';
+        [['pTempCard', 'NOZZLE', '207°C', '#39ff14'],
+         ['pLayerCard', 'LAYER', '0/12', '#00f3ff'],
+         ['pQualCard', 'QUALITY', '100%', '#facc15'],
+         ['pDoneCard', 'PRINTED', '0', '#ff00a0']].forEach(([cid, lbl, val, col]) => {
+            const box = el('div', 'bg-[#070f1e] border rounded px-2 py-1 text-center');
+            box.style.borderColor = col + '66';
+            box.appendChild(el('div', 'font-pixel text-[6px] text-slate-400', lbl));
+            const v = el('div', 'font-pixel text-[10px]', val);
+            v.id = cid; v.style.color = col;
+            box.appendChild(v);
+            hud.appendChild(box);
+        });
         this.hudEl = hud;
         b.appendChild(hud);
+
+        // Smooth animated print progress bar
+        const pTrack = el('div', 'w-full h-2.5 rounded-full bg-[#091224] border border-[#00f3ff]/40 overflow-hidden');
+        const pFill = el('div', 'h-full transition-all duration-150');
+        pFill.id = 'printerProgBar';
+        pFill.style.cssText = 'width:0%;background:linear-gradient(90deg,#00f3ff,#39ff14);';
+        pTrack.appendChild(pFill);
+        b.appendChild(pTrack);
 
         const cv = document.createElement('canvas');
         cv.width = 460; cv.height = 235;
@@ -2798,11 +2819,21 @@ const PrinterGame = {
         host.sfx('powerup');
     },
     updateHud() {
-        if (!this.hudEl) return;
         const pct = Math.round((this.progress / this.model.layers) * 100);
-        this.hudEl.textContent = 'TEMP: ' + Math.round(this.temp) + '°C (200-215°C)  |  LAYER: ' +
-            Math.min(this.model.layers, Math.floor(this.progress)) + '/' + this.model.layers +
-            ' (' + pct + '%)  |  QUALITY: ' + Math.round(this.quality) + '%  |  PRINTED: ' + this.printedCount;
+        const inZone = (this.temp >= 200 && this.temp <= 215);
+        const tEl = document.getElementById('pTempCard');
+        if (tEl) { tEl.textContent = Math.round(this.temp) + '°C'; tEl.style.color = inZone ? '#39ff14' : (this.temp > 215 ? '#ff3355' : '#38bdf8'); }
+        const lEl = document.getElementById('pLayerCard');
+        if (lEl) lEl.textContent = Math.min(this.model.layers, Math.floor(this.progress)) + '/' + this.model.layers;
+        const qEl = document.getElementById('pQualCard');
+        if (qEl) qEl.textContent = Math.round(this.quality) + '%';
+        const dEl = document.getElementById('pDoneCard');
+        if (dEl) dEl.textContent = String(this.printedCount);
+        const pBar = document.getElementById('printerProgBar');
+        if (pBar) {
+            pBar.style.width = pct + '%';
+            pBar.style.background = this.clogged ? '#ff0055' : ('linear-gradient(90deg,' + this.spool.col + ',#39ff14)');
+        }
         const cb = document.getElementById('printerClogBtn');
         if (cb) {
             cb.style.boxShadow = this.clogged ? '0 0 14px #ff00a0' : '';
@@ -2857,20 +2888,31 @@ const PrinterGame = {
     },
     draw() {
         const x = this.ctx, W = this.cv.width, H = this.cv.height;
+        const now = performance.now() * 0.001;
         x.fillStyle = '#060b16'; x.fillRect(0, 0, W, H);
-        // Printer aluminum gantry frame
-        x.strokeStyle = '#334155'; x.lineWidth = 5; x.strokeRect(72, 18, 316, 186);
-        // Heated build plate
+        // Subtle enclosure interior grid
+        x.strokeStyle = 'rgba(0,243,255,0.06)'; x.lineWidth = 1;
+        for (let gx = 72; gx <= 388; gx += 20) { x.beginPath(); x.moveTo(gx, 18); x.lineTo(gx, 204); x.stroke(); }
+        for (let gy = 18; gy <= 204; gy += 20) { x.beginPath(); x.moveTo(72, gy); x.lineTo(388, gy); x.stroke(); }
+        // Overhead LED light bar glow
+        const ledG = x.createLinearGradient(0, 18, 0, 120);
+        ledG.addColorStop(0, 'rgba(224,242,254,0.18)'); ledG.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = ledG; x.fillRect(76, 20, 308, 100);
+        // Printer aluminum extrusion gantry frame
+        x.strokeStyle = '#64748b'; x.lineWidth = 6; x.strokeRect(72, 18, 316, 186);
+        // Heated build plate + orange underglow strip + PEI grid ticks
         x.fillStyle = '#1e293b'; x.fillRect(92, 194, 276, 14);
-        x.fillStyle = '#fb923c'; x.fillRect(102, 206, 256, 3);
+        x.fillStyle = '#fb923c'; x.fillRect(102, 206, 256, 4);
+        x.strokeStyle = 'rgba(250,204,21,0.5)'; x.lineWidth = 1;
+        for (let tx = 104; tx <= 356; tx += 28) { x.beginPath(); x.moveTo(tx, 194); x.lineTo(tx, 200); x.stroke(); }
 
         // Temperature gauge bar on right side
         const gx = 408, gy = 26, gw = 26, gh = 172;
         x.fillStyle = '#0b1224'; x.fillRect(gx, gy, gw, gh);
-        // Green sweet spot (200-215°C out of 175-238°C)
         const mapT = (t) => gy + gh - ((t - 175) / (238 - 175)) * gh;
         const yHi = mapT(215), yLo = mapT(200);
-        x.fillStyle = 'rgba(57,255,20,0.38)'; x.fillRect(gx, yHi, gw, yLo - yHi);
+        x.fillStyle = 'rgba(57,255,20,0.34)'; x.fillRect(gx, yHi, gw, yLo - yHi);
+        x.strokeStyle = '#39ff14'; x.lineWidth = 1; x.strokeRect(gx, yHi, gw, yLo - yHi);
         const yCur = mapT(this.temp);
         const inZone = (this.temp >= 200 && this.temp <= 215);
         x.fillStyle = inZone ? '#39ff14' : (this.temp > 215 ? '#ff3355' : '#38bdf8');
@@ -2878,37 +2920,54 @@ const PrinterGame = {
         x.strokeStyle = '#64748b'; x.lineWidth = 1.5; x.strokeRect(gx, gy, gw, gh);
         x.fillStyle = '#cbd5e1'; x.font = 'bold 9px monospace'; x.textAlign = 'center';
         x.fillText(Math.round(this.temp) + '°C', gx + gw / 2, gy + gh + 14);
+        x.fillStyle = '#39ff14'; x.font = '7px monospace'; x.fillText('OK', gx + gw / 2, yHi + 10);
 
-        // Filament spool spinning on left side
-        x.strokeStyle = this.spool.col; x.lineWidth = 7;
-        x.beginPath(); x.arc(36, 70, 20, 0, Math.PI * 2); x.stroke();
-        x.fillStyle = '#0f172a'; x.beginPath(); x.arc(36, 70, 9, 0, Math.PI * 2); x.fill();
+        // Spinning filament spool on left side
+        x.save(); x.translate(36, 72); x.rotate(this.printing && !this.clogged ? now * 2.2 : 0);
+        x.strokeStyle = this.spool.col; x.lineWidth = 8;
+        x.beginPath(); x.arc(0, 0, 20, 0, Math.PI * 2); x.stroke();
+        x.strokeStyle = '#0f172a'; x.lineWidth = 3;
+        x.beginPath(); x.moveTo(-20, 0); x.lineTo(20, 0); x.moveTo(0, -20); x.lineTo(0, 20); x.stroke();
+        x.fillStyle = '#1e293b'; x.beginPath(); x.arc(0, 0, 8, 0, Math.PI * 2); x.fill();
+        x.restore();
+        x.fillStyle = '#94a3b8'; x.font = 'bold 7px monospace'; x.textAlign = 'center';
+        x.fillText(this.spool.id.toUpperCase(), 36, 108);
+
+        // Moving X-gantry rail & heated brass extruder nozzle coords
+        const baseY = 192, layerH = 10;
+        const nozY = Math.max(46, baseY - this.progress * layerH - 14);
+        const nozPx = 130 + this.nozX * 200;
+        // Curved white Bowden PTFE tube from spool to hotend carriage!
+        x.strokeStyle = '#cbd5e1'; x.lineWidth = 3.5;
+        x.beginPath(); x.moveTo(36, 52); x.bezierCurveTo(100, 12, nozPx - 20, 12, nozPx, nozY - 16); x.stroke();
 
         // Layer-by-layer 3D printed model silhouette growing upward!
         const builtLayers = Math.floor(this.progress);
-        const layerH = 10;
-        const baseY = 192;
         for (let i = 0; i < builtLayers; i++) {
             const ly = baseY - (i + 1) * layerH;
             let lw = 110;
-            if (this.model.shape === 'dog') lw = i < 4 ? 116 : (i < 8 ? 84 : (i < 10 ? 96 : 64));
-            else if (this.model.shape === 'paw') lw = i < 5 ? 128 : (i < 8 ? 90 : 112);
-            else if (this.model.shape === 'box') lw = 136;
+            if (this.model.shape === 'dog') lw = i < 4 ? 116 : (i < 8 ? 84 : (i < 10 ? 104 : 62));
+            else if (this.model.shape === 'paw') lw = i < 5 ? 128 : (i < 8 ? 96 : 114);
+            else if (this.model.shape === 'box') lw = 138;
             else lw = 106;
             x.fillStyle = this.spool.col;
-            x.globalAlpha = 0.78 + (i % 2) * 0.16;
+            x.globalAlpha = 0.80 + (i % 2) * 0.16;
             x.fillRect(230 - lw / 2, ly, lw, layerH - 1.5);
+            // Recognizable accent details on finished top layers
+            if (this.model.shape === 'dog' && i === 11) {
+                x.fillRect(230 - 34, ly - 10, 16, 12); x.fillRect(230 + 18, ly - 10, 16, 12); // Boston Terrier ears!
+            }
         }
         x.globalAlpha = 1;
 
-        // Moving X-gantry rail & heated brass extruder nozzle
-        const nozY = Math.max(46, baseY - this.progress * layerH - 14);
-        const nozPx = 130 + this.nozX * 200;
-        x.fillStyle = '#64748b'; x.fillRect(76, nozY - 12, 308, 6);
-        x.fillStyle = this.clogged ? '#ff0055' : '#38bdf8';
-        x.fillRect(nozPx - 14, nozY - 16, 28, 18);
+        // Extruder gantry carriage + cooling fan + copper heat block + glowing nozzle
+        x.fillStyle = '#475569'; x.fillRect(76, nozY - 12, 308, 6);
+        x.fillStyle = '#0f172a'; x.fillRect(nozPx - 18, nozY - 18, 36, 20);
+        x.strokeStyle = this.clogged ? '#ff0055' : '#38bdf8'; x.lineWidth = 2;
+        x.strokeRect(nozPx - 18, nozY - 18, 36, 20);
+        x.fillStyle = '#b45309'; x.fillRect(nozPx - 8, nozY + 2, 16, 6);
         x.fillStyle = '#facc15';
-        x.beginPath(); x.moveTo(nozPx - 6, nozY + 2); x.lineTo(nozPx + 6, nozY + 2); x.lineTo(nozPx, nozY + 13); x.closePath(); x.fill();
+        x.beginPath(); x.moveTo(nozPx - 6, nozY + 8); x.lineTo(nozPx + 6, nozY + 8); x.lineTo(nozPx, nozY + 18); x.closePath(); x.fill();
 
         // Glow sparks under nozzle
         this.sparks.forEach(s => {
@@ -2916,6 +2975,11 @@ const PrinterGame = {
             x.fillRect(s.x - 2, s.y - 2, 4, 4);
         });
         x.globalAlpha = 1;
+        if (this.clogged) {
+            x.fillStyle = 'rgba(255,0,85,0.22)'; x.fillRect(72, 18, 316, 186);
+            x.fillStyle = '#ff3366'; x.font = 'bold 14px monospace'; x.textAlign = 'center';
+            x.fillText('⚠ FILAMENT CLOG — CLICK CLEAR CLOG!', 230, 56);
+        }
     },
     open() {
         this.build();
@@ -2988,17 +3052,42 @@ const MiniFridge = {
         topBar.appendChild(tempSpan); topBar.appendChild(rgbRow);
         cavity.appendChild(topBar);
 
-        // Two chilled glass shelves of IGGY BEER & neon cans
+        // Two illuminated glass shelves with custom-drawn amber craft bottles & neon energy cans!
         const shelf = el('div', 'grid grid-cols-3 gap-2');
-        FRIDGE_STOCK.forEach((item) => {
-            const card = el('button', 'rounded border p-2 flex flex-col items-center gap-1 transition hover:scale-[1.03]');
-            card.style.cssText = 'border-color:#1e3a5f;background:rgba(4,12,24,0.85);';
+        FRIDGE_STOCK.forEach((item, idx) => {
+            const card = el('button', 'rounded-md border p-2 flex flex-col items-center gap-1.5 transition hover:scale-[1.03]');
+            card.style.cssText = 'border-color:#1e3a5f;background:linear-gradient(180deg,rgba(8,22,42,0.9),rgba(3,9,18,0.95));';
             card.setAttribute('data-fridge-item', item.id);
-            const ico = el('div', 'text-2xl leading-none', item.badge);
+            const isBottle = idx < 2;
+            const vessel = el('div', 'relative flex items-center justify-center');
+            if (isBottle) {
+                vessel.style.cssText =
+                    'width:22px;height:44px;border-radius:6px 6px 3px 3px;' +
+                    'background:linear-gradient(180deg,' + item.col + 'aa 0%,#78350f 65%,#451a03 100%);' +
+                    'border:1.5px solid ' + item.col + ';box-shadow:0 0 10px ' + item.col + '66;margin-top:6px;';
+                const neck = el('div');
+                neck.style.cssText = 'position:absolute;top:-8px;left:6px;width:8px;height:8px;background:#b45309;border:1px solid ' + item.col + ';border-bottom:none;';
+                const cap = el('div');
+                cap.style.cssText = 'position:absolute;top:-11px;left:5px;width:10px;height:4px;background:#e2e8f0;border-radius:2px;';
+                const lbl = el('div', 'font-pixel text-[5px] text-black font-bold px-0.5 rounded', 'IGGY');
+                lbl.style.background = item.col;
+                vessel.appendChild(neck); vessel.appendChild(cap); vessel.appendChild(lbl);
+            } else {
+                vessel.style.cssText =
+                    'width:24px;height:40px;border-radius:4px;' +
+                    'background:linear-gradient(180deg,#091122 0%,' + item.col + '77 50%,#091122 100%);' +
+                    'border:1.5px solid ' + item.col + ';box-shadow:0 0 10px ' + item.col + '66;margin-top:10px;';
+                const lid = el('div');
+                lid.style.cssText = 'position:absolute;top:-4px;left:2px;right:2px;height:4px;background:#cbd5e1;border-radius:2px 2px 0 0;';
+                const ico = el('span', 'text-xs leading-none', item.badge);
+                vessel.appendChild(lid); vessel.appendChild(ico);
+            }
             const nm = el('div', 'font-pixel text-[8px] text-center leading-tight', item.name);
             nm.style.color = item.col;
-            const tg = el('div', 'font-silk text-[7px] text-slate-400 text-center leading-tight', item.tag);
-            card.appendChild(ico); card.appendChild(nm); card.appendChild(tg);
+            const tg = el('div', 'font-silk text-[6px] text-slate-300 text-center leading-tight', item.tag);
+            const boost = el('span', 'font-pixel text-[6px] px-1 rounded', '+' + item.boost + ' EN');
+            boost.style.cssText = 'color:' + item.col + ';background:rgba(255,255,255,0.08);';
+            card.appendChild(vessel); card.appendChild(nm); card.appendChild(tg); card.appendChild(boost);
             card.addEventListener('click', () => this.select(item.id));
             shelf.appendChild(card);
         });

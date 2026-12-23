@@ -2333,8 +2333,20 @@ function buildBattlestation() {
     const figWhite = mat.plastic(0xf4f7fb, 0.36);
     const figPink  = mat.plastic(0xf472b6, 0.45);
     const figEye   = mat.plastic(0x3a2010, 0.14);
-    // Glowing collectible display plinth
-    cyl(0.088, 0.098, 0.020, 8, mat.metal(0x1b172c, 0.36), 0, 0.010, 0, iggyFig);
+    // Glowing collectible display plinth with printed gold "IGGY-BYTE" nameplate
+    cyl(0.088, 0.098, 0.020, 16, mat.metal(0x1b172c, 0.34), 0, 0.010, 0, iggyFig);
+    const igPlateCv = document.createElement('canvas'); igPlateCv.width = 160; igPlateCv.height = 40;
+    const ipx = igPlateCv.getContext('2d');
+    ipx.fillStyle = '#0f172a'; ipx.fillRect(0, 0, 160, 40);
+    ipx.strokeStyle = '#00f3ff'; ipx.lineWidth = 4; ipx.strokeRect(2, 2, 156, 36);
+    ipx.fillStyle = '#facc15'; ipx.font = 'bold 20px monospace'; ipx.textAlign = 'center';
+    ipx.fillText('IGGY-BYTE', 80, 27);
+    const igPlateTex = new THREE.CanvasTexture(igPlateCv); igPlateTex.colorSpace = THREE.SRGBColorSpace;
+    const igPlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.072, 0.018),
+        new THREE.MeshBasicMaterial({ map: igPlateTex })
+    );
+    igPlate.position.set(0, 0.010, 0.096); iggyFig.add(igPlate);
     const figRing = new THREE.Mesh(
         new THREE.TorusGeometry(0.086, 0.0045, 8, 24),
         mat.emissive(NEON.cyan, 2.2)
@@ -3159,42 +3171,95 @@ function buildCeilingTrain() {
         }));
     };
 
-    // 1. cyber-steam / diesel hybrid locomotive
+    const brassMat = mat.metal(0xd4a44a, 0.28);
+    const couplerMat = mat.metal(0x3a4150, 0.42);
+    const addCoupler = (parent, zPos) => {
+        box(0.044, 0.022, 0.055, couplerMat, 0, 0.068, zPos, parent).castShadow = false;
+    };
+
+    // 1. ULTRA-DETAILED cyber-steam / diesel hybrid locomotive (CC-2099)
     const loco = new THREE.Group();
-    box(0.22, 0.055, 0.68, mat.plastic(0x1c1c26, 0.45), 0, 0.075, 0, loco).castShadow = false;
-    const boiler = cyl(0.100, 0.100, 0.40, 14, mat.metal(0x1a1e2e, 0.35), 0, 0.19, 0.10, loco);
+    box(0.225, 0.058, 0.70, mat.plastic(0x181a24, 0.45), 0, 0.074, 0, loco).castShadow = false;
+    // Side running boards + glowing RGB skirt trim
+    box(0.242, 0.014, 0.66, rgbMat(1.8), 0, 0.104, 0, loco).castShadow = false;
+    for (const s of [-1, 1]) {
+        box(0.018, 0.008, 0.44, steelMat, s * 0.118, 0.118, 0.10, loco).castShadow = false;
+        cyl(0.004, 0.004, 0.42, 6, brassMat, s * 0.122, 0.155, 0.10, loco).rotation.x = Math.PI / 2; // handrail
+    }
+    // Angled front cowcatcher pilot plow bars
+    for (let ci = -3; ci <= 3; ci++) {
+        const bar = box(0.010, 0.070, 0.014, steelMat, ci * 0.028, 0.058, 0.362, loco);
+        bar.rotation.x = -0.52; bar.castShadow = false;
+    }
+    // Heavy cylindrical boiler + 3 brass boiler bands + front smokebox door
+    const boiler = cyl(0.100, 0.100, 0.42, 18, mat.metal(0x161b28, 0.34), 0, 0.19, 0.11, loco);
     boiler.rotation.x = Math.PI / 2; boiler.castShadow = false;
-    box(0.23, 0.016, 0.62, rgbMat(1.8), 0, 0.105, 0, loco).castShadow = false;
-    box(0.215, 0.22, 0.22, mat.plastic(0x1d2336, 0.4), 0, 0.22, -0.19, loco).castShadow = false;
-    box(0.225, 0.095, 0.13, mat.emissive(NEON.warm, 2.0), 0, 0.25, -0.19, loco).castShadow = false;
-    cyl(0.040, 0.030, 0.13, 10, mat.plastic(0x1c1c26, 0.45), 0, 0.325, 0.23, loco).castShadow = false;
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), mat.emissive(0xfff5d6, 3.0));
-    lamp.position.set(0, 0.21, 0.31); lamp.castShadow = false; loco.add(lamp);
+    [0.00, 0.14, 0.27].forEach((bz) => {
+        const band = ring(0.102, 0.005, 18, brassMat, 0, 0.19, bz, loco);
+        band.castShadow = false;
+    });
+    const smokeFront = cyl(0.088, 0.098, 0.026, 16, mat.metal(0x283040, 0.36), 0, 0.19, 0.32, loco);
+    smokeFront.rotation.x = Math.PI / 2; smokeFront.castShadow = false;
+    // Brass steam dome, sand dome, and smokestack chimney with flared crown
+    cyl(0.042, 0.048, 0.075, 14, brassMat, 0, 0.292, 0.02, loco).castShadow = false;
+    sph(0.042, 12, brassMat, 0, 0.328, 0.02, loco).castShadow = false;
+    cyl(0.036, 0.042, 0.062, 12, mat.metal(0x1e2432, 0.36), 0, 0.288, 0.13, loco).castShadow = false;
+    cyl(0.042, 0.030, 0.13, 14, mat.plastic(0x181a24, 0.42), 0, 0.328, 0.24, loco).castShadow = false;
+    const stackRim = ring(0.044, 0.007, 14, brassMat, 0, 0.392, 0.24, loco);
+    stackRim.rotation.x = Math.PI / 2; stackRim.castShadow = false;
+    // Engineer cab with overhanging roof, twin whistle pipes & warm lit cab windows
+    box(0.220, 0.22, 0.23, mat.plastic(0x1b2438, 0.38), 0, 0.22, -0.20, loco).castShadow = false;
+    box(0.256, 0.020, 0.27, mat.plastic(0x111522, 0.45), 0, 0.338, -0.20, loco).castShadow = false;
+    box(0.228, 0.088, 0.12, mat.emissive(NEON.warm, 2.0), 0, 0.255, -0.20, loco).castShadow = false;
+    for (const s of [-1, 1]) {
+        box(0.006, 0.036, 0.088, mat.emissive(NEON.cyan, 1.4), s * 0.114, 0.155, -0.20, loco).castShadow = false; // number plate
+    }
+    // Headlamp housing + bright lens
+    const lampH = cyl(0.038, 0.038, 0.040, 12, brassMat, 0, 0.215, 0.335, loco);
+    lampH.rotation.x = Math.PI / 2; lampH.castShadow = false;
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.030, 10, 10), mat.emissive(0xfff5d6, 3.0));
+    lamp.position.set(0, 0.215, 0.352); lamp.castShadow = false; loco.add(lamp);
+    addCoupler(loco, -0.365);
     addWheels(loco, [-0.23, 0, 0.21]);
     g.add(loco); trainLoco = loco;
 
-    // 2. energy tender
+    // 2. Detailed plasma energy tender (machined cradles + busbars + couplers)
     const tender = new THREE.Group();
-    box(0.215, 0.065, 0.52, mat.plastic(0x1c1c26, 0.45), 0, 0.075, 0, tender).castShadow = false;
-    [-0.13, 0, 0.13].forEach((cz, i) => {
-        const cell = cyl(0.046, 0.046, 0.15, 10, mat.emissive(i % 2 ? NEON.lime : NEON.cyan, 1.9),
-                         0, 0.18, cz, tender);
+    box(0.215, 0.065, 0.52, mat.plastic(0x1a1c26, 0.45), 0, 0.075, 0, tender).castShadow = false;
+    box(0.228, 0.014, 0.48, mat.emissive(0xfacc15, 1.2), 0, 0.106, 0, tender).castShadow = false;
+    [-0.14, 0, 0.14].forEach((cz, i) => {
+        cyl(0.056, 0.056, 0.022, 12, steelMat, 0, 0.118, cz, tender).castShadow = false;
+        const cell = cyl(0.046, 0.046, 0.15, 14, mat.emissive(i % 2 ? NEON.lime : NEON.cyan, 1.9),
+                         0, 0.195, cz, tender);
         cell.castShadow = false;
+        cyl(0.052, 0.052, 0.018, 12, brassMat, 0, 0.275, cz, tender).castShadow = false;
     });
+    for (const s of [-1, 1]) {
+        box(0.012, 0.012, 0.38, brassMat, s * 0.052, 0.285, 0, tender).castShadow = false; // top busbar
+    }
+    addCoupler(tender, 0.275); addCoupler(tender, -0.275);
     addWheels(tender, [-0.17, 0.17]);
     g.add(tender);
 
-    // 3. cyber freight flatcar
+    // 3. Detailed cyber freight flatcar (secured cargo crate + fiber spool + warning bumpers)
     const flat = new THREE.Group();
-    box(0.225, 0.045, 0.56, steelMat, 0, 0.075, 0, flat).castShadow = false;
-    box(0.17, 0.15, 0.22, mat.plastic(0x1c1c26, 0.45), 0, 0.17, 0.11, flat).castShadow = false;
-    box(0.18, 0.018, 0.19, mat.emissive(NEON.cyan, 1.8), 0, 0.19, 0.11, flat).castShadow = false;
-    const spool = cyl(0.070, 0.070, 0.11, 12, mat.emissive(NEON.warm, 1.1), 0, 0.17, -0.13, flat);
+    box(0.228, 0.046, 0.56, steelMat, 0, 0.075, 0, flat).castShadow = false;
+    box(0.236, 0.016, 0.036, mat.emissive(0xfacc15, 1.2), 0, 0.075, 0.265, flat).castShadow = false;
+    box(0.236, 0.016, 0.036, mat.emissive(0xfacc15, 1.2), 0, 0.075, -0.265, flat).castShadow = false;
+    box(0.175, 0.155, 0.225, mat.plastic(0x1c202c, 0.45), 0, 0.175, 0.11, flat).castShadow = false;
+    box(0.184, 0.018, 0.195, mat.emissive(NEON.cyan, 1.8), 0, 0.19, 0.11, flat).castShadow = false;
+    // Fiber-optic reel with wooden flanges
+    const spool = cyl(0.068, 0.068, 0.11, 16, mat.emissive(NEON.warm, 1.2), 0, 0.17, -0.13, flat);
     spool.rotation.z = Math.PI / 2; spool.castShadow = false;
+    for (const s of [-1, 1]) {
+        const fl = cyl(0.082, 0.082, 0.012, 16, brassMat, s * 0.06, 0.17, -0.13, flat);
+        fl.rotation.z = Math.PI / 2; fl.castShadow = false;
+    }
+    addCoupler(flat, 0.295); addCoupler(flat, -0.295);
     addWheels(flat, [-0.19, 0.19]);
     g.add(flat);
 
-    // 4. CyberCritters boxcar
+    // 4. Detailed CyberCritters boxcar (roof catwalk + sliding door rails + end ladders)
     const boxcar = new THREE.Group();
     const boxTex = labelTexture('CYBERCRITTERS • SECURE PACKETS', '#1b1138', '#39ff14', '#00f3ff', 512, 160);
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.225, 0.225, 0.60), [
@@ -3203,17 +3268,32 @@ function buildCeilingTrain() {
         mat.plastic(0x1c1c26, 0.45), mat.plastic(0x1c1c26, 0.45)
     ]);
     body.position.y = 0.19; body.castShadow = false; boxcar.add(body);
+    // Roof catwalk plank + corner neon markers
+    box(0.072, 0.012, 0.62, steelMat, 0, 0.308, 0, boxcar).castShadow = false;
+    box(0.236, 0.012, 0.56, mat.emissive(NEON.pink, 1.1), 0, 0.084, 0, boxcar).castShadow = false;
+    addCoupler(boxcar, 0.315); addCoupler(boxcar, -0.315);
     addWheels(boxcar, [-0.21, 0.21]);
     g.add(boxcar);
 
-    // 5. red & neon caboose
+    // 5. Detailed red & neon caboose (cupola roof + brass balcony railing + marker lantern)
     const caboose = new THREE.Group();
-    const red = mat.plastic(0xb91c1c, 0.45);
-    box(0.225, 0.19, 0.52, red, 0, 0.17, 0, caboose).castShadow = false;
-    box(0.19, 0.10, 0.21, red, 0, 0.31, 0, caboose).castShadow = false;
-    box(0.235, 0.065, 0.32, mat.emissive(NEON.warm, 1.6), 0, 0.19, 0, caboose).castShadow = false;
-    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), mat.emissive(0xff2a3c, 2.6));
-    lantern.position.set(0, 0.18, -0.27); lantern.castShadow = false; caboose.add(lantern);
+    const red = mat.plastic(0xb91c1c, 0.42);
+    box(0.228, 0.030, 0.56, mat.plastic(0x181a24, 0.48), 0, 0.075, 0, caboose).castShadow = false;
+    box(0.225, 0.19, 0.44, red, 0, 0.175, 0, caboose).castShadow = false;
+    box(0.246, 0.016, 0.50, mat.plastic(0x7f1d1d, 0.48), 0, 0.276, 0, caboose).castShadow = false; // overhanging roof
+    box(0.19, 0.10, 0.21, red, 0, 0.325, 0, caboose).castShadow = false;
+    box(0.214, 0.016, 0.234, mat.plastic(0x7f1d1d, 0.48), 0, 0.382, 0, caboose).castShadow = false; // cupola roof
+    box(0.235, 0.062, 0.32, mat.emissive(NEON.warm, 1.6), 0, 0.19, 0, caboose).castShadow = false;
+    box(0.20, 0.044, 0.14, mat.emissive(NEON.warm, 1.6), 0, 0.325, 0, caboose).castShadow = false; // cupola windows
+    cyl(0.014, 0.014, 0.08, 8, mat.plastic(0x181a24, 0.45), 0.06, 0.315, 0.14, caboose).castShadow = false; // stovepipe
+    // Rear brass railing + red marker lantern
+    for (const s of [-1, 1]) {
+        cyl(0.005, 0.005, 0.10, 6, brassMat, s * 0.095, 0.13, -0.265, caboose).castShadow = false;
+    }
+    box(0.20, 0.008, 0.008, brassMat, 0, 0.18, -0.265, caboose).castShadow = false;
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 10), mat.emissive(0xff2a3c, 2.8));
+    lantern.position.set(0, 0.18, -0.28); lantern.castShadow = false; caboose.add(lantern);
+    addCoupler(caboose, 0.295);
     addWheels(caboose, [-0.17, 0.17]);
     g.add(caboose);
 
@@ -3463,24 +3543,73 @@ function buildPinball() {
     const glass = box(0.64, 0.010, 1.18, pinballGlassMat, 0, 0.095, 0, field);
     glass.castShadow = false;
 
-    // Backbox with beveled chrome trim, glowing topper marquee & live high-score backglass
+    // Upper A-B-C rollover lane divider fins + lit rollover arrows
+    [-0.10, -0.03, 0.04, 0.11].forEach((rx) => {
+        box(0.010, 0.030, 0.11, chrome, rx, 0.032, -0.45, field).castShadow = false;
+    });
+    [-0.065, 0.005, 0.075].forEach((rx, ri) => {
+        cyl(0.016, 0.016, 0.006, 12, mat.emissive([NEON.cyan, NEON.yellow, NEON.pink][ri], 2.0), rx, 0.018, -0.45, field).castShadow = false;
+    });
+    // Curved stainless steel TubeGeometry wireform return ramps arcing toward inlanes!
+    [-1, 1].forEach((s) => {
+        const rampCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(s * 0.22, 0.030, -0.34),
+            new THREE.Vector3(s * 0.25, 0.072, -0.10),
+            new THREE.Vector3(s * 0.24, 0.056,  0.14),
+            new THREE.Vector3(s * 0.19, 0.026,  0.32)
+        ]);
+        const wf = new THREE.Mesh(new THREE.TubeGeometry(rampCurve, 26, 0.0055, 8, false), chrome);
+        wf.castShadow = false; field.add(wf);
+    });
+    // Glossy lockdown bar corner brackets
+    for (const s of [-1, 1]) {
+        box(0.040, 0.040, 0.080, chrome, s * 0.355, 1.045, 0.64, g).castShadow = false;
+    }
+
+    // Backbox with speaker grille slats flanking a glowing amber DMD dot-matrix display!
     box(0.74, 0.80, 0.24, cab, 0, 1.46, -0.53, g);
     box(0.76, 0.03, 0.26, chrome, 0, 1.87, -0.53, g).castShadow = false;
     box(0.56, 0.08, 0.06, mat.emissive(NEON.pink, 2.2), 0, 1.92, -0.52, g).castShadow = false;
+    // Speaker panel strip directly under the backglass
+    box(0.72, 0.16, 0.04, mat.plastic(0x0b0c12, 0.5), 0, 1.13, -0.415, g);
+    for (const s of [-1, 1]) {
+        cyl(0.058, 0.058, 0.012, 20, mat.metal(0x2a2f3c, 0.4), s * 0.25, 1.13, -0.394, g).rotation.x = Math.PI / 2;
+        const spkR = ring(0.056, 0.004, 20, mat.emissive(s > 0 ? NEON.cyan : NEON.pink, 1.4), s * 0.25, 1.13, -0.388, g);
+        spkR.castShadow = false;
+    }
+    const dmdCv = document.createElement('canvas'); dmdCv.width = 256; dmdCv.height = 64;
+    const dmx = dmdCv.getContext('2d');
+    dmx.fillStyle = '#120600'; dmx.fillRect(0, 0, 256, 64);
+    dmx.strokeStyle = '#fb923c'; dmx.lineWidth = 4; dmx.strokeRect(2, 2, 252, 60);
+    dmx.fillStyle = '#ff9f1c'; dmx.font = 'bold 26px monospace'; dmx.textAlign = 'center';
+    dmx.fillText('PRESS START', 128, 30);
+    dmx.font = 'bold 16px monospace'; dmx.fillStyle = '#fde047';
+    dmx.fillText('★ FREE PLAY ★', 128, 52);
+    const dmdTex = new THREE.CanvasTexture(dmdCv); dmdTex.colorSpace = THREE.SRGBColorSpace;
+    const dmdMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.32, 0.088),
+        new THREE.MeshStandardMaterial({ map: dmdTex, emissiveMap: dmdTex, emissive: 0xffffff, emissiveIntensity: 1.1 })
+    );
+    dmdMesh.position.set(0, 1.13, -0.392); g.add(dmdMesh);
+
     pinballScoreCv = document.createElement('canvas');
     pinballScoreCv.width = 256; pinballScoreCv.height = 256;
     pinballScoreTex = new THREE.CanvasTexture(pinballScoreCv);
     pinballScoreTex.colorSpace = THREE.SRGBColorSpace;
-    const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.70),
+    const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.56),
                               new THREE.MeshBasicMaterial({ map: pinballScoreTex }));
-    bg.position.set(0, 1.46, -0.405);
+    bg.position.set(0, 1.54, -0.405);
     g.add(bg);
     drawPinballBackglass();
 
-    // Spring-loaded chrome plunger rod with rubber tip knob
-    const pl = cyl(0.010, 0.010, 0.11, 10, chrome, 0.24, 0.90, 0.69, g);
+    // Spring-loaded chrome plunger rod with coiled spring rings & rubber tip knob
+    const pl = cyl(0.010, 0.010, 0.12, 10, chrome, 0.24, 0.90, 0.69, g);
     pl.rotation.x = Math.PI / 2; pl.castShadow = false;
-    const plKnob = sph(0.022, 12, mat.plastic(0x111218, 0.35), 0.24, 0.90, 0.75, g);
+    for (let sp = 0; sp < 5; sp++) {
+        const coil = ring(0.015, 0.0025, 12, chrome, 0.24, 0.90, 0.655 + sp * 0.016, g);
+        coil.castShadow = false;
+    }
+    const plKnob = sph(0.022, 12, mat.plastic(0x111218, 0.35), 0.24, 0.90, 0.755, g);
     plKnob.castShadow = false;
 
     crib3d.ticks.push(function (t) {
@@ -5795,16 +5924,27 @@ function buildPoolTable() {
     // green felt bed, slightly inset so the rails read as rails
     const bed = box(1.22, 0.03, 0.66, FELT(), 0, 0.795, 0, g);
     bed.castShadow = false;
-    // cushions / rails
+    // cushions / rails with brass corner pocket castings & pearl diamond sight inlays!
     box(1.42, 0.09, 0.10, wood, 0, 0.825, -0.38, g);
     box(1.42, 0.09, 0.10, wood, 0, 0.825,  0.38, g);
     box(0.10, 0.09, 0.86, wood, -0.66, 0.825, 0, g);
     box(0.10, 0.09, 0.86, wood,  0.66, 0.825, 0, g);
-    // six pockets: dark cups set into the rails, with the net below
+    [-0.45, -0.22, 0.22, 0.45].forEach((dx) => {
+        for (const dz of [-0.38, 0.38]) {
+            const d = box(0.016, 0.004, 0.016, mat.plastic(0xf8fafc, 0.3), dx, 0.872, dz, g);
+            d.rotation.y = Math.PI / 4; d.castShadow = false;
+        }
+    });
+    // Head-string baulk line & chalk cube resting on rail
+    box(0.006, 0.004, 0.64, mat.plastic(0xdcfce7, 0.9), -0.34, 0.812, 0, g).castShadow = false;
+    box(0.028, 0.024, 0.028, mat.plastic(0x0284c7, 0.8), -0.48, 0.882, 0.38, g);
+    // six pockets: dark cups set into the rails with brushed brass rim castings
     const cup = mat.plastic(0x08060a, 0.85);
     for (const [px, pz] of [[-0.60, -0.34], [0, -0.355], [0.60, -0.34],
                             [-0.60,  0.34], [0, 0.355], [0.60,  0.34]]) {
-        cyl(0.065, 0.065, 0.055, 12, cup, px, 0.80, pz, g).receiveShadow = false;
+        cyl(0.065, 0.065, 0.055, 14, cup, px, 0.80, pz, g).receiveShadow = false;
+        const pRim = ring(0.068, 0.007, 14, trim, px, 0.870, pz, g);
+        pRim.rotation.x = Math.PI / 2; pRim.castShadow = false;
         cyl(0.055, 0.03, 0.09, 10, cup, px, 0.74, pz, g);
     }
     // a broken rack of balls, cue ball apart from the pack
@@ -5885,7 +6025,7 @@ function buildRacingCockpit() {
         pedal.rotation.x = -0.5;
     }
 
-    // curved monitor on a mast, screen facing +z (toward the camera)
+    // curved monitor on a mast with live racing HUD canvas facing +z (toward the camera)
     box(0.22, 0.05, 0.20, alu, 0, 0.09, -0.46, g);
     box(0.09, 0.56, 0.09, frame, 0, 0.40, -0.46, g);
     const monitor = new THREE.Group();
@@ -5893,7 +6033,20 @@ function buildRacingCockpit() {
     monitor.rotation.x = 0.16;                 // tipped down toward the driver
     g.add(monitor);
     box(0.98, 0.42, 0.045, mat.plastic(0x0e0e14, 0.5), 0, 0, -0.02, monitor);
-    const face = box(0.92, 0.36, 0.014, mat.screen(0x0a1a2a, 0.9), 0, 0, 0.012, monitor);
+    const gpCv = document.createElement('canvas'); gpCv.width = 512; gpCv.height = 192;
+    const gpx = gpCv.getContext('2d');
+    gpx.fillStyle = '#060c1b'; gpx.fillRect(0, 0, 512, 192);
+    gpx.strokeStyle = '#ff00a0'; gpx.lineWidth = 4; gpx.strokeRect(4, 4, 504, 184);
+    // Perspective neon highway & track sun
+    const gSun = gpx.createLinearGradient(0, 30, 0, 110); gSun.addColorStop(0, '#fde047'); gSun.addColorStop(1, '#ff00a0');
+    gpx.fillStyle = gSun; gpx.beginPath(); gpx.arc(256, 96, 36, Math.PI, 0); gpx.fill();
+    gpx.strokeStyle = '#00f3ff'; gpx.lineWidth = 3;
+    gpx.beginPath(); gpx.moveTo(220, 96); gpx.lineTo(80, 184); gpx.moveTo(292, 96); gpx.lineTo(432, 184); gpx.stroke();
+    gpx.fillStyle = '#39ff14'; gpx.font = 'bold 26px monospace'; gpx.textAlign = 'left'; gpx.fillText('248 KM/H', 22, 42);
+    gpx.fillStyle = '#facc15'; gpx.font = 'bold 22px monospace'; gpx.textAlign = 'right'; gpx.fillText('LAP 2/3 · P1', 490, 42);
+    gpx.fillStyle = '#ff00a0'; gpx.font = 'bold 18px monospace'; gpx.textAlign = 'center'; gpx.fillText('CYBER GP 2099', 256, 174);
+    const gpTex = new THREE.CanvasTexture(gpCv); gpTex.colorSpace = THREE.SRGBColorSpace;
+    const face = box(0.92, 0.36, 0.014, new THREE.MeshStandardMaterial({ map: gpTex, emissiveMap: gpTex, emissive: 0xffffff, emissiveIntensity: 0.95, roughness: 0.2 }), 0, 0, 0.012, monitor);
     face.castShadow = false;
     buildRacePreview(face);
     // side wings, so it reads as a curved ultrawide rather than a flat slab
@@ -6058,8 +6211,14 @@ function buildFoosball() {
             box(0.03, 0.038, 0.012, mat.emissive(s > 0 ? NEON.pink : NEON.cyan, 1.6),
                 s * 0.28 - 0.095 + i * 0.0475, 1.03, -0.332, g).castShadow = false;
     }
-    // ball return cup on the side
+    // ball return cup on the side + chrome rod bearing collars
     cyl(0.045, 0.045, 0.05, 12, mat.plastic(0x08060a, 0.8), 0.47, 0.80, 0.30, g);
+    for (const [rx] of ROWS) {
+        for (const s of [-1, 1]) {
+            const br = cyl(0.020, 0.020, 0.014, 10, alu, rx, 0.985, s * 0.365, g);
+            br.rotation.x = Math.PI / 2; br.castShadow = false;
+        }
+    }
     // base glow
     const glow = box(1.06, 0.02, 0.72, mat.emissive(NEON.cyan, 1.5), 0, 0.655, 0, g);
     glow.castShadow = false;
@@ -6119,10 +6278,17 @@ function buildHoopsCabinet() {
     // upright mast behind the boards
     box(0.14, 1.20, 0.10, alu, 0, 1.22, -0.40, g);
 
-    /* Marquee at 1.78, not 1.83: the cinema wall's soundbar runs along this
-       stretch at y 1.945, and the taller header met it by 0.015m. */
+    /* Marquee with high-res digital LED scoreboard canvas! */
     const head = box(0.94, 0.26, 0.14, shell, 0, 1.78, -0.26, g);
-    const marq = box(0.84, 0.18, 0.015, mat.emissive(NEON.yellow, 1.9), 0, 1.78, -0.185, g);
+    const hbCv = document.createElement('canvas'); hbCv.width = 512; hbCv.height = 112;
+    const hbx = hbCv.getContext('2d');
+    hbx.fillStyle = '#090d1a'; hbx.fillRect(0, 0, 512, 112);
+    hbx.strokeStyle = '#facc15'; hbx.lineWidth = 6; hbx.strokeRect(4, 4, 504, 104);
+    hbx.fillStyle = '#00f3ff'; hbx.font = 'bold 26px monospace'; hbx.textAlign = 'left'; hbx.fillText('HOME  24', 24, 50);
+    hbx.fillStyle = '#ff00a0'; hbx.textAlign = 'right'; hbx.fillText('GUEST  18', 488, 50);
+    hbx.fillStyle = '#facc15'; hbx.font = 'bold 28px monospace'; hbx.textAlign = 'center'; hbx.fillText('TIME  0:45', 256, 86);
+    const hbTex = new THREE.CanvasTexture(hbCv); hbTex.colorSpace = THREE.SRGBColorSpace;
+    const marq = box(0.84, 0.18, 0.015, new THREE.MeshStandardMaterial({ map: hbTex, emissiveMap: hbTex, emissive: 0xffffff, emissiveIntensity: 1.05 }), 0, 1.78, -0.185, g);
     marq.castShadow = false;
     const chasers = [];
     for (let i = 0; i < 7; i++) {
@@ -6179,12 +6345,18 @@ function buildDartboard() {
         const fl = box(0.026, 0.026, 0.004, mat.emissive(NEON.pink, 1.4), dx, dy + 0.012, 0.145, g);
         fl.rotation.z = ang; fl.castShadow = false;
     }
-    // score strip under the board
-    const strip = box(0.56, 0.12, 0.018, mat.emissive(NEON.yellow, 1.7), 0, 1.09, 0.012, g);
+    // Digital neon scoreboard strip under the board + chalk/dart tray lip
+    const dtCv = document.createElement('canvas'); dtCv.width = 256; dtCv.height = 64;
+    const dtx = dtCv.getContext('2d');
+    dtx.fillStyle = '#090d1a'; dtx.fillRect(0, 0, 256, 64);
+    dtx.strokeStyle = '#facc15'; dtx.lineWidth = 4; dtx.strokeRect(2, 2, 252, 60);
+    dtx.fillStyle = '#00f3ff'; dtx.font = 'bold 20px monospace'; dtx.textAlign = 'center'; dtx.fillText('CYBER DARTS 301', 128, 28);
+    dtx.fillStyle = '#39ff14'; dtx.font = 'bold 22px monospace'; dtx.fillText('P1: 301   P2: 301', 128, 54);
+    const dtTex = new THREE.CanvasTexture(dtCv); dtTex.colorSpace = THREE.SRGBColorSpace;
+    const strip = box(0.58, 0.13, 0.018, new THREE.MeshStandardMaterial({ map: dtTex, emissiveMap: dtTex, emissive: 0xffffff, emissiveIntensity: 0.95 }), 0, 1.09, 0.012, g);
     strip.castShadow = false;
-    for (let i = 0; i < 3; i++)
-        box(0.10, 0.07, 0.008, mat.emissive(0x06080e, 0.3), -0.16 + i * 0.16, 1.09, 0.024, g)
-            .castShadow = false;
+    box(0.62, 0.022, 0.068, mat.metal(0x283040, 0.38), 0, 0.995, 0.032, g).castShadow = false; // chalk tray
+    box(0.024, 0.024, 0.024, mat.plastic(0x0284c7, 0.8), -0.22, 1.018, 0.040, g).castShadow = false; // chalk cube
     /* No floor oche marker: the rover's route passes under this wall, and a
        floor decal there would be the one new thing standing in its path. */
 
@@ -6897,21 +7069,46 @@ function buildAgilityArea() {
     made.push(interactive(wv, '\u{1FA9D} WEAVE POLES // OPEN THE AGILITY CENTRE',
                           agilityAction, NEON.cyan));
 
-    // --- crawl tunnel: an open tube with ribs
+    // --- Detailed Competition Dog Agility Crawl Tunnel (ribbed vinyl + saddlebags + straps!) ---
     const tn = group('agilityTunnel', 1.36, 0, 5.56);
-    const tubeM = new THREE.MeshStandardMaterial({ color: 0x1b6fb0, roughness: 0.7,
-                                                   metalness: 0.0, side: THREE.DoubleSide });
-    tube(0.235, 0.78, 20, tubeM, 0, 0.238, 0, tn);
-    for (let i = 0; i < 6; i++) {
-        const rib = ring(0.242, 0.012, 18, mat.emissive(i % 2 ? NEON.yellow : NEON.lime, 1.1),
-                         -0.33 + i * 0.132, 0.238, 0, tn);
-        rib.rotation.y = Math.PI / 2;
+    const tnCv = document.createElement('canvas'); tnCv.width = 512; tnCv.height = 256;
+    const tnx = tnCv.getContext('2d');
+    for (let s = 0; s < 16; s++) {
+        tnx.fillStyle = s % 2 ? '#155e9c' : '#1d75bf';
+        tnx.fillRect(0, s * 16, 512, 16);
+        tnx.fillStyle = 'rgba(0,0,0,0.22)';
+        tnx.fillRect(0, s * 16 + 14, 512, 2);
     }
-    // darker mouth rings, so the ends read as openings
+    // Crisp high-visibility yellow & lime safety stripe bands along tunnel flanks
+    tnx.fillStyle = '#facc15'; tnx.fillRect(0, 62, 512, 8); tnx.fillRect(0, 186, 512, 8);
+    const tnTex = new THREE.CanvasTexture(tnCv); tnTex.colorSpace = THREE.SRGBColorSpace;
+    const tubeM = new THREE.MeshStandardMaterial({ map: tnTex, roughness: 0.58, metalness: 0.05, side: THREE.DoubleSide });
+    tube(0.236, 0.80, 24, tubeM, 0, 0.238, 0, tn);
+    // 7 external padded vinyl spiral wire ribs
+    for (let i = 0; i < 7; i++) {
+        const rib = ring(0.244, 0.011, 22, mat.emissive(i % 2 ? NEON.yellow : NEON.lime, 1.0),
+                         -0.345 + i * 0.115, 0.238, 0, tn);
+        rib.rotation.y = Math.PI / 2; rib.castShadow = false;
+    }
+    // Reinforced dark-navy stitched entrance cuffs + D-ring anchor grommets
     for (const s of [-1, 1]) {
-        const mouth = ring(0.236, 0.022, 18, mat.plastic(0x0c1c2c, 0.7), s * 0.392, 0.238, 0, tn);
+        const mouth = ring(0.238, 0.024, 22, mat.plastic(0x0b1626, 0.65), s * 0.402, 0.238, 0, tn);
         mouth.rotation.y = Math.PI / 2; mouth.castShadow = true;
+        const innerRim = ring(0.214, 0.006, 22, mat.emissive(NEON.cyan, 1.2), s * 0.404, 0.238, 0, tn);
+        innerRim.rotation.y = Math.PI / 2; innerRim.castShadow = false;
     }
+    // Weighted vinyl tunnel saddlebags draped cleanly on both sides at front & rear!
+    [-0.24, 0.24].forEach(function (sx) {
+        // Woven black strap bridging over the tunnel top
+        const strap = ring(0.248, 0.009, 22, mat.plastic(0x111827, 0.8), sx, 0.238, 0, tn);
+        strap.rotation.y = Math.PI / 2; strap.castShadow = false;
+        // Heavy sandbag wedges hugging the floor beside the tunnel base
+        for (const sz of [-1, 1]) {
+            const bag = box(0.16, 0.10, 0.095, mat.plastic(0x1e293b, 0.82), sx, 0.050, sz * 0.255, tn);
+            bag.rotation.x = sz * -0.25;
+            box(0.14, 0.014, 0.022, mat.emissive(NEON.yellow, 0.9), sx, 0.088, sz * 0.275, tn).castShadow = false;
+        }
+    });
     made.push(interactive(tn, '\u{1F573}\u{FE0F} CRAWL TUNNEL // OPEN THE AGILITY CENTRE',
                           agilityAction, NEON.yellow));
 
@@ -7158,35 +7355,69 @@ function buildMerchRack() {
         }
     });
 
-    // Sculpted CyberCritters Snapback Cap
+    // Sculpted CyberCritters Snapback Cap with crown button & curved visor
     const cap = new THREE.Group();
     cap.position.set(0.22, 0.30, 0.03);
     cap.rotation.y = 0.32;
     g.add(cap);
     const crown = new THREE.Mesh(
-        new THREE.SphereGeometry(0.088, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.SphereGeometry(0.088, 18, 14, 0, Math.PI * 2, 0, Math.PI / 2),
         mat.fabric(0x161822)
     );
     crown.scale.set(1.0, 0.92, 1.06); crown.castShadow = true; cap.add(crown);
-    box(0.145, 0.010, 0.095, mat.plastic(0x0d1018, 0.5), 0, 0.008, 0.092, cap);
-    box(0.048, 0.036, 0.008, mat.emissive(NEON.cyan, 1.7), 0, 0.046, 0.089, cap).castShadow = false;
+    sph(0.010, 8, mat.plastic(0x00f3ff, 0.4), 0, 0.082, 0, cap).castShadow = false; // top button
+    const brim = box(0.148, 0.009, 0.100, mat.plastic(0x0d1018, 0.45), 0, 0.010, 0.092, cap);
+    brim.rotation.x = 0.08;
+    box(0.052, 0.038, 0.008, mat.emissive(NEON.cyan, 1.7), 0, 0.048, 0.089, cap).castShadow = false;
 
-    // Sculpted CyberCritters Knit Beanie
+    // Sculpted CyberCritters Knit Beanie with ribbed cuff & pom-pom!
     const beanie = new THREE.Group();
-    beanie.position.set(0.46, 0.30, -0.02);
+    beanie.position.set(0.42, 0.30, -0.02);
     g.add(beanie);
     const bDome = new THREE.Mesh(
-        new THREE.SphereGeometry(0.075, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.SphereGeometry(0.075, 18, 14, 0, Math.PI * 2, 0, Math.PI / 2),
         mat.fabric(0x2d144a)
     );
     bDome.scale.set(1.0, 1.25, 1.0); bDome.castShadow = true; beanie.add(bDome);
-    const cuff = cyl(0.079, 0.080, 0.034, 16, mat.fabric(0x1e0e36), 0, 0.018, 0, beanie);
+    sph(0.024, 12, mat.fabric(0xff00a0), 0, 0.102, 0, beanie).castShadow = false; // pom-pom
+    const cuff = cyl(0.079, 0.080, 0.034, 18, mat.fabric(0x1e0e36), 0, 0.018, 0, beanie);
     cuff.castShadow = true;
-    box(0.028, 0.018, 0.008, mat.emissive(NEON.pink, 1.9), 0, 0.018, 0.080, beanie).castShadow = false;
+    box(0.030, 0.018, 0.008, mat.emissive(NEON.pink, 1.9), 0, 0.018, 0.080, beanie).castShadow = false;
 
-    // Mini glowing "SHOP MERCH" tabletop acrylic card
-    const card = box(0.16, 0.11, 0.008, mat.emissive(NEON.yellow, 1.1), 0.56, 0.35, 0.14, g);
-    card.rotation.x = -0.35; card.rotation.y = -0.30; card.castShadow = false;
+    // Crisp printed "SHOP MERCH" tabletop acrylic sign (replaces blank yellow card!)
+    const mcCv = document.createElement('canvas'); mcCv.width = 256; mcCv.height = 176;
+    const mcx = mcCv.getContext('2d');
+    mcx.fillStyle = '#090d1a'; mcx.fillRect(0, 0, 256, 176);
+    mcx.strokeStyle = '#facc15'; mcx.lineWidth = 8; mcx.strokeRect(4, 4, 248, 168);
+    mcx.fillStyle = '#facc15'; mcx.fillRect(10, 10, 236, 44);
+    mcx.fillStyle = '#090d1a'; mcx.font = 'bold 20px monospace'; mcx.textAlign = 'center'; mcx.fillText('OFFICIAL MERCH', 128, 39);
+    mcx.fillStyle = '#00f3ff'; mcx.font = 'bold 15px monospace'; mcx.fillText('HOODIES · TEES · CAPS', 128, 86);
+    mcx.fillStyle = '#ff00a0'; mcx.font = 'bold 14px monospace'; mcx.fillText('CYBERCRITTERS SHOP', 128, 114);
+    mcx.fillStyle = '#39ff14'; mcx.fillRect(36, 130, 184, 28);
+    mcx.fillStyle = '#090d1a'; mcx.font = 'bold 14px monospace'; mcx.fillText('CLICK TO BROWSE ↗', 128, 149);
+    const mcTex = new THREE.CanvasTexture(mcCv); mcTex.colorSpace = THREE.SRGBColorSpace;
+    const cardPivot = new THREE.Group();
+    cardPivot.position.set(0.56, 0.30, 0.14);
+    cardPivot.rotation.set(-0.35, -0.30, 0);
+    g.add(cardPivot);
+    box(0.165, 0.115, 0.006, mat.plastic(0x111827, 0.4), 0, 0.056, 0, cardPivot);
+    const card = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.160, 0.110),
+        new THREE.MeshStandardMaterial({ map: mcTex, emissiveMap: mcTex, emissive: 0xffffff, emissiveIntensity: 0.62, roughness: 0.3 })
+    );
+    card.position.set(0, 0.056, 0.004); cardPivot.add(card);
+
+    // Branded CyberCritters shopping tote bag standing neatly on left side of lower shelf
+    const tote = new THREE.Group();
+    tote.position.set(-0.60, 0.30, 0.08);
+    tote.rotation.y = 0.25;
+    g.add(tote);
+    box(0.12, 0.16, 0.055, mat.plastic(0x111827, 0.35), 0, 0.08, 0, tote);
+    box(0.085, 0.060, 0.004, mat.emissive(NEON.cyan, 0.9), 0, 0.085, 0.029, tote).castShadow = false;
+    for (const s of [-1, 1]) {
+        const handle = ring(0.026, 0.0035, 12, mat.plastic(0xff00a0, 0.4), 0, 0.165, s * 0.020, tote);
+        handle.castShadow = false;
+    }
 
     // Subtle boutique warm-cyan accent light + gentle garment breeze sway
     const rackSpot = new THREE.PointLight(0x7beeff, 1.35, 3.6, 2.0);
@@ -7608,154 +7839,234 @@ function buildGameCubeStation() {
     gcCord.castShadow = false;
     gc.add(gcCord);
 
-    // === 3. REAL ICONIC NINTENDO GAMECUBE GAME CASES (starring The Wind Waker!) ===
+    // === 3. REAL ICONIC NINTENDO GAMECUBE GAME CASES (high-res 512x720 homage box art!) ===
     function makeGameCubeCoverTexture(game) {
         const cv = document.createElement('canvas');
-        cv.width = 256; cv.height = 360;
+        cv.width = 512; cv.height = 720;
         const c = cv.getContext('2d');
         // Official glossy indigo/purple GameCube top banner strip
-        const hg = c.createLinearGradient(0, 0, 0, 48);
-        hg.addColorStop(0, '#120e28'); hg.addColorStop(1, '#2a1f5c');
-        c.fillStyle = hg; c.fillRect(0, 0, 256, 48);
-        c.fillStyle = '#7c6cf0'; c.fillRect(0, 45, 256, 3);
+        const hg = c.createLinearGradient(0, 0, 0, 96);
+        hg.addColorStop(0, '#09071a'); hg.addColorStop(0.55, '#1e1645'); hg.addColorStop(1, '#31236e');
+        c.fillStyle = hg; c.fillRect(0, 0, 512, 96);
+        c.fillStyle = '#9080ff'; c.fillRect(0, 90, 512, 6);
         // Crisp 3D isometric purple cube emblem in top-left of header
-        c.fillStyle = '#6c5ce7'; c.beginPath(); c.moveTo(25, 11); c.lineTo(36, 17); c.lineTo(36, 30); c.lineTo(25, 36); c.lineTo(14, 30); c.lineTo(14, 17); c.closePath(); c.fill();
-        c.fillStyle = '#a78bfa'; c.beginPath(); c.moveTo(25, 11); c.lineTo(36, 17); c.lineTo(25, 23); c.lineTo(14, 17); c.closePath(); c.fill();
-        c.fillStyle = '#e0e7ff'; c.beginPath(); c.arc(25, 23, 3.2, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#ddd6fe'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center';
-        c.fillText('NINTENDO GAMECUBE', 142, 30);
+        c.fillStyle = '#6c5ce7'; c.beginPath(); c.moveTo(50, 22); c.lineTo(74, 35); c.lineTo(74, 61); c.lineTo(50, 74); c.lineTo(26, 61); c.lineTo(26, 35); c.closePath(); c.fill();
+        c.fillStyle = '#b4a5ff'; c.beginPath(); c.moveTo(50, 22); c.lineTo(74, 35); c.lineTo(50, 48); c.lineTo(26, 35); c.closePath(); c.fill();
+        c.fillStyle = '#4338ca'; c.beginPath(); c.moveTo(50, 48); c.lineTo(74, 35); c.lineTo(74, 61); c.lineTo(50, 74); c.closePath(); c.fill();
+        c.fillStyle = '#f5f3ff'; c.beginPath(); c.arc(50, 48, 6.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ede9fe'; c.font = 'bold 31px Arial, sans-serif'; c.textAlign = 'center';
+        c.fillText('NINTENDO GAMECUBE', 288, 60);
 
-        // Cover art body (y = 48..360)
+        // Cover art body (y = 96..720)
         if (game.id === 'windwaker') {
             // Iconic GOLD-FOIL "The Legend of Zelda: The Wind Waker" box art!
-            const gg = c.createLinearGradient(0, 48, 256, 360);
-            gg.addColorStop(0, '#f5d061'); gg.addColorStop(0.45, '#d49b27'); gg.addColorStop(1, '#9a6712');
-            c.fillStyle = gg; c.fillRect(0, 48, 256, 312);
-            // Ornate Wind Waker ocean-scroll gold corner border
-            c.strokeStyle = '#fff1b5'; c.lineWidth = 5; c.strokeRect(12, 60, 232, 288);
-            // Glowing Triforce crest in upper center!
-            c.fillStyle = '#fff4a3'; c.strokeStyle = '#7c4a03'; c.lineWidth = 3;
-            const tri = (tx, ty, s) => {
-                c.beginPath(); c.moveTo(tx, ty - s); c.lineTo(tx - s, ty + s * 0.7); c.lineTo(tx + s, ty + s * 0.7); c.closePath();
-                c.fill(); c.stroke();
-            };
-            tri(128, 92, 16); tri(112, 118, 16); tri(144, 118, 16);
-            // Bold ZELDA crimson & gold typography
-            c.fillStyle = '#5c1409'; c.font = 'bold 13px serif'; c.textAlign = 'center';
-            c.fillText('THE LEGEND OF', 128, 152);
-            c.fillStyle = '#b91c1c'; c.font = 'bold 42px serif';
-            c.fillText('ZELDA', 128, 192);
-            c.strokeStyle = '#fef08a'; c.lineWidth = 1.5; c.strokeText('ZELDA', 128, 192);
-            c.fillStyle = '#1e3a5f'; c.font = 'bold 20px serif';
-            c.fillText('THE WIND WAKER', 128, 218);
-            // Stylized Great Sea teal waves + tiny crimson King of Red Lions & white sail!
-            const sea = c.createLinearGradient(0, 235, 0, 344);
-            sea.addColorStop(0, '#0ea5e9'); sea.addColorStop(1, '#0369a1');
-            c.fillStyle = sea; c.fillRect(16, 238, 224, 106);
-            // Cel-shaded ocean wave curls
-            c.strokeStyle = '#bae6fd'; c.lineWidth = 3;
-            for (let wy = 264; wy <= 332; wy += 24) {
+            const gg = c.createLinearGradient(0, 96, 512, 720);
+            gg.addColorStop(0, '#fae078'); gg.addColorStop(0.28, '#e0a92d'); gg.addColorStop(0.65, '#b87d14'); gg.addColorStop(1, '#7a4d09');
+            c.fillStyle = gg; c.fillRect(0, 96, 512, 624);
+            // Radial metallic foil burst behind the Triforce & title
+            const burst = c.createRadialGradient(256, 260, 24, 256, 260, 320);
+            burst.addColorStop(0, 'rgba(255,250,205,0.65)'); burst.addColorStop(0.5, 'rgba(250,204,21,0.12)'); burst.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = burst; c.fillRect(0, 96, 512, 624);
+            // Dramatic Wind Waker cel-shaded sky & Great Sea horizon filling lower half
+            const sky = c.createLinearGradient(0, 390, 0, 520);
+            sky.addColorStop(0, '#fef08a'); sky.addColorStop(0.5, '#7dd3fc'); sky.addColorStop(1, '#0284c7');
+            c.fillStyle = sky; c.fillRect(26, 404, 460, 290);
+            // Puffy Wind Waker stylized cumulus clouds
+            c.fillStyle = '#fffbeb';
+            [[92, 430, 36], [130, 424, 44], [172, 436, 30], [344, 428, 34], [386, 420, 46], [428, 434, 32]].forEach(cl => {
+                c.beginPath(); c.arc(cl[0], cl[1], cl[2], 0, Math.PI * 2); c.fill();
+            });
+            // Distant cel-shaded island silhouette (Outset Island cliff & lookout)
+            c.fillStyle = '#15803d'; c.beginPath(); c.moveTo(46, 492); c.lineTo(86, 456); c.lineTo(136, 458); c.lineTo(164, 492); c.closePath(); c.fill();
+            c.fillStyle = '#0369a1'; c.fillRect(26, 492, 460, 202);
+            const sea = c.createLinearGradient(0, 492, 0, 694);
+            sea.addColorStop(0, '#0ea5e9'); sea.addColorStop(0.5, '#0284c7'); sea.addColorStop(1, '#0c4a6e');
+            c.fillStyle = sea; c.fillRect(26, 492, 460, 202);
+            // Stylized Wind Waker swirling white sea foam curls
+            c.strokeStyle = 'rgba(224,242,254,0.85)'; c.lineWidth = 4;
+            for (let row = 0; row < 4; row++) {
+                const wy = 516 + row * 44;
                 c.beginPath();
-                for (let wx = 20; wx <= 236; wx += 24) {
-                    c.arc(wx, wy, 12, Math.PI, 0);
+                for (let wx = 34; wx < 474; wx += 44) {
+                    c.moveTo(wx, wy); c.quadraticCurveTo(wx + 16, wy - 12, wx + 32, wy + 2);
                 }
                 c.stroke();
             }
-            // Mini King of Red Lions silhouette & billowing sail on the Great Sea
-            c.fillStyle = '#fef3c7'; c.beginPath(); c.moveTo(116, 246); c.lineTo(154, 246); c.lineTo(148, 294); c.lineTo(112, 294); c.closePath(); c.fill();
-            c.strokeStyle = '#c81e1e'; c.lineWidth = 4; c.beginPath(); c.arc(132, 270, 10, 0, Math.PI * 1.6); c.stroke();
-            c.fillStyle = '#dc2626'; c.beginPath(); c.moveTo(92, 298); c.lineTo(170, 298); c.lineTo(156, 316); c.lineTo(106, 316); c.closePath(); c.fill();
+            // Iconic King of Red Lions boat + billowing sail with red Wind Waker swirl + Link silhouette!
+            c.fillStyle = '#fef3c7'; c.strokeStyle = '#92400e'; c.lineWidth = 3;
+            c.beginPath(); c.moveTo(222, 412); c.quadraticCurveTo(306, 418, 294, 526); c.quadraticCurveTo(234, 534, 210, 520); c.closePath(); c.fill(); c.stroke();
+            // Crimson crest spiral on sail
+            c.strokeStyle = '#dc2626'; c.lineWidth = 8; c.beginPath(); c.arc(256, 468, 26, 0.2, Math.PI * 1.75); c.stroke();
+            c.fillStyle = '#78350f'; c.fillRect(216, 404, 10, 134); // mast
+            // Crimson hull + dragon prow + white wake
+            c.fillStyle = '#dc2626'; c.beginPath(); c.moveTo(166, 534); c.lineTo(352, 534); c.quadraticCurveTo(334, 582, 260, 586); c.quadraticCurveTo(186, 582, 166, 534); c.closePath(); c.fill();
+            c.fillStyle = '#fef3c7'; c.fillRect(166, 534, 186, 10);
+            c.fillStyle = '#dc2626'; c.beginPath(); c.moveTo(344, 538); c.lineTo(368, 492); c.lineTo(386, 498); c.lineTo(362, 548); c.closePath(); c.fill(); // dragon neck
+            // Stylized Hero Link standing in boat holding Wind Waker baton (green tunic + golden hair!)
+            c.fillStyle = '#16a34a'; c.beginPath(); c.moveTo(240, 534); c.lineTo(256, 488); c.lineTo(274, 534); c.closePath(); c.fill();
+            c.fillStyle = '#15803d'; c.beginPath(); c.moveTo(242, 484); c.lineTo(212, 476); c.lineTo(258, 472); c.closePath(); c.fill(); // hero cap
+            c.fillStyle = '#fde68a'; c.beginPath(); c.arc(256, 482, 12, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.moveTo(268, 496); c.lineTo(298, 474); c.stroke(); // baton
+            // Ornate gold double border framing the entire cover
+            c.strokeStyle = '#fff3b0'; c.lineWidth = 8; c.strokeRect(20, 114, 472, 586);
+            c.strokeStyle = '#78350f'; c.lineWidth = 3; c.strokeRect(28, 122, 456, 570);
+            // Glowing Triforce crest above ZELDA title
+            const tri = (tx, ty, s) => {
+                c.fillStyle = '#fff7a3'; c.strokeStyle = '#7c4a03'; c.lineWidth = 4;
+                c.beginPath(); c.moveTo(tx, ty - s); c.lineTo(tx - s, ty + s * 0.72); c.lineTo(tx + s, ty + s * 0.72); c.closePath();
+                c.fill(); c.stroke();
+            };
+            tri(256, 168, 30); tri(226, 220, 30); tri(286, 220, 30);
+            // Bold ZELDA crimson & gold embossed wordmark
+            c.textAlign = 'center';
+            c.fillStyle = '#450a0a'; c.font = 'bold 26px Georgia, serif';
+            c.fillText('THE LEGEND OF', 256, 276);
+            c.fillStyle = '#7f1d1d'; c.font = 'bold 92px Georgia, serif';
+            c.fillText('ZELDA', 260, 356);
+            c.fillStyle = '#dc2626'; c.fillText('ZELDA', 256, 352);
+            c.strokeStyle = '#fef08a'; c.lineWidth = 3; c.strokeText('ZELDA', 256, 352);
+            // Dark banner strip behind "THE WIND WAKER"
+            c.fillStyle = 'rgba(12,74,110,0.88)'; c.fillRect(76, 364, 360, 42);
+            c.strokeStyle = '#fde047'; c.lineWidth = 2; c.strokeRect(76, 364, 360, 42);
+            c.fillStyle = '#fef9c3'; c.font = 'bold 31px Georgia, serif';
+            c.fillText('THE WIND WAKER', 256, 396);
         } else if (game.id === 'melee') {
-            // Iconic "Super Smash Bros. Melee" fiery orange/indigo arena slash art!
-            const mg = c.createLinearGradient(0, 48, 256, 360);
-            mg.addColorStop(0, '#1e1b4b'); mg.addColorStop(0.5, '#7c2d12'); mg.addColorStop(1, '#0f172a');
-            c.fillStyle = mg; c.fillRect(0, 48, 256, 312);
-            // Iconic Smash Ball cross-slash flare behind title
-            c.strokeStyle = 'rgba(251, 146, 60, 0.85)'; c.lineWidth = 10;
-            c.beginPath(); c.arc(128, 178, 66, 0, Math.PI * 2); c.stroke();
-            c.fillStyle = '#fb923c'; c.fillRect(102, 102, 16, 152); c.fillRect(54, 190, 148, 12);
-            c.fillStyle = '#ffffff'; c.font = 'bold 20px sans-serif'; c.textAlign = 'center';
-            c.fillText('SUPER', 128, 114);
-            c.fillStyle = '#facc15'; c.font = 'bold 34px sans-serif';
-            c.fillText('SMASH BROS.', 128, 152);
-            c.fillStyle = '#ff3b30'; c.font = 'italic bold 42px sans-serif';
-            c.fillText('MELEE', 128, 212);
-            c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.strokeText('MELEE', 128, 212);
+            // Iconic "Super Smash Bros. Melee" fiery orange/indigo arena energy slash!
+            const mg = c.createLinearGradient(0, 96, 512, 720);
+            mg.addColorStop(0, '#0f0c29'); mg.addColorStop(0.45, '#6b21a8'); mg.addColorStop(0.75, '#c2410c'); mg.addColorStop(1, '#09090b');
+            c.fillStyle = mg; c.fillRect(0, 96, 512, 624);
+            // Diagonal energy flare beams
+            c.strokeStyle = 'rgba(251,146,60,0.35)'; c.lineWidth = 26;
+            c.beginPath(); c.moveTo(-40, 580); c.lineTo(540, 180); c.stroke();
+            c.strokeStyle = 'rgba(250,204,21,0.55)'; c.lineWidth = 6;
+            c.beginPath(); c.moveTo(-40, 560); c.lineTo(540, 160); c.stroke();
+            // Iconic Smash Ball cross-ring behind title
+            c.strokeStyle = '#fb923c'; c.lineWidth = 18;
+            c.beginPath(); c.arc(256, 390, 138, 0, Math.PI * 2); c.stroke();
+            c.fillStyle = '#fb923c'; c.fillRect(198, 224, 34, 332); c.fillRect(102, 412, 308, 24);
+            c.textAlign = 'center';
+            c.fillStyle = '#f8fafc'; c.font = 'bold 42px Arial, sans-serif';
+            c.fillText('SUPER', 256, 220);
+            c.fillStyle = '#facc15'; c.font = 'bold 68px Arial, sans-serif';
+            c.fillText('SMASH BROS.', 256, 294);
+            c.strokeStyle = '#0f172a'; c.lineWidth = 4; c.strokeText('SMASH BROS.', 256, 294);
+            c.fillStyle = '#ff2d20'; c.font = 'italic bold 92px Arial, sans-serif';
+            c.fillText('MELEE', 256, 408);
+            c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.strokeText('MELEE', 256, 408);
+            // Silhouetted arena platform at bottom
+            c.fillStyle = '#1e1b4b'; c.fillRect(72, 548, 368, 24);
+            c.fillStyle = '#38bdf8'; c.fillRect(88, 572, 336, 8);
         } else if (game.id === 'sunshine') {
-            // Iconic "Super Mario Sunshine" bright Isle Delfino ocean & sun!
-            const sg = c.createLinearGradient(0, 48, 0, 360);
-            sg.addColorStop(0, '#38bdf8'); sg.addColorStop(0.55, '#0ea5e9'); sg.addColorStop(1, '#0284c7');
-            c.fillStyle = sg; c.fillRect(0, 48, 256, 312);
-            // Radiant Shine Sprite sun burst
-            c.fillStyle = '#fde047'; c.beginPath(); c.arc(128, 196, 56, 0, Math.PI * 2); c.fill();
-            c.fillStyle = '#f97316'; c.beginPath(); c.arc(128, 196, 38, 0, Math.PI * 2); c.fill();
-            // Red Mario cap emblem + title
-            c.fillStyle = '#ef4444'; c.font = 'bold 28px sans-serif'; c.textAlign = 'center';
-            c.fillText('SUPER MARIO', 128, 114);
-            c.fillStyle = '#fef08a'; c.font = 'bold 34px sans-serif';
-            c.fillText('SUNSHINE', 128, 152);
-            c.strokeStyle = '#ea580c'; c.lineWidth = 2; c.strokeText('SUNSHINE', 128, 152);
+            // Iconic "Super Mario Sunshine" bright Isle Delfino sky, ocean & Shine Sprite!
+            const sg = c.createLinearGradient(0, 96, 0, 720);
+            sg.addColorStop(0, '#0284c7'); sg.addColorStop(0.50, '#38bdf8'); sg.addColorStop(0.68, '#bae6fd'); sg.addColorStop(0.70, '#0ea5e9'); sg.addColorStop(1, '#0369a1');
+            c.fillStyle = sg; c.fillRect(0, 96, 512, 624);
+            // Radiant Shine Sprite sunburst rays
+            c.save(); c.translate(256, 420);
+            for (let ri = 0; ri < 12; ri++) {
+                const a = (ri / 12) * Math.PI * 2;
+                c.fillStyle = ri % 2 ? '#fde047' : '#fb923c';
+                c.beginPath(); c.moveTo(0, 0);
+                c.lineTo(Math.cos(a - 0.14) * 146, Math.sin(a - 0.14) * 146);
+                c.lineTo(Math.cos(a + 0.14) * 146, Math.sin(a + 0.14) * 146);
+                c.closePath(); c.fill();
+            }
+            c.fillStyle = '#fde047'; c.beginPath(); c.arc(0, 0, 92, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#f97316'; c.beginPath(); c.arc(0, 0, 68, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#fde047'; c.beginPath(); c.arc(0, 0, 54, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#7c2d12'; c.fillRect(-16, -18, 10, 26); c.fillRect(6, -18, 10, 26); // Shine Sprite eyes
+            c.restore();
+            // White splashing wave crests across bottom
+            c.fillStyle = '#f0f9ff';
+            for (let wx = 0; wx < 512; wx += 48) { c.beginPath(); c.arc(wx + 24, 586, 30, Math.PI, 0); c.fill(); }
+            c.textAlign = 'center';
+            c.fillStyle = '#ef4444'; c.font = 'bold 58px Arial, sans-serif';
+            c.fillText('SUPER MARIO', 256, 206);
+            c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.strokeText('SUPER MARIO', 256, 206);
+            c.fillStyle = '#fef08a'; c.font = 'bold 74px Arial, sans-serif';
+            c.fillText('SUNSHINE', 256, 286);
+            c.strokeStyle = '#ea580c'; c.lineWidth = 5; c.strokeText('SUNSHINE', 256, 286);
         } else if (game.id === 'prime') {
-            // Iconic "Metroid Prime" Samus crimson helmet + glowing emerald visor!
-            const pg = c.createLinearGradient(0, 48, 256, 360);
-            pg.addColorStop(0, '#1c0a0a'); pg.addColorStop(0.5, '#7f1d1d'); pg.addColorStop(1, '#09090b');
-            c.fillStyle = pg; c.fillRect(0, 48, 256, 312);
-            // Stylized Samus Varia helmet & glowing green visor
-            c.fillStyle = '#b91c1c'; c.beginPath(); c.arc(128, 186, 68, 0, Math.PI * 2); c.fill();
-            c.fillStyle = '#22c55e';
-            c.beginPath(); c.moveTo(74, 174); c.lineTo(182, 174); c.lineTo(160, 204); c.lineTo(96, 204); c.closePath(); c.fill();
-            c.fillStyle = '#fb923c'; c.font = 'bold 30px sans-serif'; c.textAlign = 'center';
-            c.fillText('METROID', 128, 108);
-            c.fillStyle = '#f8fafc'; c.font = 'bold 28px sans-serif';
-            c.fillText('PRIME', 128, 274);
+            // Iconic "Metroid Prime" Samus crimson Varia helmet + glowing emerald visor!
+            const pg = c.createRadialGradient(256, 380, 40, 256, 380, 360);
+            pg.addColorStop(0, '#991b1b'); pg.addColorStop(0.5, '#3b0a0a'); pg.addColorStop(1, '#09090b');
+            c.fillStyle = pg; c.fillRect(0, 96, 512, 624);
+            // Sculpted Samus helmet dome + cheek plates + brow ridge
+            c.fillStyle = '#b91c1c'; c.beginPath(); c.arc(256, 386, 138, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = '#fca5a5'; c.lineWidth = 4; c.stroke();
+            c.fillStyle = '#d97706'; c.fillRect(142, 332, 228, 18); // gold brow ridge
+            // Glowing emerald visor with crisp white specular glint
+            const vg = c.createLinearGradient(152, 354, 360, 424);
+            vg.addColorStop(0, '#4ade80'); vg.addColorStop(0.5, '#22c55e'); vg.addColorStop(1, '#14532d');
+            c.fillStyle = vg;
+            c.beginPath(); c.moveTo(146, 354); c.lineTo(366, 354); c.lineTo(324, 424); c.lineTo(278, 424); c.lineTo(270, 476); c.lineTo(242, 476); c.lineTo(234, 424); c.lineTo(188, 424); c.closePath(); c.fill();
+            c.strokeStyle = '#bbf7d0'; c.lineWidth = 4; c.stroke();
+            c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(172, 364, 72, 10);
+            // Chin grille & ear armor
+            c.fillStyle = '#475569'; c.fillRect(222, 488, 68, 20);
+            c.fillStyle = '#d97706'; c.fillRect(102, 360, 26, 72); c.fillRect(384, 360, 26, 72);
+            c.textAlign = 'center';
+            c.fillStyle = '#fb923c'; c.font = 'bold 64px Arial, sans-serif';
+            c.fillText('METROID', 256, 198);
+            c.fillStyle = '#f8fafc'; c.font = 'bold 58px Arial, sans-serif';
+            c.fillText('PRIME', 256, 588);
+            c.strokeStyle = '#22c55e'; c.lineWidth = 2; c.strokeText('PRIME', 256, 588);
         } else {
-            // Iconic "Mario Kart: Double Dash!!" red racing & checkered flag cover!
-            const kg = c.createLinearGradient(0, 48, 0, 360);
-            kg.addColorStop(0, '#dc2626'); kg.addColorStop(0.55, '#b91c1c'); kg.addColorStop(1, '#1d4ed8');
-            c.fillStyle = kg; c.fillRect(0, 48, 256, 312);
-            // Racing checkered flag strip
-            for (let rx = 0; rx < 256; rx += 16) {
-                for (let ry = 0; ry < 2; ry++) {
-                    c.fillStyle = ((rx / 16 + ry) % 2 === 0) ? '#ffffff' : '#0f172a';
-                    c.fillRect(rx, 244 + ry * 16, 16, 16);
+            // Iconic "Mario Kart: Double Dash!!" vibrant red/blue racing speed art!
+            const kg = c.createLinearGradient(0, 96, 512, 720);
+            kg.addColorStop(0, '#ef4444'); kg.addColorStop(0.55, '#b91c1c'); kg.addColorStop(0.75, '#1d4ed8'); kg.addColorStop(1, '#0f172a');
+            c.fillStyle = kg; c.fillRect(0, 96, 512, 624);
+            // Dynamic racing speed lines
+            c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 6;
+            for (let sl = 0; sl < 8; sl++) { c.beginPath(); c.moveTo(-20, 140 + sl * 64); c.lineTo(540, 220 + sl * 58); c.stroke(); }
+            // Checkered racing flag strip
+            for (let rx = 0; rx < 512; rx += 32) {
+                for (let ry = 0; ry < 3; ry++) {
+                    c.fillStyle = ((rx / 32 + ry) % 2 === 0) ? '#ffffff' : '#0f172a';
+                    c.fillRect(rx, 474 + ry * 28, 32, 28);
                 }
             }
-            c.fillStyle = '#ffffff'; c.font = 'bold 30px sans-serif'; c.textAlign = 'center';
-            c.fillText('MARIO KART', 128, 126);
-            c.fillStyle = '#facc15'; c.font = 'italic bold 28px sans-serif';
-            c.fillText('DOUBLE DASH!!', 128, 170);
-            c.fillStyle = '#38bdf8'; c.font = 'bold 16px sans-serif';
-            c.fillText('2-PLAYER CO-OP RACING', 128, 212);
+            c.textAlign = 'center';
+            c.fillStyle = '#ffffff'; c.font = 'bold 64px Arial, sans-serif';
+            c.fillText('MARIO KART', 256, 236);
+            c.strokeStyle = '#0f172a'; c.lineWidth = 5; c.strokeText('MARIO KART', 256, 236);
+            c.fillStyle = '#facc15'; c.font = 'italic bold 56px Arial, sans-serif';
+            c.fillText('DOUBLE DASH!!', 256, 314);
+            c.strokeStyle = '#7f1d1d'; c.lineWidth = 4; c.strokeText('DOUBLE DASH!!', 256, 314);
+            c.fillStyle = '#38bdf8'; c.font = 'bold 28px Arial, sans-serif';
+            c.fillText('★  2-PLAYER CO-OP RACING  ★', 256, 404);
         }
 
-        // Authentic yellow "ONLY FOR" top-left corner triangle + ESRB box + Nintendo oval seal!
+        // Authentic yellow "ONLY FOR" top-left corner triangle + bordered ESRB box + red Nintendo oval seal!
         c.fillStyle = '#facc15';
-        c.beginPath(); c.moveTo(0, 48); c.lineTo(66, 48); c.lineTo(0, 114); c.closePath(); c.fill();
-        c.strokeStyle = '#ca8a04'; c.lineWidth = 1.5;
-        c.beginPath(); c.moveTo(66, 48); c.lineTo(0, 114); c.stroke();
-        c.fillStyle = '#111827'; c.font = 'bold 10px sans-serif'; c.textAlign = 'left';
-        c.fillText('ONLY', 6, 66); c.fillText('FOR', 7, 79);
-        // ESRB rating badge (bottom-left) with black header bar
-        c.fillStyle = '#ffffff'; c.fillRect(12, 304, 34, 46);
-        c.strokeStyle = '#09090f'; c.lineWidth = 2; c.strokeRect(12, 304, 34, 46);
-        c.fillStyle = '#09090f'; c.fillRect(12, 304, 34, 9);
-        c.fillStyle = '#09090f'; c.font = 'bold 23px sans-serif'; c.textAlign = 'center';
-        c.fillText(game.esrb, 29, 336);
-        c.font = 'bold 6px sans-serif';
-        c.fillText('CONTENT', 29, 344);
+        c.beginPath(); c.moveTo(0, 96); c.lineTo(132, 96); c.lineTo(0, 228); c.closePath(); c.fill();
+        c.strokeStyle = '#ca8a04'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(132, 96); c.lineTo(0, 228); c.stroke();
+        c.fillStyle = '#111827'; c.font = 'bold 21px Arial, sans-serif'; c.textAlign = 'left';
+        c.fillText('ONLY', 12, 134); c.fillText('FOR', 14, 160);
+        // ESRB rating badge (bottom-left)
+        c.fillStyle = '#ffffff'; c.fillRect(24, 608, 68, 92);
+        c.strokeStyle = '#09090f'; c.lineWidth = 4; c.strokeRect(24, 608, 68, 92);
+        c.fillStyle = '#09090f'; c.fillRect(24, 608, 68, 18);
+        c.fillStyle = '#ffffff'; c.font = 'bold 10px Arial, sans-serif'; c.textAlign = 'center';
+        c.fillText('ESRB', 58, 621);
+        c.fillStyle = '#09090f'; c.font = 'bold 48px Arial, sans-serif';
+        c.fillText(game.esrb, 58, 672);
+        c.font = 'bold 10px Arial, sans-serif';
+        c.fillText('CONTENT', 58, 689);
         // Official white-bordered Nintendo oval seal (bottom-right)
-        c.fillStyle = '#dc2626'; c.beginPath(); c.roundRect(164, 322, 78, 22, 11); c.fill();
-        c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.stroke();
-        c.fillStyle = '#ffffff'; c.font = 'bold 11px sans-serif';
-        c.fillText('Nintendo', 203, 337);
-        // Tiny memory card / player badge pill above Nintendo oval
-        c.fillStyle = 'rgba(9,9,16,0.75)'; c.fillRect(164, 304, 78, 13);
-        c.fillStyle = '#e2e8f0'; c.font = 'bold 8px sans-serif';
-        c.fillText(game.players || '1 PLAYER', 203, 313);
+        c.fillStyle = '#dc2626'; c.beginPath(); c.roundRect(328, 644, 156, 44, 22); c.fill();
+        c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.stroke();
+        c.fillStyle = '#ffffff'; c.font = 'bold 22px Arial, sans-serif';
+        c.fillText('Nintendo', 406, 674);
+        // Player badge pill above Nintendo oval
+        c.fillStyle = 'rgba(9,9,16,0.82)'; c.fillRect(328, 608, 156, 26);
+        c.fillStyle = '#e2e8f0'; c.font = 'bold 16px Arial, sans-serif';
+        c.fillText(game.players || '1 PLAYER', 406, 626);
 
         const tex = new THREE.CanvasTexture(cv);
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 4;
+        tex.anisotropy = 8;
         return tex;
     }
 
@@ -7949,29 +8260,55 @@ function buildGameCubeStation() {
     );
     gbaScreen.position.set(0, 0.040, 0.006); gbaLid.add(gbaScreen);
 
-    // Mini 8cm GameCube Optical Mini-Disc (Wind Waker Gold Edition) gleaming on a tiny clear stand beside the hero case!
-    const discStand = new THREE.Group();
-    discStand.position.set(0.045, 0, 0.268);
-    discStand.rotation.y = -0.35;
-    g.add(discStand);
-    box(0.048, 0.006, 0.032, mat.plastic(0x1e2432, 0.35), 0, 0.003, 0, discStand).castShadow = false;
-    const discCv = document.createElement('canvas'); discCv.width = 256; discCv.height = 256;
-    const dcx = discCv.getContext('2d');
-    const dg = dcx.createRadialGradient(128, 128, 22, 128, 128, 124);
-    dg.addColorStop(0, '#1e1b4b'); dg.addColorStop(0.28, '#f5d061'); dg.addColorStop(0.75, '#ca8a04'); dg.addColorStop(1, '#78350f');
-    dcx.fillStyle = dg; dcx.beginPath(); dcx.arc(128, 128, 124, 0, Math.PI * 2); dcx.fill();
-    dcx.fillStyle = '#fef08a'; dcx.font = 'bold 26px serif'; dcx.textAlign = 'center'; dcx.fillText('ZELDA', 128, 76);
-    dcx.font = 'bold 16px serif'; dcx.fillText('WIND WAKER', 128, 198);
-    dcx.fillStyle = '#111827'; dcx.beginPath(); dcx.arc(128, 128, 26, 0, Math.PI * 2); dcx.fill();
-    dcx.strokeStyle = '#e2e8f0'; dcx.lineWidth = 4; dcx.stroke();
-    const discTex = new THREE.CanvasTexture(discCv); discTex.colorSpace = THREE.SRGBColorSpace;
-    const gcDisc = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.040, 0.040, 0.0025, 28),
-        new THREE.MeshStandardMaterial({ map: discTex, roughness: 0.14, metalness: 0.65 })
+    // === 4. RIGHT-LEDGE HERO PROP: MASTER SWORD & HYLIAN SHIELD IN STONE PEDESTAL ===
+    // Placed cleanly on the wide open wooden ledge to the RIGHT of the games (disc removed!).
+    const msPed = new THREE.Group();
+    msPed.position.set(0.38, 0, 0.14);
+    msPed.rotation.y = -0.35;
+    g.add(msPed);
+    const stoneM = mat.plastic(0x64748b, 0.72);
+    const stoneDk = mat.plastic(0x334155, 0.78);
+    // Stepped Temple of Time stone pedestal
+    box(0.11, 0.018, 0.09, stoneDk, 0, 0.009, 0, msPed);
+    box(0.082, 0.024, 0.068, stoneM, 0, 0.030, 0, msPed);
+    // Subtle glowing Triforce crest embedded on front of stone pedestal
+    const pedGlow = box(0.028, 0.008, 0.004, mat.emissive(0xfacc15, 1.8), 0, 0.028, 0.036, msPed);
+    pedGlow.castShadow = false;
+    // Master Sword rising from the pedestal
+    const swBlade = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.145, 0.005), mat.metal(0xe2e8f0, 0.16));
+    swBlade.position.set(0, 0.112, 0); msPed.add(swBlade);
+    const swFuller = box(0.006, 0.110, 0.007, mat.metal(0x94a3b8, 0.25), 0, 0.105, 0, msPed);
+    swFuller.castShadow = false;
+    // Iconic royal-indigo winged crossguard + gold center jewel
+    const swGuard = box(0.068, 0.016, 0.014, mat.metal(0x312e81, 0.28), 0, 0.184, 0, msPed);
+    swGuard.castShadow = false;
+    for (const s of [-1, 1]) {
+        const wing = box(0.022, 0.012, 0.012, mat.metal(0x4338ca, 0.26), s * 0.038, 0.194, 0, msPed);
+        wing.rotation.z = s * 0.55; wing.castShadow = false;
+    }
+    sph(0.008, 8, mat.emissive(0xfacc15, 1.9), 0, 0.184, 0.008, msPed).castShadow = false;
+    cyl(0.006, 0.006, 0.044, 10, mat.plastic(0x166534, 0.55), 0, 0.212, 0, msPed); // green wrapped grip
+    sph(0.009, 10, mat.metal(0xfacc15, 0.25), 0, 0.238, 0, msPed);                   // gold pommel
+    // Leaning Hylian Shield beside the Master Sword!
+    const shield = new THREE.Group();
+    shield.position.set(0.068, 0.044, 0.020);
+    shield.rotation.set(-0.28, -0.35, 0.12);
+    msPed.add(shield);
+    const shCv = document.createElement('canvas'); shCv.width = 128; shCv.height = 160;
+    const shx = shCv.getContext('2d');
+    shx.fillStyle = '#1e3a8a'; shx.fillRect(0, 0, 128, 160);
+    shx.strokeStyle = '#cbd5e1'; shx.lineWidth = 10; shx.strokeRect(5, 5, 118, 150);
+    shx.fillStyle = '#facc15';
+    shx.beginPath(); shx.moveTo(64, 24); shx.lineTo(44, 58); shx.lineTo(84, 58); shx.closePath(); shx.fill(); // Triforce top
+    shx.fillStyle = '#dc2626';
+    shx.beginPath(); shx.moveTo(64, 72); shx.lineTo(100, 106); shx.lineTo(64, 134); shx.lineTo(28, 106); shx.closePath(); shx.fill(); // crimson crest
+    const shTex = new THREE.CanvasTexture(shCv); shTex.colorSpace = THREE.SRGBColorSpace;
+    box(0.064, 0.082, 0.008, mat.metal(0xcbd5e1, 0.25), 0, 0, 0, shield);
+    const shFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.058, 0.076),
+        new THREE.MeshStandardMaterial({ map: shTex, roughness: 0.28, metalness: 0.35 })
     );
-    gcDisc.rotation.x = Math.PI / 2 - 0.25;
-    gcDisc.position.set(0, 0.043, 0);
-    discStand.add(gcDisc);
+    shFace.position.set(0, 0, 0.005); shield.add(shFace);
 
     crib3d.ticks.push(function (t) {
         if (pwrLed && pwrLed.material) { pwrLed.material.emissiveIntensity = 2.2 + Math.sin(t * 2.4) * 0.6; }
@@ -8717,68 +9054,106 @@ function buildTrophyDisplays() {
     box(0.016, 0.008, 0.005, mat.plastic(0x374151, 0.4), -0.275, sy + 0.020, 0.188, sh).castShadow = false;
     box(0.016, 0.008, 0.005, mat.plastic(0x374151, 0.4), -0.252, sy + 0.020, 0.188, sh).castShadow = false;
     sph(0.005, 8, mat.emissive(0xff2040, 2.4), -0.292, sy + 0.020, 0.188, sh); // red power LED
-    // Standing detailed gold cartridge right on top of the mini console
+    // Standing detailed gold Zelda cartridge right on top of the mini console (real canvas label!)
+    const zCartCv = document.createElement('canvas'); zCartCv.width = 128; zCartCv.height = 160;
+    const zcx = zCartCv.getContext('2d');
+    const zcg = zcx.createLinearGradient(0, 0, 128, 160);
+    zcg.addColorStop(0, '#fae078'); zcg.addColorStop(0.5, '#d49b27'); zcg.addColorStop(1, '#9a6712');
+    zcx.fillStyle = zcg; zcx.fillRect(0, 0, 128, 160);
+    zcx.fillStyle = '#7f1d1d'; zcx.fillRect(20, 22, 88, 102);
+    zcx.strokeStyle = '#fef08a'; zcx.lineWidth = 4; zcx.strokeRect(20, 22, 88, 102);
+    zcx.fillStyle = '#fef08a'; zcx.beginPath(); zcx.moveTo(64, 38); zcx.lineTo(48, 66); zcx.lineTo(80, 66); zcx.closePath(); zcx.fill();
+    zcx.fillStyle = '#fde047'; zcx.font = 'bold 18px serif'; zcx.textAlign = 'center'; zcx.fillText('ZELDA', 64, 96);
+    zcx.fillStyle = '#fef9c3'; zcx.font = 'bold 8px sans-serif'; zcx.fillText('NINTENDO', 64, 114);
+    const zCartTex = new THREE.CanvasTexture(zCartCv); zCartTex.colorSpace = THREE.SRGBColorSpace;
     box(0.094, 0.118, 0.020, goldM, -0.22, sy + 0.126, 0.09, sh);
     box(0.072, 0.010, 0.016, darkBase, -0.22, sy + 0.070, 0.09, sh).castShadow = false; // connector edge
-    box(0.052, 0.068, 0.004, crimsonM, -0.21, sy + 0.130, 0.101, sh);
-    box(0.038, 0.008, 0.005, goldM, -0.21, sy + 0.150, 0.102, sh).castShadow = false;
+    const zCartFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.088, 0.110),
+        new THREE.MeshStandardMaterial({ map: zCartTex, roughness: 0.22, metalness: 0.55 })
+    );
+    zCartFace.position.set(-0.22, sy + 0.128, 0.101); sh.add(zCartFace);
 
     // 4. (+0.02): Detailed Crimson Cyber Bounty-Hunter Helmet (Metroid-Inspired) with Glowing Green T-Visor
-    cyl(0.058, 0.068, 0.016, 18, darkBase, 0.02, sy + 0.008, 0.12, sh);
-    cyl(0.042, 0.048, 0.014, 18, goldM, 0.02, sy + 0.022, 0.12, sh);
-    cyl(0.016, 0.022, 0.046, 12, alu, 0.02, sy + 0.048, 0.12, sh);
-    sph(0.074, 20, crimsonM, 0.02, sy + 0.132, 0.12, sh);
-    // Dark recessed visor frame around the glowing lime T-visor
-    box(0.102, 0.032, 0.022, darkBase, 0.02, sy + 0.134, 0.178, sh);
-    box(0.094, 0.022, 0.024, mat.emissive(NEON.lime, 2.2), 0.02, sy + 0.134, 0.184, sh); // horizontal visor
-    box(0.024, 0.060, 0.024, mat.emissive(NEON.lime, 2.2), 0.02, sy + 0.114, 0.184, sh); // vertical T-visor
-    // Brow ridge + gold cheek guards + metallic chin vent + ear comms discs
-    box(0.088, 0.014, 0.022, goldM, 0.02, sy + 0.156, 0.175, sh);
-    box(0.034, 0.014, 0.014, alu, 0.02, sy + 0.074, 0.182, sh);
+    cyl(0.058, 0.068, 0.016, 20, darkBase, 0.02, sy + 0.008, 0.12, sh);
+    cyl(0.042, 0.048, 0.014, 20, goldM, 0.02, sy + 0.022, 0.12, sh);
+    cyl(0.016, 0.022, 0.046, 14, alu, 0.02, sy + 0.048, 0.12, sh);
+    sph(0.074, 24, crimsonM, 0.02, sy + 0.132, 0.12, sh);
+    // Recessed dark visor housing + sculpted glowing emerald T-visor with specular bar
+    box(0.104, 0.030, 0.022, darkBase, 0.02, sy + 0.134, 0.178, sh);
+    box(0.094, 0.020, 0.024, mat.emissive(NEON.lime, 2.2), 0.02, sy + 0.134, 0.184, sh);
+    box(0.022, 0.058, 0.024, mat.emissive(NEON.lime, 2.2), 0.02, sy + 0.114, 0.184, sh);
+    // Angled brow ridge, metallic respirator chin vents, and dual-tier gold ear comms
+    box(0.092, 0.012, 0.022, goldM, 0.02, sy + 0.156, 0.175, sh);
+    box(0.034, 0.016, 0.016, darkBase, 0.02, sy + 0.074, 0.180, sh);
+    for (let cv2 = -1; cv2 <= 1; cv2++) {
+        box(0.004, 0.012, 0.018, alu, 0.02 + cv2 * 0.010, sy + 0.074, 0.182, sh).castShadow = false;
+    }
     for (const s of [-1, 1]) {
         box(0.018, 0.046, 0.032, goldM, 0.02 + s * 0.056, sy + 0.100, 0.154, sh);
-        const earC = cyl(0.020, 0.020, 0.016, 14, goldM, 0.02 + s * 0.072, sy + 0.132, 0.118, sh);
+        const earC = cyl(0.022, 0.022, 0.014, 16, goldM, 0.02 + s * 0.072, sy + 0.132, 0.118, sh);
         earC.rotation.z = Math.PI / 2;
+        const earI = cyl(0.012, 0.012, 0.016, 12, darkBase, 0.02 + s * 0.073, sy + 0.132, 0.118, sh);
+        earI.rotation.z = Math.PI / 2;
     }
 
     // 5. (+0.26): Floating Holographic Cyber-Core Relic inside Twin Counter-Rotating Energy Halos
-    cyl(0.060, 0.068, 0.018, 18, darkBase, 0.26, sy + 0.009, 0.12, sh);
-    const emitterRing = ring(0.046, 0.005, 20, mat.emissive(NEON.cyan, 1.9), 0.26, sy + 0.020, 0.12, sh);
+    cyl(0.064, 0.072, 0.016, 20, darkBase, 0.26, sy + 0.008, 0.12, sh);
+    cyl(0.044, 0.052, 0.012, 20, mat.metal(0x334155, 0.35), 0.26, sy + 0.020, 0.12, sh);
+    for (let fi = 0; fi < 4; fi++) {
+        const fa = (fi / 4) * Math.PI * 2 + Math.PI / 4;
+        box(0.008, 0.024, 0.016, goldM, 0.26 + Math.cos(fa) * 0.046, sy + 0.026, 0.12 + Math.sin(fa) * 0.046, sh).rotation.y = -fa;
+    }
+    const emitterRing = ring(0.044, 0.0045, 22, mat.emissive(NEON.cyan, 2.0), 0.26, sy + 0.028, 0.12, sh);
     emitterRing.rotation.x = Math.PI / 2; emitterRing.castShadow = false;
     const coreRelic = new THREE.Group();
     coreRelic.position.set(0.26, sy + 0.132, 0.12);
     sh.add(coreRelic);
-    const octa = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), mat.emissive(NEON.cyan, 2.0));
+    const octa = new THREE.Mesh(new THREE.OctahedronGeometry(0.048, 0), mat.emissive(NEON.cyan, 2.0));
     octa.castShadow = false; coreRelic.add(octa);
-    const innerCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.028, 0), mat.emissive(0xffffff, 2.4));
+    const innerCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.024, 0), mat.emissive(0xffffff, 2.5));
     innerCore.castShadow = false; coreRelic.add(innerCore);
-    const halo = ring(0.084, 0.007, 22, mat.emissive(NEON.pink, 2.0), 0, 0, 0, coreRelic);
+    const halo = ring(0.086, 0.0065, 24, mat.emissive(NEON.pink, 2.1), 0, 0, 0, coreRelic);
     halo.rotation.set(0.7, 0.4, 0);
-    const halo2 = ring(0.068, 0.005, 22, mat.emissive(NEON.cyan, 1.9), 0, 0, 0, coreRelic);
+    const halo2 = ring(0.068, 0.0045, 24, mat.emissive(NEON.cyan, 2.0), 0, 0, 0, coreRelic);
     halo2.rotation.set(-0.6, 0.9, 0.4);
     spinningRelics.push(coreRelic);
 
-    // 6. (+0.50): Detailed Pac-Man & Neon Ghosts Arcade Diorama with Power Pellets
+    // 6. (+0.50): TRUE Wedge-Cut Pac-Man & Neon Ghosts Arcade Diorama (NO black box sticking out!)
     box(0.22, 0.020, 0.145, darkBase, 0.50, sy + 0.010, 0.12, sh);
-    box(0.22, 0.008, 0.008, mat.emissive(0x2563eb, 2.1), 0.50, sy + 0.020, 0.190, sh); // arcade maze rail
-    box(0.22, 0.008, 0.008, mat.emissive(0x2563eb, 2.1), 0.50, sy + 0.020, 0.050, sh); // rear maze rail
-    // 3 glowing power pellets lined up in front of Pac-Man
-    [0.415, 0.432, 0.448].forEach(function (px, idx) {
-        sph(idx === 0 ? 0.009 : 0.0055, 8, mat.emissive(0xffe066, 1.8), px, sy + 0.036, 0.165, sh).castShadow = false;
+    box(0.22, 0.008, 0.008, mat.emissive(0x2563eb, 2.2), 0.50, sy + 0.020, 0.190, sh);
+    box(0.22, 0.008, 0.008, mat.emissive(0x2563eb, 2.2), 0.50, sy + 0.020, 0.050, sh);
+    // 3 glowing power pellets lined up ahead of Pac-Man
+    [0.402, 0.420, 0.438].forEach(function (px, idx) {
+        sph(idx === 0 ? 0.0095 : 0.0055, 10, mat.emissive(0xffe066, 1.9), px, sy + 0.038, 0.155, sh).castShadow = false;
     });
-    sph(0.048, 18, mat.emissive(0xffea00, 1.4), 0.452, sy + 0.068, 0.115, sh); // Pac-Man!
-    box(0.046, 0.024, 0.046, darkBase, 0.484, sy + 0.068, 0.123, sh);          // chomp mouth
-    // Two glowing retro ghosts (Cyan Inky & Pink Pinky) with scalloped skirts & blue pupils
+    // True 3D wedge-cut Pac-Man built from upper/lower yellow hemispheres tilted open ~32°!
+    const pacG = new THREE.Group();
+    pacG.position.set(0.456, sy + 0.068, 0.118);
+    pacG.rotation.y = 0.0;
+    sh.add(pacG);
+    const pacMat = new THREE.MeshStandardMaterial({ color: 0xffea00, emissive: 0xffc800, emissiveIntensity: 0.72, roughness: 0.25, side: THREE.DoubleSide });
+    const pacTop = new THREE.Mesh(new THREE.SphereGeometry(0.046, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), pacMat);
+    pacTop.rotation.z = 0.42; pacG.add(pacTop);
+    const pacBot = new THREE.Mesh(new THREE.SphereGeometry(0.046, 22, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), pacMat);
+    pacBot.rotation.z = -0.42; pacG.add(pacBot);
+    // Inner mouth dark disc caps
+    const mouthM = mat.plastic(0x111218, 0.8);
+    const mTop = new THREE.Mesh(new THREE.CircleGeometry(0.045, 18), mouthM);
+    mTop.rotation.set(Math.PI / 2, 0.42, 0); pacTop.add(mTop);
+    const mBot = new THREE.Mesh(new THREE.CircleGeometry(0.045, 18), mouthM);
+    mBot.rotation.set(-Math.PI / 2, -0.42, 0); pacBot.add(mBot);
+    // Two glowing retro ghosts (Cyan Inky & Pink Pinky) with scalloped skirts & crisp eyes
     [[0.538, 0.098, NEON.cyan], [0.582, 0.140, NEON.pink]].forEach(function (gh) {
-        cyl(0.022, 0.024, 0.044, 14, mat.emissive(gh[2], 1.7), gh[0], sy + 0.042, gh[1], sh);
-        sph(0.022, 14, mat.emissive(gh[2], 1.7), gh[0], sy + 0.064, gh[1], sh);
+        cyl(0.022, 0.024, 0.044, 16, mat.emissive(gh[2], 1.7), gh[0], sy + 0.042, gh[1], sh);
+        sph(0.022, 16, mat.emissive(gh[2], 1.7), gh[0], sy + 0.064, gh[1], sh);
         for (let si = -1; si <= 1; si++) {
             sph(0.009, 8, mat.emissive(gh[2], 1.7), gh[0] + si * 0.014, sy + 0.022, gh[1], sh).castShadow = false;
         }
-        sph(0.0065, 8, whiteM, gh[0] - 0.008, sy + 0.066, gh[1] + 0.019, sh);
-        sph(0.0065, 8, whiteM, gh[0] + 0.008, sy + 0.066, gh[1] + 0.019, sh);
-        sph(0.0032, 6, mat.plastic(0x1d4ed8, 0.3), gh[0] - 0.010, sy + 0.066, gh[1] + 0.024, sh);
-        sph(0.0032, 6, mat.plastic(0x1d4ed8, 0.3), gh[0] + 0.006, sy + 0.066, gh[1] + 0.024, sh);
+        sph(0.0068, 8, whiteM, gh[0] - 0.008, sy + 0.066, gh[1] + 0.019, sh);
+        sph(0.0068, 8, whiteM, gh[0] + 0.008, sy + 0.066, gh[1] + 0.019, sh);
+        sph(0.0034, 6, mat.plastic(0x1d4ed8, 0.2), gh[0] - 0.010, sy + 0.066, gh[1] + 0.024, sh);
+        sph(0.0034, 6, mat.plastic(0x1d4ed8, 0.2), gh[0] + 0.006, sy + 0.066, gh[1] + 0.024, sh);
     });
 
     // 7. (+0.74): Grand Cyber Championship Gold Cup on Marble Plinth with Engraved Plaque
@@ -9457,8 +9832,11 @@ function buildAppliances() {
 
     sv.name = 'server';
     pinFraming(sv, 0.30, 0);
-    interactive(sv, '🛡️ SERVER RACK & FIREWALL // RUN A SCAN',
-                function () { window.inspectGamerGear && window.inspectGamerGear('server'); }, NEON.lime);
+    interactive(sv, '🛡️ SERVER RACK & FIREWALL // PLAY NETWORK PATCH LAB',
+                function () {
+                    if (window.openNetworkRackGame) { window.openNetworkRackGame(); }
+                    else if (window.inspectGamerGear) { window.inspectGamerGear('server'); }
+                }, NEON.lime);
 }
 
 // ---------------------------------------------------------------
