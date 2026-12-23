@@ -160,12 +160,12 @@ function initRenderer() {
     scene.background = new THREE.Color(0x05020c);
     scene.fog = new THREE.Fog(0x07040e, 54, 122);
 
-    // 360° Deep-Space Nebula Sky Dome (exact uploaded galaxy image + seamless mirrored wrap)
-    const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg');
+    // 360° Original CyberCritters Nebula Sky Dome (seamless equirectangular art + circuit/paw constellations)
+    const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=b9871590754b');
     spaceTex.colorSpace = THREE.SRGBColorSpace;
-    spaceTex.wrapS = THREE.MirroredRepeatWrapping;
+    spaceTex.wrapS = THREE.RepeatWrapping;
     spaceTex.wrapT = THREE.ClampToEdgeWrapping;
-    spaceTex.repeat.set(2, 1);
+    spaceTex.repeat.set(1, 1);
     spaceTex.anisotropy = 1;
     const spaceDome = new THREE.Mesh(
         new THREE.SphereGeometry(108, 40, 24),
