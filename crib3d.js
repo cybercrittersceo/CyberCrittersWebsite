@@ -2376,14 +2376,14 @@ function buildBattlestation() {
     });
     // Stubby Boston Terrier tail
     sph(0.010, 8, figBlack, 0, 0.052, -0.056, iggyFig);
-    // Glowing cyan cyber collar + pink medallion tag
+    // Banner-matched segmented cyan cyber collar + glowing pink rectangular front tag
     const figCollar = new THREE.Mesh(
-        new THREE.TorusGeometry(0.034, 0.007, 8, 20),
-        mat.emissive(NEON.cyan, 1.8)
+        new THREE.TorusGeometry(0.035, 0.0075, 8, 22),
+        mat.emissive(0x28e0f0, 1.6)
     );
     figCollar.rotation.x = Math.PI / 2; figCollar.position.set(0, 0.116, 0.008); figCollar.castShadow = false;
     iggyFig.add(figCollar);
-    sph(0.010, 10, mat.emissive(NEON.pink, 2.2), 0, 0.114, 0.045, iggyFig).castShadow = false;
+    box(0.018, 0.013, 0.008, mat.emissive(0xff38c4, 2.4), 0, 0.115, 0.044, iggyFig).castShadow = false;
     // Expressive Boston Terrier head group (gently bobs!)
     const figHead = new THREE.Group();
     figHead.position.set(0, 0.152, 0.014);
@@ -2394,9 +2394,12 @@ function buildBattlestation() {
     box(0.014, 0.046, 0.012, figWhite, 0, 0.014, 0.040, figHead).castShadow = false;
     const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 12), figWhite);
     muzzle.scale.set(1.18, 0.78, 0.85); muzzle.position.set(0, -0.014, 0.038); figHead.add(muzzle);
-    // Glossy black button nose
+    // Glossy black button nose + cheerful pink tongue matching the CyberCritters banner!
     const nose = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), mat.plastic(0x0b0c10, 0.15));
     nose.scale.set(1.3, 0.85, 0.9); nose.position.set(0, -0.006, 0.058); figHead.add(nose);
+    const figTongue = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), figPink);
+    figTongue.scale.set(0.95, 1.25, 0.55); figTongue.position.set(0, -0.025, 0.052); figTongue.rotation.x = 0.25;
+    figHead.add(figTongue);
     // Big round eyes + white catchlights + cute pink cheeks + tall bat ears
     [-1, 1].forEach(function (s) {
         sph(0.013, 12, figWhite, s * 0.021, 0.008, 0.036, figHead);
@@ -3510,227 +3513,297 @@ let pinballTick = -1;
 function buildPinball() {
     /* Spaced cleanly along the left arcade wall with generous walkway clearance. */
     const g = group('pinball', -2.90, 0, 4.65);
-    /* Face the same way as the arcade cabinet beside it, so the two machines
-       front the player together as one arcade corner.
-       The arcade's front is its local -z (that is where arcadeScreen3D, the
-       control deck, the coin door and the kick plate sit; the profile comment
-       in buildArcade talks about the 2D extrude profile, which rotateY(-PI/2)
-       then maps onto local z). At rotation.y -1.25 that front points to world
-       (0.949, -0.315) = bearing 108.4 deg.
-       This cabinet's front is its local +z (plunger at z +0.69, backbox at
-       -0.53), so its rotation.y IS its front bearing. */
     g.rotation.y = 1.891;   // 108.4 deg - identical heading to the arcade
 
-    const cab = mat.plastic(0x180e30, 0.42);
-    const chrome = mat.metal(0xd8e0ec, 0.16);
-    const darkMetal = mat.metal(0x232734, 0.36);
+    const cab = mat.plastic(0x130928, 0.36);
+    const chrome = mat.metal(0xe2ecfa, 0.14);
+    const darkMetal = mat.metal(0x1e2230, 0.34);
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffcc44, roughness: 0.22, metalness: 0.90, emissive: 0xff8800, emissiveIntensity: 0.32 });
+    const acrylicCyan = new THREE.MeshStandardMaterial({ color: 0x38e8ff, emissive: 0x00a8cc, emissiveIntensity: 0.42, transparent: true, opacity: 0.48, roughness: 0.14 });
 
-    // Tapered chrome legs with rubber leveling feet & corner leg plates
+    // Tapered chrome legs with rubber leveling feet, bolt plates & chrome corner armor
     [[-0.31, -0.56], [0.31, -0.56], [-0.31, 0.56], [0.31, 0.56]].forEach(([lx, lz]) => {
-        cyl(0.026, 0.019, 0.74, 12, chrome, lx, 0.37, lz, g);
+        cyl(0.026, 0.019, 0.74, 14, chrome, lx, 0.37, lz, g);
         cyl(0.028, 0.032, 0.020, 12, mat.rubber(0x111218), lx, 0.010, lz, g);
-        box(0.06, 0.10, 0.06, chrome, lx, 0.72, lz, g).castShadow = false;
+        box(0.064, 0.12, 0.064, chrome, lx, 0.73, lz, g).castShadow = false;
     });
 
-    // Cabinet body + painted neon side-art decals + brushed chrome armor rails + lockbar
-    box(0.70, 0.32, 1.30, cab, 0, 0.88, 0, g);
-    const sideCv = document.createElement('canvas'); sideCv.width = 512; sideCv.height = 128;
+    // Sculpted deeper cabinet shell + high-res CyberCritters side-art decals + chrome armor siderails
+    box(0.70, 0.34, 1.32, cab, 0, 0.89, 0, g);
+    const sideCv = document.createElement('canvas'); sideCv.width = 640; sideCv.height = 160;
     const psx = sideCv.getContext('2d');
-    const sg = psx.createLinearGradient(0, 0, 512, 128);
-    sg.addColorStop(0, '#120726'); sg.addColorStop(0.5, '#2b0d4a'); sg.addColorStop(1, '#091830');
-    psx.fillStyle = sg; psx.fillRect(0, 0, 512, 128);
-    psx.strokeStyle = '#ff00a0'; psx.lineWidth = 6;
-    psx.beginPath(); psx.moveTo(0, 96); psx.lineTo(180, 32); psx.lineTo(360, 78); psx.lineTo(512, 24); psx.stroke();
+    const sg = psx.createLinearGradient(0, 0, 640, 160);
+    sg.addColorStop(0, '#0a041f'); sg.addColorStop(0.5, '#260b47'); sg.addColorStop(1, '#081834');
+    psx.fillStyle = sg; psx.fillRect(0, 0, 640, 160);
+    psx.strokeStyle = '#ff1ea8'; psx.lineWidth = 6;
+    psx.beginPath(); psx.moveTo(0, 120); psx.lineTo(190, 42); psx.lineTo(410, 102); psx.lineTo(640, 28); psx.stroke();
     psx.strokeStyle = '#00f3ff'; psx.lineWidth = 4;
-    psx.beginPath(); psx.moveTo(0, 110); psx.lineTo(220, 54); psx.lineTo(420, 102); psx.lineTo(512, 56); psx.stroke();
-    psx.fillStyle = '#ffe14d'; psx.font = 'bold 42px monospace'; psx.textAlign = 'center';
-    psx.fillText('CYBERBALL 2099', 256, 78);
+    psx.beginPath(); psx.moveTo(0, 138); psx.lineTo(250, 72); psx.lineTo(480, 126); psx.lineTo(640, 62); psx.stroke();
+    // Glowing Cyber-Ring emblem on cabinet flank
+    psx.strokeStyle = '#ffd54a'; psx.lineWidth = 5;
+    psx.beginPath(); psx.arc(96, 80, 36, 0, Math.PI * 2); psx.stroke();
+    psx.fillStyle = '#00f3ff'; psx.font = 'bold 38px monospace'; psx.textAlign = 'center';
+    psx.fillText('CYBERCRITTERS', 368, 80);
+    psx.fillStyle = '#fde047'; psx.font = 'bold 20px monospace';
+    psx.fillText('FELLOWSHIP OF THE PAW', 368, 114);
     const sideTex = new THREE.CanvasTexture(sideCv); sideTex.colorSpace = THREE.SRGBColorSpace;
-    const sideArtMat = new THREE.MeshStandardMaterial({ map: sideTex, emissiveMap: sideTex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.35 });
+    const sideArtMat = new THREE.MeshStandardMaterial({ map: sideTex, emissiveMap: sideTex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.32 });
     for (const s of [-1, 1]) {
-        const sDec = new THREE.Mesh(new THREE.PlaneGeometry(1.26, 0.28), sideArtMat);
-        sDec.rotation.y = s * Math.PI / 2; sDec.position.set(s * 0.352, 0.88, 0); g.add(sDec);
-        // Side chrome armor rail
-        box(0.022, 0.022, 1.32, chrome, s * 0.356, 1.045, 0, g).castShadow = false;
-        // Side flipper button
-        const fb = cyl(0.020, 0.020, 0.022, 14, mat.emissive(s > 0 ? NEON.cyan : NEON.pink, 2.0), s * 0.362, 0.90, 0.44, g);
+        const sDec = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.30), sideArtMat);
+        sDec.rotation.y = s * Math.PI / 2; sDec.position.set(s * 0.352, 0.89, 0); g.add(sDec);
+        // Brushed chrome siderail + neon trim
+        box(0.024, 0.026, 1.34, chrome, s * 0.356, 1.06, 0, g).castShadow = false;
+        box(0.012, 0.012, 1.28, mat.emissive(s > 0 ? NEON.cyan : NEON.pink, 1.6), s * 0.358, 0.74, 0, g).castShadow = false;
+        // Glowing side flipper buttons
+        const fb = cyl(0.022, 0.022, 0.024, 14, mat.emissive(s > 0 ? NEON.cyan : NEON.pink, 2.2), s * 0.362, 0.91, 0.45, g);
         fb.rotation.z = Math.PI / 2; fb.castShadow = false;
     }
-    box(0.72, 0.024, 1.26, rgbMat(1.7), 0, 1.02, 0, g).castShadow = false;
-    // Front chrome lockbar rail + coin door with dual orange coin-reject buttons
-    box(0.74, 0.036, 0.072, chrome, 0, 1.045, 0.64, g);
-    box(0.32, 0.22, 0.022, darkMetal, -0.06, 0.86, 0.654, g);
-    [-0.12, 0.00].forEach(function (cx) {
-        box(0.044, 0.056, 0.012, mat.emissive(0xff6b00, 1.4), cx, 0.90, 0.668, g).castShadow = false;
-        box(0.044, 0.034, 0.012, mat.plastic(0x090a10, 0.5), cx, 0.82, 0.668, g).castShadow = false;
-    });
+    box(0.72, 0.022, 1.28, rgbMat(1.7), 0, 1.03, 0, g).castShadow = false;
 
-    // sloped playfield under glass with painted neon playfield graphics!
+    // Front brushed-chrome lockdown bar + glowing badge + detailed coin door + glowing green Start button
+    box(0.75, 0.042, 0.078, chrome, 0, 1.06, 0.65, g);
+    box(0.22, 0.018, 0.010, mat.emissive(NEON.cyan, 1.9), 0, 1.066, 0.692, g).castShadow = false;
+    for (const s of [-1, 1]) {
+        box(0.042, 0.044, 0.084, chrome, s * 0.356, 1.06, 0.65, g).castShadow = false;
+    }
+    box(0.34, 0.24, 0.024, darkMetal, -0.05, 0.87, 0.664, g);
+    [-0.12, 0.02].forEach(function (cx) {
+        box(0.046, 0.058, 0.014, mat.emissive(0xff6b00, 1.7), cx, 0.91, 0.678, g).castShadow = false;
+        box(0.046, 0.036, 0.014, mat.plastic(0x090a10, 0.5), cx, 0.82, 0.678, g).castShadow = false;
+    });
+    // Start button on front-left corner
+    box(0.038, 0.026, 0.016, mat.emissive(NEON.lime, 2.2), -0.26, 0.96, 0.668, g).castShadow = false;
+
+    // ---- SLOPED ULTRA-DETAILED STERN-STYLE CYBERCRITTERS PLAYFIELD UNDER GLASS ----
     const field = new THREE.Group();
-    field.position.set(0, 1.05, 0.02);
-    field.rotation.x = 0.13;
+    field.position.set(0, 1.06, 0.02);
+    field.rotation.x = 0.14;
     g.add(field);
-    const pfCv = document.createElement('canvas'); pfCv.width = 256; pfCv.height = 512;
+
+    const pfCv = document.createElement('canvas'); pfCv.width = 512; pfCv.height = 1024;
     const pfx = pfCv.getContext('2d');
-    pfx.fillStyle = '#090518'; pfx.fillRect(0, 0, 256, 512);
-    pfx.strokeStyle = 'rgba(0,243,255,0.22)'; pfx.lineWidth = 2;
-    for (let gy = 0; gy < 512; gy += 32) { pfx.beginPath(); pfx.moveTo(0, gy); pfx.lineTo(256, gy); pfx.stroke(); }
-    for (let gx2 = 0; gx2 < 256; gx2 += 32) { pfx.beginPath(); pfx.moveTo(gx2, 0); pfx.lineTo(gx2, 512); pfx.stroke(); }
-    // Painted target chevrons & multiplier rings
-    pfx.strokeStyle = '#ff00a0'; pfx.lineWidth = 4; pfx.beginPath(); pfx.arc(128, 220, 56, 0, Math.PI * 2); pfx.stroke();
-    pfx.fillStyle = '#facc15'; pfx.font = 'bold 20px monospace'; pfx.textAlign = 'center'; pfx.fillText('JACKPOT', 128, 226);
-    pfx.fillStyle = '#39ff14';
-    for (let ti = 0; ti < 3; ti++) { pfx.beginPath(); pfx.moveTo(74 + ti * 54, 340); pfx.lineTo(88 + ti * 54, 370); pfx.lineTo(60 + ti * 54, 370); pfx.closePath(); pfx.fill(); }
-    pfx.strokeStyle = '#00f3ff'; pfx.lineWidth = 3; pfx.strokeRect(216, 60, 26, 430); // shooter lane
+    const pfg = pfx.createLinearGradient(0, 0, 0, 1024);
+    pfg.addColorStop(0, '#07031a'); pfg.addColorStop(0.45, '#180a3e'); pfg.addColorStop(1, '#080416');
+    pfx.fillStyle = pfg; pfx.fillRect(0, 0, 512, 1024);
+    pfx.strokeStyle = 'rgba(0,243,255,0.18)'; pfx.lineWidth = 2;
+    for (let gy = 0; gy < 1024; gy += 64) { pfx.beginPath(); pfx.moveTo(0, gy); pfx.lineTo(512, gy); pfx.stroke(); }
+    for (let gx2 = 0; gx2 < 512; gx2 += 64) { pfx.beginPath(); pfx.moveTo(gx2, 0); pfx.lineTo(gx2, 1024); pfx.stroke(); }
+    // Golden Cyber-Ring Sanctuary halo
+    pfx.strokeStyle = '#ffd54a'; pfx.lineWidth = 5;
+    pfx.beginPath(); pfx.arc(224, 315, 64, 0, Math.PI * 2); pfx.stroke();
+    // Fellowship Ring Wheel in lower center
+    pfx.strokeStyle = '#00f3ff'; pfx.lineWidth = 5;
+    pfx.beginPath(); pfx.arc(224, 600, 102, 0, Math.PI * 2); pfx.stroke();
+    pfx.strokeStyle = '#ff00a0'; pfx.lineWidth = 4;
+    pfx.beginPath(); pfx.arc(224, 600, 66, 0, Math.PI * 2); pfx.stroke();
+    pfx.fillStyle = '#00f3ff';
+    pfx.beginPath(); pfx.ellipse(224, 610, 20, 16, 0, 0, Math.PI * 2); pfx.fill();
+    [[-22, -12], [-8, -22], [8, -22], [22, -12]].forEach(([ox, oy]) => {
+        pfx.beginPath(); pfx.arc(224 + ox, 600 + oy, 8, 0, Math.PI * 2); pfx.fill();
+    });
+    // Squad medallion arc above flippers
+    pfx.strokeStyle = '#39ff14'; pfx.lineWidth = 3;
+    pfx.beginPath(); pfx.arc(224, 835, 128, Math.PI * 1.18, Math.PI * 1.82); pfx.stroke();
+    pfx.strokeStyle = '#ff00a0'; pfx.lineWidth = 4; pfx.strokeRect(436, 110, 56, 860);
     const pfTex = new THREE.CanvasTexture(pfCv); pfTex.colorSpace = THREE.SRGBColorSpace;
-    box(0.62, 0.028, 1.16, new THREE.MeshStandardMaterial({ map: pfTex, emissiveMap: pfTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.3 }), 0, 0, 0, field).castShadow = false;
+    box(0.62, 0.028, 1.18, new THREE.MeshStandardMaterial({ map: pfTex, emissiveMap: pfTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.25 }), 0, 0, 0, field).castShadow = false;
+
+    // Miniature 3D Centerpiece Golden Cyber-Ring in upper-center arch!
+    for (const s of [-1, 1]) {
+        box(0.018, 0.088, 0.024, darkMetal, -0.04 + s * 0.062, 0.052, -0.22, field).castShadow = false;
+    }
+    const miniRing = ring(0.042, 0.010, 20, goldMat, -0.04, 0.062, -0.22, field);
+    miniRing.castShadow = false;
+    const miniRingCore = ring(0.028, 0.004, 16, mat.emissive(NEON.cyan, 2.2), -0.04, 0.062, -0.22, field);
+    miniRingCore.castShadow = false;
+
+    // Miniature 3D Swinging Cyber-Hydra Boss Toy (Balrog)
+    const miniBoss = new THREE.Group();
+    miniBoss.position.set(-0.14, 0.018, -0.10);
+    field.add(miniBoss);
+    box(0.052, 0.062, 0.040, darkMetal, 0, 0.036, 0, miniBoss).castShadow = false;
+    sph(0.014, 10, mat.emissive(0xff3311, 2.4), 0, 0.052, 0.020, miniBoss).castShadow = false;
+    for (const s of [-1, 1]) {
+        const w = box(0.048, 0.042, 0.008, darkMetal, s * 0.046, 0.055, -0.012, miniBoss);
+        w.rotation.z = s * 0.3; w.castShadow = false;
+    }
+
+    // Miniature 3D Cyber-Blade Lock Ramp on right + 3 glowing green Lock Orbs
+    const miniBlade = box(0.020, 0.008, 0.28, chrome, 0.14, 0.066, -0.02, field);
+    miniBlade.rotation.y = -0.12; miniBlade.castShadow = false;
+    box(0.070, 0.012, 0.014, goldMat, 0.155, 0.068, 0.11, field).castShadow = false;
+    for (let li = 0; li < 3; li++) {
+        sph(0.012, 10, mat.emissive(NEON.lime, 2.2), 0.142 - li * 0.008, 0.078, 0.04 - li * 0.065, field).castShadow = false;
+    }
+
+    // Miniature 3D Twin Citadel Towers (Zero-Day Spire + Paw Bastion)
+    cyl(0.018, 0.032, 0.10, 6, darkMetal, 0.17, 0.060, -0.45, field).castShadow = false;
+    const miniEye = sph(0.014, 10, mat.emissive(0xff2200, 2.6), 0.17, 0.118, -0.45, field);
+    miniEye.castShadow = false;
+    cyl(0.020, 0.030, 0.09, 8, darkMetal, -0.24, 0.055, -0.44, field).castShadow = false;
+    sph(0.013, 10, mat.emissive(NEON.cyan, 2.4), -0.24, 0.108, -0.44, field).castShadow = false;
+
+    // Upper-left translucent acrylic Packet-Path ramp deck
+    const miniRampDeck = box(0.075, 0.008, 0.30, acrylicCyan, -0.22, 0.062, -0.22, field);
+    miniRampDeck.rotation.x = -0.12; miniRampDeck.castShadow = false;
 
     // 3 multi-tier glowing pop bumpers with chrome rings & caps
     const bumperCaps = [];
-    [[-0.14, -0.22, NEON.cyan], [0.13, -0.22, NEON.pink], [0, -0.02, NEON.lime]].forEach(([bx, bz, col]) => {
-        cyl(0.068, 0.072, 0.016, 16, chrome, bx, 0.022, bz, field).castShadow = false;
-        const cap = cyl(0.058, 0.064, 0.048, 16, mat.emissive(col, 2.0), bx, 0.048, bz, field);
+    [[0.08, -0.32, NEON.pink], [0.16, -0.23, NEON.cyan], [0.05, -0.19, NEON.lime]].forEach(([bx, bz, col]) => {
+        cyl(0.042, 0.046, 0.014, 14, chrome, bx, 0.020, bz, field).castShadow = false;
+        const cap = cyl(0.038, 0.042, 0.038, 14, mat.emissive(col, 2.1), bx, 0.042, bz, field);
         cap.castShadow = false; bumperCaps.push(cap);
-        cyl(0.036, 0.040, 0.012, 14, mat.plastic(0xffffff, 0.2), bx, 0.076, bz, field).castShadow = false;
+        cyl(0.022, 0.024, 0.010, 12, mat.plastic(0xffffff, 0.2), bx, 0.064, bz, field).castShadow = false;
     });
-    // Slingshot rubber triangular guards + illuminated drop targets
-    [[-0.18, 0.26, 1], [0.18, 0.26, -1]].forEach(([sx, sz, sdir]) => {
-        const sl = box(0.11, 0.032, 0.022, mat.emissive(0xff9f4d, 1.8), sx, 0.030, sz, field);
-        sl.rotation.y = sdir * 0.65; sl.castShadow = false;
+
+    // Illuminated Squad Medallion Arc dots + Fellowship Ring Wheel ring
+    for (let si = 0; si < 6; si++) {
+        const ang = Math.PI * 1.18 + (si / 5) * Math.PI * 0.64;
+        cyl(0.011, 0.011, 0.006, 10, mat.emissive([NEON.pink, NEON.cyan, 0xfb923c, NEON.lime, NEON.yellow, 0xa855f7][si], 2.1),
+            -0.04 + Math.cos(ang) * 0.145, 0.017, 0.36 + Math.sin(ang) * 0.135, field).castShadow = false;
+    }
+
+    // Slingshot rubber triangular guards + 3 illuminated drop targets
+    [[-0.20, 0.28, 1], [0.16, 0.28, -1]].forEach(([sx, sz, sdir]) => {
+        const sl = box(0.11, 0.030, 0.020, mat.emissive(sdir > 0 ? NEON.pink : NEON.cyan, 1.9), sx, 0.030, sz, field);
+        sl.rotation.y = sdir * 0.62; sl.castShadow = false;
     });
-    [-0.08, 0, 0.08].forEach((tx, idx) => {
-        box(0.042, 0.030, 0.012, mat.emissive(idx === 1 ? NEON.yellow : NEON.lime, 1.9), tx, 0.030, -0.38, field).castShadow = false;
+    [-0.02, 0.06, 0.14].forEach((tz, idx) => {
+        box(0.012, 0.032, 0.042, mat.emissive([NEON.lime, NEON.yellow, NEON.pink][idx], 2.0), -0.26, 0.030, tz, field).castShadow = false;
     });
-    // Sculpted flipper bats with pivot caps
-    [[-0.11, 1], [0.11, -1]].forEach(([fx, dir]) => {
-        const fl = box(0.17, 0.030, 0.032, mat.emissive(NEON.yellow, 1.9), fx, 0.034, 0.41, field);
-        fl.rotation.y = dir * 0.38; fl.castShadow = false;
-        cyl(0.022, 0.022, 0.034, 12, mat.plastic(0xff3b30, 0.3), fx - dir * 0.068, 0.035, 0.41 - 0.025, field).castShadow = false;
+
+    // Sculpted animated flipper bats with pivot caps
+    const flipL = box(0.155, 0.028, 0.028, mat.emissive(NEON.pink, 1.9), -0.125, 0.032, 0.43, field);
+    flipL.rotation.y = 0.38; flipL.castShadow = false;
+    const flipR = box(0.155, 0.028, 0.028, mat.emissive(NEON.cyan, 1.9), 0.085, 0.032, 0.43, field);
+    flipR.rotation.y = -0.38; flipR.castShadow = false;
+
+    // Shooter lane divider rail + curved stainless steel wireform habitrail return ramps!
+    box(0.010, 0.040, 0.90, chrome, 0.215, 0.034, 0.12, field).castShadow = false;
+    [-1, 1].forEach((s) => {
+        const rampCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(s * 0.22, 0.042, -0.36),
+            new THREE.Vector3(s * 0.25, 0.082, -0.10),
+            new THREE.Vector3(s * 0.24, 0.062,  0.14),
+            new THREE.Vector3(s * 0.19, 0.026,  0.34)
+        ]);
+        const wf = new THREE.Mesh(new THREE.TubeGeometry(rampCurve, 26, 0.0052, 8, false), chrome);
+        wf.castShadow = false; field.add(wf);
     });
-    // Curved chrome wireform ramps + shooter lane divider rail
-    [[-0.25, NEON.cyan], [0.25, NEON.pink]].forEach(([rx, col]) => {
-        const r = box(0.026, 0.045, 0.52, mat.emissive(col, 1.5), rx, 0.036, -0.14, field);
-        r.castShadow = false;
-        cyl(0.005, 0.005, 0.52, 8, chrome, rx, 0.064, -0.14, field).rotation.x = Math.PI / 2;
+
+    // Upper P-A-W rollover lane divider fins + lit rollover arrows
+    [-0.14, -0.07, 0.00, 0.07].forEach((rx) => {
+        box(0.009, 0.028, 0.10, chrome, rx, 0.030, -0.47, field).castShadow = false;
     });
-    box(0.010, 0.040, 0.88, chrome, 0.21, 0.034, 0.12, field).castShadow = false;
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.028, 16, 14), chrome);
-    ball.position.set(0.02, 0.044, 0.20); ball.castShadow = false;
+    [-0.105, -0.035, 0.035].forEach((rx, ri) => {
+        cyl(0.015, 0.015, 0.006, 12, mat.emissive([NEON.cyan, NEON.yellow, NEON.pink][ri], 2.0), rx, 0.018, -0.47, field).castShadow = false;
+    });
+
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 14), chrome);
+    ball.position.set(0.00, 0.038, 0.18); ball.castShadow = false;
     field.add(ball);
 
     pinballGlassMat = mat.tintGlass(0xdff8ff);
-    const glass = box(0.64, 0.010, 1.18, pinballGlassMat, 0, 0.095, 0, field);
+    const glass = box(0.64, 0.010, 1.20, pinballGlassMat, 0, 0.125, 0, field);
     glass.castShadow = false;
 
-    // Upper A-B-C rollover lane divider fins + lit rollover arrows
-    [-0.10, -0.03, 0.04, 0.11].forEach((rx) => {
-        box(0.010, 0.030, 0.11, chrome, rx, 0.032, -0.45, field).castShadow = false;
-    });
-    [-0.065, 0.005, 0.075].forEach((rx, ri) => {
-        cyl(0.016, 0.016, 0.006, 12, mat.emissive([NEON.cyan, NEON.yellow, NEON.pink][ri], 2.0), rx, 0.018, -0.45, field).castShadow = false;
-    });
-    // Curved stainless steel TubeGeometry wireform return ramps arcing toward inlanes!
-    [-1, 1].forEach((s) => {
-        const rampCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(s * 0.22, 0.030, -0.34),
-            new THREE.Vector3(s * 0.25, 0.072, -0.10),
-            new THREE.Vector3(s * 0.24, 0.056,  0.14),
-            new THREE.Vector3(s * 0.19, 0.026,  0.32)
-        ]);
-        const wf = new THREE.Mesh(new THREE.TubeGeometry(rampCurve, 26, 0.0055, 8, false), chrome);
-        wf.castShadow = false; field.add(wf);
-    });
-    // Glossy lockdown bar corner brackets
-    for (const s of [-1, 1]) {
-        box(0.040, 0.040, 0.080, chrome, s * 0.355, 1.045, 0.64, g).castShadow = false;
-    }
-
-    // Backbox with speaker grille slats flanking a LIVE animated amber DMD dot-matrix display!
-    box(0.74, 0.80, 0.24, cab, 0, 1.46, -0.53, g);
-    box(0.76, 0.03, 0.26, chrome, 0, 1.87, -0.53, g).castShadow = false;
-    box(0.56, 0.08, 0.06, mat.emissive(NEON.pink, 2.2), 0, 1.92, -0.52, g).castShadow = false;
-    // 5 chasing neon marquee bulbs across the backbox topper
+    // ---- GRAND STERN-STYLE BACKBOX WITH CYBER-PAW TOPPER, SPEAKERS & LIVE ANIMATED DMD ----
+    box(0.76, 0.84, 0.25, cab, 0, 1.48, -0.53, g);
+    box(0.78, 0.032, 0.27, chrome, 0, 1.91, -0.53, g).castShadow = false;
+    // Glowing Cyber-Paw sculpted topper crest
+    box(0.46, 0.095, 0.055, darkMetal, 0, 1.97, -0.51, g).castShadow = false;
+    box(0.42, 0.068, 0.020, mat.emissive(NEON.pink, 2.2), 0, 1.97, -0.48, g).castShadow = false;
+    // 7 chasing neon marquee crown bulbs across the topper
     const topBulbs = [];
-    for (let tb = 0; tb < 5; tb++) {
-        const b = sph(0.018, 10, mat.emissive([NEON.cyan, NEON.pink, NEON.yellow, NEON.lime, NEON.cyan][tb], 2.0),
-                      -0.22 + tb * 0.11, 1.97, -0.49, g);
+    for (let tb = 0; tb < 7; tb++) {
+        const b = sph(0.016, 10, mat.emissive([NEON.cyan, NEON.pink, NEON.yellow, NEON.lime, NEON.cyan, NEON.pink, NEON.yellow][tb], 2.0),
+                      -0.27 + tb * 0.09, 2.025, -0.485, g);
         b.castShadow = false; topBulbs.push(b);
     }
-    // Under-cabinet neon glow floor apron
-    const floorGlow = box(0.66, 0.012, 1.18, mat.emissive(NEON.pink, 0.9), 0, 0.008, 0, g);
+    // Under-cabinet neon floor glow
+    const floorGlow = box(0.68, 0.012, 1.20, mat.emissive(NEON.pink, 0.9), 0, 0.008, 0, g);
     floorGlow.castShadow = false;
-    // Speaker panel strip directly under the backglass
-    box(0.72, 0.16, 0.04, mat.plastic(0x0b0c12, 0.5), 0, 1.13, -0.415, g);
+    // Speaker panel strip directly under backglass
+    box(0.74, 0.17, 0.04, mat.plastic(0x090b12, 0.45), 0, 1.15, -0.412, g);
     for (const s of [-1, 1]) {
-        cyl(0.058, 0.058, 0.012, 20, mat.metal(0x2a2f3c, 0.4), s * 0.25, 1.13, -0.394, g).rotation.x = Math.PI / 2;
-        const spkR = ring(0.056, 0.004, 20, mat.emissive(s > 0 ? NEON.cyan : NEON.pink, 1.4), s * 0.25, 1.13, -0.388, g);
+        cyl(0.060, 0.060, 0.014, 20, mat.metal(0x2a2f3c, 0.4), s * 0.255, 1.15, -0.390, g).rotation.x = Math.PI / 2;
+        const spkR = ring(0.058, 0.0045, 20, mat.emissive(s > 0 ? NEON.cyan : NEON.pink, 1.6), s * 0.255, 1.15, -0.384, g);
         spkR.castShadow = false;
     }
+
+    // Live Animated Amber/RGB DMD Canvas
     const dmdCv = document.createElement('canvas'); dmdCv.width = 256; dmdCv.height = 64;
     const dmx = dmdCv.getContext('2d');
     const dmdTex = new THREE.CanvasTexture(dmdCv); dmdTex.colorSpace = THREE.SRGBColorSpace;
     const DMD_FRAMES = [
-        ['PRESS START',      '★ FREE PLAY ★',    '#ff9f1c'],
-        ['CYBERBALL 2099',   'HIGH SCORE LIVE',  '#00f3ff'],
-        ['LOCK 3 BALLS =',   '★ MULTIBALL! ★',   '#ff00a0'],
-        ['HIT A-B-C LANES',  'ADVANCE MULT 5X',  '#39ff14'],
-        ['CENTER TARGET',    'JACKPOT +5000!',   '#fde047']
+        ['CYBERCRITTERS',    '★ FELLOWSHIP PAW ★', '#ff9f1c'],
+        ['SHOOT THE RING',   'MAGNET LOCK +5000',  '#ffd54a'],
+        ['SMASH HYDRA BOSS', '★ BOSS MULTIBALL ★', '#ff00a0'],
+        ['BLADE LOCK 3/3',   '3-BALL MULTIBALL!',  '#39ff14'],
+        ['PRESS START',      '★ FREE PLAY 3D ★',   '#00f3ff']
     ];
     let lastDmdIdx = -1;
     function paint3dDmd(idx) {
         if (idx === lastDmdIdx) return;
         lastDmdIdx = idx;
         const f = DMD_FRAMES[idx % DMD_FRAMES.length];
-        dmx.fillStyle = '#120600'; dmx.fillRect(0, 0, 256, 64);
+        dmx.fillStyle = '#100508'; dmx.fillRect(0, 0, 256, 64);
         dmx.strokeStyle = f[2]; dmx.lineWidth = 4; dmx.strokeRect(2, 2, 252, 60);
-        dmx.fillStyle = f[2]; dmx.font = 'bold 24px monospace'; dmx.textAlign = 'center';
-        dmx.fillText(f[0], 128, 29);
-        dmx.font = 'bold 15px monospace'; dmx.fillStyle = '#fef9c3';
-        dmx.fillText(f[1], 128, 52);
+        dmx.fillStyle = f[2]; dmx.font = 'bold 21px monospace'; dmx.textAlign = 'center';
+        dmx.fillText(f[0], 128, 28);
+        dmx.font = 'bold 14px monospace'; dmx.fillStyle = '#fef9c3';
+        dmx.fillText(f[1], 128, 51);
         dmdTex.needsUpdate = true;
     }
     paint3dDmd(0);
     const dmdMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.32, 0.088),
-        new THREE.MeshStandardMaterial({ map: dmdTex, emissiveMap: dmdTex, emissive: 0xffffff, emissiveIntensity: 1.15 })
+        new THREE.PlaneGeometry(0.34, 0.092),
+        new THREE.MeshStandardMaterial({ map: dmdTex, emissiveMap: dmdTex, emissive: 0xffffff, emissiveIntensity: 1.2 })
     );
-    dmdMesh.position.set(0, 1.13, -0.392); g.add(dmdMesh);
+    dmdMesh.position.set(0, 1.15, -0.388); g.add(dmdMesh);
 
     pinballScoreCv = document.createElement('canvas');
-    pinballScoreCv.width = 256; pinballScoreCv.height = 256;
+    pinballScoreCv.width = 512; pinballScoreCv.height = 512;
     pinballScoreTex = new THREE.CanvasTexture(pinballScoreCv);
     pinballScoreTex.colorSpace = THREE.SRGBColorSpace;
-    const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.56),
+    const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.58),
                               new THREE.MeshBasicMaterial({ map: pinballScoreTex }));
-    bg.position.set(0, 1.54, -0.405);
+    bg.position.set(0, 1.56, -0.402);
     g.add(bg);
     drawPinballBackglass();
 
-    // Spring-loaded chrome plunger rod with coiled spring rings & rubber tip knob
-    const pl = cyl(0.010, 0.010, 0.12, 10, chrome, 0.24, 0.90, 0.69, g);
+    // Spring-loaded chrome plunger rod with coiled spring rings & magenta knob
+    const pl = cyl(0.010, 0.010, 0.13, 10, chrome, 0.25, 0.91, 0.70, g);
     pl.rotation.x = Math.PI / 2; pl.castShadow = false;
-    for (let sp = 0; sp < 5; sp++) {
-        const coil = ring(0.015, 0.0025, 12, chrome, 0.24, 0.90, 0.655 + sp * 0.016, g);
+    for (let sp = 0; sp < 6; sp++) {
+        const coil = ring(0.015, 0.0025, 12, chrome, 0.25, 0.91, 0.662 + sp * 0.015, g);
         coil.castShadow = false;
     }
-    const plKnob = sph(0.022, 12, mat.plastic(0x111218, 0.35), 0.24, 0.90, 0.755, g);
+    const plKnob = sph(0.023, 12, mat.plastic(0xff00a0, 0.30), 0.25, 0.91, 0.77, g);
     plKnob.castShadow = false;
 
     crib3d.ticks.push(function (t) {
-        const chase = Math.floor(t * 5) % topBulbs.length;
+        const chase = Math.floor(t * 6) % topBulbs.length;
         for (let tb = 0; tb < topBulbs.length; tb++) {
-            topBulbs[tb].material.emissiveIntensity = tb === chase ? 3.2 : 0.7;
+            topBulbs[tb].material.emissiveIntensity = tb === chase ? 3.2 : 0.75;
         }
         floorGlow.material.emissiveIntensity = 0.6 + Math.sin(t * 1.8) * 0.28;
-        paint3dDmd(Math.floor(t / 2.4) % DMD_FRAMES.length);
+        paint3dDmd(Math.floor(t / 2.2) % DMD_FRAMES.length);
+        miniRing.rotation.y = t * 1.8;
+        miniRingCore.rotation.z = -t * 2.8;
+        miniBoss.rotation.y = Math.sin(t * 2.1) * 0.28;
+        miniEye.material.emissiveIntensity = 1.9 + Math.sin(t * 5.2) * 0.8;
         for (let bi = 0; bi < bumperCaps.length; bi++) {
-            bumperCaps[bi].material.emissiveIntensity = 1.6 + Math.max(0, Math.sin(t * 4.5 + bi * 2.1)) * 1.1;
+            bumperCaps[bi].material.emissiveIntensity = 1.6 + Math.max(0, Math.sin(t * 4.5 + bi * 2.1)) * 1.2;
         }
-        ball.position.x = Math.sin(t * 2.4) * 0.12;
-        ball.position.z = 0.05 + Math.cos(t * 3.1) * 0.18;
+        // Subtle animated attract-mode flippers & roaming chrome steel ball
+        flipL.rotation.y = 0.38 - Math.max(0, Math.sin(t * 3.8)) * 0.55;
+        flipR.rotation.y = -0.38 + Math.max(0, Math.sin(t * 3.8 + 1.6)) * 0.55;
+        ball.position.x = -0.02 + Math.sin(t * 2.3) * 0.14;
+        ball.position.z = 0.06 + Math.cos(t * 3.0) * 0.20;
     });
 
-    interactive(g, '◉ CYBERBALL 2099 • PLAY 3D PINBALL', function () {
+    interactive(g, '◉ CYBERCRITTERS PINBALL • FELLOWSHIP OF THE PAW (3D)', function () {
         if (window.openAttraction3D && window.openAttraction3D('pinball')) {
             if (window.claimPinballVisit) { window.claimPinballVisit(); }
             return;
@@ -3741,8 +3814,8 @@ function buildPinball() {
     return g;
 }
 
-/* The backglass shows the real high score the arcade has stored. Repainted
-   only when that number changes, never per frame. */
+/* The backglass shows Iggy-Byte + the Cyber-Ring + the real high score stored
+   by the arcade. Repainted only when that number changes, never per frame. */
 let pinballShownScore = -1;
 function drawPinballBackglass() {
     if (!pinballScoreCv) return;
@@ -3751,20 +3824,49 @@ function drawPinballBackglass() {
     if (hi === pinballShownScore) return;
     pinballShownScore = hi;
     const x = pinballScoreCv.getContext('2d');
-    x.fillStyle = '#14062b'; x.fillRect(0, 0, 256, 256);
-    x.strokeStyle = '#ff00a0'; x.lineWidth = 6; x.strokeRect(4, 4, 248, 248);
+    const g = x.createLinearGradient(0, 0, 0, 512);
+    g.addColorStop(0, '#09031f'); g.addColorStop(0.55, '#26094d'); g.addColorStop(1, '#0b1630');
+    x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+    x.strokeStyle = '#ff00a0'; x.lineWidth = 10; x.strokeRect(8, 8, 496, 496);
+    // Golden Cyber-Ring Halo behind Iggy-Byte
+    const rg = x.createRadialGradient(256, 200, 32, 256, 200, 145);
+    rg.addColorStop(0, 'rgba(255,213,74,0.62)'); rg.addColorStop(0.6, 'rgba(0,243,255,0.22)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = rg; x.beginPath(); x.arc(256, 200, 145, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#ffd54a'; x.lineWidth = 10;
+    x.beginPath(); x.arc(256, 200, 108, 0, Math.PI * 2); x.stroke();
+    // Stylized Iggy-Byte Boston Terrier Emblem
+    x.fillStyle = '#11141e';
+    x.beginPath(); x.moveTo(200, 180); x.lineTo(182, 106); x.lineTo(234, 152); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(312, 180); x.lineTo(330, 106); x.lineTo(278, 152); x.closePath(); x.fill();
+    x.fillStyle = '#f29eb6';
+    x.beginPath(); x.moveTo(204, 172); x.lineTo(192, 122); x.lineTo(226, 155); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(308, 172); x.lineTo(320, 122); x.lineTo(286, 155); x.closePath(); x.fill();
+    x.fillStyle = '#11141e'; x.beginPath(); x.arc(256, 204, 58, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#f8fafc'; x.fillRect(245, 148, 22, 56);
+    x.beginPath(); x.ellipse(256, 228, 38, 24, 0, 0, Math.PI * 2); x.fill();
+    [229, 283].forEach((ex) => {
+        x.fillStyle = '#ffffff'; x.beginPath(); x.arc(ex, 194, 14, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#3b2110'; x.beginPath(); x.arc(ex, 194, 9.5, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#ffffff'; x.beginPath(); x.arc(ex + 3, 190, 3.5, 0, Math.PI * 2); x.fill();
+    });
+    x.fillStyle = '#090b10'; x.beginPath(); x.ellipse(256, 218, 13, 8, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#f472b6'; x.beginPath(); x.ellipse(256, 242, 11, 13, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#22d3ee'; x.fillRect(216, 258, 80, 16);
+    x.fillStyle = '#ff2bb5'; x.fillRect(246, 256, 20, 20);
+    // Title & High Score Readout
     x.textAlign = 'center';
-    x.fillStyle = '#00f3ff'; x.font = 'bold 26px monospace';
-    x.fillText('CYBERBALL', 128, 62);
-    x.fillStyle = '#ff00a0'; x.fillText('2099', 128, 94);
-    x.fillStyle = '#05020a'; x.fillRect(24, 150, 208, 60);
-    x.fillStyle = '#ffb45c'; x.font = 'bold 34px monospace';
-    x.fillText(String(hi).padStart(7, '0'), 128, 192);
-    x.fillStyle = '#7f8da6'; x.font = '13px monospace';
-    x.fillText('HIGH SCORE', 128, 232);
+    x.fillStyle = '#00f3ff'; x.font = 'bold 42px monospace';
+    x.fillText('CYBERCRITTERS', 256, 70);
+    x.fillStyle = '#fde047'; x.font = 'bold 24px monospace';
+    x.fillText('FELLOWSHIP OF THE PAW', 256, 326);
+    x.fillStyle = '#070312'; x.fillRect(54, 354, 404, 96);
+    x.strokeStyle = '#00f3ff'; x.lineWidth = 4; x.strokeRect(54, 354, 404, 96);
+    x.fillStyle = '#ff9f1c'; x.font = 'bold 62px monospace';
+    x.fillText(String(hi).padStart(7, '0'), 256, 422);
+    x.fillStyle = '#94a3b8'; x.font = 'bold 20px monospace';
+    x.fillText('HIGH SCORE · CLICK TO PLAY 3D', 256, 482);
     pinballScoreTex.needsUpdate = true;
 }
-
 
 /* ---------------------------------------------------------------
    ELECTRONICS & CYBERSECURITY WORKSHOP
@@ -7219,216 +7321,305 @@ function agilityAction() {
 
 function buildAgilityArea() {
     const made = [];
-    const turf = new THREE.MeshStandardMaterial({ color: 0x1d5f33, roughness: 0.98, metalness: 0.0 });
+    const turfBase = new THREE.MeshStandardMaterial({ color: 0x174d2a, roughness: 0.96, metalness: 0.0 });
+    const trimMatA = mat.rubber(0x161b26);
+    const trimMatB = mat.rubber(0x1f2d45);
+    const aluMat = mat.alu(0xb8c5d6);
+    const darkFrame = mat.metal(0x181c28, 0.36);
 
-    // --- Ultra-Detailed Competition Agility Turf Mat (1024x832 lush turf, paw trail, foam puzzle border, jump hurdle!) ---
+    // --- 1. ULTRA-CLEAN PRO COMPETITION AGILITY TURF MAT (petMat) ---
     const mat0 = group('petMat', 1.35, 0, 5.20);
     const agCv = document.createElement('canvas'); agCv.width = 1024; agCv.height = 832;
     const ax = agCv.getContext('2d');
-    ax.fillStyle = '#15582d'; ax.fillRect(0, 0, 1024, 832);
-    // Alternating lush mowing stripes
-    for (let s = 0; s < 10; s++) {
-        ax.fillStyle = s % 2 ? 'rgba(180,255,90,0.065)' : 'rgba(0,0,0,0.075)';
-        ax.fillRect(s * 102.4, 0, 102.4, 832);
+    ax.fillStyle = '#15592e'; ax.fillRect(0, 0, 1024, 832);
+
+    // Alternating crisp dual-tone mowed field-turf stripes
+    for (let s = 0; s < 12; s++) {
+        ax.fillStyle = s % 2 ? 'rgba(180,255,110,0.068)' : 'rgba(4,24,12,0.085)';
+        ax.fillRect(s * (1024 / 12), 0, 1024 / 12, 832);
     }
-    // Fine artificial turf grass-blade micro-stipple
-    for (let g = 0; g < 6500; g++) {
-        const gx = (g * 223) % 1024, gy = (g * 397) % 832;
-        ax.fillStyle = g % 3 === 0 ? 'rgba(134,239,172,0.16)' : 'rgba(6,38,18,0.22)';
-        ax.fillRect(gx, gy, 2, 5);
+    // Fine woven artificial turf micro-grain (subtle & clean, never noisy)
+    for (let g = 0; g < 5200; g++) {
+        const gx = (g * 227) % 1024, gy = (g * 401) % 832;
+        ax.fillStyle = g % 2 === 0 ? 'rgba(134,239,172,0.12)' : 'rgba(6,34,16,0.16)';
+        ax.fillRect(gx, gy, 2, 4);
     }
-    // Competition lane border & dashed center guide
-    ax.strokeStyle = '#b4ff5a'; ax.lineWidth = 10; ax.strokeRect(32, 32, 960, 768);
-    ax.strokeStyle = 'rgba(255,255,255,0.45)'; ax.lineWidth = 4; ax.strokeRect(52, 52, 920, 728);
-    ax.strokeStyle = '#dcfce7'; ax.lineWidth = 6; ax.setLineDash([24, 18]);
-    ax.beginPath(); ax.moveTo(512, 56); ax.lineTo(512, 776); ax.stroke(); ax.setLineDash([]);
-    // Checkered START & FINISH end zones
+
+    // Crisp regulation outer & inner boundary lines + rounded corner accents
+    ax.strokeStyle = '#b4ff5a'; ax.lineWidth = 10; ax.strokeRect(26, 26, 972, 780);
+    ax.strokeStyle = 'rgba(255,255,255,0.62)'; ax.lineWidth = 3.5; ax.strokeRect(46, 46, 932, 740);
+    // Clean dashed center lane line
+    ax.strokeStyle = 'rgba(220,252,231,0.75)'; ax.lineWidth = 5; ax.setLineDash([24, 18]);
+    ax.beginPath(); ax.moveTo(512, 54); ax.lineTo(512, 778); ax.stroke(); ax.setLineDash([]);
+
+    // Crisp checkered START & FINISH end zones with clean header banners
     for (let r = 0; r < 2; r++) {
         for (let c = 0; c < 6; c++) {
-            ax.fillStyle = (r + c) % 2 ? '#ffffff' : '#0f172a';
-            ax.fillRect(58 + c * 28, 76 + r * 28, 28, 28);
-            ax.fillRect(798 + c * 28, 700 + r * 28, 28, 28);
+            ax.fillStyle = (r + c) % 2 ? '#f8fafc' : '#0f172a';
+            ax.fillRect(62 + c * 26, 68 + r * 26, 26, 26);
+            ax.fillRect(806 + c * 26, 712 + r * 26, 26, 26);
         }
     }
-    ax.fillStyle = '#fde047'; ax.font = 'bold 34px monospace'; ax.textAlign = 'center';
-    ax.fillText('START', 142, 174); ax.fillText('FINISH', 882, 682);
-    // Center court stencil badge
-    ax.fillStyle = 'rgba(10,30,18,0.52)';
-    ax.fillRect(232, 368, 560, 96);
-    ax.strokeStyle = '#00f3ff'; ax.lineWidth = 4; ax.strokeRect(232, 368, 560, 96);
-    ax.fillStyle = '#00f3ff'; ax.font = 'bold 30px monospace';
-    ax.fillText('CYBERCRITTERS', 512, 408);
-    ax.fillStyle = '#b4ff5a'; ax.font = 'bold 26px monospace';
-    ax.fillText('AGILITY ARENA', 512, 446);
-    // Paw-print agility trail & neon directional chevrons
-    ax.fillStyle = 'rgba(0,243,255,0.48)';
-    [[240, 220], [340, 250], [640, 560], [740, 588]].forEach(([px, py]) => {
-        ax.beginPath(); ax.arc(px, py, 12, 0, Math.PI * 2); ax.fill();
-        [[-14, -14], [-4, -19], [8, -19], [16, -12]].forEach(([ox, oy]) => {
-            ax.beginPath(); ax.arc(px + ox, py + oy, 5, 0, Math.PI * 2); ax.fill();
-        });
+    ax.fillStyle = 'rgba(10,24,18,0.78)';
+    ax.fillRect(62, 126, 156, 34); ax.fillRect(806, 672, 156, 34);
+    ax.fillStyle = '#fde047'; ax.font = 'bold 26px monospace'; ax.textAlign = 'center';
+    ax.fillText('START', 140, 152); ax.fillText('FINISH', 884, 698);
+
+    // Clean numbered station discs (1..4) along the course flow
+    [[260, 200, '1'], [760, 210, '2'], [760, 560, '3'], [300, 620, '4']].forEach(([nx, ny, lbl]) => {
+        ax.fillStyle = 'rgba(7,20,34,0.82)';
+        ax.beginPath(); ax.arc(nx, ny, 22, 0, Math.PI * 2); ax.fill();
+        ax.strokeStyle = '#00f3ff'; ax.lineWidth = 3.5; ax.stroke();
+        ax.fillStyle = '#e2f8ff'; ax.font = 'bold 24px monospace';
+        ax.fillText(lbl, nx, ny + 8);
     });
+
+    // Center court CyberCritters Agility Arena circular medallion with crisp Cyber-Paw!
+    ax.fillStyle = 'rgba(8,22,18,0.72)';
+    ax.beginPath(); ax.arc(512, 416, 118, 0, Math.PI * 2); ax.fill();
+    ax.strokeStyle = '#00f3ff'; ax.lineWidth = 5; ax.stroke();
+    ax.strokeStyle = '#b4ff5a'; ax.lineWidth = 2.5;
+    ax.beginPath(); ax.arc(512, 416, 106, 0, Math.PI * 2); ax.stroke();
+    // Paw icon inside medallion
+    ax.fillStyle = '#00f3ff';
+    ax.beginPath(); ax.ellipse(512, 404, 24, 19, 0, 0, Math.PI * 2); ax.fill();
+    [[-26, -18], [-9, -30], [9, -30], [26, -18]].forEach(([ox, oy]) => {
+        ax.beginPath(); ax.arc(512 + ox, 396 + oy, 9, 0, Math.PI * 2); ax.fill();
+    });
+    ax.fillStyle = '#ffffff'; ax.font = 'bold 22px monospace';
+    ax.fillText('CYBERCRITTERS', 512, 452);
+    ax.fillStyle = '#b4ff5a'; ax.font = 'bold 18px monospace';
+    ax.fillText('AGILITY ARENA', 512, 476);
+
     const agTex = new THREE.CanvasTexture(agCv); agTex.colorSpace = THREE.SRGBColorSpace; agTex.anisotropy = 4;
-    const pad = box(1.64, 0.025, 1.30, turf, 0, 0.013, 0, mat0);
-    pad.castShadow = false;
+    // Beveled rubberized base slab + crisp zero-z-fighting turf top surface
+    const pad = box(1.66, 0.024, 1.32, turfBase, 0, 0.012, 0, mat0);
+    pad.castShadow = false; pad.receiveShadow = true;
     const padTop = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.62, 1.28),
-        new THREE.MeshStandardMaterial({ map: agTex, roughness: 0.94, metalness: 0.0 })
+        new THREE.PlaneGeometry(1.64, 1.30),
+        new THREE.MeshStandardMaterial({
+            map: agTex, roughness: 0.92, metalness: 0.0,
+            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        })
     );
-    padTop.rotation.x = -Math.PI / 2; padTop.position.set(0, 0.0265, 0); mat0.add(padTop);
-    // Interlocking foam puzzle-mat border tiles alternating charcoal & midnight navy
-    const tileDark = mat.rubber(0x161822), tileBlue = mat.rubber(0x1d2b44);
+    padTop.rotation.x = -Math.PI / 2; padTop.position.set(0, 0.025, 0); padTop.receiveShadow = true;
+    mat0.add(padTop);
+
+    // Flush mitred EVA puzzle-foam border rails + 4 clean corner caps + neon lime perimeter trim
     for (let i = 0; i < 8; i++) {
         const tx = -0.735 + i * 0.21;
-        box(0.20, 0.020, 0.055, i % 2 ? tileDark : tileBlue, tx, 0.010, -0.675, mat0).castShadow = false;
-        box(0.20, 0.020, 0.055, i % 2 ? tileBlue : tileDark, tx, 0.010,  0.675, mat0).castShadow = false;
+        box(0.205, 0.022, 0.058, i % 2 ? trimMatA : trimMatB, tx, 0.011, -0.688, mat0).castShadow = false;
+        box(0.205, 0.022, 0.058, i % 2 ? trimMatB : trimMatA, tx, 0.011,  0.688, mat0).castShadow = false;
     }
     for (let j = 0; j < 6; j++) {
         const tz = -0.55 + j * 0.22;
-        box(0.055, 0.020, 0.21, j % 2 ? tileDark : tileBlue, -0.845, 0.010, tz, mat0).castShadow = false;
-        box(0.055, 0.020, 0.21, j % 2 ? tileBlue : tileDark,  0.845, 0.010, tz, mat0).castShadow = false;
+        box(0.058, 0.022, 0.215, j % 2 ? trimMatA : trimMatB, -0.858, 0.011, tz, mat0).castShadow = false;
+        box(0.058, 0.022, 0.215, j % 2 ? trimMatB : trimMatA,  0.858, 0.011, tz, mat0).castShadow = false;
     }
-    // Striped Competition Jump Hurdle positioned cleanly on the right-side run lane
-    const hurdle = new THREE.Group();
-    hurdle.position.set(0.32, 0.025, 0.34);
-    hurdle.rotation.y = 0.22;
-    mat0.add(hurdle);
-    for (const s of [-1, 1]) {
-        box(0.036, 0.018, 0.16, mat.plastic(0xf4f1e8, 0.45), s * 0.22, 0.009, 0, hurdle).castShadow = false;
-        cyl(0.014, 0.014, 0.30, 10, mat.plastic(0xf4f1e8, 0.4), s * 0.22, 0.15, 0, hurdle).castShadow = false;
-        box(0.030, 0.014, 0.032, mat.plastic(0x1d4ed8, 0.4), s * 0.22, 0.17, 0.016, hurdle).castShadow = false;
-    }
-    for (let b = 0; b < 5; b++) {
-        const seg = cyl(0.012, 0.012, 0.092, 10, mat.plastic(b % 2 ? 0xfacc15 : 0x1d75bf, 0.38), -0.184 + b * 0.092, 0.175, 0.016, hurdle);
-        seg.rotation.z = Math.PI / 2; seg.castShadow = false;
-    }
-    // 4 Corner neon timing-gate sensor pylons
-    [[-0.78, -0.60], [0.78, -0.60], [-0.78, 0.60], [0.78, 0.60]].forEach(function (cp) {
-        cyl(0.026, 0.032, 0.022, 12, mat.plastic(0x181b26, 0.5), cp[0], 0.028, cp[1], mat0).castShadow = false;
-        cyl(0.010, 0.010, 0.14, 10, mat.metal(0x94a3b8, 0.3), cp[0], 0.10, cp[1], mat0).castShadow = false;
-        sph(0.015, 10, mat.emissive(NEON.lime, 2.0), cp[0], 0.175, cp[1], mat0).castShadow = false;
+    [[-0.858, -0.688], [0.858, -0.688], [-0.858, 0.688], [0.858, 0.688]].forEach(([cx, cz]) => {
+        box(0.062, 0.024, 0.062, darkFrame, cx, 0.012, cz, mat0).castShadow = false;
     });
-    // bolster bed in the mat's near-left corner with tufted center pillow
-    const bedC = mat.fabric(0x3a1f52);
-    cyl(0.23, 0.25, 0.055, 20, bedC, -0.56, 0.053, 0.42, mat0);
-    const bolster = ring(0.215, 0.055, 22, bedC, -0.56, 0.085, 0.42, mat0);
-    bolster.rotation.x = Math.PI / 2; bolster.castShadow = true;
-    cyl(0.175, 0.175, 0.024, 18, mat.fabric(0x20142e), -0.56, 0.088, 0.42, mat0).castShadow = false;
-    // tiny cyan piping ring around pet bed cushion
-    const bedPipe = ring(0.185, 0.006, 20, mat.emissive(NEON.cyan, 1.3), -0.56, 0.104, 0.42, mat0);
-    bedPipe.rotation.x = Math.PI / 2; bedPipe.castShadow = false;
-    /* Toys live in the open lane between the weave poles and the tunnel. */
-    sph(0.048, 12, mat.rubber(0xc8ff1a), 0.63, 0.073, -0.07, mat0);
-    sph(0.040, 12, mat.rubber(0xff00a0), 0.33, 0.065, -0.07, mat0);
-    const bone = cyl(0.022, 0.022, 0.15, 10, mat.rubber(0xe8e2cc), 0.11, 0.047, -0.05, mat0);
-    bone.rotation.z = Math.PI / 2; bone.rotation.y = 0.5;
-    for (const s of [-1, 1]) sph(0.034, 10, mat.rubber(0xe8e2cc), 0.11 + s * 0.082, 0.047, -0.05, mat0);
-    made.push(interactive(mat0, '\u{1F43E} AGILITY MAT // OPEN THE AGILITY CENTRE',
-                          agilityAction, NEON.lime));
 
-    // --- A-frame ramp: two boards meeting at an apex
-    const af = group('agilityAFrame', 0.90, 0, 4.82);
-    const boardM = mat.plastic(0x1e5fa8, 0.6);
+    // Sleek Winged Competition Jump Hurdle (weighted T-bases, height-cup rails, side wing panels, detachable striped bar!)
+    const hurdle = new THREE.Group();
+    hurdle.position.set(0.32, 0.025, 0.32);
+    hurdle.rotation.y = 0.20;
+    mat0.add(hurdle);
+    const wingMat = mat.plastic(0x13386b, 0.42);
+    const whitePvc = mat.plastic(0xf8fafc, 0.35);
     for (const s of [-1, 1]) {
-        const b = box(0.62, 0.035, 0.42, boardM, 0, 0.23, s * 0.165, af);
-        b.rotation.x = s * 0.95;
-        // grip battens
-        for (let i = 0; i < 3; i++) {
-            const bt = box(0.60, 0.012, 0.02, mat.rubber(0xfff01f), 0, 0.23, s * 0.165, af);
-            bt.rotation.x = s * 0.95;
-            bt.translateY(0.026); bt.translateZ((i - 1) * 0.12);
-            bt.castShadow = false;
-        }
-        // contact zone paint at the foot
-        const cz = box(0.62, 0.012, 0.10, mat.emissive(NEON.lime, 1.0), 0, 0.045, s * 0.31, af);
-        cz.castShadow = false;
+        // Weighted floor T-base + rubber end caps
+        box(0.040, 0.018, 0.175, whitePvc, s * 0.22, 0.009, 0, hurdle).castShadow = false;
+        box(0.044, 0.020, 0.022, darkFrame, s * 0.22, 0.010,  0.088, hurdle).castShadow = false;
+        box(0.044, 0.020, 0.022, darkFrame, s * 0.22, 0.010, -0.088, hurdle).castShadow = false;
+        // Main upright pole + outer wing upright + sculpted wing panel
+        cyl(0.014, 0.014, 0.34, 12, whitePvc, s * 0.22, 0.17, 0, hurdle).castShadow = true;
+        sph(0.016, 10, mat.emissive(NEON.cyan, 1.4), s * 0.22, 0.345, 0, hurdle).castShadow = false;
+        box(0.085, 0.22, 0.014, wingMat, s * 0.268, 0.145, 0, hurdle).castShadow = false;
+        box(0.072, 0.018, 0.018, mat.emissive(NEON.lime, 1.4), s * 0.268, 0.20, 0, hurdle).castShadow = false;
+        // Graduated height cups
+        [0.12, 0.19, 0.26].forEach((hy) => {
+            box(0.028, 0.012, 0.030, mat.plastic(0x2563eb, 0.38), s * 0.208, hy, 0.016, hurdle).castShadow = false;
+        });
     }
-    box(0.66, 0.045, 0.045, mat.plastic(0xd81e5b, 0.5), 0, 0.455, 0, af);   // apex bar
-    for (const s of [-1, 1]) box(0.05, 0.05, 0.05, mat.plastic(0x16161e, 0.6), 0, 0.025, s * 0.33, af);
-    made.push(interactive(af, '\u{1F415} A-FRAME RAMP // OPEN THE AGILITY CENTRE',
-                          agilityAction, NEON.lime));
+    // Crisp 7-band competition jump bar resting neatly in the middle cups
+    for (let b = 0; b < 7; b++) {
+        const seg = cyl(0.0125, 0.0125, 0.064, 12, mat.plastic(b % 2 ? 0xfacc15 : 0x0284c7, 0.32), -0.192 + b * 0.064, 0.198, 0.018, hurdle);
+        seg.rotation.z = Math.PI / 2; seg.castShadow = true;
+    }
 
-    // --- weave poles
+    // 4 Sleek Optical Laser Timing-Gate Pylons at START & FINISH with subtle translucent trip beams!
+    const laserMat = new THREE.MeshBasicMaterial({ color: 0xb4ff5a, transparent: true, opacity: 0.26, depthWrite: false });
+    [[-0.78, -0.58], [0.78, -0.58], [-0.78, 0.58], [0.78, 0.58]].forEach(function (cp) {
+        cyl(0.034, 0.042, 0.018, 16, darkFrame, cp[0], 0.034, cp[1], mat0).castShadow = false;
+        cyl(0.010, 0.012, 0.16, 12, aluMat, cp[0], 0.12, cp[1], mat0).castShadow = false;
+        box(0.030, 0.036, 0.030, darkFrame, cp[0], 0.205, cp[1], mat0).castShadow = false;
+        sph(0.012, 10, mat.emissive(NEON.lime, 2.2), cp[0], 0.205, cp[1], mat0).castShadow = false;
+    });
+    // Subtle front & rear laser gate trip beams
+    [-0.58, 0.58].forEach((lz) => {
+        const beam = cyl(0.0022, 0.0022, 1.52, 6, laserMat, 0, 0.205, lz, mat0);
+        beam.rotation.z = Math.PI / 2; beam.castShadow = false;
+    });
+
+    // Sculpted Plush Bolster Rest Bed in near-left chill corner with quilted cushion + cyan piping
+    const bedC = mat.fabric(0x361d4f);
+    const bedInner = mat.fabric(0x1f1530);
+    cyl(0.23, 0.25, 0.052, 24, bedC, -0.56, 0.051, 0.41, mat0);
+    const bolster = ring(0.215, 0.056, 26, bedC, -0.56, 0.084, 0.41, mat0);
+    bolster.rotation.x = Math.PI / 2; bolster.castShadow = true;
+    cyl(0.180, 0.180, 0.026, 22, bedInner, -0.56, 0.088, 0.41, mat0).castShadow = false;
+    const bedPipe = ring(0.184, 0.0065, 24, mat.emissive(NEON.cyan, 1.4), -0.56, 0.104, 0.41, mat0);
+    bedPipe.rotation.x = Math.PI / 2; bedPipe.castShadow = false;
+    // Cute mini pillow tucked inside the bed
+    const miniPil = box(0.11, 0.036, 0.085, mat.fabric(0x283a5e), -0.63, 0.112, 0.36, mat0);
+    miniPil.rotation.y = 0.45; miniPil.rotation.z = -0.18; miniPil.castShadow = false;
+
+    // Clean, realistic dog agility toys in the open lane (stitched optic-yellow tennis ball, cyber ring, chew bone)
+    const tb = sph(0.044, 16, mat.rubber(0xc8ff1a), 0.62, 0.069, -0.08, mat0);
+    const tbSeam = ring(0.0445, 0.0032, 18, mat.plastic(0xf8fafc, 0.6), 0.62, 0.069, -0.08, mat0);
+    tbSeam.rotation.x = 0.65; tbSeam.castShadow = false;
+    const pullRing = ring(0.058, 0.015, 18, mat.rubber(0xff00a0), 0.34, 0.040, -0.07, mat0);
+    pullRing.rotation.x = Math.PI / 2; pullRing.castShadow = false;
+    const boneG = new THREE.Group();
+    boneG.position.set(0.10, 0.046, -0.05); boneG.rotation.y = 0.45; mat0.add(boneG);
+    cyl(0.019, 0.019, 0.135, 12, mat.rubber(0xf0ead6), 0, 0, 0, boneG).rotation.z = Math.PI / 2;
+    for (const sx of [-0.070, 0.070]) for (const sz of [-0.016, 0.016]) sph(0.023, 10, mat.rubber(0xf0ead6), sx, 0, sz, boneG);
+    cyl(0.022, 0.022, 0.036, 12, mat.emissive(NEON.cyan, 1.4), 0, 0, 0, boneG).rotation.z = Math.PI / 2;
+
+    made.push(interactive(mat0, '\u{1F43E} AGILITY MAT // OPEN THE AGILITY CENTRE', agilityAction, NEON.lime));
+
+    // --- 2. PRECISION-JOINED COMPETITION A-FRAME RAMP (agilityAFrame) ---
+    const af = group('agilityAFrame', 0.90, 0, 4.82);
+    const boardM = mat.plastic(0x1b589c, 0.52);
+    const contactM = mat.emissive(NEON.lime, 1.15);
+    const slatM = mat.rubber(0xfacc15);
+    for (const s of [-1, 1]) {
+        const rampPiv = new THREE.Group();
+        rampPiv.position.set(0, 0.46, 0);
+        rampPiv.rotation.x = s * 0.72;
+        af.add(rampPiv);
+        // Main textured deck plank extending smoothly from apex to floor
+        box(0.62, 0.032, 0.56, boardM, 0, -0.016, s * 0.28, rampPiv);
+        // Clean aluminum side rails flanking the ramp board
+        for (const rx of [-0.315, 0.315]) {
+            box(0.016, 0.042, 0.565, aluMat, rx, -0.014, s * 0.28, rampPiv).castShadow = false;
+        }
+        // High-contrast lime contact zone flush on the bottom third of the ramp!
+        box(0.60, 0.008, 0.16, contactM, 0, 0.004, s * 0.47, rampPiv).castShadow = false;
+        // 4 Precision rubberized grip cleats evenly spaced up the board
+        for (let i = 0; i < 4; i++) {
+            box(0.58, 0.011, 0.020, slatM, 0, 0.006, s * (0.10 + i * 0.115), rampPiv).castShadow = false;
+        }
+        // Stabilizer rubber floor foot bar
+        box(0.65, 0.024, 0.045, darkFrame, 0, 0.012, s * 0.375, af).castShadow = false;
+    }
+    // Rounded brushed aluminum hinge crest + side cross-brace tension bars
+    const apexCyl = cyl(0.028, 0.028, 0.66, 16, mat.plastic(0xd81e5b, 0.38), 0, 0.462, 0, af);
+    apexCyl.rotation.z = Math.PI / 2;
+    for (const sx of [-0.30, 0.30]) {
+        box(0.018, 0.022, 0.52, darkFrame, sx, 0.16, 0, af).castShadow = false;
+    }
+    made.push(interactive(af, '\u{1F415} A-FRAME RAMP // OPEN THE AGILITY CENTRE', agilityAction, NEON.lime));
+
+    // --- 3. SLEEK COMPETITION WEAVE POLES (agilityWeave) ---
     const wv = group('agilityWeave', 1.78, 0, 4.86);
-    box(0.74, 0.035, 0.18, mat.plastic(0x16161e, 0.6), 0, 0.018, 0, wv);
+    // Low-profile powder-coated steel base rail + offset stabilizer feet
+    box(0.76, 0.026, 0.085, darkFrame, 0, 0.013, 0, wv);
+    for (const fx of [-0.32, 0, 0.32]) {
+        box(0.042, 0.018, 0.22, darkFrame, fx, 0.009, 0, wv).castShadow = false;
+    }
     for (let i = 0; i < 5; i++) {
         const px = -0.30 + i * 0.15;
-        cyl(0.019, 0.019, 0.66, 10, mat.plastic(0xf4f1e8, 0.5), px, 0.37, 0, wv);
-        // the classic banded poles, in the room's palette
+        // Rubberized spring-mount base boot
+        cyl(0.024, 0.032, 0.045, 14, mat.rubber(0x1f2432), px, 0.044, 0, wv).castShadow = false;
+        // Glossy white competition pole + rounded top cap
+        cyl(0.017, 0.017, 0.65, 14, whitePvc, px, 0.385, 0, wv);
+        sph(0.017, 10, whitePvc, px, 0.71, 0, wv).castShadow = false;
+        // Crisp neon cyan/pink vinyl bands
         for (let b = 0; b < 3; b++) {
-            const band = cyl(0.021, 0.021, 0.08, 10, mat.emissive(b % 2 ? NEON.cyan : NEON.pink, 1.2),
-                             px, 0.16 + b * 0.20, 0, wv);
+            const band = cyl(0.019, 0.019, 0.075, 14, mat.emissive((i + b) % 2 ? NEON.cyan : NEON.pink, 1.35),
+                             px, 0.17 + b * 0.20, 0, wv);
             band.castShadow = false;
         }
-        cyl(0.030, 0.030, 0.025, 10, mat.plastic(0x23232e, 0.6), px, 0.048, 0, wv);
     }
-    made.push(interactive(wv, '\u{1FA9D} WEAVE POLES // OPEN THE AGILITY CENTRE',
-                          agilityAction, NEON.cyan));
+    made.push(interactive(wv, '\u{1FA9D} WEAVE POLES // OPEN THE AGILITY CENTRE', agilityAction, NEON.cyan));
 
-    // --- Detailed Competition Dog Agility Crawl Tunnel (ribbed vinyl + saddlebags + straps!) ---
+    // --- 4. SMOOTH CONTOURED COMPETITION CRAWL TUNNEL (agilityTunnel) ---
     const tn = group('agilityTunnel', 1.36, 0, 5.56);
     const tnCv = document.createElement('canvas'); tnCv.width = 512; tnCv.height = 256;
     const tnx = tnCv.getContext('2d');
     for (let s = 0; s < 16; s++) {
-        tnx.fillStyle = s % 2 ? '#155e9c' : '#1d75bf';
+        tnx.fillStyle = s % 2 ? '#145896' : '#1d74bf';
         tnx.fillRect(0, s * 16, 512, 16);
-        tnx.fillStyle = 'rgba(0,0,0,0.22)';
+        tnx.fillStyle = 'rgba(0,0,0,0.18)';
         tnx.fillRect(0, s * 16 + 14, 512, 2);
     }
-    // Crisp high-visibility yellow & lime safety stripe bands along tunnel flanks
-    tnx.fillStyle = '#facc15'; tnx.fillRect(0, 62, 512, 8); tnx.fillRect(0, 186, 512, 8);
+    tnx.fillStyle = '#facc15'; tnx.fillRect(0, 58, 512, 9); tnx.fillRect(0, 189, 512, 9);
     const tnTex = new THREE.CanvasTexture(tnCv); tnTex.colorSpace = THREE.SRGBColorSpace;
-    const tubeM = new THREE.MeshStandardMaterial({ map: tnTex, roughness: 0.58, metalness: 0.05, side: THREE.DoubleSide });
-    tube(0.236, 0.80, 24, tubeM, 0, 0.238, 0, tn);
-    // 7 external padded vinyl spiral wire ribs
+    const tubeM = new THREE.MeshStandardMaterial({ map: tnTex, roughness: 0.52, metalness: 0.05, side: THREE.DoubleSide });
+    tube(0.236, 0.82, 28, tubeM, 0, 0.238, 0, tn);
+    // 7 Clean external padded spiral wire ribs
     for (let i = 0; i < 7; i++) {
-        const rib = ring(0.244, 0.011, 22, mat.emissive(i % 2 ? NEON.yellow : NEON.lime, 1.0),
+        const rib = ring(0.242, 0.0095, 24, mat.emissive(i % 2 ? NEON.yellow : NEON.lime, 1.05),
                          -0.345 + i * 0.115, 0.238, 0, tn);
         rib.rotation.y = Math.PI / 2; rib.castShadow = false;
     }
-    // Reinforced dark-navy stitched entrance cuffs + D-ring anchor grommets
+    // Reinforced dark stitched entrance cuffs + crisp cyan inner rim glow
     for (const s of [-1, 1]) {
-        const mouth = ring(0.238, 0.024, 22, mat.plastic(0x0b1626, 0.65), s * 0.402, 0.238, 0, tn);
+        const mouth = ring(0.238, 0.022, 26, darkFrame, s * 0.412, 0.238, 0, tn);
         mouth.rotation.y = Math.PI / 2; mouth.castShadow = true;
-        const innerRim = ring(0.214, 0.006, 22, mat.emissive(NEON.cyan, 1.2), s * 0.404, 0.238, 0, tn);
+        const innerRim = ring(0.218, 0.006, 26, mat.emissive(NEON.cyan, 1.35), s * 0.415, 0.238, 0, tn);
         innerRim.rotation.y = Math.PI / 2; innerRim.castShadow = false;
     }
-    // Weighted vinyl tunnel saddlebags draped cleanly on both sides at front & rear!
+    // Contoured weighted vinyl saddlebags hugging the tunnel cleanly with woven over-straps
     [-0.24, 0.24].forEach(function (sx) {
-        // Woven black strap bridging over the tunnel top
-        const strap = ring(0.248, 0.009, 22, mat.plastic(0x111827, 0.8), sx, 0.238, 0, tn);
+        const strap = ring(0.246, 0.009, 26, mat.plastic(0x111827, 0.78), sx, 0.238, 0, tn);
         strap.rotation.y = Math.PI / 2; strap.castShadow = false;
-        // Heavy sandbag wedges hugging the floor beside the tunnel base
         for (const sz of [-1, 1]) {
-            const bag = box(0.16, 0.10, 0.095, mat.plastic(0x1e293b, 0.82), sx, 0.050, sz * 0.255, tn);
-            bag.rotation.x = sz * -0.25;
-            box(0.14, 0.014, 0.022, mat.emissive(NEON.yellow, 0.9), sx, 0.088, sz * 0.275, tn).castShadow = false;
+            const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.085, 8, 14), mat.plastic(0x1e293b, 0.78));
+            bag.position.set(sx, 0.056, sz * 0.248);
+            bag.rotation.z = Math.PI / 2; bag.scale.set(1.0, 1.0, 0.85);
+            bag.castShadow = true; tn.add(bag);
+            box(0.11, 0.012, 0.016, mat.emissive(NEON.yellow, 0.95), sx, 0.095, sz * 0.268, tn).castShadow = false;
         }
     });
-    made.push(interactive(tn, '\u{1F573}\u{FE0F} CRAWL TUNNEL // OPEN THE AGILITY CENTRE',
-                          agilityAction, NEON.yellow));
+    made.push(interactive(tn, '\u{1F573}\u{FE0F} CRAWL TUNNEL // OPEN THE AGILITY CENTRE', agilityAction, NEON.yellow));
 
-    // --- ball launcher on a post
+    // --- 5. SLEEK SMART CYBER BALL LAUNCHER (agilityLauncher) ---
     const bl = group('agilityLauncher', 2.06, 0, 5.44);
-    cyl(0.145, 0.165, 0.035, 16, mat.plastic(0x16161e, 0.6), 0, 0.018, 0, bl);
-    cyl(0.042, 0.042, 0.52, 12, mat.alu(0x9aa4b2), 0, 0.29, 0, bl);
-    const head = box(0.26, 0.17, 0.22, mat.plastic(0x24202e, 0.5), 0, 0.63, 0, bl);
-    box(0.20, 0.10, 0.015, mat.emissive(NEON.cyan, 1.6), 0, 0.645, 0.115, bl).castShadow = false;
-    // hopper of balls on top
-    const hopper = cyl(0.115, 0.075, 0.13, 14, mat.tintGlass(0x16222e), 0, 0.775, 0, bl);
+    cyl(0.155, 0.175, 0.034, 20, darkFrame, 0, 0.017, 0, bl);
+    ring(0.162, 0.0055, 22, mat.emissive(NEON.lime, 1.6), 0, 0.036, 0, bl).rotation.x = Math.PI / 2;
+    cyl(0.038, 0.044, 0.52, 16, aluMat, 0, 0.29, 0, bl);
+    // Sleek sculpted rounded launcher head with OLED status display
+    const head = box(0.26, 0.175, 0.22, mat.plastic(0x1b1e2c, 0.38), 0, 0.635, 0, bl);
+    const blCv = document.createElement('canvas'); blCv.width = 160; blCv.height = 80;
+    const blx = blCv.getContext('2d');
+    blx.fillStyle = '#06101e'; blx.fillRect(0, 0, 160, 80);
+    blx.strokeStyle = '#00f3ff'; blx.lineWidth = 4; blx.strokeRect(3, 3, 154, 74);
+    blx.fillStyle = '#39ff14'; blx.font = 'bold 20px monospace'; blx.textAlign = 'center';
+    blx.fillText('AUTO-FETCH', 80, 34);
+    blx.fillStyle = '#00f3ff'; blx.font = 'bold 16px monospace';
+    blx.fillText('READY · 30FT', 80, 62);
+    const blTex = new THREE.CanvasTexture(blCv); blTex.colorSpace = THREE.SRGBColorSpace;
+    const blScr = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.095), new THREE.MeshBasicMaterial({ map: blTex }));
+    blScr.position.set(0, 0.648, 0.112); bl.add(blScr);
+    // Translucent funnel hopper filled with crisp optic-yellow tennis balls
+    const hopper = cyl(0.120, 0.072, 0.135, 18, mat.tintGlass(0x162638), 0, 0.785, 0, bl);
     hopper.castShadow = false;
-    for (const [hx, hz] of [[-0.04, -0.03], [0.04, 0.02], [0.0, 0.05]])
-        sph(0.035, 10, mat.rubber(0xfff01f), hx, 0.755, hz, bl);
-    // launch chute, angled out over the mat
-    const chute = cyl(0.055, 0.055, 0.16, 12, mat.plastic(0x3a2616, 0.6), -0.10, 0.59, 0.03, bl);
+    ring(0.120, 0.008, 18, aluMat, 0, 0.852, 0, bl).rotation.x = Math.PI / 2;
+    for (const [hx, hy, hz] of [[-0.042, 0.76, -0.025], [0.042, 0.76, 0.020], [0.0, 0.77, 0.048], [0.0, 0.815, -0.01]]) {
+        sph(0.034, 12, mat.rubber(0xc8ff1a), hx, hy, hz, bl);
+    }
+    // Angled launch barrel + animated glowing charging muzzle ring
+    const chute = cyl(0.052, 0.056, 0.17, 16, darkFrame, -0.105, 0.59, 0.02, bl);
     chute.rotation.z = 1.05;
-    const muzzle = ring(0.058, 0.010, 14, mat.emissive(NEON.lime, 2.0), -0.165, 0.555, 0.03, bl);
+    const muzzle = ring(0.056, 0.010, 18, mat.emissive(NEON.lime, 2.0), -0.175, 0.552, 0.02, bl);
     muzzle.rotation.y = Math.PI / 2; muzzle.rotation.x = 1.05;
     crib3d.ticks.push(function (t) {
-        muzzle.material.emissiveIntensity = 1.2 + Math.max(0, Math.sin(t * 1.7)) * 1.8;
+        muzzle.material.emissiveIntensity = 1.3 + Math.max(0, Math.sin(t * 2.0)) * 2.0;
     });
-    made.push(interactive(bl, '\u{1F3BE} BALL LAUNCHER // OPEN THE AGILITY CENTRE',
-                          agilityAction, NEON.lime));
+    made.push(interactive(bl, '\u{1F3BE} BALL LAUNCHER // OPEN THE AGILITY CENTRE', agilityAction, NEON.lime));
 
     return made;
 }
@@ -12239,62 +12430,64 @@ function makeBostonTorsoTex() {
     const em = document.createElement('canvas'); em.width = W; em.height = H;
     const e = em.getContext('2d');
 
-    // Rich glossy jet-black short-hair Boston Terrier coat with directional micro-fur sheen!
-    d.fillStyle = '#12151e';
+    // Sleek glossy jet-black short-hair Boston Terrier coat (matches cybercritters.net banner photo!)
+    d.fillStyle = '#11141c';
     d.fillRect(0, 0, W, H);
-    for (let i = 0; i < 4800; i++) {
+    for (let i = 0; i < 4200; i++) {
         const fx = (i * 197) % W, fy = (i * 353) % H;
-        d.strokeStyle = i % 3 === 0 ? 'rgba(56,64,84,0.22)' : 'rgba(6,8,14,0.34)';
-        d.lineWidth = 1.4;
+        d.strokeStyle = i % 3 === 0 ? 'rgba(62,72,96,0.20)' : 'rgba(5,7,12,0.32)';
+        d.lineWidth = 1.3;
         d.beginPath(); d.moveTo(fx, fy); d.lineTo(fx + ((i % 5) - 2), fy + 10); d.stroke();
     }
     e.fillStyle = '#000000';
     e.fillRect(0, 0, W, H);
 
-    // Crisp feathered white tuxedo belly stripe & broad white chest bib
-    const bGrad = d.createRadialGradient(W * 0.75, H * 0.52, W * 0.06, W * 0.75, H * 0.52, W * 0.16);
-    bGrad.addColorStop(0, '#f8fafc'); bGrad.addColorStop(0.82, '#f1f5f9'); bGrad.addColorStop(1, 'rgba(241,245,249,0)');
+    // Pure crisp bright-white Boston Terrier chest bib & belly tuxedo (clean white fur, NO bulky metal chest plate!)
+    const bGrad = d.createRadialGradient(W * 0.75, H * 0.50, W * 0.08, W * 0.75, H * 0.50, W * 0.19);
+    bGrad.addColorStop(0, '#ffffff'); bGrad.addColorStop(0.84, '#f4f7fb'); bGrad.addColorStop(1, 'rgba(244,247,251,0)');
     d.fillStyle = bGrad;
-    d.beginPath(); d.ellipse(W * 0.75, H * 0.52, W * 0.16, H * 0.44, 0, 0, Math.PI * 2); d.fill();
-    const bibGrad = d.createLinearGradient(0, 0, 0, H * 0.28);
-    bibGrad.addColorStop(0, '#f8fafc'); bibGrad.addColorStop(0.76, '#f1f5f9'); bibGrad.addColorStop(1, 'rgba(241,245,249,0)');
+    d.beginPath(); d.ellipse(W * 0.75, H * 0.50, W * 0.19, H * 0.46, 0, 0, Math.PI * 2); d.fill();
+    const bibGrad = d.createLinearGradient(0, 0, 0, H * 0.36);
+    bibGrad.addColorStop(0, '#ffffff'); bibGrad.addColorStop(0.80, '#f4f7fb'); bibGrad.addColorStop(1, 'rgba(244,247,251,0)');
     d.fillStyle = bibGrad;
-    d.fillRect(W * 0.52, 0, W * 0.46, H * 0.28);
+    d.fillRect(W * 0.50, 0, W * 0.50, H * 0.36);
 
-        // Razor-sharp glowing neon magenta + cyan + electric-lime PCB bus traces connecting straight INTO the chest plate!
-        const drawFlankPCB = (cx, mirror) => {
-            const s = mirror ? -1 : 1;
-            const lines = [
-                // Primary front-connected bus traces reaching all the way to chest plate border (y = 0.00 -> front!)
-                { col: '#ff1ea8', w: 9, pts: [[0, 0.00], [0, 0.26], [56, 0.30], [56, 0.58], [16, 0.66], [16, 0.78]] },
-                { col: '#ff1ea8', w: 7, pts: [[-18, 0.00], [-18, 0.34], [30, 0.38], [30, 0.62], [-16, 0.72]] },
-                { col: '#ff3dc8', w: 6, pts: [[38, 0.14], [38, 0.44], [82, 0.48], [82, 0.74], [46, 0.79]] },
-                { col: '#00f3ff', w: 8, pts: [[14, 0.00], [14, 0.22], [72, 0.29], [72, 0.52], [38, 0.60], [38, 0.74]] },
-                { col: '#00f3ff', w: 6, pts: [[-36, 0.02], [-36, 0.40], [10, 0.44], [10, 0.64], [-28, 0.76]] },
-                { col: '#39ff14', w: 5, pts: [[22, 0.00], [22, 0.36], [50, 0.42], [50, 0.56]] },
-                { col: '#facc15', w: 4, pts: [[-8, 0.16], [-8, 0.50], [22, 0.54], [22, 0.68]] }
-            ];
-            lines.forEach(function (tr) {
-                [d, e].forEach(function (ctx, isEm) {
-                    ctx.strokeStyle = tr.col;
-                    ctx.lineWidth = isEm ? tr.w + 3 : tr.w;
-                    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-                    ctx.beginPath();
-                    tr.pts.forEach(function (pt, idx) {
-                        const px = ((cx + s * pt[0]) % W + W) % W;
-                        const py = pt[1] * H;
-                        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-                    });
-                    ctx.stroke();
-                    const last = tr.pts[tr.pts.length - 1];
-                    const lx = ((cx + s * last[0]) % W + W) % W, ly = last[1] * H;
-                    ctx.fillStyle = tr.col;
-                    ctx.beginPath(); ctx.arc(lx, ly, tr.w * 1.15, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = '#07101f';
-                    ctx.beginPath(); ctx.arc(lx, ly, tr.w * 0.42, 0, Math.PI * 2); ctx.fill();
+    // Exact Banner Photo Cyber Circuit Traces on both black flanks & haunches:
+    // Sleek hot-magenta (#ff2bb5) & electric-cyan (#00f3ff) angular PCB lines with glowing circular nodes!
+    const drawFlankPCB = (cx, mirror) => {
+        const s = mirror ? -1 : 1;
+        const lines = [
+            // Sweeping upper-flank cyan trace branching from collar down the back/flank
+            { col: '#00f3ff', w: 9, pts: [[18, 0.14], [18, 0.34], [64, 0.40], [64, 0.64], [30, 0.72]], node: [30, 0.72] },
+            { col: '#00f3ff', w: 7, pts: [[48, 0.22], [86, 0.28], [86, 0.52], [116, 0.58]], node: [116, 0.58] },
+            // Signature hot-magenta shoulder-to-ribcage & hip circuit bus matching the photo!
+            { col: '#ff2bb5', w: 10, pts: [[-10, 0.18], [-10, 0.42], [40, 0.48], [40, 0.72], [6, 0.80]], node: [6, 0.80] },
+            { col: '#ff2bb5', w: 8,  pts: [[-40, 0.24], [-40, 0.50], [4, 0.56], [4, 0.70]], node: [-40, 0.24] },
+            { col: '#ff42c6', w: 7,  pts: [[72, 0.58], [108, 0.66], [108, 0.82], [78, 0.87]], node: [78, 0.87] },
+            { col: '#00f3ff', w: 6,  pts: [[-24, 0.64], [-58, 0.70], [-58, 0.84]], node: [-58, 0.84] }
+        ];
+        lines.forEach(function (tr) {
+            [d, e].forEach(function (ctx, isEm) {
+                ctx.strokeStyle = tr.col;
+                ctx.lineWidth = isEm ? tr.w + 4 : tr.w;
+                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                ctx.beginPath();
+                tr.pts.forEach(function (pt, idx) {
+                    const px = ((cx + s * pt[0]) % W + W) % W;
+                    const py = pt[1] * H;
+                    if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
                 });
+                ctx.stroke();
+                // Circular glowing PCB solder-ring node
+                const npt = tr.node || tr.pts[tr.pts.length - 1];
+                const lx = ((cx + s * npt[0]) % W + W) % W, ly = npt[1] * H;
+                ctx.fillStyle = tr.col;
+                ctx.beginPath(); ctx.arc(lx, ly, tr.w * 1.45, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#0c101b';
+                ctx.beginPath(); ctx.arc(lx, ly, tr.w * 0.65, 0, Math.PI * 2); ctx.fill();
             });
-        };
+        });
+    };
     drawFlankPCB(W * 0.04, false);
     drawFlankPCB(W * 0.46, true);
 
@@ -12648,47 +12841,41 @@ function buildCritter(id) {
         torso.castShadow = true; torso.receiveShadow = true;
         body.add(torso);
 
-        // Sleek cybernetic motherboard chest plate (Reference Image 2)
-        const pcbTex = makeBostonChestCircuitTex();
-        const pcbMat = new THREE.MeshStandardMaterial({
-            map: pcbTex, emissiveMap: pcbTex, emissive: 0xffffff, emissiveIntensity: 0.95,
-            roughness: 0.35, metalness: 0.25
-        });
-        chest = new THREE.Mesh(
-            new THREE.SphereGeometry(P.torso * 0.84, 22, 16, -Math.PI * 0.42, Math.PI * 0.84, Math.PI * 0.22, Math.PI * 0.58),
-            pcbMat
-        );
-        chest.position.set(0, HIP_Y - P.torso * 0.04, P.len * 0.42);
-        chest.scale.set(0.95, 1.06, 0.92);
+        // Clean crisp white Boston Terrier chest fur (matches cybercritters.net banner photo — no bulky armor plate!)
+        chest = blob(markMat, P.torso * 0.72, 0.88, 1.04, 0.68, 0, HIP_Y - P.torso * 0.06, P.len * 0.64, body, 18);
         chest.castShadow = false;
-        body.add(chest);
-        // Sleek skin-tight segmented electric-teal cyber collar + glowing neon pink square reactor tag (matches official banner!)
+
+        // Exact Banner Segmented Turquoise/Cyan Cyber Collar + Glowing Pink Rectangular Gem Tag!
         const colCenter = new THREE.Vector3(0, HIP_Y + P.torso * 0.34, P.len * 0.68);
         const colGrp = new THREE.Group();
         colGrp.position.copy(colCenter);
-        colGrp.rotation.x = Math.PI / 2 - 0.52;
+        colGrp.rotation.x = Math.PI / 2 - 0.50;
         body.add(colGrp);
-        const colR = P.torso * 0.68;
-        const colSeam = new THREE.Mesh(
-            new THREE.TorusGeometry(colR, P.torso * 0.068, 8, 28),
-            mat.metal(0x182230, 0.35)
+        const colR = P.torso * 0.66;
+        const colStrap = new THREE.Mesh(
+            new THREE.TorusGeometry(colR, P.torso * 0.075, 10, 32),
+            mat.metal(0x1a2638, 0.32)
         );
-        colSeam.castShadow = false;
-        colGrp.add(colSeam);
-        for (let seg = 0; seg < 12; seg++) {
-            const ang = (seg / 12) * Math.PI * 2;
-            const link = box(P.torso * 0.24, P.torso * 0.145, P.torso * 0.17,
-                             mat.emissive(0x28d6e8, 0.95),
+        colStrap.castShadow = false;
+        colGrp.add(colStrap);
+        const colSegMat = new THREE.MeshStandardMaterial({
+            color: 0x3ce8f5, emissive: 0x16b8cc, emissiveIntensity: 0.95, roughness: 0.25, metalness: 0.2
+        });
+        for (let seg = 0; seg < 14; seg++) {
+            const ang = (seg / 14) * Math.PI * 2;
+            const link = box(P.torso * 0.21, P.torso * 0.14, P.torso * 0.19,
+                             colSegMat,
                              Math.cos(ang) * colR, Math.sin(ang) * colR, 0, colGrp);
             link.rotation.z = ang + Math.PI / 2;
             link.castShadow = false;
         }
-        const colTag = box(P.torso * 0.32, P.torso * 0.28, P.torso * 0.13,
-                           mat.metal(0x1f2937, 0.28), 0, HIP_Y + P.torso * 0.06, P.len * 0.985, body);
-        const colTagGlow = box(P.torso * 0.23, P.torso * 0.19, P.torso * 0.04,
-                               mat.emissive(NEON.pink, 2.5), 0, HIP_Y + P.torso * 0.06, P.len * 1.045, body);
-        const colTagCore = box(P.torso * 0.13, P.torso * 0.10, P.torso * 0.02,
-                               mat.emissive(0xffc0ee, 2.8), 0, HIP_Y + P.torso * 0.06, P.len * 1.062, body);
+        // Front glowing pink rectangular LED gem buckle flush on the front of the collar!
+        const colTag = box(P.torso * 0.36, P.torso * 0.25, P.torso * 0.14,
+                           mat.metal(0x1e293b, 0.25), 0, HIP_Y + P.torso * 0.08, P.len * 0.96, body);
+        const colTagGlow = box(P.torso * 0.26, P.torso * 0.16, P.torso * 0.04,
+                               mat.emissive(0xff38c4, 2.6), 0, HIP_Y + P.torso * 0.08, P.len * 1.028, body);
+        const colTagCore = box(P.torso * 0.16, P.torso * 0.09, P.torso * 0.02,
+                               mat.emissive(0xffccf2, 3.0), 0, HIP_Y + P.torso * 0.08, P.len * 1.045, body);
         colTagGlow.castShadow = false; colTagCore.castShadow = false;
         colTag.castShadow = false;
         rump = torso;
@@ -12846,23 +13033,25 @@ function buildCritter(id) {
     muz.position.set(0, -R * 0.20, R * 0.68);
     head.add(muz);
     if (sp === 'terrier') {
-        // Reference-accurate crisp white Boston Terrier muzzle + sculpted cheeks + happy blush!
-        blob(muzMat, R * 0.56, 1.18, 0.80, 0.72, 0, -R * 0.02, 0, muz, 22);
+        // Banner-accurate broad adorable white Boston Terrier muzzle + joyful open grin + rosy blush strokes!
+        blob(muzMat, R * 0.60, 1.24, 0.82, 0.74, 0, -R * 0.01, 0.004, muz, 24);
         [-1, 1].forEach(function (s) {
-            blob(muzMat, R * 0.30, 1.16, 0.78, 0.80, s * R * 0.24, -R * 0.12, R * 0.15, muz, 14);
+            blob(muzMat, R * 0.34, 1.20, 0.80, 0.82, s * R * 0.26, -R * 0.09, R * 0.15, muz, 16);
         });
-        // cute dark smile crease under nose + fine whiskers + 3 rosy pink cheek blush strokes matching banner!
-        box(0.005, R * 0.18, 0.006, eyeRimM, 0, -R * 0.08, R * 0.42, muz).castShadow = false;
-        const blushMat = new THREE.MeshBasicMaterial({ color: 0xff6fa8, transparent: true, opacity: 0.78 });
+        // Happy open-mouth smile cavity + curved upper lip outline
+        const mouthDark = new THREE.MeshStandardMaterial({ color: 0x3b1222, roughness: 0.55 });
+        const smileCurve = new THREE.Mesh(new THREE.TorusGeometry(R * 0.30, R * 0.032, 8, 20, Math.PI), eyeRimM);
+        smileCurve.rotation.z = Math.PI;
+        smileCurve.position.set(0, -R * 0.10, R * 0.38);
+        smileCurve.castShadow = false; muz.add(smileCurve);
+        blob(mouthDark, R * 0.25, 1.15, 0.65, 0.55, 0, -R * 0.22, R * 0.28, muz, 14).castShadow = false;
+        // 3 diagonal rosy-pink cheek blush marks right under each eye (matches banner photo!)
+        const blushMat = new THREE.MeshBasicMaterial({ color: 0xff66a3, transparent: true, opacity: 0.88 });
         [-1, 1].forEach(function (s) {
             for (let wi = 0; wi < 3; wi++) {
-                const wh = box(R * 0.38, 0.002, 0.002, eyeRimM,
-                               s * R * 0.56, -R * (0.04 + wi * 0.06), R * 0.26, muz);
-                wh.rotation.z = s * (wi - 1) * 0.12; wh.castShadow = false;
-                // Diagonal rosy blush strokes right under each eye
-                const bs = box(R * 0.032, R * 0.10, 0.006, blushMat,
-                               s * (R * 0.62 + wi * R * 0.055), -R * 0.12, R * 0.68, head);
-                bs.rotation.z = s * 0.45; bs.castShadow = false;
+                const bs = box(R * 0.034, R * 0.115, 0.007, blushMat,
+                               s * (R * 0.58 + wi * R * 0.058), -R * 0.10, R * 0.72, head);
+                bs.rotation.z = s * 0.42; bs.castShadow = false;
             }
         });
     } else if (sp === 'husky') {
@@ -12920,17 +13109,18 @@ function buildCritter(id) {
     jaw.position.set(0, -R * 0.34, R * 0.36); head.add(jaw);
     blob(muzMat, R * 0.38, 1.02, 0.42, sp === 'husky' || sp === 'hedgehog' ? 1.42 : 0.96,
          0, 0, R * 0.22, jaw, 16);
-    const tongue = blob(tongueMat, R * 0.16, 1.0, 0.36, 1.35, 0, R * 0.07, R * 0.38, jaw, 12);
+    const tongue = blob(tongueMat, R * (sp === 'terrier' ? 0.21 : 0.16), 1.05, 0.42, sp === 'terrier' ? 1.55 : 1.35,
+                        0, sp === 'terrier' ? R * 0.04 : R * 0.07, R * (sp === 'terrier' ? 0.46 : 0.38), jaw, 14);
+    if (sp === 'terrier') tongue.rotation.x = 0.28;
     tongue.castShadow = false;
 
     // Species facial markings & rosy cheeks
     if (sp === 'terrier') {
-        // Signature white blaze up the forehead + white chin + rosy cheek tufts
-        blob(markMat, R * 0.28, 0.52, 1.45, 0.55, 0, R * 0.26, R * 0.72, head, 16);
-        blob(markMat, R * 0.44, 0.95, 0.52, 0.56, 0, -R * 0.56, R * 0.48, head, 14);
+        // Exact Banner Boston Terrier crisp white forehead blaze + clean white chin & lower jaw!
+        blob(markMat, R * 0.30, 0.56, 1.62, 0.58, 0, R * 0.32, R * 0.73, head, 18);
+        blob(markMat, R * 0.48, 1.02, 0.54, 0.60, 0, -R * 0.55, R * 0.48, head, 16);
         [-1, 1].forEach(function (s) {
-            blob(markMat, R * 0.085, 1.25, 0.85, 0.5, s * R * 0.36, R * 0.38, R * 0.82, head, 10);
-            blob(cheekMat, R * 0.16, 1.1, 0.75, 0.5, s * R * 0.72, -R * 0.18, R * 0.56, head, 10).castShadow = false;
+            blob(cheekMat, R * 0.17, 1.15, 0.78, 0.52, s * R * 0.70, -R * 0.16, R * 0.58, head, 10).castShadow = false;
         });
     } else if (sp === 'husky') {
         // Classic white heart-mask + cheek fur tufts
@@ -13306,6 +13496,12 @@ function buildCritter(id) {
         const t2 = new THREE.Mesh(new THREE.CapsuleGeometry(P.tail * 0.24, P.tail * 0.42, 7, 12), stripeMat);
         t2.position.y = P.tail * 0.24; tailMid.add(t2);
         tailBase.rotation.x = -1.02; tailMid.rotation.x = -0.42;
+    } else if (sp === 'terrier') {
+        // Authentic short perky black Boston Terrier bobtail matching the banner photo!
+        const stub = new THREE.Mesh(new THREE.CapsuleGeometry(P.tail * 0.42, P.tail * 0.58, 6, 12), coatMat);
+        stub.position.y = P.tail * 0.32; stub.castShadow = true; tailBase.add(stub);
+        tailMid.position.y = P.tail * 0.52; tailBase.add(tailMid);
+        tailBase.rotation.x = -0.72;
     } else if (sp === 'bear') {
         blob(coatMat, P.tail * 1.65, 1, 1, 0.85, 0, P.tail * 0.3, 0, tailBase, 12);
         tailMid.position.y = P.tail * 0.4; tailBase.add(tailMid);

@@ -706,6 +706,277 @@
 /* the room keeps rendering behind the overlay; hide its own cursor hints */
 body.a3d-open #crib3d canvas{cursor:default;}
 
+/* Dedicated Pinball Control Deck & Multi-Touch Flipper Zones (Desktop + Mobile) */
+#attract3d .a3-pb-deck,
+#attract3d .a3-pb-zones{display:none;}
+
+#attract3d.a3-pinball .a3-hint,
+#attract3d.a3-pinball .a3-pad{display:none!important;}
+
+#attract3d.a3-pinball .a3-foot{
+  padding:8px 10px;
+  background:linear-gradient(180deg,#081020 0%,#050914 100%);
+  border-top:2px solid #233f63;
+}
+
+#attract3d.a3-pinball .a3-pb-deck{
+  display:grid;
+  grid-template-columns:minmax(135px,1fr) minmax(260px,2.1fr) minmax(135px,1fr);
+  gap:8px;
+  width:100%;
+  align-items:stretch;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:none;
+}
+
+#attract3d .a3-pbtn{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  padding:8px 10px;
+  border-radius:9px;
+  border:2px solid #2b4c72;
+  background:linear-gradient(180deg,#12223d 0%,#091326 100%);
+  color:#e2f6ff;
+  font-family:'Silkscreen',monospace;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.6px;
+  cursor:pointer;
+  touch-action:none;
+  box-shadow:0 3px 0 #040812, inset 0 1px 0 rgba(255,255,255,.12);
+  transition:transform .06s ease, box-shadow .08s ease, background .08s ease, border-color .08s ease;
+}
+#attract3d .a3-pbtn:hover{filter:brightness(1.15);}
+#attract3d .a3-pbtn.active,
+#attract3d .a3-pbtn:active{
+  transform:translateY(2px) scale(.98);
+  box-shadow:0 1px 0 #040812, 0 0 16px rgba(0,243,255,.55);
+}
+
+#attract3d .a3-pbtn-l{
+  border-color:#ff2bb5;
+  color:#ffd6f0;
+  background:linear-gradient(180deg,#3a1038 0%,#1a081f 100%);
+  box-shadow:0 3px 0 #140417, 0 0 12px rgba(255,0,160,.28), inset 0 1px 0 rgba(255,180,235,.22);
+}
+#attract3d .a3-pbtn-l.active,
+#attract3d .a3-pbtn-l:active{
+  background:linear-gradient(180deg,#ff00a0 0%,#9e0068 100%);
+  color:#fff;
+  box-shadow:0 1px 0 #140417, 0 0 22px rgba(255,0,160,.85);
+}
+
+#attract3d .a3-pbtn-r{
+  border-color:#00f3ff;
+  color:#d6fcff;
+  background:linear-gradient(180deg,#0c2f44 0%,#071826 100%);
+  box-shadow:0 3px 0 #03101a, 0 0 12px rgba(0,243,255,.28), inset 0 1px 0 rgba(160,248,255,.22);
+}
+#attract3d .a3-pbtn-r.active,
+#attract3d .a3-pbtn-r:active{
+  background:linear-gradient(180deg,#00d9ff 0%,#007c9e 100%);
+  color:#031018;
+  box-shadow:0 1px 0 #03101a, 0 0 22px rgba(0,243,255,.85);
+}
+
+#attract3d .a3-pbtn-lbl{font-size:13px;line-height:1.1;white-space:nowrap;}
+#attract3d .a3-kbd{
+  display:inline-block;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:9px;
+  font-weight:700;
+  padding:1px 5px;
+  border-radius:4px;
+  background:rgba(4,10,22,.72);
+  border:1px solid rgba(255,255,255,.22);
+  color:#a9d7f5;
+  letter-spacing:.3px;
+}
+
+#attract3d .a3-pb-mid{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  min-width:0;
+}
+#attract3d .a3-pb-nudges{
+  display:grid;
+  grid-template-columns:1fr 1.35fr 1fr 1.5fr;
+  gap:5px;
+}
+#attract3d .a3-pbtn-sm,
+#attract3d .a3-pbtn-cam{
+  flex-direction:row;
+  gap:4px;
+  padding:5px 6px;
+  font-size:10px;
+  border-radius:7px;
+  border-color:#35567c;
+}
+#attract3d .a3-pbtn-cam{
+  border-color:#facc15;
+  color:#fef08a;
+  background:linear-gradient(180deg,#2c2309 0%,#151004 100%);
+}
+#attract3d .a3-pbtn-cam.active{
+  background:#facc15;color:#0a0a0f;
+}
+
+#attract3d .a3-pb-launch-row{
+  display:grid;
+  grid-template-columns:1fr 84px;
+  gap:6px;
+  align-items:stretch;
+}
+#attract3d .a3-pbtn-plunge{
+  flex-direction:row;
+  justify-content:space-between;
+  gap:8px;
+  padding:6px 10px;
+  border-color:#39ff14;
+  color:#dcffcf;
+  background:linear-gradient(180deg,#113618 0%,#071b0b 100%);
+  box-shadow:0 3px 0 #041006, 0 0 12px rgba(57,255,20,.25);
+}
+#attract3d .a3-pbtn-plunge.active{
+  background:linear-gradient(180deg,#22c55e 0%,#14532d 100%);
+  color:#fff;
+  box-shadow:0 1px 0 #041006, 0 0 20px rgba(57,255,20,.8);
+}
+#attract3d .a3-plunge-txt{font-size:10px;white-space:nowrap;}
+#attract3d .a3-plunge-bar{
+  position:relative;
+  flex:1;
+  min-width:56px;
+  height:10px;
+  border-radius:99px;
+  background:#040b0e;
+  border:1px solid rgba(57,255,20,.55);
+  overflow:hidden;
+}
+#attract3d .a3-plunge-fill{
+  display:block;
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,#00f3ff 0%,#39ff14 68%,#ff00a0 100%);
+  transition:width .04s linear;
+}
+#attract3d .a3-plunge-sweet{
+  position:absolute;
+  top:0;bottom:0;
+  left:62%;width:22%;
+  border-left:2px solid #fde047;
+  border-right:2px solid #fde047;
+  background:rgba(250,204,21,.22);
+  pointer-events:none;
+}
+
+#attract3d .a3-tilt-box{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:3px;
+  padding:4px 7px;
+  border-radius:8px;
+  border:1px solid #334155;
+  background:#070d1a;
+}
+#attract3d .a3-tilt-lbl{
+  font-family:'Silkscreen',monospace;
+  font-size:8px;
+  color:#94a3b8;
+  text-align:center;
+  letter-spacing:.8px;
+}
+#attract3d .a3-tilt-bar{
+  display:block;
+  width:100%;
+  height:8px;
+  border-radius:99px;
+  background:#020612;
+  border:1px solid #1e293b;
+  overflow:hidden;
+}
+#attract3d .a3-tilt-fill{
+  display:block;
+  height:100%;
+  width:0%;
+  background:#39ff14;
+  transition:width .12s ease;
+}
+
+/* Direct lower-stage touch flipper zones for mobile & tablet thumb play */
+#attract3d.a3-pinball .a3-pb-zones{
+  display:flex;
+  position:absolute;
+  left:0;right:0;bottom:0;
+  height:42%;
+  pointer-events:none;
+  z-index:4;
+}
+#attract3d.a3-pinball .a3-pb-zone{
+  flex:1;
+  display:flex;
+  align-items:flex-end;
+  padding:10px 12px;
+  pointer-events:auto;
+  touch-action:none;
+  background:transparent;
+  transition:background .08s ease;
+}
+#attract3d.a3-pinball .a3-pb-zone span{
+  font-family:'Silkscreen',monospace;
+  font-size:9px;
+  letter-spacing:1px;
+  padding:3px 7px;
+  border-radius:99px;
+  opacity:.42;
+  pointer-events:none;
+}
+#attract3d.a3-pinball .a3-pb-zone-l{justify-content:flex-start;}
+#attract3d.a3-pinball .a3-pb-zone-l span{color:#ff7fd1;border:1px solid rgba(255,0,160,.4);background:rgba(25,5,25,.45);}
+#attract3d.a3-pinball .a3-pb-zone-l.active{background:radial-gradient(circle at 12% 88%, rgba(255,0,160,.26), transparent 62%);}
+#attract3d.a3-pinball .a3-pb-zone-l.active span{opacity:1;background:rgba(255,0,160,.75);color:#fff;}
+
+#attract3d.a3-pinball .a3-pb-zone-r{justify-content:flex-end;}
+#attract3d.a3-pinball .a3-pb-zone-r span{color:#7df9ff;border:1px solid rgba(0,243,255,.4);background:rgba(5,20,30,.45);}
+#attract3d.a3-pinball .a3-pb-zone-r.active{background:radial-gradient(circle at 88% 88%, rgba(0,243,255,.26), transparent 62%);}
+#attract3d.a3-pinball .a3-pb-zone-r.active span{opacity:1;background:rgba(0,243,255,.78);color:#04121c;}
+
+@media (max-width: 768px){
+  #attract3d.a3-pinball .a3-kbd{display:none;}
+  #attract3d.a3-pinball .a3-foot{padding:6px 6px calc(6px + env(safe-area-inset-bottom, 0px));}
+  #attract3d.a3-pinball .a3-pb-deck{
+    grid-template-columns:1fr 1.35fr 1fr;
+    gap:5px;
+  }
+  #attract3d.a3-pinball .a3-pbtn-l,
+  #attract3d.a3-pinball .a3-pbtn-r{
+    min-height:68px;
+    padding:8px 6px;
+  }
+  #attract3d.a3-pinball .a3-pbtn-lbl{font-size:11px;white-space:normal;text-align:center;}
+  #attract3d.a3-pinball .a3-pb-nudges{grid-template-columns:1fr 1fr 1fr 1.3fr;gap:4px;}
+  #attract3d.a3-pinball .a3-pbtn-sm,
+  #attract3d.a3-pinball .a3-pbtn-cam{padding:5px 3px;font-size:9px;min-height:30px;}
+  #attract3d.a3-pinball .a3-pb-launch-row{grid-template-columns:1fr 56px;gap:4px;}
+  #attract3d.a3-pinball .a3-pbtn-plunge{
+    flex-direction:column;
+    gap:4px;
+    padding:5px 6px;
+    min-height:36px;
+  }
+  #attract3d.a3-pinball .a3-plunge-txt{font-size:9px;}
+  #attract3d.a3-pinball .a3-plunge-bar{width:100%;height:7px;}
+  #attract3d.a3-pinball .a3-tilt-box{padding:3px 4px;}
+  #attract3d.a3-pinball .a3-pb-zones{height:48%;}
+}
+
 @media (max-width:768px), (max-width:960px) and (max-height:540px){
     #attract3d{padding:4px;}
     #attract3d .a3-frame{height:100dvh;max-height:100dvh;width:100%;gap:5px;}

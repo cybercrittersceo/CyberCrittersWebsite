@@ -8137,151 +8137,581 @@ const NetworkRackGame = {
     }
 };
 const RACK_BLADES = [
-    { id: 'sw1',  u: 'U1', name: 'CORE-SW-10G',  role: '48-Port Fiber Core Switch', temp: 34, cpu: 18, mem: 31, ip: '10.0.0.1',  col: '#00f3ff', status: 'ONLINE' },
-    { id: 'fw1',  u: 'U2', name: 'PAW-NGFW-01',  role: 'Zero-Trust Perimeter FW',   temp: 39, cpu: 44, mem: 52, ip: '10.0.0.2',  col: '#ff00a0', status: 'PROTECTING' },
-    { id: 'pp1',  u: 'U3', name: 'CAT6-PATCH',   role: '24-Port Structured Patch',  temp: 26, cpu: 0,  mem: 0,  ip: 'L1-PASSIVE',col: '#facc15', status: 'LINKED' },
-    { id: 'cmpA', u: 'U4', name: 'CRITTER-AI-A', role: 'Tensor Compute Blade A',    temp: 51, cpu: 72, mem: 64, ip: '10.0.10.4', col: '#39ff14', status: 'ACTIVE' },
-    { id: 'cmpB', u: 'U5', name: 'CRITTER-AI-B', role: 'Simulation Node Blade B',   temp: 46, cpu: 58, mem: 49, ip: '10.0.10.5', col: '#38bdf8', status: 'ACTIVE' },
-    { id: 'raid', u: 'U6', name: 'RAID-ZFS-01',  role: '8-Bay NVMe Storage Array',  temp: 36, cpu: 22, mem: 68, ip: '10.0.20.8', col: '#a855f7', status: 'HEALTHY' },
-    { id: 'ups',  u: 'U7', name: 'UPS-240V-PRO', role: 'Online Sinewave Battery',   temp: 29, cpu: 100,mem: 32, ip: '10.0.0.99', col: '#fb923c', status: '100% CHG' }
+    { id: 'sw1',  u: 'U42', h: '1U', name: 'CORE-SW-10G',  role: '48-Port SFP+ Fiber Core Switch', temp: 34, cpu: 22, mem: 31, net: 6.4, watts: 145, fan: 4100, ip: '10.0.0.1',   vlan: 'TRUNK 1-99', fw: 'NOS 14.8.2', col: '#00f3ff', status: 'ONLINE',     face: 'switch', bays: 24 },
+    { id: 'fw1',  u: 'U40', h: '2U', name: 'PAW-NGFW-01',  role: 'Zero-Trust HA Perimeter NGFW',   temp: 39, cpu: 46, mem: 54, net: 4.8, watts: 210, fan: 4800, ip: '10.0.0.2',   vlan: 'WAN / DMZ',  fw: 'PAW-OS 9.4', col: '#ff00a0', status: 'PROTECTING', face: 'firewall', bays: 12 },
+    { id: 'pp1',  u: 'U38', h: '1U', name: 'CAT6A-PATCH',  role: '24-Port Shielded Keystone Bay',  temp: 26, cpu: 0,  mem: 0,  net: 9.2, watts: 5,   fan: 0,    ip: 'L1-PASSIVE', vlan: 'STRUCTURED', fw: 'PASSIVE',    col: '#facc15', status: 'LINKED',     face: 'patch', bays: 24 },
+    { id: 'cmpA', u: 'U34', h: '4U', name: 'CRITTER-AI-A', role: 'Dual-GPU Tensor Compute Node A', temp: 52, cpu: 76, mem: 68, net: 3.1, watts: 680, fan: 6200, ip: '10.0.10.4',  vlan: 'VLAN 10 AI', fw: 'CUDA 13.1',  col: '#39ff14', status: 'COMPUTING',  face: 'compute', bays: 8 },
+    { id: 'cmpB', u: 'U30', h: '4U', name: 'CRITTER-AI-B', role: '3D Sim & Sandbox Node B',        temp: 47, cpu: 59, mem: 52, net: 2.5, watts: 540, fan: 5400, ip: '10.0.10.5',  vlan: 'VLAN 10 AI', fw: 'KVM 8.2',    col: '#38bdf8', status: 'ACTIVE',     face: 'compute', bays: 8 },
+    { id: 'raid', u: 'U24', h: '4U', name: 'RAID-ZFS-01',  role: '8-Bay NVMe Gen5 ZFS Pool (96TB)',temp: 36, cpu: 24, mem: 72, net: 5.7, watts: 320, fan: 4300, ip: '10.0.20.8',  vlan: 'VLAN 20 SAN',fw: 'ZFS 2.3.1',  col: '#a855f7', status: 'SCRUB OK',   face: 'storage', bays: 8 },
+    { id: 'ups',  u: 'U04', h: '4U', name: 'UPS-240V-PRO', role: 'Double-Conversion Sinewave UPS', temp: 29, cpu: 100,mem: 34, net: 0.1, watts: 85,  fan: 2600, ip: '10.0.0.99',  vlan: 'MGMT OOB',   fw: 'PWR 6.1',    col: '#fb923c', status: '100% CHG',   face: 'ups', bays: 6 }
+];
+
+const SOC_LOG_POOL = [
+    ['ALLOW', '#39ff14', 'PAW-NGFW-01: TLS 1.3 mTLS handshake verified -> 10.0.10.4:443'],
+    ['IDS',   '#ff00a0', 'SURICATA: Blocked port-scan probe from 185.220.x.x (Drop Rule #408)'],
+    ['NET',   '#00f3ff', 'CORE-SW-10G: SFP+ uplink eth1/48 optical RX -2.1 dBm (NOMINAL)'],
+    ['ZFS',   '#a855f7', 'RAID-ZFS-01: Pool tank0 scrub verified 0 checksum errors (96.0 TB)'],
+    ['AI',    '#38bdf8', 'CRITTER-AI-A: Tensor queue latency 1.4ms · thermal headroom +18°C'],
+    ['ALLOW', '#39ff14', 'PAW-NGFW-01: Zero-Trust device cert renewed for IGGY-BYTE_HABITAT'],
+    ['PWR',   '#fb923c', 'UPS-240V-PRO: Line 239.8V 60.0Hz · Battery runtime 74 min @ 41% load'],
+    ['IDS',   '#facc15', 'SIEM: Rate-limited suspicious credential spray · IP quarantined 24h']
 ];
 
 const ServerRackSOC = {
     id: 'win-racksoc',
     sel: RACK_BLADES[0],
-    turbo: false,
+    tab: 'telemetry',
+    coolMode: 'NORMAL', // NORMAL | TURBO | LIQUID
     audited: false,
-    raf: null,
-    hist: [24, 32, 28, 41, 37, 45, 39, 52, 48, 36, 42, 34, 49, 44, 38, 31],
+    rebooting: Object.create(null),
+    offline: Object.create(null),
+    tickCount: 0,
+    logs: [],
+    histCpu: [24, 32, 28, 41, 37, 45, 39, 52, 48, 36, 42, 34, 49, 44, 38, 33, 41, 37],
+    histNet: [3.2, 4.1, 3.8, 5.2, 4.7, 6.1, 5.4, 6.8, 6.2, 4.9, 5.6, 5.1, 6.4, 5.8, 5.0, 4.4, 5.2, 4.9],
+    _iv: null,
+
+    coolDelta() {
+        return this.coolMode === 'LIQUID' ? -12 : (this.coolMode === 'TURBO' ? -7 : 0);
+    },
+
+    bladeTemp(b) {
+        if (this.offline[b.id]) return 22;
+        return Math.max(21, b.temp + this.coolDelta() + (this.rebooting[b.id] ? 3 : 0));
+    },
+
     build() {
-        const win = makeWindow(this.id, '🖥️', 'RACK_SOC_TELEMETRY.EXE // CRITTER-NET 01',
-                               'top-12 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[590px]');
+        const win = makeWindow(this.id, '🖥️', 'CRITTER-NET // RACK 01 SOC TELEMETRY CONSOLE',
+                               'top-8 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[780px] max-w-[96vw]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
 
-        b.appendChild(head('🛡️ CRITTER-NET // RACK 01 TELEMETRY CONSOLE', 'text-[#39ff14]'));
-
-        const split = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
-        // Left: visual clickable 42U front rack elevation
-        const rackBox = el('div', 'bg-[#050811] border-2 border-[#334155] rounded-lg p-2 space-y-1.5');
-        rackBox.appendChild(el('div', 'font-pixel text-[7px] text-[#00f3ff] text-center pb-1 border-b border-slate-700', 'FRONT ELEVATION // CLICK A BLADE'));
-        RACK_BLADES.forEach((bl) => {
-            const row = el('button', 'w-full rounded border px-2 py-1.5 flex items-center justify-between text-left transition hover:brightness-125');
-            row.setAttribute('data-blade', bl.id);
-            row.style.cssText = 'border-color:#1e293b;background:#0b1222;';
-            const left = el('div', 'flex items-center gap-2 min-w-0');
-            const dot = el('span', 'w-2 h-2 rounded-full shrink-0');
-            dot.style.cssText = 'background:' + bl.col + ';box-shadow:0 0 8px ' + bl.col + ';';
-            const nm = el('span', 'font-pixel text-[7px] text-white truncate', bl.u + ' · ' + bl.name);
-            left.appendChild(dot); left.appendChild(nm);
-            const right = el('span', 'font-pixel text-[6px] shrink-0', bl.temp + '°C');
-            right.style.color = bl.col;
-            row.appendChild(left); row.appendChild(right);
-            row.addEventListener('click', () => this.select(bl.id));
-            rackBox.appendChild(row);
+        // Top Datacenter KPI Telemetry Header Strip
+        const kpiBar = el('div', 'grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-[#040914] border border-[#00f3ff]/40 rounded-lg p-2');
+        kpiBar.id = 'rackKpiBar';
+        const kpiDefs = [
+            ['rackKpiPwr',    'RACK LOAD',   '1.98 kW',    'text-[#fb923c]'],
+            ['rackKpiPue',    'PUE / COOL',  '1.14 · STD', 'text-[#00f3ff]'],
+            ['rackKpiTemp',   'DELTA-T',     '+9.4°C',     'text-[#39ff14]'],
+            ['rackKpiPps',    'THROUGHPUT',  '31.7 Gbps',  'text-[#a855f7]'],
+            ['rackKpiDefcon', 'THREAT LVL',  'DEFCON 5',   'text-[#39ff14]']
+        ];
+        kpiDefs.forEach(([id, lbl, val, cls]) => {
+            const card = el('div', 'bg-[#091224] border border-slate-700/80 rounded px-2 py-1 text-center');
+            card.appendChild(el('div', 'font-pixel text-[6px] text-slate-400 tracking-wider', lbl));
+            const v = el('div', 'font-pixel text-[8px] sm:text-[9px] ' + cls, val);
+            v.id = id;
+            card.appendChild(v);
+            kpiBar.appendChild(card);
         });
-        split.appendChild(rackBox);
+        b.appendChild(kpiBar);
 
-        // Right: live blade inspector + telemetry sparkline canvas
-        const rightCol = el('div', 'space-y-2 flex flex-col justify-between');
-        const info = el('div', 'bg-[#060f1f] border border-[#00f3ff]/50 rounded-lg p-2.5 space-y-1.5');
+        // Main Split: Left Realistic 42U Rack Elevation | Right Tabbed SOC Inspector
+        const split = el('div', 'grid grid-cols-1 md:grid-cols-12 gap-3');
+
+        // ---- LEFT: REALISTIC 42U RACK CABINET ELEVATION ----
+        const rackWrap = el('div', 'md:col-span-5 bg-[#04070f] border-2 border-[#334155] rounded-lg p-2 flex flex-col gap-1.5');
+        const rackHead = el('div', 'flex items-center justify-between pb-1 border-b border-slate-700/80');
+        rackHead.appendChild(el('span', 'font-pixel text-[7px] text-[#00f3ff]', '42U FRONT ELEVATION'));
+        rackHead.appendChild(el('span', 'font-mono text-[9px] text-[#39ff14]', '● LIVE LEDS'));
+        rackWrap.appendChild(rackHead);
+
+        const rackChassis = el('div', 'space-y-1.5 bg-[#02040a] p-1.5 rounded border border-slate-800');
+        rackChassis.id = 'rackElevationList';
+        RACK_BLADES.forEach((bl) => {
+            const row = el('button', 'w-full rounded border px-1.5 py-1.5 text-left transition hover:brightness-125 relative overflow-hidden');
+            row.type = 'button';
+            row.setAttribute('data-blade', bl.id);
+            row.style.cssText = 'border-color:#1e293b;background:linear-gradient(180deg,#0f172a 0%,#080d19 100%);';
+
+            // Top line: U-rail ear + blade name + live temp badge
+            const top = el('div', 'flex items-center justify-between gap-1 mb-1');
+            const left = el('div', 'flex items-center gap-1.5 min-w-0');
+            const uTag = el('span', 'font-mono text-[8px] px-1 rounded bg-slate-900 border border-slate-700 text-slate-400 shrink-0', bl.u);
+            const dot = el('span', 'w-2 h-2 rounded-full shrink-0');
+            dot.setAttribute('data-led-main', bl.id);
+            dot.style.cssText = 'background:' + bl.col + ';box-shadow:0 0 8px ' + bl.col + ';';
+            const nm = el('span', 'font-pixel text-[7px] text-white truncate', bl.name);
+            left.appendChild(uTag); left.appendChild(dot); left.appendChild(nm);
+
+            const tBadge = el('span', 'font-mono text-[9px] font-bold shrink-0', bl.temp + '°C');
+            tBadge.setAttribute('data-temp-badge', bl.id);
+            tBadge.style.color = bl.col;
+            top.appendChild(left); top.appendChild(tBadge);
+            row.appendChild(top);
+
+            // Realistic hardware faceplate strip (ports / bays / LEDs / UPS LCD!)
+            const plate = el('div', 'flex items-center justify-between gap-1 bg-[#03060d] border border-slate-800 rounded px-1.5 py-1');
+            plate.setAttribute('data-plate', bl.id);
+            if (bl.face === 'switch' || bl.face === 'patch') {
+                const ports = el('div', 'flex items-center gap-[2px] flex-wrap');
+                const cnt = bl.face === 'switch' ? 16 : 12;
+                for (let p = 0; p < cnt; p++) {
+                    const jack = el('span', 'w-1.5 h-2 rounded-[1px] inline-block');
+                    jack.setAttribute('data-port', bl.id + '-' + p);
+                    jack.style.cssText = bl.face === 'switch'
+                        ? ('background:' + (p % 3 === 0 ? '#39ff14' : '#00f3ff') + ';opacity:' + (p % 4 === 0 ? '0.95' : '0.45') + ';')
+                        : ('background:' + ['#facc15', '#00f3ff', '#ff00a0', '#39ff14'][p % 4] + ';opacity:0.85;');
+                    ports.appendChild(jack);
+                }
+                plate.appendChild(ports);
+                plate.appendChild(el('span', 'font-mono text-[7px] text-cyan-300 shrink-0', bl.face === 'switch' ? 'SFP+ 40G' : 'CAT6A'));
+            } else if (bl.face === 'firewall') {
+                const bar = el('div', 'flex-1 h-2 bg-slate-900 rounded overflow-hidden border border-pink-500/40 mr-1');
+                const fill = el('div', 'h-full bg-gradient-to-r from-[#ff00a0] via-[#00f3ff] to-[#39ff14]');
+                fill.style.width = '78%';
+                fill.setAttribute('data-fw-bar', bl.id);
+                bar.appendChild(fill);
+                plate.appendChild(bar);
+                plate.appendChild(el('span', 'font-mono text-[7px] text-pink-300 shrink-0', 'IDS/HA'));
+            } else if (bl.face === 'compute' || bl.face === 'storage') {
+                const bays = el('div', 'flex items-center gap-1 flex-1');
+                for (let d = 0; d < 6; d++) {
+                    const caddy = el('span', 'flex-1 h-2.5 rounded-[2px] bg-slate-800 border border-slate-700 relative overflow-hidden');
+                    const act = el('span', 'block w-1 h-1 rounded-full m-[2px]');
+                    act.setAttribute('data-port', bl.id + '-' + d);
+                    act.style.cssText = 'background:' + bl.col + ';opacity:' + (d % 2 ? '0.95' : '0.4') + ';';
+                    caddy.appendChild(act);
+                    bays.appendChild(caddy);
+                }
+                plate.appendChild(bays);
+                plate.appendChild(el('span', 'font-mono text-[7px] text-slate-300 shrink-0', bl.face === 'storage' ? '8×NVMe' : '2×GPU'));
+            } else {
+                const bat = el('div', 'flex-1 h-2.5 bg-slate-900 rounded border border-orange-500/50 p-[1px] flex gap-[2px]');
+                for (let u = 0; u < 8; u++) {
+                    const seg = el('span', 'flex-1 h-full rounded-[1px] bg-[#39ff14]');
+                    bat.appendChild(seg);
+                }
+                plate.appendChild(bat);
+                plate.appendChild(el('span', 'font-mono text-[7px] text-orange-300 shrink-0', '240V 100%'));
+            }
+            row.appendChild(plate);
+
+            row.addEventListener('click', () => this.select(bl.id));
+            rackChassis.appendChild(row);
+        });
+        rackWrap.appendChild(rackChassis);
+        split.appendChild(rackWrap);
+
+        // ---- RIGHT: 3-TAB INTERACTIVE SOC INSPECTOR ----
+        const rightCol = el('div', 'md:col-span-7 flex flex-col gap-2 min-w-0');
+
+        // Tab Switcher Row
+        const tabBar = el('div', 'grid grid-cols-3 gap-1.5');
+        [
+            ['telemetry', '📊 TELEMETRY'],
+            ['thermal',   '🌡️ THERMAL & PDU'],
+            ['soclog',    '🛡️ SOC LOG & AUDIT']
+        ].forEach(([tid, tlbl]) => {
+            const tb = el('button', 'font-pixel text-[7px] sm:text-[8px] py-1.5 px-2 rounded border transition', tlbl);
+            tb.type = 'button';
+            tb.setAttribute('data-soctab', tid);
+            tb.addEventListener('click', () => this.switchTab(tid));
+            tabBar.appendChild(tb);
+        });
+        rightCol.appendChild(tabBar);
+
+        // TAB 1: TELEMETRY & DUAL-TRACE OSCILLOSCOPE
+        const paneTel = el('div', 'space-y-2');
+        paneTel.id = 'rackPaneTelemetry';
+        const info = el('div', 'bg-[#060f1f] border border-[#00f3ff]/50 rounded-lg p-2.5 space-y-2');
         info.id = 'rackBladeInfo';
-        rightCol.appendChild(info);
+        paneTel.appendChild(info);
 
         const cv = document.createElement('canvas');
-        cv.width = 260; cv.height = 96;
-        cv.className = 'w-full rounded border border-[#39ff14]/50 bg-[#030710] block';
+        cv.width = 420; cv.height = 132;
+        cv.className = 'w-full rounded-lg border border-[#39ff14]/50 bg-[#030710] block';
         this.cv = cv; this.ctx = cv.getContext('2d');
-        rightCol.appendChild(cv);
+        paneTel.appendChild(cv);
+        rightCol.appendChild(paneTel);
 
-        const ctrls = el('div', 'grid grid-cols-2 gap-1.5');
-        const fanBtn = btn('🌀 FAN TURBO: OFF', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[8px]');
+        // TAB 2: LIVE THERMAL HEATMAP + COOLING MODES + PDU BREAKER SWITCHES
+        const paneThm = el('div', 'space-y-2 hidden');
+        paneThm.id = 'rackPaneThermal';
+        const hmCv = document.createElement('canvas');
+        hmCv.width = 420; hmCv.height = 148;
+        hmCv.className = 'w-full rounded-lg border border-[#fb923c]/50 bg-[#050814] block';
+        this.hmCv = hmCv; this.hmCtx = hmCv.getContext('2d');
+        paneThm.appendChild(hmCv);
+
+        const coolRow = el('div', 'grid grid-cols-3 gap-1.5');
+        [
+            ['NORMAL', '💨 STD AIR'],
+            ['TURBO',  '🌀 FAN TURBO'],
+            ['LIQUID', '❄️ CRYO LOOP']
+        ].forEach(([cm, clbl]) => {
+            const cb = btn(clbl, 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[7px] sm:text-[8px]');
+            cb.setAttribute('data-cool', cm);
+            cb.addEventListener('click', () => {
+                this.coolMode = cm;
+                host.sfx('click');
+                this.pushLog('COOL', '#00f3ff', 'HVAC Profile switched to ' + cm + ' (delta ' + this.coolDelta() + '°C)');
+                this.syncUI();
+            });
+            coolRow.appendChild(cb);
+        });
+        paneThm.appendChild(coolRow);
+
+        const pduBox = el('div', 'bg-[#060d1c] border border-slate-700 rounded-lg p-2 space-y-1.5');
+        pduBox.id = 'rackPduBox';
+        paneThm.appendChild(pduBox);
+        rightCol.appendChild(paneThm);
+
+        // TAB 3: LIVE SIEM FIREWALL LOG + DEEP SECURITY AUDIT
+        const paneLog = el('div', 'space-y-2 hidden');
+        paneLog.id = 'rackPaneSoclog';
+        const logBox = el('div', 'bg-[#020610] border border-[#39ff14]/50 rounded-lg p-2 font-mono text-[10px] leading-relaxed h-[196px] overflow-y-auto space-y-1');
+        logBox.id = 'rackSiemLog';
+        paneLog.appendChild(logBox);
+
+        const logBtns = el('div', 'grid grid-cols-2 gap-1.5');
+        const pingBtn = btn('📡 PING SWEEP ALL', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[7px] sm:text-[8px]');
+        pingBtn.addEventListener('click', () => {
+            host.sfx('blip');
+            this.pushLog('PING', '#00f3ff', 'ICMP sweep 10.0.0.0/16: 7/7 rack hosts replied (avg 0.34ms)');
+            this.renderLogs();
+        });
+        const flushBtn = btn('🧹 FLUSH IDS CACHE', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black text-[7px] sm:text-[8px]');
+        flushBtn.addEventListener('click', () => {
+            host.sfx('click');
+            this.pushLog('IDS', '#ff00a0', 'PAW-NGFW-01: Threat intel signatures refreshed (48,920 rules active)');
+            this.renderLogs();
+        });
+        logBtns.appendChild(pingBtn); logBtns.appendChild(flushBtn);
+        paneLog.appendChild(logBtns);
+        rightCol.appendChild(paneLog);
+
+        // Persistent Bottom Action Row (Fan Turbo shortcut, Deep Security Audit, & Patch/Firewall Lab!)
+        const ctrls = el('div', 'grid grid-cols-2 gap-1.5 pt-1');
+        const fanBtn = btn('🌀 COOL: NORMAL', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[7px] sm:text-[8px]');
         fanBtn.id = 'rackFanBtn';
         fanBtn.addEventListener('click', () => {
-            this.turbo = !this.turbo;
-            fanBtn.textContent = '🌀 FAN TURBO: ' + (this.turbo ? 'MAX' : 'OFF');
+            const order = ['NORMAL', 'TURBO', 'LIQUID'];
+            this.coolMode = order[(order.indexOf(this.coolMode) + 1) % order.length];
             host.sfx('click');
-            this.updateBlade();
+            this.pushLog('COOL', '#00f3ff', 'Rack cooling cycled to ' + this.coolMode);
+            this.syncUI();
         });
-        const auditBtn = btn('🔍 RUN AUDIT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[8px]');
+        const auditBtn = btn('🔍 RUN DEEP AUDIT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7px] sm:text-[8px]');
         auditBtn.addEventListener('click', () => {
             const paid = host.claim('rack-soc-audit', 20);
             this.audited = true;
+            this.pushLog('AUDIT', '#39ff14', 'ZERO-TRUST AUDIT COMPLETE: 7/7 blades patched · 0 CVEs open!');
             const st = document.getElementById('rackSocStatus');
             if (st) st.textContent = '✅ All 7 blades verified healthy · 0 open exploits!' + (paid ? ' (+' + paid + ' BITZ!)' : '');
             host.sfx('powerup');
+            this.renderLogs();
         });
         ctrls.appendChild(fanBtn); ctrls.appendChild(auditBtn);
         rightCol.appendChild(ctrls);
 
-        const patchBtn = btn('🔌 OPEN PATCH & FIREWALL LAB ▸', 'w-full border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[8px]');
+        const patchBtn = btn('🔌 OPEN 6U PATCH & FIREWALL LAB ▸', 'w-full border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[8px]');
         patchBtn.addEventListener('click', () => {
             if (window.openNetworkRackGame) window.openNetworkRackGame();
         });
         rightCol.appendChild(patchBtn);
+
         split.appendChild(rightCol);
         b.appendChild(split);
 
-        const status = el('p', 'font-pixel text-[8px] text-[#39ff14] min-h-[14px]',
-                          'Simulated datacenter telemetry — click any rack blade to inspect live load & thermals.');
+        const status = el('p', 'font-pixel text-[7px] sm:text-[8px] text-[#39ff14] min-h-[14px]',
+                          'CRITTER-NET Rack 01 online — click any 42U blade to inspect telemetry, thermals, PDU breakers & live SIEM logs.');
         status.id = 'rackSocStatus';
         b.appendChild(status);
 
+        // Seed initial SIEM entries
+        if (!this.logs.length) {
+            SOC_LOG_POOL.slice(0, 5).forEach(([t, c, m]) => this.pushLog(t, c, m));
+        }
+        this.switchTab('telemetry');
         this.select(this.sel.id);
         return win;
     },
+
+    pushLog(tag, col, msg) {
+        const now = new Date();
+        const ts = [now.getHours(), now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+        this.logs.unshift({ ts, tag, col, msg });
+        if (this.logs.length > 24) this.logs.pop();
+    },
+
+    switchTab(tid) {
+        this.tab = tid;
+        host.sfx('click');
+        ['telemetry', 'thermal', 'soclog'].forEach((k) => {
+            const p = document.getElementById('rackPane' + k.charAt(0).toUpperCase() + k.slice(1));
+            if (p) p.classList.toggle('hidden', k !== tid);
+        });
+        document.querySelectorAll('[data-soctab]').forEach((btnEl) => {
+            const on = btnEl.getAttribute('data-soctab') === tid;
+            btnEl.style.cssText = on
+                ? 'border-color:#00f3ff;background:#0a2540;color:#ffffff;box-shadow:0 0 10px rgba(0,243,255,0.4);'
+                : 'border-color:#1e293b;background:#070d1a;color:#94a3b8;';
+        });
+        this.syncUI();
+    },
+
     select(id) {
         this.sel = RACK_BLADES.find(x => x.id === id) || RACK_BLADES[0];
         host.sfx('click');
         document.querySelectorAll('[data-blade]').forEach(el => {
             const on = el.getAttribute('data-blade') === this.sel.id;
             el.style.borderColor = on ? this.sel.col : '#1e293b';
-            el.style.boxShadow = on ? ('0 0 10px ' + this.sel.col + '55') : '';
+            el.style.boxShadow = on ? ('0 0 12px ' + this.sel.col + '66') : '';
         });
-        this.updateBlade();
+        this.syncUI();
     },
+
+    rebootBlade(id) {
+        const bl = RACK_BLADES.find(x => x.id === id);
+        if (!bl || this.rebooting[id]) return;
+        this.rebooting[id] = 4;
+        this.offline[id] = false;
+        host.sfx('blip');
+        this.pushLog('PDU', '#facc15', 'Power-cycling ' + bl.name + ' (' + bl.u + ') via smart PDU...');
+        const st = document.getElementById('rackSocStatus');
+        if (st) st.textContent = '🔄 Power-cycling ' + bl.name + ' — POST & kernel init in progress...';
+        this.syncUI();
+    },
+
+    syncUI() {
+        const fanBtn = document.getElementById('rackFanBtn');
+        if (fanBtn) fanBtn.textContent = '🌀 COOL: ' + this.coolMode;
+        document.querySelectorAll('[data-cool]').forEach((el) => {
+            const on = el.getAttribute('data-cool') === this.coolMode;
+            el.style.background = on ? '#00f3ff' : '';
+            el.style.color = on ? '#020612' : '';
+        });
+
+        // Update KPI strip
+        let totalW = 0, totalNet = 0, sumTemp = 0;
+        RACK_BLADES.forEach((bl) => {
+            if (!this.offline[bl.id]) {
+                totalW += bl.watts + (this.coolMode === 'TURBO' ? 28 : this.coolMode === 'LIQUID' ? 42 : 0);
+                totalNet += bl.net;
+            }
+            const t = this.bladeTemp(bl);
+            sumTemp += t;
+            const tb = document.querySelector('[data-temp-badge="' + bl.id + '"]');
+            if (tb) tb.textContent = this.rebooting[bl.id] ? 'BOOT' : (this.offline[bl.id] ? 'OFF' : (t + '°C'));
+        });
+        const kPwr = document.getElementById('rackKpiPwr');
+        const kPue = document.getElementById('rackKpiPue');
+        const kTmp = document.getElementById('rackKpiTemp');
+        const kPps = document.getElementById('rackKpiPps');
+        if (kPwr) kPwr.textContent = (totalW / 1000).toFixed(2) + ' kW';
+        if (kPue) kPue.textContent = (this.coolMode === 'LIQUID' ? '1.08' : this.coolMode === 'TURBO' ? '1.21' : '1.14') + ' · ' + this.coolMode.slice(0, 3);
+        if (kTmp) kTmp.textContent = '+' + Math.max(2.1, (sumTemp / RACK_BLADES.length - 23)).toFixed(1) + '°C';
+        if (kPps) kPps.textContent = (totalNet + (Math.random() - 0.5) * 0.8).toFixed(1) + ' Gbps';
+
+        this.updateBlade();
+        this.updatePduPanel();
+        this.renderLogs();
+        this.drawChart();
+        this.drawHeatmap();
+    },
+
     updateBlade() {
         const info = document.getElementById('rackBladeInfo');
         if (!info) return;
         const b = this.sel;
-        const tNow = this.turbo ? Math.max(22, b.temp - 8) : b.temp;
+        const tNow = this.bladeTemp(b);
+        const isBoot = !!this.rebooting[b.id];
+        const isOff = !!this.offline[b.id];
+        const stTxt = isBoot ? 'REBOOTING (' + this.rebooting[b.id] + 's)' : (isOff ? 'POWERED OFF' : b.status);
+        const cpuNow = isOff ? 0 : (isBoot ? 92 : b.cpu);
+        const memNow = isOff ? 0 : (isBoot ? 18 : b.mem);
+        const fanNow = isOff ? 0 : Math.round(b.fan * (this.coolMode === 'TURBO' ? 1.45 : this.coolMode === 'LIQUID' ? 0.85 : 1.0));
+
         info.textContent = '';
-        const h = el('div', 'font-pixel text-[9px]', b.u + ' // ' + b.name);
+        const headRow = el('div', 'flex items-center justify-between gap-2');
+        const h = el('div', 'font-pixel text-[9px] sm:text-[10px]', b.u + ' (' + b.h + ') // ' + b.name);
         h.style.color = b.col;
-        info.appendChild(h);
+        const badge = el('span', 'font-pixel text-[6px] px-1.5 py-0.5 rounded border', stTxt);
+        badge.style.cssText = 'border-color:' + (isOff ? '#ef4444' : b.col) + ';color:' + (isOff ? '#fca5a5' : b.col) + ';';
+        headRow.appendChild(h); headRow.appendChild(badge);
+        info.appendChild(headRow);
+
         info.appendChild(el('div', 'font-silk text-[8px] text-slate-300', b.role));
-        info.appendChild(el('div', 'font-mono text-[10px] text-cyan-200', 'IP: ' + b.ip + '  |  STATUS: ' + b.status));
-        info.appendChild(el('div', 'font-pixel text-[7px] text-[#39ff14]', 'CPU: ' + b.cpu + '%  ·  MEM: ' + b.mem + '%  ·  TEMP: ' + tNow + '°C'));
+        const meta = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-1 font-mono text-[9px] text-cyan-200 bg-[#040915] rounded p-1.5 border border-slate-800');
+        meta.appendChild(el('span', '', 'IP: ' + b.ip));
+        meta.appendChild(el('span', '', 'VLAN: ' + b.vlan));
+        meta.appendChild(el('span', '', 'FW: ' + b.fw));
+        meta.appendChild(el('span', '', 'PWR: ' + (isOff ? 0 : b.watts) + 'W'));
+        meta.appendChild(el('span', '', 'FAN: ' + fanNow + ' RPM'));
+        meta.appendChild(el('span', '', 'LINK: ' + (isOff ? '0.0' : b.net.toFixed(1)) + ' Gbps'));
+        info.appendChild(meta);
+
+        // Animated resource progress bars (CPU / MEM / TEMP)
+        const bars = el('div', 'grid grid-cols-3 gap-2 pt-0.5');
+        [
+            ['CPU', cpuNow + '%', cpuNow, '#00f3ff'],
+            ['MEM', memNow + '%', memNow, '#a855f7'],
+            ['TEMP', tNow + '°C', Math.min(100, Math.round((tNow / 75) * 100)), tNow > 48 ? '#ff4d4d' : '#39ff14']
+        ].forEach(([lbl, txt, pct, col]) => {
+            const cell = el('div', 'space-y-0.5');
+            const r = el('div', 'flex justify-between font-pixel text-[6px]');
+            r.appendChild(el('span', 'text-slate-400', lbl));
+            const vv = el('span', '', txt); vv.style.color = col;
+            r.appendChild(vv);
+            const tr = el('div', 'w-full h-1.5 bg-slate-900 rounded overflow-hidden border border-slate-800');
+            const fl = el('div', 'h-full transition-all');
+            fl.style.cssText = 'width:' + pct + '%;background:' + col + ';box-shadow:0 0 6px ' + col + ';';
+            tr.appendChild(fl);
+            cell.appendChild(r); cell.appendChild(tr);
+            bars.appendChild(cell);
+        });
+        info.appendChild(bars);
     },
+
+    updatePduPanel() {
+        const box = document.getElementById('rackPduBox');
+        if (!box) return;
+        box.textContent = '';
+        box.appendChild(el('div', 'font-pixel text-[7px] text-[#facc15] pb-1 border-b border-slate-800', 'SMART PDU // SELECTED BLADE CONTROL: ' + this.sel.name));
+        const row = el('div', 'grid grid-cols-2 gap-1.5');
+        const reb = btn('🔄 REBOOT ' + this.sel.u, 'border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[7px]');
+        reb.addEventListener('click', () => this.rebootBlade(this.sel.id));
+        const isOff = !!this.offline[this.sel.id];
+        const pwr = btn(isOff ? '⚡ POWER ON' : '⏻ STANDBY OFF', (isOff ? 'border-[#39ff14] text-[#39ff14]' : 'border-[#ff4d6d] text-[#ff4d6d]') + ' text-[7px]');
+        pwr.addEventListener('click', () => {
+            this.offline[this.sel.id] = !this.offline[this.sel.id];
+            host.sfx('click');
+            this.pushLog('PDU', this.offline[this.sel.id] ? '#ff4d6d' : '#39ff14',
+                this.sel.name + (this.offline[this.sel.id] ? ' switched to STANDBY' : ' powered ONLINE'));
+            this.syncUI();
+        });
+        row.appendChild(reb); row.appendChild(pwr);
+        box.appendChild(row);
+    },
+
+    renderLogs() {
+        const logBox = document.getElementById('rackSiemLog');
+        if (!logBox) return;
+        logBox.textContent = '';
+        this.logs.forEach((l) => {
+            const line = el('div', 'flex gap-1.5 items-start border-b border-slate-900/90 pb-0.5');
+            line.appendChild(el('span', 'text-slate-500 shrink-0', '[' + l.ts + ']'));
+            const tg = el('span', 'font-bold shrink-0', l.tag);
+            tg.style.color = l.col;
+            line.appendChild(tg);
+            line.appendChild(el('span', 'text-slate-200 break-words', l.msg));
+            logBox.appendChild(line);
+        });
+    },
+
     drawChart() {
         if (!this.ctx) return;
         const x = this.ctx, W = this.cv.width, H = this.cv.height;
         x.fillStyle = '#030710'; x.fillRect(0, 0, W, H);
-        x.strokeStyle = 'rgba(0,243,255,0.12)'; x.lineWidth = 1;
-        for (let gy = 20; gy < H; gy += 20) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
-        x.strokeStyle = this.sel.col; x.lineWidth = 2.5;
+        // Oscilloscope grid
+        x.strokeStyle = 'rgba(0,243,255,0.11)'; x.lineWidth = 1;
+        for (let gy = 22; gy < H; gy += 22) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+        for (let gx = 42; gx < W; gx += 42) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+
+        // Trace 1: CPU Load % with translucent gradient fill
         x.beginPath();
-        this.hist.forEach((v, idx) => {
-            const px = (idx / (this.hist.length - 1)) * (W - 12) + 6;
-            const py = H - 10 - (v / 100) * (H - 28);
+        this.histCpu.forEach((v, idx) => {
+            const px = (idx / (this.histCpu.length - 1)) * (W - 16) + 8;
+            const py = H - 14 - (v / 100) * (H - 36);
+            idx === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
+        });
+        x.strokeStyle = this.sel.col; x.lineWidth = 2.6; x.stroke();
+        x.lineTo(W - 8, H - 14); x.lineTo(8, H - 14); x.closePath();
+        const grad = x.createLinearGradient(0, 18, 0, H);
+        grad.addColorStop(0, this.sel.col + '44'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = grad; x.fill();
+
+        // Trace 2: Network Throughput Gbps (cyan dashed trace)
+        x.save();
+        x.setLineDash([5, 4]);
+        x.strokeStyle = '#facc15'; x.lineWidth = 1.8;
+        x.beginPath();
+        this.histNet.forEach((v, idx) => {
+            const px = (idx / (this.histNet.length - 1)) * (W - 16) + 8;
+            const py = H - 14 - (Math.min(10, v) / 10) * (H - 36);
             idx === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
         });
         x.stroke();
-        x.fillStyle = '#94a3b8'; x.font = 'bold 9px monospace';
-        x.fillText('LIVE LOAD % · ' + this.sel.name, 8, 13);
+        x.restore();
+
+        // Header legend
+        x.fillStyle = '#e2f6ff'; x.font = 'bold 10px monospace';
+        x.fillText('LIVE OSCILLOSCOPE · ' + this.sel.name, 10, 15);
+        x.fillStyle = this.sel.col; x.fillText('■ LOAD %', W - 154, 15);
+        x.fillStyle = '#facc15'; x.fillText('--- NET Gbps', W - 88, 15);
     },
+
+    drawHeatmap() {
+        if (!this.hmCtx) return;
+        const x = this.hmCtx, W = this.hmCv.width, H = this.hmCv.height;
+        x.fillStyle = '#040814'; x.fillRect(0, 0, W, H);
+        x.fillStyle = '#cbd5e1'; x.font = 'bold 10px monospace';
+        x.fillText('LIVE 42U THERMAL AIRFLOW MAP (' + this.coolMode + ')', 10, 15);
+        const topY = 24, rowH = 16;
+        RACK_BLADES.forEach((bl, idx) => {
+            const t = this.bladeTemp(bl);
+            const norm = Math.max(0, Math.min(1, (t - 20) / 40));
+            const y = topY + idx * (rowH + 1);
+            const g = x.createLinearGradient(96, y, W - 46, y);
+            const hotCol = norm > 0.65 ? '#ff2e4c' : (norm > 0.38 ? '#facc15' : '#39ff14');
+            g.addColorStop(0, '#0ea5e9');
+            g.addColorStop(0.45, hotCol);
+            g.addColorStop(1, norm > 0.55 ? '#ff006e' : '#22c55e');
+            x.fillStyle = g;
+            x.fillRect(96, y, (W - 148) * (0.35 + norm * 0.65), rowH - 2);
+            x.fillStyle = '#94a3b8'; x.font = 'bold 9px monospace';
+            x.fillText(bl.u + ' ' + bl.name.slice(0, 9), 8, y + 11);
+            x.fillStyle = hotCol;
+            x.fillText(t + '°C', W - 40, y + 11);
+        });
+    },
+
+    blinkLeds() {
+        document.querySelectorAll('[data-port]').forEach((p) => {
+            if (Math.random() < 0.35) p.style.opacity = Math.random() > 0.4 ? '0.98' : '0.22';
+        });
+    },
+
     open() {
         this.build();
         host.open(this.id);
-        this.drawChart();
+        this.syncUI();
         if (!this._iv) {
             this._iv = setInterval(() => {
                 const w = document.getElementById(this.id);
                 if (!w || w.classList.contains('hidden')) { clearInterval(this._iv); this._iv = null; return; }
-                const base = Math.max(12, this.sel.cpu || 20);
-                this.hist.shift();
-                this.hist.push(Math.max(8, Math.min(96, base + (Math.random() - 0.5) * 24)));
-                this.drawChart();
+                this.tickCount++;
+                // Advance any blade reboot timers
+                let changed = false;
+                for (const k in this.rebooting) {
+                    if (this.rebooting[k] > 0) {
+                        this.rebooting[k]--;
+                        changed = true;
+                        if (this.rebooting[k] === 0) {
+                            delete this.rebooting[k];
+                            const bl = RACK_BLADES.find(x => x.id === k);
+                            if (bl) this.pushLog('SYS', '#39ff14', bl.name + ' boot complete · services healthy.');
+                        }
+                    }
+                }
+                const base = this.offline[this.sel.id] ? 0 : Math.max(10, this.sel.cpu || 18);
+                this.histCpu.shift();
+                this.histCpu.push(Math.max(4, Math.min(98, base + (Math.random() - 0.5) * 20)));
+                const baseNet = this.offline[this.sel.id] ? 0 : Math.max(0.4, this.sel.net || 1.2);
+                this.histNet.shift();
+                this.histNet.push(Math.max(0.1, Math.min(9.9, baseNet + (Math.random() - 0.5) * 1.8)));
+                if (this.tickCount % 4 === 0) {
+                    const pick = SOC_LOG_POOL[Math.floor(Math.random() * SOC_LOG_POOL.length)];
+                    this.pushLog(pick[0], pick[1], pick[2]);
+                    this.renderLogs();
+                }
+                this.blinkLeds();
+                if (changed) this.syncUI();
+                else {
+                    this.drawChart();
+                    if (this.tab === 'thermal') this.drawHeatmap();
+                }
             }, 650);
         }
     }
