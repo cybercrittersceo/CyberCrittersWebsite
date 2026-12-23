@@ -159,8 +159,8 @@ function initRenderer() {
     host.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x050210);
-    scene.fog = new THREE.Fog(0x07040e, 58, 165);
+    scene.background = new THREE.Color(0x160a38);
+    scene.fog = new THREE.Fog(0x160a38, 68, 195);
 
     // 360° Original CyberCritters Fluid Nebula Sky Dome (zero far-plane clipping!)
     const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=f4adac31129c');
@@ -218,8 +218,8 @@ function initRenderer() {
     const glowTex = new THREE.CanvasTexture(glowCv);
     glowTex.colorSpace = THREE.SRGBColorSpace;
 
-    // 440 glowing drifting ambient star/orb lights floating around the entire 360° void
-    const STAR_COUNT = 440;
+    // 720 glowing drifting ambient star/orb lights floating around the entire 360° void
+    const STAR_COUNT = 720;
     const starPos = new Float32Array(STAR_COUNT * 3);
     const starCol = new Float32Array(STAR_COUNT * 3);
     const starPalette = [
@@ -265,6 +265,37 @@ function initRenderer() {
     spaceStarfield.frustumCulled = false;
     spaceStarfield.raycast = function () {};
     scene.add(spaceStarfield);
+
+    // Lush colorful deep-space nebula clouds surrounding the room (fills every gap with glowing color!)
+    const cloudMatDefs = [
+        { col: 0xff2bb5, op: 0.22 },
+        { col: 0x00f3ff, op: 0.22 },
+        { col: 0x8b5cf6, op: 0.24 },
+        { col: 0x39ff9a, op: 0.16 },
+        { col: 0xffb347, op: 0.15 }
+    ];
+    for (let ci = 0; ci < 28; ci++) {
+        const theta = ((ci * 2.3999632) % (Math.PI * 2));
+        const elev = ((ci % 7) - 3) * 0.28;
+        const dist = 62 + (ci % 4) * 14;
+        const def = cloudMatDefs[ci % cloudMatDefs.length];
+        const sprMat = new THREE.SpriteMaterial({
+            map: glowTex,
+            color: def.col,
+            transparent: true,
+            opacity: def.op,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            fog: false
+        });
+        const spr = new THREE.Sprite(sprMat);
+        spr.position.set(Math.cos(theta) * dist * Math.cos(elev), Math.sin(elev) * dist * 0.72, Math.sin(theta) * dist * Math.cos(elev));
+        const sz = 42 + (ci % 5) * 14;
+        spr.scale.set(sz, sz * 0.72, 1);
+        spr.renderOrder = -997;
+        spr.raycast = function () {};
+        scene.add(spr);
+    }
 
     camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.15, 420);
     camera.position.set(8.8, 5.3, 10.6);
