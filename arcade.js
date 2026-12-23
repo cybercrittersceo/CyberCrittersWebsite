@@ -1585,32 +1585,36 @@ class Cyberball extends Game {
     constructor() {
         super();
         this.id = 'pinball'; this.music = 'pinball';
-        this.lives = 3;                    // three balls
+        this.lives = 3;
         this.level = 1;
-        /* --- Table geometry -------------------------------------------------
-           A pinball table is portrait, so the playfield is a tall narrow bay in
-           the middle of the 480x320 canvas and the side margins carry the
-           cabinet panels. Everything below is in playfield coordinates. */
-        this.LX = 150;                     // left wall, inner face
-        this.RX = 322;                     // right wall / shooter-lane divider
-        this.laneX = 336;                  // centre of the shooter lane
-        this.laneR = 350;                  // outer wall of the shooter lane
+        this.LX = 150;
+        this.RX = 322;
+        this.laneX = 336;
+        this.laneR = 350;
         this.TY = 26; this.BY = 308;
-        this.LANE_TOP = 86;                // the divider stops here, so a launched
-                                           // ball is fed into the top of the table
+        this.LANE_TOP = 86;
         const cx = (this.LX + this.RX) / 2;
         this.cx = cx;
 
-        this.plunger = 0;                  // 0..1 pull
+        this.plunger = 0;
         this.launched = false;
         this.tilt = 0;
+        this.tiltCount = 0;
         this.combo = 0;
+        this.mult = 1;
+        this.locks = 0;                 // 0..2 -> 3 triggers MULTIBALL!
+        this.multiball = false;
+        this.ballSave = 0;              // seconds remaining of auto ball save
+        this.spin = 0; this.spinVel = 0;
+        this.abc = [false, false, false];
+        this.prevFlip = [false, false];
+        this.nudgeCooldown = 0;
+        this.popups = [];
+        this.dmd = { mode: 'idle', text: 'PRESS SPACE', sub: 'TO LAUNCH', t: 0, dur: 99, col: '#ff9f1c' };
         this.msg = 'HOLD SPACE TO PULL, RELEASE TO LAUNCH';
         this.msgT = 3;
+        this.flashAlpha = 0;
 
-        /* Flippers sit side by side at the bottom centre, their tips TIP_GAP
-           apart - about two ball widths, as on a real table. The drain is that
-           narrow mouth and nothing else, rather than half the playfield. */
         const FLEN = 44, REST = 0.50, TIP_GAP = 21;
         const reach = Math.cos(REST) * FLEN;
         const fy = 272;
@@ -1622,209 +1626,360 @@ class Cyberball extends Game {
         ];
 
         this.bumpers = [
-            { x: cx - 24, y: 116, r: 14, lit: 0, pts: 150 },
-            { x: cx + 24, y: 116, r: 14, lit: 0, pts: 150 },
-            { x: cx,      y: 82,  r: 14, lit: 0, pts: 150 }
+            { x: cx - 26, y: 118, r: 14, lit: 0, pts: 150, col: '#00f3ff' },
+            { x: cx + 26, y: 118, r: 14, lit: 0, pts: 150, col: '#ff00a0' },
+            { x: cx,      y: 84,  r: 14, lit: 0, pts: 150, col: '#b4ff5a' }
         ];
-        /* Slingshots double as the lower side walls: each runs from the side
-           wall down to its flipper pivot, so nothing drains down the sides. A
-           fast ball is kicked away, a slow one rolls down onto the flipper. */
         this.slings = [
             { x1: this.LX, y1: 214, x2: this.flip[0].x - 3, y2: 266, lit: 0 },
             { x1: this.RX, y1: 214, x2: this.flip[1].x + 3, y2: 266, lit: 0 }
         ];
-        /* Upper shoulders: deflectors that steer a ball coming down either
-           side inwards, towards the flippers. Each meets its wall at its HIGH
-           end and slopes away downwards, so the wedge it forms with the wall
-           opens downwards instead of closing to a point. That orientation is
-           the whole trick: a wedge narrowing downwards is a permanent trap,
-           because gravity drives the ball into the point and nothing can lift
-           it back out. Sloping them this way, gravity always walks the ball
-           down the rail and off its free end.
-           They are kept short (18 across) on purpose: a longer, shallower rail
-           throws the ball so far inboard that it sails past the flipper tip
-           straight down the drain. Ending close to the wall drops it onto the
-           slingshot instead, which feeds it to the flipper. */
         this.rails = [
             { x1: this.LX, y1: 120, x2: this.LX + 18, y2: 184 },
             { x1: this.RX, y1: 120, x2: this.RX - 18, y2: 184 }
         ];
-        // The shooter lane's roof, which turns a launched ball left into the table.
         this.laneRail = { x1: this.laneR, y1: 92, x2: this.RX - 22, y2: this.TY + 6 };
-        // Playfield/shooter-lane divider, solid from LANE_TOP down to the floor.
         this.divider = { x1: this.RX, y1: this.LANE_TOP, x2: this.RX, y2: this.BY };
 
         this.targets = [
-            { x: cx - 26, y: 170, w: 14, h: 8, hit: false },
-            { x: cx,      y: 162, w: 14, h: 8, hit: false },
-            { x: cx + 26, y: 170, w: 14, h: 8, hit: false }
+            { x: cx - 28, y: 170, w: 16, h: 8, hit: false },
+            { x: cx,      y: 160, w: 16, h: 8, hit: false },
+            { x: cx + 28, y: 170, w: 16, h: 8, hit: false }
         ];
+        this.spinner = { x: this.LX + 14, y: 146, cd: 0 };
+        this.jackpotZone = { x: cx, y: 198, r: 15, cd: 0 };
         this.resetBall();
     }
 
+    makeBall(x, y, vx, vy) {
+        return { x: x, y: y, vx: vx, vy: vy, r: 5.2, trail: [] };
+    }
+
     resetBall() {
-        // Parked in the launch lane on the right.
-        this.ball = { x: this.laneX, y: this.BY - 18, vx: 0, vy: 0, r: 5.2, stuck: 0 };
+        this.balls = [this.makeBall(this.laneX, this.BY - 18, 0, 0)];
+        this.ball = this.balls[0];
         this.launched = false;
+        this.multiball = false;
         this.plunger = 0;
         this.combo = 0;
+        this.ballSave = 0;
+        this.triggerDmd('idle', 'HOLD SPACE', 'LAUNCH BALL', 4, '#ff9f1c');
+    }
+
+    triggerDmd(mode, txt, sub, dur, col) {
+        this.dmd = { mode: mode, text: txt, sub: sub || '', t: 0, dur: dur || 1.6, col: col || '#ff9f1c' };
+    }
+
+    popup(x, y, txt, col) {
+        this.popups.push({ x: x, y: y, txt: txt, col: col || '#ffe14d', life: 0.85, max: 0.85 });
     }
 
     say(m, secs) { this.msg = m; this.msgT = secs || 2; }
 
+    awardLock(reason) {
+        this.locks++;
+        if (this.locks >= 3 && !this.multiball) {
+            this.startMultiball();
+        } else {
+            this.triggerDmd('lock', 'LOCK ' + this.locks + '/3', reason, 2.0, '#00f3ff');
+            this.say('BALL LOCK ' + this.locks + '/3 — ' + reason, 2.2);
+        }
+    }
+
+    startMultiball() {
+        this.multiball = true;
+        this.locks = 0;
+        this.ballSave = Math.max(this.ballSave, 9);
+        this.flashAlpha = 0.65;
+        this.score += 1500;
+        this.popup(this.cx, 128, 'MULTIBALL!', '#ff00a0');
+        this.triggerDmd('multiball', 'MULTIBALL!!', '3 BALLS LIVE', 3.4, '#ff00a0');
+        this.say('★ 3-BALL MULTIBALL ACTIVATED! JACKPOT LIT +5000! ★', 3.5);
+        Audio.sfx('power');
+        this.shake(0.30);
+        // Spawn 2 bonus balls launching fast out of upper shooter deflector!
+        while (this.balls.length < 3) {
+            const sp = 210 + Math.random() * 80;
+            this.balls.push(this.makeBall(this.cx + (Math.random() - 0.5) * 28, 62, (Math.random() > 0.5 ? 1 : -1) * 145, sp * 0.45));
+        }
+    }
+
     update(dt) {
         this.t += dt;
-        if (dt > 0.05) dt = 0.05;                    // keep physics stable on a hitch
+        if (dt > 0.05) dt = 0.05;
         this.msgT = Math.max(0, this.msgT - dt);
+        this.flashAlpha = Math.max(0, this.flashAlpha - dt * 1.8);
         this.bumpers.forEach(b => { b.lit = Math.max(0, b.lit - dt * 3); });
         this.slings.forEach(s => { s.lit = Math.max(0, s.lit - dt * 4); });
         this.tilt = Math.max(0, this.tilt - dt);
+        this.nudgeCooldown = Math.max(0, this.nudgeCooldown - dt);
+        this.spinner.cd = Math.max(0, this.spinner.cd - dt);
+        this.jackpotZone.cd = Math.max(0, this.jackpotZone.cd - dt);
+        if (this.spinVel > 0) {
+            this.spin += this.spinVel * dt;
+            this.spinVel = Math.max(0, this.spinVel - dt * 14);
+        }
+        if (this.ballSave > 0) this.ballSave = Math.max(0, this.ballSave - dt);
+        if (this.dmd.t < this.dmd.dur) {
+            this.dmd.t += dt;
+            if (this.dmd.t >= this.dmd.dur && this.launched) {
+                this.dmd = { mode: this.multiball ? 'multiball' : 'live', text: this.multiball ? 'MULTIBALL!' : ('MULT x' + this.mult), sub: 'COMBO ' + this.combo, t: 0, dur: 99, col: this.multiball ? '#ff00a0' : '#ff9f1c' };
+            }
+        }
+        for (let i = this.popups.length - 1; i >= 0; i--) {
+            this.popups[i].y -= 28 * dt;
+            this.popups[i].life -= dt;
+            if (this.popups[i].life <= 0) this.popups.splice(i, 1);
+        }
 
-        // ---- flippers follow the keys, easing rather than snapping
+        // Flippers + Stern-style A-B-C Lane Change on rising edge!
+        const lDown = Input.isDown('left'), rDown = Input.isDown('right');
+        if (lDown && !this.prevFlip[0]) { const tmp = this.abc.shift(); this.abc.push(tmp); }
+        if (rDown && !this.prevFlip[1]) { const tmp = this.abc.pop(); this.abc.unshift(tmp); }
+        this.prevFlip = [lDown, rDown];
         this.flip.forEach(f => {
             const want = Input.isDown(f.k) ? f.up : f.rest;
             f.a += (want - f.a) * Math.min(1, dt * 22);
         });
 
-        // ---- plunger
+        // Subtle Table Nudge with UP arrow!
+        if (this.launched && Input.isDown('up') && this.nudgeCooldown <= 0 && this.tilt <= 0) {
+            this.nudgeCooldown = 0.55;
+            this.tiltCount++;
+            this.shake(0.14);
+            this.balls.forEach(b => { b.vx += (Math.random() - 0.5) * 90; b.vy -= 45; });
+            if (this.tiltCount >= 4) {
+                this.tilt = 2.0; this.tiltCount = 0;
+                this.triggerDmd('tilt', 'TILT WARNING!', 'EASY THERE!', 1.8, '#ff3355');
+            } else {
+                this.triggerDmd('zap', 'NUDGE!', 'KEEP ROLLING', 0.9, '#facc15');
+            }
+        }
+
+        // Plunger
         if (!this.launched) {
+            const b0 = this.balls[0];
             if (Input.isDown('fire')) {
                 this.plunger = Math.min(1, this.plunger + dt * 1.5);
             } else if (this.plunger > 0.04) {
-                this.ball.vy = -(190 + this.plunger * 330);
-                this.ball.vx = -4;
+                b0.vy = -(220 + this.plunger * 340);
+                b0.vx = -6;
                 this.launched = true;
+                this.ballSave = 6.5;
                 this.plunger = 0;
                 Audio.sfx('boost');
-                this.say('BALL IN PLAY', 1.2);
+                this.triggerDmd('launch', 'BALL LAUNCHED', 'SAVE ACTIVE 6s', 1.5, '#39ff14');
+                this.say('BALL IN PLAY — BALL SAVE ACTIVE!', 1.5);
             }
-            // sit in the lane until launched
-            this.ball.x = this.laneX;
-            this.ball.y = this.BY - 18 + this.plunger * 10;
+            b0.x = this.laneX;
+            b0.y = this.BY - 18 + this.plunger * 10;
+            this.ball = b0;
             return;
         }
 
-        // ---- integrate
-        const b = this.ball;
-        b.vy += 430 * dt;                            // gravity
-        b.vx *= (1 - 0.18 * dt);                     // drag
-        b.vy *= (1 - 0.04 * dt);
-        // substep so a fast ball cannot tunnel through a flipper
-        const steps = Math.max(1, Math.ceil((Math.hypot(b.vx, b.vy) * dt) / 4));
-        for (let i = 0; i < steps; i++) this.step(dt / steps);
+        // Integrate ALL active balls (supports Multiball!)
+        const drainedIdx = [];
+        for (let bi = 0; bi < this.balls.length; bi++) {
+            const b = this.balls[bi];
+            b.vy += 425 * dt;
+            b.vx *= (1 - 0.16 * dt);
+            b.vy *= (1 - 0.04 * dt);
+            const steps = Math.max(1, Math.ceil((Math.hypot(b.vx, b.vy) * dt) / 4));
+            for (let s = 0; s < steps; s++) this.stepBall(b, dt / steps);
+            // Update glowing trail
+            b.trail.push({ x: b.x, y: b.y });
+            if (b.trail.length > 7) b.trail.shift();
 
-        /* ---- rolled back down the shooter lane: hand it to the plunger again
-               rather than counting it as a lost ball. */
-        if (this.launched && b.x > this.RX && b.y > this.BY - 34 && Math.abs(b.vy) < 55) {
-            this.launched = false;
-            this.plunger = 0;
-            b.vx = 0; b.vy = 0;
-            this.say('SHOOT AGAIN', 1.4);
+            // Rolled back down shooter lane
+            if (b.x > this.RX && b.y > this.BY - 34 && Math.abs(b.vy) < 55 && this.balls.length === 1) {
+                this.launched = false; this.plunger = 0;
+                b.vx = 0; b.vy = 0;
+                this.say('SHOOT AGAIN', 1.4);
+                this.triggerDmd('idle', 'SHOOT AGAIN', 'HOLD SPACE', 1.8, '#00f3ff');
+            }
+            if (b.y - b.r > this.BY && b.x < this.RX) drainedIdx.push(bi);
         }
 
-        // ---- drained? Only through the mouth between the flippers.
-        if (b.y - b.r > this.BY && b.x < this.RX) {
-            this.lives--;
-            Audio.sfx('hurt');
-            this.fx.burst(b.x, this.BY, 16, '#ff5fa2', 120, 0.6);
-            if (this.lives <= 0) {
-                this.over = true;
-                this.won = this.score >= 8000;       // a respectable table
-            } else {
-                this.resetBall();
-                this.say('BALL ' + (4 - this.lives) + ' — HOLD SPACE', 2.2);
+        // Ball-to-ball elastic collisions during Multiball!
+        for (let i = 0; i < this.balls.length; i++) {
+            for (let j = i + 1; j < this.balls.length; j++) {
+                const a = this.balls[i], c = this.balls[j];
+                const dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy);
+                if (d < a.r + c.r && d > 0.001) {
+                    const nx = dx / d, ny = dy / d, ov = (a.r + c.r - d) * 0.5;
+                    a.x -= nx * ov; a.y -= ny * ov; c.x += nx * ov; c.y += ny * ov;
+                    const tvx = a.vx, tvy = a.vy;
+                    a.vx = c.vx * 0.96; a.vy = c.vy * 0.96;
+                    c.vx = tvx * 0.96; c.vy = tvy * 0.96;
+                    Audio.sfx('blip');
+                }
             }
         }
+
+        // Handle drains (Ball Save / Multiball safe drain!)
+        for (let di = drainedIdx.length - 1; di >= 0; di--) {
+            const idx = drainedIdx[di];
+            const lost = this.balls[idx];
+            this.fx.burst(lost.x, this.BY, 16, '#ff5fa2', 120, 0.55);
+            if (this.ballSave > 0) {
+                lost.x = this.laneX; lost.y = this.BY - 22; lost.vx = -6; lost.vy = -440; lost.trail = [];
+                this.triggerDmd('save', 'BALL SAVED!', 'SHOOT AGAIN', 1.8, '#39ff14');
+                this.popup(this.cx, 250, 'SAVED!', '#39ff14');
+                Audio.sfx('power');
+                continue;
+            }
+            this.balls.splice(idx, 1);
+            if (this.balls.length <= 1 && this.multiball) {
+                this.multiball = false;
+                this.triggerDmd('live', 'SINGLE BALL', 'KEEP GOING', 1.4, '#00f3ff');
+            }
+            if (this.balls.length === 0) {
+                this.lives--;
+                Audio.sfx('hurt');
+                if (this.lives <= 0) {
+                    this.over = true;
+                    this.won = this.score >= 10000;
+                    this.triggerDmd('over', 'GAME OVER', String(this.score), 5, '#ff3355');
+                } else {
+                    this.resetBall();
+                    this.say('BALL ' + (4 - this.lives) + ' — HOLD SPACE', 2.2);
+                }
+            }
+        }
+        this.ball = this.balls[0] || this.ball;
     }
 
-    step(dt) {
-        const b = this.ball;
+    stepBall(b, dt) {
         b.x += b.vx * dt;
         b.y += b.vy * dt;
 
-        // --- walls
+        // Outer walls & shooter lane
         if (b.x - b.r < this.LX) { b.x = this.LX + b.r; b.vx = Math.abs(b.vx) * 0.82; this.ping(); }
         if (b.x + b.r > this.laneR) { b.x = this.laneR - b.r; b.vx = -Math.abs(b.vx) * 0.82; this.ping(); }
         if (b.y - b.r < this.TY) { b.y = this.TY + b.r; b.vy = Math.abs(b.vy) * 0.82; this.ping(); }
-        /* The shooter lane is a real channel, walled off down its whole length
-           and open only above LANE_TOP, where its roof turns the launched ball
-           left into the top of the table. */
-        this.segBounce(this.divider, 0.55);
-        this.segBounce(this.laneRail, 0.80);
-        // the lane has a floor, so a ball rolling back down it is not lost
+        this.segBounceBall(b, this.divider, 0.55);
+        this.segBounceBall(b, this.laneRail, 0.80);
         if (b.x > this.RX && b.y + b.r > this.BY) { b.y = this.BY - b.r; b.vy = -Math.abs(b.vy) * 0.25; }
 
-        // --- bumpers: elastic, and they pay
+        // Upper A-B-C rollover lanes!
+        for (let ai = 0; ai < 3; ai++) {
+            const lx = this.cx - 34 + ai * 34;
+            if (Math.abs(b.x - lx) < 10 && Math.abs(b.y - 48) < 9 && !this.abc[ai]) {
+                this.abc[ai] = true;
+                const pts = 250 * this.mult;
+                this.score += pts;
+                this.popup(lx, 44, '+' + pts, '#00f3ff');
+                Audio.sfx('blip');
+                if (this.abc.every(Boolean)) {
+                    this.mult = Math.min(5, this.mult + 1);
+                    this.score += 1000 * this.mult;
+                    this.abc = [false, false, false];
+                    this.popup(this.cx, 54, this.mult + 'X MULT!', '#ffe14d');
+                    this.triggerDmd('abc', 'A-B-C BONUS', 'MULT NOW x' + this.mult, 2.2, '#39ff14');
+                    this.awardLock('A-B-C CLEAR');
+                }
+            }
+        }
+
+        // Left Spinner Gate
+        if (this.spinner.cd <= 0 && Math.abs(b.x - this.spinner.x) < 12 && Math.abs(b.y - this.spinner.y) < 10) {
+            this.spinner.cd = 0.14;
+            this.spinVel = 22;
+            const pts = 75 * this.mult;
+            this.score += pts;
+            this.popup(this.spinner.x + 12, this.spinner.y, '+' + pts, '#00f3ff');
+            this.triggerDmd('spin', 'SPINNER!', '+' + pts + ' PTS', 0.9, '#00f3ff');
+            Audio.sfx('blip');
+        }
+
+        // Center JACKPOT Target during Multiball!
+        if (this.multiball && this.jackpotZone.cd <= 0) {
+            const jdx = b.x - this.jackpotZone.x, jdy = b.y - this.jackpotZone.y;
+            if (Math.hypot(jdx, jdy) < this.jackpotZone.r + b.r) {
+                this.jackpotZone.cd = 1.6;
+                this.score += 5000;
+                this.flashAlpha = 0.6;
+                this.popup(this.jackpotZone.x, this.jackpotZone.y - 8, 'JACKPOT +5000!', '#fde047');
+                this.triggerDmd('jackpot', 'JACKPOT!!', '+5000 POINTS', 2.6, '#fde047');
+                this.fx.burst(this.jackpotZone.x, this.jackpotZone.y, 24, '#fde047', 165, 0.7);
+                Audio.sfx('power');
+                this.shake(0.28);
+            }
+        }
+
+        // Pop Bumpers
         this.bumpers.forEach(p => {
             const dx = b.x - p.x, dy = b.y - p.y;
             const d = Math.hypot(dx, dy);
             if (d < p.r + b.r && d > 0.001) {
                 const nx = dx / d, ny = dy / d;
-                b.x = p.x + nx * (p.r + b.r);
-                b.y = p.y + ny * (p.r + b.r);
-                const sp = Math.max(150, Math.hypot(b.vx, b.vy));
-                b.vx = nx * sp * 1.04;
-                b.vy = ny * sp * 1.04;
-                p.lit = 1;
-                this.combo++;
-                this.score += p.pts * Math.min(5, this.combo);
-                this.fx.burst(p.x, p.y, 10, '#7df9ff', 130, 0.4);
+                b.x = p.x + nx * (p.r + b.r); b.y = p.y + ny * (p.r + b.r);
+                const sp = Math.max(155, Math.hypot(b.vx, b.vy));
+                b.vx = nx * sp * 1.05; b.vy = ny * sp * 1.05;
+                p.lit = 1; this.combo++;
+                const pts = p.pts * Math.min(5, this.combo) * this.mult;
+                this.score += pts;
+                this.popup(p.x, p.y - 12, '+' + pts, p.col);
+                if (!this.multiball) this.triggerDmd('bumper', 'BUMPER x' + this.combo, '+' + pts + ' PTS', 1.1, p.col);
+                this.fx.burst(p.x, p.y, 12, p.col, 140, 0.42);
                 Audio.sfx('blip');
                 this.shake(0.12);
             }
         });
 
-        // --- slingshots and static rails. These faces are also the lower side
-        //     walls, so a fast ball is kicked away but a slow one must be able
-        //     to roll down them onto the flipper rather than be flung back up.
+        // Slingshots & side deflector rails
         this.slings.forEach(sg => {
             const sp = Math.hypot(b.vx, b.vy);
             const hot = sp > 95;
-            if (this.segBounce(sg, hot ? 1.15 : 0.30) && hot) {
-                sg.lit = 1; this.score += 60; Audio.sfx('blip');
+            if (this.segBounceBall(b, sg, hot ? 1.15 : 0.30) && hot) {
+                sg.lit = 1;
+                const pts = 60 * this.mult;
+                this.score += pts;
+                this.popup((sg.x1 + sg.x2) / 2, (sg.y1 + sg.y2) / 2 - 8, '+' + pts, '#ff9f4d');
+                if (!this.multiball) this.triggerDmd('zap', 'ZAP SLING!', '+' + pts + ' PTS', 0.85, '#ff9f4d');
+                Audio.sfx('blip');
                 const k = Math.hypot(b.vx, b.vy) || 1;
                 b.vx += (b.vx / k) * 45; b.vy += (b.vy / k) * 45;
             }
         });
-        this.rails.forEach(rl => { this.segBounce(rl, 0.85); });
+        this.rails.forEach(rl => { this.segBounceBall(b, rl, 0.85); });
 
-        // --- drop targets
+        // Drop targets
         this.targets.forEach(tg => {
             if (tg.hit) return;
             if (b.x > tg.x - tg.w / 2 - b.r && b.x < tg.x + tg.w / 2 + b.r &&
                 b.y > tg.y - tg.h / 2 - b.r && b.y < tg.y + tg.h / 2 + b.r) {
                 tg.hit = true;
                 b.vy = Math.abs(b.vy) * 0.9;
-                this.score += 500;
+                const pts = 500 * this.mult;
+                this.score += pts;
+                this.popup(tg.x, tg.y - 8, '+' + pts, '#b4ff5a');
+                this.triggerDmd('target', 'TARGET HIT!', '+' + pts + ' PTS', 1.1, '#b4ff5a');
                 Audio.sfx('brick');
                 this.fx.burst(tg.x, tg.y, 12, '#b4ff5a', 110, 0.4);
                 if (this.targets.every(x => x.hit)) {
                     this.level++;
-                    this.score += 2500;
+                    const bonus = 2500 * this.mult;
+                    this.score += bonus;
                     this.targets.forEach(x => { x.hit = false; });
-                    this.say('TARGET BANK CLEARED — +2500', 2.4);
+                    this.popup(this.cx, 152, 'BANK +' + bonus, '#fde047');
+                    this.say('TARGET BANK CLEARED — +' + bonus, 2.4);
                     Audio.sfx('power');
+                    this.awardLock('BANK CLEAR');
                 }
             }
         });
 
-        // --- flippers, as swept segments
+        // Flippers
         this.flip.forEach(f => {
-            const seg = {
-                x1: f.x, y1: f.y,
-                x2: f.x + Math.cos(f.a) * f.len * (f.dir > 0 ? 1 : -1) * (f.dir > 0 ? 1 : 1),
-                y2: f.y + Math.sin(f.a) * f.len
-            };
-            // left flipper points right-ish, right flipper mirrors via its angle
-            if (f.dir < 0) { seg.x2 = f.x + Math.cos(f.a) * f.len; seg.y2 = f.y + Math.sin(f.a) * f.len; }
-            if (this.segBounce(seg, 1.0)) {
-                // a moving flipper adds energy, a still one just deflects
+            const seg = { x1: f.x, y1: f.y, x2: f.x + Math.cos(f.a) * f.len, y2: f.y + Math.sin(f.a) * f.len };
+            if (this.segBounceBall(b, seg, 1.0)) {
                 const moving = Math.abs(f.a - f.rest) > 0.12 && Input.isDown(f.k);
                 if (moving) {
                     const sp = Math.hypot(b.vx, b.vy);
-                    b.vy = -Math.abs(b.vy) - 150;
-                    b.vx += f.dir * 60;
-                    b.vy -= Math.min(160, sp * 0.3);
+                    b.vy = -Math.abs(b.vy) - 155;
+                    b.vx += f.dir * 65;
+                    b.vy -= Math.min(165, sp * 0.3);
                     Audio.sfx('paddle');
                 } else {
                     Audio.sfx('blip');
@@ -1836,30 +1991,73 @@ class Cyberball extends Game {
 
     ping() { Audio.sfx('wall'); }
 
-    /* Circle vs segment. Pushes the ball out and reflects it about the
-       segment normal. Returns true when it actually touched. */
-    segBounce(sg, restitution) {
-        const b = this.ball;
+    segBounce(sg, restitution) { return this.segBounceBall(this.ball, sg, restitution); }
+
+    segBounceBall(b, sg, restitution) {
         const ax = sg.x1, ay = sg.y1, bx = sg.x2, by = sg.y2;
         const dx = bx - ax, dy = by - ay;
         const L2 = dx * dx + dy * dy;
         if (L2 < 0.0001) return false;
         let t = ((b.x - ax) * dx + (b.y - ay) * dy) / L2;
         t = Math.max(0, Math.min(1, t));
-        const px = ax + dx * t, py = ay + dy * t;
-        let nx = b.x - px, ny = b.y - py;
+        const px2 = ax + dx * t, py2 = ay + dy * t;
+        let nx = b.x - px2, ny = b.y - py2;
         let d = Math.hypot(nx, ny);
         if (d > b.r) return false;
         if (d < 0.001) { nx = -dy; ny = dx; d = Math.hypot(nx, ny); }
         nx /= d; ny /= d;
-        b.x = px + nx * b.r;
-        b.y = py + ny * b.r;
+        b.x = px2 + nx * b.r;
+        b.y = py2 + ny * b.r;
         const vn = b.vx * nx + b.vy * ny;
         if (vn < 0) {
             b.vx -= (1 + restitution) * vn * nx;
             b.vy -= (1 + restitution) * vn * ny;
         }
         return true;
+    }
+
+    drawDmdScreen(ctx, now) {
+        // Dedicated live animated DMD dot-matrix display screen inside the left cabinet panel!
+        const dx = 14, dy = 60, dw = 118, dh = 54;
+        px(ctx, dx, dy, dw, dh, '#110602');
+        // Subtle LED dot-matrix pixel grid
+        ctx.fillStyle = 'rgba(255,159,28,0.06)';
+        for (let gy = dy + 3; gy < dy + dh - 2; gy += 4) {
+            for (let gx = dx + 3; gx < dx + dw - 2; gx += 4) ctx.fillRect(gx, gy, 2, 2);
+        }
+        ctx.save();
+        ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.clip();
+        const m = this.dmd;
+        const cx = dx + dw / 2, cy = dy + dh / 2;
+        // Per-event animated DMD graphics!
+        if (m.mode === 'bumper') {
+            const r = ((now * 85) % 44) + 6;
+            ctx.strokeStyle = m.col; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx, cy, r * 0.55, 0, Math.PI * 2); ctx.stroke();
+        } else if (m.mode === 'multiball') {
+            for (let i = 0; i < 3; i++) {
+                const bx = cx + Math.cos(now * 6 + i * 2.1) * 34;
+                const by = cy + Math.sin(now * 8 + i * 2.1) * 16;
+                ctx.fillStyle = ['#00f3ff', '#ff00a0', '#ffe14d'][i];
+                ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (m.mode === 'zap') {
+            ctx.strokeStyle = '#ff9f4d'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(dx + 6, cy); ctx.lineTo(dx + 34, cy - 12); ctx.lineTo(dx + 62, cy + 12); ctx.lineTo(dx + 92, cy - 10); ctx.lineTo(dx + dw - 6, cy); ctx.stroke();
+        } else if (m.mode === 'jackpot' || m.mode === 'target') {
+            for (let a = 0; a < 8; a++) {
+                const ang = (a / 8) * Math.PI * 2 + now * 4;
+                ctx.strokeStyle = m.col; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * 8, cy + Math.sin(ang) * 8); ctx.lineTo(cx + Math.cos(ang) * 36, cy + Math.sin(ang) * 24); ctx.stroke();
+            }
+        }
+        // Crisp glowing DMD headline & sub-line
+        text(ctx, m.text, cx, dy + 22, 8, (Math.floor(now * 10) % 2 && m.mode === 'multiball') ? '#ffffff' : m.col, 'center');
+        text(ctx, m.sub, cx, dy + 38, 6, '#fef3c7', 'center');
+        ctx.restore();
+        ctx.strokeStyle = this.multiball ? '#ff00a0' : '#fb923c';
+        ctx.lineWidth = 2; ctx.strokeRect(dx, dy, dw, dh);
     }
 
     draw(ctx) {
@@ -1870,187 +2068,209 @@ class Cyberball extends Game {
 
         // Framed cyber cabinet side panels with neon trim
         px(ctx, 8, 22, LX - 20, H - 34, '#110827');
-        ctx.strokeStyle = '#ff00a0'; ctx.lineWidth = 2; ctx.strokeRect(8, 22, LX - 20, H - 34);
+        ctx.strokeStyle = this.multiball ? '#ffe14d' : '#ff00a0'; ctx.lineWidth = 2; ctx.strokeRect(8, 22, LX - 20, H - 34);
         ctx.strokeStyle = 'rgba(0,243,255,0.35)'; ctx.lineWidth = 1; ctx.strokeRect(12, 26, LX - 28, H - 42);
 
         px(ctx, laneR + 14, 22, W - laneR - 22, H - 34, '#110827');
-        ctx.strokeStyle = '#00f3ff'; ctx.lineWidth = 2; ctx.strokeRect(laneR + 14, 22, W - laneR - 22, H - 34);
+        ctx.strokeStyle = this.multiball ? '#ff00a0' : '#00f3ff'; ctx.lineWidth = 2; ctx.strokeRect(laneR + 14, 22, W - laneR - 22, H - 34);
         ctx.strokeStyle = 'rgba(255,0,160,0.35)'; ctx.lineWidth = 1; ctx.strokeRect(laneR + 18, 26, W - laneR - 30, H - 42);
 
-        // Playfield bed with radial glow & subtle retro grid
+        // Playfield bed with radial spotlight & cyber grid
         const pfg = ctx.createLinearGradient(LX, TY, LX, BY);
-        pfg.addColorStop(0, '#1a0a3a'); pfg.addColorStop(0.55, '#0f0828'); pfg.addColorStop(1, '#090418');
+        pfg.addColorStop(0, this.multiball ? '#2b063b' : '#1a0a3a');
+        pfg.addColorStop(0.55, '#0f0828');
+        pfg.addColorStop(1, '#090418');
         ctx.fillStyle = pfg; ctx.fillRect(LX, TY, laneR - LX, BY - TY + 6);
-        ctx.strokeStyle = 'rgba(0,243,255,0.10)'; ctx.lineWidth = 1;
-        for (let gx2 = LX + 16; gx2 < RX; gx2 += 20) {
-            ctx.beginPath(); ctx.moveTo(gx2, TY); ctx.lineTo(gx2, BY); ctx.stroke();
-        }
-        for (let gy2 = TY + 16; gy2 < BY; gy2 += 20) {
-            ctx.beginPath(); ctx.moveTo(LX, gy2); ctx.lineTo(RX, gy2); ctx.stroke();
-        }
+        ctx.strokeStyle = this.multiball ? 'rgba(255,0,160,0.16)' : 'rgba(0,243,255,0.10)'; ctx.lineWidth = 1;
+        for (let gx2 = LX + 16; gx2 < RX; gx2 += 20) { ctx.beginPath(); ctx.moveTo(gx2, TY); ctx.lineTo(gx2, BY); ctx.stroke(); }
+        for (let gy2 = TY + 16; gy2 < BY; gy2 += 20) { ctx.beginPath(); ctx.moveTo(LX, gy2); ctx.lineTo(RX, gy2); ctx.stroke(); }
 
-        // Playfield painted neon rings, A-B-C rollover lanes & multiplier diamonds
-        ctx.save();
-        // Upper A-B-C rollover lane inserts
+        // Upper A-B-C rollover lanes
         ['A', 'B', 'C'].forEach((ltr, idx) => {
             const lx = cx - 34 + idx * 34;
-            const lit = (Math.floor(now * 3) + idx) % 3 === 0;
+            const lit = this.abc[idx];
             ctx.beginPath(); ctx.arc(lx, 48, 9, 0, Math.PI * 2);
-            ctx.fillStyle = lit ? '#00f3ff' : 'rgba(0,243,255,0.16)'; ctx.fill();
-            ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = lit ? '#00f3ff' : 'rgba(0,243,255,0.14)'; ctx.fill();
+            ctx.strokeStyle = lit ? '#ffffff' : '#7df9ff'; ctx.lineWidth = 1.5; ctx.stroke();
             text(ctx, ltr, lx, 51, 7, lit ? '#040814' : '#7df9ff', 'center');
             if (idx < 2) {
                 ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.moveTo(lx + 17, 38); ctx.lineTo(lx + 17, 58); ctx.stroke();
             }
         });
-        ctx.strokeStyle = 'rgba(255,0,160,0.40)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(cx, 108, 48, 0, Math.PI * 2); ctx.stroke();
-        // Bonus multiplier diamonds (2X, 3X, 4X) above flippers
-        ['2X', '3X', '4X'].forEach((lbl, idx) => {
-            const dx = cx - 30 + idx * 30, dy = 234;
-            const active = this.combo >= (idx + 2);
-            ctx.beginPath();
-            ctx.moveTo(dx, dy - 10); ctx.lineTo(dx + 10, dy); ctx.lineTo(dx, dy + 10); ctx.lineTo(dx - 10, dy);
-            ctx.closePath();
-            ctx.fillStyle = active ? '#ffe14d' : 'rgba(255,225,77,0.12)'; ctx.fill();
-            ctx.strokeStyle = active ? '#ffffff' : 'rgba(255,225,77,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
-            text(ctx, lbl, dx, dy + 3, 6, active ? '#080416' : '#ffe14d', 'center');
+
+        // Left spinning spinner gate visual
+        const spScale = Math.max(0.18, Math.abs(Math.cos(this.spin)));
+        px(ctx, this.spinner.x - 9, this.spinner.y - 6 * spScale, 18, 12 * spScale, '#00f3ff');
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1;
+        ctx.strokeRect(this.spinner.x - 9, this.spinner.y - 6 * spScale, 18, 12 * spScale);
+
+        // Center Jackpot ring & multiplier diamonds (2X, 3X, 4X, 5X)
+        const jpLit = this.multiball && (Math.floor(now * 8) % 2 === 0);
+        ctx.beginPath(); ctx.arc(cx, 198, 18, 0, Math.PI * 2);
+        ctx.fillStyle = jpLit ? 'rgba(253,224,71,0.38)' : 'rgba(125,249,255,0.08)'; ctx.fill();
+        ctx.strokeStyle = this.multiball ? '#fde047' : 'rgba(255,0,160,0.40)'; ctx.lineWidth = 2; ctx.stroke();
+        text(ctx, this.multiball ? 'JACKPOT' : ('x' + this.mult), cx, 201, this.multiball ? 6 : 8, this.multiball ? '#fde047' : '#7df9ff', 'center');
+
+        ['2X', '3X', '4X', '5X'].forEach((lbl, idx) => {
+            const dx = cx - 36 + idx * 24, dy = 232;
+            const active = this.mult >= (idx + 2);
+            ctx.beginPath(); ctx.moveTo(dx, dy - 8); ctx.lineTo(dx + 8, dy); ctx.lineTo(dx, dy + 8); ctx.lineTo(dx - 8, dy); ctx.closePath();
+            ctx.fillStyle = active ? '#ffe14d' : 'rgba(255,225,77,0.10)'; ctx.fill();
+            ctx.strokeStyle = active ? '#ffffff' : 'rgba(255,225,77,0.4)'; ctx.lineWidth = 1.2; ctx.stroke();
+            text(ctx, lbl, dx, dy + 2.5, 5, active ? '#080416' : '#ffe14d', 'center');
         });
-        ctx.strokeStyle = 'rgba(180,255,90,0.34)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(cx, 200, 22, 0, Math.PI * 2); ctx.stroke();
-        text(ctx, this.combo > 1 ? ('x' + Math.min(8, this.combo)) : 'JACKPOT', cx, 203, this.combo > 1 ? 8 : 6, this.combo > 1 ? '#ffe14d' : 'rgba(125,249,255,0.65)', 'center');
-        // Animated shooter lane chevrons pointing up
+
+        // Ball Save glowing shield insert between flippers!
+        const saveBlink = this.ballSave > 0 && (this.ballSave > 2 || Math.floor(now * 10) % 2 === 0);
+        ctx.beginPath(); ctx.arc(cx, 256, 8, 0, Math.PI * 2);
+        ctx.fillStyle = saveBlink ? '#39ff14' : 'rgba(57,255,20,0.10)'; ctx.fill();
+        ctx.strokeStyle = saveBlink ? '#ffffff' : 'rgba(57,255,20,0.3)'; ctx.lineWidth = 1.2; ctx.stroke();
+        if (saveBlink) text(ctx, 'SAVE', cx, 258, 4.5, '#040814', 'center');
+
+        // Animated shooter lane chevrons
         for (let ci = 0; ci < 5; ci++) {
             const cy = 264 - ci * 34;
             const lit = Math.floor(now * 6) % 5 === ci;
             ctx.strokeStyle = lit ? '#b4ff5a' : 'rgba(125,249,255,0.25)'; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(this.laneX - 6, cy + 5); ctx.lineTo(this.laneX, cy - 3); ctx.lineTo(this.laneX + 6, cy + 5); ctx.stroke();
         }
-        ctx.restore();
 
-        // Outer neon cabinet rails & drain apron glow
+        // Outer neon cabinet walls & shooter lane divider
         px(ctx, LX - 6, TY - 6, 6, BY - TY + 12, '#3a2060');
         px(ctx, laneR, TY - 6, 6, BY - TY + 12, '#3a2060');
         px(ctx, LX - 6, TY - 6, laneR - LX + 12, 6, '#3a2060');
         px(ctx, LX - 6, TY - 2, laneR - LX + 12, 2, '#ff5fa2');
         px(ctx, LX - 1, TY, 2, BY - TY, '#00f3ff');
         px(ctx, laneR - 1, TY, 2, BY - TY, '#ff00a0');
-
-        // Shooter-lane divider rail
         px(ctx, RX - 2, this.LANE_TOP, 4, BY - this.LANE_TOP + 6, '#4b2c7a');
         px(ctx, RX - 1, this.LANE_TOP, 2, BY - this.LANE_TOP + 4, '#7df9ff');
 
-        // Chrome wireform rails & shooter lane curved deflector
+        // Chrome wireform rails & shooter roof
         ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 3.5;
         this.rails.forEach(r => { ctx.beginPath(); ctx.moveTo(r.x1, r.y1); ctx.lineTo(r.x2, r.y2); ctx.stroke(); });
         ctx.strokeStyle = '#ff5fa2'; ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.moveTo(this.laneRail.x1, this.laneRail.y1); ctx.lineTo(this.laneRail.x2, this.laneRail.y2); ctx.stroke();
 
-        // Drop targets with neon active bar
+        // Drop targets
         this.targets.forEach(t => {
             px(ctx, t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, t.hit ? '#222738' : '#b4ff5a');
             ctx.strokeStyle = t.hit ? '#3a4158' : '#ffffff'; ctx.lineWidth = 1;
             ctx.strokeRect(t.x - t.w / 2, t.y - t.h / 2, t.w, t.h);
         });
 
-        // Multi-tier glowing pop bumpers with score caps
-        const bCols = ['#00f3ff', '#ff00a0', '#b4ff5a'];
-        this.bumpers.forEach((p, bi) => {
-            const col = bCols[bi % bCols.length];
+        // Multi-tier pop bumpers
+        this.bumpers.forEach(p => {
             ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3 + p.lit * 5, 0, Math.PI * 2);
-            ctx.fillStyle = p.lit > 0.25 ? '#ffffff' : col;
-            ctx.globalAlpha = 0.22 + p.lit * 0.65; ctx.fill(); ctx.globalAlpha = 1;
+            ctx.fillStyle = p.lit > 0.25 ? '#ffffff' : p.col;
+            ctx.globalAlpha = 0.24 + p.lit * 0.65; ctx.fill(); ctx.globalAlpha = 1;
             ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
             ctx.fillStyle = '#180c32'; ctx.fill();
-            ctx.strokeStyle = p.lit > 0.35 ? '#ffffff' : col; ctx.lineWidth = 2.5; ctx.stroke();
+            ctx.strokeStyle = p.lit > 0.35 ? '#ffffff' : p.col; ctx.lineWidth = 2.5; ctx.stroke();
             ctx.beginPath(); ctx.arc(p.x, p.y, p.r - 5, 0, Math.PI * 2);
-            ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.strokeStyle = p.col; ctx.lineWidth = 1.5; ctx.stroke();
             text(ctx, '150', p.x, p.y + 3, 6, p.lit > 0.3 ? '#ffe14d' : '#ffffff', 'center');
         });
 
-        // Slingshots with crisp rubber highlights
+        // Slingshots
         this.slings.forEach(s => {
             ctx.strokeStyle = s.lit > 0.2 ? '#ffffff' : '#ff9f4d'; ctx.lineWidth = 5; ctx.lineCap = 'round';
             ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
             ctx.lineCap = 'butt';
         });
 
-        // Glossy capped flippers
+        // Flippers
         this.flip.forEach(f => {
             const ex = f.x + Math.cos(f.a) * f.len, ey = f.y + Math.sin(f.a) * f.len;
             ctx.strokeStyle = '#ff9f1c'; ctx.lineWidth = 11; ctx.lineCap = 'round';
             ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(ex, ey); ctx.stroke();
             ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 7;
             ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(ex, ey); ctx.stroke();
-            ctx.beginPath(); ctx.arc(f.x, f.y, 4, 0, Math.PI * 2);
-            ctx.fillStyle = '#ff3b30'; ctx.fill();
+            ctx.beginPath(); ctx.arc(f.x, f.y, 4, 0, Math.PI * 2); ctx.fillStyle = '#ff3b30'; ctx.fill();
             ctx.lineCap = 'butt';
         });
 
-        // Spring-coiled plunger + launch power bar
+        // Spring plunger + tension gauge
         if (!this.launched) {
             const py = this.BY - 8 + this.plunger * 10;
             px(ctx, this.laneX - 5, py, 10, 14 - this.plunger * 8, '#b4ff5a');
             px(ctx, this.laneX - 2, py + 4, 4, 10, '#cbd5e1');
-            // Tension gauge beside shooter lane
             const gh = Math.round(this.plunger * 46);
             px(ctx, laneR + 7, BY - 50, 4, 46, '#1e293b');
             px(ctx, laneR + 7, BY - 4 - gh, 4, gh, this.plunger > 0.7 ? '#ff00a0' : '#39ff14');
         }
 
-        // Motion trail + metallic pinball with specular highlight
-        const speed = Math.hypot(this.ball.vx || 0, this.ball.vy || 0);
-        if (speed > 60) {
-            ctx.beginPath(); ctx.arc(this.ball.x - (this.ball.vx || 0) * 0.012, this.ball.y - (this.ball.vy || 0) * 0.012, this.ball.r * 0.85, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(0,243,255,0.28)'; ctx.fill();
-        }
-        const bg = ctx.createRadialGradient(this.ball.x - 2, this.ball.y - 2, 1, this.ball.x, this.ball.y, this.ball.r);
-        bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.55, '#cbd5e1'); bg.addColorStop(1, '#475569');
-        ctx.beginPath(); ctx.arc(this.ball.x, this.ball.y, this.ball.r, 0, Math.PI * 2);
-        ctx.fillStyle = bg; ctx.fill();
-        ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 1; ctx.stroke();
+        // ALL active pinballs with glowing motion trails!
+        this.balls.forEach(b => {
+            b.trail.forEach((tr, ti) => {
+                ctx.beginPath(); ctx.arc(tr.x, tr.y, b.r * (0.3 + (ti / b.trail.length) * 0.55), 0, Math.PI * 2);
+                ctx.fillStyle = this.multiball ? ('rgba(255,0,160,' + (ti * 0.05) + ')') : ('rgba(0,243,255,' + (ti * 0.045) + ')');
+                ctx.fill();
+            });
+            const bg = ctx.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, b.r);
+            bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.55, '#cbd5e1'); bg.addColorStop(1, '#475569');
+            ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctx.fillStyle = bg; ctx.fill();
+            ctx.strokeStyle = this.multiball ? '#ff00a0' : '#7df9ff'; ctx.lineWidth = 1; ctx.stroke();
+        });
+
+        // Floating score popups!
+        this.popups.forEach(pp => {
+            ctx.globalAlpha = Math.max(0, pp.life / pp.max);
+            text(ctx, pp.txt, pp.x, pp.y, 7, pp.col, 'center');
+        });
+        ctx.globalAlpha = 1;
 
         this.fx.draw(ctx);
+        if (this.flashAlpha > 0) {
+            ctx.fillStyle = 'rgba(255,255,255,' + (this.flashAlpha * 0.25) + ')';
+            ctx.fillRect(LX, TY, laneR - LX, BY - TY);
+        }
 
-        // Left cabinet scoreboard panel
-        text(ctx, 'CYBERBALL', 18, 42, 8, '#ff5fa2');
-        text(ctx, '2099', 18, 55, 8, '#7df9ff');
-        px(ctx, 18, 66, LX - 40, 1, 'rgba(0,243,255,0.35)');
-        text(ctx, 'SCORE', 18, 84, 7, '#9fb4d4');
-        px(ctx, 16, 92, LX - 36, 20, '#05020d');
-        text(ctx, String(this.score).padStart(7, '0'), 20, 106, 8, '#ffe14d');
-        text(ctx, 'BALLS', 18, 128, 7, '#9fb4d4');
+        // Left cabinet scoreboard + LIVE ANIMATED DMD SCREEN!
+        text(ctx, 'CYBERBALL', 18, 39, 8, '#ff5fa2');
+        text(ctx, '2099', 100, 39, 8, '#7df9ff');
+        this.drawDmdScreen(ctx, now);
+        text(ctx, 'SCORE', 18, 128, 7, '#9fb4d4');
+        px(ctx, 14, 136, LX - 32, 20, '#05020d');
+        text(ctx, String(this.score).padStart(7, '0'), 18, 150, 8, '#ffe14d');
+        text(ctx, 'BALLS', 18, 170, 7, '#9fb4d4');
         for (let bi = 0; bi < 3; bi++) {
-            ctx.beginPath(); ctx.arc(26 + bi * 18, 144, 5.5, 0, Math.PI * 2);
+            ctx.beginPath(); ctx.arc(26 + bi * 18, 185, 5.5, 0, Math.PI * 2);
             ctx.fillStyle = bi < this.lives ? '#e2e8f0' : '#1e293b'; ctx.fill();
             ctx.strokeStyle = bi < this.lives ? '#00f3ff' : '#334155'; ctx.lineWidth = 1.5; ctx.stroke();
         }
-        text(ctx, 'LEVEL ' + this.level, 18, 174, 8, '#39ff14');
-        text(ctx, 'COMBO x' + Math.max(1, this.combo), 18, 194, 7, this.combo > 1 ? '#ff5fa2' : '#64748b');
+        text(ctx, 'LOCK', 18, 206, 7, '#9fb4d4');
+        for (let li = 0; li < 3; li++) {
+            ctx.beginPath(); ctx.arc(26 + li * 18, 220, 5, 0, Math.PI * 2);
+            ctx.fillStyle = (this.multiball || li < this.locks) ? '#ff00a0' : '#1e293b'; ctx.fill();
+            ctx.strokeStyle = '#ff5fa2'; ctx.lineWidth = 1.2; ctx.stroke();
+        }
+        text(ctx, 'MULT x' + this.mult, 18, 242, 7, '#39ff14');
+        text(ctx, 'LVL ' + this.level, 82, 242, 7, '#7df9ff');
 
         // Right cabinet high score & control guide panel
         const rx = laneR + 22;
-        text(ctx, 'HIGH SCORE', rx, 42, 7, '#9fb4d4');
-        px(ctx, rx - 2, 50, W - laneR - 36, 20, '#05020d');
-        text(ctx, String(Store.high('pinball') || 0).padStart(7, '0'), rx + 2, 64, 8, '#7df9ff');
-        px(ctx, rx, 82, W - laneR - 42, 1, 'rgba(255,0,160,0.35)');
-        text(ctx, 'CONTROLS', rx, 98, 7, '#ff5fa2');
-        text(ctx, '←  L-FLIP', rx, 118, 7, '#ffe14d');
-        text(ctx, '→  R-FLIP', rx, 134, 7, '#ffe14d');
-        text(ctx, 'SPACE PULL', rx, 154, 7, '#b4ff5a');
-        text(ctx, 'RELEASE GO', rx, 168, 7, '#b4ff5a');
-        px(ctx, rx, 188, W - laneR - 42, 1, 'rgba(0,243,255,0.28)');
-        text(ctx, 'BUMPER 150', rx, 206, 6, '#7df9ff');
-        text(ctx, 'CLEAR BANK', rx, 222, 6, '#b4ff5a');
-        text(ctx, 'BONUS +500', rx, 236, 6, '#ffe14d');
+        text(ctx, 'HIGH SCORE', rx, 40, 7, '#9fb4d4');
+        px(ctx, rx - 2, 48, W - laneR - 36, 20, '#05020d');
+        text(ctx, String(Store.high('pinball') || 0).padStart(7, '0'), rx + 2, 62, 8, '#7df9ff');
+        px(ctx, rx, 78, W - laneR - 42, 1, 'rgba(255,0,160,0.35)');
+        text(ctx, 'CONTROLS', rx, 94, 7, '#ff5fa2');
+        text(ctx, '←  L-FLIP', rx, 112, 7, '#ffe14d');
+        text(ctx, '→  R-FLIP', rx, 126, 7, '#ffe14d');
+        text(ctx, '↑  NUDGE', rx, 140, 7, '#00f3ff');
+        text(ctx, 'SPACE PULL', rx, 156, 7, '#b4ff5a');
+        px(ctx, rx, 174, W - laneR - 42, 1, 'rgba(0,243,255,0.28)');
+        text(ctx, 'LOCK x3 =', rx, 192, 6, '#ff5fa2');
+        text(ctx, 'MULTIBALL', rx, 206, 6, '#ffe14d');
+        text(ctx, 'A-B-C +1X', rx, 222, 6, '#39ff14');
+        text(ctx, 'FLIP SHIFT', rx, 236, 6, '#7df9ff');
 
         this.hudTop(ctx, 'CYBERBALL 2099');
-        // Glowing amber DMD Dot-Matrix Display bar along the bottom cabinet apron
         px(ctx, 0, H - 17, W, 17, '#120600');
-        ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 1.5; ctx.strokeRect(1, H - 16, W - 2, 15);
-        const dmdMsg = this.msgT > 0 ? this.msg : (this.combo > 1 ? ('★ COMBO x' + Math.min(8, this.combo) + ' ACTIVE — KEEP SHOOTING! ★') : '★ CYBERBALL 2099  ·  HIT BUMPERS & CLEAR A-B-C ★');
-        text(ctx, dmdMsg, W / 2, H - 5, 8, '#ff9f1c', 'center');
+        ctx.strokeStyle = this.multiball ? '#ff00a0' : '#fb923c'; ctx.lineWidth = 1.5; ctx.strokeRect(1, H - 16, W - 2, 15);
+        const dmdMsg = this.msgT > 0 ? this.msg : (this.multiball ? '★ 3-BALL MULTIBALL! HIT CENTER FOR +5000 JACKPOT! ★' : '★ CYBERBALL 2099  ·  LOCK 3 FOR MULTIBALL  ·  ↑ NUDGE ★');
+        text(ctx, dmdMsg, W / 2, H - 5, 8, this.multiball ? '#fde047' : '#ff9f1c', 'center');
     }
 }
 

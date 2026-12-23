@@ -723,7 +723,7 @@ const Agility = {
         const why = el('p', 'font-silk text-[9px] text-[#7a8ba3] leading-snug'); why.id = 'agWhy';
         b.appendChild(why);
 
-        // --- upgraded interactive course track with icons, live stopwatch & cheer boost!
+        // --- LIVE INTERACTIVE VISUAL AGILITY ARENA CANVAS (draw obstacles + animated critter!) ---
         const hudBar = el('div', 'flex items-center justify-between bg-[#04101d] border border-[#b4ff5a]/40 rounded px-2.5 py-1 font-pixel text-[8px]');
         const tSpan = el('span', 'text-[#00f3ff]', '⏱️ 0.0s'); tSpan.id = 'agTimer';
         const cSpan = el('span', 'text-[#facc15]', 'BOOSTS: 0'); cSpan.id = 'agBoostCount';
@@ -731,22 +731,17 @@ const Agility = {
         hudBar.appendChild(tSpan); hudBar.appendChild(cSpan); hudBar.appendChild(mSpan);
         b.appendChild(hudBar);
 
-        const track = el('div', 'bg-black border-2 border-[#b4ff5a] rounded p-3 space-y-2');
-        const lane = el('div', 'relative h-11 rounded border border-[#1d3a2a] overflow-hidden');
-        lane.style.background = 'repeating-linear-gradient(90deg,#082012 0 36px,#0b2b18 36px 72px)';
-        const runner = el('div'); runner.id = 'agRunner';
-        runner.textContent = '🐾';
-        runner.style.cssText =
-            'position:absolute;top:50%;left:4%;width:28px;height:28px;border-radius:50%;' +
-            'display:flex;align-items:center;justify-content:center;font-size:15px;' +
-            'transform:translate(-50%,-50%);background:#b4ff5a;box-shadow:0 0 14px #b4ff5a;' +
-            'transition:left .25s linear;';
-        lane.appendChild(runner);
-        track.appendChild(lane);
+        const track = el('div', 'bg-black border-2 border-[#b4ff5a] rounded p-2 space-y-2');
+        const agCv = document.createElement('canvas');
+        agCv.width = 440; agCv.height = 128; agCv.id = 'agArenaCanvas';
+        agCv.className = 'w-full rounded border border-[#1d3a2a] block';
+        this.cv = agCv; this.ctx = agCv.getContext('2d');
+        track.appendChild(agCv);
         const stations = el('div', 'grid grid-cols-4 gap-1'); stations.id = 'agStations';
         track.appendChild(stations);
         b.appendChild(track);
         this.stationEl = stations;
+        this.drawArena(0, -1, 0);
 
         const status = el('p', 'font-pixel text-[9px] text-[#ffe14d]'); status.id = 'agStatus';
         b.appendChild(status);
@@ -763,6 +758,7 @@ const Agility = {
             const mEl = document.getElementById('agMedal');
             if (mEl) mEl.textContent = this.boosts >= 4 ? 'MEDAL: 🥇 GOLD' : (this.boosts >= 2 ? 'MEDAL: 🥈 SILVER' : 'MEDAL: 🥉 BRONZE');
             host.sfx('powerup');
+            this.drawArena(this._prog || 0.2, this._activeIdx || 0, 1);
             if (status) status.textContent = '⚡ GREAT CHEER! Speed boost x' + this.boosts + '!';
         });
         row.appendChild(run); row.appendChild(cheer);
@@ -776,12 +772,61 @@ const Agility = {
         this.choose(this.pet, true);
         return win;
     },
+    drawArena(prog, activeIdx, burst) {
+        if (!this.ctx || !this.cv) return;
+        const x = this.ctx, W = this.cv.width, H = this.cv.height;
+        // Mowing-striped agility turf backdrop
+        for (let i = 0; i < 11; i++) {
+            x.fillStyle = i % 2 ? '#0d361c' : '#124625';
+            x.fillRect(i * 40, 0, 40, H);
+        }
+        x.strokeStyle = 'rgba(180,255,90,0.45)'; x.lineWidth = 2; x.strokeRect(8, 8, W - 16, H - 16);
+        // Dashed lane track
+        x.strokeStyle = 'rgba(255,255,255,0.28)'; x.lineWidth = 2; x.setLineDash([8, 8]);
+        x.beginPath(); x.moveTo(28, 76); x.lineTo(W - 28, 76); x.stroke(); x.setLineDash([]);
+        // Draw 4 obstacles along the turf course
+        const obsX = [82, 178, 276, 368];
+        // 1. Weave Poles
+        for (let p = 0; p < 3; p++) {
+            x.fillStyle = p % 2 ? '#00f3ff' : '#ff00a0';
+            x.fillRect(obsX[0] - 14 + p * 12, 34, 5, 52);
+        }
+        // 2. Hurdle / Jump
+        x.fillStyle = '#facc15'; x.fillRect(obsX[1] - 4, 48, 8, 42);
+        x.fillStyle = '#00f3ff'; x.fillRect(obsX[1] - 16, 48, 32, 6);
+        // 3. Ribbed Crawl Tunnel
+        x.fillStyle = '#1d75bf'; x.beginPath(); x.roundRect(obsX[2] - 26, 44, 52, 42, 12); x.fill();
+        x.strokeStyle = '#facc15'; x.lineWidth = 3;
+        for (let r = -16; r <= 16; r += 16) { x.beginPath(); x.moveTo(obsX[2] + r, 44); x.lineTo(obsX[2] + r, 86); x.stroke(); }
+        // 4. Finish / Recall Gate
+        x.fillStyle = activeIdx >= 3 ? '#39ff14' : '#334155';
+        x.beginPath(); x.arc(obsX[3], 72, 16, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = '#ffe14d'; x.lineWidth = 3; x.stroke();
+        // Labels
+        x.fillStyle = '#e2f2ff'; x.font = 'bold 9px monospace'; x.textAlign = 'center';
+        ['WEAVE', 'JUMP', 'TUNNEL', 'GOAL'].forEach((lbl, idx) => {
+            x.fillStyle = activeIdx === idx ? '#ffe14d' : '#a7f3d0';
+            x.fillText(lbl, obsX[idx], 110);
+        });
+        // Animated running pet icon + boost glow ring
+        const icons = { iggybyte: '🐶', kodavolt: '🐺', gettyspaghetti: '🐱', hamster: '🐹', bramcore: '🐻', spikenode: '🦔' };
+        const px = 30 + Math.max(0, Math.min(1, prog)) * (W - 76);
+        const hop = activeIdx === 1 ? -18 : (activeIdx >= 0 ? -Math.abs(Math.sin(prog * 18)) * 8 : 0);
+        if (burst) {
+            x.beginPath(); x.arc(px, 68 + hop, 24, 0, Math.PI * 2);
+            x.strokeStyle = '#ffe14d'; x.lineWidth = 4; x.stroke();
+        }
+        x.beginPath(); x.arc(px, 68 + hop, 16, 0, Math.PI * 2);
+        x.fillStyle = activeIdx >= 0 ? '#b4ff5a' : '#00f3ff'; x.fill();
+        x.font = '18px serif'; x.fillText(icons[this.pet] || '🐾', px, 74 + hop);
+    },
     open() {
         const wasBuilt = !!document.getElementById(this.id);
         this.build();
         const st = host.state();
         const want = (st && st.activeCritterId && COURSES[st.activeCritterId]) ? st.activeCritterId : this.pet;
         if (!wasBuilt || this.pet !== want) this.choose(want, true);
+        this.drawArena(0, -1, 0);
         host.open(this.id);
     },
     choose(id, silent) {
@@ -802,6 +847,7 @@ const Agility = {
         if (s) s.textContent = 'Ready. ' + c.stations.length + ' stations.';
         const r = document.getElementById('agRunner');
         if (r) r.style.left = '0%';
+        this.drawArena(0, -1, 0);
         // only swap the 3D pet if a DIFFERENT species was chosen
         const st = host.state();
         if (typeof window.setCritter3D === 'function' && (!st || st.activeCritterId !== id)) {
@@ -866,7 +912,9 @@ const Agility = {
             }
             const station = c.stations[i];
             this.paintStations(i);
-            if (runner) runner.style.left = Math.round(((i + 0.5) / c.stations.length) * 100) + '%';
+            this._activeIdx = i;
+            this._prog = (i + 0.5) / c.stations.length;
+            this.drawArena(this._prog, i, 0);
             if (s) s.textContent = PET_NAMES[this.pet] + ' — ' + station.n;
             // drive the REAL animal with its existing action controller
             if (typeof window.playCritterAction === 'function') {
