@@ -7816,12 +7816,22 @@ const NetworkRackGame = {
                 clearedCount === NET_MISSIONS.length
                     ? '🏆 ALL 6 NETWORK RACK MISSIONS MASTERED! You earned Certified Critter Net-Eng status!'
                     : `All legitimate traffic delivered and every attack blocked cleanly! (${clearedCount}/${NET_MISSIONS.length} missions complete)`));
+            const auditRes = this.exportAuditTxt(m, fails);
+            if (auditRes && auditRes.ok) {
+                this.resultBox.appendChild(el('div', 'font-mono text-[10px] text-[#00f3ff]',
+                    '📄 Audit saved to CritterOS Desktop: ' + auditRes.name + (auditRes.queued ? ' (queued for PC boot)' : '')));
+            }
+            const btnRow = el('div', 'flex flex-wrap gap-2 pt-1');
             if (this.levelIdx < NET_MISSIONS.length - 1) {
                 const nextB = btn('NEXT MISSION ▶', 'border-[#39ff14] bg-[#39ff14]/20 text-[#39ff14] hover:bg-[#39ff14] hover:text-black');
                 nextB.addEventListener('click', () => this.loadMission(this.levelIdx + 1));
-                this.resultBox.appendChild(nextB);
+                btnRow.appendChild(nextB);
             }
-            host.toast('🔌 Rack Mission ' + m.code + ' Cleared!');
+            const osBtn = btn('🖥️ VIEW .TXT IN CRITTEROS', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black');
+            osBtn.addEventListener('click', () => { if (window.openCyberPC) window.openCyberPC(); });
+            btnRow.appendChild(osBtn);
+            this.resultBox.appendChild(btnRow);
+            host.toast('🔌 Rack Mission ' + m.code + ' Cleared & Audit .txt sent to CritterOS!');
         } else {
             this.resultBox.className = 'rounded border-2 border-[#ff2e63] bg-[#240a16] p-2.5 space-y-1';
             this.resultBox.innerHTML = '';
@@ -7831,6 +7841,44 @@ const NetworkRackGame = {
             });
         }
         this.renderMissionBar();
+    },
+    exportAuditTxt(mission, fails) {
+        const m = mission || NET_MISSIONS[this.levelIdx];
+        const fl = fails || this.evaluate();
+        const now = new Date();
+        const stamp = now.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+        const fname = 'NetRack-Audit-' + m.code + '.txt';
+        const aclLines = Object.keys(this.state.acl).map(p => '  PORT ' + p.padEnd(5) + ' -> ' + this.state.acl[p]).join('\n');
+        const portLines = this.state.ports.map(p => '  Gi0/' + p.p + ' (' + p.dev.padEnd(14) + ') | VLAN ' + String(p.vlan).padEnd(3) + ' | ' + (p.up ? 'LINK UP' : 'SHUTDOWN')).join('\n');
+        const shieldLines = Object.keys(this.state.shields).map(k => '  ' + k.toUpperCase().padEnd(10) + ': ' + (this.state.shields[k] ? 'ENABLED' : 'DISABLED')).join('\n');
+        const report = [
+            '================================================================',
+            '  CYBERCRITTERS // 6U NETWORK RACK CONFIGURATION AUDIT REPORT',
+            '================================================================',
+            'Timestamp : ' + stamp,
+            'Mission   : ' + m.code + ' — ' + m.title,
+            'Result    : ' + (fl.length ? ('FAILED (' + fl.length + ' finding(s))') : 'PASS — ZERO-TRUST VERIFIED'),
+            '',
+            '[1] PERIMETER FIREWALL ACL TABLE (PAW-NGFW-01)',
+            aclLines,
+            '',
+            '[2] CORE SWITCH PORT & VLAN ALLOCATION (CORE-SW-10G)',
+            portLines,
+            '',
+            '[3] ACTIVE DEFENSE MODULES',
+            shieldLines,
+            '',
+            '[4] AUDIT FINDINGS',
+            fl.length ? fl.map(x => '  [FAIL] ' + x).join('\n') : '  [PASS] All ACL, VLAN, port state, and IPS checks passed.',
+            '================================================================'
+        ].join('\n');
+        if (typeof window.critterOSWriteDesktopFile === 'function') {
+            window.critterOSWriteDesktopFile('Rack-Audit-History.txt',
+                '[' + stamp + '] 6U NET RACK AUDIT (' + m.code + '): ' + (fl.length ? 'FAIL (' + fl.length + ')' : 'PASS') + ' -> ' + fname,
+                { append: true, separator: '\n' });
+            return window.critterOSWriteDesktopFile(fname, report, { append: false });
+        }
+        return { ok: false, error: 'unavailable' };
     },
     build() {
         const win = makeWindow(this.id, '🔌', 'NET_RACK_OPS.EXE // FIREWALL & SWITCH LAB',
@@ -8137,13 +8185,13 @@ const NetworkRackGame = {
     }
 };
 const RACK_BLADES = [
-    { id: 'sw1',  u: 'U42', h: '1U', name: 'CORE-SW-10G',  role: '48-Port SFP+ Fiber Core Switch', temp: 34, cpu: 22, mem: 31, net: 6.4, watts: 145, fan: 4100, ip: '10.0.0.1',   vlan: 'TRUNK 1-99', fw: 'NOS 14.8.2', col: '#00f3ff', status: 'ONLINE',     face: 'switch', bays: 24 },
-    { id: 'fw1',  u: 'U40', h: '2U', name: 'PAW-NGFW-01',  role: 'Zero-Trust HA Perimeter NGFW',   temp: 39, cpu: 46, mem: 54, net: 4.8, watts: 210, fan: 4800, ip: '10.0.0.2',   vlan: 'WAN / DMZ',  fw: 'PAW-OS 9.4', col: '#ff00a0', status: 'PROTECTING', face: 'firewall', bays: 12 },
-    { id: 'pp1',  u: 'U38', h: '1U', name: 'CAT6A-PATCH',  role: '24-Port Shielded Keystone Bay',  temp: 26, cpu: 0,  mem: 0,  net: 9.2, watts: 5,   fan: 0,    ip: 'L1-PASSIVE', vlan: 'STRUCTURED', fw: 'PASSIVE',    col: '#facc15', status: 'LINKED',     face: 'patch', bays: 24 },
-    { id: 'cmpA', u: 'U34', h: '4U', name: 'CRITTER-AI-A', role: 'Dual-GPU Tensor Compute Node A', temp: 52, cpu: 76, mem: 68, net: 3.1, watts: 680, fan: 6200, ip: '10.0.10.4',  vlan: 'VLAN 10 AI', fw: 'CUDA 13.1',  col: '#39ff14', status: 'COMPUTING',  face: 'compute', bays: 8 },
-    { id: 'cmpB', u: 'U30', h: '4U', name: 'CRITTER-AI-B', role: '3D Sim & Sandbox Node B',        temp: 47, cpu: 59, mem: 52, net: 2.5, watts: 540, fan: 5400, ip: '10.0.10.5',  vlan: 'VLAN 10 AI', fw: 'KVM 8.2',    col: '#38bdf8', status: 'ACTIVE',     face: 'compute', bays: 8 },
-    { id: 'raid', u: 'U24', h: '4U', name: 'RAID-ZFS-01',  role: '8-Bay NVMe Gen5 ZFS Pool (96TB)',temp: 36, cpu: 24, mem: 72, net: 5.7, watts: 320, fan: 4300, ip: '10.0.20.8',  vlan: 'VLAN 20 SAN',fw: 'ZFS 2.3.1',  col: '#a855f7', status: 'SCRUB OK',   face: 'storage', bays: 8 },
-    { id: 'ups',  u: 'U04', h: '4U', name: 'UPS-240V-PRO', role: 'Double-Conversion Sinewave UPS', temp: 29, cpu: 100,mem: 34, net: 0.1, watts: 85,  fan: 2600, ip: '10.0.0.99',  vlan: 'MGMT OOB',   fw: 'PWR 6.1',    col: '#fb923c', status: '100% CHG',   face: 'ups', bays: 6 }
+    { id: 'sw1',  u: 'U42', h: '1U', name: 'CORE-SW-10G',  role: '48-Port SFP+ Fiber Core Switch', temp: 34, cpu: 22, mem: 31, net: 6.4, lat: 0.4, watts: 145, fan: 4100, ip: '10.0.0.1',   vlan: 'TRUNK 1-99', fw: 'NOS 14.8.2', col: '#00f3ff', status: 'ONLINE',     face: 'switch', bays: 24, cve: 0 },
+    { id: 'fw1',  u: 'U40', h: '2U', name: 'PAW-NGFW-01',  role: 'Zero-Trust HA Perimeter NGFW',   temp: 39, cpu: 46, mem: 54, net: 4.8, lat: 0.9, watts: 210, fan: 4800, ip: '10.0.0.2',   vlan: 'WAN / DMZ',  fw: 'PAW-OS 9.4', col: '#ff00a0', status: 'PROTECTING', face: 'firewall', bays: 12, cve: 0 },
+    { id: 'pp1',  u: 'U38', h: '1U', name: 'CAT6A-PATCH',  role: '24-Port Shielded Keystone Bay',  temp: 26, cpu: 2,  mem: 4,  net: 9.2, lat: 0.1, watts: 5,   fan: 0,    ip: 'L1-PASSIVE', vlan: 'STRUCTURED', fw: 'PASSIVE',    col: '#facc15', status: 'LINKED',     face: 'patch', bays: 24, cve: 0 },
+    { id: 'cmpA', u: 'U34', h: '4U', name: 'CRITTER-AI-A', role: 'Dual-GPU Tensor Compute Node A', temp: 52, cpu: 76, mem: 68, net: 3.1, lat: 1.4, watts: 680, fan: 6200, ip: '10.0.10.4',  vlan: 'VLAN 10 AI', fw: 'CUDA 13.1',  col: '#39ff14', status: 'COMPUTING',  face: 'compute', bays: 8, cve: 0 },
+    { id: 'cmpB', u: 'U30', h: '4U', name: 'CRITTER-AI-B', role: '3D Sim & Sandbox Node B',        temp: 47, cpu: 59, mem: 52, net: 2.5, lat: 1.2, watts: 540, fan: 5400, ip: '10.0.10.5',  vlan: 'VLAN 10 AI', fw: 'KVM 8.2',    col: '#38bdf8', status: 'ACTIVE',     face: 'compute', bays: 8, cve: 0 },
+    { id: 'raid', u: 'U24', h: '4U', name: 'RAID-ZFS-01',  role: '8-Bay NVMe Gen5 ZFS Pool (96TB)',temp: 36, cpu: 24, mem: 72, net: 5.7, lat: 0.6, watts: 320, fan: 4300, ip: '10.0.20.8',  vlan: 'VLAN 20 SAN',fw: 'ZFS 2.3.1',  col: '#a855f7', status: 'SCRUB OK',   face: 'storage', bays: 8, cve: 0 },
+    { id: 'ups',  u: 'U04', h: '4U', name: 'UPS-240V-PRO', role: 'Double-Conversion Sinewave UPS', temp: 29, cpu: 100,mem: 34, net: 0.2, lat: 0.2, watts: 85,  fan: 2600, ip: '10.0.0.99',  vlan: 'MGMT OOB',   fw: 'PWR 6.1',    col: '#fb923c', status: '100% CHG',   face: 'ups', bays: 6, cve: 0 }
 ];
 
 const SOC_LOG_POOL = [
@@ -8163,12 +8211,17 @@ const ServerRackSOC = {
     tab: 'telemetry',
     coolMode: 'NORMAL', // NORMAL | TURBO | LIQUID
     audited: false,
+    auditCount: 0,
+    lastAuditFile: '',
     rebooting: Object.create(null),
     offline: Object.create(null),
     tickCount: 0,
     logs: [],
-    histCpu: [24, 32, 28, 41, 37, 45, 39, 52, 48, 36, 42, 34, 49, 44, 38, 33, 41, 37],
-    histNet: [3.2, 4.1, 3.8, 5.2, 4.7, 6.1, 5.4, 6.8, 6.2, 4.9, 5.6, 5.1, 6.4, 5.8, 5.0, 4.4, 5.2, 4.9],
+    histCpu: [24, 32, 28, 41, 37, 45, 39, 52, 48, 36, 42, 34, 49, 44, 38, 33, 41, 37, 44, 40, 36, 48, 43, 39],
+    histMem: [42, 43, 45, 44, 46, 48, 47, 50, 51, 49, 48, 50, 52, 51, 49, 47, 48, 50, 52, 53, 51, 50, 49, 51],
+    histNet: [3.2, 4.1, 3.8, 5.2, 4.7, 6.1, 5.4, 6.8, 6.2, 4.9, 5.6, 5.1, 6.4, 5.8, 5.0, 4.4, 5.2, 4.9, 5.8, 6.3, 5.5, 6.9, 6.1, 5.7],
+    histPps: [38, 52, 44, 68, 60, 74, 58, 86, 72, 48, 64, 55, 79, 66, 52, 45, 61, 57, 73, 81, 63, 91, 74, 65],
+    topoPackets: [],
     _iv: null,
 
     coolDelta() {
@@ -8180,24 +8233,101 @@ const ServerRackSOC = {
         return Math.max(21, b.temp + this.coolDelta() + (this.rebooting[b.id] ? 3 : 0));
     },
 
+    writeAuditToCritterOS(kind) {
+        this.auditCount++;
+        const now = new Date();
+        const iso = now.toISOString();
+        const stamp = iso.replace('T', ' ').slice(0, 19) + ' UTC';
+        const fileStamp = iso.replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+        const fname = 'Rack-SOC-Audit-' + fileStamp + '.txt';
+        let totalW = 0, totalNet = 0, onlineCount = 0;
+        const rows = RACK_BLADES.map((bl) => {
+            const isOff = !!this.offline[bl.id];
+            const isBoot = !!this.rebooting[bl.id];
+            const t = this.bladeTemp(bl);
+            const fan = isOff ? 0 : Math.round(bl.fan * (this.coolMode === 'TURBO' ? 1.45 : this.coolMode === 'LIQUID' ? 0.85 : 1.0));
+            if (!isOff) { totalW += bl.watts; totalNet += bl.net; onlineCount++; }
+            const st = isBoot ? 'REBOOTING' : (isOff ? 'STANDBY' : bl.status);
+            return '  ' + bl.u.padEnd(4) + ' ' + bl.name.padEnd(13) + ' | ' + bl.ip.padEnd(11) + ' | ' +
+                bl.vlan.padEnd(11) + ' | CPU ' + String(isOff ? 0 : bl.cpu).padStart(3) + '% | MEM ' +
+                String(isOff ? 0 : bl.mem).padStart(2) + '% | ' + String(t).padStart(2) + 'C | ' +
+                String(fan).padStart(4) + ' RPM | ' + st;
+        });
+        const peakCpu = Math.round(Math.max.apply(null, this.histCpu));
+        const avgCpu = Math.round(this.histCpu.reduce((a, b) => a + b, 0) / this.histCpu.length);
+        const peakNet = Math.max.apply(null, this.histNet).toFixed(2);
+        const pue = this.coolMode === 'LIQUID' ? '1.08' : (this.coolMode === 'TURBO' ? '1.21' : '1.14');
+        const sig = ('CC' + ((now.getTime() ^ 0x5f3759df) >>> 0).toString(16).toUpperCase().padStart(8, '0') + 'PAW01');
+        const recentLogs = this.logs.slice(0, 8).map(l => '  [' + l.ts + '] ' + l.tag.padEnd(6) + ' ' + l.msg);
+
+        const body = [
+            '========================================================================',
+            '  CYBERCRITTERS // CRITTER-NET RACK 01 — SOC SECURITY & HEALTH AUDIT',
+            '========================================================================',
+            'Report File   : ' + fname,
+            'Audit Type    : ' + (kind || 'FULL ZERO-TRUST & TELEMETRY AUDIT'),
+            'Audit Number  : #' + String(this.auditCount).padStart(3, '0'),
+            'Timestamp     : ' + stamp,
+            'Cooling Mode  : ' + this.coolMode + ' (Thermal Offset ' + this.coolDelta() + 'C | PUE ' + pue + ')',
+            'Rack Load     : ' + (totalW / 1000).toFixed(2) + ' kW (' + onlineCount + '/' + RACK_BLADES.length + ' blades active)',
+            'Throughput    : ' + totalNet.toFixed(1) + ' Gbps agg | Peak ' + peakNet + ' Gbps',
+            'Selected Node : ' + this.sel.name + ' (' + this.sel.u + ') — CPU Avg ' + avgCpu + '% / Peak ' + peakCpu + '%',
+            'Threat Level  : DEFCON 5 (NOMINAL — 0 OPEN EXPLOITS / 0 CRITICAL CVES)',
+            '',
+            '[1] 42U RACK BLADE INVENTORY & LIVE TELEMETRY',
+            '  SLOT NODE          | IP          | VLAN        | CPU      | MEM     | TMP | FAN      | STATUS',
+            '  -----------------------------------------------------------------------------------------------',
+            rows.join('\n'),
+            '',
+            '[2] ZERO-TRUST COMPLIANCE & FIREWALL CHECKLIST',
+            '  [PASS] PAW-NGFW-01 TLS 1.3 mTLS Enforcement .......... VERIFIED',
+            '  [PASS] CORE-SW-10G VLAN Segmentation (10/20/MGMT) .... VERIFIED',
+            '  [PASS] Suricata IDS/IPS Ruleset (48,920 sigs) ........ UP TO DATE',
+            '  [PASS] RAID-ZFS-01 Pool tank0 Integrity Scrub ........ 0 ERRORS',
+            '  [PASS] UPS-240V-PRO Sinewave Failover Battery ........ 100% READY',
+            '  [PASS] Out-of-Band Management Lockout ................ ENFORCED',
+            '',
+            '[3] RECENT SIEM TELEMETRY EVENTS',
+            recentLogs.length ? recentLogs.join('\n') : '  (No events captured)',
+            '',
+            'Audit Verification Signature : ' + sig,
+            '========================================================================'
+        ].join('\n');
+
+        let res = { ok: false, error: 'unavailable', name: fname };
+        if (typeof window.critterOSWriteDesktopFile === 'function') {
+            res = window.critterOSWriteDesktopFile(fname, body, { append: false });
+            window.critterOSWriteDesktopFile(
+                'Rack-Audit-History.txt',
+                '[' + stamp + '] #' + String(this.auditCount).padStart(3, '0') + ' ' + fname +
+                    ' | ' + onlineCount + '/' + RACK_BLADES.length + ' UP | ' + (totalW / 1000).toFixed(2) +
+                    ' kW | COOL=' + this.coolMode + ' | 0 CVEs | SIG=' + sig,
+                { append: true, separator: '\n' }
+            );
+        }
+        if (res && res.ok) this.lastAuditFile = res.name || fname;
+        return res;
+    },
+
     build() {
         const win = makeWindow(this.id, '🖥️', 'CRITTER-NET // RACK 01 SOC TELEMETRY CONSOLE',
-                               'top-8 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[780px] max-w-[96vw]');
+                               'top-6 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[860px] max-w-[96vw]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
 
-        // Top Datacenter KPI Telemetry Header Strip
-        const kpiBar = el('div', 'grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-[#040914] border border-[#00f3ff]/40 rounded-lg p-2');
+        // Top Datacenter KPI Telemetry Header Strip (6 glowing SOC tiles!)
+        const kpiBar = el('div', 'grid grid-cols-3 sm:grid-cols-6 gap-1.5 bg-[#030712] border border-[#00f3ff]/45 rounded-lg p-2 shadow-inner');
         kpiBar.id = 'rackKpiBar';
         const kpiDefs = [
             ['rackKpiPwr',    'RACK LOAD',   '1.98 kW',    'text-[#fb923c]'],
             ['rackKpiPue',    'PUE / COOL',  '1.14 · STD', 'text-[#00f3ff]'],
             ['rackKpiTemp',   'DELTA-T',     '+9.4°C',     'text-[#39ff14]'],
             ['rackKpiPps',    'THROUGHPUT',  '31.7 Gbps',  'text-[#a855f7]'],
+            ['rackKpiLat',    'AVG LATENCY', '0.68 ms',    'text-[#facc15]'],
             ['rackKpiDefcon', 'THREAT LVL',  'DEFCON 5',   'text-[#39ff14]']
         ];
         kpiDefs.forEach(([id, lbl, val, cls]) => {
-            const card = el('div', 'bg-[#091224] border border-slate-700/80 rounded px-2 py-1 text-center');
+            const card = el('div', 'bg-[#081124] border border-slate-700/80 rounded px-1.5 py-1 text-center');
             card.appendChild(el('div', 'font-pixel text-[6px] text-slate-400 tracking-wider', lbl));
             const v = el('div', 'font-pixel text-[8px] sm:text-[9px] ' + cls, val);
             v.id = id;
@@ -8206,46 +8336,48 @@ const ServerRackSOC = {
         });
         b.appendChild(kpiBar);
 
-        // Main Split: Left Realistic 42U Rack Elevation | Right Tabbed SOC Inspector
+        // Main Split: Left Realistic 42U Rack Elevation | Right 4-Tab SOC Command & Live Graphing Deck
         const split = el('div', 'grid grid-cols-1 md:grid-cols-12 gap-3');
 
         // ---- LEFT: REALISTIC 42U RACK CABINET ELEVATION ----
         const rackWrap = el('div', 'md:col-span-5 bg-[#04070f] border-2 border-[#334155] rounded-lg p-2 flex flex-col gap-1.5');
         const rackHead = el('div', 'flex items-center justify-between pb-1 border-b border-slate-700/80');
-        rackHead.appendChild(el('span', 'font-pixel text-[7px] text-[#00f3ff]', '42U FRONT ELEVATION'));
-        rackHead.appendChild(el('span', 'font-mono text-[9px] text-[#39ff14]', '● LIVE LEDS'));
+        rackHead.appendChild(el('span', 'font-pixel text-[7px] text-[#00f3ff]', '42U FRONT ELEVATION // RACK 01'));
+        rackHead.appendChild(el('span', 'font-mono text-[9px] text-[#39ff14]', '● LINK SYNC'));
         rackWrap.appendChild(rackHead);
 
-        const rackChassis = el('div', 'space-y-1.5 bg-[#02040a] p-1.5 rounded border border-slate-800');
+        const rackChassis = el('div', 'space-y-1.5 bg-[#02040a] p-1.5 rounded border border-slate-800 relative');
         rackChassis.id = 'rackElevationList';
         RACK_BLADES.forEach((bl) => {
             const row = el('button', 'w-full rounded border px-1.5 py-1.5 text-left transition hover:brightness-125 relative overflow-hidden');
             row.type = 'button';
             row.setAttribute('data-blade', bl.id);
-            row.style.cssText = 'border-color:#1e293b;background:linear-gradient(180deg,#0f172a 0%,#080d19 100%);';
+            row.style.cssText = 'border-color:#1e293b;background:linear-gradient(180deg,#111a2e 0%,#070c18 100%);';
 
-            // Top line: U-rail ear + blade name + live temp badge
             const top = el('div', 'flex items-center justify-between gap-1 mb-1');
             const left = el('div', 'flex items-center gap-1.5 min-w-0');
-            const uTag = el('span', 'font-mono text-[8px] px-1 rounded bg-slate-900 border border-slate-700 text-slate-400 shrink-0', bl.u);
+            const screwL = el('span', 'w-1.5 h-1.5 rounded-full bg-slate-600 border border-slate-400 shrink-0');
+            const uTag = el('span', 'font-mono text-[8px] px-1 rounded bg-slate-900 border border-slate-700 text-slate-300 shrink-0', bl.u);
             const dot = el('span', 'w-2 h-2 rounded-full shrink-0');
             dot.setAttribute('data-led-main', bl.id);
             dot.style.cssText = 'background:' + bl.col + ';box-shadow:0 0 8px ' + bl.col + ';';
             const nm = el('span', 'font-pixel text-[7px] text-white truncate', bl.name);
-            left.appendChild(uTag); left.appendChild(dot); left.appendChild(nm);
+            left.appendChild(screwL); left.appendChild(uTag); left.appendChild(dot); left.appendChild(nm);
 
-            const tBadge = el('span', 'font-mono text-[9px] font-bold shrink-0', bl.temp + '°C');
+            const rightMeta = el('div', 'flex items-center gap-1 shrink-0');
+            const tBadge = el('span', 'font-mono text-[9px] font-bold', bl.temp + '°C');
             tBadge.setAttribute('data-temp-badge', bl.id);
             tBadge.style.color = bl.col;
-            top.appendChild(left); top.appendChild(tBadge);
+            const screwR = el('span', 'w-1.5 h-1.5 rounded-full bg-slate-600 border border-slate-400');
+            rightMeta.appendChild(tBadge); rightMeta.appendChild(screwR);
+            top.appendChild(left); top.appendChild(rightMeta);
             row.appendChild(top);
 
-            // Realistic hardware faceplate strip (ports / bays / LEDs / UPS LCD!)
             const plate = el('div', 'flex items-center justify-between gap-1 bg-[#03060d] border border-slate-800 rounded px-1.5 py-1');
             plate.setAttribute('data-plate', bl.id);
             if (bl.face === 'switch' || bl.face === 'patch') {
                 const ports = el('div', 'flex items-center gap-[2px] flex-wrap');
-                const cnt = bl.face === 'switch' ? 16 : 12;
+                const cnt = bl.face === 'switch' ? 18 : 14;
                 for (let p = 0; p < cnt; p++) {
                     const jack = el('span', 'w-1.5 h-2 rounded-[1px] inline-block');
                     jack.setAttribute('data-port', bl.id + '-' + p);
@@ -8259,7 +8391,7 @@ const ServerRackSOC = {
             } else if (bl.face === 'firewall') {
                 const bar = el('div', 'flex-1 h-2 bg-slate-900 rounded overflow-hidden border border-pink-500/40 mr-1');
                 const fill = el('div', 'h-full bg-gradient-to-r from-[#ff00a0] via-[#00f3ff] to-[#39ff14]');
-                fill.style.width = '78%';
+                fill.style.width = '82%';
                 fill.setAttribute('data-fw-bar', bl.id);
                 bar.appendChild(fill);
                 plate.appendChild(bar);
@@ -8278,10 +8410,7 @@ const ServerRackSOC = {
                 plate.appendChild(el('span', 'font-mono text-[7px] text-slate-300 shrink-0', bl.face === 'storage' ? '8×NVMe' : '2×GPU'));
             } else {
                 const bat = el('div', 'flex-1 h-2.5 bg-slate-900 rounded border border-orange-500/50 p-[1px] flex gap-[2px]');
-                for (let u = 0; u < 8; u++) {
-                    const seg = el('span', 'flex-1 h-full rounded-[1px] bg-[#39ff14]');
-                    bat.appendChild(seg);
-                }
+                for (let u = 0; u < 8; u++) bat.appendChild(el('span', 'flex-1 h-full rounded-[1px] bg-[#39ff14]'));
                 plate.appendChild(bat);
                 plate.appendChild(el('span', 'font-mono text-[7px] text-orange-300 shrink-0', '240V 100%'));
             }
@@ -8291,19 +8420,29 @@ const ServerRackSOC = {
             rackChassis.appendChild(row);
         });
         rackWrap.appendChild(rackChassis);
+
+        // Bottom quick CritterOS Audit Archive status badge inside rack panel
+        const archiveBar = el('div', 'bg-[#060f1f] border border-[#00f3ff]/35 rounded p-1.5 flex items-center justify-between gap-1');
+        const archTxt = el('span', 'font-mono text-[9px] text-cyan-200 truncate', 'CritterOS Sync: Ready (.txt)');
+        archTxt.id = 'rackCritterOsSync';
+        const openOsMini = btn('🖥️ CRITTEROS', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[6px] py-0.5 px-1.5 shrink-0');
+        openOsMini.addEventListener('click', () => { if (window.openCyberPC) window.openCyberPC(); });
+        archiveBar.appendChild(archTxt); archiveBar.appendChild(openOsMini);
+        rackWrap.appendChild(archiveBar);
+
         split.appendChild(rackWrap);
 
-        // ---- RIGHT: 3-TAB INTERACTIVE SOC INSPECTOR ----
+        // ---- RIGHT: 4-TAB INTERACTIVE SOC COMMAND & GRAPHING DECK ----
         const rightCol = el('div', 'md:col-span-7 flex flex-col gap-2 min-w-0');
 
-        // Tab Switcher Row
-        const tabBar = el('div', 'grid grid-cols-3 gap-1.5');
+        const tabBar = el('div', 'grid grid-cols-2 sm:grid-cols-4 gap-1');
         [
-            ['telemetry', '📊 TELEMETRY'],
-            ['thermal',   '🌡️ THERMAL & PDU'],
-            ['soclog',    '🛡️ SOC LOG & AUDIT']
+            ['telemetry', '📊 GRAPH & NODE'],
+            ['topology',  '🌐 TOPOLOGY'],
+            ['thermal',   '🌡️ THERMAL/PDU'],
+            ['soclog',    '🛡️ SIEM & AUDIT']
         ].forEach(([tid, tlbl]) => {
-            const tb = el('button', 'font-pixel text-[7px] sm:text-[8px] py-1.5 px-2 rounded border transition', tlbl);
+            const tb = el('button', 'font-pixel text-[6px] sm:text-[7px] py-1.5 px-1.5 rounded border transition', tlbl);
             tb.type = 'button';
             tb.setAttribute('data-soctab', tid);
             tb.addEventListener('click', () => this.switchTab(tid));
@@ -8311,7 +8450,7 @@ const ServerRackSOC = {
         });
         rightCol.appendChild(tabBar);
 
-        // TAB 1: TELEMETRY & DUAL-TRACE OSCILLOSCOPE
+        // TAB 1: NODE INSPECTOR + MULTI-CHANNEL SOC OSCILLOSCOPE + PPS HISTOGRAM
         const paneTel = el('div', 'space-y-2');
         paneTel.id = 'rackPaneTelemetry';
         const info = el('div', 'bg-[#060f1f] border border-[#00f3ff]/50 rounded-lg p-2.5 space-y-2');
@@ -8319,18 +8458,40 @@ const ServerRackSOC = {
         paneTel.appendChild(info);
 
         const cv = document.createElement('canvas');
-        cv.width = 420; cv.height = 132;
-        cv.className = 'w-full rounded-lg border border-[#39ff14]/50 bg-[#030710] block';
+        cv.width = 520; cv.height = 198;
+        cv.className = 'w-full rounded-lg border-2 border-[#00f3ff]/50 bg-[#020610] block shadow-[0_0_16px_rgba(0,243,255,0.18)]';
         this.cv = cv; this.ctx = cv.getContext('2d');
         paneTel.appendChild(cv);
         rightCol.appendChild(paneTel);
 
-        // TAB 2: LIVE THERMAL HEATMAP + COOLING MODES + PDU BREAKER SWITCHES
+        // TAB 2: LIVE ANIMATED NETWORK TOPOLOGY & PACKET-FLOW GRAPH
+        const paneTopo = el('div', 'space-y-2 hidden');
+        paneTopo.id = 'rackPaneTopology';
+        const topoCv = document.createElement('canvas');
+        topoCv.width = 520; topoCv.height = 246;
+        topoCv.className = 'w-full rounded-lg border-2 border-[#a855f7]/55 bg-[#030612] block cursor-pointer';
+        this.topoCv = topoCv; this.topoCtx = topoCv.getContext('2d');
+        topoCv.addEventListener('click', (e) => this.handleTopoClick(e));
+        paneTopo.appendChild(topoCv);
+        const topoHint = el('div', 'font-mono text-[10px] text-cyan-200 bg-[#060f1f] border border-slate-700 rounded p-2 flex items-center justify-between gap-2');
+        topoHint.appendChild(el('span', '', 'Live L2/L3 optical mesh — click any rack node in the graph to inspect.'));
+        const burstBtn = btn('⚡ SIMULATE TRAFFIC BURST', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black text-[7px] shrink-0');
+        burstBtn.addEventListener('click', () => {
+            host.sfx('blip');
+            for (let k = 0; k < 10; k++) this.spawnTopoPacket(true);
+            this.pushLog('NET', '#ff00a0', 'Stress-test packet burst injected across CORE-SW-10G (10G full-duplex)');
+            this.drawTopology();
+        });
+        topoHint.appendChild(burstBtn);
+        paneTopo.appendChild(topoHint);
+        rightCol.appendChild(paneTopo);
+
+        // TAB 3: LIVE THERMAL AIRFLOW HEATMAP + COOLING PROFILES + SMART PDU
         const paneThm = el('div', 'space-y-2 hidden');
         paneThm.id = 'rackPaneThermal';
         const hmCv = document.createElement('canvas');
-        hmCv.width = 420; hmCv.height = 148;
-        hmCv.className = 'w-full rounded-lg border border-[#fb923c]/50 bg-[#050814] block';
+        hmCv.width = 520; hmCv.height = 176;
+        hmCv.className = 'w-full rounded-lg border-2 border-[#fb923c]/55 bg-[#050814] block';
         this.hmCv = hmCv; this.hmCtx = hmCv.getContext('2d');
         paneThm.appendChild(hmCv);
 
@@ -8357,32 +8518,34 @@ const ServerRackSOC = {
         paneThm.appendChild(pduBox);
         rightCol.appendChild(paneThm);
 
-        // TAB 3: LIVE SIEM FIREWALL LOG + DEEP SECURITY AUDIT
+        // TAB 4: LIVE SIEM FIREWALL LOG + CRITTEROS AUDIT EXPORT
         const paneLog = el('div', 'space-y-2 hidden');
         paneLog.id = 'rackPaneSoclog';
-        const logBox = el('div', 'bg-[#020610] border border-[#39ff14]/50 rounded-lg p-2 font-mono text-[10px] leading-relaxed h-[196px] overflow-y-auto space-y-1');
+        const logBox = el('div', 'bg-[#020610] border border-[#39ff14]/50 rounded-lg p-2 font-mono text-[10px] leading-relaxed h-[222px] overflow-y-auto space-y-1');
         logBox.id = 'rackSiemLog';
         paneLog.appendChild(logBox);
 
-        const logBtns = el('div', 'grid grid-cols-2 gap-1.5');
-        const pingBtn = btn('📡 PING SWEEP ALL', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[7px] sm:text-[8px]');
+        const logBtns = el('div', 'grid grid-cols-3 gap-1.5');
+        const pingBtn = btn('📡 PING SWEEP', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[7px]');
         pingBtn.addEventListener('click', () => {
             host.sfx('blip');
             this.pushLog('PING', '#00f3ff', 'ICMP sweep 10.0.0.0/16: 7/7 rack hosts replied (avg 0.34ms)');
             this.renderLogs();
         });
-        const flushBtn = btn('🧹 FLUSH IDS CACHE', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black text-[7px] sm:text-[8px]');
+        const flushBtn = btn('🧹 SYNC IDS', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black text-[7px]');
         flushBtn.addEventListener('click', () => {
             host.sfx('click');
             this.pushLog('IDS', '#ff00a0', 'PAW-NGFW-01: Threat intel signatures refreshed (48,920 rules active)');
             this.renderLogs();
         });
-        logBtns.appendChild(pingBtn); logBtns.appendChild(flushBtn);
+        const dumpBtn = btn('📄 EXPORT .TXT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7px]');
+        dumpBtn.addEventListener('click', () => this.runAuditAndExport('MANUAL TELEMETRY SNAPSHOT'));
+        logBtns.appendChild(pingBtn); logBtns.appendChild(flushBtn); logBtns.appendChild(dumpBtn);
         paneLog.appendChild(logBtns);
         rightCol.appendChild(paneLog);
 
-        // Persistent Bottom Action Row (Fan Turbo shortcut, Deep Security Audit, & Patch/Firewall Lab!)
-        const ctrls = el('div', 'grid grid-cols-2 gap-1.5 pt-1');
+        // Persistent Bottom Action Deck (Cool cycle, Deep Audit -> CritterOS .txt, 6U Firewall Lab)
+        const ctrls = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-1');
         const fanBtn = btn('🌀 COOL: NORMAL', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[7px] sm:text-[8px]');
         fanBtn.id = 'rackFanBtn';
         fanBtn.addEventListener('click', () => {
@@ -8392,60 +8555,67 @@ const ServerRackSOC = {
             this.pushLog('COOL', '#00f3ff', 'Rack cooling cycled to ' + this.coolMode);
             this.syncUI();
         });
-        const auditBtn = btn('🔍 RUN DEEP AUDIT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7px] sm:text-[8px]');
-        auditBtn.addEventListener('click', () => {
-            const paid = host.claim('rack-soc-audit', 20);
-            this.audited = true;
-            this.pushLog('AUDIT', '#39ff14', 'ZERO-TRUST AUDIT COMPLETE: 7/7 blades patched · 0 CVEs open!');
-            const st = document.getElementById('rackSocStatus');
-            if (st) st.textContent = '✅ All 7 blades verified healthy · 0 open exploits!' + (paid ? ' (+' + paid + ' BITZ!)' : '');
-            host.sfx('powerup');
-            this.renderLogs();
-        });
-        ctrls.appendChild(fanBtn); ctrls.appendChild(auditBtn);
-        rightCol.appendChild(ctrls);
-
-        const patchBtn = btn('🔌 OPEN 6U PATCH & FIREWALL LAB ▸', 'w-full border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[8px]');
+        const auditBtn = btn('🔍 AUDIT → .TXT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7px] sm:text-[8px]');
+        auditBtn.addEventListener('click', () => this.runAuditAndExport('ZERO-TRUST DEEP AUDIT'));
+        const patchBtn = btn('🔌 6U PATCH LAB ▸', 'border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black text-[7px] sm:text-[8px]');
         patchBtn.addEventListener('click', () => {
             if (window.openNetworkRackGame) window.openNetworkRackGame();
         });
-        rightCol.appendChild(patchBtn);
+        ctrls.appendChild(fanBtn); ctrls.appendChild(auditBtn); ctrls.appendChild(patchBtn);
+        rightCol.appendChild(ctrls);
 
         split.appendChild(rightCol);
         b.appendChild(split);
 
         const status = el('p', 'font-pixel text-[7px] sm:text-[8px] text-[#39ff14] min-h-[14px]',
-                          'CRITTER-NET Rack 01 online — click any 42U blade to inspect telemetry, thermals, PDU breakers & live SIEM logs.');
+                          'CRITTER-NET Rack 01 online — run an audit to export a live .txt report straight to CritterOS Desktop.');
         status.id = 'rackSocStatus';
         b.appendChild(status);
 
-        // Seed initial SIEM entries
         if (!this.logs.length) {
             SOC_LOG_POOL.slice(0, 5).forEach(([t, c, m]) => this.pushLog(t, c, m));
         }
+        for (let k = 0; k < 7; k++) this.spawnTopoPacket(false);
         this.switchTab('telemetry');
         this.select(this.sel.id);
         return win;
+    },
+
+    runAuditAndExport(kind) {
+        const paid = host.claim('rack-soc-audit', 20);
+        this.audited = true;
+        const res = this.writeAuditToCritterOS(kind);
+        this.pushLog('AUDIT', '#39ff14', 'AUDIT COMPLETE: 7/7 blades verified · Exported ' + (res.name || 'audit.txt') + ' -> CritterOS Desktop!');
+        const st = document.getElementById('rackSocStatus');
+        if (st) {
+            st.textContent = '✅ Audit saved to CritterOS Desktop: ' + (res.name || 'Rack-SOC-Audit.txt') +
+                (res.queued ? ' (queued for PC boot)' : '') + (paid ? ' · +' + paid + ' BITZ!' : '');
+        }
+        const syncEl = document.getElementById('rackCritterOsSync');
+        if (syncEl && res.ok) syncEl.textContent = '📄 Saved: ' + res.name;
+        host.sfx('powerup');
+        if (host.toast && res.ok) host.toast('📄 Sent ' + res.name + ' to CritterOS Desktop!');
+        this.renderLogs();
     },
 
     pushLog(tag, col, msg) {
         const now = new Date();
         const ts = [now.getHours(), now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
         this.logs.unshift({ ts, tag, col, msg });
-        if (this.logs.length > 24) this.logs.pop();
+        if (this.logs.length > 28) this.logs.pop();
     },
 
     switchTab(tid) {
         this.tab = tid;
         host.sfx('click');
-        ['telemetry', 'thermal', 'soclog'].forEach((k) => {
+        ['telemetry', 'topology', 'thermal', 'soclog'].forEach((k) => {
             const p = document.getElementById('rackPane' + k.charAt(0).toUpperCase() + k.slice(1));
             if (p) p.classList.toggle('hidden', k !== tid);
         });
         document.querySelectorAll('[data-soctab]').forEach((btnEl) => {
             const on = btnEl.getAttribute('data-soctab') === tid;
             btnEl.style.cssText = on
-                ? 'border-color:#00f3ff;background:#0a2540;color:#ffffff;box-shadow:0 0 10px rgba(0,243,255,0.4);'
+                ? 'border-color:#00f3ff;background:#0a2540;color:#ffffff;box-shadow:0 0 10px rgba(0,243,255,0.45);'
                 : 'border-color:#1e293b;background:#070d1a;color:#94a3b8;';
         });
         this.syncUI();
@@ -8483,12 +8653,13 @@ const ServerRackSOC = {
             el.style.color = on ? '#020612' : '';
         });
 
-        // Update KPI strip
-        let totalW = 0, totalNet = 0, sumTemp = 0;
+        let totalW = 0, totalNet = 0, sumTemp = 0, sumLat = 0, activeN = 0;
         RACK_BLADES.forEach((bl) => {
             if (!this.offline[bl.id]) {
                 totalW += bl.watts + (this.coolMode === 'TURBO' ? 28 : this.coolMode === 'LIQUID' ? 42 : 0);
                 totalNet += bl.net;
+                sumLat += bl.lat;
+                activeN++;
             }
             const t = this.bladeTemp(bl);
             sumTemp += t;
@@ -8499,15 +8670,18 @@ const ServerRackSOC = {
         const kPue = document.getElementById('rackKpiPue');
         const kTmp = document.getElementById('rackKpiTemp');
         const kPps = document.getElementById('rackKpiPps');
+        const kLat = document.getElementById('rackKpiLat');
         if (kPwr) kPwr.textContent = (totalW / 1000).toFixed(2) + ' kW';
         if (kPue) kPue.textContent = (this.coolMode === 'LIQUID' ? '1.08' : this.coolMode === 'TURBO' ? '1.21' : '1.14') + ' · ' + this.coolMode.slice(0, 3);
         if (kTmp) kTmp.textContent = '+' + Math.max(2.1, (sumTemp / RACK_BLADES.length - 23)).toFixed(1) + '°C';
-        if (kPps) kPps.textContent = (totalNet + (Math.random() - 0.5) * 0.8).toFixed(1) + ' Gbps';
+        if (kPps) kPps.textContent = Math.max(0, totalNet + (Math.random() - 0.5) * 0.8).toFixed(1) + ' Gbps';
+        if (kLat) kLat.textContent = (activeN ? (sumLat / activeN + (Math.random() - 0.5) * 0.08) : 0).toFixed(2) + ' ms';
 
         this.updateBlade();
         this.updatePduPanel();
         this.renderLogs();
         this.drawChart();
+        this.drawTopology();
         this.drawHeatmap();
     },
 
@@ -8539,13 +8713,12 @@ const ServerRackSOC = {
         meta.appendChild(el('span', '', 'FW: ' + b.fw));
         meta.appendChild(el('span', '', 'PWR: ' + (isOff ? 0 : b.watts) + 'W'));
         meta.appendChild(el('span', '', 'FAN: ' + fanNow + ' RPM'));
-        meta.appendChild(el('span', '', 'LINK: ' + (isOff ? '0.0' : b.net.toFixed(1)) + ' Gbps'));
+        meta.appendChild(el('span', '', 'LINK: ' + (isOff ? '0.0' : b.net.toFixed(1)) + ' Gbps · ' + b.lat + 'ms'));
         info.appendChild(meta);
 
-        // Animated resource progress bars (CPU / MEM / TEMP)
         const bars = el('div', 'grid grid-cols-3 gap-2 pt-0.5');
         [
-            ['CPU', cpuNow + '%', cpuNow, '#00f3ff'],
+            ['CPU', cpuNow + '%', cpuNow, b.col],
             ['MEM', memNow + '%', memNow, '#a855f7'],
             ['TEMP', tNow + '°C', Math.min(100, Math.round((tNow / 75) * 100)), tNow > 48 ? '#ff4d4d' : '#39ff14']
         ].forEach(([lbl, txt, pct, col]) => {
@@ -8600,76 +8773,260 @@ const ServerRackSOC = {
         });
     },
 
+    // ULTRA-DETAILED 3-CHANNEL SOC OSCILLOSCOPE + LIVE PPS HISTOGRAM GRAPH!
     drawChart() {
         if (!this.ctx) return;
         const x = this.ctx, W = this.cv.width, H = this.cv.height;
-        x.fillStyle = '#030710'; x.fillRect(0, 0, W, H);
-        // Oscilloscope grid
-        x.strokeStyle = 'rgba(0,243,255,0.11)'; x.lineWidth = 1;
-        for (let gy = 22; gy < H; gy += 22) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
-        for (let gx = 42; gx < W; gx += 42) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+        const topH = 132, botY = 140, botH = H - botY - 8;
+        const padL = 34, padR = 12, plotW = W - padL - padR;
 
-        // Trace 1: CPU Load % with translucent gradient fill
-        x.beginPath();
-        this.histCpu.forEach((v, idx) => {
-            const px = (idx / (this.histCpu.length - 1)) * (W - 16) + 8;
-            const py = H - 14 - (v / 100) * (H - 36);
-            idx === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
-        });
-        x.strokeStyle = this.sel.col; x.lineWidth = 2.6; x.stroke();
-        x.lineTo(W - 8, H - 14); x.lineTo(8, H - 14); x.closePath();
-        const grad = x.createLinearGradient(0, 18, 0, H);
-        grad.addColorStop(0, this.sel.col + '44'); grad.addColorStop(1, 'rgba(0,0,0,0)');
-        x.fillStyle = grad; x.fill();
+        x.fillStyle = '#020610'; x.fillRect(0, 0, W, H);
 
-        // Trace 2: Network Throughput Gbps (cyan dashed trace)
+        // Upper oscilloscope backdrop + crisp grid + Y-axis labels
+        const bg = x.createLinearGradient(0, 18, 0, topH);
+        bg.addColorStop(0, '#071326'); bg.addColorStop(1, '#020610');
+        x.fillStyle = bg; x.fillRect(padL, 20, plotW, topH - 22);
+
+        x.strokeStyle = 'rgba(0,243,255,0.12)'; x.lineWidth = 1;
+        for (let pct = 0; pct <= 100; pct += 25) {
+            const gy = topH - 4 - (pct / 100) * (topH - 28);
+            x.beginPath(); x.moveTo(padL, gy); x.lineTo(W - padR, gy); x.stroke();
+            x.fillStyle = '#64748b'; x.font = 'bold 9px monospace';
+            x.fillText(String(pct).padStart(3, ' '), 4, gy + 3);
+        }
+        for (let gx = padL; gx <= W - padR; gx += plotW / 8) {
+            x.beginPath(); x.moveTo(gx, 20); x.lineTo(gx, topH - 4); x.stroke();
+        }
+
+        const n = this.histCpu.length;
+        const xAt = (i) => padL + (i / (n - 1)) * plotW;
+        const yPct = (v) => topH - 4 - (Math.max(0, Math.min(100, v)) / 100) * (topH - 28);
+
+        // Peak-hold horizontal reference line
+        const peakCpu = Math.max.apply(null, this.histCpu);
+        const curCpu = Math.round(this.histCpu[n - 1]);
+        const curNet = this.histNet[n - 1].toFixed(1);
+        const pyPeak = yPct(peakCpu);
         x.save();
-        x.setLineDash([5, 4]);
-        x.strokeStyle = '#facc15'; x.lineWidth = 1.8;
+        x.setLineDash([4, 4]);
+        x.strokeStyle = 'rgba(255,77,109,0.65)'; x.lineWidth = 1.2;
+        x.beginPath(); x.moveTo(padL, pyPeak); x.lineTo(W - padR, pyPeak); x.stroke();
+        x.restore();
+        x.fillStyle = '#ff6b8b'; x.font = 'bold 8px monospace';
+        x.fillText('PEAK ' + Math.round(peakCpu) + '%', W - 76, Math.max(29, pyPeak - 3));
+
+        // Channel 2: Memory % (smooth violet line)
+        x.strokeStyle = '#a855f7'; x.lineWidth = 1.8;
         x.beginPath();
-        this.histNet.forEach((v, idx) => {
-            const px = (idx / (this.histNet.length - 1)) * (W - 16) + 8;
-            const py = H - 14 - (Math.min(10, v) / 10) * (H - 36);
-            idx === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
+        this.histMem.forEach((v, i) => i === 0 ? x.moveTo(xAt(i), yPct(v)) : x.lineTo(xAt(i), yPct(v)));
+        x.stroke();
+
+        // Channel 3: Network Throughput Gbps (gold glowing dashed waveform)
+        x.save();
+        x.setLineDash([5, 3]);
+        x.strokeStyle = '#facc15'; x.lineWidth = 2.0;
+        x.beginPath();
+        this.histNet.forEach((v, i) => {
+            const py = yPct((Math.min(10, v) / 10) * 100);
+            i === 0 ? x.moveTo(xAt(i), py) : x.lineTo(xAt(i), py);
         });
         x.stroke();
         x.restore();
 
-        // Header legend
+        // Channel 1: CPU Load % (bright glowing spline + translucent neon area gradient + live pulse marker!)
+        x.save();
+        x.shadowColor = this.sel.col; x.shadowBlur = 10;
+        x.strokeStyle = this.sel.col; x.lineWidth = 2.8;
+        x.beginPath();
+        this.histCpu.forEach((v, i) => i === 0 ? x.moveTo(xAt(i), yPct(v)) : x.lineTo(xAt(i), yPct(v)));
+        x.stroke();
+        x.restore();
+
+        x.beginPath();
+        this.histCpu.forEach((v, i) => i === 0 ? x.moveTo(xAt(i), yPct(v)) : x.lineTo(xAt(i), yPct(v)));
+        x.lineTo(W - padR, topH - 4); x.lineTo(padL, topH - 4); x.closePath();
+        const areaG = x.createLinearGradient(0, 22, 0, topH);
+        areaG.addColorStop(0, this.sel.col + '52'); areaG.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = areaG; x.fill();
+
+        // Glowing live terminal dot on the latest CPU sample
+        const lx = xAt(n - 1), ly = yPct(this.histCpu[n - 1]);
+        x.fillStyle = '#ffffff'; x.beginPath(); x.arc(lx, ly, 3.8, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = this.sel.col; x.lineWidth = 2; x.beginPath(); x.arc(lx, ly, 7, 0, Math.PI * 2); x.stroke();
+
+        // Header telemetry legend bar
         x.fillStyle = '#e2f6ff'; x.font = 'bold 10px monospace';
-        x.fillText('LIVE OSCILLOSCOPE · ' + this.sel.name, 10, 15);
-        x.fillStyle = this.sel.col; x.fillText('■ LOAD %', W - 154, 15);
-        x.fillStyle = '#facc15'; x.fillText('--- NET Gbps', W - 88, 15);
+        x.fillText('SOC TELEMETRY · ' + this.sel.name, 8, 13);
+        x.fillStyle = this.sel.col; x.fillText('■ CPU ' + curCpu + '%', W - 266, 13);
+        x.fillStyle = '#a855f7'; x.fillText('■ MEM ' + Math.round(this.histMem[n - 1]) + '%', W - 184, 13);
+        x.fillStyle = '#facc15'; x.fillText('-- NET ' + curNet + 'G', W - 98, 13);
+
+        // Lower Strip: Live Packet-Per-Second (PPS) & Anomaly Spike Bar Histogram!
+        x.strokeStyle = 'rgba(0,243,255,0.22)'; x.lineWidth = 1;
+        x.strokeRect(padL, botY, plotW, botH);
+        x.fillStyle = '#64748b'; x.font = 'bold 8px monospace';
+        x.fillText('PPS', 6, botY + 14);
+        x.fillText('k/s', 6, botY + 26);
+
+        const barW = (plotW - 8) / this.histPps.length;
+        this.histPps.forEach((v, i) => {
+            const bh = Math.max(3, (v / 100) * (botH - 6));
+            const bx = padL + 4 + i * barW;
+            const by = botY + botH - 3 - bh;
+            x.fillStyle = v > 80 ? '#ff00a0' : (v > 62 ? '#facc15' : '#00f3ff');
+            x.fillRect(bx + 1, by, Math.max(3, barW - 3), bh);
+        });
+        x.fillStyle = '#94a3b8'; x.font = 'bold 8px monospace';
+        x.fillText('LIVE PACKET RATE: ' + Math.round(this.histPps[this.histPps.length - 1] * 1.45) + 'k pkt/s  |  0 DROPS', padL + 8, botY + 11);
+    },
+
+    // LIVE ANIMATED NETWORK TOPOLOGY & PACKET FLOW CANVAS!
+    topoNodes() {
+        return [
+            { id: 'wan',  x: 56,  y: 122, lbl: 'WAN',    sub: '10G ISP',  col: '#facc15', blade: null },
+            { id: 'fw1',  x: 162, y: 122, lbl: 'NGFW',   sub: '10.0.0.2', col: '#ff00a0', blade: 'fw1' },
+            { id: 'sw1',  x: 282, y: 122, lbl: 'CORE-SW',sub: '10.0.0.1', col: '#00f3ff', blade: 'sw1' },
+            { id: 'cmpA', x: 432, y: 46,  lbl: 'AI-A',   sub: 'GPU NODE', col: '#39ff14', blade: 'cmpA' },
+            { id: 'cmpB', x: 432, y: 100, lbl: 'AI-B',   sub: 'SIM NODE', col: '#38bdf8', blade: 'cmpB' },
+            { id: 'raid', x: 432, y: 154, lbl: 'ZFS-01', sub: '96TB SAN', col: '#a855f7', blade: 'raid' },
+            { id: 'ups',  x: 432, y: 208, lbl: 'UPS-PRO',sub: '240V OOB', col: '#fb923c', blade: 'ups' }
+        ];
+    },
+
+    spawnTopoPacket(burst) {
+        const paths = [
+            ['wan', 'fw1', 'sw1', 'cmpA'],
+            ['wan', 'fw1', 'sw1', 'cmpB'],
+            ['wan', 'fw1', 'sw1', 'raid'],
+            ['cmpA', 'sw1', 'raid'],
+            ['wan', 'fw1'] // blocked IDS probe!
+        ];
+        const p = paths[Math.floor(Math.random() * paths.length)];
+        const blocked = p.length === 2;
+        this.topoPackets.push({
+            path: p, seg: 0, t: 0,
+            spd: burst ? (0.34 + Math.random() * 0.16) : (0.18 + Math.random() * 0.12),
+            col: blocked ? '#ff2e63' : (burst ? '#facc15' : '#00f3ff'),
+            blocked
+        });
+        if (this.topoPackets.length > 26) this.topoPackets.shift();
+    },
+
+    handleTopoClick(e) {
+        if (!this.topoCv) return;
+        const r = this.topoCv.getBoundingClientRect();
+        const mx = (e.clientX - r.left) * (this.topoCv.width / Math.max(1, r.width));
+        const my = (e.clientY - r.top) * (this.topoCv.height / Math.max(1, r.height));
+        const hit = this.topoNodes().find(nd => nd.blade && Math.hypot(mx - nd.x, my - nd.y) < 34);
+        if (hit) this.select(hit.blade);
+    },
+
+    drawTopology() {
+        if (!this.topoCtx) return;
+        const x = this.topoCtx, W = this.topoCv.width, H = this.topoCv.height;
+        x.fillStyle = '#030612'; x.fillRect(0, 0, W, H);
+        // Subtle cyber blueprint grid
+        x.strokeStyle = 'rgba(0,243,255,0.08)'; x.lineWidth = 1;
+        for (let gy = 24; gy < H; gy += 24) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+        for (let gx = 32; gx < W; gx += 32) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+
+        const nodes = this.topoNodes();
+        const byId = Object.create(null);
+        nodes.forEach(nd => { byId[nd.id] = nd; });
+
+        // Draw optical fiber links
+        const links = [
+            ['wan', 'fw1'], ['fw1', 'sw1'],
+            ['sw1', 'cmpA'], ['sw1', 'cmpB'], ['sw1', 'raid'], ['sw1', 'ups']
+        ];
+        links.forEach(([a, b]) => {
+            const na = byId[a], nb = byId[b];
+            const isOff = (na.blade && this.offline[na.blade]) || (nb.blade && this.offline[nb.blade]);
+            x.strokeStyle = isOff ? 'rgba(239,68,68,0.35)' : 'rgba(0,243,255,0.38)';
+            x.lineWidth = 2.4;
+            x.beginPath(); x.moveTo(na.x, na.y); x.lineTo(nb.x, nb.y); x.stroke();
+        });
+
+        // Advance & draw glowing animated packets along links
+        for (let i = this.topoPackets.length - 1; i >= 0; i--) {
+            const pk = this.topoPackets[i];
+            pk.t += pk.spd;
+            if (pk.t >= 1) {
+                pk.t = 0; pk.seg++;
+                if (pk.seg >= pk.path.length - 1) {
+                    this.topoPackets.splice(i, 1);
+                    this.spawnTopoPacket(false);
+                    continue;
+                }
+            }
+            const na = byId[pk.path[pk.seg]], nb = byId[pk.path[pk.seg + 1]];
+            if (!na || !nb) continue;
+            const px = na.x + (nb.x - na.x) * pk.t;
+            const py = na.y + (nb.y - na.y) * pk.t;
+            x.save();
+            x.shadowColor = pk.col; x.shadowBlur = 10;
+            x.fillStyle = pk.col;
+            x.beginPath(); x.arc(px, py, pk.blocked ? 4.5 : 3.8, 0, Math.PI * 2); x.fill();
+            x.restore();
+        }
+
+        // Draw rack topology nodes
+        nodes.forEach((nd) => {
+            const isSel = nd.blade && this.sel && this.sel.id === nd.blade;
+            const isOff = nd.blade && this.offline[nd.blade];
+            x.save();
+            if (isSel) { x.shadowColor = nd.col; x.shadowBlur = 16; }
+            x.fillStyle = isOff ? '#1f0b12' : '#081428';
+            x.strokeStyle = isOff ? '#ef4444' : (isSel ? '#ffffff' : nd.col);
+            x.lineWidth = isSel ? 3 : 2;
+            x.beginPath(); x.roundRect(nd.x - 42, nd.y - 20, 84, 40, 7); x.fill(); x.stroke();
+            x.restore();
+            x.textAlign = 'center';
+            x.fillStyle = isOff ? '#fca5a5' : nd.col;
+            x.font = 'bold 10px monospace';
+            x.fillText(nd.lbl, nd.x, nd.y - 3);
+            x.fillStyle = '#cbd5e1';
+            x.font = '9px monospace';
+            x.fillText(isOff ? 'OFFLINE' : nd.sub, nd.x, nd.y + 12);
+        });
+        x.textAlign = 'left';
+        x.fillStyle = '#94a3b8'; x.font = 'bold 10px monospace';
+        x.fillText('LIVE PACKET TOPOLOGY // ZERO-TRUST OPTIC MESH', 10, 16);
     },
 
     drawHeatmap() {
         if (!this.hmCtx) return;
         const x = this.hmCtx, W = this.hmCv.width, H = this.hmCv.height;
         x.fillStyle = '#040814'; x.fillRect(0, 0, W, H);
-        x.fillStyle = '#cbd5e1'; x.font = 'bold 10px monospace';
-        x.fillText('LIVE 42U THERMAL AIRFLOW MAP (' + this.coolMode + ')', 10, 15);
-        const topY = 24, rowH = 16;
+        x.fillStyle = '#e2f6ff'; x.font = 'bold 10px monospace';
+        x.fillText('LIVE 42U THERMAL AIRFLOW MAP (' + this.coolMode + ' · INTAKE 21°C)', 10, 15);
+        const topY = 26, rowH = 20;
         RACK_BLADES.forEach((bl, idx) => {
             const t = this.bladeTemp(bl);
             const norm = Math.max(0, Math.min(1, (t - 20) / 40));
             const y = topY + idx * (rowH + 1);
-            const g = x.createLinearGradient(96, y, W - 46, y);
+            const g = x.createLinearGradient(118, y, W - 56, y);
             const hotCol = norm > 0.65 ? '#ff2e4c' : (norm > 0.38 ? '#facc15' : '#39ff14');
             g.addColorStop(0, '#0ea5e9');
             g.addColorStop(0.45, hotCol);
             g.addColorStop(1, norm > 0.55 ? '#ff006e' : '#22c55e');
+            x.fillStyle = '#091224'; x.fillRect(118, y, W - 178, rowH - 3);
             x.fillStyle = g;
-            x.fillRect(96, y, (W - 148) * (0.35 + norm * 0.65), rowH - 2);
-            x.fillStyle = '#94a3b8'; x.font = 'bold 9px monospace';
-            x.fillText(bl.u + ' ' + bl.name.slice(0, 9), 8, y + 11);
+            x.fillRect(118, y, (W - 178) * (0.28 + norm * 0.72), rowH - 3);
+            // Animated cool-air -> exhaust flow chevron dots
+            const flowX = 122 + ((this.tickCount * 19 + idx * 31) % Math.max(40, Math.round((W - 190) * (0.28 + norm * 0.72))));
+            x.fillStyle = 'rgba(255,255,255,0.65)';
+            x.fillRect(flowX, y + 6, 8, 3);
+            x.fillStyle = '#cbd5e1'; x.font = 'bold 9px monospace';
+            x.fillText(bl.u + ' ' + bl.name.slice(0, 10), 8, y + 12);
             x.fillStyle = hotCol;
-            x.fillText(t + '°C', W - 40, y + 11);
+            x.fillText(t + '°C', W - 46, y + 12);
         });
     },
 
     blinkLeds() {
         document.querySelectorAll('[data-port]').forEach((p) => {
-            if (Math.random() < 0.35) p.style.opacity = Math.random() > 0.4 ? '0.98' : '0.22';
+            if (Math.random() < 0.38) p.style.opacity = Math.random() > 0.4 ? '0.98' : '0.22';
         });
     },
 
@@ -8682,7 +9039,6 @@ const ServerRackSOC = {
                 const w = document.getElementById(this.id);
                 if (!w || w.classList.contains('hidden')) { clearInterval(this._iv); this._iv = null; return; }
                 this.tickCount++;
-                // Advance any blade reboot timers
                 let changed = false;
                 for (const k in this.rebooting) {
                     if (this.rebooting[k] > 0) {
@@ -8695,12 +9051,19 @@ const ServerRackSOC = {
                         }
                     }
                 }
-                const base = this.offline[this.sel.id] ? 0 : Math.max(10, this.sel.cpu || 18);
+                const isOff = !!this.offline[this.sel.id];
+                const base = isOff ? 0 : Math.max(8, this.sel.cpu || 18);
                 this.histCpu.shift();
-                this.histCpu.push(Math.max(4, Math.min(98, base + (Math.random() - 0.5) * 20)));
-                const baseNet = this.offline[this.sel.id] ? 0 : Math.max(0.4, this.sel.net || 1.2);
+                this.histCpu.push(isOff ? 0 : Math.max(4, Math.min(98, base + (Math.random() - 0.5) * 20)));
+                const baseMem = isOff ? 0 : Math.max(6, this.sel.mem || 24);
+                this.histMem.shift();
+                this.histMem.push(isOff ? 0 : Math.max(4, Math.min(96, baseMem + (Math.random() - 0.5) * 8)));
+                const baseNet = isOff ? 0 : Math.max(0.4, this.sel.net || 1.2);
                 this.histNet.shift();
-                this.histNet.push(Math.max(0.1, Math.min(9.9, baseNet + (Math.random() - 0.5) * 1.8)));
+                this.histNet.push(isOff ? 0 : Math.max(0.1, Math.min(9.9, baseNet + (Math.random() - 0.5) * 1.8)));
+                this.histPps.shift();
+                this.histPps.push(isOff ? 2 : Math.max(12, Math.min(96, 48 + (Math.random() - 0.35) * 44)));
+
                 if (this.tickCount % 4 === 0) {
                     const pick = SOC_LOG_POOL[Math.floor(Math.random() * SOC_LOG_POOL.length)];
                     this.pushLog(pick[0], pick[1], pick[2]);
@@ -8709,10 +9072,11 @@ const ServerRackSOC = {
                 this.blinkLeds();
                 if (changed) this.syncUI();
                 else {
-                    this.drawChart();
-                    if (this.tab === 'thermal') this.drawHeatmap();
+                    if (this.tab === 'telemetry') this.drawChart();
+                    else if (this.tab === 'topology') this.drawTopology();
+                    else if (this.tab === 'thermal') this.drawHeatmap();
                 }
-            }, 650);
+            }, 420);
         }
     }
 };

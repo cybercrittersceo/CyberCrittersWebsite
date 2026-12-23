@@ -2963,6 +2963,17 @@ const PB_MODES = [
     'FIREWALL BREACH', 'PACKET STORM', 'PAW VICTORY'
 ];
 
+const PB_STANDUPS = [
+    { ch: 'C', x: 0.385, z: -0.17, col: 0x00f3ff },
+    { ch: 'R', x: 0.385, z: -0.08, col: 0xff00a0 },
+    { ch: 'I', x: 0.385, z:  0.01, col: 0xfacc15 },
+    { ch: 'T', x: 0.385, z:  0.10, col: 0x39ff14 }
+];
+
+const PB_UPPER_PIV = { x: 0.365, z: 0.23 };
+const PB_UPPER_LEN = 0.132;
+const PB_VAULT = { x: -0.355, z: 0.04 };
+
 class Pinball3D extends Attraction {
     constructor() {
         super('pinball');
@@ -3013,11 +3024,19 @@ class Pinball3D extends Attraction {
         this.skillShotOpen = false;
         this.skillShotT = 0;
 
+        this.standups = PB_STANDUPS.map((s) => ({ ...s, lit: false, cd: 0, mesh: null, mat: null }));
+        this.vaultBall = null;
+        this.vaultHoldT = 0;
+        this.vaultCD = 0;
+        this.vaultAwards = 0;
+        this.flasherBurst = 0;
+        this.iggyCheerT = 0;
         this.spinnerAng = 0;
         this.spinnerVel = 0;
         this.spinnerCD = 0;
         this.leftFlip = { ang: 0.42, vel: 0, rest: 0.42, up: -0.52 };
         this.rightFlip = { ang: -0.42, vel: 0, rest: -0.42, up: 0.52 };
+        this.upperFlip = { ang: -0.38, vel: 0, rest: -0.38, up: 0.52 };
         this.balls = [];
         this.sparks = [];
         this.dmdAnim = { text: 'CYBERCRITTERS', sub: 'FELLOWSHIP OF THE PAW', color: '#00f3ff', mode: 'attract', t: 0, dur: 4.5 };
@@ -3218,11 +3237,46 @@ class Pinball3D extends Attraction {
         );
         pfMesh.rotation.x = -Math.PI / 2;
 
+        // Inner reflective stainless mirror blades lining both interior cabinet walls!
+        const mirrorBladeMat = new THREE.MeshStandardMaterial({ color: 0x8fb8dc, roughness: 0.08, metalness: 0.96 });
+        for (const s of [-1, 1]) {
+            boxM(0.012, 0.16, PB.L + 0.02, mirrorBladeMat, s * (PB.HW - 0.002), 0.082, 0, cab);
+        }
+        // Dynamic strobing Flasher PointLight for big hits, scoops, and multiball!
+        this.flasherLight = new THREE.PointLight(0xff00a0, 0.0, 3.8);
+        this.flasherLight.position.set(-0.08, 0.55, 0.02);
+        cab.add(this.flasherLight);
+
+        // Detailed Metal Playfield Apron with 2 Printed CyberCritters Instruction & Rule Cards!
+        boxM(PB.W - 0.14, 0.036, 0.20, darkMetal, -0.07, 0.020, PB.HL - 0.075, cab);
+        boxM(PB.W - 0.12, 0.008, 0.014, trimCyan, -0.07, 0.040, PB.HL - 0.172, cab);
+        const makeRuleCard = (title, l1, l2, l3, borderCol) => canvasPanel(256, 144, (x, w, h) => {
+            x.fillStyle = '#0a0f1e'; x.fillRect(0, 0, w, h);
+            x.strokeStyle = borderCol; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, h - 8);
+            x.textAlign = 'center';
+            x.fillStyle = borderCol; x.font = 'bold 20px monospace'; x.fillText(title, w / 2, 32);
+            x.fillStyle = '#e2f6ff'; x.font = 'bold 14px monospace';
+            x.fillText(l1, w / 2, 66); x.fillText(l2, w / 2, 94); x.fillText(l3, w / 2, 122);
+        });
+        const cardL = makeRuleCard('CYBERCRITTERS', 'SHOOT RING = LOCK', 'SMASH HYDRA = BOSS', 'SCOOP = MYSTERY', '#00f3ff');
+        const cardR = makeRuleCard('FELLOWSHIP PAW', '3 BLADE LOCKS = MB', 'CLEAR C-R-I-T = JP', 'UPPER FLIP = SCOOP', '#ff00a0');
+        const cLMesh = mesh(new THREE.PlaneGeometry(0.30, 0.155), new THREE.MeshBasicMaterial({ map: cardL.tex }), -0.34, 0.041, PB.HL - 0.072, cab);
+        cLMesh.rotation.x = -Math.PI / 2;
+        const cRMesh = mesh(new THREE.PlaneGeometry(0.30, 0.155), new THREE.MeshBasicMaterial({ map: cardR.tex }), 0.20, 0.041, PB.HL - 0.072, cab);
+        cRMesh.rotation.x = -Math.PI / 2;
+
+        // Mechanical Chrome One-Way Wire Gate at top of shooter lane
+        const gateGrp = new THREE.Group();
+        gateGrp.position.set(0.495, 0.068, -0.68);
+        cab.add(gateGrp);
+        boxM(0.11, 0.008, 0.008, chrome, 0, 0, 0, gateGrp);
+        for (let gi = -2; gi <= 2; gi++) boxM(0.004, 0.052, 0.004, chrome, gi * 0.020, -0.026, 0, gateGrp);
+
         // Subtle glass reflection sheen over playfield
         const glassMat = new THREE.MeshPhysicalMaterial({
-            color: 0xdff8ff, transparent: true, opacity: 0.06, roughness: 0.05, metalness: 0.1, depthWrite: false
+            color: 0xdff8ff, transparent: true, opacity: 0.055, roughness: 0.05, metalness: 0.1, depthWrite: false
         });
-        const glassMesh = mesh(new THREE.PlaneGeometry(PB.W + 0.04, PB.L + 0.04), glassMat, 0, 0.21, 0, cab);
+        const glassMesh = mesh(new THREE.PlaneGeometry(PB.W + 0.04, PB.L + 0.04), glassMat, 0, 0.23, 0, cab);
         glassMesh.rotation.x = -Math.PI / 2;
 
         // Shooter lane divider rail + top curved arch
@@ -3317,13 +3371,90 @@ class Pinball3D extends Attraction {
         this.eyeMesh.scale.set(1.25, 0.72, 0.72);
         mesh(new THREE.TorusGeometry(0.046, 0.006, 8, 22), M.glow(0xff00a0, 2.0), 0, 0.16, 0, spire).rotation.x = Math.PI / 2;
 
-        // Upper-Left Cyber-Paw Bastion Tower (Orthanc equivalent)
+        // Sweeping Red Laser Eye Beam Cone projecting from the Zero-Day Spire Eye!
+        const laserBeamMat = new THREE.MeshBasicMaterial({ color: 0xff2200, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
+        this.eyeBeam = mesh(new THREE.ConeGeometry(0.095, 0.42, 16, 1, true), laserBeamMat, 0, 0.285, 0.21, spire);
+        this.eyeBeam.rotation.x = -Math.PI / 2.2;
+
+        // Upper-Left Cyber-Paw Bastion Tower topped with Sculpted 3D Miniature IGGY-BYTE GUARDIAN TOY!
         const bastion = new THREE.Group();
         bastion.position.set(-0.46, 0, -0.82);
         cab.add(bastion);
-        cylM(0.042, 0.062, 0.22, 8, M.std(0x162238, 0.3, 0.7), 0, 0.11, 0, bastion);
-        mesh(new THREE.TorusGeometry(0.048, 0.007, 8, 24), M.glow(0x00f3ff, 2.2), 0, 0.225, 0, bastion).rotation.x = Math.PI / 2;
-        sphM(0.024, M.glow(0x00f3ff, 2.5), 0, 0.245, 0, bastion, 14);
+        cylM(0.048, 0.068, 0.18, 8, M.std(0x162238, 0.3, 0.7), 0, 0.09, 0, bastion);
+        mesh(new THREE.TorusGeometry(0.054, 0.008, 8, 24), M.glow(0x62f2e4, 2.2), 0, 0.185, 0, bastion).rotation.x = Math.PI / 2;
+        // 3D Miniature Iggy-Byte Boston Terrier Guardian that cheers on Jackpots & Multiball!
+        const iggyToy = new THREE.Group();
+        iggyToy.position.set(0, 0.195, 0);
+        bastion.add(iggyToy);
+        this.iggyToy = iggyToy;
+        const toyBlk = M.std(0x131620, 0.38, 0.12);
+        const toyWht = M.std(0xf8fafc, 0.40, 0.05);
+        const toyPnk = M.std(0xf28db2, 0.45, 0.05);
+        sphM(0.036, toyBlk, 0, 0.036, 0, iggyToy, 14);
+        // Logo aqua cyber collar + chest glow
+        mesh(new THREE.TorusGeometry(0.028, 0.006, 8, 20), M.glow(0x62f2e4, 2.0), 0, 0.064, 0.004, iggyToy).rotation.x = Math.PI / 2;
+        sphM(0.032, toyBlk, 0, 0.094, 0.008, iggyToy, 16);
+        boxM(0.011, 0.034, 0.010, toyWht, 0, 0.104, 0.036, iggyToy); // forehead blaze
+        sphM(0.017, toyWht, 0, 0.082, 0.035, iggyToy, 12);          // muzzle
+        sphM(0.007, M.std(0x090a10, 0.2, 0.2), 0, 0.087, 0.049, iggyToy, 8); // nose
+        for (const s of [-1, 1]) {
+            sphM(0.008, toyWht, s * 0.015, 0.098, 0.033, iggyToy, 10);
+            sphM(0.005, M.std(0x3a2010, 0.15, 0.1), s * 0.016, 0.098, 0.038, iggyToy, 8);
+            const ear = mesh(new THREE.ConeGeometry(0.013, 0.044, 8), toyBlk, s * 0.022, 0.132, 0.004, iggyToy);
+            ear.rotation.z = -s * 0.22; ear.scale.z = 0.5;
+            const iEar = mesh(new THREE.ConeGeometry(0.008, 0.028, 6), toyPnk, s * 0.022, 0.130, 0.010, iggyToy);
+            iEar.rotation.z = -s * 0.22; iEar.scale.z = 0.35;
+        }
+
+        // ---- 4B. CYBER-VAULT MYSTERY SCOOP HOLE + 4-BANK C-R-I-T STANDUPS + 5 FLASHER DOMES + STANCHIONS ----
+        // Cyber-Vault Mystery Scoop Hole (left-mid playfield)
+        const vaultGrp = new THREE.Group();
+        vaultGrp.position.set(PB_VAULT.x, 0, PB_VAULT.z);
+        cab.add(vaultGrp);
+        const vHole = mesh(new THREE.CircleGeometry(0.044, 20), M.flat(0x030208), 0, 0.004, 0, vaultGrp);
+        vHole.rotation.x = -Math.PI / 2;
+        this.vaultRingMat = M.glow(0x00f3ff, 2.4);
+        const vRim = mesh(new THREE.TorusGeometry(0.048, 0.009, 10, 24), this.vaultRingMat, 0, 0.010, 0, vaultGrp);
+        vRim.rotation.x = Math.PI / 2;
+        // Sculpted metallic scoop hood arching behind the hole
+        boxM(0.11, 0.056, 0.055, darkMetal, 0, 0.030, -0.042, vaultGrp);
+        boxM(0.088, 0.014, 0.012, M.glow(0xff00a0, 2.2), 0, 0.058, -0.016, vaultGrp);
+
+        // 4-Bank Cyber Standup Targets (C-R-I-T) along right-mid playfield!
+        this.standups.forEach((st) => {
+            const sm = M.glow(st.col, 1.4);
+            st.mesh = boxM(0.020, 0.066, 0.064, sm, st.x, 0.034, st.z, cab);
+            st.mat = sm;
+            // Glowing floor insert arrow next to each standup
+            const ins = mesh(new THREE.CircleGeometry(0.018, 12), sm, st.x - 0.046, 0.005, st.z, cab);
+            ins.rotation.x = -Math.PI / 2;
+        });
+
+        // 5 Sculpted Translucent Flasher Domes mounted around the playfield perimeter!
+        this.flasherMats = [];
+        [
+            [-0.48, -0.68, 0xffd54a],
+            [ 0.35, -0.66, 0xff00a0],
+            [-0.49,  0.22, 0x00f3ff],
+            [ 0.35,  0.24, 0x39ff14],
+            [-0.075, -0.94, 0xff3311]
+        ].forEach(([fx, fz, fc]) => {
+            cylM(0.028, 0.034, 0.024, 14, darkMetal, fx, 0.012, fz, cab);
+            const fm = new THREE.MeshStandardMaterial({
+                color: fc, emissive: fc, emissiveIntensity: 1.2, transparent: true, opacity: 0.82, roughness: 0.12
+            });
+            sphM(0.028, fm, fx, 0.036, fz, cab, 14);
+            this.flasherMats.push(fm);
+        });
+
+        // Chrome Wireform Support Stanchions + Stretched Rubber Bumper Posts!
+        [[-0.52, -0.10, 0.135], [-0.51, 0.34, 0.088], [0.38, -0.04, 0.140], [0.37, 0.34, 0.095]].forEach(([sx, sz, sh]) => {
+            cylM(0.007, 0.009, sh, 8, chrome, sx, sh * 0.5, sz, cab);
+        });
+        [[-0.49, 0.36], [0.34, 0.36], [-0.24, -0.14], [0.02, -0.14]].forEach(([px, pz]) => {
+            cylM(0.014, 0.016, 0.054, 10, chrome, px, 0.027, pz, cab);
+            mesh(new THREE.TorusGeometry(0.017, 0.006, 8, 14), M.std(0xf8fafc, 0.65, 0.0), px, 0.026, pz, cab).rotation.x = Math.PI / 2;
+        });
 
         // ---- 5. UPPER-LEFT ELEVATED PACKET-PATH MINI-RAMP + 3D WIREFORM HABITRAILS ----
         // Translucent glowing cyan acrylic upper ramp deck + twin stainless wireform return rails
@@ -3458,6 +3589,15 @@ class Pinball3D extends Attraction {
         };
         this.leftFlipMesh = makeFlipper(PB.L_PIV, 0xff00a0, 1);
         this.rightFlipMesh = makeFlipper(PB.R_PIV, 0x00f3ff, -1);
+        // 3rd Flipper: Upper-Right Mini-Flipper synced with Right Flipper for cross-table Cyber-Vault Scoop shots!
+        const ug = new THREE.Group();
+        ug.position.set(PB_UPPER_PIV.x, 0.030, PB_UPPER_PIV.z);
+        cab.add(ug);
+        cylM(0.024, 0.024, 0.050, 14, M.std(0xf8fafc, 0.26, 0.12), 0, 0, 0, ug);
+        boxM(PB_UPPER_LEN, 0.044, 0.036, M.std(0xf8fafc, 0.26, 0.12), -PB_UPPER_LEN * 0.5, 0, 0, ug);
+        boxM(PB_UPPER_LEN * 0.92, 0.048, 0.014, M.glow(0xfacc15, 1.8), -PB_UPPER_LEN * 0.5, 0, -0.015, ug);
+        cylM(0.015, 0.015, 0.050, 12, M.std(0xfacc15, 0.28, 0.22), -PB_UPPER_LEN, 0, 0, ug);
+        this.upperFlipMesh = ug;
 
         // ---- 11. SPRING-LOADED CHROME PLUNGER ----
         this.plungerGrp = new THREE.Group();
@@ -3478,9 +3618,11 @@ class Pinball3D extends Attraction {
         boxM(PB.W + 0.26, 1.02, 0.30, bodyMat, 0, 0, -0.15, bb);
         boxM(PB.W + 0.30, 0.042, 0.34, trimCyan, 0, 0.52, -0.15, bb);
         boxM(PB.W + 0.30, 0.042, 0.34, trimPink, 0, -0.52, -0.15, bb);
-        // Sculpted Glowing Cyber-Paw Topper Crest + 9 chasing marquee crown bulbs!
-        boxM(0.46, 0.12, 0.05, darkMetal, 0, 0.59, -0.10, bb);
-        boxM(0.42, 0.08, 0.02, M.glow(0xff00a0, 2.2), 0, 0.59, -0.07, bb);
+        // Sculpted 3D Golden Cyber-Ring + Cyber-Paw Topper Crest + 9 chasing marquee crown bulbs!
+        boxM(0.54, 0.13, 0.06, darkMetal, 0, 0.59, -0.10, bb);
+        boxM(0.50, 0.085, 0.022, M.glow(0xff00a0, 2.2), 0, 0.59, -0.068, bb);
+        this.bbTopperRing = mesh(new THREE.TorusGeometry(0.115, 0.018, 12, 28), goldMat, 0, 0.72, -0.08, bb);
+        mesh(new THREE.TorusGeometry(0.082, 0.007, 8, 24), M.glow(0x00f3ff, 2.4), 0, 0.72, -0.08, bb);
         this.crownBulbs = [];
         for (let i = 0; i < 9; i++) {
             const bm = M.glow([0x00f3ff, 0xff00a0, 0xfacc15][i % 3], 1.1);
@@ -3667,12 +3809,19 @@ class Pinball3D extends Attraction {
             0.505, 0.004, 0.88, this.cab
         );
         sh.rotation.x = -Math.PI / 2;
+        const trail = [];
+        for (let ti = 0; ti < 4; ti++) {
+            const tm = sphM(PB.BALL_R * (0.72 - ti * 0.14),
+                new THREE.MeshBasicMaterial({ color: ti % 2 ? 0x00f3ff : 0xff00a0, transparent: true, opacity: 0.42 - ti * 0.09, depthWrite: false }),
+                0.505, PB.BALL_R, 0.88, this.cab, 8);
+            trail.push({ mesh: tm, x: 0.505, y: PB.BALL_R, z: 0.88 });
+        }
         const b = {
             x: 0.505, y: PB.BALL_R, z: 0.88,
             vx: 0, vz: autoLaunch ? -3.10 : 0,
             inLane: true,
             rail: null, railT: 0,
-            mesh: m, sh
+            mesh: m, sh, trail
         };
         this.balls.push(b);
         if (!autoLaunch) {
@@ -3692,8 +3841,10 @@ class Pinball3D extends Attraction {
         const b = this.balls[i];
         if (!b) return;
         if (this.ringHoldBall === b) { this.ringHoldBall = null; this.ringHoldT = 0; }
+        if (this.vaultBall === b) { this.vaultBall = null; this.vaultHoldT = 0; }
         this.cab.remove(b.mesh);
         this.cab.remove(b.sh);
+        if (b.trail) b.trail.forEach((tr) => this.cab.remove(tr.mesh));
         this.balls.splice(i, 1);
     }
 
@@ -3741,6 +3892,8 @@ class Pinball3D extends Attraction {
     triggerMultiball(title) {
         this.multiballActive = true;
         this.jackpotLit = true;
+        this.flasherBurst = 1.0;
+        this.iggyCheerT = 3.2;
         this.ballSaveT = Math.max(this.ballSaveT, 14.0);
         this.addScore(2500, title || 'CYBER MULTIBALL!', '#ff00a0', 'multiball');
         this.setDMD(title || 'MULTIBALL!!', '3 BALLS LIVE · RING JACKPOT LIT!', '#ff00a0', 'multiball', 3.0);
@@ -3822,8 +3975,12 @@ class Pinball3D extends Attraction {
         this.rightFlip.ang = clamp(this.rightFlip.ang + (rWant ? speedUp : -speedDn) * dt, this.rightFlip.rest, this.rightFlip.up);
         this.leftFlip.vel = (this.leftFlip.ang - prevL) / Math.max(0.001, dt);
         this.rightFlip.vel = (this.rightFlip.ang - prevR) / Math.max(0.001, dt);
+        const prevU = this.upperFlip.ang;
+        this.upperFlip.ang = clamp(this.upperFlip.ang + (rWant ? speedUp : -speedDn) * dt, this.upperFlip.rest, this.upperFlip.up);
+        this.upperFlip.vel = (this.upperFlip.ang - prevU) / Math.max(0.001, dt);
         this.leftFlipMesh.rotation.y = -this.leftFlip.ang;
         this.rightFlipMesh.rotation.y = -this.rightFlip.ang;
+        if (this.upperFlipMesh) this.upperFlipMesh.rotation.y = -this.upperFlip.ang;
 
         // Spring Plunger + Skill Shot Sweet Spot (0.62..0.82 power!)
         if (laneBall && fire) {
@@ -3851,6 +4008,28 @@ class Pinball3D extends Attraction {
         if (input && input.hit('up')) this.doNudge((Math.random() - 0.5) * 0.4, -1.0);
         if (input && input.hit('prev')) this.doNudge(1.0, -0.45);
         if (input && input.hit('next')) this.doNudge(-1.0, -0.45);
+
+        if (this.vaultCD > 0) this.vaultCD -= dt;
+        if (this.flasherBurst > 0) this.flasherBurst = Math.max(0, this.flasherBurst - dt * 2.2);
+        if (this.iggyCheerT > 0) this.iggyCheerT = Math.max(0, this.iggyCheerT - dt);
+
+        // Cyber-Vault Mystery Scoop Capture & Kick-Out!
+        if (this.vaultBall) {
+            this.vaultHoldT -= dt;
+            const vb = this.vaultBall;
+            vb.x = PB_VAULT.x; vb.z = PB_VAULT.z; vb.y = 0.012;
+            vb.vx = 0; vb.vz = 0;
+            if (this.vaultHoldT <= 0) {
+                vb.vx = 1.45 + Math.random() * 0.35;
+                vb.vz = 0.85;
+                vb.y = PB.BALL_R;
+                this.vaultBall = null;
+                this.vaultCD = 2.0;
+                this.flasherBurst = 1.0;
+                this.spawnSparks(PB_VAULT.x, PB_VAULT.z, 0x00f3ff, 10);
+                sfx('select');
+            }
+        }
 
         // Ring Magnet Capture Release
         if (this.ringHoldBall) {
@@ -3918,6 +4097,39 @@ class Pinball3D extends Attraction {
             this.eyeMesh.rotation.y = Math.sin(this.t * 1.6) * 0.7;
             this.eyeMat.emissiveIntensity = 2.2 + Math.sin(this.t * 6) * 0.7;
         }
+        if (this.eyeBeam) {
+            this.eyeBeam.rotation.z = Math.sin(this.t * 1.6) * 0.55;
+        }
+        if (this.bbTopperRing) {
+            this.bbTopperRing.rotation.y = Math.sin(this.t * 1.3) * 0.35;
+        }
+        if (this.iggyToy) {
+            if (this.iggyCheerT > 0) {
+                this.iggyToy.position.y = 0.195 + Math.abs(Math.sin(this.t * 16)) * 0.055;
+                this.iggyToy.rotation.y = this.t * 8.0;
+            } else {
+                this.iggyToy.position.y = 0.195;
+                this.iggyToy.rotation.y = Math.sin(this.t * 1.8) * 0.25;
+            }
+        }
+        if (this.standups) {
+            this.standups.forEach((st) => {
+                if (st.cd > 0) st.cd -= dt;
+                st.mat.emissiveIntensity = st.lit ? 3.2 : 0.75;
+            });
+        }
+        if (this.vaultRingMat) {
+            this.vaultRingMat.emissiveIntensity = 1.6 + Math.sin(this.t * 8) * 0.8 + (this.vaultBall ? 2.4 : 0);
+        }
+        if (this.flasherMats) {
+            const burst = this.flasherBurst + (this.multiballActive ? 0.55 : 0);
+            this.flasherMats.forEach((fm, idx) => {
+                fm.emissiveIntensity = 0.8 + Math.max(0, Math.sin(this.t * 9 + idx * 1.3)) * (1.2 + burst * 3.8);
+            });
+            if (this.flasherLight) {
+                this.flasherLight.intensity = burst > 0.05 ? (burst * 3.2 * (0.5 + 0.5 * Math.sin(this.t * 28))) : 0;
+            }
+        }
 
         // Spinner & Crown Marquee
         this.spinnerAng += this.spinnerVel * dt;
@@ -3961,7 +4173,7 @@ class Pinball3D extends Attraction {
     substep(dt) {
         for (let i = this.balls.length - 1; i >= 0; i--) {
             const b = this.balls[i];
-            if (b === this.ringHoldBall) {
+            if (b === this.ringHoldBall || b === this.vaultBall) {
                 b.mesh.position.set(b.x, b.y, b.z);
                 b.sh.position.set(b.x, 0.004, b.z);
                 continue;
@@ -4227,8 +4439,83 @@ class Pinball3D extends Attraction {
                         }
                     }
                 };
+                // 10B. Cyber-Vault Mystery Scoop capture!
+                if (this.vaultCD <= 0 && !this.vaultBall && Math.hypot(b.x - PB_VAULT.x, b.z - PB_VAULT.z) < 0.062) {
+                    this.vaultBall = b;
+                    this.vaultHoldT = 0.72;
+                    this.vaultAwards++;
+                    this.iggyCheerT = 2.2;
+                    this.flasherBurst = 1.0;
+                    const awardIdx = this.vaultAwards % 4;
+                    if (awardIdx === 1) {
+                        this.addScore(3000, 'CYBER-VAULT +3000!', '#00f3ff', 'jackpot');
+                    } else if (awardIdx === 2) {
+                        this.ballSaveT = Math.max(this.ballSaveT, 15.0);
+                        this.addScore(1500, 'VAULT: SHIELD 15s!', '#39ff14', 'hit');
+                    } else if (awardIdx === 3) {
+                        this.advanceSquad();
+                        this.addScore(2000, 'VAULT: SQUAD BOOST!', '#facc15', 'hit');
+                    } else {
+                        this.triggerMultiball('VAULT MULTIBALL!!');
+                    }
+                    sfx('victory');
+                    continue;
+                }
+
+                // 10C. 4-Bank Cyber Standup Targets (C-R-I-T)
+                this.standups.forEach((st) => {
+                    if (st.cd <= 0 && Math.abs(b.x - st.x) < PB.BALL_R + 0.024 && Math.abs(b.z - st.z) < 0.044) {
+                        st.cd = 0.35;
+                        b.vx = -Math.abs(b.vx) * 0.88 - 0.85;
+                        this.spawnSparks(st.x, st.z, st.col, 6);
+                        if (!st.lit) {
+                            st.lit = true;
+                            if (this.standups.every((x) => x.lit)) {
+                                this.standups.forEach((x) => { x.lit = false; });
+                                this.jackpotLit = true;
+                                this.flasherBurst = 1.0;
+                                this.iggyCheerT = 2.4;
+                                this.addScore(3500, 'C-R-I-T JACKPOT LIT!', '#fde047', 'jackpot');
+                                sfx('victory');
+                            } else {
+                                this.addScore(400, 'TARGET ' + st.ch + '!', '#' + st.col.toString(16).padStart(6, '0'), 'hit');
+                                sfx('coin');
+                            }
+                        } else {
+                            this.addScore(200, 'CRIT HIT!', '#00f3ff', 'hit');
+                            sfx('blip');
+                        }
+                    }
+                });
+
+                // 11. Main Twin Flippers + 3rd Upper-Right Mini-Flipper!
                 hitFlipper(PB.L_PIV, this.leftFlip, 1);
                 hitFlipper(PB.R_PIV, this.rightFlip, -1);
+                // Upper-Right Mini-Flipper collision
+                {
+                    const ca = Math.cos(this.upperFlip.ang), sa = Math.sin(this.upperFlip.ang);
+                    const ex = PB_UPPER_PIV.x - ca * PB_UPPER_LEN;
+                    const ez = PB_UPPER_PIV.z - sa * PB_UPPER_LEN;
+                    const lx = ex - PB_UPPER_PIV.x, lz = ez - PB_UPPER_PIV.z;
+                    const t = clamp(((b.x - PB_UPPER_PIV.x) * lx + (b.z - PB_UPPER_PIV.z) * lz) / (lx * lx + lz * lz), 0, 1);
+                    const px = PB_UPPER_PIV.x + lx * t, pz = PB_UPPER_PIV.z + lz * t;
+                    const dx = b.x - px, dz = b.z - pz;
+                    const dist = Math.hypot(dx, dz);
+                    const minD = PB.BALL_R + 0.019;
+                    if (dist < minD && dist > 0.0001) {
+                        const nx = dx / dist, nz = dz / dist;
+                        b.x = px + nx * minD; b.z = pz + nz * minD;
+                        if (this.upperFlip.vel > 0.5) {
+                            const boost = 1.9 + t * 1.35;
+                            b.vx = -Math.abs(boost * 1.15);
+                            b.vz = -Math.abs(boost * 0.72);
+                            sfx('blip');
+                        } else {
+                            const dot = b.vx * nx + b.vz * nz;
+                            if (dot < 0) { b.vx -= 1.35 * dot * nx; b.vz -= 1.35 * dot * nz; }
+                        }
+                    }
+                }
 
                 // 12. Drain check
                 if (b.z > PB.HL + 0.05) {
@@ -4263,6 +4550,17 @@ class Pinball3D extends Attraction {
 
             b.mesh.position.set(b.x, b.y, b.z);
             b.sh.position.set(b.x, 0.004, b.z);
+            if (b.trail) {
+                let tx = b.x, ty = b.y, tz = b.z;
+                for (let ti = 0; ti < b.trail.length; ti++) {
+                    const tr = b.trail[ti];
+                    tr.x = lerp(tr.x, tx, 0.42);
+                    tr.y = lerp(tr.y, ty, 0.42);
+                    tr.z = lerp(tr.z, tz, 0.42);
+                    tr.mesh.position.set(tr.x, tr.y, tr.z);
+                    tx = tr.x; ty = tr.y; tz = tr.z;
+                }
+            }
         }
 
         // Elastic ball-to-ball collisions during Multiball
