@@ -220,8 +220,12 @@ function initRenderer() {
     const glowTex = new THREE.CanvasTexture(glowCv);
     glowTex.colorSpace = THREE.SRGBColorSpace;
 
-    // 960 glowing drifting ambient star/orb lights floating around the entire 360° void
-    const STAR_COUNT = 960;
+    // True seeded pseudo-random uniform sphere distribution (ZERO straight-line dot belts!)
+    let spSeed = 20990711;
+    const sRand = () => { spSeed = (Math.imul(spSeed, 1664525) + 1013904223) >>> 0; return spSeed / 4294967295; };
+
+    // 1,200 glowing drifting colorful ambient star/orb lights uniformly scattered across ALL 360°!
+    const STAR_COUNT = 1200;
     const starPos = new Float32Array(STAR_COUNT * 3);
     const starCol = new Float32Array(STAR_COUNT * 3);
     const starPalette = [
@@ -235,14 +239,14 @@ function initRenderer() {
         new THREE.Color(0xf472b6)
     ];
     for (let i = 0; i < STAR_COUNT; i++) {
-        const theta = ((i * 2.399963229728653) % (Math.PI * 2));
-        const u = ((i * 0.61803398875) % 1) * 2 - 1;
-        const r = 82 + (i % 21) * 2.6;
+        const theta = sRand() * Math.PI * 2;
+        const u = sRand() * 2 - 1;
+        const r = 74 + sRand() * 76;
         const s = Math.sqrt(Math.max(0, 1 - u * u));
         starPos[i * 3]     = r * s * Math.cos(theta);
-        starPos[i * 3 + 1] = r * u * 0.88;
+        starPos[i * 3 + 1] = r * u;
         starPos[i * 3 + 2] = r * s * Math.sin(theta);
-        const c = starPalette[i % starPalette.length];
+        const c = starPalette[Math.floor(sRand() * starPalette.length)];
         starCol[i * 3]     = c.r;
         starCol[i * 3 + 1] = c.g;
         starCol[i * 3 + 2] = c.b;
@@ -254,7 +258,7 @@ function initRenderer() {
         starGeo,
         new THREE.PointsMaterial({
             map: glowTex,
-            size: 4.1,
+            size: 3.6,
             vertexColors: true,
             transparent: true,
             opacity: 0.96,
@@ -270,22 +274,22 @@ function initRenderer() {
     spaceStarfield.raycast = function () {};
     scene.add(spaceStarfield);
 
-    // 1,200 crisp twinkling pinpoint stars for rich multi-depth cosmic sparkle!
-    const TWK_COUNT = 1200;
+    // 1,600 crisp twinkling colorful pinpoint stars uniformly scattered everywhere!
+    const TWK_COUNT = 1600;
     const twkPos = new Float32Array(TWK_COUNT * 3);
     const twkCol = new Float32Array(TWK_COUNT * 3);
     for (let i = 0; i < TWK_COUNT; i++) {
-        const theta = ((i * 3.88322207745) % (Math.PI * 2));
-        const u = ((i * 0.75487766624) % 1) * 2 - 1;
-        const r = 112 + (i % 19) * 2.4;
+        const theta = sRand() * Math.PI * 2;
+        const u = sRand() * 2 - 1;
+        const r = 92 + sRand() * 68;
         const s = Math.sqrt(Math.max(0, 1 - u * u));
         twkPos[i * 3]     = r * s * Math.cos(theta);
-        twkPos[i * 3 + 1] = r * u * 0.94;
+        twkPos[i * 3 + 1] = r * u;
         twkPos[i * 3 + 2] = r * s * Math.sin(theta);
-        const c = starPalette[(i * 3) % starPalette.length];
-        twkCol[i * 3]     = Math.min(1, c.r * 0.6 + 0.45);
-        twkCol[i * 3 + 1] = Math.min(1, c.g * 0.6 + 0.45);
-        twkCol[i * 3 + 2] = Math.min(1, c.b * 0.6 + 0.45);
+        const c = starPalette[Math.floor(sRand() * starPalette.length)];
+        twkCol[i * 3]     = Math.min(1, c.r * 0.65 + 0.35);
+        twkCol[i * 3 + 1] = Math.min(1, c.g * 0.65 + 0.35);
+        twkCol[i * 3 + 2] = Math.min(1, c.b * 0.65 + 0.35);
     }
     const twkGeo = new THREE.BufferGeometry();
     twkGeo.setAttribute('position', new THREE.BufferAttribute(twkPos, 3));
@@ -294,10 +298,10 @@ function initRenderer() {
         twkGeo,
         new THREE.PointsMaterial({
             map: glowTex,
-            size: 1.75,
+            size: 1.85,
             vertexColors: true,
             transparent: true,
-            opacity: 0.92,
+            opacity: 0.94,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             fog: false,
@@ -310,22 +314,23 @@ function initRenderer() {
     spaceTwinkleStars.raycast = function () {};
     scene.add(spaceTwinkleStars);
 
-    // Lush colorful deep-space RAINBOW nebula clouds surrounding the room (animated gentle glow!)
+    // Lush colorful deep-space RAINBOW nebula clouds uniformly surrounding the room (NO belt!)
     spaceNebulaClouds = [];
     const cloudMatDefs = [
-        { col: 0xff3b5c, op: 0.22 },
-        { col: 0xff8c2b, op: 0.20 },
-        { col: 0xffe042, op: 0.18 },
-        { col: 0x39ff88, op: 0.20 },
-        { col: 0x00f3ff, op: 0.24 },
-        { col: 0x4f7cff, op: 0.22 },
-        { col: 0xa855f7, op: 0.24 },
-        { col: 0xff2bb5, op: 0.24 }
+        { col: 0xff3b5c, op: 0.24 },
+        { col: 0xff8c2b, op: 0.22 },
+        { col: 0xffe042, op: 0.20 },
+        { col: 0x39ff88, op: 0.22 },
+        { col: 0x00f3ff, op: 0.26 },
+        { col: 0x4f7cff, op: 0.24 },
+        { col: 0xa855f7, op: 0.26 },
+        { col: 0xff2bb5, op: 0.26 }
     ];
     for (let ci = 0; ci < 36; ci++) {
-        const theta = ((ci * 2.3999632) % (Math.PI * 2));
-        const elev = ((ci % 9) - 4) * 0.24;
-        const dist = 54 + (ci % 4) * 14;
+        const theta = sRand() * Math.PI * 2;
+        const u = sRand() * 2 - 1;
+        const dist = 54 + sRand() * 44;
+        const s = Math.sqrt(Math.max(0, 1 - u * u));
         const def = cloudMatDefs[ci % cloudMatDefs.length];
         const sprMat = new THREE.SpriteMaterial({
             map: glowTex,
@@ -337,37 +342,38 @@ function initRenderer() {
             fog: false
         });
         const spr = new THREE.Sprite(sprMat);
-        spr.position.set(Math.cos(theta) * dist * Math.cos(elev), Math.sin(elev) * dist * 0.78, Math.sin(theta) * dist * Math.cos(elev));
-        const sz = 42 + (ci % 5) * 14;
-        spr.scale.set(sz, sz * 0.72, 1);
+        spr.position.set(dist * s * Math.cos(theta), dist * u, dist * s * Math.sin(theta));
+        const sz = 44 + sRand() * 28;
+        spr.scale.set(sz, sz * 0.80, 1);
         spr.renderOrder = -996;
         spr.raycast = function () {};
         scene.add(spr);
-        spaceNebulaClouds.push({ spr, mat: sprMat, baseOp: def.op, phase: ci * 0.71 });
+        spaceNebulaClouds.push({ spr, mat: sprMat, baseOp: def.op, phase: sRand() * 6.28 });
     }
-    // 24 brighter miniature floating cosmic light lanterns/orbs drifting outside the room!
-    for (let li = 0; li < 24; li++) {
-        const theta = ((li * 2.6179938) % (Math.PI * 2));
-        const elev = ((li % 5) - 2) * 0.28;
-        const dist = 26 + (li % 4) * 9;
-        const def = cloudMatDefs[(li * 2) % cloudMatDefs.length];
+    // 40 brighter colorful floating cosmic glow orbs scattered naturally in 3D space (NO belt line!)
+    for (let li = 0; li < 40; li++) {
+        const theta = sRand() * Math.PI * 2;
+        const u = sRand() * 2 - 1;
+        const dist = 28 + sRand() * 38;
+        const s = Math.sqrt(Math.max(0, 1 - u * u));
+        const def = cloudMatDefs[Math.floor(sRand() * cloudMatDefs.length)];
         const orbMat = new THREE.SpriteMaterial({
             map: glowTex,
             color: def.col,
             transparent: true,
-            opacity: 0.72,
+            opacity: 0.78,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             fog: false
         });
         const orb = new THREE.Sprite(orbMat);
-        orb.position.set(Math.cos(theta) * dist, 1.5 + Math.sin(elev) * 11, Math.sin(theta) * dist);
-        const s = 2.8 + (li % 3) * 1.4;
-        orb.scale.set(s, s, 1);
+        orb.position.set(dist * s * Math.cos(theta), dist * u, dist * s * Math.sin(theta));
+        const sc = 2.6 + sRand() * 3.0;
+        orb.scale.set(sc, sc, 1);
         orb.renderOrder = -995;
         orb.raycast = function () {};
         scene.add(orb);
-        spaceNebulaClouds.push({ spr: orb, mat: orbMat, baseOp: 0.62, phase: li * 1.13 });
+        spaceNebulaClouds.push({ spr: orb, mat: orbMat, baseOp: 0.68, phase: sRand() * 6.28 });
     }
 
     camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.15, 420);
@@ -4087,12 +4093,17 @@ function buildPinball() {
     const acrylicPink = new THREE.MeshStandardMaterial({ color: 0xff40b0, emissive: 0xd9007e, emissiveIntensity: 0.45, transparent: true, opacity: 0.52, roughness: 0.14 });
     const mirrorMat = new THREE.MeshStandardMaterial({ color: 0x8fb4d8, roughness: 0.10, metalness: 0.92 });
 
-    // ---- 1. TAPERED CHROME LEGS, LEVELING FEET & BOLT PLATES ----
+    // ---- 1. TAPERED CHROME LEGS, LEVELING FEET, BOLT PLATES & HEX RIVETS ----
     [[-0.31, -0.56], [0.31, -0.56], [-0.31, 0.56], [0.31, 0.56]].forEach(([lx, lz]) => {
         cyl(0.025, 0.018, 0.72, 16, chrome, lx, 0.38, lz, g);
         cyl(0.010, 0.010, 0.04, 10, darkMetal, lx, 0.024, lz, g).castShadow = false;
         cyl(0.030, 0.034, 0.018, 14, rubberMat, lx, 0.009, lz, g);
-        box(0.066, 0.13, 0.066, chrome, lx, 0.74, lz, g).castShadow = false;
+        box(0.068, 0.135, 0.068, chrome, lx, 0.74, lz, g).castShadow = false;
+        box(0.072, 0.018, 0.072, goldMat, lx, 0.812, lz, g).castShadow = false;
+        // Twin hex bolt heads per leg plate
+        [0.71, 0.77].forEach((by) => {
+            cyl(0.007, 0.007, 0.008, 6, darkMetal, lx + (lx > 0 ? 0.036 : -0.036), by, lz, g).rotation.z = Math.PI / 2;
+        });
     });
 
     // ---- 2. HOLLOW RECESSED CABINET TROUGH (zero Z-fighting or playfield clipping!) ----
@@ -4366,7 +4377,7 @@ function buildPinball() {
         ring(0.055, 0.0045, 22, mat.emissive(s > 0 ? NEON.cyan : NEON.pink, 1.8), s * 0.258, 1.21, -0.388, g).castShadow = false;
     }
 
-    const dmdCv = document.createElement('canvas'); dmdCv.width = 256; dmdCv.height = 64;
+    const dmdCv = document.createElement('canvas'); dmdCv.width = 512; dmdCv.height = 128;
     const dmx = dmdCv.getContext('2d');
     const dmdTex = new THREE.CanvasTexture(dmdCv); dmdTex.colorSpace = THREE.SRGBColorSpace;
     const DMD_FRAMES = [
@@ -4381,12 +4392,12 @@ function buildPinball() {
         if (idx === lastDmdIdx) return;
         lastDmdIdx = idx;
         const f = DMD_FRAMES[idx % DMD_FRAMES.length];
-        dmx.fillStyle = '#0d0408'; dmx.fillRect(0, 0, 256, 64);
-        dmx.strokeStyle = f[2]; dmx.lineWidth = 4; dmx.strokeRect(2, 2, 252, 60);
-        dmx.fillStyle = f[2]; dmx.font = 'bold 21px monospace'; dmx.textAlign = 'center';
-        dmx.fillText(f[0], 128, 28);
-        dmx.font = 'bold 14px monospace'; dmx.fillStyle = '#fef9c3';
-        dmx.fillText(f[1], 128, 51);
+        dmx.fillStyle = '#0d0408'; dmx.fillRect(0, 0, 512, 128);
+        dmx.strokeStyle = f[2]; dmx.lineWidth = 8; dmx.strokeRect(4, 4, 504, 120);
+        dmx.fillStyle = f[2]; dmx.font = 'bold 42px monospace'; dmx.textAlign = 'center';
+        dmx.fillText(f[0], 256, 56);
+        dmx.font = 'bold 28px monospace'; dmx.fillStyle = '#fef9c3';
+        dmx.fillText(f[1], 256, 102);
         dmdTex.needsUpdate = true;
     }
     paint3dDmd(0);
