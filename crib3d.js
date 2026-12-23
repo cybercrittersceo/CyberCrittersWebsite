@@ -11047,10 +11047,10 @@ function buildLoungeDisplay() {
     const tbl = group('loungeTableTop', -0.70, 0.525, 5.75);
     tbl.rotation.y = 0;
 
-    // --- A. Upgraded Flush Cyber Smart Lounge Screen (right half of tabletop, local x = +0.20) ---
+    // --- A. Upgraded Flush Cyber Smart Lounge Screen (right half of tabletop, local x = +0.34) ---
     const scr = new THREE.Group();
     scr.name = 'loungeDisplay';
-    scr.position.set(0.20, 0.001, 0.0);
+    scr.position.set(0.34, 0.001, 0.0);
     tbl.add(scr);
 
     const bezelMat = mat.metal(0x101624, 0.22);
@@ -11104,10 +11104,10 @@ function buildLoungeDisplay() {
     interactive(scr, '\u{1F4A1} CYBER SMART LOUNGE TABLE // EQ · CLIMATE · RADAR',
                 MODEL_ACTIONS.loungetable, NEON.cyan);
 
-    // --- B. Hyper-Detailed Retro-Futuristic Cyber Boombox (left half of tabletop, local x = -0.36) ---
+    // --- B. Hyper-Detailed Retro-Futuristic Cyber Boombox (left half of tabletop, local x = -0.40) ---
     const bb = new THREE.Group();
     bb.name = 'boombox';
-    bb.position.set(-0.36, 0.001, -0.02);
+    bb.position.set(-0.40, 0.001, -0.04);
     bb.rotation.y = 0;
     tbl.add(bb);
 
