@@ -1864,90 +1864,166 @@ class Cyberball extends Game {
 
     draw(ctx) {
         const LX = this.LX, RX = this.RX, TY = this.TY, BY = this.BY, laneR = this.laneR;
-        px(ctx, 0, 0, W, H, '#0b071c');
+        const cx = this.cx;
+        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
+        px(ctx, 0, 0, W, H, '#080416');
 
-        // cabinet side panels, in the margins the portrait table leaves free
-        px(ctx, 8, 24, LX - 20, H - 36, '#120a28');
-        px(ctx, laneR + 14, 24, W - laneR - 22, H - 36, '#120a28');
+        // Framed cyber cabinet side panels with neon trim
+        px(ctx, 8, 22, LX - 20, H - 34, '#110827');
+        ctx.strokeStyle = '#ff00a0'; ctx.lineWidth = 2; ctx.strokeRect(8, 22, LX - 20, H - 34);
+        ctx.strokeStyle = 'rgba(0,243,255,0.35)'; ctx.lineWidth = 1; ctx.strokeRect(12, 26, LX - 28, H - 42);
 
-        // playfield bed, side walls and neon trim
-        px(ctx, LX, TY, laneR - LX, BY - TY + 6, '#140b2e');
+        px(ctx, laneR + 14, 22, W - laneR - 22, H - 34, '#110827');
+        ctx.strokeStyle = '#00f3ff'; ctx.lineWidth = 2; ctx.strokeRect(laneR + 14, 22, W - laneR - 22, H - 34);
+        ctx.strokeStyle = 'rgba(255,0,160,0.35)'; ctx.lineWidth = 1; ctx.strokeRect(laneR + 18, 26, W - laneR - 30, H - 42);
+
+        // Playfield bed with radial glow & subtle retro grid
+        const pfg = ctx.createLinearGradient(LX, TY, LX, BY);
+        pfg.addColorStop(0, '#1a0a3a'); pfg.addColorStop(0.55, '#0f0828'); pfg.addColorStop(1, '#090418');
+        ctx.fillStyle = pfg; ctx.fillRect(LX, TY, laneR - LX, BY - TY + 6);
+        ctx.strokeStyle = 'rgba(0,243,255,0.10)'; ctx.lineWidth = 1;
+        for (let gx2 = LX + 16; gx2 < RX; gx2 += 20) {
+            ctx.beginPath(); ctx.moveTo(gx2, TY); ctx.lineTo(gx2, BY); ctx.stroke();
+        }
+        for (let gy2 = TY + 16; gy2 < BY; gy2 += 20) {
+            ctx.beginPath(); ctx.moveTo(LX, gy2); ctx.lineTo(RX, gy2); ctx.stroke();
+        }
+
+        // Playfield painted neon rings & bonus arrows
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,0,160,0.35)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, 108, 48, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(180,255,90,0.28)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, 204, 24, 0, Math.PI * 2); ctx.stroke();
+        text(ctx, this.combo > 1 ? ('x' + Math.min(8, this.combo)) : 'CYBER', cx, 207, 8, this.combo > 1 ? '#ffe14d' : 'rgba(125,249,255,0.45)', 'center');
+        // Animated shooter lane chevrons pointing up
+        for (let ci = 0; ci < 5; ci++) {
+            const cy = 264 - ci * 34;
+            const lit = Math.floor(now * 6) % 5 === ci;
+            ctx.strokeStyle = lit ? '#b4ff5a' : 'rgba(125,249,255,0.25)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(this.laneX - 6, cy + 5); ctx.lineTo(this.laneX, cy - 3); ctx.lineTo(this.laneX + 6, cy + 5); ctx.stroke();
+        }
+        ctx.restore();
+
+        // Outer neon cabinet rails & drain apron glow
         px(ctx, LX - 6, TY - 6, 6, BY - TY + 12, '#3a2060');
         px(ctx, laneR, TY - 6, 6, BY - TY + 12, '#3a2060');
         px(ctx, LX - 6, TY - 6, laneR - LX + 12, 6, '#3a2060');
         px(ctx, LX - 6, TY - 2, laneR - LX + 12, 2, '#ff5fa2');
+        px(ctx, LX - 1, TY, 2, BY - TY, '#00f3ff');
+        px(ctx, laneR - 1, TY, 2, BY - TY, '#ff00a0');
 
-        // the shooter-lane divider, solid from LANE_TOP down to the floor
-        px(ctx, RX - 2, this.LANE_TOP, 4, BY - this.LANE_TOP + 6, '#3a2060');
+        // Shooter-lane divider rail
+        px(ctx, RX - 2, this.LANE_TOP, 4, BY - this.LANE_TOP + 6, '#4b2c7a');
+        px(ctx, RX - 1, this.LANE_TOP, 2, BY - this.LANE_TOP + 4, '#7df9ff');
 
-        // rails, and the roof that turns a launched ball into the table
-        ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 3;
+        // Chrome wireform rails & shooter lane curved deflector
+        ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 3.5;
         this.rails.forEach(r => { ctx.beginPath(); ctx.moveTo(r.x1, r.y1); ctx.lineTo(r.x2, r.y2); ctx.stroke(); });
-        ctx.beginPath();
-        ctx.moveTo(this.laneRail.x1, this.laneRail.y1);
-        ctx.lineTo(this.laneRail.x2, this.laneRail.y2);
-        ctx.stroke();
+        ctx.strokeStyle = '#ff5fa2'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(this.laneRail.x1, this.laneRail.y1); ctx.lineTo(this.laneRail.x2, this.laneRail.y2); ctx.stroke();
 
-        // drop targets
+        // Drop targets with neon active bar
         this.targets.forEach(t => {
-            px(ctx, t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, t.hit ? '#2b3348' : '#b4ff5a');
+            px(ctx, t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, t.hit ? '#222738' : '#b4ff5a');
+            ctx.strokeStyle = t.hit ? '#3a4158' : '#ffffff'; ctx.lineWidth = 1;
+            ctx.strokeRect(t.x - t.w / 2, t.y - t.h / 2, t.w, t.h);
         });
 
-        // bumpers
-        this.bumpers.forEach(p => {
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.r + p.lit * 4, 0, Math.PI * 2);
-            ctx.fillStyle = p.lit > 0.3 ? '#ffffff' : '#7df9ff';
-            ctx.globalAlpha = 0.25 + p.lit * 0.6; ctx.fill(); ctx.globalAlpha = 1;
+        // Multi-tier glowing pop bumpers with score caps
+        const bCols = ['#00f3ff', '#ff00a0', '#b4ff5a'];
+        this.bumpers.forEach((p, bi) => {
+            const col = bCols[bi % bCols.length];
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3 + p.lit * 5, 0, Math.PI * 2);
+            ctx.fillStyle = p.lit > 0.25 ? '#ffffff' : col;
+            ctx.globalAlpha = 0.22 + p.lit * 0.65; ctx.fill(); ctx.globalAlpha = 1;
             ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#180c32'; ctx.fill();
+            ctx.strokeStyle = p.lit > 0.35 ? '#ffffff' : col; ctx.lineWidth = 2.5; ctx.stroke();
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r - 5, 0, Math.PI * 2);
+            ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
+            text(ctx, '150', p.x, p.y + 3, 6, p.lit > 0.3 ? '#ffe14d' : '#ffffff', 'center');
         });
 
-        // slingshots
+        // Slingshots with crisp rubber highlights
         this.slings.forEach(s => {
-            ctx.strokeStyle = s.lit > 0.2 ? '#ffffff' : '#ff9f4d'; ctx.lineWidth = 4;
+            ctx.strokeStyle = s.lit > 0.2 ? '#ffffff' : '#ff9f4d'; ctx.lineWidth = 5; ctx.lineCap = 'round';
             ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
-        });
-
-        // flippers
-        this.flip.forEach(f => {
-            const ex = f.x + Math.cos(f.a) * f.len, ey = f.y + Math.sin(f.a) * f.len;
-            ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 9; ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(ex, ey); ctx.stroke();
             ctx.lineCap = 'butt';
         });
 
-        // plunger
+        // Glossy capped flippers
+        this.flip.forEach(f => {
+            const ex = f.x + Math.cos(f.a) * f.len, ey = f.y + Math.sin(f.a) * f.len;
+            ctx.strokeStyle = '#ff9f1c'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 7;
+            ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.beginPath(); ctx.arc(f.x, f.y, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#ff3b30'; ctx.fill();
+            ctx.lineCap = 'butt';
+        });
+
+        // Spring-coiled plunger + launch power bar
         if (!this.launched) {
-            px(ctx, this.laneX - 5, this.BY - 8 + this.plunger * 10, 10, 14 - this.plunger * 8, '#b4ff5a');
+            const py = this.BY - 8 + this.plunger * 10;
+            px(ctx, this.laneX - 5, py, 10, 14 - this.plunger * 8, '#b4ff5a');
+            px(ctx, this.laneX - 2, py + 4, 4, 10, '#cbd5e1');
+            // Tension gauge beside shooter lane
+            const gh = Math.round(this.plunger * 46);
+            px(ctx, laneR + 7, BY - 50, 4, 46, '#1e293b');
+            px(ctx, laneR + 7, BY - 4 - gh, 4, gh, this.plunger > 0.7 ? '#ff00a0' : '#39ff14');
         }
 
-        // ball
+        // Motion trail + metallic pinball with specular highlight
+        const speed = Math.hypot(this.ball.vx || 0, this.ball.vy || 0);
+        if (speed > 60) {
+            ctx.beginPath(); ctx.arc(this.ball.x - (this.ball.vx || 0) * 0.012, this.ball.y - (this.ball.vy || 0) * 0.012, this.ball.r * 0.85, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,243,255,0.28)'; ctx.fill();
+        }
+        const bg = ctx.createRadialGradient(this.ball.x - 2, this.ball.y - 2, 1, this.ball.x, this.ball.y, this.ball.r);
+        bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.55, '#cbd5e1'); bg.addColorStop(1, '#475569');
         ctx.beginPath(); ctx.arc(this.ball.x, this.ball.y, this.ball.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#e8eef9'; ctx.fill();
-        ctx.strokeStyle = '#9fb4d4'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = bg; ctx.fill();
+        ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 1; ctx.stroke();
 
         this.fx.draw(ctx);
 
-        // cabinet panels either side of the portrait playfield
-        text(ctx, 'CYBERBALL', 16, 40, 8, '#ff5fa2');
-        text(ctx, '2099', 16, 52, 8, '#7df9ff');
-        text(ctx, 'BALL', 16, 84, 8, '#9fb4d4');
-        text(ctx, Math.min(3, 4 - this.lives) + ' OF 3', 16, 96, 8, '#ffe14d');
-        text(ctx, 'SCORE', 16, 124, 8, '#9fb4d4');
-        text(ctx, String(this.score), 16, 136, 8, '#ffe14d');
-        text(ctx, 'LEVEL', 16, 164, 8, '#9fb4d4');
-        text(ctx, String(this.level), 16, 176, 8, '#ffe14d');
+        // Left cabinet scoreboard panel
+        text(ctx, 'CYBERBALL', 18, 42, 8, '#ff5fa2');
+        text(ctx, '2099', 18, 55, 8, '#7df9ff');
+        px(ctx, 18, 66, LX - 40, 1, 'rgba(0,243,255,0.35)');
+        text(ctx, 'SCORE', 18, 84, 7, '#9fb4d4');
+        px(ctx, 16, 92, LX - 36, 20, '#05020d');
+        text(ctx, String(this.score).padStart(7, '0'), 20, 106, 8, '#ffe14d');
+        text(ctx, 'BALLS', 18, 128, 7, '#9fb4d4');
+        for (let bi = 0; bi < 3; bi++) {
+            ctx.beginPath(); ctx.arc(26 + bi * 18, 144, 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = bi < this.lives ? '#e2e8f0' : '#1e293b'; ctx.fill();
+            ctx.strokeStyle = bi < this.lives ? '#00f3ff' : '#334155'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+        text(ctx, 'LEVEL ' + this.level, 18, 174, 8, '#39ff14');
+        text(ctx, 'COMBO x' + Math.max(1, this.combo), 18, 194, 7, this.combo > 1 ? '#ff5fa2' : '#64748b');
 
-        text(ctx, 'HIGH', laneR + 22, 40, 8, '#9fb4d4');
-        text(ctx, String(Store.high('pinball') || 0), laneR + 22, 52, 8, '#7df9ff');
-        text(ctx, 'FLIP', laneR + 22, 84, 8, '#9fb4d4');
-        text(ctx, '<   >', laneR + 22, 96, 8, '#ffe14d');
-        text(ctx, 'SHOOT', laneR + 22, 124, 8, '#9fb4d4');
-        text(ctx, 'SPACE', laneR + 22, 136, 8, '#ffe14d');
+        // Right cabinet high score & control guide panel
+        const rx = laneR + 22;
+        text(ctx, 'HIGH SCORE', rx, 42, 7, '#9fb4d4');
+        px(ctx, rx - 2, 50, W - laneR - 36, 20, '#05020d');
+        text(ctx, String(Store.high('pinball') || 0).padStart(7, '0'), rx + 2, 64, 8, '#7df9ff');
+        px(ctx, rx, 82, W - laneR - 42, 1, 'rgba(255,0,160,0.35)');
+        text(ctx, 'CONTROLS', rx, 98, 7, '#ff5fa2');
+        text(ctx, '←  L-FLIP', rx, 118, 7, '#ffe14d');
+        text(ctx, '→  R-FLIP', rx, 134, 7, '#ffe14d');
+        text(ctx, 'SPACE PULL', rx, 154, 7, '#b4ff5a');
+        text(ctx, 'RELEASE GO', rx, 168, 7, '#b4ff5a');
+        px(ctx, rx, 188, W - laneR - 42, 1, 'rgba(0,243,255,0.28)');
+        text(ctx, 'BUMPER 150', rx, 206, 6, '#7df9ff');
+        text(ctx, 'CLEAR BANK', rx, 222, 6, '#b4ff5a');
+        text(ctx, 'BONUS +500', rx, 236, 6, '#ffe14d');
 
         this.hudTop(ctx, 'CYBERBALL 2099');
         if (this.msgT > 0) {
-            px(ctx, 0, H - 15, W, 15, 'rgba(4,8,20,0.88)');
+            px(ctx, 0, H - 15, W, 15, 'rgba(4,8,20,0.92)');
             text(ctx, this.msg, W / 2, H - 11, 8, '#ffe14d', 'center');
         }
     }

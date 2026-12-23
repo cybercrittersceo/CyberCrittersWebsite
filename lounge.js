@@ -277,26 +277,39 @@ const DRINKS = [
 
 const MiniBar = {
     id: 'win-minibar',
-    sel: DRINKS[0], pouring: false, lastServe: 0, served: 0,
-    glassFill: null, stream: null, fridgeLamp: null, raf: null, t: 0,
+    sel: DRINKS[0], pouring: false, poured: false, lastServe: 0, served: 0,
+    mixins: { ice: true, fizz: true, foam: true, citrus: false, straw: true },
+    glassFill: null, stream: null, fridgeLamp: null, glassEl: null,
+    iceLayer: null, bubbleLayer: null, citrusEl: null, strawEl: null,
+    fillPctEl: null, servedEl: null, raf: null, t: 0,
     build() {
         const win = makeWindow(this.id, '🥤', 'CYBERCRITTERS_DRINKS.EXE',
-                               'top-16 right-4 sm:right-8 w-[94vw] sm:w-[460px]');
+                               'top-14 right-4 sm:right-8 w-[94vw] sm:w-[490px]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
 
-        b.appendChild(head('🐾 CYBERCRITTERS DRINK BAR', 'text-[#00f3ff]'));
+        b.appendChild(head('🐾 CYBERCRITTERS SODA BAR & MIXER', 'text-[#00f3ff]'));
+
+        /* --- live telemetry header strip ----------------------------- */
+        const telem = el('div', 'flex items-center justify-between gap-2 bg-[#040d1c] border border-[#00f3ff]/40 rounded px-2.5 py-1 font-pixel text-[8px]');
+        telem.appendChild(el('span', 'text-[#38bdf8]', '❄️ 36°F CHILLED'));
+        const fillPct = el('span', 'text-[#39ff14]', 'FILL 0%');
+        fillPct.id = 'barFillPct'; this.fillPctEl = fillPct;
+        const servedSpan = el('span', 'text-[#facc15]', 'SERVED 0');
+        servedSpan.id = 'barServedCount'; this.servedEl = servedSpan;
+        telem.appendChild(fillPct); telem.appendChild(servedSpan);
+        b.appendChild(telem);
 
         /* --- illuminated CyberCritters drink fridge -------------------- */
-        const fridge = el('div', 'rounded border-2 p-2');
+        const fridge = el('div', 'rounded-lg border-2 p-2');
         fridge.style.cssText =
             'border-color:#00f3ff;background:linear-gradient(180deg,#041826,#020a12);' +
-            'box-shadow:inset 0 0 26px rgba(0,243,255,.22);position:relative;overflow:hidden;';
+            'box-shadow:inset 0 0 28px rgba(0,243,255,.22);position:relative;overflow:hidden;';
         const lamp = el('div');
         lamp.style.cssText =
             'position:absolute;inset:0;pointer-events:none;background:' +
-            'radial-gradient(120% 60% at 50% 0%,rgba(0,243,255,.30),transparent 70%);' +
-            'transition:opacity .35s ease;opacity:.55;';
+            'radial-gradient(120% 60% at 50% 0%,rgba(0,243,255,.32),transparent 70%);' +
+            'transition:opacity .35s ease;opacity:.6;';
         fridge.appendChild(lamp);
         this.fridgeLamp = lamp;
 
@@ -305,12 +318,11 @@ const MiniBar = {
             const slot = el('button', 'rounded border p-1.5 flex flex-col items-center gap-1 transition-transform');
             slot.style.cssText = 'border-color:#13405c;background:#02111c;';
             slot.setAttribute('data-drink', d.id);
-            // CyberCritters branded neon energy can with silver lid & paw icon
             const can = el('div');
             can.style.cssText =
-                'width:22px;height:36px;border-radius:4px;position:relative;display:flex;align-items:center;justify-content:center;' +
-                'background:linear-gradient(180deg,#091122 0%,' + d.colour + '55 50%,#091122 100%);' +
-                'border:1.5px solid ' + d.colour + ';box-shadow:0 0 9px ' + d.colour + '66;font-size:10px;';
+                'width:24px;height:38px;border-radius:4px;position:relative;display:flex;align-items:center;justify-content:center;' +
+                'background:linear-gradient(180deg,#091122 0%,' + d.colour + '66 50%,#091122 100%);' +
+                'border:1.5px solid ' + d.colour + ';box-shadow:0 0 10px ' + d.colour + '66;font-size:10px;';
             can.textContent = '🐾';
             const lid = el('div');
             lid.style.cssText =
@@ -318,63 +330,158 @@ const MiniBar = {
             can.appendChild(lid);
             slot.appendChild(can);
             slot.appendChild(el('span', 'font-silk text-[7px] text-[#e2f2ff] text-center leading-tight', d.name));
+            const tag = el('span', 'font-pixel text-[6px] px-1 rounded', '+' + d.boost + ' EN');
+            tag.style.cssText = 'color:' + d.colour + ';background:rgba(255,255,255,0.06);';
+            slot.appendChild(tag);
             slot.addEventListener('click', () => this.select(d.id));
             shelf.appendChild(slot);
         });
         fridge.appendChild(shelf);
         b.appendChild(fridge);
 
-        /* --- dispenser + glass ---------------------------------------- */
-        const bay = el('div', 'bg-black border-2 border-[#39ff14] rounded p-3 flex items-end justify-center gap-5');
-        bay.style.cssText += 'position:relative;min-height:132px;';
+        /* --- interactive mix-in / garnish toggles ---------------------- */
+        const mixRow = el('div', 'flex flex-wrap items-center gap-1.5');
+        mixRow.appendChild(el('span', 'font-pixel text-[7px] text-[#94a3b8]', 'MIX-INS:'));
+        [
+            ['ice',    '🧊 ICE'],
+            ['fizz',   '🫧 FIZZ'],
+            ['foam',   '☁️ FOAM'],
+            ['citrus', '🍊 CITRUS'],
+            ['straw',  '🥤 STRAW']
+        ].forEach(([key, label]) => {
+            const bt = el('button', 'px-2 py-0.5 rounded border font-pixel text-[7px] transition');
+            bt.setAttribute('data-mixin', key);
+            bt.textContent = label;
+            bt.addEventListener('click', () => {
+                this.mixins[key] = !this.mixins[key];
+                host.sfx('click');
+                this.syncMixins();
+            });
+            mixRow.appendChild(bt);
+        });
+        b.appendChild(mixRow);
 
-        // nozzle
+        /* --- dispenser bay + layered glass with ice, fizz, citrus & straw --- */
+        const bay = el('div', 'rounded-lg border-2 border-[#39ff14] p-3 flex flex-col items-center justify-end');
+        bay.style.cssText +=
+            'position:relative;min-height:156px;' +
+            'background:linear-gradient(180deg,#030b14 0%,#071522 72%,#0f1a28 100%);overflow:hidden;';
+
+        // stainless faucet head & glowing status ring
+        const faucet = el('div');
+        faucet.style.cssText =
+            'position:absolute;top:0;left:50%;transform:translateX(-50%);width:48px;height:14px;' +
+            'background:linear-gradient(180deg,#94a3b8,#475569);border-radius:0 0 6px 6px;' +
+            'border-bottom:2px solid #00f3ff;';
+        bay.appendChild(faucet);
         const nozzle = el('div');
         nozzle.style.cssText =
-            'position:absolute;top:8px;left:50%;transform:translateX(-50%);width:26px;height:14px;' +
-            'background:#2a3344;border:1px solid #5d6a80;border-radius:3px;';
+            'position:absolute;top:14px;left:50%;transform:translateX(-50%);width:22px;height:12px;' +
+            'background:#2a3344;border:1px solid #8e9cb2;border-radius:0 0 4px 4px;';
         bay.appendChild(nozzle);
 
-        // the pour stream
+        // animated pour stream
         const stream = el('div');
         stream.style.cssText =
-            'position:absolute;top:22px;left:50%;transform:translateX(-50%);width:5px;height:0;' +
-            'border-radius:3px;opacity:0;transition:opacity .12s linear;';
+            'position:absolute;top:26px;left:50%;transform:translateX(-50%);width:6px;height:0;' +
+            'border-radius:3px;opacity:0;transition:opacity .12s linear, height .18s linear;z-index:2;';
         bay.appendChild(stream);
         this.stream = stream;
 
-        // the glass
+        // glass assembly wrapper
+        const glassWrap = el('div');
+        glassWrap.style.cssText = 'position:relative;width:78px;height:96px;display:flex;align-items:flex-end;justify-content:center;z-index:3;';
+
+        // neon sipper straw
+        const straw = el('div');
+        straw.style.cssText =
+            'position:absolute;top:-12px;right:16px;width:5px;height:96px;border-radius:3px;' +
+            'background:linear-gradient(180deg,#ff00a0,#00f3ff);transform:rotate(14deg);' +
+            'box-shadow:0 0 8px rgba(255,0,160,0.7);z-index:1;';
+        glassWrap.appendChild(straw);
+        this.strawEl = straw;
+
+        // citrus slice garnish resting on rim
+        const citrus = el('div');
+        citrus.style.cssText =
+            'position:absolute;top:0;left:-8px;width:26px;height:26px;border-radius:50%;' +
+            'background:radial-gradient(circle,#fef08a 18%,#fb923c 55%,#ea580c 100%);' +
+            'border:2px solid #fff7ed;box-shadow:0 0 8px rgba(251,146,60,0.6);z-index:4;display:none;';
+        glassWrap.appendChild(citrus);
+        this.citrusEl = citrus;
+
+        // tapered glass shell
         const glass = el('div');
         glass.style.cssText =
-            'position:relative;width:58px;height:78px;border:2px solid #9fd8ff;border-top:none;' +
-            'border-radius:0 0 10px 10px;background:rgba(160,220,255,.08);overflow:hidden;';
+            'position:relative;width:66px;height:86px;border:2.5px solid #bae6fd;border-top:none;' +
+            'border-radius:0 0 12px 12px;background:rgba(160,220,255,.08);overflow:hidden;' +
+            'box-shadow:inset 0 0 14px rgba(186,230,253,0.18), 0 4px 12px rgba(0,0,0,0.5);z-index:3;';
+        this.glassEl = glass;
+
         const fill = el('div');
         fill.style.cssText =
             'position:absolute;left:0;right:0;bottom:0;height:0%;transition:height .25s linear;';
         const foam = el('div');
         foam.style.cssText =
-            'position:absolute;left:0;right:0;top:-5px;height:7px;border-radius:50%;opacity:0;';
+            'position:absolute;left:-2px;right:-2px;top:-6px;height:9px;border-radius:50%;opacity:0;transition:opacity .25s ease;';
         fill.appendChild(foam);
+
+        // floating ice cubes inside liquid
+        const iceLayer = el('div');
+        iceLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
+        [[10, 12, -12], [28, 18, 18], [40, 8, -6]].forEach(([lx, ty, rot]) => {
+            const cube = el('div');
+            cube.style.cssText =
+                'position:absolute;left:' + lx + 'px;top:' + ty + 'px;width:13px;height:13px;' +
+                'border-radius:3px;background:rgba(224,242,254,0.48);border:1px solid rgba(255,255,255,0.75);' +
+                'transform:rotate(' + rot + 'deg);';
+            iceLayer.appendChild(cube);
+        });
+        fill.appendChild(iceLayer);
+        this.iceLayer = iceLayer;
+
+        // fizzy carbonation bubbles inside liquid
+        const bubbleLayer = el('div');
+        bubbleLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
+        [[12, 68, 4], [24, 48, 3], [36, 56, 5], [48, 40, 3], [18, 30, 4], [44, 24, 3]].forEach(([lx, ty, sz]) => {
+            const bub = el('div');
+            bub.style.cssText =
+                'position:absolute;left:' + lx + 'px;top:' + ty + 'px;width:' + sz + 'px;height:' + sz + 'px;' +
+                'border-radius:50%;background:rgba(255,255,255,0.75);';
+            bubbleLayer.appendChild(bub);
+        });
+        fill.appendChild(bubbleLayer);
+        this.bubbleLayer = bubbleLayer;
+
         glass.appendChild(fill);
-        bay.appendChild(glass);
+        glassWrap.appendChild(glass);
+        bay.appendChild(glassWrap);
         this.glassFill = fill; this.glassFoam = foam;
+
+        // perforated metallic drip tray under the glass
+        const tray = el('div');
+        tray.style.cssText =
+            'width:128px;height:8px;margin-top:2px;border-radius:2px;' +
+            'background:repeating-linear-gradient(90deg,#334155 0 6px,#0f172a 6px 10px);' +
+            'border:1px solid #64748b;';
+        bay.appendChild(tray);
         b.appendChild(bay);
 
         /* --- selection + controls ------------------------------------- */
-        const label = el('p', 'font-pixel text-[9px] text-[#39ff14]'); label.id = 'barSelLine';
+        const label = el('p', 'font-pixel text-[8px] text-[#39ff14] leading-relaxed'); label.id = 'barSelLine';
         b.appendChild(label);
 
         const row = el('div', 'flex flex-wrap gap-2');
-        const pour = btn('🍾 POUR');
+        const pour = btn('🍾 POUR DRINK');
         pour.addEventListener('click', () => this.pour());
-        const serve = btn('SERVE TO LOUNGE', 'border-[#ffe14d] text-[#ffe14d] hover:bg-[#ffe14d] hover:text-black');
+        const serve = btn('✨ SERVE TO LOUNGE', 'border-[#ffe14d] text-[#ffe14d] hover:bg-[#ffe14d] hover:text-black');
         serve.addEventListener('click', () => this.serve());
         const tidy = btn('CLEAR GLASS', 'border-[#7a8ba3] text-[#7a8ba3] hover:bg-[#7a8ba3] hover:text-black');
         tidy.addEventListener('click', () => this.clearGlass());
         row.appendChild(pour); row.appendChild(serve); row.appendChild(tidy);
         b.appendChild(row);
 
-        const status = el('p', 'font-pixel text-[9px] text-[#ffe14d]'); status.id = 'barStatus';
+        const status = el('p', 'font-pixel text-[8px] text-[#ffe14d] min-h-[14px]'); status.id = 'barStatus';
         b.appendChild(status);
 
         b.appendChild(simNote(
@@ -382,7 +489,22 @@ const MiniBar = {
             'there is no purchasing, no checkout and no alcohol. The refreshment bonus ' +
             'pays once ever; serving again is just the animation.'));
         this.select(this.sel.id);
+        this.syncMixins();
         return win;
+    },
+    syncMixins() {
+        document.querySelectorAll('[data-mixin]').forEach((bt) => {
+            const k = bt.getAttribute('data-mixin');
+            const on = !!this.mixins[k];
+            bt.style.borderColor = on ? '#39ff14' : '#334155';
+            bt.style.color = on ? '#39ff14' : '#94a3b8';
+            bt.style.background = on ? 'rgba(57,255,20,0.12)' : 'rgba(15,23,42,0.7)';
+        });
+        if (this.iceLayer) this.iceLayer.style.display = this.mixins.ice ? 'block' : 'none';
+        if (this.bubbleLayer) this.bubbleLayer.style.display = this.mixins.fizz ? 'block' : 'none';
+        if (this.citrusEl) this.citrusEl.style.display = this.mixins.citrus ? 'block' : 'none';
+        if (this.strawEl) this.strawEl.style.display = this.mixins.straw ? 'block' : 'none';
+        if (this.glassFoam && this.poured) this.glassFoam.style.opacity = this.mixins.foam ? '0.92' : '0';
     },
     open() { this.build(); host.open(this.id); },
     select(id) {
@@ -390,20 +512,20 @@ const MiniBar = {
         this.sel = d;
         host.sfx('click');
         const line = document.getElementById('barSelLine');
-        if (line) { line.textContent = 'SELECTED  ' + d.name + '  ·  ' + d.note; line.style.color = d.colour; }
+        if (line) { line.textContent = 'SELECTED  ' + d.name + '  ·  ' + d.note + '  ·  +' + d.boost + ' energy'; line.style.color = d.colour; }
         document.querySelectorAll('[data-drink]').forEach((s) => {
             const on = s.getAttribute('data-drink') === d.id;
             s.style.borderColor = on ? d.colour : '#13405c';
             s.style.transform = on ? 'translateY(-2px)' : '';
-            s.style.boxShadow = on ? '0 0 10px ' + d.colour + '66' : '';
+            s.style.boxShadow = on ? '0 0 12px ' + d.colour + '77' : '';
         });
         if (this.fridgeLamp) {
             this.fridgeLamp.style.background =
-                'radial-gradient(120% 60% at 50% 0%,' + d.colour + '44,transparent 70%)';
+                'radial-gradient(120% 60% at 50% 0%,' + d.colour + '48,transparent 70%)';
         }
     },
     /* The actual pour: the stream appears, the glass fills over ~1.4s in the
-       drink's own colour, then a head of foam settles on top. */
+       drink's own colour with active mix-ins, then foam settles on top. */
     pour() {
         if (this.pouring) return;
         const d = this.sel;
@@ -412,24 +534,25 @@ const MiniBar = {
         const stream = this.stream, fill = this.glassFill, foam = this.glassFoam;
         if (stream) {
             stream.style.background = 'linear-gradient(180deg,' + d.colour + 'cc,' + d.colour + ')';
-            stream.style.boxShadow = '0 0 8px ' + d.colour;
-            stream.style.height = '44px';
+            stream.style.boxShadow = '0 0 10px ' + d.colour;
+            stream.style.height = '84px';
             stream.style.opacity = '1';
         }
         if (fill) {
-            fill.style.background = 'linear-gradient(180deg,' + d.colour + 'dd,' + d.colour + ')';
+            fill.style.background = 'linear-gradient(180deg,' + d.colour + 'ee,' + d.colour + 'aa)';
             fill.style.transition = 'height 1.4s linear';
-            // next frame, so the transition actually runs
-            requestAnimationFrame(() => { fill.style.height = '78%'; });
+            requestAnimationFrame(() => { fill.style.height = '82%'; });
         }
+        if (this.fillPctEl) this.fillPctEl.textContent = 'FILL 82%';
         if (foam) { foam.style.background = d.foam; }
+        this.syncMixins();
         setTimeout(() => {
             if (stream) { stream.style.opacity = '0'; stream.style.height = '0'; }
-            if (foam) { foam.style.opacity = '0.9'; }
+            if (foam && this.mixins.foam) { foam.style.opacity = '0.92'; }
             this.pouring = false;
             this.poured = true;
             const s = document.getElementById('barStatus');
-            if (s) s.textContent = d.name + ' poured. Ready to serve.';
+            if (s) s.textContent = d.name + ' poured with your mix-ins. Ready to serve!';
             host.sfx('click');
         }, 1450);
     },
@@ -437,14 +560,12 @@ const MiniBar = {
         const fill = this.glassFill, foam = this.glassFoam;
         if (fill) { fill.style.transition = 'height .3s linear'; fill.style.height = '0%'; }
         if (foam) foam.style.opacity = '0';
+        if (this.fillPctEl) this.fillPctEl.textContent = 'FILL 0%';
         this.poured = false;
         host.sfx('click');
         const s = document.getElementById('barStatus');
         if (s) s.textContent = 'Glass cleared.';
     },
-    /* Serving is where anything can be earned, and it is deliberately dull
-       after the first time: one claimOnce payout ever, and a small capped
-       energy top-up no more than once every 90 seconds. */
     serve() {
         const s = document.getElementById('barStatus');
         if (!this.poured) {
@@ -454,6 +575,7 @@ const MiniBar = {
         }
         const d = this.sel;
         this.served++;
+        if (this.servedEl) this.servedEl.textContent = 'SERVED ' + this.served;
         const paid = host.claim('lounge-minibar-first-serve', 15);
         const st = host.state();
         const now = Date.now();
