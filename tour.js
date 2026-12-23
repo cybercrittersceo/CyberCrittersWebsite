@@ -18,7 +18,17 @@ async function initialize() {
   const key = 'cybercritters_tour:' + name;
   const panel = $('iggy-tour'), launch = $('tour-launch');
   const shortcuts=document.querySelectorAll('[data-iggy-launch]');
-  let room,guide;
+  let room,guide,said;
+  // Iggy barks once for each new line. Boombox volume zero keeps him quiet.
+  const yap=new Audio('audio/iggy-bark.mp3?v=2410669fa2e4');
+  yap.volume=.6;
+  function bark(line){
+    if(line===said) return;
+    said=line;
+    if($('musicVolume')?.value==='0') return;
+    yap.currentTime=0;
+    yap.play().catch(()=>{}); // Browsers block sound before the first click.
+  }
   const route=stops;
   const fallback=setTimeout(()=>{if(!guide) draw();},10000);
   connect=(scene,create)=>{
@@ -70,6 +80,8 @@ async function initialize() {
     launch.textContent = status==='paused' ? '🐶 RESUME TOUR' : '🐶 TOUR WITH IGGY';
     if (panel.hidden) {
       guide?.hide();
+      yap.pause();
+      if (!suspended) said=null; // Returning from Try it is not a new line.
       if (focus && !launch.hidden) launch.focus();
       return;
     }
@@ -95,6 +107,7 @@ async function initialize() {
     button('skip').textContent = welcome ? 'Skip tour' : 'Skip';
     if (focus) button('next').focus({preventScroll:true});
     panel.scrollTop = 0;
+    bark(welcome ? 'welcome' : step.id);
   }
   function change(action) {
     if (action==='try') {
