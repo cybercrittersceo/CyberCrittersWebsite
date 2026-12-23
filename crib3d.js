@@ -63,6 +63,7 @@ let spaceStarfield = null;
 let spaceTwinkleStars = null;
 let spaceDiamondStars = null;
 let spaceNebulaClouds = [];
+let camMoving = false;
 let hearthIntensity = 1.0;
 let roverMode = 'patrol';
 let droneMode = 'patrol';
@@ -167,15 +168,103 @@ function initRenderer() {
     scene.background = new THREE.Color(0x160a38);
     scene.fog = new THREE.Fog(0x160a38, 68, 195);
 
-    // 360° Original CyberCritters Fluid Nebula Sky Dome (zero far-plane clipping!)
-    const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=5cea26ac8df3');
+    // 360° Rich Enriched CyberCritters Rainbow Nebula Sky Dome
+    // Composites original space-void.jpg + vibrant seamless rainbow nebula clouds, bokeh & 1,400+ stars
+    // onto ONE single opaque sphere texture (ZERO extra full-screen overdraw during 360° spin!).
+    let spSeed = 20990711;
+    const sRand = () => { spSeed = (Math.imul(spSeed, 1664525) + 1013904223) >>> 0; return spSeed / 4294967295; };
+
+    const skyW = 1024, skyH = 512;
+    const skyCv = document.createElement('canvas');
+    skyCv.width = skyW; skyCv.height = skyH;
+    const sctx = skyCv.getContext('2d');
+    const paintEnrichedSpaceSky = (img) => {
+        // Deep vivid cosmic indigo-violet base (no dead black void)
+        const baseG = sctx.createLinearGradient(0, 0, 0, skyH);
+        baseG.addColorStop(0.0, '#14083a');
+        baseG.addColorStop(0.35, '#1b0d47');
+        baseG.addColorStop(0.55, '#240f4a');
+        baseG.addColorStop(0.8, '#190b3e');
+        baseG.addColorStop(1.0, '#120732');
+        sctx.fillStyle = baseG;
+        sctx.fillRect(0, 0, skyW, skyH);
+
+        // Seamless horizontally-wrapped vibrant rainbow nebula blooms
+        const nebColors = [
+            'rgba(255,43,120,0.44)', 'rgba(255,122,43,0.34)', 'rgba(255,224,66,0.28)',
+            'rgba(34,255,153,0.32)', 'rgba(0,243,255,0.42)', 'rgba(79,124,255,0.40)',
+            'rgba(168,85,247,0.44)', 'rgba(255,0,212,0.40)'
+        ];
+        sctx.save();
+        sctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 24; i++) {
+            const nx = sRand() * skyW;
+            const ny = (0.08 + sRand() * 0.84) * skyH;
+            const nr = 95 + sRand() * 145;
+            const col = nebColors[i % nebColors.length];
+            [0, -skyW, skyW].forEach((ox) => {
+                if (nx + ox + nr < 0 || nx + ox - nr > skyW) return;
+                const rg = sctx.createRadialGradient(nx + ox, ny, 0, nx + ox, ny, nr);
+                rg.addColorStop(0.0, col);
+                rg.addColorStop(0.45, col.replace(/[\d.]+\)$/, '0.16)'));
+                rg.addColorStop(1.0, 'rgba(0,0,0,0)');
+                sctx.fillStyle = rg;
+                sctx.beginPath(); sctx.arc(nx + ox, ny, nr, 0, Math.PI * 2); sctx.fill();
+            });
+        }
+        // Fuse original detailed CyberCritters nebula artwork right into the dome
+        if (img) {
+            sctx.globalCompositeOperation = 'screen';
+            sctx.globalAlpha = 0.65;
+            sctx.drawImage(img, 0, 0, skyW, skyH);
+            sctx.globalAlpha = 1.0;
+        }
+        // 180 colorful ambient bokeh lights baked onto the sky (0 GPU sprite cost!)
+        sctx.globalCompositeOperation = 'lighter';
+        const orbHex = ['#ff4d8d', '#ffb347', '#ffe066', '#4ade80', '#22d3ee', '#60a5fa', '#c084fc', '#f472b6', '#ffffff'];
+        for (let b = 0; b < 180; b++) {
+            const bx = sRand() * skyW, by = sRand() * skyH, br = 3 + sRand() * 14;
+            const col = orbHex[b % orbHex.length];
+            const rg = sctx.createRadialGradient(bx, by, 0, bx, by, br);
+            rg.addColorStop(0.0, '#ffffff');
+            rg.addColorStop(0.32, col);
+            rg.addColorStop(1.0, 'rgba(0,0,0,0)');
+            sctx.globalAlpha = 0.55 + sRand() * 0.4;
+            sctx.fillStyle = rg;
+            sctx.beginPath(); sctx.arc(bx, by, br, 0, Math.PI * 2); sctx.fill();
+        }
+        // 1,400 crisp sparkling pinpoint & cross-glint stars across all 360°
+        for (let st = 0; st < 1400; st++) {
+            const sx = sRand() * skyW, sy = sRand() * skyH;
+            const big = st % 14 === 0;
+            sctx.globalAlpha = big ? 0.95 : (0.45 + sRand() * 0.5);
+            sctx.fillStyle = orbHex[st % orbHex.length];
+            sctx.fillRect(sx, sy, big ? 2.2 : 1.3, big ? 2.2 : 1.3);
+            if (st % 32 === 0) {
+                sctx.fillRect(sx - 3.5, sy + 0.5, 9, 1);
+                sctx.fillRect(sx + 0.5, sy - 3.5, 1, 9);
+            }
+        }
+        sctx.restore();
+    };
+    paintEnrichedSpaceSky(null);
+
+    const spaceTex = new THREE.CanvasTexture(skyCv);
     spaceTex.colorSpace = THREE.SRGBColorSpace;
     spaceTex.wrapS = THREE.RepeatWrapping;
     spaceTex.wrapT = THREE.ClampToEdgeWrapping;
     spaceTex.repeat.set(1, 1);
-    spaceTex.anisotropy = 2;
+    spaceTex.anisotropy = 1;
+    // Load original images/space-void.jpg and fuse its crisp detail into the enriched rainbow dome
+    const skyImgLoader = new THREE.ImageLoader();
+    skyImgLoader.load('images/space-void.jpg?v=5cea26ac8df3', function (img) {
+        spSeed = 20990711;
+        paintEnrichedSpaceSky(img);
+        spaceTex.needsUpdate = true;
+    });
+
     spaceDomeMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(170, 40, 24),
+        new THREE.SphereGeometry(170, 36, 22),
         new THREE.MeshBasicMaterial({
             map: spaceTex,
             side: THREE.BackSide,
@@ -190,7 +279,6 @@ function initRenderer() {
     spaceDomeMesh.raycast = function () {};
     scene.add(spaceDomeMesh);
 
-    // Single crisp rotating sky dome (removed redundant 2nd full-screen additive sphere to eliminate 360° overdraw lag)
     spaceAuroraVeil = null;
 
     // Soft radial glow sprite texture so space lights read as luminous bokeh orbs (never hard squares!)
@@ -205,33 +293,34 @@ function initRenderer() {
     const glowTex = new THREE.CanvasTexture(glowCv);
     glowTex.colorSpace = THREE.SRGBColorSpace;
 
-    // True seeded pseudo-random uniform sphere distribution (ZERO straight-line dot belts!)
-    let spSeed = 20990711;
-    const sRand = () => { spSeed = (Math.imul(spSeed, 1664525) + 1013904223) >>> 0; return spSeed / 4294967295; };
+    // Re-seed for uniform 3D parallax star layers (small crisp footprints = low overdraw + rich depth!)
+    let spPSeed = 88172645;
+    const spRand = () => { spPSeed = (Math.imul(spPSeed, 1664525) + 1013904223) >>> 0; return spPSeed / 4294967295; };
 
-    // 360 glowing drifting colorful ambient star/orb lights uniformly scattered across ALL 360°!
-    const STAR_COUNT = 360;
+    // 750 vibrant colorful bokeh lights uniformly scattered across ALL 360°!
+    const STAR_COUNT = 750;
     const starPos = new Float32Array(STAR_COUNT * 3);
     const starCol = new Float32Array(STAR_COUNT * 3);
     const starPalette = [
         new THREE.Color(0xffffff),
-        new THREE.Color(0xff4d6d),
-        new THREE.Color(0xff9f43),
-        new THREE.Color(0xffe066),
-        new THREE.Color(0x4ade80),
-        new THREE.Color(0x22d3ee),
-        new THREE.Color(0x818cf8),
-        new THREE.Color(0xf472b6)
+        new THREE.Color(0xff2b78),
+        new THREE.Color(0xff8c2b),
+        new THREE.Color(0xffe042),
+        new THREE.Color(0x22ff99),
+        new THREE.Color(0x00f3ff),
+        new THREE.Color(0x60a5fa),
+        new THREE.Color(0xc084fc),
+        new THREE.Color(0xff4fd8)
     ];
     for (let i = 0; i < STAR_COUNT; i++) {
-        const theta = sRand() * Math.PI * 2;
-        const u = sRand() * 2 - 1;
-        const r = 74 + sRand() * 76;
+        const theta = spRand() * Math.PI * 2;
+        const u = spRand() * 2 - 1;
+        const r = 74 + spRand() * 76;
         const s = Math.sqrt(Math.max(0, 1 - u * u));
         starPos[i * 3]     = r * s * Math.cos(theta);
         starPos[i * 3 + 1] = r * u;
         starPos[i * 3 + 2] = r * s * Math.sin(theta);
-        const c = starPalette[Math.floor(sRand() * starPalette.length)];
+        const c = starPalette[Math.floor(spRand() * starPalette.length)];
         starCol[i * 3]     = c.r;
         starCol[i * 3 + 1] = c.g;
         starCol[i * 3 + 2] = c.b;
@@ -243,7 +332,7 @@ function initRenderer() {
         starGeo,
         new THREE.PointsMaterial({
             map: glowTex,
-            size: 3.6,
+            size: 3.1,
             vertexColors: true,
             transparent: true,
             opacity: 0.96,
@@ -259,22 +348,22 @@ function initRenderer() {
     spaceStarfield.raycast = function () {};
     scene.add(spaceStarfield);
 
-    // 440 crisp twinkling colorful pinpoint stars uniformly scattered everywhere!
-    const TWK_COUNT = 440;
+    // 950 crisp twinkling colorful pinpoint stars uniformly scattered everywhere!
+    const TWK_COUNT = 950;
     const twkPos = new Float32Array(TWK_COUNT * 3);
     const twkCol = new Float32Array(TWK_COUNT * 3);
     for (let i = 0; i < TWK_COUNT; i++) {
-        const theta = sRand() * Math.PI * 2;
-        const u = sRand() * 2 - 1;
-        const r = 92 + sRand() * 68;
+        const theta = spRand() * Math.PI * 2;
+        const u = spRand() * 2 - 1;
+        const r = 92 + spRand() * 68;
         const s = Math.sqrt(Math.max(0, 1 - u * u));
         twkPos[i * 3]     = r * s * Math.cos(theta);
         twkPos[i * 3 + 1] = r * u;
         twkPos[i * 3 + 2] = r * s * Math.sin(theta);
-        const c = starPalette[Math.floor(sRand() * starPalette.length)];
-        twkCol[i * 3]     = Math.min(1, c.r * 0.65 + 0.35);
-        twkCol[i * 3 + 1] = Math.min(1, c.g * 0.65 + 0.35);
-        twkCol[i * 3 + 2] = Math.min(1, c.b * 0.65 + 0.35);
+        const c = starPalette[Math.floor(spRand() * starPalette.length)];
+        twkCol[i * 3]     = Math.min(1, c.r * 0.6 + 0.4);
+        twkCol[i * 3 + 1] = Math.min(1, c.g * 0.6 + 0.4);
+        twkCol[i * 3 + 2] = Math.min(1, c.b * 0.6 + 0.4);
     }
     const twkGeo = new THREE.BufferGeometry();
     twkGeo.setAttribute('position', new THREE.BufferAttribute(twkPos, 3));
@@ -283,7 +372,7 @@ function initRenderer() {
         twkGeo,
         new THREE.PointsMaterial({
             map: glowTex,
-            size: 1.85,
+            size: 1.75,
             vertexColors: true,
             transparent: true,
             opacity: 0.94,
@@ -313,8 +402,8 @@ function initRenderer() {
     const diamondTex = new THREE.CanvasTexture(diaCv);
     diamondTex.colorSpace = THREE.SRGBColorSpace;
 
-    // 140 crisp twinkling diamond stars scattered uniformly across ALL 360° (ZERO belt!)
-    const DIA_COUNT = 140;
+    // 320 crisp twinkling diamond stars scattered uniformly across ALL 360° (ZERO belt!)
+    const DIA_COUNT = 320;
     const diaPos = new Float32Array(DIA_COUNT * 3);
     const diaCol = new Float32Array(DIA_COUNT * 3);
     for (let i = 0; i < DIA_COUNT; i++) {
@@ -353,25 +442,25 @@ function initRenderer() {
     spaceDiamondStars.raycast = function () {};
     scene.add(spaceDiamondStars);
 
-    // Lush colorful deep-space RAINBOW nebula clouds uniformly surrounding the room (NO belt!)
+    // Compact luminous floating rainbow orb sprites around the room (giant clouds baked into sky dome!)
     spaceNebulaClouds = [];
     const cloudMatDefs = [
-        { col: 0xff3b5c, op: 0.24 },
-        { col: 0xff8c2b, op: 0.22 },
-        { col: 0xffe042, op: 0.20 },
-        { col: 0x39ff88, op: 0.22 },
-        { col: 0x00f3ff, op: 0.26 },
-        { col: 0x4f7cff, op: 0.24 },
-        { col: 0xa855f7, op: 0.26 },
-        { col: 0xff2bb5, op: 0.26 }
+        { col: 0xff2b78, op: 0.80 },
+        { col: 0xff8c2b, op: 0.78 },
+        { col: 0xffe042, op: 0.76 },
+        { col: 0x22ff99, op: 0.78 },
+        { col: 0x00f3ff, op: 0.82 },
+        { col: 0x4f7cff, op: 0.80 },
+        { col: 0xa855f7, op: 0.82 },
+        { col: 0xff00d4, op: 0.80 }
     ];
-    for (let ci = 0; ci < 6; ci++) {
-        const theta = sRand() * Math.PI * 2;
-        const u = sRand() * 2 - 1;
-        const dist = 58 + sRand() * 42;
+    for (let li = 0; li < 20; li++) {
+        const theta = spRand() * Math.PI * 2;
+        const u = spRand() * 2 - 1;
+        const dist = 24 + spRand() * 40;
         const s = Math.sqrt(Math.max(0, 1 - u * u));
-        const def = cloudMatDefs[ci % cloudMatDefs.length];
-        const sprMat = new THREE.SpriteMaterial({
+        const def = cloudMatDefs[li % cloudMatDefs.length];
+        const orbMat = new THREE.SpriteMaterial({
             map: glowTex,
             color: def.col,
             transparent: true,
@@ -380,39 +469,14 @@ function initRenderer() {
             depthWrite: false,
             fog: false
         });
-        const spr = new THREE.Sprite(sprMat);
-        spr.position.set(dist * s * Math.cos(theta), dist * u, dist * s * Math.sin(theta));
-        const sz = 34 + sRand() * 18;
-        spr.scale.set(sz, sz * 0.80, 1);
-        spr.renderOrder = -996;
-        spr.raycast = function () {};
-        scene.add(spr);
-        spaceNebulaClouds.push({ spr, mat: sprMat, baseOp: def.op, phase: sRand() * 6.28 });
-    }
-    // 8 brighter colorful floating cosmic glow orbs scattered naturally in 3D space (NO belt line!)
-    for (let li = 0; li < 8; li++) {
-        const theta = sRand() * Math.PI * 2;
-        const u = sRand() * 2 - 1;
-        const dist = 28 + sRand() * 38;
-        const s = Math.sqrt(Math.max(0, 1 - u * u));
-        const def = cloudMatDefs[Math.floor(sRand() * cloudMatDefs.length)];
-        const orbMat = new THREE.SpriteMaterial({
-            map: glowTex,
-            color: def.col,
-            transparent: true,
-            opacity: 0.78,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            fog: false
-        });
         const orb = new THREE.Sprite(orbMat);
         orb.position.set(dist * s * Math.cos(theta), dist * u, dist * s * Math.sin(theta));
-        const sc = 2.6 + sRand() * 3.0;
+        const sc = 1.9 + spRand() * 2.2;
         orb.scale.set(sc, sc, 1);
         orb.renderOrder = -995;
         orb.raycast = function () {};
         scene.add(orb);
-        spaceNebulaClouds.push({ spr: orb, mat: orbMat, baseOp: 0.68, phase: sRand() * 6.28 });
+        spaceNebulaClouds.push({ spr: orb, mat: orbMat, baseOp: def.op, phase: spRand() * 6.28 });
     }
 
     camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.15, 420);
@@ -429,8 +493,8 @@ function initRenderer() {
     controls.enablePan = true;
     controls.screenSpacePanning = false;
     controls.enableDamping = true;
-    controls.dampingFactor = 0.075;
-    controls.rotateSpeed = 0.85;
+    controls.dampingFactor = 0.095;
+    controls.rotateSpeed = 0.92;
     controls.zoomSpeed = 1.05;
     controls.panSpeed = 0.7;
     controls.minAzimuthAngle = -Infinity;
@@ -7403,7 +7467,7 @@ function buildRacePreview(screenMesh) {
     skyGrad.addColorStop(0, '#120a2e'); skyGrad.addColorStop(1, '#4b1d5e');
 
     crib3d.ticks.push(function (t) {
-        if (t - last < 0.14) { return; }       // ~7fps saves GPU texture uploads while staying fluid
+        if (camMoving || t - last < 0.14) { return; }       // ~7fps & pauses during active 360° spin
         const dt = Math.min(0.25, t - last || 0.14);
         last = t;
         scroll = (scroll + dt * 2.6) % 1;
@@ -7844,7 +7908,7 @@ function buildCinemaFeed(screenMesh) {
     const peaks = bars.slice();
 
     crib3d.ticks.push(function (t) {
-        if (t - last < 0.18) { return; } // ~5.5fps slashes GPU upload bandwidth 4x
+        if (camMoving || t - last < 0.18) { return; } // ~5.5fps & pauses during active 360° spin
         last = t;
         if (t > nextCh) { nextCh = t + 7.5; ch = (ch + 1) % CHANNELS.length; }
         const C = CHANNELS[ch];
@@ -11440,7 +11504,7 @@ function buildLoungeTableFeed(screenMesh) {
     const peaks = new Array(24).fill(0.40);
     let last = 0;
     crib3d.ticks.push(function (t) {
-        if (t - last < 0.20) { return; } // ~5Hz saves ~22MB/sec GPU uploads!
+        if (camMoving || t - last < 0.20) { return; } // ~5Hz & pauses during active 360° spin
         last = t;
         ctx.drawImage(bgCv, 0, 0);
 
@@ -13894,7 +13958,7 @@ function buildCyberCrtTv() {
 
     let lastTvDraw = -1;
     crib3d.ticks.push(function (t) {
-        if (t - lastTvDraw >= 0.16) {
+        if (!camMoving && t - lastTvDraw >= 0.16) {
             lastTvDraw = t;
             drawCyberCrittersIntroFrame(t);
         }
@@ -18505,6 +18569,7 @@ function animate() {
     let clawOverlay = null;
     let floatGameEls = null;
 
+    let lastCamPx = 0, lastCamPy = 0, lastCamPz = 0, lastCamQx = 0, lastCamQy = 0, lastCamQz = 0;
     let lastAnimErrAt = 0;
     renderer.setAnimationLoop(function () {
         try {
@@ -18729,8 +18794,17 @@ function animate() {
         animateTeleport(t);
         animateFireplace(t);
 
-        // Throttled shadow refresh (~2.2Hz) paused during active 360° drag/auto-tour for silky motion!
-        if (renderer.shadowMap.enabled && !pointerState.down && !(controls && controls.autoRotate) && (now - lastShadowTs >= 450)) {
+        // Detect active camera spin/pan/damping/walk so we skip shadow & canvas-upload hitches mid-motion
+        const cpx = camera.position.x, cpy = camera.position.y, cpz = camera.position.z;
+        const cqx = camera.quaternion.x, cqy = camera.quaternion.y, cqz = camera.quaternion.z;
+        const movedSq = (cpx - lastCamPx) * (cpx - lastCamPx) + (cpy - lastCamPy) * (cpy - lastCamPy) + (cpz - lastCamPz) * (cpz - lastCamPz);
+        const rotSq   = (cqx - lastCamQx) * (cqx - lastCamQx) + (cqy - lastCamQy) * (cqy - lastCamQy) + (cqz - lastCamQz) * (cqz - lastCamQz);
+        camMoving = pointerState.down || !!(controls && controls.autoRotate) || !!camAnim || (movedSq > 1e-5) || (rotSq > 1e-6);
+        lastCamPx = cpx; lastCamPy = cpy; lastCamPz = cpz;
+        lastCamQx = cqx; lastCamQy = cqy; lastCamQz = cqz;
+
+        // Throttled shadow refresh (~2Hz) strictly paused during ANY camera spin, damping glide, drag or walk!
+        if (renderer.shadowMap.enabled && !camMoving && (now - lastShadowTs >= 500)) {
             lastShadowTs = now;
             renderer.shadowMap.needsUpdate = true;
         }
