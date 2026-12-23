@@ -57,6 +57,8 @@ let dustMotesPoints = null;
 let dustMotesMode = 'soft';
 let skylineFX = null;
 let skylineMode = 'night';
+let spaceDomeMesh = null;
+let spaceAuroraVeil = null;
 let spaceStarfield = null;
 let hearthIntensity = 1.0;
 let roverMode = 'patrol';
@@ -157,18 +159,18 @@ function initRenderer() {
     host.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x05020c);
-    scene.fog = new THREE.Fog(0x07040e, 54, 122);
+    scene.background = new THREE.Color(0x050210);
+    scene.fog = new THREE.Fog(0x07040e, 58, 165);
 
-    // 360° Original CyberCritters Nebula Sky Dome (seamless equirectangular art + circuit/paw constellations)
-    const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=b9871590754b');
+    // 360° Original CyberCritters Fluid Nebula Sky Dome (zero far-plane clipping!)
+    const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=031fc688e890');
     spaceTex.colorSpace = THREE.SRGBColorSpace;
     spaceTex.wrapS = THREE.RepeatWrapping;
     spaceTex.wrapT = THREE.ClampToEdgeWrapping;
     spaceTex.repeat.set(1, 1);
-    spaceTex.anisotropy = 1;
-    const spaceDome = new THREE.Mesh(
-        new THREE.SphereGeometry(108, 40, 24),
+    spaceTex.anisotropy = 2;
+    spaceDomeMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(170, 64, 36),
         new THREE.MeshBasicMaterial({
             map: spaceTex,
             side: THREE.BackSide,
@@ -177,30 +179,64 @@ function initRenderer() {
             toneMapped: false
         })
     );
-    spaceDome.name = 'spaceNebulaDome';
-    spaceDome.renderOrder = -1000;
-    spaceDome.frustumCulled = false;
-    spaceDome.raycast = function () {};
-    scene.add(spaceDome);
+    spaceDomeMesh.name = 'spaceNebulaDome';
+    spaceDomeMesh.renderOrder = -1000;
+    spaceDomeMesh.frustumCulled = false;
+    spaceDomeMesh.raycast = function () {};
+    scene.add(spaceDomeMesh);
 
-    // Layered 3D twinkling starfield floating in the void around the room
-    const STAR_COUNT = 420;
+    // Fluid counter-rotating translucent additive nebula veil for live cosmic drift!
+    spaceAuroraVeil = new THREE.Mesh(
+        new THREE.SphereGeometry(156, 48, 28),
+        new THREE.MeshBasicMaterial({
+            map: spaceTex,
+            side: THREE.BackSide,
+            transparent: true,
+            opacity: 0.26,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            fog: false,
+            toneMapped: false
+        })
+    );
+    spaceAuroraVeil.rotation.set(0.28, 1.4, 0.16);
+    spaceAuroraVeil.name = 'spaceAuroraVeil';
+    spaceAuroraVeil.renderOrder = -999;
+    spaceAuroraVeil.frustumCulled = false;
+    spaceAuroraVeil.raycast = function () {};
+    scene.add(spaceAuroraVeil);
+
+    // Soft radial glow sprite texture so space lights read as luminous bokeh orbs (never hard squares!)
+    const glowCv = document.createElement('canvas'); glowCv.width = 64; glowCv.height = 64;
+    const gctx = glowCv.getContext('2d');
+    const gg = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gg.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+    gg.addColorStop(0.22, 'rgba(255,255,255,0.85)');
+    gg.addColorStop(0.55, 'rgba(255,255,255,0.22)');
+    gg.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    gctx.fillStyle = gg; gctx.fillRect(0, 0, 64, 64);
+    const glowTex = new THREE.CanvasTexture(glowCv);
+    glowTex.colorSpace = THREE.SRGBColorSpace;
+
+    // 440 glowing drifting ambient star/orb lights floating around the entire 360° void
+    const STAR_COUNT = 440;
     const starPos = new Float32Array(STAR_COUNT * 3);
     const starCol = new Float32Array(STAR_COUNT * 3);
     const starPalette = [
         new THREE.Color(0xffffff),
-        new THREE.Color(0xa6e7ff),
-        new THREE.Color(0xff9ce6),
-        new THREE.Color(0x7efce8),
-        new THREE.Color(0xffe9a6)
+        new THREE.Color(0x7af4ff),
+        new THREE.Color(0xff7ad8),
+        new THREE.Color(0x5dffbe),
+        new THREE.Color(0xffdf8a),
+        new THREE.Color(0xb490ff)
     ];
     for (let i = 0; i < STAR_COUNT; i++) {
         const theta = ((i * 2.399963229728653) % (Math.PI * 2));
         const u = ((i * 0.61803398875) % 1) * 2 - 1;
-        const r = 64 + (i % 17) * 2.1;
+        const r = 82 + (i % 21) * 2.6;
         const s = Math.sqrt(Math.max(0, 1 - u * u));
         starPos[i * 3]     = r * s * Math.cos(theta);
-        starPos[i * 3 + 1] = Math.abs(r * u) * 0.82 - 12;
+        starPos[i * 3 + 1] = r * u * 0.88;
         starPos[i * 3 + 2] = r * s * Math.sin(theta);
         const c = starPalette[i % starPalette.length];
         starCol[i * 3]     = c.r;
@@ -213,21 +249,24 @@ function initRenderer() {
     spaceStarfield = new THREE.Points(
         starGeo,
         new THREE.PointsMaterial({
-            size: 0.42,
+            map: glowTex,
+            size: 3.1,
             vertexColors: true,
             transparent: true,
-            opacity: 0.88,
+            opacity: 0.90,
+            blending: THREE.AdditiveBlending,
             depthWrite: false,
             fog: false,
             sizeAttenuation: true
         })
     );
     spaceStarfield.name = 'spaceStarfield';
-    spaceStarfield.renderOrder = -999;
+    spaceStarfield.renderOrder = -998;
+    spaceStarfield.frustumCulled = false;
     spaceStarfield.raycast = function () {};
     scene.add(spaceStarfield);
 
-    camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.15, 140);
+    camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.15, 420);
     camera.position.set(8.8, 5.3, 10.6);
     crib3d.scene = scene;
     crib3d.camera = camera;
@@ -11390,23 +11429,19 @@ function buildWallFixtures() {
         // Right certification details column
         ccx.textAlign = 'left';
         ccx.fillStyle = '#0f172a'; ccx.font = 'bold 28px Arial, sans-serif';
-        ccx.fillText('CYBERCRITTERS', 310, 152);
-        ccx.fillStyle = '#b45309'; ccx.font = 'bold 16px Arial, sans-serif';
-        ccx.fillText('LOCALLY OWNED & OPERATED', 310, 182);
+        ccx.fillText('CYBERCRITTERS', 310, 168);
         ccx.fillStyle = '#334155'; ccx.font = '15px Georgia, serif';
-        ccx.fillText('•  Independent American Operator', 310, 224);
-        ccx.fillText('•  Community-Rooted Cyber Education', 310, 252);
-        ccx.fillText('•  Neighbor-First Tech & Retro Hub', 310, 280);
-        ccx.fillText('•  Verified Founding Edition Seal', 310, 308);
+        ccx.fillText('•  Independent American Operator', 310, 212);
+        ccx.fillText('•  Community-Rooted Cyber Education', 310, 240);
+        ccx.fillText('•  Neighbor-First Tech & Retro Hub', 310, 268);
+        ccx.fillText('•  Verified Founding Edition Seal', 310, 296);
         // Signature line & date seal
         ccx.strokeStyle = '#475569'; ccx.lineWidth = 1.5;
-        ccx.beginPath(); ccx.moveTo(310, 366); ccx.lineTo(582, 366); ccx.stroke();
+        ccx.beginPath(); ccx.moveTo(310, 356); ccx.lineTo(582, 356); ccx.stroke();
         ccx.fillStyle = '#475569'; ccx.font = 'italic 14px Georgia, serif';
-        ccx.fillText('Authorized Founding Team  ·  Est. 2025', 310, 388);
-        ccx.fillStyle = '#9a3412'; ccx.font = 'bold 13px Arial, sans-serif'; ccx.textAlign = 'center';
-        ccx.fillText('★  ★  ★  ★  ★', 156, 392);
-        ccx.fillStyle = '#7c2d12'; ccx.font = 'bold 11px Arial, sans-serif';
-        ccx.fillText('CERTIFIED AUTHENTIC', 156, 412);
+        ccx.fillText('Authorized Founding Team  ·  Est. 2025', 310, 380);
+        ccx.fillStyle = '#9a3412'; ccx.font = 'bold 14px Arial, sans-serif'; ccx.textAlign = 'center';
+        ccx.fillText('★  ★  ★  ★  ★', 156, 398);
         certTex.needsUpdate = true;
     }
     paintCertPlaque(null);
@@ -16772,8 +16807,20 @@ function animate() {
 
         const dt = Math.min(clock.getDelta(), 0.1);
         const t = clock.getElapsedTime();
+        if (spaceDomeMesh) {
+            spaceDomeMesh.position.copy(camera.position);
+            spaceDomeMesh.rotation.y += dt * 0.0028;
+        }
+        if (spaceAuroraVeil) {
+            spaceAuroraVeil.position.copy(camera.position);
+            spaceAuroraVeil.rotation.y -= dt * 0.0072;
+            spaceAuroraVeil.rotation.x = 0.28 + Math.sin(t * 0.14) * 0.05;
+            spaceAuroraVeil.material.opacity = 0.24 + Math.sin(t * 0.26) * 0.07;
+        }
         if (spaceStarfield) {
-            spaceStarfield.rotation.y += dt * 0.008;
+            spaceStarfield.position.copy(camera.position);
+            spaceStarfield.rotation.y += dt * 0.011;
+            spaceStarfield.rotation.x = Math.sin(t * 0.09) * 0.03;
         }
 
         if (cameraMode === 'freeroam') {

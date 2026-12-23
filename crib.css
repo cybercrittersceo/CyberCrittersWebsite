@@ -929,7 +929,7 @@ body.a3d-open #crib3d canvas{cursor:default;}
     overflow: hidden !important;
     background:
         radial-gradient(circle at 50% 42%, rgba(28, 12, 58, 0.78) 0%, rgba(5, 3, 14, 0.94) 100%),
-        url('images/space-void.jpg?v=b9871590754b') center / cover no-repeat,
+        url('images/space-void.jpg?v=031fc688e890') center / cover no-repeat,
         #05020c !important;
 }
 #win-claw .y2k-titlebar {

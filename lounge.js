@@ -9418,7 +9418,7 @@ const ServerRackSOC = {
     drawChart() {
         if (!this.ctx) return;
         const x = this.ctx, W = this.cv.width, H = this.cv.height;
-        const padL = 36, padR = 46, topY = 22, scopeH = 136, botY = topY + scopeH;
+        const padL = 36, padR = 76, topY = 22, scopeH = 136, botY = topY + scopeH;
         const plotW = W - padL - padR;
         const fftTop = botY + 26, fftH = H - fftTop - 8;
 
@@ -9491,34 +9491,45 @@ const ServerRackSOC = {
             x.restore();
         };
 
-        // Trigger threshold horizontal cursor & glowing TRIG badge on right rail
+        // Trigger threshold horizontal cursor & clean non-overlapping left-side pill badge
         const trigY = yPct(this.scopeTrig);
         const triggered = cpuS[n - 1] >= this.scopeTrig;
         x.save();
         x.setLineDash([3, 4]);
-        x.strokeStyle = triggered ? 'rgba(255,46,99,0.78)' : 'rgba(250,204,21,0.45)';
+        x.strokeStyle = triggered ? 'rgba(255,46,99,0.78)' : 'rgba(250,204,21,0.52)';
         x.lineWidth = 1.2;
         x.beginPath(); x.moveTo(padL, trigY); x.lineTo(padL + plotW, trigY); x.stroke();
         x.restore();
-        x.fillStyle = triggered ? '#ff2e63' : '#facc15';
-        x.beginPath(); x.moveTo(padL + plotW + 2, trigY); x.lineTo(padL + plotW + 9, trigY - 4); x.lineTo(padL + plotW + 9, trigY + 4); x.closePath(); x.fill();
+        const tBadgeY = Math.max(topY + 3, Math.min(botY - 15, trigY - 14));
+        x.fillStyle = 'rgba(4,10,24,0.88)';
+        x.fillRect(padL + 4, tBadgeY, 44, 12);
+        x.strokeStyle = triggered ? '#ff2e63' : '#facc15'; x.lineWidth = 1;
+        x.strokeRect(padL + 4, tBadgeY, 44, 12);
+        x.fillStyle = triggered ? '#ff4d6d' : '#facc15';
         x.font = 'bold 8px monospace';
-        x.fillText('T:' + this.scopeTrig + '%', padL + plotW + 10, trigY + 3);
+        x.fillText('T:' + this.scopeTrig + '%', padL + 8, tBadgeY + 9);
+        // Tiny trigger tick arrow at plot edge (never touches right-gutter channel pills!)
+        x.beginPath(); x.moveTo(padL + plotW - 1, trigY); x.lineTo(padL + plotW + 5, trigY - 3.5); x.lineTo(padL + plotW + 5, trigY + 3.5); x.closePath(); x.fill();
 
-        // Draw enabled oscilloscope channels + phosphor persistence ghost trace!
+        // Clip all waveforms strictly inside the scope plot box so glow/cursors never bleed over text!
+        x.save();
+        x.beginPath();
+        x.rect(padL + 1, topY + 1, plotW - 2, scopeH - 2);
+        x.clip();
         if (this.scopeCh.pwr) strokeSpline(pwrS, '#39ff14', 1.6, 0, false, null);
         if (this.scopeCh.mem) strokeSpline(memS, '#a855f7', 1.8, 0, false, null);
         if (this.scopeCh.net) strokeSpline(netS, '#facc15', 2.0, 5, true, null);
         if (this.scopeCh.cpu) {
             if (this.scopePersist) strokeSpline(prevS, this.sel.col + '55', 1.8, 0, false, null);
             strokeSpline(cpuS, this.sel.col, 2.7, 11, false, '44');
-            // Glowing live CRT beam cursor head
-            const bx = xAt(n - 1), by = yPct(cpuS[n - 1]);
-            x.fillStyle = '#ffffff'; x.beginPath(); x.arc(bx, by, 3.6, 0, Math.PI * 2); x.fill();
-            x.strokeStyle = this.sel.col; x.lineWidth = 2; x.beginPath(); x.arc(bx, by, 7.2, 0, Math.PI * 2); x.stroke();
+            // Glowing live CRT beam cursor head inset cleanly from right edge
+            const bx = Math.min(padL + plotW - 7, xAt(n - 1)), by = yPct(cpuS[n - 1]);
+            x.fillStyle = '#ffffff'; x.beginPath(); x.arc(bx, by, 3.4, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = this.sel.col; x.lineWidth = 2; x.beginPath(); x.arc(bx, by, 6.2, 0, Math.PI * 2); x.stroke();
         }
+        x.restore();
 
-        // Right-side channel current-value pills
+        // Dedicated non-overlapping right-gutter channel telemetry pill cards!
         const rightVals = [
             ['CH1', Math.round(cpuS[n - 1]) + '%', this.sel.col, this.scopeCh.cpu],
             ['CH2', Math.round(memS[n - 1]) + '%', '#a855f7', this.scopeCh.mem],
@@ -9526,24 +9537,35 @@ const ServerRackSOC = {
             ['CH4', Math.round(pwrS[n - 1]) + '%', '#39ff14', this.scopeCh.pwr]
         ];
         rightVals.forEach(([tag, val, col, on], idx) => {
-            const ry = topY + 14 + idx * 28;
-            x.fillStyle = on ? col : '#334155';
+            const ry = topY + 6 + idx * 32;
+            const rx = padL + plotW + 9;
+            const rw = padR - 13;
+            x.fillStyle = on ? 'rgba(6,16,32,0.92)' : 'rgba(10,14,24,0.6)';
+            x.fillRect(rx, ry, rw, 26);
+            x.strokeStyle = on ? col : '#1e293b'; x.lineWidth = 1;
+            x.strokeRect(rx, ry, rw, 26);
+            x.fillStyle = on ? col : '#475569';
             x.font = 'bold 8px monospace';
-            x.fillText(tag, padL + plotW + 6, ry);
-            x.fillStyle = on ? '#f8fafc' : '#334155';
-            x.fillText(val, padL + plotW + 6, ry + 10);
+            x.fillText(tag, rx + 5, ry + 10);
+            x.fillStyle = on ? '#f8fafc' : '#475569';
+            x.font = 'bold 10px monospace';
+            x.fillText(val, rx + 5, ry + 22);
         });
 
-        // Scope border & top status header
+        // Scope border & evenly-spaced non-overlapping top status header
         x.strokeStyle = this.drillTicks > 0 ? '#ff2e63' : 'rgba(0,243,255,0.45)';
         x.lineWidth = 1.4; x.strokeRect(padL, topY, plotW, scopeH);
 
-        x.fillStyle = '#e2f6ff'; x.font = 'bold 10px monospace';
+        x.fillStyle = '#e2f6ff'; x.font = 'bold 9.5px monospace';
         x.fillText('DSO-4200 // ' + this.sel.name, 6, 14);
+        x.save();
+        x.textAlign = 'center';
         x.fillStyle = this.scopeHold ? '#ff2e63' : (this.drillTicks > 0 ? '#ff2e63' : '#39ff14');
-        x.fillText(this.scopeHold ? '■ TRIG HOLD' : (this.drillTicks > 0 ? '▲ DDoS SURGE!' : '● TRIG AUTO'), 210, 14);
+        x.fillText(this.scopeHold ? '■ TRIG HOLD' : (this.drillTicks > 0 ? '▲ DDoS SURGE!' : '● TRIG AUTO'), padL + plotW * 0.5, 14);
+        x.textAlign = 'right';
         const divTxt = this.scopeScale === 1 ? '50ms/div' : (this.scopeScale === 2 ? '20ms/div' : '10ms/div');
-        x.fillStyle = '#7df9ff'; x.fillText('TB: ' + divTxt + ' · 20GSa/s', W - 156, 14);
+        x.fillStyle = '#7df9ff'; x.fillText('TB: ' + divTxt + ' · 20GSa/s', W - 6, 14);
+        x.restore();
 
         // Live Digital Measurement Readout Strip between Scope & FFT!
         const minV = Math.round(Math.min.apply(null, cpuS));
