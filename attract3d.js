@@ -3430,7 +3430,7 @@ class Pinball3D extends Attraction {
         this.ringLight = ringLight;
 
         // Full 360° vibrant CyberCritters Nebula Space Dome (eliminates all black void behind the machine!)
-        const pbSpaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=f4adac31129c');
+        const pbSpaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=5cea26ac8df3');
         pbSpaceTex.colorSpace = THREE.SRGBColorSpace;
         pbSpaceTex.wrapS = THREE.RepeatWrapping;
         pbSpaceTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -3448,13 +3448,9 @@ class Pinball3D extends Attraction {
         this.pbSpaceVeil.rotation.set(0.3, 1.2, 0.1);
         this.pbSpaceVeil.renderOrder = -99;
 
-        // Translucent cosmic lounge floor deck + subtle neon underglow bounce
-        const floor = mesh(new THREE.PlaneGeometry(14, 14),
-            new THREE.MeshStandardMaterial({ color: 0x160b30, roughness: 0.42, metalness: 0.35, transparent: true, opacity: 0.58 }),
-            0, -0.96, -0.5, this.scene);
-        floor.rotation.x = -Math.PI / 2;
-        const underGlow = mesh(new THREE.PlaneGeometry(1.95, 2.95),
-            new THREE.MeshBasicMaterial({ color: 0xff00a0, transparent: true, opacity: 0.22, depthWrite: false }),
+        // Subtle floating cosmic platform under cabinet only (lets rainbow nebula shine seamlessly around & below!)
+        const underGlow = mesh(new THREE.CircleGeometry(1.75, 40),
+            new THREE.MeshBasicMaterial({ color: 0xff00a0, transparent: true, opacity: 0.20, depthWrite: false }),
             0, -0.955, 0.05, this.scene);
         underGlow.rotation.x = -Math.PI / 2;
 
@@ -3625,6 +3621,28 @@ class Pinball3D extends Attraction {
             0, 0, 0, cab
         );
         pfMesh.rotation.x = -Math.PI / 2;
+        // Replace center ring wheel paw with the real CyberCritters paw logo PNG!
+        const pfPawImg = new Image();
+        pfPawImg.onload = () => {
+            const x = pf.ctx, wx = 446, wy = 1130;
+            x.save();
+            x.fillStyle = '#0d0622';
+            x.beginPath(); x.arc(wx, wy, 122, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = '#ff00a0'; x.lineWidth = 5;
+            x.beginPath(); x.arc(wx, wy, 124, 0, Math.PI * 2); x.stroke();
+            const g = x.createRadialGradient(wx, wy - 20, 8, wx, wy - 20, 86);
+            g.addColorStop(0, 'rgba(0,243,255,0.28)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+            x.fillStyle = g; x.beginPath(); x.arc(wx, wy - 20, 86, 0, Math.PI * 2); x.fill();
+            x.drawImage(pfPawImg, wx - 74, wy - 96, 148, 148);
+            x.textAlign = 'center';
+            x.fillStyle = '#fde047'; x.font = 'bold 28px monospace';
+            x.fillText('CYBERCRITTERS', wx, wy + 76);
+            x.fillStyle = '#ff66cc'; x.font = 'bold 16px monospace';
+            x.fillText('FELLOWSHIP OF THE PAW', wx, wy + 99);
+            x.restore();
+            pf.tex.needsUpdate = true;
+        };
+        pfPawImg.src = 'images/cyber-paw-logo.png';
 
         // Inner reflective stainless mirror blades lining both interior cabinet walls!
         const mirrorBladeMat = new THREE.MeshStandardMaterial({ color: 0x8fb8dc, roughness: 0.08, metalness: 0.96 });
@@ -3671,35 +3689,64 @@ class Pinball3D extends Attraction {
         // Shooter lane divider rail + top curved arch
         boxM(0.022, 0.058, 1.80, chrome, PB.LANE_X, 0.029, 0.18, cab);
         const topArch = mesh(
-            new THREE.TorusGeometry(0.575, 0.022, 8, 32, Math.PI),
-            trimCyan, 0, 0.028, -0.52, cab
+            new THREE.TorusGeometry(0.575, 0.017, 10, 36, Math.PI),
+            M.glow(0x00f3ff, 1.5), 0, 0.032, -0.52, cab
         );
         topArch.rotation.x = Math.PI / 2;
         topArch.rotation.z = Math.PI;
+        const topArchRail = mesh(
+            new THREE.TorusGeometry(0.575, 0.022, 10, 36, Math.PI),
+            chrome, 0, 0.016, -0.52, cab
+        );
+        topArchRail.rotation.x = Math.PI / 2;
+        topArchRail.rotation.z = Math.PI;
 
-        // ---- 1. CENTERPIECE SCULPTED CYBER-CORE RING (ONE RING EQUIVALENT — clean center clearance!) ----
+        // ---- 1. CENTERPIECE ORNATE CYBER-SANCTUARY ARCH & GOLDEN CYBER-RING ----
         const ringGrp = new THREE.Group();
         ringGrp.position.set(-0.04, 0, -0.46);
         cab.add(ringGrp);
-        // Ornate metallic arch pillars framing the floating Cyber-Ring
+        // Sculpted beveled pillars with octagonal pedestals, gold collar bands & dual cyan/pink light channels
         for (const s of [-1, 1]) {
-            boxM(0.032, 0.19, 0.050, darkMetal, s * 0.112, 0.095, -0.02, ringGrp);
-            boxM(0.011, 0.17, 0.012, M.glow(0x00f3ff, 1.9), s * 0.112, 0.095, 0.008, ringGrp);
+            cylM(0.026, 0.036, 0.032, 8, darkMetal, s * 0.112, 0.016, -0.018, ringGrp);
+            mesh(new THREE.TorusGeometry(0.030, 0.0045, 8, 16), goldMat, s * 0.112, 0.034, -0.018, ringGrp).rotation.x = Math.PI / 2;
+            boxM(0.030, 0.155, 0.046, darkMetal, s * 0.112, 0.110, -0.018, ringGrp);
+            boxM(0.036, 0.014, 0.052, chrome, s * 0.112, 0.184, -0.018, ringGrp);
+            boxM(0.009, 0.140, 0.010, M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 2.0), s * 0.112, 0.108, 0.009, ringGrp);
         }
-        boxM(0.26, 0.030, 0.060, darkMetal, 0, 0.195, -0.02, ringGrp);
-        boxM(0.22, 0.011, 0.015, M.glow(0xffbe2e, 2.3), 0, 0.195, 0.013, ringGrp);
-        // The Glowing Floating Golden Cyber-Ring itself!
+        // Stepped crown lintel + chamfered winged finials + glowing CYBER-RING marquee sign!
+        boxM(0.285, 0.032, 0.060, darkMetal, 0, 0.200, -0.018, ringGrp);
+        boxM(0.305, 0.012, 0.066, chrome, 0, 0.220, -0.018, ringGrp);
+        boxM(0.18, 0.016, 0.022, goldMat, 0, 0.232, -0.014, ringGrp);
+        const archSign = canvasPanel(256, 48, (cx, w, h) => {
+            cx.fillStyle = '#0c0520'; cx.fillRect(0, 0, w, h);
+            cx.strokeStyle = '#ffd54a'; cx.lineWidth = 4; cx.strokeRect(2, 2, w - 4, h - 4);
+            cx.textAlign = 'center'; cx.textBaseline = 'middle';
+            cx.fillStyle = '#ffe066'; cx.font = 'bold 26px monospace'; cx.fillText('CYBER-RING', w / 2, h / 2 + 1);
+        });
+        mesh(new THREE.PlaneGeometry(0.22, 0.034),
+            new THREE.MeshBasicMaterial({ map: archSign.tex }), 0, 0.200, 0.014, ringGrp);
+        for (const s of [-1, 1]) {
+            const fin = mesh(new THREE.ConeGeometry(0.015, 0.048, 6), goldMat, s * 0.132, 0.244, -0.016, ringGrp);
+            fin.rotation.z = -s * 0.45;
+        }
+        // Glowing Floating Golden Cyber-Ring + counter-rotating cyan rune halo + 4 orbiting gold nodes!
         this.cyberRingMat = new THREE.MeshStandardMaterial({
             color: 0xffd54a, emissive: 0xff9f00, emissiveIntensity: 1.55, roughness: 0.16, metalness: 0.92
         });
-        this.cyberRingMesh = mesh(new THREE.TorusGeometry(0.074, 0.017, 16, 36), this.cyberRingMat, 0, 0.105, 0.01, ringGrp);
-        this.cyberRingInner = mesh(new THREE.TorusGeometry(0.052, 0.005, 10, 28), M.glow(0x00f3ff, 2.5), 0, 0.105, 0.01, ringGrp);
-        // Magnet pad insert right beneath the ring
-        this.ringPadMat = M.glow(0xffcc22, 1.7);
-        const rPad = mesh(new THREE.RingGeometry(0.038, 0.064, 24), this.ringPadMat, 0, 0.006, 0.02, ringGrp);
+        this.cyberRingMesh = mesh(new THREE.TorusGeometry(0.072, 0.016, 18, 40), this.cyberRingMat, 0, 0.106, 0.01, ringGrp);
+        this.cyberRingInner = mesh(new THREE.TorusGeometry(0.050, 0.0045, 10, 28), M.glow(0x00f3ff, 2.4), 0, 0.106, 0.01, ringGrp);
+        for (let ni = 0; ni < 4; ni++) {
+            const na = (ni / 4) * Math.PI * 2;
+            sphM(0.007, M.glow(ni % 2 ? 0x00f3ff : 0xffe066, 2.8), Math.cos(na) * 0.072, Math.sin(na) * 0.072, 0, this.cyberRingMesh, 10);
+        }
+        // Concentric glowing vortex floor insert beneath the ring
+        this.ringPadMat = M.glow(0xffcc22, 1.8);
+        const rPad = mesh(new THREE.RingGeometry(0.042, 0.068, 28), this.ringPadMat, 0, 0.006, 0.02, ringGrp);
         rPad.rotation.x = -Math.PI / 2;
+        const rPadIn = mesh(new THREE.RingGeometry(0.018, 0.032, 24), M.glow(0x00f3ff, 2.0), 0, 0.007, 0.02, ringGrp);
+        rPadIn.rotation.x = -Math.PI / 2;
 
-        // ---- 2. MOTORIZED SWINGING CYBER-HYDRA BOSS TOY (compact swept wings, ZERO ramp/ring overlap!) ----
+        // ---- 2. MOTORIZED SWINGING CYBER-HYDRA BOSS TOY (faceted armored dragon-mech + membrane wings!) ----
         this.bossPivot = new THREE.Group();
         this.bossPivot.position.set(-0.34, 0.01, -0.22);
         cab.add(this.bossPivot);
@@ -3708,29 +3755,41 @@ class Pinball3D extends Attraction {
         this.bossArm = bossArm;
         this.bossPivot.add(bossArm);
         this.bossGlowMat = M.glow(0xff3311, 2.3);
-        const bossArmor = M.std(0x28173c, 0.28, 0.72);
-        // Sculpted armored torso, shoulder pauldrons, tapered head, glowing horns & swept wings!
-        boxM(0.080, 0.105, 0.066, bossArmor, 0, 0.078, 0, bossArm);
-        boxM(0.094, 0.024, 0.070, goldMat, 0, 0.124, 0, bossArm);
-        boxM(0.056, 0.056, 0.062, bossArmor, 0, 0.160, 0.012, bossArm);
-        boxM(0.044, 0.018, 0.046, M.std(0x130b1d, 0.3, 0.6), 0, 0.132, 0.022, bossArm); // jaw plate
-        // Fiery neon eyes & chest core
+        const bossArmor = M.std(0x2d1b46, 0.24, 0.78);
+        const wingMembrane = new THREE.MeshStandardMaterial({
+            color: 0xff2a55, emissive: 0xff1144, emissiveIntensity: 0.72, transparent: true, opacity: 0.78, roughness: 0.25, side: THREE.DoubleSide
+        });
+        // Base pedestal ring under the Hydra boss
+        cylM(0.056, 0.064, 0.014, 16, darkMetal, 0, 0.007, 0, bossArm);
+        mesh(new THREE.TorusGeometry(0.058, 0.005, 8, 24), M.glow(0xff3311, 1.9), 0, 0.014, 0, bossArm).rotation.x = Math.PI / 2;
+        // Faceted armored torso, ribbed gold belt, beveled pauldrons, sculpted snout & brow visor!
+        cylM(0.044, 0.036, 0.105, 6, bossArmor, 0, 0.068, 0, bossArm);
+        boxM(0.096, 0.022, 0.072, goldMat, 0, 0.120, 0, bossArm);
+        boxM(0.054, 0.052, 0.062, bossArmor, 0, 0.158, 0.012, bossArm);
+        boxM(0.046, 0.020, 0.038, M.std(0x160c24, 0.28, 0.72), 0, 0.146, 0.036, bossArm); // armored snout
+        boxM(0.044, 0.014, 0.044, goldMat, 0, 0.130, 0.024, bossArm); // lower jaw trim
+        boxM(0.044, 0.010, 0.014, this.bossGlowMat, 0, 0.168, 0.044, bossArm); // fierce glowing brow visor
         for (const s of [-1, 1]) {
-            sphM(0.009, this.bossGlowMat, s * 0.015, 0.168, 0.045, bossArm, 10);
-            // Swept cyber-horns
-            const horn = mesh(new THREE.ConeGeometry(0.010, 0.060, 8), this.bossGlowMat, s * 0.028, 0.205, 0.0, bossArm);
+            sphM(0.0085, M.glow(0xffe066, 2.8), s * 0.014, 0.166, 0.049, bossArm, 10);
+            const horn = mesh(new THREE.ConeGeometry(0.010, 0.062, 8), goldMat, s * 0.028, 0.205, -0.002, bossArm);
             horn.rotation.z = -s * 0.42;
-            // Compact swept mechanical cyber-wings (kept strictly inside [-0.365 .. -0.135] so zero ramp collision!)
+            const spike = mesh(new THREE.ConeGeometry(0.010, 0.032, 6), this.bossGlowMat, s * 0.052, 0.136, 0, bossArm);
+            spike.rotation.z = -s * 0.75;
+            // Articulated ribbed cyber-wings with translucent glowing plasma membranes!
             const wPiv = new THREE.Group();
-            wPiv.position.set(s * 0.040, 0.125, -0.022);
+            wPiv.position.set(s * 0.042, 0.122, -0.022);
             bossArm.add(wPiv);
-            const wing = boxM(0.066, 0.078, 0.010, bossArmor, s * 0.032, 0.014, 0, wPiv);
+            const spar = boxM(0.072, 0.012, 0.014, chrome, s * 0.034, 0.044, 0.002, wPiv);
+            spar.rotation.z = s * 0.44;
+            const wing = boxM(0.068, 0.074, 0.008, wingMembrane, s * 0.032, 0.012, 0, wPiv);
             wing.rotation.z = s * 0.44;
-            const wEdge = boxM(0.070, 0.012, 0.014, this.bossGlowMat, s * 0.032, 0.048, 0.004, wPiv);
-            wEdge.rotation.z = s * 0.44;
+            const strut = boxM(0.060, 0.007, 0.012, darkMetal, s * 0.030, 0.008, 0.003, wPiv);
+            strut.rotation.z = s * 0.20;
             this.bossWings.push({ piv: wPiv, s });
         }
-        sphM(0.019, this.bossGlowMat, 0, 0.088, 0.035, bossArm, 12);
+        // Ribbed glowing chest reactor core
+        mesh(new THREE.TorusGeometry(0.022, 0.005, 8, 18), goldMat, 0, 0.082, 0.036, bossArm);
+        sphM(0.016, this.bossGlowMat, 0, 0.082, 0.038, bossArm, 12);
 
         // ---- 3. RIGHT-SIDE CYBER-BLADE LOCK RAMP (clear of bumpers & habitrail!) ----
         const bladeGrp = new THREE.Group();
@@ -3744,11 +3803,13 @@ class Pinball3D extends Attraction {
         boxM(0.12, 0.022, 0.024, goldMat, 0, 0.148, 0.18, bladeGrp);
         cylM(0.014, 0.014, 0.09, 10, darkMetal, 0, 0.148, 0.24, bladeGrp).rotation.x = Math.PI / 2;
         sphM(0.020, M.glow(0x00f3ff, 2.3), 0, 0.148, 0.29, bladeGrp, 12);
-        // 3 Physical Glowing Lock Orbs along the blade ramp!
+        // 3 Physical Glowing Lock Orbs resting in gold cradle rings along the blade ramp!
         this.lockOrbMats = [];
         for (let li = 0; li < 3; li++) {
-            const lm = M.glow(0x39ff14, 0.22);
-            sphM(0.022, lm, 0, 0.175, 0.06 - li * 0.115, bladeGrp, 14);
+            const oz = 0.06 - li * 0.115;
+            mesh(new THREE.TorusGeometry(0.023, 0.0045, 8, 18), goldMat, 0, 0.162, oz, bladeGrp).rotation.x = Math.PI / 2;
+            const lm = M.glow(0x39ff14, 0.24);
+            sphM(0.020, lm, 0, 0.175, oz, bladeGrp, 14);
             this.lockOrbMats.push(lm);
         }
         // Travelling glowing plasma pulse racing along the Cyber-Blade spine!
@@ -3812,13 +3873,25 @@ class Pinball3D extends Attraction {
         cylM(0.004, 0.004, 0.042, 8, chrome, 0, 0.418, 0, spire);
         sphM(0.010, M.glow(0xff2bb5, 2.8), 0, 0.440, 0, spire, 10);
 
-        // Upper-Left Cyber-Paw Bastion Tower cleanly BEHIND the top cyan arch!
+        // Upper-Left Cyber-Paw Bastion Tower cleanly BEHIND the top cyan arch (matched craftsmanship to Lighthouse!)
         const bastion = new THREE.Group();
         bastion.position.set(-0.46, 0, -0.96);
         cab.add(bastion);
-        cylM(0.068, 0.088, 0.042, 8, darkMetal, 0, 0.021, 0, bastion);
-        cylM(0.048, 0.066, 0.16, 10, M.std(0x162238, 0.3, 0.7), 0, 0.118, 0, bastion);
-        mesh(new THREE.TorusGeometry(0.056, 0.008, 8, 24), M.glow(0x62f2e4, 2.2), 0, 0.200, 0, bastion).rotation.x = Math.PI / 2;
+        cylM(0.078, 0.096, 0.044, 8, darkMetal, 0, 0.022, 0, bastion);
+        mesh(new THREE.TorusGeometry(0.082, 0.005, 8, 24), M.glow(0xff00a0, 1.9), 0, 0.044, 0, bastion).rotation.x = Math.PI / 2;
+        cylM(0.060, 0.070, 0.056, 12, M.std(0x1f2f52, 0.30, 0.65), 0, 0.072, 0, bastion);
+        mesh(new THREE.TorusGeometry(0.061, 0.0045, 8, 24), goldMat, 0, 0.100, 0, bastion).rotation.x = Math.PI / 2;
+        cylM(0.052, 0.060, 0.088, 12, M.std(0x132038, 0.30, 0.72), 0, 0.145, 0, bastion);
+        for (let bi = 0; bi < 4; bi++) {
+            const ba = (bi / 4) * Math.PI * 2 + Math.PI / 4;
+            boxM(0.012, 0.048, 0.010, M.glow(0x00f3ff, 2.0), Math.cos(ba) * 0.054, 0.145, Math.sin(ba) * 0.054, bastion).rotation.y = -ba;
+        }
+        cylM(0.068, 0.052, 0.020, 16, darkMetal, 0, 0.194, 0, bastion);
+        mesh(new THREE.TorusGeometry(0.066, 0.007, 8, 28), M.glow(0x62f2e4, 2.3), 0, 0.205, 0, bastion).rotation.x = Math.PI / 2;
+        for (let ci = 0; ci < 6; ci++) {
+            const ca = (ci / 6) * Math.PI * 2;
+            sphM(0.007, M.glow(ci % 2 ? 0xff00a0 : 0x62f2e4, 2.4), Math.cos(ca) * 0.064, 0.214, Math.sin(ca) * 0.064, bastion, 8);
+        }
         // 3D Miniature Iggy-Byte Boston Terrier Guardian that cheers on Jackpots & Multiball!
         const iggyToy = new THREE.Group();
         iggyToy.position.set(0, 0.210, 0);
@@ -3853,9 +3926,17 @@ class Pinball3D extends Attraction {
         this.vaultRingMat = M.glow(0x00f3ff, 2.4);
         const vRim = mesh(new THREE.TorusGeometry(0.048, 0.009, 10, 24), this.vaultRingMat, 0, 0.010, 0, vaultGrp);
         vRim.rotation.x = Math.PI / 2;
-        // Sculpted metallic scoop hood arching behind the hole
-        boxM(0.11, 0.056, 0.055, darkMetal, 0, 0.030, -0.042, vaultGrp);
-        boxM(0.088, 0.014, 0.012, M.glow(0xff00a0, 2.2), 0, 0.058, -0.016, vaultGrp);
+        // Sculpted metallic Mystery Scoop hood with chrome bevel trim & printed MYSTERY plaque!
+        boxM(0.116, 0.058, 0.056, darkMetal, 0, 0.030, -0.042, vaultGrp);
+        boxM(0.122, 0.010, 0.062, chrome, 0, 0.061, -0.042, vaultGrp);
+        const mystSign = canvasPanel(192, 48, (cx, w, h) => {
+            cx.fillStyle = '#0f0624'; cx.fillRect(0, 0, w, h);
+            cx.strokeStyle = '#ff00a0'; cx.lineWidth = 4; cx.strokeRect(2, 2, w - 4, h - 4);
+            cx.textAlign = 'center'; cx.textBaseline = 'middle';
+            cx.fillStyle = '#00f3ff'; cx.font = 'bold 26px monospace'; cx.fillText('MYSTERY', w / 2, h / 2 + 1);
+        });
+        mesh(new THREE.PlaneGeometry(0.102, 0.028), new THREE.MeshBasicMaterial({ map: mystSign.tex }), 0, 0.040, -0.012, vaultGrp);
+        for (const s of [-1, 1]) sphM(0.009, M.glow(0xffb347, 2.4), s * 0.050, 0.068, -0.020, vaultGrp, 8);
 
         // 4-Bank Cyber Standup Targets (C-R-I-T) along right-mid playfield!
         this.standups.forEach((st) => {
@@ -3888,9 +3969,10 @@ class Pinball3D extends Attraction {
         [[-0.52, -0.10, 0.135], [-0.51, 0.34, 0.088], [0.39, -0.04, 0.140], [0.37, 0.34, 0.095]].forEach(([sx, sz, sh]) => {
             cylM(0.007, 0.009, sh, 8, chrome, sx, sh * 0.5, sz, cab);
         });
-        [[-0.49, 0.36], [0.34, 0.36], [-0.24, -0.06], [0.02, -0.06]].forEach(([px, pz]) => {
+        [[-0.49, 0.36], [0.34, 0.36], [-0.26, -0.06], [0.06, -0.06]].forEach(([px, pz]) => {
             cylM(0.014, 0.016, 0.054, 10, chrome, px, 0.027, pz, cab);
             mesh(new THREE.TorusGeometry(0.017, 0.006, 8, 14), M.std(0xf8fafc, 0.65, 0.0), px, 0.026, pz, cab).rotation.x = Math.PI / 2;
+            sphM(0.011, M.glow(px < 0 ? 0xff00a0 : 0x00f3ff, 1.9), px, 0.058, pz, cab, 10);
         });
 
         // ---- 5. UPPER-LEFT ELEVATED PACKET-PATH MINI-RAMP + 3D WIREFORM HABITRAILS (ZERO overlaps!) ----
@@ -3953,8 +4035,19 @@ class Pinball3D extends Attraction {
             dia.rotation.y = Math.PI / 4;
             this.multMats.push(mm);
         });
-        this.jackpotMat = M.glow(0xff00a0, 0.18);
-        boxM(0.24, 0.008, 0.056, this.jackpotMat, -0.075, 0.005, -0.08, cab);
+        this.jackpotMat = M.glow(0xff00a0, 0.22);
+        const jpFrame = boxM(0.26, 0.012, 0.064, goldMat, -0.10, 0.006, -0.06, cab);
+        const jpSign = canvasPanel(256, 64, (cx, w, h) => {
+            cx.fillStyle = '#150726'; cx.fillRect(0, 0, w, h);
+            cx.strokeStyle = '#ff00a0'; cx.lineWidth = 5; cx.strokeRect(3, 3, w - 6, h - 6);
+            cx.textAlign = 'center'; cx.textBaseline = 'middle';
+            cx.fillStyle = '#fde047'; cx.font = 'bold 30px monospace'; cx.fillText('★ JACKPOT ★', w / 2, h / 2 + 2);
+        });
+        const jpPlane = mesh(new THREE.PlaneGeometry(0.24, 0.054),
+            new THREE.MeshStandardMaterial({ map: jpSign.tex, emissiveMap: jpSign.tex, emissive: 0xffffff, emissiveIntensity: 0.72, roughness: 0.22 }),
+            -0.10, 0.013, -0.06, cab);
+        jpPlane.rotation.x = -Math.PI / 2;
+        boxM(0.24, 0.008, 0.056, this.jackpotMat, -0.10, 0.004, -0.06, cab);
         this.ballSaveMat = M.glow(0x39ff14, 2.2);
         const bsRing = mesh(new THREE.RingGeometry(0.036, 0.058, 22), this.ballSaveMat, -0.075, 0.006, 0.94, cab);
         bsRing.rotation.x = -Math.PI / 2;
@@ -3985,12 +4078,13 @@ class Pinball3D extends Attraction {
                 cx.fillStyle = '#fde047'; cx.font = 'bold 18px monospace';
                 cx.fillText(b.tag.split(' ')[0], w / 2, h / 2 + 22);
             });
-            // Glowing base halo ring on playfield
-            const baseHalo = mesh(new THREE.TorusGeometry(b.r * 1.12, 0.008, 8, 28), M.glow(b.col, 2.2), 0, 0.006, 0, grp);
+            // Glowing base halo ring on playfield + machined outer chrome trim ring!
+            const baseHalo = mesh(new THREE.TorusGeometry(b.r * 1.12, 0.007, 8, 28), M.glow(b.col, 2.1), 0, 0.006, 0, grp);
             baseHalo.rotation.x = Math.PI / 2;
-            cylM(b.r * 0.90, b.r * 1.02, 0.024, 24, chrome, 0, 0.012, 0, grp);
-            const glowMat = M.glow(b.col, 2.1);
-            cylM(b.r, b.r * 0.96, 0.052, 24, glowMat, 0, 0.048, 0, grp);
+            cylM(b.r * 0.90, b.r * 1.02, 0.022, 24, chrome, 0, 0.011, 0, grp);
+            const glowMat = M.glow(b.col, 1.9);
+            cylM(b.r * 0.96, b.r * 0.92, 0.044, 24, glowMat, 0, 0.044, 0, grp);
+            mesh(new THREE.TorusGeometry(b.r * 0.98, 0.005, 8, 26), chrome, 0, 0.066, 0, grp).rotation.x = Math.PI / 2;
             const capGrp = new THREE.Group();
             capGrp.position.y = 0.088;
             grp.add(capGrp);

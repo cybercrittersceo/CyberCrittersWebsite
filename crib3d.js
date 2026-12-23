@@ -163,7 +163,7 @@ function initRenderer() {
     scene.fog = new THREE.Fog(0x160a38, 68, 195);
 
     // 360° Original CyberCritters Fluid Nebula Sky Dome (zero far-plane clipping!)
-    const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=f4adac31129c');
+    const spaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=5cea26ac8df3');
     spaceTex.colorSpace = THREE.SRGBColorSpace;
     spaceTex.wrapS = THREE.RepeatWrapping;
     spaceTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -224,11 +224,13 @@ function initRenderer() {
     const starCol = new Float32Array(STAR_COUNT * 3);
     const starPalette = [
         new THREE.Color(0xffffff),
-        new THREE.Color(0x7af4ff),
-        new THREE.Color(0xff7ad8),
-        new THREE.Color(0x5dffbe),
-        new THREE.Color(0xffdf8a),
-        new THREE.Color(0xb490ff)
+        new THREE.Color(0xff4d6d),
+        new THREE.Color(0xff9f43),
+        new THREE.Color(0xffe066),
+        new THREE.Color(0x4ade80),
+        new THREE.Color(0x22d3ee),
+        new THREE.Color(0x818cf8),
+        new THREE.Color(0xf472b6)
     ];
     for (let i = 0; i < STAR_COUNT; i++) {
         const theta = ((i * 2.399963229728653) % (Math.PI * 2));
@@ -266,13 +268,16 @@ function initRenderer() {
     spaceStarfield.raycast = function () {};
     scene.add(spaceStarfield);
 
-    // Lush colorful deep-space nebula clouds surrounding the room (fills every gap with glowing color!)
+    // Lush colorful deep-space RAINBOW nebula clouds surrounding the room!
     const cloudMatDefs = [
-        { col: 0xff2bb5, op: 0.22 },
-        { col: 0x00f3ff, op: 0.22 },
-        { col: 0x8b5cf6, op: 0.24 },
-        { col: 0x39ff9a, op: 0.16 },
-        { col: 0xffb347, op: 0.15 }
+        { col: 0xff3b5c, op: 0.22 },
+        { col: 0xff8c2b, op: 0.20 },
+        { col: 0xffe042, op: 0.18 },
+        { col: 0x39ff88, op: 0.20 },
+        { col: 0x00f3ff, op: 0.24 },
+        { col: 0x4f7cff, op: 0.22 },
+        { col: 0xa855f7, op: 0.24 },
+        { col: 0xff2bb5, op: 0.24 }
     ];
     for (let ci = 0; ci < 28; ci++) {
         const theta = ((ci * 2.3999632) % (Math.PI * 2));
@@ -3253,10 +3258,54 @@ function buildCeilingTrain() {
     const crimsonPanelTex = makeTrainPlateTex('#a81620', 'rgba(45,0,4,0.48)', 'rgba(255,215,175,0.30)', true);
     const woodDeckTex = makeTrainPlateTex('#4a2f1d', 'rgba(20,10,4,0.65)', 'rgba(255,220,180,0.12)', false);
 
-    const railMat = mat.metal(0xd8e2f0, 0.18);
+    // Procedural crushed granite ballast roadbed & weathered creosote oak tie textures
+    const makeBallastTex = () => {
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+        const c = cv.getContext('2d');
+        c.fillStyle = '#2d313a'; c.fillRect(0, 0, 256, 256);
+        // Subtle darker gravel shoulders along roadbed edges
+        const sh = c.createLinearGradient(0, 0, 256, 0);
+        sh.addColorStop(0.0, 'rgba(10,12,18,0.55)'); sh.addColorStop(0.18, 'rgba(10,12,18,0)');
+        sh.addColorStop(0.82, 'rgba(10,12,18,0)'); sh.addColorStop(1.0, 'rgba(10,12,18,0.55)');
+        c.fillStyle = sh; c.fillRect(0, 0, 256, 256);
+        // Speckled crushed granite aggregate stones
+        let s = 42099;
+        const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967295; };
+        const cols = ['#4b5260', '#383d48', '#5f6775', '#232730', '#6d6962', '#444852'];
+        for (let i = 0; i < 2400; i++) {
+            c.fillStyle = cols[i % cols.length];
+            const rx = rnd() * 256, ry = rnd() * 256;
+            const rw = 2 + rnd() * 4.5, rh = 2 + rnd() * 3.8;
+            c.fillRect(rx, ry, rw, rh);
+        }
+        const tx = new THREE.CanvasTexture(cv);
+        tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.RepeatWrapping;
+        tx.colorSpace = THREE.SRGBColorSpace;
+        return tx;
+    };
+    const makeTieWoodTex = () => {
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+        const c = cv.getContext('2d');
+        c.fillStyle = '#331d11'; c.fillRect(0, 0, 256, 64);
+        for (let y = 0; y < 64; y += 2) {
+            c.fillStyle = y % 4 === 0 ? 'rgba(255,210,170,0.06)' : 'rgba(0,0,0,0.16)';
+            c.fillRect(0, y, 256, 1.5);
+        }
+        for (let i = 0; i < 240; i++) {
+            c.fillStyle = i % 2 ? 'rgba(92,58,34,0.28)' : 'rgba(18,8,4,0.34)';
+            c.fillRect((i * 53) % 256, (i * 19) % 64, 18 + (i % 22), 2);
+        }
+        c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 4; c.strokeRect(1, 1, 254, 62);
+        const tx = new THREE.CanvasTexture(cv);
+        tx.colorSpace = THREE.SRGBColorSpace;
+        return tx;
+    };
+
+    const railMat = mat.metal(0xe2ecf8, 0.14);
     const steelMat = mat.metal(0x262c3a, 0.34);
     const darkIron = new THREE.MeshStandardMaterial({ color: 0xffffff, map: boilerTex, metalness: 0.68, roughness: 0.34 });
-    const bedMat = pbr('dark_wood', { repeat: [1, 1], rough: 0.72 });
+    const bedMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeBallastTex(), roughness: 0.94, metalness: 0.04 });
+    const tieMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeTieWoodTex(), roughness: 0.88, metalness: 0.05 });
     const brassMat = mat.metal(0xe2b24e, 0.22);
     const copperMat = mat.metal(0xc87544, 0.28);
     const couplerMat = mat.metal(0x3a4150, 0.42);
@@ -3264,13 +3313,16 @@ function buildCeilingTrain() {
     const navyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: navyPlateTex, metalness: 0.30, roughness: 0.32 });
     const deckWoodMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: woodDeckTex, metalness: 0.06, roughness: 0.80 });
 
-    // --- instanced roadbed + oak sleepers/ties + steel tie plates
+    // --- instanced granite ballast roadbed + creosote oak sleepers/ties + steel tie plates & rail spikes
     const N = 160;
-    const bed = new THREE.InstancedMesh(new THREE.BoxGeometry(0.28, 0.036, 0.29), bedMat, N);
-    const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(0.27, 0.020, 0.050),
-                                         mat.plastic(0x28160d, 0.85), N);
+    const bed = new THREE.InstancedMesh(new THREE.BoxGeometry(0.30, 0.038, 0.30), bedMat, N);
+    const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(0.28, 0.022, 0.054), tieMat, N);
+    const tiePlates = new THREE.InstancedMesh(new THREE.BoxGeometry(0.036, 0.008, 0.046), steelMat, N * 2);
+    const bedTrim = new THREE.InstancedMesh(new THREE.BoxGeometry(0.312, 0.008, 0.295), darkIron, N);
     bed.castShadow = false; bed.receiveShadow = false;
     ties.castShadow = false; ties.receiveShadow = false;
+    tiePlates.castShadow = false; tiePlates.receiveShadow = false;
+    bedTrim.castShadow = false; bedTrim.receiveShadow = false;
     const dummy = new THREE.Object3D();
     const up = new THREE.Vector3(0, 1, 0);
     const inner = [], outer = [];
@@ -3286,18 +3338,27 @@ function buildCeilingTrain() {
         dummy.rotation.set(0, yaw, 0);
         dummy.updateMatrix(); bed.setMatrixAt(i, dummy.matrix);
 
+        dummy.position.set(pt.x, Y - 0.050, pt.z);
+        dummy.updateMatrix(); bedTrim.setMatrixAt(i, dummy.matrix);
+
         dummy.position.set(pt.x, Y, pt.z);
         dummy.updateMatrix(); ties.setMatrixAt(i, dummy.matrix);
 
-        inner.push(pt.clone().addScaledVector(right, -0.090).setY(Y + 0.020));
-        outer.push(pt.clone().addScaledVector(right, 0.090).setY(Y + 0.020));
-    }
-    g.add(bed); g.add(ties);
+        // Twin forged steel tie plates under each running rail
+        dummy.position.set(pt.x - right.x * 0.090, Y + 0.013, pt.z - right.z * 0.090);
+        dummy.updateMatrix(); tiePlates.setMatrixAt(i * 2, dummy.matrix);
+        dummy.position.set(pt.x + right.x * 0.090, Y + 0.013, pt.z + right.z * 0.090);
+        dummy.updateMatrix(); tiePlates.setMatrixAt(i * 2 + 1, dummy.matrix);
 
-    // --- twin polished nickel-silver running rails
+        inner.push(pt.clone().addScaledVector(right, -0.090).setY(Y + 0.022));
+        outer.push(pt.clone().addScaledVector(right, 0.090).setY(Y + 0.022));
+    }
+    g.add(bed); g.add(bedTrim); g.add(ties); g.add(tiePlates);
+
+    // --- twin polished nickel-silver running rails (beveled top + fishplate glow bolts)
     [inner, outer].forEach(pts => {
         const rail = new THREE.Mesh(
-            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 180, 0.010, 6, true), railMat);
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 200, 0.0105, 8, true), railMat);
         rail.castShadow = false;
         g.add(rail);
     });
@@ -8109,38 +8170,51 @@ function makeMerchSignTex() {
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const c = cv.getContext('2d');
-    const bg = c.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#0a0618');
-    bg.addColorStop(0.5, '#190b30');
-    bg.addColorStop(1, '#091626');
-    c.fillStyle = bg;
-    c.fillRect(0, 0, W, H);
+    const drawMerchSign = (pawImg) => {
+        const bg = c.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#0a0618');
+        bg.addColorStop(0.5, '#190b30');
+        bg.addColorStop(1, '#091626');
+        c.fillStyle = bg;
+        c.fillRect(0, 0, W, H);
 
-    // neon double border
-    c.strokeStyle = '#00f3ff'; c.lineWidth = 4; c.strokeRect(5, 5, W - 10, H - 10);
-    c.strokeStyle = '#ff00a0'; c.lineWidth = 2; c.strokeRect(11, 11, W - 22, H - 22);
+        // neon double border
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 4; c.strokeRect(5, 5, W - 10, H - 10);
+        c.strokeStyle = '#ff00a0'; c.lineWidth = 2; c.strokeRect(11, 11, W - 22, H - 22);
 
-    // glowing cyber paw emblem on left
-    c.fillStyle = '#00f3ff';
-    c.beginPath(); c.ellipse(54, 74, 16, 13, 0, 0, Math.PI * 2); c.fill();
-    [[35, 50], [48, 41], [62, 41], [74, 50]].forEach(function (p) {
-        c.beginPath(); c.arc(p[0], p[1], 6.5, 0, Math.PI * 2); c.fill();
-    });
+        // Official CyberCritters paw logo on left (glowing backing ring + crisp PNG)
+        if (pawImg) {
+            const pg = c.createRadialGradient(56, 64, 6, 56, 64, 42);
+            pg.addColorStop(0, 'rgba(0,243,255,0.34)'); pg.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = pg; c.beginPath(); c.arc(56, 64, 42, 0, Math.PI * 2); c.fill();
+            c.drawImage(pawImg, 20, 28, 72, 72);
+        } else {
+            c.fillStyle = '#00f3ff';
+            c.beginPath(); c.ellipse(54, 74, 16, 13, 0, 0, Math.PI * 2); c.fill();
+            [[35, 50], [48, 41], [62, 41], [74, 50]].forEach(function (p) {
+                c.beginPath(); c.arc(p[0], p[1], 6.5, 0, Math.PI * 2); c.fill();
+            });
+        }
 
-    // title & tagline
-    c.textAlign = 'center';
-    c.fillStyle = '#fff01f';
-    c.font = 'bold 16px monospace';
-    c.fillText('★ NEW OFFICIAL STORE LIVE ★', W / 2 + 22, 34);
-    c.fillStyle = '#00f3ff';
-    c.font = 'bold 28px monospace';
-    c.fillText('CYBERCRITTERS MERCH', W / 2 + 22, 72);
-    c.fillStyle = '#39ff14';
-    c.font = 'bold 15px monospace';
-    c.fillText('HOODIES • TEES • GEAR  //  CLICK TO SHOP ↗', W / 2 + 22, 104);
+        // title & tagline
+        c.textAlign = 'center';
+        c.fillStyle = '#fff01f';
+        c.font = 'bold 16px monospace';
+        c.fillText('★ NEW OFFICIAL STORE LIVE ★', W / 2 + 26, 34);
+        c.fillStyle = '#00f3ff';
+        c.font = 'bold 28px monospace';
+        c.fillText('CYBERCRITTERS MERCH', W / 2 + 26, 72);
+        c.fillStyle = '#39ff14';
+        c.font = 'bold 15px monospace';
+        c.fillText('HOODIES • TEES • GEAR  //  CLICK TO SHOP ↗', W / 2 + 26, 104);
+    };
+    drawMerchSign(null);
 
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
+    const merchPawImg = new Image();
+    merchPawImg.onload = function () { drawMerchSign(merchPawImg); tex.needsUpdate = true; };
+    merchPawImg.src = 'images/cyber-paw-logo.png';
     return tex;
 }
 
