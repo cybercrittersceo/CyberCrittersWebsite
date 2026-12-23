@@ -2622,16 +2622,261 @@
             } catch (e) {}
         }
 
-        function createVisualizerBars() {
-            const container = document.getElementById('boomboxVisualizer');
-            if (!container) return;
-            container.innerHTML = '';
-            for (let i = 0; i < 16; i++) {
-                const bar = document.createElement('div');
-                bar.className = 'flex-1 bg-gradient-to-t from-[#00f3ff] via-[#39ff14] to-[#ff00a0] rounded-t transition-all duration-100';
-                bar.style.height = '18%';
-                container.appendChild(bar);
+        // ---- WINAMP_CRIB_SYNTH.EXE v2.9 OLED Visualizer & Deck State ----
+        const WA_VIS_MODES = ['SPECTRUM', 'SCOPE', 'RADIAL'];
+        let waVisModeIdx = 0;
+        let waRafId = null;
+        let waPeaks = new Float32Array(28);
+        let waLevels = new Float32Array(28);
+        let waPrevVol = 0.5;
+        let waSynthStartMs = 0;
+        let waDeckBound = false;
+
+        function waSyncHeaderMeta(index) {
+            const t = SYNTH_TRACKS[index];
+            if (!t) return;
+            const numEl = document.getElementById('waTrackNum');
+            const bpmEl = document.getElementById('waTrackBpm');
+            const catEl = document.getElementById('waTrackCat');
+            const srcEl = document.getElementById('waSourceLabel');
+            if (numEl) numEl.textContent = '#' + String(index + 1).padStart(2, '0');
+            if (bpmEl) bpmEl.textContent = t.isMp3 ? 'MP3' : (t.bpm + ' BPM');
+            if (catEl) catEl.textContent = t.cat;
+            if (srcEl) srcEl.textContent = t.isMp3 ? 'LOCAL AUDIO FILE' : 'WEB AUDIO SYNTH';
+        }
+
+        function waCycleVisMode() {
+            waVisModeIdx = (waVisModeIdx + 1) % WA_VIS_MODES.length;
+            const btn = document.getElementById('waVisModeBtn');
+            if (btn) btn.textContent = WA_VIS_MODES[waVisModeIdx];
+            playSfx('click');
+        }
+
+        function waDrawCanvasFrame() {
+            const cv = document.getElementById('waVisCanvas');
+            if (!cv) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const rect = cv.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                const tw = Math.round(rect.width * dpr);
+                const th = Math.round(rect.height * dpr);
+                if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
             }
+            const ctx = cv.getContext('2d');
+            const W = cv.width, H = cv.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const now = Date.now();
+            const playing = !!isMusicPlaying;
+            const track = SYNTH_TRACKS[currentTrackIndex];
+            const bpm = (track && !track.isMp3 && track.bpm) ? track.bpm : 128;
+            const beatPhase = (now / 1000) * (bpm / 60);
+            const noteNorm = Math.min(1, Math.max(0, Math.log2((lastNoteFreq || 220) / 110) / 3.2));
+            const N = waLevels.length;
+
+            let sumL = 0, sumR = 0;
+            for (let i = 0; i < N; i++) {
+                const pos = i / (N - 1);
+                let target;
+                if (playing) {
+                    const wave = Math.abs(Math.sin(beatPhase * Math.PI + i * 0.48)) * 0.42;
+                    const peakBias = Math.max(0, 1 - Math.abs(pos - noteNorm) / 0.34) * 0.56;
+                    const bass = (i < 5 && track && track.techno) ? Math.pow(Math.abs(Math.sin(beatPhase * Math.PI)), 2) * 0.38 : 0;
+                    target = Math.min(0.98, 0.14 + wave + peakBias + bass + Math.random() * 0.10);
+                } else {
+                    target = 0.06 + Math.sin(now * 0.0022 + i * 0.42) * 0.035 + 0.035;
+                }
+                waLevels[i] += (target - waLevels[i]) * (playing ? 0.34 : 0.12);
+                if (waLevels[i] > waPeaks[i]) waPeaks[i] = waLevels[i];
+                else waPeaks[i] = Math.max(waLevels[i], waPeaks[i] - (playing ? 0.011 : 0.02));
+                if (i < N / 2) sumL += waLevels[i]; else sumR += waLevels[i];
+            }
+
+            // Update stereo VU bars
+            const vuL = document.getElementById('waVuL');
+            const vuR = document.getElementById('waVuR');
+            if (vuL) vuL.style.width = Math.round((sumL / (N / 2)) * 100) + '%';
+            if (vuR) vuR.style.width = Math.round((sumR / (N / 2)) * 100) + '%';
+
+            // Update timer + progress bar
+            const timeLbl = document.getElementById('waTimeLabel');
+            const progFill = document.getElementById('waProgressFill');
+            if (playing && track && track.isMp3 && mp3Audio) {
+                const dur = isFinite(mp3Audio.duration) && mp3Audio.duration > 0 ? mp3Audio.duration : 0;
+                const pct = dur ? Math.min(100, (mp3Audio.currentTime / dur) * 100) : 0;
+                if (progFill) progFill.style.width = pct + '%';
+                if (timeLbl) timeLbl.textContent = fmtTimeSec(mp3Audio.currentTime) + ' / ' + fmtTimeSec(dur);
+            } else if (playing) {
+                const elapsed = Math.max(0, (now - waSynthStartMs) / 1000);
+                if (timeLbl) timeLbl.textContent = fmtTimeSec(elapsed) + ' / LOOP';
+                if (progFill) progFill.style.width = ((elapsed * 12) % 100) + '%';
+            } else {
+                if (timeLbl) timeLbl.textContent = '00:00 / ' + (track && track.isMp3 ? 'MP3' : 'SYNTH');
+                if (progFill) progFill.style.width = '0%';
+            }
+
+            const mode = WA_VIS_MODES[waVisModeIdx];
+            if (mode === 'SPECTRUM') {
+                const baseLine = H * 0.78;
+                const gap = Math.max(2, Math.round(W * 0.006));
+                const bw = (W - gap * (N + 1)) / N;
+                // Faint baseline grid
+                ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
+                ctx.fillRect(0, baseLine, W, 1);
+
+                for (let i = 0; i < N; i++) {
+                    const x = gap + i * (bw + gap);
+                    const barH = Math.max(2, waLevels[i] * (baseLine - H * 0.10));
+                    const grad = ctx.createLinearGradient(0, baseLine - barH, 0, baseLine);
+                    grad.addColorStop(0.0, '#ff2da6');
+                    grad.addColorStop(0.32, '#facc15');
+                    grad.addColorStop(0.62, '#39ff14');
+                    grad.addColorStop(1.0, '#00e5ff');
+                    ctx.fillStyle = grad;
+                    // Segmented LED look
+                    const segH = Math.max(3, Math.round(H * 0.055));
+                    const segGap = Math.max(1.5, Math.round(H * 0.018));
+                    for (let y = baseLine - segH; y >= baseLine - barH; y -= (segH + segGap)) {
+                        ctx.fillRect(x, y, bw, segH);
+                    }
+                    // Floating white peak-hold cap
+                    const py = baseLine - Math.max(3, waPeaks[i] * (baseLine - H * 0.10)) - 3;
+                    ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+                    ctx.fillRect(x, py, bw, Math.max(2, segH * 0.5));
+                    // Mirror reflection floor
+                    ctx.fillStyle = 'rgba(0, 229, 255, 0.16)';
+                    ctx.fillRect(x, baseLine + 2, bw, Math.min(H - baseLine - 2, barH * 0.28));
+                }
+            } else if (mode === 'SCOPE') {
+                const mid = H * 0.52;
+                ctx.strokeStyle = 'rgba(0, 229, 255, 0.16)';
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+
+                const traceGrad = ctx.createLinearGradient(0, 0, W, 0);
+                traceGrad.addColorStop(0, '#00e5ff');
+                traceGrad.addColorStop(0.5, '#39ff14');
+                traceGrad.addColorStop(1, '#ff2da6');
+                ctx.strokeStyle = traceGrad;
+                ctx.lineWidth = Math.max(2, dpr * 1.8);
+                ctx.shadowColor = '#00e5ff';
+                ctx.shadowBlur = playing ? 10 : 4;
+                ctx.beginPath();
+                const steps = 64;
+                for (let s = 0; s <= steps; s++) {
+                    const u = s / steps;
+                    const x = u * W;
+                    const amp = playing ? (0.18 + noteNorm * 0.26) : 0.05;
+                    const y = mid + Math.sin(u * Math.PI * (playing ? 7 : 3) + now * (playing ? 0.015 : 0.003))
+                        * H * amp * Math.sin(u * Math.PI);
+                    if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            } else {
+                const cx = W / 2, cy = H / 2;
+                const baseR = Math.min(W, H) * 0.22;
+                const spokes = 32;
+                for (let i = 0; i < spokes; i++) {
+                    const ang = (i / spokes) * Math.PI * 2 + now * (playing ? 0.0014 : 0.0003);
+                    const lv = waLevels[i % N];
+                    const r2 = baseR + lv * Math.min(W, H) * 0.28;
+                    ctx.strokeStyle = (i % 2 === 0) ? '#00e5ff' : '#ff2da6';
+                    ctx.lineWidth = Math.max(2, dpr * 1.4);
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(ang) * baseR, cy + Math.sin(ang) * baseR);
+                    ctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+                    ctx.stroke();
+                }
+                ctx.strokeStyle = playing ? '#39ff14' : 'rgba(125,211,252,0.4)';
+                ctx.lineWidth = Math.max(1.5, dpr);
+                ctx.beginPath();
+                ctx.arc(cx, cy, baseR * 0.85, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            if (playing) {
+                waRafId = requestAnimationFrame(waDrawCanvasFrame);
+            } else {
+                waRafId = null;
+            }
+        }
+
+        function waStartVisLoop() {
+            if (!waRafId) waRafId = requestAnimationFrame(waDrawCanvasFrame);
+        }
+
+        function waBindDeckControls() {
+            if (waDeckBound) return;
+            waDeckBound = true;
+            const cv = document.getElementById('waVisCanvas');
+            if (cv) cv.addEventListener('click', waCycleVisMode);
+            const mb = document.getElementById('waVisModeBtn');
+            if (mb) mb.addEventListener('click', waCycleVisMode);
+
+            const clr = document.getElementById('waSearchClear');
+            const inp = document.getElementById('trackSearch');
+            if (clr && inp) {
+                clr.addEventListener('click', function () {
+                    inp.value = '';
+                    filterTracks('');
+                    inp.focus();
+                });
+            }
+
+            const muteBtn = document.getElementById('waMuteBtn');
+            if (muteBtn) {
+                muteBtn.addEventListener('click', function () {
+                    const volEl = document.getElementById('musicVolume');
+                    if (musicVolume > 0.001) {
+                        waPrevVol = musicVolume;
+                        setMusicVolume(0);
+                        if (volEl) volEl.value = '0';
+                    } else {
+                        const restore = waPrevVol > 0.05 ? waPrevVol : 0.5;
+                        setMusicVolume(restore);
+                        if (volEl) volEl.value = String(restore);
+                    }
+                    playSfx('click');
+                });
+            }
+
+            const progBar = document.getElementById('waProgressBar');
+            if (progBar) {
+                progBar.addEventListener('click', function (ev) {
+                    const track = SYNTH_TRACKS[currentTrackIndex];
+                    if (!track || !track.isMp3 || !mp3Audio || !isFinite(mp3Audio.duration) || mp3Audio.duration <= 0) return;
+                    const r = progBar.getBoundingClientRect();
+                    const pct = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+                    mp3Audio.currentTime = pct * mp3Audio.duration;
+                });
+            }
+
+            const dz = document.getElementById('waDropZone');
+            const win = document.getElementById('win-boombox');
+            [dz, win].forEach(function (el) {
+                if (!el) return;
+                el.addEventListener('dragover', function (e) {
+                    e.preventDefault();
+                    if (dz) dz.classList.add('is-dragover');
+                });
+                el.addEventListener('dragleave', function () {
+                    if (dz) dz.classList.remove('is-dragover');
+                });
+                el.addEventListener('drop', function (e) {
+                    e.preventDefault();
+                    if (dz) dz.classList.remove('is-dragover');
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                        loadMp3Files(e.dataTransfer.files);
+                    }
+                });
+            });
+        }
+
+        function createVisualizerBars() {
+            waBindDeckControls();
+            waSyncHeaderMeta(currentTrackIndex);
+            waDrawCanvasFrame();
         }
 
         /* Which tracks the search box and category filter leave visible. */
@@ -2648,6 +2893,8 @@
 
         function filterTracks(value) {
             musicQuery = String(value || '');
+            const clr = document.getElementById('waSearchClear');
+            if (clr) clr.classList.toggle('hidden', !musicQuery.length);
             renderTrackList();
         }
 
@@ -2657,8 +2904,7 @@
             renderTrackList();
         }
 
-        /* Builds the playlist. Track titles are our own constants, but they go
-           in with textContent anyway so the list is built one way only. */
+        /* Builds the pro-grade structured playlist rows. */
         function renderTrackList() {
             const host = document.getElementById('trackList');
             if (!host) { return; }
@@ -2667,12 +2913,12 @@
 
             const count = document.getElementById('trackCount');
             if (count) {
-                count.textContent = shown.length + ' / ' + SYNTH_TRACKS.length + ' TRACKS';
+                count.textContent = shown.length + ' / ' + SYNTH_TRACKS.length;
             }
 
             if (!shown.length) {
                 const empty = document.createElement('div');
-                empty.className = 'text-xs text-gray-400 px-2 py-3 text-center';
+                empty.className = 'text-xs text-gray-400 px-2 py-4 text-center';
                 empty.textContent = 'No tracks match that search.';
                 host.appendChild(empty);
                 return;
@@ -2683,24 +2929,42 @@
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 const active = i === currentTrackIndex;
-                btn.className = 'w-full text-left px-2.5 py-1.5 rounded text-xs flex justify-between items-center gap-2 border ' +
-                    (active ? 'bg-[#1d1436] border-cyan-400 text-cyan-100' : 'bg-[#120b22] border-purple-800 text-gray-200 hover:bg-[#1d1436]');
-                const left = document.createElement('span');
-                left.className = 'truncate';
-                left.textContent = String(i + 1).padStart(2, '0') + '. ' + t.title;
-                const right = document.createElement('span');
-                right.className = 'shrink-0 font-pixel text-[7px] ' + (active ? 'text-[#fff01f]' : 'text-gray-400');
-                right.textContent = t.cat + ' \u00b7 ' + t.bpm;
-                btn.appendChild(left);
-                btn.appendChild(right);
+                btn.className = 'wa-row' + (active ? ' is-active' : '');
+
+                const idxEl = document.createElement('span');
+                idxEl.className = 'wa-row-idx';
+                if (active && isMusicPlaying) {
+                    const eq = document.createElement('span');
+                    eq.className = 'wa-row-eq';
+                    eq.innerHTML = '<i></i><i></i><i></i>';
+                    idxEl.appendChild(eq);
+                } else {
+                    idxEl.textContent = String(i + 1).padStart(2, '0');
+                }
+
+                const titleEl = document.createElement('span');
+                titleEl.className = 'wa-row-title';
+                titleEl.textContent = t.title;
+
+                const catEl = document.createElement('span');
+                catEl.className = 'wa-row-cat';
+                catEl.textContent = t.cat;
+
+                const bpmEl = document.createElement('span');
+                bpmEl.className = 'wa-row-bpm';
+                bpmEl.textContent = t.isMp3 ? 'MP3' : String(t.bpm);
+
+                btn.appendChild(idxEl);
+                btn.appendChild(titleEl);
+                btn.appendChild(catEl);
+                btn.appendChild(bpmEl);
                 btn.addEventListener('click', function () { selectTrack(i); });
                 host.appendChild(btn);
             });
 
             document.querySelectorAll('[data-music-cat]').forEach(function (b) {
                 const on = b.getAttribute('data-music-cat') === musicCategory;
-                b.classList.toggle('text-[#fff01f]', on);
-                b.classList.toggle('border-[#fff01f]', on);
+                b.classList.toggle('is-active', on);
             });
         }
 
@@ -2711,19 +2975,17 @@
             noteStep = 0;
             const display = document.getElementById('trackTitleDisplay');
             if (display) { display.textContent = trackLabel(index); }
+            waSyncHeaderMeta(index);
             renderTrackList();
             saveCribProgress();
             if (isMusicPlaying) {
-                // Restart the scheduler on the new tempo without tearing down
-                // the gain graph, so there is no click between tracks.
                 stopMusicPlayback(true);
                 toggleMusicPlayback();
+            } else {
+                waDrawCanvasFrame();
             }
         }
 
-        /* Next/previous walk the filtered list when a filter is active, so the
-           buttons agree with what the visitor can see. Shuffle picks a random
-           other track from the same visible set. */
         function stepTrack(delta) {
             const shown = visibleTrackIndexes();
             if (!shown.length) { return; }
@@ -2748,8 +3010,7 @@
             playSfx('click');
             const btn = document.getElementById('shuffleBtn');
             if (btn) {
-                btn.classList.toggle('text-[#fff01f]', musicShuffle);
-                btn.classList.toggle('border-[#fff01f]', musicShuffle);
+                btn.classList.toggle('is-active', musicShuffle);
                 btn.setAttribute('aria-pressed', musicShuffle ? 'true' : 'false');
             }
             saveCribProgress();
@@ -2819,21 +3080,28 @@
                 masterGain.gain.setTargetAtTime(musicVolume * 0.12, audioCtx.currentTime, 0.02);
             }
             if (mp3Audio) { mp3Audio.volume = musicVolume; }
+            const pct = Math.round(musicVolume * 100);
             const label = document.getElementById('volumeLabel');
-            if (label) { label.textContent = Math.round(musicVolume * 100) + '%'; }
+            if (label) { label.textContent = pct + '%'; }
+            const volEl = document.getElementById('musicVolume');
+            if (volEl) { volEl.style.setProperty('--wa-vol-pct', pct + '%'); }
+            const muteBtn = document.getElementById('waMuteBtn');
+            if (muteBtn) { muteBtn.textContent = pct === 0 ? '🔇' : (pct < 45 ? '🔉' : '🔊'); }
             saveCribProgress();
         }
 
         function setBoomboxBadge(text, playing) {
             const badge = document.getElementById('trackStateBadge');
-            if (!badge) { return; }
-            badge.textContent = text;
-            badge.className = playing
-                ? 'text-xs bg-lime-900 text-lime-200 px-1.5 rounded font-silk'
-                : 'text-xs bg-red-900 text-red-200 px-1.5 rounded font-silk';
+            if (badge) {
+                badge.textContent = text;
+                badge.className = 'wa-status ' + (playing ? 'wa-status-playing' : 'wa-status-stopped');
+            }
+            const win = document.getElementById('win-boombox');
+            if (win) win.classList.toggle('is-playing', !!playing);
         }
 
         function toggleMusicPlayback() {
+            waBindDeckControls();
             ensureAudio();
             if (!audioCtx) { return; }
             if (audioCtx.state === 'suspended') { audioCtx.resume(); }
@@ -2843,10 +3111,13 @@
                 return;
             }
             isMusicPlaying = true;
+            waSynthStartMs = Date.now();
+            waSyncHeaderMeta(currentTrackIndex);
 
             const playBtn = document.getElementById('playPauseBtn');
             if (playBtn) { playBtn.textContent = '\u23f8 PAUSE'; }
             setBoomboxBadge('PLAYING', true);
+            renderTrackList();
 
             document.getElementById('svgSpeakerLeft')?.classList.add('speaker-active');
             document.getElementById('svgSpeakerRight')?.classList.add('speaker-active');
@@ -2855,8 +3126,8 @@
             const track = SYNTH_TRACKS[currentTrackIndex];
             const timeRow = document.getElementById('mp3TimeRow');
             const timeLbl = document.getElementById('mp3TimeLabel');
+            waStartVisLoop();
 
-            // Real MP3 file playback branch
             if (track && track.isMp3 && track.url) {
                 if (!mp3Audio) {
                     mp3Audio = new Audio();
@@ -2880,12 +3151,9 @@
             }
             if (timeRow) timeRow.classList.add('hidden');
 
-            const step = 60 / track.bpm / 2;          // seconds per eighth note
+            const step = 60 / track.bpm / 2;
             nextNoteTime = audioCtx.currentTime + 0.06;
 
-            /* Notes are scheduled slightly ahead against the audio clock
-               instead of being fired straight from a timer, so the beat does
-               not drift when the main thread is busy rendering the 3D room. */
             const pump = function () {
                 if (!isMusicPlaying || !audioCtx) { return; }
                 while (nextNoteTime < audioCtx.currentTime + 0.25) {
@@ -2896,7 +3164,6 @@
                         scheduleNote(freq, nextNoteTime, step * 0.9, track.wave);
                         lastNoteFreq = freq;
                     }
-                    // Add real 4-on-the-floor kick & bouncy offbeat Eurodance bass on 2000s TECHNO tracks!
                     if (track.techno) {
                         if (idx % 2 === 0) {
                             const ko = audioCtx.createOscillator(), kg = audioCtx.createGain();
@@ -2938,19 +3205,8 @@
             osc.stop(when + Math.max(0.1, dur) + 0.02);
         }
 
-        /* Equalizer bars, weighted around the note actually sounding so the
-           display tracks the music rather than flickering at random. Also
-           pulses the 3D boombox cabinet if the room is up. */
         function paintVisualizer() {
-            const bars = document.querySelectorAll('#boomboxVisualizer > div');
-            if (bars.length) {
-                const centre = Math.min(15, Math.max(0, Math.round((Math.log2((lastNoteFreq || 220) / 110) / 3) * 15)));
-                bars.forEach(function (bar, i) {
-                    const falloff = Math.max(0, 1 - Math.abs(i - centre) / 6);
-                    const h = 14 + falloff * 70 + Math.random() * 16;
-                    bar.style.height = Math.min(100, h) + '%';
-                });
-            }
+            waStartVisLoop();
             if (window.crib3d && window.crib3d.objects) {
                 const box = window.crib3d.objects.get('boombox');
                 const mesh = box && box.object ? box.object : box;
@@ -2965,6 +3221,7 @@
             isMusicPlaying = false;
             if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
             if (mp3VisTimer) { clearTimeout(mp3VisTimer); mp3VisTimer = null; }
+            if (waRafId) { cancelAnimationFrame(waRafId); waRafId = null; }
             if (mp3Audio) { try { mp3Audio.pause(); } catch (e) {} }
             const playBtn = document.getElementById('playPauseBtn');
             if (playBtn) { playBtn.textContent = '\u25b6 PLAY'; }
@@ -2972,8 +3229,8 @@
             document.getElementById('svgSpeakerLeft')?.classList.remove('speaker-active');
             document.getElementById('svgSpeakerRight')?.classList.remove('speaker-active');
             document.getElementById('boomboxNotes')?.classList.add('hidden');
-            const bars = document.querySelectorAll('#boomboxVisualizer > div');
-            bars.forEach(function (bar) { bar.style.height = '18%'; });
+            renderTrackList();
+            waDrawCanvasFrame();
             const box = window.crib3d && window.crib3d.objects && window.crib3d.objects.get('boombox');
             const mesh = box && box.object ? box.object : box;
             if (mesh && mesh.scale) { mesh.scale.y = 1; }
