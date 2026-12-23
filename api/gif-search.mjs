@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 // Vercel Node.js Function: /api/gif-search
 // Priority:
 //   1) KLIPY_API_KEY (Tenor successor, free tier, content_filter=high)
@@ -400,10 +402,11 @@ function checkGifRateLimit(request) {
   const vff = request.headers.get("x-vercel-forwarded-for");
   const realIp = request.headers.get("x-real-ip");
   const xff = request.headers.get("x-forwarded-for");
-  const key = (vff ? vff.split(",")[0].trim()
+  const rawKey = (vff ? vff.split(",")[0].trim()
     : realIp ? realIp.trim()
     : xff ? xff.split(",")[0].trim()
     : "anon").slice(0, 128) || "anon";
+  const key = createHash("sha256").update(rawKey).digest("hex").slice(0, 24);
   if (gifRateStore.size >= 2000) {
     for (const [k, rec] of gifRateStore.entries()) {
       if (now >= rec.resetAt) gifRateStore.delete(k);

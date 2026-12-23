@@ -69,6 +69,8 @@ let droneMode = 'patrol';
 let ledTickerText = 'CYBERCRITTERS SECURE YOUR PAW!';
 let ledTickerColor = '#39ff14';
 let ledTickerMode = 'color';
+let ledTickerBaseHex = '#39ff14';
+const ledTickerBaseCol = new THREE.Color('#39ff14');
 const clock = new THREE.Clock();
 const PICKABLE = [];
 
@@ -17349,7 +17351,11 @@ function animate() {
             if (step !== lastTickerStep) {
                 lastTickerStep = step;
                 const totalCols = ledTickerCols.length;
-                const baseCol = ledTickerMode === 'rgb' ? null : new THREE.Color(ledTickerColor);
+                if (ledTickerMode !== 'rgb' && ledTickerBaseHex !== ledTickerColor) {
+                    ledTickerBaseHex = ledTickerColor;
+                    ledTickerBaseCol.set(ledTickerColor);
+                }
+                const baseCol = ledTickerMode === 'rgb' ? null : ledTickerBaseCol;
                 for (let i = 0; i < ledTickerMats.length; i++) {
                     const p = ledTickerMats[i];
                     const mask = ledTickerCols[(p.c + step) % totalCols];

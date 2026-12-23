@@ -421,7 +421,14 @@
         function isSafeExternalLink(url) {
             try {
                 const u = new URL(String(url || '').trim());
-                return (u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password;
+                if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password) return false;
+                const h = String(u.hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+                if (!h || h === 'localhost' || h === '0.0.0.0' || h === '::1' || h === '::'
+                    || h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.localhost')) return false;
+                if (/^127\.|^10\.|^192\.168\.|^169\.254\.|^0\./.test(h)) return false;
+                if (/^172\.(?:1[6-9]|2\d|3[0-1])\./.test(h)) return false;
+                if (/^(?:fc|fd|fe8|fe9|fea|feb)/i.test(h)) return false;
+                return true;
             } catch (_) { return false; }
         }
 
@@ -1405,7 +1412,10 @@
                 } catch (_) { return false; }
             }
             if (/(?:^|\/)\.\.(?:\/|$)/.test(s)) return false;
-            return /^(\/(?!\/)|\.\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
+            if (/^data:image\/(?:png|jpe?g|gif|webp|avif);base64,/i.test(s)) {
+                return s.length <= 524288;
+            }
+            return /^(\/(?!\/)|\.\/)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
         }
 
         function escHtml(value) {
@@ -1446,6 +1456,7 @@
                     <span class="text-xs text-[#39ff14] font-silk">${escAttr(post.category)}</span>
                 </div>
                 <iframe id="cribArticleFrame" title="${escAttr(post.title)}"
+                        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
                         class="w-full rounded border border-cyan-500/40 bg-transparent"
                         style="height:0;max-height:none;" loading="lazy" referrerpolicy="same-origin"
                         src="article.html?id=${encodeURIComponent(post.id)}"></iframe>

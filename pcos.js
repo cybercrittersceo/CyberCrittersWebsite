@@ -759,8 +759,28 @@ const WM = {
     dialog(title, html, buttons, opts) {
         const el = document.createElement('div');
         el.className = 'pc-dlg';
-        el.innerHTML = '<div class="pc-dlg-msg">' + html + '</div><div class="pc-dlg-row"></div>';
-        const row = el.querySelector('.pc-dlg-row');
+        const msgEl = document.createElement('div');
+        msgEl.className = 'pc-dlg-msg';
+        const tpl = document.createElement('template');
+        tpl.innerHTML = String(html || '');
+        const allowed = new Set(['BR', 'B', 'STRONG', 'EM', 'I', 'CODE', 'SPAN']);
+        const cleanNode = (node) => {
+            if (node.nodeType === 3) return document.createTextNode(node.nodeValue || '');
+            if (node.nodeType !== 1) return null;
+            if (!allowed.has(node.tagName)) {
+                const frag = document.createDocumentFragment();
+                Array.from(node.childNodes).forEach(ch => { const c = cleanNode(ch); if (c) frag.appendChild(c); });
+                return frag;
+            }
+            const out = document.createElement(node.tagName.toLowerCase());
+            Array.from(node.childNodes).forEach(ch => { const c = cleanNode(ch); if (c) out.appendChild(c); });
+            return out;
+        };
+        Array.from(tpl.content.childNodes).forEach(ch => { const c = cleanNode(ch); if (c) msgEl.appendChild(c); });
+        const row = document.createElement('div');
+        row.className = 'pc-dlg-row';
+        el.appendChild(msgEl);
+        el.appendChild(row);
         const rec = WM.open({ title, icon: '⚑', el,
                               w: (opts && opts.w) || 380, h: (opts && opts.h) || 170 });
         rec.el.classList.add('pc-modal');

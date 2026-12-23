@@ -1884,10 +1884,10 @@ class Pool3D extends Attraction {
            cloth looks dramatic and is unplayable - the table collapses into
            a band and the object balls vanish above the horizon. */
         const dirx = Math.cos(this.aim), dirz = Math.sin(this.aim);
-        const want = new THREE.Vector3(
-            c.x - dirx * 0.68, PT.SURF + 0.75, c.z - dirz * 0.68);
-        if (!this._camInit) { this.camera.position.copy(want); this._camInit = true; }
-        else this.camera.position.lerp(want, clamp(dt * 7.5, 0, 1));
+        if (!this._camWant) this._camWant = new THREE.Vector3();
+        this._camWant.set(c.x - dirx * 0.68, PT.SURF + 0.75, c.z - dirz * 0.68);
+        if (!this._camInit) { this.camera.position.copy(this._camWant); this._camInit = true; }
+        else this.camera.position.lerp(this._camWant, clamp(dt * 7.5, 0, 1));
         this.camera.lookAt(c.x + dirx * 0.49, PT.SURF, c.z + dirz * 0.49);
     }
 
@@ -2573,13 +2573,13 @@ class Hoops3D extends Attraction {
     updateCamera(dt) {
         /* Over the shoulder from the shooting mark, rising a little with the
            aim so a high lob still shows the ring. */
-        const want = new THREE.Vector3(Math.sin(this.yaw) * 0.25, 1.52 + this.pitch * 0.22, 1.05);
-        if (!this._camInit) { this.camera.position.copy(want); this._camInit = true; }
-        else this.camera.position.lerp(want, clamp(dt * 4.0, 0, 1));
-        const look = this.flight
-            ? new THREE.Vector3(this.ball.position.x * 0.5, clamp(this.ball.position.y, 1.2, 2.9), -2.4)
-            : new THREE.Vector3(Math.sin(this.yaw) * 1.4, 2.05, -2.9);
-        this.camera.lookAt(look);
+        if (!this._camWant) { this._camWant = new THREE.Vector3(); this._camLookTmp = new THREE.Vector3(); }
+        this._camWant.set(Math.sin(this.yaw) * 0.25, 1.52 + this.pitch * 0.22, 1.05);
+        if (!this._camInit) { this.camera.position.copy(this._camWant); this._camInit = true; }
+        else this.camera.position.lerp(this._camWant, clamp(dt * 4.0, 0, 1));
+        if (this.flight) this._camLookTmp.set(this.ball.position.x * 0.5, clamp(this.ball.position.y, 1.2, 2.9), -2.4);
+        else this._camLookTmp.set(Math.sin(this.yaw) * 1.4, 2.05, -2.9);
+        this.camera.lookAt(this._camLookTmp);
     }
 
     hud() {
@@ -3211,9 +3211,10 @@ class Darts3D extends Attraction {
     updateCamera(dt) {
         /* Stood at the oche. The camera drifts a little with the aim so the
            board is read from where the dart is pointed. */
-        const want = new THREE.Vector3(this.aimX * 0.30, DB.Y + 0.02 + this.aimY * 0.20, 0.46);
-        if (!this._camInit) { this.camera.position.copy(want); this._camInit = true; }
-        else this.camera.position.lerp(want, clamp(dt * 3.4, 0, 1));
+        if (!this._camWant) this._camWant = new THREE.Vector3();
+        this._camWant.set(this.aimX * 0.30, DB.Y + 0.02 + this.aimY * 0.20, 0.46);
+        if (!this._camInit) { this.camera.position.copy(this._camWant); this._camInit = true; }
+        else this.camera.position.lerp(this._camWant, clamp(dt * 3.4, 0, 1));
         this.camera.lookAt(this.aimX * 0.6, DB.Y + this.aimY * 0.6, DB.Z);
     }
 
@@ -5670,39 +5671,45 @@ class Pinball3D extends Attraction {
     }
 
     updateCamera(dt) {
-        let want, look;
+        if (!this._camWant) {
+            this._camWant = new THREE.Vector3();
+            this._camLookTmp = new THREE.Vector3();
+            this._camZoomed = new THREE.Vector3();
+        }
+        const want = this._camWant;
+        const look = this._camLookTmp;
         if (this.viewMode === 0) {
             // 1. PRO PLAY: Ideal tournament-pro framing — flippers crisp at bottom, entire playfield + backbox cleanly framed!
-            want = new THREE.Vector3(0.0, 1.98, 2.38);
-            look = new THREE.Vector3(0.0, 0.12, -0.14);
+            want.set(0.0, 1.98, 2.38);
+            look.set(0.0, 0.12, -0.14);
         } else if (this.viewMode === 1) {
             // 2. LOW ARCADE: Standing right over the lockdown bar peering cleanly across the playfield into the live DMD!
-            want = new THREE.Vector3(0.0, 1.06, 2.16);
-            look = new THREE.Vector3(0.0, 0.24, -0.46);
+            want.set(0.0, 1.06, 2.16);
+            look.set(0.0, 0.24, -0.46);
         } else if (this.viewMode === 2) {
             // 3. TOURNAMENT: Steep, razor-sharp overhead angle for surgical flipper shots & clear Cyber-Paw medallion!
-            want = new THREE.Vector3(0.0, 2.48, 0.88);
-            look = new THREE.Vector3(0.0, -0.02, 0.06);
+            want.set(0.0, 2.48, 0.88);
+            look.set(0.0, -0.02, 0.06);
         } else if (this.viewMode === 3) {
             // 4. ACTION CAM: Smooth Pinball-FX ball-tracking glide between flippers, ramps, and upper toys!
             const b = this.balls[0];
             const bz = b ? clamp(b.z, -0.82, 0.82) : 0.10;
             const bx = b ? clamp(b.x * 0.22, -0.18, 0.18) : 0;
-            want = new THREE.Vector3(bx, 1.52 + (0.34 - bz * 0.22), 1.84 + bz * 0.44);
-            look = new THREE.Vector3(bx * 0.32, 0.12, bz * 0.40 - 0.16);
+            want.set(bx, 1.52 + (0.34 - bz * 0.22), 1.84 + bz * 0.44);
+            look.set(bx * 0.32, 0.12, bz * 0.40 - 0.16);
         } else if (this.viewMode === 4) {
             // 5. TOYS HERO: Dramatic cinematic 3/4 showcase of Cyber-Ring, Hydra, Bastion, Iggy, Lighthouse & rainbow nebula!
             const sway = Math.sin(this.t * 0.42) * 0.10;
-            want = new THREE.Vector3(-0.82 + sway, 1.08, 0.92);
-            look = new THREE.Vector3(0.04, 0.22, -0.48);
+            want.set(-0.82 + sway, 1.08, 0.92);
+            look.set(0.04, 0.22, -0.48);
         } else {
             // 6. DMD & GLASS: Crisp straight-on zoom onto the live animated DMD screen, pulsing speakers & Backglass!
-            want = new THREE.Vector3(0.0, 0.92, 0.54);
-            look = new THREE.Vector3(0.0, 0.72, -1.06);
+            want.set(0.0, 0.92, 0.54);
+            look.set(0.0, 0.72, -1.06);
         }
         // Apply continuous Pro-Pinball zoom multiplier smoothly along the camera look vector
         const zFactor = this.camZoom || 1.0;
-        const zoomed = look.clone().addScaledVector(want.clone().sub(look), zFactor);
+        const zoomed = this._camZoomed.copy(want).sub(look).multiplyScalar(zFactor).add(look);
         if (!this._camInit) {
             this.camera.position.copy(zoomed);
             this._camLook.copy(look);

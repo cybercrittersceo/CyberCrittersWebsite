@@ -47,7 +47,7 @@
       ]
     },
     {
-      "source": "/(.*).(glb|gltf|bin|hdr|exr|jpg|jpeg|png|gif|webp|svg|ico|woff|woff2|mp3|ogg|mp4|webm)",
+      "source": "/(.*)\\.(glb|gltf|bin|hdr|exr|jpg|jpeg|png|gif|webp|svg|ico|woff|woff2|mp3|ogg|mp4|webm)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -56,7 +56,7 @@
       ]
     },
     {
-      "source": "/(.*).(js|css)",
+      "source": "/(.*)\\.(js|css)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -65,7 +65,7 @@
       ]
     },
     {
-      "source": "/(.*).(html|json)",
+      "source": "/(.*)\\.(html|json)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -74,7 +74,7 @@
       ]
     },
     {
-      "source": "/data/(.*).json",
+      "source": "/data/(.*)\\.json",
       "headers": [
         {
           "key": "Cache-Control",
