@@ -910,6 +910,128 @@ body.a3d-open #crib3d canvas{cursor:default;}
   transition:width .12s ease;
 }
 
+/* Pro Pinball Camera Angle Strip, Zoom Controls & Live Animated DMD Overlay */
+#attract3d .a3-pb-cambar,
+#attract3d .a3-pb-dmd-pip{display:none;}
+
+#attract3d.a3-pinball .a3-pb-cambar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px;
+  position:absolute;
+  top:42px;
+  left:8px;
+  right:8px;
+  z-index:7;
+  pointer-events:auto;
+}
+#attract3d .a3-cam-pill{
+  padding:4px 7px;
+  border-radius:6px;
+  border:1px solid rgba(0,243,255,.38);
+  background:rgba(6,13,28,.82);
+  color:#b6e3ff;
+  font-family:'Silkscreen',monospace;
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:.4px;
+  cursor:pointer;
+  backdrop-filter:blur(4px);
+  transition:background .1s ease, border-color .1s ease, color .1s ease, box-shadow .1s ease;
+}
+#attract3d .a3-cam-pill:hover{
+  background:rgba(16,38,68,.92);
+  color:#fff;
+  border-color:#00f3ff;
+}
+#attract3d .a3-cam-pill.active{
+  background:linear-gradient(180deg,#00d9ff 0%,#0284c7 100%);
+  color:#020a14;
+  border-color:#a5f3fc;
+  box-shadow:0 0 12px rgba(0,243,255,.65);
+}
+#attract3d .a3-cam-sep{
+  width:1px;
+  height:18px;
+  background:rgba(148,163,184,.35);
+  margin:0 2px;
+}
+#attract3d .a3-cam-z{
+  border-color:rgba(250,204,21,.48);
+  color:#fef08a;
+  min-width:26px;
+}
+#attract3d .a3-cam-dmd{
+  margin-left:auto;
+  border-color:rgba(255,159,28,.7);
+  color:#ffd27d;
+  background:rgba(28,12,6,.88);
+}
+#attract3d .a3-cam-dmd b{color:#39ff14;font-weight:700;}
+
+#attract3d.a3-pinball .a3-pb-dmd-pip{
+  display:block;
+  position:absolute;
+  top:76px;
+  right:10px;
+  width:min(340px, 44%);
+  z-index:6;
+  padding:4px;
+  border-radius:8px;
+  border:2px solid #ff9f1c;
+  background:#09030a;
+  box-shadow:0 0 18px rgba(255,159,28,.35), inset 0 0 12px rgba(0,243,255,.2);
+  cursor:pointer;
+  transition:width .18s ease, left .18s ease, right .18s ease, transform .18s ease;
+}
+#attract3d.a3-pinball .a3-pb-dmd-pip.off{display:none;}
+#attract3d.a3-pinball .a3-pb-dmd-pip.zoomed{
+  top:74px;
+  left:50%;
+  right:auto;
+  transform:translateX(-50%);
+  width:min(620px, 92%);
+  border-color:#00f3ff;
+  box-shadow:0 0 28px rgba(0,243,255,.55), 0 8px 30px rgba(0,0,0,.75);
+}
+#attract3d .a3-pb-dmd-cv{
+  display:block;
+  width:100%;
+  height:auto;
+  border-radius:4px;
+  image-rendering:pixelated;
+}
+
+@media (max-width: 768px){
+  #attract3d.a3-pinball .a3-pb-cambar{
+    top:34px;
+    left:4px;
+    right:4px;
+    gap:3px;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    padding-bottom:2px;
+    scrollbar-width:none;
+  }
+  #attract3d.a3-pinball .a3-pb-cambar::-webkit-scrollbar{display:none;}
+  #attract3d .a3-cam-pill{
+    flex:0 0 auto;
+    padding:4px 6px;
+    font-size:8px;
+  }
+  #attract3d.a3-pinball .a3-pb-dmd-pip{
+    top:64px;
+    right:6px;
+    width:min(210px, 56%);
+    padding:3px;
+  }
+  #attract3d.a3-pinball .a3-pb-dmd-pip.zoomed{
+    top:64px;
+    width:95%;
+  }
+}
+
 /* Direct lower-stage touch flipper zones for mobile & tablet thumb play */
 #attract3d.a3-pinball .a3-pb-zones{
   display:flex;

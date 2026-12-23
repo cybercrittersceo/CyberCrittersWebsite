@@ -130,7 +130,11 @@ const KEYMAP = {
     KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down',
     ShiftLeft: 'left', ShiftRight: 'right', KeyZ: 'left', Slash: 'right',
     Space: 'fire', Enter: 'start', KeyP: 'pause', Escape: 'back',
-    KeyQ: 'prev', KeyE: 'next', KeyV: 'view'
+    KeyQ: 'prev', KeyE: 'next', KeyV: 'view',
+    Digit1: 'cam0', Digit2: 'cam1', Digit3: 'cam2', Digit4: 'cam3', Digit5: 'cam4', Digit6: 'cam5',
+    Equal: 'zoomIn', NumpadAdd: 'zoomIn', BracketRight: 'zoomIn',
+    Minus: 'zoomOut', NumpadSubtract: 'zoomOut', BracketLeft: 'zoomOut',
+    KeyM: 'dmdToggle'
 };
 
 function makeInputCore() {
@@ -382,6 +386,22 @@ const Stage = {
               '<div class="a3-hud"></div>' +
               '<div class="a3-over"></div>' +
             '</div>' +
+            '<div class="a3-pb-cambar" role="group" aria-label="Pro Pinball camera views">' +
+              '<button type="button" class="a3-cam-pill" data-cam="0" title="Full Cabinet + DMD (1)">1 FULL</button>' +
+              '<button type="button" class="a3-cam-pill" data-cam="1" title="Pro Pinball Low Standing View (2)">2 PRO LOW</button>' +
+              '<button type="button" class="a3-cam-pill" data-cam="2" title="Playfield Overhead Close-Up (3)">3 TABLE</button>' +
+              '<button type="button" class="a3-cam-pill" data-cam="3" title="Upper Playfield Toys & Ring (4)">4 UPPER</button>' +
+              '<button type="button" class="a3-cam-pill" data-cam="4" title="Zoomed Backbox & DMD Animation Screen (5)">5 DMD ZOOM</button>' +
+              '<button type="button" class="a3-cam-pill" data-cam="5" title="Dynamic Ball Follow Cam (6)">6 FOLLOW</button>' +
+              '<span class="a3-cam-sep"></span>' +
+              '<button type="button" class="a3-cam-pill a3-cam-z" data-zoom="-1" title="Zoom Out (-)">−</button>' +
+              '<button type="button" class="a3-cam-pill a3-cam-z" data-zoom="0" title="Reset Zoom"><span class="a3-zoom-val">100%</span></button>' +
+              '<button type="button" class="a3-cam-pill a3-cam-z" data-zoom="1" title="Zoom In (+)">+</button>' +
+              '<button type="button" class="a3-cam-pill a3-cam-dmd" data-dmd-toggle="1" title="Toggle Floating DMD Animation Screen (M)">📺 DMD: <b class="a3-dmd-lbl">ON</b></button>' +
+            '</div>' +
+            '<div class="a3-pb-dmd-pip" title="Click to resize live DMD animation screen (M)">' +
+              '<canvas class="a3-pb-dmd-cv" width="512" height="128"></canvas>' +
+            '</div>' +
             '<div class="a3-pb-zones" aria-hidden="true">' +
               '<div class="a3-pb-zone a3-pb-zone-l" data-pk="left"><span>L FLIP</span></div>' +
               '<div class="a3-pb-zone a3-pb-zone-r" data-pk="right"><span>R FLIP</span></div>' +
@@ -438,8 +458,72 @@ const Stage = {
         this.pbPlungeTxt = r.querySelector('.a3-plunge-txt');
         this.pbTiltFill = r.querySelector('.a3-tilt-fill');
         this.pbCamLbl = r.querySelector('.a3-cam-lbl');
+        this.pbZoomVal = r.querySelector('.a3-zoom-val');
+        this.pbDmdLbl = r.querySelector('.a3-dmd-lbl');
+        this.pbCamBar = r.querySelector('.a3-pb-cambar');
+        this.pbDmdPip = r.querySelector('.a3-pb-dmd-pip');
+        this.pbDmdCv = r.querySelector('.a3-pb-dmd-cv');
+        this.pbDmdCtx = this.pbDmdCv ? this.pbDmdCv.getContext('2d') : null;
+        this.pbDmdMode = 1; // 0: OFF, 1: COMPACT, 2: ZOOMED
         this.pbZones = r.querySelector('.a3-pb-zones');
+        if (this.pbCamBar && this.holder) this.holder.appendChild(this.pbCamBar);
+        if (this.pbDmdPip && this.holder) this.holder.appendChild(this.pbDmdPip);
         if (this.pbZones && this.holder) this.holder.appendChild(this.pbZones);
+
+        const cycleDmdOverlay = () => {
+            this.pbDmdMode = (this.pbDmdMode + 1) % 3;
+            this.syncDmdOverlay();
+            sfx('blip');
+        };
+        this.cycleDmdOverlay = cycleDmdOverlay;
+        this.syncDmdOverlay = () => {
+            if (!this.pbDmdPip) return;
+            this.pbDmdPip.classList.toggle('off', this.pbDmdMode === 0);
+            this.pbDmdPip.classList.toggle('zoomed', this.pbDmdMode === 2);
+            if (this.pbDmdLbl) this.pbDmdLbl.textContent = ['OFF', 'ON', 'ZOOM'][this.pbDmdMode];
+        };
+        this.syncDmdOverlay();
+
+        r.querySelectorAll('[data-cam]').forEach((b) => {
+            b.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+            b.addEventListener('click', (e) => {
+                e.stopPropagation();
+                resumeAudio();
+                if (this.engine && this.engineId === 'pinball') {
+                    this.engine.setCameraMode(Number(b.getAttribute('data-cam')) || 0);
+                    sfx('blip');
+                }
+            });
+        });
+        r.querySelectorAll('[data-zoom]').forEach((b) => {
+            b.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+            b.addEventListener('click', (e) => {
+                e.stopPropagation();
+                resumeAudio();
+                if (this.engine && this.engineId === 'pinball') {
+                    const dz = Number(b.getAttribute('data-zoom'));
+                    if (dz === 0) this.engine.camZoom = 1.0;
+                    else this.engine.adjustZoom(dz > 0 ? -0.12 : 0.12);
+                    sfx('blip');
+                }
+            });
+        });
+        const dmdToggleBtn = r.querySelector('[data-dmd-toggle]');
+        if (dmdToggleBtn) {
+            dmdToggleBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+            dmdToggleBtn.addEventListener('click', (e) => { e.stopPropagation(); cycleDmdOverlay(); });
+        }
+        if (this.pbDmdPip) {
+            this.pbDmdPip.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+            this.pbDmdPip.addEventListener('click', (e) => { e.stopPropagation(); cycleDmdOverlay(); });
+        }
+        if (this.holder) {
+            this.holder.addEventListener('wheel', (e) => {
+                if (!this.open || this.engineId !== 'pinball' || !this.engine) return;
+                e.preventDefault();
+                this.engine.adjustZoom(e.deltaY > 0 ? 0.08 : -0.08);
+            }, { passive: false });
+        }
 
         r.querySelector('[data-a="close"]').addEventListener('click', () => this.close());
         r.querySelector('[data-a="restart"]').addEventListener('click', () => this.restart());
@@ -710,9 +794,21 @@ const Stage = {
                 this.pbTiltFill.style.width = th + '%';
                 this.pbTiltFill.style.background = th > 72 ? '#ff3366' : (th > 42 ? '#facc15' : '#39ff14');
             }
-            if (this.pbCamLbl) {
-                const cams = ['PLAYER', 'CLOSE', 'FOLLOW'];
-                this.pbCamLbl.textContent = cams[(eng.viewMode || 0) % cams.length];
+            const cams = ['FULL', 'PRO LOW', 'TABLE', 'UPPER', 'DMD ZOOM', 'FOLLOW'];
+            const vm = (eng.viewMode || 0) % cams.length;
+            if (this.pbCamLbl) this.pbCamLbl.textContent = cams[vm];
+            if (this.pbZoomVal) this.pbZoomVal.textContent = Math.round((1 / (eng.camZoom || 1)) * 100) + '%';
+            if (this.pbCamBar) {
+                this.pbCamBar.querySelectorAll('[data-cam]').forEach((pill) => {
+                    pill.classList.toggle('active', Number(pill.getAttribute('data-cam')) === vm);
+                });
+            }
+            if (eng.dmdToggleReq) {
+                eng.dmdToggleReq = false;
+                if (this.cycleDmdOverlay) this.cycleDmdOverlay();
+            }
+            if (this.pbDmdCtx && this.pbDmdMode !== 0 && eng.dmd && eng.dmd.cv) {
+                this.pbDmdCtx.drawImage(eng.dmd.cv, 0, 0);
             }
         }
     },
@@ -2885,7 +2981,9 @@ class Pinball3D extends Attraction {
         this.shakeX = 0;
         this.shakeZ = 0;
         this.shakeT = 0;
-        this.viewMode = 0; // 0: player, 1: close-up, 2: dynamic follow
+        this.viewMode = 0; // 0: Full, 1: Pro Low, 2: Playfield, 3: Upper Toys, 4: DMD Zoom, 5: Follow
+        this.camZoom = 1.0;
+        this.dmdToggleReq = false;
         this.targets = PB_TARGETS.map((t) => ({ ...t, down: false, mesh: null }));
         this.lanes = PB_LANES.map((l) => ({ ...l, lit: false, cd: 0, mesh: null }));
         this.bumperFlash = PB_BUMPERS.map(() => 0);
@@ -3481,22 +3579,66 @@ class Pinball3D extends Attraction {
         if (!this.dmd || !this.dmd.ctx) return;
         const x = this.dmd.ctx, W = 512, H = 128;
         const a = this.dmdAnim;
-        x.fillStyle = '#0a0408'; x.fillRect(0, 0, W, H);
-        const pulse = 0.65 + 0.35 * Math.sin(this.t * 18);
-        if (a.mode === 'multiball' || a.mode === 'jackpot' || a.mode === 'ring') {
+        x.fillStyle = '#09030a'; x.fillRect(0, 0, W, H);
+        const pulse = 0.62 + 0.38 * Math.sin(this.t * 16);
+
+        // Animated mode-specific pixel graphics behind the DMD text!
+        if (a.mode === 'ring') {
+            // Spinning golden Cyber-Ring portal graphic!
+            const rx = Math.max(8, Math.abs(Math.cos(this.t * 5.2)) * 42);
+            x.strokeStyle = '#ffd54a'; x.lineWidth = 7;
+            x.beginPath(); x.ellipse(62, 64, rx, 40, 0, 0, Math.PI * 2); x.stroke();
+            x.beginPath(); x.ellipse(W - 62, 64, rx, 40, 0, 0, Math.PI * 2); x.stroke();
+            x.strokeStyle = '#00f3ff'; x.lineWidth = 2.5;
+            x.beginPath(); x.arc(62, 64, 22 + pulse * 10, 0, Math.PI * 2); x.stroke();
+            x.beginPath(); x.arc(W - 62, 64, 22 + pulse * 10, 0, Math.PI * 2); x.stroke();
+        } else if (a.mode === 'multiball' || a.mode === 'jackpot') {
             const bg = x.createLinearGradient(0, 0, W, 0);
-            bg.addColorStop(0, `rgba(255,0,160,${0.28 * pulse})`);
-            bg.addColorStop(0.5, `rgba(255,204,40,${0.32 * pulse})`);
-            bg.addColorStop(1, `rgba(0,243,255,${0.28 * pulse})`);
+            bg.addColorStop(0, `rgba(255,0,160,${0.30 * pulse})`);
+            bg.addColorStop(0.5, `rgba(255,204,40,${0.34 * pulse})`);
+            bg.addColorStop(1, `rgba(0,243,255,${0.30 * pulse})`);
             x.fillStyle = bg; x.fillRect(0, 0, W, H);
+            // Bouncing glowing chrome pinballs across the DMD animation screen!
+            for (let k = 0; k < 3; k++) {
+                const bx = ((this.t * (170 + k * 45) + k * 165) % (W - 36)) + 18;
+                const by = 64 + Math.sin(this.t * (7 + k * 2) + k) * 34;
+                x.fillStyle = ['#ff2bb5', '#00f3ff', '#fde047'][k];
+                x.beginPath(); x.arc(bx, by, 13, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#ffffff';
+                x.beginPath(); x.arc(bx - 4, by - 4, 4, 0, Math.PI * 2); x.fill();
+            }
+        } else if (a.mode === 'attract' || a.mode === 'score') {
+            // Subtle animated equalizer & paw emblem flanking live score
+            const sqDone = this.squadLit.filter(Boolean).length;
+            for (let b = 0; b < 6; b++) {
+                const bh = 10 + Math.abs(Math.sin(this.t * 4.5 + b * 0.9)) * 32;
+                x.fillStyle = b < sqDone ? '#39ff14' : 'rgba(0,243,255,0.28)';
+                x.fillRect(16 + b * 8, H - 14 - bh, 5, bh);
+                x.fillRect(W - 21 - b * 8, H - 14 - bh, 5, bh);
+            }
+        } else {
+            // Hit impact radial starburst lines on sides of DMD
+            x.strokeStyle = a.color; x.lineWidth = 2.5;
+            for (let r = 0; r < 8; r++) {
+                const ang = (r / 8) * Math.PI * 2 + this.t * 6;
+                const r0 = 14, r1 = 26 + pulse * 14;
+                [46, W - 46].forEach((cx) => {
+                    x.beginPath();
+                    x.moveTo(cx + Math.cos(ang) * r0, 64 + Math.sin(ang) * r0);
+                    x.lineTo(cx + Math.cos(ang) * r1, 64 + Math.sin(ang) * r1);
+                    x.stroke();
+                });
+            }
         }
+
+        // Animated marquee corner border
         x.strokeStyle = a.color; x.lineWidth = 5; x.strokeRect(4, 4, W - 8, H - 8);
         x.textAlign = 'center';
         if (a.mode === 'score') {
             x.fillStyle = '#ff9f1c';
-            x.font = 'bold 54px monospace';
-            x.fillText(String(Math.round(this.score)).padStart(7, '0'), W / 2, 66);
-            x.fillStyle = '#00f3ff'; x.font = 'bold 17px monospace';
+            x.font = 'bold 56px monospace';
+            x.fillText(String(Math.round(this.score)).padStart(7, '0'), W / 2, 68);
+            x.fillStyle = '#00f3ff'; x.font = 'bold 16px monospace';
             const modeTag = this.balls.length > 1 ? `MULTIBALL ×${this.balls.length}` : PB_MODES[this.modeIdx];
             x.fillText(`BALL ${4 - this.ballsLeft}/3 · ${this.mult}X · LOCK ${this.bladeLocks}/3 · ${modeTag}`, W / 2, 105);
         } else {
@@ -3507,10 +3649,11 @@ class Pinball3D extends Attraction {
             x.fillStyle = '#fde047'; x.font = 'bold 20px monospace';
             x.fillText(a.sub || `SCORE ${Math.round(this.score)}`, W / 2, 103);
         }
-        // Authentic amber/RGB LED dot-matrix grille
-        x.fillStyle = 'rgba(0,0,0,0.30)';
-        for (let py = 0; py < H; py += 5) x.fillRect(0, py, W, 1.5);
-        for (let px = 0; px < W; px += 7) x.fillRect(px, 0, 1, H);
+
+        // Authentic high-contrast LED dot-matrix grille
+        x.fillStyle = 'rgba(0,0,0,0.34)';
+        for (let py = 0; py < H; py += 4) x.fillRect(0, py, W, 1.3);
+        for (let px = 0; px < W; px += 6) x.fillRect(px, 0, 1.1, H);
         this.dmd.tex.needsUpdate = true;
         this.dmdDirty = false;
     }
@@ -3630,7 +3773,15 @@ class Pinball3D extends Attraction {
     }
 
     tick(dt, input) {
-        if (input && input.hit('view')) this.viewMode = (this.viewMode + 1) % 3;
+        if (input) {
+            if (input.hit('view')) this.setCameraMode((this.viewMode + 1) % 6);
+            for (let ci = 0; ci < 6; ci++) {
+                if (input.hit('cam' + ci)) this.setCameraMode(ci);
+            }
+            if (input.hit('zoomIn')) this.adjustZoom(-0.12);
+            if (input.hit('zoomOut')) this.adjustZoom(0.12);
+            if (input.hit('dmdToggle')) this.dmdToggleReq = true;
+        }
         if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
         if (this.ballSaveT > 0) this.ballSaveT = Math.max(0, this.ballSaveT - dt);
         if (this.nudgeCD > 0) this.nudgeCD -= dt;
@@ -4137,28 +4288,55 @@ class Pinball3D extends Attraction {
         }
     }
 
+    setCameraMode(mode) {
+        this.viewMode = ((mode % 6) + 6) % 6;
+        const names = ['FULL CABINET + DMD', 'PRO LOW STANDING', 'TABLE CLOSE-UP', 'UPPER TOYS & RING', 'DMD SCREEN ZOOM', 'BALL FOLLOW CAM'];
+        this.flash('CAM ' + (this.viewMode + 1) + ': ' + names[this.viewMode], 1.1);
+    }
+
+    adjustZoom(delta) {
+        this.camZoom = clamp(this.camZoom + delta, 0.58, 1.38);
+    }
+
     updateCamera(dt) {
         let want, look;
         if (this.viewMode === 0) {
-            want = new THREE.Vector3(0, 1.56, 2.70);
-            look = new THREE.Vector3(0, 0.14, -0.22);
+            // 1. FULL CABINET + BACKBOX & LIVE DMD ANIMATION SCREEN
+            want = new THREE.Vector3(0, 1.68, 2.92);
+            look = new THREE.Vector3(0, 0.22, -0.28);
         } else if (this.viewMode === 1) {
-            want = new THREE.Vector3(0, 2.18, 1.32);
-            look = new THREE.Vector3(0, -0.02, 0.06);
+            // 2. PRO PINBALL LOW STANDING VIEW (angled low across playfield right into the DMD screen!)
+            want = new THREE.Vector3(0, 1.14, 2.52);
+            look = new THREE.Vector3(0, 0.24, -0.58);
+        } else if (this.viewMode === 2) {
+            // 3. OVERHEAD PLAYFIELD CLOSE-UP (crisp flipper & shot focus)
+            want = new THREE.Vector3(0, 2.15, 1.28);
+            look = new THREE.Vector3(0, -0.02, 0.08);
+        } else if (this.viewMode === 3) {
+            // 4. UPPER PLAYFIELD TOYS ZOOM (Cyber-Ring, Hydra Boss, Blade Lock Ramp, Pop Bumpers + DMD!)
+            want = new THREE.Vector3(0, 1.12, 1.05);
+            look = new THREE.Vector3(0, 0.14, -0.55);
+        } else if (this.viewMode === 4) {
+            // 5. DEDICATED ZOOM-UP VIEW ON THE BACKBOX & LIVE ANIMATED DMD SCREEN!
+            want = new THREE.Vector3(0, 0.96, 0.52);
+            look = new THREE.Vector3(0, 0.52, -1.16);
         } else {
-            // Dynamic follow camera smoothly tracks lead ball up & down the playfield!
+            // 6. DYNAMIC PRO-PINBALL BALL FOLLOW CAMERA
             const b = this.balls[0];
             const bz = b ? clamp(b.z, -0.85, 0.85) : 0.15;
-            want = new THREE.Vector3(b ? clamp(b.x * 0.28, -0.24, 0.24) : 0, 1.62 + (0.4 - bz * 0.16), 1.85 + bz * 0.45);
-            look = new THREE.Vector3(0, 0.04, bz * 0.52 - 0.12);
+            want = new THREE.Vector3(b ? clamp(b.x * 0.26, -0.24, 0.24) : 0, 1.54 + (0.38 - bz * 0.18), 1.88 + bz * 0.48);
+            look = new THREE.Vector3(0, 0.08, bz * 0.48 - 0.18);
         }
+        // Apply continuous Pro-Pinball zoom multiplier smoothly along the camera look vector
+        const zFactor = this.camZoom || 1.0;
+        const zoomed = look.clone().addScaledVector(want.clone().sub(look), zFactor);
         if (!this._camInit) {
-            this.camera.position.copy(want);
+            this.camera.position.copy(zoomed);
             this._camLook.copy(look);
             this._camInit = true;
         } else {
-            this.camera.position.lerp(want, clamp(dt * 4.8, 0, 1));
-            this._camLook.lerp(look, clamp(dt * 5.2, 0, 1));
+            this.camera.position.lerp(zoomed, clamp(dt * 5.2, 0, 1));
+            this._camLook.lerp(look, clamp(dt * 5.6, 0, 1));
         }
         this.camera.lookAt(this._camLook);
     }
@@ -4203,7 +4381,7 @@ const ATTRACTIONS = {
     pinball: {
         cls: Pinball3D, title: 'CYBERCRITTERS PINBALL // FELLOWSHIP OF THE PAW', icon: '\u{1F52E}', noun: 'machine',
         equipment: 'pinball',
-        keys: 'A/←/L-SHIFT Left Flip  ·  D/→/R-SHIFT Right Flip  ·  Hold SPACE/↓ Plunge  ·  Q/W/E Nudge  ·  V Camera'
+        keys: 'A/← Left  ·  D/→ Right  ·  SPACE/↓ Plunge  ·  Q/W/E Nudge  ·  1-6 / V Angles  ·  +/- Zoom  ·  M DMD Screen'
     }
 };
 

@@ -2376,14 +2376,24 @@ function buildBattlestation() {
     });
     // Stubby Boston Terrier tail
     sph(0.010, 8, figBlack, 0, 0.052, -0.056, iggyFig);
-    // Banner-matched segmented cyan cyber collar + glowing pink rectangular front tag
+    // Logo-matched dark cyber collar with mint-aqua rim + circular 'X' tag
     const figCollar = new THREE.Mesh(
-        new THREE.TorusGeometry(0.035, 0.0075, 8, 22),
-        mat.emissive(0x28e0f0, 1.6)
+        new THREE.TorusGeometry(0.034, 0.007, 8, 22),
+        mat.metal(0x141a24, 0.34)
     );
     figCollar.rotation.x = Math.PI / 2; figCollar.position.set(0, 0.116, 0.008); figCollar.castShadow = false;
     iggyFig.add(figCollar);
-    box(0.018, 0.013, 0.008, mat.emissive(0xff38c4, 2.4), 0, 0.115, 0.044, iggyFig).castShadow = false;
+    const figColRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.035, 0.0022, 6, 22),
+        mat.emissive(0x62f2e4, 1.8)
+    );
+    figColRim.rotation.x = Math.PI / 2; figColRim.position.set(0, 0.121, 0.008); figColRim.castShadow = false;
+    iggyFig.add(figColRim);
+    const figXTag = new THREE.Mesh(
+        new THREE.CircleGeometry(0.010, 16),
+        new THREE.MeshBasicMaterial({ map: makeCollarXTagTex() })
+    );
+    figXTag.position.set(0, 0.115, 0.045); iggyFig.add(figXTag);
     // Expressive Boston Terrier head group (gently bobs!)
     const figHead = new THREE.Group();
     figHead.position.set(0, 0.152, 0.014);
@@ -2394,12 +2404,9 @@ function buildBattlestation() {
     box(0.014, 0.046, 0.012, figWhite, 0, 0.014, 0.040, figHead).castShadow = false;
     const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 12), figWhite);
     muzzle.scale.set(1.18, 0.78, 0.85); muzzle.position.set(0, -0.014, 0.038); figHead.add(muzzle);
-    // Glossy black button nose + cheerful pink tongue matching the CyberCritters banner!
+    // Glossy black button nose
     const nose = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), mat.plastic(0x0b0c10, 0.15));
     nose.scale.set(1.3, 0.85, 0.9); nose.position.set(0, -0.006, 0.058); figHead.add(nose);
-    const figTongue = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), figPink);
-    figTongue.scale.set(0.95, 1.25, 0.55); figTongue.position.set(0, -0.025, 0.052); figTongue.rotation.x = 0.25;
-    figHead.add(figTongue);
     // Big round eyes + white catchlights + cute pink cheeks + tall bat ears
     [-1, 1].forEach(function (s) {
         sph(0.013, 12, figWhite, s * 0.021, 0.008, 0.036, figHead);
@@ -12504,45 +12511,175 @@ function makeBostonChestCircuitTex() {
     const N = 512;
     const cv = document.createElement('canvas'); cv.width = N; cv.height = N;
     const c = cv.getContext('2d');
-    const bg = c.createRadialGradient(256, 256, 24, 256, 256, 300);
-    bg.addColorStop(0, '#1e293b'); bg.addColorStop(1, '#0b0f1a');
-    c.fillStyle = bg; c.fillRect(0, 0, N, N);
-    // Brushed metallic outer frame border
-    c.strokeStyle = '#00f3ff'; c.lineWidth = 8; c.strokeRect(18, 18, 476, 476);
-    c.strokeStyle = '#334155'; c.lineWidth = 4; c.strokeRect(30, 30, 452, 452);
-    // High-res motherboard buses & gold pin traces
+    const emCv = document.createElement('canvas'); emCv.width = N; emCv.height = N;
+    const e = emCv.getContext('2d');
+
+    // Dark matte obsidian cyber-PCB chassis matching the CyberCritters transparent logo
+    c.fillStyle = '#12171e'; c.fillRect(0, 0, N, N);
+    e.fillStyle = '#000000'; e.fillRect(0, 0, N, N);
+
+    const AQUA = '#62f2e4';
+    const PINK = '#f2578d';
+    const GOLD = '#f2d06b';
+    const SILVER = '#cbd5e1';
+
+    const drawTrace = (pts, col, w, viaAtEnd) => {
+        [c, e].forEach((ctx, isEm) => {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = isEm ? w + 1.5 : w;
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.beginPath();
+            pts.forEach((p, i) => i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+            ctx.stroke();
+            if (viaAtEnd) {
+                const end = pts[pts.length - 1];
+                ctx.fillStyle = '#12171e';
+                ctx.beginPath(); ctx.arc(end[0], end[1], w * 1.45, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = col; ctx.lineWidth = 3.5;
+                ctx.beginPath(); ctx.arc(end[0], end[1], w * 1.45, 0, Math.PI * 2); ctx.stroke();
+            }
+        });
+    };
+
+    // Symmetrical fine mint-aqua PCB routing traces matching the logo chest!
     const traces = [
-        ['#00f3ff', [[72, 36], [72, 180], [128, 236], [128, 460]]],
-        ['#00f3ff', [[144, 44], [144, 148], [188, 192], [188, 450]]],
-        ['#39ff14', [[256, 56], [256, 464]]],
-        ['#00f3ff', [[368, 44], [368, 148], [324, 192], [324, 450]]],
-        ['#ff1ea8', [[440, 36], [440, 180], [384, 236], [384, 460]]],
-        ['#facc15', [[104, 330], [176, 330], [208, 364]]],
-        ['#facc15', [[408, 330], [336, 330], [304, 364]]]
+        // Left flank routing
+        [[54, 24], [54, 150], [28, 176], [28, 420]],
+        [[84, 30], [84, 128], [62, 150], [62, 246]],
+        [[112, 40], [112, 184]],
+        [[154, 48], [154, 176]],
+        [[86, 312], [86, 448]],
+        [[126, 316], [126, 412], [102, 436]],
+        [[178, 316], [178, 466]],
+        // Center bus lines
+        [[214, 52], [214, 198]],
+        [[256, 44], [256, 196]],
+        [[298, 52], [298, 198]],
+        [[234, 326], [234, 474]],
+        [[256, 326], [256, 486]],
+        [[278, 326], [278, 474]],
+        // Right flank routing (mirror)
+        [[458, 24], [458, 150], [484, 176], [484, 420]],
+        [[428, 30], [428, 128], [450, 150], [450, 246]],
+        [[400, 40], [400, 184]],
+        [[358, 48], [358, 176]],
+        [[426, 312], [426, 448]],
+        [[386, 316], [386, 412], [410, 436]],
+        [[334, 316], [334, 466]]
     ];
-    traces.forEach(function ([col, pts]) {
-        c.strokeStyle = col; c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round';
-        c.beginPath(); pts.forEach((p, i) => i === 0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1])); c.stroke();
-        const end = pts[pts.length - 1];
-        c.fillStyle = col; c.beginPath(); c.arc(end[0], end[1], 10, 0, Math.PI * 2); c.fill();
+    traces.forEach((pts) => drawTrace(pts, AQUA, 5, true));
+
+    // Helper for pinned IC microchips from the logo
+    const drawIC = (cx, cy, sz, fillCol, borderCol) => {
+        const half = sz / 2;
+        // White/aqua IC pin legs on all 4 sides
+        [c, e].forEach((ctx, isEm) => {
+            ctx.fillStyle = isEm ? AQUA : '#e2f8f6';
+            for (let p = -2; p <= 2; p++) {
+                const off = p * (sz * 0.16);
+                ctx.fillRect(cx - half - 13, cy + off - 2.5, 13, 5);
+                ctx.fillRect(cx + half, cy + off - 2.5, 13, 5);
+                ctx.fillRect(cx + off - 2.5, cy - half - 11, 5, 11);
+                ctx.fillRect(cx + off - 2.5, cy + half, 5, 11);
+            }
+            ctx.fillStyle = isEm ? (fillCol === '#171d26' ? '#0b181c' : fillCol) : fillCol;
+            ctx.fillRect(cx - half, cy - half, sz, sz);
+            ctx.strokeStyle = borderCol; ctx.lineWidth = 4;
+            ctx.strokeRect(cx - half, cy - half, sz, sz);
+        });
+    };
+
+    // Exact 3-chip chest layout from logo: Left Mint-Cyan IC, Center Silver IC, Right Dark IC!
+    drawIC(134, 250, 68, AQUA, '#ffffff');
+    drawIC(256, 258, 56, SILVER, AQUA);
+    drawIC(378, 250, 68, '#171d26', AQUA);
+
+    // Signature logo SMD colored accents (pink & aqua caps + gold dots near lower chest)
+    [
+        [108, 376, 38, 18, PINK],
+        [368, 376, 38, 18, AQUA],
+        [164, 396, 14, 14, GOLD],
+        [342, 396, 14, 14, PINK]
+    ].forEach(([rx, ry, rw, rh, col]) => {
+        [c, e].forEach((ctx) => {
+            ctx.fillStyle = col;
+            ctx.fillRect(rx, ry, rw, rh);
+        });
     });
-    // Glowing central Cyber-Paw Reactor Core
-    c.beginPath(); c.arc(256, 256, 54, 0, Math.PI * 2);
-    c.fillStyle = '#071426'; c.fill(); c.strokeStyle = '#00f3ff'; c.lineWidth = 6; c.stroke();
-    c.fillStyle = '#ff1ea8';
-    c.beginPath(); c.ellipse(256, 266, 20, 16, 0, 0, Math.PI * 2); c.fill();
-    [[232, 240], [248, 228], [264, 228], [280, 240]].forEach(p => {
-        c.beginPath(); c.arc(p[0], p[1], 7, 0, Math.PI * 2); c.fill();
-    });
-    // 2 detailed side SMD IC microchips
-    [[100, 246, '#00f3ff'], [356, 246, '#ff1ea8']].forEach(([mx, my, mc]) => {
-        c.fillStyle = '#0f172a'; c.fillRect(mx, my, 56, 56);
-        c.strokeStyle = mc; c.lineWidth = 4; c.strokeRect(mx, my, 56, 56);
-        c.fillStyle = mc; c.fillRect(mx + 14, my + 14, 28, 28);
-    });
+
+    const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    const emMap = new THREE.CanvasTexture(emCv); emMap.colorSpace = THREE.SRGBColorSpace;
+    _cachedBostonChestTex = { map: map, emissiveMap: emMap };
+    return _cachedBostonChestTex;
+}
+
+let _cachedBostonLogoNeckTex = null;
+function makeBostonLogoNeckTex() {
+    if (_cachedBostonLogoNeckTex) return _cachedBostonLogoNeckTex;
+    const W = 512, H = 512;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    const emCv = document.createElement('canvas'); emCv.width = W; emCv.height = H;
+    const e = emCv.getContext('2d');
+
+    // Dark obsidian cyber-circuit neck skin wrapping cleanly from chin down into collar (matching logo!)
+    c.fillStyle = '#12171e'; c.fillRect(0, 0, W, H);
+    e.fillStyle = '#000000'; e.fillRect(0, 0, W, H);
+
+    const AQUA = '#62f2e4';
+    const PINK = '#f2578d';
+    const GOLD = '#f2d06b';
+
+    // Dense upward-branching mint-aqua circuit traces & circular solder rings all around the neck
+    for (let k = 0; k < 16; k++) {
+        const bx = (k + 0.5) * (W / 16);
+        const jog = (k % 2 === 0 ? 1 : -1) * 14;
+        const yMid = 180 + (k % 3) * 55;
+        const yTop = 52 + (k % 4) * 32;
+        [c, e].forEach((ctx, isEm) => {
+            ctx.strokeStyle = AQUA;
+            ctx.lineWidth = isEm ? 5.5 : 4.2;
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(bx, H - 10);
+            ctx.lineTo(bx, yMid);
+            ctx.lineTo(bx + jog, yMid - 28);
+            ctx.lineTo(bx + jog, yTop);
+            ctx.stroke();
+
+            // Glowing circular solder-ring via node at top & mid-neck
+            [[bx + jog, yTop], [bx, yMid + 58]].forEach(([nx, ny], ni) => {
+                ctx.fillStyle = '#12171e';
+                ctx.beginPath(); ctx.arc(nx, ny, ni === 0 ? 8 : 6, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = (k % 5 === 0 && ni === 1) ? PINK : (k % 7 === 0 && ni === 1 ? GOLD : AQUA);
+                ctx.lineWidth = 3.2;
+                ctx.beginPath(); ctx.arc(nx, ny, ni === 0 ? 8 : 6, 0, Math.PI * 2); ctx.stroke();
+            });
+        });
+    }
+
+    const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    const emMap = new THREE.CanvasTexture(emCv); emMap.colorSpace = THREE.SRGBColorSpace;
+    _cachedBostonLogoNeckTex = { map: map, emissiveMap: emMap };
+    return _cachedBostonLogoNeckTex;
+}
+
+let _cachedCollarXTex = null;
+function makeCollarXTagTex() {
+    if (_cachedCollarXTex) return _cachedCollarXTex;
+    const N = 128;
+    const cv = document.createElement('canvas'); cv.width = N; cv.height = N;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#141a22'; c.fillRect(0, 0, N, N);
+    // Outer glowing mint-aqua ring
+    c.strokeStyle = '#62f2e4'; c.lineWidth = 10;
+    c.beginPath(); c.arc(64, 64, 52, 0, Math.PI * 2); c.stroke();
+    // Crisp mint-aqua 'X' inside circle (exact CyberCritters logo collar emblem!)
+    c.lineWidth = 11; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(40, 40); c.lineTo(88, 88); c.stroke();
+    c.beginPath(); c.moveTo(88, 40); c.lineTo(40, 88); c.stroke();
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    _cachedBostonChestTex = tex;
+    _cachedCollarXTex = tex;
     return tex;
 }
 
@@ -12841,43 +12978,54 @@ function buildCritter(id) {
         torso.castShadow = true; torso.receiveShadow = true;
         body.add(torso);
 
-        // Clean crisp white Boston Terrier chest fur (matches cybercritters.net banner photo — no bulky armor plate!)
-        chest = blob(markMat, P.torso * 0.72, 0.88, 1.04, 0.68, 0, HIP_Y - P.torso * 0.06, P.len * 0.64, body, 18);
+        // Exact CyberCritters Logo cybernetic circuit-board chest plate (mint-aqua PCB traces + 3 pinned IC chips!)
+        const pcbTex = makeBostonChestCircuitTex();
+        const pcbMat = new THREE.MeshStandardMaterial({
+            map: pcbTex.map, emissiveMap: pcbTex.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.35,
+            roughness: 0.34, metalness: 0.24
+        });
+        chest = new THREE.Mesh(
+            new THREE.SphereGeometry(P.torso * 0.85, 24, 18, -Math.PI * 0.44, Math.PI * 0.88, Math.PI * 0.18, Math.PI * 0.62),
+            pcbMat
+        );
+        chest.position.set(0, HIP_Y - P.torso * 0.03, P.len * 0.42);
+        chest.scale.set(0.95, 1.08, 0.94);
         chest.castShadow = false;
+        body.add(chest);
 
-        // Exact Banner Segmented Turquoise/Cyan Cyber Collar + Glowing Pink Rectangular Gem Tag!
-        const colCenter = new THREE.Vector3(0, HIP_Y + P.torso * 0.34, P.len * 0.68);
+        // Exact CyberCritters Logo Collar: sleek dark band bordered in glowing mint-aqua + circular 'X' emblem buckle!
+        const colCenter = new THREE.Vector3(0, HIP_Y + P.torso * 0.36, P.len * 0.72);
         const colGrp = new THREE.Group();
         colGrp.position.copy(colCenter);
         colGrp.rotation.x = Math.PI / 2 - 0.50;
         body.add(colGrp);
-        const colR = P.torso * 0.66;
-        const colStrap = new THREE.Mesh(
-            new THREE.TorusGeometry(colR, P.torso * 0.075, 10, 32),
-            mat.metal(0x1a2638, 0.32)
+        const colR = P.torso * 0.56;
+        const aquaTrimMat = mat.emissive(0x62f2e4, 1.8);
+        const colBand = new THREE.Mesh(
+            new THREE.CylinderGeometry(colR * 1.02, colR * 1.06, P.torso * 0.22, 28, 1, true),
+            mat.metal(0x141a24, 0.36)
         );
-        colStrap.castShadow = false;
-        colGrp.add(colStrap);
-        const colSegMat = new THREE.MeshStandardMaterial({
-            color: 0x3ce8f5, emissive: 0x16b8cc, emissiveIntensity: 0.95, roughness: 0.25, metalness: 0.2
+        colBand.rotation.x = Math.PI / 2;
+        colBand.castShadow = false;
+        colGrp.add(colBand);
+        // Upper & lower glowing mint-aqua collar border rims
+        [-1, 1].forEach(function (rimSide) {
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(colR * 1.04, P.torso * 0.026, 8, 32), aquaTrimMat);
+            rim.position.z = rimSide * P.torso * 0.105;
+            rim.castShadow = false;
+            colGrp.add(rim);
         });
-        for (let seg = 0; seg < 14; seg++) {
-            const ang = (seg / 14) * Math.PI * 2;
-            const link = box(P.torso * 0.21, P.torso * 0.14, P.torso * 0.19,
-                             colSegMat,
-                             Math.cos(ang) * colR, Math.sin(ang) * colR, 0, colGrp);
-            link.rotation.z = ang + Math.PI / 2;
-            link.castShadow = false;
-        }
-        // Front glowing pink rectangular LED gem buckle flush on the front of the collar!
-        const colTag = box(P.torso * 0.36, P.torso * 0.25, P.torso * 0.14,
-                           mat.metal(0x1e293b, 0.25), 0, HIP_Y + P.torso * 0.08, P.len * 0.96, body);
-        const colTagGlow = box(P.torso * 0.26, P.torso * 0.16, P.torso * 0.04,
-                               mat.emissive(0xff38c4, 2.6), 0, HIP_Y + P.torso * 0.08, P.len * 1.028, body);
-        const colTagCore = box(P.torso * 0.16, P.torso * 0.09, P.torso * 0.02,
-                               mat.emissive(0xffccf2, 3.0), 0, HIP_Y + P.torso * 0.08, P.len * 1.045, body);
-        colTagGlow.castShadow = false; colTagCore.castShadow = false;
-        colTag.castShadow = false;
+        // Circular dark medallion with glowing mint-aqua 'X' symbol right in the front center of the collar!
+        const xTagHousing = cyl(P.torso * 0.19, P.torso * 0.19, P.torso * 0.08, 22, mat.metal(0x141a24, 0.3),
+                                0, HIP_Y + P.torso * 0.15, P.len * 1.01, body);
+        xTagHousing.rotation.x = Math.PI / 2; xTagHousing.castShadow = false;
+        const xTagFace = new THREE.Mesh(
+            new THREE.CircleGeometry(P.torso * 0.185, 24),
+            new THREE.MeshBasicMaterial({ map: makeCollarXTagTex() })
+        );
+        xTagFace.position.set(0, HIP_Y + P.torso * 0.15, P.len * 1.055);
+        xTagFace.castShadow = false;
+        body.add(xTagFace);
         rump = torso;
     } else {
         // Sculpted species-specific Lathe torso + glowing flank cyber-traces
@@ -13016,7 +13164,15 @@ function buildCritter(id) {
     neck.position.set(0, HIP_Y + P.torso * 0.28, P.len * 0.72);
     body.add(neck);
     const neckGeo = new THREE.CapsuleGeometry(P.torso * 0.46, P.torso * 0.66, 8, 18);
-    const neckM = new THREE.Mesh(neckGeo, (sp === 'terrier' || sp === 'husky') ? markMat : coatMat);
+    let neckMat = (sp === 'husky') ? markMat : coatMat;
+    if (sp === 'terrier') {
+        const nTex = makeBostonLogoNeckTex();
+        neckMat = new THREE.MeshStandardMaterial({
+            map: nTex.map, emissiveMap: nTex.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.4,
+            roughness: 0.36, metalness: 0.24
+        });
+    }
+    const neckM = new THREE.Mesh(neckGeo, neckMat);
     neckM.rotation.x = 0.50; neckM.position.set(0, P.torso * 0.22, P.torso * 0.14);
     neckM.castShadow = true; neck.add(neckM);
 
@@ -13033,25 +13189,18 @@ function buildCritter(id) {
     muz.position.set(0, -R * 0.20, R * 0.68);
     head.add(muz);
     if (sp === 'terrier') {
-        // Banner-accurate broad adorable white Boston Terrier muzzle + joyful open grin + rosy blush strokes!
-        blob(muzMat, R * 0.60, 1.24, 0.82, 0.74, 0, -R * 0.01, 0.004, muz, 24);
+        // Restored classic cute closed Boston Terrier muzzle + fine whiskers + clean logo cheeks!
+        blob(muzMat, R * 0.56, 1.18, 0.80, 0.72, 0, -R * 0.02, 0, muz, 22);
         [-1, 1].forEach(function (s) {
-            blob(muzMat, R * 0.34, 1.20, 0.80, 0.82, s * R * 0.26, -R * 0.09, R * 0.15, muz, 16);
+            blob(muzMat, R * 0.30, 1.16, 0.78, 0.80, s * R * 0.24, -R * 0.12, R * 0.15, muz, 14);
         });
-        // Happy open-mouth smile cavity + curved upper lip outline
-        const mouthDark = new THREE.MeshStandardMaterial({ color: 0x3b1222, roughness: 0.55 });
-        const smileCurve = new THREE.Mesh(new THREE.TorusGeometry(R * 0.30, R * 0.032, 8, 20, Math.PI), eyeRimM);
-        smileCurve.rotation.z = Math.PI;
-        smileCurve.position.set(0, -R * 0.10, R * 0.38);
-        smileCurve.castShadow = false; muz.add(smileCurve);
-        blob(mouthDark, R * 0.25, 1.15, 0.65, 0.55, 0, -R * 0.22, R * 0.28, muz, 14).castShadow = false;
-        // 3 diagonal rosy-pink cheek blush marks right under each eye (matches banner photo!)
-        const blushMat = new THREE.MeshBasicMaterial({ color: 0xff66a3, transparent: true, opacity: 0.88 });
+        // Subtle vertical philtrum line under nose + fine whiskers
+        box(0.005, R * 0.18, 0.006, eyeRimM, 0, -R * 0.08, R * 0.42, muz).castShadow = false;
         [-1, 1].forEach(function (s) {
             for (let wi = 0; wi < 3; wi++) {
-                const bs = box(R * 0.034, R * 0.115, 0.007, blushMat,
-                               s * (R * 0.58 + wi * R * 0.058), -R * 0.10, R * 0.72, head);
-                bs.rotation.z = s * 0.42; bs.castShadow = false;
+                const wh = box(R * 0.38, 0.002, 0.002, eyeRimM,
+                               s * R * 0.56, -R * (0.04 + wi * 0.06), R * 0.26, muz);
+                wh.rotation.z = s * (wi - 1) * 0.12; wh.castShadow = false;
             }
         });
     } else if (sp === 'husky') {
@@ -13109,18 +13258,17 @@ function buildCritter(id) {
     jaw.position.set(0, -R * 0.34, R * 0.36); head.add(jaw);
     blob(muzMat, R * 0.38, 1.02, 0.42, sp === 'husky' || sp === 'hedgehog' ? 1.42 : 0.96,
          0, 0, R * 0.22, jaw, 16);
-    const tongue = blob(tongueMat, R * (sp === 'terrier' ? 0.21 : 0.16), 1.05, 0.42, sp === 'terrier' ? 1.55 : 1.35,
-                        0, sp === 'terrier' ? R * 0.04 : R * 0.07, R * (sp === 'terrier' ? 0.46 : 0.38), jaw, 14);
-    if (sp === 'terrier') tongue.rotation.x = 0.28;
+    const tongue = blob(tongueMat, R * 0.16, 1.0, 0.36, 1.35, 0, R * 0.07, R * 0.38, jaw, 12);
     tongue.castShadow = false;
 
     // Species facial markings & rosy cheeks
     if (sp === 'terrier') {
-        // Exact Banner Boston Terrier crisp white forehead blaze + clean white chin & lower jaw!
-        blob(markMat, R * 0.30, 0.56, 1.62, 0.58, 0, R * 0.32, R * 0.73, head, 18);
-        blob(markMat, R * 0.48, 1.02, 0.54, 0.60, 0, -R * 0.55, R * 0.48, head, 16);
+        // Classic white forehead blaze + white chin + white brow spots + cute round rosy cheek spots (matches original & logo!)
+        blob(markMat, R * 0.28, 0.52, 1.45, 0.55, 0, R * 0.26, R * 0.72, head, 16);
+        blob(markMat, R * 0.44, 0.95, 0.52, 0.56, 0, -R * 0.56, R * 0.48, head, 14);
         [-1, 1].forEach(function (s) {
-            blob(cheekMat, R * 0.17, 1.15, 0.78, 0.52, s * R * 0.70, -R * 0.16, R * 0.58, head, 10).castShadow = false;
+            blob(markMat, R * 0.085, 1.25, 0.85, 0.5, s * R * 0.36, R * 0.38, R * 0.82, head, 10);
+            blob(cheekMat, R * 0.16, 1.1, 0.75, 0.5, s * R * 0.72, -R * 0.18, R * 0.56, head, 10).castShadow = false;
         });
     } else if (sp === 'husky') {
         // Classic white heart-mask + cheek fur tufts
