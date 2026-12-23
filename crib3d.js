@@ -3355,39 +3355,176 @@ function buildCeilingTrain() {
     trackPath.add(new THREE.LineCurve3(V(x0, z1 - CR), V(x0, z0 + CR)));
     trackPath.add(new THREE.QuadraticBezierCurve3(V(x0, z0 + CR), V(x0, z0), V(x0 + CR, z0)));
 
-    // Procedural riveted steel, painted panel, and weathered oak deck textures
-    const makeTrainPlateTex = (base, seam, rivet, vertical = false) => {
-        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+    // Procedural 512px riveted brushed-steel, painted panel, weathered oak deck, and cryo-vault textures
+    const makeTrainPlateTex = (base, seam, rivet, vertical = false, opts = {}) => {
+        const S = 512;
+        const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
         const c = cv.getContext('2d');
-        c.fillStyle = base; c.fillRect(0, 0, 256, 256);
-        for (let i = 0; i < 1200; i++) {
-            const x = (i * 73) % 256, y = (i * 151) % 256;
-            c.fillStyle = i % 2 ? 'rgba(255,255,255,0.028)' : 'rgba(0,0,0,0.05)';
-            c.fillRect(x, y, 2, 2);
+        c.fillStyle = base; c.fillRect(0, 0, S, S);
+        // Subtle panel-to-panel tonal variation for realism
+        const panels = 4;
+        const pw = S / panels;
+        for (let pi = 0; pi < panels; pi++) {
+            c.fillStyle = pi % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.045)';
+            if (vertical) c.fillRect(pi * pw, 0, pw, S);
+            else c.fillRect(0, pi * pw, S, pw);
         }
-        c.strokeStyle = seam; c.lineWidth = 3;
-        for (let p = 0; p <= 256; p += 64) {
+        // Fine brushed-metal grain lines
+        for (let i = 0; i < 2400; i++) {
+            const x = (i * 113) % S, y = (i * 197) % S;
+            const len = 12 + (i % 28);
+            c.fillStyle = i % 2 ? 'rgba(255,255,255,0.026)' : 'rgba(0,0,0,0.042)';
+            if (vertical) c.fillRect(x, y, 1.5, len);
+            else c.fillRect(x, y, len, 1.5);
+        }
+        // Subtle bottom-edge sheen & weathering patina
+        const patina = c.createLinearGradient(0, 0, 0, S);
+        patina.addColorStop(0.0, 'rgba(255,255,255,0.06)');
+        patina.addColorStop(0.5, 'rgba(0,0,0,0)');
+        patina.addColorStop(1.0, 'rgba(0,0,0,0.18)');
+        c.fillStyle = patina; c.fillRect(0, 0, S, S);
+        // Beveled seam grooves + highlight edge
+        for (let p = 0; p <= S; p += pw) {
+            c.strokeStyle = seam; c.lineWidth = 5;
             c.beginPath();
-            if (vertical) { c.moveTo(p, 0); c.lineTo(p, 256); }
-            else { c.moveTo(0, p); c.lineTo(256, p); }
+            if (vertical) { c.moveTo(p, 0); c.lineTo(p, S); }
+            else { c.moveTo(0, p); c.lineTo(S, p); }
+            c.stroke();
+            c.strokeStyle = 'rgba(255,255,255,0.09)'; c.lineWidth = 2;
+            c.beginPath();
+            if (vertical) { c.moveTo(p + 3.5, 0); c.lineTo(p + 3.5, S); }
+            else { c.moveTo(0, p + 3.5); c.lineTo(S, p + 3.5); }
             c.stroke();
         }
-        c.fillStyle = rivet;
-        for (let p = 64; p < 256; p += 64) {
-            for (let r = 10; r < 256; r += 20) {
-                const rx = vertical ? p - 6 : r, ry = vertical ? r : p - 6;
-                c.beginPath(); c.arc(rx, ry, 2.2, 0, Math.PI * 2); c.fill();
+        // Embossed 3D rivets (shadow halo + body + specular highlight)
+        if (!opts.noRivets) {
+            for (let p = pw; p <= S; p += pw) {
+                for (let r = 18; r < S; r += 32) {
+                    const rx = vertical ? p - 10 : r, ry = vertical ? r : p - 10;
+                    c.fillStyle = 'rgba(0,0,0,0.42)';
+                    c.beginPath(); c.arc(rx + 1.2, ry + 1.4, 3.6, 0, Math.PI * 2); c.fill();
+                    c.fillStyle = rivet;
+                    c.beginPath(); c.arc(rx, ry, 3.0, 0, Math.PI * 2); c.fill();
+                    c.fillStyle = 'rgba(255,255,255,0.38)';
+                    c.beginPath(); c.arc(rx - 0.9, ry - 0.9, 1.1, 0, Math.PI * 2); c.fill();
+                }
             }
         }
         const tx = new THREE.CanvasTexture(cv);
         tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.RepeatWrapping;
         tx.colorSpace = THREE.SRGBColorSpace;
+        tx.anisotropy = 4;
         return tx;
     };
-    const boilerTex = makeTrainPlateTex('#161b26', 'rgba(0,0,0,0.55)', 'rgba(200,215,240,0.34)', false);
-    const navyPlateTex = makeTrainPlateTex('#131d38', 'rgba(4,8,20,0.52)', 'rgba(180,205,255,0.28)', true);
-    const crimsonPanelTex = makeTrainPlateTex('#a81620', 'rgba(45,0,4,0.48)', 'rgba(255,215,175,0.30)', true);
-    const woodDeckTex = makeTrainPlateTex('#4a2f1d', 'rgba(20,10,4,0.65)', 'rgba(255,220,180,0.12)', false);
+    const makeDeckPlankTex = () => {
+        const S = 512;
+        const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+        const c = cv.getContext('2d');
+        const tones = ['#5a3921', '#4f311c', '#654127', '#482c18', '#5e3b22'];
+        const pw = S / 8;
+        for (let i = 0; i < 8; i++) {
+            c.fillStyle = tones[i % tones.length];
+            c.fillRect(i * pw, 0, pw - 3, S);
+            c.fillStyle = 'rgba(18,9,3,0.72)';
+            c.fillRect((i + 1) * pw - 3, 0, 3, S);
+            // Wood grain fibers
+            for (let g = 0; g < 140; g++) {
+                const gx = i * pw + ((g * 37) % (pw - 5));
+                const gy = (g * 71) % S;
+                c.fillStyle = g % 2 ? 'rgba(255,215,170,0.06)' : 'rgba(20,9,3,0.16)';
+                c.fillRect(gx, gy, 1.5, 22 + (g % 36));
+            }
+            // Forged deck spikes along cross-bearers
+            [64, 192, 320, 448].forEach(sy => {
+                [i * pw + 12, (i + 1) * pw - 15].forEach(sx => {
+                    c.fillStyle = '#1b1d22';
+                    c.beginPath(); c.arc(sx, sy, 2.4, 0, Math.PI * 2); c.fill();
+                });
+            });
+        }
+        const tx = new THREE.CanvasTexture(cv);
+        tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.RepeatWrapping;
+        tx.colorSpace = THREE.SRGBColorSpace;
+        tx.anisotropy = 4;
+        return tx;
+    };
+    const makeVaultTex = () => {
+        const S = 512;
+        const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+        const c = cv.getContext('2d');
+        const bg = c.createLinearGradient(0, 0, 0, S);
+        bg.addColorStop(0, '#1e273d'); bg.addColorStop(0.5, '#151c2e'); bg.addColorStop(1, '#0d1220');
+        c.fillStyle = bg; c.fillRect(0, 0, S, S);
+        // Vertical corrugated cargo ribs
+        for (let rx = 20; rx < S - 20; rx += 28) {
+            c.fillStyle = 'rgba(255,255,255,0.045)'; c.fillRect(rx, 44, 6, S - 88);
+            c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(rx + 6, 44, 3, S - 88);
+        }
+        // Louvered cooling vents (no text)
+        for (let vy = 108; vy <= 212; vy += 16) {
+            c.fillStyle = '#070b14'; c.fillRect(88, vy, 128, 7);
+            c.fillStyle = 'rgba(0,243,255,0.18)'; c.fillRect(88, vy + 7, 128, 2);
+            c.fillStyle = '#070b14'; c.fillRect(296, vy, 128, 7);
+            c.fillStyle = 'rgba(0,243,255,0.18)'; c.fillRect(296, vy + 7, 128, 2);
+        }
+        // Hazard chevron stripe along bottom sill
+        c.save(); c.beginPath(); c.rect(18, S - 52, S - 36, 22); c.clip();
+        c.fillStyle = '#f59e0b'; c.fillRect(18, S - 52, S - 36, 22);
+        c.fillStyle = '#111827';
+        for (let hx = 0; hx < S + 40; hx += 34) {
+            c.beginPath(); c.moveTo(hx, S - 52); c.lineTo(hx + 16, S - 52); c.lineTo(hx - 4, S - 30); c.lineTo(hx - 20, S - 30); c.closePath(); c.fill();
+        }
+        c.restore();
+        c.strokeStyle = '#334155'; c.lineWidth = 10; c.strokeRect(12, 12, S - 24, S - 24);
+        const tx = new THREE.CanvasTexture(cv);
+        tx.colorSpace = THREE.SRGBColorSpace;
+        tx.anisotropy = 4;
+        return tx;
+    };
+    const makeOrnamentPlateTex = (bgHex, goldHex, accentHex, w, h) => {
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const c = cv.getContext('2d');
+        const gr = c.createLinearGradient(0, 0, 0, h);
+        gr.addColorStop(0, '#16213e'); gr.addColorStop(0.5, bgHex); gr.addColorStop(1, '#090e1f');
+        c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        // Subtle brushed horizontal grain
+        for (let y = 0; y < h; y += 3) {
+            c.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.028)' : 'rgba(0,0,0,0.04)';
+            c.fillRect(0, y, w, 1.5);
+        }
+        // Double ornamental pinstripe border (zero text!)
+        c.strokeStyle = goldHex; c.lineWidth = 6; c.strokeRect(7, 7, w - 14, h - 14);
+        c.strokeStyle = accentHex; c.lineWidth = 2.5; c.strokeRect(16, 16, w - 32, h - 32);
+        // Speed stripes flanking a central brass diamond medallion
+        const my = h / 2, mx = w / 2;
+        c.fillStyle = goldHex;
+        c.fillRect(28, my - 6, mx - 58, 3.5);
+        c.fillRect(mx + 30, my - 6, mx - 58, 3.5);
+        c.fillStyle = accentHex;
+        c.fillRect(36, my + 4, mx - 66, 2.5);
+        c.fillRect(mx + 30, my + 4, mx - 66, 2.5);
+        // Center diamond crest
+        c.beginPath();
+        c.moveTo(mx, my - 22); c.lineTo(mx + 22, my); c.lineTo(mx, my + 22); c.lineTo(mx - 22, my); c.closePath();
+        c.fillStyle = '#090e1f'; c.fill();
+        c.strokeStyle = goldHex; c.lineWidth = 4; c.stroke();
+        c.beginPath();
+        c.moveTo(mx, my - 10); c.lineTo(mx + 10, my); c.lineTo(mx, my + 10); c.lineTo(mx - 10, my); c.closePath();
+        c.fillStyle = accentHex; c.fill();
+        // Corner brass bolts
+        [[26, 26], [w - 26, 26], [26, h - 26], [w - 26, h - 26]].forEach(([bx, by]) => {
+            c.fillStyle = goldHex; c.beginPath(); c.arc(bx, by, 3.5, 0, Math.PI * 2); c.fill();
+        });
+        const tx = new THREE.CanvasTexture(cv);
+        tx.colorSpace = THREE.SRGBColorSpace;
+        tx.anisotropy = 4;
+        return tx;
+    };
+    const boilerTex = makeTrainPlateTex('#182030', 'rgba(0,0,0,0.58)', 'rgba(210,224,248,0.40)', false);
+    const navyPlateTex = makeTrainPlateTex('#131f3d', 'rgba(4,8,20,0.55)', 'rgba(195,216,255,0.34)', true);
+    const crimsonPanelTex = makeTrainPlateTex('#ad1824', 'rgba(45,0,4,0.52)', 'rgba(255,222,182,0.36)', true);
+    const woodDeckTex = makeDeckPlankTex();
+    const vaultTex = makeVaultTex();
 
     // Rich procedural varnished oak/cedar wooden railroad roadbed + weathered mahogany sleepers (ZERO z-fighting!)
     const makeRoadbedWoodTex = () => {
@@ -3440,9 +3577,10 @@ function buildCeilingTrain() {
     const brassMat = mat.metal(0xe2b24e, 0.22);
     const copperMat = mat.metal(0xc87544, 0.28);
     const couplerMat = mat.metal(0x3a4150, 0.42);
-    const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: crimsonPanelTex, metalness: 0.26, roughness: 0.36 });
-    const navyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: navyPlateTex, metalness: 0.30, roughness: 0.32 });
-    const deckWoodMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: woodDeckTex, metalness: 0.06, roughness: 0.80 });
+    const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: crimsonPanelTex, metalness: 0.28, roughness: 0.34 });
+    const navyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: navyPlateTex, metalness: 0.34, roughness: 0.30 });
+    const deckWoodMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: woodDeckTex, metalness: 0.04, roughness: 0.82 });
+    const vaultMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: vaultTex, metalness: 0.42, roughness: 0.38 });
 
     // --- NON-FLICKERING wooden trestle roadbed + oak sleepers + forged tie plates + rail spikes!
     // Exact arc-length segment sizing guarantees ZERO overlap / ZERO z-fighting anywhere around the loop!
@@ -3637,13 +3775,13 @@ function buildCeilingTrain() {
         cylCap.rotation.x = Math.PI / 2; cylCap.castShadow = false;
     }
 
-    // Heavy riveted cylindrical boiler + 4 polished brass bands + conical smokebox front with spoked lock wheel!
-    const boiler = cyl(0.096, 0.104, 0.46, 22, mat.metal(0x161d2e, 0.30), 0, 0.205, 0.12, loco);
+    // Heavy riveted cylindrical boiler (uses boilerTex!) + 4 polished brass bands + conical smokebox front!
+    const boiler = cyl(0.096, 0.104, 0.46, 24, darkIron, 0, 0.205, 0.12, loco);
     boiler.rotation.x = Math.PI / 2; boiler.castShadow = false;
     [-0.06, 0.06, 0.18, 0.30].forEach((bz) => {
         ring(0.103, 0.0055, 22, brassMat, 0, 0.205, bz, loco).castShadow = false;
     });
-    const smokeFront = cyl(0.088, 0.098, 0.030, 18, mat.metal(0x283044, 0.32), 0, 0.205, 0.352, loco);
+    const smokeFront = cyl(0.088, 0.098, 0.030, 18, darkIron, 0, 0.205, 0.352, loco);
     smokeFront.rotation.x = Math.PI / 2; smokeFront.castShadow = false;
     const smokeHub = cyl(0.042, 0.056, 0.022, 16, darkIron, 0, 0.205, 0.370, loco);
     smokeHub.rotation.x = Math.PI / 2; smokeHub.castShadow = false;
@@ -3692,10 +3830,11 @@ function buildCeilingTrain() {
             box(0.010, 0.072, 0.062, mat.emissive(NEON.warm, 2.1), s * 0.116, 0.262, wz, loco).castShadow = false;
         });
     }
-    const numTex = labelTexture('CC-2099', '#0b1020', '#fde047', '#00f3ff', 160, 56);
-    const numMat = new THREE.MeshBasicMaterial({ map: numTex });
+    // Ornamental gold-and-cyan cab side crest plates (zero text!)
+    const cabCrestTex = makeOrnamentPlateTex('#0b1020', '#fde047', '#00f3ff', 256, 96);
+    const cabCrestMat = new THREE.MeshBasicMaterial({ map: cabCrestTex });
     for (const s of [-1, 1]) {
-        const np = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.042), numMat);
+        const np = new THREE.Mesh(new THREE.PlaneGeometry(0.125, 0.046), cabCrestMat);
         np.position.set(s * 0.117, 0.165, -0.21);
         np.rotation.y = s * Math.PI / 2;
         loco.add(np);
@@ -3748,8 +3887,8 @@ function buildCeilingTrain() {
     box(0.224, 0.048, 0.54, darkIron, 0, 0.072, 0, tender).castShadow = false;
     box(0.218, 0.165, 0.48, navyMat, 0, 0.175, -0.01, tender).castShadow = false;
     box(0.236, 0.016, 0.50, crimsonMat, 0, 0.258, -0.01, tender).castShadow = false;
-    // Crisp gold-on-navy CYBERCRITTERS tender side livery plates!
-    const tendTex = labelTexture('CYBERCRITTERS', '#0d152a', '#fde047', '#00f3ff', 320, 96);
+    // Ornamental riveted navy-and-gold tender side livery panels (zero text!)
+    const tendTex = makeOrnamentPlateTex('#0d152a', '#fde047', '#00f3ff', 512, 128);
     const tendMat = new THREE.MeshBasicMaterial({ map: tendTex });
     for (const s of [-1, 1]) {
         const tp = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.11), tendMat);
@@ -3823,8 +3962,8 @@ function buildCeilingTrain() {
     }
     box(0.240, 0.016, 0.034, mat.emissive(0xfacc15, 1.3), 0, 0.074, 0.275, flat).castShadow = false;
     box(0.240, 0.016, 0.034, mat.emissive(0xfacc15, 1.3), 0, 0.074, -0.275, flat).castShadow = false;
-    // Cryo-Server Vault cargo container with blinking status strip & ratchet straps
-    box(0.182, 0.160, 0.24, mat.plastic(0x182032, 0.40), 0, 0.175, 0.11, flat).castShadow = false;
+    // Cryo-Server Vault cargo container with louvered steel texture, blinking status strip & ratchet straps
+    box(0.182, 0.160, 0.24, vaultMat, 0, 0.175, 0.11, flat).castShadow = false;
     box(0.190, 0.018, 0.205, mat.emissive(NEON.cyan, 1.9), 0, 0.195, 0.11, flat).castShadow = false;
     [0.045, 0.175].forEach(sz => {
         box(0.194, 0.172, 0.016, mat.plastic(0xf59e0b, 0.52), 0, 0.176, sz, flat).castShadow = false;
@@ -3853,15 +3992,25 @@ function buildCeilingTrain() {
         bcBg.addColorStop(0, '#0f0726'); bcBg.addColorStop(0.5, '#1d1042'); bcBg.addColorStop(1, '#0c061d');
         bx.fillStyle = bcBg; bx.fillRect(0, 0, 1024, 384);
 
-        // Corrugated steel side ribs + subtle riveted perimeter seam
+        // Corrugated steel side ribs with specular highlights + riveted top/bottom sill plates
         for (let rx = 28; rx < 996; rx += 38) {
-            bx.fillStyle = 'rgba(255,255,255,0.042)'; bx.fillRect(rx, 20, 7, 344);
-            bx.fillStyle = 'rgba(0,0,0,0.22)'; bx.fillRect(rx + 7, 20, 3, 344);
+            bx.fillStyle = 'rgba(255,255,255,0.055)'; bx.fillRect(rx, 20, 8, 344);
+            bx.fillStyle = 'rgba(0,0,0,0.28)'; bx.fillRect(rx + 8, 20, 4, 344);
+            bx.fillStyle = 'rgba(0,243,255,0.03)'; bx.fillRect(rx + 12, 20, 2, 344);
         }
-        bx.fillStyle = 'rgba(180,225,255,0.26)';
+        // Subtle top-to-bottom weathered sheen
+        const sheen = bx.createLinearGradient(0, 0, 0, 384);
+        sheen.addColorStop(0.0, 'rgba(255,255,255,0.08)');
+        sheen.addColorStop(0.48, 'rgba(0,0,0,0)');
+        sheen.addColorStop(1.0, 'rgba(0,0,0,0.22)');
+        bx.fillStyle = sheen; bx.fillRect(0, 0, 1024, 384);
         for (let rv = 26; rv < 1000; rv += 24) {
-            bx.beginPath(); bx.arc(rv, 32, 2.2, 0, Math.PI * 2); bx.fill();
-            bx.beginPath(); bx.arc(rv, 352, 2.2, 0, Math.PI * 2); bx.fill();
+            [32, 352].forEach(ry => {
+                bx.fillStyle = 'rgba(0,0,0,0.45)';
+                bx.beginPath(); bx.arc(rv + 1, ry + 1, 2.8, 0, Math.PI * 2); bx.fill();
+                bx.fillStyle = 'rgba(200,232,255,0.42)';
+                bx.beginPath(); bx.arc(rv, ry, 2.2, 0, Math.PI * 2); bx.fill();
+            });
         }
         // Double neon perimeter frame + corner safety reflectors
         bx.strokeStyle = '#00f3ff'; bx.lineWidth = 8; bx.strokeRect(14, 14, 996, 356);
@@ -3870,9 +4019,10 @@ function buildCeilingTrain() {
             bx.fillStyle = '#fde047'; bx.fillRect(rx, ry, 30, 12);
         });
 
-        // Sliding steel cargo door on the RIGHT edge (clear of text!)
-        bx.fillStyle = 'rgba(0,0,0,0.26)'; bx.fillRect(904, 34, 86, 316);
-        bx.strokeStyle = '#475569'; bx.lineWidth = 4; bx.strokeRect(904, 34, 86, 316);
+        // Sliding steel cargo door on the RIGHT edge + top/bottom guide rails
+        bx.fillStyle = 'rgba(10,14,28,0.52)'; bx.fillRect(904, 34, 86, 316);
+        bx.strokeStyle = '#64748b'; bx.lineWidth = 4; bx.strokeRect(904, 34, 86, 316);
+        bx.fillStyle = '#475569'; bx.fillRect(884, 32, 112, 8); bx.fillRect(884, 344, 112, 8);
         bx.fillStyle = '#cbd5e1'; bx.fillRect(944, 162, 10, 78);
         bx.fillStyle = '#64748b'; bx.fillRect(940, 168, 4, 66);
 
@@ -3903,14 +4053,13 @@ function buildCeilingTrain() {
             });
         }
 
-        // Crisp unobstructed express typography centered at x = 612
+        // Ultra-clean boxcar logo typography (the ONLY car on the train with text!)
         bx.textAlign = 'center';
-        bx.fillStyle = '#39ff14'; bx.font = 'bold 74px monospace'; bx.fillText('CYBERCRITTERS', 602, 162);
-        bx.fillStyle = '#00f3ff'; bx.font = 'bold 38px monospace'; bx.fillText('SECURE PACKETS', 602, 228);
-        bx.fillStyle = '#fde047'; bx.font = 'bold 26px monospace'; bx.fillText('UNIT CC-2099  •  EXPRESS LINE 01', 602, 286);
+        bx.fillStyle = '#39ff14'; bx.font = 'bold 78px monospace'; bx.fillText('CYBERCRITTERS', 600, 178);
+        bx.fillStyle = '#00f3ff'; bx.font = 'bold 36px monospace'; bx.fillText('SECURE YOUR PAW!', 600, 246);
     };
     drawBoxcarSide(null);
-    const boxTex = new THREE.CanvasTexture(bcCv); boxTex.colorSpace = THREE.SRGBColorSpace;
+    const boxTex = new THREE.CanvasTexture(bcCv); boxTex.colorSpace = THREE.SRGBColorSpace; boxTex.anisotropy = 4;
     const pawLogoImg = new Image();
     pawLogoImg.onload = () => { drawBoxcarSide(pawLogoImg); boxTex.needsUpdate = true; };
     pawLogoImg.src = 'images/cyber-paw-logo.png';
