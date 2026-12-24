@@ -78,3 +78,17 @@
 #iggy-shortcut span:last-child{margin-left:auto;font-size:13px}
 [data-iggy-launch]:hover{background:#492880}
 [data-iggy-launch]:focus-visible{outline:3px solid cyan;outline-offset:2px}
+
+#iggy-tour header [data-tour="mute-bark"]{
+  flex:none;width:auto;min-height:26px;padding:0 8px;
+  font:bold 10px/1 monospace;letter-spacing:.4px;white-space:nowrap;
+  background:#081326;color:#00e5ff;border:1px solid #00e5ff99;border-radius:5px;
+  transition:background .15s,border-color .15s,color .15s,box-shadow .15s;
+}
+#iggy-tour header [data-tour="mute-bark"]:hover{
+  background:#0f2847;border-color:#00e5ff;box-shadow:0 0 10px #00e5ff55;
+}
+#iggy-tour header [data-tour="mute-bark"][aria-pressed="true"]{
+  background:#280e24;color:#ff80c8;border-color:#ff4da6;
+  box-shadow:0 0 8px #ff00a044;
+}

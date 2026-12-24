@@ -4567,8 +4567,131 @@ class Pinball3D extends Attraction {
             x.restore();
         };
 
-        // ---- RETRO BOWLING-ALLEY ANIMATED DMD MINI-MOVIES (1024×256) ----
-        if (a.mode === 'ring') {
+        // ---- EXPANDED ARCADE DMD MINI-MOVIE ENGINE (1024×256) ----
+        // Auto-detect richer animation mode from alert text/sub without touching callers
+        const _txt = String(a.text || '').toUpperCase();
+        const _sub = String(a.sub || '').toUpperCase();
+        const isLaunchReady = _sub.includes('LAUNCH') || _txt.includes('HOLD SPACE');
+        let dMode = a.mode || 'hit';
+        if (isLaunchReady) dMode = 'ready';
+        else if (_txt.includes('GAME OVER')) dMode = 'gameover';
+        else if (_txt.includes('HIGH SCORE') || _txt.includes('NEW RECORD')) dMode = 'highscore';
+        else if (_txt.includes('EXTRA BALL')) dMode = 'extra';
+        else if (_txt.includes('SKILL')) dMode = 'skill';
+        else if (_txt.includes('COMBO')) dMode = 'combo';
+        else if (_txt.includes('RAMP') || _txt.includes('ORBIT') || _txt.includes('LOOP')) dMode = 'ramp';
+        else if (_txt.includes('BONUS')) dMode = 'bonus';
+        else if (_txt.includes('BUMPER') || _txt.includes('SLING')) dMode = 'bumper';
+        else if (_txt.includes('TILT')) dMode = 'tilt';
+        else if (_txt.includes('SAVE') || _txt.includes('SHIELD')) dMode = 'save';
+
+        // Helper: pixel firework burst
+        const drawFirework = (cx, cy, phase, colA, colB, rad) => {
+            const p = phase % 1;
+            const rays = 12;
+            const r = p * (rad || 88);
+            const alpha = Math.max(0, 1 - p * 0.92);
+            x.save();
+            x.globalAlpha = alpha;
+            for (let i = 0; i < rays; i++) {
+                const ang = (i / rays) * Math.PI * 2 + phase * 0.4;
+                const fx = cx + Math.cos(ang) * r;
+                const fy = cy + Math.sin(ang) * r * 0.68;
+                x.fillStyle = (i % 2 === 0) ? colA : colB;
+                x.fillRect(fx - 4, fy - 4, 8, 8);
+            }
+            x.restore();
+        };
+
+        // Helper: cyber-paw emblem
+        const drawCyberPaw = (cx, cy, sc, col) => {
+            x.save(); x.translate(cx, cy); x.scale(sc, sc);
+            x.fillStyle = col;
+            x.beginPath(); x.ellipse(0, 10, 20, 15, 0, 0, Math.PI * 2); x.fill();
+            [[-18,-10],[-6,-20],[8,-20],[20,-10]].forEach((t) => {
+                x.beginPath(); x.ellipse(t[0], t[1], 7, 9, 0, 0, Math.PI * 2); x.fill();
+            });
+            x.restore();
+        };
+
+        // Subtle animated transition wipe on first 0.22s of any new DMD event
+        if (at < 0.22 && dMode !== 'score' && dMode !== 'attract') {
+            const wp = 1 - (at / 0.22);
+            x.fillStyle = `rgba(255,255,255,${wp * 0.22})`;
+            x.fillRect(0, 0, W, H);
+            x.fillStyle = a.color;
+            x.globalAlpha = wp * 0.55;
+            x.fillRect(0, H * (1 - wp) * 0.5, W, H * wp * 0.22);
+            x.globalAlpha = 1;
+        }
+
+        if (dMode === 'ready') {
+            // Cycling attract/launch showcase (5 distinct animations every 3.2s + live plunger charge bar!)
+            const cycle = Math.floor(T / 3.2) % 5;
+            const charge = Math.max(0, Math.min(1, this.plungerCharge || 0));
+            if (cycle === 0) {
+                // Synthwave perspective horizon grid + neon sun
+                const sunG = x.createRadialGradient(W / 2, 138, 12, W / 2, 138, 140);
+                sunG.addColorStop(0, 'rgba(255,224,102,0.55)');
+                sunG.addColorStop(0.5, 'rgba(255,0,160,0.22)');
+                sunG.addColorStop(1, 'rgba(0,0,0,0)');
+                x.fillStyle = sunG; x.fillRect(0, 0, W, H);
+                x.strokeStyle = 'rgba(0,243,255,0.42)'; x.lineWidth = 2.5;
+                for (let gx = -5; gx <= 5; gx++) {
+                    x.beginPath(); x.moveTo(W / 2 + gx * 48, 152); x.lineTo(W / 2 + gx * 140, H); x.stroke();
+                }
+                for (let gy = 0; gy < 6; gy++) {
+                    const f = ((gy / 6 + T * 0.45) % 1);
+                    const y = 152 + f * f * (H - 152);
+                    x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke();
+                }
+            } else if (cycle === 1) {
+                // Sweeping sonar / radar waves with target blips
+                [136, W - 136].forEach((cx) => {
+                    const r = 24 + ((T * 78) % 92);
+                    x.strokeStyle = 'rgba(0,243,255,0.55)'; x.lineWidth = 4;
+                    x.beginPath(); x.arc(cx, H / 2, r, 0, Math.PI * 2); x.stroke();
+                    x.strokeStyle = '#39ff14'; x.lineWidth = 3;
+                    const ang = T * 3.8;
+                    x.beginPath(); x.moveTo(cx, H / 2); x.lineTo(cx + Math.cos(ang) * 84, H / 2 + Math.sin(ang) * 84); x.stroke();
+                    x.fillStyle = '#fde047';
+                    x.beginPath(); x.arc(cx + Math.cos(ang - 0.5) * 48, H / 2 + Math.sin(ang - 0.5) * 48, 5, 0, Math.PI * 2); x.fill();
+                });
+            } else if (cycle === 2) {
+                // Classic bowling pin burst + rolling comet ball
+                const pT = (T * 0.75) % 1;
+                drawPin(128 - pT * 34, 126 - Math.sin(pT * Math.PI) * 38, -T * 5.5, 1.08, '#ffffff');
+                drawPin(W - 128 + pT * 34, 126 - Math.sin(pT * Math.PI) * 38, T * 5.5, 1.08, '#ffe066');
+                const bx = ((T * 420) % (W + 140)) - 70;
+                const cg = x.createLinearGradient(bx - 160, 0, bx, 0);
+                cg.addColorStop(0, 'rgba(0,243,255,0)'); cg.addColorStop(1, '#00f3ff');
+                x.strokeStyle = cg; x.lineWidth = 10;
+                x.beginPath(); x.moveTo(bx - 160, H - 36); x.lineTo(bx, H - 36); x.stroke();
+                x.fillStyle = '#fff'; x.beginPath(); x.arc(bx, H - 36, 9, 0, Math.PI * 2); x.fill();
+            } else if (cycle === 3) {
+                // CyberCritters cyber-paw matrix + sparkling fireworks
+                drawCyberPaw(120, 128, 1.15 + Math.sin(T * 5) * 0.08, 'rgba(0,243,255,0.45)');
+                drawCyberPaw(W - 120, 128, 1.15 + Math.cos(T * 5) * 0.08, 'rgba(255,45,166,0.45)');
+                drawFirework(230, 88, T * 0.9, '#00f3ff', '#ffe066', 64);
+                drawFirework(W - 230, 96, T * 0.9 + 0.45, '#ff2da6', '#39ff14', 68);
+            } else {
+                // Racing neon chevrons & strobe light chase
+                for (let ch = 0; ch < 9; ch++) {
+                    const cx = ((ch * 130 + T * 340) % (W + 130)) - 65;
+                    x.strokeStyle = ch % 2 ? 'rgba(0,243,255,0.34)' : 'rgba(255,45,166,0.28)';
+                    x.lineWidth = 10;
+                    x.beginPath(); x.moveTo(cx - 24, 34); x.lineTo(cx + 16, H / 2); x.lineTo(cx - 24, H - 34); x.stroke();
+                }
+            }
+            // Live plunger charge power bar at bottom whenever holding launch!
+            if (charge > 0.02) {
+                x.fillStyle = 'rgba(9,16,32,0.85)'; x.fillRect(190, H - 42, W - 380, 18);
+                const pg = x.createLinearGradient(190, 0, W - 190, 0);
+                pg.addColorStop(0, '#39ff14'); pg.addColorStop(0.6, '#fde047'); pg.addColorStop(1, '#ff0066');
+                x.fillStyle = pg; x.fillRect(190, H - 42, (W - 380) * charge, 18);
+                x.strokeStyle = '#00f3ff'; x.lineWidth = 3; x.strokeRect(190, H - 42, W - 380, 18);
+            }
+        } else if (dMode === 'ring') {
             const grad = x.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 520);
             grad.addColorStop(0, `rgba(255,212,60,${0.48 * pulse})`);
             grad.addColorStop(0.45, 'rgba(0,243,255,0.22)');
@@ -4593,7 +4716,7 @@ class Pinball3D extends Attraction {
                 x.fillStyle = si % 2 ? '#ffe066' : '#ff2bb5';
                 x.beginPath(); x.arc(W / 2 + Math.cos(ang) * d, H / 2 + Math.sin(ang) * d * 0.36, 7, 0, Math.PI * 2); x.fill();
             }
-        } else if (a.mode === 'boss') {
+        } else if (dMode === 'boss') {
             const fire = x.createLinearGradient(0, H, 0, 0);
             fire.addColorStop(0, `rgba(255,50,15,${0.48 * pulse})`);
             fire.addColorStop(1, 'rgba(20,5,30,0)');
@@ -4621,7 +4744,7 @@ class Pinball3D extends Attraction {
             x.fillStyle = '#1f0b14'; x.fillRect(282, 214, 460, 20);
             x.fillStyle = '#ff3311'; x.fillRect(282, 214, 460 * hpPct, 20);
             x.strokeStyle = '#fde047'; x.lineWidth = 3; x.strokeRect(282, 214, 460, 20);
-        } else if (a.mode === 'blade') {
+        } else if (dMode === 'blade') {
             const sweep = Math.min(1, at * 2.5);
             x.strokeStyle = 'rgba(57,255,20,0.45)'; x.lineWidth = 34;
             x.beginPath(); x.moveTo(40, 224); x.lineTo(40 + 944 * sweep, 26); x.stroke();
@@ -4635,8 +4758,7 @@ class Pinball3D extends Attraction {
                 x.beginPath(); x.arc(352 + li * 160, 218, 17, 0, Math.PI * 2); x.fill();
                 x.strokeStyle = '#fde047'; x.lineWidth = 4; x.stroke();
             }
-        } else if (a.mode === 'multiball' || a.mode === 'jackpot') {
-            // FULL 1990s BOWLING-ALLEY "STRIKE!" CELEBRATION — rainbow checkerboard, tumbling neon pins, disco rays!
+        } else if (dMode === 'multiball' || dMode === 'jackpot') {
             const sq = 32;
             const rb = ['#ff3b5c', '#ff9f43', '#ffe066', '#39ff14', '#00f3ff', '#a855f7', '#ff2bb5'];
             for (let c = 0; c < Math.ceil(W / sq); c++) {
@@ -4654,6 +4776,8 @@ class Pinball3D extends Attraction {
                 const rx = ((r * 148 + T * 300) % (W + 280)) - 140;
                 x.beginPath(); x.moveTo(rx, 0); x.lineTo(rx + 56, 0); x.lineTo(rx - 44, H); x.lineTo(rx - 100, H); x.closePath(); x.fill();
             }
+            drawFirework(165, 92, T * 1.4, '#ffe066', '#00f3ff', 92);
+            drawFirework(W - 165, 92, T * 1.4 + 0.5, '#ff2da6', '#39ff14', 92);
             const pT = (at * 0.9) % 1.0;
             for (let pi = 0; pi < 6; pi++) {
                 const dir = pi < 3 ? -1 : 1;
@@ -4662,7 +4786,115 @@ class Pinball3D extends Attraction {
                 const py = 128 + (k - 1) * 44 - Math.sin(pT * Math.PI) * 58;
                 drawPin(px, py, dir * (T * 9 + k * 1.4), 1.05, pi % 2 ? '#ffffff' : '#ffe066');
             }
-        } else if (a.mode === 'vault') {
+            if (dMode === 'multiball') {
+                // Multi-orb vortex on flanks
+                [108, W - 108].forEach((cx) => {
+                    for (let m = 0; m < 3; m++) {
+                        const ma = T * 7 + (m * Math.PI * 2) / 3;
+                        x.fillStyle = m === 0 ? '#fff' : (m === 1 ? '#00f3ff' : '#ff2da6');
+                        x.beginPath(); x.arc(cx + Math.cos(ma) * 34, 128 + Math.sin(ma) * 34, 11, 0, Math.PI * 2); x.fill();
+                    }
+                });
+            }
+        } else if (dMode === 'bumper') {
+            // Expanding shockwave rings + spark bursts on both flanks
+            [116, W - 116].forEach((cx) => {
+                for (let ri = 0; ri < 3; ri++) {
+                    const rr = ((at * 260 + ri * 38) % 98) + 12;
+                    x.strokeStyle = ri === 0 ? '#ffe066' : a.color;
+                    x.lineWidth = 5;
+                    x.globalAlpha = Math.max(0.1, 1 - rr / 110);
+                    x.beginPath(); x.arc(cx, H / 2, rr, 0, Math.PI * 2); x.stroke();
+                }
+            });
+            x.globalAlpha = 1;
+            drawFirework(116, H / 2, at * 2.2, '#ffffff', a.color, 76);
+            drawFirework(W - 116, H / 2, at * 2.2 + 0.25, '#ffe066', a.color, 76);
+        } else if (dMode === 'combo') {
+            // Jagged lightning bolts flashing across sides
+            [92, W - 92].forEach((cx) => {
+                x.strokeStyle = pulse > 0.5 ? '#ffe066' : '#00f3ff';
+                x.lineWidth = 7;
+                x.beginPath();
+                x.moveTo(cx - 18, 28);
+                x.lineTo(cx + 22, 92);
+                x.lineTo(cx - 12, 118);
+                x.lineTo(cx + 26, 224);
+                x.stroke();
+            });
+        } else if (dMode === 'ramp') {
+            // Diagonal speedlines + sweeping comet arc
+            x.strokeStyle = 'rgba(0,243,255,0.42)'; x.lineWidth = 6;
+            for (let s = 0; s < 10; s++) {
+                const sy = ((s * 34 + T * 240) % H);
+                x.beginPath(); x.moveTo(0, sy + 28); x.lineTo(W, sy - 28); x.stroke();
+            }
+            const rp = (at * 1.4) % 1;
+            const rx = 60 + rp * (W - 120);
+            const ry = 196 - Math.sin(rp * Math.PI) * 145;
+            x.fillStyle = '#ffe066'; x.beginPath(); x.arc(rx, ry, 14, 0, Math.PI * 2); x.fill();
+        } else if (dMode === 'skill') {
+            // Crosshair lock-on + burst
+            [116, W - 116].forEach((cx) => {
+                const r = 46 + Math.sin(T * 18) * 10;
+                x.strokeStyle = '#39ff14'; x.lineWidth = 4;
+                x.beginPath(); x.arc(cx, H / 2, r, 0, Math.PI * 2); x.stroke();
+                x.beginPath();
+                x.moveTo(cx - r - 14, H / 2); x.lineTo(cx + r + 14, H / 2);
+                x.moveTo(cx, H / 2 - r - 14); x.lineTo(cx, H / 2 + r + 14);
+                x.stroke();
+            });
+            drawFirework(W / 2, H / 2, at * 1.5, '#39ff14', '#ffe066', 110);
+        } else if (dMode === 'bonus') {
+            // Animated ticker bar + firework pops
+            for (let b = 0; b < 14; b++) {
+                const on = ((b + Math.floor(T * 16)) % 3) === 0;
+                x.fillStyle = on ? '#ffe066' : 'rgba(0,243,255,0.22)';
+                x.fillRect(60 + b * 66, 20, 48, 12);
+                x.fillRect(60 + b * 66, H - 32, 48, 12);
+            }
+            drawFirework(140, 128, T * 1.1, '#00f3ff', '#ffe066', 74);
+            drawFirework(W - 140, 128, T * 1.1 + 0.5, '#39ff14', '#ff2da6', 74);
+        } else if (dMode === 'extra') {
+            // Pulsing golden starburst
+            [116, W - 116].forEach((cx) => {
+                x.strokeStyle = '#fde047'; x.lineWidth = 6;
+                for (let k = 0; k < 10; k++) {
+                    const ang = (k / 10) * Math.PI * 2 + T * 4;
+                    x.beginPath();
+                    x.moveTo(cx + Math.cos(ang) * 18, H / 2 + Math.sin(ang) * 18);
+                    x.lineTo(cx + Math.cos(ang) * (58 + pulse * 26), H / 2 + Math.sin(ang) * (58 + pulse * 26));
+                    x.stroke();
+                }
+            });
+        } else if (dMode === 'highscore') {
+            // Confetti shower + shimmering crowns
+            const cols = ['#ffe066', '#00f3ff', '#ff2da6', '#39ff14', '#ffffff'];
+            for (let c = 0; c < 36; c++) {
+                const cx = (c * 37 + Math.sin(T * 3 + c) * 18) % W;
+                const cy = (c * 29 + T * (90 + (c % 5) * 28)) % H;
+                x.fillStyle = cols[c % cols.length];
+                x.fillRect(cx, cy, 10, 6);
+            }
+            [116, W - 116].forEach((cx) => {
+                x.fillStyle = '#fde047';
+                x.beginPath();
+                x.moveTo(cx - 32, 162); x.lineTo(cx - 36, 108); x.lineTo(cx - 14, 134);
+                x.lineTo(cx, 96); x.lineTo(cx + 14, 134); x.lineTo(cx + 36, 108);
+                x.lineTo(cx + 32, 162); x.closePath(); x.fill();
+            });
+        } else if (dMode === 'gameover') {
+            // Retro CRT scanline power-down + rising pixel embers
+            const band = Math.max(8, H * Math.max(0.18, 1 - at * 0.45));
+            x.fillStyle = 'rgba(255,30,70,0.16)';
+            x.fillRect(0, (H - band) / 2, W, band);
+            for (let e = 0; e < 24; e++) {
+                const ex = (e * 47 + Math.sin(T * 2 + e) * 12) % W;
+                const ey = H - ((e * 31 + T * 75) % H);
+                x.fillStyle = e % 2 ? '#ff3355' : '#ff9933';
+                x.fillRect(ex, ey, 6, 6);
+            }
+        } else if (dMode === 'vault') {
             const wc = ['#ff2bb5', '#00f3ff', '#ffe066', '#39ff14', '#a855f7', '#ff6b1a'];
             [124, W - 124].forEach((cx) => {
                 x.save(); x.translate(cx, H / 2); x.rotate(T * 5.2);
@@ -4673,7 +4905,7 @@ class Pinball3D extends Attraction {
                 x.strokeStyle = '#ffffff'; x.lineWidth = 6; x.beginPath(); x.arc(0, 0, 72, 0, Math.PI * 2); x.stroke();
                 x.restore();
             });
-        } else if (a.mode === 'launch') {
+        } else if (dMode === 'launch') {
             const prog = Math.min(1, at * 1.9);
             for (let ch = 0; ch < 8; ch++) {
                 const cx = ((ch * 140 + T * 520) % (W + 120)) - 60;
@@ -4686,20 +4918,28 @@ class Pinball3D extends Attraction {
             x.strokeStyle = gr; x.lineWidth = 22;
             x.beginPath(); x.moveTo(Math.max(20, bx - 240), 212); x.lineTo(bx, 212); x.stroke();
             x.fillStyle = '#ffffff'; x.beginPath(); x.arc(bx, 212, 18, 0, Math.PI * 2); x.fill();
-        } else if (a.mode === 'tilt') {
+        } else if (dMode === 'tilt') {
             const sw = Math.sin(T * 24) * 52;
+            // Glitch static bars
+            for (let g = 0; g < 5; g++) {
+                const gy = ((g * 53 + Math.floor(T * 60) * 19) % H);
+                x.fillStyle = 'rgba(255,34,68,0.22)';
+                x.fillRect(0, gy, W, 6);
+            }
             [112, W - 112].forEach((cx) => {
                 x.strokeStyle = '#ff2244'; x.lineWidth = 8;
                 x.beginPath(); x.moveTo(cx, 32); x.lineTo(cx + sw, 172); x.stroke();
                 x.fillStyle = '#ff2244'; x.beginPath(); x.arc(cx + sw, 180, 24, 0, Math.PI * 2); x.fill();
             });
-        } else if (a.mode === 'save') {
+        } else if (dMode === 'save') {
             [116, W - 116].forEach((cx) => {
                 x.strokeStyle = '#39ff14'; x.lineWidth = 8;
                 x.beginPath(); x.arc(cx, H / 2, 36 + pulse * 36, 0, Math.PI * 2); x.stroke();
                 x.beginPath(); x.arc(cx, H / 2, 18 + pulse * 18, 0, Math.PI * 2); x.stroke();
+                x.fillStyle = 'rgba(57,255,20,0.22)';
+                x.beginPath(); x.arc(cx, H / 2, 32, 0, Math.PI * 2); x.fill();
             });
-        } else if (a.mode === 'score' || a.mode === 'attract') {
+        } else if (dMode === 'score' || dMode === 'attract') {
             const blink = (T % 3.4) > 3.22;
             drawDmdIggy(116, 128, 2.25, blink);
             const sqDone = this.squadLit.filter(Boolean).length;
@@ -4714,7 +4954,6 @@ class Pinball3D extends Attraction {
                 x.fillText('SHIELD', W - 100, 48);
             }
         } else {
-            // Bowling-alley "SPARE / HIT!" flying lane chevrons & spinning pins bursting outward!
             for (let ch = 0; ch < 6; ch++) {
                 const cx = ((ch * 180 + T * 360) % (W + 100)) - 50;
                 x.strokeStyle = a.color + '44'; x.lineWidth = 10;

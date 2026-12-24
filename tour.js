@@ -19,13 +19,32 @@ async function initialize() {
   const panel = $('iggy-tour'), launch = $('tour-launch');
   const shortcuts=document.querySelectorAll('[data-iggy-launch]');
   let room,guide,said;
-  // Iggy barks once for each new line. Boombox volume zero keeps him quiet.
+  // Iggy barks once for each new line. Persisted mute toggle & boombox volume zero keep him quiet.
   const yap=new Audio('audio/iggy-bark.mp3?v=2410669fa2e4');
   yap.volume=.6;
+  const BARK_MUTE_KEY='cybercritters_iggy_bark_muted';
+  let barkMuted=false;
+  try { barkMuted=localStorage.getItem(BARK_MUTE_KEY)==='1'; } catch {}
+  function syncMuteBtn(){
+    const mb=panel.querySelector('[data-tour="mute-bark"]');
+    if(!mb) return;
+    mb.setAttribute('aria-pressed', barkMuted ? 'true' : 'false');
+    mb.textContent=barkMuted ? '🔇 BARK OFF' : '🔊 BARK ON';
+    mb.title=barkMuted ? 'Unmute Iggy bark sound' : 'Mute Iggy bark sound';
+  }
+  function toggleBarkMute(){
+    barkMuted=!barkMuted;
+    try { localStorage.setItem(BARK_MUTE_KEY, barkMuted ? '1' : '0'); } catch {}
+    if(barkMuted){
+      try { yap.pause(); yap.currentTime=0; } catch {}
+    }
+    syncMuteBtn();
+  }
+  syncMuteBtn();
   function bark(line){
     if(line===said) return;
     said=line;
-    if($('musicVolume')?.value==='0') return;
+    if(barkMuted || $('musicVolume')?.value==='0') return;
     yap.currentTime=0;
     yap.play().catch(()=>{}); // Browsers block sound before the first click.
   }
@@ -110,6 +129,7 @@ async function initialize() {
     bark(welcome ? 'welcome' : step.id);
   }
   function change(action) {
+    if (action==='mute-bark') { toggleBarkMute(); return; }
     if (action==='try') {
       const step = route[index];
       suspended = true;
