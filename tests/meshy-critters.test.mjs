@@ -1,5 +1,5 @@
-/* Iggy-Byte and Bram-Core's Meshy models: every pet action really moves them,
-   their paws stay on the deck, Iggy presents the tour, and the hand-built pair
+/* Iggy-Byte, Blizzard-Bolt and Bram-Core's Meshy models: every pet action really moves them,
+   their paws stay on the deck, Iggy presents the tour, and the hand-built ones
    step in if the files cannot load.
      BASE=http://127.0.0.1:8765 node tests/meshy-critters.test.mjs */
 import { launch, newPage, sleep } from './harness/cdp.mjs';
@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url));
 const md5 = f => createHash('md5').update(read(f)).digest('hex').slice(0, 12);
-const PETS = { iggybyte: 'IggyByte', bramcore: 'BramCore' };
+const PETS = { iggybyte: 'IggyByte', kodavolt: 'BlizzardBolt', bramcore: 'BramCore' };
 for (const id in PETS) assert.ok(read('meshy-critters.js').includes(id + '-meshy.glb?v=' + md5('models/critters/' + id + '-meshy.glb')), id + ' model token');
 assert.ok(read('crib3d.js').includes('meshy-critters.js?v=' + md5('meshy-critters.js')), 'module token');
 
@@ -52,7 +52,7 @@ try {
 
   for (const [id, mesh] of Object.entries(PETS)) {
     await p.eval(id => { setCritter3D(id); }, id);
-    await p.waitFor(() => { const g = crib3d.scene.getObjectByName('critter'); return !!(g.getObjectByName('IggyByte') || g.getObjectByName('BramCore')); }, { timeout: 20000, label: 'Meshy ' + id });
+    await p.waitFor(() => { const g = crib3d.scene.getObjectByName('critter'); return ['IggyByte', 'BlizzardBolt', 'BramCore'].some(n => g.getObjectByName(n)); }, { timeout: 20000, label: 'Meshy ' + id });
     assert.ok(await p.eval(m => !!crib3d.scene.getObjectByName('critter').getObjectByName(m), mesh), id + ' wears its own model');
     await act('train'); await sleep(700);
     const walk = await watch(mesh, 1600);
@@ -68,14 +68,14 @@ try {
     assert.ok(feed.mid.neck > 0.3 && feed.swing.jaw > 0.05, 'feed lowers the head and chews');
     await act('sleep'); await sleep(2000);
     const nap = await watch(mesh, 500);
-    assert.ok(nap.mid.hip2 < -0.7 && (id === 'iggybyte' ? nap.mid.knee0 < -1.4 : nap.mid.hip0 < -0.8), 'sleep folds the legs');
+    assert.ok(nap.mid.hip2 < -0.7 && (id !== 'bramcore' ? nap.mid.knee0 < -1.4 : nap.mid.hip0 < -0.8), 'sleep folds the legs');
     await act('pet'); await sleep(900);
     const pet = await watch(mesh, 700);
     assert.ok(pet.swing.tail > 0.2, 'petting wags the tail');
     for (const [n, r] of Object.entries({ walk, play, feed, nap, pet }))
       assert.ok(r.low > deck - 0.02 && r.lowMax < deck + 0.12, n + ' keeps its paws on the deck ' + r.low + ' ' + r.lowMax);
   }
-  await p.eval(() => { setCritter3D('iggybyte'); setCritter3D('kodavolt'); setCritter3D('iggybyte'); });
+  await p.eval(() => { setCritter3D('iggybyte'); setCritter3D('hamster'); setCritter3D('iggybyte'); });
   assert.ok(await p.eval(() => !!crib3d.scene.getObjectByName('IggyByte')), 'survives a pet swap');
   if (process.env.SHOTS) await p.screenshot(process.env.SHOTS + '/meshy.png');
   assert.deepEqual(p.errors.filter(e => !/_vercel/.test(e)), []);

@@ -1,8 +1,8 @@
 # CyberCritters — realistic animal model manifest
 
-Four of the six mascots render from **sculpted geometry in `crib3d.js`**. Iggy-Byte and
-Bram-Core use `iggybyte-meshy.glb` and `bramcore-meshy.glb`, loaded by
-`meshy-critters.js` and not listed in `index.json`.
+Three of the six mascots render from **sculpted geometry in `crib3d.js`**. Iggy-Byte,
+Blizzard-Bolt and Bram-Core use `iggybyte-meshy.glb`, `kodavolt-meshy.glb` and
+`bramcore-meshy.glb`, loaded by `meshy-critters.js` and not listed in `index.json`.
 Four legacy GLB assets remain available, but this build prefers the high-craft
 sculpted geometry. The optional model loader can still use a listed asset:
 

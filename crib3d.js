@@ -14,7 +14,7 @@ import { GLTFLoader }   from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader }   from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=4cc97ad0a587';
+import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=88de66a3bdf8';
 
 // ---------------------------------------------------------------
 // Single balanced render profile — crisp, smooth & interactive
@@ -16380,8 +16380,8 @@ function buildToy(kind, accent) {
 
 const critterSculptCache = new Map();
 
-/* Iggy-Byte and Bram-Core wear the team's Meshy sculpts. The hand-built pair
-   stay as stand-ins: they show until a model arrives, or if one never does. */
+/* Iggy-Byte, Blizzard-Bolt and Bram-Core wear the team's Meshy sculpts. The
+   hand-built ones stay as stand-ins: they show until a model arrives, or if one never does. */
 const meshyFiles = new Map();            // id -> loaded gltf
 const meshyLoads = new Map();            // id -> promise, settles either way
 
