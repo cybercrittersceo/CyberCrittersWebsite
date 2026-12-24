@@ -28,15 +28,8 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="modulepreload" href="vendor/three/build/three.module.js" />
-    <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js" />
-    <link rel="modulepreload" href="crib3d.js?v=de3a8b291350" />
-    <link rel="preload" as="image" href="images/space-void.jpg?v=5cea26ac8df3" fetchpriority="low" />
-    <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=c06ab7766030" />
-    <link rel="stylesheet" href="pcos.css?v=91ff8c36bfa5" />
-    <link rel="stylesheet" href="tour.css?v=1a4301ba4aeb">
+    <!-- The import map must come before every modulepreload: a cached crib3d.js is
+         parsed at once, and without the map "three" fails and the room never loads. -->
     <script type="importmap">
     {
       "imports": {
@@ -45,6 +38,15 @@
       }
     }
     </script>
+    <link rel="modulepreload" href="vendor/three/build/three.module.js" />
+    <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js" />
+    <link rel="modulepreload" href="crib3d.js?v=77e560f26f0d" />
+    <link rel="preload" as="image" href="images/space-void.jpg?v=5cea26ac8df3" fetchpriority="low" />
+    <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="crib.css?v=819717e8ae08" />
+    <link rel="stylesheet" href="pcos.css?v=91ff8c36bfa5" />
+    <link rel="stylesheet" href="tour.css?v=08ca3ac8db6e">
 
 </head>
 <body class="h-screen w-screen flex flex-col justify-between select-none">
@@ -2354,14 +2356,14 @@
     </div>
 
     <script defer src="bootstrap.js?v=8d5a91fecd18"></script>
-  <script defer src="events.js?v=6141242adf25"></script>
-  <script defer src="crib.js?v=e90d2fd65dc3"></script>
-    <script defer src="arcade.js?v=02f4b250a256"></script>
-    <script defer src="pcos.js?v=3b5fe35d466c"></script>
-    <script defer src="lounge.js?v=1331ff7ee081"></script>
-    <script type="module" src="attract3d.js?v=296521021899"></script>
-    <script type="module" src="tour.js?v=ed9e0679d47e"></script>
-    <script type="module" src="crib3d.js?v=de3a8b291350"></script>
+  <script defer src="events.js?v=84212355ea85"></script>
+  <script defer src="crib.js?v=ef4f258ad77f"></script>
+    <script defer src="arcade.js?v=095ba6d46b6e"></script>
+    <script defer src="pcos.js?v=fc64a5e2f1c7"></script>
+    <script defer src="lounge.js?v=73917bf72065"></script>
+    <script type="module" src="attract3d.js?v=531649223195"></script>
+    <script type="module" src="tour.js?v=7f464e05d173"></script>
+    <script type="module" src="crib3d.js?v=77e560f26f0d"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     
     <script defer src="/_vercel/insights/script.js"></script>

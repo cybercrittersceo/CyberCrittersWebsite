@@ -208,9 +208,12 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       const rendered = ids.map(id => {
         window.setCritter3D(id);
         const group = scene && scene.getObjectByName('critter');
-        let meshes = 0;
-        if (group) group.traverse(o => { if (o.isMesh) meshes++; });
-        return { id, meshes };
+        let meshes = 0, bones = 0, verts = 0;
+        if (group) group.traverse(o => {
+          if (o.isMesh) meshes++;
+          if (o.isSkinnedMesh) { bones = o.skeleton.bones.length; verts = o.geometry.attributes.position.count; }
+        });
+        return { id, meshes, bones, verts };
       });
       return { roster, rendered };
     });
@@ -218,7 +221,8 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       ok(r.roster.includes(name), 'missing from adoption roster: ' + name);
     }
     for (const pet of r.rendered) {
-      ok(pet.meshes > 20, pet.id + ' did not build a complete 3D critter');
+      // Built from many parts, or one full sculpt on a complete skeleton
+      ok(pet.meshes > 20 || (pet.bones >= 19 && pet.verts > 10000), pet.id + ' did not build a complete 3D critter');
     }
   });
 

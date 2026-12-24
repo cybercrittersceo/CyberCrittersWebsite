@@ -14,6 +14,7 @@ import { GLTFLoader }   from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader }   from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=4cc97ad0a587';
 
 // ---------------------------------------------------------------
 // Single balanced render profile — crisp, smooth & interactive
@@ -10451,7 +10452,7 @@ function buildGameCubeStation() {
     }
 
     // Real verbatim Narnia: LWW (GBA) title screen image loaded cleanly under img-src 'self'
-    const gbaTex = new THREE.TextureLoader().load('images/narnia-gba-title.jpg?v=359c77dc6e13');
+    const gbaTex = new THREE.TextureLoader().load('images/narnia-gba-title.jpg?v=48419dadf3ab');
     gbaTex.colorSpace = THREE.SRGBColorSpace;
     gbaTex.anisotropy = 4;
     gbaTex.magFilter = THREE.LinearFilter;
@@ -16376,6 +16377,42 @@ function buildToy(kind, accent) {
 }
 
 const critterSculptCache = new Map();
+
+/* Iggy-Byte and Bram-Core wear the team's Meshy sculpts. The hand-built pair
+   stay as stand-ins: they show until a model arrives, or if one never does. */
+const meshyFiles = new Map();            // id -> loaded gltf
+const meshyLoads = new Map();            // id -> promise, settles either way
+
+function dressMeshy(id) {
+    return buildMeshyCritter(id, {
+        THREE: THREE, gltf: meshyFiles.get(id), look: CRITTER_LOOK[id], plan: PLAN[CRITTER_LOOK[id].species],
+        iris: function () { return makeIrisTex(0x5c3416); }, tag: makeCollarXTagTex,
+        fur: function () { return loadTex('textures/curly_teddy_natural/nor_gl.jpg', { repeat: [9, 9] }); },
+        metal: mat.metal(0x161a26, 0.28), glow: mat.emissive
+    });
+}
+
+function loadMeshy(id) {
+    if (meshyLoads.has(id)) return meshyLoads.get(id);
+    const job = new GLTFLoader().loadAsync(MESHY_MODELS[id]).then(function (gltf) {
+        meshyFiles.set(id, gltf);
+        critterSculptCache.set(id, dressMeshy(id));
+        if (!critterParts || critterParts.id !== id) return;
+        // Already on show: trade places without moving, turning or resetting it.
+        const old = critterGroup, action = Object.assign({}, critterState);
+        const at = old.position.clone(), turn = old.rotation.y, seen = old.visible;
+        critterParts = null;
+        setCritter3D(id);
+        Object.assign(critterState, action);
+        critterGroup.position.copy(at);
+        critterGroup.rotation.y = turn;
+        critterGroup.visible = seen;
+    }).catch(function (err) {
+        console.warn('[crib3d] ' + id + ' model unavailable, keeping the built-in one', err);
+    });
+    meshyLoads.set(id, job);
+    return job;
+}
 const _toyCache = new Map();
 
 function setToy(kind, accent) {
@@ -17423,9 +17460,12 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     }
 
     // ---- BULLETPROOF FLOOR CLAMP: ensure NO paw or belly ever sinks below HAB.FLOOR! ----
+    if (p.sync) p.sync(critterState, dts, guiding);
     critterGroup.updateMatrixWorld(true);
-    _floorClampBox.setFromObject(critterGroup);
-    if (isFinite(_floorClampBox.min.y) && (guiding || _floorClampBox.min.y < HAB.FLOOR + 0.004)) {
+    // A skinned animal's box does not follow its pose, so it reports its own lowest point
+    if (p.lowest) _floorClampBox.min.y = p.lowest();
+    else _floorClampBox.setFromObject(critterGroup);
+    if (isFinite(_floorClampBox.min.y) && (guiding || (p.settled && p.settled()) || _floorClampBox.min.y < HAB.FLOOR + 0.004)) {
         critterGroup.position.y += (HAB.FLOOR + 0.004 - _floorClampBox.min.y);
     }
 
@@ -19529,6 +19569,8 @@ async function init() {
         buildArcade();
 
         setProgress(46, 'WIRING HARDWARE…');
+        const opener = window.state && window.state.activeCritterId || 'iggybyte';
+        if (MESHY_MODELS[opener]) loadMeshy(opener);     // downloads while the room is built
         buildAppliances();
         buildWallFittings();
         buildLoungeAttractions();
@@ -19546,6 +19588,8 @@ async function init() {
             await preloadCritterModels();
         }
         const active = (window.state && window.state.activeCritterId) || 'iggybyte';
+        Object.keys(MESHY_MODELS).forEach(loadMeshy);
+        await meshyLoads.get(active);
         setCritter3D(active);
         // Restore the saved hearth setting; defaults to lit.
         if (window.state && typeof window.state.fireplaceOn === 'boolean') {
@@ -19591,21 +19635,23 @@ async function init() {
         crib3d.ready = true;
         setProgress(100, 'READY');
         setTimeout(hideLoader, 60);
-        import('./train-sound.js?v=e775e0d4799d')
+        import('./train-sound.js?v=162460922d72')
             .then(({ startTrainSound }) => {
                 trainSoundCtrl = startTrainSound(() => trainCurSpeed / TRAIN_SPEEDS.cruise);
                 trainSoundCtrl.setEnabled(trainSoundEnabled);
             })
             .catch(err => console.warn('[crib3d] train sound unavailable', err));
         // Optional chunk. A failed download must never prevent room startup.
-        import('./tour.js?v=ed9e0679d47e').then(({ mountTour }) => mountTour({
+        import('./tour.js?v=7f464e05d173').then(async ({ mountTour }) => {
+            await loadMeshy('iggybyte');         // the guide wears it too
+            return mountTour({
             objects: crib3d.objects, scene, camera, rect: () => cachedCanvasRect,
             hab: HAB, engine: trainLoco, pet: () => critterParts,
             transit: () => teleport.active,
             // One independent set of joints so a pet command cannot move the guide.
-            iggy: () => buildCritter('iggybyte'),
+            iggy: () => meshyFiles.has('iggybyte') ? dressMeshy('iggybyte') : buildCritter('iggybyte'),
             pose: (t,dt,p,state,zone) => animateRig(t,dt,p,p.group,state,zone,true)
-        })).then(guide => { tourGuide = guide; }).catch(err => console.warn('Tour unavailable',err));
+        }); }).then(guide => { tourGuide = guide; }).catch(err => console.warn('Tour unavailable',err));
     } catch (err) {
         console.error('[crib3d]', err);
         fail('The 3D room hit an error while loading: ' + (err && err.message ? err.message : err));
