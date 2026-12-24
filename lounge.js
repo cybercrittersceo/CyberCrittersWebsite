@@ -230,9 +230,10 @@ const CyberGP = {
         b.appendChild(best);
 
         b.appendChild(simNote(
-            'Cockpit telemetry cluster previews your rig setup before race launch. ' +
-            'Press IGNITION to drop straight into CYBER RACER — the arcade circuit run down the ' +
-            'projected road, dodging traffic for boosts and overtakes.'));
+            'These dials are simulated: they are generated in this panel and are ' +
+            'not telemetry from the race. IGNITION drops you straight into CYBER RACER — the ' +
+            'arcade run down the projected road, dodging traffic for boosts and overtakes. ' +
+            'It keeps the same high-score entry, so your old best still shows.'));
         return win;
     },
     open() {
@@ -1225,11 +1226,11 @@ const LoungeTable = {
         const note = document.getElementById('ltNote');
         if (!note) return;
         if (m === 'eq') {
-            note.textContent = 'Synced to boombox playback state — live spectrum animates while playing.';
+            note.textContent = 'Follows the boombox’s real playing state: the bars move while a track plays. The bar heights are simulated.';
         } else if (m === 'climate') {
-            note.textContent = 'Simulated lounge telemetry readout (not linked to any physical sensor).';
+            note.textContent = 'These readings are simulated. This panel is not connected to a thermostat or any other real sensor.';
         } else {
-            note.textContent = 'Live 3D room map — hover a blip to preview or click to interact.';
+            note.textContent = 'Map of the 3D room’s actual object positions — hover a blip to preview or click to interact.';
         }
         if (m === 'radar') this.wireRadar(); else this.unwireRadar();
     },

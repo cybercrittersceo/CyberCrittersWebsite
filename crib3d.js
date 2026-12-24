@@ -13104,6 +13104,7 @@ function buildPodAndOrb() {
                                     transparent: true, opacity: 0.10,
                                     envMapIntensity: 0.75, side: THREE.DoubleSide,
                                     depthWrite: false }));
+    dome.userData.seeThrough = true;     // pick() reaches past it to the pet and toys
     dome.renderOrder = 2;
     dome.position.y = HAB.FLOOR; dome.castShadow = false; dome.name = 'habitatDome'; orb.add(dome);
     for (let i = 0; i < 4; i++) {
@@ -13126,8 +13127,6 @@ function buildPodAndOrb() {
     habitatLight.position.set(0.02, HAB.FLOOR + 0.72, 0.28);
     orb.add(habitatLight);
 
-    // --- Dog & critter toys arranged neatly around the dome perimeter ---
-    buildDomeToys(orb);
 
     // Live-updating yellow nameplate bar on the plinth displaying the active critter's name
     box(0.70, 0.135, 0.032, mat.plastic(0x120c1f), 0, 0.17, 1.10, orb);
@@ -13184,6 +13183,8 @@ function buildPodAndOrb() {
                                          new THREE.Vector3( 1.47, 1.08,  1.67));
     interactive(orb, '🐾 MASCOT HABITAT // CARE FOR YOUR CRITTER',
                 function () { window.openWindow && window.openWindow('win-habitat'); }, NEON.cyan);
+    // After the dome: interactive() claims every mesh inside it, toys included
+    buildDomeToys(orb);
     habitatOrbGroup = orb;
 
     // --- Global Cyber News Holographic Globe Stand (between the pod and fireplace at -1.60, 0, 0.60)
@@ -16243,6 +16244,7 @@ function buildCritter(id) {
 function buildDomeToys(orb) {
     const toysG = new THREE.Group();
     toysG.name = 'domeDogToys';
+    toysG.userData.noBatch = true;       // each toy keeps its own meshes, to click and to light up
     orb.add(toysG);
 
     const playAt = (lx, lz) => function () {
@@ -18085,12 +18087,22 @@ function pick(ev) {
     pointer.y = -((src.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(PICKABLE, false);
+    let glass = null;
     for (let i = 0; i < hits.length; i++) {
-        if (isVisibleInScene(hits[i].object)) {
-            return hits[i].object.userData.pickRoot;
-        }
+        const o = hits[i].object;
+        if (!isVisibleInScene(o)) continue;
+        const root = o.userData.pickRoot;
+        if (o.userData.seeThrough) { glass = glass || root; continue; }
+        // Behind the glass only what lives under the dome counts, not the room beyond
+        if (glass && !(root === critterGroup || isUnder(root, glass))) return glass;
+        return root;
     }
-    return null;
+    return glass;
+}
+
+function isUnder(obj, ancestor) {
+    for (let p = obj; p; p = p.parent) if (p === ancestor) return true;
+    return false;
 }
 
 const pointerState = { down: false, dragged: false, pid: null, x: 0, y: 0, lastX: 0, lastY: 0 };
