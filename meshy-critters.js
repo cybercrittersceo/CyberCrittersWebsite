@@ -10,9 +10,9 @@ export const MESHY_MODELS = {
     iggybyte: 'models/critters/iggybyte-meshy.glb?v=68d4fa958ae7',
     kodavolt: 'models/critters/kodavolt-meshy.glb?v=1c9609d8526f',
     bramcore: 'models/critters/bramcore-meshy.glb?v=fc2659ecbea7',
-    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=a1a741e35d84',
+    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=34a7fad5a163',
     hamster: 'models/critters/hamster-meshy.glb?v=0766bacd0c22',
-    spikenode: 'models/critters/spikenode-meshy.glb?v=475e762f939c'
+    spikenode: 'models/critters/spikenode-meshy.glb?v=788f1b258f37'
 };
 
 /* Leg poses are [hip, knee, paw] turns. `pitch`, `y` and `z` place the body in
@@ -49,8 +49,8 @@ const RIG = {
         mesh: 'GettySpaghetti', height: 0.42, tall: 1.72, legL: 0.82, eyeR: 0.048, hipY: 0.72, tail: 0.0,
         pick: [['body', 0, 0.80, 0.0, 0.40], ['head', 0, 0.14, 0.10, 0.30], ['tail', 0, 0.30, -0.18, 0.20]],
         rest: { front: [0.46, -1.52, 1.04], back: [-1.12, 1.70, -1.04], pitch: 0.04, neck: -0.12 },
-        sit: { front: [0.58, 0, 0.04], back: [-1.04, 1.82, -0.68], pitch: -0.58, y: -0.08, z: 0.30, neck: 0.42, tail: 0.35 },
-        eat: { neck: 0.56, head: 0.14, pitch: 0.14 }, watch: 0.38, wag: [0.65, 0.25], jaw: 0.55,
+        sit: { front: [0.58, 0, 0.04], back: [-1.04, 1.82, -0.68], pitch: -0.58, y: -0.08, z: 0.30, neck: 0.42, tail: 0.0 },
+        eat: { neck: 0.56, head: 0.14, pitch: 0.14 }, watch: 0.38, wag: [0.16, 0.04], jaw: 0.55,
         walk: dogWalk, earRest: 0.06, dress: dressCat
     },
     hamster: {
@@ -59,7 +59,7 @@ const RIG = {
         rest: { front: [-0.85, 0.10, 0.65], back: [-0.82, 0.45, 0.40], pitch: 0.08, neck: 0.02 },
         sit: { front: [0.22, 0, 0.0], back: [-0.65, 0.30, 0.55], pitch: -0.22, y: -0.06, z: 0.06, neck: 0.14 },
         eat: { neck: 0.28, head: 0.12, pitch: 0.08 }, watch: 0.30, wag: [0.35, 0.10], jaw: 0.65,
-        walk: (front, hip, knee) => [hip * 0.72, knee * 0.65, -knee * 0.35],
+        walk: (front, hip, knee) => [hip * 1.15, knee * 0.95, -knee * 0.55],
         dress: dressHamster
     },
     spikenode: {
@@ -68,7 +68,7 @@ const RIG = {
         rest: { front: [-0.75, 0.10, 0.55], back: [-0.72, 0.40, 0.35], pitch: 0.06, neck: 0.02 },
         sit: { front: [0.18, 0, 0.0], back: [-0.55, 0.25, 0.45], pitch: -0.18, y: -0.04, z: 0.04, neck: 0.10 },
         eat: { neck: 0.24, head: 0.10, pitch: 0.06 }, watch: 0.28, wag: [0.25, 0.08], jaw: 0.50,
-        walk: (front, hip, knee) => [hip * 0.68, knee * 0.55, -knee * 0.30],
+        walk: (front, hip, knee) => [hip * 1.15, knee * 0.92, -knee * 0.52],
         dress: dressSpike
     }
 };
@@ -168,7 +168,7 @@ export function buildMeshyCritter(id, kit) {
         bone.jaw.rotation.x = part.jaw.rotation.x * R.jaw;
         part.ears.forEach((e, i) => bone['ear' + i].rotation.set(e.rotation.x, 0, e.rotation.z + (R.earRest || 0) * (i ? -1 : 1)));
         const wag = part.tailBase.rotation.y;
-        bone.tail.rotation.set(part.tailBase.rotation.x - R.tail + (R.sit.tail || 0) * sit, wag * R.wag[0], wag * R.wag[1]);
+        bone.tail.rotation.set(R.mesh === 'GettySpaghetti' ? (part.tailBase.rotation.x * 0.12) : (part.tailBase.rotation.x - R.tail + (R.sit.tail || 0) * sit), wag * R.wag[0], wag * R.wag[1]);
         // animateRig() slides a brow between 1.15 (open) and -0.16 (shut) eye radii
         brows.forEach((brow, i) => blink(i, Math.max(0, Math.min(1, (1.15 - brow.position.y / R.eyeR) / 1.31))));
         const free = 1 - Math.min(1, rest + sit);
