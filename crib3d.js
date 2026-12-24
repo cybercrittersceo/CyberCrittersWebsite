@@ -14,7 +14,7 @@ import { GLTFLoader }   from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader }   from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=e8a61ced35ab';
+import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=ca7395d392ed';
 
 // ---------------------------------------------------------------
 // Single balanced render profile — crisp, smooth & interactive
@@ -14567,7 +14567,7 @@ const CRITTER_LOOK = {
                  coat: 0x5b3b21, mark: 0x7a5433, muzzle: 0xbb9767, nose: 0x1b1410,
                  eye: 0x22150c, kind: 'curly', fluff: 0.30,
                  personality: 'calm',        toy: 'bed',
-                 pace: 1.12, wag: 0.5, curious: 0.6, bounce: 0.6 },
+                 pace: 1.78, wag: 0.5, curious: 0.6, bounce: 0.6 },
     spikenode: { species: 'hedgehog', accent: 0x39ff14,
                  coat: 0x8d6f4e, mark: 0xd9c49c, muzzle: 0xd9c49c, nose: 0x17120f,
                  eye: 0x120d08, kind: 'short', fluff: 0,
@@ -16749,12 +16749,12 @@ const BEHAVIOUR = {
         playClip: 'walk', playRate: 2.0, eatClip: 'eat', restClip: 'sleep', sleepClip: 'sleep',
         patrolRate: 1.6, startle: 'sleep'
     },
-    bramcore: {           // Brown bear cub - brisk, lively, investigates by sitting up
-        speed: 0.43, turn: 2.64, clipRate: 1.32, stride: 0.95,
+    bramcore: {           // Brown bear cub - energetic, quick, investigates by sitting up
+        speed: 0.68, turn: 4.00, clipRate: 2.10, stride: 0.95,
         dwell: [2.4, 4.6], roam: 0.60,
         idleMix: [['idle', 0.26], ['look', 0.16], ['walk', 0.26], ['sniff', 0.20], ['sit', 0.12]],
-        playClip: 'sniff', playRate: 1.45, eatClip: 'eat', restClip: 'sit', sleepClip: 'sleep',
-        patrolRate: 1.40, startle: null
+        playClip: 'sniff', playRate: 2.10, eatClip: 'eat', restClip: 'sit', sleepClip: 'sleep',
+        patrolRate: 2.20, startle: null
     },
     spikenode: {          // Hedgehog - scuttles, pauses constantly, curls up
         speed: 0.16, turn: 2.2, clipRate: 1.5, stride: 0.22,

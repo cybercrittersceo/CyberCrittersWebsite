@@ -10,7 +10,7 @@ export const MESHY_MODELS = {
     iggybyte: 'models/critters/iggybyte-meshy.glb?v=68d4fa958ae7',
     kodavolt: 'models/critters/kodavolt-meshy.glb?v=1c9609d8526f',
     bramcore: 'models/critters/bramcore-meshy.glb?v=fc2659ecbea7',
-    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=34a7fad5a163',
+    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=11e41274f6b2',
     hamster: 'models/critters/hamster-meshy.glb?v=0766bacd0c22',
     spikenode: 'models/critters/spikenode-meshy.glb?v=788f1b258f37'
 };
@@ -50,7 +50,7 @@ const RIG = {
         pick: [['body', 0, 0.80, 0.0, 0.40], ['head', 0, 0.14, 0.10, 0.30], ['tail', 0, 0.30, -0.18, 0.20]],
         rest: { front: [0.46, -1.52, 1.04], back: [-1.12, 1.70, -1.04], pitch: 0.04, neck: -0.12 },
         sit: { front: [0.58, 0, 0.04], back: [-1.04, 1.82, -0.68], pitch: -0.58, y: -0.08, z: 0.30, neck: 0.42, tail: 0.0 },
-        eat: { neck: 0.56, head: 0.14, pitch: 0.14 }, watch: 0.38, wag: [0.16, 0.04], jaw: 0.55,
+        eat: { neck: 0.56, head: 0.14, pitch: 0.14 }, watch: 0.38, wag: [0.34, 0.10], jaw: 0.55,
         walk: dogWalk, earRest: 0.06, dress: dressCat
     },
     hamster: {
