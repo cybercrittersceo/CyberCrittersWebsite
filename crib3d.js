@@ -19598,7 +19598,7 @@ async function init() {
             })
             .catch(err => console.warn('[crib3d] train sound unavailable', err));
         // Optional chunk. A failed download must never prevent room startup.
-        import('./tour.js?v=0cec71b4fa09').then(({ mountTour }) => mountTour({
+        import('./tour.js?v=ed9e0679d47e').then(({ mountTour }) => mountTour({
             objects: crib3d.objects, scene, camera, rect: () => cachedCanvasRect,
             hab: HAB, engine: trainLoco, pet: () => critterParts,
             transit: () => teleport.active,

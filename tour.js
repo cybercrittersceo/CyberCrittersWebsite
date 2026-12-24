@@ -21,30 +21,44 @@ async function initialize() {
   let room,guide,said;
   // Iggy barks once for each new line. Persisted mute toggle & boombox volume zero keep him quiet.
   const yap=new Audio('audio/iggy-bark.mp3?v=2410669fa2e4');
-  yap.volume=.6;
   const BARK_MUTE_KEY='cybercritters_iggy_bark_muted';
-  let barkMuted=false;
-  try { barkMuted=localStorage.getItem(BARK_MUTE_KEY)==='1'; } catch {}
+  function isBarkMuted(){
+    if (window.__iggyBarkMuted === true) return true;
+    try { return localStorage.getItem(BARK_MUTE_KEY)==='1'; } catch { return !!window.__iggyBarkMuted; }
+  }
+  function applyBarkAudioState(muted){
+    yap.muted=!!muted;
+    yap.volume=muted ? 0 : 0.6;
+    if (muted) {
+      try { yap.pause(); yap.currentTime=0; } catch {}
+    }
+  }
+  let barkMuted=isBarkMuted();
+  window.__iggyBarkMuted=barkMuted;
+  applyBarkAudioState(barkMuted);
   function syncMuteBtn(){
     const mb=panel.querySelector('[data-tour="mute-bark"]');
     if(!mb) return;
     mb.setAttribute('aria-pressed', barkMuted ? 'true' : 'false');
-    mb.textContent=barkMuted ? '🔇 BARK OFF' : '🔊 BARK ON';
+    mb.textContent=barkMuted ? 'BARK MUTED' : 'BARK ON';
     mb.title=barkMuted ? 'Unmute Iggy bark sound' : 'Mute Iggy bark sound';
   }
   function toggleBarkMute(){
-    barkMuted=!barkMuted;
+    barkMuted=!isBarkMuted();
+    window.__iggyBarkMuted=barkMuted;
     try { localStorage.setItem(BARK_MUTE_KEY, barkMuted ? '1' : '0'); } catch {}
-    if(barkMuted){
-      try { yap.pause(); yap.currentTime=0; } catch {}
-    }
+    applyBarkAudioState(barkMuted);
     syncMuteBtn();
   }
   syncMuteBtn();
   function bark(line){
     if(line===said) return;
     said=line;
-    if(barkMuted || $('musicVolume')?.value==='0') return;
+    if(isBarkMuted() || $('musicVolume')?.value==='0'){
+      applyBarkAudioState(true);
+      return;
+    }
+    applyBarkAudioState(false);
     yap.currentTime=0;
     yap.play().catch(()=>{}); // Browsers block sound before the first click.
   }
@@ -154,7 +168,8 @@ async function initialize() {
       else index++;
     } else if (action==='back') index=Math.max(0,index-1);
     else if (action==='skip') status='skipped';
-    else status=status==='welcome' ? 'later' : 'paused';
+    else if (action==='close' || action==='pause') status=status==='welcome' ? 'later' : 'paused';
+    else return;
     save();
     draw(true);
     sync();
@@ -175,7 +190,21 @@ async function initialize() {
     observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
   }
   for(const control of [launch,...shortcuts]) control.addEventListener('click',()=>change('start'));
-  panel.addEventListener('click',e=>{ if(e.target.dataset.tour) change(e.target.dataset.tour); });
+  if (!panel.dataset.tourBound) {
+    panel.dataset.tourBound='1';
+    panel.addEventListener('click',e=>{
+      const btn=e.target.closest?.('[data-tour]');
+      if(!btn || !panel.contains(btn)) return;
+      const act=btn.dataset.tour;
+      if(act==='mute-bark'){
+        e.preventDefault();
+        e.stopPropagation();
+        toggleBarkMute();
+        return;
+      }
+      change(act);
+    });
+  }
   document.addEventListener('keydown',e=>{
     if (panel.hidden) return;
     if (e.key==='Escape') { e.stopPropagation(); change('close'); }
