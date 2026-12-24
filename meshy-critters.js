@@ -10,7 +10,7 @@ export const MESHY_MODELS = {
     iggybyte: 'models/critters/iggybyte-meshy.glb?v=68d4fa958ae7',
     kodavolt: 'models/critters/kodavolt-meshy.glb?v=1c9609d8526f',
     bramcore: 'models/critters/bramcore-meshy.glb?v=fc2659ecbea7',
-    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=71d7dfcf168d',
+    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=095e453c9e22',
     hamster: 'models/critters/hamster-meshy.glb?v=0766bacd0c22',
     spikenode: 'models/critters/spikenode-meshy.glb?v=788f1b258f37'
 };
@@ -746,13 +746,81 @@ function dressCat(kit) {
     addCurvedWhiskers(THREE, bone.head, 0xf2ece0,
         [[0.056, 0.014, 0.295], [0.060, 0.003, 0.298], [0.054, -0.009, 0.293]],
         0.19, 0.046, 0.068, 0.0017);
-    const amber = glow(look.accent, 2.0);
-    const { collar, reach } = snugCollar(kit, new THREE.Vector3(0, 0.96, 0.38), new THREE.Vector3(0, 0.90, 0.42), amber, 0.016, new THREE.Vector3(0, 0.911, 0.36));
+    // Upgraded contoured matte-obsidian cyber collar matching Bram-Core / Blizzard-Bolt craft
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0x171a22, roughness: 0.42, metalness: 0.25 });
+    const gunmetal = new THREE.MeshStandardMaterial({ color: 0x5c6472, roughness: 0.28, metalness: 0.85 });
+    const goldRail = new THREE.MeshStandardMaterial({ color: 0xd4a448, roughness: 0.26, metalness: 0.86 });
+    const cyanPipe = glow(0x00f3ff, 2.1);
+    const amberPipe = glow(0xffb830, 1.9);
+    const cyanCore = glow(0xaafbff, 2.4);
+
+    // Seated snug & flush around Getty's fused SDF neck plane (rel neck bone [0, 0.911, 0.36])
+    const collar = new THREE.Group();
+    collar.name = 'gettyCyberCollar';
+    collar.position.set(0, 0.140, 0.064);
+    collar.rotation.x = 0.38;
+    bone.neck.add(collar);
+
+    const rx = 0.172, rz = 0.176;
+    const makeEllipRing = (rOff, yOff, tube, radSeg = 10, tubSeg = 64) => {
+        const g = new THREE.TorusGeometry(1, tube, radSeg, tubSeg);
+        g.rotateX(Math.PI / 2);
+        g.scale(rx + rOff, 1, rz + rOff);
+        g.translate(0, yOff, 0);
+        return g;
+    };
+
+    // Main beveled matte-obsidian/charcoal cyber collar band
+    const bandMesh = add(collar, new THREE.CylinderGeometry(1, 1.03, 0.044, 64, 1, true), bandMat, 0, 0, 0);
+    bandMesh.scale.set(rx + 0.008, 1, rz + 0.008);
+    add(collar, makeEllipRing(0.007, 0, 0.019, 10, 64), bandMat, 0, 0, 0);
+    // Chamfered brushed-gold / gunmetal upper & lower trim rails
+    add(collar, makeEllipRing(0.010, 0.022, 0.0068, 10, 64), goldRail, 0, 0, 0);
+    add(collar, makeEllipRing(0.013, -0.022, 0.0068, 10, 64), gunmetal, 0, 0, 0);
+    // Crisp glowing cyan (upper) & amber-gold (lower) fiber-optic edge piping
+    add(collar, makeEllipRing(0.016, 0.013, 0.0032, 8, 64), cyanPipe, 0, 0, 0);
+    add(collar, makeEllipRing(0.018, -0.013, 0.0032, 8, 64), amberPipe, 0, 0, 0);
+
+    // 10 tactile brushed-gold micro-rivets evenly spaced around the band
+    for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + Math.PI / 10;
+        const px = Math.sin(a) * (rx + 0.024);
+        const pz = Math.cos(a) * (rz + 0.024);
+        add(collar, new THREE.SphereGeometry(0.0052, 10, 8), goldRail, px, 0, pz);
+    }
+
+    // Sleek rear buckle clasp housing
+    const ca = Math.PI;
+    const clasp = new THREE.Group();
+    clasp.position.set(Math.sin(ca) * (rx + 0.018), 0, Math.cos(ca) * (rz + 0.018));
+    clasp.rotation.y = ca;
+    collar.add(clasp);
+    add(clasp, new THREE.BoxGeometry(0.056, 0.052, 0.020), gunmetal, 0, 0, 0);
+    add(clasp, new THREE.BoxGeometry(0.036, 0.034, 0.025), bandMat, 0, 0, 0.003);
+    add(clasp, new THREE.BoxGeometry(0.011, 0.042, 0.029), goldRail, 0, 0, 0.006);
+
+    // Refined front metal bail & multi-layered glowing cyan hex/cat-bell energy charm
+    const bail = new THREE.Group();
+    bail.position.set(0, -0.032, rz + 0.024);
+    bail.rotation.x = -0.18;
+    collar.add(bail);
+    add(bail, new THREE.TorusGeometry(0.014, 0.0042, 8, 20), gunmetal, 0, 0.008, 0);
+    add(bail, new THREE.BoxGeometry(0.020, 0.017, 0.012), goldRail, 0, -0.005, 0.003);
+
     const medal = new THREE.Group();
-    medal.position.set(0, -0.034, reach + 0.022);
-    collar.add(medal);
-    add(medal, new THREE.CylinderGeometry(0.050, 0.050, 0.020, 28), metal, 0, 0, 0).rotation.x = Math.PI / 2;
-    add(medal, new THREE.CylinderGeometry(0.032, 0.032, 0.026, 28), glow(0x00f3ff, 2.0), 0, 0, 0).rotation.x = Math.PI / 2;
+    medal.position.set(0, -0.058, 0.008);
+    medal.rotation.x = -0.08;
+    bail.add(medal);
+    // Outer chamfered gunmetal hex bezel
+    add(medal, new THREE.CylinderGeometry(0.054, 0.058, 0.018, 6), gunmetal, 0, 0, 0).rotation.x = Math.PI / 2;
+    // Inner brushed-gold hex rim
+    add(medal, new THREE.CylinderGeometry(0.044, 0.046, 0.022, 6), goldRail, 0, 0, 0.002).rotation.x = Math.PI / 2;
+    // Radiant glowing cyan hex core
+    add(medal, new THREE.CylinderGeometry(0.035, 0.035, 0.026, 6), cyanPipe, 0, 0, 0.004).rotation.x = Math.PI / 2;
+    // Crisp ice-cyan inner facet + subtle horizontal cat-bell slit accent
+    add(medal, new THREE.CylinderGeometry(0.018, 0.018, 0.030, 6), cyanCore, 0, 0, 0.006).rotation.x = Math.PI / 2;
+    add(medal, new THREE.BoxGeometry(0.046, 0.006, 0.031), bandMat, 0, -0.010, 0.007);
+    add(medal, new THREE.SphereGeometry(0.0055, 8, 8), cyanCore, 0, -0.010, 0.022);
     // Sleek glowing cyan ear-rim cyber stud on left outer ear
     const stud = add(bone.head, new THREE.CylinderGeometry(0.015, 0.015, 0.012, 16), glow(0x00f3ff, 2.2), -0.270, 0.332, 0.032);
     stud.rotation.z = Math.PI / 2;

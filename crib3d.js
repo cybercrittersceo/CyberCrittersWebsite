@@ -14,7 +14,7 @@ import { GLTFLoader }   from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader }   from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=754a1708acb9';
+import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=711f397d74ca';
 
 // ---------------------------------------------------------------
 // Single balanced render profile — crisp, smooth & interactive
