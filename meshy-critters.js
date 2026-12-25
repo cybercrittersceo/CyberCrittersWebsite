@@ -9,10 +9,10 @@
 export const MESHY_MODELS = {
     iggybyte: 'models/critters/iggybyte-meshy.glb?v=68d4fa958ae7',
     kodavolt: 'models/critters/kodavolt-meshy.glb?v=1c9609d8526f',
-    bramcore: 'models/critters/bramcore-meshy.glb?v=fc2659ecbea7',
-    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=095e453c9e22',
-    hamster: 'models/critters/hamster-meshy.glb?v=0766bacd0c22',
-    spikenode: 'models/critters/spikenode-meshy.glb?v=788f1b258f37'
+    bramcore: 'models/critters/bramcore-meshy.glb?v=1898e3c6c37a',
+    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=21f219d0a657',
+    hamster: 'models/critters/hamster-meshy.glb?v=4f3d88f7a8ba',
+    spikenode: 'models/critters/spikenode-meshy.glb?v=63741791dc94'
 };
 
 /* Leg poses are [hip, knee, paw] turns. `pitch`, `y` and `z` place the body in

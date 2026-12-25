@@ -25,16 +25,19 @@
   <script>
     document.documentElement.classList.add("js");
   </script>
-  <link rel="stylesheet" href="styles.css?v=cf2590815d20" />
+  <link rel="stylesheet" href="styles.min.css?v=f5e5e778e098" />
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
   <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
-    rel="stylesheet"
+    rel="preload"
+    as="style"
+    data-async-font
   />
-    <link rel="stylesheet" href="inline-styles.css?v=3122c41feff2" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" /></noscript>
+    <link rel="stylesheet" href="inline-styles.min.css?v=7dc950fba2c7" />
 </head>
 <body class="blog-page">
   <h1 class="cs-7f0a8daf">CyberCritters Article</h1>
@@ -142,7 +145,7 @@
     </div>
   </footer>
 
-  <script type="module" src="site.js?v=2bcc723894a4"></script>
+  <script type="module" src="site.min.js?v=fba85c4e1799"></script>
   <!-- Vercel Web Analytics & Speed Insights -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };

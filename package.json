@@ -4,7 +4,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "build:crib3d": "node scripts/build-crib3d.mjs"
+    "build:crib3d": "node scripts/build-crib3d.mjs",
+    "build:assets": "node scripts/build-assets.mjs"
   },
   "dependencies": {
     "firebase-admin": "^14.7.0"

@@ -1,4 +1,5 @@
 import { commentVisitor, getStoredCommentAuth, storeCommentAuth, createCommentId } from "./visitor.js?v=b6601ea259f9";
+document.querySelectorAll('link[data-async-font]').forEach(function (el) { el.rel = 'stylesheet'; });
 document.addEventListener("DOMContentLoaded", function () {
   var menuToggle = document.querySelector(".menu-toggle");
   var siteMenu = document.getElementById("site-menu");

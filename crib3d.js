@@ -14,7 +14,7 @@ import { GLTFLoader }   from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader }   from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=711f397d74ca';
+import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=42d731f86a0b';
 
 // ---------------------------------------------------------------
 // Single balanced render profile — crisp, smooth & interactive
@@ -2422,7 +2422,7 @@ function buildBattlestation() {
     phoneBody.add(phScreen);
 
     // Paint ONLY the crisp 4K Cyber Paw logo onto the Pixel 9 Pro front OLED screen & rear glass decal (zero text)
-    const cyberPaw4kUrl = 'images/cyber-paw-logo-4k.png';
+    const cyberPaw4kUrl = 'images/cyber-paw-logo-4k.webp';
     const maxAniso = (function () {
         try { return Math.min(16, renderer.capabilities.getMaxAnisotropy()); } catch (_) { return 4; }
     })();
@@ -13578,7 +13578,7 @@ function buildWallFixtures() {
     paintCertPlaque(null);
     const badgeLoader = new Image();
     badgeLoader.onload = function () { paintCertPlaque(badgeLoader); };
-    badgeLoader.src = 'images/Badge.png';
+    badgeLoader.src = 'images/Badge.webp';
     const certMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(0.88, 0.64),
         new THREE.MeshStandardMaterial({ map: certTex, roughness: 0.42, metalness: 0.04 })
