@@ -1,6 +1,6 @@
 /* CyberCritters Service Worker — PWA & Android Trusted Web Activity support */
-const SHELL_CACHE = "cybercritters-shell-v7";
-const RUNTIME_CACHE = "cybercritters-runtime-v7";
+const SHELL_CACHE = "cybercritters-shell-v8";
+const RUNTIME_CACHE = "cybercritters-runtime-v8";
 const RUNTIME_MAX_ENTRIES = 80;
 const OFFLINE_URL = "/offline.html";
 
@@ -12,7 +12,8 @@ const PRECACHE_URLS = [
   "/images/icons/icon-maskable-192.png",
   "/crib.css",
   "/pcos.css",
-  "/styles.css"
+  "/styles.css",
+  "/inline-styles.css"
 ];
 
 const LARGE_MEDIA_PATTERN = /\.(glb|gltf|bin|hdr|exr|mp3|ogg|wav|mp4|webm)$/i;

@@ -8,7 +8,11 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url));
-const md5 = f => createHash('md5').update(read(f)).digest('hex').slice(0, 12);
+const md5 = f => {
+  const b = read(f);
+  const data = /\.js$/i.test(f) ? b.toString('utf8').replace(/\r\n/g, '\n') : b;
+  return createHash('md5').update(data).digest('hex').slice(0, 12);
+};
 const PETS = { iggybyte: 'IggyByte', kodavolt: 'BlizzardBolt', bramcore: 'BramCore' };
 for (const id in PETS) assert.ok(read('meshy-critters.js').includes(id + '-meshy.glb?v=' + md5('models/critters/' + id + '-meshy.glb')), id + ' model token');
 assert.ok(read('crib3d.js').includes('meshy-critters.js?v=' + md5('meshy-critters.js')), 'module token');

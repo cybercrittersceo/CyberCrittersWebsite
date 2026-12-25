@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ot8ZyK//COZ3fmLXhQR3CEckHVrCOuxZYC01DuN9k7M='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://hn.algolia.com https://api.microlink.io https://api.github.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://vitals.vercel-insights.com; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ot8ZyK//COZ3fmLXhQR3CEckHVrCOuxZYC01DuN9k7M='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://hn.algolia.com https://api.microlink.io https://api.github.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://vitals.vercel-insights.com; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; upgrade-insecure-requests;">
     <title>CyberCritters.net // Secure Your Paw! Digital Crib</title>
     <meta name="description" content="CyberCritters delivers news, security updates, and practical guidance to help keep all critters and their devices safe and connected." />
     <link rel="canonical" href="https://www.cybercritters.net/" />
@@ -28,7 +28,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- The import map must come before every modulepreload: a cached crib3d.js is
+    <!-- The import map must come before every modulepreload: a cached crib3d.min.js is
          parsed at once, and without the map "three" fails and the room never loads. -->
     <script type="importmap">
     {
@@ -40,17 +40,18 @@
     </script>
     <link rel="modulepreload" href="vendor/three/build/three.module.js" />
     <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js" />
-    <link rel="modulepreload" href="crib3d.js?v=bf0e9c4844a4" />
-    <link rel="preload" as="image" href="images/space-void.jpg?v=5cea26ac8df3" fetchpriority="low" />
+    <link rel="modulepreload" href="crib3d.min.js?v=2f9c9011283a" />
+    <link rel="preload" as="image" href="images/space-void.webp?v=1ff099280cdd" fetchpriority="low" />
     <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crib.css?v=819717e8ae08" />
+    <link rel="stylesheet" href="crib.css?v=0f0be42fd10e" />
     <link rel="stylesheet" href="pcos.css?v=91ff8c36bfa5" />
     <link rel="stylesheet" href="tour.css?v=08ca3ac8db6e">
 
+    <link rel="stylesheet" href="inline-styles.css?v=3122c41feff2" />
 </head>
 <body class="h-screen w-screen flex flex-col justify-between select-none">
-    <h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">CyberCritters — Secure Your Paw! Digital Crib</h1>
+    <h1 class="cs-7f0a8daf">CyberCritters — Secure Your Paw! Digital Crib</h1>
 
     <!-- CRT Scanline Effect (Toggleable) -->
     <div id="crtOverlay" class="crt-overlay"></div>
@@ -61,7 +62,7 @@
             <!-- Brand Logo Badge with images/cyber-logo.png + SVG Fallback -->
             <button data-ev-click="e1" class="flex items-center gap-2 bg-[#1c1236] border border-[#00f3ff] hover:border-[#ff00a0] px-2.5 py-0.5 rounded transition">
                 <div class="w-7 h-7 rounded-full overflow-hidden border border-[#00f3ff] flex items-center justify-center bg-[#1e2631] shrink-0">
-                    <img src="images/cyber-logo.png" alt="CyberCritters Logo" decoding="async" class="w-full h-full object-cover" data-ev-error="e2" />
+                    <img src="images/cyber-logo.png" alt="CyberCritters Logo" width="500" height="500" decoding="async" class="w-full h-full object-cover" data-ev-error="e2" />
                     <svg viewBox="0 0 100 100" class="w-6 h-6 hidden">
                         <circle cx="50" cy="50" r="46" fill="#232b35" stroke="#5ef2e4" stroke-width="5"/>
                         <polygon points="22,42 16,12 40,28" fill="#151922" stroke="#5ef2e4" stroke-width="3"/>
@@ -132,8 +133,8 @@
     <main class="relative flex-1 w-full h-full overflow-hidden flex items-center justify-center bg-[#0d0806]" id="cribViewport">
         
         <!-- Warm Cozy Cyber-Wood Ambient Lighting Glow Behind SVG -->
-        <div id="ambientGlow" class="pointer-events-none absolute inset-0 transition-all duration-700"
-             style="background: radial-gradient(circle at 50% 45%, rgba(251, 146, 60, 0.18), rgba(0, 243, 255, 0.12), rgba(15, 8, 5, 0.92) 78%);">
+        <div id="ambientGlow" class="pointer-events-none absolute inset-0 transition-all duration-700 cs-6d4b493b"
+            >
         </div>
 
         <!-- Floating Desktop Quick-Launch Icons (Left Column, mydigitalcrib style) -->
@@ -502,7 +503,7 @@
 
                 <!-- Critter Display Screen -->
                 <div class="relative bg-[#071821] border-2 border-[#00f3ff] rounded p-3 flex flex-col items-center justify-center min-h-[160px] overflow-hidden shadow-inner">
-                    <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#00f3ff 1px, transparent 1px); background-size: 12px 12px;"></div>
+                    <div class="absolute inset-0 opacity-20 cs-cebd0536"></div>
                     
                     <div id="petActionToast" class="z-10 mb-1.5 px-3 py-0.5 rounded bg-black/80 border border-[#39ff14] text-[#39ff14] font-silk text-xs text-center">
                         "Woof-byte! Perimeter secure — ready to chase the Cyber Tennis Ball!"
@@ -527,7 +528,7 @@
                             <span id="statHungerText">90%</span>
                         </div>
                         <div class="w-full h-2.5 bg-gray-900 border border-pink-500 rounded overflow-hidden">
-                            <div id="statHungerBar" class="h-full bg-gradient-to-r from-pink-500 to-yellow-400 transition-all duration-300" style="width: 90%"></div>
+                            <div id="statHungerBar" class="h-full bg-gradient-to-r from-pink-500 to-yellow-400 transition-all duration-300 cs-84aadf26"></div>
                         </div>
                     </div>
 
@@ -537,7 +538,7 @@
                             <span id="statEnergyText">95%</span>
                         </div>
                         <div class="w-full h-2.5 bg-gray-900 border border-cyan-400 rounded overflow-hidden">
-                            <div id="statEnergyBar" class="h-full bg-gradient-to-r from-cyan-400 to-lime-400 transition-all duration-300" style="width: 95%"></div>
+                            <div id="statEnergyBar" class="h-full bg-gradient-to-r from-cyan-400 to-lime-400 transition-all duration-300 cs-b1453c74"></div>
                         </div>
                     </div>
 
@@ -547,7 +548,7 @@
                             <span id="statHappyText">100%</span>
                         </div>
                         <div class="w-full h-2.5 bg-gray-900 border border-lime-400 rounded overflow-hidden">
-                            <div id="statHappyBar" class="h-full bg-gradient-to-r from-lime-400 to-emerald-300 transition-all duration-300" style="width: 100%"></div>
+                            <div id="statHappyBar" class="h-full bg-gradient-to-r from-lime-400 to-emerald-300 transition-all duration-300 cs-20e5983d"></div>
                         </div>
                     </div>
 
@@ -557,7 +558,7 @@
                             <span id="statXpText">60 / 100</span>
                         </div>
                         <div class="w-full h-2.5 bg-gray-900 border border-yellow-400 rounded overflow-hidden">
-                            <div id="statXpBar" class="h-full bg-gradient-to-r from-purple-500 to-yellow-300 transition-all duration-300" style="width: 60%"></div>
+                            <div id="statXpBar" class="h-full bg-gradient-to-r from-purple-500 to-yellow-300 transition-all duration-300 cs-4d4645f2"></div>
                         </div>
                     </div>
                 </div>
@@ -613,8 +614,8 @@
             </div>
             <div class="p-1 bg-[#0b0718]">
                 <iframe id="articleEditorFrame" title="Article Builder"
-                        class="w-full rounded border border-cyan-500/40 bg-[#0b0718]"
-                        style="height:76vh;" referrerpolicy="same-origin" src="about:blank"></iframe>
+                        class="w-full rounded border border-cyan-500/40 bg-[#0b0718] cs-f4f5e3bd"
+                        referrerpolicy="same-origin" src="about:blank"></iframe>
             </div>
         </div>
 
@@ -634,12 +635,12 @@
 
             <div id="blog-window-content" class="blog-window-content p-4 space-y-3.5 overflow-y-auto">
                 <!-- OFFICIAL MISSION OF THE PROJECT HEADER (Matches Uploaded Image) -->
-                <div class="bg-gradient-to-b from-[#0d1526] to-[#130c24] border-2 border-[#00f3ff] rounded-xl text-center relative shadow-lg" style="padding:18px 24px;">
-                    <div class="flex justify-center" style="margin-bottom:8px;">
-                        <img src="images/cyber-paw-logo.png" alt="CyberCritters Paw Logo" decoding="async" style="width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(0,243,255,0.55));" />
+                <div class="bg-gradient-to-b from-[#0d1526] to-[#130c24] border-2 border-[#00f3ff] rounded-xl text-center relative shadow-lg cs-5b2a314f">
+                    <div class="flex justify-center cs-8e26c5f7">
+                        <img src="images/cyber-paw-logo.png" alt="CyberCritters Paw Logo" width="500" height="500" loading="lazy" decoding="async" class="cs-6cdc5ee4" />
                     </div>
-                    <div class="font-pixel tracking-widest text-[#fbbf24] uppercase" style="font-size:11px;margin-bottom:6px;">MISSION OF THE PROJECT</div>
-                    <p class="text-cyan-100 mx-auto" style="max-width:680px;font-size:15px;line-height:1.5;margin-top:0;margin-bottom:0;">
+                    <div class="font-pixel tracking-widest text-[#fbbf24] uppercase cs-9a46ce36">MISSION OF THE PROJECT</div>
+                    <p class="text-cyan-100 mx-auto cs-56e4933e">
                         Delivering clear security news, timely threat updates, and practical, step-by-step guidance to help keep all critters—and the devices they rely on—safe, informed, and connected.
                     </p>
                 </div>
@@ -655,7 +656,7 @@
                         </div>
                         <!-- Circular Mascot News Anchor Badge -->
                         <div class="pillar-badge pillar-badge--cyan">
-                            <img src="images/pillar-research.png" alt="Blog and Research" loading="lazy" decoding="async" />
+                            <img src="images/pillar-research.png" alt="Blog and Research" width="256" height="256" loading="lazy" decoding="async" />
                         </div>
                     </div>
 
@@ -668,7 +669,7 @@
                         </div>
                         <!-- Circular Mascot Server Padlock Badge -->
                         <div class="pillar-badge pillar-badge--yellow">
-                            <img src="images/pillar-security.png" alt="Security Updates" loading="lazy" decoding="async" />
+                            <img src="images/pillar-security.png" alt="Security Updates" width="256" height="256" loading="lazy" decoding="async" />
                         </div>
                     </div>
 
@@ -681,7 +682,7 @@
                         </div>
                         <!-- Circular Mascot How-To Guide Badge -->
                         <div class="pillar-badge pillar-badge--lime">
-                            <img src="images/pillar-guidance.png" alt="Practical Guidance" loading="lazy" decoding="async" />
+                            <img src="images/pillar-guidance.png" alt="Practical Guidance" width="256" height="256" loading="lazy" decoding="async" />
                         </div>
                     </div>
 
@@ -694,7 +695,7 @@
                         </div>
                         <!-- Circular Mascot Awareness Podium Badge -->
                         <div class="pillar-badge pillar-badge--pink">
-                            <img src="images/pillar-awareness.png" alt="Awareness" loading="lazy" decoding="async" />
+                            <img src="images/pillar-awareness.png" alt="Awareness" width="256" height="256" loading="lazy" decoding="async" />
                         </div>
                     </div>
                 </div>
@@ -735,8 +736,8 @@
                 </div>
 
                 <!-- Admin: Add / Edit Adoption Dog Form (visible only when unlocked + toggled) -->
-                <form id="dogAdminForm" data-ev-submit="e94" style="display:none;"
-                      class="bg-[#120b24] border border-[#fff01f]/60 rounded p-3 space-y-2.5">
+                <form id="dogAdminForm" data-ev-submit="e94"
+                      class="bg-[#120b24] border border-[#fff01f]/60 rounded p-3 space-y-2.5 cs-6aa34d74">
                     <div class="flex items-center justify-between gap-2">
                         <div id="dogFormHeading" class="font-pixel text-[9px] text-[#fff01f]">NEW REAL-LIFE DOG &amp; CAT ADOPTION LISTING</div>
                         <button type="button" data-ev-click="e95" class="font-pixel text-[8px] text-gray-400 hover:text-white">✕</button>
@@ -753,10 +754,10 @@
                     <div class="bg-black/50 border border-cyan-500/40 rounded p-2.5 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-pixel text-[8px] text-[#00f3ff]">DOG PICTURE (OPTIONAL)</span>
-                            <button type="button" id="dogRemovePhotoBtn" data-ev-click="e96" style="display:none;"
-                                    class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-red-400">REMOVE PHOTO</button>
+                            <button type="button" id="dogRemovePhotoBtn" data-ev-click="e96"
+                                    class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-red-400 cs-6aa34d74">REMOVE PHOTO</button>
                         </div>
-                        <div id="dogPhotoPreviewWrap" style="display:none;" class="space-y-1">
+                        <div id="dogPhotoPreviewWrap" class="space-y-1 cs-6aa34d74">
                             <img id="dogPhotoPreviewImg" src="" alt="Dog photo preview" loading="lazy" decoding="async"
                                  class="w-full max-h-48 object-contain bg-black/70 rounded border border-cyan-500/40" />
                             <div id="dogPhotoPreviewNote" class="text-[11px] text-[#39ff14] font-silk"></div>
@@ -786,8 +787,8 @@
                 </form>
 
                 <!-- Admin: Add / Edit Iggy Tip Form (visible only when unlocked + toggled) -->
-                <form id="tipAdminForm" data-ev-submit="e99" style="display:none;"
-                      class="bg-[#120b24] border border-[#00f3ff]/60 rounded p-3 space-y-2.5">
+                <form id="tipAdminForm" data-ev-submit="e99"
+                      class="bg-[#120b24] border border-[#00f3ff]/60 rounded p-3 space-y-2.5 cs-6aa34d74">
                     <div class="flex items-center justify-between gap-2">
                         <div id="tipFormHeading" class="font-pixel text-[9px] text-[#00f3ff]">NEW IGGY TIP</div>
                         <button type="button" data-ev-click="e100" class="font-pixel text-[8px] text-gray-400 hover:text-white">✕</button>
@@ -802,10 +803,10 @@
                     <div class="bg-black/50 border border-cyan-500/40 rounded p-2.5 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-pixel text-[8px] text-[#00f3ff]">TIP IMAGE (REQUIRED)</span>
-                            <button type="button" id="tipRemovePhotoBtn" data-ev-click="e101" style="display:none;"
-                                    class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-red-400">REMOVE PHOTO</button>
+                            <button type="button" id="tipRemovePhotoBtn" data-ev-click="e101"
+                                    class="y2k-btn px-2 py-0.5 rounded font-pixel text-[7px] text-red-400 cs-6aa34d74">REMOVE PHOTO</button>
                         </div>
-                        <div id="tipPhotoPreviewWrap" style="display:none;" class="space-y-1">
+                        <div id="tipPhotoPreviewWrap" class="space-y-1 cs-6aa34d74">
                             <img id="tipPhotoPreviewImg" src="" alt="Iggy Tip preview" loading="lazy" decoding="async"
                                  class="w-full max-h-56 object-contain bg-black/70 rounded border border-cyan-500/40" />
                             <div id="tipPhotoPreviewNote" class="text-[11px] text-[#39ff14] font-silk"></div>
@@ -835,10 +836,10 @@
                 <div id="blogListView" class="space-y-2.5">
                     <!-- Populated dynamically by JS -->
                 </div>
-                <div id="iggyTipsView" style="display:none;">
+                <div id="iggyTipsView" class="cs-6aa34d74">
                     <!-- Populated dynamically by JS -->
                 </div>
-                <div id="adoptionsView" class="space-y-2.5" style="display:none;">
+                <div id="adoptionsView" class="space-y-2.5 cs-6aa34d74">
                     <!-- Populated dynamically by JS -->
                 </div>
 
@@ -874,8 +875,7 @@
                     <div class="bg-[#0e0a20] border-2 border-[#c85a32] rounded-xl p-5 shadow-xl flex flex-col sm:flex-row items-center gap-5">
                         <!-- Picture of the Certificate Seal -->
                         <div class="w-44 shrink-0 bg-[#fcf8ef] rounded-lg border-2 border-[#d4a44a] p-2.5 shadow-lg flex items-center justify-center">
-                            <img src="images/Badge.png" alt="Locally Owned and Operated Certified by American Operator" loading="lazy" decoding="async"
-                                 loading="lazy" decoding="async" class="w-40 h-auto select-none" />
+                            <img src="images/Badge.png" alt="Locally Owned and Operated Certified by American Operator" width="1128" height="1068" loading="lazy" decoding="async" class="w-40 h-auto select-none" />
                         </div>
                         <!-- Simple Certified Statement + Our Message -->
                         <div class="space-y-2.5 text-left flex-1">
@@ -917,7 +917,7 @@
                                 <div>CONTACT: <span class="text-[#00f3ff]">CyberCrittersCEO@gmail.com</span></div>
                                 <div>MOTTO: <span class="text-[#39ff14]">SECURE YOUR PAW!</span></div>
                             </div>
-                            <img src="images/cyber-paw-logo.png" alt="CyberCritters Paw Logo" loading="lazy" decoding="async" class="w-10 h-10 object-contain" />
+                            <img src="images/cyber-paw-logo.png" alt="CyberCritters Paw Logo" width="500" height="500" loading="lazy" decoding="async" class="w-10 h-10 object-contain" />
                         </div>
                     </div>
 
@@ -958,7 +958,7 @@
                 <div class="flex items-center justify-between gap-3 bg-black/60 p-2.5 rounded border border-cyan-400/50">
                     <div class="flex items-center gap-3">
                         <div class="w-12 h-12 rounded-full border-2 border-[#00f3ff] overflow-hidden shrink-0 bg-[#1e2631] flex items-center justify-center">
-                            <img src="images/cyber-logo.png" alt="Mascot" loading="lazy" decoding="async" class="w-full h-full object-cover" data-ev-error="e2" />
+                            <img src="images/cyber-logo.png" alt="Mascot" width="500" height="500" loading="lazy" decoding="async" class="w-full h-full object-cover" data-ev-error="e2" />
                             <span class="text-2xl hidden">🐶</span>
                         </div>
                         <div>
@@ -1485,7 +1485,7 @@
                     </div>
 
                     <!-- Unified RGB rig -->
-                    <div class="decor-section space-y-1.5" style="border-color:rgba(0,243,255,0.45)">
+                    <div class="decor-section space-y-1.5 cs-f3c3ae66">
                         <div class="flex items-center justify-between">
                             <label class="block decor-label text-[#00f3ff]">RGB RIG <span class="text-gray-400 font-sans font-normal text-[9px] ml-1">(hex, desk, PC, keys, strip, dome)</span></label>
                             <span id="rgbModeLabel" class="decor-label text-[#39ff14]">CYCLE</span>
@@ -1501,7 +1501,7 @@
                             <label class="flex items-center gap-1.5 text-[9px]">
                                 <span class="decor-label text-cyan-300 shrink-0">HUE</span>
                                 <input id="rgbHue" type="range" min="0" max="1" step="0.01" value="0.52" aria-label="RGB hue" class="w-full min-w-0 accent-pink-400"/>
-                                <span id="rgbHueSwatch" class="w-3.5 h-3.5 rounded-full border border-white/80 shrink-0" style="background:#00e1ff"></span>
+                                <span id="rgbHueSwatch" class="w-3.5 h-3.5 rounded-full border border-white/80 shrink-0 cs-6da3c0ee"></span>
                             </label>
                             <label class="flex items-center gap-1 text-[9px]">
                                 <span class="decor-label text-cyan-300 shrink-0">BRT</span>
@@ -1518,18 +1518,18 @@
 
                     <!-- Floor ring + String lights side by side -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div class="decor-section space-y-1.5" style="border-color:rgba(255,95,162,0.4)">
+                        <div class="decor-section space-y-1.5 cs-a286f833">
                             <label class="block decor-label text-pink-400">FLOOR RING</label>
                             <div class="grid grid-cols-6 gap-1">
-                                <button type="button" data-floor-glow="#f59e0b" title="Warm Amber" class="decor-swatch h-6 rounded border border-white/40" style="background:#f59e0b"></button>
-                                <button type="button" data-floor-glow="#00f3ff" title="Laser Cyan" class="decor-swatch h-6 rounded border border-white/40" style="background:#00f3ff"></button>
-                                <button type="button" data-floor-glow="#39ff14" title="Acid Lime" class="decor-swatch h-6 rounded border border-white/40" style="background:#39ff14"></button>
-                                <button type="button" data-floor-glow="#ff2d78" title="Hot Magenta" class="decor-swatch h-6 rounded border border-white/40" style="background:#ff2d78"></button>
-                                <button type="button" data-floor-glow="#b36bff" title="Neon Violet" class="decor-swatch h-6 rounded border border-white/40" style="background:#b36bff"></button>
+                                <button type="button" data-floor-glow="#f59e0b" title="Warm Amber" class="decor-swatch h-6 rounded border border-white/40 cs-b737caf1"></button>
+                                <button type="button" data-floor-glow="#00f3ff" title="Laser Cyan" class="decor-swatch h-6 rounded border border-white/40 cs-c404c1a8"></button>
+                                <button type="button" data-floor-glow="#39ff14" title="Acid Lime" class="decor-swatch h-6 rounded border border-white/40 cs-5bf3764a"></button>
+                                <button type="button" data-floor-glow="#ff2d78" title="Hot Magenta" class="decor-swatch h-6 rounded border border-white/40 cs-3e3a85e9"></button>
+                                <button type="button" data-floor-glow="#b36bff" title="Neon Violet" class="decor-swatch h-6 rounded border border-white/40 cs-436098e5"></button>
                                 <button type="button" data-floor-glow="off"     title="Off" class="decor-btn h-6 rounded text-[8px]">OFF</button>
                             </div>
                         </div>
-                        <div class="decor-section space-y-1.5" style="border-color:rgba(255,180,92,0.4)">
+                        <div class="decor-section space-y-1.5 cs-f322a679">
                             <label class="block decor-label text-[#ffb45c]">STRING LIGHTS</label>
                             <div class="grid grid-cols-4 gap-1">
                                 <button type="button" data-string-mode="warm" class="decor-btn h-6 rounded text-[8px]">WRM</button>
@@ -1547,7 +1547,7 @@
                 <!-- TAB 2: ATMOSPHERE -->
                 <div id="decorTab-vibe" class="hidden space-y-2">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div class="decor-section space-y-1.5" style="border-color:rgba(255,240,31,0.4)">
+                        <div class="decor-section space-y-1.5 cs-4379009a">
                             <label class="block decor-label text-[#fff01f]">SKYLINE WINDOW</label>
                             <div class="grid grid-cols-2 gap-1">
                                 <button type="button" data-skyline-mode="night"  class="decor-btn py-1 rounded">🌙 NIGHT</button>
@@ -1559,12 +1559,12 @@
                         <div class="decor-section space-y-1.5">
                             <label class="block decor-label text-purple-300">AREA RUG</label>
                             <div class="grid grid-cols-6 gap-1">
-                                <button type="button" data-rug-color="#4a2d55" title="Royal Plum" class="decor-swatch h-6 rounded border border-white/40" style="background:#4a2d55"></button>
-                                <button type="button" data-rug-color="#1d2f4d" title="Midnight Blue" class="decor-swatch h-6 rounded border border-white/40" style="background:#1d2f4d"></button>
-                                <button type="button" data-rug-color="#1d4736" title="Forest Emerald" class="decor-swatch h-6 rounded border border-white/40" style="background:#1d4736"></button>
-                                <button type="button" data-rug-color="#5c1f33" title="Burgundy Velvet" class="decor-swatch h-6 rounded border border-white/40" style="background:#5c1f33"></button>
-                                <button type="button" data-rug-color="#2d3138" title="Slate Charcoal" class="decor-swatch h-6 rounded border border-white/40" style="background:#2d3138"></button>
-                                <button type="button" data-rug-color="#6b3328" title="Terracotta" class="decor-swatch h-6 rounded border border-white/40" style="background:#6b3328"></button>
+                                <button type="button" data-rug-color="#4a2d55" title="Royal Plum" class="decor-swatch h-6 rounded border border-white/40 cs-4c46351c"></button>
+                                <button type="button" data-rug-color="#1d2f4d" title="Midnight Blue" class="decor-swatch h-6 rounded border border-white/40 cs-8b94cd76"></button>
+                                <button type="button" data-rug-color="#1d4736" title="Forest Emerald" class="decor-swatch h-6 rounded border border-white/40 cs-3690d015"></button>
+                                <button type="button" data-rug-color="#5c1f33" title="Burgundy Velvet" class="decor-swatch h-6 rounded border border-white/40 cs-0fbf7725"></button>
+                                <button type="button" data-rug-color="#2d3138" title="Slate Charcoal" class="decor-swatch h-6 rounded border border-white/40 cs-177ad3f2"></button>
+                                <button type="button" data-rug-color="#6b3328" title="Terracotta" class="decor-swatch h-6 rounded border border-white/40 cs-ffa892a6"></button>
                             </div>
                             <div class="flex items-center gap-1.5 pt-1">
                                 <span class="decor-label text-cyan-200 shrink-0">DIM</span>
@@ -1575,7 +1575,7 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <div class="decor-section space-y-1.5" style="border-color:rgba(255,138,60,0.45)">
+                        <div class="decor-section space-y-1.5 cs-c8d360f5">
                             <label class="block decor-label text-[#ff8a3c]">ELECTRIC HEARTH</label>
                             <div class="grid grid-cols-3 gap-1">
                                 <button type="button" data-hearth-mode="off"  class="decor-btn py-1 rounded">OFF</button>
@@ -1583,7 +1583,7 @@
                                 <button type="button" data-hearth-mode="roar" class="decor-btn py-1 rounded">ROAR</button>
                             </div>
                         </div>
-                        <div class="decor-section space-y-1.5" style="border-color:rgba(0,243,255,0.4)">
+                        <div class="decor-section space-y-1.5 cs-97e22eb1">
                             <label class="block decor-label text-[#00f3ff]">DUST MOTES</label>
                             <div class="grid grid-cols-3 gap-1">
                                 <button type="button" data-dust-mode="off"   class="decor-btn py-1 rounded">OFF</button>
@@ -1593,15 +1593,15 @@
                         </div>
                     </div>
 
-                    <div class="decor-section space-y-1.5" style="border-color:rgba(57,255,20,0.4)">
+                    <div class="decor-section space-y-1.5 cs-efa96cfd">
                         <div class="flex items-center justify-between gap-2">
                             <label class="block decor-label text-[#39ff14]">3D LED WALL TICKER</label>
                             <div class="flex items-center gap-1">
-                                <button type="button" data-ticker-color="#39ff14" title="Lime" class="decor-swatch w-4 h-4 rounded border border-white/40" style="background:#39ff14"></button>
-                                <button type="button" data-ticker-color="#00f3ff" title="Cyan" class="decor-swatch w-4 h-4 rounded border border-white/40" style="background:#00f3ff"></button>
-                                <button type="button" data-ticker-color="#ff2d78" title="Pink" class="decor-swatch w-4 h-4 rounded border border-white/40" style="background:#ff2d78"></button>
-                                <button type="button" data-ticker-color="#fff01f" title="Amber" class="decor-swatch w-4 h-4 rounded border border-white/40" style="background:#fff01f"></button>
-                                <button type="button" data-ticker-color="rgb"     title="Rainbow" class="decor-swatch px-1.5 h-4 rounded border border-white/40 font-silk text-[8px] text-white" style="background:linear-gradient(90deg,#ff2d78,#fff01f,#39ff14,#00f3ff)">RGB</button>
+                                <button type="button" data-ticker-color="#39ff14" title="Lime" class="decor-swatch w-4 h-4 rounded border border-white/40 cs-5bf3764a"></button>
+                                <button type="button" data-ticker-color="#00f3ff" title="Cyan" class="decor-swatch w-4 h-4 rounded border border-white/40 cs-c404c1a8"></button>
+                                <button type="button" data-ticker-color="#ff2d78" title="Pink" class="decor-swatch w-4 h-4 rounded border border-white/40 cs-3e3a85e9"></button>
+                                <button type="button" data-ticker-color="#fff01f" title="Amber" class="decor-swatch w-4 h-4 rounded border border-white/40 cs-bb3f7bc9"></button>
+                                <button type="button" data-ticker-color="rgb"     title="Rainbow" class="decor-swatch px-1.5 h-4 rounded border border-white/40 font-silk text-[8px] text-white cs-dd446deb">RGB</button>
                             </div>
                         </div>
                         <div class="flex gap-1.5">
@@ -1614,7 +1614,7 @@
 
                 <!-- TAB 3: MOVERS -->
                 <div id="decorTab-movers" class="hidden space-y-2">
-                    <div class="decor-section space-y-1.5" style="border-color:rgba(255,240,31,0.45)">
+                    <div class="decor-section space-y-1.5 cs-d9489665">
                         <div class="flex items-center justify-between">
                             <label class="block decor-label text-[#fff01f]">🚂 PACKET EXPRESS</label>
                             <span id="trainRunBadge" class="decor-label text-[#39ff14]">RUN • 45 MPH</span>
@@ -1634,22 +1634,22 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div class="decor-section space-y-1.5" style="border-color:rgba(57,255,20,0.45)">
+                        <div class="decor-section space-y-1.5 cs-df68b6ae">
                             <label class="block decor-label text-[#39ff14]">🤖 CYBER-ROVER</label>
                             <div class="grid grid-cols-4 gap-1">
                                 <button type="button" data-rover-mode="patrol" class="decor-btn py-1 rounded text-[8px]">GO</button>
                                 <button type="button" data-rover-mode="pause"  class="decor-btn py-1 rounded text-[8px]">STOP</button>
                                 <button type="button" data-rover-mode="turbo"  class="decor-btn py-1 rounded text-[8px]">FAST</button>
-                                <button type="button" data-decor-action="rover-scan" class="decor-btn py-1 rounded text-[8px]" style="color:#00f3ff !important">SCAN</button>
+                                <button type="button" data-decor-action="rover-scan" class="decor-btn py-1 rounded text-[8px] cs-0144539d">SCAN</button>
                             </div>
                         </div>
-                        <div class="decor-section space-y-1.5" style="border-color:rgba(255,95,162,0.45)">
+                        <div class="decor-section space-y-1.5 cs-68da556c">
                             <label class="block decor-label text-[#ff5fa2]">🚁 DRONE</label>
                             <div class="grid grid-cols-4 gap-1">
                                 <button type="button" data-drone-mode="patrol" class="decor-btn py-1 rounded text-[8px]">GO</button>
                                 <button type="button" data-drone-mode="hover"  class="decor-btn py-1 rounded text-[8px]">HOVR</button>
                                 <button type="button" data-drone-mode="turbo"  class="decor-btn py-1 rounded text-[8px]">FAST</button>
-                                <button type="button" data-decor-action="drone-scan" class="decor-btn py-1 rounded text-[8px]" style="color:#00f3ff !important">SCAN</button>
+                                <button type="button" data-decor-action="drone-scan" class="decor-btn py-1 rounded text-[8px] cs-0144539d">SCAN</button>
                             </div>
                         </div>
                     </div>
@@ -1657,7 +1657,7 @@
             </div>
             <!-- Shared sticky footer -->
             <div class="grid grid-cols-2 gap-1.5 px-2.5 py-2 border-t border-gray-800 bg-[#0c0919] shrink-0">
-                <button type="button" data-decor-action="randomize" class="decor-btn py-1 rounded" style="color:#fff01f !important;border-color:rgba(255,240,31,0.5) !important">🎲 RANDOM VIBE</button>
+                <button type="button" data-decor-action="randomize" class="decor-btn py-1 rounded cs-18c608d7">🎲 RANDOM VIBE</button>
                 <button type="button" data-decor-action="reset"     class="decor-btn py-1 rounded">↺ RESET DEFAULTS</button>
             </div>
         </div>
@@ -1799,7 +1799,7 @@
 
 
         <!-- 12. ABOUT / HISTORY WINDOW (real CyberCritters history) -->
-        <div id="win-history" class="y2k-window absolute hidden rounded-md w-[min(94vw,640px)]" style="top: 9%; left: 16%; z-index: 30;" data-ev-mousedown="e222">
+        <div id="win-history" class="y2k-window absolute hidden rounded-md w-[min(94vw,640px)] cs-a3d610de" data-ev-mousedown="e222">
             <div class="y2k-titlebar rounded-t" data-ev-mousedown="e223" data-ev-touchstart="e224">
                 <span class="font-pixel text-[9px] text-white">📜 ABOUT_US // A_BRIEF_HISTORY.TXT</span>
                 <button data-ev-click="e225" class="y2k-btn px-2 text-xs font-pixel rounded">X</button>
@@ -1854,7 +1854,7 @@
         </div>
 
         <!-- 13. TEAM / LEADERSHIP WINDOW (real roster) -->
-        <div id="win-team" class="y2k-window absolute hidden rounded-md w-[min(94vw,620px)]" style="top: 11%; left: 20%; z-index: 30;" data-ev-mousedown="e226">
+        <div id="win-team" class="y2k-window absolute hidden rounded-md w-[min(94vw,620px)] cs-0b92247c" data-ev-mousedown="e226">
             <div class="y2k-titlebar rounded-t" data-ev-mousedown="e227" data-ev-touchstart="e228">
                 <span class="font-pixel text-[9px] text-white">👥 LEADERSHIP // TEAM_ROSTER.DAT</span>
                 <button data-ev-click="e229" class="y2k-btn px-2 text-xs font-pixel rounded">X</button>
@@ -1869,10 +1869,10 @@
                 </div>
                 <div class="grid sm:grid-cols-2 gap-3 pt-1">
                     <div class="bg-[#120b24] border border-cyan-500/50 rounded p-3 space-y-2.5">
-                        <div class="relative w-full h-44 rounded border border-cyan-400/70 overflow-hidden flex items-center justify-center"
-                             style="background:radial-gradient(circle at 50% 45%, rgba(0,243,255,0.24), rgba(168,85,247,0.16) 52%, #070b18 88%), repeating-linear-gradient(0deg, rgba(0,243,255,0.09) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(0,243,255,0.09) 0 1px, transparent 1px 16px);">
+                        <div class="relative w-full h-44 rounded border border-cyan-400/70 overflow-hidden flex items-center justify-center cs-a60c9544"
+                            >
                             <div class="w-36 h-36 rounded-full p-1 border-2 border-[#00f3ff] shadow-[0_0_20px_rgba(0,243,255,0.45)] overflow-hidden bg-[#0c1222]">
-                                <img src="images/Jacob-headshot.jpg?v=3" alt="Jacob Weingardt" loading="lazy" decoding="async" class="w-full h-full object-cover object-top rounded-full"/>
+                                <img src="images/Jacob-headshot.jpg?v=3" alt="Jacob Weingardt" width="400" height="400" loading="lazy" decoding="async" class="w-full h-full object-cover object-top rounded-full"/>
                             </div>
                             <span class="absolute top-1.5 left-2 font-pixel text-[7px] text-[#00f3ff]/80">ID // 001</span>
                             <span class="absolute bottom-1.5 right-2 font-pixel text-[7px] text-[#39ff14]/80">● ACTIVE</span>
@@ -1882,10 +1882,10 @@
                         <p class="text-xs text-gray-300">Leads CyberCritters with the overall vision, direction, and mission behind the project.</p>
                     </div>
                     <div class="bg-[#120b24] border border-cyan-500/50 rounded p-3 space-y-2.5">
-                        <div class="relative w-full h-44 rounded border border-pink-400/70 overflow-hidden flex items-center justify-center"
-                             style="background:radial-gradient(circle at 50% 45%, rgba(255,0,160,0.24), rgba(0,243,255,0.14) 52%, #070b18 88%), repeating-linear-gradient(0deg, rgba(255,0,160,0.09) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(255,0,160,0.09) 0 1px, transparent 1px 16px);">
+                        <div class="relative w-full h-44 rounded border border-pink-400/70 overflow-hidden flex items-center justify-center cs-eb276984"
+                            >
                             <div class="w-36 h-36 rounded-full p-1 border-2 border-[#ff00a0] shadow-[0_0_20px_rgba(255,0,160,0.45)] overflow-hidden bg-[#0c1222]">
-                                <img src="images/Justin.png?v=3" alt="Justin Star" loading="lazy" decoding="async" class="w-full h-full object-cover object-top rounded-full"/>
+                                <img src="images/Justin.png?v=3" alt="Justin Star" width="256" height="266" loading="lazy" decoding="async" class="w-full h-full object-cover object-top rounded-full"/>
                             </div>
                             <span class="absolute top-1.5 left-2 font-pixel text-[7px] text-[#ff00a0]/80">ID // 002</span>
                             <span class="absolute bottom-1.5 right-2 font-pixel text-[7px] text-[#39ff14]/80">● ACTIVE</span>
@@ -1902,7 +1902,7 @@
         </div>
 
         <!-- 14. FAQ WINDOW (real questions and answers) -->
-        <div id="win-faq" class="y2k-window absolute hidden rounded-md w-[min(94vw,620px)]" style="top: 10%; left: 24%; z-index: 30;" data-ev-mousedown="e230">
+        <div id="win-faq" class="y2k-window absolute hidden rounded-md w-[min(94vw,620px)] cs-850b90c8" data-ev-mousedown="e230">
             <div class="y2k-titlebar rounded-t" data-ev-mousedown="e231" data-ev-touchstart="e232">
                 <span class="font-pixel text-[9px] text-white">❓ FREQUENTLY_ASKED_QUESTIONS.HLP</span>
                 <button data-ev-click="e233" class="y2k-btn px-2 text-xs font-pixel rounded">X</button>
@@ -1955,7 +1955,7 @@
             <div class="p-4 space-y-3 text-center max-h-[78vh] overflow-y-auto">
                 <div class="font-pixel text-xs sm:text-sm text-[#fff01f] drop-shadow-[0_0_8px_rgba(255,240,31,0.45)]">The Real Life Iggy</div>
                 <div class="bg-[#080513] border-2 border-[#00f3ff] rounded-md p-2 shadow-[0_0_20px_rgba(0,243,255,0.28)]">
-                    <img src="images/real-iggy.jpg" alt="The Real Life Iggy" loading="lazy" decoding="async" class="w-full max-h-[56vh] object-contain rounded mx-auto" />
+                    <img src="images/real-iggy.jpg" alt="The Real Life Iggy" width="771" height="1024" loading="lazy" decoding="async" class="w-full max-h-[56vh] object-contain rounded mx-auto" />
                 </div>
                 <div class="text-xs font-silk text-[#39ff14]">🐾 The Real Life Iggy — Inspiration Behind CyberCritters!</div>
             </div>
@@ -1988,10 +1988,10 @@
 
                 <div class="cc-pixel-greet">
                     <div class="cc-pixel-greet-head">
-                        <img src="images/cyber-paw-logo.png" alt="CyberCritters Paw Logo" class="cc-pixel-logo" loading="lazy" decoding="async" />
+                        <img src="images/cyber-paw-logo.png" alt="CyberCritters Paw Logo" width="500" height="500" class="cc-pixel-logo" loading="lazy" decoding="async" />
                         <div>
                             <h2 id="ccPixelTitle">CyberCritter AndroidOS</h2>
-                            <div class="cc-pixel-sub" style="margin-bottom:0;">Essentials App Drawer</div>
+                            <div class="cc-pixel-sub cs-fa769ae0">Essentials App Drawer</div>
                         </div>
                     </div>
                     <p>Curated privacy guides, open-source/GPL app stores, and free PC tools. Every link opens safely in a new tab.</p>
@@ -2325,8 +2325,8 @@
                     <button type="button" class="cc-rover-btn cc-rover-btn--amber" data-ev-click="e254">FLASH HEADLIGHTS</button>
                     <button type="button" class="cc-rover-btn cc-rover-btn--lime" data-ev-click="e255">LOG FLOOR SWEEP (.TXT)</button>
                     <button type="button" class="cc-rover-btn" data-ev-click="e256">HARDWARE HEALTH (.TXT)</button>
-                    <button type="button" class="cc-rover-btn cc-rover-btn--violet" data-ev-click="e257" style="grid-column: span 2;">LOG POWER &amp; BATTERY (.TXT)</button>
-                    <button id="roverBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert" data-ev-click="e258" style="grid-column: span 2;">INTRUDER ALERT</button>
+                    <button type="button" class="cc-rover-btn cc-rover-btn--violet cs-6d00fde4" data-ev-click="e257">LOG POWER &amp; BATTERY (.TXT)</button>
+                    <button id="roverBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert cs-6d00fde4" data-ev-click="e258">INTRUDER ALERT</button>
                 </div>
                 <p id="roverCommandLog" class="cc-rover-log" aria-live="polite"></p>
                 <p class="cc-rover-note">Ground rover utility console — writes plain-text logs straight to your CritterOS Desktop.</p>
@@ -2347,7 +2347,7 @@
                     <button type="button" class="cc-rover-btn cc-rover-btn--lime" data-ev-click="e261">PERIMETER SCAN (.TXT)</button>
                     <button type="button" class="cc-rover-btn cc-rover-btn--amber" data-ev-click="e262">ROOM INVENTORY (.TXT)</button>
                     <button type="button" class="cc-rover-btn cc-rover-btn--violet" data-ev-click="e263">AIRFLOW / THERMAL (.TXT)</button>
-                    <button id="droneBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert" data-ev-click="e264" style="grid-column: span 2;">INTRUDER ALERT</button>
+                    <button id="droneBtnAlert" type="button" class="cc-rover-btn cc-rover-btn--alert cs-6d00fde4" data-ev-click="e264">INTRUDER ALERT</button>
                 </div>
                 <p id="droneCommandLog" class="cc-rover-log" aria-live="polite"></p>
                 <p class="cc-rover-note">Aerial scout utility console — writes overhead reports directly to your CritterOS Desktop.</p>
@@ -2357,13 +2357,13 @@
 
     <script defer src="bootstrap.js?v=8d5a91fecd18"></script>
   <script defer src="events.js?v=84212355ea85"></script>
-  <script defer src="crib.js?v=ef4f258ad77f"></script>
+  <script defer src="crib.js?v=1951500afd6f"></script>
     <script defer src="arcade.js?v=095ba6d46b6e"></script>
-    <script defer src="pcos.js?v=fc64a5e2f1c7"></script>
-    <script defer src="lounge.js?v=ec514b31f123"></script>
-    <script type="module" src="attract3d.js?v=531649223195"></script>
+    <script defer src="pcos.js?v=b0e33ec7ad82"></script>
+    <script defer src="lounge.js?v=30fb03f478c0"></script>
+    <script type="module" src="attract3d.js?v=2ed20b8db108"></script>
     <script type="module" src="tour.js?v=7f464e05d173"></script>
-    <script type="module" src="crib3d.js?v=bf0e9c4844a4"></script>
+    <script type="module" src="crib3d.min.js?v=2f9c9011283a"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     
     <script defer src="/_vercel/insights/script.js"></script>
@@ -2373,7 +2373,7 @@
     <!-- Interactive Gaming PC Hardware Inspector & Upgrade Modal -->
     <div id="pcSpecsModal" class="hidden" role="dialog" aria-modal="true" aria-label="PC Hardware Inspector">
         <div class="pc-specs-card">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(0,243,255,0.35);padding-bottom:8px;">
+            <div class="cs-c43567f3">
                 <span class="font-pixel text-[11px] text-[#00f3ff]">PC_CONFIG // HARDWARE INSPECTOR</span>
                 <button type="button" class="blog-window-control blog-window-control-close" data-ev-click="e265" aria-label="Close PC Specs">X</button>
             </div>
@@ -2391,7 +2391,7 @@
                 <div class="pc-metric-box"><div class="pc-metric-label">COOLING SCORE</div><div id="pcMetricCool" class="pc-metric-val">92%</div></div>
                 <div class="pc-metric-box"><div class="pc-metric-label">PERF / FPS INDEX</div><div id="pcMetricFps" class="pc-metric-val">240 FPS</div></div>
             </div>
-            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+            <div class="cs-1dd73e6d">
                 <button type="button" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] border border-amber-400 text-amber-300" data-ev-click="e267">Reset Default</button>
                 <button type="button" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] border border-[#39ff14] text-[#39ff14]" data-ev-click="e265">Apply &amp; Close</button>
             </div>

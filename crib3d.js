@@ -288,7 +288,7 @@ function initRenderer() {
     spaceTex.repeat.set(1, 1);
     spaceTex.anisotropy = 1;
     const skyImgLoader = new THREE.ImageLoader();
-    skyImgLoader.load('images/space-void.jpg?v=5cea26ac8df3', function (img) {
+    skyImgLoader.load('images/space-void.webp?v=1ff099280cdd', function (img) {
         spSeed = 20990711;
         paintEnrichedSpaceSky(img);
         spaceTex.needsUpdate = true;
@@ -607,10 +607,29 @@ function loadEnvironment() {
 const texLoader = new THREE.TextureLoader();
 const texCache = new Map();
 
+// Textures that achieved >=22% real byte savings in WebP (keeps the 6 smaller JPGs as JPG).
+const _WEBP_TEX = new Set([
+    'textures/curly_teddy_natural/arm.jpg',
+    'textures/curly_teddy_natural/nor_gl.jpg',
+    'textures/dark_wood/AO.jpg',
+    'textures/dark_wood/Diffuse.jpg',
+    'textures/dark_wood/nor_gl.jpg',
+    'textures/dark_wood/Rough.jpg',
+    'textures/fabric_pattern_07/nor_gl.jpg',
+    'textures/metal_plate/Diffuse.jpg',
+    'textures/metal_plate/nor_gl.jpg',
+    'textures/polar_fleece/nor_gl.jpg',
+    'textures/wood_floor_deck/AO.jpg',
+    'textures/wood_floor_deck/Diffuse.jpg',
+    'textures/wood_floor_deck/nor_gl.jpg',
+    'textures/wood_floor_deck/Rough.jpg'
+]);
+
 function loadTex(path, { repeat = [1, 1], srgb = false } = {}) {
-    const key = path + repeat.join('x') + srgb;
+    const resolved = _WEBP_TEX.has(path) ? path.replace(/\.jpg$/i, '.webp') : path;
+    const key = resolved + repeat.join('x') + srgb;
     if (texCache.has(key)) return texCache.get(key);
-    const t = texLoader.load(path);
+    const t = texLoader.load(resolved);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeat[0], repeat[1]);
     t.anisotropy = RENDER_PROFILE.aniso;
@@ -13400,6 +13419,7 @@ function buildWallFixtures() {
         skyTowers.push({ mat: tm, idx: i, base: tm.emissiveIntensity });
     }
     const moonMat = mat.emissive(NEON.yellow, 1.6);
+    moonMat.userData.dynEm = true;
     const moon = cyl(0.14, 0.14, 0.008, 28, moonMat, 0.52, 0.34, -0.012, win);
     moon.rotation.x = Math.PI / 2; moon.castShadow = false;
     const skyStars = [];
@@ -13799,6 +13819,7 @@ function buildWallFixtures() {
     const eye = sph(0.036, 16, mat.emissive(NEON.pink, 2.0), 0, -0.062, 0.032, droneGroup);
     eye.castShadow = false;
     droneEye = eye;
+    if (droneEye && droneEye.material && droneEye.material.userData) droneEye.material.userData.dynEm = true;
     // Subtle translucent volumetric scan cone below camera
     const scanCone = new THREE.Mesh(
         new THREE.ConeGeometry(0.28, 0.82, 18, 1, true),
@@ -16384,6 +16405,24 @@ const critterSculptCache = new Map();
    hand-built ones stay as stand-ins: they show until a model arrives, or if one never does. */
 const meshyFiles = new Map();            // id -> loaded gltf
 const meshyLoads = new Map();            // id -> promise, settles either way
+const meshyFailed = new Set();           // id -> true when GLB genuinely failed to load
+let desiredCritterId = null;             // last requested critter id (prevents stale async swaps)
+let pendingSpawnId = null;               // critter id waiting to beam in once its Meshy model arrives
+
+function readSavedActiveCritterId() {
+    const cur = window.state && window.state.activeCritterId;
+    if (cur && cur !== 'iggybyte' && CRITTER_LOOK[cur]) return cur;
+    try {
+        const raw = window.localStorage && window.localStorage.getItem('cybercritters_crib_save_v1');
+        if (raw) {
+            const saved = JSON.parse(raw);
+            if (saved && typeof saved.activeCritterId === 'string' && CRITTER_LOOK[saved.activeCritterId]) {
+                return saved.activeCritterId;
+            }
+        }
+    } catch {}
+    return (cur && CRITTER_LOOK[cur]) ? cur : 'iggybyte';
+}
 
 function dressMeshy(id) {
     return buildMeshyCritter(id, {
@@ -16395,22 +16434,48 @@ function dressMeshy(id) {
 }
 
 function loadMeshy(id) {
+    if (!MESHY_MODELS[id]) return Promise.resolve(null);
     if (meshyLoads.has(id)) return meshyLoads.get(id);
     const job = new GLTFLoader().loadAsync(MESHY_MODELS[id]).then(function (gltf) {
         meshyFiles.set(id, gltf);
+        meshyFailed.delete(id);
         critterSculptCache.set(id, dressMeshy(id));
-        if (!critterParts || critterParts.id !== id) return;
-        // Already on show: trade places without moving, turning or resetting it.
-        const old = critterGroup, action = Object.assign({}, critterState);
-        const at = old.position.clone(), turn = old.rotation.y, seen = old.visible;
-        critterParts = null;
+        if (!habitatOrbGroup || desiredCritterId !== id) return gltf;
+        if (pendingSpawnId === id) {
+            pendingSpawnId = null;
+            spawnCritter3D(id);
+            return gltf;
+        }
+        if (critterParts && critterParts.id === id && critterParts.sync) {
+            if (critterGroup) critterGroup.visible = true;
+            return gltf;
+        }
+        // Swap seamlessly without moving, turning or resetting if already on show.
+        const hadSame = critterParts && critterParts.id === id && critterGroup;
+        const action = hadSame ? Object.assign({}, critterState) : null;
+        const at = hadSame ? critterGroup.position.clone() : null;
+        const turn = hadSame ? critterGroup.rotation.y : 0;
+        const seen = hadSame ? critterGroup.visible : true;
+        if (hadSame) critterParts = null;
         setCritter3D(id);
-        Object.assign(critterState, action);
-        critterGroup.position.copy(at);
-        critterGroup.rotation.y = turn;
-        critterGroup.visible = seen;
+        if (hadSame && critterGroup) {
+            Object.assign(critterState, action);
+            critterGroup.position.copy(at);
+            critterGroup.rotation.y = turn;
+            critterGroup.visible = seen;
+        }
+        return gltf;
     }).catch(function (err) {
+        meshyFailed.add(id);
         console.warn('[crib3d] ' + id + ' model unavailable, keeping the built-in one', err);
+        if (!habitatOrbGroup || desiredCritterId !== id) return null;
+        if (pendingSpawnId === id) {
+            pendingSpawnId = null;
+            spawnCritter3D(id);
+            return null;
+        }
+        setCritter3D(id);
+        return null;
     });
     meshyLoads.set(id, job);
     return job;
@@ -16447,7 +16512,22 @@ function setToy(kind, accent) {
 
 export function setCritter3D(id) {
     if (!scene) return;
+    desiredCritterId = id;
+    if (pendingSpawnId && pendingSpawnId !== id) pendingSpawnId = null;
+    if (MESHY_MODELS[id] && !meshyFiles.has(id) && !meshyFailed.has(id)) {
+        if (critterGroup) {
+            uninteractive(critterGroup);
+            scene.remove(critterGroup);
+            critterGroup = null;
+        }
+        critterParts = null;
+        if (window.updateHabitatNameplate) window.updateHabitatNameplate(id);
+        loadMeshy(id);
+        return; // wait for the Meshy model instead of flashing the old sculpted fallback
+    }
     if (critterParts && critterParts.id === id && critterGroup && critterGroup.parent === scene) {
+        critterGroup.visible = true;
+        if (window.updateHabitatNameplate) window.updateHabitatNameplate(id);
         return; // already active — skip rebuild & prevent UI click freezes
     }
     if (critterGroup) {
@@ -16463,11 +16543,15 @@ export function setCritter3D(id) {
         built.arrived = false; built.current = null;
         if (built.mixer) built.mixer.stopAllAction();
     } else {
+        if (meshyFiles.has(id) && (!critterSculptCache.has(id) || !critterSculptCache.get(id).sync)) {
+            critterSculptCache.set(id, dressMeshy(id));
+        }
         if (!critterSculptCache.has(id)) critterSculptCache.set(id, buildCritter(id));
         built = critterSculptCache.get(id);
     }
     critterParts = built;
     critterGroup = built.group;
+    critterGroup.visible = true;
     critterGroup.position.set(HAB.CX, HAB.FLOOR, HAB.CZ);
     critterGroup.name = 'critter';
     scene.add(critterGroup);
@@ -17599,6 +17683,11 @@ function buildTeleportFX() {
 /* Called by the site when the visitor picks a critter. */
 let _spawningLock = false;
 export function spawnCritter3D(id) {
+    if (MESHY_MODELS[id] && !meshyFiles.has(id) && !meshyFailed.has(id)) {
+        setCritter3D(id);
+        pendingSpawnId = id;
+        return;
+    }
     if (_spawningLock && critterParts && critterParts.id === id) return;
     _spawningLock = true;
     try {
@@ -19380,10 +19469,8 @@ function batchStaticMeshes() {
     if (typeof spaceNebulaClouds !== 'undefined') spaceNebulaClouds.forEach(c => markSub(c && c.spr));
 
     // Also skip any material tagged userData.dynEm === true anywhere in the scene
-    // Conservative extra guard: skip emissive meshes inside groups that animate individual LEDs
-    const SKIP_EM_GROUPS = new Set([
-        'arcade', 'drone', 'rover', 'roverDock', 'habitat', 'fireplace', 'skylineWindow'
-    ]);
+    // All remaining animated LEDs are explicitly marked via dynMats/dynEm, so unlock all groups!
+    const SKIP_EM_GROUPS = new Set(['fireplace']);
     const SKIP_TOP_NAMES = new Set([
         'critter', 'fireplace',
         'spaceDome', 'spaceStarfield', 'spaceTwinkleStars', 'spaceDiamondStars', 'dustMotes'
@@ -19581,8 +19668,9 @@ async function init() {
         buildArcade();
 
         setProgress(46, 'WIRING HARDWARE…');
-        const opener = window.state && window.state.activeCritterId || 'iggybyte';
-        if (MESHY_MODELS[opener]) loadMeshy(opener);     // downloads while the room is built
+        const opener = readSavedActiveCritterId();
+        desiredCritterId = opener;
+        if (MESHY_MODELS[opener]) loadMeshy(opener);     // downloads saved pet while the room is built
         buildAppliances();
         buildWallFittings();
         buildLoungeAttractions();
@@ -19599,9 +19687,9 @@ async function init() {
         if (!PREFER_HIGHCRAFT_CRITTERS) {
             await preloadCritterModels();
         }
-        const active = (window.state && window.state.activeCritterId) || 'iggybyte';
-        Object.keys(MESHY_MODELS).forEach(loadMeshy);
-        await meshyLoads.get(active);
+        const active = readSavedActiveCritterId();
+        desiredCritterId = active;
+        if (MESHY_MODELS[active]) await loadMeshy(active);
         setCritter3D(active);
         // Restore the saved hearth setting; defaults to lit.
         if (window.state && typeof window.state.fireplaceOn === 'boolean') {

@@ -3,7 +3,13 @@
   "engines": {
     "node": ">=20"
   },
+  "scripts": {
+    "build:crib3d": "node scripts/build-crib3d.mjs"
+  },
   "dependencies": {
     "firebase-admin": "^14.7.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

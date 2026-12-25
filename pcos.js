@@ -1426,24 +1426,24 @@ function openPixelPaint() {
     const history = [];
     let color = PALETTE[0], tool = 'draw', mirror = true, painting = false;
 
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;height:100%;box-sizing:border-box;font-family:monospace;color:#dbeafe;">' +
-        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
-          '<button class="pc-b" data-t="draw" style="border-color:#00f3ff;">✏️ Draw</button>' +
+    const wrap = el('<div class="pc-cyber cs-4aba11a7">' +
+        '<div class="cs-2966326b">' +
+          '<button class="pc-b cs-c1871eb3" data-t="draw">✏️ Draw</button>' +
           '<button class="pc-b" data-t="fill">🪣 Fill</button>' +
           '<button class="pc-b" data-t="erase">🧽 Erase</button>' +
-          '<button class="pc-b" data-a="mirror" style="border-color:#39ff14;color:#39ff14;">🪞 Mirror: ON</button>' +
+          '<button class="pc-b cs-3d9a6306" data-a="mirror">🪞 Mirror: ON</button>' +
           '<button class="pc-b" data-a="undo">↩ Undo</button>' +
           '<button class="pc-b" data-a="tpl">🐾 Paw Stamp</button>' +
           '<button class="pc-b" data-a="clear">Clear</button>' +
-          '<button class="pc-b" data-a="png" style="border-color:#fff01f;color:#fff01f;">⬇ Save PNG</button>' +
+          '<button class="pc-b cs-cbba6f92" data-a="png">⬇ Save PNG</button>' +
         '</div>' +
-        '<div style="display:flex;gap:12px;flex:1;min-height:0;align-items:flex-start;flex-wrap:wrap;">' +
-          '<canvas width="288" height="288" style="background:#080c16;border:2px solid #00f3ff;border-radius:4px;cursor:crosshair;image-rendering:pixelated;touch-action:none;"></canvas>' +
-          '<div style="display:flex;flex-direction:column;gap:8px;min-width:140px;flex:1;">' +
-            '<div style="font-size:11px;color:#7dd3fc;">NEON PALETTE</div>' +
-            '<div class="pp-pal" style="display:grid;grid-template-columns:repeat(7,22px);gap:4px;"></div>' +
-            '<label style="font-size:11px;display:flex;align-items:center;gap:6px;">Custom: <input type="color" value="#00f3ff" style="width:28px;height:22px;border:1px solid #334155;background:#0b1220;"></label>' +
-            '<div style="font-size:11px;color:#94a3b8;line-height:1.4;">Click or drag to paint pixel icons &amp; sprites. Toggle Mirror for symmetrical CyberCritter art, then export as PNG!</div>' +
+        '<div class="cs-d32f4398">' +
+          '<canvas width="288" height="288" class="cs-eebf48fa"></canvas>' +
+          '<div class="cs-f2d82c7d">' +
+            '<div class="cs-7fc826b0">NEON PALETTE</div>' +
+            '<div class="pp-pal cs-f608c97d"></div>' +
+            '<label class="cs-1c7f1d41">Custom: <input type="color" value="#00f3ff" class="cs-09430f1e"></label>' +
+            '<div class="cs-e8c9bb55">Click or drag to paint pixel icons &amp; sprites. Toggle Mirror for symmetrical CyberCritter art, then export as PNG!</div>' +
           '</div>' +
         '</div>' +
     '</div>');
@@ -1557,28 +1557,28 @@ function openPixelPaint() {
 /* ---------------- 2. PASSFORGE LAB (Password Strength & Diceware Generator) ---------------- */
 function openPassForge() {
     const WORDS = ['cobalt','terrier','husky','cipher','orbit','prism','velvet','beacon','quartz','nebula','shield','circuit','matrix','harbor','falcon','zenith','vector','ember','spark','glacier','pixel','quantum','summit','radar'];
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:10px;padding:12px;font-family:monospace;color:#dbeafe;overflow-y:auto;height:100%;box-sizing:border-box;">' +
-        '<div style="font-size:12px;color:#00f3ff;font-weight:bold;">🔐 PASSFORGE // LOCAL PASSWORD STRENGTH &amp; GENERATOR</div>' +
-        '<div style="display:flex;gap:6px;">' +
-          '<input class="pc-in pf-in" type="text" placeholder="Type any sample password to test entropy locally…" style="flex:1;font-family:monospace;">' +
+    const wrap = el('<div class="pc-cyber cs-f0aa05de">' +
+        '<div class="cs-a809161e">🔐 PASSFORGE // LOCAL PASSWORD STRENGTH &amp; GENERATOR</div>' +
+        '<div class="cs-69374f35">' +
+          '<input class="pc-in pf-in cs-55a7c52d" type="text" placeholder="Type any sample password to test entropy locally…">' +
           '<button class="pc-b pf-copy">📋 Copy</button>' +
         '</div>' +
-        '<div style="background:#070d1a;border:1px solid #1e3a5f;border-radius:4px;padding:10px;">' +
-          '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">' +
-            '<span class="pf-grade" style="font-weight:bold;color:#94a3b8;">ENTER A PASSWORD</span>' +
-            '<span class="pf-bits" style="color:#00f3ff;">0 bits</span>' +
+        '<div class="cs-a9505899">' +
+          '<div class="cs-f1e72a0d">' +
+            '<span class="pf-grade cs-b429059f">ENTER A PASSWORD</span>' +
+            '<span class="pf-bits cs-8c1d934b">0 bits</span>' +
           '</div>' +
-          '<div style="height:10px;background:#0f172a;border-radius:4px;overflow:hidden;border:1px solid #1e293b;">' +
-            '<div class="pf-bar" style="height:100%;width:0%;background:#ef4444;transition:width .18s,background .18s;"></div>' +
+          '<div class="cs-2673f214">' +
+            '<div class="pf-bar cs-afb8e0b1"></div>' +
           '</div>' +
-          '<div class="pf-time" style="font-size:11px;color:#fbbf24;margin-top:6px;">Estimated offline crack time: --</div>' +
-          '<div class="pf-checks" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px;font-size:10px;color:#94a3b8;"></div>' +
+          '<div class="pf-time cs-de7d3510">Estimated offline crack time: --</div>' +
+          '<div class="pf-checks cs-7a6db102"></div>' +
         '</div>' +
-        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
-          '<button class="pc-b pf-phrase" style="border-color:#39ff14;color:#39ff14;">🎲 Generate Passphrase</button>' +
-          '<button class="pc-b pf-rand" style="border-color:#00f3ff;color:#00f3ff;">⚡ Strong 18-Char Key</button>' +
+        '<div class="cs-2966326b">' +
+          '<button class="pc-b pf-phrase cs-3d9a6306">🎲 Generate Passphrase</button>' +
+          '<button class="pc-b pf-rand cs-d3b5d5b6">⚡ Strong 18-Char Key</button>' +
         '</div>' +
-        '<div style="font-size:10px;color:#64748b;line-height:1.4;">100% offline in your browser — nothing typed here is ever sent or saved anywhere.</div>' +
+        '<div class="cs-21535db3">100% offline in your browser — nothing typed here is ever sent or saved anywhere.</div>' +
     '</div>');
 
     const inp = wrap.querySelector('.pf-in');
@@ -1628,7 +1628,7 @@ function openPassForge() {
             [!common, 'No common word']
         ];
         chkEl.innerHTML = checks.map(([ok, t]) =>
-            '<span style="color:' + (ok ? '#39ff14' : '#64748b') + ';">' + (ok ? '✓ ' : '○ ') + esc(t) + '</span>'
+            '<span class="' + (ok ? 'cc-ok' : 'cc-muted') + '">' + (ok ? '✓ ' : '○ ') + esc(t) + '</span>'
         ).join('');
     }
     const randInt = (max) => {
@@ -1664,28 +1664,28 @@ function openCipherLab() {
     const MORSE = { A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.' };
     let mode = 'caesar', shift = 7;
 
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:12px;font-family:monospace;color:#dbeafe;height:100%;box-sizing:border-box;overflow-y:auto;">' +
-        '<div style="display:flex;flex-wrap:wrap;gap:5px;">' +
-          '<button class="pc-b" data-m="caesar" style="border-color:#00f3ff;">Caesar</button>' +
+    const wrap = el('<div class="pc-cyber cs-b2af3890">' +
+        '<div class="cs-1722a0c5">' +
+          '<button class="pc-b cs-c1871eb3" data-m="caesar">Caesar</button>' +
           '<button class="pc-b" data-m="b64">Base64</button>' +
           '<button class="pc-b" data-m="hex">Hex</button>' +
           '<button class="pc-b" data-m="morse">Morse + Audio</button>' +
           '<button class="pc-b" data-m="sha256">SHA-256 Hash</button>' +
         '</div>' +
-        '<div class="cl-shift-row" style="display:flex;align-items:center;gap:8px;font-size:11px;">' +
+        '<div class="cl-shift-row cs-46592757">' +
           '<span>Shift: <b class="cl-sv">7</b></span>' +
-          '<input class="cl-sl" type="range" min="1" max="25" value="7" style="flex:1;">' +
-          '<button class="pc-b cl-brute" style="font-size:10px;">🔓 Brute-Force</button>' +
+          '<input class="cl-sl cs-83725d2c" type="range" min="1" max="25" value="7">' +
+          '<button class="pc-b cl-brute cs-c28fa1ae">🔓 Brute-Force</button>' +
         '</div>' +
-        '<textarea class="pc-in cl-in" rows="3" style="width:100%;box-sizing:border-box;font-family:monospace;resize:none;">Secure Your Paw!</textarea>' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '<span style="font-size:11px;color:#39ff14;">OUTPUT:</span>' +
-          '<div style="display:flex;gap:5px;">' +
-            '<button class="pc-b cl-play" style="display:none;border-color:#fff01f;color:#fff01f;">🔊 Play Morse</button>' +
+        '<textarea class="pc-in cl-in cs-00d910a2" rows="3">Secure Your Paw!</textarea>' +
+        '<div class="cs-99ebfe3d">' +
+          '<span class="cs-4ac59442">OUTPUT:</span>' +
+          '<div class="cs-3374cc71">' +
+            '<button class="pc-b cl-play cs-1b664844">🔊 Play Morse</button>' +
             '<button class="pc-b cl-swap">⇅ Decode / Swap</button>' +
           '</div>' +
         '</div>' +
-        '<pre class="cl-out" style="margin:0;padding:8px;background:#070d1a;border:1px solid #00f3ff;border-radius:4px;min-height:72px;white-space:pre-wrap;word-break:break-all;font-size:11px;color:#a5f3fc;overflow-y:auto;flex:1;"></pre>' +
+        '<pre class="cl-out cs-3b5edc55"></pre>' +
     '</div>');
 
     const inEl = wrap.querySelector('.cl-in');
@@ -1780,18 +1780,18 @@ function openBeatLab() {
     const MELODY = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880.00, 659.25];
     let playing = false, step = 0, bpm = 122, timer = null, ac = null;
 
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:10px;padding:12px;font-family:monospace;color:#dbeafe;height:100%;box-sizing:border-box;">' +
-        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;">' +
-          '<div style="display:flex;gap:6px;">' +
-            '<button class="pc-b bl-play" style="border-color:#39ff14;color:#39ff14;">▶ PLAY</button>' +
+    const wrap = el('<div class="pc-cyber cs-e8d006fe">' +
+        '<div class="cs-08c00fd6">' +
+          '<div class="cs-69374f35">' +
+            '<button class="pc-b bl-play cs-3d9a6306">▶ PLAY</button>' +
             '<button class="pc-b bl-p1">Cyber Funk</button>' +
             '<button class="pc-b bl-p2">8-Bit Patrol</button>' +
             '<button class="pc-b bl-clr">Clear</button>' +
           '</div>' +
-          '<label style="font-size:11px;display:flex;align-items:center;gap:5px;">BPM <b class="bl-bpm">122</b> <input class="bl-sl" type="range" min="80" max="165" value="122" style="width:76px;"></label>' +
+          '<label class="cs-4a0dd1f5">BPM <b class="bl-bpm">122</b> <input class="bl-sl cs-6175250a" type="range" min="80" max="165" value="122"></label>' +
         '</div>' +
-        '<div class="bl-grid" style="display:flex;flex-direction:column;gap:7px;background:#070d1a;border:1px solid #00f3ff;border-radius:4px;padding:10px;flex:1;justify-content:center;"></div>' +
-        '<div style="font-size:10px;color:#7dd3fc;">Click pads to compose live chiptune beats right inside CritterOS!</div>' +
+        '<div class="bl-grid cs-66bccf0e"></div>' +
+        '<div class="cs-ae3affcf">Click pads to compose live chiptune beats right inside CritterOS!</div>' +
     '</div>');
 
     const gridEl = wrap.querySelector('.bl-grid');
@@ -1913,17 +1913,17 @@ function openPacketSniffer() {
     ];
     let log = [], seq = 1, paused = false, blockedCount = 0, allowedCount = 0;
 
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;font-family:monospace;color:#dbeafe;height:100%;box-sizing:border-box;">' +
-        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;">' +
-          '<span style="font-size:11px;color:#00f3ff;font-weight:bold;">📡 SIMULATED FIREWALL SANDBOX</span>' +
-          '<div style="display:flex;gap:6px;align-items:center;">' +
-            '<span class="ps-stat" style="font-size:10px;color:#39ff14;">ALLOW: 0 | DROP: 0</span>' +
+    const wrap = el('<div class="pc-cyber cs-6fc0e112">' +
+        '<div class="cs-08c00fd6">' +
+          '<span class="cs-a02c0477">📡 SIMULATED FIREWALL SANDBOX</span>' +
+          '<div class="cs-d1a8f8bc">' +
+            '<span class="ps-stat cs-e440a62b">ALLOW: 0 | DROP: 0</span>' +
             '<button class="pc-b ps-pause">⏸ Pause</button>' +
           '</div>' +
         '</div>' +
-        '<div class="ps-rules" style="display:flex;flex-wrap:wrap;gap:5px;"></div>' +
-        '<div class="ps-list" style="flex:1;overflow-y:auto;background:#050a14;border:1px solid #1e3a5f;border-radius:4px;padding:4px;font-size:10px;"></div>' +
-        '<div class="ps-detail" style="background:#0a1222;border:1px solid #00f3ff;border-radius:4px;padding:6px 8px;font-size:10px;color:#a5f3fc;min-height:42px;">Click any packet above to inspect headers &amp; toggle firewall rules to drop threats. (100% simulated educational data.)</div>' +
+        '<div class="ps-rules cs-1722a0c5"></div>' +
+        '<div class="ps-list cs-0d7239df"></div>' +
+        '<div class="ps-detail cs-5cc29cbc">Click any packet above to inspect headers &amp; toggle firewall rules to drop threats. (100% simulated educational data.)</div>' +
     '</div>');
 
     const rulesEl = wrap.querySelector('.ps-rules');
@@ -1983,11 +1983,11 @@ function openPacketSniffer() {
 
 /* ---------------- 6. CRITTER TERMINAL (Interactive Cyber Shell) ---------------- */
 function openTerminal() {
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;height:100%;padding:8px;box-sizing:border-box;font-family:monospace;gap:6px;">' +
-        '<div class="tm-out" style="flex:1;overflow-y:auto;background:#040812;border:1px solid #00f3ff;border-radius:4px;padding:8px;font-size:12px;line-height:1.45;color:#39ff14;white-space:pre-wrap;"></div>' +
-        '<div style="display:flex;gap:6px;align-items:center;">' +
-          '<span style="color:#00f3ff;font-size:12px;font-weight:bold;">critter@os:~$</span>' +
-          '<input class="pc-in tm-in" type="text" placeholder="Type help, neofetch, ping, scan, ls, pet..." style="flex:1;font-family:monospace;font-size:12px;">' +
+    const wrap = el('<div class="pc-cyber cs-14fe7ed9">' +
+        '<div class="tm-out cs-49f17b8d"></div>' +
+        '<div class="cs-d1a8f8bc">' +
+          '<span class="cs-c4598a55">critter@os:~$</span>' +
+          '<input class="pc-in tm-in cs-f282774b" type="text" placeholder="Type help, neofetch, ping, scan, ls, pet...">' +
           '<button class="pc-b tm-run">RUN</button>' +
         '</div>' +
     '</div>');
@@ -2078,23 +2078,23 @@ function openLogicLab() {
     ];
     let A = 1, B = 0, gate = 'XOR', chIdx = 0, solved = 0;
 
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;height:100%;box-sizing:border-box;font-family:monospace;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">' +
-          '<span style="font-size:11px;color:#00f3ff;font-weight:bold;">🔌 DIGITAL LOGIC GATE SANDBOX</span>' +
-          '<span class="lg-score" style="font-size:11px;color:#39ff14;">SOLVED: 0/4</span>' +
+    const wrap = el('<div class="pc-cyber cs-0ffae9e3">' +
+        '<div class="cs-31b31906">' +
+          '<span class="cs-a02c0477">🔌 DIGITAL LOGIC GATE SANDBOX</span>' +
+          '<span class="lg-score cs-4ac59442">SOLVED: 0/4</span>' +
         '</div>' +
-        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
-          '<button class="pc-b lg-a" style="border-color:#39ff14;color:#39ff14;">INPUT A: 1</button>' +
+        '<div class="cs-bf603c04">' +
+          '<button class="pc-b lg-a cs-3d9a6306">INPUT A: 1</button>' +
           '<button class="pc-b lg-b">INPUT B: 0</button>' +
-          '<span style="width:8px;"></span>' +
+          '<span class="cs-04459059"></span>' +
           '<button class="pc-b" data-g="AND">AND</button>' +
           '<button class="pc-b" data-g="OR">OR</button>' +
-          '<button class="pc-b" data-g="XOR" style="border-color:#00f3ff;">XOR</button>' +
+          '<button class="pc-b cs-c1871eb3" data-g="XOR">XOR</button>' +
           '<button class="pc-b" data-g="NAND">NAND</button>' +
           '<button class="pc-b" data-g="NOR">NOR</button>' +
         '</div>' +
-        '<canvas width="450" height="170" style="width:100%;background:#050a14;border:1px solid #00f3ff;border-radius:4px;"></canvas>' +
-        '<div class="lg-ch" style="background:#0c162b;border:1px solid #facc15;border-radius:4px;padding:7px 9px;font-size:11px;color:#fde047;"></div>' +
+        '<canvas width="450" height="170" class="cs-4e35be2f"></canvas>' +
+        '<div class="lg-ch cs-6601233a"></div>' +
     '</div>');
 
     const cv = wrap.querySelector('canvas'), x = cv.getContext('2d');
@@ -2174,18 +2174,18 @@ function openLogicLab() {
 
 /* ---------------- 8. SUBNET & BINARY LAB (IPv4 CIDR + Base Converter) ---------------- */
 function openNetCalc() {
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:9px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
-        '<div style="font-size:11px;color:#00f3ff;font-weight:bold;">🧮 IPv4 SUBNET &amp; CIDR CALCULATOR</div>' +
-        '<div style="display:flex;gap:6px;align-items:center;">' +
-          '<input class="pc-in nc-ip" value="192.168.42.15" style="flex:1;font-family:monospace;">' +
-          '<span style="color:#00f3ff;">/</span>' +
-          '<input class="pc-in nc-cidr" type="number" min="8" max="30" value="24" style="width:54px;font-family:monospace;">' +
+    const wrap = el('<div class="pc-cyber cs-32a92196">' +
+        '<div class="cs-a02c0477">🧮 IPv4 SUBNET &amp; CIDR CALCULATOR</div>' +
+        '<div class="cs-d1a8f8bc">' +
+          '<input class="pc-in nc-ip cs-55a7c52d" value="192.168.42.15">' +
+          '<span class="cs-8c1d934b">/</span>' +
+          '<input class="pc-in nc-cidr cs-e6cb8a37" type="number" min="8" max="30" value="24">' +
         '</div>' +
-        '<pre class="nc-out" style="margin:0;padding:8px;background:#050a14;border:1px solid #00f3ff;border-radius:4px;font-size:11px;color:#39ff14;line-height:1.45;"></pre>' +
-        '<div style="font-size:11px;color:#ff4fd8;font-weight:bold;margin-top:2px;">⚡ LIVE NUMBER &amp; BINARY CONVERTER</div>' +
-        '<div style="display:flex;gap:6px;align-items:center;">' +
-          '<span style="font-size:11px;">DEC:</span><input class="pc-in nc-dec" type="number" min="0" max="65535" value="255" style="width:90px;font-family:monospace;">' +
-          '<span class="nc-conv" style="font-size:11px;color:#a5f3fc;flex:1;"></span>' +
+        '<pre class="nc-out cs-6ff0259d"></pre>' +
+        '<div class="cs-c2f58864">⚡ LIVE NUMBER &amp; BINARY CONVERTER</div>' +
+        '<div class="cs-d1a8f8bc">' +
+          '<span class="cs-33ee2981">DEC:</span><input class="pc-in nc-dec cs-99b69a88" type="number" min="0" max="65535" value="255">' +
+          '<span class="nc-conv cs-362d2fdb"></span>' +
         '</div>' +
     '</div>');
 
@@ -2233,19 +2233,19 @@ function openSnake() {
     let dir = { x: 1, y: 0 }, nextDir = { x: 1, y: 0 };
     let food = { x: 15, y: 7 }, score = 0, alive = true, timer = null;
 
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;height:100%;box-sizing:border-box;font-family:monospace;align-items:center;">' +
-        '<div style="width:100%;display:flex;justify-content:space-between;align-items:center;font-size:11px;">' +
-          '<span class="sn-sc" style="color:#39ff14;font-weight:bold;">SCORE: 0  |  BEST: ' + best + '</span>' +
+    const wrap = el('<div class="pc-cyber cs-d8512bd3">' +
+        '<div class="cs-7cc6d7e4">' +
+          '<span class="sn-sc cs-9db98f93">SCORE: 0  |  BEST: ' + best + '</span>' +
           '<button class="pc-b sn-rst">↻ Restart</button>' +
         '</div>' +
-        '<canvas width="360" height="252" style="width:100%;max-width:360px;height:auto;background:#050a14;border:2px solid #00f3ff;border-radius:4px;touch-action:none;"></canvas>' +
-        '<div class="pc-snake-pad" style="display:grid;grid-template-columns:repeat(3,auto);gap:6px;align-items:center;justify-items:center;margin-top:4px;">' +
-          '<div></div><button class="pc-b" data-d="U" style="min-width:46px;min-height:40px;font-size:15px;touch-action:none;">▲</button><div></div>' +
-          '<button class="pc-b" data-d="L" style="min-width:46px;min-height:40px;font-size:15px;touch-action:none;">◀</button>' +
-          '<button class="pc-b" data-d="D" style="min-width:46px;min-height:40px;font-size:15px;touch-action:none;">▼</button>' +
-          '<button class="pc-b" data-d="R" style="min-width:46px;min-height:40px;font-size:15px;touch-action:none;">▶</button>' +
+        '<canvas width="360" height="252" class="cs-bd4656b1"></canvas>' +
+        '<div class="pc-snake-pad cs-d7bcc6f4">' +
+          '<div></div><button class="pc-b cs-f95b9721" data-d="U">▲</button><div></div>' +
+          '<button class="pc-b cs-f95b9721" data-d="L">◀</button>' +
+          '<button class="pc-b cs-f95b9721" data-d="D">▼</button>' +
+          '<button class="pc-b cs-f95b9721" data-d="R">▶</button>' +
         '</div>' +
-        '<div style="font-size:10px;color:#94a3b8;">Swipe canvas, tap D-Pad, or use Arrows / WASD</div>' +
+        '<div class="cs-f7994d9f">Swipe canvas, tap D-Pad, or use Arrows / WASD</div>' +
     '</div>');
 
     const cv = wrap.querySelector('canvas'), x = cv.getContext('2d'), scEl = wrap.querySelector('.sn-sc');
@@ -2396,23 +2396,23 @@ function openPhishLab() {
     ];
     let idx = 0, score = 0, answered = false;
 
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '<span style="font-size:11px;color:#00f3ff;font-weight:bold;">🎣 PHISH DETECTOR // SPOT THE SCAM</span>' +
-          '<span class="ph-sc" style="font-size:11px;color:#39ff14;">CASE 1/6  |  SCORE: 0</span>' +
+    const wrap = el('<div class="pc-cyber cs-a23c7d94">' +
+        '<div class="cs-99ebfe3d">' +
+          '<span class="cs-a02c0477">🎣 PHISH DETECTOR // SPOT THE SCAM</span>' +
+          '<span class="ph-sc cs-4ac59442">CASE 1/6  |  SCORE: 0</span>' +
         '</div>' +
-        '<div style="background:#050a14;border:1px solid #1e3a5f;border-radius:4px;padding:9px;font-size:11px;line-height:1.45;">' +
-          '<div><span style="color:#94a3b8;">FROM:</span> <b class="ph-from" style="color:#fde047;"></b></div>' +
-          '<div><span style="color:#94a3b8;">SUBJ:</span> <b class="ph-subj" style="color:#ffffff;"></b></div>' +
-          '<div class="ph-body" style="margin:7px 0;color:#cbd5e1;border-top:1px solid #1e293b;padding-top:6px;"></div>' +
-          '<div style="background:#0b1326;border:1px dashed #334155;padding:4px 6px;border-radius:3px;font-size:10px;color:#38bdf8;">LINK PREVIEW: <span class="ph-link"></span></div>' +
+        '<div class="cs-f1a2736b">' +
+          '<div><span class="cs-b0a4a26a">FROM:</span> <b class="ph-from cs-a1d83185"></b></div>' +
+          '<div><span class="cs-b0a4a26a">SUBJ:</span> <b class="ph-subj cs-6da172ad"></b></div>' +
+          '<div class="ph-body cs-0c8bd611"></div>' +
+          '<div class="cs-91c516c3">LINK PREVIEW: <span class="ph-link"></span></div>' +
         '</div>' +
-        '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
-          '<button class="pc-b ph-ok" style="border-color:#39ff14;color:#39ff14;flex:1;">✅ LEGITIMATE</button>' +
-          '<button class="pc-b ph-bad" style="border-color:#ff4fd8;color:#ff4fd8;flex:1;">🚨 PHISHING</button>' +
-          '<button class="pc-b ph-next" style="display:none;border-color:#00f3ff;color:#00f3ff;">NEXT CASE ▶</button>' +
+        '<div class="cs-fb307f5e">' +
+          '<button class="pc-b ph-ok cs-a140da6c">✅ LEGITIMATE</button>' +
+          '<button class="pc-b ph-bad cs-5c172e79">🚨 PHISHING</button>' +
+          '<button class="pc-b ph-next cs-4a10d2bb">NEXT CASE ▶</button>' +
         '</div>' +
-        '<div class="ph-fb" style="background:#0a1222;border:1px solid #334155;border-radius:4px;padding:7px 9px;font-size:11px;color:#a5f3fc;min-height:46px;">Inspect sender, urgency, and link preview, then make your call!</div>' +
+        '<div class="ph-fb cs-462d84a0">Inspect sender, urgency, and link preview, then make your call!</div>' +
     '</div>');
 
     const scEl = wrap.querySelector('.ph-sc'), fromEl = wrap.querySelector('.ph-from');
@@ -2469,16 +2469,16 @@ function openPortGuide() {
     ];
     let quizMode = false, qItem = null, qScore = 0;
 
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;height:100%;box-sizing:border-box;font-family:monospace;">' +
-        '<div style="display:flex;gap:6px;align-items:center;">' +
-          '<input class="pc-in pg-q" placeholder="Filter port or protocol (e.g. 443, SSH, RDP)..." style="flex:1;font-family:monospace;font-size:11px;">' +
-          '<button class="pc-b pg-mode" style="border-color:#00f3ff;color:#00f3ff;">🎯 Quiz Mode</button>' +
+    const wrap = el('<div class="pc-cyber cs-0ffae9e3">' +
+        '<div class="cs-d1a8f8bc">' +
+          '<input class="pc-in pg-q cs-9eadd84b" placeholder="Filter port or protocol (e.g. 443, SSH, RDP)...">' +
+          '<button class="pc-b pg-mode cs-d3b5d5b6">🎯 Quiz Mode</button>' +
         '</div>' +
-        '<div class="pg-list" style="flex:1;overflow-y:auto;background:#050a14;border:1px solid #1e3a5f;border-radius:4px;padding:6px;font-size:11px;"></div>' +
-        '<div class="pg-quiz" style="display:none;flex:1;flex-direction:column;gap:10px;background:#050a14;border:1px solid #00f3ff;border-radius:4px;padding:12px;">' +
-          '<div class="pg-qhead" style="color:#fde047;font-size:12px;font-weight:bold;"></div>' +
-          '<div class="pg-opts" style="display:grid;grid-template-columns:1fr 1fr;gap:7px;"></div>' +
-          '<div class="pg-qfb" style="font-size:11px;color:#a5f3fc;"></div>' +
+        '<div class="pg-list cs-11bc2e06"></div>' +
+        '<div class="pg-quiz cs-c12289cf">' +
+          '<div class="pg-qhead cs-6cbc80b2"></div>' +
+          '<div class="pg-opts cs-624877b8"></div>' +
+          '<div class="pg-qfb cs-81c6908b"></div>' +
         '</div>' +
     '</div>');
 
@@ -2491,13 +2491,13 @@ function openPortGuide() {
         listEl.textContent = '';
         PORTS.filter(x => !needle || x.p.includes(needle) || x.proto.toLowerCase().includes(needle) || x.desc.toLowerCase().includes(needle))
             .forEach(x => {
-                const col = x.risk === 'SAFE' ? '#39ff14' : (x.risk === 'MED' ? '#facc15' : '#ff4fd8');
-                const row = el('<div style="padding:5px 6px;border-bottom:1px solid #0f172a;display:flex;flex-direction:column;gap:2px;">' +
-                    '<div style="display:flex;justify-content:space-between;">' +
-                      '<span><b style="color:#00f3ff;">:' + x.p + '</b> — <b style="color:#fff;">' + x.proto + '</b></span>' +
-                      '<span style="color:' + col + ';font-size:10px;">[' + x.risk + ']</span>' +
+                const riskCls = x.risk === 'SAFE' ? 'cc-ok' : (x.risk === 'MED' ? 'cc-warn' : 'cc-pink');
+                const row = el('<div class="cs-8c238861">' +
+                    '<div class="cs-26e45015">' +
+                      '<span><b class="cs-8c1d934b">:' + x.p + '</b> — <b class="cs-eedb2619">' + x.proto + '</b></span>' +
+                      '<span class="cc-fs10 ' + riskCls + '">[' + x.risk + ']</span>' +
                     '</div>' +
-                    '<div style="font-size:10px;color:#94a3b8;">' + x.desc + '</div>' +
+                    '<div class="cs-f7994d9f">' + x.desc + '</div>' +
                 '</div>');
                 listEl.appendChild(row);
             });
@@ -2538,23 +2538,23 @@ function openPortGuide() {
 /* ---------------- 12. CHMOD PERMISSIONS LAB (Linux Security Builder) ---------------- */
 function openChmodLab() {
     const perms = { o: [1, 1, 1], g: [1, 0, 1], p: [1, 0, 1] }; // default 755
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:9px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
-        '<div style="font-size:11px;color:#00f3ff;font-weight:bold;">🛡️ LINUX FILE PERMISSIONS (CHMOD) BUILDER</div>' +
-        '<div class="cm-grid" style="display:grid;grid-template-columns:90px repeat(3,1fr);gap:6px;background:#050a14;border:1px solid #1e3a5f;border-radius:4px;padding:9px;font-size:11px;align-items:center;">' +
-          '<span></span><b style="color:#39ff14;text-align:center;">READ (4)</b><b style="color:#facc15;text-align:center;">WRITE (2)</b><b style="color:#ff4fd8;text-align:center;">EXEC (1)</b>' +
+    const wrap = el('<div class="pc-cyber cs-32a92196">' +
+        '<div class="cs-a02c0477">🛡️ LINUX FILE PERMISSIONS (CHMOD) BUILDER</div>' +
+        '<div class="cm-grid cs-1350967a">' +
+          '<span></span><b class="cs-61f29f2d">READ (4)</b><b class="cs-ed1b4864">WRITE (2)</b><b class="cs-088ea295">EXEC (1)</b>' +
         '</div>' +
-        '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;background:#071226;border:1px solid #00f3ff;border-radius:4px;padding:8px 10px;">' +
-          '<div><div style="font-size:10px;color:#94a3b8;">OCTAL</div><b class="cm-oct" style="font-size:20px;color:#39ff14;">755</b></div>' +
-          '<div><div style="font-size:10px;color:#94a3b8;">SYMBOLIC</div><b class="cm-sym" style="font-size:15px;color:#00f3ff;">-rwxr-xr-x</b></div>' +
-          '<div><div style="font-size:10px;color:#94a3b8;">COMMAND</div><code class="cm-cmd" style="font-size:12px;color:#fde047;">chmod 755 file</code></div>' +
+        '<div class="cs-1b400967">' +
+          '<div><div class="cs-f7994d9f">OCTAL</div><b class="cm-oct cs-d65a551a">755</b></div>' +
+          '<div><div class="cs-f7994d9f">SYMBOLIC</div><b class="cm-sym cs-e368133b">-rwxr-xr-x</b></div>' +
+          '<div><div class="cs-f7994d9f">COMMAND</div><code class="cm-cmd cs-bd85ac8b">chmod 755 file</code></div>' +
         '</div>' +
-        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+        '<div class="cs-bf603c04">' +
           '<button class="pc-b" data-pre="600">🔐 SSH Key (600)</button>' +
           '<button class="pc-b" data-pre="644">📄 Web File (644)</button>' +
           '<button class="pc-b" data-pre="755">⚡ Script (755)</button>' +
-          '<button class="pc-b" data-pre="777" style="border-color:#ef4444;color:#fca5a5;">⚠️ Risky (777)</button>' +
+          '<button class="pc-b cs-8362e74d" data-pre="777">⚠️ Risky (777)</button>' +
         '</div>' +
-        '<div class="cm-adv" style="font-size:11px;padding:7px 9px;border-radius:4px;background:#0a1222;border:1px solid #334155;"></div>' +
+        '<div class="cm-adv cs-8a220dd8"></div>' +
     '</div>');
 
     const grid = wrap.querySelector('.cm-grid');
@@ -2622,12 +2622,12 @@ function openUrlLab() {
         ['@ User Trick',  'https://google.com@198.51.100.44/signin'],
         ['Encoded XSS',   'http://shop-demo.example/search?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E']
     ];
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
-        '<div style="font-size:11px;color:#00f3ff;font-weight:bold;">🔎 URL ANATOMY &amp; SPOOF INSPECTOR</div>' +
-        '<input class="pc-in ul-in" value="https://paypal.com.verify-login.xyz/account/reset" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11px;">' +
-        '<div style="display:flex;gap:5px;flex-wrap:wrap;"></div>' +
-        '<pre class="ul-out" style="margin:0;padding:8px;background:#050a14;border:1px solid #00f3ff;border-radius:4px;font-size:11px;color:#a5f3fc;white-space:pre-wrap;word-break:break-all;flex:1;overflow-y:auto;"></pre>' +
-        '<div class="ul-verdict" style="padding:7px 9px;border-radius:4px;font-size:11px;background:#0a1222;border:1px solid #334155;"></div>' +
+    const wrap = el('<div class="pc-cyber cs-a23c7d94">' +
+        '<div class="cs-a02c0477">🔎 URL ANATOMY &amp; SPOOF INSPECTOR</div>' +
+        '<input class="pc-in ul-in cs-ea112456" value="https://paypal.com.verify-login.xyz/account/reset">' +
+        '<div class="cs-bf603c04"></div>' +
+        '<pre class="ul-out cs-f2068859"></pre>' +
+        '<div class="ul-verdict cs-080f502b"></div>' +
     '</div>');
 
     const inp = wrap.querySelector('.ul-in'), out = wrap.querySelector('.ul-out'), verd = wrap.querySelector('.ul-verdict');
@@ -2704,15 +2704,15 @@ function openDnsLab() {
             ns: 'ns1.suspicious-host.xyz', safe: false
         }
     };
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
-        '<div style="font-size:11px;color:#00f3ff;font-weight:bold;">🌐 DNS RECORD &amp; WHOIS SIMULATOR</div>' +
-        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
-          '<input class="pc-in dn-in" value="cybercritters.net" style="flex:1;font-family:monospace;font-size:11px;">' +
-          '<button class="pc-b dn-go" style="border-color:#00f3ff;color:#00f3ff;">LOOKUP</button>' +
+    const wrap = el('<div class="pc-cyber cs-a23c7d94">' +
+        '<div class="cs-a02c0477">🌐 DNS RECORD &amp; WHOIS SIMULATOR</div>' +
+        '<div class="cs-bf603c04">' +
+          '<input class="pc-in dn-in cs-9eadd84b" value="cybercritters.net">' +
+          '<button class="pc-b dn-go cs-d3b5d5b6">LOOKUP</button>' +
         '</div>' +
-        '<div class="dn-pre" style="display:flex;gap:5px;flex-wrap:wrap;"></div>' +
-        '<pre class="dn-out" style="margin:0;padding:8px;background:#050a14;border:1px solid #00f3ff;border-radius:4px;font-size:11px;color:#a5f3fc;white-space:pre-wrap;flex:1;overflow-y:auto;"></pre>' +
-        '<div class="dn-note" style="font-size:10px;padding:6px 8px;border-radius:4px;background:#0a1222;border:1px solid #334155;"></div>' +
+        '<div class="dn-pre cs-bf603c04"></div>' +
+        '<pre class="dn-out cs-a1bc696d"></pre>' +
+        '<div class="dn-note cs-9682e2eb"></div>' +
     '</div>');
     const inp = wrap.querySelector('.dn-in'), out = wrap.querySelector('.dn-out'), note = wrap.querySelector('.dn-note'), pre = wrap.querySelector('.dn-pre');
     Object.keys(ZONES).forEach(dom => {
@@ -2770,14 +2770,14 @@ function openHttpLab() {
         { k: 'X-Content-Type-Options',    on: false, desc: 'Stops MIME-sniffing attacks' },
         { k: 'Referrer-Policy',           on: false, desc: 'Limits leaked URL paths' }
     ];
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '<span style="font-size:11px;color:#00f3ff;font-weight:bold;">🚦 HTTP STATUS &amp; SECURITY HEADERS</span>' +
-          '<span class="ht-grade" style="font-size:12px;font-weight:bold;color:#39ff14;">GRADE: B</span>' +
+    const wrap = el('<div class="pc-cyber cs-332b06e5">' +
+        '<div class="cs-99ebfe3d">' +
+          '<span class="cs-a02c0477">🚦 HTTP STATUS &amp; SECURITY HEADERS</span>' +
+          '<span class="ht-grade cs-78c96c46">GRADE: B</span>' +
         '</div>' +
-        '<div class="ht-hdrs" style="display:flex;flex-wrap:wrap;gap:5px;"></div>' +
-        '<input class="pc-in ht-q" placeholder="Search status code (e.g. 403, 429, 502, teapot)..." style="font-family:monospace;font-size:11px;">' +
-        '<div class="ht-list" style="flex:1;overflow-y:auto;background:#050a14;border:1px solid #1e3a5f;border-radius:4px;padding:6px;font-size:11px;"></div>' +
+        '<div class="ht-hdrs cs-1722a0c5"></div>' +
+        '<input class="pc-in ht-q cs-252936a6" placeholder="Search status code (e.g. 403, 429, 502, teapot)...">' +
+        '<div class="ht-list cs-11bc2e06"></div>' +
     '</div>');
     const hdrEl = wrap.querySelector('.ht-hdrs'), gEl = wrap.querySelector('.ht-grade');
     const qIn = wrap.querySelector('.ht-q'), listEl = wrap.querySelector('.ht-list');
@@ -2801,7 +2801,9 @@ function openHttpLab() {
         listEl.textContent = '';
         CODES.filter(c => !s || c[0].includes(s) || c[1].toLowerCase().includes(s) || c[2].toLowerCase().includes(s))
             .forEach(c => {
-                listEl.appendChild(el('<div style="padding:4px 5px;border-bottom:1px solid #0f172a;"><b style="color:' + c[3] + ';">' + c[0] + ' ' + c[1] + '</b> — <span style="color:#cbd5e1;">' + c[2] + '</span></div>'));
+                const hRow = el('<div class="cs-7c9323c8"><b>' + c[0] + ' ' + c[1] + '</b> — <span class="cs-610e58bf">' + c[2] + '</span></div>');
+                const hB = hRow.querySelector('b'); if (hB) hB.style.color = c[3];
+                listEl.appendChild(hRow);
             });
     }
     qIn.oninput = paintList;
@@ -2817,15 +2819,15 @@ function openRegexLab() {
         ['CVE',   'CVE-\\d{4}-\\d{4,7}', 'Patched CVE-2026-1042 and CVE-2025-48120 in today\'s security update.'],
         ['MAC',   '(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}', 'Switch port 4 learned MAC 00:1A:2B:3C:4D:5E and AA:BB:CC:11:22:33.']
     ];
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;">' +
-        '<div style="font-size:11px;color:#00f3ff;font-weight:bold;">🔍 LIVE IT REGEX TESTER</div>' +
-        '<div class="rx-pre" style="display:flex;gap:5px;flex-wrap:wrap;"></div>' +
-        '<div style="display:flex;gap:5px;align-items:center;">' +
-          '<span style="color:#39ff14;">/</span><input class="pc-in rx-pat" style="flex:1;font-family:monospace;font-size:11px;"><span style="color:#39ff14;">/</span>' +
-          '<input class="pc-in rx-flg" value="gi" style="width:42px;font-family:monospace;font-size:11px;">' +
+    const wrap = el('<div class="pc-cyber cs-3665ee9d">' +
+        '<div class="cs-a02c0477">🔍 LIVE IT REGEX TESTER</div>' +
+        '<div class="rx-pre cs-bf603c04"></div>' +
+        '<div class="cs-10e312b3">' +
+          '<span class="cs-426a470c">/</span><input class="pc-in rx-pat cs-9eadd84b"><span class="cs-426a470c">/</span>' +
+          '<input class="pc-in rx-flg cs-e9a0bd99" value="gi">' +
         '</div>' +
-        '<textarea class="pc-in rx-txt" rows="3" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11px;resize:none;"></textarea>' +
-        '<div class="rx-out" style="flex:1;overflow-y:auto;background:#050a14;border:1px solid #00f3ff;border-radius:4px;padding:8px;font-size:11px;color:#39ff14;white-space:pre-wrap;"></div>' +
+        '<textarea class="pc-in rx-txt cs-a172a570" rows="3"></textarea>' +
+        '<div class="rx-out cs-83127dab"></div>' +
     '</div>');
     const patEl = wrap.querySelector('.rx-pat'), flgEl = wrap.querySelector('.rx-flg');
     const txtEl = wrap.querySelector('.rx-txt'), outEl = wrap.querySelector('.rx-out'), pre = wrap.querySelector('.rx-pre');
@@ -2862,14 +2864,14 @@ function openRegexLab() {
 /* ---------------- 17. JSON VALIDATOR & FORMATTER ---------------- */
 function openJsonLab() {
     const SAMPLE = '{"service":"pawguard-firewall","mode":"zero-trust","ports":[443,22],"blockTelnet":true,"owner":"CyberCritters"}';
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;">' +
-        '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">' +
-          '<button class="pc-b js-fmt" style="border-color:#39ff14;color:#39ff14;">✨ Pretty Format</button>' +
+    const wrap = el('<div class="pc-cyber cs-3665ee9d">' +
+        '<div class="cs-04d15464">' +
+          '<button class="pc-b js-fmt cs-3d9a6306">✨ Pretty Format</button>' +
           '<button class="pc-b js-min">📦 Minify</button>' +
           '<button class="pc-b js-smp">📋 Sample Config</button>' +
-          '<span class="js-st" style="font-size:10px;color:#39ff14;margin-left:auto;">READY</span>' +
+          '<span class="js-st cs-c76eed4f">READY</span>' +
         '</div>' +
-        '<textarea class="pc-in js-in" style="flex:1;width:100%;box-sizing:border-box;font-family:monospace;font-size:11px;resize:none;line-height:1.45;"></textarea>' +
+        '<textarea class="pc-in js-in cs-4512e158"></textarea>' +
     '</div>');
     const ta = wrap.querySelector('.js-in'), st = wrap.querySelector('.js-st');
     function parse(indent) {
@@ -2894,21 +2896,21 @@ function openJsonLab() {
 /* ---------------- 18. SYSADMIN RAID & STORAGE CALCULATOR ---------------- */
 function openRaidLab() {
     let level = '5', drives = 4, sizeTb = 4;
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:9px;padding:11px;height:100%;box-sizing:border-box;font-family:monospace;overflow-y:auto;">' +
-        '<div style="font-size:11px;color:#00f3ff;font-weight:bold;">💾 SYSADMIN RAID &amp; STORAGE CALCULATOR</div>' +
-        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+    const wrap = el('<div class="pc-cyber cs-32a92196">' +
+        '<div class="cs-a02c0477">💾 SYSADMIN RAID &amp; STORAGE CALCULATOR</div>' +
+        '<div class="cs-bf603c04">' +
           '<button class="pc-b" data-r="0">RAID 0</button>' +
           '<button class="pc-b" data-r="1">RAID 1</button>' +
-          '<button class="pc-b" data-r="5" style="border-color:#00f3ff;">RAID 5</button>' +
+          '<button class="pc-b cs-c1871eb3" data-r="5">RAID 5</button>' +
           '<button class="pc-b" data-r="6">RAID 6</button>' +
           '<button class="pc-b" data-r="10">RAID 10</button>' +
         '</div>' +
-        '<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;">' +
+        '<div class="cs-6cda3e32">' +
           '<label>Drives: <b class="rd-dc">4</b> <input class="rd-d" type="range" min="2" max="12" value="4"></label>' +
           '<label>Drive Size: <b class="rd-sc">4 TB</b> <input class="rd-s" type="range" min="1" max="20" value="4"></label>' +
         '</div>' +
-        '<div class="rd-disks" style="display:flex;gap:5px;flex-wrap:wrap;padding:8px;background:#050a14;border:1px solid #1e3a5f;border-radius:4px;"></div>' +
-        '<pre class="rd-out" style="margin:0;padding:8px;background:#071226;border:1px solid #00f3ff;border-radius:4px;font-size:11px;color:#39ff14;line-height:1.5;"></pre>' +
+        '<div class="rd-disks cs-cb6af19a"></div>' +
+        '<pre class="rd-out cs-677b12f8"></pre>' +
     '</div>');
     const dIn = wrap.querySelector('.rd-d'), sIn = wrap.querySelector('.rd-s');
     const dc = wrap.querySelector('.rd-dc'), sc = wrap.querySelector('.rd-sc');
@@ -2929,8 +2931,7 @@ function openRaidLab() {
         disksEl.textContent = '';
         for (let i = 0; i < n; i++) {
             const isPar = (level === '5' && i === n - 1) || (level === '6' && i >= n - 2) || (level === '1' && i > 0) || (level === '10' && i % 2 === 1);
-            const col = isPar ? '#ff4fd8' : '#00f3ff';
-            disksEl.appendChild(el('<div style="padding:5px 7px;border:1px solid ' + col + ';border-radius:3px;font-size:10px;color:' + col + ';background:#091122;">HDD' + i + '<br>' + (isPar ? 'PAR/MIR' : 'DATA') + '</div>'));
+            disksEl.appendChild(el('<div class="' + (isPar ? 'cc-raid-par' : 'cc-raid-data') + '">HDD' + i + '<br>' + (isPar ? 'PAR/MIR' : 'DATA') + '</div>'));
         }
         outEl.textContent =
             'RAID Level      : RAID ' + level + '\n' +
@@ -2962,13 +2963,13 @@ function openSysMon() {
         { name: 'solder-ctrl',  cpu: 1.2,  mem: 16,  st: 'IDLE' }
     ];
     const hist = new Array(36).fill(28);
-    const wrap = el('<div class="pc-cyber" style="display:flex;flex-direction:column;gap:8px;padding:10px;height:100%;box-sizing:border-box;font-family:monospace;">' +
-        '<div style="display:flex;justify-content:space-between;font-size:11px;">' +
-          '<span style="color:#00f3ff;font-weight:bold;">📊 CRITTEROS SYSTEM MONITOR</span>' +
-          '<span class="sm-stat" style="color:#39ff14;">CPU: 32% | RAM: 318 MB</span>' +
+    const wrap = el('<div class="pc-cyber cs-0ffae9e3">' +
+        '<div class="cs-795d1d2d">' +
+          '<span class="cs-42434c91">📊 CRITTEROS SYSTEM MONITOR</span>' +
+          '<span class="sm-stat cs-426a470c">CPU: 32% | RAM: 318 MB</span>' +
         '</div>' +
-        '<canvas width="460" height="105" style="width:100%;background:#050a14;border:1px solid #00f3ff;border-radius:4px;"></canvas>' +
-        '<div class="sm-list" style="flex:1;overflow-y:auto;background:#050a14;border:1px solid #1e3a5f;border-radius:4px;padding:5px;font-size:11px;"></div>' +
+        '<canvas width="460" height="105" class="cs-4e35be2f"></canvas>' +
+        '<div class="sm-list cs-114e7526"></div>' +
     '</div>');
     const cv = wrap.querySelector('canvas'), x = cv.getContext('2d');
     const stEl = wrap.querySelector('.sm-stat'), listEl = wrap.querySelector('.sm-list');
@@ -2992,9 +2993,9 @@ function openSysMon() {
         x.stroke();
         listEl.textContent = '';
         PROCS.forEach(p => {
-            const row = el('<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px;border-bottom:1px solid #0f172a;">' +
-                '<span><b style="color:#00f3ff;">' + p.name + '</b> <span style="color:#64748b;">[' + p.st + ']</span></span>' +
-                '<span style="color:#39ff14;">' + p.cpu.toFixed(1) + '% CPU · ' + p.mem + 'MB</span>' +
+            const row = el('<div class="cs-41b018ff">' +
+                '<span><b class="cs-8c1d934b">' + p.name + '</b> <span class="cs-acc22d4d">[' + p.st + ']</span></span>' +
+                '<span class="cs-426a470c">' + p.cpu.toFixed(1) + '% CPU · ' + p.mem + 'MB</span>' +
             '</div>');
             const rst = document.createElement('button'); rst.className = 'pc-b';
             rst.style.cssText = 'font-size:9px;padding:2px 6px;margin-left:8px;'; rst.textContent = '↻ Restart';
@@ -3802,7 +3803,7 @@ async function boot() {
     bootEl.appendChild(pre);
     const logo = document.createElement('div');
     logo.className = 'pc-bootlogo';
-    logo.innerHTML = '<img src="images/cyber-paw-logo.png" alt="CyberCritters" style="width:92px;height:92px;object-fit:contain;margin:0 auto 6px;display:block;filter:drop-shadow(0 0 16px #00f3ff);">' +
+    logo.innerHTML = '<img src="images/cyber-paw-logo.png" alt="CyberCritters" class="cs-6ae08da7">' +
                      '<div class="pc-bl-name">CritterOS</div>' +
                      '<div class="pc-bl-bar"><i></i></div>';
     logo.hidden = true;

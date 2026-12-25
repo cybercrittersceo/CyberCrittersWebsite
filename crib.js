@@ -1457,8 +1457,8 @@
                 </div>
                 <iframe id="cribArticleFrame" title="${escAttr(post.title)}"
                         sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-                        class="w-full rounded border border-cyan-500/40 bg-transparent"
-                        style="height:0;max-height:none;" loading="lazy" referrerpolicy="same-origin"
+                        class="w-full rounded border border-cyan-500/40 bg-transparent cc-article-frame"
+                        loading="lazy" referrerpolicy="same-origin"
                         src="article.html?id=${encodeURIComponent(post.id)}"></iframe>
             `;
             const backBtn = readerEl.querySelector('[data-close-room-article]');

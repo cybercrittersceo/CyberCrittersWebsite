@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DecT6V5D3tn/7toutD/0b7zpAaaCbG26q7BxpOKylrg=' 'sha256-WOfNy8qbo9kVgMRynhYccotG6fVANu9y+5n+gmUz/TM=' 'sha256-GwKhRlglFer1rbnD6yW9zMK5c5UxmPN3+wL9SBXBKz8=' 'sha256-K0Xfu8+U+8p0/NLd3iW+2ikCFtkw0ZAaqI8uOtxo+uE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://vitals.vercel-insights.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DecT6V5D3tn/7toutD/0b7zpAaaCbG26q7BxpOKylrg=' 'sha256-WOfNy8qbo9kVgMRynhYccotG6fVANu9y+5n+gmUz/TM=' 'sha256-GwKhRlglFer1rbnD6yW9zMK5c5UxmPN3+wL9SBXBKz8=' 'sha256-K0Xfu8+U+8p0/NLd3iW+2ikCFtkw0ZAaqI8uOtxo+uE='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://vitals.vercel-insights.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;" />
   <title>Article — CyberCritters</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0d081d" />
@@ -34,9 +34,10 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
     rel="stylesheet"
   />
+    <link rel="stylesheet" href="inline-styles.css?v=3122c41feff2" />
 </head>
 <body class="blog-page">
-  <h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">CyberCritters Article</h1>
+  <h1 class="cs-7f0a8daf">CyberCritters Article</h1>
   <!-- Opened inside the 3D room the article runs in a frame. Drop the site
        chrome so it reads as a panel of the room. Keep long articles inside
        the bounded reader iframe instead of expanding the room window. -->
@@ -70,18 +71,7 @@
       }
     } catch (e) { /* use the default light theme */ }
   </script>
-  <style>
-    html.is-embedded .site-header,
-    html.is-embedded .footer { display: none !important; }
-    html.is-embedded { color-scheme: light; background: #ffffff; }
-    html.is-embedded body { background: #ffffff; }
-    html.is-embedded[data-article-theme="dark"] { color-scheme: dark; background: #0b1120; }
-    html.is-embedded[data-article-theme="dark"] body { background: #0b1120; }
-    html.is-embedded[data-article-theme="dark"] .article-reader-toolbar { background: transparent; }
-    html.is-embedded .article-page-container { padding-top: 8px; }
-    /* the room already provides a back control above the frame */
-    html.is-embedded .article-back-link { display: none !important; }
-  </style>
+  <link rel="stylesheet" href="page-article.css?v=bd864c8d3550" />
   <header class="site-header">
     <button class="menu-toggle hamburger" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Open navigation menu">
       <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">

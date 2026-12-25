@@ -3015,13 +3015,13 @@ const SolderGame = {
     updateHud() {
         if (!this.hudEl) return;
         const done = this.pads.filter(p => p.state === 'good').length;
-        const tipCol = this.tipClean >= 70 ? '#39ff14' : (this.tipClean >= 45 ? '#facc15' : '#ff3355');
+        const tipCls = this.tipClean >= 70 ? 'cc-ok' : (this.tipClean >= 45 ? 'cc-warn' : 'cc-bad');
         this.hudEl.innerHTML =
             '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">BOARD</div><div class="text-[#00f3ff] mt-0.5">LVL ' + (this.level + 1) + '/' + SOLDER_BOARDS.length + '</div></div>' +
             '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">JOINTS</div><div class="text-[#39ff14] mt-0.5">' + done + '/' + this.pads.length + '</div></div>' +
             '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">SCORE</div><div class="text-[#ffe14d] mt-0.5">' + this.score + '</div></div>' +
             '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">COMBO</div><div class="text-[#ff66cc] mt-0.5">x' + Math.max(1, this.combo) + '</div></div>' +
-            '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">TIP</div><div style="color:' + tipCol + '" class="mt-0.5">' + Math.round(this.tipClean) + '%</div></div>';
+            '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">TIP</div><div class="mt-0.5 ' + tipCls + '">' + Math.round(this.tipClean) + '%</div></div>';
         if (this.timerOn && this.timerBarEl && this.timerTxtEl) {
             const pct = Math.max(0, Math.min(100, (this.timeLeft / Math.max(1, this.timeMax)) * 100));
             this.timerBarEl.style.width = pct.toFixed(1) + '%';
@@ -7376,6 +7376,7 @@ const FirewallTD = {
         const d = this.diff();
         const hpPct = Math.max(0, Math.min(100, Math.round((this.hp / this.maxHp) * 100)));
         const hpCol = hpPct > 60 ? '#39ff14' : (hpPct > 30 ? '#facc15' : '#ff3b5c');
+        const hpCls = hpPct > 60 ? 'cc-ok' : (hpPct > 30 ? 'cc-warn' : 'cc-bad');
         const capFull = this.towers.length >= d.maxUnits;
         this.hudEl.innerHTML =
             '<div class="bg-[#071022] border border-[#00f3ff]/45 rounded px-2 py-1">' +
@@ -7383,8 +7384,8 @@ const FirewallTD = {
                 '<div class="font-pixel text-[8.5px] text-[#00f3ff] mt-0.5">' + this.wave + '/' + this.maxWaves + '</div>' +
             '</div>' +
             '<div class="bg-[#071022] border border-[#39ff14]/45 rounded px-2 py-1">' +
-                '<div class="flex justify-between items-center font-pixel text-[6px] text-[#64748b]"><span>CORE HP</span><span style="color:' + hpCol + '">' + this.hp + '/' + this.maxHp + '</span></div>' +
-                '<div class="w-full h-1.5 bg-[#0f172a] rounded overflow-hidden mt-1 border border-[#1e293b]"><div class="h-full" style="width:' + hpPct + '%;background:' + hpCol + '"></div></div>' +
+                '<div class="flex justify-between items-center font-pixel text-[6px] text-[#64748b]"><span>CORE HP</span><span class="' + hpCls + '">' + this.hp + '/' + this.maxHp + '</span></div>' +
+                '<div class="w-full h-1.5 bg-[#0f172a] rounded overflow-hidden mt-1 border border-[#1e293b]"><div class="h-full" data-hp-bar></div></div>' +
             '</div>' +
             '<div class="bg-[#071022] border border-[#facc15]/45 rounded px-2 py-1">' +
                 '<div class="font-pixel text-[6px] text-[#64748b]">CREDITS</div>' +
@@ -7392,8 +7393,10 @@ const FirewallTD = {
             '</div>' +
             '<div class="bg-[#071022] border border-[#ff00a0]/45 rounded px-2 py-1">' +
                 '<div class="font-pixel text-[6px] text-[#64748b]">SQUAD / KO</div>' +
-                '<div class="font-pixel text-[8.5px] mt-0.5" style="color:' + (capFull ? '#facc15' : '#ff5fa2') + '">' + this.towers.length + '/' + d.maxUnits + ' · ' + this.kills + '</div>' +
+                '<div class="font-pixel text-[8.5px] mt-0.5 ' + (capFull ? 'cc-warn' : 'cc-pink') + '">' + this.towers.length + '/' + d.maxUnits + ' · ' + this.kills + '</div>' +
             '</div>';
+        const hpBar = this.hudEl.querySelector('[data-hp-bar]');
+        if (hpBar) { hpBar.style.width = hpPct + '%'; hpBar.style.backgroundColor = hpCol; }
     },
     spawnBurst(px, py, col, count) {
         for (let i = 0; i < count; i++) {

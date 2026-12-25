@@ -1,0 +1,17 @@
+html.is-embedded .site-header,
+    html.is-embedded .footer { display: none !important; }
+    html.is-embedded body { background: #0b0718; }
+    html.is-embedded .article-editor-page { padding-top: 12px; }
+    html.is-embedded .container { max-width: none; }
+    /* the page's own light theme is dark-on-dark against the room, so lift
+       the headings, copy and labels back to a readable contrast */
+    html.is-embedded h1,
+    html.is-embedded h2,
+    html.is-embedded h3,
+    html.is-embedded .article-editor-page-title,
+    html.is-embedded .article-editor-page-title--workspace { color: #eaf4ff !important; }
+    html.is-embedded p,
+    html.is-embedded label,
+    html.is-embedded .article-editor-page-copy,
+    html.is-embedded .article-editor-eyebrow { color: #b9c9dd !important; }
+    html.is-embedded .article-editor-eyebrow { color: #5ad8ff !important; }

@@ -9,8 +9,10 @@ test("embedded articles stay bounded and no longer resize the room to article he
   const crib = read("crib.js");
   const article = read("article.html");
   const styles = read("crib.css");
+  const inlineStyles = read("inline-styles.css");
   assert.match(crib, /blog-window-article-open/);
-  assert.match(crib, /style="height:0;max-height:none;"/);
+  assert.match(crib, /cc-article-frame/);
+  assert.match(inlineStyles, /\.cc-article-frame\s*\{\s*height:\s*0;\s*max-height:\s*none;\s*\}/);
   assert.match(styles, /#win-blog:not\(\.hidden\)\s*\{[^}]*height:\s*min\(82dvh,\s*760px\)/s);
   assert.match(styles, /#cribArticleFrame\s*\{[^}]*height:\s*0\s*!important/s);
   assert.doesNotMatch(crib + article, /cribArticleHeight/);
@@ -51,7 +53,7 @@ test("modified site assets use cache tokens matching their content", () => {
     for (const match of html.matchAll(/(?:src|href)="([^"?]+\.(?:js|css))\?v=([a-f0-9]+)"/g)) {
       const [, asset, token] = match;
       if (!changedAssets.has(asset)) { continue; }
-      const hash = createHash("md5").update(read(asset)).digest("hex").slice(0, token.length);
+      const hash = createHash("md5").update(read(asset).replace(/\r\n/g, "\n")).digest("hex").slice(0, token.length);
       assert.equal(token, hash, page + " has a stale cache token for " + asset);
     }
   });

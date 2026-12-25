@@ -3520,7 +3520,7 @@ class Pinball3D extends Attraction {
         this.ringLight = ringLight;
 
         // Full 360° vibrant CyberCritters Nebula Space Dome (eliminates all black void behind the machine!)
-        const pbSpaceTex = new THREE.TextureLoader().load('images/space-void.jpg?v=5cea26ac8df3');
+        const pbSpaceTex = new THREE.TextureLoader().load('images/space-void.webp?v=1ff099280cdd');
         pbSpaceTex.colorSpace = THREE.SRGBColorSpace;
         pbSpaceTex.wrapS = THREE.RepeatWrapping;
         pbSpaceTex.wrapT = THREE.ClampToEdgeWrapping;
