@@ -16383,7 +16383,7 @@ const critterSculptCache = new Map();
 /* Iggy-Byte, Blizzard-Bolt and Bram-Core wear the team's Meshy sculpts. The
    hand-built ones stay as stand-ins: they show until a model arrives, or if one never does. */
 const meshyFiles = new Map();            // id -> loaded gltf
-const meshyLoads = new Map();            // id -> promise, settles either way
+const meshyLoads = new Map(); const meshyFailed = new Set();            // id -> promise, settles either way
 
 function dressMeshy(id) {
     return buildMeshyCritter(id, {
@@ -16410,7 +16410,7 @@ function loadMeshy(id) {
         critterGroup.rotation.y = turn;
         critterGroup.visible = seen;
     }).catch(function (err) {
-        console.warn('[crib3d] ' + id + ' model unavailable, keeping the built-in one', err);
+        meshyFailed.add(id); console.warn('[crib3d] ' + id + ' model unavailable, keeping the built-in one', err); setCritter3D(id);
     });
     meshyLoads.set(id, job);
     return job;
@@ -16447,7 +16447,7 @@ function setToy(kind, accent) {
 
 export function setCritter3D(id) {
     if (!scene) return;
-    if (critterParts && critterParts.id === id && critterGroup && critterGroup.parent === scene) {
+    if (MESHY_MODELS[id] && !meshyFiles.has(id) && !meshyFailed.has(id)) { if (critterGroup) critterGroup.visible = false; loadMeshy(id).then(function () { setCritter3D(id); }); return; } if (critterParts && critterParts.id === id && critterGroup && critterGroup.parent === scene) { critterGroup.visible = true;
         return; // already active — skip rebuild & prevent UI click freezes
     }
     if (critterGroup) {
@@ -19600,7 +19600,7 @@ async function init() {
             await preloadCritterModels();
         }
         const active = (window.state && window.state.activeCritterId) || 'iggybyte';
-        Object.keys(MESHY_MODELS).forEach(loadMeshy);
+        if (MESHY_MODELS[active]) loadMeshy(active);
         await meshyLoads.get(active);
         setCritter3D(active);
         // Restore the saved hearth setting; defaults to lit.
