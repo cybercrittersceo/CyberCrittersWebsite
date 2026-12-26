@@ -14,19 +14,19 @@ import { GLTFLoader }   from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader }   from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=eea2dc61a50f';
+import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=815de2bbd469';
 
 // ---------------------------------------------------------------
 // Single balanced render profile — crisp, smooth & interactive
 // across desktop and mobile without a manual quality picker.
 // ---------------------------------------------------------------
 const RENDER_PROFILE = {
-    dpr: 1.0,
+    dpr: 1.5,
     antialias: true,
     shadows: true,
-    shadowMap: 512,
-    aniso: 2,
-    motes: 40
+    shadowMap: 1024,
+    aniso: 4,
+    motes: 48
 };
 
 export const crib3d = {
@@ -140,13 +140,13 @@ function initRenderer() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr, 2));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = q.shadows;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     // Throttle shadow-map redraws in animate() (~18Hz) instead of re-rasterizing
     // hundreds of static furniture meshes every single 60Hz frame.
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.12;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.background = '#07040e';
@@ -512,7 +512,7 @@ function initRenderer() {
         spaceNebulaClouds.push({ spr: orb, mat: orbMat, baseOp: def.op, phase: spRand() * 6.28 });
     }
 
-    camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.15, 420);
+    camera = new THREE.PerspectiveCamera(34, host.clientWidth / host.clientHeight, 0.30, 205);
     camera.position.set(8.8, 5.3, 10.6);
     crib3d.scene = scene;
     crib3d.camera = camera;
@@ -554,20 +554,24 @@ const NEON = { cyan: 0x00f3ff, pink: 0xff00a0, lime: 0x39ff14, yellow: 0xfff01f,
 function initLights() {
     const q = RENDER_PROFILE;
 
-    roomAmbientLight = new THREE.AmbientLight(0x312648, 0.56);
+    roomAmbientLight = new THREE.AmbientLight(0x312648, 0.42);
     scene.add(roomAmbientLight);
 
-    const key = new THREE.DirectionalLight(0xffd3a0, 0.90);
+    // Zero-shadow hemisphere sky/floor bounce for richer 3D volume & silhouette shading on mobile & desktop.
+    const hemi = new THREE.HemisphereLight(0xa8c8ff, 0x3b2848, 0.46);
+    scene.add(hemi);
+
+    const key = new THREE.DirectionalLight(0xffd6a6, 1.04);
     key.position.set(5.5, 8.5, 4.5);
     key.castShadow = q.shadows;
     if (q.shadows) {
         key.shadow.mapSize.set(q.shadowMap, q.shadowMap);
-        key.shadow.camera.near = 1;
-        key.shadow.camera.far = 30;
-        key.shadow.camera.left = -8; key.shadow.camera.right = 8;
-        key.shadow.camera.top = 8;   key.shadow.camera.bottom = -8;
-        key.shadow.bias = -0.0006;
-        key.shadow.normalBias = 0.02;
+        key.shadow.camera.near = 2;
+        key.shadow.camera.far = 24;
+        key.shadow.camera.left = -7.5; key.shadow.camera.right = 7.5;
+        key.shadow.camera.top = 7.5;   key.shadow.camera.bottom = -7.5;
+        key.shadow.bias = -0.00045;
+        key.shadow.normalBias = 0.04;
     }
     scene.add(key);
 
@@ -591,7 +595,7 @@ function loadEnvironment() {
             tex.mapping = THREE.EquirectangularReflectionMapping;
             envMap = pmrem.fromEquirectangular(tex).texture;
             scene.environment = envMap;
-            scene.environmentIntensity = 0.30;   // keep neon readable
+            scene.environmentIntensity = 0.38;   // crisp specular sheen while keeping neon readable
             tex.dispose(); pmrem.dispose();
             resolve();
         }, undefined, function () {
@@ -871,16 +875,21 @@ function buildRoom() {
     const inlay = new THREE.Mesh(
         new THREE.RingGeometry(2.55, 2.72, 72),
         new THREE.MeshStandardMaterial({ color: 0x03040a, emissive: NEON.cyan, emissiveIntensity: 1.5,
-                                         side: THREE.DoubleSide, roughness: 0.4 }));
+                                         side: THREE.DoubleSide, roughness: 0.4,
+                                         polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
     inlay.rotation.x = -Math.PI / 2;
-    inlay.position.set(0.55, 0.012, 0.75);
+    inlay.position.set(0.55, 0.018, 0.75);
     inlay.name = 'floorGlowRing';
     floorGlowRingMesh = inlay;
     scene.add(inlay);
 
-    const rug = new THREE.Mesh(new THREE.CircleGeometry(2.25, 64), mat.fabric(0x4a2d55));
+    const rugMat = mat.fabric(0x4a2d55).clone();
+    rugMat.polygonOffset = true;
+    rugMat.polygonOffsetFactor = -2;
+    rugMat.polygonOffsetUnits = -2;
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(2.25, 64), rugMat);
     rug.rotation.x = -Math.PI / 2;
-    rug.position.set(0.55, 0.008, 0.75);
+    rug.position.set(0.55, 0.014, 0.75);
     rug.receiveShadow = true;
     rug.name = 'floorRug';
     floorRugMesh = rug;
@@ -13142,7 +13151,7 @@ function buildPodAndOrb() {
     springRing.castShadow = false; orb.add(springRing);
 
     // Single warm-balanced studio light inside the dome (permanent light avoids shader recompiles)
-    habitatLight = new THREE.PointLight(0xfff1e0, 1.85, 3.8, 1.9);
+    habitatLight = new THREE.PointLight(0xfff1e0, 2.15, 4.0, 1.85);
     habitatLight.position.set(0.02, HAB.FLOOR + 0.72, 0.28);
     orb.add(habitatLight);
 
@@ -16425,11 +16434,13 @@ function readSavedActiveCritterId() {
 }
 
 function dressMeshy(id) {
+    let maxAniso = 4;
+    try { maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 4); } catch (_) {}
     return buildMeshyCritter(id, {
         THREE: THREE, gltf: meshyFiles.get(id), look: CRITTER_LOOK[id], plan: PLAN[CRITTER_LOOK[id].species],
         iris: function () { return makeIrisTex(0x5c3416); }, tag: makeCollarXTagTex,
         fur: function () { return loadTex('textures/curly_teddy_natural/nor_gl.jpg', { repeat: [9, 9] }); },
-        metal: mat.metal(0x161a26, 0.28), glow: mat.emissive
+        metal: mat.metal(0x161a26, 0.28), glow: mat.emissive, maxAniso: maxAniso
     });
 }
 
@@ -20002,7 +20013,7 @@ if (document.readyState === 'loading') {
    sunset/ice, while cozy/neon/noir are the original internal names and are
    still honoured so older saves keep working. */
 const THEME_TINT = {
-    cozy:   { wall: 0xffffff, floor: 0xffffff, bg: 0x07040e, fog: 0x07040e, ambient: 0x2a2140, ambInt: 0.42, accent: NEON.warm, exposure: 1.05 },
+    cozy:   { wall: 0xffffff, floor: 0xffffff, bg: 0x07040e, fog: 0x07040e, ambient: 0x2a2140, ambInt: 0.42, accent: NEON.warm, exposure: 1.12 },
     neon:   { wall: 0x7e96ff, floor: 0x9aa4e8, bg: 0x090418, fog: 0x090418, ambient: 0x2a1858, ambInt: 0.50, accent: NEON.cyan, exposure: 1.16 },
     matrix: { wall: 0x8effa8, floor: 0x7ed498, bg: 0x030c06, fog: 0x030c06, ambient: 0x103318, ambInt: 0.44, accent: NEON.lime, exposure: 1.00 },
     sunset: { wall: 0xffa880, floor: 0xe6b496, bg: 0x160712, fog: 0x160712, ambient: 0x451f2f, ambInt: 0.52, accent: NEON.pink, exposure: 1.12 },

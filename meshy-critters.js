@@ -9,7 +9,7 @@
 export const MESHY_MODELS = {
     iggybyte: 'models/critters/iggybyte-meshy.glb?v=68d4fa958ae7',
     kodavolt: 'models/critters/kodavolt-meshy.glb?v=1c9609d8526f',
-    bramcore: 'models/critters/bramcore-meshy.glb?v=8acc7bd5f505',
+    bramcore: 'models/critters/bramcore-meshy.glb?v=115191f8ec90',
     gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=0538e178d47c',
     hamster: 'models/critters/hamster-meshy.glb?v=da19325a4a37',
     spikenode: 'models/critters/spikenode-meshy.glb?v=ee7345ae62d3'
@@ -116,6 +116,20 @@ export function buildMeshyCritter(id, kit) {
     const at = skin.geometry.attributes.position;
     const { nose, eyes, blink } = R.dress({ ...kit, bone, skin, add, at, eyeR: R.eyeR });
 
+    // Anti-flicker mipmapped anisotropy & balanced PBR sheen across all critter sculpts.
+    const aniso = Math.max(1, kit.maxAniso || 4);
+    ['map', 'normalMap', 'emissiveMap'].forEach(k => {
+        const tex = skin.material[k];
+        if (!tex) return;
+        tex.anisotropy = Math.max(tex.anisotropy || 1, aniso);
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = true;
+        tex.needsUpdate = true;
+    });
+    skin.material.depthWrite = true;
+    skin.material.envMapIntensity = 0.85;
+
     // ---- stand-ins that animateRig() poses ----
     const joint = (x = 0) => { const o = new THREE.Object3D(); o.rotation.x = x; return o; };
     const part = { body: joint(), neck: joint(), head: joint(), jaw: joint(),
@@ -196,7 +210,10 @@ function paintedLids({ THREE, bone, add }, pivot, fur, lash, lashRows = 1) {
         const i = Math.floor(c), j = Math.floor(r), a = c - i, b = r - j, z = (p, q) => E.z[q * n + p];
         return (z(i, j) * (1 - a) + z(i + 1, j) * a) * (1 - b) + (z(i, j + 1) * (1 - a) + z(i + 1, j + 1) * a) * b;
     };
-    const lidMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+    const lidMat = new THREE.MeshStandardMaterial({
+        vertexColors: true, roughness: 0.95, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+    });
     const COLS = 12, ROWS = 14, eyes = [], shut = [-1, -1];
     [-1, 1].forEach(s => {
         const geo = new THREE.PlaneGeometry(1, 1, COLS, ROWS), tint = [];
@@ -214,7 +231,7 @@ function paintedLids({ THREE, bone, add }, pivot, fur, lash, lashRows = 1) {
         lid.visible = k > 0.03;
         for (let r = 0; r <= ROWS; r++) for (let c = 0; c <= COLS; c++) {
             const u = c / COLS * 2 - 1, edge = Math.pow(1 - Math.pow(Math.abs(u), 3), 0.5), y = edge * (1 - 1.86 * k * r / ROWS);
-            p.setXYZ(r * (COLS + 1) + c, s * (E.x + E.w * u) - pivot.x, E.y + E.h * y - pivot.y, surface(u, y) + 0.012 - pivot.z);
+            p.setXYZ(r * (COLS + 1) + c, s * (E.x + E.w * u) - pivot.x, E.y + E.h * y - pivot.y, surface(u, y) + 0.018 - pivot.z);
         }
         p.needsUpdate = true;
         lid.geometry.computeVertexNormals();
@@ -258,7 +275,9 @@ function dressIggy(kit) {
     medal.rotation.x = -0.12;
     collar.add(medal);
     add(medal, new THREE.CylinderGeometry(0.056, 0.056, 0.022, 28), metal, 0, 0, 0).rotation.x = Math.PI / 2;
-    add(medal, new THREE.CircleGeometry(0.054, 28), new THREE.MeshBasicMaterial({ map: tag() }), 0, 0, 0.013);
+    add(medal, new THREE.CircleGeometry(0.054, 28), new THREE.MeshBasicMaterial({
+        map: tag(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+    }), 0, 0, 0.015);
     return { nose: new THREE.Object3D(), eyes, blink };
 }
 
@@ -331,9 +350,9 @@ function dressBolt(kit) {
     // Outer chamfered brushed-silver hex bezel
     add(tag, new THREE.CylinderGeometry(0.068, 0.074, 0.020, 6), silver, 0, 0, 0).rotation.x = Math.PI / 2;
     // Recessed matte-obsidian backing plate
-    add(tag, new THREE.CylinderGeometry(0.057, 0.057, 0.023, 6), obsidian, 0, 0, 0.002).rotation.x = Math.PI / 2;
+    add(tag, new THREE.CylinderGeometry(0.057, 0.057, 0.023, 6), obsidian, 0, 0, 0.004).rotation.x = Math.PI / 2;
     // Glowing electric-cyan inner hex rim ring
-    const hexRim = add(tag, new THREE.TorusGeometry(0.052, 0.0032, 6, 6), iceBlue, 0, 0, 0.012);
+    const hexRim = add(tag, new THREE.TorusGeometry(0.052, 0.0032, 6, 6), iceBlue, 0, 0, 0.016);
     hexRim.rotation.z = Math.PI / 6;
     // Crisp 3D glowing lightning-bolt emblem (two angled shard segments)
     const boltShape = new THREE.Shape();
@@ -346,85 +365,138 @@ function dressBolt(kit) {
     boltShape.closePath();
     const boltGeo = new THREE.ExtrudeGeometry(boltShape, { depth: 0.006, bevelEnabled: false });
     boltGeo.center();
-    add(tag, boltGeo, boltCore, 0, 0, 0.015);
+    add(tag, boltGeo, boltCore, 0, 0, 0.021);
     return { nose: new THREE.Object3D(), eyes, blink };
 }
 
 function dressBram({ THREE, bone, skin, add, look, iris, fur, metal, glow, eyeR }) {
     skin.material.normalMap = fur();
-    skin.material.normalScale = new THREE.Vector2(1.15, 1.15);
-    skin.material.roughness = 0.72;
-    skin.material.emissiveIntensity = 1.90;
+    skin.material.normalScale = new THREE.Vector2(0.86, 0.86);
+    skin.material.roughness = 0.74;
+    skin.material.emissiveIntensity = 1.65;
     const ball = (r, seg = 18) => new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75));
-    const black = new THREE.MeshStandardMaterial({ color: 0x0b0a10, roughness: 0.22 });
     const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const lidFur = new THREE.MeshStandardMaterial({ color: 0x4a2d18, roughness: 0.9 });
-
-    // ---- face, in head-bone space (the bone sits at 0, 1.06, 0.24) ----
-    const head = bone.head, eyes = [], lids = [];
-    const bramTex = makeSculptIrisTex(THREE, 0xb5804c, 0.42, false, 0.41);
-    const irisMat = new THREE.MeshStandardMaterial({
-        map: bramTex || iris(), color: bramTex ? 0xffffff : 0xb5804c,
-        emissive: 0xffffff, emissiveMap: bramTex || iris(), emissiveIntensity: 0.30,
-        roughness: 0.08, metalness: 0.02
+    const lidFurLow = new THREE.MeshStandardMaterial({
+        color: 0x3b2313, roughness: 0.90,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
     });
-    const lashMat = new THREE.MeshStandardMaterial({ color: 0x15100d, roughness: 0.48 });
+    const lidFurUp = new THREE.MeshStandardMaterial({
+        color: 0x3b2313, roughness: 0.90,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+    });
+    const lidFurBlink = new THREE.MeshStandardMaterial({
+        color: 0x3b2313, roughness: 0.90,
+        polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
+    });
+
+    // ---- face, in head-bone space (bone sits at 0, 1.058, 0.24) ----
+    const head = bone.head, eyes = [], lids = [];
+    const bramTex = makeSculptIrisTex(THREE, 0xc28a4f, 0.43, false, 0.41);
+    const irisMat = new THREE.MeshStandardMaterial({
+        map: bramTex || iris(), color: bramTex ? 0xffffff : 0xc28a4f,
+        emissive: 0xffffff, emissiveMap: bramTex || iris(), emissiveIntensity: 0.30,
+        roughness: 0.06, metalness: 0.02
+    });
+    const lashMat = new THREE.MeshStandardMaterial({
+        color: 0x120d0a, roughness: 0.45,
+        polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+    });
     [-1, 1].forEach(s => {
         const e = new THREE.Group();
         e.position.set(0.195 * s, 0.255, 0.382);
         e.rotation.y = 0.20 * s;
         head.add(e);
-        // Recessed eye sphere
         add(e, ball(eyeR, 24), irisMat, 0, 0, 0).rotation.y = -Math.PI / 2;
         add(e, ball(eyeR * 0.11, 10), white, eyeR * 0.20, eyeR * 0.22, eyeR * 0.93);
-        // Sculpted upper & lower brown eyelid hoods forming a calm round-almond opening
-        const uHoodGeo = new THREE.SphereGeometry(eyeR * 1.07, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.32);
-        const uLid = add(e, uHoodGeo, lidFur, 0, eyeR * 0.26, 0.004);
+        // Cleanly separated eyelid shell radii eliminate zoom-out Z-fighting on mobile!
+        const uHoodGeo = new THREE.SphereGeometry(eyeR * 1.11, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.32);
+        const uLid = add(e, uHoodGeo, lidFurUp, 0, eyeR * 0.26, eyeR * 0.02);
         uLid.rotation.x = -0.18;
-        const lHoodGeo = new THREE.SphereGeometry(eyeR * 1.06, 20, 10, 0, Math.PI * 2, Math.PI * 0.72, Math.PI * 0.28);
-        const lLid = add(e, lHoodGeo, lidFur, 0, -eyeR * 0.22, 0.002);
+        const lHoodGeo = new THREE.SphereGeometry(eyeR * 1.055, 20, 10, 0, Math.PI * 2, Math.PI * 0.72, Math.PI * 0.28);
+        const lLid = add(e, lHoodGeo, lidFurLow, 0, -eyeR * 0.22, eyeR * 0.01);
         lLid.rotation.x = 0.16;
-        // Subtle dark upper lash rim
-        const lash = add(e, new THREE.TorusGeometry(eyeR * 0.92, eyeR * 0.055, 8, 22, Math.PI * 0.86), lashMat, 0, eyeR * 0.22, eyeR * 0.36);
+        const lash = add(e, new THREE.TorusGeometry(eyeR * 0.93, eyeR * 0.056, 8, 22, Math.PI * 0.86), lashMat, 0, eyeR * 0.22, eyeR * 0.38);
         lash.rotation.z = Math.PI * 0.07;
-        // Animated blink lid tucked inside upper hood
-        const lid = add(e, new THREE.SphereGeometry(eyeR * 1.09, 18, 12), lidFur, 0, eyeR * 1.66, 0.004);
+        const lid = add(e, new THREE.SphereGeometry(eyeR * 1.16, 18, 12), lidFurBlink, 0, eyeR * 1.66, eyeR * 0.03);
         lid.scale.set(1.06, 0.92, 1.0);
         eyes.push(e); lids.push(lid);
     });
-    const nose = add(head, ball(0.062), new THREE.MeshStandardMaterial({
-        color: look.nose, roughness: 0.32, metalness: 0.08 }), 0, 0.118, 0.728);
 
-    // Signature neon-lime monocle over right eye — chamfered brass bezel + glowing reticle ring
+    // Broad sculpted wet-black grizzly nose leather + nostril slits + philtrum + subtle bear whiskers
+    const noseMat = new THREE.MeshStandardMaterial({ color: 0x16110e, roughness: 0.28, metalness: 0.09 });
+    const nostMat = new THREE.MeshStandardMaterial({ color: 0x050404, roughness: 0.92 });
+    const nose = add(head, ball(0.064, 22), noseMat, 0, 0.118, 0.726);
+    nose.scale.set(1.24, 0.86, 0.88);
+    [-1, 1].forEach(s => {
+        const nSlit = add(nose, ball(0.013, 10), nostMat, s * 0.025, -0.008, 0.051);
+        nSlit.scale.set(0.68, 1.15, 0.55);
+        nSlit.rotation.z = -s * 0.38;
+    });
+    const philtrum = add(head, new THREE.BoxGeometry(0.010, 0.052, 0.014), nostMat, 0, 0.064, 0.716);
+    philtrum.rotation.x = 0.22;
+    addCurvedWhiskers(THREE, head, 0x261a12,
+        [[0.092, 0.082, 0.678], [0.096, 0.062, 0.682], [0.088, 0.044, 0.672]],
+        0.16, 0.048, 0.072, 0.0019);
+
+    // Signature neon-lime cyber-reticle monocle with curved temple arm hugging cheekbone (zero boxy stick!)
     const mono = new THREE.Group();
     mono.position.set(0.205, 0.255, 0.548);
-    mono.rotation.y = 0.2;
+    mono.rotation.y = 0.20;
     head.add(mono);
-    const monoBrass = new THREE.MeshStandardMaterial({ color: 0xd8a441, roughness: 0.24, metalness: 0.92 });
-    add(mono, new THREE.CircleGeometry(0.115, 32), new THREE.MeshBasicMaterial({
-        color: 0xeaffdf, transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false }), 0, 0, 0);
-    add(mono, new THREE.TorusGeometry(0.123, 0.0085, 8, 36), monoBrass, 0, 0, -0.004);
-    add(mono, new THREE.TorusGeometry(0.114, 0.011, 8, 36), glow(0x39ff14, 2.3), 0, 0, 0.002);
-    add(mono, new THREE.TorusGeometry(0.098, 0.003, 6, 32), glow(0xb6ff9e, 1.7), 0, 0, 0.005);
-    const arm = add(mono, new THREE.BoxGeometry(0.2, 0.018, 0.018), metal, 0.19, 0, -0.1);
-    arm.rotation.y = 0.95;
+    const monoBrass = new THREE.MeshStandardMaterial({ color: 0xd8a441, roughness: 0.22, metalness: 0.92 });
+    const gunmetal = new THREE.MeshStandardMaterial({ color: 0x4e5968, roughness: 0.26, metalness: 0.88 });
+    const limeGlow = glow(0x39ff14, 2.25);
+    const limeSoft = glow(0xb6ff9e, 1.65);
+    add(mono, new THREE.CircleGeometry(0.114, 32), new THREE.MeshBasicMaterial({
+        color: 0xeaffdf, transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false
+    }), 0, 0, 0);
+    add(mono, new THREE.TorusGeometry(0.123, 0.009, 8, 36), monoBrass, 0, 0, -0.006);
+    add(mono, new THREE.TorusGeometry(0.114, 0.011, 8, 36), limeGlow, 0, 0, 0.003);
+    add(mono, new THREE.TorusGeometry(0.098, 0.0032, 6, 32), limeSoft, 0, 0, 0.007);
+    // Subtle holographic reticle crosshair ticks around rim
+    for (let t = 0; t < 4; t++) {
+        const a = t * (Math.PI / 2);
+        const tick = add(mono, new THREE.BoxGeometry(0.018, 0.005, 0.006), limeSoft, Math.cos(a) * 0.088, Math.sin(a) * 0.088, 0.008);
+        tick.rotation.z = a;
+    }
     add(mono, new THREE.CylinderGeometry(0.013, 0.013, 0.024, 10), monoBrass, 0.125, 0, -0.012).rotation.x = Math.PI / 2;
+    const armCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.128, 0.0, -0.016),
+        new THREE.Vector3(0.228, 0.006, -0.140),
+        new THREE.Vector3(0.236, 0.014, -0.278)
+    ]);
+    mono.add(new THREE.Mesh(new THREE.TubeGeometry(armCurve, 14, 0.009, 8, false), gunmetal));
+    const armGlow = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.132, 0.0, -0.014),
+        new THREE.Vector3(0.234, 0.006, -0.140),
+        new THREE.Vector3(0.240, 0.014, -0.248)
+    ]);
+    mono.add(new THREE.Mesh(new THREE.TubeGeometry(armGlow, 12, 0.0032, 6, false), limeGlow));
 
-    // ---- redesigned contoured cyber collar & honey-core hex pendant (vest-free) ----
+    // Sleek cyber grizzly ear-tag notch clipped on his left outer ear edge (wiggles with ear0!)
+    if (bone.ear0) {
+        const earTag = new THREE.Group();
+        earTag.position.set(-0.118, 0.072, 0.048);
+        earTag.rotation.set(0.06, -0.35, 0.42);
+        bone.ear0.add(earTag);
+        add(earTag, new THREE.BoxGeometry(0.062, 0.036, 0.042), gunmetal, 0, 0, 0);
+        add(earTag, new THREE.BoxGeometry(0.048, 0.022, 0.048), monoBrass, 0.004, 0, 0);
+        add(earTag, new THREE.BoxGeometry(0.030, 0.010, 0.054), limeGlow, 0.006, 0, 0);
+    }
+
+    // ---- contoured lower cyber collar (clean neck fit, ZERO clasp behind head!) ----
     const bandMat = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.44, metalness: 0.48 });
-    const gunmetal = new THREE.MeshStandardMaterial({ color: 0x4e5968, roughness: 0.28, metalness: 0.88 });
-    const brass = new THREE.MeshStandardMaterial({ color: 0xd8a441, roughness: 0.24, metalness: 0.92 });
+    const brass = monoBrass;
     const limePipe = glow(0x39ff14, 1.85);
     const amber = glow(look.accent, 2.0);
     const amberCore = glow(0xffe69c, 2.3);
 
-    // Contoured around Bram's neck plane (relative to neck bone [0, 0.878, 0.20])
     const collar = new THREE.Group();
-    collar.position.set(0, 0.062, -0.015);
-    collar.rotation.x = 0.42; // tilt forward snugly down chest, higher behind ears
+    collar.position.set(0, 0.038, -0.004);
+    collar.rotation.x = 0.24; // seated lower around thick grizzly neck, clears back of skull completely!
     bone.neck.add(collar);
 
-    const rx = 0.398, rz = 0.432;
+    const rx = 0.402, rz = 0.418;
     const makeEllipRing = (rOff, yOff, tube, radSeg = 12, tubSeg = 64) => {
         const g = new THREE.TorusGeometry(1, tube, radSeg, tubSeg);
         g.rotateX(Math.PI / 2);
@@ -433,56 +505,88 @@ function dressBram({ THREE, bone, skin, add, look, iris, fur, metal, glow, eyeR 
         return g;
     };
 
-    // Main beveled matte-charcoal/obsidian cyber band
     const bandMesh = add(collar, new THREE.CylinderGeometry(1, 1.03, 0.072, 64, 1, true), bandMat, 0, 0, 0);
     bandMesh.scale.set(rx + 0.018, 1, rz + 0.018);
-    // Outer chamfered thick body ring
     add(collar, makeEllipRing(0.016, 0, 0.032, 10, 64), bandMat, 0, 0, 0);
-    // Upper & lower chamfered brushed gunmetal trim rails
     add(collar, makeEllipRing(0.022, 0.036, 0.011, 10, 64), gunmetal, 0, 0, 0);
     add(collar, makeEllipRing(0.026, -0.036, 0.011, 10, 64), gunmetal, 0, 0, 0);
-    // Subtle recessed emerald-lime fiber-optic edge piping matching his monocle
     add(collar, makeEllipRing(0.031, 0.022, 0.0048, 8, 64), limePipe, 0, 0, 0);
     add(collar, makeEllipRing(0.033, -0.022, 0.0048, 8, 64), limePipe, 0, 0, 0);
 
-    // Warm gold/brass micro-rivets evenly spaced around the band
     for (let i = 0; i < 10; i++) {
         const a = (i / 10) * Math.PI * 2 + Math.PI / 10;
-        const px = Math.sin(a) * (rx + 0.044);
-        const pz = Math.cos(a) * (rz + 0.044);
-        add(collar, ball(0.0085, 10), brass, px, 0, pz);
+        add(collar, ball(0.0085, 10), brass, Math.sin(a) * (rx + 0.044), 0, Math.cos(a) * (rz + 0.044));
     }
 
-    // Side/back brushed gunmetal buckle clasp housing (+X side, slightly toward rear)
-    const ca = 1.92;
+    // Low-profile brushed-gunmetal side buckle clasp on true +X flank (nothing behind his head!)
+    const ca = 1.57;
     const clasp = new THREE.Group();
-    clasp.position.set(Math.sin(ca) * (rx + 0.036), 0, Math.cos(ca) * (rz + 0.036));
+    clasp.position.set(Math.sin(ca) * (rx + 0.030), 0, Math.cos(ca) * (rz + 0.030));
     clasp.rotation.y = ca;
     collar.add(clasp);
-    add(clasp, new THREE.BoxGeometry(0.088, 0.086, 0.032), gunmetal, 0, 0, 0);
-    add(clasp, new THREE.BoxGeometry(0.056, 0.058, 0.040), bandMat, 0, 0, 0.004);
-    add(clasp, new THREE.BoxGeometry(0.016, 0.068, 0.046), brass, 0, 0, 0.008);
+    add(clasp, new THREE.BoxGeometry(0.072, 0.068, 0.022), gunmetal, 0, 0, 0);
+    add(clasp, new THREE.BoxGeometry(0.048, 0.044, 0.028), bandMat, 0, 0, 0.003);
+    add(clasp, new THREE.BoxGeometry(0.014, 0.052, 0.034), brass, 0, 0, 0.006);
 
-    // Sleek front metal bail + multi-layered glowing honey-core hex pendant on chest
+    // Front brushed-gunmetal bail + multi-layered honey-core hex reactor pendant (clean Z spacing!)
     const bail = new THREE.Group();
-    bail.position.set(0, -0.052, rz + 0.042);
+    bail.position.set(0, -0.052, rz + 0.044);
     bail.rotation.x = -0.18;
     collar.add(bail);
     add(bail, new THREE.TorusGeometry(0.022, 0.0065, 8, 20), gunmetal, 0, 0.012, 0);
     add(bail, new THREE.BoxGeometry(0.032, 0.028, 0.018), brass, 0, -0.008, 0.004);
 
     const medal = new THREE.Group();
-    medal.position.set(0, -0.095, 0.012);
+    medal.position.set(0, -0.095, 0.014);
     medal.rotation.x = -0.08;
     bail.add(medal);
-    // Outer chamfered gunmetal hex bezel
-    add(medal, new THREE.CylinderGeometry(0.088, 0.094, 0.026, 6), gunmetal, 0, 0, 0).rotation.x = Math.PI / 2;
-    // Inner warm gold/brass hex collar rim
-    add(medal, new THREE.CylinderGeometry(0.072, 0.075, 0.032, 6), brass, 0, 0, 0.003).rotation.x = Math.PI / 2;
-    // Radiant glowing honey-amber hexagonal core
-    add(medal, new THREE.CylinderGeometry(0.058, 0.058, 0.038, 6), amber, 0, 0, 0.006).rotation.x = Math.PI / 2;
-    // Crisp bright inner crystal facet
-    add(medal, new THREE.CylinderGeometry(0.030, 0.030, 0.044, 6), amberCore, 0, 0, 0.009).rotation.x = Math.PI / 2;
+    add(medal, new THREE.CylinderGeometry(0.088, 0.094, 0.024, 6), gunmetal, 0, 0, 0).rotation.x = Math.PI / 2;
+    add(medal, new THREE.CylinderGeometry(0.072, 0.075, 0.028, 6), brass, 0, 0, 0.006).rotation.x = Math.PI / 2;
+    add(medal, new THREE.CylinderGeometry(0.058, 0.058, 0.032, 6), amber, 0, 0, 0.012).rotation.x = Math.PI / 2;
+    add(medal, new THREE.CylinderGeometry(0.030, 0.030, 0.036, 6), amberCore, 0, 0, 0.018).rotation.x = Math.PI / 2;
+
+    // Sleek cyber forearm wrist-guards on front legs (verified FL/FR wrist radii rx=0.145, rz=0.151)
+    ['knee0', 'knee1'].forEach((kn) => {
+        const kb = bone[kn];
+        if (!kb) return;
+        const cuff = new THREE.Group();
+        cuff.position.set(0, -0.052, 0.006);
+        kb.add(cuff);
+        const mkW = (ro, yo, tube) => {
+            const tg = new THREE.TorusGeometry(1, tube, 8, 32);
+            tg.rotateX(Math.PI / 2);
+            tg.scale(0.148 + ro, 1, 0.154 + ro);
+            tg.translate(0, yo, 0);
+            return tg;
+        };
+        add(cuff, mkW(0.0, 0.0, 0.020), bandMat, 0, 0, 0);
+        add(cuff, mkW(0.008, 0.018, 0.006), brass, 0, 0, 0);
+        add(cuff, mkW(0.010, -0.018, 0.006), gunmetal, 0, 0, 0);
+        add(cuff, mkW(0.018, 0.0, 0.0042), limePipe, 0, 0, 0);
+        add(cuff, new THREE.BoxGeometry(0.044, 0.048, 0.020), gunmetal, 0, 0, 0.165);
+        add(cuff, new THREE.CylinderGeometry(0.011, 0.011, 0.024, 6), amber, 0, 0, 0.171).rotation.x = Math.PI / 2;
+    });
+
+    // Sculpted dark curved grizzly claws on all 4 paws (move naturally with each foot!)
+    const clawMat = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.26, metalness: 0.28 });
+    [
+        ['paw0', -0.01, -0.072, 0.186],
+        ['paw1',  0.01, -0.072, 0.186],
+        ['paw2', -0.01, -0.072, 0.186],
+        ['paw3',  0.01, -0.072, 0.186]
+    ].forEach(([pn, ox, oy, oz]) => {
+        const pb = bone[pn];
+        if (!pb) return;
+        [-0.072, -0.024, 0.024, 0.072].forEach((cx, ci) => {
+            const zPush = (ci === 1 || ci === 2) ? 0.014 : 0.0;
+            const claw = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.068, 8), clawMat);
+            claw.position.set(ox + cx, oy, oz + zPush);
+            claw.rotation.x = Math.PI * 0.62;
+            claw.rotation.z = -cx * 0.85;
+            pb.add(claw);
+        });
+    });
+
     return { nose, eyes, blink: (i, k) => { lids[i].position.y = eyeR * (1.66 - 1.64 * k); } };
 }
 
@@ -663,8 +767,22 @@ function makeSculptEyes({ THREE, bone, add }, eyeR, pos, rotY, irisHex, lidHex, 
         emissive: 0xffffff, emissiveMap: irisTex || null, emissiveIntensity: 0.30,
         roughness: 0.06, metalness: 0.02
     });
-    const lidMat = new THREE.MeshStandardMaterial({ color: lidHex, roughness: 0.88 });
-    const linerMat = new THREE.MeshStandardMaterial({ color: 0x111014, roughness: 0.42 });
+    const lidMatLow = new THREE.MeshStandardMaterial({
+        color: lidHex, roughness: 0.88,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
+    const lidMatUp = new THREE.MeshStandardMaterial({
+        color: lidHex, roughness: 0.88,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+    });
+    const lidMatBlink = new THREE.MeshStandardMaterial({
+        color: lidHex, roughness: 0.88,
+        polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
+    });
+    const linerMat = new THREE.MeshStandardMaterial({
+        color: 0x111014, roughness: 0.42,
+        polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+    });
     const head = bone.head, eyes = [], lids = [];
     [-1, 1].forEach(s => {
         const e = new THREE.Group();
@@ -676,26 +794,26 @@ function makeSculptEyes({ THREE, bone, add }, eyeR, pos, rotY, irisHex, lidHex, 
         ir.rotation.y = -Math.PI / 2;
         // Single clean studio catchlight
         add(e, ball(eyeR * 0.12, 10), white, eyeR * 0.20, eyeR * 0.22, eyeR * 0.93);
-        // Sculpted almond eyelid group (tilted slightly upward at outer corners for cat)
+        // Sculpted almond eyelid group (cleanly separated shell radii prevent mobile Z-fighting!)
         const lidGrp = new THREE.Group();
         lidGrp.rotation.z = lidTilt * s;
         e.add(lidGrp);
-        const uHood = new THREE.SphereGeometry(eyeR * 1.07, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.32);
-        const uLid = add(lidGrp, uHood, lidMat, 0, eyeR * upperDrop, eyeR * 0.02);
+        const uHood = new THREE.SphereGeometry(eyeR * 1.11, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.32);
+        const uLid = add(lidGrp, uHood, lidMatUp, 0, eyeR * upperDrop, eyeR * 0.02);
         uLid.rotation.x = -0.18;
-        const lHood = new THREE.SphereGeometry(eyeR * 1.06, 22, 10, 0, Math.PI * 2, Math.PI * 0.72, Math.PI * 0.28);
-        const lLid = add(lidGrp, lHood, lidMat, 0, -eyeR * lowerRise, eyeR * 0.01);
+        const lHood = new THREE.SphereGeometry(eyeR * 1.055, 22, 10, 0, Math.PI * 2, Math.PI * 0.72, Math.PI * 0.28);
+        const lLid = add(lidGrp, lHood, lidMatLow, 0, -eyeR * lowerRise, eyeR * 0.01);
         lLid.rotation.x = 0.16;
         // Crisp dark eyeliner / lash contour framing the almond opening
-        const lash = add(lidGrp, new THREE.TorusGeometry(eyeR * 0.91, eyeR * (catSlit ? 0.072 : 0.056), 8, 24, Math.PI * 0.88),
-            linerMat, 0, eyeR * 0.20, eyeR * 0.36);
+        const lash = add(lidGrp, new THREE.TorusGeometry(eyeR * 0.93, eyeR * (catSlit ? 0.072 : 0.056), 8, 24, Math.PI * 0.88),
+            linerMat, 0, eyeR * 0.20, eyeR * 0.38);
         lash.rotation.z = Math.PI * 0.06;
         // Subtle lower lash contour
-        const lowLash = add(lidGrp, new THREE.TorusGeometry(eyeR * 0.89, eyeR * (catSlit ? 0.052 : 0.034), 6, 22, Math.PI * (catSlit ? 0.84 : 0.72)),
-            linerMat, 0, -eyeR * 0.22, eyeR * 0.35);
+        const lowLash = add(lidGrp, new THREE.TorusGeometry(eyeR * 0.90, eyeR * (catSlit ? 0.052 : 0.034), 6, 22, Math.PI * (catSlit ? 0.84 : 0.72)),
+            linerMat, 0, -eyeR * 0.22, eyeR * 0.37);
         lowLash.rotation.z = Math.PI * 1.14;
         // Animated blink upper lid tucked above hood
-        const lid = add(lidGrp, new THREE.SphereGeometry(eyeR * 1.09, 18, 12), lidMat, 0, eyeR * 1.66, eyeR * 0.03);
+        const lid = add(lidGrp, new THREE.SphereGeometry(eyeR * 1.16, 18, 12), lidMatBlink, 0, eyeR * 1.66, eyeR * 0.03);
         lid.scale.set(1.06, 0.92, 1.0);
         eyes.push(e); lids.push(lid);
     });
@@ -818,13 +936,13 @@ function dressCat(kit) {
     // Outer chamfered gunmetal hex bezel
     add(medal, new THREE.CylinderGeometry(0.054, 0.058, 0.018, 6), gunmetal, 0, 0, 0).rotation.x = Math.PI / 2;
     // Inner brushed-gold hex rim
-    add(medal, new THREE.CylinderGeometry(0.044, 0.046, 0.022, 6), goldRail, 0, 0, 0.002).rotation.x = Math.PI / 2;
+    add(medal, new THREE.CylinderGeometry(0.044, 0.046, 0.022, 6), goldRail, 0, 0, 0.004).rotation.x = Math.PI / 2;
     // Radiant glowing cyan hex core
-    add(medal, new THREE.CylinderGeometry(0.035, 0.035, 0.026, 6), cyanPipe, 0, 0, 0.004).rotation.x = Math.PI / 2;
+    add(medal, new THREE.CylinderGeometry(0.035, 0.035, 0.026, 6), cyanPipe, 0, 0, 0.008).rotation.x = Math.PI / 2;
     // Crisp ice-cyan inner facet + subtle horizontal cat-bell slit accent
-    add(medal, new THREE.CylinderGeometry(0.018, 0.018, 0.030, 6), cyanCore, 0, 0, 0.006).rotation.x = Math.PI / 2;
-    add(medal, new THREE.BoxGeometry(0.046, 0.006, 0.031), bandMat, 0, -0.010, 0.007);
-    add(medal, new THREE.SphereGeometry(0.0055, 8, 8), cyanCore, 0, -0.010, 0.022);
+    add(medal, new THREE.CylinderGeometry(0.018, 0.018, 0.030, 6), cyanCore, 0, 0, 0.012).rotation.x = Math.PI / 2;
+    add(medal, new THREE.BoxGeometry(0.046, 0.006, 0.031), bandMat, 0, -0.010, 0.013);
+    add(medal, new THREE.SphereGeometry(0.0055, 8, 8), cyanCore, 0, -0.010, 0.030);
     // Sleek dual brushed-gold & glowing cyan cyber-cuff ear studs on left outer ear
     const stud = add(bone.head, new THREE.CylinderGeometry(0.018, 0.018, 0.011, 16), goldRail, -0.270, 0.332, 0.032);
     stud.rotation.z = Math.PI / 2;
@@ -1001,10 +1119,10 @@ function dressSpike(kit) {
     bone.body.add(medal);
     add(medal, new THREE.TorusGeometry(0.016, 0.0048, 8, 18), titanium, 0, 0.058, -0.004);
     add(medal, new THREE.CylinderGeometry(0.062, 0.068, 0.020, 6), titanium, 0, 0, 0).rotation.x = Math.PI / 2;
-    add(medal, new THREE.CylinderGeometry(0.051, 0.051, 0.024, 6), obsidian, 0, 0, 0.003).rotation.x = Math.PI / 2;
-    const hexRim = add(medal, new THREE.TorusGeometry(0.046, 0.0034, 6, 6), cyan, 0, 0, 0.014);
+    add(medal, new THREE.CylinderGeometry(0.051, 0.051, 0.024, 6), obsidian, 0, 0, 0.005).rotation.x = Math.PI / 2;
+    const hexRim = add(medal, new THREE.TorusGeometry(0.046, 0.0034, 6, 6), cyan, 0, 0, 0.018);
     hexRim.rotation.z = Math.PI / 6;
-    add(medal, new THREE.CylinderGeometry(0.034, 0.034, 0.028, 6), lime, 0, 0, 0.007).rotation.x = Math.PI / 2;
-    add(medal, new THREE.CylinderGeometry(0.018, 0.018, 0.032, 6), nodeCore, 0, 0, 0.010).rotation.x = Math.PI / 2;
+    add(medal, new THREE.CylinderGeometry(0.034, 0.034, 0.028, 6), lime, 0, 0, 0.011).rotation.x = Math.PI / 2;
+    add(medal, new THREE.CylinderGeometry(0.018, 0.018, 0.032, 6), nodeCore, 0, 0, 0.016).rotation.x = Math.PI / 2;
     return { nose, eyes, blink };
 }
