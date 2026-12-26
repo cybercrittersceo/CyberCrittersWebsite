@@ -11,7 +11,7 @@ export const MESHY_MODELS = {
     kodavolt: 'models/critters/kodavolt-meshy.glb?v=1c9609d8526f',
     bramcore: 'models/critters/bramcore-meshy.glb?v=34c349b1473d',
     gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=99de59c15b90',
-    hamster: 'models/critters/hamster-meshy.glb?v=ff3924e776bd',
+    hamster: 'models/critters/hamster-meshy.glb?v=52c66934264b',
     spikenode: 'models/critters/spikenode-meshy.glb?v=60b81c1248a6'
 };
 
@@ -54,7 +54,7 @@ const RIG = {
         walk: dogWalk, earRest: 0.06, dress: dressCat
     },
     hamster: {
-        mesh: 'HamsterEmily', height: 0.22, tall: 1.17, legL: 0.42, eyeR: 0.048, hipY: 0.35, tail: -0.10,
+        mesh: 'HamsterEmily', height: 0.22, tall: 1.122, legL: 0.42, eyeR: 0.048, hipY: 0.35, tail: -0.10,
         pick: [['body', 0, 0.54, 0.0, 0.40], ['head', 0, 0.04, 0.12, 0.34]],
         rest: { front: [-0.85, 0.10, 0.65], back: [-0.82, 0.45, 0.40], pitch: 0.08, neck: 0.02 },
         sit: { front: [0.22, 0, 0.0], back: [-0.65, 0.30, 0.55], pitch: -0.22, y: -0.06, z: 0.06, neck: 0.14 },
