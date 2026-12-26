@@ -1,6 +1,6 @@
 /* CyberCritters Service Worker — PWA & Android Trusted Web Activity support */
-const SHELL_CACHE = "cybercritters-shell-v9";
-const RUNTIME_CACHE = "cybercritters-runtime-v9";
+const SHELL_CACHE = "cybercritters-shell-v10";
+const RUNTIME_CACHE = "cybercritters-runtime-v10";
 const RUNTIME_MAX_ENTRIES = 80;
 const OFFLINE_URL = "/offline.html";
 
@@ -148,8 +148,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Core CSS/JS/icons: stale-while-revalidate for fast repeat launches
+  // Core CSS/JS/icons: cache-first for versioned (?v=) immutable assets to avoid
+  // redundant network fetches on repeat visits; stale-while-revalidate otherwise.
   if (/\.(css|js|png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(url.pathname)) {
+    if (url.searchParams.has("v")) {
+      event.respondWith(
+        caches.match(request).then((cached) => {
+          if (cached) return cached;
+          return fetch(request).then((response) => {
+            if (isCacheableResponse(response)) {
+              event.waitUntil(putRuntime(request, response.clone()));
+            }
+            return response;
+          });
+        })
+      );
+      return;
+    }
     // Start the revalidation synchronously so waitUntil is registered while the
     // event is still active, even when the cached copy answers first.
     const networkFetch = fetch(request);
