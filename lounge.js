@@ -2623,6 +2623,11 @@ const ClawGame = {
             c.beginPath(); c.arc(rx, 62, on ? 4.2 : 2.6, 0, Math.PI * 2); c.fill();
         }
 
+        // Dynamic glossy cabinet glass sheen + crisp corner framing
+        const gSheen = c.createLinearGradient(0, 68, W * 0.42, H - 30);
+        gSheen.addColorStop(0, 'rgba(255,255,255,0.065)'); gSheen.addColorStop(0.28, 'rgba(255,255,255,0.0)');
+        gSheen.addColorStop(0.75, 'rgba(0,243,255,0.02)'); gSheen.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = gSheen; c.fillRect(20, 68, W - 40, H - 90);
         // Dynamic Moving Overhead Spotlight Cone shining down onto the capsules!
         const spG = c.createLinearGradient(this.clawX, 86, this.clawX, 492);
         spG.addColorStop(0, hyper ? 'rgba(250,204,21,0.18)' : 'rgba(0,243,255,0.14)');
@@ -3226,12 +3231,21 @@ const SolderGame = {
         x.fillStyle = this.boardWon ? '#39ff14' : '#f1f5f9';
         x.font = 'bold 13px monospace'; x.textAlign = 'center';
         x.fillText(c.label || B.chip.label, ccx, ccy + 4);
-        // Dual status LEDs above/below chip (glow bright on win!)
+        // Dual status LEDs above/below chip (glow bright on win!) + brushed solder-iron tip heat halo
         const allDone = this.boardWon;
         [ccx - 24, ccx + 24].forEach((lx, li) => {
             x.fillStyle = allDone ? (li ? '#00f3ff' : '#39ff14') : '#1e293b';
             x.beginPath(); x.arc(lx, c.y + c.h - 9, 3.2, 0, Math.PI * 2); x.fill();
+            if (allDone) {
+                x.fillStyle = li ? 'rgba(0,243,255,0.28)' : 'rgba(57,255,20,0.28)';
+                x.beginPath(); x.arc(lx, c.y + c.h - 9, 8, 0, Math.PI * 2); x.fill();
+            }
         });
+        // Subtle rosin flux bench vignette rim light
+        const rv = x.createRadialGradient(this.ironX, this.ironY, 4, this.ironX, this.ironY, 72);
+        rv.addColorStop(0, this.holding ? 'rgba(251,146,60,0.20)' : 'rgba(56,189,248,0.10)');
+        rv.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = rv; x.fillRect(0, 0, W, H);
 
         // Solder Pads (ENIG gold rings, gleaming domed fillets, scorch marks, radial heat arc!)
         const bonus = (this.fluxBoost > 0 ? 0.08 : 0) + this.diff.sweetBonus;
@@ -3897,10 +3911,19 @@ const PrinterGame = {
         x.fillStyle = '#94a3b8'; x.font = 'bold 7px monospace'; x.textAlign = 'center';
         x.fillText(this.spool.id.toUpperCase(), 36, 108);
 
-        // Moving X-gantry rail & Voron-style printhead coords
-        const baseY = 192, layerH = 10;
-        const nozY = Math.max(46, baseY - this.progress * layerH - 14);
-        const nozPx = 130 + this.nozX * 200;
+        // REAL-TIME MODEL EXTRUSION! Render actual recognizable STL silhouette onto a clipped reveal buffer
+        // with blueprint ghost wireframe, infill cross-hatch ahead of the nozzle, and molten active scanline!
+        const cxM = 230, baseY = 192, modH = 120, modTop = baseY - modH;
+        const frac = Math.max(0, Math.min(1, this.progress / this.model.layers));
+        const curPrintY = baseY - frac * modH;
+        const activeLayerIdx = Math.floor(this.progress);
+        const layerFrac = this.progress - activeLayerIdx;
+        const goingRight = (activeLayerIdx % 2 === 0);
+        const spanW = this.model.shape === 'box' ? 142 : (this.model.shape === 'paw' ? 124 : (this.model.shape === 'cube' ? 112 : 112));
+        const sweepX = goingRight ? (cxM - spanW / 2 + layerFrac * spanW) : (cxM + spanW / 2 - layerFrac * spanW);
+        const nozPx = this.printing ? Math.max(cxM - spanW / 2 - 4, Math.min(cxM + spanW / 2 + 4, sweepX)) : (130 + this.nozX * 200);
+        const nozY = Math.max(46, curPrintY - 16);
+
         // Curved PTFE Bowden tube with traveling filament highlight beads
         x.strokeStyle = '#cbd5e1'; x.lineWidth = 3.5;
         x.beginPath(); x.moveTo(36, 52); x.bezierCurveTo(100, 12, nozPx - 20, 12, nozPx, nozY - 16); x.stroke();
@@ -3909,31 +3932,115 @@ const PrinterGame = {
         x.beginPath(); x.moveTo(36, 52); x.bezierCurveTo(100, 12, nozPx - 20, 12, nozPx, nozY - 16); x.stroke();
         x.setLineDash([]);
 
-        // Glossy 3D-shaded layer-by-layer model growing upward with glowing hot top layer!
-        const builtLayers = Math.floor(this.progress);
-        for (let i = 0; i < builtLayers; i++) {
-            const ly = baseY - (i + 1) * layerH;
-            let lw = 110;
-            if (this.model.shape === 'dog') lw = i < 4 ? 116 : (i < 8 ? 84 : (i < 10 ? 104 : 62));
-            else if (this.model.shape === 'paw') lw = i < 5 ? 128 : (i < 8 ? 96 : 114);
-            else if (this.model.shape === 'box') lw = 138;
-            else lw = 106;
-            const lx = 230 - lw / 2;
-            const lg = x.createLinearGradient(lx, ly, lx + lw, ly);
-            lg.addColorStop(0, 'rgba(0,0,0,0.28)'); lg.addColorStop(0.28, 'rgba(255,255,255,0.28)'); lg.addColorStop(0.75, 'rgba(0,0,0,0.05)'); lg.addColorStop(1, 'rgba(0,0,0,0.34)');
-            x.fillStyle = this.spool.col;
-            x.fillRect(lx, ly, lw, layerH - 1.5);
-            x.fillStyle = lg;
-            x.fillRect(lx, ly, lw, layerH - 1.5);
-            if (i === builtLayers - 1 && this.printing) {
-                x.fillStyle = 'rgba(255,255,255,0.45)';
-                x.fillRect(lx, ly, lw, 2);
+        // Helper drawing each ACTUAL recognizable STL object (used for ghost preview + clipped real extrusion!)
+        const drawSTL = (ghost) => {
+            const fill = ghost ? 'rgba(0,243,255,0.06)' : this.spool.col;
+            const edge = ghost ? 'rgba(0,243,255,0.28)' : 'rgba(255,255,255,0.45)';
+            const shd = ghost ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.28)';
+            const acc = ghost ? 'rgba(0,243,255,0.18)' : '#0f172a';
+            x.fillStyle = fill; x.strokeStyle = edge; x.lineWidth = ghost ? 1.2 : 1.5;
+            if (ghost) x.setLineDash([4, 4]);
+            if (this.model.shape === 'dog') {
+                // Iggy-Byte Boston Terrier Figurine: base plinth, paws, tuxedo torso, collar, round head, bat ears, snout & eyes!
+                x.fillRect(cxM - 54, baseY - 10, 108, 10); x.strokeRect(cxM - 54, baseY - 10, 108, 10);
+                // Body & legs
+                x.beginPath(); x.roundRect ? x.roundRect(cxM - 34, baseY - 62, 68, 52, 14) : x.rect(cxM - 34, baseY - 62, 68, 52);
+                x.fill(); x.stroke();
+                if (!ghost) {
+                    x.fillStyle = '#f8fafc'; x.fillRect(cxM - 15, baseY - 58, 30, 44); // white Boston tuxedo chest
+                    x.fillStyle = '#00f3ff'; x.fillRect(cxM - 28, baseY - 64, 56, 7);  // glowing collar
+                    x.fillStyle = fill;
+                }
+                // Bat ears
+                [[-1, -30], [1, 30]].forEach(([s, ex]) => {
+                    x.beginPath(); x.moveTo(cxM + ex - s * 8, baseY - 94); x.lineTo(cxM + ex + s * 10, baseY - 122);
+                    x.lineTo(cxM + ex + s * 14, baseY - 84); x.closePath(); x.fill(); x.stroke();
+                    if (!ghost) { x.fillStyle = '#f472b6'; x.beginPath(); x.moveTo(cxM + ex - s * 3, baseY - 94); x.lineTo(cxM + ex + s * 8, baseY - 114); x.lineTo(cxM + ex + s * 9, baseY - 90); x.closePath(); x.fill(); x.fillStyle = fill; }
+                });
+                // Head
+                x.beginPath(); x.arc(cxM, baseY - 82, 30, 0, Math.PI * 2); x.fill(); x.stroke();
+                if (!ghost) {
+                    x.fillStyle = '#f8fafc'; x.fillRect(cxM - 5, baseY - 108, 10, 26); // blaze stripe
+                    x.beginPath(); x.ellipse(cxM, baseY - 72, 17, 11, 0, 0, Math.PI * 2); x.fill(); // muzzle
+                    x.fillStyle = acc; x.beginPath(); x.arc(cxM - 13, baseY - 86, 5.5, 0, Math.PI * 2); x.arc(cxM + 13, baseY - 86, 5.5, 0, Math.PI * 2); x.fill();
+                    x.fillStyle = '#fff'; x.beginPath(); x.arc(cxM - 11.5, baseY - 87.5, 2, 0, Math.PI * 2); x.arc(cxM + 14.5, baseY - 87.5, 2, 0, Math.PI * 2); x.fill();
+                    x.fillStyle = acc; x.beginPath(); x.ellipse(cxM, baseY - 75, 5.5, 3.8, 0, 0, Math.PI * 2); x.fill(); // nose
+                }
+            } else if (this.model.shape === 'paw') {
+                // Cyber-Paw Keychain: keyring loop + rounded palm pad + 4 sculpted toe beans!
+                x.beginPath(); x.arc(cxM, baseY - 106, 12, 0, Math.PI * 2); x.stroke();
+                x.beginPath(); x.ellipse(cxM, baseY - 38, 46, 36, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+                [[-44, -76, 16, 20, -0.35], [-16, -90, 15, 21, -0.1], [16, -90, 15, 21, 0.1], [44, -76, 16, 20, 0.35]].forEach(([ox, oy, rx, ry, rot]) => {
+                    x.save(); x.translate(cxM + ox, baseY + oy); x.rotate(rot);
+                    x.beginPath(); x.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); x.fill(); x.stroke(); x.restore();
+                });
+                if (!ghost) {
+                    x.strokeStyle = 'rgba(0,243,255,0.65)'; x.lineWidth = 2.5;
+                    x.beginPath(); x.arc(cxM, baseY - 38, 22, 0, Math.PI * 2); x.stroke();
+                    x.fillStyle = '#060b16'; x.beginPath(); x.arc(cxM, baseY - 106, 6, 0, Math.PI * 2); x.fill();
+                }
+            } else if (this.model.shape === 'box') {
+                // Flipper Zero Shell: beveled rounded body + glowing orange LCD screen + D-pad + IR bezel!
+                x.beginPath(); x.roundRect ? x.roundRect(cxM - 70, baseY - 88, 140, 82, 16) : x.rect(cxM - 70, baseY - 88, 140, 82);
+                x.fill(); x.stroke();
+                if (!ghost) {
+                    x.fillStyle = '#1e293b'; x.fillRect(cxM - 56, baseY - 74, 70, 44);
+                    x.fillStyle = '#fb923c'; x.fillRect(cxM - 52, baseY - 70, 62, 36); // iconic LCD
+                    x.fillStyle = '#0f172a'; x.font = 'bold 10px monospace'; x.textAlign = 'center'; x.fillText('CYBER', cxM - 21, baseY - 49);
+                    // D-pad & back button
+                    x.fillStyle = '#e2e8f0'; x.beginPath(); x.arc(cxM + 36, baseY - 52, 15, 0, Math.PI * 2); x.fill();
+                    x.fillStyle = '#fb923c'; x.beginPath(); x.arc(cxM + 36, baseY - 52, 6, 0, Math.PI * 2); x.fill();
+                    x.fillStyle = '#0f172a'; x.fillRect(cxM - 56, baseY - 22, 22, 6);
+                }
+            } else {
+                // Mini GameCube Charm: sculpted indigo cube + disc lid circle + carry handle + 4 controller ports + amber LED!
+                x.fillRect(cxM - 48, baseY - 110, 96, 12); x.strokeRect(cxM - 48, baseY - 110, 96, 12); // top handle
+                x.fillRect(cxM - 52, baseY - 94, 104, 88); x.strokeRect(cxM - 52, baseY - 94, 104, 88);
+                if (!ghost) {
+                    x.fillStyle = '#d7dae2'; x.fillRect(cxM - 44, baseY - 82, 88, 66);
+                    x.fillStyle = '#1e293b'; x.fillRect(cxM - 34, baseY - 34, 68, 12);
+                    [[-24], [-8], [8], [24]].forEach(([px]) => { x.fillStyle = '#020617'; x.beginPath(); x.arc(cxM + px, baseY - 28, 4, 0, Math.PI * 2); x.fill(); });
+                    x.fillStyle = '#334155'; x.beginPath(); x.arc(cxM, baseY - 62, 18, 0, Math.PI * 2); x.fill();
+                    x.strokeStyle = '#94a3b8'; x.lineWidth = 2; x.stroke();
+                    x.fillStyle = '#fb923c'; x.fillRect(cxM + 30, baseY - 76, 7, 7); // power LED
+                }
             }
-            if (this.model.shape === 'dog' && i === 11) {
-                x.fillStyle = this.spool.col;
-                x.fillRect(230 - 34, ly - 10, 16, 12); x.fillRect(230 + 18, ly - 10, 16, 12);
-                x.fillStyle = 'rgba(255,255,255,0.3)';
-                x.fillRect(230 - 32, ly - 9, 5, 10); x.fillRect(230 + 20, ly - 9, 5, 10);
+            // Grounded drop shadow
+            if (!ghost) { x.fillStyle = shd; x.fillRect(cxM - spanW / 2, baseY - 2, spanW, 2); }
+            x.setLineDash([]);
+        };
+
+        // 1. Subtle blueprint wireframe target silhouette so player sees what is being printed!
+        drawSTL(true);
+
+        // 2. Clipped completed printed layers BELOW current scanline with horizontal FDM layer lines & cylindrical gloss!
+        if (frac > 0.005) {
+            x.save();
+            x.beginPath();
+            x.rect(cxM - 90, curPrintY, 180, baseY - curPrintY + 2);
+            // Also reveal the active extruded bead RIGHT behind the moving nozzle tip!
+            if (this.printing && !this.clogged) {
+                const bx0 = goingRight ? cxM - spanW / 2 : sweepX;
+                const bw = goingRight ? (sweepX - (cxM - spanW / 2)) : (cxM + spanW / 2 - sweepX);
+                x.rect(bx0, curPrintY - 10, Math.max(0, bw), 11);
+            }
+            x.clip();
+            drawSTL(false);
+            // Authentic fine horizontal FDM layer lines + 3D cylindrical specular wrap
+            x.fillStyle = 'rgba(0,0,0,0.16)';
+            for (let ly = baseY; ly >= curPrintY - 10; ly -= 5) x.fillRect(cxM - 85, ly, 170, 1);
+            const cylS = x.createLinearGradient(cxM - spanW / 2, 0, cxM + spanW / 2, 0);
+            cylS.addColorStop(0, 'rgba(0,0,0,0.28)'); cylS.addColorStop(0.28, 'rgba(255,255,255,0.20)');
+            cylS.addColorStop(0.75, 'rgba(0,0,0,0.04)'); cylS.addColorStop(1, 'rgba(0,0,0,0.32)');
+            x.fillStyle = cylS; x.fillRect(cxM - 85, modTop - 10, 170, modH + 14);
+            x.restore();
+            // Hot glowing molten filament bead edge right at the nozzle tip!
+            if (this.printing && !this.clogged) {
+                x.strokeStyle = '#fef08a'; x.lineWidth = 2.5;
+                x.beginPath();
+                x.moveTo(goingRight ? Math.max(cxM - spanW / 2, nozPx - 26) : Math.min(cxM + spanW / 2, nozPx + 26), curPrintY - 2);
+                x.lineTo(nozPx, curPrintY - 2);
+                x.stroke();
             }
         }
         x.globalAlpha = 1;
@@ -7756,12 +7863,16 @@ const FirewallTD = {
         x.fillStyle = '#ff7ad9'; x.font = 'bold 8px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillText('IN', sx0, sy0 + 0.5);
 
-        // Ornate Core Server reactor fortress
+        // Ornate Core Server reactor fortress + subtle ambient rotating SOC radar sweep
         const end = TD_PATH[TD_PATH.length - 1];
         const cx = (end[0] + 0.5) * TD_CELL, cy = (end[1] + 0.5) * TD_CELL;
         const hpRatio = this.maxHp > 0 ? this.hp / this.maxHp : 0;
         const coreCol = hpRatio > 0.6 ? '#39ff14' : (hpRatio > 0.3 ? '#facc15' : '#ff3b5c');
-        x.save(); x.translate(cx, cy); x.rotate(t * 0.8);
+        x.save(); x.translate(cx, cy);
+        const cg = x.createRadialGradient(0, 0, 6, 0, 0, 34);
+        cg.addColorStop(0, coreCol + '30'); cg.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = cg; x.beginPath(); x.arc(0, 0, 34, 0, Math.PI * 2); x.fill();
+        x.rotate(t * 0.8);
         x.strokeStyle = coreCol; x.lineWidth = 2; x.setLineDash([6, 4]);
         x.beginPath(); x.arc(0, 0, 18, 0, Math.PI * 2); x.stroke(); x.restore();
         x.fillStyle = '#0a2218'; x.beginPath(); x.arc(cx, cy, 15, 0, Math.PI * 2); x.fill();

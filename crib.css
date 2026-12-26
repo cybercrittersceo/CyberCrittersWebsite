@@ -678,12 +678,12 @@
 #attract3d.a3-darts .a3-bar,#attract3d.a3-darts .a3-stage{border-color:#eab308;box-shadow:0 0 24px rgba(234,179,8,.20);}
 #attract3d.a3-darts .a3-title{color:#fef08a;text-shadow:0 0 10px rgba(234,179,8,.72);}
 #attract3d.a3-pinball .a3-bar,#attract3d.a3-pinball .a3-stage{border-color:#ec4899;box-shadow:0 0 26px rgba(236,72,153,.24);}
-#win-printer3d .y2k-body,#win-claw .y2k-body,#win-cybergp .y2k-body,#win-solder .y2k-body,#win-smash .y2k-body,#win-td .y2k-body,#win-netrack .y2k-body{
+#win-printer3d .y2k-body,#win-claw .y2k-body,#win-cybergp .y2k-body,#win-solder .y2k-body,#win-smash .y2k-body,#win-td .y2k-body,#win-cinema-td .y2k-body,#win-netrack .y2k-body,#win-racksoc .y2k-body,#win-agility .y2k-body{
     background:linear-gradient(180deg,rgba(9,16,30,.96),rgba(5,9,18,.98));
     backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
-#win-printer3d button,#win-claw button,#win-solder button,#win-cybergp button{transition:transform .1s ease,box-shadow .14s ease,filter .12s ease;}
-#win-printer3d button:hover,#win-claw button:hover,#win-solder button:hover,#win-cybergp button:hover{transform:translateY(-1px);filter:brightness(1.12);}
-#win-printer3d canvas{box-shadow:0 0 22px rgba(0,243,255,.18),inset 0 0 18px rgba(0,0,0,.55);border-radius:8px;}
+#win-printer3d button,#win-claw button,#win-solder button,#win-cybergp button,#win-cinema-td button,#win-netrack button,#win-racksoc button,#win-agility button{transition:transform .1s ease,box-shadow .14s ease,filter .12s ease;}
+#win-printer3d button:hover,#win-claw button:hover,#win-solder button:hover,#win-cybergp button:hover,#win-cinema-td button:hover,#win-netrack button:hover,#win-racksoc button:hover,#win-agility button:hover{transform:translateY(-1px);filter:brightness(1.12);}
+#win-printer3d canvas,#win-claw canvas,#win-solder canvas,#win-cinema-td canvas{box-shadow:0 0 22px rgba(0,243,255,.18),inset 0 0 18px rgba(0,0,0,.55);border-radius:8px;}
 @media (prefers-reduced-motion:reduce){#cyber-arcade.on,#attract3d.on{animation:none;}#attract3d .a3-b,#cyber-arcade .ca-ab{transition:none;}}
 #attract3d .a3-canvas{display:block;width:100%;height:100%;}
 

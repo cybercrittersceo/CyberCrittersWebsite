@@ -5175,6 +5175,17 @@ function buildWorkshop() {
     box(1.48, 0.038, 0.085, steelDark, 0, 1.45, 0.08, g);
     box(1.40, 0.012, 0.056, mat.emissive(0xe6f8ff, 2.2), 0, 1.428, 0.08, g).castShadow = false;
     box(1.48, 0.026, 0.22, steel, 0, 1.07, -0.22, g);
+    // Illuminated magnifying swing-arm desk lamp + fume-extractor fan unit over the ESD mat
+    const magArm = cyl(0.008, 0.008, 0.36, 8, steelDark, 0.56, 1.05, -0.14, g);
+    magArm.rotation.z = 0.28; magArm.rotation.x = 0.22;
+    const magHead = ring(0.068, 0.012, 22, steelDark, 0.44, 1.18, -0.02, g);
+    magHead.rotation.x = Math.PI / 2 - 0.32;
+    ring(0.062, 0.004, 22, mat.emissive(0xe6f8ff, 2.4), 0.44, 1.176, -0.02, g).rotation.x = Math.PI / 2 - 0.32;
+    cyl(0.058, 0.058, 0.006, 20, mat.glass(0xd8f4ff, 0.20), 0.44, 1.18, -0.02, g).castShadow = false;
+    // ESD Fume Extractor fan box behind the PCB
+    box(0.16, 0.17, 0.08, mat.plastic(0x1b202e, 0.42), 0.28, 0.915, -0.22, g);
+    cyl(0.064, 0.064, 0.016, 18, steelDark, 0.28, 0.92, -0.176, g).rotation.x = Math.PI / 2;
+    box(0.020, 0.010, 0.008, mat.emissive(NEON.lime, 2.1), 0.33, 0.98, -0.176, g).castShadow = false;
     // 6-outlet surge power strip with glowing master switch
     box(0.52, 0.038, 0.044, steelDark, -0.44, 0.85, -0.29, g).castShadow = false;
     box(0.024, 0.018, 0.010, mat.emissive(0xff2e63, 2.0), -0.66, 0.85, -0.265, g).castShadow = false;
@@ -9148,6 +9159,13 @@ function buildAgilityArea() {
     [[-0.858, -0.688], [0.858, -0.688], [-0.858, 0.688], [0.858, 0.688]].forEach(([cx, cz]) => {
         box(0.062, 0.024, 0.062, darkFrame, cx, 0.012, cz, mat0).castShadow = false;
     });
+    // Optical Laser START / FINISH Competition Timing Gates + subtle perimeter glow
+    [[-0.76, -0.58, NEON.cyan], [0.76, 0.58, NEON.lime]].forEach(([gx, gz, gc]) => {
+        box(0.048, 0.016, 0.048, darkFrame, gx, 0.032, gz, mat0).castShadow = false;
+        cyl(0.010, 0.012, 0.24, 10, aluMat, gx, 0.15, gz, mat0);
+        sph(0.016, 10, mat.emissive(gc, 2.3), gx, 0.275, gz, mat0).castShadow = false;
+    });
+    box(1.74, 0.006, 1.40, mat.emissive(NEON.lime, 0.9), 0, 0.003, 0, mat0).castShadow = false;
 
     // Sleek Winged Competition Jump Hurdle (weighted T-bases, height-cup rails, side wing panels, detachable striped bar!)
     const hurdle = new THREE.Group();
@@ -9619,6 +9637,25 @@ function buildMerchRack() {
         hanging.push({ g: hg, phase: idx * 1.15 });
         hg.userData.noBatch = true;
     });
+
+    // --- Lower walnut boutique shelf stocked with boxed CyberCritter collectibles & folded tees ---
+    box(1.32, 0.032, 0.42, shelfM, 0, 0.30, 0, g);
+    box(1.34, 0.012, 0.44, chromeM, 0, 0.285, 0, g).castShadow = false;
+    // Stack of folded boutique tees (left) + collectible vinyl boxes (center/right)
+    [0x152238, 0x111217, 0x0ea5e9].forEach((fc, fi) => {
+        box(0.24, 0.042, 0.22, mat.fabric(fc), -0.42, 0.338 + fi * 0.044, 0.02, g);
+    });
+    [[0.0, NEON.cyan], [0.22, NEON.pink], [0.44, NEON.lime]].forEach(([bx, bc]) => {
+        box(0.16, 0.22, 0.16, mat.plastic(0x131624, 0.38), bx, 0.426, 0, g);
+        box(0.12, 0.14, 0.010, mat.glass(0xdaf4ff, 0.22), bx, 0.436, 0.082, g).castShadow = false;
+        box(0.16, 0.022, 0.010, mat.emissive(bc, 1.5), bx, 0.525, 0.082, g).castShadow = false;
+    });
+    // Overhead boutique track spotlights illuminating the garments
+    for (const sx of [-0.42, 0.0, 0.42]) {
+        const sp = cyl(0.026, 0.034, 0.075, 12, frameM, sx, 1.98, 0.26, g);
+        sp.rotation.x = 0.65;
+        cyl(0.020, 0.020, 0.008, 12, mat.emissive(0xfff1cc, 2.2), sx, 1.952, 0.23, g).rotation.x = 0.65;
+    }
 
     // --- Lower Merch Display Shelf featuring the EXACT 4 accessory products from Fourthwall! ---
     box(SPAN - 0.06, 0.034, 0.44, shelfM, 0, 0.28, 0, g);
@@ -13118,6 +13155,18 @@ function buildAppliances() {
         spinners.push({ mesh: tBlade, speed: 6.5, axis: 'y' });
     });
     cyl(0.045, 0.045, 0.14, 12, rackTrim, -0.18, 1.74, -0.22, sv).castShadow = false; // top conduit
+    // Overhead curved glowing fiber-optic trunk conduit sweeping neatly toward wall & side bezel accent strips
+    const trunk = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.18, 1.80, -0.22),
+            new THREE.Vector3(-0.14, 2.02, -0.34),
+            new THREE.Vector3(-0.08, 2.18, -0.50)
+        ]), 14, 0.022, 8, false),
+        mat.plastic(0x1f2634, 0.40)
+    );
+    trunk.castShadow = false; sv.add(trunk);
+    box(0.51, 0.010, 0.010, ledCynMat, 0, 1.57, 0.316, sv).castShadow = false;
+    box(0.51, 0.010, 0.010, ledGrnMat, 0, 0.11, 0.316, sv).castShadow = false;
 
     // Shared batched emissive LED materials (3 materials instead of 28+ separate updates per frame!)
     const ledGrnMat = mat.emissive(NEON.lime, 1.7); ledGrnMat.userData.dynEm = true;
@@ -13270,17 +13319,116 @@ const HAB = { CX: 0.55, CZ: 0.75, FLOOR: 0.26, R: 1.02, USABLE: 0.44 };
 let habitatLight = null;
 
 function buildPodAndOrb() {
-    // --- Adoption teleporter pod
+    // --- Flagship Quantum Adoption Teleporter Pod & Volumetric Beam ---
     const pod = group('pod', 3.15, 0, -1.55);
-    cyl(0.62, 0.70, 0.12, 36, mat.metal(0x2a2436, 0.45), 0, 0.06, 0, pod);
-    cyl(0.50, 0.50, 0.03, 36, mat.emissive(NEON.lime, 2.0), 0, 0.13, 0, pod).castShadow = false;
-    const tube = cyl(0.52, 0.52, 1.5, 40, mat.glass(0x7fe9ff, 0.12), 0, 0.88, 0, pod);
-    tube.castShadow = false;
-    cyl(0.62, 0.56, 0.14, 36, mat.metal(0x2a2436, 0.45), 0, 1.70, 0, pod);
-    for (let i = 0; i < 3; i++) {
-        const r = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.012, 8, 44), mat.emissive(NEON.cyan, 2.2));
-        r.rotation.x = Math.PI / 2; r.position.y = 0.4 + i * 0.45; pod.add(r); podRings.push(r);
+    const podTi   = mat.metal(0x283042, 0.28);
+    const podTrim = mat.alu(0xb8c8dc);
+    const podDark = mat.metal(0x121622, 0.42);
+    const podCyn  = mat.emissive(NEON.cyan, 2.1);
+    const podLim  = mat.emissive(NEON.lime, 2.0);
+    // Stepped octagonal machined base pedestal + coolant intake vents + chrome collar
+    cyl(0.68, 0.78, 0.10, 8, podDark, 0, 0.05, 0, pod);
+    cyl(0.62, 0.68, 0.09, 8, podTi,   0, 0.135, 0, pod);
+    ring(0.66, 0.016, 48, podTrim, 0, 0.102, 0, pod).rotation.x = Math.PI / 2;
+    ring(0.59, 0.010, 48, podCyn,  0, 0.180, 0, pod).rotation.x = Math.PI / 2;
+    for (let vi = 0; vi < 8; vi++) {
+        const a = (vi / 8) * Math.PI * 2 + Math.PI / 8;
+        const vent = box(0.18, 0.032, 0.018, podCyn, Math.cos(a) * 0.65, 0.092, Math.sin(a) * 0.65, pod);
+        vent.rotation.y = -a + Math.PI / 2; vent.castShadow = false;
     }
+    // Pulsing concentric Quantum Emitter Deck Pad
+    const padTex = makeGamingCanvasTex(256, 256, (c, w, h) => {
+        const g = c.createRadialGradient(128, 128, 10, 128, 128, 124);
+        g.addColorStop(0, '#e0fff8'); g.addColorStop(0.28, '#39ff14'); g.addColorStop(0.62, '#00f3ff'); g.addColorStop(1, '#051526');
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(255,255,255,0.65)'; c.lineWidth = 4;
+        [36, 68, 100].forEach(rr => { c.beginPath(); c.arc(128, 128, rr, 0, Math.PI * 2); c.stroke(); });
+        for (let k = 0; k < 6; k++) {
+            const aa = (k / 6) * Math.PI * 2;
+            c.beginPath(); c.moveTo(128 + Math.cos(aa) * 20, 128 + Math.sin(aa) * 20);
+            c.lineTo(128 + Math.cos(aa) * 116, 128 + Math.sin(aa) * 116); c.stroke();
+        }
+    });
+    const emitPad = new THREE.Mesh(
+        new THREE.CircleGeometry(0.50, 40),
+        new THREE.MeshStandardMaterial({ map: padTex, emissiveMap: padTex, emissive: 0xffffff, emissiveIntensity: 1.55, roughness: 0.2 })
+    );
+    emitPad.rotation.x = -Math.PI / 2; emitPad.position.set(0, 0.184, 0); pod.add(emitPad);
+    // 4 Articulated Titanium Structural Struts with fiber-optic channels & bolted flanges
+    for (let si = 0; si < 4; si++) {
+        const a = (si / 4) * Math.PI * 2 + Math.PI / 4;
+        const sx = Math.cos(a) * 0.56, sz = Math.sin(a) * 0.56;
+        const strut = box(0.048, 1.54, 0.068, podTi, sx, 0.94, sz, pod);
+        strut.rotation.y = -a + Math.PI / 2;
+        const fib = box(0.012, 1.44, 0.012, si % 2 ? podCyn : podLim, Math.cos(a) * 0.528, 0.94, Math.sin(a) * 0.528, pod);
+        fib.rotation.y = -a + Math.PI / 2; fib.castShadow = false;
+        box(0.088, 0.070, 0.095, podTrim, sx, 0.22, sz, pod).rotation.y = -a + Math.PI / 2;
+        box(0.088, 0.070, 0.095, podTrim, sx, 1.66, sz, pod).rotation.y = -a + Math.PI / 2;
+    }
+    // Curved Glass Containment Tube + Machined Top Emitter Canopy Dome
+    const tube = cyl(0.51, 0.51, 1.48, 44, mat.glass(0x88f2ff, 0.12), 0, 0.93, 0, pod);
+    tube.castShadow = false;
+    cyl(0.68, 0.62, 0.14, 8, podDark, 0, 1.72, 0, pod);
+    cyl(0.46, 0.64, 0.12, 16, podTi, 0, 1.85, 0, pod);
+    cyl(0.24, 0.34, 0.08, 16, podTrim, 0, 1.94, 0, pod);
+    const domeCore = sph(0.11, 16, podCyn, 0, 1.99, 0, pod); domeCore.castShadow = false;
+    ring(0.54, 0.016, 44, podLim, 0, 1.67, 0, pod).rotation.x = Math.PI / 2;
+    // Dual counter-rotating upper containment coil rings
+    const coilA = ring(0.42, 0.012, 32, podCyn, 0, 1.80, 0, pod); coilA.rotation.x = Math.PI / 2;
+    const coilB = ring(0.32, 0.010, 32, mat.emissive(NEON.pink, 2.0), 0, 1.88, 0, pod); coilB.rotation.x = Math.PI / 2;
+    // Multi-layered VOLUMETRIC translucent teleporter energy beam + inner pulsing plasma core!
+    const beamOuter = cyl(0.36, 0.44, 1.46, 32,
+        new THREE.MeshBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+        0, 0.92, 0, pod);
+    beamOuter.castShadow = false;
+    const beamCore = cyl(0.14, 0.18, 1.46, 20,
+        new THREE.MeshBasicMaterial({ color: 0xbaffd1, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+        0, 0.92, 0, pod);
+    beamCore.castShadow = false;
+    for (let i = 0; i < 4; i++) {
+        const r = new THREE.Mesh(new THREE.TorusGeometry(0.44 - (i % 2) * 0.04, 0.013, 8, 44), mat.emissive(i % 2 ? NEON.lime : NEON.cyan, 2.4));
+        r.rotation.x = Math.PI / 2; r.position.y = 0.30 + i * 0.34; pod.add(r); podRings.push(r);
+    }
+    // Floating luminous quantum data motes rising inside the beam
+    const podMotes = [];
+    for (let mi = 0; mi < 10; mi++) {
+        const ang = (mi / 10) * Math.PI * 2;
+        const m = sph(0.018, 6, mat.emissive(mi % 2 ? NEON.cyan : NEON.lime, 2.6),
+            Math.cos(ang) * (0.14 + (mi % 3) * 0.08), 0.30 + mi * 0.12, Math.sin(ang) * (0.14 + (mi % 3) * 0.08), pod);
+        m.castShadow = false;
+        podMotes.push({ m, ang, rad: 0.14 + (mi % 3) * 0.09, off: mi * 0.1 });
+    }
+    // Adjacent holographic Adoption Control Kiosk pedestal
+    const kiosk = new THREE.Group();
+    kiosk.position.set(-0.74, 0, 0.44); kiosk.rotation.y = 0.55; pod.add(kiosk);
+    box(0.24, 0.04, 0.20, podDark, 0, 0.02, 0, kiosk);
+    cyl(0.032, 0.042, 0.92, 12, podTi, 0, 0.48, 0, kiosk);
+    const kp = new THREE.Group(); kp.position.set(0, 0.96, 0.02); kp.rotation.x = -0.52; kiosk.add(kp);
+    box(0.32, 0.22, 0.028, podDark, 0, 0, 0, kp);
+    const kTex = makeGamingCanvasTex(256, 160, (c, w, h) => {
+        c.fillStyle = '#041222'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8);
+        c.fillStyle = '#39ff14'; c.font = 'bold 20px monospace'; c.textAlign = 'center'; c.fillText('QUANTUM POD', 128, 32);
+        c.fillStyle = '#00f3ff'; c.font = 'bold 14px monospace'; c.fillText('LINK: ONLINE · 100%', 128, 56);
+        c.strokeStyle = '#39ff14'; c.lineWidth = 3;
+        c.beginPath(); c.arc(128, 102, 26, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = '#39ff14'; c.font = 'bold 12px monospace'; c.fillText('ADOPT', 128, 106);
+    });
+    const kScr = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.18),
+        new THREE.MeshStandardMaterial({ map: kTex, emissiveMap: kTex, emissive: 0xffffff, emissiveIntensity: 1.05 }));
+    kScr.position.set(0, 0, 0.016); kp.add(kScr);
+    crib3d.ticks.push(function (t) {
+        coilA.rotation.z = t * 1.4;
+        coilB.rotation.z = -t * 1.9;
+        beamOuter.material.opacity = 0.11 + Math.sin(t * 2.8) * 0.04;
+        beamCore.material.opacity = 0.20 + Math.cos(t * 4.2) * 0.07;
+        for (let i = 0; i < podMotes.length; i++) {
+            const pm = podMotes[i];
+            const ph = (t * 0.55 + pm.off) % 1;
+            const aa = pm.ang + t * 1.6;
+            pm.m.position.set(Math.cos(aa) * pm.rad, 0.24 + ph * 1.38, Math.sin(aa) * pm.rad);
+        }
+    });
     pod.name = 'pod';
     pinFraming(pod, 0.25, -0.45);
     interactive(pod, '🧬 TELEPORTER POD // ADOPT A CYBERCRITTER',
@@ -16802,8 +16950,25 @@ let treatFX = null;
 let rechargeFX = null;
 let patrolRingFX = null;
 let chaseOrbFX = null;
+let speciesToysFX = null;
+let _currentSpecies = 'terrier';
 const _floorClampBox = new THREE.Box3();
 const orbMotion = { x: 0.48, z: 0.38, vx: 0, vz: 0, yOff: 0, vy: 0, nextDart: 0 };
+
+function syncSpeciesToy(sp) {
+    _currentSpecies = sp || _currentSpecies || 'terrier';
+    if (!speciesToysFX || !chaseOrbFX) return;
+    const useWheel   = (_currentSpecies === 'hamster');
+    const useScratch = (_currentSpecies === 'cat');
+    const useRubber  = (_currentSpecies === 'hedgehog');
+    const useTennis  = (!useWheel && !useScratch && !useRubber);
+    chaseOrbFX.group.visible = useTennis;
+    chaseOrbFX.halo.visible = useTennis;
+    speciesToysFX.wheel.group.visible = useWheel;
+    speciesToysFX.scratch.group.visible = useScratch;
+    speciesToysFX.rubber.group.visible = useRubber;
+    speciesToysFX.rubber.halo.visible = useRubber;
+}
 
 function ensureCritterFX() {
     if (!habitatOrbGroup) return;
@@ -16814,13 +16979,11 @@ function ensureCritterFX() {
         const tbCv = document.createElement('canvas');
         tbCv.width = 256; tbCv.height = 128;
         const tbx = tbCv.getContext('2d');
-        // Vibrant optic-yellow/lime tennis ball felt base with subtle fuzzy grain
         tbx.fillStyle = '#c8ff1a'; tbx.fillRect(0, 0, 256, 128);
         for (let i = 0; i < 900; i++) {
             tbx.fillStyle = i % 2 ? 'rgba(255,255,255,0.16)' : 'rgba(95,140,0,0.18)';
             tbx.fillRect(Math.random() * 256, Math.random() * 128, 2, 2);
         }
-        // Iconic curved white tennis ball saddle-seam with glowing cyan cyber-trace center line!
         tbx.lineCap = 'round';
         const drawSeam = (strokeCol, lw) => {
             tbx.strokeStyle = strokeCol; tbx.lineWidth = lw;
@@ -16832,47 +16995,105 @@ function ensureCritterFX() {
             }
             tbx.stroke();
         };
-        drawSeam('#ffffff', 12);
-        drawSeam('#00f3ff', 4);
-        const tbTex = new THREE.CanvasTexture(tbCv);
-        tbTex.colorSpace = THREE.SRGBColorSpace;
-
+        drawSeam('#ffffff', 12); drawSeam('#00f3ff', 4);
+        const tbTex = new THREE.CanvasTexture(tbCv); tbTex.colorSpace = THREE.SRGBColorSpace;
         const R_BALL = 0.088;
         const ballMesh = new THREE.Mesh(
             new THREE.SphereGeometry(R_BALL, 24, 18),
-            new THREE.MeshStandardMaterial({
-                map: tbTex, emissive: 0x5ea300, emissiveIntensity: 0.32,
-                roughness: 0.86, metalness: 0.02
-            })
+            new THREE.MeshStandardMaterial({ map: tbTex, emissive: 0x5ea300, emissiveIntensity: 0.32, roughness: 0.86, metalness: 0.02 })
         );
-        ballMesh.castShadow = true;
-        ballMesh.receiveShadow = true;
-        og.add(ballMesh);
-        // Subtle glowing cyan cyber-seam equator accent ring flush on the ball
-        const glowSeam = new THREE.Mesh(
-            new THREE.TorusGeometry(R_BALL + 0.002, 0.0045, 8, 28),
-            new THREE.MeshBasicMaterial({ color: 0x00f3ff })
-        );
-        glowSeam.rotation.set(0.55, 0.4, 0);
-        glowSeam.castShadow = false;
-        og.add(glowSeam);
-
-        og.position.set(0.48, HAB.FLOOR + R_BALL, 0.38);
-        habitatOrbGroup.add(og);
-        // Subtle neon lime/cyan bounce ring on the dome deck directly beneath the tennis ball
+        ballMesh.castShadow = true; ballMesh.receiveShadow = true; og.add(ballMesh);
+        const glowSeam = new THREE.Mesh(new THREE.TorusGeometry(R_BALL + 0.002, 0.0045, 8, 28), new THREE.MeshBasicMaterial({ color: 0x00f3ff }));
+        glowSeam.rotation.set(0.55, 0.4, 0); glowSeam.castShadow = false; og.add(glowSeam);
+        og.position.set(0.48, HAB.FLOOR + R_BALL, 0.38); habitatOrbGroup.add(og);
         const halo = new THREE.Mesh(
             new THREE.RingGeometry(0.068, 0.115, 24),
             new THREE.MeshBasicMaterial({ color: 0xbfff00, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
         );
-        halo.rotation.x = -Math.PI / 2;
-        halo.position.set(0.48, HAB.FLOOR + 0.012, 0.38);
-        habitatOrbGroup.add(halo);
+        halo.rotation.x = -Math.PI / 2; halo.position.set(0.48, HAB.FLOOR + 0.012, 0.38); habitatOrbGroup.add(halo);
         interactive(og, '🎾 CYBER TENNIS BALL // FETCH & PLAY', function () {
-            if (window.interactCritter) { window.interactCritter('play'); }
-            else { playCritterAction('play'); }
+            if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play'); }
         }, NEON.lime);
         chaseOrbFX = { group: og, core: ballMesh, shell: glowSeam, rings: [glowSeam], halo: halo, radius: R_BALL };
     }
+    if (!speciesToysFX) {
+        // 1. HAMSTER RUNNING WHEEL (for Hamster-Emily!)
+        const wg = new THREE.Group(); wg.name = 'hamsterWheel';
+        wg.position.set(-0.42, HAB.FLOOR, -0.18); wg.rotation.y = 0.65;
+        const wMetal = mat.alu(0xc0ccd9), wBase = mat.metal(0x1e293b, 0.35);
+        box(0.24, 0.022, 0.18, wBase, 0, 0.011, 0, wg);
+        for (const s of [-1, 1]) {
+            const leg = cyl(0.010, 0.012, 0.24, 10, wMetal, s * 0.08, 0.13, -0.05, wg);
+            leg.rotation.z = s * -0.22;
+        }
+        const drum = new THREE.Group(); drum.position.set(0, 0.23, 0.01); wg.add(drum);
+        const drumCyl = cyl(0.185, 0.185, 0.115, 28, mat.glass(0x88e8ff, 0.34), 0, 0, 0, drum);
+        drumCyl.rotation.x = Math.PI / 2;
+        ring(0.185, 0.012, 28, mat.emissive(NEON.cyan, 1.8), 0, 0, 0.056, drum);
+        ring(0.185, 0.012, 28, mat.emissive(NEON.pink, 1.5), 0, 0, -0.056, drum);
+        cyl(0.028, 0.028, 0.04, 14, mat.emissive(NEON.lime, 1.8), 0, 0, 0, drum).rotation.x = Math.PI / 2;
+        for (let ri = 0; ri < 8; ri++) {
+            const a = (ri / 8) * Math.PI * 2;
+            box(0.008, 0.008, 0.11, mat.plastic(0xe2e8f0, 0.3), Math.cos(a) * 0.175, Math.sin(a) * 0.175, 0, drum).castShadow = false;
+        }
+        habitatOrbGroup.add(wg);
+        interactive(wg, '🐹 HAMSTER WHEEL // RUN & PLAY', function () {
+            if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play'); }
+        }, NEON.cyan);
+
+        // 2. CAT SCRATCHING POST (for Getty-Spaghetti!)
+        const sg = new THREE.Group(); sg.name = 'catScratchPost';
+        sg.position.set(-0.42, HAB.FLOOR, -0.22);
+        const plushM = mat.fabric(0x283244);
+        const sisalTex = makeGamingCanvasTex(128, 256, (c, w, h) => {
+            c.fillStyle = '#c8a978'; c.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 6) {
+                c.fillStyle = y % 12 ? '#b69462' : '#d8ba88'; c.fillRect(0, y, w, 4);
+                c.fillStyle = 'rgba(70,45,20,0.35)'; c.fillRect(0, y + 4, w, 2);
+            }
+        });
+        const sisalM = new THREE.MeshStandardMaterial({ map: sisalTex, roughness: 0.94, metalness: 0.0 });
+        cyl(0.20, 0.21, 0.04, 24, plushM, 0, 0.02, 0, sg);
+        cyl(0.056, 0.056, 0.48, 18, sisalM, 0, 0.28, 0, sg);
+        cyl(0.11, 0.11, 0.036, 20, plushM, 0, 0.535, 0, sg);
+        ring(0.112, 0.008, 20, mat.emissive(NEON.pink, 1.4), 0, 0.535, 0, sg).rotation.x = Math.PI / 2;
+        // Spring cord & dangling glowing pom toy that swings when batted!
+        const toyArm = new THREE.Group(); toyArm.position.set(0.08, 0.52, 0); sg.add(toyArm);
+        cyl(0.004, 0.004, 0.22, 6, mat.alu(0xd4dce8), 0.04, -0.11, 0, toyArm);
+        sph(0.036, 12, mat.emissive(NEON.pink, 1.65), 0.04, -0.23, 0, toyArm).castShadow = false;
+        habitatOrbGroup.add(sg);
+        interactive(sg, '🐱 SCRATCHING POST // BAT & PLAY', function () {
+            if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play'); }
+        }, NEON.pink);
+
+        // 3. HEDGEHOG RUBBER SPIKE-SAFE PLAY BALL (for Spike-Node!)
+        const rg = new THREE.Group(); rg.name = 'hedgehogRubberBall';
+        const rRad = 0.082;
+        const rubM = new THREE.MeshStandardMaterial({ color: 0x39ff14, emissive: 0x16a34a, emissiveIntensity: 0.26, roughness: 0.62, metalness: 0.04 });
+        sph(rRad, 22, rubM, 0, 0, 0, rg);
+        for (let ni = 0; ni < 12; ni++) {
+            const phi = Math.acos(1 - 2 * (ni + 0.5) / 12);
+            const theta = Math.PI * (1 + Math.sqrt(5)) * ni;
+            sph(0.015, 8, mat.plastic(ni % 2 ? 0xff00a0 : 0x00f3ff, 0.45),
+                Math.sin(phi) * Math.cos(theta) * rRad, Math.cos(phi) * rRad, Math.sin(phi) * Math.sin(theta) * rRad, rg).castShadow = false;
+        }
+        rg.position.set(0.46, HAB.FLOOR + rRad, 0.36); habitatOrbGroup.add(rg);
+        const rHalo = new THREE.Mesh(
+            new THREE.RingGeometry(0.062, 0.105, 24),
+            new THREE.MeshBasicMaterial({ color: 0xff00a0, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false })
+        );
+        rHalo.rotation.x = -Math.PI / 2; rHalo.position.set(0.46, HAB.FLOOR + 0.012, 0.36); habitatOrbGroup.add(rHalo);
+        interactive(rg, '🦔 RUBBER PLAY BALL // NOSE & ROLL', function () {
+            if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play'); }
+        }, NEON.pink);
+
+        speciesToysFX = {
+            wheel: { group: wg, drum: drum, spin: 0 },
+            scratch: { group: sg, arm: toyArm, swing: 0 },
+            rubber: { group: rg, halo: rHalo, radius: rRad }
+        };
+    }
+    syncSpeciesToy(critterParts && critterParts.species ? critter.species : _currentSpecies);
     if (!treatFX) {
         const g = new THREE.Group();
         g.name = 'activeTreatFX';
@@ -16973,13 +17194,27 @@ export function playCritterAction(action) {
         orbMotion.vy = 0.92;
         orbMotion.nextDart = now + 1.2;
         if (chaseOrbFX) {
+            const actSp = (critterParts && critterParts.species) || _currentSpecies;
+            syncSpeciesToy(actSp);
             const rBall = chaseOrbFX.radius || 0.088;
-            chaseOrbFX.group.visible = true;
-            chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
-            chaseOrbFX.halo.visible = true;
-            chaseOrbFX.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
+            if (actSp === 'hamster' && speciesToysFX) {
+                speciesToysFX.wheel.spin = 8.5;
+                critterState.target = { x: -0.22, z: -0.14 };
+            } else if (actSp === 'cat' && speciesToysFX) {
+                speciesToysFX.scratch.swing = 0.65;
+                critterState.target = { x: -0.18, z: -0.16 };
+            } else if (actSp === 'hedgehog' && speciesToysFX) {
+                orbMotion.yOff = 0; orbMotion.vy = 0;
+                const rb = speciesToysFX.rubber;
+                rb.group.position.set(orbMotion.x, HAB.FLOOR + rb.radius, orbMotion.z);
+                rb.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
+                critterState.target = { x: orbMotion.x, z: orbMotion.z };
+            } else {
+                chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
+                chaseOrbFX.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
+                critterState.target = { x: orbMotion.x, z: orbMotion.z };
+            }
         }
-        critterState.target = { x: orbMotion.x, z: orbMotion.z };
     } else if (action === 'feed' && critterGroup) {
         // Drop a visible 3D cyber-treat right in front of the critter on the dome floor!
         const cx = critterGroup.position.x - HAB.CX;
@@ -17501,14 +17736,36 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 ox *= sc; oz *= sc;
             }
             orbMotion.x = ox; orbMotion.z = oz;
-            chaseOrbFX.group.visible = true;
-            chaseOrbFX.group.position.set(ox, HAB.FLOOR + rBall + orbMotion.yOff, oz);
-            chaseOrbFX.group.rotation.x += orbMotion.vz * dtBall * 10.5;
-            chaseOrbFX.group.rotation.z -= orbMotion.vx * dtBall * 10.5;
-            chaseOrbFX.halo.visible = true;
-            chaseOrbFX.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
-            chaseOrbFX.halo.scale.setScalar(Math.max(0.55, 1.15 - orbMotion.yOff * 0.8));
-            critterState.target = { x: ox, z: oz };
+            // Species-accurate toy engagement!
+            const actSp = (critterParts && critterParts.species) || _currentSpecies;
+            syncSpeciesToy(actSp);
+            if (actSp === 'hamster' && speciesToysFX) {
+                speciesToysFX.wheel.spin = Math.min(12.0, speciesToysFX.wheel.spin + dtBall * 16.0);
+                speciesToysFX.wheel.drum.rotation.z -= speciesToysFX.wheel.spin * dtBall;
+                critterState.target = { x: -0.22, z: -0.14 };
+            } else if (actSp === 'cat' && speciesToysFX) {
+                speciesToysFX.scratch.swing = Math.sin(t * 7.5) * 0.65;
+                speciesToysFX.scratch.arm.rotation.z = speciesToysFX.scratch.swing;
+                critterState.target = { x: -0.18, z: -0.16 };
+            } else if (actSp === 'hedgehog' && speciesToysFX) {
+                // Gentle low rubber-ball rolling as Spike noses it around!
+                orbMotion.yOff = Math.min(0.03, orbMotion.yOff * 0.5);
+                const rb = speciesToysFX.rubber;
+                rb.group.position.set(ox, HAB.FLOOR + rb.radius + orbMotion.yOff, oz);
+                rb.group.rotation.x += orbMotion.vz * dtBall * 7.0;
+                rb.group.rotation.z -= orbMotion.vx * dtBall * 7.0;
+                rb.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
+                critterState.target = { x: ox, z: oz };
+            } else {
+                chaseOrbFX.group.visible = true;
+                chaseOrbFX.group.position.set(ox, HAB.FLOOR + rBall + orbMotion.yOff, oz);
+                chaseOrbFX.group.rotation.x += orbMotion.vz * dtBall * 10.5;
+                chaseOrbFX.group.rotation.z -= orbMotion.vx * dtBall * 10.5;
+                chaseOrbFX.halo.visible = true;
+                chaseOrbFX.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
+                chaseOrbFX.halo.scale.setScalar(Math.max(0.55, 1.15 - orbMotion.yOff * 0.8));
+                critterState.target = { x: ox, z: oz };
+            }
         }
         const tx = critterState.target ? critterState.target.x - (critterGroup.position.x - HAB.CX) : 0;
         const tz = critterState.target ? critterState.target.z - (critterGroup.position.z - HAB.CZ) : 0;
@@ -17831,17 +18088,29 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         }
     }
 
-    // ---- Cyber Tennis Ball stays strictly inside the pod floor when idle ----
+    // ---- Species-specific habitat toys idle gently inside the pod floor ----
     if (chaseOrbFX && a !== 'play') {
+        const actSp = (critterParts && critterParts.species) || _currentSpecies;
+        syncSpeciesToy(actSp);
         const rBall = chaseOrbFX.radius || 0.088;
         const orr = Math.hypot(orbMotion.x, orbMotion.z);
         if (orr > 0.50) { orbMotion.x *= 0.50 / orr; orbMotion.z *= 0.50 / orr; }
         orbMotion.yOff = Math.max(0, orbMotion.yOff * Math.exp(-8 * Math.min(dts, 0.05)));
-        chaseOrbFX.group.visible = true;
-        chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
-        chaseOrbFX.halo.visible = true;
-        chaseOrbFX.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
-        chaseOrbFX.halo.scale.setScalar(0.88 + Math.sin(t * 2.4) * 0.07);
+        if (actSp === 'hamster' && speciesToysFX) {
+            speciesToysFX.wheel.spin *= Math.exp(-1.8 * Math.min(dts, 0.05));
+            speciesToysFX.wheel.drum.rotation.z -= speciesToysFX.wheel.spin * Math.min(dts, 0.05);
+        } else if (actSp === 'cat' && speciesToysFX) {
+            speciesToysFX.scratch.swing *= Math.exp(-2.2 * Math.min(dts, 0.05));
+            speciesToysFX.scratch.arm.rotation.z = speciesToysFX.scratch.swing + Math.sin(t * 1.4) * 0.08;
+        } else if (actSp === 'hedgehog' && speciesToysFX) {
+            const rb = speciesToysFX.rubber;
+            rb.group.position.set(orbMotion.x, HAB.FLOOR + rb.radius, orbMotion.z);
+            rb.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
+        } else {
+            chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
+            chaseOrbFX.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
+            chaseOrbFX.halo.scale.setScalar(0.88 + Math.sin(t * 2.4) * 0.07);
+        }
     }
 
     // ---- hero toy idle behaviour (smooth return to home spot when not chasing) ----
