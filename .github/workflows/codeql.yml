@@ -26,12 +26,13 @@ jobs:
         uses: github/codeql-action/init@v3
         with:
           languages: javascript-typescript
-          paths-ignore:
-            - "**/*.min.js"
-            - "vendor/**"
-            - "tests/**"
-            - "tools/**"
-            - "cybercritters-*/**"
+          config: |
+            paths-ignore:
+              - '**/*.min.js'
+              - 'vendor/**'
+              - 'tests/**'
+              - 'tools/**'
+              - 'cybercritters-*/**'
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
