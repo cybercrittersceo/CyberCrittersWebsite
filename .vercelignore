@@ -28,3 +28,17 @@ firestore-debug.log
 # Accidental GitHub web-upload subfolders
 cybercritters-*/
 CyberCrittersWebsite-*/
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Non-runtime repository metadata and build scripts
+/firestore.rules
+/firebase.json
+/CNAME
+/SECURITY.md
+/docs/
+/scripts/
+/.github/

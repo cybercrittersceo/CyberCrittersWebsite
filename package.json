@@ -1,7 +1,12 @@
 {
   "private": true,
   "engines": {
-    "node": ">=20"
+    "node": "24.x"
+  },
+  "overrides": {
+    "jwks-rsa": {
+      "jose": "^5.10.0"
+    }
   },
   "scripts": {
     "build:crib3d": "node scripts/build-crib3d.mjs",

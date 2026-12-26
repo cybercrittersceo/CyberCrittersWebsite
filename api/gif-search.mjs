@@ -693,10 +693,9 @@ export async function GET(request) {
       status: 200,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
         "Content-Security-Policy": "default-src 'none'",
         "Referrer-Policy": "no-referrer",
-        "Vary": "Origin",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Cross-Origin-Resource-Policy": "same-origin"

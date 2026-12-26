@@ -89,9 +89,13 @@ function requestBody(req) {
   }
   if (Buffer.isBuffer(req.body)) {
     if (req.body.length > MAX_BODY_BYTES) { return { __tooLarge: true }; }
-    try { return JSON.parse(req.body.toString("utf8")); } catch (error) { return null; }
+    try {
+      const parsed = JSON.parse(req.body.toString("utf8"));
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    } catch (error) { return null; }
   }
   if (req.body && typeof req.body === "object") {
+    if (Array.isArray(req.body)) { return null; }
     try {
       if (Buffer.byteLength(JSON.stringify(req.body), "utf8") > MAX_BODY_BYTES) {
         return { __tooLarge: true };
@@ -105,7 +109,10 @@ function requestBody(req) {
     if (Buffer.byteLength(req.body, "utf8") > MAX_BODY_BYTES) {
       return { __tooLarge: true };
     }
-    try { return JSON.parse(req.body); } catch (error) { return null; }
+    try {
+      const parsed = JSON.parse(req.body);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    } catch (error) { return null; }
   }
   return null;
 }
