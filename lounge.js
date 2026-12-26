@@ -3822,59 +3822,94 @@ const PrinterGame = {
     draw() {
         const x = this.ctx, W = this.cv.width, H = this.cv.height;
         const now = performance.now() * 0.001;
-        x.fillStyle = '#060b16'; x.fillRect(0, 0, W, H);
-        // Subtle enclosure interior grid
+        const inZone = (this.temp >= 200 && this.temp <= 215);
+        // Dark anodized enclosure backdrop + smoked glass ambient tint
+        const bg = x.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#0a1222'); bg.addColorStop(0.55, '#070c18'); bg.addColorStop(1, '#050812');
+        x.fillStyle = bg; x.fillRect(0, 0, W, H);
+        // Subtle enclosure precision coordinate grid
         x.strokeStyle = 'rgba(0,243,255,0.06)'; x.lineWidth = 1;
         for (let gx = 72; gx <= 388; gx += 20) { x.beginPath(); x.moveTo(gx, 18); x.lineTo(gx, 204); x.stroke(); }
         for (let gy = 18; gy <= 204; gy += 20) { x.beginPath(); x.moveTo(72, gy); x.lineTo(388, gy); x.stroke(); }
-        // Overhead LED light bar glow
-        const ledG = x.createLinearGradient(0, 18, 0, 120);
-        ledG.addColorStop(0, 'rgba(224,242,254,0.18)'); ledG.addColorStop(1, 'rgba(0,0,0,0)');
-        x.fillStyle = ledG; x.fillRect(76, 20, 308, 100);
-        // Printer aluminum extrusion gantry frame
-        x.strokeStyle = '#64748b'; x.lineWidth = 6; x.strokeRect(72, 18, 316, 186);
-        // Heated build plate + orange underglow strip + PEI grid ticks
+        // Overhead LED strip bar casting volumetric light cone across the PEI bed
+        const ledG = x.createLinearGradient(0, 18, 0, 175);
+        ledG.addColorStop(0, 'rgba(224,242,254,0.28)'); ledG.addColorStop(0.5, 'rgba(0,243,255,0.07)'); ledG.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = ledG; x.fillRect(78, 22, 304, 165);
+        x.fillStyle = '#e0f2fe'; x.fillRect(102, 21, 256, 3);
+        // Diagonal glass reflection sheen
+        x.fillStyle = 'rgba(255,255,255,0.025)';
+        x.beginPath(); x.moveTo(86, 18); x.lineTo(148, 18); x.lineTo(98, 204); x.lineTo(72, 204); x.closePath(); x.fill();
+        // Brushed 2020 T-slot aluminum CoreXY extrusion gantry frame + black corner gussets
+        x.strokeStyle = '#64748b'; x.lineWidth = 7; x.strokeRect(72, 18, 316, 186);
+        x.strokeStyle = '#1e293b'; x.lineWidth = 1.5; x.strokeRect(72, 18, 316, 186);
+        [[69, 15], [375, 15], [69, 191], [375, 191]].forEach(([cx, cy]) => {
+            x.fillStyle = '#334155'; x.fillRect(cx, cy, 16, 16);
+            x.fillStyle = '#94a3b8'; x.fillRect(cx + 6, cy + 6, 4, 4);
+        });
+        // Twin vertical Z lead screws
+        [86, 368].forEach((lx) => {
+            x.fillStyle = '#94a3b8'; x.fillRect(lx, 24, 6, 168);
+            x.strokeStyle = '#334155'; x.lineWidth = 1;
+            for (let sy = 28; sy < 190; sy += 6) { x.beginPath(); x.moveTo(lx, sy); x.lineTo(lx + 6, sy + 2); x.stroke(); }
+        });
+        // Heated PEI spring-steel build plate with thermal glow aura shifting by temperature
+        const bedAura = this.temp > 215 ? 'rgba(255,51,85,0.34)' : (inZone ? 'rgba(251,146,60,0.30)' : 'rgba(56,189,248,0.22)');
+        const bGlow = x.createLinearGradient(0, 180, 0, 210);
+        bGlow.addColorStop(0, 'rgba(0,0,0,0)'); bGlow.addColorStop(1, bedAura);
+        x.fillStyle = bGlow; x.fillRect(92, 178, 276, 20);
         x.fillStyle = '#1e293b'; x.fillRect(92, 194, 276, 14);
-        x.fillStyle = '#fb923c'; x.fillRect(102, 206, 256, 4);
-        x.strokeStyle = 'rgba(250,204,21,0.5)'; x.lineWidth = 1;
+        x.fillStyle = '#facc15'; x.fillRect(96, 194, 268, 2);
+        x.fillStyle = this.temp > 215 ? '#ff3355' : '#fb923c'; x.fillRect(102, 206, 256, 4);
+        x.strokeStyle = 'rgba(250,204,21,0.52)'; x.lineWidth = 1;
         for (let tx = 104; tx <= 356; tx += 28) { x.beginPath(); x.moveTo(tx, 194); x.lineTo(tx, 200); x.stroke(); }
 
-        // Temperature gauge bar on right side
+        // Digital PID Temperature gauge bar on right side
         const gx = 408, gy = 26, gw = 26, gh = 172;
-        x.fillStyle = '#0b1224'; x.fillRect(gx, gy, gw, gh);
+        x.fillStyle = '#070f1e'; x.fillRect(gx, gy, gw, gh);
         const mapT = (t) => gy + gh - ((t - 175) / (238 - 175)) * gh;
         const yHi = mapT(215), yLo = mapT(200);
-        x.fillStyle = 'rgba(57,255,20,0.34)'; x.fillRect(gx, yHi, gw, yLo - yHi);
-        x.strokeStyle = '#39ff14'; x.lineWidth = 1; x.strokeRect(gx, yHi, gw, yLo - yHi);
+        x.fillStyle = 'rgba(57,255,20,0.30)'; x.fillRect(gx, yHi, gw, yLo - yHi);
+        x.strokeStyle = '#39ff14'; x.lineWidth = 1.5; x.strokeRect(gx, yHi, gw, yLo - yHi);
         const yCur = mapT(this.temp);
-        const inZone = (this.temp >= 200 && this.temp <= 215);
-        x.fillStyle = inZone ? '#39ff14' : (this.temp > 215 ? '#ff3355' : '#38bdf8');
-        x.fillRect(gx + 3, yCur, gw - 6, gy + gh - yCur);
+        const tCol = inZone ? '#39ff14' : (this.temp > 215 ? '#ff3355' : '#38bdf8');
+        x.fillStyle = tCol; x.fillRect(gx + 3, yCur, gw - 6, gy + gh - yCur);
+        x.fillStyle = '#ffffff'; x.fillRect(gx + 2, yCur - 1, gw - 4, 2);
         x.strokeStyle = '#64748b'; x.lineWidth = 1.5; x.strokeRect(gx, gy, gw, gh);
-        x.fillStyle = '#cbd5e1'; x.font = 'bold 9px monospace'; x.textAlign = 'center';
+        x.fillStyle = tCol; x.font = 'bold 9px monospace'; x.textAlign = 'center';
         x.fillText(Math.round(this.temp) + '°C', gx + gw / 2, gy + gh + 14);
         x.fillStyle = '#39ff14'; x.font = '7px monospace'; x.fillText('OK', gx + gw / 2, yHi + 10);
 
-        // Spinning filament spool on left side
+        // Detailed spoked filament spool + wound strands + runout sensor on left side
         x.save(); x.translate(36, 72); x.rotate(this.printing && !this.clogged ? now * 2.2 : 0);
-        x.strokeStyle = this.spool.col; x.lineWidth = 8;
+        x.strokeStyle = this.spool.col; x.lineWidth = 9;
         x.beginPath(); x.arc(0, 0, 20, 0, Math.PI * 2); x.stroke();
+        x.strokeStyle = 'rgba(255,255,255,0.28)'; x.lineWidth = 1.5;
+        x.beginPath(); x.arc(0, 0, 17, 0, Math.PI * 2); x.stroke();
         x.strokeStyle = '#0f172a'; x.lineWidth = 3;
-        x.beginPath(); x.moveTo(-20, 0); x.lineTo(20, 0); x.moveTo(0, -20); x.lineTo(0, 20); x.stroke();
+        for (let k = 0; k < 3; k++) {
+            const a = k * Math.PI * 2 / 3;
+            x.beginPath(); x.moveTo(-Math.cos(a) * 20, -Math.sin(a) * 20); x.lineTo(Math.cos(a) * 20, Math.sin(a) * 20); x.stroke();
+        }
         x.fillStyle = '#1e293b'; x.beginPath(); x.arc(0, 0, 8, 0, Math.PI * 2); x.fill();
         x.restore();
+        x.fillStyle = '#1e293b'; x.fillRect(58, 42, 12, 16);
+        x.fillStyle = this.clogged ? '#ff0055' : '#39ff14'; x.fillRect(62, 48, 4, 4);
         x.fillStyle = '#94a3b8'; x.font = 'bold 7px monospace'; x.textAlign = 'center';
         x.fillText(this.spool.id.toUpperCase(), 36, 108);
 
-        // Moving X-gantry rail & heated brass extruder nozzle coords
+        // Moving X-gantry rail & Voron-style printhead coords
         const baseY = 192, layerH = 10;
         const nozY = Math.max(46, baseY - this.progress * layerH - 14);
         const nozPx = 130 + this.nozX * 200;
-        // Curved white Bowden PTFE tube from spool to hotend carriage!
+        // Curved PTFE Bowden tube with traveling filament highlight beads
         x.strokeStyle = '#cbd5e1'; x.lineWidth = 3.5;
         x.beginPath(); x.moveTo(36, 52); x.bezierCurveTo(100, 12, nozPx - 20, 12, nozPx, nozY - 16); x.stroke();
+        x.strokeStyle = this.spool.col; x.lineWidth = 1.4;
+        x.setLineDash([6, 8]); x.lineDashOffset = this.printing && !this.clogged ? -now * 28 : 0;
+        x.beginPath(); x.moveTo(36, 52); x.bezierCurveTo(100, 12, nozPx - 20, 12, nozPx, nozY - 16); x.stroke();
+        x.setLineDash([]);
 
-        // Layer-by-layer 3D printed model silhouette growing upward!
+        // Glossy 3D-shaded layer-by-layer model growing upward with glowing hot top layer!
         const builtLayers = Math.floor(this.progress);
         for (let i = 0; i < builtLayers; i++) {
             const ly = baseY - (i + 1) * layerH;
@@ -3883,24 +3918,42 @@ const PrinterGame = {
             else if (this.model.shape === 'paw') lw = i < 5 ? 128 : (i < 8 ? 96 : 114);
             else if (this.model.shape === 'box') lw = 138;
             else lw = 106;
+            const lx = 230 - lw / 2;
+            const lg = x.createLinearGradient(lx, ly, lx + lw, ly);
+            lg.addColorStop(0, 'rgba(0,0,0,0.28)'); lg.addColorStop(0.28, 'rgba(255,255,255,0.28)'); lg.addColorStop(0.75, 'rgba(0,0,0,0.05)'); lg.addColorStop(1, 'rgba(0,0,0,0.34)');
             x.fillStyle = this.spool.col;
-            x.globalAlpha = 0.80 + (i % 2) * 0.16;
-            x.fillRect(230 - lw / 2, ly, lw, layerH - 1.5);
-            // Recognizable accent details on finished top layers
+            x.fillRect(lx, ly, lw, layerH - 1.5);
+            x.fillStyle = lg;
+            x.fillRect(lx, ly, lw, layerH - 1.5);
+            if (i === builtLayers - 1 && this.printing) {
+                x.fillStyle = 'rgba(255,255,255,0.45)';
+                x.fillRect(lx, ly, lw, 2);
+            }
             if (this.model.shape === 'dog' && i === 11) {
-                x.fillRect(230 - 34, ly - 10, 16, 12); x.fillRect(230 + 18, ly - 10, 16, 12); // Boston Terrier ears!
+                x.fillStyle = this.spool.col;
+                x.fillRect(230 - 34, ly - 10, 16, 12); x.fillRect(230 + 18, ly - 10, 16, 12);
+                x.fillStyle = 'rgba(255,255,255,0.3)';
+                x.fillRect(230 - 32, ly - 9, 5, 10); x.fillRect(230 + 20, ly - 9, 5, 10);
             }
         }
         x.globalAlpha = 1;
 
-        // Extruder gantry carriage + cooling fan + copper heat block + glowing nozzle
+        // Extruder linear rail + Voron Stealthburner carriage + glowing logo + twin cooling ducts + brass nozzle
         x.fillStyle = '#475569'; x.fillRect(76, nozY - 12, 308, 6);
-        x.fillStyle = '#0f172a'; x.fillRect(nozPx - 18, nozY - 18, 36, 20);
+        x.fillStyle = '#94a3b8'; x.fillRect(76, nozY - 11, 308, 2);
+        x.fillStyle = '#0f172a'; x.fillRect(nozPx - 20, nozY - 20, 40, 22);
         x.strokeStyle = this.clogged ? '#ff0055' : '#38bdf8'; x.lineWidth = 2;
-        x.strokeRect(nozPx - 18, nozY - 18, 36, 20);
-        x.fillStyle = '#b45309'; x.fillRect(nozPx - 8, nozY + 2, 16, 6);
+        x.strokeRect(nozPx - 20, nozY - 20, 40, 22);
+        x.fillStyle = this.clogged ? '#ff0055' : '#00f3ff';
+        x.fillRect(nozPx - 5, nozY - 15, 10, 4); // glowing toolhead chevron
+        x.fillStyle = '#334155'; x.fillRect(nozPx - 26, nozY - 6, 8, 14); x.fillRect(nozPx + 18, nozY - 6, 8, 14); // cooling ducts
+        x.fillStyle = '#b45309'; x.fillRect(nozPx - 9, nozY + 2, 18, 6);
         x.fillStyle = '#facc15';
         x.beginPath(); x.moveTo(nozPx - 6, nozY + 8); x.lineTo(nozPx + 6, nozY + 8); x.lineTo(nozPx, nozY + 18); x.closePath(); x.fill();
+        if (this.printing && !this.clogged) {
+            x.fillStyle = 'rgba(255,200,70,0.45)';
+            x.beginPath(); x.arc(nozPx, nozY + 18, 5.5, 0, Math.PI * 2); x.fill();
+        }
 
         // Glow sparks under nozzle
         this.sparks.forEach(s => {

@@ -196,16 +196,161 @@ const M = {
             metalness: metal === undefined ? 0.05 : metal
         });
     },
-    felt(color) { return new THREE.MeshStandardMaterial({ color: color || 0x0f6b39, roughness: 0.98, metalness: 0 }); },
-    metal(color) { return new THREE.MeshStandardMaterial({ color: color || 0xb9c4d2, roughness: 0.3, metalness: 0.85 }); },
+    phys(color, rough, metal, clearcoat, ccRough, envInt) {
+        if (THREE.MeshPhysicalMaterial) {
+            return new THREE.MeshPhysicalMaterial({
+                color,
+                roughness: rough === undefined ? 0.14 : rough,
+                metalness: metal === undefined ? 0.05 : metal,
+                clearcoat: clearcoat === undefined ? 0.85 : clearcoat,
+                clearcoatRoughness: ccRough === undefined ? 0.06 : ccRough,
+                envMapIntensity: envInt === undefined ? 1.25 : envInt
+            });
+        }
+        return new THREE.MeshStandardMaterial({
+            color, roughness: rough === undefined ? 0.14 : rough,
+            metalness: metal === undefined ? 0.05 : metal
+        });
+    },
+    felt(color) { return new THREE.MeshStandardMaterial({ color: color || 0x0f6b39, roughness: 0.96, metalness: 0 }); },
+    metal(color, rough) {
+        return new THREE.MeshStandardMaterial({
+            color: color || 0xb9c4d2, roughness: rough === undefined ? 0.24 : rough, metalness: 0.90,
+            envMapIntensity: 1.35
+        });
+    },
     glow(color, i) {
         return new THREE.MeshStandardMaterial({
             color: 0x0a0d14, emissive: color, emissiveIntensity: i === undefined ? 1.6 : i,
-            roughness: 0.4, metalness: 0
+            roughness: 0.35, metalness: 0.05
         });
     },
     flat(color) { return new THREE.MeshBasicMaterial({ color }); }
 };
+
+function makeContactShadowTex() {
+    return canvasPanel(128, 128, (ctx, w, h) => {
+        const g = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
+        g.addColorStop(0, 'rgba(0,0,0,0.62)');
+        g.addColorStop(0.52, 'rgba(0,0,0,0.28)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+    }).tex;
+}
+
+function makeWoodTex(baseHex, grainHex, warmHex) {
+    const p = canvasPanel(512, 256, (ctx, w, h) => {
+        ctx.fillStyle = baseHex || '#4e2412';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 95; i++) {
+            const y = (i / 95) * h;
+            const amp = 3 + (i % 7);
+            ctx.strokeStyle = i % 3 === 0 ? (grainHex || 'rgba(18,7,2,0.28)') : (warmHex || 'rgba(165,92,42,0.14)');
+            ctx.lineWidth = 1.2 + (i % 4) * 0.6;
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 24) {
+                const yy = y + Math.sin(x * 0.018 + i * 0.4) * amp;
+                if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+            }
+            ctx.stroke();
+        }
+        const vg = ctx.createLinearGradient(0, 0, 0, h);
+        vg.addColorStop(0, 'rgba(0,0,0,0.16)');
+        vg.addColorStop(0.5, 'rgba(255,220,170,0.06)');
+        vg.addColorStop(1, 'rgba(0,0,0,0.18)');
+        ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+    });
+    p.tex.wrapS = THREE.RepeatWrapping; p.tex.wrapT = THREE.RepeatWrapping;
+    return p.tex;
+}
+
+function makePoolBallTex(n, hexCol, isStripe) {
+    const css = '#' + hexCol.toString(16).padStart(6, '0');
+    const p = canvasPanel(512, 256, (ctx, w, h) => {
+        if (n === 0) {
+            ctx.fillStyle = '#f8f5ec'; ctx.fillRect(0, 0, w, h);
+            // Aramith Pro-Cup 6 red spin-indicator dots
+            ctx.fillStyle = '#dc2626';
+            [[0.25, 0.5], [0.75, 0.5], [0.5, 0.5], [0.0, 0.5], [0.5, 0.16], [0.5, 0.84]].forEach(([u, v]) => {
+                ctx.beginPath(); ctx.arc(u * w, v * h, 10, 0, Math.PI * 2); ctx.fill();
+            });
+            return;
+        }
+        ctx.fillStyle = isStripe ? '#f6f2e8' : css;
+        ctx.fillRect(0, 0, w, h);
+        if (isStripe) {
+            ctx.fillStyle = css;
+            ctx.fillRect(0, h * 0.23, w, h * 0.54);
+            ctx.fillStyle = 'rgba(0,0,0,0.10)';
+            ctx.fillRect(0, h * 0.23, w, 3);
+            ctx.fillRect(0, h * 0.77 - 3, w, 3);
+        }
+        // Subtle glossy radial warmth shading & crisp opposing number medallions
+        [w * 0.25, w * 0.75].forEach((cx) => {
+            ctx.fillStyle = '#f8f5ee';
+            ctx.beginPath(); ctx.arc(cx, h * 0.5, 42, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 3; ctx.stroke();
+            ctx.fillStyle = '#111827';
+            ctx.font = 'bold 46px system-ui,sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(String(n), cx, h * 0.5 + 3);
+            if (n === 6 || n === 9) {
+                ctx.fillRect(cx - 13, h * 0.5 + 22, 26, 4);
+            }
+        });
+    });
+    return p.tex;
+}
+
+function makeBraidedNetTex() {
+    const p = canvasPanel(256, 256, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(248,250,252,0.92)';
+        ctx.lineWidth = 6;
+        const step = 32;
+        for (let i = -h; i < w + h; i += step) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + h, h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(i, h); ctx.lineTo(i + h, 0); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(180,210,235,0.45)';
+        ctx.lineWidth = 2;
+        for (let y = 0; y < h; y += step) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+    });
+    p.tex.wrapS = THREE.RepeatWrapping; p.tex.wrapT = THREE.RepeatWrapping;
+    p.tex.repeat.set(2, 1);
+    return p.tex;
+}
+
+function buildStudioEnv(rd) {
+    try {
+        if (!THREE.PMREMGenerator || !rd || !rd.domElement) return null;
+        const pm = new THREE.PMREMGenerator(rd);
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x0b101d);
+        const addPanel = (col, inten, x, y, z, w, h, rx, ry) => {
+            const m = new THREE.Mesh(
+                new THREE.PlaneGeometry(w, h),
+                new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })
+            );
+            m.material.color.multiplyScalar(inten);
+            m.position.set(x, y, z);
+            m.rotation.set(rx || 0, ry || 0, 0);
+            envScene.add(m);
+        };
+        // Overhead warm softbox + cool cyan left rim + electric magenta right fill + crisp key card
+        addPanel(0xfff4df, 3.2, 0, 6.0, 0, 8, 5, Math.PI / 2, 0);
+        addPanel(0x9be8ff, 2.4, -6.5, 2.2, 1.5, 5, 5, 0, Math.PI / 2);
+        addPanel(0xff84d8, 1.9, 6.5, 2.2, -1.5, 5, 5, 0, -Math.PI / 2);
+        addPanel(0xffffff, 2.8, 1.5, 3.8, 6.0, 6, 3.2, 0.3, Math.PI);
+        addPanel(0x1f2d45, 0.8, 0, -4.0, 0, 14, 14, -Math.PI / 2, 0);
+        const rt = pm.fromScene(envScene, 0.035);
+        pm.dispose();
+        return rt.texture;
+    } catch (e) { return null; }
+}
 
 function mesh(geo, material, x, y, z, parent) {
     const m = new THREE.Mesh(geo, material);
@@ -232,7 +377,10 @@ function canvasPanel(w, h, draw) {
     if (draw) draw(ctx, w, h);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.anisotropy = (Stage && Stage.renderer && Stage.renderer.capabilities)
+        ? Math.min(8, Stage.renderer.capabilities.getMaxAnisotropy() || 4) : 4;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
     return { cv, ctx, tex };
 }
 
@@ -241,19 +389,22 @@ function canvasPanel(w, h, draw) {
    still standing in the lounge. */
 function lightRig(scene, opts) {
     const o = opts || {};
-    const amb = new THREE.HemisphereLight(0x9fd8ff, 0x121722, o.amb === undefined ? 0.55 : o.amb);
+    const amb = new THREE.HemisphereLight(0xb8e0ff, 0x1a1526, o.amb === undefined ? 0.62 : o.amb);
     scene.add(amb);
-    const key = new THREE.DirectionalLight(0xffffff, o.key === undefined ? 1.15 : o.key);
-    key.position.set(o.kx === undefined ? 2.4 : o.kx, o.ky === undefined ? 4.2 : o.ky,
-                     o.kz === undefined ? 2.8 : o.kz);
+    const key = new THREE.DirectionalLight(0xfff6e8, o.key === undefined ? 1.32 : o.key);
+    key.position.set(o.kx === undefined ? 2.4 : o.kx, o.ky === undefined ? 4.4 : o.ky,
+                     o.kz === undefined ? 2.9 : o.kz);
     scene.add(key);
-    const rimA = new THREE.PointLight(0x00f3ff, o.rim === undefined ? 1.5 : o.rim, o.rimD || 14);
-    rimA.position.set(-3, 2.2, -2);
+    const fill = new THREE.DirectionalLight(0x88ccff, o.fill === undefined ? 0.42 : o.fill);
+    fill.position.set(-3.2, 2.0, 2.2);
+    scene.add(fill);
+    const rimA = new THREE.PointLight(0x00f3ff, o.rim === undefined ? 1.75 : o.rim, o.rimD || 15);
+    rimA.position.set(-3.2, 2.4, -2.2);
     scene.add(rimA);
-    const rimB = new THREE.PointLight(0xff00a0, o.rim === undefined ? 1.2 : o.rim, o.rimD || 14);
-    rimB.position.set(3, 2.0, -2.5);
+    const rimB = new THREE.PointLight(0xff00a0, o.rim === undefined ? 1.4 : o.rim, o.rimD || 15);
+    rimB.position.set(3.2, 2.1, -2.6);
     scene.add(rimB);
-    return { amb, key, rimA, rimB };
+    return { amb, key, fill, rimA, rimB };
 }
 
 /* ------------------------------------------------------------------
@@ -790,8 +941,13 @@ const Stage = {
         }
         this._dpr = Math.min(window.devicePixelRatio || 1, 2);
         rd.setPixelRatio(this._dpr);
-        rd.shadowMap.enabled = false;              // the room owns the shadow budget
+        rd.shadowMap.enabled = false;              // crisp contact shadows + PMREM studio env keep mobile silky-fast
         if ('outputColorSpace' in rd) rd.outputColorSpace = THREE.SRGBColorSpace;
+        if ('toneMapping' in rd && THREE.ACESFilmicToneMapping !== undefined) {
+            rd.toneMapping = THREE.ACESFilmicToneMapping;
+            rd.toneMappingExposure = 1.12;
+        }
+        if (!this._envTex) this._envTex = buildStudioEnv(rd);
         rd.domElement.className = 'a3-canvas';
         this.holder.insertBefore(rd.domElement, this.hudEl);
         this.renderer = rd;
@@ -893,6 +1049,9 @@ const Stage = {
                 this.paintHud(eng);
                 if (eng.over && !this._resultShown) this.showResult(eng);
                 if (this.renderer) {
+                    if (this._envTex && eng.scene && !eng.scene.environment) {
+                        eng.scene.environment = this._envTex;
+                    }
                     try { this.renderer.render(eng.scene, eng.camera); } catch (e) {}
                 }
             }
@@ -1279,14 +1438,26 @@ class Pool3D extends Attraction {
             ctx.font = 'bold 18px monospace'; ctx.fillText('8-BALL LOUNGE', w / 2, h * 0.5 + 22);
         });
         feltTex.tex.anisotropy = 4;
-        const feltMat = new THREE.MeshStandardMaterial({ map: feltTex.tex, roughness: 0.94, metalness: 0.0 });
+        const feltBump = canvasPanel(256, 512, (ctx, w, h) => {
+            ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, w, h);
+            for (let i = 0; i < 6500; i++) {
+                ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.14)';
+                ctx.fillRect((i * 131) % w, (i * 257) % h, 2, 1);
+            }
+        }).tex;
+        const feltMat = new THREE.MeshStandardMaterial({
+            map: feltTex.tex, bumpMap: feltBump, bumpScale: 0.004, roughness: 0.94, metalness: 0.0
+        });
         const felt = boxM(PT.X * 2, 0.04, PT.Z * 2, feltMat, 0, PT.SURF - 0.02, 0, table);
         felt.receiveShadow = false;
 
-        // cushions + mahogany rails with mother-of-pearl aiming diamonds!
-        const rail = M.std(0x522512, 0.36, 0.10);
+        // cushions + rich lacquered mahogany wood-grain rails with mother-of-pearl aiming diamonds!
+        const railWoodTex = makeWoodTex('#4d2110', 'rgba(20,7,2,0.32)', 'rgba(170,96,44,0.16)');
+        railWoodTex.repeat.set(3, 1);
+        const rail = M.phys(0xffffff, 0.28, 0.06, 0.65, 0.14, 1.0);
+        rail.map = railWoodTex;
         const cush = M.felt(0x0c552e);
-        const pearl = M.std(0xf1f5f9, 0.22, 0.35);
+        const pearl = M.phys(0xf6f8fb, 0.16, 0.25, 0.9, 0.08, 1.2);
         const CH = 0.045, RW = 0.075;
         for (const sz of [-1, 1]) {
             boxM(PT.X * 2, CH, 0.03, cush, 0, PT.SURF + CH / 2, sz * (PT.Z + 0.015), table);
@@ -1304,27 +1475,31 @@ class Pool3D extends Attraction {
                 dm.rotation.y = Math.PI / 4;
             }
         }
-        // Brass corner castings with rivets + side pocket trim plates
-        const cBrass = M.metal(0xd4af37);
-        const rivetMat = M.metal(0xfff1a8);
+        // Brass corner castings with rivets + leather apron collars + side pocket trim plates
+        const cBrass = M.metal(0xdab640, 0.20);
+        const rivetMat = M.metal(0xfff1a8, 0.16);
+        const leatherMat = M.std(0x23140e, 0.72, 0.05);
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
             boxM(0.115, 0.060, 0.115, cBrass, sx * (PT.X + 0.056), PT.SURF + 0.020, sz * (PT.Z + 0.056), table);
+            cylM(0.062, 0.048, 0.09, 14, leatherMat, sx * PT.X, PT.SURF - 0.10, sz * PT.Z, table);
             for (const rx of [-0.032, 0.032]) {
                 cylM(0.005, 0.005, 0.006, 8, rivetMat, sx * (PT.X + 0.056) + rx, PT.SURF + 0.051, sz * (PT.Z + 0.056), table);
             }
         }
         for (const sx of [-1, 1]) {
             boxM(0.082, 0.059, 0.105, cBrass, sx * (PT.X + 0.068), PT.SURF + 0.020, 0, table);
+            cylM(0.056, 0.042, 0.09, 14, leatherMat, sx * PT.X, PT.SURF - 0.10, 0, table);
             cylM(0.005, 0.005, 0.006, 8, rivetMat, sx * (PT.X + 0.068), PT.SURF + 0.051, -0.028, table);
             cylM(0.005, 0.005, 0.006, 8, rivetMat, sx * (PT.X + 0.068), PT.SURF + 0.051, 0.028, table);
         }
-        // Overhead billiard pendant light canopy casting authentic pool-hall glow + brass trim
-        boxM(1.36, 0.07, 0.30, M.metal(0x1f2937), 0, PT.SURF + 1.62, 0, table);
-        boxM(1.38, 0.014, 0.32, cBrass, 0, PT.SURF + 1.586, 0, table);
-        boxM(1.28, 0.02, 0.22, M.glow(0xfff1c9, 1.95), 0, PT.SURF + 1.574, 0, table);
+        // Overhead emerald-beveled Tiffany billiard pendant light canopy + brass gallery & twin rods
+        const emeraldShade = M.phys(0x0b6b43, 0.18, 0.12, 0.90, 0.08, 1.1);
+        boxM(1.40, 0.085, 0.36, emeraldShade, 0, PT.SURF + 1.63, 0, table);
+        boxM(1.44, 0.016, 0.40, cBrass, 0, PT.SURF + 1.586, 0, table);
+        boxM(1.30, 0.020, 0.24, M.glow(0xfff1c9, 2.05), 0, PT.SURF + 1.574, 0, table);
         for (const lz of [-0.36, 0.36]) {
-            cylM(0.008, 0.008, 0.9, 6, M.metal(0x94a3b8), 0, PT.SURF + 2.08, lz, table);
-            cylM(0.024, 0.018, 0.032, 10, cBrass, 0, PT.SURF + 1.668, lz, table);
+            cylM(0.009, 0.009, 0.9, 10, cBrass, 0, PT.SURF + 2.09, lz, table);
+            cylM(0.028, 0.020, 0.036, 12, cBrass, 0, PT.SURF + 1.678, lz, table);
         }
 
         // pockets: a dark well plus a brass ring & corner bracket casting
@@ -1344,13 +1519,21 @@ class Pool3D extends Attraction {
             return grp;
         });
 
-        // body and legs
-        boxM(PT.X * 2 + 0.16, 0.22, PT.Z * 2 + 0.16, M.std(0x3c1d0e, 0.7, 0.04),
-             0, PT.SURF - 0.16, 0, table);
+        // body apron + turned tapered mahogany legs with brass claw ferrules & stretcher bars
+        boxM(PT.X * 2 + 0.16, 0.22, PT.Z * 2 + 0.16, rail, 0, PT.SURF - 0.16, 0, table);
+        boxM(PT.X * 2 + 0.18, 0.024, PT.Z * 2 + 0.18, cBrass, 0, PT.SURF - 0.268, 0, table);
+        const legH = PT.SURF - 0.27;
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-            boxM(0.11, PT.SURF - 0.27, 0.11, M.std(0x2b1409, 0.7, 0.05),
-                 sx * (PT.X - 0.08), (PT.SURF - 0.27) / 2, sz * (PT.Z - 0.08), table);
+            const lx = sx * (PT.X - 0.08), lz = sz * (PT.Z - 0.08);
+            cylM(0.068, 0.048, legH, 16, rail, lx, legH / 2, lz, table);
+            cylM(0.060, 0.068, 0.055, 16, cBrass, lx, 0.032, lz, table);
+            cylM(0.074, 0.070, 0.040, 16, cBrass, lx, legH - 0.02, lz, table);
         }
+        // Lower stretcher frame + blue chalk cubes resting on rail corners
+        boxM(PT.X * 2 - 0.16, 0.042, 0.052, rail, 0, 0.18, PT.Z - 0.08, table);
+        boxM(PT.X * 2 - 0.16, 0.042, 0.052, rail, 0, 0.18, -(PT.Z - 0.08), table);
+        boxM(0.028, 0.025, 0.028, M.std(0x0284c7, 0.85, 0.02), -(PT.X + 0.066), PT.SURF + 0.062, -0.58, table);
+        boxM(0.028, 0.025, 0.028, M.std(0x0284c7, 0.85, 0.02), (PT.X + 0.066), PT.SURF + 0.062, 0.62, table);
         // neon under-rail strip: the same accent the prop in the room wears
         const strip = boxM(PT.X * 2, 0.012, PT.Z * 2, M.glow(0x39ff14, 1.4), 0, PT.SURF - 0.055, 0, table);
         strip.scale.set(0.98, 1, 0.98);
@@ -1377,19 +1560,23 @@ class Pool3D extends Attraction {
             new THREE.MeshStandardMaterial({ map: pFloorTex.tex, roughness: 0.68, metalness: 0.12 }), 0, 0, 0, s);
         floor.rotation.x = -Math.PI / 2;
 
-        /* ---- cue stick (maple shaft, white ferrule, chalked tip, brass joint, inlaid butt) ---- */
+        /* ---- cue stick (figured curly-maple shaft, ivory ferrule, chalked tip, brass joint, inlaid butt) ---- */
         const cue = new THREE.Group();
-        const shaft = cylM(0.007, 0.0125, 1.06, 14, M.std(0xdab176, 0.36, 0.05), 0, 0, 0, cue);
+        const mapleTex = makeWoodTex('#e2bd82', 'rgba(130,84,32,0.22)', 'rgba(255,244,214,0.25)');
+        const mapleMat = M.phys(0xffffff, 0.24, 0.04, 0.65, 0.12, 1.0); mapleMat.map = mapleTex;
+        const shaft = cylM(0.007, 0.0125, 1.06, 16, mapleMat, 0, 0, 0, cue);
         shaft.rotation.z = Math.PI / 2; shaft.position.x = -0.54;
-        const ferrule = cylM(0.0069, 0.007, 0.022, 12, M.std(0xf8fafc, 0.25, 0.05), -0.014, 0, 0, cue);
+        const ferrule = cylM(0.0069, 0.007, 0.022, 14, M.phys(0xf8fafc, 0.18, 0.04, 0.7, 0.1, 1.0), -0.014, 0, 0, cue);
         ferrule.rotation.z = Math.PI / 2;
-        const tip = cylM(0.0067, 0.0069, 0.014, 12, M.std(0x2563eb, 0.75, 0.02), -0.002, 0, 0, cue);
+        const tip = cylM(0.0067, 0.0069, 0.014, 14, M.std(0x1d4ed8, 0.85, 0.02), -0.002, 0, 0, cue);
         tip.rotation.z = Math.PI / 2;
-        const joint = cylM(0.0128, 0.0128, 0.024, 14, M.metal(0xe2b24e), -1.07, 0, 0, cue);
+        const joint = cylM(0.0128, 0.0128, 0.028, 16, M.metal(0xe2b24e, 0.18), -1.07, 0, 0, cue);
         joint.rotation.z = Math.PI / 2;
-        const wrap = cylM(0.0132, 0.0144, 0.34, 14, M.std(0x16181c, 0.72, 0.12), -1.25, 0, 0, cue);
+        const wrap = cylM(0.0132, 0.0144, 0.34, 16, M.std(0x16181c, 0.82, 0.08), -1.25, 0, 0, cue);
         wrap.rotation.z = Math.PI / 2;
-        const buttRing = cylM(0.0145, 0.0145, 0.016, 14, M.glow(0x00f3ff, 1.1), -1.425, 0, 0, cue);
+        const buttCap = cylM(0.0145, 0.0150, 0.026, 16, M.phys(0xf8fafc, 0.2, 0.05, 0.7, 0.1, 1.0), -1.43, 0, 0, cue);
+        buttCap.rotation.z = Math.PI / 2;
+        const buttRing = cylM(0.0146, 0.0146, 0.012, 16, M.glow(0x00f3ff, 1.3), -1.415, 0, 0, cue);
         buttRing.rotation.z = Math.PI / 2;
         s.add(cue);
         this.cue = cue;
@@ -1421,39 +1608,29 @@ class Pool3D extends Attraction {
     }
 
     rack() {
-        for (const b of this.balls) { if (b.mesh) this.scene.remove(b.mesh); }
+        for (const b of this.balls) {
+            if (b.mesh) this.scene.remove(b.mesh);
+            if (b.shadow) this.scene.remove(b.shadow);
+        }
         this.balls = [];
+        if (!this._ballShTex) this._ballShTex = makeContactShadowTex();
+        const shMat = new THREE.MeshBasicMaterial({
+            map: this._ballShTex, transparent: true, opacity: 0.72, depthWrite: false
+        });
         const mk = (n, x, z) => {
             const g = new THREE.Group();
             const isStripe = n >= 9;
-            const base = isStripe ? 0xf4f1e8 : BALL_COLOUR[n];
-            const col = n === 0 ? 0xf7f5ee : base;
-            sphM(PT.R, new THREE.MeshStandardMaterial({ color: col, roughness: 0.055, metalness: 0.12 }), 0, 0, 0, g, 26);
-            if (isStripe) {
-                const band = mesh(
-                    new THREE.CylinderGeometry(PT.R * 1.004, PT.R * 1.004, PT.R * 0.98, 24, 1, true),
-                    new THREE.MeshStandardMaterial({ color: BALL_COLOUR[n], roughness: 0.065, metalness: 0.10 }), 0, 0, 0, g);
-                band.rotation.z = 0.5;
-            }
-            if (n > 0) {
-                /* crisp numbered circle badge on top of each ball */
-                const nTex = canvasPanel(64, 64, (ctx, w, h) => {
-                    ctx.fillStyle = '#f8f6f0'; ctx.beginPath(); ctx.arc(w / 2, h / 2, 30, 0, Math.PI * 2); ctx.fill();
-                    ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 2; ctx.stroke();
-                    ctx.fillStyle = '#111827'; ctx.font = 'bold 34px sans-serif';
-                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                    ctx.fillText(String(n), w / 2, h / 2 + 2);
-                });
-                nTex.tex.anisotropy = 2;
-                const badge = mesh(new THREE.CircleGeometry(PT.R * 0.44, 18),
-                    new THREE.MeshStandardMaterial({ map: nTex.tex, roughness: 0.16, metalness: 0.04 }),
-                    0, PT.R * 1.002, 0, g);
-                badge.rotation.x = -Math.PI / 2;
-            }
+            const col = n === 0 ? 0xf7f5ee : BALL_COLOUR[n];
+            const bTex = makePoolBallTex(n, col, isStripe);
+            const bMat = M.phys(0xffffff, 0.045, 0.06, 1.0, 0.03, 1.45);
+            bMat.map = bTex;
+            sphM(PT.R, bMat, 0, 0, 0, g, 32);
             g.position.set(x, PT.SURF + PT.R, z);
             this.scene.add(g);
+            const shadow = mesh(new THREE.PlaneGeometry(PT.R * 2.55, PT.R * 2.55), shMat, x, PT.SURF + 0.0022, z, this.scene);
+            shadow.rotation.x = -Math.PI / 2;
             const ball = {
-                n, mesh: g, x, z, vx: 0, vz: 0, potted: false,
+                n, mesh: g, shadow, x, z, vx: 0, vz: 0, potted: false,
                 group: n === 0 ? 'cue' : (n === 8 ? 'eight' : (n < 8 ? 'solid' : 'stripe'))
             };
             this.balls.push(ball);
@@ -1773,6 +1950,7 @@ class Pool3D extends Attraction {
         b.potted = true;
         b.vx = 0; b.vz = 0;
         if (b.mesh) b.mesh.visible = false;
+        if (b.shadow) b.shadow.visible = false;
         (this.pottedThisShot || (this.pottedThisShot = [])).push(b);
         sfx('coin');
     }
@@ -1883,6 +2061,7 @@ class Pool3D extends Attraction {
         for (const b of this.balls) {
             if (!b.mesh || b.potted) continue;
             b.mesh.position.set(b.x, PT.SURF + PT.R, b.z);
+        if (b.shadow) b.shadow.position.set(b.x, PT.SURF + 0.0022, b.z);
             const sp = Math.hypot(b.vx, b.vz);
             if (sp > 0.004) {
                 /* roll about the axis perpendicular to travel, so the number
@@ -2093,8 +2272,9 @@ class Hoops3D extends Attraction {
             ctx.font = 'bold 28px monospace'; ctx.fillText('CYBERCRITTERS ARENA', w / 2, h * 0.56);
         });
         laneTex.tex.anisotropy = 4;
-        const lane = mesh(new THREE.PlaneGeometry(HP.CAGE_W * 2, 6.4),
-            new THREE.MeshStandardMaterial({ map: laneTex.tex, roughness: 0.34, metalness: 0.12 }),
+        const laneMat = M.phys(0xffffff, 0.24, 0.06, 0.72, 0.12, 1.15);
+        laneMat.map = laneTex.tex;
+        const lane = mesh(new THREE.PlaneGeometry(HP.CAGE_W * 2, 6.4), laneMat,
             0, 0, -2.0, s);
         lane.rotation.x = -Math.PI / 2;
 
@@ -2174,10 +2354,16 @@ class Hoops3D extends Attraction {
                 boxM(0.08, 0.06, 0.042, M.metal(0x64748b), bx, by, -0.318, g);
             }
             mesh(new THREE.PlaneGeometry(1.08, 0.66),
-                new THREE.MeshStandardMaterial({
+                new THREE.MeshPhysicalMaterial ? new THREE.MeshPhysicalMaterial({
+                    color: 0xe6f2ff, roughness: 0.05, metalness: 0.12,
+                    clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.4,
+                    transparent: true, opacity: 0.44, side: THREE.DoubleSide
+                }) : new THREE.MeshStandardMaterial({
                     color: 0xe6f2ff, roughness: 0.07, metalness: 0.16,
                     transparent: true, opacity: 0.48, side: THREE.DoubleSide
                 }), 0, 0.26, -0.30, g);
+            // foam bottom backboard safety guard pad
+            boxM(1.16, 0.055, 0.046, M.std(0x111827, 0.85, 0.04), 0, -0.105, -0.320, g);
             // board outline + illuminated shooter square + top LED shot-clock bar
             const line = M.glow(i ? 0xff00a0 : 0x00f3ff, 1.85);
             boxM(1.08, 0.024, 0.014, line, 0, 0.59, -0.305, g);
@@ -2202,11 +2388,12 @@ class Hoops3D extends Attraction {
                 cylM(0.008, 0.008, 0.016, 8, M.metal(0xe2e8f0), rx, ry, -0.280, g).rotation.x = Math.PI / 2;
             }
 
-            // net: a crisp braided open cone + top tie loops so a made basket pops cleanly
+            // net: authentic braided diamond-weave translucent nylon net (replaces plain wireframe)
+            if (!this._netTex) this._netTex = makeBraidedNetTex();
             const net = mesh(new THREE.CylinderGeometry(HP.RING * 0.96, HP.RING * 0.46, 0.36, 20, 3, true),
                 new THREE.MeshStandardMaterial({
-                    color: 0xf8fafc, roughness: 0.85, metalness: 0,
-                    transparent: true, opacity: 0.56, side: THREE.DoubleSide, wireframe: true
+                    color: 0xf8fafc, map: this._netTex, alphaMap: this._netTex, roughness: 0.82, metalness: 0,
+                    transparent: true, opacity: 0.85, side: THREE.DoubleSide, alphaTest: 0.08
                 }), 0, -0.17, 0, g);
             h.net = net;
 
@@ -2242,9 +2429,22 @@ class Hoops3D extends Attraction {
             ctx.beginPath(); ctx.moveTo(0, h / 2 - 5); ctx.lineTo(w, h / 2 - 5); ctx.stroke();
         });
         ballTex.tex.anisotropy = 4;
+        const bBump = canvasPanel(256, 128, (ctx, w, h) => {
+            ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, w, h);
+            for (let i = 0; i < 2400; i++) {
+                ctx.fillStyle = i % 2 ? '#a8a8a8' : '#585858';
+                ctx.fillRect((i * 97) % w, (i * 53) % h, 2, 2);
+            }
+            ctx.strokeStyle = '#202020'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+        }).tex;
         this.ball = sphM(HP.BALL, new THREE.MeshStandardMaterial({
-            map: ballTex.tex, roughness: 0.56, metalness: 0.06
-        }), HP.HAND.x, HP.HAND.y, HP.HAND.z, s, 28);
+            map: ballTex.tex, bumpMap: bBump, bumpScale: 0.008, roughness: 0.50, metalness: 0.06
+        }), HP.HAND.x, HP.HAND.y, HP.HAND.z, s, 32);
+        this.ballShadow = mesh(new THREE.PlaneGeometry(HP.BALL * 3.0, HP.BALL * 3.0),
+            new THREE.MeshBasicMaterial({ map: makeContactShadowTex(), transparent: true, opacity: 0.55, depthWrite: false }),
+            HP.HAND.x, 0.008, HP.HAND.z, s);
+        this.ballShadow.rotation.x = -Math.PI / 2;
 
         /* ---- the aim trail. Short, and it stops at the first basket plane it
            would cross: a full solved arc drawn to the floor is a targeting
@@ -2636,6 +2836,13 @@ class Hoops3D extends Attraction {
         else this.camera.position.lerp(this._camWant, clamp(dt * 4.0, 0, 1));
         if (this.flight) this._camLookTmp.set(this.ball.position.x * 0.5, clamp(this.ball.position.y, 1.25, 2.95), -2.4);
         else this._camLookTmp.set(Math.sin(this.yaw) * 1.4, 2.02, -2.9);
+        if (this.ballShadow) {
+            const bp = this.ball.position;
+            const sc = clamp(1.0 + (bp.y - 1.0) * 0.16, 0.85, 1.85);
+            this.ballShadow.position.set(bp.x, 0.008, clamp(bp.z, -5.0, 2.0));
+            this.ballShadow.scale.setScalar(sc);
+            this.ballShadow.material.opacity = clamp(0.62 - bp.y * 0.14, 0.14, 0.60);
+        }
         this.camera.lookAt(this._camLookTmp);
     }
 
@@ -2803,14 +3010,39 @@ class Darts3D extends Attraction {
         // Dark rubber tournament oche mat + illuminated throw line
         boxM(0.86, 0.008, 2.52, M.std(0x11131a, 0.92, 0.04), 0, 0.004, -1.18, s);
         boxM(1.5, 0.035, 0.08, M.glow(0xfff01f, 1.4), 0, 0.018, 0.06, s);
-        // Hinged walnut pub dartboard cabinet framing the bristle board + twin brass sconces
-        const cabWood = M.std(0x3b2114, 0.58, 0.06);
+        // Hinged luxury walnut pub dartboard cabinet with OPEN wing doors + chalk slates + brass hinges!
+        const dWoodTex = makeWoodTex('#452312', 'rgba(18,7,2,0.34)', 'rgba(155,88,42,0.16)');
+        const cabWood = M.phys(0xffffff, 0.42, 0.05, 0.42, 0.22, 0.9);
+        cabWood.map = dWoodTex;
+        const slateMat = M.std(0x13221c, 0.92, 0.02);
         boxM(0.68, 0.72, 0.055, cabWood, 0, DB.Y, DB.Z - 0.038, s);
         for (const sx of [-1, 1]) {
             boxM(0.038, 0.74, 0.085, cabWood, sx * 0.355, DB.Y, DB.Z - 0.022, s);
-            const sconce = sphM(0.032, M.glow(0xffdfa0, 1.9), sx * 0.48, DB.Y + 0.30, DB.Z - 0.015, s, 12);
+            // Open hinged wing door angled subtly outward with chalk slate inset
+            const wing = new THREE.Group();
+            wing.position.set(sx * 0.374, DB.Y, DB.Z + 0.015);
+            wing.rotation.y = sx * -0.45;
+            s.add(wing);
+            boxM(0.30, 0.70, 0.022, cabWood, sx * 0.15, 0, 0, wing);
+            const chalkTex = canvasPanel(128, 256, (ctx, w, h) => {
+                ctx.fillStyle = '#12241d'; ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 3;
+                ctx.strokeRect(8, 8, w - 16, h - 16);
+                ctx.fillStyle = 'rgba(248,250,242,0.85)'; ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center';
+                ctx.fillText(sx < 0 ? 'CRICKET' : '301 OUT', w / 2, 34);
+                ctx.font = 'bold 16px monospace'; ctx.fillStyle = 'rgba(180,255,210,0.68)';
+                (sx < 0 ? ['20','19','18','17','16','15','BULL'] : ['T20=60','D20=40','BULL=50','170 MAX','CHECK','OUTS']).forEach((ln, li) => {
+                    ctx.fillText(ln, w / 2, 68 + li * 26);
+                });
+            }).tex;
+            mesh(new THREE.PlaneGeometry(0.24, 0.60),
+                new THREE.MeshStandardMaterial({ map: chalkTex, roughness: 0.92, metalness: 0.0 }),
+                sx * 0.15, 0, 0.012, wing);
+            // Brass hinges
+            for (const hy of [-0.24, 0.24]) boxM(0.022, 0.044, 0.028, M.metal(0xdab640, 0.22), 0, hy, 0.008, wing);
+            const sconce = sphM(0.034, M.glow(0xffdfa0, 2.0), sx * 0.48, DB.Y + 0.30, DB.Z - 0.015, s, 14);
             sconce.scale.set(1, 1.3, 0.8);
-            cylM(0.010, 0.014, 0.075, 10, M.metal(0xc9a227), sx * 0.48, DB.Y + 0.24, DB.Z - 0.025, s);
+            cylM(0.010, 0.014, 0.075, 10, M.metal(0xd4af37, 0.22), sx * 0.48, DB.Y + 0.24, DB.Z - 0.025, s);
         }
         boxM(0.75, 0.042, 0.092, cabWood, 0, DB.Y + 0.375, DB.Z - 0.018, s);
         boxM(0.75, 0.042, 0.092, cabWood, 0, DB.Y - 0.375, DB.Z - 0.018, s);
@@ -2839,8 +3071,18 @@ class Darts3D extends Attraction {
 
         const face = canvasPanel(1024, 1024, (ctx, w, h) => this.paintBoard(ctx, w, h));
         face.tex.anisotropy = 4;
+        const sisalBump = canvasPanel(512, 512, (ctx, w, h) => {
+            ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, w, h);
+            for (let i = 0; i < 9000; i++) {
+                const a = (i * 2.3999) % (Math.PI * 2), r = Math.sqrt(i / 9000) * 240;
+                ctx.fillStyle = i % 2 ? '#b8b8b8' : '#4a4a4a';
+                ctx.fillRect(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r, 2, 2);
+            }
+        }).tex;
         this.boardFace = mesh(new THREE.PlaneGeometry(DB.R_BOARD * 2, DB.R_BOARD * 2),
-            new THREE.MeshStandardMaterial({ map: face.tex, roughness: 0.74, metalness: 0.04 }),
+            new THREE.MeshStandardMaterial({
+                map: face.tex, bumpMap: sisalBump, bumpScale: 0.0055, roughness: 0.82, metalness: 0.03
+            }),
             0, DB.Y, DB.Z + 0.016, s);
 
         // the wire spider, in front of the face, so the board has depth
@@ -2957,13 +3199,27 @@ class Darts3D extends Attraction {
         }
         const shaft = cylM(0.0018, 0.0018, 0.034, 8, M.std(0x11141a, 0.45, 0.35), 0, 0, 0.095, g);
         shaft.rotation.x = Math.PI / 2;
-        for (let i = 0; i < 4; i++) {
-            const fl = mesh(new THREE.PlaneGeometry(0.023, 0.028),
-                new THREE.MeshStandardMaterial({
-                    color: i % 2 ? 0x39ff14 : 0x00f3ff, emissive: i % 2 ? 0x15803d : 0x0369a1,
+        const flightShape = new THREE.Shape();
+        flightShape.moveTo(-0.012, -0.014);
+        flightShape.lineTo(0.012, -0.014);
+        flightShape.lineTo(0.016, 0.005);
+        flightShape.lineTo(0.002, 0.015);
+        flightShape.lineTo(-0.002, 0.015);
+        flightShape.lineTo(-0.016, 0.005);
+        flightShape.closePath();
+        const flightGeo = new THREE.ShapeGeometry(flightShape);
+        flightGeo.rotateX(Math.PI / 2);
+        for (let i = 0; i < 2; i++) {
+            const fl = mesh(flightGeo,
+                THREE.MeshPhysicalMaterial ? new THREE.MeshPhysicalMaterial({
+                    color: i ? 0x39ff14 : 0x00f3ff, emissive: i ? 0x15803d : 0x0369a1,
+                    emissiveIntensity: 0.42, roughness: 0.22, clearcoat: 0.8, transparent: true, opacity: 0.90,
+                    side: THREE.DoubleSide
+                }) : new THREE.MeshStandardMaterial({
+                    color: i ? 0x39ff14 : 0x00f3ff, emissive: i ? 0x15803d : 0x0369a1,
                     emissiveIntensity: 0.35, roughness: 0.42, side: THREE.DoubleSide
                 }), 0, 0, 0.123, g);
-            fl.rotation.z = i * Math.PI / 4;
+            fl.rotation.z = i * Math.PI / 2;
         }
         return g;
     }
@@ -5006,11 +5262,12 @@ class Pinball3D extends Attraction {
     }
 
     spawnBallInLane(autoLaunch) {
-        const bm = new THREE.MeshStandardMaterial({ color: 0xf0f6ff, roughness: 0.06, metalness: 0.98 });
-        const m = sphM(PB.BALL_R, bm, 0.505, PB.BALL_R, 0.88, this.cab, 20);
+        const bm = M.phys(0xf2f7ff, 0.035, 1.0, 1.0, 0.02, 1.55);
+        const m = sphM(PB.BALL_R, bm, 0.505, PB.BALL_R, 0.88, this.cab, 24);
+        if (!this._pbShTex) this._pbShTex = makeContactShadowTex();
         const sh = mesh(
-            new THREE.CircleGeometry(PB.BALL_R * 1.15, 14),
-            new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42 }),
+            new THREE.PlaneGeometry(PB.BALL_R * 2.9, PB.BALL_R * 2.9),
+            new THREE.MeshBasicMaterial({ map: this._pbShTex, transparent: true, opacity: 0.72, depthWrite: false }),
             0.505, 0.004, 0.88, this.cab
         );
         sh.rotation.x = -Math.PI / 2;

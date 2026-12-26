@@ -6678,9 +6678,19 @@ function buildArcade() {
     const W = 0.68, D = 0.80, H = 1.80;
     const FRONT = -D / 2, BACK = D / 2;
 
-    const shellMat  = mat.plastic(0x1a1030, 0.52);
-    const artMat    = mat.plastic(0x2b1450, 0.46);
-    const blackMat  = mat.plastic(0x0b0814, 0.58);
+    const shellMat  = mat.plastic(0x160d2a, 0.44);
+    const arcSideTex = makeGamingCanvasTex(256, 512, (c, w, h) => {
+        const gg = c.createLinearGradient(0, 0, 0, h);
+        gg.addColorStop(0, '#1e063b'); gg.addColorStop(0.55, '#111936'); gg.addColorStop(1, '#080c1c');
+        c.fillStyle = gg; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#ff00a0'; c.lineWidth = 4;
+        for (let r = 0; r < 6; r++) { c.beginPath(); c.moveTo(0, 310 + r * 30); c.lineTo(w, 310 + r * 30); c.stroke(); }
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 5;
+        c.beginPath(); c.moveTo(28, 290); c.lineTo(128, 120); c.lineTo(228, 290); c.closePath(); c.stroke();
+        c.fillStyle = '#facc15'; c.beginPath(); c.arc(128, 232, 34, 0, Math.PI * 2); c.fill();
+    });
+    const artMat    = new THREE.MeshStandardMaterial({ map: arcSideTex, emissiveMap: arcSideTex, emissive: 0xffffff, emissiveIntensity: 0.28, roughness: 0.36 });
+    const blackMat  = mat.plastic(0x0b0814, 0.50);
 
     /* The real silhouette of an upright cabinet, drawn as one closed outline
        so the machine reads as a single moulded body rather than stacked boxes.
@@ -7582,56 +7592,112 @@ function launchCabinet(id) {
     };
 }
 
-const FELT = () => new THREE.MeshStandardMaterial({ color: 0x11713c, roughness: 0.96, metalness: 0.0 });
+function makeGamingCanvasTex(w, h, draw, repeatX, repeatY) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    draw(ctx, w, h);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = Math.min(8, (typeof renderer !== 'undefined' && renderer && renderer.capabilities ? renderer.capabilities.getMaxAnisotropy() : 4) || 4);
+    if (repeatX || repeatY) {
+        t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(repeatX || 1, repeatY || 1);
+    }
+    return t;
+}
+
+const FELT = () => {
+    const ft = makeGamingCanvasTex(512, 256, (c, w, h) => {
+        const g = c.createRadialGradient(w * 0.5, h * 0.5, 18, w * 0.5, h * 0.5, w * 0.56);
+        g.addColorStop(0, '#198d4e'); g.addColorStop(0.68, '#106e3b'); g.addColorStop(1, '#094425');
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 3600; i++) {
+            c.fillStyle = i % 2 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.045)';
+            c.fillRect((i * 197) % w, (i * 109) % h, 2, 1);
+        }
+        c.strokeStyle = 'rgba(220,252,231,0.52)'; c.lineWidth = 2.5;
+        c.beginPath(); c.moveTo(w * 0.24, 10); c.lineTo(w * 0.24, h - 10); c.stroke();
+        c.beginPath(); c.arc(w * 0.24, h * 0.5, 36, Math.PI * 0.5, Math.PI * 1.5); c.stroke();
+        c.strokeStyle = 'rgba(0,243,255,0.22)'; c.lineWidth = 2.5;
+        c.beginPath(); c.arc(w * 0.5, h * 0.5, 34, 0, Math.PI * 2); c.stroke();
+    });
+    return new THREE.MeshStandardMaterial({ map: ft, roughness: 0.94, metalness: 0.0 });
+};
 
 /* ---- 1. POOL TABLE  (4.95, 2.15)  1.42 x 0.86 x 0.80 -------------------- */
 function buildPoolTable() {
     const g = group('poolTable', 5.70, 0, 2.95);
-    const wood = mat.plastic(0x2b1a10, 0.6);
-    const trim = mat.metal(0xb98a3c, 0.35);
+    const wood = pbr('dark_wood', { repeat: [2, 1], rough: 0.34, metal: 0.06 });
+    const trim = mat.metal(0xd4af37, 0.22);
+    const leather = mat.plastic(0x1f120c, 0.72);
 
-    // carcass + legs
+    // beveled mahogany carcass + lower brass molding + turned tapered legs with claw ferrules & cross stretchers
     box(1.42, 0.16, 0.86, wood, 0, 0.70, 0, g);
+    box(1.44, 0.018, 0.88, trim, 0, 0.625, 0, g).castShadow = false;
     for (const [lx, lz] of [[-0.58, -0.31], [0.58, -0.31], [-0.58, 0.31], [0.58, 0.31]]) {
-        box(0.14, 0.62, 0.14, wood, lx, 0.31, lz, g);
-        box(0.17, 0.05, 0.17, trim, lx, 0.04, lz, g);
+        cyl(0.068, 0.048, 0.62, 14, wood, lx, 0.31, lz, g);
+        cyl(0.058, 0.066, 0.055, 14, trim, lx, 0.032, lz, g);
+        cyl(0.072, 0.068, 0.032, 14, trim, lx, 0.59, lz, g).castShadow = false;
     }
-    // green felt bed, slightly inset so the rails read as rails
+    box(1.16, 0.040, 0.048, wood, 0, 0.16, 0.31, g);
+    box(1.16, 0.040, 0.048, wood, 0, 0.16, -0.31, g);
+
+    // tournament worsted wool-felt bed, slightly inset so lacquered rails frame it
     const bed = box(1.22, 0.03, 0.66, FELT(), 0, 0.795, 0, g);
     bed.castShadow = false;
-    // cushions / rails with brass corner pocket castings & pearl diamond sight inlays!
+    // cushions / rails with mother-of-pearl diamond sight inlays & brass corners
     box(1.42, 0.09, 0.10, wood, 0, 0.825, -0.38, g);
     box(1.42, 0.09, 0.10, wood, 0, 0.825,  0.38, g);
     box(0.10, 0.09, 0.86, wood, -0.66, 0.825, 0, g);
     box(0.10, 0.09, 0.86, wood,  0.66, 0.825, 0, g);
     [-0.45, -0.22, 0.22, 0.45].forEach((dx) => {
         for (const dz of [-0.38, 0.38]) {
-            const d = box(0.016, 0.004, 0.016, mat.plastic(0xf8fafc, 0.3), dx, 0.872, dz, g);
+            const d = box(0.018, 0.004, 0.018, mat.plastic(0xf8fafc, 0.18), dx, 0.872, dz, g);
             d.rotation.y = Math.PI / 4; d.castShadow = false;
         }
     });
-    // Head-string baulk line & chalk cube resting on rail
-    box(0.006, 0.004, 0.64, mat.plastic(0xdcfce7, 0.9), -0.34, 0.812, 0, g).castShadow = false;
-    box(0.028, 0.024, 0.028, mat.plastic(0x0284c7, 0.8), -0.48, 0.882, 0.38, g);
-    // six pockets: dark cups set into the rails with brushed brass rim castings
+    for (const [cx, cz] of [[-0.66, -0.38], [0.66, -0.38], [-0.66, 0.38], [0.66, 0.38]]) {
+        box(0.116, 0.094, 0.116, trim, cx, 0.826, cz, g).castShadow = false;
+    }
+    // Chalk cubes resting on rail corners
+    box(0.028, 0.024, 0.028, mat.plastic(0x0284c7, 0.85), -0.48, 0.882, 0.38, g);
+    box(0.028, 0.024, 0.028, mat.plastic(0x0284c7, 0.85),  0.48, 0.882, -0.38, g);
+    // six pockets: recessed dark cups + leather drop baskets + brushed brass rim castings
     const cup = mat.plastic(0x08060a, 0.85);
     for (const [px, pz] of [[-0.60, -0.34], [0, -0.355], [0.60, -0.34],
                             [-0.60,  0.34], [0, 0.355], [0.60,  0.34]]) {
-        cyl(0.065, 0.065, 0.055, 14, cup, px, 0.80, pz, g).receiveShadow = false;
-        const pRim = ring(0.068, 0.007, 14, trim, px, 0.870, pz, g);
+        cyl(0.065, 0.065, 0.055, 16, cup, px, 0.80, pz, g).receiveShadow = false;
+        const pRim = ring(0.068, 0.008, 16, trim, px, 0.870, pz, g);
         pRim.rotation.x = Math.PI / 2; pRim.castShadow = false;
-        cyl(0.055, 0.03, 0.09, 10, cup, px, 0.74, pz, g);
+        cyl(0.056, 0.036, 0.11, 12, leather, px, 0.72, pz, g);
     }
-    // a broken rack of balls, cue ball apart from the pack
-    const BALLS = [[0x0f0f14, 0.26, 0.00], [0xffd400, 0.33, -0.07], [0x1446c8, 0.33, 0.07],
-                   [0xd01818, 0.40, -0.13], [0x6a1fb8, 0.40, 0.00], [0xff7a18, 0.40, 0.13],
-                   [0x0d7a33, -0.18, -0.09], [0x8a2a12, -0.34, 0.12]];
-    for (const [c, bx, bz] of BALLS) sph(0.029, 12, mat.plastic(c, 0.18), bx, 0.838, bz, g);
-    sph(0.029, 12, mat.plastic(0xf4f1e8, 0.16), -0.46, 0.838, -0.02, g);
-    // triangle rack hung on the near rail (pool cues cleanly removed)
-    ring(0.085, 0.009, 3, mat.plastic(0x3a2616, 0.6), 0.44, 0.60, 0.44, g).rotation.x = Math.PI / 2;
-    // under-rail accent strip, matching the room's neon language
-    const lip = box(1.40, 0.018, 0.84, mat.emissive(NEON.lime, 1.5), 0, 0.615, 0, g);
+    // broken rack of glossy numbered Aramith-style balls (solids, stripe & spotted cue ball!)
+    const BALLS = [[8, 0x111318, 0.26, 0.00, 0], [1, 0xffd400, 0.33, -0.07, 0], [10, 0x1446c8, 0.33, 0.07, 1],
+                   [3, 0xd01818, 0.40, -0.13, 0], [12, 0x6a1fb8, 0.40, 0.00, 1], [5, 0xff7a18, 0.40, 0.13, 0],
+                   [6, 0x0d7a33, -0.18, -0.09, 0], [15, 0x8a2a12, -0.34, 0.12, 1]];
+    for (const [num, c, bx, bz, st] of BALLS) {
+        const css = '#' + c.toString(16).padStart(6, '0');
+        const bt = makeGamingCanvasTex(128, 64, (ctx, w, h) => {
+            ctx.fillStyle = st ? '#f6f2e8' : css; ctx.fillRect(0, 0, w, h);
+            if (st) { ctx.fillStyle = css; ctx.fillRect(0, h * 0.24, w, h * 0.52); }
+            ctx.fillStyle = '#f8f5ee'; ctx.beginPath(); ctx.arc(w * 0.25, h * 0.5, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#111827'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(String(num), w * 0.25, h * 0.5 + 0.5);
+        });
+        const bm = new THREE.MeshStandardMaterial({ map: bt, roughness: 0.06, metalness: 0.10 });
+        sph(0.029, 16, bm, bx, 0.838, bz, g);
+    }
+    const cueTex = makeGamingCanvasTex(64, 32, (ctx, w, h) => {
+        ctx.fillStyle = '#f8f5ec'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#dc2626';
+        [[16, 16], [48, 16], [32, 6]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill(); });
+    });
+    sph(0.029, 16, new THREE.MeshStandardMaterial({ map: cueTex, roughness: 0.05, metalness: 0.12 }), -0.46, 0.838, -0.02, g);
+    // beveled wooden triangle rack hung on the near rail (pool cues cleanly removed)
+    ring(0.085, 0.010, 3, wood, 0.44, 0.60, 0.44, g).rotation.x = Math.PI / 2;
+    // brushed brass plaque + under-rail accent strip, matching the room's neon language
+    box(0.24, 0.042, 0.010, trim, 0, 0.70, 0.435, g).castShadow = false;
+    const lip = box(1.40, 0.018, 0.84, mat.emissive(NEON.lime, 1.45), 0, 0.610, 0, g);
     lip.castShadow = false; lip.receiveShadow = false;
 
     interactive(g, '\u{1F3B1} POOL TABLE // BREAK OFF IN 3D 8-BALL', launchAttraction('pool'), NEON.lime);
@@ -7685,7 +7751,14 @@ function buildRacingCockpit() {
         box(0.048, 0.44, 0.012, mat.plastic(0xdc2626, 0.6), sx, 0.34, 0.11, seat).rotation.x = -0.2;
 
     // Carbon-fiber F1 Yoke Steering Wheel, OLED shift strip, paddle shifters & handbrake console!
-    const carbonMat = mat.plastic(0x10131a, 0.28);
+    const cfTex = makeGamingCanvasTex(128, 128, (c, w, h) => {
+        c.fillStyle = '#0e1118'; c.fillRect(0, 0, w, h);
+        for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) {
+            c.fillStyle = ((x + y) / 8) % 2 ? '#1c2230' : '#0a0d14';
+            c.fillRect(x, y, 4, 4); c.fillRect(x + 4, y + 4, 4, 4);
+        }
+    }, 3, 2);
+    const carbonMat = new THREE.MeshStandardMaterial({ map: cfTex, roughness: 0.28, metalness: 0.45 });
     const redAnod = mat.metal(0xe11d48, 0.28);
     box(0.46, 0.06, 0.28, alu, 0, 0.60, -0.26, g);
     const hub = cyl(0.056, 0.056, 0.11, 14, mat.metal(0x1e2432, 0.35), 0, 0.68, -0.30, g);
@@ -7896,60 +7969,100 @@ function buildFoosball() {
        of the rover's route (it needs 0.22m). */
     const g = group('foosball', 6.35, 0, -1.85);
     g.rotation.y = Math.PI / 2;                 // long axis runs along world z
-    const shell = mat.plastic(0x171a24, 0.5);
-    const alu = mat.alu(0xa6aeba);
+    const shell = pbr('dark_wood', { repeat: [1, 1], rough: 0.42, metal: 0.05 });
+    const trim = mat.metal(0x1f2533, 0.34);
+    const alu = mat.alu(0xc2ccd9);
+    const rubber = mat.rubber(0x121319);
 
-    // cabinet
+    // beveled tournament cabinet + corner chrome gussets + leveling feet
     box(1.04, 0.26, 0.70, shell, 0, 0.78, 0, g);
-    const bed = box(0.94, 0.03, 0.60, FELT(), 0, 0.905, 0, g);
+    box(1.06, 0.022, 0.72, trim, 0, 0.655, 0, g).castShadow = false;
+    const pitchTex = makeGamingCanvasTex(512, 256, (c, w, h) => {
+        c.fillStyle = '#0f6b36'; c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 10; i++) {
+            if (i % 2 === 0) { c.fillStyle = 'rgba(255,255,255,0.055)'; c.fillRect(i * (w / 10), 0, w / 10, h); }
+        }
+        c.strokeStyle = 'rgba(244,241,232,0.88)'; c.lineWidth = 4;
+        c.strokeRect(10, 10, w - 20, h - 20);
+        c.beginPath(); c.moveTo(w / 2, 10); c.lineTo(w / 2, h - 10); c.stroke();
+        c.beginPath(); c.arc(w / 2, h / 2, 42, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = 'rgba(0,243,255,0.22)'; c.beginPath(); c.arc(w / 2, h / 2, 22, 0, Math.PI * 2); c.fill();
+        c.strokeRect(10, h / 2 - 64, 72, 128);
+        c.strokeRect(w - 82, h / 2 - 64, 72, 128);
+        c.strokeRect(10, h / 2 - 34, 28, 68);
+        c.strokeRect(w - 38, h / 2 - 34, 28, 68);
+    });
+    const bed = box(0.94, 0.03, 0.60, new THREE.MeshStandardMaterial({ map: pitchTex, roughness: 0.78, metalness: 0.04 }), 0, 0.905, 0, g);
     bed.castShadow = false;
-    // pitch markings
-    for (const [mw, md, mx] of [[0.012, 0.60, 0], [0.012, 0.60, -0.38], [0.012, 0.60, 0.38]])
-        box(mw, 0.004, md, mat.emissive(0xf4f1e8, 0.5), mx, 0.922, 0, g).castShadow = false;
-    ring(0.12, 0.006, 16, mat.emissive(0xf4f1e8, 0.5), 0, 0.922, 0, g).rotation.x = Math.PI / 2;
-    // rails + legs
-    box(1.04, 0.10, 0.07, shell, 0, 0.955, -0.345, g);
-    box(1.04, 0.10, 0.07, shell, 0, 0.955,  0.345, g);
-    for (const [lx, lz] of [[-0.43, -0.28], [0.43, -0.28], [-0.43, 0.28], [0.43, 0.28]])
-        box(0.10, 0.65, 0.10, shell, lx, 0.325, lz, g);
-    // eight rods with player figures; two teams, cyan and pink
+    // rails + brushed steel goal end-caps + tapered legs with rubber leveling feet
+    box(1.04, 0.10, 0.07, trim, 0, 0.955, -0.345, g);
+    box(1.04, 0.10, 0.07, trim, 0, 0.955,  0.345, g);
+    for (const [lx, lz] of [[-0.43, -0.28], [0.43, -0.28], [-0.43, 0.28], [0.43, 0.28]]) {
+        box(0.10, 0.65, 0.10, trim, lx, 0.325, lz, g);
+        cyl(0.058, 0.062, 0.025, 12, alu, lx, 0.022, lz, g);
+    }
+    for (const sx of [-1, 1]) {
+        // Recessed goal mouth frame
+        box(0.022, 0.11, 0.22, mat.plastic(0x05070c, 0.9), sx * 0.495, 0.94, 0, g);
+        box(0.028, 0.014, 0.24, mat.emissive(sx < 0 ? NEON.cyan : NEON.pink, 1.4), sx * 0.50, 1.00, 0, g).castShadow = false;
+        for (const sz of [-1, 1]) {
+            box(0.045, 0.11, 0.045, alu, sx * 0.50, 0.955, sz * 0.345, g).castShadow = false;
+        }
+    }
+    // eight chrome rods with sculpted multi-part player figures, rubber wall bumpers & ribbed pro handles!
     const ROWS = [[-0.40, 2, 0], [-0.24, 3, 1], [-0.08, 5, 0], [0.04, 2, 1],
                   [0.16, 5, 1], [0.28, 3, 0], [0.40, 2, 1], [0.08, 1, 0]];
     for (const [rx, count, team] of ROWS) {
-        const rod = cyl(0.011, 0.011, 0.80, 8, alu, rx, 0.985, 0, g);
+        const rod = cyl(0.011, 0.011, 0.80, 12, alu, rx, 0.985, 0, g);
         rod.rotation.x = Math.PI / 2;
         const colour = team ? 0xff00a0 : 0x00f3ff;
+        const jersey = mat.plastic(colour, 0.28);
+        const shorts = mat.plastic(0xf8fafc, 0.34);
+        const skin = mat.plastic(0xf0d2b0, 0.45);
         for (let i = 0; i < count; i++) {
             const pz = count === 1 ? 0 : -0.21 + (i * 0.42 / (count - 1));
-            box(0.035, 0.075, 0.030, mat.plastic(colour, 0.35), rx, 0.955, pz, g);
-            box(0.05, 0.028, 0.05, mat.plastic(colour, 0.35), rx, 0.918, pz, g);
-            sph(0.021, 8, mat.plastic(0xf0d8b8, 0.4), rx, 0.998, pz, g);
+            box(0.036, 0.044, 0.032, jersey, rx, 0.968, pz, g); // torso
+            box(0.030, 0.024, 0.026, shorts, rx, 0.942, pz, g); // shorts
+            box(0.042, 0.024, 0.026, jersey, rx, 0.918, pz, g); // kicking boot wedge
+            sph(0.019, 10, skin, rx, 1.002, pz, g);             // head
+            sph(0.018, 8, mat.plastic(team ? 0x1e293b : 0x451a03, 0.55), rx, 1.012, pz, g); // hair/helmet cap
         }
-        // handles out both ends
+        // rubber bumpers + ribbed pro handles out both ends
         for (const s of [-1, 1]) {
-            const h = cyl(0.019, 0.019, 0.075, 8, mat.rubber(0x0f0f14), rx, 0.985, s * 0.42, g);
+            const bmp = cyl(0.018, 0.018, 0.016, 10, rubber, rx, 0.985, s * 0.295, g);
+            bmp.rotation.x = Math.PI / 2; bmp.castShadow = false;
+            const h = cyl(0.020, 0.018, 0.082, 12, rubber, rx, 0.985, s * 0.424, g);
             h.rotation.x = Math.PI / 2;
+            const hCol = cyl(0.022, 0.022, 0.010, 12, jersey, rx, 0.985, s * 0.39, g);
+            hCol.rotation.x = Math.PI / 2; hCol.castShadow = false;
         }
     }
-    // the ball, plus score sliders on the end rail
-    sph(0.017, 10, mat.plastic(0xfff01f, 0.2), 0.18, 0.936, -0.14, g);
+    // multi-panel soccer ball + anodized score bead abacus sliders on both end rails
+    const socTex = makeGamingCanvasTex(128, 64, (c, w, h) => {
+        c.fillStyle = '#f8fafc'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#111827';
+        [[20, 18], [56, 36], [96, 18], [32, 52], [112, 48]].forEach(([x, y]) => {
+            c.beginPath(); c.arc(x, y, 9, 0, Math.PI * 2); c.fill();
+        });
+    });
+    sph(0.017, 14, new THREE.MeshStandardMaterial({ map: socTex, roughness: 0.22, metalness: 0.04 }), 0.18, 0.936, -0.14, g);
     for (const s of [-1, 1]) {
-        const bar = box(0.26, 0.05, 0.03, mat.plastic(0x0b0b12, 0.6), s * 0.28, 1.03, -0.345, g);
+        const bar = box(0.26, 0.05, 0.03, mat.plastic(0x0b0b12, 0.55), s * 0.28, 1.03, -0.345, g);
         bar.castShadow = false;
         for (let i = 0; i < 5; i++)
-            box(0.03, 0.038, 0.012, mat.emissive(s > 0 ? NEON.pink : NEON.cyan, 1.6),
+            box(0.03, 0.038, 0.016, mat.emissive(s > 0 ? NEON.pink : NEON.cyan, 1.65),
                 s * 0.28 - 0.095 + i * 0.0475, 1.03, -0.332, g).castShadow = false;
     }
     // ball return cup on the side + chrome rod bearing collars
-    cyl(0.045, 0.045, 0.05, 12, mat.plastic(0x08060a, 0.8), 0.47, 0.80, 0.30, g);
+    cyl(0.046, 0.046, 0.05, 14, mat.plastic(0x08060a, 0.8), 0.47, 0.80, 0.30, g);
     for (const [rx] of ROWS) {
         for (const s of [-1, 1]) {
-            const br = cyl(0.020, 0.020, 0.014, 10, alu, rx, 0.985, s * 0.365, g);
+            const br = cyl(0.021, 0.021, 0.014, 12, alu, rx, 0.985, s * 0.365, g);
             br.rotation.x = Math.PI / 2; br.castShadow = false;
         }
     }
     // base glow
-    const glow = box(1.06, 0.02, 0.72, mat.emissive(NEON.cyan, 1.5), 0, 0.655, 0, g);
+    const glow = box(1.06, 0.02, 0.72, mat.emissive(NEON.cyan, 1.5), 0, 0.642, 0, g);
     glow.castShadow = false;
 
     interactive(g, '⚽ FOOSBALL TABLE // ELEVEN A SIDE, FIRST TO FIVE',
@@ -7976,13 +8089,47 @@ function buildHoopsCabinet() {
                            s * 0.465, 0.48, 0.02, g);
         stripe.castShadow = false;
     }
-    // ball return ramp, tilted toward the player
-    const ramp = box(0.86, 0.035, 0.52, mat.plastic(0x241a33, 0.55), 0, 0.90, 0.22, g);
+    // ball return ramp with textured hardwood/vinyl lane chevrons, tilted toward player
+    const hLaneTex = makeGamingCanvasTex(256, 256, (c, w, h) => {
+        c.fillStyle = '#1f162e'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(0,243,255,0.45)'; c.lineWidth = 4; c.strokeRect(8, 8, w - 16, h - 16);
+        c.strokeStyle = 'rgba(250,204,21,0.55)'; c.lineWidth = 6;
+        for (let y = 44; y < h - 30; y += 52) {
+            c.beginPath(); c.moveTo(48, y + 18); c.lineTo(w / 2, y); c.lineTo(w - 48, y + 18); c.stroke();
+        }
+    });
+    const ramp = box(0.86, 0.035, 0.52, new THREE.MeshStandardMaterial({ map: hLaneTex, roughness: 0.42, metalness: 0.12 }), 0, 0.90, 0.22, g);
     ramp.rotation.x = -0.22;
     for (const s of [-1, 1]) box(0.04, 0.12, 0.52, shell, s * 0.43, 0.95, 0.22, g).rotation.x = -0.22;
-    // two balls resting in the trough
-    sph(0.075, 12, mat.rubber(0xd8601c), -0.20, 0.99, 0.40, g);
-    sph(0.075, 12, mat.rubber(0xd8601c), 0.02, 0.99, 0.40, g);
+    // authentic pebbled-leather basketballs resting in the trough
+    const bballTex = makeGamingCanvasTex(256, 128, (c, w, h) => {
+        c.fillStyle = '#d9621a'; c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 650; i++) {
+            c.fillStyle = i % 2 ? 'rgba(0,0,0,0.14)' : 'rgba(255,210,160,0.10)';
+            c.fillRect((i * 73) % w, (i * 41) % h, 2, 2);
+        }
+        c.strokeStyle = '#19100a'; c.lineWidth = 4.5;
+        c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
+        c.beginPath(); c.moveTo(w * 0.25, 0); c.lineTo(w * 0.25, h); c.stroke();
+        c.beginPath(); c.moveTo(w * 0.75, 0); c.lineTo(w * 0.75, h); c.stroke();
+    });
+    const bballMat = new THREE.MeshStandardMaterial({ map: bballTex, roughness: 0.52, metalness: 0.05 });
+    sph(0.075, 16, bballMat, -0.20, 0.99, 0.40, g);
+    sph(0.075, 16, bballMat, 0.02, 0.99, 0.40, g);
+
+    // braided diamond-weave net texture for realistic hoops
+    const netTexRoom = makeGamingCanvasTex(128, 128, (c, w, h) => {
+        c.clearRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(248,250,252,0.92)'; c.lineWidth = 4;
+        for (let i = -h; i < w + h; i += 24) {
+            c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke();
+            c.beginPath(); c.moveTo(i, h); c.lineTo(i + h, 0); c.stroke();
+        }
+    }, 2, 1);
+    const netMatRoom = new THREE.MeshStandardMaterial({
+        map: netTexRoom, alphaMap: netTexRoom, alphaTest: 0.1, transparent: true, opacity: 0.88,
+        side: THREE.DoubleSide, roughness: 0.8
+    });
 
     // the two backboards + rims, side by side
     for (const s of [-1, 1]) {
@@ -7990,17 +8137,15 @@ function buildHoopsCabinet() {
         bb.position.set(s * 0.21, 1.46, -0.26);
         g.add(bb);
         box(0.38, 0.30, 0.03, mat.glass(0xcfe6f2, 0.3), 0, 0, 0, bb);
-        box(0.40, 0.32, 0.012, mat.emissive(0xf4f1e8, 0.5), 0, 0, -0.018, bb).castShadow = false;
+        box(0.40, 0.32, 0.012, mat.emissive(0xf4f1e8, 0.45), 0, 0, -0.018, bb).castShadow = false;
+        box(0.40, 0.028, 0.038, mat.plastic(0x111827, 0.72), 0, -0.155, 0.002, bb); // bottom safety foam pad
         box(0.18, 0.13, 0.014, mat.emissive(NEON.yellow, 1.2), 0, -0.04, 0.012, bb).castShadow = false;
-        // rim + net
-        const rim = ring(0.085, 0.009, 16, mat.metal(0xd8601c, 0.3), 0, -0.14, 0.10, bb);
+        // dual-brace breakaway rim + true braided diamond net cone
+        const rim = ring(0.085, 0.009, 18, mat.metal(0xe85a1c, 0.28), 0, -0.14, 0.10, bb);
         rim.rotation.x = Math.PI / 2;
-        for (let i = 0; i < 8; i++) {
-            const a = (i / 8) * Math.PI * 2;
-            const strand = cyl(0.003, 0.003, 0.12, 4, mat.plastic(0xe8e4d0, 0.8),
-                               Math.cos(a) * 0.072, -0.20, 0.10 + Math.sin(a) * 0.072, bb);
-            strand.castShadow = false;
-        }
+        box(0.055, 0.028, 0.04, mat.metal(0xd94e14, 0.3), 0, -0.14, 0.02, bb);
+        const netCone = new THREE.Mesh(new THREE.CylinderGeometry(0.081, 0.042, 0.14, 14, 1, true), netMatRoom);
+        netCone.position.set(0, -0.21, 0.10); netCone.castShadow = false; bb.add(netCone);
         // mounting arm
         box(0.05, 0.05, 0.20, alu, s * 0.21, 1.46, -0.38, g);
     }
@@ -8051,30 +8196,48 @@ function buildHoopsCabinet() {
 function buildDartboard() {
     const g = group('dartsWall', 4.35, 0, -3.82);
 
-    // backing cabinet panel
-    box(0.80, 0.95, 0.05, mat.plastic(0x1d1526, 0.6), 0, 1.455, -0.025, g);
-    // the board itself, facing +z
+    // luxury hinged walnut dartboard cabinet panel with subtle wing trims & brass corners
+    const dWood = pbr('dark_wood', { repeat: [1, 1], rough: 0.45, metal: 0.05 });
+    const dBrass = mat.metal(0xdab640, 0.22);
+    box(0.80, 0.95, 0.05, dWood, 0, 1.455, -0.025, g);
+    for (const s of [-1, 1]) {
+        box(0.03, 0.95, 0.068, dWood, s * 0.39, 1.455, -0.010, g).castShadow = false;
+        for (const sy of [-1, 1]) box(0.045, 0.045, 0.072, dBrass, s * 0.385, 1.455 + sy * 0.455, -0.008, g).castShadow = false;
+        // subtle chalk slate scoreboard wing inset on inside edge
+        box(0.09, 0.56, 0.008, mat.plastic(0x13261f, 0.92), s * 0.325, 1.50, 0.004, g).castShadow = false;
+    }
+    // the board itself, facing +z (512/1024 bristle sisal)
     const boardTex = makeDartFaceTex();
     const board = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.235, 0.235, 0.035, 36),
+        new THREE.CylinderGeometry(0.235, 0.235, 0.035, 44),
         new THREE.MeshStandardMaterial({ map: boardTex, emissiveMap: boardTex,
-            emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.82, metalness: 0.0 }));
+            emissive: 0xffffff, emissiveIntensity: 0.52, roughness: 0.80, metalness: 0.02 }));
     board.position.set(0, 1.53, 0.035);
     board.rotation.x = Math.PI / 2;
     board.castShadow = true;
     g.add(board);
     // the glowing LED surround
-    const led = ring(0.258, 0.013, 36, mat.emissive(NEON.lime, 2.4), 0, 1.53, 0.040, g);
-    const led2 = ring(0.282, 0.007, 36, mat.emissive(NEON.cyan, 1.6), 0, 1.53, 0.030, g);
+    const led = ring(0.258, 0.013, 44, mat.emissive(NEON.lime, 2.4), 0, 1.53, 0.040, g);
+    const led2 = ring(0.282, 0.007, 44, mat.emissive(NEON.cyan, 1.6), 0, 1.53, 0.030, g);
     led.material.userData.dynEm = true; led2.material.userData.dynEm = true;
-    // wire surround + number ring carrier
-    cyl(0.245, 0.245, 0.02, 36, mat.metal(0x55606e, 0.3), 0, 1.53, 0.012, g).rotation.x = Math.PI / 2;
-    // three darts stuck in the board
+    // wire surround + raised brass clip carrier + overhead spot bar
+    cyl(0.245, 0.245, 0.02, 44, mat.metal(0x55606e, 0.26), 0, 1.53, 0.012, g).rotation.x = Math.PI / 2;
+    box(0.22, 0.022, 0.14, dBrass, 0, 1.88, 0.055, g).castShadow = false;
+    box(0.18, 0.008, 0.022, mat.emissive(0xfff1c9, 2.0), 0, 1.868, 0.11, g).castShadow = false;
+    // three detailed tungsten darts stuck in the board with parallel X-wing translucent flights!
     for (const [dx, dy, ang] of [[0.07, 1.60, 0.5], [-0.10, 1.49, -0.3], [0.03, 1.44, 0.9]]) {
-        const shaft = cyl(0.005, 0.005, 0.11, 6, mat.alu(0xc8ccd4), dx, dy, 0.09, g);
-        shaft.rotation.x = Math.PI / 2 + 0.22; shaft.rotation.z = ang;
-        const fl = box(0.026, 0.026, 0.004, mat.emissive(NEON.pink, 1.4), dx, dy + 0.012, 0.145, g);
-        fl.rotation.z = ang; fl.castShadow = false;
+        const dGrp = new THREE.Group();
+        dGrp.position.set(dx, dy, 0.054);
+        dGrp.rotation.x = -0.14; dGrp.rotation.z = ang;
+        g.add(dGrp);
+        const barrel = cyl(0.006, 0.004, 0.052, 10, mat.metal(0x3a4352, 0.25), 0, 0, 0.026, dGrp);
+        barrel.rotation.x = Math.PI / 2; barrel.castShadow = false;
+        const shaft = cyl(0.003, 0.003, 0.045, 8, mat.alu(0xcbd5e1), 0, 0, 0.072, dGrp);
+        shaft.rotation.x = Math.PI / 2; shaft.castShadow = false;
+        for (let fi = 0; fi < 2; fi++) {
+            const fl = box(0.030, 0.003, 0.032, mat.emissive(fi ? NEON.cyan : NEON.pink, 1.45), 0, 0, 0.104, dGrp);
+            fl.rotation.z = fi * Math.PI / 2; fl.castShadow = false;
+        }
     }
     // Digital neon scoreboard strip under the board + chalk/dart tray lip
     const dtCv = document.createElement('canvas'); dtCv.width = 256; dtCv.height = 64;
@@ -8105,40 +8268,53 @@ function buildDartboard() {
 
 /* 20 alternating wedges, a double and treble band and a bull - drawn once. */
 function makeDartFaceTex() {
-    const N = 256;
+    const N = 512;
     const cv = document.createElement('canvas');
     cv.width = N; cv.height = N;
     const c = cv.getContext('2d');
-    const cx = N / 2, cy = N / 2, R = N / 2 - 2;
-    c.fillStyle = '#0b0b12'; c.fillRect(0, 0, N, N);
+    const cx = N / 2, cy = N / 2, R = N / 2 - 4;
+    c.fillStyle = '#0b0d12'; c.fillRect(0, 0, N, N);
     const NUMS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
     for (let i = 0; i < 20; i++) {
         const a0 = (i / 20) * Math.PI * 2 - Math.PI / 20;
         const a1 = a0 + Math.PI / 10;
-        // body
         c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R * 0.90, a0, a1); c.closePath();
-        c.fillStyle = (i % 2) ? '#e8e2cc' : '#14141c'; c.fill();
-        // treble band
+        c.fillStyle = (i % 2) ? '#e6dec2' : '#14151b'; c.fill();
         c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R * 0.58, a0, a1); c.closePath();
         c.save(); c.clip();
         c.beginPath(); c.arc(cx, cy, R * 0.52, 0, Math.PI * 2); c.lineWidth = R * 0.10;
-        c.strokeStyle = (i % 2) ? '#d01818' : '#0d7a33'; c.stroke();
+        c.strokeStyle = (i % 2) ? '#d01818' : '#12803b'; c.stroke();
         c.restore();
-        // double band at the rim
         c.beginPath(); c.arc(cx, cy, R * 0.855, a0, a1); c.lineWidth = R * 0.085;
-        c.strokeStyle = (i % 2) ? '#d01818' : '#0d7a33'; c.stroke();
-        // number on the outer ring
+        c.strokeStyle = (i % 2) ? '#d01818' : '#12803b'; c.stroke();
         const am = (a0 + a1) / 2;
-        c.fillStyle = '#f4f1e8';
-        c.font = 'bold 17px monospace';
+        c.fillStyle = '#f8f5ec';
+        c.font = 'bold 34px sans-serif';
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(String(NUMS[i]), cx + Math.cos(am) * R * 0.955, cy + Math.sin(am) * R * 0.955);
+        c.fillText(String(NUMS[i]), cx + Math.cos(am) * R * 0.952, cy + Math.sin(am) * R * 0.952);
     }
+    // Mottled compressed sisal bristle grain
+    for (let i = 0; i < 3200; i++) {
+        const a = (i * 2.3999) % (Math.PI * 2), r = Math.sqrt(i / 3200) * R * 0.89;
+        c.fillStyle = i % 2 ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.08)';
+        c.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2);
+    }
+    // Crisp metallic spider wire divider lines
+    c.strokeStyle = '#d4dce8'; c.lineWidth = 2;
+    for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2 - Math.PI / 20;
+        c.beginPath(); c.moveTo(cx + Math.cos(a) * R * 0.105, cy + Math.sin(a) * R * 0.105);
+        c.lineTo(cx + Math.cos(a) * R * 0.90, cy + Math.sin(a) * R * 0.90); c.stroke();
+    }
+    [0.105, 0.47, 0.57, 0.812, 0.898].forEach(f => {
+        c.beginPath(); c.arc(cx, cy, R * f, 0, Math.PI * 2); c.stroke();
+    });
     // bull + outer bull
-    c.beginPath(); c.arc(cx, cy, R * 0.105, 0, Math.PI * 2); c.fillStyle = '#0d7a33'; c.fill();
-    c.beginPath(); c.arc(cx, cy, R * 0.046, 0, Math.PI * 2); c.fillStyle = '#d01818'; c.fill();
+    c.beginPath(); c.arc(cx, cy, R * 0.105, 0, Math.PI * 2); c.fillStyle = '#12803b'; c.fill(); c.stroke();
+    c.beginPath(); c.arc(cx, cy, R * 0.046, 0, Math.PI * 2); c.fillStyle = '#d01818'; c.fill(); c.stroke();
     const t = new THREE.CanvasTexture(cv);
     t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
     return t;
 }
 /* ---- 6. CINEMA WALL  (5.25, -3.80)  1.75 x 0.20, y 2.05..3.15 -----------
@@ -9619,12 +9795,26 @@ function buildClawMachine() {
     const g = group('clawMachine', 5.38, 0, 4.95);
     g.rotation.y = 0;
 
-    const cabM = mat.plastic(0x1b1033, 0.45);
-    const trimM = mat.metal(0x2a2d3a, 0.30);
-    const chromeM = mat.metal(0xd4dce8, 0.18);
+    const cabM = mat.plastic(0x180e2e, 0.40);
+    const trimM = mat.metal(0x2a2d3a, 0.26);
+    const chromeM = mat.metal(0xdce4f0, 0.14);
 
-    // lower base cabinet + neon underglow + prize drop chute
+    // lower base cabinet + neon underglow + prize drop chute + custom side art decals
     box(0.84, 0.76, 0.78, cabM, 0, 0.38, 0, g);
+    const clawArtTex = makeGamingCanvasTex(256, 256, (c, w, h) => {
+        const bg = c.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#14052e'); bg.addColorStop(1, '#0c203e');
+        c.fillStyle = bg; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#ff00a0'; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20);
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 4; c.beginPath(); c.arc(128, 128, 72, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = '#facc15'; c.font = 'bold 34px monospace'; c.textAlign = 'center';
+        c.fillText('CLAW', 128, 124); c.fillStyle = '#00f3ff'; c.font = 'bold 20px monospace'; c.fillText('PRIZE POD', 128, 156);
+    });
+    const clawArtMat = new THREE.MeshStandardMaterial({ map: clawArtTex, emissiveMap: clawArtTex, emissive: 0xffffff, emissiveIntensity: 0.32, roughness: 0.34 });
+    [-1, 1].forEach((s) => {
+        const sd = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.60), clawArtMat);
+        sd.rotation.y = s * Math.PI / 2; sd.position.set(s * 0.422, 0.40, 0); g.add(sd);
+    });
     box(0.88, 0.05, 0.82, trimM, 0, 0.025, 0, g);
     box(0.89, 0.018, 0.83, rgbMat(1.7), 0, 0.012, 0, g).castShadow = false;
     // prize chute recess on front-left
@@ -9656,15 +9846,20 @@ function buildClawMachine() {
     box(0.012, 0.82, 0.70, paneM, -0.40, 1.20, 0, g).castShadow = false;
     box(0.012, 0.82, 0.70, paneM,  0.40, 1.20, 0, g).castShadow = false;
 
-    // pile of colorful glowing mini CyberCritter plush capsules inside!
+    // pile of cute sculpted plush CyberCritter capsules (with ears & eyes!) inside!
     const PRIZE_COLS = [0x00f3ff, 0xff00a0, 0x39ff14, 0xfff01f, 0x9b5cff, 0xff8200];
     for (let i = 0; i < 14; i++) {
         const px = -0.24 + (i % 4) * 0.16 + ((i * 19) % 5 - 2) * 0.018;
         const pz = -0.22 + Math.floor(i / 4) * 0.15 + ((i * 13) % 5 - 2) * 0.015;
         const py = 0.84 + (i > 9 ? 0.11 : 0);
         const col = PRIZE_COLS[i % PRIZE_COLS.length];
-        sph(0.072, 12, mat.plastic(col, 0.42), px, py, pz, g);
-        sph(0.024, 8, mat.emissive(col, 1.5), px, py + 0.055, pz + 0.03, g).castShadow = false;
+        const plush = new THREE.Group(); plush.position.set(px, py, pz); plush.rotation.y = i * 0.7; g.add(plush);
+        sph(0.068, 12, mat.plastic(col, 0.56), 0, 0, 0, plush);
+        sph(0.022, 8, mat.plastic(col, 0.56), -0.042, 0.056, 0, plush);
+        sph(0.022, 8, mat.plastic(col, 0.56),  0.042, 0.056, 0, plush);
+        sph(0.010, 6, mat.plastic(0x0b0f18, 0.2), -0.022, 0.014, 0.060, plush).castShadow = false;
+        sph(0.010, 6, mat.plastic(0x0b0f18, 0.2),  0.022, 0.014, 0.060, plush).castShadow = false;
+        sph(0.020, 8, mat.emissive(col, 1.4), 0, 0.048, 0.025, plush).castShadow = false;
     }
 
     // animated chrome 3-prong claw gantry
@@ -12714,45 +12909,65 @@ function buildAppliances() {
     const ledBar = box(0.38, 0.010, 0.016, mat.emissive(0xe0f2fe, 1.8), 0, 1.384, 0.16, pr);
     ledBar.material.userData.dynEm = true;
     ledBar.castShadow = false;
-    // Translucent acrylic side enclosure panels
+    // Translucent acrylic side enclosure panels + corner L-gussets + rear exhaust filter fan housing
     const acrMat = mat.glass(0xdaf0ff, 0.10);
     box(0.006, 0.50, 0.36, acrMat, -0.22, 1.13, 0, pr).castShadow = false;
     box(0.006, 0.50, 0.36, acrMat,  0.22, 1.13, 0, pr).castShadow = false;
     box(0.40, 0.50, 0.006, mat.plastic(0x161a24, 0.5), 0, 1.13, -0.20, pr); // rear panel
-    // Twin vertical Z lead screws
-    [-0.18, 0.18].forEach(function (x) { cyl(0.007, 0.007, 0.52, 8, mat.metal(0xc0c6d0, 0.25), x, 1.12, -0.16, pr); });
+    [[-0.205, 1.385], [0.205, 1.385], [-0.205, 0.875], [0.205, 0.875]].forEach(([gx, gy]) => {
+        box(0.022, 0.022, 0.032, prDark, gx, gy, 0.202, pr).castShadow = false;
+    });
+    // Twin vertical chrome door frame side stiles + magnetic front handle bar
+    for (const s of [-1, 1]) box(0.014, 0.49, 0.014, prDark, s * 0.206, 1.13, 0.204, pr).castShadow = false;
+    box(0.012, 0.11, 0.018, prAlu, 0.02, 1.13, 0.214, pr).castShadow = false;
+    // Rear carbon filter exhaust housing
+    box(0.14, 0.14, 0.028, prDark, 0, 1.24, -0.214, pr).castShadow = false;
+    cyl(0.052, 0.052, 0.018, 16, prAlu, 0, 1.24, -0.222, pr).rotation.x = Math.PI / 2;
+    // Twin vertical Z lead screws + hardened smooth steel linear guide rods
+    [-0.18, 0.18].forEach(function (x) {
+        cyl(0.007, 0.007, 0.52, 10, mat.metal(0xc8d0dc, 0.22), x, 1.12, -0.16, pr);
+        cyl(0.005, 0.005, 0.52, 8, mat.metal(0x94a3b8, 0.16), x * 0.84, 1.12, -0.16, pr);
+    });
 
-    // Textured PEI magnetic build plate with grid texture + corner leveling thumb wheels
-    const bedCv = document.createElement('canvas'); bedCv.width = 256; bedCv.height = 256;
+    // Textured PEI magnetic build plate with high-res 512px grid, coordinates & CyberCritters logo!
+    const bedCv = document.createElement('canvas'); bedCv.width = 512; bedCv.height = 512;
     const bx = bedCv.getContext('2d');
-    bx.fillStyle = '#181c26'; bx.fillRect(0, 0, 256, 256);
-    bx.strokeStyle = 'rgba(250,204,21,0.38)'; bx.lineWidth = 2;
-    for (let i = 0; i <= 256; i += 32) {
-        bx.beginPath(); bx.moveTo(i, 0); bx.lineTo(i, 256); bx.stroke();
-        bx.beginPath(); bx.moveTo(0, i); bx.lineTo(256, i); bx.stroke();
+    bx.fillStyle = '#181c26'; bx.fillRect(0, 0, 512, 512);
+    bx.strokeStyle = 'rgba(250,204,21,0.36)'; bx.lineWidth = 2;
+    for (let i = 0; i <= 512; i += 32) {
+        bx.beginPath(); bx.moveTo(i, 0); bx.lineTo(i, 512); bx.stroke();
+        bx.beginPath(); bx.moveTo(0, i); bx.lineTo(512, i); bx.stroke();
     }
-    bx.strokeStyle = '#facc15'; bx.lineWidth = 4; bx.strokeRect(6, 6, 244, 244);
-    const bedTex = new THREE.CanvasTexture(bedCv); bedTex.colorSpace = THREE.SRGBColorSpace;
+    bx.strokeStyle = '#facc15'; bx.lineWidth = 7; bx.strokeRect(10, 10, 492, 492);
+    bx.fillStyle = 'rgba(0,243,255,0.45)'; bx.font = 'bold 26px monospace'; bx.textAlign = 'center';
+    bx.fillText('CYBER-PEI  250×250', 256, 476);
+    const bedTex = new THREE.CanvasTexture(bedCv); bedTex.colorSpace = THREE.SRGBColorSpace; bedTex.anisotropy = 4;
     box(0.36, 0.012, 0.34, prSteel, 0, 0.905, 0, pr);
     const bedTop = new THREE.Mesh(
         new THREE.PlaneGeometry(0.34, 0.32),
-        new THREE.MeshStandardMaterial({ map: bedTex, roughness: 0.42, metalness: 0.35 })
+        new THREE.MeshStandardMaterial({ map: bedTex, roughness: 0.38, metalness: 0.42 })
     );
     bedTop.rotation.x = -Math.PI / 2; bedTop.position.set(0, 0.912, 0); pr.add(bedTop);
     [[-0.14, -0.13], [0.14, -0.13], [-0.14, 0.13], [0.14, 0.13]].forEach(function (w) {
-        cyl(0.016, 0.016, 0.010, 12, prDark, w[0], 0.882, w[1], pr);
+        cyl(0.011, 0.011, 0.022, 10, mat.plastic(0xfacc15, 0.5), w[0], 0.892, w[1], pr); // yellow silicone spacer
+        cyl(0.018, 0.018, 0.010, 14, prDark, w[0], 0.880, w[1], pr);
     });
 
-    // Multi-layered glowing 3D print in progress (cyber figurine layers)
+    // Multi-layered sculpted Cyber-Iggy figurine print with glowing active print layer ring!
     const printObj = new THREE.Group();
     printObj.position.set(0, 0.912, 0);
     pr.add(printObj);
-    const printMat = mat.emissive(NEON.cyan, 0.95);
+    const printMat = mat.emissive(NEON.cyan, 1.05);
     const pLayers = [
-        cyl(0.056, 0.062, 0.020, 16, printMat, 0, 0.010, 0, printObj),
-        cyl(0.044, 0.050, 0.038, 16, printMat, 0, 0.039, 0, printObj),
-        sph(0.040, 14, printMat, 0, 0.082, 0.004, printObj)
+        cyl(0.064, 0.068, 0.008, 22, mat.plastic(0x00a8c8, 0.35), 0, 0.004, 0, printObj), // brim raft
+        cyl(0.052, 0.058, 0.028, 20, printMat, 0, 0.022, 0, printObj),
+        cyl(0.042, 0.048, 0.036, 20, printMat, 0, 0.054, 0, printObj),
+        sph(0.040, 16, printMat, 0, 0.090, 0.004, printObj),
+        cyl(0.012, 0.016, 0.032, 10, printMat, -0.024, 0.122, 0.004, printObj), // ears
+        cyl(0.012, 0.016, 0.032, 10, printMat,  0.024, 0.122, 0.004, printObj),
+        ring(0.048, 0.004, 24, mat.emissive(0xfff1a8, 2.2), 0, 0.088, 0, printObj)
     ];
+    pLayers[6].rotation.x = Math.PI / 2;
     pLayers.forEach(m => m.castShadow = false);
 
     // Side-mounted filament spool holder + wound neon cyan filament spool + Bowden tube
@@ -12785,12 +13000,18 @@ function buildAppliances() {
     nozzle.userData.noBatch = true;
     nozzle.position.set(0, -0.02, 0.024);
     gantry.add(nozzle);
-    box(0.068, 0.072, 0.056, prDark, 0, 0.020, 0, nozzle);            // extruder shroud
-    box(0.036, 0.036, 0.014, mat.metal(0x3a4150, 0.35), 0, 0.022, 0.030, nozzle); // cooling fan
-    box(0.026, 0.018, 0.026, mat.metal(0xb45309, 0.3), 0, -0.022, 0, nozzle);     // copper heat block
-    const nozTip = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.020, 10), mat.metal(0xd97706, 0.25));
+    // Voron Stealthburner-style multi-part printhead (twin angled ducts + glowing toolhead chevron + copper block!)
+    box(0.074, 0.076, 0.060, prDark, 0, 0.020, 0, nozzle);            // extruder shroud
+    box(0.040, 0.040, 0.016, mat.metal(0x3a4150, 0.32), 0, 0.022, 0.032, nozzle); // cooling fan
+    box(0.018, 0.012, 0.006, mat.emissive(NEON.cyan, 2.2), 0, 0.052, 0.032, nozzle).castShadow = false; // toolhead LED
+    for (const ds of [-1, 1]) {
+        const duct = box(0.018, 0.046, 0.028, mat.plastic(0x00a8c8, 0.35), ds * 0.036, -0.004, 0.012, nozzle);
+        duct.rotation.z = ds * 0.25;
+    }
+    box(0.028, 0.018, 0.028, mat.metal(0xb45309, 0.28), 0, -0.022, 0, nozzle);     // copper heat block
+    const nozTip = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.022, 12), mat.metal(0xeab308, 0.22));
     nozTip.rotation.x = Math.PI; nozTip.position.set(0, -0.040, 0); nozzle.add(nozTip);
-    const hotGlow = sph(0.007, 8, mat.emissive(0xff6b00, 2.5), 0, -0.046, 0, nozzle);
+    const hotGlow = sph(0.008, 8, mat.emissive(0xff6b00, 2.6), 0, -0.048, 0, nozzle);
     hotGlow.material.userData.dynEm = true;
     hotGlow.castShadow = false;
 
