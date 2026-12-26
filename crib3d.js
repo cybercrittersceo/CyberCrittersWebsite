@@ -13165,13 +13165,13 @@ function buildAppliances() {
         mat.plastic(0x1f2634, 0.40)
     );
     trunk.castShadow = false; sv.add(trunk);
-    box(0.51, 0.010, 0.010, ledCynMat, 0, 1.57, 0.316, sv).castShadow = false;
-    box(0.51, 0.010, 0.010, ledGrnMat, 0, 0.11, 0.316, sv).castShadow = false;
 
     // Shared batched emissive LED materials (3 materials instead of 28+ separate updates per frame!)
     const ledGrnMat = mat.emissive(NEON.lime, 1.7); ledGrnMat.userData.dynEm = true;
     const ledCynMat = mat.emissive(NEON.cyan, 1.7); ledCynMat.userData.dynEm = true;
     const ledAmbMat = mat.emissive(0xffaa00, 1.6); ledAmbMat.userData.dynEm = true;
+    box(0.51, 0.010, 0.010, ledCynMat, 0, 1.57, 0.316, sv).castShadow = false;
+    box(0.51, 0.010, 0.010, ledGrnMat, 0, 0.11, 0.316, sv).castShadow = false;
 
     // Top LCD KVM / Telemetry Console Unit (crisp high-res CanvasTexture)
     const lcdCv = document.createElement('canvas');
