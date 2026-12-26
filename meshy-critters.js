@@ -10,8 +10,8 @@ export const MESHY_MODELS = {
     iggybyte: 'models/critters/iggybyte-meshy.glb?v=68d4fa958ae7',
     kodavolt: 'models/critters/kodavolt-meshy.glb?v=1c9609d8526f',
     bramcore: 'models/critters/bramcore-meshy.glb?v=34c349b1473d',
-    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=38bc848457af',
-    hamster: 'models/critters/hamster-meshy.glb?v=e1e47c6b1bea',
+    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=99de59c15b90',
+    hamster: 'models/critters/hamster-meshy.glb?v=ff3924e776bd',
     spikenode: 'models/critters/spikenode-meshy.glb?v=60b81c1248a6'
 };
 
