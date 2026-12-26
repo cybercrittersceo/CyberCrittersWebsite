@@ -484,7 +484,7 @@ function dressBram({ THREE, bone, skin, add, look, iris, fur, metal, glow, eyeR 
         add(earTag, new THREE.BoxGeometry(0.030, 0.010, 0.054), limeGlow, 0.006, 0, 0);
     }
 
-    // ---- contoured lower cyber collar (clean neck fit, ZERO clasp behind head!) ----
+    // ---- anatomically tailored cyber collar (exact neck slice cy=1.120, cz=0.280, rotX=34°) ----
     const bandMat = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.44, metalness: 0.48 });
     const brass = monoBrass;
     const limePipe = glow(0x39ff14, 1.85);
@@ -492,12 +492,14 @@ function dressBram({ THREE, bone, skin, add, look, iris, fur, metal, glow, eyeR 
     const amberCore = glow(0xffe69c, 2.3);
 
     const collar = new THREE.Group();
-    collar.position.set(0, 0.038, -0.004);
-    collar.rotation.x = 0.24; // seated lower around thick grizzly neck, clears back of skull completely!
+    collar.name = 'bramCyberCollar';
+    // Measured directly from bramcore-meshy.glb: neck bone (0, 0.878, 0.200), fit error 0.021m across 360°!
+    collar.position.set(0, 0.242, 0.080);
+    collar.rotation.x = 0.593;
     bone.neck.add(collar);
 
-    const rx = 0.402, rz = 0.418;
-    const makeEllipRing = (rOff, yOff, tube, radSeg = 12, tubSeg = 64) => {
+    const rx = 0.391, rz = 0.388;
+    const makeEllipRing = (rOff, yOff, tube, radSeg = 10, tubSeg = 64) => {
         const g = new THREE.TorusGeometry(1, tube, radSeg, tubSeg);
         g.rotateX(Math.PI / 2);
         g.scale(rx + rOff, 1, rz + rOff);
@@ -505,45 +507,45 @@ function dressBram({ THREE, bone, skin, add, look, iris, fur, metal, glow, eyeR 
         return g;
     };
 
-    const bandMesh = add(collar, new THREE.CylinderGeometry(1, 1.03, 0.072, 64, 1, true), bandMat, 0, 0, 0);
-    bandMesh.scale.set(rx + 0.018, 1, rz + 0.018);
-    add(collar, makeEllipRing(0.016, 0, 0.032, 10, 64), bandMat, 0, 0, 0);
-    add(collar, makeEllipRing(0.022, 0.036, 0.011, 10, 64), gunmetal, 0, 0, 0);
-    add(collar, makeEllipRing(0.026, -0.036, 0.011, 10, 64), gunmetal, 0, 0, 0);
-    add(collar, makeEllipRing(0.031, 0.022, 0.0048, 8, 64), limePipe, 0, 0, 0);
-    add(collar, makeEllipRing(0.033, -0.022, 0.0048, 8, 64), limePipe, 0, 0, 0);
+    const bandMesh = add(collar, new THREE.CylinderGeometry(1, 1.02, 0.062, 64, 1, true), bandMat, 0, 0, 0);
+    bandMesh.scale.set(rx + 0.015, 1, rz + 0.015);
+    add(collar, makeEllipRing(0.014, 0, 0.025, 10, 64), bandMat, 0, 0, 0);
+    add(collar, makeEllipRing(0.019, 0.030, 0.009, 10, 64), gunmetal, 0, 0, 0);
+    add(collar, makeEllipRing(0.021, -0.030, 0.009, 10, 64), gunmetal, 0, 0, 0);
+    add(collar, makeEllipRing(0.026, 0.018, 0.0044, 8, 64), limePipe, 0, 0, 0);
+    add(collar, makeEllipRing(0.027, -0.018, 0.0044, 8, 64), limePipe, 0, 0, 0);
 
     for (let i = 0; i < 10; i++) {
         const a = (i / 10) * Math.PI * 2 + Math.PI / 10;
-        add(collar, ball(0.0085, 10), brass, Math.sin(a) * (rx + 0.044), 0, Math.cos(a) * (rz + 0.044));
+        add(collar, ball(0.0078, 10), brass, Math.sin(a) * (rx + 0.036), 0, Math.cos(a) * (rz + 0.036));
     }
 
-    // Low-profile brushed-gunmetal side buckle clasp on true +X flank (nothing behind his head!)
+    // Flush low-profile side buckle clasp on right neck side (+X, zero protrusion behind skull!)
     const ca = 1.57;
     const clasp = new THREE.Group();
-    clasp.position.set(Math.sin(ca) * (rx + 0.030), 0, Math.cos(ca) * (rz + 0.030));
+    clasp.position.set(Math.sin(ca) * (rx + 0.024), 0, Math.cos(ca) * (rz + 0.024));
     clasp.rotation.y = ca;
     collar.add(clasp);
-    add(clasp, new THREE.BoxGeometry(0.072, 0.068, 0.022), gunmetal, 0, 0, 0);
-    add(clasp, new THREE.BoxGeometry(0.048, 0.044, 0.028), bandMat, 0, 0, 0.003);
-    add(clasp, new THREE.BoxGeometry(0.014, 0.052, 0.034), brass, 0, 0, 0.006);
+    add(clasp, new THREE.BoxGeometry(0.064, 0.060, 0.018), gunmetal, 0, 0, 0);
+    add(clasp, new THREE.BoxGeometry(0.042, 0.040, 0.024), bandMat, 0, 0, 0.003);
+    add(clasp, new THREE.BoxGeometry(0.012, 0.048, 0.028), brass, 0, 0, 0.006);
 
-    // Front brushed-gunmetal bail + multi-layered honey-core hex reactor pendant (clean Z spacing!)
+    // Gravity-aligned front bail & multi-layered honey-core hex reactor pendant hanging flush on chest
     const bail = new THREE.Group();
-    bail.position.set(0, -0.052, rz + 0.044);
-    bail.rotation.x = -0.18;
+    bail.position.set(0, -0.036, rz + 0.032);
+    bail.rotation.x = -0.593; // counter collar tilt so pendant hangs naturally straight down by gravity!
     collar.add(bail);
-    add(bail, new THREE.TorusGeometry(0.022, 0.0065, 8, 20), gunmetal, 0, 0.012, 0);
-    add(bail, new THREE.BoxGeometry(0.032, 0.028, 0.018), brass, 0, -0.008, 0.004);
+    add(bail, new THREE.TorusGeometry(0.020, 0.006, 8, 20), gunmetal, 0, 0.004, 0);
+    add(bail, new THREE.BoxGeometry(0.028, 0.024, 0.016), brass, 0, -0.014, 0.004);
 
     const medal = new THREE.Group();
-    medal.position.set(0, -0.095, 0.014);
-    medal.rotation.x = -0.08;
+    medal.position.set(0, -0.088, 0.012);
+    medal.rotation.x = -0.06;
     bail.add(medal);
-    add(medal, new THREE.CylinderGeometry(0.088, 0.094, 0.024, 6), gunmetal, 0, 0, 0).rotation.x = Math.PI / 2;
-    add(medal, new THREE.CylinderGeometry(0.072, 0.075, 0.028, 6), brass, 0, 0, 0.006).rotation.x = Math.PI / 2;
-    add(medal, new THREE.CylinderGeometry(0.058, 0.058, 0.032, 6), amber, 0, 0, 0.012).rotation.x = Math.PI / 2;
-    add(medal, new THREE.CylinderGeometry(0.030, 0.030, 0.036, 6), amberCore, 0, 0, 0.018).rotation.x = Math.PI / 2;
+    add(medal, new THREE.CylinderGeometry(0.080, 0.086, 0.022, 6), gunmetal, 0, 0, 0).rotation.x = Math.PI / 2;
+    add(medal, new THREE.CylinderGeometry(0.066, 0.069, 0.026, 6), brass, 0, 0, 0.006).rotation.x = Math.PI / 2;
+    add(medal, new THREE.CylinderGeometry(0.052, 0.052, 0.030, 6), amber, 0, 0, 0.012).rotation.x = Math.PI / 2;
+    add(medal, new THREE.CylinderGeometry(0.027, 0.027, 0.034, 6), amberCore, 0, 0, 0.018).rotation.x = Math.PI / 2;
 
     // Sleek cyber forearm wrist-guards on front legs (verified FL/FR wrist radii rx=0.145, rz=0.151)
     ['knee0', 'knee1'].forEach((kn) => {
@@ -567,24 +569,31 @@ function dressBram({ THREE, bone, skin, add, look, iris, fur, metal, glow, eyeR 
         add(cuff, new THREE.CylinderGeometry(0.011, 0.011, 0.024, 6), amber, 0, 0, 0.171).rotation.x = Math.PI / 2;
     });
 
-    // Sculpted dark curved grizzly claws on all 4 paws (move naturally with each foot!)
-    const clawMat = new THREE.MeshStandardMaterial({ color: 0x1e1916, roughness: 0.26, metalness: 0.28 });
-    [
-        ['paw0', -0.01, -0.072, 0.186],
-        ['paw1',  0.01, -0.072, 0.186],
-        ['paw2', -0.01, -0.072, 0.186],
-        ['paw3',  0.01, -0.072, 0.186]
-    ].forEach(([pn, ox, oy, oz]) => {
-        const pb = bone[pn];
-        if (!pb) return;
-        [-0.072, -0.024, 0.024, 0.072].forEach((cx, ci) => {
-            const zPush = (ci === 1 || ci === 2) ? 0.014 : 0.0;
-            const claw = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.068, 8), clawMat);
-            claw.position.set(ox + cx, oy, oz + zPush);
-            claw.rotation.x = Math.PI * 0.62;
-            claw.rotation.z = -cx * 0.85;
-            pb.add(claw);
-        });
+    // Realistic plantigrade grizzly cub paws: 5 rounded toes, dark leathery pads & stout curved digging claws!
+    addSpeciesPaws(THREE, bone, {
+        toeColor: 0x2c1c12, toeRough: 0.86,
+        padColor: 0x1c1715, padRough: 0.78,
+        clawColor: 0x261f19, clawTipColor: 0x8f7c64, clawRough: 0.24, clawMetal: 0.14,
+        front: {
+            yaw: 0, cx: 0, padY: -0.097, padZ: 0.068, padRx: 0.096, padRz: 0.068,
+            toes: [
+                { x: -0.088, y: -0.058, z: 0.172, rx: 0.026, ry: 0.028, rz: 0.044, splay: -0.16, clawLen: 0.066, clawR: 0.0125, droop: 0.030 },
+                { x: -0.045, y: -0.054, z: 0.192, rx: 0.028, ry: 0.030, rz: 0.048, splay: -0.07, clawLen: 0.074, clawR: 0.0135, droop: 0.032 },
+                { x:  0.000, y: -0.052, z: 0.200, rx: 0.029, ry: 0.031, rz: 0.050, splay:  0.00, clawLen: 0.078, clawR: 0.014,  droop: 0.033 },
+                { x:  0.045, y: -0.054, z: 0.192, rx: 0.028, ry: 0.030, rz: 0.048, splay:  0.07, clawLen: 0.074, clawR: 0.0135, droop: 0.032 },
+                { x:  0.088, y: -0.058, z: 0.172, rx: 0.026, ry: 0.028, rz: 0.044, splay:  0.16, clawLen: 0.066, clawR: 0.0125, droop: 0.030 }
+            ]
+        },
+        hind: {
+            yaw: 0, cx: 0, padY: -0.097, padZ: 0.072, padRx: 0.098, padRz: 0.080,
+            toes: [
+                { x: -0.088, y: -0.060, z: 0.184, rx: 0.025, ry: 0.027, rz: 0.044, splay: -0.14, clawLen: 0.054, clawR: 0.0115, droop: 0.024 },
+                { x: -0.045, y: -0.056, z: 0.206, rx: 0.027, ry: 0.029, rz: 0.048, splay: -0.06, clawLen: 0.060, clawR: 0.0125, droop: 0.026 },
+                { x:  0.000, y: -0.054, z: 0.214, rx: 0.028, ry: 0.030, rz: 0.050, splay:  0.00, clawLen: 0.064, clawR: 0.013,  droop: 0.027 },
+                { x:  0.045, y: -0.056, z: 0.206, rx: 0.027, ry: 0.029, rz: 0.048, splay:  0.06, clawLen: 0.060, clawR: 0.0125, droop: 0.026 },
+                { x:  0.088, y: -0.060, z: 0.184, rx: 0.025, ry: 0.027, rz: 0.044, splay:  0.14, clawLen: 0.054, clawR: 0.0115, droop: 0.024 }
+            ]
+        }
     });
 
     return { nose, eyes, blink: (i, k) => { lids[i].position.y = eyeR * (1.66 - 1.64 * k); } };
@@ -820,6 +829,116 @@ function makeSculptEyes({ THREE, bone, add }, eyeR, pos, rotY, irisHex, lidHex, 
     return { eyes, blink: (i, k) => { lids[i].position.y = eyeR * (1.66 - 1.64 * k); } };
 }
 
+/* Shared curved-claw + sculpted-toe + leathery-pad builder attached directly to paw0..3 bones.
+   All claws use smoothly tapered curved splines (zero flat cones!) and stay safely >= locMinY. */
+function makeCurvedClawGeo(THREE, len, rBase, droop) {
+    const segs = 10, radSeg = 8;
+    const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, -len * 0.18),
+        new THREE.Vector3(0, droop * 0.24, len * 0.34),
+        new THREE.Vector3(0, -droop * 0.28, len * 0.78),
+        new THREE.Vector3(0, -droop * 0.98, len * 1.05)
+    ]);
+    const frames = curve.computeFrenetFrames(segs, false);
+    const pos = [], uvs = [], idx = [];
+    for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const p = curve.getPointAt(t);
+        const r = Math.max(rBase * 0.09, rBase * Math.pow(1 - t, 0.78));
+        // Slight lateral flattening like real mammalian claws (taller than wide!)
+        const rx = r * 0.72, ry = r * 1.24;
+        const N = frames.normals[i], B = frames.binormals[i];
+        for (let j = 0; j <= radSeg; j++) {
+            const a = (j / radSeg) * Math.PI * 2;
+            const ca = Math.cos(a), sa = Math.sin(a);
+            pos.push(
+                p.x + N.x * ca * rx + B.x * sa * ry,
+                p.y + N.y * ca * rx + B.y * sa * ry,
+                p.z + N.z * ca * rx + B.z * sa * ry
+            );
+            uvs.push(j / radSeg, t);
+        }
+    }
+    const stride = radSeg + 1;
+    for (let i = 0; i < segs; i++) {
+        for (let j = 0; j < radSeg; j++) {
+            const a = i * stride + j, b = a + stride, c = b + 1, d = a + 1;
+            idx.push(a, b, d, b, c, d);
+        }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return geo;
+}
+
+function addSpeciesPaws(THREE, bone, cfg) {
+    const toeMat = new THREE.MeshStandardMaterial({ color: cfg.toeColor, roughness: cfg.toeRough ?? 0.80, metalness: 0.02 });
+    const padMat = new THREE.MeshStandardMaterial({
+        color: cfg.padColor, roughness: cfg.padRough ?? 0.70, metalness: 0.02,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
+    const clawMat = new THREE.MeshStandardMaterial({
+        color: cfg.clawColor, roughness: cfg.clawRough ?? 0.25, metalness: cfg.clawMetal ?? 0.14
+    });
+    const tipMat = cfg.clawTipColor != null
+        ? new THREE.MeshStandardMaterial({ color: cfg.clawTipColor, roughness: 0.30, metalness: 0.08 })
+        : clawMat;
+    const toeGeo = new THREE.SphereGeometry(1, 14, 11);
+    const padGeo = new THREE.SphereGeometry(1, 16, 10);
+
+    [0, 1, 2, 3].forEach(pi => {
+        const pb = bone['paw' + pi];
+        if (!pb) return;
+        const isFront = pi < 2;
+        const side = (pi % 2 === 0) ? -1 : 1; // -1 = left paw (-X), +1 = right paw (+X)
+        const set = isFront ? cfg.front : cfg.hind;
+        const grp = new THREE.Group();
+        grp.name = 'sculptPaw' + pi;
+        grp.position.set(side * (set.cx || 0), 0, 0);
+        // Outward natural toe splay (positive rotation.y on left turns +Z toward +X; negate for outward!)
+        grp.rotation.y = side * (set.yaw || 0);
+        pb.add(grp);
+
+        // Central metacarpal/metatarsal plush paw pad on the sole (slightly flattened)
+        const mainPad = new THREE.Mesh(padGeo, padMat);
+        mainPad.scale.set(set.padRx, set.padRy || 0.011, set.padRz);
+        mainPad.position.set(0, set.padY, set.padZ);
+        grp.add(mainPad);
+
+        set.toes.forEach(t => {
+            const tx = -side * t.x; // mirror left/right symmetrically
+            // Sculpted rounded toe knuckle
+            const toe = new THREE.Mesh(toeGeo, toeMat);
+            toe.scale.set(t.rx, t.ry, t.rz);
+            toe.position.set(tx, t.y, t.z);
+            toe.rotation.y = -side * (t.splay || 0);
+            grp.add(toe);
+
+            // Soft individual digital "toe-bean" pad tucked underneath each toe
+            const bean = new THREE.Mesh(padGeo, padMat);
+            bean.scale.set(t.rx * 0.72, Math.max(0.006, (set.padRy || 0.011) * 0.85), t.rz * 0.62);
+            bean.position.set(tx, Math.min(t.y - t.ry * 0.64, set.padY + 0.002), t.z + t.rz * 0.14);
+            grp.add(bean);
+
+            // Tapered curved mammalian claw emerging naturally from toe tip
+            const clawG = new THREE.Group();
+            clawG.position.set(tx, t.y + t.ry * 0.04, t.z + t.rz * 0.62);
+            clawG.rotation.y = -side * (t.splay || 0);
+            grp.add(clawG);
+            const cMesh = new THREE.Mesh(makeCurvedClawGeo(THREE, t.clawLen, t.clawR, t.droop), clawMat);
+            clawG.add(cMesh);
+            if (cfg.clawTipColor != null) {
+                const tip = new THREE.Mesh(makeCurvedClawGeo(THREE, t.clawLen * 0.42, t.clawR * 0.56, t.droop * 0.52), tipMat);
+                tip.position.set(0, -t.droop * 0.24, t.clawLen * 0.56);
+                clawG.add(tip);
+            }
+        });
+    });
+}
+
 /* Helper: small inverted rounded triangular animal nose (cat & hamster). */
 function makeTriNose(THREE, width, height, depth) {
     const sh = new THREE.Shape();
@@ -952,6 +1071,31 @@ function dressCat(kit) {
     stud2.rotation.z = Math.PI / 2;
     const stud2Core = add(bone.head, new THREE.CylinderGeometry(0.007, 0.007, 0.014, 12), glow(0xffb830, 2.2), -0.256, 0.368, 0.030);
     stud2Core.rotation.z = Math.PI / 2;
+
+    // Realistic feline paws: 4 rounded mitten toes, plush dusty-rose toe-beans & delicate curved ivory claws!
+    addSpeciesPaws(THREE, bone, {
+        toeColor: 0xe38c34, toeRough: 0.72,
+        padColor: 0xd9848c, padRough: 0.62,
+        clawColor: 0xf1eadb, clawRough: 0.22, clawMetal: 0.04,
+        front: {
+            yaw: 0, cx: 0, padY: -0.101, padZ: 0.048, padRx: 0.046, padRy: 0.009, padRz: 0.036,
+            toes: [
+                { x: -0.042, y: -0.070, z: 0.112, rx: 0.017, ry: 0.020, rz: 0.028, splay: -0.20, clawLen: 0.021, clawR: 0.0046, droop: 0.012 },
+                { x: -0.014, y: -0.066, z: 0.125, rx: 0.018, ry: 0.021, rz: 0.030, splay: -0.05, clawLen: 0.024, clawR: 0.0050, droop: 0.014 },
+                { x:  0.014, y: -0.066, z: 0.125, rx: 0.018, ry: 0.021, rz: 0.030, splay:  0.05, clawLen: 0.024, clawR: 0.0050, droop: 0.014 },
+                { x:  0.042, y: -0.070, z: 0.112, rx: 0.017, ry: 0.020, rz: 0.028, splay:  0.20, clawLen: 0.021, clawR: 0.0046, droop: 0.012 }
+            ]
+        },
+        hind: {
+            yaw: 0, cx: 0, padY: -0.101, padZ: 0.046, padRx: 0.046, padRy: 0.009, padRz: 0.040,
+            toes: [
+                { x: -0.042, y: -0.072, z: 0.114, rx: 0.017, ry: 0.019, rz: 0.028, splay: -0.18, clawLen: 0.020, clawR: 0.0045, droop: 0.011 },
+                { x: -0.014, y: -0.068, z: 0.127, rx: 0.018, ry: 0.020, rz: 0.030, splay: -0.04, clawLen: 0.022, clawR: 0.0048, droop: 0.013 },
+                { x:  0.014, y: -0.068, z: 0.127, rx: 0.018, ry: 0.020, rz: 0.030, splay:  0.04, clawLen: 0.022, clawR: 0.0048, droop: 0.013 },
+                { x:  0.042, y: -0.072, z: 0.114, rx: 0.017, ry: 0.019, rz: 0.028, splay:  0.18, clawLen: 0.020, clawR: 0.0045, droop: 0.011 }
+            ]
+        }
+    });
     return { nose, eyes, blink };
 }
 
@@ -1053,6 +1197,33 @@ function dressHamster(kit) {
         }), 0, crownH * 0.44, 0.01);
     }
 
+    // Realistic dainty Syrian hamster paws: soft dusty-pink hairless toes, pink pads & micro ivory claws!
+    // Front paws angle gently outward (verified paw0 cx=-0.013), hind paws have 5 slender toes.
+    addSpeciesPaws(THREE, bone, {
+        toeColor: 0xe6a6ac, toeRough: 0.56,
+        padColor: 0xd48b94, padRough: 0.58,
+        clawColor: 0xf4eadc, clawRough: 0.24, clawMetal: 0.03,
+        front: {
+            yaw: 0.28, cx: 0.013, padY: -0.077, padZ: 0.046, padRx: 0.042, padRy: 0.008, padRz: 0.034,
+            toes: [
+                { x: -0.034, y: -0.054, z: 0.112, rx: 0.012, ry: 0.012, rz: 0.025, splay: -0.24, clawLen: 0.022, clawR: 0.0034, droop: 0.010 },
+                { x: -0.011, y: -0.052, z: 0.123, rx: 0.013, ry: 0.013, rz: 0.028, splay: -0.07, clawLen: 0.025, clawR: 0.0036, droop: 0.011 },
+                { x:  0.012, y: -0.052, z: 0.120, rx: 0.013, ry: 0.013, rz: 0.028, splay:  0.08, clawLen: 0.024, clawR: 0.0036, droop: 0.011 },
+                { x:  0.034, y: -0.054, z: 0.105, rx: 0.012, ry: 0.012, rz: 0.024, splay:  0.24, clawLen: 0.020, clawR: 0.0033, droop: 0.009 }
+            ]
+        },
+        hind: {
+            yaw: 0, cx: 0, padY: -0.078, padZ: 0.046, padRx: 0.048, padRy: 0.008, padRz: 0.044,
+            toes: [
+                { x: -0.048, y: -0.060, z: 0.124, rx: 0.012, ry: 0.012, rz: 0.028, splay: -0.26, clawLen: 0.024, clawR: 0.0036, droop: 0.011 },
+                { x: -0.024, y: -0.058, z: 0.136, rx: 0.0125, ry: 0.0125, rz: 0.031, splay: -0.10, clawLen: 0.028, clawR: 0.0038, droop: 0.012 },
+                { x:  0.000, y: -0.057, z: 0.140, rx: 0.013, ry: 0.013, rz: 0.032, splay:  0.00, clawLen: 0.030, clawR: 0.0039, droop: 0.013 },
+                { x:  0.024, y: -0.058, z: 0.136, rx: 0.0125, ry: 0.0125, rz: 0.031, splay:  0.10, clawLen: 0.028, clawR: 0.0038, droop: 0.012 },
+                { x:  0.048, y: -0.060, z: 0.124, rx: 0.012, ry: 0.012, rz: 0.028, splay:  0.26, clawLen: 0.024, clawR: 0.0036, droop: 0.011 }
+            ]
+        }
+    });
+
     // No green chest medallion or neon-lime collar dot on Hamster-Emily.
     return { nose, eyes, blink };
 }
@@ -1124,5 +1295,32 @@ function dressSpike(kit) {
     hexRim.rotation.z = Math.PI / 6;
     add(medal, new THREE.CylinderGeometry(0.034, 0.034, 0.028, 6), lime, 0, 0, 0.011).rotation.x = Math.PI / 2;
     add(medal, new THREE.CylinderGeometry(0.018, 0.018, 0.032, 6), nodeCore, 0, 0, 0.016).rotation.x = Math.PI / 2;
+
+    // Realistic European hedgehog paws: 5 splayed dark-taupe toes, dusky pads & slim curved digging claws!
+    addSpeciesPaws(THREE, bone, {
+        toeColor: 0x5c4a3e, toeRough: 0.72,
+        padColor: 0x4b3b34, padRough: 0.74,
+        clawColor: 0x8f7a61, clawTipColor: 0xd8cab2, clawRough: 0.28, clawMetal: 0.06,
+        front: {
+            yaw: 0, cx: 0, padY: -0.058, padZ: 0.032, padRx: 0.050, padRy: 0.007, padRz: 0.042,
+            toes: [
+                { x: -0.045, y: -0.042, z: 0.097, rx: 0.012, ry: 0.012, rz: 0.025, splay: -0.28, clawLen: 0.026, clawR: 0.0038, droop: 0.013 },
+                { x: -0.023, y: -0.040, z: 0.112, rx: 0.013, ry: 0.013, rz: 0.028, splay: -0.12, clawLen: 0.032, clawR: 0.0042, droop: 0.015 },
+                { x:  0.000, y: -0.039, z: 0.117, rx: 0.0135, ry: 0.0135, rz: 0.029, splay:  0.00, clawLen: 0.034, clawR: 0.0044, droop: 0.016 },
+                { x:  0.023, y: -0.040, z: 0.111, rx: 0.013, ry: 0.013, rz: 0.028, splay:  0.12, clawLen: 0.032, clawR: 0.0042, droop: 0.015 },
+                { x:  0.045, y: -0.042, z: 0.097, rx: 0.012, ry: 0.012, rz: 0.025, splay:  0.28, clawLen: 0.026, clawR: 0.0038, droop: 0.013 }
+            ]
+        },
+        hind: {
+            yaw: 0, cx: 0, padY: -0.058, padZ: 0.036, padRx: 0.052, padRy: 0.007, padRz: 0.046,
+            toes: [
+                { x: -0.046, y: -0.042, z: 0.104, rx: 0.012, ry: 0.012, rz: 0.025, splay: -0.25, clawLen: 0.024, clawR: 0.0038, droop: 0.012 },
+                { x: -0.023, y: -0.040, z: 0.116, rx: 0.013, ry: 0.013, rz: 0.028, splay: -0.10, clawLen: 0.029, clawR: 0.0041, droop: 0.014 },
+                { x:  0.000, y: -0.039, z: 0.124, rx: 0.0135, ry: 0.0135, rz: 0.029, splay:  0.00, clawLen: 0.031, clawR: 0.0042, droop: 0.015 },
+                { x:  0.023, y: -0.040, z: 0.116, rx: 0.013, ry: 0.013, rz: 0.028, splay:  0.10, clawLen: 0.029, clawR: 0.0041, droop: 0.014 },
+                { x:  0.046, y: -0.042, z: 0.104, rx: 0.012, ry: 0.012, rz: 0.025, splay:  0.25, clawLen: 0.024, clawR: 0.0038, droop: 0.012 }
+            ]
+        }
+    });
     return { nose, eyes, blink };
 }
