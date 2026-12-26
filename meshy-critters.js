@@ -9,9 +9,9 @@
 export const MESHY_MODELS = {
     iggybyte: 'models/critters/iggybyte-meshy.glb?v=68d4fa958ae7',
     kodavolt: 'models/critters/kodavolt-meshy.glb?v=1c9609d8526f',
-    bramcore: 'models/critters/bramcore-meshy.glb?v=545a2f9bc830',
-    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=a7f49de909d3',
-    hamster: 'models/critters/hamster-meshy.glb?v=f25bc7873572',
+    bramcore: 'models/critters/bramcore-meshy.glb?v=8acc7bd5f505',
+    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=0538e178d47c',
+    hamster: 'models/critters/hamster-meshy.glb?v=da19325a4a37',
     spikenode: 'models/critters/spikenode-meshy.glb?v=ee7345ae62d3'
 };
 
@@ -55,7 +55,7 @@ const RIG = {
     },
     hamster: {
         mesh: 'HamsterEmily', height: 0.22, tall: 1.17, legL: 0.42, eyeR: 0.048, hipY: 0.35, tail: -0.10,
-        pick: [['body', 0, 0.54, 0.0, 0.50], ['head', 0, 0.04, 0.12, 0.40]],
+        pick: [['body', 0, 0.54, 0.0, 0.40], ['head', 0, 0.04, 0.12, 0.34]],
         rest: { front: [-0.85, 0.10, 0.65], back: [-0.82, 0.45, 0.40], pitch: 0.08, neck: 0.02 },
         sit: { front: [0.22, 0, 0.0], back: [-0.65, 0.30, 0.55], pitch: -0.22, y: -0.06, z: 0.06, neck: 0.14 },
         eat: { neck: 0.28, head: 0.12, pitch: 0.08 }, watch: 0.30, wag: [0.35, 0.10], jaw: 0.65,
@@ -880,14 +880,14 @@ function dressHamster(kit) {
         add(frames, new THREE.SphereGeometry(gR * 0.11, 8, 8), glassTitanium, s * (eyeX - gR * 1.15), eyeY - gR * 0.25, glassZ - gR * 0.10);
         const armCurve = new THREE.CatmullRomCurve3([
             new THREE.Vector3(hingeX, eyeY + gR * 0.08, glassZ - gR * 0.04),
-            new THREE.Vector3(s * 0.43, eyeY + gR * 0.12, 0.10),
-            new THREE.Vector3(s * 0.42, eyeY + gR * 0.16, -0.14)
+            new THREE.Vector3(s * 0.305, eyeY + gR * 0.12, 0.10),
+            new THREE.Vector3(s * 0.295, eyeY + gR * 0.16, -0.14)
         ]);
         frames.add(new THREE.Mesh(new THREE.TubeGeometry(armCurve, 12, gR * 0.12, 8, false), frameMat));
         const glowArmCurve = new THREE.CatmullRomCurve3([
             new THREE.Vector3(hingeX + s * 0.008, eyeY + gR * 0.08, glassZ - gR * 0.06),
-            new THREE.Vector3(s * 0.438, eyeY + gR * 0.12, 0.10),
-            new THREE.Vector3(s * 0.428, eyeY + gR * 0.16, -0.02)
+            new THREE.Vector3(s * 0.313, eyeY + gR * 0.12, 0.10),
+            new THREE.Vector3(s * 0.303, eyeY + gR * 0.16, -0.02)
         ]);
         frames.add(new THREE.Mesh(new THREE.TubeGeometry(glowArmCurve, 10, gR * 0.032, 6, false), rimGlow));
     });
