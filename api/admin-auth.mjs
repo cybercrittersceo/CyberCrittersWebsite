@@ -142,13 +142,6 @@ function verifyAdminPasswordSecret(entered, env) {
     return false;
   }
 
-  const plainSecret = String((env && env.ADMIN_PASSWORD) || "").trim();
-  if (plainSecret) {
-    const a = createHash("sha256").update(candidate).digest();
-    const b = createHash("sha256").update(plainSecret).digest();
-    return timingSafeEqual(a, b);
-  }
-
   return false;
 }
 
@@ -157,7 +150,7 @@ function getSigningKey(env) {
   if (explicit.length >= 32) {
     return createHash("sha256").update("cc-admin-session-v1:" + explicit).digest();
   }
-  const fallbackMaterial = String((env && (env.ADMIN_PASSWORD_HASH || env.ADMIN_PASSWORD)) || "").trim();
+  const fallbackMaterial = String((env && env.ADMIN_PASSWORD_HASH) || "").trim();
   if (!fallbackMaterial) { return null; }
   return createHash("sha256").update("cc-admin-session-derived-v1:" + fallbackMaterial).digest();
 }
