@@ -9,10 +9,10 @@
 export const MESHY_MODELS = {
     iggybyte: 'models/critters/iggybyte-meshy.glb?v=68d4fa958ae7',
     kodavolt: 'models/critters/kodavolt-meshy.glb?v=1c9609d8526f',
-    bramcore: 'models/critters/bramcore-meshy.glb?v=115191f8ec90',
-    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=0538e178d47c',
-    hamster: 'models/critters/hamster-meshy.glb?v=da19325a4a37',
-    spikenode: 'models/critters/spikenode-meshy.glb?v=ee7345ae62d3'
+    bramcore: 'models/critters/bramcore-meshy.glb?v=34c349b1473d',
+    gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=38bc848457af',
+    hamster: 'models/critters/hamster-meshy.glb?v=e1e47c6b1bea',
+    spikenode: 'models/critters/spikenode-meshy.glb?v=60b81c1248a6'
 };
 
 /* Leg poses are [hip, knee, paw] turns. `pitch`, `y` and `z` place the body in
@@ -369,11 +369,11 @@ function dressBolt(kit) {
     return { nose: new THREE.Object3D(), eyes, blink };
 }
 
-function dressBram({ THREE, bone, skin, add, look, iris, fur, metal, glow, eyeR }) {
-    skin.material.normalMap = fur();
-    skin.material.normalScale = new THREE.Vector2(0.86, 0.86);
-    skin.material.roughness = 0.74;
-    skin.material.emissiveIntensity = 1.65;
+function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
+    // Use GLB's own clean silky directional fur + embossed cyber-circuit normal map (matches Iggy & Blizzard!)
+    skin.material.normalScale = new THREE.Vector2(0.75, 0.75);
+    skin.material.roughness = 0.68;
+    skin.material.emissiveIntensity = 1.55;
     const ball = (r, seg = 18) => new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75));
     const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const lidFurLow = new THREE.MeshStandardMaterial({
@@ -567,33 +567,6 @@ function dressBram({ THREE, bone, skin, add, look, iris, fur, metal, glow, eyeR 
         add(cuff, mkW(0.018, 0.0, 0.0042), limePipe, 0, 0, 0);
         add(cuff, new THREE.BoxGeometry(0.044, 0.048, 0.020), gunmetal, 0, 0, 0.165);
         add(cuff, new THREE.CylinderGeometry(0.011, 0.011, 0.024, 6), amber, 0, 0, 0.171).rotation.x = Math.PI / 2;
-    });
-
-    // Realistic plantigrade grizzly cub paws: 5 rounded toes, dark leathery pads & stout curved digging claws!
-    addSpeciesPaws(THREE, bone, {
-        toeColor: 0x2c1c12, toeRough: 0.86,
-        padColor: 0x1c1715, padRough: 0.78,
-        clawColor: 0x261f19, clawTipColor: 0x8f7c64, clawRough: 0.24, clawMetal: 0.14,
-        front: {
-            yaw: 0, cx: 0, padY: -0.097, padZ: 0.068, padRx: 0.096, padRz: 0.068,
-            toes: [
-                { x: -0.088, y: -0.058, z: 0.172, rx: 0.026, ry: 0.028, rz: 0.044, splay: -0.16, clawLen: 0.066, clawR: 0.0125, droop: 0.030 },
-                { x: -0.045, y: -0.054, z: 0.192, rx: 0.028, ry: 0.030, rz: 0.048, splay: -0.07, clawLen: 0.074, clawR: 0.0135, droop: 0.032 },
-                { x:  0.000, y: -0.052, z: 0.200, rx: 0.029, ry: 0.031, rz: 0.050, splay:  0.00, clawLen: 0.078, clawR: 0.014,  droop: 0.033 },
-                { x:  0.045, y: -0.054, z: 0.192, rx: 0.028, ry: 0.030, rz: 0.048, splay:  0.07, clawLen: 0.074, clawR: 0.0135, droop: 0.032 },
-                { x:  0.088, y: -0.058, z: 0.172, rx: 0.026, ry: 0.028, rz: 0.044, splay:  0.16, clawLen: 0.066, clawR: 0.0125, droop: 0.030 }
-            ]
-        },
-        hind: {
-            yaw: 0, cx: 0, padY: -0.097, padZ: 0.072, padRx: 0.098, padRz: 0.080,
-            toes: [
-                { x: -0.088, y: -0.060, z: 0.184, rx: 0.025, ry: 0.027, rz: 0.044, splay: -0.14, clawLen: 0.054, clawR: 0.0115, droop: 0.024 },
-                { x: -0.045, y: -0.056, z: 0.206, rx: 0.027, ry: 0.029, rz: 0.048, splay: -0.06, clawLen: 0.060, clawR: 0.0125, droop: 0.026 },
-                { x:  0.000, y: -0.054, z: 0.214, rx: 0.028, ry: 0.030, rz: 0.050, splay:  0.00, clawLen: 0.064, clawR: 0.013,  droop: 0.027 },
-                { x:  0.045, y: -0.056, z: 0.206, rx: 0.027, ry: 0.029, rz: 0.048, splay:  0.06, clawLen: 0.060, clawR: 0.0125, droop: 0.026 },
-                { x:  0.088, y: -0.060, z: 0.184, rx: 0.025, ry: 0.027, rz: 0.044, splay:  0.14, clawLen: 0.054, clawR: 0.0115, droop: 0.024 }
-            ]
-        }
     });
 
     return { nose, eyes, blink: (i, k) => { lids[i].position.y = eyeR * (1.66 - 1.64 * k); } };
@@ -829,116 +802,6 @@ function makeSculptEyes({ THREE, bone, add }, eyeR, pos, rotY, irisHex, lidHex, 
     return { eyes, blink: (i, k) => { lids[i].position.y = eyeR * (1.66 - 1.64 * k); } };
 }
 
-/* Shared curved-claw + sculpted-toe + leathery-pad builder attached directly to paw0..3 bones.
-   All claws use smoothly tapered curved splines (zero flat cones!) and stay safely >= locMinY. */
-function makeCurvedClawGeo(THREE, len, rBase, droop) {
-    const segs = 10, radSeg = 8;
-    const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 0, -len * 0.18),
-        new THREE.Vector3(0, droop * 0.24, len * 0.34),
-        new THREE.Vector3(0, -droop * 0.28, len * 0.78),
-        new THREE.Vector3(0, -droop * 0.98, len * 1.05)
-    ]);
-    const frames = curve.computeFrenetFrames(segs, false);
-    const pos = [], uvs = [], idx = [];
-    for (let i = 0; i <= segs; i++) {
-        const t = i / segs;
-        const p = curve.getPointAt(t);
-        const r = Math.max(rBase * 0.09, rBase * Math.pow(1 - t, 0.78));
-        // Slight lateral flattening like real mammalian claws (taller than wide!)
-        const rx = r * 0.72, ry = r * 1.24;
-        const N = frames.normals[i], B = frames.binormals[i];
-        for (let j = 0; j <= radSeg; j++) {
-            const a = (j / radSeg) * Math.PI * 2;
-            const ca = Math.cos(a), sa = Math.sin(a);
-            pos.push(
-                p.x + N.x * ca * rx + B.x * sa * ry,
-                p.y + N.y * ca * rx + B.y * sa * ry,
-                p.z + N.z * ca * rx + B.z * sa * ry
-            );
-            uvs.push(j / radSeg, t);
-        }
-    }
-    const stride = radSeg + 1;
-    for (let i = 0; i < segs; i++) {
-        for (let j = 0; j < radSeg; j++) {
-            const a = i * stride + j, b = a + stride, c = b + 1, d = a + 1;
-            idx.push(a, b, d, b, c, d);
-        }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    return geo;
-}
-
-function addSpeciesPaws(THREE, bone, cfg) {
-    const toeMat = new THREE.MeshStandardMaterial({ color: cfg.toeColor, roughness: cfg.toeRough ?? 0.80, metalness: 0.02 });
-    const padMat = new THREE.MeshStandardMaterial({
-        color: cfg.padColor, roughness: cfg.padRough ?? 0.70, metalness: 0.02,
-        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
-    });
-    const clawMat = new THREE.MeshStandardMaterial({
-        color: cfg.clawColor, roughness: cfg.clawRough ?? 0.25, metalness: cfg.clawMetal ?? 0.14
-    });
-    const tipMat = cfg.clawTipColor != null
-        ? new THREE.MeshStandardMaterial({ color: cfg.clawTipColor, roughness: 0.30, metalness: 0.08 })
-        : clawMat;
-    const toeGeo = new THREE.SphereGeometry(1, 14, 11);
-    const padGeo = new THREE.SphereGeometry(1, 16, 10);
-
-    [0, 1, 2, 3].forEach(pi => {
-        const pb = bone['paw' + pi];
-        if (!pb) return;
-        const isFront = pi < 2;
-        const side = (pi % 2 === 0) ? -1 : 1; // -1 = left paw (-X), +1 = right paw (+X)
-        const set = isFront ? cfg.front : cfg.hind;
-        const grp = new THREE.Group();
-        grp.name = 'sculptPaw' + pi;
-        grp.position.set(side * (set.cx || 0), 0, 0);
-        // Outward natural toe splay (positive rotation.y on left turns +Z toward +X; negate for outward!)
-        grp.rotation.y = side * (set.yaw || 0);
-        pb.add(grp);
-
-        // Central metacarpal/metatarsal plush paw pad on the sole (slightly flattened)
-        const mainPad = new THREE.Mesh(padGeo, padMat);
-        mainPad.scale.set(set.padRx, set.padRy || 0.011, set.padRz);
-        mainPad.position.set(0, set.padY, set.padZ);
-        grp.add(mainPad);
-
-        set.toes.forEach(t => {
-            const tx = -side * t.x; // mirror left/right symmetrically
-            // Sculpted rounded toe knuckle
-            const toe = new THREE.Mesh(toeGeo, toeMat);
-            toe.scale.set(t.rx, t.ry, t.rz);
-            toe.position.set(tx, t.y, t.z);
-            toe.rotation.y = -side * (t.splay || 0);
-            grp.add(toe);
-
-            // Soft individual digital "toe-bean" pad tucked underneath each toe
-            const bean = new THREE.Mesh(padGeo, padMat);
-            bean.scale.set(t.rx * 0.72, Math.max(0.006, (set.padRy || 0.011) * 0.85), t.rz * 0.62);
-            bean.position.set(tx, Math.min(t.y - t.ry * 0.64, set.padY + 0.002), t.z + t.rz * 0.14);
-            grp.add(bean);
-
-            // Tapered curved mammalian claw emerging naturally from toe tip
-            const clawG = new THREE.Group();
-            clawG.position.set(tx, t.y + t.ry * 0.04, t.z + t.rz * 0.62);
-            clawG.rotation.y = -side * (t.splay || 0);
-            grp.add(clawG);
-            const cMesh = new THREE.Mesh(makeCurvedClawGeo(THREE, t.clawLen, t.clawR, t.droop), clawMat);
-            clawG.add(cMesh);
-            if (cfg.clawTipColor != null) {
-                const tip = new THREE.Mesh(makeCurvedClawGeo(THREE, t.clawLen * 0.42, t.clawR * 0.56, t.droop * 0.52), tipMat);
-                tip.position.set(0, -t.droop * 0.24, t.clawLen * 0.56);
-                clawG.add(tip);
-            }
-        });
-    });
-}
-
 /* Helper: small inverted rounded triangular animal nose (cat & hamster). */
 function makeTriNose(THREE, width, height, depth) {
     const sh = new THREE.Shape();
@@ -974,7 +837,8 @@ function addCurvedWhiskers(THREE, parent, colorHex, origins, reach, droop, backZ
 /* Getty-Spaghetti: detailed emerald-gold slit eyes, pink nose, whiskers, snug amber/cyan cyber collar. */
 function dressCat(kit) {
     const { THREE, bone, skin, add, look, metal, glow, eyeR } = kit;
-    skin.material.emissiveIntensity = 1.95;
+    skin.material.normalScale = new THREE.Vector2(0.70, 0.70);
+    skin.material.emissiveIntensity = 1.55;
     skin.material.roughness = 0.56;
     const { eyes, blink } = makeSculptEyes(kit, eyeR, [0.104, 0.106, 0.194], 0.24, 0xc8dc68, 0xd98e26, true, 0.43,
         { lidTilt: 0.20, upperDrop: 0.22, lowerRise: 0.21 });
@@ -1071,39 +935,15 @@ function dressCat(kit) {
     stud2.rotation.z = Math.PI / 2;
     const stud2Core = add(bone.head, new THREE.CylinderGeometry(0.007, 0.007, 0.014, 12), glow(0xffb830, 2.2), -0.256, 0.368, 0.030);
     stud2Core.rotation.z = Math.PI / 2;
-
-    // Realistic feline paws: 4 rounded mitten toes, plush dusty-rose toe-beans & delicate curved ivory claws!
-    addSpeciesPaws(THREE, bone, {
-        toeColor: 0xe38c34, toeRough: 0.72,
-        padColor: 0xd9848c, padRough: 0.62,
-        clawColor: 0xf1eadb, clawRough: 0.22, clawMetal: 0.04,
-        front: {
-            yaw: 0, cx: 0, padY: -0.101, padZ: 0.048, padRx: 0.046, padRy: 0.009, padRz: 0.036,
-            toes: [
-                { x: -0.042, y: -0.070, z: 0.112, rx: 0.017, ry: 0.020, rz: 0.028, splay: -0.20, clawLen: 0.021, clawR: 0.0046, droop: 0.012 },
-                { x: -0.014, y: -0.066, z: 0.125, rx: 0.018, ry: 0.021, rz: 0.030, splay: -0.05, clawLen: 0.024, clawR: 0.0050, droop: 0.014 },
-                { x:  0.014, y: -0.066, z: 0.125, rx: 0.018, ry: 0.021, rz: 0.030, splay:  0.05, clawLen: 0.024, clawR: 0.0050, droop: 0.014 },
-                { x:  0.042, y: -0.070, z: 0.112, rx: 0.017, ry: 0.020, rz: 0.028, splay:  0.20, clawLen: 0.021, clawR: 0.0046, droop: 0.012 }
-            ]
-        },
-        hind: {
-            yaw: 0, cx: 0, padY: -0.101, padZ: 0.046, padRx: 0.046, padRy: 0.009, padRz: 0.040,
-            toes: [
-                { x: -0.042, y: -0.072, z: 0.114, rx: 0.017, ry: 0.019, rz: 0.028, splay: -0.18, clawLen: 0.020, clawR: 0.0045, droop: 0.011 },
-                { x: -0.014, y: -0.068, z: 0.127, rx: 0.018, ry: 0.020, rz: 0.030, splay: -0.04, clawLen: 0.022, clawR: 0.0048, droop: 0.013 },
-                { x:  0.014, y: -0.068, z: 0.127, rx: 0.018, ry: 0.020, rz: 0.030, splay:  0.04, clawLen: 0.022, clawR: 0.0048, droop: 0.013 },
-                { x:  0.042, y: -0.072, z: 0.114, rx: 0.017, ry: 0.019, rz: 0.028, splay:  0.18, clawLen: 0.020, clawR: 0.0045, droop: 0.011 }
-            ]
-        }
-    });
     return { nose, eyes, blink };
 }
 
 /* Hamster-Emily: glossy amber-hazel eyes, cyber glasses, black "Meat" trucker hat, neon-lime collar. */
 function dressHamster(kit) {
     const { THREE, bone, skin, add, glow, eyeR } = kit;
-    skin.material.emissiveIntensity = 1.95;
-    skin.material.roughness = 0.60;
+    skin.material.normalScale = new THREE.Vector2(0.68, 0.68);
+    skin.material.emissiveIntensity = 1.55;
+    skin.material.roughness = 0.62;
     // Recessed cute large round-almond blue hamster eyes (head bone @ 0, 0.768, 0.38)
     const eyeX = 0.152, eyeY = 0.090, eyeZ = 0.252;
     const { eyes, blink } = makeSculptEyes(kit, eyeR, [eyeX, eyeY, eyeZ], 0.24, 0x4ea3eb, 0xd4a472, false, 0.43,
@@ -1197,33 +1037,6 @@ function dressHamster(kit) {
         }), 0, crownH * 0.44, 0.01);
     }
 
-    // Realistic dainty Syrian hamster paws: soft dusty-pink hairless toes, pink pads & micro ivory claws!
-    // Front paws angle gently outward (verified paw0 cx=-0.013), hind paws have 5 slender toes.
-    addSpeciesPaws(THREE, bone, {
-        toeColor: 0xe6a6ac, toeRough: 0.56,
-        padColor: 0xd48b94, padRough: 0.58,
-        clawColor: 0xf4eadc, clawRough: 0.24, clawMetal: 0.03,
-        front: {
-            yaw: 0.28, cx: 0.013, padY: -0.077, padZ: 0.046, padRx: 0.042, padRy: 0.008, padRz: 0.034,
-            toes: [
-                { x: -0.034, y: -0.054, z: 0.112, rx: 0.012, ry: 0.012, rz: 0.025, splay: -0.24, clawLen: 0.022, clawR: 0.0034, droop: 0.010 },
-                { x: -0.011, y: -0.052, z: 0.123, rx: 0.013, ry: 0.013, rz: 0.028, splay: -0.07, clawLen: 0.025, clawR: 0.0036, droop: 0.011 },
-                { x:  0.012, y: -0.052, z: 0.120, rx: 0.013, ry: 0.013, rz: 0.028, splay:  0.08, clawLen: 0.024, clawR: 0.0036, droop: 0.011 },
-                { x:  0.034, y: -0.054, z: 0.105, rx: 0.012, ry: 0.012, rz: 0.024, splay:  0.24, clawLen: 0.020, clawR: 0.0033, droop: 0.009 }
-            ]
-        },
-        hind: {
-            yaw: 0, cx: 0, padY: -0.078, padZ: 0.046, padRx: 0.048, padRy: 0.008, padRz: 0.044,
-            toes: [
-                { x: -0.048, y: -0.060, z: 0.124, rx: 0.012, ry: 0.012, rz: 0.028, splay: -0.26, clawLen: 0.024, clawR: 0.0036, droop: 0.011 },
-                { x: -0.024, y: -0.058, z: 0.136, rx: 0.0125, ry: 0.0125, rz: 0.031, splay: -0.10, clawLen: 0.028, clawR: 0.0038, droop: 0.012 },
-                { x:  0.000, y: -0.057, z: 0.140, rx: 0.013, ry: 0.013, rz: 0.032, splay:  0.00, clawLen: 0.030, clawR: 0.0039, droop: 0.013 },
-                { x:  0.024, y: -0.058, z: 0.136, rx: 0.0125, ry: 0.0125, rz: 0.031, splay:  0.10, clawLen: 0.028, clawR: 0.0038, droop: 0.012 },
-                { x:  0.048, y: -0.060, z: 0.124, rx: 0.012, ry: 0.012, rz: 0.028, splay:  0.26, clawLen: 0.024, clawR: 0.0036, droop: 0.011 }
-            ]
-        }
-    });
-
     // No green chest medallion or neon-lime collar dot on Hamster-Emily.
     return { nose, eyes, blink };
 }
@@ -1231,8 +1044,9 @@ function dressHamster(kit) {
 /* Spike-Node: dark-framed almond eyes, button nose, and flagship contoured cyber-node collar. */
 function dressSpike(kit) {
     const { THREE, bone, skin, add, look, glow, eyeR } = kit;
-    skin.material.emissiveIntensity = 1.95;
-    skin.material.roughness = 0.62;
+    skin.material.normalScale = new THREE.Vector2(0.85, 0.85);
+    skin.material.emissiveIntensity = 1.55;
+    skin.material.roughness = 0.64;
     // Recessed cute dark-framed almond hedgehog eyes (head bone @ 0, 0.496, 0.30)
     const { eyes, blink } = makeSculptEyes(kit, eyeR, [0.118, 0.062, 0.218], 0.26, 0x6d4728, 0x3a302b, false, 0.44,
         { pupilFrac: 0.50, upperDrop: 0.22, lowerRise: 0.20 });
@@ -1295,32 +1109,5 @@ function dressSpike(kit) {
     hexRim.rotation.z = Math.PI / 6;
     add(medal, new THREE.CylinderGeometry(0.034, 0.034, 0.028, 6), lime, 0, 0, 0.011).rotation.x = Math.PI / 2;
     add(medal, new THREE.CylinderGeometry(0.018, 0.018, 0.032, 6), nodeCore, 0, 0, 0.016).rotation.x = Math.PI / 2;
-
-    // Realistic European hedgehog paws: 5 splayed dark-taupe toes, dusky pads & slim curved digging claws!
-    addSpeciesPaws(THREE, bone, {
-        toeColor: 0x5c4a3e, toeRough: 0.72,
-        padColor: 0x4b3b34, padRough: 0.74,
-        clawColor: 0x8f7a61, clawTipColor: 0xd8cab2, clawRough: 0.28, clawMetal: 0.06,
-        front: {
-            yaw: 0, cx: 0, padY: -0.058, padZ: 0.032, padRx: 0.050, padRy: 0.007, padRz: 0.042,
-            toes: [
-                { x: -0.045, y: -0.042, z: 0.097, rx: 0.012, ry: 0.012, rz: 0.025, splay: -0.28, clawLen: 0.026, clawR: 0.0038, droop: 0.013 },
-                { x: -0.023, y: -0.040, z: 0.112, rx: 0.013, ry: 0.013, rz: 0.028, splay: -0.12, clawLen: 0.032, clawR: 0.0042, droop: 0.015 },
-                { x:  0.000, y: -0.039, z: 0.117, rx: 0.0135, ry: 0.0135, rz: 0.029, splay:  0.00, clawLen: 0.034, clawR: 0.0044, droop: 0.016 },
-                { x:  0.023, y: -0.040, z: 0.111, rx: 0.013, ry: 0.013, rz: 0.028, splay:  0.12, clawLen: 0.032, clawR: 0.0042, droop: 0.015 },
-                { x:  0.045, y: -0.042, z: 0.097, rx: 0.012, ry: 0.012, rz: 0.025, splay:  0.28, clawLen: 0.026, clawR: 0.0038, droop: 0.013 }
-            ]
-        },
-        hind: {
-            yaw: 0, cx: 0, padY: -0.058, padZ: 0.036, padRx: 0.052, padRy: 0.007, padRz: 0.046,
-            toes: [
-                { x: -0.046, y: -0.042, z: 0.104, rx: 0.012, ry: 0.012, rz: 0.025, splay: -0.25, clawLen: 0.024, clawR: 0.0038, droop: 0.012 },
-                { x: -0.023, y: -0.040, z: 0.116, rx: 0.013, ry: 0.013, rz: 0.028, splay: -0.10, clawLen: 0.029, clawR: 0.0041, droop: 0.014 },
-                { x:  0.000, y: -0.039, z: 0.124, rx: 0.0135, ry: 0.0135, rz: 0.029, splay:  0.00, clawLen: 0.031, clawR: 0.0042, droop: 0.015 },
-                { x:  0.023, y: -0.040, z: 0.116, rx: 0.013, ry: 0.013, rz: 0.028, splay:  0.10, clawLen: 0.029, clawR: 0.0041, droop: 0.014 },
-                { x:  0.046, y: -0.042, z: 0.104, rx: 0.012, ry: 0.012, rz: 0.025, splay:  0.25, clawLen: 0.024, clawR: 0.0038, droop: 0.012 }
-            ]
-        }
-    });
     return { nose, eyes, blink };
 }
