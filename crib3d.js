@@ -13607,6 +13607,7 @@ function buildPodAndOrb() {
         new THREE.MeshBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
     crownEmitter.rotation.x = Math.PI / 2; crownEmitter.position.y = crownY - 0.006; orb.add(crownEmitter);
     const apexHalo = new THREE.Group();
+    apexHalo.userData.noBatch = true;
     apexHalo.position.set(0, HAB.FLOOR + HAB.R * 0.86, 0);
     orb.add(apexHalo);
     const haloA = ring(0.24, 0.0065, 36, habCyan, 0, 0, 0, apexHalo);
@@ -13629,7 +13630,7 @@ function buildPodAndOrb() {
         new THREE.CircleGeometry(0.095, 22),
         new THREE.MeshStandardMaterial({ color: 0x16a8e8, emissive: 0x0088cc, emissiveIntensity: 0.38, roughness: 0.08, metalness: 0.35 })
     );
-    waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.y = 0.046; bowlG.add(waterMesh);
+    waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.y = 0.046; waterMesh.userData.noBatch = true; bowlG.add(waterMesh);
     orb.add(bowlG);
 
     // 2) Bio-Telemetry Micro-Pylon (back-center-right)
@@ -13654,6 +13655,7 @@ function buildPodAndOrb() {
         const col = mi % 3 === 0 ? NEON.cyan : mi % 3 === 1 ? NEON.lime : NEON.pink;
         const m = sph(0.011, 6, mat.emissive(col, 2.2), Math.cos(ang) * rad, HAB.FLOOR + 0.56 + (mi % 3) * 0.11, Math.sin(ang) * rad, orb);
         m.castShadow = false;
+        m.userData.noBatch = true;
         habMotes.push({ m, ang, rad, spd: 0.22 + (mi % 3) * 0.09, yBase: HAB.FLOOR + 0.48 + (mi % 4) * 0.11, off: mi * 0.55 });
     }
     crib3d.ticks.push(function (t) {
@@ -17045,6 +17047,7 @@ function setToy(kind, accent) {
                   bed:    '🛏️ PLUSH REST PAD // SETTLE DOWN',
                   puzzle: '🧩 HOLO PUZZLE CUBE // SOLVE IT' };
     toyGroup.name = 'petToy';
+    toyGroup.userData.noBatch = true;
     interactive(toyGroup, TIP[kind] || '🔵 TOY // PLAY',
                 function () {
                     window.interactCritter && window.interactCritter(kind === 'bed' ? 'rest' : 'play');
@@ -17141,6 +17144,7 @@ function ensureCritterFX() {
         // Persistent Cyber Tennis Ball that ALWAYS stays in the pod for the critter to play with!
         const og = new THREE.Group();
         og.name = 'cyberTennisBall';
+        og.userData.noBatch = true;
         const tbCv = document.createElement('canvas');
         tbCv.width = 256; tbCv.height = 128;
         const tbx = tbCv.getContext('2d');
@@ -17184,6 +17188,7 @@ function ensureCritterFX() {
     if (!speciesToysFX) {
         // 1. UPGRADED HAMSTER RUNNING WHEEL (open-front clear ribbed drum for Hamster-Plumber!)
         const wg = new THREE.Group(); wg.name = 'hamsterWheel';
+        wg.userData.noBatch = true;
         const WHEEL_X = -0.34, WHEEL_Z = -0.10, WHEEL_RY = 0.30, WHEEL_R = 0.215, WHEEL_W = 0.19;
         wg.position.set(WHEEL_X, HAB.FLOOR, WHEEL_Z); wg.rotation.y = WHEEL_RY;
         const wMetal = mat.alu(0xcbd5e1), wBase = mat.metal(0x161f30, 0.30);
@@ -17229,6 +17234,7 @@ function ensureCritterFX() {
 
         // 2. UPGRADED CAT SCRATCHING POST (braided sisal, plush rim, feathered pom + sparks!)
         const sg = new THREE.Group(); sg.name = 'catScratchPost';
+        sg.userData.noBatch = true;
         const POST_X = -0.38, POST_Z = -0.20;
         sg.position.set(POST_X, HAB.FLOOR, POST_Z);
         const plushM = mat.fabric(0x28324a);
@@ -17277,6 +17283,7 @@ function ensureCritterFX() {
 
         // 3. UPGRADED HEDGEHOG RUBBER SPIKE-SAFE PLAY BALL (ribbed tactile molded rubber + elastic squash!)
         const rg = new THREE.Group(); rg.name = 'hedgehogRubberBall';
+        rg.userData.noBatch = true;
         const rRad = 0.086;
         const rubTex = makeGamingCanvasTex(256, 128, (c, w, h) => {
             c.fillStyle = '#39ff14'; c.fillRect(0, 0, w, h);
@@ -17308,6 +17315,7 @@ function ensureCritterFX() {
 
         // 4. BEAR HEAVY CYBER PUNCHING BAG (for Bram-Core!)
         const bg = new THREE.Group(); bg.name = 'bearPunchingBag';
+        bg.userData.noBatch = true;
         const BAG_X = -0.40, BAG_Z = -0.18, BAG_RY = 0.48;
         bg.position.set(BAG_X, HAB.FLOOR, BAG_Z); bg.rotation.y = BAG_RY;
         const bagSteel = mat.metal(0x222a3a, 0.30);
@@ -17378,6 +17386,7 @@ function ensureCritterFX() {
 
         // 5. BEAR CEDAR SCRATCH & ROLL LOG (for Bram-Core!)
         const lg = new THREE.Group(); lg.name = 'bearLog';
+        lg.userData.noBatch = true;
         const LOG_X = 0.34, LOG_Z = 0.24, LOG_RY = -0.45, LOG_R = 0.086;
         lg.position.set(LOG_X, HAB.FLOOR + LOG_R, LOG_Z); lg.rotation.y = LOG_RY;
         const barkTex = makeGamingCanvasTex(256, 256, (c, w, h) => {
@@ -17439,6 +17448,7 @@ function ensureCritterFX() {
     if (!treatFX) {
         const g = new THREE.Group();
         g.name = 'activeTreatFX';
+        g.userData.noBatch = true;
         g.visible = false;
         const biscuitM = new THREE.MeshStandardMaterial({ color: 0xe5a44c, roughness: 0.72, metalness: 0.04 });
         const chipM = mat.emissive(NEON.cyan, 1.8);
@@ -17470,6 +17480,7 @@ function ensureCritterFX() {
     }
     if (!rechargeFX) {
         const rg = new THREE.Group();
+        rg.userData.noBatch = true;
         rg.visible = false;
         const rings = [];
         for (let i = 0; i < 3; i++) {
@@ -20619,6 +20630,18 @@ function batchStaticMeshes() {
     ]);
     const SKIP_MESH_NAMES = new Set(['wallBack', 'wallLeft', 'floor', 'floorRug']);
     if (critterParts && critterParts.group) markSub(critterParts.group);
+    if (toyGroup) markSub(toyGroup);
+    if (chaseOrbFX) { markSub(chaseOrbFX.group); markSub(chaseOrbFX.halo); }
+    if (treatFX) markSub(treatFX.group);
+    if (rechargeFX) markSub(rechargeFX.group);
+    if (patrolRingFX) markSub(patrolRingFX);
+    if (speciesToysFX) {
+        if (speciesToysFX.wheel) markSub(speciesToysFX.wheel.group);
+        if (speciesToysFX.scratch) markSub(speciesToysFX.scratch.group);
+        if (speciesToysFX.rubber) { markSub(speciesToysFX.rubber.group); markSub(speciesToysFX.rubber.halo); }
+        if (speciesToysFX.bag) markSub(speciesToysFX.bag.group);
+        if (speciesToysFX.log) markSub(speciesToysFX.log.group);
+    }
 
     // Rigid moving groups batched in their OWN local space (not merged into world/parent!)
     const rigidRoots = [];
