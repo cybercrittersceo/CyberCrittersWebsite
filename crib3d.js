@@ -9118,146 +9118,238 @@ function buildAgilityArea() {
     const aluMat = mat.alu(0xb8c5d6);
     const darkFrame = mat.metal(0x181c28, 0.36);
 
-    // --- 1. ULTRA-CLEAN PRO COMPETITION AGILITY TURF MAT (petMat) ---
+    // --- 1. PRO SPORTS-TECH COMPETITION AGILITY TURF MAT (petMat) ---
     const mat0 = group('petMat', 1.35, 0, 5.20);
-    const agCv = document.createElement('canvas'); agCv.width = 1024; agCv.height = 832;
+    const agCv = document.createElement('canvas'); agCv.width = 1536; agCv.height = 1248;
     const ax = agCv.getContext('2d');
-    ax.fillStyle = '#15592e'; ax.fillRect(0, 0, 1024, 832);
-
-    // Alternating crisp dual-tone mowed field-turf stripes
-    for (let s = 0; s < 12; s++) {
-        ax.fillStyle = s % 2 ? 'rgba(180,255,110,0.068)' : 'rgba(4,24,12,0.085)';
-        ax.fillRect(s * (1024 / 12), 0, 1024 / 12, 832);
+    // Authentic deep stadium emerald turf base
+    ax.fillStyle = '#114326'; ax.fillRect(0, 0, 1536, 1248);
+    // Alternating precision-mowed turf bands (realistic sports-field sheen contrast)
+    const stripeCount = 12;
+    const stripeW = 1536 / stripeCount;
+    for (let s = 0; s < stripeCount; s++) {
+        ax.fillStyle = s % 2 ? 'rgba(163, 230, 53, 0.065)' : 'rgba(4, 22, 12, 0.11)';
+        ax.fillRect(s * stripeW, 0, stripeW, 1248);
     }
-    // Fine woven artificial turf micro-grain (subtle & clean, never noisy)
-    for (let g = 0; g < 5200; g++) {
-        const gx = (g * 227) % 1024, gy = (g * 401) % 832;
-        ax.fillStyle = g % 2 === 0 ? 'rgba(134,239,172,0.12)' : 'rgba(6,34,16,0.16)';
-        ax.fillRect(gx, gy, 2, 4);
+    // Fine woven artificial turf blade micro-grain
+    for (let g = 0; g < 9000; g++) {
+        const gx = (g * 313 + (g % 7) * 19) % 1536, gy = (g * 571 + (g % 11) * 13) % 1248;
+        ax.fillStyle = g % 3 === 0 ? 'rgba(187, 247, 208, 0.10)' : (g % 3 === 1 ? 'rgba(4, 24, 14, 0.16)' : 'rgba(134, 239, 172, 0.07)');
+        ax.fillRect(gx, gy, 2, 5);
     }
 
-    // Crisp regulation outer & inner boundary lines + rounded corner accents
-    ax.strokeStyle = '#b4ff5a'; ax.lineWidth = 10; ax.strokeRect(26, 26, 972, 780);
-    ax.strokeStyle = 'rgba(255,255,255,0.62)'; ax.lineWidth = 3.5; ax.strokeRect(46, 46, 932, 740);
-    // Clean dashed center lane line
-    ax.strokeStyle = 'rgba(220,252,231,0.75)'; ax.lineWidth = 5; ax.setLineDash([24, 18]);
-    ax.beginPath(); ax.moveTo(512, 54); ax.lineTo(512, 778); ax.stroke(); ax.setLineDash([]);
+    // Paired procedural woven-turf bump map for tactile surface realism
+    const bmCv = document.createElement('canvas'); bmCv.width = 512; bmCv.height = 512;
+    const bx = bmCv.getContext('2d');
+    bx.fillStyle = '#808080'; bx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 14000; i++) {
+        const x = (i * 197) % 512, y = (i * 353) % 512;
+        const v = 90 + (i % 75);
+        bx.fillStyle = `rgb(${v},${v},${v})`;
+        bx.fillRect(x, y, 2, 3);
+    }
+    const turfBumpTex = new THREE.CanvasTexture(bmCv);
+    turfBumpTex.wrapS = turfBumpTex.wrapT = THREE.RepeatWrapping;
+    turfBumpTex.repeat.set(4, 3);
 
-    // Crisp checkered START & FINISH end zones with clean header banners
-    for (let r = 0; r < 2; r++) {
-        for (let c = 0; c < 6; c++) {
-            ax.fillStyle = (r + c) % 2 ? '#f8fafc' : '#0f172a';
-            ax.fillRect(62 + c * 26, 68 + r * 26, 26, 26);
-            ax.fillRect(806 + c * 26, 712 + r * 26, 26, 26);
+    // Subtle dark rubberized run-off border apron
+    ax.strokeStyle = '#0c1522'; ax.lineWidth = 44; ax.strokeRect(22, 22, 1492, 1204);
+    // Crisp athletic chalk outer & inner regulation lines
+    ax.strokeStyle = '#a3e635'; ax.lineWidth = 11; ax.strokeRect(48, 48, 1440, 1152);
+    ax.strokeStyle = 'rgba(241, 245, 249, 0.88)'; ax.lineWidth = 4.5; ax.strokeRect(72, 72, 1392, 1104);
+    // Quarter-field metric training gridlines (subtle performance lab calibration)
+    ax.strokeStyle = 'rgba(241, 245, 249, 0.16)'; ax.lineWidth = 2;
+    for (let q = 1; q < 4; q++) {
+        const qx = 72 + (1392 / 4) * q;
+        ax.beginPath(); ax.moveTo(qx, 72); ax.lineTo(qx, 1176); ax.stroke();
+    }
+    // Regulation meter ruler ticks (0m..10m) along top and bottom margins
+    ax.fillStyle = 'rgba(226, 232, 240, 0.82)'; ax.font = 'bold 20px monospace'; ax.textAlign = 'center';
+    for (let m = 0; m <= 10; m++) {
+        const mx = 108 + (1320 / 10) * m;
+        ax.fillRect(mx - 1.5, 72, 3, (m % 2 === 0 ? 18 : 10));
+        ax.fillRect(mx - 1.5, 1176 - (m % 2 === 0 ? 18 : 10), 3, (m % 2 === 0 ? 18 : 10));
+        if (m % 2 === 0) {
+            ax.fillText(m + 'm', mx, 112);
+            ax.fillText(m + 'm', mx, 1152);
         }
     }
-    ax.fillStyle = 'rgba(10,24,18,0.78)';
-    ax.fillRect(62, 126, 156, 34); ax.fillRect(806, 672, 156, 34);
-    ax.fillStyle = '#fde047'; ax.font = 'bold 26px monospace'; ax.textAlign = 'center';
-    ax.fillText('START', 140, 152); ax.fillText('FINISH', 884, 698);
+    // Crisp dashed center lane line
+    ax.strokeStyle = 'rgba(241, 245, 249, 0.72)'; ax.lineWidth = 6; ax.setLineDash([34, 24]);
+    ax.beginPath(); ax.moveTo(768, 86); ax.lineTo(768, 1162); ax.stroke(); ax.setLineDash([]);
 
-    // Clean numbered station discs (1..4) along the course flow
-    [[260, 200, '1'], [760, 210, '2'], [760, 560, '3'], [300, 620, '4']].forEach(([nx, ny, lbl]) => {
-        ax.fillStyle = 'rgba(7,20,34,0.82)';
-        ax.beginPath(); ax.arc(nx, ny, 22, 0, Math.PI * 2); ax.fill();
-        ax.strokeStyle = '#00f3ff'; ax.lineWidth = 3.5; ax.stroke();
-        ax.fillStyle = '#e2f8ff'; ax.font = 'bold 24px monospace';
-        ax.fillText(lbl, nx, ny + 8);
+    // Training flow directional chevrons guiding 01 -> 02 -> 03 -> 04
+    const drawChevron = (cx, cy, ang) => {
+        ax.save(); ax.translate(cx, cy); ax.rotate(ang);
+        ax.strokeStyle = 'rgba(163, 230, 53, 0.48)'; ax.lineWidth = 7; ax.lineCap = 'round'; ax.lineJoin = 'round';
+        ax.beginPath(); ax.moveTo(-18, -22); ax.lineTo(14, 0); ax.lineTo(-18, 22); ax.stroke();
+        ax.restore();
+    };
+    [[540, 290, 0], [660, 290, 0], [920, 290, 0], [1160, 520, Math.PI / 2], [900, 900, Math.PI], [580, 900, Math.PI]].forEach(([x, y, a]) => drawChevron(x, y, a));
+
+    // Precision checkered START & FINISH end zones with athletic banners
+    for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 8; c++) {
+            ax.fillStyle = (r + c) % 2 ? '#f8fafc' : '#0f172a';
+            ax.fillRect(102 + c * 32, 134 + r * 30, 32, 30);
+            ax.fillRect(1178 + c * 32, 1054 + r * 30, 32, 30);
+        }
+    }
+    ax.fillStyle = 'rgba(9, 17, 29, 0.88)';
+    ax.fillRect(102, 198, 256, 44); ax.fillRect(1178, 1004, 256, 44);
+    ax.strokeStyle = '#22d3ee'; ax.lineWidth = 3; ax.strokeRect(102, 198, 256, 44);
+    ax.strokeStyle = '#a3e635'; ax.strokeRect(1178, 1004, 256, 44);
+    ax.fillStyle = '#e0f2fe'; ax.font = 'bold 28px monospace'; ax.textAlign = 'center';
+    ax.fillText('START · 0m', 230, 230);
+    ax.fillStyle = '#d9f99d';
+    ax.fillText('FINISH · 10m', 1306, 1036);
+
+    // Clean numbered station discs (01..04) along the course flow
+    [[370, 290, '01'], [1140, 290, '02'], [1140, 860, '03'], [440, 900, '04']].forEach(([nx, ny, lbl]) => {
+        ax.fillStyle = 'rgba(7, 16, 28, 0.90)';
+        ax.beginPath(); ax.arc(nx, ny, 38, 0, Math.PI * 2); ax.fill();
+        ax.strokeStyle = '#22d3ee'; ax.lineWidth = 5; ax.stroke();
+        ax.strokeStyle = 'rgba(163, 230, 53, 0.55)'; ax.lineWidth = 2;
+        ax.beginPath(); ax.arc(nx, ny, 30, 0, Math.PI * 2); ax.stroke();
+        ax.fillStyle = '#f8fafc'; ax.font = 'bold 30px monospace';
+        ax.fillText(lbl, nx, ny + 11);
     });
 
-    // Center court CyberCritters Agility Arena circular medallion with crisp Cyber-Paw!
-    ax.fillStyle = 'rgba(8,22,18,0.72)';
-    ax.beginPath(); ax.arc(512, 416, 118, 0, Math.PI * 2); ax.fill();
-    ax.strokeStyle = '#00f3ff'; ax.lineWidth = 5; ax.stroke();
-    ax.strokeStyle = '#b4ff5a'; ax.lineWidth = 2.5;
-    ax.beginPath(); ax.arc(512, 416, 106, 0, Math.PI * 2); ax.stroke();
-    // Paw icon inside medallion
-    ax.fillStyle = '#00f3ff';
-    ax.beginPath(); ax.ellipse(512, 404, 24, 19, 0, 0, Math.PI * 2); ax.fill();
-    [[-26, -18], [-9, -30], [9, -30], [26, -18]].forEach(([ox, oy]) => {
-        ax.beginPath(); ax.arc(512 + ox, 396 + oy, 9, 0, Math.PI * 2); ax.fill();
+    // Center court Pro Performance Arena circular crest with crisp Cyber-Paw!
+    ax.fillStyle = 'rgba(6, 16, 22, 0.78)';
+    ax.beginPath(); ax.arc(768, 624, 174, 0, Math.PI * 2); ax.fill();
+    ax.strokeStyle = '#22d3ee'; ax.lineWidth = 7; ax.stroke();
+    ax.strokeStyle = '#a3e635'; ax.lineWidth = 3.5;
+    ax.beginPath(); ax.arc(768, 624, 156, 0, Math.PI * 2); ax.stroke();
+    ax.fillStyle = '#22d3ee';
+    ax.beginPath(); ax.ellipse(768, 602, 36, 28, 0, 0, Math.PI * 2); ax.fill();
+    [[-38, -26], [-13, -44], [13, -44], [38, -26]].forEach(([ox, oy]) => {
+        ax.beginPath(); ax.arc(768 + ox, 592 + oy, 13, 0, Math.PI * 2); ax.fill();
     });
-    ax.fillStyle = '#ffffff'; ax.font = 'bold 22px monospace';
-    ax.fillText('CYBERCRITTERS', 512, 452);
-    ax.fillStyle = '#b4ff5a'; ax.font = 'bold 18px monospace';
-    ax.fillText('AGILITY ARENA', 512, 476);
+    ax.fillStyle = '#ffffff'; ax.font = 'bold 32px monospace';
+    ax.fillText('CYBERCRITTERS', 768, 672);
+    ax.fillStyle = '#a3e635'; ax.font = 'bold 24px monospace';
+    ax.fillText('PRO AGILITY LAB', 768, 706);
 
-    const agTex = new THREE.CanvasTexture(agCv); agTex.colorSpace = THREE.SRGBColorSpace; agTex.anisotropy = 4;
-    // Beveled rubberized base slab + crisp zero-z-fighting turf top surface
-    const pad = box(1.66, 0.024, 1.32, turfBase, 0, 0.012, 0, mat0);
+    const agTex = new THREE.CanvasTexture(agCv);
+    agTex.colorSpace = THREE.SRGBColorSpace;
+    agTex.anisotropy = 8;
+    // Thick shock-absorbing rubberized composite slab + textured turf plane (zero Z-fighting!)
+    const pad = box(1.68, 0.028, 1.34, mat.rubber(0x0f1722), 0, 0.014, 0, mat0);
     pad.castShadow = false; pad.receiveShadow = true;
     const padTop = new THREE.Mesh(
         new THREE.PlaneGeometry(1.64, 1.30),
         new THREE.MeshStandardMaterial({
-            map: agTex, roughness: 0.92, metalness: 0.0,
+            map: agTex, bumpMap: turfBumpTex, bumpScale: 0.008,
+            roughness: 0.90, metalness: 0.02,
             polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
         })
     );
-    padTop.rotation.x = -Math.PI / 2; padTop.position.set(0, 0.025, 0); padTop.receiveShadow = true;
+    padTop.rotation.x = -Math.PI / 2; padTop.position.set(0, 0.029, 0); padTop.receiveShadow = true;
     mat0.add(padTop);
 
-    // Flush mitred EVA puzzle-foam border rails + 4 clean corner caps + neon lime perimeter trim
+    // Mitered brushed-aluminum trim channels + interlocking shock-foam border tiles + bolted corner caps
     for (let i = 0; i < 8; i++) {
         const tx = -0.735 + i * 0.21;
-        box(0.205, 0.022, 0.058, i % 2 ? trimMatA : trimMatB, tx, 0.011, -0.688, mat0).castShadow = false;
-        box(0.205, 0.022, 0.058, i % 2 ? trimMatB : trimMatA, tx, 0.011,  0.688, mat0).castShadow = false;
+        box(0.205, 0.024, 0.058, i % 2 ? trimMatA : trimMatB, tx, 0.012, -0.692, mat0).castShadow = false;
+        box(0.205, 0.024, 0.058, i % 2 ? trimMatB : trimMatA, tx, 0.012,  0.692, mat0).castShadow = false;
     }
     for (let j = 0; j < 6; j++) {
         const tz = -0.55 + j * 0.22;
-        box(0.058, 0.022, 0.215, j % 2 ? trimMatA : trimMatB, -0.858, 0.011, tz, mat0).castShadow = false;
-        box(0.058, 0.022, 0.215, j % 2 ? trimMatB : trimMatA,  0.858, 0.011, tz, mat0).castShadow = false;
+        box(0.058, 0.024, 0.215, j % 2 ? trimMatA : trimMatB, -0.862, 0.012, tz, mat0).castShadow = false;
+        box(0.058, 0.024, 0.215, j % 2 ? trimMatB : trimMatA,  0.862, 0.012, tz, mat0).castShadow = false;
     }
-    [[-0.858, -0.688], [0.858, -0.688], [-0.858, 0.688], [0.858, 0.688]].forEach(([cx, cz]) => {
-        box(0.062, 0.024, 0.062, darkFrame, cx, 0.012, cz, mat0).castShadow = false;
+    // Crisp brushed-aluminum edge retaining rails inset flush against the turf
+    [[-0.832, 0, 0.012, 1.32], [0.832, 0, 0.012, 1.32], [0, -0.662, 1.676, 0.012], [0, 0.662, 1.676, 0.012]].forEach(([ex, ez, ew, ed]) => {
+        box(ew, 0.030, ed, aluMat, ex, 0.015, ez, mat0).castShadow = false;
     });
-    // Optical Laser START / FINISH Competition Timing Gates + subtle perimeter glow
-    [[-0.76, -0.58, NEON.cyan], [0.76, 0.58, NEON.lime]].forEach(([gx, gz, gc]) => {
-        box(0.048, 0.016, 0.048, darkFrame, gx, 0.032, gz, mat0).castShadow = false;
-        cyl(0.010, 0.012, 0.24, 10, aluMat, gx, 0.15, gz, mat0);
-        sph(0.016, 10, mat.emissive(gc, 2.3), gx, 0.275, gz, mat0).castShadow = false;
+    // Heavy chamfered corner miter guards with recessed hex anchor bolts
+    [[-0.862, -0.692], [0.862, -0.692], [-0.862, 0.692], [0.862, 0.692]].forEach(([cx, cz]) => {
+        box(0.068, 0.028, 0.068, darkFrame, cx, 0.014, cz, mat0).castShadow = false;
+        cyl(0.008, 0.008, 0.006, 6, aluMat, cx, 0.030, cz, mat0).castShadow = false;
     });
-    box(1.74, 0.006, 1.40, mat.emissive(NEON.lime, 0.9), 0, 0.003, 0, mat0).castShadow = false;
+    // Subtle recessed perimeter accent piping (restrained athletic look, not oversized slab glow)
+    [[0, -0.664, 1.66, 0.0045, NEON.cyan], [0, 0.664, 1.66, 0.0045, NEON.lime]].forEach(([px, pz, pw, pd, pc]) => {
+        box(pw, 0.004, pd, mat.emissive(pc, 1.05), px, 0.032, pz, mat0).castShadow = false;
+    });
 
-    // Sleek Winged Competition Jump Hurdle (weighted T-bases, height-cup rails, side wing panels, detachable striped bar!)
+    // Sleek Digital Finish-Line Split-Timer Scoreboard Pylon (00.00s · PRO TRACK)
+    const sbCv = document.createElement('canvas'); sbCv.width = 256; sbCv.height = 112;
+    const sbx = sbCv.getContext('2d');
+    sbx.fillStyle = '#07111e'; sbx.fillRect(0, 0, 256, 112);
+    sbx.strokeStyle = '#22d3ee'; sbx.lineWidth = 5; sbx.strokeRect(4, 4, 248, 104);
+    sbx.fillStyle = '#94a3b8'; sbx.font = 'bold 16px monospace'; sbx.textAlign = 'center';
+    sbx.fillText('AGILITY LAB · TRACK 01', 128, 28);
+    sbx.fillStyle = '#a3e635'; sbx.font = 'bold 42px monospace';
+    sbx.fillText('00.00s', 128, 72);
+    sbx.fillStyle = '#22d3ee'; sbx.font = 'bold 14px monospace';
+    sbx.fillText('OPTICAL GATE · READY', 128, 96);
+    const sbTex = new THREE.CanvasTexture(sbCv); sbTex.colorSpace = THREE.SRGBColorSpace;
+    const sbGroup = new THREE.Group();
+    sbGroup.position.set(0.76, 0.029, -0.62);
+    sbGroup.rotation.y = -0.35;
+    mat0.add(sbGroup);
+    cyl(0.036, 0.044, 0.018, 16, darkFrame, 0, 0.009, 0, sbGroup).castShadow = false;
+    cyl(0.010, 0.012, 0.28, 12, aluMat, 0, 0.145, 0, sbGroup).castShadow = false;
+    box(0.24, 0.11, 0.024, darkFrame, 0, 0.30, 0, sbGroup);
+    const sbScr = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.096), new THREE.MeshBasicMaterial({ map: sbTex }));
+    sbScr.position.set(0, 0.30, 0.013); sbGroup.add(sbScr);
+
+    // Sleek Winged Competition Jump Hurdle (weighted T-bases, perforated wing gussets, height-marker decals!)
     const hurdle = new THREE.Group();
-    hurdle.position.set(0.32, 0.025, 0.32);
+    hurdle.position.set(0.32, 0.029, 0.32);
     hurdle.rotation.y = 0.20;
     mat0.add(hurdle);
-    const wingMat = mat.plastic(0x13386b, 0.42);
-    const whitePvc = mat.plastic(0xf8fafc, 0.35);
+    const wingMat = mat.plastic(0x112f59, 0.40);
+    const whitePvc = mat.plastic(0xf8fafc, 0.34);
+    const wingDecCv = document.createElement('canvas'); wingDecCv.width = 96; wingDecCv.height = 192;
+    const wdx = wingDecCv.getContext('2d');
+    wdx.fillStyle = '#0f274a'; wdx.fillRect(0, 0, 96, 192);
+    wdx.strokeStyle = '#a3e635'; wdx.lineWidth = 4; wdx.strokeRect(4, 4, 88, 184);
+    wdx.fillStyle = '#e2e8f0'; wdx.font = 'bold 20px monospace'; wdx.textAlign = 'center';
+    wdx.fillText('16"', 48, 42); wdx.fillText('12"', 48, 98); wdx.fillText('8"', 48, 152);
+    wdx.strokeStyle = '#22d3ee'; wdx.lineWidth = 2;
+    [52, 108, 162].forEach((ly) => { wdx.beginPath(); wdx.moveTo(16, ly); wdx.lineTo(80, ly); wdx.stroke(); });
+    const wingDecTex = new THREE.CanvasTexture(wingDecCv); wingDecTex.colorSpace = THREE.SRGBColorSpace;
     for (const s of [-1, 1]) {
-        // Weighted floor T-base + rubber end caps
-        box(0.040, 0.018, 0.175, whitePvc, s * 0.22, 0.009, 0, hurdle).castShadow = false;
-        box(0.044, 0.020, 0.022, darkFrame, s * 0.22, 0.010,  0.088, hurdle).castShadow = false;
-        box(0.044, 0.020, 0.022, darkFrame, s * 0.22, 0.010, -0.088, hurdle).castShadow = false;
-        // Main upright pole + outer wing upright + sculpted wing panel
-        cyl(0.014, 0.014, 0.34, 12, whitePvc, s * 0.22, 0.17, 0, hurdle).castShadow = true;
-        sph(0.016, 10, mat.emissive(NEON.cyan, 1.4), s * 0.22, 0.345, 0, hurdle).castShadow = false;
-        box(0.085, 0.22, 0.014, wingMat, s * 0.268, 0.145, 0, hurdle).castShadow = false;
-        box(0.072, 0.018, 0.018, mat.emissive(NEON.lime, 1.4), s * 0.268, 0.20, 0, hurdle).castShadow = false;
-        // Graduated height cups
-        [0.12, 0.19, 0.26].forEach((hy) => {
-            box(0.028, 0.012, 0.030, mat.plastic(0x2563eb, 0.38), s * 0.208, hy, 0.016, hurdle).castShadow = false;
+        box(0.042, 0.018, 0.185, whitePvc, s * 0.22, 0.009, 0, hurdle).castShadow = false;
+        box(0.046, 0.022, 0.024, darkFrame, s * 0.22, 0.011,  0.092, hurdle).castShadow = false;
+        box(0.046, 0.022, 0.024, darkFrame, s * 0.22, 0.011, -0.092, hurdle).castShadow = false;
+        cyl(0.014, 0.014, 0.36, 14, whitePvc, s * 0.22, 0.18, 0, hurdle).castShadow = true;
+        cyl(0.018, 0.018, 0.016, 12, aluMat, s * 0.22, 0.36, 0, hurdle).castShadow = false;
+        sph(0.013, 10, mat.emissive(NEON.cyan, 1.35), s * 0.22, 0.372, 0, hurdle).castShadow = false;
+        box(0.088, 0.23, 0.016, wingMat, s * 0.268, 0.15, 0, hurdle).castShadow = false;
+        const wDec = new THREE.Mesh(new THREE.PlaneGeometry(0.078, 0.205), new THREE.MeshBasicMaterial({ map: wingDecTex }));
+        wDec.position.set(s * 0.268, 0.15, 0.009); hurdle.add(wDec);
+        [0.12, 0.195, 0.27].forEach((hy) => {
+            box(0.028, 0.012, 0.032, mat.plastic(0x2563eb, 0.36), s * 0.208, hy, 0.017, hurdle).castShadow = false;
         });
     }
-    // Crisp 7-band competition jump bar resting neatly in the middle cups
     for (let b = 0; b < 7; b++) {
-        const seg = cyl(0.0125, 0.0125, 0.064, 12, mat.plastic(b % 2 ? 0xfacc15 : 0x0284c7, 0.32), -0.192 + b * 0.064, 0.198, 0.018, hurdle);
+        const seg = cyl(0.0125, 0.0125, 0.064, 14, mat.plastic(b % 2 ? 0xfacc15 : 0x0284c7, 0.30), -0.192 + b * 0.064, 0.202, 0.019, hurdle);
         seg.rotation.z = Math.PI / 2; seg.castShadow = true;
     }
 
-    // 4 Sleek Optical Laser Timing-Gate Pylons at START & FINISH with subtle translucent trip beams!
-    const laserMat = new THREE.MeshBasicMaterial({ color: 0xb4ff5a, transparent: true, opacity: 0.26, depthWrite: false });
-    [[-0.78, -0.58], [0.78, -0.58], [-0.78, 0.58], [0.78, 0.58]].forEach(function (cp) {
-        cyl(0.034, 0.042, 0.018, 16, darkFrame, cp[0], 0.034, cp[1], mat0).castShadow = false;
-        cyl(0.010, 0.012, 0.16, 12, aluMat, cp[0], 0.12, cp[1], mat0).castShadow = false;
-        box(0.030, 0.036, 0.030, darkFrame, cp[0], 0.205, cp[1], mat0).castShadow = false;
-        sph(0.012, 10, mat.emissive(NEON.lime, 2.2), cp[0], 0.205, cp[1], mat0).castShadow = false;
+    // 4 Sleek Optical Laser Timing-Gate Pylons at START & FINISH with subtle animated trip beams!
+    const laserMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.22, depthWrite: false });
+    [[-0.78, -0.58, NEON.cyan], [0.78, -0.58, NEON.cyan], [-0.78, 0.58, NEON.lime], [0.78, 0.58, NEON.lime]].forEach(function (cp) {
+        cyl(0.034, 0.044, 0.018, 16, darkFrame, cp[0], 0.038, cp[1], mat0).castShadow = false;
+        cyl(0.010, 0.012, 0.17, 12, aluMat, cp[0], 0.128, cp[1], mat0).castShadow = false;
+        box(0.030, 0.038, 0.030, darkFrame, cp[0], 0.218, cp[1], mat0).castShadow = false;
+        sph(0.011, 10, mat.emissive(cp[2], 2.0), cp[0], 0.218, cp[1], mat0).castShadow = false;
     });
-    // Subtle front & rear laser gate trip beams
+    const gatePulse = new THREE.Mesh(
+        new THREE.BoxGeometry(0.010, 0.010, 0.010),
+        mat.emissive(NEON.lime, 2.2)
+    );
+    gatePulse.userData.noBatch = true; gatePulse.position.set(0, 0.218, 0.58); mat0.add(gatePulse);
     [-0.58, 0.58].forEach((lz) => {
-        const beam = cyl(0.0022, 0.0022, 1.52, 6, laserMat, 0, 0.205, lz, mat0);
+        const beam = cyl(0.0020, 0.0020, 1.52, 6, laserMat, 0, 0.218, lz, mat0);
         beam.rotation.z = Math.PI / 2; beam.castShadow = false;
+    });
+    crib3d.ticks.push(function (t) {
+        laserMat.opacity = 0.16 + Math.abs(Math.sin(t * 2.1)) * 0.16;
+        gatePulse.position.x = Math.sin(t * 1.8) * 0.72;
     });
 
     // Sculpted Plush Bolster Rest Bed in near-left chill corner with quilted cushion + cyan piping
@@ -9329,14 +9421,23 @@ function buildAgilityArea() {
     }
     for (let i = 0; i < 5; i++) {
         const px = -0.30 + i * 0.15;
+        // Numbered anodized base boot marker plate (1..5)
+        const numCv = document.createElement('canvas'); numCv.width = 48; numCv.height = 48;
+        const nx = numCv.getContext('2d');
+        nx.fillStyle = '#0f172a'; nx.fillRect(0, 0, 48, 48);
+        nx.strokeStyle = '#22d3ee'; nx.lineWidth = 4; nx.strokeRect(2, 2, 44, 44);
+        nx.fillStyle = '#a3e635'; nx.font = 'bold 28px monospace'; nx.textAlign = 'center'; nx.fillText(String(i + 1), 24, 34);
+        const numTex = new THREE.CanvasTexture(numCv); numTex.colorSpace = THREE.SRGBColorSpace;
+        const numTile = new THREE.Mesh(new THREE.PlaneGeometry(0.044, 0.044), new THREE.MeshBasicMaterial({ map: numTex }));
+        numTile.rotation.x = -Math.PI / 2; numTile.position.set(px, 0.027, 0.072); wv.add(numTile);
         // Rubberized spring-mount base boot
         cyl(0.024, 0.032, 0.045, 14, mat.rubber(0x1f2432), px, 0.044, 0, wv).castShadow = false;
         // Glossy white competition pole + rounded top cap
         cyl(0.017, 0.017, 0.65, 14, whitePvc, px, 0.385, 0, wv);
         sph(0.017, 10, whitePvc, px, 0.71, 0, wv).castShadow = false;
-        // Crisp neon cyan/pink vinyl bands
+        // Crisp pro cyan/volt-lime vinyl training bands
         for (let b = 0; b < 3; b++) {
-            const band = cyl(0.019, 0.019, 0.075, 14, mat.emissive((i + b) % 2 ? NEON.cyan : NEON.pink, 1.35),
+            const band = cyl(0.019, 0.019, 0.075, 14, mat.emissive((i + b) % 2 ? NEON.cyan : NEON.lime, 1.25),
                              px, 0.17 + b * 0.20, 0, wv);
             band.castShadow = false;
         }
@@ -18718,7 +18819,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             const log = speciesToysFX.log;
             const doLog = critterState.playFocus === 'log' || (critterState.playFocus !== 'bag' && playElapsed > 5.5);
             if (doLog) {
-                const standX = log.homeX - 0.18, standZ = log.homeZ + 0.18;
+                const standX = log.homeX - 0.25, standZ = log.homeZ + 0.25;
                 const nav = steerToward(standX - cxLocal, standZ - czLocal, 1.15, 0.12);
                 if (!nav.arrived) {
                     critterState.bearPhase = 'approach_log';
@@ -20994,8 +21095,14 @@ export function focusCameraView(preset) {
         netrack:    { target: new THREE.Vector3(-2.60, 1.35, -2.85), radius: 3.2, phi: 1.24, theta: heroAzimuth + 0.42 },
         tv:         { target: new THREE.Vector3(3.15, 0.75, 1.25),  radius: 3.1,  phi: 1.22, theta: heroAzimuth - 0.85 },
         solder:     { target: new THREE.Vector3(-0.65, 0.90, 3.35), radius: 3.4,  phi: 1.18, theta: heroAzimuth + 0.14 },
-        merch:      { target: new THREE.Vector3(3.45, 0.92, 4.95),  radius: 3.4,  phi: 1.18, theta: heroAzimuth + 0.02 },
-        lounge:     { target: new THREE.Vector3(5.60, 1.05, 0.55),  radius: 6.4,  phi: 1.10, theta: heroAzimuth + 0.16 },
+        merch:         { target: new THREE.Vector3(3.45, 0.92, 4.95),  radius: 3.4,  phi: 1.18, theta: heroAzimuth + 0.02 },
+        agility:       { target: new THREE.Vector3(1.36, 0.28, 5.18),  radius: 2.38, phi: 1.02, theta: 0.34 },
+        agilitySide:   { target: new THREE.Vector3(1.36, 0.28, 5.18),  radius: 2.48, phi: 1.24, theta: 1.48 },
+        agilityTop:    { target: new THREE.Vector3(1.36, 0.16, 5.18),  radius: 2.45, phi: 0.26, theta: 0.0 },
+        agilityJump:   { target: new THREE.Vector3(1.66, 0.24, 5.48),  radius: 1.45, phi: 1.18, theta: 0.62 },
+        agilityWeave:  { target: new THREE.Vector3(1.78, 0.34, 4.86),  radius: 1.48, phi: 1.14, theta: -0.58 },
+        agilityTunnel: { target: new THREE.Vector3(1.36, 0.26, 5.56),  radius: 1.50, phi: 1.20, theta: 1.38 },
+        lounge:        { target: new THREE.Vector3(5.60, 1.05, 0.55),  radius: 6.4,  phi: 1.10, theta: heroAzimuth + 0.16 },
         isometric:  { target: ROOM_FOCUS.clone(),                   radius: Math.max(15.0, fittedDistance * 1.12), phi: 0.92, theta: Math.PI / 4 },
         top:        { target: ROOM_FOCUS.clone(),                   radius: Math.max(12.2, fittedDistance * 0.96), phi: 0.22, theta: heroAzimuth }
     };

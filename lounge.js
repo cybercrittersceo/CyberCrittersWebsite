@@ -882,126 +882,242 @@ const PET_NAMES = {
 
 const Agility = {
     id: 'win-agility',
-    pet: 'iggybyte', running: false, lastRun: 0, stationEl: null,
+    pet: 'iggybyte', running: false, lastRun: 0, stationEl: null, bestTimes: {}, activeView: 'agility',
     build() {
         const win = makeWindow(this.id, '🏅', 'PET_AGILITY_CENTER.EXE',
-                               'top-16 left-4 sm:left-10 w-[94vw] sm:w-[480px]');
+                               'top-12 left-3 sm:left-8 w-[94vw] sm:w-[480px]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
+        b.classList.add('cc-ag-body');
 
-        b.appendChild(head('PET AGILITY & ENRICHMENT CENTER', 'text-[#b4ff5a]'));
+        // Header strip: title + live mode badge
+        const hdr = el('div', 'cc-ag-hdr');
+        const hLeft = el('div', 'cc-ag-hdr-left');
+        const hEyebrow = el('div', 'cc-ag-eyebrow', 'CYBERCRITTERS // PRO TRAINING LAB');
+        const hTitle = el('div', 'cc-ag-title', 'PET AGILITY & ENRICHMENT CENTER');
+        hLeft.appendChild(hEyebrow); hLeft.appendChild(hTitle);
+        const hPill = el('span', 'cc-ag-mode-pill', 'READY'); hPill.id = 'agModePill';
+        hdr.appendChild(hLeft); hdr.appendChild(hPill);
+        b.appendChild(hdr);
 
-        // --- pick an animal from the room roster
-        const pick = el('div', 'grid grid-cols-2 sm:grid-cols-4 gap-2');
+        // Section 1: Athlete Roster Grid (3x2 responsive cards)
+        const icons = { iggybyte: '🐶', kodavolt: '🐺', gettyspaghetti: '🐱', hamster: '🐹', bramcore: '🐻', spikenode: '🦔' };
+        const s1Lbl = el('div', 'cc-ag-sec-lbl', '01 · SELECT ATHLETE');
+        b.appendChild(s1Lbl);
+        const pick = el('div', 'cc-ag-roster');
         Object.keys(COURSES).forEach((id) => {
-            const p = el('button', 'rounded border p-2 font-pixel text-[8px] transition-colors');
-            p.style.cssText = 'border-color:#243b55;color:#9fc4dd;background:#02111c;';
+            const c = COURSES[id];
+            const p = el('button', 'cc-ag-pet-btn');
+            p.type = 'button';
             p.setAttribute('data-pet', id);
-            p.textContent = PET_NAMES[id];
+            const ic = el('span', 'cc-ag-pet-ic', icons[id] || '🐾');
+            const nm = el('span', 'cc-ag-pet-nm', PET_NAMES[id]);
+            const tg = el('span', 'cc-ag-pet-tg', c.kind === 'agility' ? 'AGILITY' : 'ENRICHMENT');
+            p.appendChild(ic); p.appendChild(nm); p.appendChild(tg);
             p.addEventListener('click', () => this.choose(id));
             pick.appendChild(p);
         });
         b.appendChild(pick);
 
-        const why = el('p', 'font-silk text-[9px] text-[#7a8ba3] leading-snug'); why.id = 'agWhy';
+        const why = el('p', 'cc-ag-why'); why.id = 'agWhy';
         b.appendChild(why);
 
-        // --- LIVE INTERACTIVE VISUAL AGILITY ARENA CANVAS (draw obstacles + animated critter!) ---
-        const hudBar = el('div', 'flex items-center justify-between bg-[#04101d] border border-[#b4ff5a]/40 rounded px-2.5 py-1 font-pixel text-[8px]');
-        const tSpan = el('span', 'text-[#00f3ff]', '⏱️ 0.0s'); tSpan.id = 'agTimer';
-        const cSpan = el('span', 'text-[#facc15]', 'BOOSTS: 0'); cSpan.id = 'agBoostCount';
-        const mSpan = el('span', 'text-[#b4ff5a]', 'MEDAL: —'); mSpan.id = 'agMedal';
-        hudBar.appendChild(tSpan); hudBar.appendChild(cSpan); hudBar.appendChild(mSpan);
-        b.appendChild(hudBar);
+        // Section 2: Telemetry KPI strip + smooth progress bar
+        const kpi = el('div', 'cc-ag-kpi-grid');
+        const makeKpi = (lbl, val, id, cls) => {
+            const c = el('div', 'cc-ag-kpi');
+            const l = el('div', 'cc-ag-kpi-lbl', lbl);
+            const v = el('div', 'cc-ag-kpi-val ' + (cls || ''), val); v.id = id;
+            c.appendChild(l); c.appendChild(v);
+            return c;
+        };
+        kpi.appendChild(makeKpi('ELAPSED TIME', '0.00s', 'agTimer', 'is-cyan'));
+        kpi.appendChild(makeKpi('SPLIT', '0 / 4', 'agSplit', 'is-slate'));
+        kpi.appendChild(makeKpi('BOOSTS', '0', 'agBoostCount', 'is-amber'));
+        kpi.appendChild(makeKpi('MEDAL / PB', '—', 'agMedal', 'is-lime'));
+        b.appendChild(kpi);
 
-        const track = el('div', 'bg-black border-2 border-[#b4ff5a] rounded p-2 space-y-2');
+        const progWrap = el('div', 'cc-ag-prog-track');
+        const progFill = el('div', 'cc-ag-prog-fill'); progFill.id = 'agProgFill';
+        progWrap.appendChild(progFill);
+        b.appendChild(progWrap);
+
+        // Section 3: High-DPI Pro Turf Diagram Canvas
+        const track = el('div', 'cc-ag-arena-card');
         const agCv = document.createElement('canvas');
-        agCv.width = 440; agCv.height = 128; agCv.id = 'agArenaCanvas';
-        agCv.className = 'w-full rounded border border-[#1d3a2a] block';
+        agCv.width = 520; agCv.height = 148; agCv.id = 'agArenaCanvas';
+        agCv.className = 'cc-ag-canvas block w-full';
         this.cv = agCv; this.ctx = agCv.getContext('2d');
         track.appendChild(agCv);
-        const stations = el('div', 'grid grid-cols-4 gap-1'); stations.id = 'agStations';
+        const stations = el('div', 'cc-ag-stations'); stations.id = 'agStations';
         track.appendChild(stations);
         b.appendChild(track);
         this.stationEl = stations;
-        this.drawArena(0, -1, 0);
 
-        const status = el('p', 'font-pixel text-[9px] text-[#ffe14d]'); status.id = 'agStatus';
+        // Section 4: Interactive 3D Mat Camera & Zoom Controls
+        const camWrap = el('div', 'cc-ag-cam-card');
+        const camTop = el('div', 'cc-ag-sec-row');
+        camTop.appendChild(el('span', 'cc-ag-sec-lbl', '02 · 3D MAT VIEW & CAMERA'));
+        const camBtns = el('div', 'cc-ag-cam-btns');
+        const views = [
+            ['agility', 'MAT'],
+            ['agilitySide', 'SIDE'],
+            ['agilityTop', 'TOP'],
+            ['agilityJump', 'JUMP'],
+            ['agilityWeave', 'WEAVE'],
+            ['agilityTunnel', 'TUNNEL'],
+            ['room', 'ROOM']
+        ];
+        views.forEach(([key, label]) => {
+            const vb = el('button', 'cc-ag-view-btn', label);
+            vb.type = 'button';
+            vb.setAttribute('data-ag-view', key);
+            vb.addEventListener('click', () => {
+                this.activeView = key;
+                this.syncViewButtons();
+                if (typeof window.crib3dFocusView === 'function') window.crib3dFocusView(key);
+                host.sfx('click');
+            });
+            camBtns.appendChild(vb);
+        });
+        const orbBtn = el('button', 'cc-ag-view-btn', '360°');
+        orbBtn.type = 'button';
+        orbBtn.addEventListener('click', () => {
+            if (typeof window.crib3dToggle360 === 'function') window.crib3dToggle360();
+            host.sfx('click');
+        });
+        camBtns.appendChild(orbBtn);
+        camTop.appendChild(camBtns);
+        camWrap.appendChild(camTop);
+
+        const zoomRow = el('div', 'cc-ag-zoom-row');
+        const zLbl = el('span', 'cc-ag-zoom-lbl', 'ZOOM');
+        const zSlider = document.createElement('input');
+        zSlider.type = 'range'; zSlider.min = '120'; zSlider.max = '600'; zSlider.value = '340';
+        zSlider.className = 'cc-ag-zoom-slider'; zSlider.setAttribute('aria-label', '3D agility mat zoom');
+        const zVal = el('span', 'cc-ag-zoom-val', '340%');
+        zSlider.addEventListener('input', () => {
+            const pct = Number(zSlider.value) || 340;
+            zVal.textContent = pct + '%';
+            if (typeof window.crib3dSetZoom === 'function') window.crib3dSetZoom(pct);
+        });
+        zoomRow.appendChild(zLbl); zoomRow.appendChild(zSlider); zoomRow.appendChild(zVal);
+        camWrap.appendChild(zoomRow);
+        b.appendChild(camWrap);
+
+        // Status line & primary CTAs
+        const status = el('p', 'cc-ag-status'); status.id = 'agStatus';
         b.appendChild(status);
 
-        const row = el('div', 'flex flex-wrap gap-2');
-        const run = btn('▶ RUN COURSE', 'border-[#b4ff5a] text-[#b4ff5a] hover:bg-[#b4ff5a] hover:text-black');
+        const row = el('div', 'cc-ag-actions');
+        const run = el('button', 'cc-ag-cta cc-ag-cta--primary', '▶ START COURSE');
+        run.type = 'button';
         run.addEventListener('click', () => this.run());
-        const cheer = btn('⚡ CHEER BOOST!', 'border-[#facc15] text-[#facc15] hover:bg-[#facc15] hover:text-black');
+        const cheer = el('button', 'cc-ag-cta cc-ag-cta--boost', '⚡ CHEER BOOST');
+        cheer.type = 'button';
         cheer.addEventListener('click', () => {
             if (!this.running) { host.sfx('click'); return; }
             this.boosts = (this.boosts || 0) + 1;
             const bEl = document.getElementById('agBoostCount');
-            if (bEl) bEl.textContent = 'BOOSTS: ' + this.boosts;
+            if (bEl) bEl.textContent = String(this.boosts);
             const mEl = document.getElementById('agMedal');
-            if (mEl) mEl.textContent = this.boosts >= 4 ? 'MEDAL: 🥇 GOLD' : (this.boosts >= 2 ? 'MEDAL: 🥈 SILVER' : 'MEDAL: 🥉 BRONZE');
+            if (mEl) mEl.textContent = this.boosts >= 4 ? '🥇 GOLD' : (this.boosts >= 2 ? '🥈 SILVER' : '🥉 BRONZE');
             host.sfx('powerup');
             this.drawArena(this._prog || 0.2, this._activeIdx || 0, 1);
-            if (status) status.textContent = '⚡ GREAT CHEER! Speed boost x' + this.boosts + '!';
+            if (status) status.textContent = '⚡ SPEED BOOST x' + this.boosts + '! Keep cheering!';
         });
-        row.appendChild(run); row.appendChild(cheer);
+        const resetBtn = el('button', 'cc-ag-cta cc-ag-cta--ghost', '↺ RESET');
+        resetBtn.type = 'button';
+        resetBtn.addEventListener('click', () => {
+            if (this._timer) { clearTimeout(this._timer); this._timer = null; }
+            if (this._sw) { clearInterval(this._sw); this._sw = null; }
+            this.running = false; this.boosts = 0; this._prog = 0; this._activeIdx = -1;
+            const tEl = document.getElementById('agTimer'); if (tEl) tEl.textContent = '0.00s';
+            const spEl = document.getElementById('agSplit'); if (spEl) spEl.textContent = '0 / 4';
+            const bEl = document.getElementById('agBoostCount'); if (bEl) bEl.textContent = '0';
+            const pf = document.getElementById('agProgFill'); if (pf) pf.style.width = '0%';
+            const mp = document.getElementById('agModePill'); if (mp) { mp.textContent = 'READY'; mp.dataset.mode = 'ready'; }
+            this.paintStations(-1);
+            this.drawArena(0, -1, 0);
+            if (status) status.textContent = 'Ready. ' + COURSES[this.pet].stations.length + ' stations.';
+            host.sfx('click');
+        });
+        row.appendChild(run); row.appendChild(cheer); row.appendChild(resetBtn);
         b.appendChild(row);
 
         b.appendChild(simNote(
-            'Each run drives the animal that is already in the room through its own ' +
-            'animation controller — the same one the habitat buttons use. The bear and ' +
-            'the hedgehog run enrichment circuits rather than dog agility equipment. ' +
-            'A course pays its completion bonus once ever, costs energy, and has a cooldown.'));
+            'Runs drive the live 3D critter through its existing animation controller. ' +
+            'The bear and the hedgehog run enrichment circuits rather than dog agility equipment. ' +
+            'First completion pays +20 BITZ once per animal; runs use energy and have a 20s breather.'));
+        this.syncViewButtons();
         this.choose(this.pet, true);
         return win;
+    },
+    syncViewButtons() {
+        document.querySelectorAll('[data-ag-view]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-ag-view') === this.activeView);
+        });
     },
     drawArena(prog, activeIdx, burst) {
         if (!this.ctx || !this.cv) return;
         const x = this.ctx, W = this.cv.width, H = this.cv.height;
-        // Mowing-striped agility turf backdrop
-        for (let i = 0; i < 11; i++) {
-            x.fillStyle = i % 2 ? '#0d361c' : '#124625';
-            x.fillRect(i * 40, 0, 40, H);
+        // Pro stadium dual-tone mowed turf backdrop
+        const sw = W / 13;
+        for (let i = 0; i < 13; i++) {
+            x.fillStyle = i % 2 ? '#0e3d21' : '#144e2b';
+            x.fillRect(i * sw, 0, sw + 0.5, H);
         }
-        x.strokeStyle = 'rgba(180,255,90,0.45)'; x.lineWidth = 2; x.strokeRect(8, 8, W - 16, H - 16);
-        // Dashed lane track
-        x.strokeStyle = 'rgba(255,255,255,0.28)'; x.lineWidth = 2; x.setLineDash([8, 8]);
-        x.beginPath(); x.moveTo(28, 76); x.lineTo(W - 28, 76); x.stroke(); x.setLineDash([]);
-        // Draw 4 obstacles along the turf course
-        const obsX = [82, 178, 276, 368];
+        // Subtle perimeter chalk frame + metric ticks
+        x.strokeStyle = 'rgba(163,230,53,0.75)'; x.lineWidth = 2.5; x.strokeRect(8, 8, W - 16, H - 16);
+        x.strokeStyle = 'rgba(241,245,249,0.22)'; x.lineWidth = 1; x.strokeRect(14, 14, W - 28, H - 28);
+        x.fillStyle = 'rgba(226,232,240,0.48)'; x.font = 'bold 8px monospace'; x.textAlign = 'center';
+        for (let m = 0; m <= 10; m += 2) {
+            const mx = 36 + (m / 10) * (W - 72);
+            x.fillRect(mx, 14, 1, 6);
+            x.fillText(m + 'm', mx, 28);
+        }
+        // Dashed competition lane
+        x.strokeStyle = 'rgba(241,245,249,0.34)'; x.lineWidth = 2; x.setLineDash([10, 8]);
+        x.beginPath(); x.moveTo(32, 84); x.lineTo(W - 32, 84); x.stroke(); x.setLineDash([]);
+        // 4 Detailed Vector Obstacles
+        const obsX = [98, 210, 326, 434];
         // 1. Weave Poles
-        for (let p = 0; p < 3; p++) {
-            x.fillStyle = p % 2 ? '#00f3ff' : '#ff00a0';
-            x.fillRect(obsX[0] - 14 + p * 12, 34, 5, 52);
+        for (let p = 0; p < 4; p++) {
+            x.fillStyle = p % 2 ? '#22d3ee' : '#f8fafc';
+            x.fillRect(obsX[0] - 20 + p * 12, 42, 5, 50);
+            x.fillStyle = '#0f172a'; x.fillRect(obsX[0] - 22 + p * 12, 90, 9, 4);
         }
-        // 2. Hurdle / Jump
-        x.fillStyle = '#facc15'; x.fillRect(obsX[1] - 4, 48, 8, 42);
-        x.fillStyle = '#00f3ff'; x.fillRect(obsX[1] - 16, 48, 32, 6);
-        // 3. Ribbed Crawl Tunnel
-        x.fillStyle = '#1d75bf'; x.beginPath(); x.roundRect(obsX[2] - 26, 44, 52, 42, 12); x.fill();
-        x.strokeStyle = '#facc15'; x.lineWidth = 3;
-        for (let r = -16; r <= 16; r += 16) { x.beginPath(); x.moveTo(obsX[2] + r, 44); x.lineTo(obsX[2] + r, 86); x.stroke(); }
-        // 4. Finish / Recall Gate
-        x.fillStyle = activeIdx >= 3 ? '#39ff14' : '#334155';
-        x.beginPath(); x.arc(obsX[3], 72, 16, 0, Math.PI * 2); x.fill();
-        x.strokeStyle = '#ffe14d'; x.lineWidth = 3; x.stroke();
-        // Labels
-        x.fillStyle = '#e2f2ff'; x.font = 'bold 9px monospace'; x.textAlign = 'center';
-        ['WEAVE', 'JUMP', 'TUNNEL', 'GOAL'].forEach((lbl, idx) => {
-            x.fillStyle = activeIdx === idx ? '#ffe14d' : '#a7f3d0';
-            x.fillText(lbl, obsX[idx], 110);
+        // 2. Winged Hurdle
+        x.fillStyle = '#1e3a8a'; x.fillRect(obsX[1] - 22, 50, 8, 44); x.fillRect(obsX[1] + 14, 50, 8, 44);
+        x.fillStyle = '#facc15'; x.fillRect(obsX[1] - 18, 56, 36, 7);
+        x.fillStyle = '#0284c7'; x.fillRect(obsX[1] - 6, 56, 12, 7);
+        // 3. Ribbed Competition Tunnel
+        x.fillStyle = '#165a96'; x.beginPath(); x.roundRect(obsX[2] - 32, 50, 64, 42, 12); x.fill();
+        x.strokeStyle = '#a3e635'; x.lineWidth = 2.5;
+        for (let r = -20; r <= 20; r += 13) { x.beginPath(); x.moveTo(obsX[2] + r, 50); x.lineTo(obsX[2] + r, 92); x.stroke(); }
+        x.strokeStyle = '#22d3ee'; x.lineWidth = 2; x.strokeRect(obsX[2] - 32, 50, 64, 42);
+        // 4. Optical Laser Finish Gate
+        x.fillStyle = activeIdx >= 3 ? '#a3e635' : '#0f172a';
+        x.beginPath(); x.arc(obsX[3], 76, 17, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = activeIdx >= 3 ? '#ffffff' : '#22d3ee'; x.lineWidth = 3; x.stroke();
+        // Station labels
+        x.font = 'bold 9px monospace';
+        ['01 WEAVE', '02 JUMP', '03 TUNNEL', '04 FINISH'].forEach((lbl, idx) => {
+            x.fillStyle = activeIdx === idx ? '#fde047' : (activeIdx > idx ? '#a3e635' : '#cbd5e1');
+            x.fillText(lbl, obsX[idx], 124);
         });
-        // Animated running pet icon + boost glow ring
+        // Athlete progress token + boost shockwave
         const icons = { iggybyte: '🐶', kodavolt: '🐺', gettyspaghetti: '🐱', hamster: '🐹', bramcore: '🐻', spikenode: '🦔' };
-        const px = 30 + Math.max(0, Math.min(1, prog)) * (W - 76);
-        const hop = activeIdx === 1 ? -18 : (activeIdx >= 0 ? -Math.abs(Math.sin(prog * 18)) * 8 : 0);
+        const px = 36 + Math.max(0, Math.min(1, prog)) * (W - 88);
+        const hop = activeIdx === 1 ? -18 : (activeIdx >= 0 ? -Math.abs(Math.sin(prog * 18)) * 7 : 0);
         if (burst) {
-            x.beginPath(); x.arc(px, 68 + hop, 24, 0, Math.PI * 2);
-            x.strokeStyle = '#ffe14d'; x.lineWidth = 4; x.stroke();
+            x.beginPath(); x.arc(px, 76 + hop, 26, 0, Math.PI * 2);
+            x.strokeStyle = 'rgba(250, 204, 21, 0.9)'; x.lineWidth = 4; x.stroke();
         }
-        x.beginPath(); x.arc(px, 68 + hop, 16, 0, Math.PI * 2);
-        x.fillStyle = activeIdx >= 0 ? '#b4ff5a' : '#00f3ff'; x.fill();
-        x.font = '18px serif'; x.fillText(icons[this.pet] || '🐾', px, 74 + hop);
+        x.beginPath(); x.arc(px, 76 + hop, 17, 0, Math.PI * 2);
+        x.fillStyle = activeIdx >= 0 ? '#a3e635' : '#22d3ee'; x.fill();
+        x.strokeStyle = '#07111e'; x.lineWidth = 2.5; x.stroke();
+        x.font = '18px serif'; x.fillText(icons[this.pet] || '🐾', px, 82 + hop);
     },
     open() {
         const wasBuilt = !!document.getElementById(this.id);
@@ -1019,19 +1135,19 @@ const Agility = {
         if (!silent) host.sfx('click');
         const c = COURSES[id];
         document.querySelectorAll('[data-pet]').forEach((p) => {
-            const on = p.getAttribute('data-pet') === id;
-            p.style.borderColor = on ? '#b4ff5a' : '#243b55';
-            p.style.color = on ? '#b4ff5a' : '#9fc4dd';
+            p.classList.toggle('is-active', p.getAttribute('data-pet') === id);
         });
         const why = document.getElementById('agWhy');
         if (why) why.textContent = c.label + ' — ' + c.why;
+        const mEl = document.getElementById('agMedal');
+        if (mEl) mEl.textContent = this.bestTimes[id] ? ('PB ' + this.bestTimes[id].toFixed(2) + 's') : '—';
         this.paintStations(-1);
         const s = document.getElementById('agStatus');
         if (s) s.textContent = 'Ready. ' + c.stations.length + ' stations.';
-        const r = document.getElementById('agRunner');
-        if (r) r.style.left = '0%';
+        const spEl = document.getElementById('agSplit'); if (spEl) spEl.textContent = '0 / ' + c.stations.length;
+        const pf = document.getElementById('agProgFill'); if (pf) pf.style.width = '0%';
+        const mp = document.getElementById('agModePill'); if (mp) { mp.textContent = 'READY'; mp.dataset.mode = 'ready'; }
         this.drawArena(0, -1, 0);
-        // only swap the 3D pet if a DIFFERENT species was chosen
         const st = host.state();
         if (typeof window.setCritter3D === 'function' && (!st || st.activeCritterId !== id)) {
             if (st) st.activeCritterId = id;
@@ -1043,13 +1159,12 @@ const Agility = {
         if (!wrap) return;
         wrap.textContent = '';
         COURSES[this.pet].stations.forEach((st, i) => {
-            const cell = el('div', 'rounded border px-1 py-1 text-center');
             const done = active > i, now = active === i;
-            cell.style.cssText = 'border-color:' + (now ? '#ffe14d' : done ? '#b4ff5a' : '#243b55') +
-                                 ';background:' + (now ? 'rgba(255,225,77,.12)' : 'transparent') + ';';
-            const t = el('div', 'font-silk text-[7px] leading-tight', st.n);
-            t.style.color = now ? '#ffe14d' : done ? '#b4ff5a' : '#7a8ba3';
-            cell.appendChild(t);
+            const cell = el('div', 'cc-ag-split-card ' + (now ? 'is-now' : done ? 'is-done' : ''));
+            const top = el('div', 'cc-ag-split-top', '0' + (i + 1) + ' · ' + st.t.toFixed(1) + 's');
+            const name = el('div', 'cc-ag-split-name', st.n);
+            const stateLbl = el('div', 'cc-ag-split-state', now ? 'ACTIVE' : done ? 'DONE' : 'QUEUED');
+            cell.appendChild(top); cell.appendChild(name); cell.appendChild(stateLbl);
             wrap.appendChild(cell);
         });
     },
@@ -1070,15 +1185,15 @@ const Agility = {
             return;
         }
         const c = COURSES[this.pet];
-        this.running = true; this.lastRun = now; this.boosts = 0;
-        const tStart = performance.now();
-        const bEl = document.getElementById('agBoostCount'); if (bEl) bEl.textContent = 'BOOSTS: 0';
-        const mEl = document.getElementById('agMedal'); if (mEl) mEl.textContent = 'MEDAL: —';
+        this.running = true; this.lastRun = now; this.boosts = 0; this._runStart = performance.now();
+        const bEl = document.getElementById('agBoostCount'); if (bEl) bEl.textContent = '0';
+        const mEl = document.getElementById('agMedal'); if (mEl) mEl.textContent = '—';
+        const mp = document.getElementById('agModePill'); if (mp) { mp.textContent = 'LIVE RUN'; mp.dataset.mode = 'live'; }
         if (this._sw) { clearInterval(this._sw); this._sw = null; }
         this._sw = setInterval(() => {
             const tEl = document.getElementById('agTimer');
-            if (tEl && this.running) tEl.textContent = '⏱️ ' + ((performance.now() - tStart) / 1000).toFixed(1) + 's';
-        }, 100);
+            if (tEl && this.running) tEl.textContent = ((performance.now() - this._runStart) / 1000).toFixed(2) + 's';
+        }, 80);
         if (this._timer) { clearTimeout(this._timer); this._timer = null; }
         host.sfx('powerup');
         if (typeof window.setCritter3D === 'function') {
@@ -1086,7 +1201,6 @@ const Agility = {
         }
 
         let i = 0;
-        const runner = document.getElementById('agRunner');
         const nextStation = () => {
             if (!this.running) return;
             if (i >= c.stations.length) {
@@ -1097,9 +1211,10 @@ const Agility = {
             this.paintStations(i);
             this._activeIdx = i;
             this._prog = (i + 0.5) / c.stations.length;
+            const spEl = document.getElementById('agSplit'); if (spEl) spEl.textContent = (i + 1) + ' / ' + c.stations.length;
+            const pf = document.getElementById('agProgFill'); if (pf) pf.style.width = Math.round(((i + 0.65) / c.stations.length) * 100) + '%';
             this.drawArena(this._prog, i, 0);
             if (s) s.textContent = PET_NAMES[this.pet] + ' — ' + station.n;
-            // drive the REAL animal with its existing action controller
             if (typeof window.playCritterAction === 'function') {
                 try { window.playCritterAction(station.clip); } catch (e) {}
             }
@@ -1112,9 +1227,15 @@ const Agility = {
     finish() {
         const c = COURSES[this.pet];
         this.running = false;
+        const elapsed = this._runStart ? (performance.now() - this._runStart) / 1000 : 0;
+        if (elapsed > 0 && (!this.bestTimes[this.pet] || elapsed < this.bestTimes[this.pet])) {
+            this.bestTimes[this.pet] = elapsed;
+        }
         this.paintStations(c.stations.length);
-        const runner = document.getElementById('agRunner');
-        if (runner) runner.style.left = '100%';
+        const pf = document.getElementById('agProgFill'); if (pf) pf.style.width = '100%';
+        const spEl = document.getElementById('agSplit'); if (spEl) spEl.textContent = c.stations.length + ' / ' + c.stations.length;
+        const mp = document.getElementById('agModePill'); if (mp) { mp.textContent = 'COMPLETE'; mp.dataset.mode = 'done'; }
+        this.drawArena(1, c.stations.length, 1);
         const st = host.state();
         if (st && typeof st.energy === 'number') {
             st.energy = clamp(st.energy - 10, 0, 100);
