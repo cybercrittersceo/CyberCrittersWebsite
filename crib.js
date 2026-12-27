@@ -3557,6 +3557,53 @@
         // -----------------------------------------------------------------
         // 4. CRITTER HABITAT CARE & TELEPORTER ADOPTION POD
         // -----------------------------------------------------------------
+        const TOY_UI_BY_CRITTER = {
+            hamster: {
+                icon: '🎡',
+                label: 'WHEEL RUN',
+                badge: 'WHEEL READY',
+                mood: '🎡 WHEEL SPRINT!',
+                toast: (name) => `${name} sprinted on the Cyber Hamster Wheel! (+15 XP)`
+            },
+            gettyspaghetti: {
+                icon: '🧶',
+                label: 'SCRATCH POST',
+                badge: 'POST READY',
+                mood: '🧶 SCRATCH & BAT!',
+                toast: (name) => `${name} reared up & batted the Cyber Scratch Post! (+15 XP)`
+            },
+            spikenode: {
+                icon: '🟢',
+                label: 'RUBBER BALL',
+                badge: 'BALL & POST READY',
+                mood: '🟢 NOSE & ROLL!',
+                toast: (name) => `${name} nosed the Rubber Ball & checked the Scratch Post! (+15 XP)`
+            },
+            default: {
+                icon: '🎾',
+                label: 'TENNIS BALL',
+                badge: 'TENNIS READY',
+                mood: '🎾 FETCH MODE!',
+                toast: (name) => `${name} bounced & chased the Cyber Tennis Ball! (+15 XP)`
+            }
+        };
+
+        function syncPetToyUI(idOrSpecies) {
+            const k = String(idOrSpecies || state.activeCritterId || 'iggybyte').toLowerCase();
+            const key = k === 'cat' ? 'gettyspaghetti' : k === 'hedgehog' ? 'spikenode' : k;
+            const cfg = TOY_UI_BY_CRITTER[key] || TOY_UI_BY_CRITTER.default;
+            const iconEl = document.getElementById('habPlayIcon');
+            const lblEl = document.getElementById('habPlayLabel');
+            const badgeEl = document.getElementById('habBannerToyBadge');
+            const btnEl = document.getElementById('habPlayBtn');
+            if (iconEl) iconEl.textContent = cfg.icon;
+            if (lblEl) lblEl.textContent = cfg.label;
+            if (badgeEl) badgeEl.textContent = cfg.badge;
+            if (btnEl) btnEl.setAttribute('aria-label', cfg.label);
+            return cfg;
+        }
+        window.syncPetToyUI = syncPetToyUI;
+
         function renderCritterEverywhere(skip3dSwap) {
             const critter = CRITTER_DB.find(c => c.id === state.activeCritterId) || CRITTER_DB[0];
 
@@ -3593,6 +3640,7 @@
             if (habType) habType.textContent = critter.type;
             if (habLv) habLv.textContent = `LV. ${state.level}`;
             if (toast) toast.textContent = `"${critter.quote}"`;
+            syncPetToyUI(critter.id);
 
             updateStatsUI();
             renderAdoptPodList();
@@ -3652,8 +3700,9 @@
                 state.happy = Math.min(100, state.happy + 15);
                 gainXp(15);
                 playSfx('powerup');
-                if (toast) toast.textContent = `${critter.name} bounced & chased the Cyber Tennis Ball! (+15 XP)`;
-                if (moodText) moodText.textContent = '🎾 FETCH MODE!';
+                const toyCfg = syncPetToyUI(critter.id);
+                if (toast) toast.textContent = toyCfg.toast(critter.name);
+                if (moodText) moodText.textContent = toyCfg.mood;
             } else if (action === 'train') {
                 if (state.energy < 20) {
                     playSfx('hit');

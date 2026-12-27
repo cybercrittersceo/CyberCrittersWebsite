@@ -13434,112 +13434,272 @@ function buildPodAndOrb() {
     interactive(pod, '🧬 TELEPORTER POD // ADOPT A CYBERCRITTER',
                 function () { window.openWindow && window.openWindow('win-adopt'); }, NEON.lime);
 
-    /* --- Centre habitat: a premium cyber-dog vivarium.
-       Sized so a critter plus its toys fit with room to walk: the glass
-       hemisphere is HAB.R across and springs from a plinth at HAB.FLOOR, so
-       there is HAB.R of clear floor and ~1.0m of headroom inside. The camera
-       fit is pinned to the OLD footprint via userData.fitBox (below) so that
-       enlarging the dome cannot pull the fixed camera back. */
+    /* --- Centre habitat: flagship CyberCritters quantum vivarium dome.
+       Multi-tier chamfered titanium/obsidian plinth with heat-sink louver fins,
+       bolted anchor clamps, 1024px hex-tech calibration deck, 6 sleek titanium
+       geodesic ribs, machined apex cap with rotating holo-halo projector,
+       rear-rim smart water bowl & bio-telemetry pylon, and floating ambient
+       motes. HAB constants, fitBox, and dome.userData.seeThrough stay exact. --- */
     const orb = group('habitat', 0.55, 0, 0.75);
+    // Declare every habitat material up front to avoid any TDZ ordering risk.
+    const habObsidian = mat.metal(0x10131e, 0.36);
+    const habTitanium = mat.metal(0x2a3348, 0.28);
+    const habChrome   = mat.alu(0xc4d2e4);
+    const habVentMat  = mat.plastic(0x070a12, 0.75);
+    const habCyan     = mat.emissive(NEON.cyan, 1.85);
+    const habPink     = mat.emissive(NEON.pink, 1.65);
+    const habLime     = mat.emissive(NEON.lime, 1.70);
 
-    // Plinth: stepped machined base, vent slots, lit rim -- a believable
-    // physical object rather than a dome floating on the floorboards.
-    cyl(1.12, 1.20, 0.10, 48, mat.metal(0x241d35, 0.52), 0, 0.05, 0, orb);
-    cyl(1.06, 1.12, 0.10, 48, mat.metal(0x2d2440, 0.46), 0, 0.15, 0, orb);
+    // Multi-tier stepped machined plinth + beveled collar trim rings
+    cyl(1.16, 1.25, 0.08, 48, habObsidian, 0, 0.04, 0, orb);
+    cyl(1.10, 1.16, 0.075, 48, habTitanium, 0, 0.117, 0, orb);
+    cyl(1.06, 1.10, 0.06, 48, habObsidian, 0, 0.184, 0, orb);
+    const baseTrim = ring(1.21, 0.013, 64, habChrome, 0, 0.080, 0, orb);
+    baseTrim.rotation.x = Math.PI / 2; baseTrim.castShadow = false;
+    const midTrim = ring(1.115, 0.010, 64, habCyan, 0, 0.155, 0, orb);
+    midTrim.rotation.x = Math.PI / 2; midTrim.castShadow = false;
+    const subGlow = ring(1.245, 0.012, 64, rgbMat(1.25), 0, 0.012, 0, orb);
+    subGlow.rotation.x = Math.PI / 2; subGlow.castShadow = false;
+
+    // 24 recessed coolant heat-sink fins + glowing recessed intake pips
     for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
-        const v = box(0.07, 0.045, 0.03, mat.plastic(0x0b0812, 0.7),
-                      Math.cos(a) * 1.13, 0.05, Math.sin(a) * 1.13, orb);
-        v.rotation.y = -a; v.castShadow = false;
+        const fx = Math.cos(a) * 1.185, fz = Math.sin(a) * 1.185;
+        const v = box(0.065, 0.042, 0.028, habVentMat, fx, 0.044, fz, orb);
+        v.rotation.y = -a + Math.PI / 2; v.castShadow = false;
+        const slot = box(0.052, 0.008, 0.010, i % 2 ? habCyan : habPink,
+                         Math.cos(a) * 1.14, 0.118, Math.sin(a) * 1.14, orb);
+        slot.rotation.y = -a + Math.PI / 2; slot.castShadow = false;
     }
-    // deck the critter actually stands on — dark cyber-tech pad with subtle
-    // glowing rings so the pet's fur, markings, and eyes read cleanly instead
-    // of washing out against a bright floor.
+    // 6 heavy bolted titanium anchor clamps evenly spaced around the plinth
+    for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+        const cx = Math.cos(a) * 1.115, cz = Math.sin(a) * 1.115;
+        const clamp = box(0.092, 0.11, 0.072, habTitanium, cx, 0.215, cz, orb);
+        clamp.rotation.y = -a + Math.PI / 2;
+        const bolt = cyl(0.014, 0.014, 0.018, 8, habChrome,
+                         Math.cos(a) * 1.075, 0.272, Math.sin(a) * 1.075, orb);
+        bolt.castShadow = false;
+        const led = box(0.042, 0.012, 0.012, i % 2 ? habLime : habCyan,
+                        Math.cos(a) * 1.155, 0.215, Math.sin(a) * 1.155, orb);
+        led.rotation.y = -a + Math.PI / 2; led.castShadow = false;
+    }
+
+    // Crisp 1024x1024 hex-tech vivarium deck texture (dark slate-navy so pets pop)
     const habDeckCv = document.createElement('canvas');
-    habDeckCv.width = 512; habDeckCv.height = 512;
+    habDeckCv.width = 1024; habDeckCv.height = 1024;
     const hctx = habDeckCv.getContext('2d');
-    const hgrad = hctx.createRadialGradient(256, 256, 24, 256, 256, 256);
-    hgrad.addColorStop(0, '#182438');
-    hgrad.addColorStop(0.55, '#111829');
-    hgrad.addColorStop(1, '#090d18');
+    const hgrad = hctx.createRadialGradient(512, 512, 42, 512, 512, 512);
+    hgrad.addColorStop(0, '#1e2c44');
+    hgrad.addColorStop(0.50, '#131d32');
+    hgrad.addColorStop(0.84, '#0c1222');
+    hgrad.addColorStop(1, '#070a14');
     hctx.fillStyle = hgrad;
-    hctx.fillRect(0, 0, 512, 512);
-    hctx.strokeStyle = 'rgba(0, 243, 255, 0.24)';
-    hctx.lineWidth = 3;
-    [76, 146, 210, 242].forEach(function (rad) {
-        hctx.beginPath(); hctx.arc(256, 256, rad, 0, Math.PI * 2); hctx.stroke();
-    });
-    hctx.strokeStyle = 'rgba(255, 0, 160, 0.14)';
+    hctx.fillRect(0, 0, 1024, 1024);
+    // Subtle precision hex mesh overlay across the deck
+    hctx.strokeStyle = 'rgba(0, 243, 255, 0.075)';
     hctx.lineWidth = 2;
-    for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
+    const hexR = 34, hexW = hexR * 1.5, hexH = hexR * Math.sqrt(3);
+    for (let col = -1; col < 22; col++) {
+        for (let row = -1; row < 20; row++) {
+            const hx = col * hexW;
+            const hy = row * hexH + (col % 2 ? hexH * 0.5 : 0);
+            if (Math.hypot(hx - 512, hy - 512) > 495) continue;
+            hctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+                const ang = (k / 6) * Math.PI * 2;
+                const px = hx + Math.cos(ang) * hexR;
+                const py = hy + Math.sin(ang) * hexR;
+                k === 0 ? hctx.moveTo(px, py) : hctx.lineTo(px, py);
+            }
+            hctx.closePath(); hctx.stroke();
+        }
+    }
+    // Concentric glowing calibration rings & dashed telemetry arcs
+    hctx.strokeStyle = 'rgba(0, 243, 255, 0.34)';
+    hctx.lineWidth = 4;
+    [136, 276, 404, 476].forEach(function (rad) {
+        hctx.beginPath(); hctx.arc(512, 512, rad, 0, Math.PI * 2); hctx.stroke();
+    });
+    hctx.save();
+    hctx.setLineDash([28, 18]);
+    hctx.strokeStyle = 'rgba(57, 255, 20, 0.28)';
+    hctx.lineWidth = 5;
+    hctx.beginPath(); hctx.arc(512, 512, 342, 0, Math.PI * 2); hctx.stroke();
+    hctx.restore();
+    // Radial degree ticks & pink circuit trace spokes
+    hctx.strokeStyle = 'rgba(255, 0, 160, 0.20)';
+    hctx.lineWidth = 3;
+    for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
         hctx.beginPath();
-        hctx.moveTo(256 + Math.cos(a) * 76, 256 + Math.sin(a) * 76);
-        hctx.lineTo(256 + Math.cos(a) * 242, 256 + Math.sin(a) * 242);
+        hctx.moveTo(512 + Math.cos(a) * 136, 512 + Math.sin(a) * 136);
+        hctx.lineTo(512 + Math.cos(a) * 476, 512 + Math.sin(a) * 476);
+        hctx.stroke();
+        if (i % 2 === 0) {
+            hctx.fillStyle = 'rgba(0, 243, 255, 0.45)';
+            hctx.beginPath();
+            hctx.arc(512 + Math.cos(a) * 404, 512 + Math.sin(a) * 404, 7, 0, Math.PI * 2);
+            hctx.fill();
+        }
+    }
+    for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        const inner = i % 4 === 0 ? 446 : 458;
+        hctx.strokeStyle = i % 4 === 0 ? 'rgba(255, 240, 31, 0.42)' : 'rgba(0, 243, 255, 0.24)';
+        hctx.lineWidth = i % 4 === 0 ? 4 : 2;
+        hctx.beginPath();
+        hctx.moveTo(512 + Math.cos(a) * inner, 512 + Math.sin(a) * inner);
+        hctx.lineTo(512 + Math.cos(a) * 474, 512 + Math.sin(a) * 474);
         hctx.stroke();
     }
     const habDeckTex = new THREE.CanvasTexture(habDeckCv);
     habDeckTex.colorSpace = THREE.SRGBColorSpace;
-    // deck the critter actually stands on — dark cyber-tech pad with subtle
-    // glowing rings so the pet's fur, markings, and eyes read cleanly.
+    try { habDeckTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 4); } catch (_) {}
     const habDeckMat = new THREE.MeshStandardMaterial({
-        map: habDeckTex, roughness: 0.78, metalness: 0.08
+        map: habDeckTex, roughness: 0.62, metalness: 0.18
     });
-    cyl(1.02, 1.06, 0.06, 48, habDeckMat, 0, 0.23, 0, orb);
-    // Hollow torus rim around the deck edge (a solid cylinder previously covered the deck!)
-    const habRim = new THREE.Mesh(new THREE.TorusGeometry(1.025, 0.018, 10, 56), rgbMat(1.4));
-    habRim.rotation.x = Math.PI / 2;
-    habRim.position.y = 0.262;
-    habRim.castShadow = false;
-    orb.add(habRim);
+    cyl(1.02, 1.06, 0.052, 48, habDeckMat, 0, 0.234, 0, orb);
+    // Hollow torus RGB rim + recessed dark titanium gasket ring
+    const habRim = new THREE.Mesh(new THREE.TorusGeometry(1.028, 0.019, 12, 64), rgbMat(1.55));
+    habRim.rotation.x = Math.PI / 2; habRim.position.y = 0.262; habRim.castShadow = false; orb.add(habRim);
 
-    // Crystal-clear glass hemisphere + sleek 4-arch titanium frame (replacing
-    // the heavy 8-bar cage so the pet has an unobstructed hero showcase view)
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(HAB.R, 48, 28, 0, Math.PI * 2, 0, Math.PI / 2),
-                                new THREE.MeshStandardMaterial({
-                                    color: 0xdaf6ff, roughness: 0.05, metalness: 0.14,
-                                    transparent: true, opacity: 0.10,
-                                    envMapIntensity: 0.75, side: THREE.DoubleSide,
-                                    depthWrite: false }));
-    dome.userData.seeThrough = true;     // pick() reaches past it to the pet and toys
+    // Crystal-clear glass hemisphere (seeThrough preserved!) + 6 sleek geodesic ribs
+    const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(HAB.R, 56, 32, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshStandardMaterial({
+            color: 0xdff8ff, roughness: 0.04, metalness: 0.16,
+            transparent: true, opacity: 0.09,
+            envMapIntensity: 0.90, side: THREE.DoubleSide,
+            depthWrite: false
+        })
+    );
+    dome.userData.seeThrough = true;
     dome.renderOrder = 2;
     dome.position.y = HAB.FLOOR; dome.castShadow = false; dome.name = 'habitatDome'; orb.add(dome);
-    for (let i = 0; i < 4; i++) {
-        const rib = new THREE.Mesh(new THREE.TorusGeometry(HAB.R, 0.011, 6, 44, Math.PI),
-                                   mat.alu(0x7c86a3));
+
+    const springRing = new THREE.Mesh(new THREE.TorusGeometry(HAB.R + 0.004, 0.022, 10, 64), habTitanium);
+    springRing.position.y = HAB.FLOOR + 0.002; springRing.rotation.x = Math.PI / 2;
+    springRing.castShadow = false; orb.add(springRing);
+    for (let i = 0; i < 6; i++) {
+        const ry = (i / 6) * Math.PI + Math.PI / 12;
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(HAB.R, 0.0095, 8, 52, Math.PI), habChrome);
         rib.position.y = HAB.FLOOR;
-        rib.rotation.set(0, (i / 4) * Math.PI + Math.PI / 8, 0);
+        rib.rotation.set(0, ry, 0);
         rib.castShadow = false; orb.add(rib);
     }
-    // base ring + crown of the frame
-    const crown = new THREE.Mesh(new THREE.TorusGeometry(HAB.R * 0.24, 0.016, 8, 28), mat.alu(0x7c86a3));
-    crown.position.y = HAB.FLOOR + HAB.R * 0.968; crown.rotation.x = Math.PI / 2;
-    crown.castShadow = false; orb.add(crown);
-    const springRing = new THREE.Mesh(new THREE.TorusGeometry(HAB.R, 0.020, 8, 48), mat.alu(0x7c86a3));
-    springRing.position.y = HAB.FLOOR; springRing.rotation.x = Math.PI / 2;
-    springRing.castShadow = false; orb.add(springRing);
+    // Subtle mid-latitude structural accent collar (open front clarity via ultra-thin wire)
+    const midCollar = new THREE.Mesh(new THREE.TorusGeometry(HAB.R * Math.cos(0.46), 0.0045, 6, 56), habCyan);
+    midCollar.position.y = HAB.FLOOR + HAB.R * Math.sin(0.46);
+    midCollar.rotation.x = Math.PI / 2;
+    midCollar.material = habCyan.clone();
+    midCollar.material.transparent = true; midCollar.material.opacity = 0.24;
+    midCollar.castShadow = false; orb.add(midCollar);
+
+    // Machined brushed-chrome & obsidian apex cap dome + rotating holographic projector halo
+    const crownR = HAB.R * 0.24;
+    const crownY = HAB.FLOOR + HAB.R * 0.968;
+    cyl(crownR * 0.95, crownR * 1.12, 0.036, 28, habTitanium, 0, crownY + 0.015, 0, orb).castShadow = false;
+    cyl(crownR * 0.56, crownR * 0.72, 0.026, 24, habChrome, 0, crownY + 0.044, 0, orb).castShadow = false;
+    const crownRing = new THREE.Mesh(new THREE.TorusGeometry(crownR * 1.04, 0.012, 10, 36), habChrome);
+    crownRing.position.y = crownY; crownRing.rotation.x = Math.PI / 2; crownRing.castShadow = false; orb.add(crownRing);
+    const crownEmitter = new THREE.Mesh(new THREE.CircleGeometry(crownR * 0.78, 28),
+        new THREE.MeshBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
+    crownEmitter.rotation.x = Math.PI / 2; crownEmitter.position.y = crownY - 0.006; orb.add(crownEmitter);
+    const apexHalo = new THREE.Group();
+    apexHalo.position.set(0, HAB.FLOOR + HAB.R * 0.86, 0);
+    orb.add(apexHalo);
+    const haloA = ring(0.24, 0.0065, 36, habCyan, 0, 0, 0, apexHalo);
+    haloA.rotation.x = Math.PI / 2; haloA.castShadow = false;
+    const haloB = ring(0.18, 0.0055, 28, habPink, 0, 0.025, 0, apexHalo);
+    haloB.rotation.set(Math.PI / 2 + 0.18, 0, 0); haloB.castShadow = false;
+    // Ultra-subtle volumetric showcase cone from apex projector
+    const habCone = cyl(0.14, 0.78, 0.88, 32,
+        new THREE.MeshBasicMaterial({ color: 0xbff8ff, transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+        0, HAB.FLOOR + 0.46, 0, orb);
+    habCone.castShadow = false; habCone.renderOrder = 1;
+
+    // Rear-rim luxury vivarium micro-props (kept far outside pet walk zone r > 0.65)
+    // 1) Smart Bio-Water Bowl (back-right)
+    const bowlG = new THREE.Group();
+    bowlG.position.set(0.66, HAB.FLOOR, -0.52);
+    cyl(0.11, 0.125, 0.048, 22, habTitanium, 0, 0.024, 0, bowlG);
+    ring(0.116, 0.007, 24, habCyan, 0, 0.044, 0, bowlG).rotation.x = Math.PI / 2;
+    const waterMesh = new THREE.Mesh(
+        new THREE.CircleGeometry(0.095, 22),
+        new THREE.MeshStandardMaterial({ color: 0x16a8e8, emissive: 0x0088cc, emissiveIntensity: 0.38, roughness: 0.08, metalness: 0.35 })
+    );
+    waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.y = 0.046; bowlG.add(waterMesh);
+    orb.add(bowlG);
+
+    // 2) Bio-Telemetry Micro-Pylon (back-center-right)
+    const pylonG = new THREE.Group();
+    pylonG.position.set(0.42, HAB.FLOOR, -0.68); pylonG.rotation.y = -0.35;
+    box(0.14, 0.026, 0.10, habObsidian, 0, 0.013, 0, pylonG);
+    cyl(0.014, 0.018, 0.24, 10, habChrome, 0, 0.135, 0, pylonG);
+    box(0.13, 0.09, 0.016, habObsidian, 0, 0.26, 0, pylonG);
+    const bioScr = new THREE.Mesh(new THREE.PlaneGeometry(0.112, 0.072),
+        new THREE.MeshBasicMaterial({ color: 0x072638 }));
+    bioScr.position.set(0, 0.26, 0.010); pylonG.add(bioScr);
+    box(0.082, 0.009, 0.006, habLime, -0.008, 0.278, 0.012, pylonG).castShadow = false;
+    box(0.062, 0.009, 0.006, habCyan, -0.018, 0.260, 0.012, pylonG).castShadow = false;
+    box(0.048, 0.009, 0.006, habPink, -0.025, 0.242, 0.012, pylonG).castShadow = false;
+    orb.add(pylonG);
+
+    // Ambient floating firefly / bio-data motes drifting gently inside the upper dome
+    const habMotes = [];
+    for (let mi = 0; mi < 12; mi++) {
+        const ang = (mi / 12) * Math.PI * 2;
+        const rad = 0.22 + (mi % 4) * 0.16;
+        const col = mi % 3 === 0 ? NEON.cyan : mi % 3 === 1 ? NEON.lime : NEON.pink;
+        const m = sph(0.011, 6, mat.emissive(col, 2.2), Math.cos(ang) * rad, HAB.FLOOR + 0.56 + (mi % 3) * 0.11, Math.sin(ang) * rad, orb);
+        m.castShadow = false;
+        habMotes.push({ m, ang, rad, spd: 0.22 + (mi % 3) * 0.09, yBase: HAB.FLOOR + 0.48 + (mi % 4) * 0.11, off: mi * 0.55 });
+    }
+    crib3d.ticks.push(function (t) {
+        apexHalo.rotation.y = t * 0.65;
+        haloB.rotation.z = -t * 1.1;
+        habCone.material.opacity = 0.028 + Math.sin(t * 2.1) * 0.01;
+        waterMesh.material.emissiveIntensity = 0.30 + Math.sin(t * 3.0) * 0.12;
+        for (let i = 0; i < habMotes.length; i++) {
+            const hm = habMotes[i];
+            const a = hm.ang + t * hm.spd;
+            hm.m.position.set(
+                Math.cos(a) * hm.rad,
+                hm.yBase + Math.sin(t * 1.2 + hm.off) * 0.065,
+                Math.sin(a) * hm.rad
+            );
+        }
+    });
 
     // Single warm-balanced studio light inside the dome (permanent light avoids shader recompiles)
-    habitatLight = new THREE.PointLight(0xfff1e0, 2.15, 4.0, 1.85);
-    habitatLight.position.set(0.02, HAB.FLOOR + 0.72, 0.28);
+    habitatLight = new THREE.PointLight(0xfff4e6, 2.35, 4.4, 1.80);
+    habitatLight.position.set(0.02, HAB.FLOOR + 0.78, 0.26);
     orb.add(habitatLight);
 
-
-    // Live-updating yellow nameplate bar on the plinth displaying the active critter's name
-    box(0.70, 0.135, 0.032, mat.plastic(0x120c1f), 0, 0.17, 1.10, orb);
+    // Upgraded chamfered titanium nameplate frame angled cleanly toward the hero camera
+    const npGroup = new THREE.Group();
+    npGroup.position.set(0, 0.165, 1.155);
+    npGroup.rotation.x = -0.18;
+    orb.add(npGroup);
+    box(0.76, 0.155, 0.036, habObsidian, 0, 0, -0.008, npGroup);
+    box(0.78, 0.014, 0.040, habChrome, 0, 0.078, -0.006, npGroup).castShadow = false;
+    box(0.78, 0.014, 0.040, habChrome, 0, -0.078, -0.006, npGroup).castShadow = false;
+    box(0.016, 0.145, 0.024, habCyan, -0.372, 0, 0.004, npGroup).castShadow = false;
+    box(0.016, 0.145, 0.024, habCyan, 0.372, 0, 0.004, npGroup).castShadow = false;
     const npCv = document.createElement('canvas');
-    npCv.width = 512; npCv.height = 96;
+    npCv.width = 768; npCv.height = 144;
     const npCtx = npCv.getContext('2d');
     const npTex = new THREE.CanvasTexture(npCv);
     npTex.colorSpace = THREE.SRGBColorSpace;
     const npMat = new THREE.MeshStandardMaterial({
         map: npTex, emissiveMap: npTex, emissive: new THREE.Color(0xffffff),
-        emissiveIntensity: 0.92, roughness: 0.28, metalness: 0.05
+        emissiveIntensity: 0.96, roughness: 0.22, metalness: 0.08
     });
-    const npPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.105), npMat);
-    npPlate.position.set(0, 0.17, 1.122);
+    const npPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.122), npMat);
+    npPlate.position.set(0, 0, 0.013);
     npPlate.castShadow = false;
-    orb.add(npPlate);
+    npGroup.add(npPlate);
 
     const CRITTER_LABELS = {
         iggybyte:  'IGGY-BYTE',
@@ -13552,22 +13712,23 @@ function buildPodAndOrb() {
     window.updateHabitatNameplate = function (idOrName) {
         const key = String(idOrName || 'iggybyte').toLowerCase();
         const label = CRITTER_LABELS[key] || String(idOrName || 'IGGY-BYTE').toUpperCase();
-        // Bright glowing yellow bar with crisp dark border & high-contrast bold name
-        npCtx.fillStyle = '#fff01f';
-        npCtx.fillRect(0, 0, 512, 96);
+        const ng = npCtx.createLinearGradient(0, 0, 0, 144);
+        ng.addColorStop(0, '#fff75e');
+        ng.addColorStop(0.55, '#ffe600');
+        ng.addColorStop(1, '#f5b800');
+        npCtx.fillStyle = ng;
+        npCtx.fillRect(0, 0, 768, 144);
+        npCtx.fillStyle = 'rgba(18, 12, 31, 0.07)';
+        for (let sy = 0; sy < 144; sy += 6) npCtx.fillRect(0, sy, 768, 2);
         npCtx.strokeStyle = '#120c1f';
-        npCtx.lineWidth = 6;
-        npCtx.strokeRect(4, 4, 504, 88);
-        // Cyber corner ticks
+        npCtx.lineWidth = 10;
+        npCtx.strokeRect(5, 5, 758, 134);
         npCtx.fillStyle = '#120c1f';
-        npCtx.fillRect(14, 14, 14, 14);
-        npCtx.fillRect(484, 14, 14, 14);
-        npCtx.fillRect(14, 68, 14, 14);
-        npCtx.fillRect(484, 68, 14, 14);
-        npCtx.font = 'bold 54px monospace';
+        [[20, 20], [728, 20], [20, 104], [728, 104]].forEach(([bx, by]) => npCtx.fillRect(bx, by, 20, 20));
+        npCtx.font = 'bold 68px monospace';
         npCtx.textAlign = 'center';
         npCtx.textBaseline = 'middle';
-        npCtx.fillText('★ ' + label + ' ★', 256, 51);
+        npCtx.fillText('★ ' + label + ' ★', 384, 75);
         npTex.needsUpdate = true;
     };
     window.updateHabitatNameplate('iggybyte');
@@ -16689,16 +16850,16 @@ function buildDomeToys(orb) {
 
     // (Interactive Cyber Tennis Ball is always present inside the pod via chaseOrbFX!)
 
-    // 4. Glowing Rubber Fetch Ring (mid-left)
+    // 4. Glowing Rubber Fetch Ring (nudged forward-left so wheel & scratch post have clear room)
     const ringG = new THREE.Group();
     ringG.name = 'domeToyRing';
-    ringG.position.set(-0.64, HAB.FLOOR + 0.022, -0.16);
+    ringG.position.set(-0.68, HAB.FLOOR + 0.022, 0.08);
     const fRing = ring(0.095, 0.020, 22, mat.rubber(0xff2a8a), 0, 0, 0, ringG);
     fRing.rotation.x = Math.PI / 2; fRing.castShadow = true;
     const fGlow = ring(0.095, 0.007, 22, mat.emissive(NEON.cyan, 1.6), 0, 0.016, 0, ringG);
     fGlow.rotation.x = Math.PI / 2; fGlow.castShadow = false;
     toysG.add(ringG);
-    interactive(ringG, '🥏 NEON FETCH RING // TOSS & PLAY', playAt(-0.64, -0.16), NEON.pink);
+    interactive(ringG, '🥏 NEON FETCH RING // TOSS & PLAY', playAt(-0.68, 0.08), NEON.pink);
 
     // 5. Cozy Mini Cyber-Paw Cushion (back-centre)
     const cushG = new THREE.Group();
@@ -16875,9 +17036,9 @@ function setToy(kind, accent) {
     const built = _toyCache.get(key);
     toyParts = built;
     toyGroup = built.group;
-    // parked off to one side of the dome floor, well inside the glass
-    toyGroup.position.set(0.62, HAB.FLOOR + built.rest, 0.44);
-    toyGroup.userData.homeX = 0.62; toyGroup.userData.homeZ = 0.44;
+    // parked off to the back-right of the dome floor so ball/wheel play has wide front clearance
+    toyGroup.position.set(0.62, HAB.FLOOR + built.rest, -0.18);
+    toyGroup.userData.homeX = 0.62; toyGroup.userData.homeZ = -0.18;
     habitatOrbGroup.add(toyGroup);
     const TIP = { ball:   '🥏 CYBER FETCH DISC // PLAY',
                   bone:   '🦴 CYBER CHEW-BONE // PLAY',
@@ -16957,11 +17118,12 @@ const orbMotion = { x: 0.48, z: 0.38, vx: 0, vz: 0, yOff: 0, vy: 0, nextDart: 0 
 
 function syncSpeciesToy(sp) {
     _currentSpecies = sp || _currentSpecies || 'terrier';
+    if (window.syncPetToyUI) window.syncPetToyUI(_currentSpecies);
     if (!speciesToysFX || !chaseOrbFX) return;
     const useWheel   = (_currentSpecies === 'hamster');
-    const useScratch = (_currentSpecies === 'cat');
+    const useScratch = (_currentSpecies === 'cat' || _currentSpecies === 'hedgehog');
     const useRubber  = (_currentSpecies === 'hedgehog');
-    const useTennis  = (!useWheel && !useScratch && !useRubber);
+    const useTennis  = (!useWheel && _currentSpecies !== 'cat' && !useRubber);
     chaseOrbFX.group.visible = useTennis;
     chaseOrbFX.halo.visible = useTennis;
     speciesToysFX.wheel.group.visible = useWheel;
@@ -17017,83 +17179,137 @@ function ensureCritterFX() {
         chaseOrbFX = { group: og, core: ballMesh, shell: glowSeam, rings: [glowSeam], halo: halo, radius: R_BALL };
     }
     if (!speciesToysFX) {
-        // 1. HAMSTER RUNNING WHEEL (for Hamster-Emily!)
+        // 1. UPGRADED HAMSTER RUNNING WHEEL (open-front clear ribbed drum for Hamster-Plumber!)
         const wg = new THREE.Group(); wg.name = 'hamsterWheel';
-        wg.position.set(-0.42, HAB.FLOOR, -0.18); wg.rotation.y = 0.65;
-        const wMetal = mat.alu(0xc0ccd9), wBase = mat.metal(0x1e293b, 0.35);
-        box(0.24, 0.022, 0.18, wBase, 0, 0.011, 0, wg);
+        const WHEEL_X = -0.34, WHEEL_Z = -0.10, WHEEL_RY = 0.30, WHEEL_R = 0.215, WHEEL_W = 0.19;
+        wg.position.set(WHEEL_X, HAB.FLOOR, WHEEL_Z); wg.rotation.y = WHEEL_RY;
+        const wMetal = mat.alu(0xcbd5e1), wBase = mat.metal(0x161f30, 0.30);
+        const wRimFrontMat = mat.emissive(NEON.cyan, 1.5);
+        const wRimBackMat = mat.emissive(NEON.pink, 1.35);
+        const wHubMat = mat.emissive(NEON.lime, 1.65);
+        // Weighted stepped base + rear A-frame support arms (rear-only so front view is crystal clear!)
+        box(0.30, 0.024, 0.22, wBase, 0, 0.012, -0.025, wg);
+        box(0.24, 0.016, 0.16, wMetal, 0, 0.026, -0.045, wg);
         for (const s of [-1, 1]) {
-            const leg = cyl(0.010, 0.012, 0.24, 10, wMetal, s * 0.08, 0.13, -0.05, wg);
-            leg.rotation.z = s * -0.22;
+            const leg = cyl(0.010, 0.013, 0.28, 12, wMetal, s * 0.095, 0.145, -0.105, wg);
+            leg.rotation.z = s * -0.26; leg.rotation.x = 0.10;
         }
-        const drum = new THREE.Group(); drum.position.set(0, 0.23, 0.01); wg.add(drum);
-        const drumCyl = cyl(0.185, 0.185, 0.115, 28, mat.glass(0x88e8ff, 0.34), 0, 0, 0, drum);
-        drumCyl.rotation.x = Math.PI / 2;
-        ring(0.185, 0.012, 28, mat.emissive(NEON.cyan, 1.8), 0, 0, 0.056, drum);
-        ring(0.185, 0.012, 28, mat.emissive(NEON.pink, 1.5), 0, 0, -0.056, drum);
-        cyl(0.028, 0.028, 0.04, 14, mat.emissive(NEON.lime, 1.8), 0, 0, 0, drum).rotation.x = Math.PI / 2;
-        for (let ri = 0; ri < 8; ri++) {
-            const a = (ri / 8) * Math.PI * 2;
-            box(0.008, 0.008, 0.11, mat.plastic(0xe2e8f0, 0.3), Math.cos(a) * 0.175, Math.sin(a) * 0.175, 0, drum).castShadow = false;
+        cyl(0.022, 0.026, 0.055, 14, wBase, 0, 0.255, -0.105, wg).rotation.x = Math.PI / 2;
+        const drum = new THREE.Group(); drum.position.set(0, 0.255, 0.005); wg.add(drum);
+        // Transparent outer running cylinder + rear bearing disk + 6 spokes
+        const drumCyl = cyl(WHEEL_R, WHEEL_R, WHEEL_W, 36, mat.glass(0x9cf0ff, 0.22), 0, 0, 0, drum);
+        drumCyl.rotation.x = Math.PI / 2; drumCyl.castShadow = false;
+        const backPlate = cyl(WHEEL_R - 0.006, WHEEL_R - 0.006, 0.012, 32, mat.glass(0x3a6484, 0.36), 0, 0, -WHEEL_W * 0.48, drum);
+        backPlate.rotation.x = Math.PI / 2; backPlate.castShadow = false;
+        const frontRim = ring(WHEEL_R, 0.012, 36, wRimFrontMat, 0, 0, WHEEL_W * 0.49, drum);
+        frontRim.castShadow = false;
+        const backRim = ring(WHEEL_R, 0.012, 36, wRimBackMat, 0, 0, -WHEEL_W * 0.49, drum);
+        backRim.castShadow = false;
+        cyl(0.036, 0.036, 0.032, 16, wHubMat, 0, 0, -WHEEL_W * 0.46, drum).rotation.x = Math.PI / 2;
+        for (let si = 0; si < 6; si++) {
+            const a = (si / 6) * Math.PI * 2;
+            const spoke = box(WHEEL_R * 1.92, 0.008, 0.008, wMetal, 0, 0, -WHEEL_W * 0.47, drum);
+            spoke.rotation.z = a; spoke.castShadow = false;
+        }
+        // 12 ribbed traction treads inside the drum so running spin is unmistakable!
+        for (let ri = 0; ri < 12; ri++) {
+            const a = (ri / 12) * Math.PI * 2;
+            const rib = box(0.010, 0.012, WHEEL_W - 0.018, ri % 3 === 0 ? wRimFrontMat : mat.plastic(0xe2e8f0, 0.35),
+                            Math.cos(a) * (WHEEL_R - 0.010), Math.sin(a) * (WHEEL_R - 0.010), 0, drum);
+            rib.rotation.z = a; rib.castShadow = false;
         }
         habitatOrbGroup.add(wg);
-        interactive(wg, '🐹 HAMSTER WHEEL // RUN & PLAY', function () {
-            if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play'); }
+        interactive(wg, '🎡 HAMSTER WHEEL // RUN & PLAY', function () {
+            critterState._pendingFocus = 'wheel';
+            if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play', 'wheel'); }
         }, NEON.cyan);
 
-        // 2. CAT SCRATCHING POST (for Getty-Spaghetti!)
+        // 2. UPGRADED CAT & HEDGEHOG SCRATCHING POST (braided sisal, plush rim, feathered pom + sparks!)
         const sg = new THREE.Group(); sg.name = 'catScratchPost';
-        sg.position.set(-0.42, HAB.FLOOR, -0.22);
-        const plushM = mat.fabric(0x283244);
-        const sisalTex = makeGamingCanvasTex(128, 256, (c, w, h) => {
-            c.fillStyle = '#c8a978'; c.fillRect(0, 0, w, h);
-            for (let y = 0; y < h; y += 6) {
-                c.fillStyle = y % 12 ? '#b69462' : '#d8ba88'; c.fillRect(0, y, w, 4);
-                c.fillStyle = 'rgba(70,45,20,0.35)'; c.fillRect(0, y + 4, w, 2);
+        const POST_X = -0.38, POST_Z = -0.20;
+        sg.position.set(POST_X, HAB.FLOOR, POST_Z);
+        const plushM = mat.fabric(0x28324a);
+        const sisalTex = makeGamingCanvasTex(256, 512, (c, w, h) => {
+            c.fillStyle = '#c4a26d'; c.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 8) {
+                c.fillStyle = (y / 8) % 2 ? '#b48f58' : '#d8ba84'; c.fillRect(0, y, w, 5);
+                c.fillStyle = 'rgba(65,42,16,0.38)'; c.fillRect(0, y + 5, w, 3);
+                c.strokeStyle = 'rgba(255,235,195,0.22)'; c.lineWidth = 2;
+                for (let x = 0; x < w; x += 22) {
+                    c.beginPath(); c.moveTo(x, y); c.lineTo(x + 14, y + 5); c.stroke();
+                }
             }
         });
-        const sisalM = new THREE.MeshStandardMaterial({ map: sisalTex, roughness: 0.94, metalness: 0.0 });
-        cyl(0.20, 0.21, 0.04, 24, plushM, 0, 0.02, 0, sg);
-        cyl(0.056, 0.056, 0.48, 18, sisalM, 0, 0.28, 0, sg);
-        cyl(0.11, 0.11, 0.036, 20, plushM, 0, 0.535, 0, sg);
-        ring(0.112, 0.008, 20, mat.emissive(NEON.pink, 1.4), 0, 0.535, 0, sg).rotation.x = Math.PI / 2;
-        // Spring cord & dangling glowing pom toy that swings when batted!
-        const toyArm = new THREE.Group(); toyArm.position.set(0.08, 0.52, 0); sg.add(toyArm);
-        cyl(0.004, 0.004, 0.22, 6, mat.alu(0xd4dce8), 0.04, -0.11, 0, toyArm);
-        sph(0.036, 12, mat.emissive(NEON.pink, 1.65), 0.04, -0.23, 0, toyArm).castShadow = false;
+        const sisalM = new THREE.MeshStandardMaterial({ map: sisalTex, roughness: 0.92, metalness: 0.0 });
+        cyl(0.22, 0.23, 0.044, 28, plushM, 0, 0.022, 0, sg);
+        ring(0.225, 0.008, 28, mat.emissive(NEON.cyan, 1.15), 0, 0.044, 0, sg).rotation.x = Math.PI / 2;
+        cyl(0.062, 0.062, 0.50, 20, sisalM, 0, 0.29, 0, sg);
+        cyl(0.125, 0.12, 0.042, 24, plushM, 0, 0.555, 0, sg);
+        ring(0.127, 0.009, 24, mat.emissive(NEON.pink, 1.55), 0, 0.555, 0, sg).rotation.x = Math.PI / 2;
+        // Spring wand arm & dangling feathered neon-pink/cyan pom toy
+        const toyArm = new THREE.Group(); toyArm.position.set(0.085, 0.545, 0); sg.add(toyArm);
+        cyl(0.0045, 0.0045, 0.23, 6, mat.alu(0xdde6f2), 0.055, -0.115, 0, toyArm);
+        const pomG = new THREE.Group(); pomG.position.set(0.055, -0.235, 0); toyArm.add(pomG);
+        sph(0.036, 12, mat.emissive(NEON.pink, 1.75), 0, 0, 0, pomG).castShadow = false;
+        sph(0.015, 8, mat.alu(0xffd86b), 0, 0.038, 0, pomG).castShadow = false;
+        for (let fi = 0; fi < 4; fi++) {
+            const fa = (fi / 4) * Math.PI * 2;
+            const plume = box(0.012, 0.072, 0.004, fi % 2 ? mat.emissive(NEON.cyan, 1.4) : mat.emissive(NEON.lime, 1.3),
+                              Math.cos(fa) * 0.022, -0.045, Math.sin(fa) * 0.022, pomG);
+            plume.rotation.set(Math.sin(fa) * 0.45, fa, Math.cos(fa) * 0.45);
+            plume.castShadow = false;
+        }
+        // Subtle scratch spark burst particles around the sisal surface
+        const scratchSparks = [];
+        for (let ki = 0; ki < 6; ki++) {
+            const spk = sph(0.010, 6, mat.emissive(ki % 2 ? NEON.pink : 0xffe066, 2.2), 0, 0.24, 0.08, sg);
+            spk.visible = false; spk.castShadow = false;
+            scratchSparks.push({ m: spk, vx: 0, vy: 0, vz: 0, life: 0 });
+        }
         habitatOrbGroup.add(sg);
-        interactive(sg, '🐱 SCRATCHING POST // BAT & PLAY', function () {
-            if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play'); }
+        interactive(sg, '🧶 SCRATCHING POST // BAT & SCRATCH', function () {
+            critterState._pendingFocus = 'post';
+            if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play', 'post'); }
         }, NEON.pink);
 
-        // 3. HEDGEHOG RUBBER SPIKE-SAFE PLAY BALL (for Spike-Node!)
+        // 3. UPGRADED HEDGEHOG RUBBER SPIKE-SAFE PLAY BALL (ribbed tactile molded rubber + elastic squash!)
         const rg = new THREE.Group(); rg.name = 'hedgehogRubberBall';
-        const rRad = 0.082;
-        const rubM = new THREE.MeshStandardMaterial({ color: 0x39ff14, emissive: 0x16a34a, emissiveIntensity: 0.26, roughness: 0.62, metalness: 0.04 });
-        sph(rRad, 22, rubM, 0, 0, 0, rg);
-        for (let ni = 0; ni < 12; ni++) {
-            const phi = Math.acos(1 - 2 * (ni + 0.5) / 12);
+        const rRad = 0.086;
+        const rubTex = makeGamingCanvasTex(256, 128, (c, w, h) => {
+            c.fillStyle = '#39ff14'; c.fillRect(0, 0, w, h);
+            c.fillStyle = '#18b838';
+            for (let x = 0; x < w; x += 32) c.fillRect(x, 0, 12, h);
+            c.strokeStyle = '#ff00a0'; c.lineWidth = 6;
+            c.beginPath(); c.moveTo(0, 64); c.lineTo(w, 64); c.stroke();
+            c.strokeStyle = '#00f3ff'; c.lineWidth = 3;
+            c.beginPath(); c.moveTo(0, 32); c.lineTo(w, 32); c.moveTo(0, 96); c.lineTo(w, 96); c.stroke();
+        });
+        const rubM = new THREE.MeshStandardMaterial({ map: rubTex, emissive: 0x16a34a, emissiveIntensity: 0.24, roughness: 0.54, metalness: 0.06 });
+        sph(rRad, 28, rubM, 0, 0, 0, rg);
+        for (let ni = 0; ni < 14; ni++) {
+            const phi = Math.acos(1 - 2 * (ni + 0.5) / 14);
             const theta = Math.PI * (1 + Math.sqrt(5)) * ni;
-            sph(0.015, 8, mat.plastic(ni % 2 ? 0xff00a0 : 0x00f3ff, 0.45),
+            sph(0.0155, 8, mat.plastic(ni % 2 ? 0xff00a0 : 0x00f3ff, 0.36),
                 Math.sin(phi) * Math.cos(theta) * rRad, Math.cos(phi) * rRad, Math.sin(phi) * Math.sin(theta) * rRad, rg).castShadow = false;
         }
-        rg.position.set(0.46, HAB.FLOOR + rRad, 0.36); habitatOrbGroup.add(rg);
+        rg.position.set(0.42, HAB.FLOOR + rRad, 0.34); habitatOrbGroup.add(rg);
         const rHalo = new THREE.Mesh(
-            new THREE.RingGeometry(0.062, 0.105, 24),
-            new THREE.MeshBasicMaterial({ color: 0xff00a0, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false })
+            new THREE.RingGeometry(0.064, 0.112, 24),
+            new THREE.MeshBasicMaterial({ color: 0xff00a0, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
         );
-        rHalo.rotation.x = -Math.PI / 2; rHalo.position.set(0.46, HAB.FLOOR + 0.012, 0.36); habitatOrbGroup.add(rHalo);
-        interactive(rg, '🦔 RUBBER PLAY BALL // NOSE & ROLL', function () {
-            if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play'); }
-        }, NEON.pink);
+        rHalo.rotation.x = -Math.PI / 2; rHalo.position.set(0.42, HAB.FLOOR + 0.012, 0.34); habitatOrbGroup.add(rHalo);
+        interactive(rg, '🟢 RUBBER PLAY BALL // NOSE & ROLL', function () {
+            critterState._pendingFocus = 'ball';
+            if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play', 'ball'); }
+        }, NEON.lime);
 
         speciesToysFX = {
-            wheel: { group: wg, drum: drum, spin: 0 },
-            scratch: { group: sg, arm: toyArm, swing: 0 },
-            rubber: { group: rg, halo: rHalo, radius: rRad }
+            wheel: { group: wg, drum: drum, spin: 0, x: WHEEL_X, z: WHEEL_Z, ry: WHEEL_RY, frontRimMat: wRimFrontMat, backRimMat: wRimBackMat, hubMat: wHubMat },
+            scratch: { group: sg, arm: toyArm, swing: 0, x: POST_X, z: POST_Z, sparks: scratchSparks, nextSpark: 0 },
+            rubber: { group: rg, halo: rHalo, radius: rRad, squash: 0 }
         };
     }
-    syncSpeciesToy(critterParts && critterParts.species ? critter.species : _currentSpecies);
+    syncSpeciesToy(critterParts && critterParts.species ? critterParts.species : _currentSpecies);
     if (!treatFX) {
         const g = new THREE.Group();
         g.name = 'activeTreatFX';
@@ -17172,43 +17388,65 @@ function burstTreatCrumbs() {
 
 const ACTION_SECONDS = { feed: 5.2, play: 8.5, train: 9.0, sleep: 10.0, rest: 10.0, pet: 3.4 };
 
-export function playCritterAction(action) {
+function burstScratchSparks(sc) {
+    if (!sc || !sc.sparks) return;
+    for (let i = 0; i < sc.sparks.length; i++) {
+        const spk = sc.sparks[i];
+        const a = (i / sc.sparks.length) * Math.PI * 2 + Math.random() * 0.5;
+        const spd = 0.22 + Math.random() * 0.26;
+        spk.m.position.set(Math.cos(a) * 0.068, 0.20 + Math.random() * 0.14, Math.sin(a) * 0.068);
+        spk.vx = Math.cos(a) * spd;
+        spk.vy = 0.25 + Math.random() * 0.28;
+        spk.vz = Math.sin(a) * spd;
+        spk.life = 0.42;
+        spk.m.visible = true;
+    }
+}
+
+export function playCritterAction(action, focus) {
     ensureCritterFX();
     const now = clock.getElapsedTime();
     critterState.action = action;
     critterState.react = 1;
     critterState.until = now + (ACTION_SECONDS[action] || 2.5);
     if (action === 'play') {
-        // Launch the Cyber Tennis Ball strictly INSIDE the pod (r <= 0.48) for ANY critter to chase!
+        critterState.playStart = now;
+        critterState.playFocus = focus || critterState._pendingFocus || null;
+        critterState._pendingFocus = null;
+        // Launch the ball/rubber ball strictly INSIDE the pod (r <= 0.48)
         const cx = critterGroup ? (critterGroup.position.x - HAB.CX) : 0;
         const cz = critterGroup ? (critterGroup.position.z - HAB.CZ) : 0;
         const ang = Math.atan2(-cx, -cz) + (Math.random() - 0.5) * 1.2;
-        let sx = cx + Math.cos(ang) * 0.36;
-        let sz = cz + Math.sin(ang) * 0.36;
+        let sx = cx + Math.cos(ang) * 0.34;
+        let sz = cz + Math.sin(ang) * 0.34;
         const sr = Math.hypot(sx, sz);
         if (sr > 0.46) { sx = (sx / sr) * 0.46; sz = (sz / sr) * 0.46; }
         orbMotion.x = sx; orbMotion.z = sz;
-        orbMotion.vx = Math.cos(ang + 0.7) * 0.55;
-        orbMotion.vz = Math.sin(ang + 0.7) * 0.55;
+        orbMotion.vx = Math.cos(ang + 0.7) * 0.52;
+        orbMotion.vz = Math.sin(ang + 0.7) * 0.52;
         orbMotion.yOff = 0.04;
-        orbMotion.vy = 0.92;
-        orbMotion.nextDart = now + 1.2;
+        orbMotion.vy = 0.88;
+        orbMotion.nextDart = now + 1.0;
         if (chaseOrbFX) {
             const actSp = (critterParts && critterParts.species) || _currentSpecies;
             syncSpeciesToy(actSp);
             const rBall = chaseOrbFX.radius || 0.088;
             if (actSp === 'hamster' && speciesToysFX) {
-                speciesToysFX.wheel.spin = 8.5;
-                critterState.target = { x: -0.22, z: -0.14 };
+                speciesToysFX.wheel.spin = 7.5;
+                critterState.target = { x: speciesToysFX.wheel.x, z: speciesToysFX.wheel.z };
             } else if (actSp === 'cat' && speciesToysFX) {
-                speciesToysFX.scratch.swing = 0.65;
-                critterState.target = { x: -0.18, z: -0.16 };
+                speciesToysFX.scratch.swing = 0.72;
+                critterState.target = { x: speciesToysFX.scratch.x + 0.24, z: speciesToysFX.scratch.z + 0.16 };
             } else if (actSp === 'hedgehog' && speciesToysFX) {
                 orbMotion.yOff = 0; orbMotion.vy = 0;
                 const rb = speciesToysFX.rubber;
                 rb.group.position.set(orbMotion.x, HAB.FLOOR + rb.radius, orbMotion.z);
                 rb.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
-                critterState.target = { x: orbMotion.x, z: orbMotion.z };
+                if (critterState.playFocus === 'post') {
+                    critterState.target = { x: speciesToysFX.scratch.x + 0.24, z: speciesToysFX.scratch.z + 0.14 };
+                } else {
+                    critterState.target = { x: orbMotion.x, z: orbMotion.z };
+                }
             } else {
                 chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
                 chaseOrbFX.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
@@ -17592,6 +17830,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     if (t > critterState.until && critterState.action !== 'idle') {
         critterState.action = 'idle';
         critterState.target = null;
+        critterState.playFocus = null;
         critterState.idleMode = 'stand';
         critterState.idleUntil = t + 1.8;
     }
@@ -17627,6 +17866,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     let headPitch = 0, headYaw = 0, headRoll = 0, jawOpen = 0;
     let earFlick = 0, tailWag = 0, tailLift = 0;
     let wantGait = 0, gaitMul = 1, browLift = 0;
+    let catScratching = false, spikeScratching = false;
 
     // Smooth steering helper: turns gently toward (tx, tz) with head leading the turn!
     const steerToward = (tx, tz, speedMul, arriveDist) => {
@@ -17662,30 +17902,190 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             else if (excitement > 0) bodyPitch = .24 * Math.sin(excitement * 5);
         }
     } else if (a === 'play') {
-        // Live-moving glowing Cyber Data Orb inside the pod for EVERY critter — rolls,
-        // bounces with gravity, spins its holo-rings, and playfully darts away when booped!
+        // Species-accurate interactive toy engagement animations!
         if (!chaseOrbFX) ensureCritterFX();
-        if (chaseOrbFX) {
-            const dtBall = Math.min(dts, 0.04);
+        const dtBall = Math.min(dts, 0.04);
+        const actSp = (critterParts && critterParts.species) || _currentSpecies;
+        const cxLocal = critterGroup.position.x - HAB.CX;
+        const czLocal = critterGroup.position.z - HAB.CZ;
+        const playElapsed = t - (critterState.playStart || t);
+        syncSpeciesToy(actSp);
+
+        if (actSp === 'hamster' && speciesToysFX) {
+            // HAMSTER: runs smoothly INTO the open-front wheel and sprints inside!
+            const wh = speciesToysFX.wheel;
+            const dWh = Math.hypot(wh.x - cxLocal, wh.z - czLocal);
+            if (dWh > 0.10) {
+                steerToward(wh.x - cxLocal, wh.z - czLocal, 1.35, 0.06);
+                wantGait = 1.25; gaitMul = 1.6;
+                headPitch = -0.08; earFlick = 0.28;
+                wh.spin = Math.max(wh.spin, 4.0);
+            } else {
+                // Seated inside drum center, facing forward along wheel's XY track (+X local -> heading = ry + PI/2)
+                critterGroup.position.x += ((HAB.CX + wh.x) - critterGroup.position.x) * damp(9.0);
+                critterGroup.position.z += ((HAB.CZ + wh.z) - critterGroup.position.z) * damp(9.0);
+                const runHeading = wrapAngle(wh.ry + Math.PI / 2);
+                critterState.heading = wrapAngle(critterState.heading + wrapAngle(runHeading - critterState.heading) * damp(9.0));
+                const sprintRamp = Math.min(1, 0.55 + playElapsed * 0.45);
+                wantGait = 1.42; gaitMul = 1.95 * sprintRamp;
+                const hop = Math.abs(Math.sin(t * 14.0 * sprintRamp));
+                bodyY = 0.048 + hop * 0.024;
+                bodyPitch = -0.10 + Math.sin(t * 14.0 * sprintRamp) * 0.06;
+                bodyRoll = Math.sin(t * 7.5) * 0.05;
+                headPitch = -0.14 + Math.cos(t * 14.0 * sprintRamp) * 0.05;
+                headYaw = Math.sin(t * 3.0) * 0.08;
+                earFlick = 0.44; browLift = 0.55; jawOpen = 0.14;
+                tailWag = 0.65;
+                wh.spin = Math.min(13.5, wh.spin + dtBall * 18.0);
+            }
+            wh.drum.rotation.z -= wh.spin * dtBall;
+            const glowPulse = 1.2 + (wh.spin / 13.5) * 1.9 + Math.sin(t * 12) * 0.25;
+            wh.frontRimMat.emissiveIntensity = glowPulse;
+            wh.backRimMat.emissiveIntensity = glowPulse * 0.9;
+            wh.hubMat.emissiveIntensity = glowPulse * 1.1;
+        } else if (actSp === 'cat' && speciesToysFX) {
+            // CAT: walks right up to the scratching post, rears up & bats/scratches the sisal & dangling pom!
+            const sc = speciesToysFX.scratch;
+            const standX = sc.x + 0.25, standZ = sc.z + 0.15;
+            const nav = steerToward(standX - cxLocal, standZ - czLocal, 1.12, 0.09);
+            if (!nav.arrived) {
+                wantGait = 1.0; gaitMul = 1.25;
+                tailWag = 1.05 * L.wag; tailLift = 0.38;
+                headPitch = -0.12;
+                sc.swing = Math.sin(t * 5.0) * 0.25;
+                sc.arm.rotation.z = sc.swing;
+            } else {
+                const facePost = Math.atan2(sc.x - cxLocal, sc.z - czLocal);
+                critterState.heading = wrapAngle(critterState.heading + wrapAngle(facePost - critterState.heading) * damp(9.0));
+                catScratching = true;
+                const bat = Math.sin(t * 8.5);
+                bodyPitch = -0.34 + bat * 0.09;
+                bodyY = 0.032 + Math.abs(bat) * 0.020;
+                bodyYaw = Math.sin(t * 4.2) * 0.15;
+                bodyRoll = Math.sin(t * 6.5) * 0.08;
+                headPitch = -0.14 - bat * 0.07;
+                headYaw = Math.sin(t * 4.0) * 0.18;
+                tailWag = 1.35 * L.wag; tailLift = 0.56;
+                earFlick = 0.38; browLift = 0.45; jawOpen = 0.12;
+                sc.swing = Math.sin(t * 8.5 - 0.6) * 0.85;
+                sc.arm.rotation.z = sc.swing;
+                sc.arm.rotation.x = Math.cos(t * 6.0) * 0.25;
+                if (t > sc.nextSpark) {
+                    burstScratchSparks(sc);
+                    sc.nextSpark = t + 0.48;
+                }
+            }
+        } else if (actSp === 'hedgehog' && speciesToysFX) {
+            // HEDGEHOG: nose-boops & rolls the rubber ball across the pod, and also visits the scratch post!
+            const sc = speciesToysFX.scratch;
+            const rb = speciesToysFX.rubber;
+            const visitPost = critterState.playFocus === 'post' || (critterState.playFocus !== 'ball' && playElapsed > 5.4);
+            if (visitPost) {
+                const standX = sc.x + 0.23, standZ = sc.z + 0.14;
+                const nav = steerToward(standX - cxLocal, standZ - czLocal, 1.05, 0.09);
+                if (!nav.arrived) {
+                    wantGait = 1.0; gaitMul = 1.30;
+                    headPitch = 0.06; tailWag = 0.6;
+                } else {
+                    const facePost = Math.atan2(sc.x - cxLocal, sc.z - czLocal);
+                    critterState.heading = wrapAngle(critterState.heading + wrapAngle(facePost - critterState.heading) * damp(8.5));
+                    spikeScratching = true;
+                    const sniff = Math.sin(t * 10.0);
+                    bodyPitch = -0.10 + sniff * 0.04;
+                    headPitch = 0.18 + sniff * 0.09;
+                    headYaw = Math.sin(t * 5.0) * 0.16;
+                    earFlick = 0.30; tailWag = 0.8;
+                    sc.swing = Math.sin(t * 6.5) * 0.38;
+                    sc.arm.rotation.z = sc.swing;
+                    if (t > sc.nextSpark) {
+                        burstScratchSparks(sc);
+                        sc.nextSpark = t + 0.72;
+                    }
+                }
+                rb.group.position.set(orbMotion.x, HAB.FLOOR + rb.radius, orbMotion.z);
+                rb.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
+                rb.group.scale.set(1, 1, 1);
+            } else {
+                const MAX_R = 0.50;
+                const toX = orbMotion.x - cxLocal, toZ = orbMotion.z - czLocal;
+                const dBall = Math.hypot(toX, toZ);
+                // Smooth low rubber roll with friction & rim bounce
+                orbMotion.vx *= Math.exp(-0.85 * dtBall);
+                orbMotion.vz *= Math.exp(-0.85 * dtBall);
+                if (dBall < 0.25 && t > orbMotion.nextDart) {
+                    // Nose boop! Dip snout & push rubber ball straight away from Spike's nose
+                    const pushAng = Math.atan2(toX, toZ) + (Math.random() - 0.5) * 0.45;
+                    orbMotion.vx = Math.sin(pushAng) * 0.88;
+                    orbMotion.vz = Math.cos(pushAng) * 0.88;
+                    orbMotion.vy = 0.42;
+                    rb.squash = 1.0;
+                    orbMotion.nextDart = t + 0.75;
+                    critterState.boopUntil = t + 0.32;
+                }
+                // Keep gently drifting so Spike always has a live rolling target
+                const hSpd = Math.hypot(orbMotion.vx, orbMotion.vz);
+                if (hSpd < 0.22 && dBall > 0.28) {
+                    const ang = Math.atan2(-orbMotion.z, orbMotion.x) + 0.35;
+                    orbMotion.vx += Math.cos(ang) * 0.22 * dtBall;
+                    orbMotion.vz += Math.sin(ang) * 0.22 * dtBall;
+                }
+                let ox = orbMotion.x + orbMotion.vx * dtBall;
+                let oz = orbMotion.z + orbMotion.vz * dtBall;
+                const orr = Math.hypot(ox, oz);
+                if (orr > MAX_R) {
+                    const nx = ox / orr, nz = oz / orr;
+                    ox = nx * MAX_R; oz = nz * MAX_R;
+                    const dot = orbMotion.vx * nx + orbMotion.vz * nz;
+                    if (dot > 0) {
+                        orbMotion.vx -= 1.75 * dot * nx;
+                        orbMotion.vz -= 1.75 * dot * nz;
+                        rb.squash = Math.max(rb.squash, 0.7);
+                    }
+                }
+                orbMotion.vy = Math.max(-1.8, orbMotion.vy - 4.8 * dtBall);
+                orbMotion.yOff += orbMotion.vy * dtBall;
+                if (orbMotion.yOff <= 0) {
+                    orbMotion.yOff = 0;
+                    if (Math.abs(orbMotion.vy) > 0.18) rb.squash = Math.max(rb.squash, 0.5);
+                    orbMotion.vy = Math.abs(orbMotion.vy) > 0.25 ? Math.abs(orbMotion.vy) * 0.48 : 0;
+                }
+                orbMotion.yOff = Math.min(0.05, orbMotion.yOff);
+                orbMotion.x = ox; orbMotion.z = oz;
+                rb.squash = Math.max(0, rb.squash - dtBall * 4.5);
+                const sq = Math.sin(rb.squash * Math.PI) * 0.18;
+                rb.group.scale.set(1 + sq * 0.7, Math.max(0.76, 1 - sq), 1 + sq * 0.7);
+                rb.group.position.set(ox, HAB.FLOOR + rb.radius * (1 - sq * 0.5) + orbMotion.yOff, oz);
+                rb.group.rotation.x += orbMotion.vz * dtBall * 8.5;
+                rb.group.rotation.z -= orbMotion.vx * dtBall * 8.5;
+                rb.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
+                const nav = steerToward(ox - cxLocal, oz - czLocal, 1.18, 0.17);
+                const booping = t < (critterState.boopUntil || 0);
+                if (booping) {
+                    headPitch = 0.34; bodyPitch = 0.14; bodyY = 0;
+                    wantGait = 0.6; gaitMul = 1.4; tailWag = 1.3; earFlick = 0.35;
+                } else if (!nav.arrived) {
+                    wantGait = 1.1; gaitMul = 1.35;
+                    headPitch = 0.18 + Math.sin(t * 9.0) * 0.04;
+                    tailWag = 0.9;
+                } else {
+                    headPitch = 0.28; bodyPitch = 0.08;
+                    wantGait = 0.6; gaitMul = 1.2; tailWag = 1.2;
+                }
+            }
+        } else if (chaseOrbFX) {
+            // DOGS & BEAR: live-moving glowing Cyber Tennis Ball inside the pod!
             const rBall = chaseOrbFX.radius || 0.088;
-            const MAX_R = 0.52;   // strict inner dome floor radius (50cm margin inside 1.02m glass!)
-            const MAX_Y = 0.22;   // strict vertical bounce ceiling so ball never nears curved dome top
-            const cxLocal = critterGroup.position.x - HAB.CX;
-            const czLocal = critterGroup.position.z - HAB.CZ;
+            const MAX_R = 0.52;
+            const MAX_Y = 0.22;
             const toOrbX = orbMotion.x - cxLocal;
             const toOrbZ = orbMotion.z - czLocal;
             const dOrb = Math.hypot(toOrbX, toOrbZ);
-
-            // Smooth continuous curved glide around the pod — NEVER stalls or gets stuck!
             const targetOrbitR = 0.38;
             const curR = Math.hypot(orbMotion.x, orbMotion.z) || 0.001;
-            // Gentle tangential swirl + spring pull toward the open circular play ring
             const tanX = -orbMotion.z / curR, tanZ = orbMotion.x / curR;
             const radErr = targetOrbitR - curR;
             orbMotion.vx += (tanX * 1.15 + (orbMotion.x / curR) * radErr * 2.2) * dtBall;
             orbMotion.vz += (tanZ * 1.15 + (orbMotion.z / curR) * radErr * 2.2) * dtBall;
-
-            // Playful dodge impulse when the critter gets close to boop it
             if (dOrb < 0.26 && t > orbMotion.nextDart) {
                 const dodge = Math.atan2(toOrbX, toOrbZ) + (Math.random() > 0.5 ? 0.65 : -0.65);
                 orbMotion.vx = Math.sin(dodge) * 0.82;
@@ -17693,7 +18093,6 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 orbMotion.vy = Math.max(orbMotion.vy, 0.92);
                 orbMotion.nextDart = t + 0.55;
             }
-            // Keep rolling speed smoothly inside [0.58, 0.88] m/s so motion stays fluid and never freezes
             const hSpd = Math.hypot(orbMotion.vx, orbMotion.vz);
             if (hSpd < 0.58) {
                 const ang = hSpd > 0.05 ? Math.atan2(orbMotion.vx, orbMotion.vz) : (t * 1.3);
@@ -17703,10 +18102,8 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 orbMotion.vx *= 0.88 / hSpd;
                 orbMotion.vz *= 0.88 / hSpd;
             }
-
             let ox = orbMotion.x + orbMotion.vx * dtBall;
             let oz = orbMotion.z + orbMotion.vz * dtBall;
-            // Smooth elastic rim bounce strictly inside MAX_R
             const orr = Math.hypot(ox, oz);
             if (orr > MAX_R) {
                 const nx = ox / orr, nz = oz / orr;
@@ -17717,18 +18114,15 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                     orbMotion.vz -= 1.85 * dot * nz;
                 }
             }
-            // Crisp rhythmic tennis ball bounces on the dome floor
             orbMotion.vy = Math.max(-2.2, Math.min(1.05, orbMotion.vy - 4.4 * dtBall));
             orbMotion.yOff += orbMotion.vy * dtBall;
             if (orbMotion.yOff <= 0) {
                 orbMotion.yOff = 0;
-                // Keep lively playful bounces going smoothly throughout play!
                 orbMotion.vy = Math.max(0.72, Math.min(0.95, Math.abs(orbMotion.vy) * 0.82));
             } else if (orbMotion.yOff > MAX_Y) {
                 orbMotion.yOff = MAX_Y;
                 orbMotion.vy = -Math.abs(orbMotion.vy) * 0.45;
             }
-            // Final 3D dome-sphere safety clamp so the ball can NEVER touch or escape the glass
             const r3d = Math.hypot(ox, orbMotion.yOff + rBall, oz);
             const max3d = HAB.R - rBall - 0.30;
             if (r3d > max3d) {
@@ -17736,58 +18130,32 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 ox *= sc; oz *= sc;
             }
             orbMotion.x = ox; orbMotion.z = oz;
-            // Species-accurate toy engagement!
-            const actSp = (critterParts && critterParts.species) || _currentSpecies;
-            syncSpeciesToy(actSp);
-            if (actSp === 'hamster' && speciesToysFX) {
-                speciesToysFX.wheel.spin = Math.min(12.0, speciesToysFX.wheel.spin + dtBall * 16.0);
-                speciesToysFX.wheel.drum.rotation.z -= speciesToysFX.wheel.spin * dtBall;
-                critterState.target = { x: -0.22, z: -0.14 };
-            } else if (actSp === 'cat' && speciesToysFX) {
-                speciesToysFX.scratch.swing = Math.sin(t * 7.5) * 0.65;
-                speciesToysFX.scratch.arm.rotation.z = speciesToysFX.scratch.swing;
-                critterState.target = { x: -0.18, z: -0.16 };
-            } else if (actSp === 'hedgehog' && speciesToysFX) {
-                // Gentle low rubber-ball rolling as Spike noses it around!
-                orbMotion.yOff = Math.min(0.03, orbMotion.yOff * 0.5);
-                const rb = speciesToysFX.rubber;
-                rb.group.position.set(ox, HAB.FLOOR + rb.radius + orbMotion.yOff, oz);
-                rb.group.rotation.x += orbMotion.vz * dtBall * 7.0;
-                rb.group.rotation.z -= orbMotion.vx * dtBall * 7.0;
-                rb.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
-                critterState.target = { x: ox, z: oz };
+            chaseOrbFX.group.visible = true;
+            chaseOrbFX.group.position.set(ox, HAB.FLOOR + rBall + orbMotion.yOff, oz);
+            chaseOrbFX.group.rotation.x += orbMotion.vz * dtBall * 10.5;
+            chaseOrbFX.group.rotation.z -= orbMotion.vx * dtBall * 10.5;
+            chaseOrbFX.halo.visible = true;
+            chaseOrbFX.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
+            chaseOrbFX.halo.scale.setScalar(Math.max(0.55, 1.15 - orbMotion.yOff * 0.8));
+            const nav = steerToward(ox - cxLocal, oz - czLocal, 1.18, 0.24);
+            if (!nav.arrived) {
+                wantGait = 1; gaitMul = 1.28;
+                tailWag = 1.35 * L.wag; tailLift = 0.36;
+                headPitch = -0.06; jawOpen = 0.18;
             } else {
-                chaseOrbFX.group.visible = true;
-                chaseOrbFX.group.position.set(ox, HAB.FLOOR + rBall + orbMotion.yOff, oz);
-                chaseOrbFX.group.rotation.x += orbMotion.vz * dtBall * 10.5;
-                chaseOrbFX.group.rotation.z -= orbMotion.vx * dtBall * 10.5;
-                chaseOrbFX.halo.visible = true;
-                chaseOrbFX.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
-                chaseOrbFX.halo.scale.setScalar(Math.max(0.55, 1.15 - orbMotion.yOff * 0.8));
-                critterState.target = { x: ox, z: oz };
+                const ph = (t * 1.8) % 2;
+                if (ph < 0.75) {
+                    bodyPitch = 0.24; headPitch = -0.22; tailWag = 1.55 * L.wag; tailLift = 0.52;
+                } else {
+                    const hop = Math.sin(t * 6.2 * L.bounce);
+                    bodyY = Math.max(0, hop) * 0.065 * L.bounce;
+                    bodyPitch = -0.10 + hop * 0.08;
+                    wantGait = 0.5; gaitMul = 1.25;
+                    tailWag = 1.65 * L.wag; tailLift = 0.56;
+                }
+                jawOpen = 0.24 + Math.sin(t * 7.5) * 0.08;
+                earFlick = 0.34; browLift = 0.45;
             }
-        }
-        const tx = critterState.target ? critterState.target.x - (critterGroup.position.x - HAB.CX) : 0;
-        const tz = critterState.target ? critterState.target.z - (critterGroup.position.z - HAB.CZ) : 0;
-        const nav = steerToward(tx, tz, 1.18, 0.24);
-        if (!nav.arrived) {
-            wantGait = 1; gaitMul = 1.28;
-            tailWag = 1.35 * L.wag; tailLift = 0.36;
-            headPitch = -0.06;
-            jawOpen = 0.18;
-        } else {
-            const ph = (t * 1.8) % 2;
-            if (ph < 0.75 && sp !== 'hedgehog') {
-                bodyPitch = 0.24; headPitch = -0.22; tailWag = 1.55 * L.wag; tailLift = 0.52;
-            } else {
-                const hop = Math.sin(t * 6.2 * L.bounce);
-                bodyY = Math.max(0, hop) * 0.065 * L.bounce;
-                bodyPitch = -0.10 + hop * 0.08;
-                wantGait = 0.5; gaitMul = 1.25;
-                tailWag = 1.65 * L.wag; tailLift = 0.56;
-            }
-            jawOpen = 0.24 + Math.sin(t * 7.5) * 0.08;
-            earFlick = 0.34; browLift = 0.45;
         }
     } else if (a === 'train') {
         // Clean circular perimeter patrol around the habitat dome!
@@ -17970,7 +18338,23 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     p.legs.forEach(function (Lg, i) {
         const off = (i === 0 || i === 3) ? 0 : Math.PI;   // diagonal pairs
         let hipA = 0, kneeA = 0;
-        if (gait > 0.02) {
+        if (catScratching) {
+            if (Lg.front) {
+                const swipe = Math.sin(t * 9.5 + i * Math.PI);
+                hipA = -0.82 + swipe * 0.48;
+                kneeA = 0.65 + Math.max(0, swipe) * 0.55;
+            } else {
+                hipA = -0.18; kneeA = 0.32;
+            }
+        } else if (spikeScratching) {
+            if (Lg.front) {
+                const scritch = Math.sin(t * 11.5 + i * Math.PI);
+                hipA = -0.46 + scritch * 0.24;
+                kneeA = 0.45 + Math.max(0, scritch) * 0.32;
+            } else {
+                hipA = -0.06; kneeA = 0.14;
+            }
+        } else if (gait > 0.02) {
             const s = Math.sin(phase + off);
             hipA = s * G.hip * gait;
             kneeA = Math.max(0, Math.sin(phase + off + 0.95)) * G.knee * gait;
@@ -18088,25 +18472,52 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         }
     }
 
+    // ---- Scratch post sparks update (runs cleanly during play & decay) ----
+    if (speciesToysFX && speciesToysFX.scratch && speciesToysFX.scratch.sparks) {
+        const sparks = speciesToysFX.scratch.sparks;
+        for (let i = 0; i < sparks.length; i++) {
+            const spk = sparks[i];
+            if (spk.life > 0) {
+                spk.life -= dts;
+                spk.vy -= 1.8 * dts;
+                spk.m.position.x += spk.vx * dts;
+                spk.m.position.y = Math.max(0.05, spk.m.position.y + spk.vy * dts);
+                spk.m.position.z += spk.vz * dts;
+                spk.m.visible = spk.life > 0;
+            }
+        }
+    }
+
     // ---- Species-specific habitat toys idle gently inside the pod floor ----
     if (chaseOrbFX && a !== 'play') {
         const actSp = (critterParts && critterParts.species) || _currentSpecies;
         syncSpeciesToy(actSp);
+        const dtIdle = Math.min(dts, 0.05);
         const rBall = chaseOrbFX.radius || 0.088;
         const orr = Math.hypot(orbMotion.x, orbMotion.z);
         if (orr > 0.50) { orbMotion.x *= 0.50 / orr; orbMotion.z *= 0.50 / orr; }
-        orbMotion.yOff = Math.max(0, orbMotion.yOff * Math.exp(-8 * Math.min(dts, 0.05)));
-        if (actSp === 'hamster' && speciesToysFX) {
-            speciesToysFX.wheel.spin *= Math.exp(-1.8 * Math.min(dts, 0.05));
-            speciesToysFX.wheel.drum.rotation.z -= speciesToysFX.wheel.spin * Math.min(dts, 0.05);
-        } else if (actSp === 'cat' && speciesToysFX) {
-            speciesToysFX.scratch.swing *= Math.exp(-2.2 * Math.min(dts, 0.05));
+        orbMotion.yOff = Math.max(0, orbMotion.yOff * Math.exp(-8 * dtIdle));
+        if (speciesToysFX && speciesToysFX.wheel) {
+            const wh = speciesToysFX.wheel;
+            wh.spin *= Math.exp(-1.8 * dtIdle);
+            wh.drum.rotation.z -= wh.spin * dtIdle;
+            const gp = 1.2 + (wh.spin / 13.5) * 1.9;
+            wh.frontRimMat.emissiveIntensity = gp;
+            wh.backRimMat.emissiveIntensity = gp * 0.9;
+            wh.hubMat.emissiveIntensity = gp * 1.1;
+        }
+        if (speciesToysFX && speciesToysFX.scratch) {
+            speciesToysFX.scratch.swing *= Math.exp(-2.2 * dtIdle);
             speciesToysFX.scratch.arm.rotation.z = speciesToysFX.scratch.swing + Math.sin(t * 1.4) * 0.08;
-        } else if (actSp === 'hedgehog' && speciesToysFX) {
+            speciesToysFX.scratch.arm.rotation.x *= Math.exp(-3.0 * dtIdle);
+        }
+        if (actSp === 'hedgehog' && speciesToysFX) {
             const rb = speciesToysFX.rubber;
+            rb.squash = Math.max(0, rb.squash - dtIdle * 4.5);
+            rb.group.scale.set(1, 1, 1);
             rb.group.position.set(orbMotion.x, HAB.FLOOR + rb.radius, orbMotion.z);
             rb.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
-        } else {
+        } else if (actSp !== 'hamster' && actSp !== 'cat') {
             chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
             chaseOrbFX.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
             chaseOrbFX.halo.scale.setScalar(0.88 + Math.sin(t * 2.4) * 0.07);
@@ -18116,7 +18527,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     // ---- hero toy idle behaviour (smooth return to home spot when not chasing) ----
     if (toyParts && toyGroup && a !== 'play') {
         const hx = toyGroup.userData.homeX !== undefined ? toyGroup.userData.homeX : 0.62;
-        const hz = toyGroup.userData.homeZ !== undefined ? toyGroup.userData.homeZ : 0.44;
+        const hz = toyGroup.userData.homeZ !== undefined ? toyGroup.userData.homeZ : -0.18;
         toyGroup.position.x += (hx - toyGroup.position.x) * damp(2.5);
         toyGroup.position.z += (hz - toyGroup.position.z) * damp(2.5);
         toyGroup.position.y += (HAB.FLOOR + toyParts.rest +

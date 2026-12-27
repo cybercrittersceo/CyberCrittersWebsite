@@ -40,7 +40,7 @@
     </script>
     <link rel="modulepreload" href="vendor/three/build/three.module.min.js?v=4d8e72afd963" />
     <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js" />
-    <link rel="modulepreload" href="crib3d.min.js?v=42505d9072da" />
+    <link rel="modulepreload" href="crib3d.min.js?v=a111f82b7ba0" />
     <link rel="preload" as="image" href="images/space-void.webp?v=1ff099280cdd" fetchpriority="low" />
     <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
     <link rel="preload" as="style" data-async-font href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" />
@@ -497,7 +497,7 @@
                         </div>
                         <div class="z-10 flex items-center gap-2">
                             <span class="w-4 h-4 rounded-full bg-[#c8ff1a] animate-ping"></span>
-                            <span class="text-xs font-pixel text-lime-300">TENNIS READY</span>
+                            <span id="habBannerToyBadge" class="text-xs font-pixel text-lime-300">TENNIS READY</span>
                         </div>
                     </div>
                 </div>
@@ -571,9 +571,9 @@
                         <span class="font-pixel text-[8px]">TREAT</span>
                         <span class="text-[10px] text-yellow-300">-10 BITZ</span>
                     </button>
-                    <button data-ev-click="e72" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
-                        <span class="text-lg">🎾</span>
-                        <span class="font-pixel text-[8px]">TENNIS BALL</span>
+                    <button id="habPlayBtn" data-ev-click="e72" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
+                        <span id="habPlayIcon" class="text-lg">🎾</span>
+                        <span id="habPlayLabel" class="font-pixel text-[8px]">TENNIS BALL</span>
                         <span class="text-[10px] text-lime-300">+15 XP</span>
                     </button>
                     <button data-ev-click="e73" class="y2k-btn py-1.5 px-1 rounded flex flex-col items-center gap-0.5">
@@ -2358,13 +2358,13 @@
 
     <script defer src="bootstrap.js?v=c1b8ebb882df"></script>
   <script defer src="events.js?v=84212355ea85"></script>
-  <script defer src="crib.min.js?v=e8f082f92c9c"></script>
+  <script defer src="crib.min.js?v=0eeafb72333a"></script>
     <script defer src="arcade.min.js?v=4721ebf8db96"></script>
     <script defer src="pcos.min.js?v=d2fc6de8c6ff"></script>
     <script defer src="lounge.min.js?v=96b92836b12c"></script>
     <script type="module" src="attract3d.min.js?v=7cc832443e55"></script>
     <script type="module" src="tour.js?v=7f464e05d173"></script>
-    <script type="module" src="crib3d.min.js?v=42505d9072da"></script>
+    <script type="module" src="crib3d.min.js?v=a111f82b7ba0"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     
     <script defer src="/_vercel/insights/script.js"></script>
