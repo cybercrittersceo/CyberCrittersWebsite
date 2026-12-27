@@ -13743,8 +13743,7 @@ function buildPodAndOrb() {
                                          new THREE.Vector3( 1.47, 1.08,  1.67));
     interactive(orb, '🐾 MASCOT HABITAT // CARE FOR YOUR CRITTER',
                 function () { window.openWindow && window.openWindow('win-habitat'); }, NEON.cyan);
-    // After the dome: interactive() claims every mesh inside it, toys included
-    buildDomeToys(orb);
+    // Clean minimalist vivarium: only the active critter's unique bed & dedicated species toy(s) spawn.
     habitatOrbGroup = orb;
 
     // --- Global Cyber News Holographic Globe Stand (between the pod and fireplace at -1.60, 0, 0.60)
@@ -17025,33 +17024,13 @@ function loadMeshy(id) {
 }
 const _toyCache = new Map();
 
-function setToy(kind, accent) {
-    if (!habitatOrbGroup) return;
-    if (toyParts && toyParts.kind === kind && toyGroup && toyGroup.parent === habitatOrbGroup) return;
-    if (toyGroup) {
+function setToy() {
+    // Retired generic toy spawner: pod stays clean with each critter's unique bed & species toy(s).
+    if (toyGroup && habitatOrbGroup) {
         uninteractive(toyGroup);
         habitatOrbGroup.remove(toyGroup);
-        toyGroup = null; toyParts = null;
     }
-    const key = kind + '|' + accent;
-    if (!_toyCache.has(key)) _toyCache.set(key, buildToy(kind, accent));
-    const built = _toyCache.get(key);
-    toyParts = built;
-    toyGroup = built.group;
-    // parked off to the back-right of the dome floor so ball/wheel play has wide front clearance
-    toyGroup.position.set(0.62, HAB.FLOOR + built.rest, -0.18);
-    toyGroup.userData.homeX = 0.62; toyGroup.userData.homeZ = -0.18;
-    habitatOrbGroup.add(toyGroup);
-    const TIP = { ball:   '🥏 CYBER FETCH DISC // PLAY',
-                  bone:   '🦴 CYBER CHEW-BONE // PLAY',
-                  bed:    '🛏️ PLUSH REST PAD // SETTLE DOWN',
-                  puzzle: '🧩 HOLO PUZZLE CUBE // SOLVE IT' };
-    toyGroup.name = 'petToy';
-    toyGroup.userData.noBatch = true;
-    interactive(toyGroup, TIP[kind] || '🔵 TOY // PLAY',
-                function () {
-                    window.interactCritter && window.interactCritter(kind === 'bed' ? 'rest' : 'play');
-                }, accent);
+    toyGroup = null; toyParts = null;
 }
 
 export function setCritter3D(id) {
@@ -17115,9 +17094,11 @@ let rechargeFX = null;
 let patrolRingFX = null;
 let chaseOrbFX = null;
 let speciesToysFX = null;
+let speciesBedsFX = null;
 let _currentSpecies = 'terrier';
+const BED_HOME = { x: 0.00, z: -0.54 };
 const _floorClampBox = new THREE.Box3();
-const orbMotion = { x: 0.48, z: 0.38, vx: 0, vz: 0, yOff: 0, vy: 0, nextDart: 0 };
+const orbMotion = { x: 0.44, z: 0.30, vx: 0, vz: 0, yOff: 0, vy: 0, nextDart: 0, squash: 0, flash: 0 };
 
 function syncSpeciesToy(sp) {
     _currentSpecies = sp || _currentSpecies || 'terrier';
@@ -17136,6 +17117,137 @@ function syncSpeciesToy(sp) {
     speciesToysFX.rubber.halo.visible = useRubber;
     if (speciesToysFX.bag) speciesToysFX.bag.group.visible = useBear;
     if (speciesToysFX.log) speciesToysFX.log.group.visible = useBear;
+    if (speciesBedsFX) {
+        for (const k of Object.keys(speciesBedsFX)) {
+            speciesBedsFX[k].visible = (k === _currentSpecies);
+        }
+    }
+}
+
+function buildSpeciesBeds(parent) {
+    const beds = {};
+    const makeBedRoot = (name) => {
+        const g = new THREE.Group();
+        g.name = name;
+        g.userData.noBatch = true;
+        g.position.set(BED_HOME.x, HAB.FLOOR, BED_HOME.z);
+        parent.add(g);
+        interactive(g, '🛏️ CUSTOM CRITTER BED // REST & RECHARGE', function () {
+            if (window.interactCritter) { window.interactCritter('sleep'); }
+            else { playCritterAction('sleep'); }
+        }, NEON.cyan);
+        return g;
+    };
+
+    // 1. IGGY-BYTE (terrier): Cyber Orthopedic Bolster Lounger (carbon-navy, white piping, cyan glow, bone pillow)
+    const ig = makeBedRoot('bedTerrier');
+    const igShell = mat.fabric(0x161d2e), igPad = mat.fabric(0x283856), igWhite = mat.fabric(0xeef4fb);
+    const igCyan = mat.emissive(NEON.cyan, 1.55);
+    box(0.56, 0.06, 0.38, igShell, 0, 0.03, 0, ig);
+    box(0.46, 0.045, 0.28, igPad, 0, 0.065, 0.02, ig);
+    // U-shaped bolstered arms + back rest with crisp tuxedo white piping
+    box(0.56, 0.12, 0.08, igShell, 0, 0.08, -0.15, ig);
+    box(0.08, 0.10, 0.38, igShell, -0.24, 0.07, 0, ig);
+    box(0.08, 0.10, 0.38, igShell, 0.24, 0.07, 0, ig);
+    box(0.54, 0.014, 0.014, igWhite, 0, 0.14, -0.11, ig).castShadow = false;
+    box(0.57, 0.012, 0.012, igCyan, 0, 0.012, 0.19, ig).castShadow = false;
+    // Mini cyber bone pillow tucked on back-left corner
+    const pCol = mat.fabric(0xdbe7f5);
+    cyl(0.022, 0.022, 0.11, 10, pCol, -0.11, 0.105, -0.06, ig).rotation.z = Math.PI / 2;
+    sph(0.026, 8, pCol, -0.168, 0.105, -0.06, ig); sph(0.026, 8, pCol, -0.052, 0.105, -0.06, ig);
+    beds.terrier = ig;
+
+    // 2. BLIZZARD-BOLT (husky): Arctic Ice-Cave Pod Bed (frosted white nest + translucent glacier canopy)
+    const kz = makeBedRoot('bedHusky');
+    const kzFur = mat.fabric(0xeef6ff), kzIce = mat.glass(0x7be8ff, 0.36);
+    const kzCyan = mat.emissive(0x5ad8ff, 1.6), kzSil = mat.alu(0xcbd5e1);
+    cyl(0.28, 0.31, 0.055, 28, kzFur, 0, 0.028, 0, kz);
+    cyl(0.23, 0.23, 0.024, 24, mat.fabric(0x8fd6f2), 0, 0.062, 0, kz);
+    const kzRim = ring(0.265, 0.042, 28, kzFur, 0, 0.068, 0, kz);
+    kzRim.rotation.x = Math.PI / 2;
+    ring(0.305, 0.010, 32, kzCyan, 0, 0.016, 0, kz).rotation.x = Math.PI / 2;
+    // Faceted translucent ice-crystal arch canopy over back half
+    const arch = new THREE.Mesh(
+        new THREE.SphereGeometry(0.29, 12, 8, 0, Math.PI, 0, Math.PI * 0.48),
+        kzIce
+    );
+    arch.rotation.y = Math.PI; arch.position.set(0, 0.075, -0.01); arch.castShadow = false; kz.add(arch);
+    const archRib = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.008, 6, 20, Math.PI), kzSil);
+    archRib.position.set(0, 0.075, -0.01); archRib.castShadow = false; kz.add(archRib);
+    beds.husky = kz;
+
+    // 3. BRAM-CORE (bear): Honey-Timber Bear Den Bed (carved cedar log ring + mossy sherpa + honeycomb glow)
+    const br = makeBedRoot('bedBear');
+    const brWood = mat.metal(0x5e3a1f, 0.78), brMoss = mat.fabric(0x3a5f32), brHoney = mat.emissive(0xffc24d, 1.65);
+    const brFur = mat.fabric(0x7c5332);
+    cyl(0.30, 0.32, 0.055, 24, brWood, 0, 0.028, 0, br);
+    const logNest = ring(0.275, 0.048, 24, brWood, 0, 0.072, 0, br);
+    logNest.rotation.x = Math.PI / 2;
+    cyl(0.24, 0.24, 0.045, 24, brMoss, 0, 0.068, 0, br);
+    cyl(0.18, 0.19, 0.024, 20, brFur, 0, 0.088, 0.01, br);
+    // Glowing golden honeycomb hex emblem on front rim
+    const hexBadge = cyl(0.036, 0.036, 0.016, 6, brHoney, 0, 0.065, 0.305, br);
+    hexBadge.rotation.x = Math.PI / 2; hexBadge.castShadow = false;
+    ring(0.312, 0.009, 28, brHoney, 0, 0.020, 0, br).rotation.x = Math.PI / 2;
+    beds.bear = br;
+
+    // 4. GEDDY-SPAGHETTI (cat): Elevated Tabby Hammock Lounge (brass frame + suspended woven cushion + pink trim)
+    const ct = makeBedRoot('bedCat');
+    const ctBrass = mat.metal(0xd4a259, 0.26), ctSling = mat.fabric(0xe87b2d), ctCream = mat.fabric(0xfff1d8);
+    const ctPink = mat.emissive(NEON.pink, 1.45);
+    // Curved side legs & base rails
+    for (const s of [-1, 1]) {
+        box(0.022, 0.022, 0.30, ctBrass, s * 0.26, 0.011, 0, ct);
+        cyl(0.012, 0.014, 0.16, 10, ctBrass, s * 0.26, 0.085, -0.10, ct);
+        cyl(0.012, 0.014, 0.12, 10, ctBrass, s * 0.26, 0.065, 0.10, ct);
+        sph(0.016, 8, ctPink, s * 0.26, 0.168, -0.10, ct).castShadow = false;
+    }
+    const sling = cyl(0.24, 0.20, 0.045, 24, ctSling, 0, 0.115, 0, ct);
+    sling.scale.set(1.12, 1, 0.78);
+    const pad = cyl(0.20, 0.19, 0.028, 22, ctCream, 0, 0.132, 0.01, ct);
+    pad.scale.set(1.08, 1, 0.76);
+    const cTrim = ring(0.24, 0.008, 28, ctPink, 0, 0.132, 0, ct);
+    cTrim.rotation.x = Math.PI / 2; cTrim.scale.set(1.12, 0.78, 1); cTrim.castShadow = false;
+    beds.cat = ct;
+
+    // 5. HAMSTER-PLUMBER (hamster): Cozy Tunnel Hideaway Igloo (natural tan/denim dome + sherpa doorway + lime glow)
+    const hm = makeBedRoot('bedHamster');
+    const hmDenim = mat.fabric(0x28354d), hmFleece = mat.fabric(0xe9d4b6), hmLime = mat.emissive(NEON.lime, 1.55);
+    cyl(0.21, 0.22, 0.040, 24, hmDenim, 0, 0.020, 0, hm);
+    cyl(0.18, 0.18, 0.022, 20, hmFleece, 0, 0.042, 0, hm);
+    // Cozy rounded igloo shell open in front
+    const hood = new THREE.Mesh(
+        new THREE.SphereGeometry(0.20, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        hmDenim
+    );
+    hood.position.set(0, 0.032, -0.02); hood.scale.set(1.02, 0.92, 1.08); hm.add(hood);
+    // Dark recessed arched entry + fluffy cream doorway collar
+    const door = new THREE.Mesh(new THREE.CircleGeometry(0.088, 18, 0, Math.PI), mat.plastic(0x0c0f16, 0.95));
+    door.position.set(0, 0.042, 0.188); door.castShadow = false; hm.add(door);
+    const dRim = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.020, 10, 20, Math.PI), hmFleece);
+    dRim.position.set(0, 0.042, 0.185); dRim.castShadow = false; hm.add(dRim);
+    ring(0.215, 0.009, 28, hmLime, 0, 0.020, 0, hm).rotation.x = Math.PI / 2;
+    beds.hamster = hm;
+
+    // 6. SPIKE-NODE (hedgehog): Soft Snuggle-Sack Nest Bed (plum velvet pocket + cream fleece + lime/pink stitches)
+    const hg = makeBedRoot('bedHedgehog');
+    const hgPlum = mat.fabric(0x4a2554), hgSage = mat.fabric(0x3a6e59), hgCream = mat.fabric(0xf5e8d0);
+    const hgLime = mat.emissive(NEON.lime, 1.45), hgPink = mat.emissive(NEON.pink, 1.45);
+    cyl(0.23, 0.25, 0.048, 26, hgPlum, 0, 0.024, 0, hg);
+    cyl(0.20, 0.21, 0.024, 24, hgCream, 0, 0.048, 0.01, hg);
+    // Folded quilted sleeping-sack hood over the back half
+    const flap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 18, 12, Math.PI * 0.95, Math.PI * 1.1, 0, Math.PI * 0.48),
+        hgSage
+    );
+    flap.scale.set(1.02, 0.68, 1.02); flap.position.set(0, 0.042, -0.02); hg.add(flap);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.016, 8, 20, Math.PI), hgCream);
+    lip.position.set(0, 0.048, -0.02); lip.rotation.set(0.32, 0, 0); lip.castShadow = false; hg.add(lip);
+    ring(0.246, 0.009, 28, hgLime, 0, 0.018, 0, hg).rotation.x = Math.PI / 2;
+    ring(0.238, 0.007, 28, hgPink, 0, 0.044, 0, hg).rotation.x = Math.PI / 2;
+    beds.hedgehog = hg;
+
+    return beds;
 }
 
 function ensureCritterFX() {
@@ -17183,7 +17295,17 @@ function ensureCritterFX() {
         interactive(og, '🎾 CYBER TENNIS BALL // FETCH & PLAY', function () {
             if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play'); }
         }, NEON.lime);
-        chaseOrbFX = { group: og, core: ballMesh, shell: glowSeam, rings: [glowSeam], halo: halo, radius: R_BALL };
+        // Tennis-ball boop/bounce spark puff pool
+        const ballSparks = [];
+        for (let ki = 0; ki < 7; ki++) {
+            const spk = sph(0.011, 6, mat.emissive(ki % 2 ? NEON.lime : NEON.cyan, 2.3), 0, HAB.FLOOR + 0.1, 0, habitatOrbGroup);
+            spk.visible = false; spk.castShadow = false; spk.userData.noBatch = true;
+            ballSparks.push({ m: spk, vx: 0, vy: 0, vz: 0, life: 0 });
+        }
+        chaseOrbFX = { group: og, core: ballMesh, shell: glowSeam, rings: [glowSeam], halo: halo, radius: R_BALL, sparks: ballSparks, squash: 0, flash: 0 };
+    }
+    if (!speciesBedsFX) {
+        speciesBedsFX = buildSpeciesBeds(habitatOrbGroup);
     }
     if (!speciesToysFX) {
         // 1. UPGRADED HAMSTER RUNNING WHEEL (open-front clear ribbed drum for Hamster-Plumber!)
@@ -17603,6 +17725,19 @@ export function playCritterAction(action, focus) {
                     critterState.target = { x: speciesToysFX.bag.x + 0.24, z: speciesToysFX.bag.z + 0.20 };
                 }
             } else {
+                // Athletic tennis ball throw launch for Iggy-Byte & Blizzard-Bolt!
+                const launchAng = Math.atan2(-cx, -cz) + (Math.random() > 0.5 ? 0.55 : -0.55);
+                orbMotion.x = cx * 0.25 + Math.sin(launchAng) * 0.34;
+                orbMotion.z = Math.max(-0.18, cz * 0.25 + Math.cos(launchAng) * 0.36);
+                orbMotion.vx = Math.sin(launchAng + 0.25) * 1.15;
+                orbMotion.vz = Math.cos(launchAng + 0.25) * 1.15;
+                orbMotion.yOff = 0.08;
+                orbMotion.vy = 1.45;
+                orbMotion.squash = 0.7;
+                orbMotion.flash = 0.6;
+                orbMotion.nextDart = now + 0.45;
+                critterState.bowUntil = 0;
+                critterState.pounceUntil = 0;
                 chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
                 chaseOrbFX.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
                 critterState.target = { x: orbMotion.x, z: orbMotion.z };
@@ -18021,7 +18156,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     let headPitch = 0, headYaw = 0, headRoll = 0, jawOpen = 0;
     let earFlick = 0, tailWag = 0, tailLift = 0;
     let wantGait = 0, gaitMul = 1, browLift = 0;
-    let catScratching = false, bearPunching = false, bearLogging = false;
+    let catScratching = false, bearPunching = false, bearLogging = false, dogPlayBow = false;
 
     // Smooth steering helper: turns gently toward (tx, tz) with head leading the turn!
     const steerToward = (tx, tz, speedMul, arriveDist) => {
@@ -18261,88 +18396,136 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             bag.angZ = Math.max(-0.55, Math.min(0.55, bag.angZ + bag.velZ * dtBall));
             bag.pivot.rotation.set(bag.angZ, 0, bag.angX);
         } else if (chaseOrbFX) {
-            // DOGS & BEAR: live-moving glowing Cyber Tennis Ball inside the pod!
+            // IGGY-BYTE (terrier) & BLIZZARD-BOLT (husky): athletic throw -> sprint -> pounce/boop -> play-bow fetch!
+            const isHusky = (actSp === 'husky');
             const rBall = chaseOrbFX.radius || 0.088;
-            const MAX_R = 0.52;
-            const MAX_Y = 0.22;
+            const MAX_R = 0.62;
+            const MAX_Y = 0.34;
             const toOrbX = orbMotion.x - cxLocal;
             const toOrbZ = orbMotion.z - czLocal;
             const dOrb = Math.hypot(toOrbX, toOrbZ);
-            const targetOrbitR = 0.38;
-            const curR = Math.hypot(orbMotion.x, orbMotion.z) || 0.001;
-            const tanX = -orbMotion.z / curR, tanZ = orbMotion.x / curR;
-            const radErr = targetOrbitR - curR;
-            orbMotion.vx += (tanX * 1.15 + (orbMotion.x / curR) * radErr * 2.2) * dtBall;
-            orbMotion.vz += (tanZ * 1.15 + (orbMotion.z / curR) * radErr * 2.2) * dtBall;
-            if (dOrb < 0.26 && t > orbMotion.nextDart) {
-                const dodge = Math.atan2(toOrbX, toOrbZ) + (Math.random() > 0.5 ? 0.65 : -0.65);
-                orbMotion.vx = Math.sin(dodge) * 0.82;
-                orbMotion.vz = Math.cos(dodge) * 0.82;
-                orbMotion.vy = Math.max(orbMotion.vy, 0.92);
-                orbMotion.nextDart = t + 0.55;
+
+            // Air drag & subtle floor rolling friction
+            const drag = orbMotion.yOff > 0.01 ? 0.35 : 0.78;
+            orbMotion.vx *= Math.exp(-drag * dtBall);
+            orbMotion.vz *= Math.exp(-drag * dtBall);
+
+            // Dog intercepts & boops/launches the ball across the wide clean dome floor!
+            if (dOrb < 0.25 && orbMotion.yOff < 0.19 && t > orbMotion.nextDart) {
+                const kickAng = Math.atan2(toOrbX, toOrbZ) + (Math.random() - 0.5) * (isHusky ? 0.85 : 0.65);
+                const power = isHusky ? 1.24 : 1.12;
+                orbMotion.vx = Math.sin(kickAng) * power;
+                orbMotion.vz = Math.cos(kickAng) * power;
+                orbMotion.vy = isHusky ? 1.52 : 1.38;
+                orbMotion.squash = 1.0;
+                orbMotion.flash = 1.0;
+                orbMotion.nextDart = t + (isHusky ? 0.82 : 0.70);
+                critterState.pounceUntil = t + 0.30;
+                critterState.bowUntil = t + (isHusky ? 0.92 : 0.74);
+                // Burst cyan/lime sparks at exact ball impact position
+                if (chaseOrbFX.sparks) {
+                    for (let i = 0; i < chaseOrbFX.sparks.length; i++) {
+                        const spk = chaseOrbFX.sparks[i];
+                        const a = (i / chaseOrbFX.sparks.length) * Math.PI * 2 + Math.random() * 0.5;
+                        const spd = 0.30 + Math.random() * 0.34;
+                        spk.m.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
+                        spk.vx = Math.cos(a) * spd; spk.vy = 0.35 + Math.random() * 0.42; spk.vz = Math.sin(a) * spd;
+                        spk.life = 0.44; spk.m.visible = true;
+                    }
+                }
             }
+            // Keep lively bounce momentum if the ball ever slows to a crawl
             const hSpd = Math.hypot(orbMotion.vx, orbMotion.vz);
-            if (hSpd < 0.58) {
-                const ang = hSpd > 0.05 ? Math.atan2(orbMotion.vx, orbMotion.vz) : (t * 1.3);
-                orbMotion.vx = Math.sin(ang) * 0.62;
-                orbMotion.vz = Math.cos(ang) * 0.62;
-            } else if (hSpd > 0.88) {
-                orbMotion.vx *= 0.88 / hSpd;
-                orbMotion.vz *= 0.88 / hSpd;
+            if (hSpd < 0.28 && orbMotion.yOff <= 0.01 && t > (critterState.bowUntil || 0)) {
+                const reAng = Math.atan2(-orbMotion.z, orbMotion.x) + (Math.random() - 0.5) * 0.6;
+                orbMotion.vx = Math.cos(reAng) * 0.95;
+                orbMotion.vz = Math.sin(reAng) * 0.95;
+                orbMotion.vy = 1.12;
+                orbMotion.squash = 0.65;
             }
+
             let ox = orbMotion.x + orbMotion.vx * dtBall;
             let oz = orbMotion.z + orbMotion.vz * dtBall;
+            // Gently keep ball out of the rear bed footprint
+            if (oz < -0.26 && Math.abs(ox) < 0.32) {
+                oz = -0.26;
+                if (orbMotion.vz < 0) { orbMotion.vz = Math.abs(orbMotion.vz) * 0.85; orbMotion.squash = Math.max(orbMotion.squash, 0.6); }
+            }
             const orr = Math.hypot(ox, oz);
             if (orr > MAX_R) {
                 const nx = ox / orr, nz = oz / orr;
                 ox = nx * MAX_R; oz = nz * MAX_R;
                 const dot = orbMotion.vx * nx + orbMotion.vz * nz;
                 if (dot > 0) {
-                    orbMotion.vx -= 1.85 * dot * nx;
-                    orbMotion.vz -= 1.85 * dot * nz;
+                    orbMotion.vx -= 1.82 * dot * nx;
+                    orbMotion.vz -= 1.82 * dot * nz;
+                    orbMotion.squash = Math.max(orbMotion.squash, 0.85);
                 }
             }
-            orbMotion.vy = Math.max(-2.2, Math.min(1.05, orbMotion.vy - 4.4 * dtBall));
+            orbMotion.vy = Math.max(-2.6, Math.min(1.8, orbMotion.vy - 4.9 * dtBall));
             orbMotion.yOff += orbMotion.vy * dtBall;
             if (orbMotion.yOff <= 0) {
                 orbMotion.yOff = 0;
-                orbMotion.vy = Math.max(0.72, Math.min(0.95, Math.abs(orbMotion.vy) * 0.82));
+                if (Math.abs(orbMotion.vy) > 0.28) {
+                    orbMotion.squash = Math.max(orbMotion.squash, Math.min(1, Math.abs(orbMotion.vy) * 0.65));
+                    orbMotion.vy = Math.min(1.25, Math.abs(orbMotion.vy) * 0.72);
+                } else {
+                    orbMotion.vy = 0;
+                }
             } else if (orbMotion.yOff > MAX_Y) {
                 orbMotion.yOff = MAX_Y;
                 orbMotion.vy = -Math.abs(orbMotion.vy) * 0.45;
             }
-            const r3d = Math.hypot(ox, orbMotion.yOff + rBall, oz);
-            const max3d = HAB.R - rBall - 0.30;
-            if (r3d > max3d) {
-                const sc = max3d / r3d;
-                ox *= sc; oz *= sc;
-            }
             orbMotion.x = ox; orbMotion.z = oz;
+            orbMotion.squash = Math.max(0, (orbMotion.squash || 0) - dtBall * 5.2);
+            orbMotion.flash = Math.max(0, (orbMotion.flash || 0) - dtBall * 3.8);
+            const sq = Math.sin(orbMotion.squash * Math.PI) * 0.20;
+
             chaseOrbFX.group.visible = true;
-            chaseOrbFX.group.position.set(ox, HAB.FLOOR + rBall + orbMotion.yOff, oz);
-            chaseOrbFX.group.rotation.x += orbMotion.vz * dtBall * 10.5;
-            chaseOrbFX.group.rotation.z -= orbMotion.vx * dtBall * 10.5;
+            chaseOrbFX.group.scale.set(1 + sq * 0.75, Math.max(0.74, 1 - sq), 1 + sq * 0.75);
+            chaseOrbFX.group.position.set(ox, HAB.FLOOR + rBall * (1 - sq * 0.5) + orbMotion.yOff, oz);
+            chaseOrbFX.group.rotation.x += orbMotion.vz * dtBall * 11.5;
+            chaseOrbFX.group.rotation.z -= orbMotion.vx * dtBall * 11.5;
+            chaseOrbFX.core.material.emissiveIntensity = 0.32 + orbMotion.flash * 0.95;
             chaseOrbFX.halo.visible = true;
             chaseOrbFX.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
-            chaseOrbFX.halo.scale.setScalar(Math.max(0.55, 1.15 - orbMotion.yOff * 0.8));
-            const nav = steerToward(ox - cxLocal, oz - czLocal, 1.18, 0.24);
-            if (!nav.arrived) {
-                wantGait = 1; gaitMul = 1.28;
-                tailWag = 1.35 * L.wag; tailLift = 0.36;
-                headPitch = -0.06; jawOpen = 0.18;
+            const hScale = Math.max(0.45, 1.18 - orbMotion.yOff * 1.6);
+            chaseOrbFX.halo.scale.setScalar(hScale);
+            chaseOrbFX.halo.material.opacity = Math.max(0.14, 0.48 - orbMotion.yOff * 0.85);
+
+            // Expressive canine chase / pounce / play-bow choreography!
+            const pouncing = t < (critterState.pounceUntil || 0);
+            const bowing = !pouncing && t < (critterState.bowUntil || 0) && dOrb > 0.24;
+            const aimBall = Math.atan2(ox - cxLocal, oz - czLocal);
+            if (pouncing) {
+                const phP = 1 - Math.max(0, ((critterState.pounceUntil || 0) - t) / 0.30);
+                bodyY = Math.sin(phP * Math.PI) * (isHusky ? 0.095 : 0.082);
+                bodyPitch = isHusky ? -0.18 + phP * 0.28 : -0.22 + phP * 0.30;
+                headPitch = -0.16; jawOpen = 0.34;
+                earFlick = 0.55; browLift = 0.75;
+                tailWag = (isHusky ? 1.45 : 1.95) * L.wag; tailLift = 0.58;
+            } else if (bowing) {
+                // Classic joyful play-bow tracking the sailing tennis ball!
+                dogPlayBow = true;
+                critterState.heading = wrapAngle(critterState.heading + wrapAngle(aimBall - critterState.heading) * damp(9.0));
+                bodyPitch = isHusky ? 0.28 : 0.24;
+                bodyY = 0;
+                headPitch = -0.32 - Math.min(0.18, orbMotion.yOff * 0.5);
+                headYaw = Math.sin(t * 5.0) * 0.08;
+                jawOpen = 0.28 + Math.sin(t * 8.5) * 0.06;
+                earFlick = 0.42; browLift = 0.65;
+                tailWag = (isHusky ? 1.55 : 2.1) * L.wag; tailLift = isHusky ? 0.66 : 0.58;
             } else {
-                const ph = (t * 1.8) % 2;
-                if (ph < 0.75) {
-                    bodyPitch = 0.24; headPitch = -0.22; tailWag = 1.55 * L.wag; tailLift = 0.52;
-                } else {
-                    const hop = Math.sin(t * 6.2 * L.bounce);
-                    bodyY = Math.max(0, hop) * 0.065 * L.bounce;
-                    bodyPitch = -0.10 + hop * 0.08;
-                    wantGait = 0.5; gaitMul = 1.25;
-                    tailWag = 1.65 * L.wag; tailLift = 0.56;
-                }
-                jawOpen = 0.24 + Math.sin(t * 7.5) * 0.08;
-                earFlick = 0.34; browLift = 0.45;
+                const preErr = wrapAngle(aimBall - critterState.heading);
+                const nav = steerToward(ox - cxLocal, oz - czLocal, isHusky ? 1.44 : 1.38, 0.20);
+                // Lean playfully into turns like a real galloping dog!
+                bodyRoll += Math.max(-0.14, Math.min(0.14, -preErr * 0.20));
+                wantGait = nav.arrived ? 0.6 : (isHusky ? 1.42 : 1.38);
+                gaitMul = nav.arrived ? 1.3 : (isHusky ? 1.82 : 1.90);
+                headPitch = -0.10 - Math.min(0.26, orbMotion.yOff * 0.85);
+                tailWag = (isHusky ? 1.40 : 1.85) * L.wag; tailLift = isHusky ? 0.52 : 0.44;
+                jawOpen = 0.22 + Math.sin(t * 9.0) * 0.07;
+                earFlick = 0.36;
             }
         }
     } else if (a === 'train') {
@@ -18409,15 +18592,24 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             bodyY = Math.abs(Math.sin(t * 4.5)) * 0.022;
         }
     } else if (a === 'rest' || a === 'sleep') {
-        // Cozy tucked recharge pose in UNSCALED local coordinates so paws & belly
-        // rest cleanly ON the habitat deck and NEVER sink through the floor!
-        const restDrop = p.plan.legL * (sp === 'hedgehog' ? 0.30 : 0.42);
-        bodyY = -restDrop;
-        bodyPitch = sp === 'hedgehog' ? 0.16 : 0.02;
-        bodyRoll = 0.0; // keep level on the deck so neither side clips through floor
-        headPitch = sp === 'hedgehog' ? 0.38 : 0.24;
-        headYaw = 0.22; headRoll = 0.08;
-        tailWag = 0.06; tailLift = -0.22;
+        // Walk snugly over to the active critter's unique bed, face visitor & curl up!
+        const bdx = BED_HOME.x - (critterGroup.position.x - HAB.CX);
+        const bdz = BED_HOME.z - (critterGroup.position.z - HAB.CZ);
+        const bNav = steerToward(bdx, bdz, 0.82, 0.14);
+        if (!bNav.arrived) {
+            wantGait = 0.75; gaitMul = 0.92;
+            headPitch = 0.10; tailWag = 0.25;
+        } else {
+            const faceV = wrapAngle(visitorHeading() - critterState.heading);
+            critterState.heading = wrapAngle(critterState.heading + faceV * damp(3.5));
+            const restDrop = p.plan.legL * (sp === 'hedgehog' ? 0.30 : 0.42);
+            bodyY = -restDrop;
+            bodyPitch = sp === 'hedgehog' ? 0.16 : 0.02;
+            bodyRoll = 0.0;
+            headPitch = sp === 'hedgehog' ? 0.38 : 0.24;
+            headYaw = 0.22; headRoll = 0.08;
+            tailWag = 0.06; tailLift = -0.22;
+        }
     } else if (a === 'pet' || critterState.react > 0.05) {
         // Face visitor warmly with adorable head tilt & fast wag
         const faceErr = wrapAngle(visitorHeading() - critterState.heading);
@@ -18549,6 +18741,12 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 kneeA = 0.48 + Math.max(0, rake) * 0.34;
             } else {
                 hipA = -0.06; kneeA = 0.14;
+            }
+        } else if (dogPlayBow) {
+            if (Lg.front) {
+                hipA = -0.82; kneeA = 0.35;
+            } else {
+                hipA = 0.14; kneeA = 0.18;
             }
         } else if (gait > 0.02) {
             const s = Math.sin(phase + off);
@@ -18713,6 +18911,20 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         }
     }
 
+    // ---- Tennis ball impact sparks update ----
+    if (chaseOrbFX && chaseOrbFX.sparks) {
+        for (let i = 0; i < chaseOrbFX.sparks.length; i++) {
+            const p = chaseOrbFX.sparks[i];
+            if (p.life > 0) {
+                p.life -= dts; p.vy -= 2.5 * dts;
+                p.m.position.x += p.vx * dts;
+                p.m.position.y = Math.max(HAB.FLOOR + 0.015, p.m.position.y + p.vy * dts);
+                p.m.position.z += p.vz * dts;
+                p.m.visible = p.life > 0;
+            }
+        }
+    }
+
     // ---- Species-specific habitat toys idle gently inside the pod floor ----
     if (chaseOrbFX && a !== 'play') {
         const actSp = (critterParts && critterParts.species) || _currentSpecies;
@@ -18759,9 +18971,14 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             rb.group.position.set(orbMotion.x, HAB.FLOOR + rb.radius, orbMotion.z);
             rb.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
         } else if (actSp !== 'hamster' && actSp !== 'cat' && actSp !== 'bear') {
+            orbMotion.squash = Math.max(0, (orbMotion.squash || 0) - dtIdle * 5.2);
+            orbMotion.flash = Math.max(0, (orbMotion.flash || 0) - dtIdle * 4.0);
+            chaseOrbFX.group.scale.set(1, 1, 1);
+            chaseOrbFX.core.material.emissiveIntensity = 0.32;
             chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
             chaseOrbFX.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
             chaseOrbFX.halo.scale.setScalar(0.88 + Math.sin(t * 2.4) * 0.07);
+            chaseOrbFX.halo.material.opacity = 0.40;
         }
     }
 
@@ -20642,6 +20859,8 @@ function batchStaticMeshes() {
         if (speciesToysFX.bag) markSub(speciesToysFX.bag.group);
         if (speciesToysFX.log) markSub(speciesToysFX.log.group);
     }
+    if (chaseOrbFX && chaseOrbFX.sparks) chaseOrbFX.sparks.forEach(s => markSub(s.m));
+    if (speciesBedsFX) Object.values(speciesBedsFX).forEach(markSub);
 
     // Rigid moving groups batched in their OWN local space (not merged into world/parent!)
     const rigidRoots = [];
