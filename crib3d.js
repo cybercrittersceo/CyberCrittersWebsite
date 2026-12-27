@@ -17121,15 +17121,18 @@ function syncSpeciesToy(sp) {
     if (window.syncPetToyUI) window.syncPetToyUI(_currentSpecies);
     if (!speciesToysFX || !chaseOrbFX) return;
     const useWheel   = (_currentSpecies === 'hamster');
-    const useScratch = (_currentSpecies === 'cat' || _currentSpecies === 'hedgehog');
+    const useScratch = (_currentSpecies === 'cat');
     const useRubber  = (_currentSpecies === 'hedgehog');
-    const useTennis  = (!useWheel && _currentSpecies !== 'cat' && !useRubber);
+    const useBear    = (_currentSpecies === 'bear');
+    const useTennis  = (!useWheel && !useScratch && !useRubber && !useBear);
     chaseOrbFX.group.visible = useTennis;
     chaseOrbFX.halo.visible = useTennis;
     speciesToysFX.wheel.group.visible = useWheel;
     speciesToysFX.scratch.group.visible = useScratch;
     speciesToysFX.rubber.group.visible = useRubber;
     speciesToysFX.rubber.halo.visible = useRubber;
+    if (speciesToysFX.bag) speciesToysFX.bag.group.visible = useBear;
+    if (speciesToysFX.log) speciesToysFX.log.group.visible = useBear;
 }
 
 function ensureCritterFX() {
@@ -17224,7 +17227,7 @@ function ensureCritterFX() {
             if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play', 'wheel'); }
         }, NEON.cyan);
 
-        // 2. UPGRADED CAT & HEDGEHOG SCRATCHING POST (braided sisal, plush rim, feathered pom + sparks!)
+        // 2. UPGRADED CAT SCRATCHING POST (braided sisal, plush rim, feathered pom + sparks!)
         const sg = new THREE.Group(); sg.name = 'catScratchPost';
         const POST_X = -0.38, POST_Z = -0.20;
         sg.position.set(POST_X, HAB.FLOOR, POST_Z);
@@ -17303,10 +17306,133 @@ function ensureCritterFX() {
             if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play', 'ball'); }
         }, NEON.lime);
 
+        // 4. BEAR HEAVY CYBER PUNCHING BAG (for Bram-Core!)
+        const bg = new THREE.Group(); bg.name = 'bearPunchingBag';
+        const BAG_X = -0.40, BAG_Z = -0.18, BAG_RY = 0.48;
+        bg.position.set(BAG_X, HAB.FLOOR, BAG_Z); bg.rotation.y = BAG_RY;
+        const bagSteel = mat.metal(0x222a3a, 0.30);
+        const bagChrome = mat.alu(0xcbd5e1);
+        const bagAmber = mat.emissive(0xffb703, 1.55);
+        const bagCyan = mat.emissive(NEON.cyan, 1.35);
+        // Heavy weighted plinth + bolted clamp + glowing amber rim
+        cyl(0.18, 0.195, 0.042, 24, bagSteel, -0.08, 0.021, -0.05, bg);
+        ring(0.188, 0.008, 28, bagAmber, -0.08, 0.042, -0.05, bg).rotation.x = Math.PI / 2;
+        for (let bi = 0; bi < 4; bi++) {
+            const ba = (bi / 4) * Math.PI * 2 + Math.PI / 4;
+            const clamp = box(0.036, 0.026, 0.036, bagChrome,
+                              -0.08 + Math.cos(ba) * 0.145, 0.044, -0.05 + Math.sin(ba) * 0.145, bg);
+            clamp.castShadow = false;
+        }
+        // Angled gantry upright + exact vector-aligned brace & cantilever arm hanging over open center
+        const post = cyl(0.018, 0.022, 0.66, 12, bagSteel, -0.16, 0.36, -0.09, bg);
+        post.castShadow = true;
+        const _upV = new THREE.Vector3(0, 1, 0);
+        const addBeam = (ax, ay, az, bx, by, bz, rad, m) => {
+            const pA = new THREE.Vector3(ax, ay, az), pB = new THREE.Vector3(bx, by, bz);
+            const dv = pB.clone().sub(pA);
+            const bm = cyl(rad, rad, dv.length(), 10, m, 0, 0, 0, bg);
+            bm.position.copy(pA).add(pB).multiplyScalar(0.5);
+            bm.quaternion.setFromUnitVectors(_upV, dv.normalize());
+            bm.castShadow = false;
+            return bm;
+        };
+        addBeam(-0.16, 0.48, -0.09, -0.03, 0.675, -0.017, 0.011, bagChrome);
+        addBeam(-0.175, 0.68, -0.098, 0.015, 0.68, 0.008, 0.015, bagChrome);
+        sph(0.022, 10, bagAmber, 0, 0.675, 0, bg).castShadow = false;
+        // Swinging pendulum pivot at cantilever hook!
+        const bagPivot = new THREE.Group(); bagPivot.position.set(0, 0.67, 0); bg.add(bagPivot);
+        cyl(0.0045, 0.0045, 0.11, 6, bagChrome, 0, -0.055, 0, bagPivot).castShadow = false;
+        ring(0.022, 0.004, 12, bagChrome, 0, -0.11, 0, bagPivot).castShadow = false;
+        const bagTex = makeGamingCanvasTex(256, 256, (c, w, h) => {
+            c.fillStyle = '#2c1814'; c.fillRect(0, 0, w, h);
+            // Quilted dark leather bands + cyber target stripes
+            for (let y = 0; y < h; y += 24) {
+                c.fillStyle = (y / 24) % 2 ? '#361e18' : '#261410';
+                c.fillRect(0, y, w, 24);
+                c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 2;
+                c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+            }
+            c.fillStyle = '#ffb703'; c.fillRect(0, 92, w, 16);
+            c.fillStyle = '#00f3ff'; c.fillRect(0, 146, w, 10);
+            c.fillStyle = '#ffe28a'; c.font = 'bold 34px monospace'; c.textAlign = 'center';
+            c.fillText('CYBER-KO', 128, 134);
+        });
+        const bagLeather = new THREE.MeshStandardMaterial({ map: bagTex, roughness: 0.44, metalness: 0.12 });
+        cyl(0.095, 0.088, 0.34, 24, bagLeather, 0, -0.29, 0, bagPivot);
+        sph(0.095, 16, bagLeather, 0, -0.125, 0, bagPivot).scale.set(1, 0.38, 1);
+        sph(0.088, 16, bagLeather, 0, -0.455, 0, bagPivot).scale.set(1, 0.42, 1);
+        ring(0.096, 0.008, 24, bagAmber, 0, -0.20, 0, bagPivot).rotation.x = Math.PI / 2;
+        ring(0.092, 0.007, 24, bagCyan, 0, -0.36, 0, bagPivot).rotation.x = Math.PI / 2;
+        // Impact sparks burst around the heavy bag on paw slams
+        const bagSparks = [];
+        for (let ki = 0; ki < 7; ki++) {
+            const spk = sph(0.012, 6, mat.emissive(ki % 2 ? 0xffb703 : NEON.cyan, 2.3), 0, 0.34, 0.09, bg);
+            spk.visible = false; spk.castShadow = false;
+            bagSparks.push({ m: spk, vx: 0, vy: 0, vz: 0, life: 0 });
+        }
+        habitatOrbGroup.add(bg);
+        interactive(bg, '🥊 PUNCHING BAG // BEAR SLAM & COMBO', function () {
+            critterState._pendingFocus = 'bag';
+            if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play', 'bag'); }
+        }, 0xffb703);
+
+        // 5. BEAR CEDAR SCRATCH & ROLL LOG (for Bram-Core!)
+        const lg = new THREE.Group(); lg.name = 'bearLog';
+        const LOG_X = 0.34, LOG_Z = 0.24, LOG_RY = -0.45, LOG_R = 0.086;
+        lg.position.set(LOG_X, HAB.FLOOR + LOG_R, LOG_Z); lg.rotation.y = LOG_RY;
+        const barkTex = makeGamingCanvasTex(256, 256, (c, w, h) => {
+            c.fillStyle = '#4e311d'; c.fillRect(0, 0, w, h);
+            for (let x = 0; x < w; x += 6) {
+                const v = (x * 17) % 30;
+                c.fillStyle = x % 12 === 0 ? '#3a2213' : (v > 14 ? '#634028' : '#533520');
+                c.fillRect(x, 0, 5 + (v % 3), h);
+            }
+            // Subtle cyber-amber sap/circuit vein along the bark
+            c.strokeStyle = 'rgba(255, 190, 60, 0.42)'; c.lineWidth = 3;
+            c.beginPath(); c.moveTo(0, 128); c.lineTo(w, 128); c.stroke();
+        });
+        const ringTex = makeGamingCanvasTex(128, 128, (c, w, h) => {
+            c.fillStyle = '#c89b63'; c.fillRect(0, 0, w, h);
+            [52, 42, 32, 22, 12, 5].forEach((rr, idx) => {
+                c.strokeStyle = idx % 2 ? '#8f6234' : '#b2834c';
+                c.lineWidth = 3;
+                c.beginPath(); c.arc(64, 64, rr, 0, Math.PI * 2); c.stroke();
+            });
+            c.strokeStyle = '#39ff14'; c.lineWidth = 2;
+            c.beginPath(); c.arc(64, 64, 48, 0, Math.PI * 2); c.stroke();
+        });
+        const barkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.90, metalness: 0.04 });
+        const endMat = new THREE.MeshStandardMaterial({ map: ringTex, roughness: 0.80, metalness: 0.02 });
+        const logBody = new THREE.Group(); lg.add(logBody);
+        const trunk = cyl(LOG_R, LOG_R * 1.04, 0.40, 20, barkMat, 0, 0, 0, logBody);
+        trunk.rotation.z = Math.PI / 2;
+        const capL = new THREE.Mesh(new THREE.CircleGeometry(LOG_R, 20), endMat);
+        capL.position.set(-0.201, 0, 0); capL.rotation.y = -Math.PI / 2; logBody.add(capL);
+        const capR = new THREE.Mesh(new THREE.CircleGeometry(LOG_R * 1.04, 20), endMat);
+        capR.position.set(0.201, 0, 0); capR.rotation.y = Math.PI / 2; logBody.add(capR);
+        // Cute stub branch nub & moss patch on top!
+        const nub = cyl(0.022, 0.030, 0.075, 10, barkMat, 0.08, 0.085, 0.025, logBody);
+        nub.rotation.set(0.35, 0, -0.35);
+        sph(0.036, 10, mat.fabric(0x2d6a3e), -0.09, 0.068, 0.03, logBody).scale.set(1.4, 0.38, 1.0);
+        sph(0.028, 8, mat.fabric(0x3a824a), -0.04, 0.074, -0.02, logBody).scale.set(1.3, 0.32, 0.9);
+        const logChips = [];
+        for (let ci = 0; ci < 6; ci++) {
+            const chip = box(0.018, 0.008, 0.012, ci % 2 ? barkMat : endMat, 0, 0.06, 0, lg);
+            chip.visible = false; chip.castShadow = false;
+            logChips.push({ m: chip, vx: 0, vy: 0, vz: 0, life: 0 });
+        }
+        habitatOrbGroup.add(lg);
+        interactive(lg, '🪵 CEDAR LOG // SCRATCH & ROLL', function () {
+            critterState._pendingFocus = 'log';
+            if (window.interactCritter) { window.interactCritter('play'); } else { playCritterAction('play', 'log'); }
+        }, 0x39ff14);
+
         speciesToysFX = {
             wheel: { group: wg, drum: drum, spin: 0, x: WHEEL_X, z: WHEEL_Z, ry: WHEEL_RY, frontRimMat: wRimFrontMat, backRimMat: wRimBackMat, hubMat: wHubMat },
             scratch: { group: sg, arm: toyArm, swing: 0, x: POST_X, z: POST_Z, sparks: scratchSparks, nextSpark: 0 },
-            rubber: { group: rg, halo: rHalo, radius: rRad, squash: 0 }
+            rubber: { group: rg, halo: rHalo, radius: rRad, squash: 0 },
+            bag: { group: bg, pivot: bagPivot, x: BAG_X, z: BAG_Z, ry: BAG_RY, angX: 0, angZ: 0, velX: 0, velZ: 0, sparks: bagSparks, nextSpark: 0 },
+            log: { group: lg, body: logBody, homeX: LOG_X, homeZ: LOG_Z, x: LOG_X, z: LOG_Z, ry: LOG_RY, radius: LOG_R, roll: 0, chips: logChips, nextChip: 0 }
         };
     }
     syncSpeciesToy(critterParts && critterParts.species ? critterParts.species : _currentSpecies);
@@ -17403,6 +17529,21 @@ function burstScratchSparks(sc) {
     }
 }
 
+function burstBearFX(list, yBase, spread) {
+    if (!list) return;
+    for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        const a = (i / list.length) * Math.PI * 2 + Math.random() * 0.5;
+        const spd = 0.26 + Math.random() * 0.28;
+        p.m.position.set(Math.cos(a) * spread, yBase + Math.random() * 0.10, Math.sin(a) * spread);
+        p.vx = Math.cos(a) * spd;
+        p.vy = 0.28 + Math.random() * 0.30;
+        p.vz = Math.sin(a) * spd;
+        p.life = 0.45;
+        p.m.visible = true;
+    }
+}
+
 export function playCritterAction(action, focus) {
     ensureCritterFX();
     const now = clock.getElapsedTime();
@@ -17442,10 +17583,13 @@ export function playCritterAction(action, focus) {
                 const rb = speciesToysFX.rubber;
                 rb.group.position.set(orbMotion.x, HAB.FLOOR + rb.radius, orbMotion.z);
                 rb.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
-                if (critterState.playFocus === 'post') {
-                    critterState.target = { x: speciesToysFX.scratch.x + 0.24, z: speciesToysFX.scratch.z + 0.14 };
+                critterState.target = { x: orbMotion.x, z: orbMotion.z };
+            } else if (actSp === 'bear' && speciesToysFX && speciesToysFX.bag && speciesToysFX.log) {
+                if (critterState.playFocus === 'log') {
+                    critterState.target = { x: speciesToysFX.log.homeX - 0.18, z: speciesToysFX.log.homeZ + 0.18 };
                 } else {
-                    critterState.target = { x: orbMotion.x, z: orbMotion.z };
+                    speciesToysFX.bag.velZ = 3.2;
+                    critterState.target = { x: speciesToysFX.bag.x + 0.24, z: speciesToysFX.bag.z + 0.20 };
                 }
             } else {
                 chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
@@ -17866,7 +18010,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     let headPitch = 0, headYaw = 0, headRoll = 0, jawOpen = 0;
     let earFlick = 0, tailWag = 0, tailLift = 0;
     let wantGait = 0, gaitMul = 1, browLift = 0;
-    let catScratching = false, spikeScratching = false;
+    let catScratching = false, bearPunching = false, bearLogging = false;
 
     // Smooth steering helper: turns gently toward (tx, tz) with head leading the turn!
     const steerToward = (tx, tz, speedMul, arriveDist) => {
@@ -17976,102 +18120,135 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 }
             }
         } else if (actSp === 'hedgehog' && speciesToysFX) {
-            // HEDGEHOG: nose-boops & rolls the rubber ball across the pod, and also visits the scratch post!
-            const sc = speciesToysFX.scratch;
+            // HEDGEHOG: exclusively nose-boops & rolls his rubber ball across the pod!
             const rb = speciesToysFX.rubber;
-            const visitPost = critterState.playFocus === 'post' || (critterState.playFocus !== 'ball' && playElapsed > 5.4);
-            if (visitPost) {
-                const standX = sc.x + 0.23, standZ = sc.z + 0.14;
-                const nav = steerToward(standX - cxLocal, standZ - czLocal, 1.05, 0.09);
-                if (!nav.arrived) {
-                    wantGait = 1.0; gaitMul = 1.30;
-                    headPitch = 0.06; tailWag = 0.6;
-                } else {
-                    const facePost = Math.atan2(sc.x - cxLocal, sc.z - czLocal);
-                    critterState.heading = wrapAngle(critterState.heading + wrapAngle(facePost - critterState.heading) * damp(8.5));
-                    spikeScratching = true;
-                    const sniff = Math.sin(t * 10.0);
-                    bodyPitch = -0.10 + sniff * 0.04;
-                    headPitch = 0.18 + sniff * 0.09;
-                    headYaw = Math.sin(t * 5.0) * 0.16;
-                    earFlick = 0.30; tailWag = 0.8;
-                    sc.swing = Math.sin(t * 6.5) * 0.38;
-                    sc.arm.rotation.z = sc.swing;
-                    if (t > sc.nextSpark) {
-                        burstScratchSparks(sc);
-                        sc.nextSpark = t + 0.72;
-                    }
-                }
-                rb.group.position.set(orbMotion.x, HAB.FLOOR + rb.radius, orbMotion.z);
-                rb.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
-                rb.group.scale.set(1, 1, 1);
-            } else {
-                const MAX_R = 0.50;
-                const toX = orbMotion.x - cxLocal, toZ = orbMotion.z - czLocal;
-                const dBall = Math.hypot(toX, toZ);
-                // Smooth low rubber roll with friction & rim bounce
-                orbMotion.vx *= Math.exp(-0.85 * dtBall);
-                orbMotion.vz *= Math.exp(-0.85 * dtBall);
-                if (dBall < 0.25 && t > orbMotion.nextDart) {
-                    // Nose boop! Dip snout & push rubber ball straight away from Spike's nose
-                    const pushAng = Math.atan2(toX, toZ) + (Math.random() - 0.5) * 0.45;
-                    orbMotion.vx = Math.sin(pushAng) * 0.88;
-                    orbMotion.vz = Math.cos(pushAng) * 0.88;
-                    orbMotion.vy = 0.42;
-                    rb.squash = 1.0;
-                    orbMotion.nextDart = t + 0.75;
-                    critterState.boopUntil = t + 0.32;
-                }
-                // Keep gently drifting so Spike always has a live rolling target
-                const hSpd = Math.hypot(orbMotion.vx, orbMotion.vz);
-                if (hSpd < 0.22 && dBall > 0.28) {
-                    const ang = Math.atan2(-orbMotion.z, orbMotion.x) + 0.35;
-                    orbMotion.vx += Math.cos(ang) * 0.22 * dtBall;
-                    orbMotion.vz += Math.sin(ang) * 0.22 * dtBall;
-                }
-                let ox = orbMotion.x + orbMotion.vx * dtBall;
-                let oz = orbMotion.z + orbMotion.vz * dtBall;
-                const orr = Math.hypot(ox, oz);
-                if (orr > MAX_R) {
-                    const nx = ox / orr, nz = oz / orr;
-                    ox = nx * MAX_R; oz = nz * MAX_R;
-                    const dot = orbMotion.vx * nx + orbMotion.vz * nz;
-                    if (dot > 0) {
-                        orbMotion.vx -= 1.75 * dot * nx;
-                        orbMotion.vz -= 1.75 * dot * nz;
-                        rb.squash = Math.max(rb.squash, 0.7);
-                    }
-                }
-                orbMotion.vy = Math.max(-1.8, orbMotion.vy - 4.8 * dtBall);
-                orbMotion.yOff += orbMotion.vy * dtBall;
-                if (orbMotion.yOff <= 0) {
-                    orbMotion.yOff = 0;
-                    if (Math.abs(orbMotion.vy) > 0.18) rb.squash = Math.max(rb.squash, 0.5);
-                    orbMotion.vy = Math.abs(orbMotion.vy) > 0.25 ? Math.abs(orbMotion.vy) * 0.48 : 0;
-                }
-                orbMotion.yOff = Math.min(0.05, orbMotion.yOff);
-                orbMotion.x = ox; orbMotion.z = oz;
-                rb.squash = Math.max(0, rb.squash - dtBall * 4.5);
-                const sq = Math.sin(rb.squash * Math.PI) * 0.18;
-                rb.group.scale.set(1 + sq * 0.7, Math.max(0.76, 1 - sq), 1 + sq * 0.7);
-                rb.group.position.set(ox, HAB.FLOOR + rb.radius * (1 - sq * 0.5) + orbMotion.yOff, oz);
-                rb.group.rotation.x += orbMotion.vz * dtBall * 8.5;
-                rb.group.rotation.z -= orbMotion.vx * dtBall * 8.5;
-                rb.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
-                const nav = steerToward(ox - cxLocal, oz - czLocal, 1.18, 0.17);
-                const booping = t < (critterState.boopUntil || 0);
-                if (booping) {
-                    headPitch = 0.34; bodyPitch = 0.14; bodyY = 0;
-                    wantGait = 0.6; gaitMul = 1.4; tailWag = 1.3; earFlick = 0.35;
-                } else if (!nav.arrived) {
-                    wantGait = 1.1; gaitMul = 1.35;
-                    headPitch = 0.18 + Math.sin(t * 9.0) * 0.04;
-                    tailWag = 0.9;
-                } else {
-                    headPitch = 0.28; bodyPitch = 0.08;
-                    wantGait = 0.6; gaitMul = 1.2; tailWag = 1.2;
+            const MAX_R = 0.50;
+            const toX = orbMotion.x - cxLocal, toZ = orbMotion.z - czLocal;
+            const dBall = Math.hypot(toX, toZ);
+            orbMotion.vx *= Math.exp(-0.85 * dtBall);
+            orbMotion.vz *= Math.exp(-0.85 * dtBall);
+            if (dBall < 0.25 && t > orbMotion.nextDart) {
+                const pushAng = Math.atan2(toX, toZ) + (Math.random() - 0.5) * 0.45;
+                orbMotion.vx = Math.sin(pushAng) * 0.88;
+                orbMotion.vz = Math.cos(pushAng) * 0.88;
+                orbMotion.vy = 0.42;
+                rb.squash = 1.0;
+                orbMotion.nextDart = t + 0.75;
+                critterState.boopUntil = t + 0.32;
+            }
+            const hSpd = Math.hypot(orbMotion.vx, orbMotion.vz);
+            if (hSpd < 0.22 && dBall > 0.28) {
+                const ang = Math.atan2(-orbMotion.z, orbMotion.x) + 0.35;
+                orbMotion.vx += Math.cos(ang) * 0.22 * dtBall;
+                orbMotion.vz += Math.sin(ang) * 0.22 * dtBall;
+            }
+            let ox = orbMotion.x + orbMotion.vx * dtBall;
+            let oz = orbMotion.z + orbMotion.vz * dtBall;
+            const orr = Math.hypot(ox, oz);
+            if (orr > MAX_R) {
+                const nx = ox / orr, nz = oz / orr;
+                ox = nx * MAX_R; oz = nz * MAX_R;
+                const dot = orbMotion.vx * nx + orbMotion.vz * nz;
+                if (dot > 0) {
+                    orbMotion.vx -= 1.75 * dot * nx;
+                    orbMotion.vz -= 1.75 * dot * nz;
+                    rb.squash = Math.max(rb.squash, 0.7);
                 }
             }
+            orbMotion.vy = Math.max(-1.8, orbMotion.vy - 4.8 * dtBall);
+            orbMotion.yOff += orbMotion.vy * dtBall;
+            if (orbMotion.yOff <= 0) {
+                orbMotion.yOff = 0;
+                if (Math.abs(orbMotion.vy) > 0.18) rb.squash = Math.max(rb.squash, 0.5);
+                orbMotion.vy = Math.abs(orbMotion.vy) > 0.25 ? Math.abs(orbMotion.vy) * 0.48 : 0;
+            }
+            orbMotion.yOff = Math.min(0.05, orbMotion.yOff);
+            orbMotion.x = ox; orbMotion.z = oz;
+            rb.squash = Math.max(0, rb.squash - dtBall * 4.5);
+            const sq = Math.sin(rb.squash * Math.PI) * 0.18;
+            rb.group.scale.set(1 + sq * 0.7, Math.max(0.76, 1 - sq), 1 + sq * 0.7);
+            rb.group.position.set(ox, HAB.FLOOR + rb.radius * (1 - sq * 0.5) + orbMotion.yOff, oz);
+            rb.group.rotation.x += orbMotion.vz * dtBall * 8.5;
+            rb.group.rotation.z -= orbMotion.vx * dtBall * 8.5;
+            rb.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
+            const nav = steerToward(ox - cxLocal, oz - czLocal, 1.18, 0.17);
+            const booping = t < (critterState.boopUntil || 0);
+            if (booping) {
+                headPitch = 0.34; bodyPitch = 0.14; bodyY = 0;
+                wantGait = 0.6; gaitMul = 1.4; tailWag = 1.3; earFlick = 0.35;
+            } else if (!nav.arrived) {
+                wantGait = 1.1; gaitMul = 1.35;
+                headPitch = 0.18 + Math.sin(t * 9.0) * 0.04;
+                tailWag = 0.9;
+            } else {
+                headPitch = 0.28; bodyPitch = 0.08;
+                wantGait = 0.6; gaitMul = 1.2; tailWag = 1.2;
+            }
+        } else if (actSp === 'bear' && speciesToysFX && speciesToysFX.bag && speciesToysFX.log) {
+            // BEAR: slams the hanging heavy punching bag, then lumbers over to scratch/roll the cedar log!
+            const bag = speciesToysFX.bag;
+            const log = speciesToysFX.log;
+            const doLog = critterState.playFocus === 'log' || (critterState.playFocus !== 'bag' && playElapsed > 5.0);
+            if (doLog) {
+                const standX = log.homeX - 0.18, standZ = log.homeZ + 0.18;
+                const nav = steerToward(standX - cxLocal, standZ - czLocal, 1.15, 0.12);
+                if (!nav.arrived) {
+                    wantGait = 1.0; gaitMul = 1.20;
+                    headPitch = 0.06; tailWag = 0.7;
+                } else {
+                    const faceLog = Math.atan2(log.x - cxLocal, log.z - czLocal);
+                    critterState.heading = wrapAngle(critterState.heading + wrapAngle(faceLog - critterState.heading) * damp(8.0));
+                    bearLogging = true;
+                    const rake = Math.sin(t * 7.2);
+                    bodyPitch = 0.14 + rake * 0.05;
+                    bodyRoll = Math.sin(t * 3.8) * 0.07;
+                    headPitch = 0.26 + Math.sin(t * 6.5) * 0.06;
+                    headYaw = Math.sin(t * 3.2) * 0.15;
+                    jawOpen = 0.18; earFlick = 0.28; tailWag = 0.8;
+                    log.roll = Math.sin(t * 4.5) * 0.52;
+                    log.body.rotation.x = log.roll;
+                    const wobble = Math.sin(t * 4.5) * 0.045;
+                    log.x = log.homeX + Math.sin(log.ry) * wobble;
+                    log.z = log.homeZ + Math.cos(log.ry) * wobble;
+                    log.group.position.set(log.x, HAB.FLOOR + log.radius, log.z);
+                    if (t > log.nextChip) {
+                        burstBearFX(log.chips, 0.06, 0.08);
+                        log.nextChip = t + 0.58;
+                    }
+                }
+            } else {
+                const standX = bag.x + 0.24, standZ = bag.z + 0.22;
+                const nav = steerToward(standX - cxLocal, standZ - czLocal, 1.22, 0.11);
+                if (!nav.arrived) {
+                    wantGait = 1.0; gaitMul = 1.25;
+                    headPitch = -0.08; tailWag = 0.75;
+                } else {
+                    const faceBag = Math.atan2(bag.x - cxLocal, bag.z - czLocal);
+                    critterState.heading = wrapAngle(critterState.heading + wrapAngle(faceBag - critterState.heading) * damp(8.5));
+                    bearPunching = true;
+                    const punch = Math.sin(t * 6.8);
+                    bodyPitch = -0.44 + punch * 0.10;
+                    bodyY = 0.036 + Math.abs(punch) * 0.022;
+                    bodyYaw = Math.sin(t * 3.4) * 0.20;
+                    bodyRoll = Math.sin(t * 6.8) * 0.09;
+                    headPitch = -0.10 - punch * 0.06;
+                    jawOpen = 0.28 + Math.max(0, punch) * 0.16;
+                    earFlick = 0.34; tailWag = 0.85;
+                    if (t > bag.nextSpark) {
+                        const side = (Math.floor(t * 2.2) % 2) ? 1 : -1;
+                        bag.velX += -side * 1.45;
+                        bag.velZ += -2.85;
+                        burstBearFX(bag.sparks, 0.34, 0.095);
+                        bag.nextSpark = t + 0.46;
+                    }
+                }
+            }
+            // Damped pendulum physics on the hanging heavy bag
+            bag.velX += (-26.0 * bag.angX - 3.0 * bag.velX) * dtBall;
+            bag.velZ += (-26.0 * bag.angZ - 3.0 * bag.velZ) * dtBall;
+            bag.angX = Math.max(-0.55, Math.min(0.55, bag.angX + bag.velX * dtBall));
+            bag.angZ = Math.max(-0.55, Math.min(0.55, bag.angZ + bag.velZ * dtBall));
+            bag.pivot.rotation.set(bag.angZ, 0, bag.angX);
         } else if (chaseOrbFX) {
             // DOGS & BEAR: live-moving glowing Cyber Tennis Ball inside the pod!
             const rBall = chaseOrbFX.radius || 0.088;
@@ -18346,11 +18523,19 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             } else {
                 hipA = -0.18; kneeA = 0.32;
             }
-        } else if (spikeScratching) {
+        } else if (bearPunching) {
             if (Lg.front) {
-                const scritch = Math.sin(t * 11.5 + i * Math.PI);
-                hipA = -0.46 + scritch * 0.24;
-                kneeA = 0.45 + Math.max(0, scritch) * 0.32;
+                const hook = Math.sin(t * 7.2 + i * Math.PI);
+                hipA = -0.95 + hook * 0.56;
+                kneeA = 0.52 + Math.max(0, hook) * 0.52;
+            } else {
+                hipA = -0.26; kneeA = 0.42;
+            }
+        } else if (bearLogging) {
+            if (Lg.front) {
+                const rake = Math.sin(t * 8.2 + i * Math.PI);
+                hipA = -0.58 + rake * 0.36;
+                kneeA = 0.48 + Math.max(0, rake) * 0.34;
             } else {
                 hipA = -0.06; kneeA = 0.14;
             }
@@ -18488,6 +18673,35 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         }
     }
 
+    // ---- Bear punching bag sparks & cedar log chips update ----
+    if (speciesToysFX && speciesToysFX.bag && speciesToysFX.bag.sparks) {
+        const bSpk = speciesToysFX.bag.sparks;
+        for (let i = 0; i < bSpk.length; i++) {
+            const p = bSpk[i];
+            if (p.life > 0) {
+                p.life -= dts; p.vy -= 2.2 * dts;
+                p.m.position.x += p.vx * dts;
+                p.m.position.y = Math.max(0.05, p.m.position.y + p.vy * dts);
+                p.m.position.z += p.vz * dts;
+                p.m.visible = p.life > 0;
+            }
+        }
+    }
+    if (speciesToysFX && speciesToysFX.log && speciesToysFX.log.chips) {
+        const chips = speciesToysFX.log.chips;
+        for (let i = 0; i < chips.length; i++) {
+            const p = chips[i];
+            if (p.life > 0) {
+                p.life -= dts; p.vy -= 2.4 * dts;
+                p.m.position.x += p.vx * dts;
+                p.m.position.y = Math.max(0.01, p.m.position.y + p.vy * dts);
+                p.m.position.z += p.vz * dts;
+                p.m.rotation.x += dts * 7;
+                p.m.visible = p.life > 0;
+            }
+        }
+    }
+
     // ---- Species-specific habitat toys idle gently inside the pod floor ----
     if (chaseOrbFX && a !== 'play') {
         const actSp = (critterParts && critterParts.species) || _currentSpecies;
@@ -18511,13 +18725,29 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             speciesToysFX.scratch.arm.rotation.z = speciesToysFX.scratch.swing + Math.sin(t * 1.4) * 0.08;
             speciesToysFX.scratch.arm.rotation.x *= Math.exp(-3.0 * dtIdle);
         }
+        if (speciesToysFX && speciesToysFX.bag) {
+            const bag = speciesToysFX.bag;
+            bag.velX += (-26.0 * bag.angX - 3.4 * bag.velX) * dtIdle;
+            bag.velZ += (-26.0 * bag.angZ - 3.4 * bag.velZ) * dtIdle;
+            bag.angX = Math.max(-0.55, Math.min(0.55, bag.angX + bag.velX * dtIdle));
+            bag.angZ = Math.max(-0.55, Math.min(0.55, bag.angZ + bag.velZ * dtIdle));
+            bag.pivot.rotation.set(bag.angZ + Math.sin(t * 1.1) * 0.015, 0, bag.angX);
+        }
+        if (speciesToysFX && speciesToysFX.log) {
+            const log = speciesToysFX.log;
+            log.x += (log.homeX - log.x) * Math.exp(-0.2) * Math.min(1, dtIdle * 4.0);
+            log.z += (log.homeZ - log.z) * Math.exp(-0.2) * Math.min(1, dtIdle * 4.0);
+            log.roll *= Math.exp(-3.0 * dtIdle);
+            log.body.rotation.x = log.roll;
+            log.group.position.set(log.x, HAB.FLOOR + log.radius, log.z);
+        }
         if (actSp === 'hedgehog' && speciesToysFX) {
             const rb = speciesToysFX.rubber;
             rb.squash = Math.max(0, rb.squash - dtIdle * 4.5);
             rb.group.scale.set(1, 1, 1);
             rb.group.position.set(orbMotion.x, HAB.FLOOR + rb.radius, orbMotion.z);
             rb.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
-        } else if (actSp !== 'hamster' && actSp !== 'cat') {
+        } else if (actSp !== 'hamster' && actSp !== 'cat' && actSp !== 'bear') {
             chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
             chaseOrbFX.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
             chaseOrbFX.halo.scale.setScalar(0.88 + Math.sin(t * 2.4) * 0.07);

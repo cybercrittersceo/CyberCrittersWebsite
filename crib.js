@@ -3575,9 +3575,16 @@
             spikenode: {
                 icon: '🟢',
                 label: 'RUBBER BALL',
-                badge: 'BALL & POST READY',
+                badge: 'BALL READY',
                 mood: '🟢 NOSE & ROLL!',
-                toast: (name) => `${name} nosed the Rubber Ball & checked the Scratch Post! (+15 XP)`
+                toast: (name) => `${name} nosed & rolled the Cyber Rubber Ball! (+15 XP)`
+            },
+            bramcore: {
+                icon: '🥊',
+                label: 'PUNCH & LOG',
+                badge: 'BAG & LOG READY',
+                mood: '🥊 BEAR BRAWL!',
+                toast: (name) => `${name} slammed the Punching Bag & rolled the Cedar Log! (+15 XP)`
             },
             default: {
                 icon: '🎾',
@@ -3590,7 +3597,7 @@
 
         function syncPetToyUI(idOrSpecies) {
             const k = String(idOrSpecies || state.activeCritterId || 'iggybyte').toLowerCase();
-            const key = k === 'cat' ? 'gettyspaghetti' : k === 'hedgehog' ? 'spikenode' : k;
+            const key = k === 'cat' ? 'gettyspaghetti' : k === 'hedgehog' ? 'spikenode' : k === 'bear' ? 'bramcore' : k;
             const cfg = TOY_UI_BY_CRITTER[key] || TOY_UI_BY_CRITTER.default;
             const iconEl = document.getElementById('habPlayIcon');
             const lblEl = document.getElementById('habPlayLabel');
