@@ -17264,11 +17264,11 @@ let _currentSpecies = 'terrier';
 const BED_HOME = { x: 0.00, z: -0.54 };
 const BED_SLEEP_SPOT = {
     terrier:  { x: 0.00, z: -0.56, y: 0.088, obsR: 0.35, yawOff: 0.42 },
-    husky:    { x: 0.00, z: -0.54, y: 0.074, obsR: 0.34, yawOff: 0.65 },
+    husky:    { x: 0.00, z: -0.49, y: 0.074, obsR: 0.34, yawOff: 0.65 },
     bear:     { x: 0.00, z: -0.54, y: 0.100, obsR: 0.38, yawOff: 0.32 },
-    cat:      { x: 0.00, z: -0.54, y: 0.146, obsR: 0.29, yawOff: 0.72 },
+    cat:      { x: 0.00, z: -0.52, y: 0.146, obsR: 0.29, yawOff: 0.72 },
     hamster:  { x: 0.00, z: -0.46, y: 0.053, obsR: 0.25, yawOff: 0.0  },
-    hedgehog: { x: 0.00, z: -0.52, y: 0.060, obsR: 0.27, yawOff: 0.28 }
+    hedgehog: { x: 0.00, z: -0.42, y: 0.062, obsR: 0.27, yawOff: 0.0  }
 };
 const _floorClampBox = new THREE.Box3();
 const orbMotion = { x: 0.44, z: 0.30, vx: 0, vz: 0, yOff: 0, vy: 0, nextDart: 0, squash: 0, flash: 0 };
@@ -18401,37 +18401,78 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     const kTail = damp(14.0);
 
     if (t > critterState.until && critterState.action !== 'idle') {
+        const prevAct = critterState.action;
         critterState.action = 'idle';
         critterState.target = null;
         critterState.playFocus = null;
+        critterState.frontPawOverride = null;
         critterState.idleMode = 'stand';
         critterState.idleUntil = t + 1.8;
+        if (prevAct === 'rest' || prevAct === 'sleep') {
+            critterState.wakeUntil = t + 1.35;
+            critterState.rechargeCompletedAt = t;
+            try {
+                window.dispatchEvent(new CustomEvent('cc:recharge-complete', { detail: { species: sp } }));
+            } catch (_) {}
+        }
     }
     const a = critterState.action;
     critterState.react *= Math.exp(-1.8 * dts);
 
-    // ---- always on: organic breathing (relative to sculpted base scale), blinking, nose ----
-    const breath = Math.sin(t * 2.1 * L.pace);
+    // ---- always on: species-scaled breathing, double-blink cadence, nose ----
+    const breathHz = (a === 'rest' || a === 'sleep')
+        ? (sp === 'bear' ? 1.05 : sp === 'hamster' ? 2.6 : sp === 'hedgehog' ? 2.1 : 1.32)
+        : (sp === 'hamster' ? 3.2 : sp === 'hedgehog' ? 2.6 : sp === 'bear' ? 1.55 : 2.1 * L.pace);
+    const breath = Math.sin(t * breathHz);
     const bsx = p.torso.userData.baseSX || 1.0;
     const bsy = p.torso.userData.baseSY || 0.95;
-    p.torso.scale.y = bsy * (1 + breath * 0.022);
-    p.torso.scale.x = bsx * (1 + breath * 0.015);
+    p.torso.scale.y = bsy * (1 + breath * 0.024);
+    p.torso.scale.x = bsx * (1 + breath * 0.016);
 
     if (t > critterState.blinkNext) {
         critterState.blink = 1;
-        critterState.blinkNext = t + 2.0 + Math.random() * 3.2;
+        if (critterState.doubleBlinkPending) {
+            critterState.doubleBlinkPending = false;
+            critterState.blinkNext = t + 0.17;
+        } else {
+            critterState.doubleBlinkPending = Math.random() < 0.24;
+            critterState.blinkNext = t + (critterState.doubleBlinkPending ? 0.18 : (2.1 + Math.random() * 3.4));
+        }
     }
-    critterState.blink = Math.max(0, critterState.blink - dts * 7.5);
+    critterState.blink = Math.max(0, critterState.blink - dts * 7.8);
     const shut = (a === 'rest' || a === 'sleep') ? 1 : critterState.blink;
     p.brows.forEach(function (lid) {
         const open = p.plan.eyeR * 1.15, closed = -p.plan.eyeR * 0.16;
         const want = open + (closed - open) * shut;
-        lid.position.y += (want - lid.position.y) * damp(20);
+        lid.position.y += (want - lid.position.y) * damp(22);
     });
     if (p.nose) {
-        const sniff = sp === 'hedgehog' ? (0.5 + 0.5 * Math.sin(t * 11)) * 0.55
-                                        : (Math.sin(t * 0.9) > 0.90 ? 1 : 0) * 0.35;
-        p.nose.scale.set(1.30, 0.86 + sniff * 0.12, 0.68 + sniff * 0.10);
+        const sniff = (sp === 'hedgehog' || sp === 'hamster')
+            ? (0.5 + 0.5 * Math.sin(t * (sp === 'hamster' ? 13 : 10))) * 0.62
+            : (Math.sin(t * 0.9) > 0.88 ? 1 : 0) * 0.40;
+        p.nose.scale.set(1.30, 0.86 + sniff * 0.14, 0.68 + sniff * 0.12);
+    }
+
+    // Throttled live state/phase telemetry dispatch for the Habitat UI (~4 Hz, zero per-frame spam)
+    if (!guiding && (t - (critterState._lastUiEvt || -10)) > 0.24) {
+        critterState._lastUiEvt = t;
+        const dur = ACTION_SECONDS[a] || 0;
+        const rem = a === 'idle' ? 0 : Math.max(0, critterState.until - t);
+        let ph = a === 'idle' ? (t < (critterState.wakeUntil || 0) ? 'waking' : (critterState.idleMode || 'stand')) : a;
+        if (a === 'play') {
+            if (sp === 'terrier' || sp === 'husky') ph = critterState.fetchPhase || 'chase';
+            else if (sp === 'cat') ph = critterState.catPhase || 'approach';
+            else if (sp === 'hamster') ph = critterState.hamPhase || 'approach';
+            else if (sp === 'hedgehog') ph = critterState.hogPhase || 'approach';
+            else if (sp === 'bear') ph = critterState.playFocus === 'log' ? 'log_roll' : (critterState.bearPhase || 'bag_combo');
+        } else if (a === 'rest' || a === 'sleep') {
+            ph = critterState.walkingToBed ? 'to_bed' : 'sleeping';
+        }
+        try {
+            window.dispatchEvent(new CustomEvent('cc:critter-state', {
+                detail: { action: a, phase: ph, sp: sp, remaining: rem, duration: dur }
+            }));
+        } catch (_) {}
     }
 
     // ---- pose targets ----
@@ -18488,91 +18529,143 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         syncSpeciesToy(actSp);
 
         if (actSp === 'hamster' && speciesToysFX) {
-            // HAMSTER: runs smoothly INTO the open-front wheel and sprints inside!
+            // HAMSTER: approach -> sniff rim -> sprint inside wheel -> pause & peek -> resume sprint!
             const wh = speciesToysFX.wheel;
             const dWh = Math.hypot(wh.x - cxLocal, wh.z - czLocal);
             if (dWh > 0.10) {
+                critterState.hamPhase = 'approach';
                 steerToward(wh.x - cxLocal, wh.z - czLocal, 1.35, 0.06);
                 wantGait = 1.25; gaitMul = 1.6;
-                headPitch = -0.08; earFlick = 0.28;
-                wh.spin = Math.max(wh.spin, 4.0);
+                headPitch = -0.04; earFlick = 0.28;
+                wh.spin = Math.max(wh.spin, 3.2);
             } else {
-                // Seated inside drum center, facing forward along wheel's XY track (+X local -> heading = ry + PI/2)
+                // Seated inside drum center, facing forward along wheel track
                 critterGroup.position.x += ((HAB.CX + wh.x) - critterGroup.position.x) * damp(9.0);
                 critterGroup.position.z += ((HAB.CZ + wh.z) - critterGroup.position.z) * damp(9.0);
                 const runHeading = wrapAngle(wh.ry + Math.PI / 2);
                 critterState.heading = wrapAngle(critterState.heading + wrapAngle(runHeading - critterState.heading) * damp(9.0));
-                const sprintRamp = Math.min(1, 0.55 + playElapsed * 0.45);
-                wantGait = 1.42; gaitMul = 1.95 * sprintRamp;
-                const hop = Math.abs(Math.sin(t * 14.0 * sprintRamp));
-                bodyY = 0.048 + hop * 0.024;
-                bodyPitch = -0.10 + Math.sin(t * 14.0 * sprintRamp) * 0.06;
-                bodyRoll = Math.sin(t * 7.5) * 0.05;
-                headPitch = -0.14 + Math.cos(t * 14.0 * sprintRamp) * 0.05;
-                headYaw = Math.sin(t * 3.0) * 0.08;
-                earFlick = 0.44; browLift = 0.55; jawOpen = 0.14;
-                tailWag = 0.65;
-                wh.spin = Math.min(13.5, wh.spin + dtBall * 18.0);
+                const cyc = playElapsed % 6.2;
+                if (cyc < 0.7) {
+                    critterState.hamPhase = 'sniff';
+                    wantGait = 0.15; gaitMul = 0.6;
+                    headPitch = 0.26 + Math.sin(t * 10.0) * 0.05;
+                    headYaw = Math.sin(t * 5.0) * 0.22;
+                    earFlick = 0.35; tailWag = 0.3;
+                    wh.spin *= Math.exp(-2.2 * dtBall);
+                } else if (cyc > 4.6) {
+                    // Catch breath & peek curiously out of the wheel while it coasts naturally!
+                    critterState.hamPhase = 'pause_peek';
+                    wantGait = 0.0; gaitMul = 0.5;
+                    bodyY = 0.028 + Math.sin(t * 5.5) * 0.008;
+                    headPitch = -0.10;
+                    headYaw = Math.sin(t * 2.8) * 0.42;
+                    earFlick = 0.40; browLift = 0.45;
+                    wh.spin *= Math.exp(-1.6 * dtBall);
+                } else {
+                    critterState.hamPhase = 'sprint';
+                    const sprintRamp = Math.min(1, 0.55 + (cyc - 0.7) * 0.45);
+                    wantGait = 1.42; gaitMul = 1.98 * sprintRamp;
+                    const hop = Math.abs(Math.sin(t * 14.0 * sprintRamp));
+                    bodyY = 0.048 + hop * 0.024;
+                    bodyPitch = -0.10 + Math.sin(t * 14.0 * sprintRamp) * 0.06;
+                    bodyRoll = Math.sin(t * 7.5) * 0.05;
+                    headPitch = -0.14 + Math.cos(t * 14.0 * sprintRamp) * 0.05;
+                    headYaw = Math.sin(t * 3.0) * 0.08;
+                    earFlick = 0.44; browLift = 0.55; jawOpen = 0.14;
+                    tailWag = 0.65;
+                    wh.spin = Math.min(13.5, wh.spin + dtBall * 18.0);
+                }
             }
             wh.drum.rotation.z -= wh.spin * dtBall;
-            const glowPulse = 1.2 + (wh.spin / 13.5) * 1.9 + Math.sin(t * 12) * 0.25;
+            const glowPulse = 1.0 + (wh.spin / 13.5) * 1.9 + Math.sin(t * 12) * 0.22;
             wh.frontRimMat.emissiveIntensity = glowPulse;
             wh.backRimMat.emissiveIntensity = glowPulse * 0.9;
             wh.hubMat.emissiveIntensity = glowPulse * 1.1;
         } else if (actSp === 'cat' && speciesToysFX) {
-            // CAT: walks right up to the scratching post, rears up & bats/scratches the sisal & dangling pom!
+            // CAT: approach -> sniff post -> crouch/wiggle stalk -> pounce & alternating real front-paw swats!
             const sc = speciesToysFX.scratch;
             const standX = sc.x + 0.25, standZ = sc.z + 0.15;
             const nav = steerToward(standX - cxLocal, standZ - czLocal, 1.12, 0.09);
             if (!nav.arrived) {
+                critterState.catPhase = 'approach';
                 wantGait = 1.0; gaitMul = 1.25;
                 tailWag = 1.05 * L.wag; tailLift = 0.38;
-                headPitch = -0.12;
-                sc.swing = Math.sin(t * 5.0) * 0.25;
+                headPitch = -0.10;
+                sc.swing = Math.sin(t * 4.5) * 0.18;
                 sc.arm.rotation.z = sc.swing;
             } else {
                 const facePost = Math.atan2(sc.x - cxLocal, sc.z - czLocal);
                 critterState.heading = wrapAngle(critterState.heading + wrapAngle(facePost - critterState.heading) * damp(9.0));
-                catScratching = true;
-                const bat = Math.sin(t * 8.5);
-                bodyPitch = -0.34 + bat * 0.09;
-                bodyY = 0.032 + Math.abs(bat) * 0.020;
-                bodyYaw = Math.sin(t * 4.2) * 0.15;
-                bodyRoll = Math.sin(t * 6.5) * 0.08;
-                headPitch = -0.14 - bat * 0.07;
-                headYaw = Math.sin(t * 4.0) * 0.18;
-                tailWag = 1.35 * L.wag; tailLift = 0.56;
-                earFlick = 0.38; browLift = 0.45; jawOpen = 0.12;
-                sc.swing = Math.sin(t * 8.5 - 0.6) * 0.85;
-                sc.arm.rotation.z = sc.swing;
-                sc.arm.rotation.x = Math.cos(t * 6.0) * 0.25;
-                if (t > sc.nextSpark) {
-                    burstScratchSparks(sc);
-                    sc.nextSpark = t + 0.48;
+                const cCyc = playElapsed % 5.8;
+                if (cCyc < 0.85) {
+                    // Curious sniff inspecting the sisal & dangling pom
+                    critterState.catPhase = 'sniff';
+                    headPitch = 0.20 + Math.sin(t * 7.0) * 0.06;
+                    headYaw = Math.sin(t * 3.5) * 0.22;
+                    tailWag = 0.72 * L.wag; tailLift = 0.42; earFlick = 0.26;
+                    sc.swing = Math.sin(t * 4.0) * 0.22;
+                    sc.arm.rotation.z = sc.swing;
+                } else if (cCyc < 1.85) {
+                    // Low stalk crouch + signature feline butt-wiggle before batting!
+                    critterState.catPhase = 'stalk_pounce';
+                    bodyY = -0.05;
+                    bodyPitch = 0.18;
+                    bodyRoll = Math.sin(t * 16.0) * 0.07;
+                    headPitch = -0.18;
+                    earFlick = 0.45; browLift = 0.60;
+                    tailWag = 1.45 * L.wag; tailLift = 0.25;
+                    critterState.frontPawOverride = [[-0.36, -0.55, 0.28, 0.06], [-0.36, -0.55, 0.28, 0.06]];
+                    sc.swing = Math.sin(t * 5.0) * 0.35;
+                    sc.arm.rotation.z = sc.swing;
+                } else {
+                    // Real alternating FL/FR front-paw swats synced to dangling pom swing!
+                    critterState.catPhase = 'paw_bat';
+                    catScratching = true;
+                    const bat = Math.sin(t * 9.0);
+                    const swL = Math.max(0, bat), swR = Math.max(0, -bat);
+                    critterState.frontPawOverride = [
+                        [-0.78 - swL * 0.52, -0.45 - swL * 0.35, 0.30, swL * 0.24],
+                        [-0.78 - swR * 0.52, -0.45 - swR * 0.35, 0.30, swR * 0.24]
+                    ];
+                    bodyPitch = -0.34 + bat * 0.09;
+                    bodyY = 0.032 + Math.abs(bat) * 0.024;
+                    bodyYaw = Math.sin(t * 4.2) * 0.15;
+                    bodyRoll = Math.sin(t * 6.5) * 0.08;
+                    headPitch = -0.14 - bat * 0.07;
+                    headYaw = Math.sin(t * 4.0) * 0.18;
+                    tailWag = 1.35 * L.wag; tailLift = 0.56;
+                    earFlick = 0.38; browLift = 0.45; jawOpen = 0.12;
+                    sc.swing = Math.sin(t * 9.0 - 0.5) * 0.90;
+                    sc.arm.rotation.z = sc.swing;
+                    sc.arm.rotation.x = Math.cos(t * 6.0) * 0.28;
+                    if (t > sc.nextSpark) {
+                        burstScratchSparks(sc);
+                        sc.nextSpark = t + 0.48;
+                    }
                 }
             }
         } else if (actSp === 'hedgehog' && speciesToysFX) {
-            // HEDGEHOG: exclusively nose-boops & rolls his rubber ball across the pod!
+            // HEDGEHOG: approach -> sniff rubber ball -> gentle nose-nudge with friction & bounce -> curious pause!
             const rb = speciesToysFX.rubber;
             const MAX_R = 0.50;
             const toX = orbMotion.x - cxLocal, toZ = orbMotion.z - czLocal;
             const dBall = Math.hypot(toX, toZ);
-            orbMotion.vx *= Math.exp(-0.85 * dtBall);
-            orbMotion.vz *= Math.exp(-0.85 * dtBall);
-            if (dBall < 0.25 && t > orbMotion.nextDart) {
-                const pushAng = Math.atan2(toX, toZ) + (Math.random() - 0.5) * 0.45;
-                orbMotion.vx = Math.sin(pushAng) * 0.88;
-                orbMotion.vz = Math.cos(pushAng) * 0.88;
-                orbMotion.vy = 0.42;
+            orbMotion.vx *= Math.exp(-0.92 * dtBall);
+            orbMotion.vz *= Math.exp(-0.92 * dtBall);
+            if (dBall < 0.24 && t > orbMotion.nextDart) {
+                const pushAng = Math.atan2(toX, toZ) + (Math.random() - 0.5) * 0.42;
+                orbMotion.vx = Math.sin(pushAng) * 0.84;
+                orbMotion.vz = Math.cos(pushAng) * 0.84;
+                orbMotion.vy = 0.38;
                 rb.squash = 1.0;
-                orbMotion.nextDart = t + 0.75;
-                critterState.boopUntil = t + 0.32;
+                orbMotion.nextDart = t + 1.15;
+                critterState.boopUntil = t + 0.38;
             }
             const hSpd = Math.hypot(orbMotion.vx, orbMotion.vz);
-            if (hSpd < 0.22 && dBall > 0.28) {
+            if (hSpd < 0.20 && dBall > 0.30) {
                 const ang = Math.atan2(-orbMotion.z, orbMotion.x) + 0.35;
-                orbMotion.vx += Math.cos(ang) * 0.22 * dtBall;
-                orbMotion.vz += Math.sin(ang) * 0.22 * dtBall;
+                orbMotion.vx += Math.cos(ang) * 0.18 * dtBall;
+                orbMotion.vz += Math.sin(ang) * 0.18 * dtBall;
             }
             let ox = orbMotion.x + orbMotion.vx * dtBall;
             let oz = orbMotion.z + orbMotion.vz * dtBall;
@@ -18592,7 +18685,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             if (orbMotion.yOff <= 0) {
                 orbMotion.yOff = 0;
                 if (Math.abs(orbMotion.vy) > 0.18) rb.squash = Math.max(rb.squash, 0.5);
-                orbMotion.vy = Math.abs(orbMotion.vy) > 0.25 ? Math.abs(orbMotion.vy) * 0.48 : 0;
+                orbMotion.vy = Math.abs(orbMotion.vy) > 0.25 ? Math.abs(orbMotion.vy) * 0.46 : 0;
             }
             orbMotion.yOff = Math.min(0.05, orbMotion.yOff);
             orbMotion.x = ox; orbMotion.z = oz;
@@ -18603,43 +18696,53 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             rb.group.rotation.x += orbMotion.vz * dtBall * 8.5;
             rb.group.rotation.z -= orbMotion.vx * dtBall * 8.5;
             rb.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
-            const nav = steerToward(ox - cxLocal, oz - czLocal, 1.18, 0.17);
+            const nav = steerToward(ox - cxLocal, oz - czLocal, 1.12, 0.16);
             const booping = t < (critterState.boopUntil || 0);
             if (booping) {
-                headPitch = 0.34; bodyPitch = 0.14; bodyY = 0;
-                wantGait = 0.6; gaitMul = 1.4; tailWag = 1.3; earFlick = 0.35;
+                critterState.hogPhase = 'nose_nudge';
+                headPitch = 0.36; bodyPitch = 0.16; bodyY = 0;
+                wantGait = 0.6; gaitMul = 1.4; tailWag = 1.3; earFlick = 0.42;
             } else if (!nav.arrived) {
-                wantGait = 1.1; gaitMul = 1.35;
-                headPitch = 0.18 + Math.sin(t * 9.0) * 0.04;
-                tailWag = 0.9;
+                critterState.hogPhase = 'approach';
+                wantGait = 1.05; gaitMul = 1.32;
+                headPitch = 0.20 + Math.sin(t * 9.0) * 0.04;
+                tailWag = 0.85;
             } else {
-                headPitch = 0.28; bodyPitch = 0.08;
-                wantGait = 0.6; gaitMul = 1.2; tailWag = 1.2;
+                critterState.hogPhase = 'sniff';
+                headPitch = 0.30; headYaw = Math.sin(t * 3.8) * 0.18; bodyPitch = 0.08;
+                wantGait = 0.2; gaitMul = 0.7; tailWag = 1.0; earFlick = 0.35;
             }
         } else if (actSp === 'bear' && speciesToysFX && speciesToysFX.bag && speciesToysFX.log) {
-            // BEAR: slams the hanging heavy punching bag, then lumbers over to scratch/roll the cedar log!
+            // BEAR: real alternating front-paw boxing combos on heavy bag, then sniff & paw-roll cedar log!
             const bag = speciesToysFX.bag;
             const log = speciesToysFX.log;
-            const doLog = critterState.playFocus === 'log' || (critterState.playFocus !== 'bag' && playElapsed > 5.0);
+            const doLog = critterState.playFocus === 'log' || (critterState.playFocus !== 'bag' && playElapsed > 5.5);
             if (doLog) {
                 const standX = log.homeX - 0.18, standZ = log.homeZ + 0.18;
                 const nav = steerToward(standX - cxLocal, standZ - czLocal, 1.15, 0.12);
                 if (!nav.arrived) {
+                    critterState.bearPhase = 'approach_log';
                     wantGait = 1.0; gaitMul = 1.20;
                     headPitch = 0.06; tailWag = 0.7;
                 } else {
                     const faceLog = Math.atan2(log.x - cxLocal, log.z - czLocal);
                     critterState.heading = wrapAngle(critterState.heading + wrapAngle(faceLog - critterState.heading) * damp(8.0));
+                    critterState.bearPhase = 'log_roll';
                     bearLogging = true;
                     const rake = Math.sin(t * 7.2);
+                    const pL = Math.max(0, rake), pR = Math.max(0, -rake);
+                    critterState.frontPawOverride = [
+                        [-0.56 - pL * 0.36, -0.34 - pL * 0.24, 0.30, pL * 0.22],
+                        [-0.56 - pR * 0.36, -0.34 - pR * 0.24, 0.30, pR * 0.22]
+                    ];
                     bodyPitch = 0.14 + rake * 0.05;
                     bodyRoll = Math.sin(t * 3.8) * 0.07;
                     headPitch = 0.26 + Math.sin(t * 6.5) * 0.06;
                     headYaw = Math.sin(t * 3.2) * 0.15;
                     jawOpen = 0.18; earFlick = 0.28; tailWag = 0.8;
-                    log.roll = Math.sin(t * 4.5) * 0.52;
+                    log.roll = Math.sin(t * 4.5) * 0.56;
                     log.body.rotation.x = log.roll;
-                    const wobble = Math.sin(t * 4.5) * 0.045;
+                    const wobble = Math.sin(t * 4.5) * 0.052;
                     log.x = log.homeX + Math.sin(log.ry) * wobble;
                     log.z = log.homeZ + Math.cos(log.ry) * wobble;
                     log.group.position.set(log.x, HAB.FLOOR + log.radius, log.z);
@@ -18652,13 +18755,20 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 const standX = bag.x + 0.24, standZ = bag.z + 0.22;
                 const nav = steerToward(standX - cxLocal, standZ - czLocal, 1.22, 0.11);
                 if (!nav.arrived) {
+                    critterState.bearPhase = 'approach_bag';
                     wantGait = 1.0; gaitMul = 1.25;
                     headPitch = -0.08; tailWag = 0.75;
                 } else {
                     const faceBag = Math.atan2(bag.x - cxLocal, bag.z - czLocal);
                     critterState.heading = wrapAngle(critterState.heading + wrapAngle(faceBag - critterState.heading) * damp(8.5));
+                    critterState.bearPhase = 'bag_combo';
                     bearPunching = true;
                     const punch = Math.sin(t * 6.8);
+                    const hkL = Math.max(0, punch), hkR = Math.max(0, -punch);
+                    critterState.frontPawOverride = [
+                        [-0.86 - hkL * 0.44, -0.46 - hkL * 0.22, 0.34, hkL * 0.28],
+                        [-0.86 - hkR * 0.44, -0.46 - hkR * 0.22, 0.34, hkR * 0.28]
+                    ];
                     bodyPitch = -0.44 + punch * 0.10;
                     bodyY = 0.036 + Math.abs(punch) * 0.022;
                     bodyYaw = Math.sin(t * 3.4) * 0.20;
@@ -19140,27 +19250,54 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 headPitch = Math.sin(t * 1.4) * 0.06;
             }
         } else if (m === 'sit') {
-            // Unscaled local sit drop so hind paws stay cleanly on the floor
+            // Unscaled local sit drop with gentle breathing sway & species personality head tracking
             bodyY = -p.plan.legL * 0.18; bodyPitch = -0.22;
-            tailWag = 0.32 * L.wag;
+            bodyRoll = Math.sin(t * (sp === 'bear' ? 0.65 : 1.15)) * (sp === 'bear' ? 0.032 : 0.018);
+            tailWag = (sp === 'cat' ? 0.55 : sp === 'terrier' ? 0.52 : 0.30) * L.wag;
             const faceErr = wrapAngle(visitorHeading() - critterState.heading);
             critterState.heading = wrapAngle(critterState.heading + faceErr * damp(1.4));
-            headYaw = Math.sin(t * 0.55 * L.curious) * 0.36;
+            headYaw = Math.sin(t * (sp === 'husky' ? 0.38 : 0.58) * L.curious) * (sp === 'husky' ? 0.42 : 0.34);
             headPitch = -0.06 + Math.sin(t * 0.72) * 0.06;
-            headRoll = Math.sin(t * 0.44) * 0.12;
+            headRoll = Math.sin(t * (sp === 'terrier' ? 0.92 : 0.44)) * (sp === 'terrier' ? 0.18 : 0.11);
+            if (sp === 'cat' && Math.sin(t * 0.8) > 0.62) {
+                // Feline gentle paw-grooming lift while seated!
+                critterState.frontPawOverride = [[-0.58, -0.82, 0.44, 0.18], [0.05, 0.0, 0.0, 0.0]];
+                headPitch = 0.22; headYaw = -0.18;
+            }
         } else if (m === 'sniff') {
             bodyY = Math.sin(t * 2.0) * 0.005;
-            headPitch = 0.32 + Math.sin(t * 4.5) * 0.05;
-            headYaw = Math.sin(t * 2.2) * 0.24;
-            tailWag = 0.55 * L.wag; tailLift = 0.12;
+            bodyRoll = Math.sin(t * 1.4) * 0.022;
+            headPitch = (sp === 'hedgehog' ? 0.38 : 0.32) + Math.sin(t * (sp === 'hamster' ? 8.5 : 4.5)) * 0.055;
+            headYaw = Math.sin(t * (sp === 'hamster' ? 4.2 : 2.2)) * 0.26;
+            tailWag = (sp === 'terrier' ? 0.78 : 0.52) * L.wag; tailLift = 0.14;
         } else {
-            bodyY = Math.sin(t * 1.7) * 0.005;
-            headYaw = Math.sin(t * 0.58 * L.curious) * 0.38;
-            headPitch = Math.sin(t * 0.86) * 0.08;
-            headRoll = Math.sin(t * 0.42) * 0.11;
-            tailWag = 0.52 * L.wag; tailLift = 0.10;
+            // Personality-driven alive idle: weight shifting, curious visitor tracking, wake stretch!
+            const waking = t < (critterState.wakeUntil || 0);
+            if (waking) {
+                const wp = 1 - Math.max(0, ((critterState.wakeUntil - t) / 1.35));
+                const arc = Math.sin(wp * Math.PI);
+                bodyPitch = wp < 0.55 ? (0.18 * arc) : (-0.08 * arc);
+                bodyY = 0.015 * arc;
+                headPitch = -0.22 * arc;
+                headYaw = Math.sin(wp * Math.PI * 3) * 0.20 * (1 - wp * 0.4);
+                jawOpen = 0.28 * arc; // big cozy wake-up yawn!
+                tailWag = 0.95 * L.wag; tailLift = 0.35;
+                earFlick = 0.45 * arc;
+            } else {
+                const shiftHz = sp === 'bear' ? 0.55 : sp === 'husky' ? 0.72 : sp === 'hamster' ? 1.8 : 0.95;
+                bodyY = Math.sin(t * 1.7) * 0.005;
+                bodyRoll = Math.sin(t * shiftHz) * (sp === 'bear' ? 0.036 : sp === 'husky' ? 0.022 : 0.018);
+                bodyYaw = Math.sin(t * shiftHz * 0.65) * 0.035;
+                // Gentle visitor gaze curiosity
+                const lookBias = Math.max(-0.34, Math.min(0.34, wrapAngle(visitorHeading() - critterState.heading) * 0.55));
+                headYaw = lookBias * 0.5 + Math.sin(t * (sp === 'husky' ? 0.42 : 0.62) * L.curious) * (sp === 'terrier' ? 0.34 : 0.28);
+                headPitch = (sp === 'hedgehog' ? 0.10 : -0.02) + Math.sin(t * 0.86) * 0.08;
+                headRoll = Math.sin(t * (sp === 'terrier' ? 0.95 : 0.42)) * (sp === 'terrier' ? 0.16 : 0.10);
+                tailWag = (sp === 'cat' ? 0.78 : sp === 'terrier' ? 0.72 : sp === 'bear' ? 0.32 : 0.52) * L.wag;
+                tailLift = sp === 'husky' ? 0.28 : sp === 'cat' ? 0.22 : 0.10;
+            }
         }
-        if (Math.sin(t * 0.37) > 0.95) earFlick = 0.42;
+        if (Math.sin(t * (sp === 'terrier' ? 0.55 : 0.37)) > 0.93) earFlick = 0.46;
     }
 
     // Smooth gait ramp & continuous stride phase accumulation (no sudden stride pops!)

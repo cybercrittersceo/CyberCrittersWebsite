@@ -40,12 +40,12 @@
     </script>
     <link rel="modulepreload" href="vendor/three/build/three.module.min.js?v=4d8e72afd963" />
     <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js" />
-    <link rel="modulepreload" href="crib3d.min.js?v=d7ae21c89ba4" />
+    <link rel="modulepreload" href="crib3d.min.js?v=03b64e14d6f1" />
     <link rel="preload" as="image" href="images/space-void.webp?v=1ff099280cdd" fetchpriority="low" />
     <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
     <link rel="preload" as="style" data-async-font href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" />
     <noscript><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" /></noscript>
-    <link rel="stylesheet" href="crib.min.css?v=5b981e7e56f8" />
+    <link rel="stylesheet" href="crib.min.css?v=6cc4d5259212" />
     <link rel="stylesheet" href="pcos.min.css?v=4ec5a88f86b5" />
     <link rel="stylesheet" href="tour.css?v=08ca3ac8db6e">
 
@@ -85,7 +85,7 @@
                 </div>
                 <span class="crib-brand-text font-pixel text-[10px] sm:text-[11px] tracking-wider text-[#00f3ff]">CYBERCRITTERS.NET</span>
             </button>
-            <span class="hidden xl:inline-block text-sm text-[#39ff14] font-silk">// SECURE YOUR PAW!</span>
+            <span class="hidden 2xl:inline-block whitespace-nowrap text-sm text-[#39ff14] font-silk">// SECURE YOUR PAW!</span>
         </div>
 
         <!-- Live Marquee Status -->
@@ -502,10 +502,21 @@
                     </div>
                 </div>
 
+                <!-- Critter Quick-Switch Strip (populated by crib.js) -->
+                <div id="habQuickSwitch" class="cc-quick-switch" role="tablist" aria-label="Switch active critter"></div>
+
                 <!-- Critter Display Screen -->
-                <div class="relative bg-[#071821] border-2 border-[#00f3ff] rounded p-3 flex flex-col items-center justify-center min-h-[160px] overflow-hidden shadow-inner">
+                <div class="cc-hab-stage relative bg-[#071821] border-2 border-[#00f3ff] rounded p-3 flex flex-col items-center justify-center min-h-[160px] overflow-hidden shadow-inner">
                     <div class="absolute inset-0 opacity-20 cs-cebd0536"></div>
-                    
+
+                    <div class="cc-state-row z-10 w-full flex items-center justify-between gap-2 mb-1.5">
+                        <span id="habStatePill" class="cc-state-pill" data-state="idle">
+                            <span id="habStateDot" class="cc-state-dot" aria-hidden="true"></span>
+                            <span id="habPhaseText">ALERT · WATCHING</span>
+                        </span>
+                        <span id="habPersonalityTag" class="cc-role-pill">PERIMETER SPRINTER</span>
+                    </div>
+
                     <div id="petActionToast" class="z-10 mb-1.5 px-3 py-0.5 rounded bg-black/80 border border-[#39ff14] text-[#39ff14] font-silk text-xs text-center">
                         "Woof-byte! Perimeter secure — ready to chase the Cyber Tennis Ball!"
                     </div>
@@ -518,6 +529,19 @@
                         <span id="habCritterName" class="font-pixel text-xs text-[#fff01f]">IGGY-BYTE</span>
                         <span id="habCritterType" class="text-xs bg-pink-600/80 border border-pink-300 px-2 py-0.2 rounded font-silk">CYBER BOSTON TERRIER</span>
                         <span id="habCritterLevel" class="text-xs bg-cyan-800 border border-cyan-300 px-2 py-0.2 rounded font-silk">LV. 5</span>
+                    </div>
+
+                    <!-- Personality Summary, Trait Chips & Favorite Toy -->
+                    <p id="habPersonalityDesc" class="cc-pers-desc z-10">Quick, snappy Boston Terrier that loves rapid paw taps &amp; fast fetch.</p>
+                    <div id="habTraitChips" class="cc-trait-row z-10"></div>
+                    <div id="habFavToy" class="cc-fav-line z-10">FAV: Cyber Tennis Ball · SLEEP: Sphinx bolster nap</div>
+
+                    <!-- Live Action / Recharge Progress Bar -->
+                    <div id="habProgressWrap" class="cc-progress-wrap hidden z-10" data-mode="action">
+                        <div class="cc-progress-track">
+                            <div id="habProgressFill" class="cc-progress-fill"></div>
+                        </div>
+                        <div id="habProgressLabel" class="cc-progress-label">RECHARGING CORE · 0%</div>
                     </div>
                 </div>
 
@@ -2358,13 +2382,13 @@
 
     <script defer src="bootstrap.js?v=c1b8ebb882df"></script>
   <script defer src="events.js?v=84212355ea85"></script>
-  <script defer src="crib.min.js?v=3160e3ff8078"></script>
+  <script defer src="crib.min.js?v=e26934e1e8ef"></script>
     <script defer src="arcade.min.js?v=4721ebf8db96"></script>
     <script defer src="pcos.min.js?v=d2fc6de8c6ff"></script>
     <script defer src="lounge.min.js?v=96b92836b12c"></script>
     <script type="module" src="attract3d.min.js?v=7cc832443e55"></script>
     <script type="module" src="tour.js?v=7f464e05d173"></script>
-    <script type="module" src="crib3d.min.js?v=d7ae21c89ba4"></script>
+    <script type="module" src="crib3d.min.js?v=03b64e14d6f1"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     
     <script defer src="/_vercel/insights/script.js"></script>
@@ -2398,5 +2422,6 @@
             </div>
         </div>
     </div>
+    <div id="ccToastHost" class="cc-toast-host" aria-live="polite" aria-atomic="false"></div>
 </body>
 </html>

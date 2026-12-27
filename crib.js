@@ -3611,8 +3611,178 @@
         }
         window.syncPetToyUI = syncPetToyUI;
 
+        const CRITTER_PERSONALITIES = {
+            iggybyte: {
+                role: 'Perimeter Sprinter',
+                tagline: 'Quick, snappy Boston Terrier that loves rapid paw taps & fast fetch.',
+                traits: ['ENERGETIC', 'QUICK PAWS', 'LOYAL'],
+                favToy: 'Cyber Tennis Ball',
+                sleepStyle: 'Sphinx bolster nap'
+            },
+            kodavolt: {
+                role: 'Arctic Scout',
+                tagline: 'Regal Shepsky with sweeping bounds, deep play-bows & calm watchfulness.',
+                traits: ['BOLD STRIDE', 'EXPRESSIVE', 'ALERT'],
+                favToy: 'Cyber Tennis Ball',
+                sleepStyle: 'Curled arctic coil'
+            },
+            bramcore: {
+                role: 'Vault Guardian',
+                tagline: 'Heavyweight grizzly cub guarding the honey-core with paw combos.',
+                traits: ['STRONG', 'STEADY', 'BRAVE'],
+                favToy: 'Heavy Bag & Cedar Log',
+                sleepStyle: 'Sprawled den rest'
+            },
+            spikenode: {
+                role: 'Phishing Sentinel',
+                tagline: 'Curious hedgehog that cautiously sniffs & nose-nudges the rubber ball.',
+                traits: ['CAUTIOUS', 'CURIOUS', 'SHARP'],
+                favToy: 'Cyber Rubber Ball',
+                sleepStyle: 'Tucked snuggle curl'
+            },
+            gettyspaghetti: {
+                role: 'Trace Stalker',
+                tagline: 'Agile tabby who stalks, butt-wiggles, pounces & swats the pom.',
+                traits: ['AGILE', 'PLAYFUL', 'POUNCER'],
+                favToy: 'Cyber Scratch Post',
+                sleepStyle: 'Elevated hammock curl'
+            },
+            hamster: {
+                role: 'Tunnel Runner',
+                tagline: 'Brisk little engineer sprinting laps, peeking out & twitching whiskers.',
+                traits: ['NIMBLE', 'CURIOUS', 'QUICK'],
+                favToy: 'Cyber Hamster Wheel',
+                sleepStyle: 'Igloo doorway snooze'
+            }
+        };
+
+        const STATE_PHASE_LABELS = {
+            idle: 'IDLE · RELAXING',
+            stand: 'ALERT · WATCHING',
+            wander: 'EXPLORING POD',
+            sniff: 'INVESTIGATING',
+            sit: 'SITTING · CURIOUS',
+            waking: 'WAKING · STRETCHING',
+            chase: 'CHASING BALL',
+            trap_pin: 'PAW PIN ON BALL',
+            paw_dribble: 'ALTERNATING PAW DRIBBLE',
+            mouth_grab: 'JAW GRAB',
+            mouth_carry: 'CARRYING IN MOUTH',
+            play_bow_tap: 'PLAY BOW & TAP',
+            paw_launch: 'PAW LAUNCH',
+            approach: 'APPROACHING TOY',
+            stalk_pounce: 'STALK & POUNCE',
+            paw_bat: 'PAW SWATTING POM',
+            sprint: 'WHEEL SPRINT',
+            pause_peek: 'PAUSING · PEEKING',
+            nose_nudge: 'NOSE NUDGE',
+            approach_bag: 'APPROACHING BAG',
+            bag_combo: 'HEAVY BAG COMBO',
+            approach_log: 'APPROACHING LOG',
+            log_roll: 'ROLLING CEDAR LOG',
+            feed: 'ENJOYING TREAT',
+            train: 'PATROLLING PERIMETER',
+            to_bed: 'WALKING TO BED',
+            sleeping: 'DEEP RECHARGE',
+            pet: 'HAPPY REACTION'
+        };
+
+        let _ccToastSeq = 0;
+        function showCribToast(title, detail, tone) {
+            const host = document.getElementById('ccToastHost');
+            if (!host) return;
+            const el = document.createElement('div');
+            el.className = 'cc-toast cc-toast--' + (tone || 'cyan');
+            el.setAttribute('role', 'status');
+            const t = document.createElement('div');
+            t.className = 'cc-toast-title';
+            t.textContent = title;
+            const b = document.createElement('div');
+            b.className = 'cc-toast-body';
+            b.textContent = detail;
+            el.appendChild(t);
+            el.appendChild(b);
+            host.appendChild(el);
+            const id = ++_ccToastSeq;
+            el.dataset.tid = String(id);
+            while (host.children.length > 3) host.removeChild(host.firstChild);
+            requestAnimationFrame(() => el.classList.add('is-in'));
+            setTimeout(() => {
+                el.classList.remove('is-in');
+                setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 280);
+            }, 3400);
+        }
+        window.showCribToast = showCribToast;
+
+        function renderQuickSwitchStrip() {
+            const strip = document.getElementById('habQuickSwitch');
+            if (!strip) return;
+            strip.innerHTML = CRITTER_DB.map(c => {
+                const active = c.id === state.activeCritterId;
+                return `<button type="button" class="cc-qchip ${active ? 'is-active' : ''}" data-quick-critter="${escAttr(c.id)}" aria-pressed="${active ? 'true' : 'false'}" title="${escAttr(c.name)} — ${escAttr(c.type)}">
+                    <span class="cc-qchip-icon" aria-hidden="true">${escHtml(c.icon)}</span>
+                    <span class="cc-qchip-name">${escHtml(c.name.split('-')[0])}</span>
+                </button>`;
+            }).join('');
+            if (!strip._quickDelegated) {
+                strip._quickDelegated = true;
+                strip.addEventListener('click', (ev) => {
+                    const btn = ev.target.closest && ev.target.closest('[data-quick-critter]');
+                    if (btn) selectCritter(btn.getAttribute('data-quick-critter'));
+                });
+            }
+        }
+
+        function syncHabStatePill(action, phase, remaining, duration) {
+            const pill = document.getElementById('habStatePill');
+            const pText = document.getElementById('habPhaseText');
+            const wrap = document.getElementById('habProgressWrap');
+            const fill = document.getElementById('habProgressFill');
+            const lbl = document.getElementById('habProgressLabel');
+            if (!pill || !pText) return;
+            const act = String(action || 'idle');
+            const key = String(phase || act);
+            pText.textContent = STATE_PHASE_LABELS[key] || STATE_PHASE_LABELS[act] || act.toUpperCase();
+            pill.dataset.state = (act === 'rest' || act === 'sleep') ? 'recharge' : act;
+            if (wrap && fill && lbl) {
+                if (duration > 0 && act !== 'idle') {
+                    const pct = Math.max(4, Math.min(100, Math.round(((duration - remaining) / duration) * 100)));
+                    wrap.classList.remove('hidden');
+                    wrap.dataset.mode = (act === 'rest' || act === 'sleep') ? 'recharge' : 'action';
+                    fill.style.width = `${pct}%`;
+                    lbl.textContent = (act === 'rest' || act === 'sleep')
+                        ? `RECHARGING CORE · ${pct}%`
+                        : `${(STATE_PHASE_LABELS[key] || act.toUpperCase())} · ${Math.ceil(remaining)}s`;
+                } else {
+                    wrap.classList.add('hidden');
+                }
+            }
+        }
+
+        window.addEventListener('cc:critter-state', (ev) => {
+            const d = ev && ev.detail;
+            if (d) syncHabStatePill(d.action, d.phase, d.remaining || 0, d.duration || 0);
+        });
+        window.addEventListener('cc:recharge-complete', () => {
+            const critter = CRITTER_DB.find(c => c.id === state.activeCritterId) || CRITTER_DB[0];
+            state.energy = 100;
+            updateStatsUI();
+            const wrap = document.getElementById('habProgressWrap');
+            const fill = document.getElementById('habProgressFill');
+            const lbl = document.getElementById('habProgressLabel');
+            if (wrap && fill && lbl) {
+                wrap.classList.remove('hidden');
+                wrap.dataset.mode = 'done';
+                fill.style.width = '100%';
+                lbl.textContent = 'CORE 100% RECHARGED · READY!';
+                setTimeout(() => { if (wrap.dataset.mode === 'done') wrap.classList.add('hidden'); }, 3200);
+            }
+            showCribToast('⚡ RECHARGE COMPLETE', `${critter.name} woke up fully charged at 100%!`, 'lime');
+        });
+
         function renderCritterEverywhere(skip3dSwap) {
             const critter = CRITTER_DB.find(c => c.id === state.activeCritterId) || CRITTER_DB[0];
+            const pers = CRITTER_PERSONALITIES[critter.id] || CRITTER_PERSONALITIES.iggybyte;
 
             // Top Bar
             const topIcon = document.getElementById('topBarCritterIcon');
@@ -3627,9 +3797,6 @@
             if (roomLabel) roomLabel.textContent = `${critter.name} LV.${state.level}`;
 
             // Habitat Window
-            // Swap the 3D character in the habitat dome to match. When the
-            // teleporter is about to run, it does the swap itself as part of
-            // the spawn sequence, so we must not pop the model in first.
             if (!skip3dSwap && window.setCritter3D && window.crib3d && window.crib3d.ready) {
                 window.setCritter3D(critter.id);
             }
@@ -3638,6 +3805,10 @@
             const habName = document.getElementById('habCritterName');
             const habType = document.getElementById('habCritterType');
             const habLv = document.getElementById('habCritterLevel');
+            const habRole = document.getElementById('habPersonalityTag');
+            const habDesc = document.getElementById('habPersonalityDesc');
+            const habTraits = document.getElementById('habTraitChips');
+            const habFav = document.getElementById('habFavToy');
             const toast = document.getElementById('petActionToast');
 
             if (habSvg) {
@@ -3646,8 +3817,16 @@
             if (habName) habName.textContent = critter.name;
             if (habType) habType.textContent = critter.type;
             if (habLv) habLv.textContent = `LV. ${state.level}`;
+            if (habRole) habRole.textContent = pers.role.toUpperCase();
+            if (habDesc) habDesc.textContent = pers.tagline;
+            if (habFav) habFav.textContent = `FAV: ${pers.favToy} · SLEEP: ${pers.sleepStyle}`;
+            if (habTraits) {
+                habTraits.innerHTML = pers.traits.map(tr => `<span class="cc-trait-chip">${escHtml(tr)}</span>`).join('');
+            }
             if (toast) toast.textContent = `"${critter.quote}"`;
             syncPetToyUI(critter.id);
+            renderQuickSwitchStrip();
+            syncHabStatePill('idle', 'stand', 0, 0);
 
             updateStatsUI();
             renderAdoptPodList();
@@ -3710,6 +3889,7 @@
                 const toyCfg = syncPetToyUI(critter.id);
                 if (toast) toast.textContent = toyCfg.toast(critter.name);
                 if (moodText) moodText.textContent = toyCfg.mood;
+                showCribToast(`${toyCfg.icon} ${toyCfg.label}`, `${critter.name} started playing! (+15 XP)`, 'cyan');
             } else if (action === 'train') {
                 if (state.energy < 20) {
                     playSfx('hit');
@@ -3722,11 +3902,13 @@
                 playSfx('powerup');
                 if (toast) toast.textContent = `${critter.name} patrolled the firewall & blocked 3 glitches! (+30 XP)`;
                 if (moodText) moodText.textContent = '🛡️ PATROLLING!';
+                showCribToast('🛡️ PERIMETER PATROL', `${critter.name} is scanning the habitat! (+30 XP)`, 'cyan');
             } else if (action === 'sleep') {
                 state.energy = 100;
                 playSfx('coin');
-                if (toast) toast.textContent = `${critter.name}'s motherboard core is 100% recharged!`;
-                if (moodText) moodText.textContent = '⚡ MAX CHARGE!';
+                if (toast) toast.textContent = `${critter.name} is settling into bed to recharge core to 100%!`;
+                if (moodText) moodText.textContent = '⚡ RECHARGING...';
+                showCribToast('⚡ RECHARGING', `${critter.name} is heading to bed to restore core charge.`, 'lime');
             }
 
             updateStatsUI();
@@ -3751,19 +3933,24 @@
             if (!container) return;
             container.innerHTML = CRITTER_DB.map(c => {
                 const isActive = c.id === state.activeCritterId;
+                const pers = CRITTER_PERSONALITIES[c.id] || CRITTER_PERSONALITIES.iggybyte;
                 return `
-                    <div class="bg-[#150d2a] border-2 ${isActive ? 'border-[#39ff14]' : 'border-cyan-500/40'} p-3 rounded flex flex-col items-center text-center gap-2">
-                        <svg width="76" height="60" viewBox="0 0 92 72">${c.svg}</svg>
-                        <div>
+                    <div class="cc-adopt-card ${isActive ? 'is-active' : ''}">
+                        <div class="cc-adopt-halo">
+                            <svg width="76" height="60" viewBox="0 0 92 72">${c.svg}</svg>
+                        </div>
+                        <div class="cc-adopt-meta">
                             <div class="font-pixel text-[10px] text-[#fff01f]">${escHtml(c.icon)} ${escHtml(c.name)}</div>
-                            <div class="text-xs text-cyan-300 font-silk">${escHtml(c.type)}</div>
+                            <div class="text-[11px] text-cyan-300 font-silk">${escHtml(c.type)}</div>
+                            <div class="cc-adopt-role">${escHtml(pers.role)} · ${escHtml(pers.favToy)}</div>
+                            <div class="cc-trait-row">${pers.traits.slice(0, 2).map(tr => `<span class="cc-trait-chip">${escHtml(tr)}</span>`).join('')}</div>
                         </div>
                         ${c.unlocked
                             ? `<button type="button" data-select-critter="${escAttr(c.id)}" class="y2k-btn w-full py-1.5 rounded font-pixel text-[8px] ${isActive ? 'text-[#39ff14]' : 'text-cyan-300'}">
-                                ${isActive ? '⚡ RE-BEAM TO CENTER ORB' : '🛸 BEAM TO CENTER ORB'}
+                                ${isActive ? '⚡ ACTIVE · RE-BEAM' : '🛸 BEAM TO POD'}
                                </button>`
                             : `<button type="button" data-unlock-critter="${escAttr(c.id)}" class="y2k-btn w-full py-1.5 rounded font-pixel text-[8px] text-yellow-300">
-                                🛸 ADOPT & BEAM (${Number(c.cost) || 0} BITZ)
+                                🛸 ADOPT (${Number(c.cost) || 0} BITZ)
                                </button>`
                         }
                     </div>
