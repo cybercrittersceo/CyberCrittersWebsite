@@ -161,12 +161,27 @@ export function buildMeshyCritter(id, kit) {
     // ---- stand-ins -> bones ----
     const mix = (a, b, k) => a + (b - a) * k;
     let rest = 0, sit = 0, eat = 0;
+    const pawBlend = [0, 0];
+    const pawPose = [[0, 0, 0, 0], [0, 0, 0, 0]];
+    const inwardSign = [
+        (bone.hip0 && bone.hip0.position.x >= 0) ? -1 : 1,
+        (bone.hip1 && bone.hip1.position.x >= 0) ? -1 : 1
+    ];
+    const getPawWorld = (idx, out) => {
+        const pb = bone['paw' + idx] || bone['knee' + idx] || bone['hip' + idx];
+        const target = out || new THREE.Vector3();
+        if (!pb) return target.set(0, 0, 0);
+        return pb.getWorldPosition(target);
+    };
     const sync = (state, dt, guiding) => {
-        const a = state.action, k = 1 - Math.exp(-6 * dt);
+        const a = state.action;
+        const k = 1 - Math.exp(-6 * dt);
+        const kRest = 1 - Math.exp(-8.5 * dt);
         const eating = a === 'feed' && state.treat && !state.treat.eaten && (state.gaitSmooth || 0) < 0.3;
         const sitting = guiding ? state.sit && !state.quiet
             : a === 'idle' && state.idleMode === 'sit' && state.react <= 0.05;
-        rest += ((a === 'rest' || a === 'sleep' ? 1 : 0) - rest) * k;
+        const wantRest = (a === 'rest' || a === 'sleep') && !state.walkingToBed;
+        rest += ((wantRest ? 1 : 0) - rest) * kRest;
         sit += ((sitting ? 1 : 0) - sit) * k;
         eat += ((eating ? 1 : 0) - eat) * k;
 
@@ -186,19 +201,34 @@ export function buildMeshyCritter(id, kit) {
         // animateRig() slides a brow between 1.15 (open) and -0.16 (shut) eye radii
         brows.forEach((brow, i) => blink(i, Math.max(0, Math.min(1, (1.15 - brow.position.y / R.eyeR) / 1.31))));
         const free = 1 - Math.min(1, rest + sit);
+        const ovr = (!guiding && state.frontPawOverride) ? state.frontPawOverride : null;
+        const kp = 1 - Math.exp(-16 * dt);
+        const kpb = 1 - Math.exp(-12 * dt);
         legs.forEach((L, i) => {
             const step = R.walk(L.front, L.hip.rotation.x, L.knee.rotation.x);
             const r = L.front ? R.rest.front : R.rest.back, s = L.front ? R.sit.front : R.sit.back;
+            const tgt = (ovr && i < 2 && ovr[i]) ? ovr[i] : null;
+            if (i < 2) {
+                pawBlend[i] += ((tgt ? 1 : 0) - pawBlend[i]) * kpb;
+                if (tgt) {
+                    for (let j = 0; j < 4; j++) pawPose[i][j] += ((tgt[j] || 0) - pawPose[i][j]) * kp;
+                }
+            }
+            const pb = (i < 2) ? pawBlend[i] : 0;
             ['hip', 'knee', 'paw'].forEach((n, j) => {
-                bone[n + i].rotation.x = step[j] * free + r[j] * rest + s[j] * sit;
+                const base = step[j] * free + r[j] * rest + s[j] * sit;
+                bone[n + i].rotation.x = pb > 0.001 ? mix(base, pawPose[i][j], pb) : base;
             });
+            if (i < 2 && bone['hip' + i]) {
+                bone['hip' + i].rotation.z = pb > 0.001 ? (inwardSign[i] * pawPose[i][3] * pb) : 0;
+            }
         });
     };
 
     return { id, group: g, ...part, muz: bone.head, eyes, brows, legs, nose, fluff: [], spines: null,
              look, plan: { ...plan, legL: R.legL, eyeR: R.eyeR }, species: look.species,
              hipY: R.hipY * scale, scale, rad: rad * scale, top: top * scale,
-             sync, lowest, settled: () => rest > 0.02 || sit > 0.02 };
+             sync, lowest, getPawWorld, settled: () => rest > 0.02 || sit > 0.02 };
 }
 
 /* Meshy painted the dogs' eyes, so their lids are patches that follow the face
