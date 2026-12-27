@@ -23,23 +23,23 @@ const RIG = {
     iggybyte: {
         mesh: 'IggyByte', height: 0.62, tall: 1.735, legL: 1.12, eyeR: 0.055, hipY: 0.79, tail: -0.55,
         pick: [['body', 0, 0.85, 0.02, 0.42], ['head', 0, 0.15, 0.1, 0.36]],
-        rest: { front: [0.50, -1.68, 1.16], back: [-1.25, 1.90, -1.20], pitch: 0, neck: -0.10 },
+        rest: { front: [0.76, -2.26, 1.50], back: [-1.52, 2.34, -0.82], pitch: 0.04, y: -0.34, neck: 0.36, head: 0.22, headYaw: -0.28, headRoll: 0.32, bodyRoll: 0.08, bodyYaw: 0.06, earDroop: 0.24, tail: 0.12, muzzleZ: 0.34, muzzleY: -0.02 },
         sit: { front: [0.68, 0, 0.02], back: [-1.10, 2.05, -0.75], pitch: -0.70, y: -0.10, z: 0.42, neck: 0.52 },
         eat: { neck: 0.62, head: 0.12, pitch: 0.16 }, watch: 0.4, wag: [0.7, 0.3], jaw: 0.6,
-        walk: dogWalk, earRest: 0.22, dress: dressIggy
+        walk: dogWalk, earRest: 0.22, dress: dressIggy, muzzleZ: 0.34, muzzleY: -0.02
     },
     kodavolt: {
         mesh: 'BlizzardBolt', height: 0.66, tall: 1.73, legL: 1.10, eyeR: 0.055, hipY: 0.79, tail: -0.68,
         pick: [['body', 0, 0.82, 0, 0.44], ['head', 0, 0.12, 0.08, 0.34], ['tail', 0, 0.18, -0.4, 0.24]],
-        rest: { front: [0.50, -1.68, 1.16], back: [-1.25, 1.42, -0.90], pitch: 0, neck: -0.10 },
+        rest: { front: [0.72, -2.20, 1.48], back: [-1.46, 2.18, -0.72], pitch: 0.06, y: -0.32, neck: 0.42, head: 0.26, headYaw: -0.58, headRoll: 0.26, bodyRoll: 0.16, bodyYaw: 0.28, earDroop: 0.26, tail: 1.18, tailYaw: 1.05, frontZ: 0.12 },
         sit: { front: [0.68, 0, 0.02], back: [-1.10, 1.86, -0.60], pitch: -0.70, y: -0.10, z: 0.42, neck: 0.52, tail: 0.75 },
         eat: { neck: 0.62, head: 0.12, pitch: 0.16 }, watch: 0.4, wag: [0.55, 0.12], jaw: 0.6,
-        walk: dogWalk, earRest: 0.22, dress: dressBolt
+        walk: dogWalk, earRest: 0.22, dress: dressBolt, muzzleZ: 0.40, muzzleY: -0.02
     },
     bramcore: {
         mesh: 'BramCore', height: 0.61, tall: 1.8, legL: 0.8, eyeR: 0.074, hipY: 0.62, tail: -0.40,
         pick: [['body', 0, 0.72, -0.22, 0.56], ['head', 0, 0.24, 0.14, 0.52]],
-        rest: { front: [-1.18, 0.04, 0.92], back: [-1.05, 0.55, 0.45], pitch: 0.11, neck: 0.05 },
+        rest: { front: [-1.26, 0.16, 1.02], back: [-1.24, 1.48, -0.26], pitch: 0.14, y: -0.26, neck: 0.34, head: 0.22, headYaw: 0.24, headRoll: 0.24, bodyRoll: 0.08, bodyYaw: 0.08, frontZ: -0.16 },
         sit: { front: [0.40, 0, -0.06], back: [-0.95, 0.35, 0.95], pitch: -0.42, y: -0.144, z: -0.1, neck: 0.22 },
         eat: { neck: 0.34, head: 0.16, pitch: 0.1 }, watch: 0.42, wag: [0.5, 0.35], jaw: 0.75,
         walk: (front, hip, knee) => [hip * 0.9, knee * 0.85, -(hip * 0.9 + knee * 0.68) * 0.85],
@@ -48,7 +48,7 @@ const RIG = {
     gettyspaghetti: {
         mesh: 'GettySpaghetti', height: 0.42, tall: 1.72, legL: 0.82, eyeR: 0.048, hipY: 0.72, tail: 0.0,
         pick: [['body', 0, 0.80, 0.0, 0.40], ['head', 0, 0.14, 0.10, 0.30], ['tail', 0, 0.30, -0.18, 0.20]],
-        rest: { front: [0.46, -1.52, 1.04], back: [-1.12, 1.70, -1.04], pitch: 0.04, neck: -0.12 },
+        rest: { front: [0.76, -2.24, 1.48], back: [-1.42, 2.22, -0.82], pitch: 0.06, y: -0.26, neck: 0.44, head: 0.28, headYaw: -0.54, headRoll: 0.26, bodyRoll: 0.14, bodyYaw: 0.30, earDroop: 0.18, tail: 0.25, tailYaw: 0.85 },
         sit: { front: [0.58, 0, 0.04], back: [-1.04, 1.82, -0.68], pitch: -0.58, y: -0.08, z: 0.30, neck: 0.42, tail: 0.0 },
         eat: { neck: 0.56, head: 0.14, pitch: 0.14 }, watch: 0.38, wag: [0.34, 0.10], jaw: 0.55,
         walk: dogWalk, earRest: 0.06, dress: dressCat
@@ -56,7 +56,7 @@ const RIG = {
     hamster: {
         mesh: 'HamsterEmily', height: 0.22, tall: 1.122, legL: 0.42, eyeR: 0.048, hipY: 0.35, tail: -0.10,
         pick: [['body', 0, 0.54, 0.0, 0.40], ['head', 0, 0.04, 0.12, 0.34]],
-        rest: { front: [-0.85, 0.10, 0.65], back: [-0.82, 0.45, 0.40], pitch: 0.08, neck: 0.02 },
+        rest: { front: [-1.12, 0.28, 0.84], back: [-1.08, 0.85, 0.24], pitch: 0.08, y: -0.10, neck: 0.16, head: 0.12, headYaw: 0.08, headRoll: 0.08, bodyRoll: 0.03 },
         sit: { front: [0.22, 0, 0.0], back: [-0.65, 0.30, 0.55], pitch: -0.22, y: -0.06, z: 0.06, neck: 0.14 },
         eat: { neck: 0.28, head: 0.12, pitch: 0.08 }, watch: 0.30, wag: [0.35, 0.10], jaw: 0.65,
         walk: (front, hip, knee) => [hip * 1.15, knee * 0.95, -knee * 0.55],
@@ -65,7 +65,7 @@ const RIG = {
     spikenode: {
         mesh: 'SpikeNode', height: 0.22, tall: 1.03, legL: 0.34, eyeR: 0.038, hipY: 0.29, tail: -0.08,
         pick: [['body', 0, 0.48, -0.04, 0.48], ['head', 0, 0.04, 0.20, 0.32]],
-        rest: { front: [-0.75, 0.10, 0.55], back: [-0.72, 0.40, 0.35], pitch: 0.06, neck: 0.02 },
+        rest: { front: [-1.08, 0.24, 0.82], back: [-1.05, 0.78, 0.26], pitch: 0.14, y: -0.10, neck: 0.28, head: 0.22, headYaw: 0.10, headRoll: 0.10, bodyRoll: 0.05 },
         sit: { front: [0.18, 0, 0.0], back: [-0.55, 0.25, 0.45], pitch: -0.18, y: -0.04, z: 0.04, neck: 0.10 },
         eat: { neck: 0.24, head: 0.10, pitch: 0.06 }, watch: 0.28, wag: [0.25, 0.08], jaw: 0.50,
         walk: (front, hip, knee) => [hip * 1.15, knee * 0.92, -knee * 0.52],
@@ -173,10 +173,16 @@ export function buildMeshyCritter(id, kit) {
         if (!pb) return target.set(0, 0, 0);
         return pb.getWorldPosition(target);
     };
+    const _muzLocal = new THREE.Vector3(0, R.muzzleY || -0.02, R.muzzleZ || 0.34);
+    const getMuzzleWorld = (out) => {
+        const target = out || new THREE.Vector3();
+        if (!bone.head) return target.set(0, 0, 0);
+        return target.copy(_muzLocal).applyMatrix4(bone.head.matrixWorld);
+    };
     const sync = (state, dt, guiding) => {
         const a = state.action;
         const k = 1 - Math.exp(-6 * dt);
-        const kRest = 1 - Math.exp(-8.5 * dt);
+        const kRest = 1 - Math.exp(-5.5 * dt);
         const eating = a === 'feed' && state.treat && !state.treat.eaten && (state.gaitSmooth || 0) < 0.3;
         const sitting = guiding ? state.sit && !state.quiet
             : a === 'idle' && state.idleMode === 'sit' && state.react <= 0.05;
@@ -186,18 +192,30 @@ export function buildMeshyCritter(id, kit) {
         eat += ((eating ? 1 : 0) - eat) * k;
 
         const b = bone.body, p = part.body;
-        b.position.set(0, mix(p.position.y, R.sit.y, sit), R.sit.z * sit);
+        const ryBase = mix(p.position.y, R.sit.y, sit);
+        b.position.set(0, ryBase + (R.rest.y || 0) * rest, R.sit.z * sit);
         b.rotation.copy(p.rotation);
         b.rotation.x = mix(p.rotation.x + R.eat.pitch * eat + R.rest.pitch * rest, R.sit.pitch, sit);
+        b.rotation.y += (R.rest.bodyYaw || 0) * rest;
+        b.rotation.z += (R.rest.bodyRoll || 0) * rest;
         b.scale.y = part.torso.scale.y;
         bone.neck.rotation.copy(part.neck.rotation);
         bone.neck.rotation.x += R.eat.neck * eat + R.rest.neck * rest + R.sit.neck * sit;
         bone.head.rotation.copy(part.head.rotation);
-        bone.head.rotation.x += R.eat.head * eat;
+        bone.head.rotation.x += R.eat.head * eat + (R.rest.head || 0) * rest;
+        bone.head.rotation.y += (R.rest.headYaw || 0) * rest;
+        bone.head.rotation.z += (R.rest.headRoll || 0) * rest;
         bone.jaw.rotation.x = part.jaw.rotation.x * R.jaw;
-        part.ears.forEach((e, i) => bone['ear' + i].rotation.set(e.rotation.x, 0, e.rotation.z + (R.earRest || 0) * (i ? -1 : 1)));
+        const earDrp = (R.rest.earDroop || 0) * rest;
+        part.ears.forEach((e, i) => bone['ear' + i].rotation.set(e.rotation.x + earDrp * 0.4, 0, e.rotation.z + ((R.earRest || 0) + earDrp) * (i ? -1 : 1)));
         const wag = part.tailBase.rotation.y;
-        bone.tail.rotation.set(R.mesh === 'GettySpaghetti' ? (part.tailBase.rotation.x * 0.12) : (part.tailBase.rotation.x - R.tail + (R.sit.tail || 0) * sit), wag * R.wag[0], wag * R.wag[1]);
+        bone.tail.rotation.set(
+            R.mesh === 'GettySpaghetti'
+                ? (part.tailBase.rotation.x * 0.12 + (R.rest.tail || 0) * rest)
+                : (part.tailBase.rotation.x - R.tail + (R.sit.tail || 0) * sit + (R.rest.tail || 0) * rest),
+            wag * R.wag[0] + (R.rest.tailYaw || 0) * rest,
+            wag * R.wag[1]
+        );
         // animateRig() slides a brow between 1.15 (open) and -0.16 (shut) eye radii
         brows.forEach((brow, i) => blink(i, Math.max(0, Math.min(1, (1.15 - brow.position.y / R.eyeR) / 1.31))));
         const free = 1 - Math.min(1, rest + sit);
@@ -220,7 +238,8 @@ export function buildMeshyCritter(id, kit) {
                 bone[n + i].rotation.x = pb > 0.001 ? mix(base, pawPose[i][j], pb) : base;
             });
             if (i < 2 && bone['hip' + i]) {
-                bone['hip' + i].rotation.z = pb > 0.001 ? (inwardSign[i] * pawPose[i][3] * pb) : 0;
+                const restZ = (R.rest.frontZ || 0) * rest * inwardSign[i];
+                bone['hip' + i].rotation.z = pb > 0.001 ? (inwardSign[i] * pawPose[i][3] * pb) : restZ;
             }
         });
     };
@@ -228,7 +247,7 @@ export function buildMeshyCritter(id, kit) {
     return { id, group: g, ...part, muz: bone.head, eyes, brows, legs, nose, fluff: [], spines: null,
              look, plan: { ...plan, legL: R.legL, eyeR: R.eyeR }, species: look.species,
              hipY: R.hipY * scale, scale, rad: rad * scale, top: top * scale,
-             sync, lowest, getPawWorld, settled: () => rest > 0.02 || sit > 0.02 };
+             sync, lowest, getPawWorld, getMuzzleWorld, settled: () => rest > 0.02 || sit > 0.02 };
 }
 
 /* Meshy painted the dogs' eyes, so their lids are patches that follow the face

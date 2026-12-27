@@ -14,7 +14,7 @@ import { GLTFLoader }   from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader }   from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=0d681a584eba';
+import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=4b9f6355b052';
 
 // ---------------------------------------------------------------
 // Single balanced render profile — crisp, smooth & interactive
@@ -5256,21 +5256,34 @@ function buildWorkshop() {
     const dial = cyl(0.017, 0.019, 0.022, 14, steelDark, stX + 0.068, 0.895, stZ + 0.096, g);
     dial.rotation.x = Math.PI / 2; dial.castShadow = false;
     cyl(0.011, 0.012, 0.024, 10, mat.rubber(0x0a0b0e), stX + 0.056, 0.858, stZ + 0.098, g).rotation.x = Math.PI / 2;
-    // Coiled black silicone cable curving from station socket directly into the iron wand tail!
+    // True helical coiled black silicone cable curving from station socket into the iron wand tail!
     const ironAng = 0.68;
     const ironCos = Math.cos(ironAng), ironSin = Math.sin(ironAng);
     const ironP = (s) => [-0.31, 0.868 + s * ironCos, 0.024 + s * ironSin];
     const [tailX, tailY, tailZ] = ironP(0.238);
-    const cordPts = [
+    const cordBase = new THREE.CatmullRomCurve3([
         new THREE.Vector3(stX + 0.056, 0.858, stZ + 0.110),
         new THREE.Vector3(stX + 0.115, 0.844, stZ + 0.185),
-        new THREE.Vector3(-0.30, 0.846, 0.215),
-        new THREE.Vector3(tailX + 0.015, tailY - 0.055, tailZ + 0.048),
-        new THREE.Vector3(tailX, tailY + 0.010 * ironCos, tailZ + 0.010 * ironSin),
+        new THREE.Vector3(-0.30, 0.848, 0.215),
+        new THREE.Vector3(tailX + 0.015, tailY - 0.050, tailZ + 0.048),
         new THREE.Vector3(tailX, tailY, tailZ)
-    ];
+    ]);
+    const helixPts = [];
+    const _upC = new THREE.Vector3(0, 1, 0);
+    for (let hi = 0; hi <= 120; hi++) {
+        const u = hi / 120;
+        const p = cordBase.getPoint(u);
+        const tan = cordBase.getTangent(u).normalize();
+        const right = new THREE.Vector3().crossVectors(tan, _upC).normalize();
+        if (right.lengthSq() < 0.01) right.set(1, 0, 0);
+        const binorm = new THREE.Vector3().crossVectors(right, tan).normalize();
+        const env = Math.sin(u * Math.PI);
+        const a = u * Math.PI * 2 * 18;
+        const cr = 0.0085 * env;
+        helixPts.push(p.addScaledVector(right, Math.cos(a) * cr).addScaledVector(binorm, Math.sin(a) * cr));
+    }
     const cordMesh = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 28, 0.0045, 7, false),
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), 120, 0.0028, 5, false),
         mat.rubber(0x0b0e14)
     );
     cordMesh.castShadow = false; g.add(cordMesh);
@@ -5341,6 +5354,9 @@ function buildWorkshop() {
     box(0.115, 0.120, 0.072, steelDark, -0.32, 0.898, -0.145, g).castShadow = false;
     const fFace = new THREE.Mesh(new THREE.PlaneGeometry(0.105, 0.105), new THREE.MeshBasicMaterial({ map: fumeTex }));
     fFace.position.set(-0.32, 0.898, -0.107); g.add(fFace);
+    const fumeSpin = box(0.068, 0.010, 0.006, mat.metal(0x94a3b8, 0.3), -0.32, 0.898, -0.104, g);
+    fumeSpin.castShadow = false; fumeSpin.userData.noBatch = true;
+    spinners.push({ mesh: fumeSpin, speed: 9.0, axis: 'z' });
 
     // Amber rosin flux bottle + blue solder-sucker pump resting clear of the PCB & Flipper box
     cyl(0.017, 0.018, 0.056, 12, mat.plastic(0xd97706, 0.25), -0.18, 0.866, 0.19, g).castShadow = false;
@@ -5390,6 +5406,13 @@ function buildWorkshop() {
     [-0.052, 0.052].forEach(cx => {
         cyl(0.008, 0.008, 0.020, 8, mat.plastic(0x1e3a8a, 0.4), -0.02 + cx, 0.968, 0.095, g).castShadow = false;
     });
+    // Tiny SMD resistors, electrolytic caps & gold header pins across the FR-4 PCB
+    [[-0.068, 0.138, 0xcbd5e1], [-0.050, 0.142, 0xfacc15], [0.042, 0.140, 0x38bdf8], [0.062, 0.126, 0xef4444]].forEach(([rx, rz, rc]) => {
+        box(0.010, 0.006, 0.006, mat.plastic(rc, 0.38), -0.02 + rx, 0.961, rz, g).castShadow = false;
+    });
+    for (let pi = 0; pi < 5; pi++) {
+        cyl(0.0018, 0.0018, 0.014, 6, brass, -0.075 + pi * 0.011, 0.964, 0.074, g).castShadow = false;
+    }
     // LED-ring illuminated magnifying glass mounted on articulated chrome arm
     cyl(0.004, 0.004, 0.10, 8, chrome, -0.02, 0.97, 0.09, g).castShadow = false;
     const magRim = new THREE.Mesh(new THREE.TorusGeometry(0.050, 0.006, 8, 20), chrome);
@@ -8666,9 +8689,16 @@ function buildBarCounter() {
     box(0.38, 0.58, 0.026, mat.tintGlass(0x0d1a22), 0, 0, 0.005, fr).castShadow = false;
     const chill = box(0.36, 0.56, 0.012, mat.emissive(NEON.cyan, 1.1), 0, 0, -0.02, fr);
     chill.castShadow = false;
-    // Tiny top digital temp display inside glass door
-    box(0.11, 0.028, 0.010, mat.plastic(0x090d16, 0.4), 0, 0.26, 0.018, fr).castShadow = false;
-    box(0.07, 0.012, 0.006, mat.emissive(NEON.cyan, 1.9), 0, 0.26, 0.024, fr).castShadow = false;
+    // Tiny crisp digital thermostat display + door hinges inside bar fridge bay
+    const barFrCv = document.createElement('canvas'); barFrCv.width = 160; barFrCv.height = 48;
+    const bfx = barFrCv.getContext('2d');
+    bfx.fillStyle = '#07121e'; bfx.fillRect(0, 0, 160, 48);
+    bfx.strokeStyle = '#00f3ff'; bfx.lineWidth = 3; bfx.strokeRect(2, 2, 156, 44);
+    bfx.fillStyle = '#39ff14'; bfx.font = 'bold 24px monospace'; bfx.textAlign = 'center'; bfx.fillText('36°F OK', 80, 32);
+    const barFrTex = new THREE.CanvasTexture(barFrCv); barFrTex.colorSpace = THREE.SRGBColorSpace;
+    const barFrDisp = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.036), new THREE.MeshBasicMaterial({ map: barFrTex }));
+    barFrDisp.position.set(0, 0.258, 0.020); fr.add(barFrDisp);
+    [-0.20, 0.20].forEach(hy => box(0.016, 0.044, 0.018, alu, -0.202, hy, 0.012, fr).castShadow = false);
     // Wire shelf bars inside bay
     [-0.22, 0.02].forEach(function (sy2) {
         box(0.35, 0.008, 0.09, mat.metal(0x94a3b8, 0.3), 0, sy2, -0.08, fr).castShadow = false;
@@ -8760,6 +8790,27 @@ function buildBarCounter() {
         med.position.set(0, 0.105, 0.008); pivot.add(med);
         levers.push(pivot);
     }
+    // Illuminated drink-selection push buttons on tower face + angled digital ordering touchscreen
+    [NEON.cyan, NEON.lime, NEON.pink, 0xffb703].forEach((bc, bi) => {
+        const btn = box(0.014, 0.014, 0.008, mat.emissive(bc, 1.65), -0.027 + bi * 0.018, 0.145, 0.040, tap);
+        btn.castShadow = false;
+    });
+    const ordKiosk = new THREE.Group();
+    ordKiosk.position.set(-0.34, 1.072, 0.22); ordKiosk.rotation.y = 0.22; g.add(ordKiosk);
+    box(0.13, 0.016, 0.09, mat.metal(0x1f2634, 0.3), 0, 0.008, 0, ordKiosk);
+    const ordPad = new THREE.Group(); ordPad.position.set(0, 0.056, -0.01); ordPad.rotation.x = -0.58; ordKiosk.add(ordPad);
+    box(0.12, 0.085, 0.010, mat.metal(0x141824, 0.32), 0, 0, 0, ordPad);
+    const ordTex = makeGamingCanvasTex(192, 128, (c, w, h) => {
+        c.fillStyle = '#071422'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 4; c.strokeRect(3, 3, w - 6, h - 6);
+        c.fillStyle = '#39ff14'; c.font = 'bold 16px monospace'; c.textAlign = 'center'; c.fillText('MIX ORDER', 96, 26);
+        [['#00f3ff', 22, 42], ['#39ff14', 102, 42], ['#ff00a0', 22, 82], ['#ffb703', 102, 82]].forEach(([col, bx, by]) => {
+            c.fillStyle = col; c.fillRect(bx, by, 68, 28);
+        });
+    });
+    const ordScr = new THREE.Mesh(new THREE.PlaneGeometry(0.106, 0.072),
+        new THREE.MeshStandardMaterial({ map: ordTex, emissiveMap: ordTex, emissive: 0xffffff, emissiveIntensity: 0.72 }));
+    ordScr.position.set(0, 0, 0.006); ordPad.add(ordScr);
     const tapGlow = ring(0.104, 0.008, 22, mat.emissive(NEON.lime, 2.0), 0, 0.048, 0, tap);
     tapGlow.material.userData.dynEm = true;
     tapGlow.rotation.x = Math.PI / 2; tapGlow.castShadow = false;
@@ -9822,6 +9873,64 @@ function buildHoloPedestal() {
                     window.openWindow && window.openWindow('win-deck');
                     window.playSfx && window.playSfx('click');
                 }, NEON.cyan);
+
+    // Floating holographic command deck displays + glass-like keyboard console around pedestal!
+    const deckG = new THREE.Group();
+    deckG.position.set(0, 0.96, 0.34); deckG.rotation.x = -0.42; g.add(deckG);
+    box(0.56, 0.018, 0.24, mat.glass(0x162a42, 0.62), 0, 0, 0, deckG);
+    box(0.57, 0.008, 0.010, mat.emissive(NEON.cyan, 1.5), 0, 0.009, 0.12, deckG).castShadow = false;
+    const kbTex = makeGamingCanvasTex(256, 96, (c, w, h) => {
+        c.fillStyle = '#071522'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 3; c.strokeRect(2, 2, w - 4, h - 4);
+        for (let r = 0; r < 4; r++) {
+            for (let col = 0; col < 12; col++) {
+                c.fillStyle = (r === 3 && col > 2 && col < 9) ? '#39ff14' : '#0ea5e9';
+                c.fillRect(14 + col * 19, 14 + r * 18, 15, 13);
+            }
+        }
+    });
+    const kbScr = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.17),
+        new THREE.MeshStandardMaterial({ map: kbTex, emissiveMap: kbTex, emissive: 0xffffff, emissiveIntensity: 0.72, transparent: true, opacity: 0.88 }));
+    kbScr.rotation.x = -Math.PI / 2; kbScr.position.set(0, 0.011, 0); deckG.add(kbScr);
+
+    const makeHoloPanel = (title, col, drawFn, px, py, pz, ry) => {
+        const tex = makeGamingCanvasTex(256, 160, (c, w, h) => {
+            c.fillStyle = 'rgba(4, 18, 32, 0.86)'; c.fillRect(0, 0, w, h);
+            c.strokeStyle = col; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8);
+            c.fillStyle = col; c.font = 'bold 16px monospace'; c.fillText(title, 16, 26);
+            drawFn(c, w, h);
+        });
+        const pnl = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.42, 0.26),
+            new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.84, side: THREE.DoubleSide, depthWrite: false })
+        );
+        pnl.userData.noBatch = true;
+        pnl.position.set(px, py, pz); pnl.rotation.y = ry; g.add(pnl);
+        return pnl;
+    };
+    const hLeft = makeHoloPanel('CIRCUIT // NODE MAP', '#00f3ff', (c) => {
+        c.strokeStyle = '#39ff14'; c.lineWidth = 2.5;
+        [[30,60,96,60],[96,60,128,96],[128,96,216,96],[96,60,148,48],[148,48,220,48]].forEach(([a,b,x,y]) => {
+            c.beginPath(); c.moveTo(a,b); c.lineTo(x,y); c.stroke();
+            c.fillStyle = '#00f3ff'; c.beginPath(); c.arc(x,y,5,0,Math.PI*2); c.fill();
+        });
+        c.fillStyle = '#f8fafc'; c.font = '12px monospace'; c.fillText('ZERO-TRUST BUS OK', 16, 138);
+    }, -0.46, 1.38, -0.06, 0.42);
+    const hRight = makeHoloPanel('TELEMETRY // LIVE', '#39ff14', (c) => {
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 3;
+        c.beginPath();
+        for (let i = 0; i < 20; i++) {
+            const x = 16 + i * 11.5;
+            const y = 92 - Math.abs(Math.sin(i * 0.7)) * 42;
+            i === 0 ? c.moveTo(x, y) : c.lineTo(x, y);
+        }
+        c.stroke();
+        c.fillStyle = '#39ff14'; c.font = 'bold 13px monospace'; c.fillText('9.8 Gbps · 34°C · 0 ERR', 16, 138);
+    }, 0.46, 1.38, -0.06, -0.42);
+    crib3d.ticks.push(function (t) {
+        hLeft.position.y = 1.38 + Math.sin(t * 1.4) * 0.018;
+        hRight.position.y = 1.38 + Math.cos(t * 1.4) * 0.018;
+    });
     return g;
 }
 
@@ -11649,12 +11758,8 @@ function buildCyberTvCabinet() {
     }
     box(0.009, 0.004, 0.004, cyanLedMat, 0.108, 0.016, 0.074, sw).castShadow = false;
     box(0.009, 0.004, 0.004, greenLedMat, 0.122, 0.016, 0.074, sw).castShadow = false;
-    // Dual hinged rear antennas with collar knuckles
-    for (const ax of [-0.105, 0.105]) {
-        cyl(0.008, 0.009, 0.014, 8, satinSlate, ax, 0.046, -0.052, sw).castShadow = false;
-        const ant = cyl(0.004, 0.0055, 0.118, 8, matteBlk, ax, 0.102, -0.052, sw);
-        ant.rotation.z = ax < 0 ? 0.14 : -0.14; ant.castShadow = false;
-    }
+    // Clean low-profile rear chassis bezel (no external wireless antennas)
+    box(0.014, 0.010, 0.014, cyanLedMat, 0.118, 0.034, -0.068, sw).castShadow = false;
 
     // 4 Upright GameCube Cases (+0.415..+0.487) — 4 distinct classics NOT on the table counter!
     // (Counter already has: Melee, Sunshine, Metroid Prime, Mario Kart DD!!, Wind Waker)
@@ -12812,11 +12917,11 @@ function buildLoungeAttractions() {
 // APPLIANCES: mini-fridge, 3D printer, server rack
 // ---------------------------------------------------------------
 function buildAppliances() {
-    // --- Detailed RGB gamer mini-fridge (IGGY BEER & chilled cans!)
+    // --- Detailed brushed-steel RGB gamer mini-fridge (IGGY BEER & chilled cans!)
     const fr = group('fridge', -3.25, 0, 1.95);
     fr.rotation.y = 0.5;
-    const frBodyM = mat.metal(0x161322, 0.36);
-    const frChrome = mat.alu(0xc0c8d8);
+    const frBodyM = mat.metal(0x1f2432, 0.24);
+    const frChrome = mat.alu(0xd2dce8);
     // Leveling feet + insulated cabinet body + lower ventilated kick grille
     [[-0.25, -0.24], [0.25, -0.24], [-0.25, 0.24], [0.25, 0.24]].forEach(function (ft) {
         cyl(0.024, 0.028, 0.024, 10, mat.rubber(0x111218), ft[0], 0.012, ft[1], fr);
@@ -12830,14 +12935,17 @@ function buildAppliances() {
     for (let gv = 0; gv < 4; gv++) {
         box(0.020, 0.008, 0.48, frChrome, 0.316, 0.048 + gv * 0.020, 0, fr).castShadow = false;
     }
-    // Framed glass door + aluminum bezel + digital thermostat header ("36°F · IGGY CHILL")
-    const door = box(0.026, 0.72, 0.56, mat.plastic(0x1c162c, 0.36), 0.315, 0.49, 0, fr);
-    const frHdrCv = document.createElement('canvas'); frHdrCv.width = 256; frHdrCv.height = 48;
+    // Framed glass door + machined hinges + panel seams + digital thermostat ("36°F · IGGY CHILL")
+    const door = box(0.026, 0.72, 0.56, mat.metal(0x1e2230, 0.26), 0.315, 0.49, 0, fr);
+    [-0.22, 0.22].forEach(hy => box(0.026, 0.052, 0.022, frChrome, 0.322, 0.49 + hy, 0.285, fr).castShadow = false);
+    box(0.012, 0.012, 0.012, mat.emissive(NEON.cyan, 1.8), 0.333, 0.835, -0.22, fr).castShadow = false;
+    box(0.012, 0.012, 0.012, mat.emissive(NEON.lime, 1.8), 0.333, 0.835, -0.19, fr).castShadow = false;
+    const frHdrCv = document.createElement('canvas'); frHdrCv.width = 512; frHdrCv.height = 96;
     const fhx = frHdrCv.getContext('2d');
-    fhx.fillStyle = '#090d18'; fhx.fillRect(0, 0, 256, 48);
-    fhx.strokeStyle = '#fbbf24'; fhx.lineWidth = 4; fhx.strokeRect(2, 2, 252, 44);
-    fhx.fillStyle = '#fbbf24'; fhx.font = 'bold 20px monospace'; fhx.textAlign = 'left'; fhx.fillText('IGGY BEER', 14, 31);
-    fhx.fillStyle = '#38bdf8'; fhx.font = 'bold 18px monospace'; fhx.textAlign = 'right'; fhx.fillText('36°F', 242, 31);
+    fhx.fillStyle = '#07101c'; fhx.fillRect(0, 0, 512, 96);
+    fhx.strokeStyle = '#00f3ff'; fhx.lineWidth = 6; fhx.strokeRect(4, 4, 504, 88);
+    fhx.fillStyle = '#fbbf24'; fhx.font = 'bold 38px monospace'; fhx.textAlign = 'left'; fhx.fillText('IGGY BEER', 24, 60);
+    fhx.fillStyle = '#39ff14'; fhx.font = 'bold 34px monospace'; fhx.textAlign = 'right'; fhx.fillText('36°F OK', 488, 60);
     const frHdrTex = new THREE.CanvasTexture(frHdrCv); frHdrTex.colorSpace = THREE.SRGBColorSpace;
     const frHdr = new THREE.Mesh(
         new THREE.PlaneGeometry(0.42, 0.072),
@@ -13146,25 +13254,19 @@ function buildAppliances() {
     });
     box(0.020, 0.14, 0.024, rackSteel, 0.232, 0.84, 0.324, sv).castShadow = false; // lock handle
 
-    // Top dual exhaust fan tray + cable-entry conduit (clean top profile — no antennas)
-    box(0.50, 0.030, 0.44, rackTrim, 0, 1.682, -0.02, sv).castShadow = false;
-    [-0.12, 0.12].forEach(function (fx) {
-        cyl(0.095, 0.095, 0.016, 18, rackDark, fx, 1.698, -0.02, sv).castShadow = false;
-        const tBlade = box(0.15, 0.008, 0.026, rackSteel, fx, 1.706, -0.02, sv);
-        tBlade.castShadow = false;
+    // Clean flat vented enterprise top exhaust panel (ZERO antennas, ZERO vertical stubs!)
+    box(0.54, 0.026, 0.48, rackTrim, 0, 1.682, -0.01, sv).castShadow = false;
+    [-0.13, 0.13].forEach(function (fx) {
+        cyl(0.095, 0.095, 0.014, 20, rackDark, fx, 1.696, -0.01, sv).castShadow = false;
+        ring(0.096, 0.006, 20, rackSteel, fx, 1.703, -0.01, sv).rotation.x = Math.PI / 2;
+        const tBlade = box(0.15, 0.007, 0.026, rackSteel, fx, 1.704, -0.01, sv);
+        tBlade.castShadow = false; tBlade.userData.noBatch = true;
         spinners.push({ mesh: tBlade, speed: 6.5, axis: 'y' });
     });
-    cyl(0.045, 0.045, 0.14, 12, rackTrim, -0.18, 1.74, -0.22, sv).castShadow = false; // top conduit
-    // Overhead curved glowing fiber-optic trunk conduit sweeping neatly toward wall & side bezel accent strips
-    const trunk = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-            new THREE.Vector3(-0.18, 1.80, -0.22),
-            new THREE.Vector3(-0.14, 2.02, -0.34),
-            new THREE.Vector3(-0.08, 2.18, -0.50)
-        ]), 14, 0.022, 8, false),
-        mat.plastic(0x1f2634, 0.40)
-    );
-    trunk.castShadow = false; sv.add(trunk);
+    // Corner flush mounting hex bolts on top plate
+    [[-0.24, -0.22], [0.24, -0.22], [-0.24, 0.20], [0.24, 0.20]].forEach(([bx, bz]) => {
+        cyl(0.010, 0.010, 0.008, 6, rackSteel, bx, 1.697, bz, sv).castShadow = false;
+    });
 
     // Shared batched emissive LED materials (3 materials instead of 28+ separate updates per frame!)
     const ledGrnMat = mat.emissive(NEON.lime, 1.7); ledGrnMat.userData.dynEm = true;
@@ -13766,22 +13868,85 @@ function buildPodAndOrb() {
     cradle.position.set(0, 0.88, 0);
     cradle.rotation.z = -Math.PI / 2;
     feeder.add(cradle);
-    // Spinning Holographic Global Cyber News Globe + inner translucent ocean + glowing hotspot pins
+    // --- Upgraded Rotating Global Cyber News Earth Globe (1024x512 continents, routes, nodes, atmosphere!) ---
     const gl = new THREE.Group();
-    gl.position.set(0, 0.88, 0);
-    const glWire = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 2),
-        new THREE.MeshStandardMaterial({ color: 0x0b2740, emissive: NEON.cyan, emissiveIntensity: 1.4,
-                                         wireframe: true, roughness: 0.35 }));
-    gl.add(glWire);
-    const glCore = new THREE.Mesh(new THREE.SphereGeometry(0.195, 18, 14),
-        new THREE.MeshStandardMaterial({ color: 0x05182e, emissive: 0x005577, emissiveIntensity: 0.6,
-                                         transparent: true, opacity: 0.68, roughness: 0.3 }));
-    gl.add(glCore);
-    [[0.17, 0.10, 0.08, NEON.pink], [-0.16, 0.11, 0.09, NEON.lime],
-     [0.05, -0.09, 0.19, NEON.yellow], [-0.11, 0.06, -0.18, NEON.cyan],
-     [0.15, 0.08, -0.12, NEON.pink]].forEach(function (pt) {
-        const dot = sph(0.017, 8, mat.emissive(pt[3], 2.3), pt[0], pt[1], pt[2], gl);
-        dot.castShadow = false;
+    gl.userData.noBatch = true;
+    gl.position.set(0, 0.89, 0);
+    const earthTex = makeGamingCanvasTex(1024, 512, (c, w, h) => {
+        const og = c.createLinearGradient(0, 0, 0, h);
+        og.addColorStop(0, '#07223d'); og.addColorStop(0.5, '#09345c'); og.addColorStop(1, '#07223d');
+        c.fillStyle = og; c.fillRect(0, 0, w, h);
+        // Subtle lat/lon graticule
+        c.strokeStyle = 'rgba(0, 243, 255, 0.18)'; c.lineWidth = 1.5;
+        for (let lon = 0; lon <= w; lon += 64) { c.beginPath(); c.moveTo(lon, 0); c.lineTo(lon, h); c.stroke(); }
+        for (let lat = 0; lat <= h; lat += 64) { c.beginPath(); c.moveTo(0, lat); c.lineTo(w, lat); c.stroke(); }
+        // Recognizable stylized continent silhouettes
+        const drawLand = (pts) => {
+            c.fillStyle = '#0f5c4d'; c.strokeStyle = '#39ff14'; c.lineWidth = 2.2;
+            c.beginPath(); pts.forEach(([x, y], i) => i === 0 ? c.moveTo(x, y) : c.lineTo(x, y));
+            c.closePath(); c.fill(); c.stroke();
+        };
+        // North America
+        drawLand([[95,105],[220,90],[290,125],[270,185],[220,210],[195,245],[155,215],[125,170]]);
+        // South America
+        drawLand([[235,260],[295,275],[320,335],[285,415],[255,410],[230,330]]);
+        // Europe
+        drawLand([[460,115],[545,100],[560,150],[510,180],[455,165]]);
+        // Africa
+        drawLand([[465,195],[565,200],[595,265],[555,365],[510,360],[475,280]]);
+        // Asia
+        drawLand([[565,105],[740,95],[835,140],[820,215],[735,255],[670,245],[615,215],[570,175]]);
+        // Australia
+        drawLand([[795,310],[875,305],[890,360],[825,380],[790,348]]);
+        // Glowing cyber city hubs
+        [[185,175],[275,295],[495,145],[535,255],[740,170],[835,340],[245,155],[665,200]].forEach(([hx, hy]) => {
+            c.fillStyle = '#00f3ff'; c.beginPath(); c.arc(hx, hy, 5.5, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = 'rgba(57,255,20,0.65)'; c.lineWidth = 2;
+            c.beginPath(); c.arc(hx, hy, 11, 0, Math.PI * 2); c.stroke();
+        });
+    });
+    const earthSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.215, 36, 26),
+        new THREE.MeshStandardMaterial({ map: earthTex, emissiveMap: earthTex, emissive: 0x16a8b8, emissiveIntensity: 0.42, roughness: 0.36, metalness: 0.25 })
+    );
+    gl.add(earthSphere);
+    // Atmospheric translucent Fresnel glow shell + orbital grid rings
+    const atmo = new THREE.Mesh(
+        new THREE.SphereGeometry(0.242, 28, 20),
+        new THREE.MeshBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    gl.add(atmo);
+    const orbitA = ring(0.285, 0.0045, 36, mat.emissive(NEON.cyan, 1.5), 0, 0, 0, gl);
+    orbitA.rotation.set(1.18, 0.32, 0); orbitA.castShadow = false;
+    const orbitB = ring(0.305, 0.0038, 36, mat.emissive(NEON.lime, 1.3), 0, 0, 0, gl);
+    orbitB.rotation.set(-0.85, 0.48, 0.3); orbitB.castShadow = false;
+    // Animated global curved data-route arcs + moving pulse nodes
+    const routePulses = [];
+    const latLonToVec = (lat, lon, r) => {
+        const phi = (90 - lat) * Math.PI / 180;
+        const th = (lon + 180) * Math.PI / 180;
+        return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th));
+    };
+    [[[40,-74],[51,0]], [[51,0],[35,139]], [[40,-74],[-23,-46]], [[35,139],[-33,151]]].forEach(([a, b], idx) => {
+        const p0 = latLonToVec(a[0], a[1], 0.218);
+        const p2 = latLonToVec(b[0], b[1], 0.218);
+        const mid = p0.clone().add(p2).multiplyScalar(0.5).normalize().multiplyScalar(0.295);
+        const curve = new THREE.QuadraticBezierCurve3(p0, mid, p2);
+        const arc = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 18, 0.0032, 6, false),
+            mat.emissive(idx % 2 ? NEON.lime : NEON.pink, 1.6)
+        );
+        arc.castShadow = false; gl.add(arc);
+        const pkt = sph(0.011, 8, mat.emissive(idx % 2 ? NEON.yellow : NEON.cyan, 2.4), 0, 0, 0, gl);
+        pkt.castShadow = false; routePulses.push({ pkt, curve, off: idx * 0.25 });
+    });
+    crib3d.ticks.push(function (t) {
+        orbitA.rotation.z = t * 0.48;
+        orbitB.rotation.z = -t * 0.36;
+        for (let i = 0; i < routePulses.length; i++) {
+            const rp = routePulses[i];
+            rp.pkt.position.copy(rp.curve.getPoint((t * 0.45 + rp.off) % 1));
+        }
     });
     feeder.add(gl);
     globeMesh = gl;
@@ -17098,12 +17263,12 @@ let speciesBedsFX = null;
 let _currentSpecies = 'terrier';
 const BED_HOME = { x: 0.00, z: -0.54 };
 const BED_SLEEP_SPOT = {
-    terrier:  { x: 0.00, z: -0.51, y: 0.088, obsR: 0.30 },
-    husky:    { x: 0.00, z: -0.50, y: 0.074, obsR: 0.32 },
-    bear:     { x: 0.00, z: -0.51, y: 0.100, obsR: 0.33 },
-    cat:      { x: 0.00, z: -0.53, y: 0.146, obsR: 0.28 },
-    hamster:  { x: 0.00, z: -0.45, y: 0.053, obsR: 0.24 },
-    hedgehog: { x: 0.00, z: -0.50, y: 0.060, obsR: 0.26 }
+    terrier:  { x: 0.00, z: -0.56, y: 0.088, obsR: 0.35, yawOff: 0.42 },
+    husky:    { x: 0.00, z: -0.54, y: 0.074, obsR: 0.34, yawOff: 0.65 },
+    bear:     { x: 0.00, z: -0.54, y: 0.100, obsR: 0.38, yawOff: 0.32 },
+    cat:      { x: 0.00, z: -0.54, y: 0.146, obsR: 0.29, yawOff: 0.72 },
+    hamster:  { x: 0.00, z: -0.46, y: 0.053, obsR: 0.25, yawOff: 0.0  },
+    hedgehog: { x: 0.00, z: -0.52, y: 0.060, obsR: 0.27, yawOff: 0.28 }
 };
 const _floorClampBox = new THREE.Box3();
 const orbMotion = { x: 0.44, z: 0.30, vx: 0, vz: 0, yOff: 0, vy: 0, nextDart: 0, squash: 0, flash: 0 };
@@ -17198,22 +17363,22 @@ function buildSpeciesBeds(parent) {
         return g;
     };
 
-    // 1. IGGY-BYTE (terrier): Cyber Orthopedic Bolster Lounger (carbon-navy, white piping, cyan glow, bone pillow)
+    // 1. IGGY-BYTE (terrier): spacious Cyber Orthopedic Bolster Lounger (carbon-navy, white piping, cyan glow, bone pillow)
     const ig = makeBedRoot('bedTerrier');
     const igShell = mat.fabric(0x161d2e), igPad = mat.fabric(0x283856), igWhite = mat.fabric(0xeef4fb);
     const igCyan = mat.emissive(NEON.cyan, 1.55);
-    box(0.56, 0.06, 0.38, igShell, 0, 0.03, 0, ig);
-    box(0.46, 0.045, 0.28, igPad, 0, 0.065, 0.02, ig);
+    box(0.66, 0.06, 0.46, igShell, 0, 0.03, 0, ig);
+    box(0.54, 0.045, 0.34, igPad, 0, 0.065, 0.02, ig);
     // U-shaped bolstered arms + back rest with crisp tuxedo white piping
-    box(0.56, 0.12, 0.08, igShell, 0, 0.08, -0.15, ig);
-    box(0.08, 0.10, 0.38, igShell, -0.24, 0.07, 0, ig);
-    box(0.08, 0.10, 0.38, igShell, 0.24, 0.07, 0, ig);
-    box(0.54, 0.014, 0.014, igWhite, 0, 0.14, -0.11, ig).castShadow = false;
-    box(0.57, 0.012, 0.012, igCyan, 0, 0.012, 0.19, ig).castShadow = false;
-    // Mini cyber bone pillow tucked on back-left corner
+    box(0.66, 0.125, 0.08, igShell, 0, 0.082, -0.19, ig);
+    box(0.08, 0.105, 0.46, igShell, -0.29, 0.072, 0, ig);
+    box(0.08, 0.105, 0.46, igShell, 0.29, 0.072, 0, ig);
+    box(0.64, 0.014, 0.014, igWhite, 0, 0.145, -0.15, ig).castShadow = false;
+    box(0.67, 0.012, 0.012, igCyan, 0, 0.012, 0.23, ig).castShadow = false;
+    // Mini cyber bone pillow tucked on back-left corner for head rest
     const pCol = mat.fabric(0xdbe7f5);
-    cyl(0.022, 0.022, 0.11, 10, pCol, -0.11, 0.105, -0.06, ig).rotation.z = Math.PI / 2;
-    sph(0.026, 8, pCol, -0.168, 0.105, -0.06, ig); sph(0.026, 8, pCol, -0.052, 0.105, -0.06, ig);
+    cyl(0.024, 0.024, 0.12, 10, pCol, -0.12, 0.106, -0.09, ig).rotation.z = Math.PI / 2;
+    sph(0.028, 8, pCol, -0.184, 0.106, -0.09, ig); sph(0.028, 8, pCol, -0.056, 0.106, -0.09, ig);
     beds.terrier = ig;
 
     // 2. BLIZZARD-BOLT (husky): Arctic Ice-Cave Pod Bed (frosted white nest + translucent glacier canopy)
@@ -17235,19 +17400,19 @@ function buildSpeciesBeds(parent) {
     archRib.position.set(0, 0.075, -0.01); archRib.castShadow = false; kz.add(archRib);
     beds.husky = kz;
 
-    // 3. BRAM-CORE (bear): Honey-Timber Bear Den Bed (carved cedar log ring + mossy sherpa + honeycomb glow)
+    // 3. BRAM-CORE (bear): roomy Honey-Timber Bear Den Bed (carved cedar log ring + mossy sherpa + honeycomb glow)
     const br = makeBedRoot('bedBear');
     const brWood = mat.metal(0x5e3a1f, 0.78), brMoss = mat.fabric(0x3a5f32), brHoney = mat.emissive(0xffc24d, 1.65);
     const brFur = mat.fabric(0x7c5332);
-    cyl(0.30, 0.32, 0.055, 24, brWood, 0, 0.028, 0, br);
-    const logNest = ring(0.275, 0.048, 24, brWood, 0, 0.072, 0, br);
+    cyl(0.35, 0.37, 0.055, 24, brWood, 0, 0.028, 0, br);
+    const logNest = ring(0.325, 0.048, 24, brWood, 0, 0.072, 0, br);
     logNest.rotation.x = Math.PI / 2;
-    cyl(0.24, 0.24, 0.045, 24, brMoss, 0, 0.068, 0, br);
-    cyl(0.18, 0.19, 0.024, 20, brFur, 0, 0.088, 0.01, br);
+    cyl(0.29, 0.29, 0.045, 24, brMoss, 0, 0.068, 0, br);
+    cyl(0.22, 0.23, 0.024, 20, brFur, 0, 0.088, 0.01, br);
     // Glowing golden honeycomb hex emblem on front rim
-    const hexBadge = cyl(0.036, 0.036, 0.016, 6, brHoney, 0, 0.065, 0.305, br);
+    const hexBadge = cyl(0.038, 0.038, 0.016, 6, brHoney, 0, 0.065, 0.355, br);
     hexBadge.rotation.x = Math.PI / 2; hexBadge.castShadow = false;
-    ring(0.312, 0.009, 28, brHoney, 0, 0.020, 0, br).rotation.x = Math.PI / 2;
+    ring(0.362, 0.009, 28, brHoney, 0, 0.020, 0, br).rotation.x = Math.PI / 2;
     beds.bear = br;
 
     // 4. GEDDY-SPAGHETTI (cat): Elevated Tabby Hammock Lounge (brass frame + suspended woven cushion + pink trim)
@@ -17749,7 +17914,7 @@ function burstTreatCrumbs() {
     }
 }
 
-const ACTION_SECONDS = { feed: 5.2, play: 12.0, train: 9.0, sleep: 10.5, rest: 10.5, pet: 3.4 };
+const ACTION_SECONDS = { feed: 5.2, play: 16.0, train: 9.0, sleep: 14.0, rest: 14.0, pet: 3.4 };
 
 function burstScratchSparks(sc) {
     if (!sc || !sc.sparks) return;
@@ -18666,8 +18831,66 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 earFlick = 0.42; browLift = 0.65;
                 tailWag = (isHusky ? 1.65 : 2.15) * L.wag; tailLift = isHusky ? 0.60 : 0.50;
                 if (t > fUntil) {
+                    // Lower head & grab ball with actual mouth/jaw!
+                    critterState.fetchPhase = 'mouth_grab';
+                    critterState.fetchPhaseUntil = t + 0.62;
+                }
+            } else if (fPhase === 'mouth_grab') {
+                // Open jaw approaching ball -> lower neck & head -> close jaw cleanly around the ball!
+                const phG = 1 - Math.max(0, (fUntil - t) / 0.62);
+                const aim = Math.atan2(orbMotion.x - cxLocal, orbMotion.z - czLocal);
+                critterState.heading = wrapAngle(critterState.heading + wrapAngle(aim - critterState.heading) * damp(10.0));
+                const gX = cxLocal + Math.sin(critterState.heading) * (frontBallDist + 0.02);
+                const gZ = czLocal + Math.cos(critterState.heading) * (frontBallDist + 0.02);
+                orbMotion.x += (gX - orbMotion.x) * damp(12.0);
+                orbMotion.z += (gZ - orbMotion.z) * damp(12.0);
+                orbMotion.yOff *= Math.exp(-14.0 * dtBall);
+                headPitch = phG < 0.65 ? (0.48 * (phG / 0.65)) : (0.48 - ((phG - 0.65) / 0.35) * 0.62);
+                jawOpen = phG < 0.55 ? 0.68 : 0.24; // wide open bite -> closed grip!
+                bodyPitch = phG < 0.65 ? 0.16 : 0.04;
+                earFlick = 0.44;
+                tailWag = (isHusky ? 1.55 : 2.0) * L.wag; tailLift = isHusky ? 0.58 : 0.50;
+                if (t > fUntil) {
+                    orbMotion.flash = 0.7; orbMotion.squash = 0.55;
+                    triggerRipple(orbMotion.x, orbMotion.z);
+                    critterState.fetchPhase = 'mouth_carry';
+                    critterState.fetchPhaseUntil = t + 2.1;
+                }
+            } else if (fPhase === 'mouth_carry') {
+                // Carry ball attached directly to live jaw/muzzle bone position!
+                const homeX = 0.02, homeZ = 0.16;
+                const nav = steerToward(homeX - cxLocal, homeZ - czLocal, isHusky ? 1.18 : 1.14, 0.14);
+                const prance = Math.abs(Math.sin(t * (isHusky ? 9.0 : 11.2)));
+                bodyY = prance * (isHusky ? 0.032 : 0.040);
+                wantGait = nav.arrived ? 0.35 : 1.18;
+                gaitMul = nav.arrived ? 1.1 : (isHusky ? 1.45 : 1.58);
+                headPitch = -0.18 + Math.sin(t * 9.0) * 0.05;
+                headYaw = Math.sin(t * (isHusky ? 8.5 : 11.5)) * 0.22; // happy head shake holding the ball!
+                jawOpen = 0.24; // clenched gently around ball!
+                earFlick = 0.42; browLift = 0.65;
+                tailWag = (isHusky ? 1.60 : 2.1) * L.wag; tailLift = isHusky ? 0.64 : 0.56;
+                if (p.getMuzzleWorld) {
+                    p.getMuzzleWorld(_tmpP0);
+                    orbMotion.x = _tmpP0.x - HAB.CX;
+                    orbMotion.z = _tmpP0.z - HAB.CZ;
+                    orbMotion.yOff = Math.max(0.05, _tmpP0.y - HAB.FLOOR - rBall * 0.65);
+                } else {
+                    const mAng = critterState.heading + headYaw * 0.35;
+                    orbMotion.x = (critterGroup.position.x - HAB.CX) + Math.sin(mAng) * ((p.rad || 0.24) * 1.15);
+                    orbMotion.z = (critterGroup.position.z - HAB.CZ) + Math.cos(mAng) * ((p.rad || 0.24) * 1.15);
+                    orbMotion.yOff = (p.top || 0.58) * 0.42;
+                }
+                orbMotion.vx = 0; orbMotion.vz = 0; orbMotion.vy = 0;
+                if (nav.arrived || t > fUntil) {
+                    // Open mouth wide & release ball naturally!
+                    jawOpen = 0.72;
+                    orbMotion.vx = Math.sin(critterState.heading) * 0.36;
+                    orbMotion.vz = Math.cos(critterState.heading) * 0.36;
+                    orbMotion.vy = 0.85;
+                    orbMotion.squash = 0.75;
+                    emitBallSparks(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z, 5);
                     critterState.fetchPhase = 'play_bow_tap';
-                    critterState.fetchPhaseUntil = t + (isHusky ? 1.35 : 1.20);
+                    critterState.fetchPhaseUntil = t + (isHusky ? 1.45 : 1.25);
                 }
             } else if (fPhase === 'play_bow_tap') {
                 // Deep play-bow: one forearm flat braced on deck, opposite paw double-tapping the ball!
@@ -18752,9 +18975,11 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             chaseOrbFX.group.visible = true;
             chaseOrbFX.group.scale.set(1 + sq * 0.75, Math.max(0.72, 1 - sq), 1 + sq * 0.75);
             chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall * (1 - sq * 0.5) + orbMotion.yOff, orbMotion.z);
-            if (fPhase === 'chase') {
-                chaseOrbFX.group.rotation.x += orbMotion.vz * dtBall * 11.5;
-                chaseOrbFX.group.rotation.z -= orbMotion.vx * dtBall * 11.5;
+            if (fPhase === 'chase' || fPhase === 'play_bow_tap') {
+                if (fPhase === 'chase') {
+                    chaseOrbFX.group.rotation.x += orbMotion.vz * dtBall * 11.5;
+                    chaseOrbFX.group.rotation.z -= orbMotion.vx * dtBall * 11.5;
+                }
             }
             chaseOrbFX.core.material.emissiveIntensity = 0.28 + orbMotion.flash * 0.85;
             chaseOrbFX.halo.visible = true;
@@ -18840,24 +19065,25 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         } else {
             inBedSleep = true;
             critterState.walkingToBed = false;
-            // Settle snugly centered onto the custom cushion / hammock / igloo doorway!
-            critterGroup.position.x += ((HAB.CX + activeBedSpot.x) - critterGroup.position.x) * damp(7.5);
-            critterGroup.position.z += ((HAB.CZ + activeBedSpot.z) - critterGroup.position.z) * damp(7.5);
-            const faceV = wrapAngle(visitorHeading() - critterState.heading);
-            critterState.heading = wrapAngle(critterState.heading + faceV * damp(4.5));
-            const restDrop = p.plan.legL * (sp === 'hedgehog' ? 0.28 : 0.38);
-            bodyY = activeBedSpot.y - restDrop * 0.0;
-            bodyPitch = sp === 'hedgehog' ? 0.12 : 0.03;
-            bodyRoll = Math.sin(t * 1.1) * 0.02 + 0.06;
-            // Peaceful breathing, cozy head tuck, occasional tiny dream ear twitch
-            const deepBreath = Math.sin(t * 1.45);
-            p.torso.scale.y = bsy * (1 + deepBreath * 0.036);
-            p.torso.scale.x = bsx * (1 + deepBreath * 0.024);
-            headPitch = sp === 'hedgehog' ? 0.34 : (0.24 + deepBreath * 0.025);
-            headYaw = sp === 'hamster' ? Math.sin(t * 0.7) * 0.10 : 0.26;
-            headRoll = 0.14;
-            earFlick = Math.sin(t * 2.1) > 0.94 ? 0.25 : 0.0;
-            tailWag = 0.03; tailLift = -0.24;
+            // Settle stably centered on the bed cushion at a natural species-specific curled angle!
+            critterGroup.position.x += ((HAB.CX + activeBedSpot.x) - critterGroup.position.x) * damp(6.5);
+            critterGroup.position.z += ((HAB.CZ + activeBedSpot.z) - critterGroup.position.z) * damp(6.5);
+            const restHeading = wrapAngle(visitorHeading() + (activeBedSpot.yawOff || 0));
+            critterState.heading = wrapAngle(critterState.heading + wrapAngle(restHeading - critterState.heading) * damp(4.0));
+            // Slow deep peaceful breathing, occasional dream ear/paw twitch (no position jitter!)
+            const breathRate = sp === 'bear' ? 1.05 : sp === 'hamster' ? 2.8 : sp === 'hedgehog' ? 2.2 : 1.35;
+            const deepBreath = Math.sin(t * breathRate);
+            p.torso.scale.y = bsy * (1 + deepBreath * 0.038);
+            p.torso.scale.x = bsx * (1 + deepBreath * 0.025);
+            bodyY = activeBedSpot.y;
+            bodyPitch = 0;
+            bodyRoll = deepBreath * 0.014;
+            headPitch = deepBreath * 0.025;
+            headYaw = sp === 'hamster' ? Math.sin(t * 0.9) * 0.08 : 0.0;
+            headRoll = 0;
+            earFlick = Math.sin(t * 1.9) > 0.95 ? 0.22 : 0.0;
+            tailWag = (sp === 'cat' ? Math.sin(t * 1.2) * 0.14 : (Math.sin(t * 2.4) > 0.92 ? 0.10 : 0.015));
+            tailLift = 0.0;
         }
     } else if (a === 'pet' || critterState.react > 0.05) {
         // Face visitor warmly with adorable head tilt & fast wag

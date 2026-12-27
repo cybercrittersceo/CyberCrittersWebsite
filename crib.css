@@ -5461,3 +5461,172 @@ body.a3d-open #crib3d canvas{cursor:default;}
     flex-shrink: 0;
 }
 #win-boombox.wa-win .wa-footer-hint { font-size: 9px; }
+
+
+/* ============================================================
+   CYBERCRITTERS OVERHAUL — DARK GRAPHITE / CYAN-LIME GLASS UI
+   Preserves #win-boombox / .wa-* untouched, zero WebGL blur hit.
+   ============================================================ */
+:root {
+    --cc-graphite-950: #060a12;
+    --cc-graphite-900: rgba(10, 16, 26, 0.96);
+    --cc-graphite-850: rgba(15, 23, 36, 0.95);
+    --cc-graphite-800: #162235;
+    --cc-border-cyan: rgba(0, 243, 255, 0.62);
+    --cc-border-lime: rgba(57, 255, 20, 0.56);
+    --cc-hairline: rgba(148, 163, 184, 0.16);
+    --cc-glow-cyan: 0 0 18px rgba(0, 243, 255, 0.16);
+    --cc-glow-lime: 0 0 14px rgba(57, 255, 20, 0.22);
+}
+
+header {
+    background: linear-gradient(180deg, rgba(8, 13, 22, 0.98) 0%, rgba(12, 20, 32, 0.96) 100%) !important;
+    border-bottom: 1.5px solid var(--cc-border-cyan) !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(57, 255, 20, 0.18) !important;
+}
+
+.y2k-window:not(#win-boombox) {
+    background: linear-gradient(168deg, rgba(13, 20, 32, 0.97) 0%, rgba(8, 13, 22, 0.98) 100%);
+    border: 1.5px solid var(--cc-border-cyan);
+    border-radius: 10px;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 0 0 1px rgba(6, 10, 18, 0.95),
+        0 18px 42px rgba(0, 0, 0, 0.68),
+        var(--cc-glow-cyan);
+    overflow: hidden;
+}
+
+.y2k-window:not(#win-boombox) > .y2k-titlebar {
+    background: linear-gradient(90deg, #0d2636 0%, #103242 56%, #133b2e 100%);
+    border-bottom: 1.5px solid var(--cc-border-cyan);
+    padding: 7px 11px;
+    letter-spacing: 0.04em;
+    box-shadow: inset 0 1px 0 rgba(0, 243, 255, 0.25);
+}
+
+.y2k-window:not(#win-boombox) > .y2k-titlebar button {
+    border-radius: 5px;
+    transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.y2k-window:not(#win-boombox) > .y2k-titlebar button:hover {
+    filter: brightness(1.16);
+    transform: translateY(-0.5px);
+}
+
+.y2k-btn:not(#win-boombox .y2k-btn) {
+    background: linear-gradient(180deg, #1b283c 0%, #101927 100%);
+    border: 1px solid rgba(0, 243, 255, 0.48);
+    border-radius: 6px;
+    color: #d7f7ff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 2px 6px rgba(0, 0, 0, 0.35);
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, transform 0.1s ease;
+}
+
+.y2k-btn:not(#win-boombox .y2k-btn):hover {
+    background: linear-gradient(180deg, #21374d 0%, #142536 100%);
+    border-color: var(--neon-cyan);
+    color: #ecfeff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 12px rgba(0, 243, 255, 0.32);
+}
+
+.y2k-btn:not(#win-boombox .y2k-btn):active {
+    background: linear-gradient(180deg, #10261e 0%, #0d1c19 100%);
+    border-color: var(--neon-lime);
+    color: var(--neon-lime);
+    box-shadow: var(--cc-glow-lime);
+    transform: translateY(1px);
+}
+
+.y2k-btn:focus-visible,
+#desktopQuickDock button:focus-visible,
+#cameraHud button:focus-visible {
+    outline: 2px solid var(--neon-lime);
+    outline-offset: 2px;
+}
+
+#desktopQuickDock > div:first-child {
+    background: var(--cc-graphite-900);
+    border: 1px solid rgba(0, 243, 255, 0.44);
+    border-radius: 8px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.50);
+    letter-spacing: 0.02em;
+}
+
+#desktopQuickDock button:not(#iggy-shortcut) {
+    background: linear-gradient(155deg, rgba(13, 21, 34, 0.94) 0%, rgba(8, 13, 22, 0.96) 100%) !important;
+    border-width: 1px !important;
+    border-radius: 8px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 16px rgba(0, 0, 0, 0.48), 2px 2px 0 rgba(0, 243, 255, 0.24) !important;
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+#desktopQuickDock button:not(#iggy-shortcut):hover {
+    transform: translateX(2px);
+    background: linear-gradient(155deg, rgba(18, 32, 48, 0.97) 0%, rgba(11, 22, 34, 0.98) 100%) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 22px rgba(0, 0, 0, 0.56), 0 0 14px rgba(0, 243, 255, 0.26) !important;
+}
+
+.cam-hud {
+    background: linear-gradient(180deg, rgba(11, 18, 29, 0.96) 0%, rgba(7, 12, 20, 0.97) 100%);
+    border: 1.5px solid var(--cc-border-cyan);
+    border-radius: 10px;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 12px 30px rgba(0, 0, 0, 0.62),
+        var(--cc-glow-cyan);
+}
+
+.cam-readout {
+    background: rgba(5, 11, 20, 0.92);
+    border: 1px solid rgba(0, 243, 255, 0.36);
+    border-radius: 6px;
+}
+
+.cam-sep {
+    background: linear-gradient(180deg, transparent, rgba(0, 243, 255, 0.42), transparent);
+}
+
+.cam-preset-active {
+    background: linear-gradient(180deg, #0d323b 0%, #0b2620 100%) !important;
+    color: var(--neon-lime) !important;
+    border-color: var(--neon-lime) !important;
+    box-shadow: 0 0 10px rgba(57, 255, 20, 0.34) !important;
+}
+
+footer {
+    background: linear-gradient(180deg, rgba(10, 17, 28, 0.97) 0%, rgba(6, 10, 18, 0.99) 100%) !important;
+    border-top: 1.5px solid var(--cc-border-cyan) !important;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.55) !important;
+}
+
+#win-adopt .y2k-window,
+#win-adopt [class*="border-cyan"],
+#win-adopt [class*="border-[#"] {
+    border-color: rgba(0, 243, 255, 0.44);
+}
+
+.y2k-window:not(#win-boombox) ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.y2k-window:not(#win-boombox) ::-webkit-scrollbar-track {
+    background: rgba(6, 11, 20, 0.85);
+}
+
+.y2k-window:not(#win-boombox) ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(0, 243, 255, 0.48), rgba(57, 255, 20, 0.36));
+    border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .y2k-btn:not(#win-boombox .y2k-btn),
+    #desktopQuickDock button:not(#iggy-shortcut) {
+        transition: none !important;
+    }
+    .cam-auto-active .cam-compass-needle {
+        animation: none !important;
+    }
+}
