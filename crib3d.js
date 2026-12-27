@@ -17097,8 +17097,67 @@ let speciesToysFX = null;
 let speciesBedsFX = null;
 let _currentSpecies = 'terrier';
 const BED_HOME = { x: 0.00, z: -0.54 };
+const BED_SLEEP_SPOT = {
+    terrier:  { x: 0.00, z: -0.51, y: 0.088, obsR: 0.30 },
+    husky:    { x: 0.00, z: -0.50, y: 0.074, obsR: 0.32 },
+    bear:     { x: 0.00, z: -0.51, y: 0.100, obsR: 0.33 },
+    cat:      { x: 0.00, z: -0.53, y: 0.146, obsR: 0.28 },
+    hamster:  { x: 0.00, z: -0.45, y: 0.053, obsR: 0.24 },
+    hedgehog: { x: 0.00, z: -0.50, y: 0.060, obsR: 0.26 }
+};
 const _floorClampBox = new THREE.Box3();
 const orbMotion = { x: 0.44, z: 0.30, vx: 0, vz: 0, yOff: 0, vy: 0, nextDart: 0, squash: 0, flash: 0 };
+
+function getHabitatObstacles(actSp, skipBall) {
+    const bedR = (BED_SLEEP_SPOT[actSp] && BED_SLEEP_SPOT[actSp].obsR) || 0.28;
+    const obs = [
+        { x: BED_HOME.x, z: BED_HOME.z, r: bedR },
+        { x: 0.66, z: -0.52, r: 0.14 },  // water bowl
+        { x: 0.42, z: -0.68, r: 0.11 }   // bio-telemetry pylon
+    ];
+    if (speciesToysFX) {
+        if (actSp === 'hamster' && speciesToysFX.wheel) {
+            obs.push({ x: speciesToysFX.wheel.x, z: speciesToysFX.wheel.z, r: 0.20 });
+        } else if (actSp === 'cat' && speciesToysFX.scratch) {
+            obs.push({ x: speciesToysFX.scratch.x, z: speciesToysFX.scratch.z, r: 0.24 });
+        } else if (actSp === 'bear') {
+            if (speciesToysFX.bag) obs.push({ x: speciesToysFX.bag.x, z: speciesToysFX.bag.z, r: 0.24 });
+            if (speciesToysFX.log) obs.push({ x: speciesToysFX.log.x, z: speciesToysFX.log.z, r: 0.23 });
+        } else if (actSp === 'hedgehog' && !skipBall) {
+            obs.push({ x: orbMotion.x, z: orbMotion.z, r: 0.11 });
+        } else if (!skipBall && (actSp === 'terrier' || actSp === 'husky')) {
+            obs.push({ x: orbMotion.x, z: orbMotion.z, r: 0.11 });
+        }
+    }
+    return obs;
+}
+
+function resolveHabitatObstacles(x, z, critR, actSp, skipBall) {
+    const obs = getHabitatObstacles(actSp, skipBall);
+    const padR = Math.max(0.06, critR * 0.55);
+    let ox = x, oz = z;
+    for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < obs.length; i++) {
+            const o = obs[i];
+            const dx = ox - o.x, dz = oz - o.z;
+            const d = Math.hypot(dx, dz);
+            const minD = o.r + padR;
+            if (d < minD) {
+                const nx = d > 0.001 ? dx / d : 0;
+                const nz = d > 0.001 ? dz / d : 1;
+                ox = o.x + nx * minD;
+                oz = o.z + nz * minD;
+            }
+        }
+        const maxDomR = Math.max(0.18, HAB.R - 0.16 - padR);
+        const rr = Math.hypot(ox, oz);
+        if (rr > maxDomR) {
+            ox = (ox / rr) * maxDomR;
+            oz = (oz / rr) * maxDomR;
+        }
+    }
+    return { x: ox, z: oz };
+}
 
 function syncSpeciesToy(sp) {
     _currentSpecies = sp || _currentSpecies || 'terrier';
@@ -17607,16 +17666,34 @@ function ensureCritterFX() {
         const rings = [];
         for (let i = 0; i < 3; i++) {
             const r = new THREE.Mesh(
-                new THREE.TorusGeometry(0.28 + i * 0.05, 0.008, 8, 32),
-                mat.emissive(i % 2 ? NEON.lime : NEON.cyan, 1.9)
+                new THREE.TorusGeometry(0.32 + i * 0.045, 0.006, 8, 36),
+                mat.emissive(i % 2 ? NEON.lime : NEON.cyan, 1.55)
             );
             r.rotation.x = Math.PI / 2;
             r.castShadow = false;
             rg.add(r);
             rings.push(r);
         }
+        // Floating translucent glowing "Z" sleep sprites drifting gently above the bed!
+        const zSprites = [];
+        const zTex = makeGamingCanvasTex(128, 128, (c, w, h) => {
+            c.clearRect(0, 0, w, h);
+            c.shadowColor = '#00f3ff'; c.shadowBlur = 18;
+            c.fillStyle = '#e8fbff';
+            c.font = 'bold 92px monospace';
+            c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText('Z', 64, 66);
+        });
+        for (let zi = 0; zi < 3; zi++) {
+            const zm = new THREE.SpriteMaterial({ map: zTex, color: zi === 1 ? 0x39ff14 : 0x7ef9ff, transparent: true, opacity: 0.0, depthWrite: false });
+            const zs = new THREE.Sprite(zm);
+            zs.scale.setScalar(0.11 + zi * 0.025);
+            zs.userData.noBatch = true;
+            rg.add(zs);
+            zSprites.push({ s: zs, off: zi / 3 });
+        }
         habitatOrbGroup.add(rg);
-        rechargeFX = { group: rg, rings: rings };
+        rechargeFX = { group: rg, rings: rings, zSprites: zSprites };
     }
     if (!patrolRingFX) {
         const pr = new THREE.Mesh(
@@ -17645,7 +17722,7 @@ function burstTreatCrumbs() {
     }
 }
 
-const ACTION_SECONDS = { feed: 5.2, play: 8.5, train: 9.0, sleep: 10.0, rest: 10.0, pet: 3.4 };
+const ACTION_SECONDS = { feed: 5.2, play: 11.0, train: 9.0, sleep: 10.5, rest: 10.5, pet: 3.4 };
 
 function burstScratchSparks(sc) {
     if (!sc || !sc.sparks) return;
@@ -17725,17 +17802,19 @@ export function playCritterAction(action, focus) {
                     critterState.target = { x: speciesToysFX.bag.x + 0.24, z: speciesToysFX.bag.z + 0.20 };
                 }
             } else {
-                // Athletic tennis ball throw launch for Iggy-Byte & Blizzard-Bolt!
-                const launchAng = Math.atan2(-cx, -cz) + (Math.random() > 0.5 ? 0.55 : -0.55);
-                orbMotion.x = cx * 0.25 + Math.sin(launchAng) * 0.34;
-                orbMotion.z = Math.max(-0.18, cz * 0.25 + Math.cos(launchAng) * 0.36);
-                orbMotion.vx = Math.sin(launchAng + 0.25) * 1.15;
-                orbMotion.vz = Math.cos(launchAng + 0.25) * 1.15;
-                orbMotion.yOff = 0.08;
-                orbMotion.vy = 1.45;
+                // Athletic tennis ball throw launch -> chase -> mouth carry -> drop & play-bow -> pounce!
+                const launchAng = (Math.random() > 0.5 ? 0.65 : -0.65);
+                orbMotion.x = Math.sin(launchAng) * 0.42;
+                orbMotion.z = 0.24 + Math.cos(launchAng) * 0.16;
+                orbMotion.vx = Math.sin(launchAng) * 0.95;
+                orbMotion.vz = Math.cos(launchAng) * 0.55;
+                orbMotion.yOff = 0.10;
+                orbMotion.vy = 1.48;
                 orbMotion.squash = 0.7;
-                orbMotion.flash = 0.6;
-                orbMotion.nextDart = now + 0.45;
+                orbMotion.flash = 0.7;
+                orbMotion.nextDart = now + 0.35;
+                critterState.fetchPhase = 'chase';
+                critterState.fetchPhaseUntil = now + 4.0;
                 critterState.bowUntil = 0;
                 critterState.pounceUntil = 0;
                 chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
@@ -18092,11 +18171,23 @@ function wrapAngle(a) {
     return a;
 }
 
-function pickDomeRoamPoint(rad) {
-    const lim = Math.max(0.14, HAB.R - 0.22 - (rad || 0.28));
-    const r = lim * (0.30 + Math.random() * 0.65);
-    const a = Math.random() * Math.PI * 2;
-    return { x: Math.sin(a) * r, z: Math.cos(a) * r };
+function pickDomeRoamPoint(rad, actSp) {
+    const sp = actSp || _currentSpecies || 'terrier';
+    const lim = Math.max(0.18, HAB.R - 0.24 - (rad || 0.24));
+    for (let attempt = 0; attempt < 18; attempt++) {
+        const r = lim * (0.28 + Math.random() * 0.66);
+        const a = Math.random() * Math.PI * 2;
+        const candX = Math.sin(a) * r, candZ = Math.cos(a) * r;
+        const obs = getHabitatObstacles(sp, false);
+        let clear = true;
+        for (let i = 0; i < obs.length; i++) {
+            if (Math.hypot(candX - obs[i].x, candZ - obs[i].z) < obs[i].r + Math.max(0.10, (rad || 0.2) * 0.6)) {
+                clear = false; break;
+            }
+        }
+        if (clear) return { x: candX, z: candZ };
+    }
+    return { x: 0.05, z: 0.28 };
 }
 
 let tourGuide;
@@ -18156,7 +18247,8 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     let headPitch = 0, headYaw = 0, headRoll = 0, jawOpen = 0;
     let earFlick = 0, tailWag = 0, tailLift = 0;
     let wantGait = 0, gaitMul = 1, browLift = 0;
-    let catScratching = false, bearPunching = false, bearLogging = false, dogPlayBow = false;
+    let catScratching = false, bearPunching = false, bearLogging = false, dogPlayBow = false, inBedSleep = false;
+    const activeBedSpot = BED_SLEEP_SPOT[sp] || BED_SLEEP_SPOT.terrier;
 
     // Smooth steering helper: turns gently toward (tx, tz) with head leading the turn!
     const steerToward = (tx, tz, speedMul, arriveDist) => {
@@ -18396,155 +18488,194 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             bag.angZ = Math.max(-0.55, Math.min(0.55, bag.angZ + bag.velZ * dtBall));
             bag.pivot.rotation.set(bag.angZ, 0, bag.angX);
         } else if (chaseOrbFX) {
-            // IGGY-BYTE (terrier) & BLIZZARD-BOLT (husky): athletic throw -> sprint -> pounce/boop -> play-bow fetch!
+            // IGGY-BYTE (terrier) & BLIZZARD-BOLT (husky): full 4-phase fetch choreography!
+            // chase -> catch_carry (ball held proud at muzzle!) -> drop_bow (deep canine play-bow!) -> pounce_launch!
             const isHusky = (actSp === 'husky');
             const rBall = chaseOrbFX.radius || 0.088;
-            const MAX_R = 0.62;
+            const MAX_R = 0.60;
             const MAX_Y = 0.34;
+            const emitBallSparks = (px, py, pz) => {
+                if (!chaseOrbFX.sparks) return;
+                for (let i = 0; i < chaseOrbFX.sparks.length; i++) {
+                    const spk = chaseOrbFX.sparks[i];
+                    const a = (i / chaseOrbFX.sparks.length) * Math.PI * 2 + Math.random() * 0.5;
+                    const spd = 0.28 + Math.random() * 0.34;
+                    spk.m.position.set(px, py, pz);
+                    spk.vx = Math.cos(a) * spd; spk.vy = 0.34 + Math.random() * 0.42; spk.vz = Math.sin(a) * spd;
+                    spk.life = 0.44; spk.m.visible = true;
+                }
+            };
+            const stepBallPhysics = () => {
+                const drag = orbMotion.yOff > 0.01 ? 0.32 : 0.72;
+                orbMotion.vx *= Math.exp(-drag * dtBall);
+                orbMotion.vz *= Math.exp(-drag * dtBall);
+                let ox = orbMotion.x + orbMotion.vx * dtBall;
+                let oz = orbMotion.z + orbMotion.vz * dtBall;
+                // Keep sailing ball cleanly in front of the bed
+                if (oz < -0.18 && Math.abs(ox) < 0.36) {
+                    oz = -0.18;
+                    if (orbMotion.vz < 0) { orbMotion.vz = Math.abs(orbMotion.vz) * 0.85; orbMotion.squash = Math.max(orbMotion.squash, 0.65); }
+                }
+                const orr = Math.hypot(ox, oz);
+                if (orr > MAX_R) {
+                    const nx = ox / orr, nz = oz / orr;
+                    ox = nx * MAX_R; oz = nz * MAX_R;
+                    const dot = orbMotion.vx * nx + orbMotion.vz * nz;
+                    if (dot > 0) {
+                        orbMotion.vx -= 1.82 * dot * nx;
+                        orbMotion.vz -= 1.82 * dot * nz;
+                        orbMotion.squash = Math.max(orbMotion.squash, 0.85);
+                    }
+                }
+                orbMotion.vy = Math.max(-2.6, Math.min(1.8, orbMotion.vy - 4.9 * dtBall));
+                orbMotion.yOff += orbMotion.vy * dtBall;
+                if (orbMotion.yOff <= 0) {
+                    orbMotion.yOff = 0;
+                    if (Math.abs(orbMotion.vy) > 0.25) {
+                        orbMotion.squash = Math.max(orbMotion.squash, Math.min(1, Math.abs(orbMotion.vy) * 0.65));
+                        orbMotion.vy = Math.min(1.18, Math.abs(orbMotion.vy) * 0.70);
+                    } else {
+                        orbMotion.vy = 0;
+                    }
+                } else if (orbMotion.yOff > MAX_Y) {
+                    orbMotion.yOff = MAX_Y;
+                    orbMotion.vy = -Math.abs(orbMotion.vy) * 0.45;
+                }
+                orbMotion.x = ox; orbMotion.z = oz;
+            };
+
+            const fPhase = critterState.fetchPhase || 'chase';
+            const fUntil = critterState.fetchPhaseUntil || (t + 2.0);
             const toOrbX = orbMotion.x - cxLocal;
             const toOrbZ = orbMotion.z - czLocal;
             const dOrb = Math.hypot(toOrbX, toOrbZ);
+            const carryDist = (p.rad || 0.24) * 1.15 + rBall * 0.50;
+            const carryY = (p.top || 0.58) * (isHusky ? 0.48 : 0.44);
 
-            // Air drag & subtle floor rolling friction
-            const drag = orbMotion.yOff > 0.01 ? 0.35 : 0.78;
-            orbMotion.vx *= Math.exp(-drag * dtBall);
-            orbMotion.vz *= Math.exp(-drag * dtBall);
-
-            // Dog intercepts & boops/launches the ball across the wide clean dome floor!
-            if (dOrb < 0.25 && orbMotion.yOff < 0.19 && t > orbMotion.nextDart) {
-                const kickAng = Math.atan2(toOrbX, toOrbZ) + (Math.random() - 0.5) * (isHusky ? 0.85 : 0.65);
-                const power = isHusky ? 1.24 : 1.12;
-                orbMotion.vx = Math.sin(kickAng) * power;
-                orbMotion.vz = Math.cos(kickAng) * power;
-                orbMotion.vy = isHusky ? 1.52 : 1.38;
-                orbMotion.squash = 1.0;
-                orbMotion.flash = 1.0;
-                orbMotion.nextDart = t + (isHusky ? 0.82 : 0.70);
-                critterState.pounceUntil = t + 0.30;
-                critterState.bowUntil = t + (isHusky ? 0.92 : 0.74);
-                // Burst cyan/lime sparks at exact ball impact position
-                if (chaseOrbFX.sparks) {
-                    for (let i = 0; i < chaseOrbFX.sparks.length; i++) {
-                        const spk = chaseOrbFX.sparks[i];
-                        const a = (i / chaseOrbFX.sparks.length) * Math.PI * 2 + Math.random() * 0.5;
-                        const spd = 0.30 + Math.random() * 0.34;
-                        spk.m.position.set(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
-                        spk.vx = Math.cos(a) * spd; spk.vy = 0.35 + Math.random() * 0.42; spk.vz = Math.sin(a) * spd;
-                        spk.life = 0.44; spk.m.visible = true;
-                    }
+            if (fPhase === 'catch_carry') {
+                // Proud mouth-carry trot back toward front-center with joyful head shake!
+                const homeX = 0.02, homeZ = 0.20;
+                const nav = steerToward(homeX - cxLocal, homeZ - czLocal, isHusky ? 1.24 : 1.18, 0.14);
+                const prance = Math.abs(Math.sin(t * (isHusky ? 9.5 : 11.5)));
+                bodyY = prance * (isHusky ? 0.036 : 0.044);
+                wantGait = nav.arrived ? 0.35 : 1.22;
+                gaitMul = nav.arrived ? 1.1 : (isHusky ? 1.48 : 1.62);
+                headPitch = -0.18 + Math.sin(t * 9.0) * 0.05;
+                headYaw = Math.sin(t * (isHusky ? 9.0 : 12.0)) * 0.22;
+                jawOpen = 0.26;
+                earFlick = 0.44; browLift = 0.65;
+                tailWag = (isHusky ? 1.55 : 2.0) * L.wag; tailLift = isHusky ? 0.62 : 0.54;
+                // Keep ball locked smoothly right in front of the muzzle!
+                const mAng = critterState.heading + headYaw * 0.4;
+                orbMotion.x = (critterGroup.position.x - HAB.CX) + Math.sin(mAng) * carryDist;
+                orbMotion.z = (critterGroup.position.z - HAB.CZ) + Math.cos(mAng) * carryDist;
+                orbMotion.yOff = Math.max(0.04, carryY + bodyY * 0.6 - rBall);
+                orbMotion.vx = 0; orbMotion.vz = 0; orbMotion.vy = 0;
+                orbMotion.flash = 0.45;
+                chaseOrbFX.group.rotation.x += dts * 3.0;
+                if (nav.arrived || t > fUntil) {
+                    // Gently drop the ball forward with a playful little bounce and jump back into a bow!
+                    orbMotion.vx = Math.sin(critterState.heading) * 0.35;
+                    orbMotion.vz = Math.cos(critterState.heading) * 0.35;
+                    orbMotion.vy = 0.92;
+                    orbMotion.squash = 0.8;
+                    emitBallSparks(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
+                    critterState.fetchPhase = 'drop_bow';
+                    critterState.fetchPhaseUntil = t + (isHusky ? 1.25 : 1.05);
+                }
+            } else if (fPhase === 'drop_bow') {
+                stepBallPhysics();
+                dogPlayBow = true;
+                const aim = Math.atan2(orbMotion.x - cxLocal, orbMotion.z - czLocal);
+                critterState.heading = wrapAngle(critterState.heading + wrapAngle(aim - critterState.heading) * damp(10.0));
+                bodyPitch = isHusky ? 0.34 : 0.28;
+                bodyY = 0;
+                headPitch = -0.34 - Math.min(0.18, orbMotion.yOff * 0.6);
+                headYaw = Math.sin(t * 7.5) * 0.14;
+                jawOpen = 0.28 + Math.sin(t * 15.0) * 0.11;
+                earFlick = 0.50; browLift = 0.78;
+                tailWag = (isHusky ? 1.75 : 2.3) * L.wag; tailLift = isHusky ? 0.70 : 0.60;
+                if (t > fUntil) {
+                    critterState.fetchPhase = 'pounce_launch';
+                    critterState.fetchPhaseUntil = t + 0.42;
+                }
+            } else if (fPhase === 'pounce_launch') {
+                stepBallPhysics();
+                const phP = 1 - Math.max(0, (fUntil - t) / 0.42);
+                const aim = Math.atan2(orbMotion.x - cxLocal, orbMotion.z - czLocal);
+                critterState.heading = wrapAngle(critterState.heading + wrapAngle(aim - critterState.heading) * damp(12.0));
+                bodyY = Math.sin(phP * Math.PI) * (isHusky ? 0.11 : 0.095);
+                bodyPitch = -0.22 + phP * 0.34;
+                headPitch = -0.14; jawOpen = 0.34;
+                earFlick = 0.56; browLift = 0.80;
+                tailWag = (isHusky ? 1.6 : 2.1) * L.wag; tailLift = 0.62;
+                if (phP > 0.55 || t > fUntil) {
+                    // Bat/launch ball off diagonally across the clean front dome floor!
+                    const kickAng = (Math.random() > 0.5 ? 1 : -1) * (0.75 + Math.random() * 0.65);
+                    orbMotion.vx = Math.sin(aim + kickAng) * (isHusky ? 1.28 : 1.15);
+                    orbMotion.vz = Math.cos(aim + kickAng) * (isHusky ? 0.88 : 0.82);
+                    orbMotion.vy = isHusky ? 1.56 : 1.44;
+                    orbMotion.squash = 1.0; orbMotion.flash = 1.0;
+                    emitBallSparks(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
+                    critterState.fetchPhase = 'chase';
+                    critterState.fetchPhaseUntil = t + 3.2;
+                }
+            } else {
+                // Phase 1: Sprint after the bouncing ball!
+                stepBallPhysics();
+                const aimBall = Math.atan2(orbMotion.x - cxLocal, orbMotion.z - czLocal);
+                const preErr = wrapAngle(aimBall - critterState.heading);
+                const nav = steerToward(orbMotion.x - cxLocal, orbMotion.z - czLocal, isHusky ? 1.48 : 1.42, 0.18);
+                bodyRoll += Math.max(-0.15, Math.min(0.15, -preErr * 0.22));
+                wantGait = nav.arrived ? 0.8 : (isHusky ? 1.46 : 1.40);
+                gaitMul = nav.arrived ? 1.4 : (isHusky ? 1.88 : 1.98);
+                headPitch = -0.10 - Math.min(0.28, orbMotion.yOff * 0.88);
+                tailWag = (isHusky ? 1.45 : 1.92) * L.wag; tailLift = isHusky ? 0.54 : 0.46;
+                jawOpen = 0.24 + Math.sin(t * 10.0) * 0.08;
+                earFlick = 0.38;
+                if ((dOrb < 0.25 && orbMotion.yOff < 0.24) || t > fUntil) {
+                    orbMotion.squash = 0.9; orbMotion.flash = 0.95;
+                    emitBallSparks(orbMotion.x, HAB.FLOOR + rBall + orbMotion.yOff, orbMotion.z);
+                    critterState.fetchPhase = 'catch_carry';
+                    critterState.fetchPhaseUntil = t + 2.2;
                 }
             }
-            // Keep lively bounce momentum if the ball ever slows to a crawl
-            const hSpd = Math.hypot(orbMotion.vx, orbMotion.vz);
-            if (hSpd < 0.28 && orbMotion.yOff <= 0.01 && t > (critterState.bowUntil || 0)) {
-                const reAng = Math.atan2(-orbMotion.z, orbMotion.x) + (Math.random() - 0.5) * 0.6;
-                orbMotion.vx = Math.cos(reAng) * 0.95;
-                orbMotion.vz = Math.sin(reAng) * 0.95;
-                orbMotion.vy = 1.12;
-                orbMotion.squash = 0.65;
-            }
 
-            let ox = orbMotion.x + orbMotion.vx * dtBall;
-            let oz = orbMotion.z + orbMotion.vz * dtBall;
-            // Gently keep ball out of the rear bed footprint
-            if (oz < -0.26 && Math.abs(ox) < 0.32) {
-                oz = -0.26;
-                if (orbMotion.vz < 0) { orbMotion.vz = Math.abs(orbMotion.vz) * 0.85; orbMotion.squash = Math.max(orbMotion.squash, 0.6); }
-            }
-            const orr = Math.hypot(ox, oz);
-            if (orr > MAX_R) {
-                const nx = ox / orr, nz = oz / orr;
-                ox = nx * MAX_R; oz = nz * MAX_R;
-                const dot = orbMotion.vx * nx + orbMotion.vz * nz;
-                if (dot > 0) {
-                    orbMotion.vx -= 1.82 * dot * nx;
-                    orbMotion.vz -= 1.82 * dot * nz;
-                    orbMotion.squash = Math.max(orbMotion.squash, 0.85);
-                }
-            }
-            orbMotion.vy = Math.max(-2.6, Math.min(1.8, orbMotion.vy - 4.9 * dtBall));
-            orbMotion.yOff += orbMotion.vy * dtBall;
-            if (orbMotion.yOff <= 0) {
-                orbMotion.yOff = 0;
-                if (Math.abs(orbMotion.vy) > 0.28) {
-                    orbMotion.squash = Math.max(orbMotion.squash, Math.min(1, Math.abs(orbMotion.vy) * 0.65));
-                    orbMotion.vy = Math.min(1.25, Math.abs(orbMotion.vy) * 0.72);
-                } else {
-                    orbMotion.vy = 0;
-                }
-            } else if (orbMotion.yOff > MAX_Y) {
-                orbMotion.yOff = MAX_Y;
-                orbMotion.vy = -Math.abs(orbMotion.vy) * 0.45;
-            }
-            orbMotion.x = ox; orbMotion.z = oz;
             orbMotion.squash = Math.max(0, (orbMotion.squash || 0) - dtBall * 5.2);
             orbMotion.flash = Math.max(0, (orbMotion.flash || 0) - dtBall * 3.8);
             const sq = Math.sin(orbMotion.squash * Math.PI) * 0.20;
-
             chaseOrbFX.group.visible = true;
             chaseOrbFX.group.scale.set(1 + sq * 0.75, Math.max(0.74, 1 - sq), 1 + sq * 0.75);
-            chaseOrbFX.group.position.set(ox, HAB.FLOOR + rBall * (1 - sq * 0.5) + orbMotion.yOff, oz);
-            chaseOrbFX.group.rotation.x += orbMotion.vz * dtBall * 11.5;
-            chaseOrbFX.group.rotation.z -= orbMotion.vx * dtBall * 11.5;
+            chaseOrbFX.group.position.set(orbMotion.x, HAB.FLOOR + rBall * (1 - sq * 0.5) + orbMotion.yOff, orbMotion.z);
+            if (critterState.fetchPhase !== 'catch_carry') {
+                chaseOrbFX.group.rotation.x += orbMotion.vz * dtBall * 11.5;
+                chaseOrbFX.group.rotation.z -= orbMotion.vx * dtBall * 11.5;
+            }
             chaseOrbFX.core.material.emissiveIntensity = 0.32 + orbMotion.flash * 0.95;
             chaseOrbFX.halo.visible = true;
-            chaseOrbFX.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
-            const hScale = Math.max(0.45, 1.18 - orbMotion.yOff * 1.6);
+            chaseOrbFX.halo.position.set(orbMotion.x, HAB.FLOOR + 0.012, orbMotion.z);
+            const hScale = Math.max(0.45, 1.18 - orbMotion.yOff * 1.5);
             chaseOrbFX.halo.scale.setScalar(hScale);
             chaseOrbFX.halo.material.opacity = Math.max(0.14, 0.48 - orbMotion.yOff * 0.85);
-
-            // Expressive canine chase / pounce / play-bow choreography!
-            const pouncing = t < (critterState.pounceUntil || 0);
-            const bowing = !pouncing && t < (critterState.bowUntil || 0) && dOrb > 0.24;
-            const aimBall = Math.atan2(ox - cxLocal, oz - czLocal);
-            if (pouncing) {
-                const phP = 1 - Math.max(0, ((critterState.pounceUntil || 0) - t) / 0.30);
-                bodyY = Math.sin(phP * Math.PI) * (isHusky ? 0.095 : 0.082);
-                bodyPitch = isHusky ? -0.18 + phP * 0.28 : -0.22 + phP * 0.30;
-                headPitch = -0.16; jawOpen = 0.34;
-                earFlick = 0.55; browLift = 0.75;
-                tailWag = (isHusky ? 1.45 : 1.95) * L.wag; tailLift = 0.58;
-            } else if (bowing) {
-                // Classic joyful play-bow tracking the sailing tennis ball!
-                dogPlayBow = true;
-                critterState.heading = wrapAngle(critterState.heading + wrapAngle(aimBall - critterState.heading) * damp(9.0));
-                bodyPitch = isHusky ? 0.28 : 0.24;
-                bodyY = 0;
-                headPitch = -0.32 - Math.min(0.18, orbMotion.yOff * 0.5);
-                headYaw = Math.sin(t * 5.0) * 0.08;
-                jawOpen = 0.28 + Math.sin(t * 8.5) * 0.06;
-                earFlick = 0.42; browLift = 0.65;
-                tailWag = (isHusky ? 1.55 : 2.1) * L.wag; tailLift = isHusky ? 0.66 : 0.58;
-            } else {
-                const preErr = wrapAngle(aimBall - critterState.heading);
-                const nav = steerToward(ox - cxLocal, oz - czLocal, isHusky ? 1.44 : 1.38, 0.20);
-                // Lean playfully into turns like a real galloping dog!
-                bodyRoll += Math.max(-0.14, Math.min(0.14, -preErr * 0.20));
-                wantGait = nav.arrived ? 0.6 : (isHusky ? 1.42 : 1.38);
-                gaitMul = nav.arrived ? 1.3 : (isHusky ? 1.82 : 1.90);
-                headPitch = -0.10 - Math.min(0.26, orbMotion.yOff * 0.85);
-                tailWag = (isHusky ? 1.40 : 1.85) * L.wag; tailLift = isHusky ? 0.52 : 0.44;
-                jawOpen = 0.22 + Math.sin(t * 9.0) * 0.07;
-                earFlick = 0.36;
-            }
         }
     } else if (a === 'train') {
-        // Clean circular perimeter patrol around the habitat dome!
-        const patrolR = Math.min(0.50, Math.max(0.24, HAB.R - 0.16 - (p.rad || 0.34) * 1.15));
-        const omega = (G.speed * L.pace * 0.78) / Math.max(0.22, patrolR);
+        // Obstacle-free oval patrol across the open front floor (never clips through bed, toys, bowl, or pylon!)
+        const rx = sp === 'bear' ? 0.50 : 0.54;
+        const rz = sp === 'bear' ? 0.24 : 0.30;
+        const czOff = sp === 'bear' ? 0.20 : 0.14;
+        const omega = (G.speed * L.pace * 0.74) / 0.46;
         critterState.patrolAngle = (critterState.patrolAngle || 0) + dts * omega;
-        const px = Math.sin(critterState.patrolAngle) * patrolR;
-        const pz = Math.cos(critterState.patrolAngle) * patrolR;
-        const tx = px - (critterGroup.position.x - HAB.CX);
-        const tz = pz - (critterGroup.position.z - HAB.CZ);
-        // Blend smoothly onto the circle path while facing tangent to the circle
-        critterGroup.position.x += tx * damp(5.0);
-        critterGroup.position.z += tz * damp(5.0);
-        const tanHeading = wrapAngle(critterState.patrolAngle + Math.PI / 2);
-        const hErr = wrapAngle(tanHeading - critterState.heading);
-        critterState.heading = wrapAngle(critterState.heading + hErr * damp(6.5));
-        headYaw = Math.sin(t * 1.8) * 0.22; // scanning the perimeter left & right
-        wantGait = 1.0; gaitMul = 1.15;
+        const rawX = Math.sin(critterState.patrolAngle) * rx;
+        const rawZ = czOff + Math.cos(critterState.patrolAngle) * rz;
+        const safeT = resolveHabitatObstacles(rawX, rawZ, p.rad || 0.24, sp, false);
+        const curLX = critterGroup.position.x - HAB.CX;
+        const curLZ = critterGroup.position.z - HAB.CZ;
+        const nav = steerToward(safeT.x - curLX, safeT.z - curLZ, 0.96, 0.06);
+        const post = resolveHabitatObstacles(critterGroup.position.x - HAB.CX, critterGroup.position.z - HAB.CZ, p.rad || 0.24, sp, false);
+        critterGroup.position.x = HAB.CX + post.x;
+        critterGroup.position.z = HAB.CZ + post.z;
+        headYaw = Math.sin(t * 2.0) * 0.22;
+        wantGait = nav.arrived ? 0.8 : 1.0; gaitMul = 1.15;
         tailWag = 1.05 * L.wag; tailLift = 0.34;
         headPitch = -0.05; earFlick = 0.26;
         jawOpen = 0.12 + Math.sin(t * 6.5) * 0.05;
@@ -18592,23 +18723,34 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             bodyY = Math.abs(Math.sin(t * 4.5)) * 0.022;
         }
     } else if (a === 'rest' || a === 'sleep') {
-        // Walk snugly over to the active critter's unique bed, face visitor & curl up!
-        const bdx = BED_HOME.x - (critterGroup.position.x - HAB.CX);
-        const bdz = BED_HOME.z - (critterGroup.position.z - HAB.CZ);
-        const bNav = steerToward(bdx, bdz, 0.82, 0.14);
-        if (!bNav.arrived) {
-            wantGait = 0.75; gaitMul = 0.92;
+        // Walk cleanly around obstacles to the active critter's exact bed cushion, curl up & snooze!
+        const bdx = activeBedSpot.x - (critterGroup.position.x - HAB.CX);
+        const bdz = activeBedSpot.z - (critterGroup.position.z - HAB.CZ);
+        const dBed = Math.hypot(bdx, bdz);
+        if (dBed > 0.14) {
+            steerToward(bdx, bdz, 0.85, 0.08);
+            wantGait = 0.78; gaitMul = 0.94;
             headPitch = 0.10; tailWag = 0.25;
         } else {
+            inBedSleep = true;
+            // Settle snugly centered onto the custom cushion / hammock / igloo doorway!
+            critterGroup.position.x += ((HAB.CX + activeBedSpot.x) - critterGroup.position.x) * damp(7.5);
+            critterGroup.position.z += ((HAB.CZ + activeBedSpot.z) - critterGroup.position.z) * damp(7.5);
             const faceV = wrapAngle(visitorHeading() - critterState.heading);
-            critterState.heading = wrapAngle(critterState.heading + faceV * damp(3.5));
-            const restDrop = p.plan.legL * (sp === 'hedgehog' ? 0.30 : 0.42);
-            bodyY = -restDrop;
-            bodyPitch = sp === 'hedgehog' ? 0.16 : 0.02;
-            bodyRoll = 0.0;
-            headPitch = sp === 'hedgehog' ? 0.38 : 0.24;
-            headYaw = 0.22; headRoll = 0.08;
-            tailWag = 0.06; tailLift = -0.22;
+            critterState.heading = wrapAngle(critterState.heading + faceV * damp(4.5));
+            const restDrop = p.plan.legL * (sp === 'hedgehog' ? 0.28 : 0.38);
+            bodyY = activeBedSpot.y - restDrop * 0.0;
+            bodyPitch = sp === 'hedgehog' ? 0.12 : 0.03;
+            bodyRoll = Math.sin(t * 1.1) * 0.02 + 0.06;
+            // Peaceful breathing, cozy head tuck, occasional tiny dream ear twitch
+            const deepBreath = Math.sin(t * 1.45);
+            p.torso.scale.y = bsy * (1 + deepBreath * 0.036);
+            p.torso.scale.x = bsx * (1 + deepBreath * 0.024);
+            headPitch = sp === 'hedgehog' ? 0.34 : (0.24 + deepBreath * 0.025);
+            headYaw = sp === 'hamster' ? Math.sin(t * 0.7) * 0.10 : 0.26;
+            headRoll = 0.14;
+            earFlick = Math.sin(t * 2.1) > 0.94 ? 0.25 : 0.0;
+            tailWag = 0.03; tailLift = -0.24;
         }
     } else if (a === 'pet' || critterState.react > 0.05) {
         // Face visitor warmly with adorable head tilt & fast wag
@@ -18631,7 +18773,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             const sniffCutoff = quick ? 0.98 : 0.82;
             if (roll < wanderCutoff) {
                 critterState.idleMode = 'wander';
-                critterState.target = pickDomeRoamPoint(p.rad);
+                critterState.target = pickDomeRoamPoint(p.rad, sp);
                 critterState.idleUntil = t + (quick ? 2.0 + Math.random() * 1.5 : 3.4 + Math.random() * 2.4);
             } else if (roll < standCutoff) {
                 critterState.idleMode = 'stand';
@@ -18652,6 +18794,9 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             const tx = critterState.target.x - (critterGroup.position.x - HAB.CX);
             const tz = critterState.target.z - (critterGroup.position.z - HAB.CZ);
             const nav = steerToward(tx, tz, sp === 'hamster' ? 0.85 : 0.58, 0.14);
+            const safeW = resolveHabitatObstacles(critterGroup.position.x - HAB.CX, critterGroup.position.z - HAB.CZ, p.rad || 0.24, sp, false);
+            critterGroup.position.x = HAB.CX + safeW.x;
+            critterGroup.position.z = HAB.CZ + safeW.z;
             if (nav.arrived) {
                 critterState.idleMode = 'sniff';
                 critterState.idleUntil = t + (sp === 'hamster' ? 0.8 + Math.random() * 0.6 : 1.8);
@@ -18812,14 +18957,15 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         for (let i = 0; i < p.fluff.length; i++) p.fluff[i].scale.multiplyScalar(lag);
     }
 
-    // ---- BULLETPROOF FLOOR CLAMP: ensure NO paw or belly ever sinks below HAB.FLOOR! ----
+    // ---- BULLETPROOF FLOOR / BED CUSHION CLAMP: paws rest snugly ON deck or bed surface! ----
     if (p.sync) p.sync(critterState, dts, guiding);
     critterGroup.updateMatrixWorld(true);
     // A skinned animal's box does not follow its pose, so it reports its own lowest point
     if (p.lowest) _floorClampBox.min.y = p.lowest();
     else _floorClampBox.setFromObject(critterGroup);
-    if (isFinite(_floorClampBox.min.y) && (guiding || (p.settled && p.settled()) || _floorClampBox.min.y < HAB.FLOOR + 0.004)) {
-        critterGroup.position.y += (HAB.FLOOR + 0.004 - _floorClampBox.min.y);
+    const minSurfaceY = HAB.FLOOR + (inBedSleep ? activeBedSpot.y : 0.004);
+    if (isFinite(_floorClampBox.min.y) && (guiding || inBedSleep || (p.settled && p.settled()) || _floorClampBox.min.y < minSurfaceY)) {
+        critterGroup.position.y += (minSurfaceY - _floorClampBox.min.y);
     }
 
     if (guiding) return;
@@ -18848,12 +18994,28 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         const showR = (a === 'rest' || a === 'sleep');
         rechargeFX.group.visible = showR;
         if (showR) {
-            rechargeFX.group.position.set(critterGroup.position.x - HAB.CX, HAB.FLOOR + 0.03, critterGroup.position.z - HAB.CZ);
+            rechargeFX.group.position.set(
+                inBedSleep ? activeBedSpot.x : (critterGroup.position.x - HAB.CX),
+                HAB.FLOOR + 0.025,
+                inBedSleep ? activeBedSpot.z : (critterGroup.position.z - HAB.CZ)
+            );
             for (let i = 0; i < rechargeFX.rings.length; i++) {
-                const ph = (t * 0.65 + i * 0.33) % 1;
-                rechargeFX.rings[i].position.y = ph * 0.44;
-                rechargeFX.rings[i].scale.setScalar(0.85 + ph * 0.38);
-                rechargeFX.rings[i].material.emissiveIntensity = (1 - ph) * 2.1;
+                const ph = (t * 0.48 + i * 0.33) % 1;
+                rechargeFX.rings[i].position.y = ph * 0.24;
+                rechargeFX.rings[i].scale.setScalar(0.92 + ph * 0.26);
+                rechargeFX.rings[i].material.emissiveIntensity = (1 - ph) * 1.35;
+            }
+            if (rechargeFX.zSprites) {
+                for (let zi = 0; zi < rechargeFX.zSprites.length; zi++) {
+                    const zItem = rechargeFX.zSprites[zi];
+                    const zp = (t * 0.42 + zItem.off) % 1;
+                    zItem.s.position.set(
+                        Math.sin(zp * Math.PI * 2 + zi) * 0.07 + zp * 0.06,
+                        (inBedSleep ? activeBedSpot.y : 0.04) + (p.top || 0.36) * 0.65 + zp * 0.40,
+                        0.05
+                    );
+                    zItem.s.material.opacity = Math.sin(zp * Math.PI) * 0.92;
+                }
             }
         }
     }
