@@ -516,6 +516,7 @@ function initRenderer() {
     camera.position.set(8.8, 5.3, 10.6);
     crib3d.scene = scene;
     crib3d.camera = camera;
+    crib3d.renderer = renderer;
 
     // Interactive 360° orbit + smooth zoom + bounded pan.
     // Auto-cutaway walls keep the room fully visible from every azimuth angle.
@@ -9263,14 +9264,35 @@ function buildAgilityArea() {
     [[-0.832, 0, 0.012, 1.32], [0.832, 0, 0.012, 1.32], [0, -0.662, 1.676, 0.012], [0, 0.662, 1.676, 0.012]].forEach(([ex, ez, ew, ed]) => {
         box(ew, 0.030, ed, aluMat, ex, 0.015, ez, mat0).castShadow = false;
     });
-    // Heavy chamfered corner miter guards with recessed hex anchor bolts
-    [[-0.862, -0.692], [0.862, -0.692], [-0.862, 0.692], [0.862, 0.692]].forEach(([cx, cz]) => {
-        box(0.068, 0.028, 0.068, darkFrame, cx, 0.014, cz, mat0).castShadow = false;
-        cyl(0.008, 0.008, 0.006, 6, aluMat, cx, 0.030, cz, mat0).castShadow = false;
+    // Heavy stepped futuristic foundation chassis skirt & anodized corner power bollards
+    const skirtMat = mat.metal(0x111724, 0.36);
+    [[-0.862, 0, 0.044, 1.38], [0.862, 0, 0.044, 1.38], [0, -0.692, 1.768, 0.044], [0, 0.692, 1.768, 0.044]].forEach(([sx, sz, sw, sd]) => {
+        box(sw, 0.012, sd, skirtMat, sx, 0.006, sz, mat0).castShadow = false;
     });
-    // Subtle recessed perimeter accent piping (restrained athletic look, not oversized slab glow)
-    [[0, -0.664, 1.66, 0.0045, NEON.cyan], [0, 0.664, 1.66, 0.0045, NEON.lime]].forEach(([px, pz, pw, pd, pc]) => {
-        box(pw, 0.004, pd, mat.emissive(pc, 1.05), px, 0.032, pz, mat0).castShadow = false;
+    const energySegs = [];
+    const eCols = [0x00e8ff, 0x8b5cf6, 0xec4899, 0x00e8ff];
+    for (let i = 0; i < 6; i++) {
+        const px = -0.625 + i * 0.25;
+        [-0.664, 0.664].forEach((pz, row) => {
+            const em = mat.emissive(eCols[(i + row) % eCols.length], 1.1);
+            em.userData.dynEm = true;
+            const seg = box(0.18, 0.006, 0.008, em, px, 0.032, pz, mat0);
+            seg.userData.noBatch = true; seg.castShadow = false;
+            energySegs.push({ m: em, phase: i * 0.8 + row * 1.6 });
+        });
+    }
+    [[-0.862, -0.692], [0.862, -0.692], [-0.862, 0.692], [0.862, 0.692]].forEach(([cx, cz], ci) => {
+        box(0.078, 0.036, 0.078, darkFrame, cx, 0.018, cz, mat0).castShadow = false;
+        cyl(0.022, 0.026, 0.012, 6, aluMat, cx, 0.038, cz, mat0).castShadow = false;
+        const pNode = cyl(0.012, 0.012, 0.006, 12, mat.emissive(ci % 2 ? 0x8b5cf6 : 0x00e8ff, 1.85), cx, 0.045, cz, mat0);
+        pNode.castShadow = false;
+    });
+    crib3d.ticks.push(function (t) {
+        if (!camMoving) {
+            for (let i = 0; i < energySegs.length; i++) {
+                energySegs[i].m.emissiveIntensity = 0.72 + Math.max(0, Math.sin(t * 2.6 - energySegs[i].phase)) * 1.45;
+            }
+        }
     });
 
     // Sleek Digital Finish-Line Split-Timer Scoreboard Pylon (00.00s · PRO TRACK)
@@ -9294,6 +9316,10 @@ function buildAgilityArea() {
     box(0.24, 0.11, 0.024, darkFrame, 0, 0.30, 0, sbGroup);
     const sbScr = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.096), new THREE.MeshBasicMaterial({ map: sbTex }));
     sbScr.position.set(0, 0.30, 0.013); sbGroup.add(sbScr);
+    const sbBezelTop = box(0.246, 0.012, 0.028, aluMat, 0, 0.359, 0, sbGroup);
+    sbBezelTop.castShadow = false;
+    const sbLed = box(0.18, 0.006, 0.008, mat.emissive(NEON.lime, 1.9), 0, 0.366, 0.012, sbGroup);
+    sbLed.userData.noBatch = true; sbLed.castShadow = false;
 
     // Sleek Winged Competition Jump Hurdle (weighted T-bases, perforated wing gussets, height-marker decals!)
     const hurdle = new THREE.Group();
@@ -9329,15 +9355,46 @@ function buildAgilityArea() {
         const seg = cyl(0.0125, 0.0125, 0.064, 14, mat.plastic(b % 2 ? 0xfacc15 : 0x0284c7, 0.30), -0.192 + b * 0.064, 0.202, 0.019, hurdle);
         seg.rotation.z = Math.PI / 2; seg.castShadow = true;
     }
+    // Contoured rubber end-caps on the jump crossbar
+    for (const s of [-1, 1]) {
+        const eCap = cyl(0.0155, 0.0155, 0.018, 12, darkFrame, s * 0.224, 0.202, 0.019, hurdle);
+        eCap.rotation.z = Math.PI / 2; eCap.castShadow = false;
+    }
 
-    // 4 Sleek Optical Laser Timing-Gate Pylons at START & FINISH with subtle animated trip beams!
+    // 4 Sleek Optical Laser Timing-Gate Pylons at START & FINISH with subtle animated trip beams + corner camera pods!
     const laserMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.22, depthWrite: false });
     [[-0.78, -0.58, NEON.cyan], [0.78, -0.58, NEON.cyan], [-0.78, 0.58, NEON.lime], [0.78, 0.58, NEON.lime]].forEach(function (cp) {
         cyl(0.034, 0.044, 0.018, 16, darkFrame, cp[0], 0.038, cp[1], mat0).castShadow = false;
         cyl(0.010, 0.012, 0.17, 12, aluMat, cp[0], 0.128, cp[1], mat0).castShadow = false;
         box(0.030, 0.038, 0.030, darkFrame, cp[0], 0.218, cp[1], mat0).castShadow = false;
         sph(0.011, 10, mat.emissive(cp[2], 2.0), cp[0], 0.218, cp[1], mat0).castShadow = false;
+        // High-speed optical shutter collar ring
+        const colR = ring(0.019, 0.0035, 14, aluMat, cp[0], 0.185, cp[1], mat0);
+        colR.rotation.x = Math.PI / 2; colR.castShadow = false;
     });
+    // Compact side track marker banner plaques flanking START (-0.58) & FINISH (+0.58)
+    const makeGateBanner = (txt, accent) => {
+        const cv = document.createElement('canvas'); cv.width = 160; cv.height = 40;
+        const gx = cv.getContext('2d');
+        gx.fillStyle = '#07111e'; gx.fillRect(0, 0, 160, 40);
+        gx.strokeStyle = accent; gx.lineWidth = 4; gx.strokeRect(2, 2, 156, 36);
+        gx.fillStyle = accent; gx.font = 'bold 17px monospace'; gx.textAlign = 'center';
+        gx.fillText(txt, 80, 26);
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+        return new THREE.MeshBasicMaterial({ map: t });
+    };
+    const startGateBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.040), makeGateBanner('GATE · START', '#22d3ee'));
+    startGateBadge.position.set(-0.78, 0.268, -0.58); mat0.add(startGateBadge);
+    const finGateBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.040), makeGateBanner('GATE · FINISH', '#a3e635'));
+    finGateBadge.position.set(-0.78, 0.268, 0.58); mat0.add(finGateBadge);
+
+    // Compact stadium corner training cone set on front apron edge
+    [[-0.74, -0.18, NEON.cyan], [-0.74, 0.04, NEON.lime]].forEach(([cx, cz, col]) => {
+        box(0.068, 0.010, 0.068, darkFrame, cx, 0.034, cz, mat0).castShadow = false;
+        cyl(0.008, 0.028, 0.088, 12, mat.plastic(col === NEON.cyan ? 0x0284c7 : 0x65a30d, 0.36), cx, 0.082, cz, mat0).castShadow = false;
+        cyl(0.014, 0.019, 0.014, 12, mat.emissive(col, 1.3), cx, 0.095, cz, mat0).castShadow = false;
+    });
+
     const gatePulse = new THREE.Mesh(
         new THREE.BoxGeometry(0.010, 0.010, 0.010),
         mat.emissive(NEON.lime, 2.2)
@@ -9350,6 +9407,7 @@ function buildAgilityArea() {
     crib3d.ticks.push(function (t) {
         laserMat.opacity = 0.16 + Math.abs(Math.sin(t * 2.1)) * 0.16;
         gatePulse.position.x = Math.sin(t * 1.8) * 0.72;
+        sbLed.material.emissiveIntensity = 1.15 + Math.max(0, Math.sin(t * 3.0)) * 1.25;
     });
 
     // Sculpted Plush Bolster Rest Bed in near-left chill corner with quilted cushion + cyan piping
@@ -9471,7 +9529,10 @@ function buildAgilityArea() {
         const innerRim = ring(0.218, 0.006, 26, mat.emissive(NEON.cyan, 1.35), s * 0.415, 0.238, 0, tn);
         innerRim.rotation.y = Math.PI / 2; innerRim.castShadow = false;
     }
-    // Contoured weighted vinyl saddlebags hugging the tunnel cleanly with woven over-straps
+    // Translucent top inspection skylight strip on the tunnel crown
+    const skyStrip = box(0.56, 0.006, 0.095, mat.tintGlass(0x38bdf8), 0, 0.474, 0, tn);
+    skyStrip.castShadow = false;
+    // Contoured weighted vinyl saddlebags hugging the tunnel cleanly with woven over-straps & aluminum buckles
     [-0.24, 0.24].forEach(function (sx) {
         const strap = ring(0.246, 0.009, 26, mat.plastic(0x111827, 0.78), sx, 0.238, 0, tn);
         strap.rotation.y = Math.PI / 2; strap.castShadow = false;
@@ -9481,6 +9542,7 @@ function buildAgilityArea() {
             bag.rotation.z = Math.PI / 2; bag.scale.set(1.0, 1.0, 0.85);
             bag.castShadow = true; tn.add(bag);
             box(0.11, 0.012, 0.016, mat.emissive(NEON.yellow, 0.95), sx, 0.095, sz * 0.268, tn).castShadow = false;
+            box(0.022, 0.018, 0.014, aluMat, sx, 0.112, sz * 0.242, tn).castShadow = false;
         }
     });
     made.push(interactive(tn, '\u{1F573}\u{FE0F} CRAWL TUNNEL // OPEN THE AGILITY CENTRE', agilityAction, NEON.yellow));
@@ -9488,10 +9550,24 @@ function buildAgilityArea() {
     // --- 5. SLEEK SMART CYBER BALL LAUNCHER (agilityLauncher) ---
     const bl = group('agilityLauncher', 2.06, 0, 5.44);
     cyl(0.155, 0.175, 0.034, 20, darkFrame, 0, 0.017, 0, bl);
+    // 4 rubberized leveling feet around base perimeter
+    for (let f = 0; f < 4; f++) {
+        const fa = (f / 4) * Math.PI * 2 + Math.PI / 4;
+        cyl(0.020, 0.022, 0.010, 10, mat.rubber(0x090d14), Math.cos(fa) * 0.142, 0.005, Math.sin(fa) * 0.142, bl).castShadow = false;
+    }
     ring(0.162, 0.0055, 22, mat.emissive(NEON.lime, 1.6), 0, 0.036, 0, bl).rotation.x = Math.PI / 2;
     cyl(0.038, 0.044, 0.52, 16, aluMat, 0, 0.29, 0, bl);
-    // Sleek sculpted rounded launcher head with OLED status display
+    // Brushed aluminum height-lock collar midway up mast
+    cyl(0.048, 0.048, 0.024, 16, darkFrame, 0, 0.36, 0, bl).castShadow = false;
+    // Sleek sculpted rounded launcher head with OLED status display + front IR motion sensor pod
     const head = box(0.26, 0.175, 0.22, mat.plastic(0x1b1e2c, 0.38), 0, 0.635, 0, bl);
+    box(0.272, 0.016, 0.232, aluMat, 0, 0.720, 0, bl).castShadow = false;
+    // Side brushed carry handle arch
+    const hArch = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.009, 8, 16, Math.PI), aluMat);
+    hArch.position.set(0.132, 0.635, 0); hArch.rotation.y = Math.PI / 2; hArch.rotation.z = -Math.PI / 2; bl.add(hArch);
+    // IR motion-sensor lens dome on front-bottom corner
+    cyl(0.020, 0.022, 0.016, 12, darkFrame, 0, 0.568, 0.112, bl).rotation.x = Math.PI / 2;
+    sph(0.014, 10, mat.emissive(NEON.cyan, 1.75), 0, 0.568, 0.118, bl).castShadow = false;
     const blCv = document.createElement('canvas'); blCv.width = 160; blCv.height = 80;
     const blx = blCv.getContext('2d');
     blx.fillStyle = '#06101e'; blx.fillRect(0, 0, 160, 80);
@@ -9614,81 +9690,125 @@ function buildMerchRack() {
     const g = group('merchRack', 3.45, 0, 4.95);
     g.rotation.y = 0;
 
-    const frameM  = mat.metal(0x1b1e28, 0.34);
-    const chromeM = mat.metal(0xd4dce8, 0.16);
-    const shelfM  = pbr('dark_wood', { repeat: [1.5, 0.6], rough: 0.65 });
+    const frameM   = mat.metal(0x161b26, 0.30);
+    const chromeM  = mat.metal(0xd8e0ec, 0.14);
+    const brassM   = mat.metal(0xd4a957, 0.28);
+    const shelfM   = pbr('dark_wood', { repeat: [1.6, 0.6], rough: 0.58 });
+    const slateM   = mat.plastic(0x0f141e, 0.62);
 
-    // --- Cyber-boutique display plinth with glowing perimeter LED ---
-    box(1.58, 0.055, 0.78, mat.plastic(0x131020, 0.52), 0, 0.028, 0, g);
-    box(1.48, 0.012, 0.68, shelfM, 0, 0.058, 0, g).castShadow = false;
-    const baseGlow = box(1.61, 0.018, 0.81, rgbMat(1.8), 0, 0.014, 0, g);
+    // --- Architectural tiered boutique plinth with recessed leveling feet & ambient edge light ---
+    for (const fx of [-0.72, 0.72]) {
+        for (const fz of [-0.32, 0.32]) {
+            cyl(0.028, 0.032, 0.014, 12, brassM, fx, 0.007, fz, g).castShadow = false;
+        }
+    }
+    box(1.62, 0.044, 0.80, slateM, 0, 0.034, 0, g);
+    box(1.56, 0.016, 0.74, shelfM, 0, 0.062, 0, g).castShadow = false;
+    // Chamfered brushed-steel plinth kick trim + crisp glowing base perimeter
+    box(1.635, 0.010, 0.815, chromeM, 0, 0.052, 0, g).castShadow = false;
+    const baseGlow = box(1.61, 0.012, 0.79, rgbMat(1.6), 0, 0.016, 0, g);
     baseGlow.castShadow = false; baseGlow.receiveShadow = false;
 
-    // --- Industrial A-frame uprights & hanging bar ---
-    const SPAN = 1.38;
+    // --- Industrial A-frame uprights with welded gussets & brushed collars ---
+    const SPAN = 1.40;
     for (const s of [-1, 1]) {
         const ux = s * (SPAN / 2);
-        // twin slightly angled vertical legs per side
-        const legF = cyl(0.018, 0.018, 1.70, 10, frameM, ux, 0.88,  0.14, g);
-        legF.rotation.x = -0.10;
-        const legB = cyl(0.018, 0.018, 1.70, 10, frameM, ux, 0.88, -0.14, g);
-        legB.rotation.x =  0.10;
-        // top collar & bottom foot shoe
-        box(0.06, 0.05, 0.14, frameM, ux, 1.72, 0, g);
-        box(0.07, 0.04, 0.48, frameM, ux, 0.075, 0, g);
-        // side cross-bars
-        box(0.03, 0.03, 0.38, frameM, ux, 0.28, 0, g);
-        // vertical neon accent strips tucked inside the frame
-        const led = box(0.014, 1.32, 0.014, mat.emissive(s < 0 ? NEON.cyan : NEON.pink, 2.0),
-                        ux - s * 0.024, 0.96, 0.0, g);
+        const legF = cyl(0.019, 0.021, 1.72, 12, frameM, ux, 0.90,  0.145, g);
+        legF.rotation.x = -0.095;
+        const legB = cyl(0.019, 0.021, 1.72, 12, frameM, ux, 0.90, -0.145, g);
+        legB.rotation.x =  0.095;
+        // Heavy bolted flange footplate + brass accent bolts
+        box(0.076, 0.036, 0.49, frameM, ux, 0.086, 0, g);
+        for (const bz of [-0.20, 0.20]) {
+            cyl(0.007, 0.007, 0.008, 6, brassM, ux, 0.106, bz, g).castShadow = false;
+        }
+        // Welded upper yoke collar & mid tension cross-bars
+        box(0.068, 0.054, 0.16, frameM, ux, 1.73, 0, g);
+        box(0.074, 0.010, 0.168, chromeM, ux, 1.70, 0, g).castShadow = false;
+        box(0.032, 0.026, 0.40, frameM, ux, 0.295, 0, g);
+        box(0.026, 0.022, 0.22, frameM, ux, 1.24, 0, g);
+        // Slim anodized channel LED wash strip tucked inside uprights
+        const led = box(0.012, 1.34, 0.012, mat.emissive(s < 0 ? NEON.cyan : NEON.pink, 1.8),
+                        ux - s * 0.026, 0.97, 0.0, g);
         led.castShadow = false;
     }
-    // brushed chrome top hanging rail + end caps
-    const rail = cyl(0.018, 0.018, SPAN + 0.12, 14, chromeM, 0, 1.56, 0, g);
+
+    // Side accessory hook bar on right upright holding a sleek CyberCritters canvas tote bag!
+    const toteBar = cyl(0.008, 0.008, 0.18, 10, chromeM, SPAN / 2 + 0.095, 1.18, 0.04, g);
+    toteBar.rotation.z = Math.PI / 2;
+    const toteG = new THREE.Group();
+    toteG.position.set(SPAN / 2 + 0.145, 1.17, 0.04);
+    toteG.rotation.y = Math.PI / 2;
+    toteG.userData.noBatch = true;
+    g.add(toteG);
+    const toteHandle = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.006, 6, 14, Math.PI), mat.fabric(0x0f172a));
+    toteHandle.position.set(0, -0.05, 0); toteG.add(toteHandle);
+    box(0.20, 0.24, 0.024, mat.fabric(0x131d2e), 0, -0.18, 0, toteG);
+    box(0.10, 0.08, 0.006, mat.emissive(NEON.cyan, 0.85), 0, -0.18, 0.015, toteG).castShadow = false;
+
+    // Brushed chrome top hanging rail with brass collar rings & lit end-caps
+    const rail = cyl(0.019, 0.019, SPAN + 0.14, 16, chromeM, 0, 1.56, 0, g);
     rail.rotation.z = Math.PI / 2;
     for (const s of [-1, 1]) {
-        sph(0.026, 10, mat.emissive(NEON.cyan, 1.7), s * (SPAN / 2 + 0.07), 1.56, 0, g).castShadow = false;
+        const capCol = cyl(0.025, 0.025, 0.022, 14, brassM, s * (SPAN / 2 + 0.06), 1.56, 0, g);
+        capCol.rotation.z = Math.PI / 2; capCol.castShadow = false;
+        sph(0.024, 12, mat.emissive(s < 0 ? NEON.cyan : NEON.pink, 1.65), s * (SPAN / 2 + 0.08), 1.56, 0, g).castShadow = false;
     }
 
-    // --- Illuminated Neon Header Signboard ("CYBERCRITTERS MERCH") ---
+    // --- Overhead boutique lighting gantry bar with 4 articulated gimbal spotlights ---
+    const lightBar = cyl(0.010, 0.010, SPAN + 0.02, 12, frameM, 0, 2.02, 0.25, g);
+    lightBar.rotation.z = Math.PI / 2; lightBar.castShadow = false;
+    for (const sx of [-0.52, -0.17, 0.17, 0.52]) {
+        cyl(0.007, 0.007, 0.045, 8, brassM, sx, 2.00, 0.25, g).castShadow = false;
+        const sp = cyl(0.024, 0.032, 0.072, 14, frameM, sx, 1.96, 0.22, g);
+        sp.rotation.x = 0.62;
+        const spRim = ring(0.029, 0.004, 14, brassM, sx, 1.938, 0.198, g);
+        spRim.rotation.x = 0.62 + Math.PI / 2; spRim.castShadow = false;
+        cyl(0.020, 0.020, 0.008, 12, mat.emissive(0xfff1cc, 2.2), sx, 1.936, 0.196, g).rotation.x = 0.62;
+    }
+    for (const s of [-1, 1]) {
+        const arm = cyl(0.009, 0.009, 0.26, 8, frameM, s * (SPAN / 2 - 0.02), 1.96, 0.125, g);
+        arm.rotation.x = Math.PI / 2; arm.rotation.z = 0; arm.castShadow = false;
+        cyl(0.009, 0.009, 0.22, 8, frameM, s * (SPAN / 2 - 0.02), 1.85, 0.0, g).castShadow = false;
+    }
+
+    // --- Beveled Dual-Sided Illuminated Lightbox Header Signboard ---
     const header = new THREE.Group();
     header.position.set(0, 1.84, 0);
     g.add(header);
-    box(1.44, 0.30, 0.065, mat.plastic(0x110c1e, 0.45), 0, 0, 0, header);
+    box(1.48, 0.31, 0.072, frameM, 0, 0, 0, header);
+    // Brushed aluminum miter frame strips around lightbox
+    box(1.50, 0.016, 0.078, chromeM, 0,  0.156, 0, header).castShadow = false;
+    box(1.50, 0.016, 0.078, chromeM, 0, -0.156, 0, header).castShadow = false;
     const signTex = makeMerchSignTex();
     const signMat = new THREE.MeshStandardMaterial({
         map: signTex, emissiveMap: signTex, emissive: 0xffffff,
-        emissiveIntensity: 1.15, roughness: 0.25, metalness: 0.05
+        emissiveIntensity: 1.18, roughness: 0.22, metalness: 0.06
     });
-    const signF = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.25), signMat);
-    signF.position.set(0, 0, 0.035); header.add(signF);
-    const signB = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.25), signMat);
-    signB.position.set(0, 0, -0.035); signB.rotation.y = Math.PI; header.add(signB);
-    const signTopLed = box(1.46, 0.018, 0.018, mat.emissive(NEON.cyan, 2.2), 0, 0.16, 0.03, header);
-    signTopLed.material.userData.dynEm = true;
-    signTopLed.castShadow = false;
-    const signBotLed = box(1.46, 0.018, 0.018, mat.emissive(NEON.pink, 2.0), 0, -0.16, 0.03, header);
-    signBotLed.material.userData.dynEm = true;
-    signBotLed.castShadow = false;
+    const signF = new THREE.Mesh(new THREE.PlaneGeometry(1.40, 0.26), signMat);
+    signF.position.set(0, 0, 0.038); header.add(signF);
+    const signB = new THREE.Mesh(new THREE.PlaneGeometry(1.40, 0.26), signMat);
+    signB.position.set(0, 0, -0.038); signB.rotation.y = Math.PI; header.add(signB);
+    const signTopLed = box(1.48, 0.012, 0.012, mat.emissive(NEON.cyan, 2.1), 0, 0.168, 0.036, header);
+    signTopLed.material.userData.dynEm = true; signTopLed.castShadow = false;
+    const signBotLed = box(1.48, 0.012, 0.012, mat.emissive(NEON.pink, 1.9), 0, -0.168, 0.036, header);
+    signBotLed.material.userData.dynEm = true; signBotLed.castShadow = false;
 
-    // --- Authentic Fourthwall Store Lineup (matches https://cybercritters-shop.fourthwall.com/) ---
+    // --- Authentic Fourthwall Store Lineup ---
     const drawStoreBostonHead = (c, cx, cy, r) => {
         c.strokeStyle = '#38e8ff'; c.lineWidth = r * 0.08;
         c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
         c.fillStyle = '#0f172a';
-        // Bat ears
         for (const s of [-1, 1]) {
             c.beginPath(); c.moveTo(cx + s * r * 0.18, cy - r * 0.25); c.lineTo(cx + s * r * 0.56, cy - r * 0.88); c.lineTo(cx + s * r * 0.62, cy - r * 0.10); c.closePath(); c.fill();
             c.fillStyle = '#f472b6';
             c.beginPath(); c.moveTo(cx + s * r * 0.28, cy - r * 0.28); c.lineTo(cx + s * r * 0.52, cy - r * 0.72); c.lineTo(cx + s * r * 0.54, cy - r * 0.18); c.closePath(); c.fill();
             c.fillStyle = '#0f172a';
         }
-        // Head & white blaze/muzzle
         c.beginPath(); c.arc(cx, cy + r * 0.06, r * 0.56, 0, Math.PI * 2); c.fill();
         c.fillStyle = '#f8fafc';
         c.fillRect(cx - r * 0.10, cy - r * 0.42, r * 0.20, r * 0.58);
         c.beginPath(); c.ellipse(cx, cy + r * 0.26, r * 0.36, r * 0.24, 0, 0, Math.PI * 2); c.fill();
-        // Eyes + nose + cyber circuit collar
         c.fillStyle = '#0f172a';
         c.beginPath(); c.arc(cx - r * 0.24, cy - r * 0.04, r * 0.11, 0, Math.PI * 2); c.fill();
         c.beginPath(); c.arc(cx + r * 0.24, cy - r * 0.04, r * 0.11, 0, Math.PI * 2); c.fill();
@@ -9697,7 +9817,6 @@ function buildMerchRack() {
         c.beginPath(); c.arc(cx + r * 0.27, cy - r * 0.08, r * 0.04, 0, Math.PI * 2); c.fill();
         c.fillStyle = '#111827';
         c.beginPath(); c.ellipse(cx, cy + r * 0.16, r * 0.11, r * 0.07, 0, 0, Math.PI * 2); c.fill();
-        // Cyber neck circuit band
         c.fillStyle = '#082f49'; c.fillRect(cx - r * 0.32, cy + r * 0.52, r * 0.64, r * 0.36);
         c.strokeStyle = '#00f3ff'; c.lineWidth = r * 0.04;
         c.strokeRect(cx - r * 0.32, cy + r * 0.52, r * 0.64, r * 0.36);
@@ -9723,12 +9842,13 @@ function buildMerchRack() {
         const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
     };
 
-    // Real store garments: Black CyberCritters Hoodie + Deep Navy CyberCritter Shirt
+    // Real store garments on boutique walnut hangers with sculpted collars, cuffs & drawstring aglets!
+    const hangerWood = mat.plastic(0x6e472b, 0.52);
     const GARMENTS = [
-        { x: -0.46, kind: 'hoodie', body: 0x111217, bgHex: '#111217', trim: NEON.cyan },
-        { x: -0.15, kind: 'tee',    body: 0x152238, bgHex: '#152238', trim: NEON.cyan },
-        { x:  0.16, kind: 'hoodie', body: 0x111217, bgHex: '#111217', trim: NEON.cyan },
-        { x:  0.47, kind: 'tee',    body: 0x152238, bgHex: '#152238', trim: NEON.cyan }
+        { x: -0.47, kind: 'hoodie', body: 0x11131a, bgHex: '#11131a' },
+        { x: -0.16, kind: 'tee',    body: 0x152540, bgHex: '#152540' },
+        { x:  0.16, kind: 'hoodie', body: 0x11131a, bgHex: '#11131a' },
+        { x:  0.47, kind: 'tee',    body: 0x152540, bgHex: '#152540' }
     ];
     const hanging = [];
     GARMENTS.forEach(function (item, idx) {
@@ -9737,49 +9857,66 @@ function buildMerchRack() {
         hg.rotation.y = 0.22;
         g.add(hg);
 
+        // Chrome swivel hook + sculpted walnut hanger shoulders
         const hook = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 12, Math.PI * 1.3), chromeM);
         hook.position.set(0, -0.01, 0); hook.rotation.z = -0.3; hg.add(hook);
+        cyl(0.006, 0.006, 0.026, 8, chromeM, 0, -0.036, 0, hg).castShadow = false;
         for (const s of [-1, 1]) {
-            const arm = cyl(0.004, 0.004, 0.14, 6, chromeM, s * 0.06, -0.055, 0, hg);
-            arm.rotation.z = s * 1.15;
+            const arm = box(0.115, 0.018, 0.018, hangerWood, s * 0.056, -0.068, 0, hg);
+            arm.rotation.z = s * -0.28;
         }
 
         const fabM = mat.fabric(item.body);
+        const ribM = mat.fabric(item.kind === 'hoodie' ? 0x1e2433 : 0x1f365c);
         const hLen = item.kind === 'tee' ? 0.54 : 0.62;
-        const wBody = item.kind === 'tee' ? 0.19 : 0.21;
+        const wBody = item.kind === 'tee' ? 0.195 : 0.215;
         const dBody = item.kind === 'tee' ? 0.088 : 0.118;
 
         box(wBody, hLen, dBody, fabM, 0, -0.09 - hLen / 2, 0, hg);
-        const yoke = cyl(dBody * 0.52, dBody * 0.52, wBody + 0.04, 12, fabM, 0, -0.10, 0, hg);
+        // Contoured shoulder yoke + ribbed waist hem band
+        const yoke = cyl(dBody * 0.52, dBody * 0.52, wBody + 0.044, 14, fabM, 0, -0.10, 0, hg);
         yoke.rotation.z = Math.PI / 2;
+        box(wBody + 0.006, 0.032, dBody + 0.006, ribM, 0, -0.09 - hLen + 0.014, 0, hg).castShadow = false;
+        // Ribbed neckline ring
+        const collar = ring(0.042, 0.009, 14, ribM, 0, -0.088, 0.006, hg);
+        collar.rotation.x = Math.PI / 2; collar.castShadow = false;
 
-        // Sleeves with REAL Fourthwall sleeve accents: blue/purple paw on right (-X), red cyber hydrant on left (+X)!
+        // Sleeves with cuffs + sleeve print badges (paw cyan / red hydrant)
         const slvLen = item.kind === 'tee' ? 0.20 : 0.48;
         for (const s of [-1, 1]) {
-            const slv = cyl(0.033, 0.029, slvLen, 10, fabM,
-                            s * (wBody / 2 + 0.036), -0.12 - slvLen / 2, 0, hg);
+            const slv = cyl(0.033, 0.028, slvLen, 12, fabM,
+                            s * (wBody / 2 + 0.038), -0.12 - slvLen / 2, 0, hg);
             slv.rotation.z = s * 0.12;
-            const badgeCol = s < 0 ? 0x38bdf8 : 0xef4444; // paw cyan/purple vs red fire hydrant
+            const cuff = cyl(0.0295, 0.0295, 0.028, 12, ribM,
+                             s * (wBody / 2 + 0.038 + Math.sin(0.12) * slvLen * 0.48), -0.12 - slvLen + 0.012, 0, hg);
+            cuff.rotation.z = s * 0.12; cuff.castShadow = false;
+            const badgeCol = s < 0 ? 0x38bdf8 : 0xef4444;
             box(0.010, 0.034, 0.028, mat.emissive(badgeCol, 1.3),
-                s * (wBody / 2 + 0.062), -0.19, 0.006, hg).castShadow = false;
+                s * (wBody / 2 + 0.064), -0.19, 0.006, hg).castShadow = false;
         }
 
         if (item.kind === 'hoodie') {
             blob(fabM, 0.078, 1.05, 0.9, 0.85, 0, -0.07, -0.055, hg, 12);
             for (const s of [-1, 1]) {
-                box(0.008, 0.14, 0.008, mat.plastic(0x1f2937, 0.7), s * 0.028, -0.18, dBody / 2 + 0.006, hg).castShadow = false;
+                box(0.007, 0.14, 0.007, mat.plastic(0xcbd5e1, 0.5), s * 0.028, -0.18, dBody / 2 + 0.006, hg).castShadow = false;
+                // Metal drawstring aglet tip
+                cyl(0.0045, 0.0045, 0.016, 8, chromeM, s * 0.028, -0.255, dBody / 2 + 0.006, hg).castShadow = false;
             }
-            box(wBody * 0.72, 0.13, 0.018, fabM, 0, -0.52, dBody / 2 + 0.008, hg);
+            // Sculpted kangaroo pocket
+            box(wBody * 0.72, 0.13, 0.018, ribM, 0, -0.52, dBody / 2 + 0.008, hg);
         }
 
-        // Front chest print: exact Boston Terrier head in cyan circle!
+        // Crisp hang-tag dangling from left collar
+        const tag = box(0.024, 0.038, 0.003, mat.emissive(NEON.cyan, 0.65), -0.055, -0.14, dBody / 2 + 0.016, hg);
+        tag.rotation.z = 0.25; tag.castShadow = false;
+
+        // Front & back authentic Fourthwall prints
         const printTex = makeStoreApparelTex(item.bgHex);
         const printMesh = new THREE.Mesh(
             new THREE.PlaneGeometry(wBody * 0.82, wBody * 0.82),
             new THREE.MeshStandardMaterial({ map: printTex, roughness: 0.72, metalness: 0.02 })
         );
         printMesh.position.set(0, -0.28, dBody / 2 + 0.003); hg.add(printMesh);
-        // Back print: doghouse shield + "SECURE YOUR PAW!"
         const backMesh = new THREE.Mesh(
             new THREE.PlaneGeometry(wBody * 0.78, wBody * 0.78),
             new THREE.MeshStandardMaterial({ map: makeStoreBackTex(item.bgHex), roughness: 0.72 })
@@ -9790,48 +9927,56 @@ function buildMerchRack() {
         hg.userData.noBatch = true;
     });
 
-    // --- Lower walnut boutique shelf stocked with boxed CyberCritter collectibles & folded tees ---
-    box(1.32, 0.032, 0.42, shelfM, 0, 0.30, 0, g);
-    box(1.34, 0.012, 0.44, chromeM, 0, 0.285, 0, g).castShadow = false;
-    // Stack of folded boutique tees (left) + collectible vinyl boxes (center/right)
-    [0x152238, 0x111217, 0x0ea5e9].forEach((fc, fi) => {
-        box(0.24, 0.042, 0.22, mat.fabric(fc), -0.42, 0.338 + fi * 0.044, 0.02, g);
-    });
-    [[0.0, NEON.cyan], [0.22, NEON.pink], [0.44, NEON.lime]].forEach(([bx, bc]) => {
-        box(0.16, 0.22, 0.16, mat.plastic(0x131624, 0.38), bx, 0.426, 0, g);
-        box(0.12, 0.14, 0.010, mat.glass(0xdaf4ff, 0.22), bx, 0.436, 0.082, g).castShadow = false;
-        box(0.16, 0.022, 0.010, mat.emissive(bc, 1.5), bx, 0.525, 0.082, g).castShadow = false;
-    });
-    // Overhead boutique track spotlights illuminating the garments
-    for (const sx of [-0.42, 0.0, 0.42]) {
-        const sp = cyl(0.026, 0.034, 0.075, 12, frameM, sx, 1.98, 0.26, g);
-        sp.rotation.x = 0.65;
-        cyl(0.020, 0.020, 0.008, 12, mat.emissive(0xfff1cc, 2.2), sx, 1.952, 0.23, g).rotation.x = 0.65;
-    }
-
-    // --- Lower Merch Display Shelf featuring the EXACT 4 accessory products from Fourthwall! ---
-    box(SPAN - 0.06, 0.034, 0.44, shelfM, 0, 0.28, 0, g);
-    const shelfLed = box(SPAN - 0.10, 0.010, 0.010, mat.emissive(NEON.cyan, 1.6), 0, 0.258, 0.215, g);
+    // --- Single Unified Walnut & Chrome Lower Display Shelf + Individual Collector Compartments ---
+    box(SPAN - 0.04, 0.032, 0.46, shelfM, 0, 0.295, 0, g);
+    box(SPAN - 0.02, 0.010, 0.47, chromeM, 0, 0.278, 0, g).castShadow = false;
+    // Recessed front shelf price-rail strip with subtle cyan LED edge diffuser
+    box(SPAN - 0.06, 0.018, 0.010, frameM, 0, 0.295, 0.233, g).castShadow = false;
+    const shelfLed = box(SPAN - 0.10, 0.008, 0.008, mat.emissive(0x00e8ff, 1.55), 0, 0.274, 0.233, g);
     shelfLed.castShadow = false;
+    // Individual compartment divider fins & slim overhead micro-LED accent bar framing the collectibles
+    const bayGlassM = mat.glass(0x93c5fd, 0.16);
+    const bayBack = box(SPAN - 0.08, 0.30, 0.010, mat.plastic(0x0c1220, 0.55), 0, 0.455, -0.215, g);
+    bayBack.castShadow = false;
+    box(SPAN - 0.06, 0.012, 0.018, frameM, 0, 0.608, -0.210, g).castShadow = false;
+    [-0.46, -0.22, 0.02, 0.24, 0.45].forEach((dx, di) => {
+        box(0.010, 0.28, 0.34, frameM, dx, 0.448, -0.04, g).castShadow = false;
+        box(0.006, 0.26, 0.30, bayGlassM, dx, 0.448, -0.04, g).castShadow = false;
+        const bayLed = box(0.18, 0.006, 0.008, mat.emissive(di % 2 ? 0x8b5cf6 : 0x00e8ff, 1.35), dx + 0.11, 0.588, -0.195, g);
+        bayLed.castShadow = false;
+    });
+    // Rear architectural brand badge panel so orbiting behind the rack looks finished too
+    const rearBadge = box(0.54, 0.12, 0.008, frameM, 0, 0.455, -0.224, g);
+    rearBadge.castShadow = false;
+    box(0.50, 0.008, 0.010, mat.emissive(0x8b5cf6, 1.4), 0, 0.505, -0.226, g).castShadow = false;
+    box(0.50, 0.008, 0.010, mat.emissive(0x00e8ff, 1.4), 0, 0.405, -0.226, g).castShadow = false;
 
-    // 1. CyberCritters Puzzle Box ($27.45) — white right strip + starry navy grid left side!
+    // 0. Folded boutique tee stack on far-left corner
+    [0x152540, 0x11131a, 0x0ea5e9].forEach((fc, fi) => {
+        box(0.18, 0.028, 0.18, mat.fabric(fc), -0.57, 0.325 + fi * 0.030, -0.06, g);
+        box(0.184, 0.004, 0.022, mat.plastic(0xe2e8f0, 0.5), -0.57, 0.325 + fi * 0.030, 0.032, g).castShadow = false;
+    });
+
+    // 1. CyberCritters 100-Piece Puzzle Box on angled acrylic display easel
     const pzCv = document.createElement('canvas'); pzCv.width = 256; pzCv.height = 176;
     const pzx = pzCv.getContext('2d');
     pzx.fillStyle = '#070b18'; pzx.fillRect(0, 0, 146, 176);
     pzx.strokeStyle = '#00f3ff'; pzx.lineWidth = 2;
     for (let gi = 0; gi < 6; gi++) { pzx.beginPath(); pzx.moveTo(0, 110 + gi * 12); pzx.lineTo(146, 110 + gi * 12); pzx.stroke(); }
-    pzx.fillStyle = '#38bdf8'; pzx.beginPath(); pzx.arc(46, 118, 12, 0, Math.PI * 2); pzx.fill(); // energy orb
-    pzx.fillStyle = '#ef4444'; pzx.fillRect(104, 48, 22, 34); // red cyber hydrant
+    pzx.fillStyle = '#38bdf8'; pzx.beginPath(); pzx.arc(46, 118, 12, 0, Math.PI * 2); pzx.fill();
+    pzx.fillStyle = '#ef4444'; pzx.fillRect(104, 48, 22, 34);
     pzx.fillStyle = '#f8fafc'; pzx.fillRect(146, 0, 110, 176);
     pzx.fillStyle = '#0f172a'; pzx.font = 'bold 26px sans-serif'; pzx.textAlign = 'center'; pzx.fillText('fw', 200, 44);
     pzx.font = 'bold 16px sans-serif'; pzx.fillText('100 PIECE', 200, 92); pzx.fillText('PUZZLE', 200, 112);
     const pzTex = new THREE.CanvasTexture(pzCv); pzTex.colorSpace = THREE.SRGBColorSpace;
-    const pzBox = new THREE.Group(); pzBox.position.set(-0.46, 0.42, 0.01); pzBox.rotation.set(-0.20, 0.25, 0); g.add(pzBox);
-    box(0.24, 0.165, 0.044, mat.plastic(0xf8fafc, 0.35), 0, 0, 0, pzBox);
-    const pzFace = new THREE.Mesh(new THREE.PlaneGeometry(0.236, 0.160), new THREE.MeshStandardMaterial({ map: pzTex, roughness: 0.32 }));
-    pzFace.position.set(0, 0, 0.023); pzBox.add(pzFace);
+    const pzBox = new THREE.Group(); pzBox.position.set(-0.34, 0.41, 0.04); pzBox.rotation.set(-0.22, 0.22, 0); g.add(pzBox);
+    box(0.22, 0.15, 0.040, mat.plastic(0xf8fafc, 0.35), 0, 0, 0, pzBox);
+    const pzFace = new THREE.Mesh(new THREE.PlaneGeometry(0.216, 0.146), new THREE.MeshStandardMaterial({ map: pzTex, roughness: 0.30 }));
+    pzFace.position.set(0, 0, 0.021); pzBox.add(pzFace);
+    // Acrylic easel lip
+    box(0.18, 0.010, 0.06, mat.tintGlass(0x94a3b8), -0.34, 0.316, 0.055, g).castShadow = false;
 
-    // 2. CyberCritters Bowl ($25.95) — white exterior wrap + stainless steel interior!
+    // 2. CyberCritters Stainless-Core Bowl on low walnut riser puck
     const bwCv = document.createElement('canvas'); bwCv.width = 512; bwCv.height = 128;
     const bwx = bwCv.getContext('2d');
     bwx.fillStyle = '#f8fafc'; bwx.fillRect(0, 0, 512, 128);
@@ -9839,13 +9984,14 @@ function buildMerchRack() {
     bwx.fillStyle = bwg; bwx.font = 'bold 28px Arial, sans-serif'; bwx.textAlign = 'center';
     bwx.fillText('SECURE', 256, 56); bwx.fillText('YOUR PAW!', 256, 92);
     drawStoreBostonHead(bwx, 116, 62, 40);
-    bwx.fillStyle = '#dc2626'; bwx.fillRect(386, 36, 36, 64); // red cyber hydrant
+    bwx.fillStyle = '#dc2626'; bwx.fillRect(386, 36, 36, 64);
     const bwTex = new THREE.CanvasTexture(bwCv); bwTex.colorSpace = THREE.SRGBColorSpace;
-    const bowlG = new THREE.Group(); bowlG.position.set(-0.14, 0.30, 0.04); g.add(bowlG);
-    cyl(0.088, 0.094, 0.072, 24, new THREE.MeshStandardMaterial({ map: bwTex, roughness: 0.25 }), 0, 0.036, 0, bowlG);
-    cyl(0.076, 0.072, 0.068, 22, mat.metal(0xcbd5e1, 0.16), 0, 0.040, 0, bowlG);
+    cyl(0.105, 0.110, 0.024, 24, slateM, -0.09, 0.323, 0.03, g).castShadow = false;
+    const bowlG = new THREE.Group(); bowlG.position.set(-0.09, 0.335, 0.03); g.add(bowlG);
+    cyl(0.088, 0.094, 0.072, 24, new THREE.MeshStandardMaterial({ map: bwTex, roughness: 0.24 }), 0, 0.036, 0, bowlG);
+    cyl(0.076, 0.072, 0.068, 22, mat.metal(0xdbe2ec, 0.14), 0, 0.040, 0, bowlG);
 
-    // 3. CyberCritters Mug ($11.95) — white ceramic + bright CYAN interior, rim & handle!
+    // 3. CyberCritters Ceramic Mug (white exterior + cyan interior & handle)
     const mgCv = document.createElement('canvas'); mgCv.width = 256; mgCv.height = 128;
     const mgx = mgCv.getContext('2d');
     mgx.fillStyle = '#f8fafc'; mgx.fillRect(0, 0, 256, 128);
@@ -9853,13 +9999,13 @@ function buildMerchRack() {
     mgx.fillStyle = '#38bdf8'; mgx.beginPath(); mgx.ellipse(174, 72, 16, 14, 0, 0, Math.PI * 2); mgx.fill();
     mgx.fillStyle = '#7c3aed'; [[158, 52], [170, 44], [184, 44], [194, 54]].forEach(p => { mgx.beginPath(); mgx.arc(p[0], p[1], 6, 0, Math.PI * 2); mgx.fill(); });
     const mgTex = new THREE.CanvasTexture(mgCv); mgTex.colorSpace = THREE.SRGBColorSpace;
-    const mugG = new THREE.Group(); mugG.position.set(0.10, 0.30, 0.06); mugG.rotation.y = -0.35; g.add(mugG);
-    cyl(0.042, 0.042, 0.098, 20, new THREE.MeshStandardMaterial({ map: mgTex, roughness: 0.22 }), 0, 0.049, 0, mugG);
-    cyl(0.037, 0.037, 0.092, 18, mat.plastic(0x0ea5e9, 0.22), 0, 0.054, 0, mugG); // cyan interior
-    const mugH = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.006, 8, 16), mat.plastic(0x0ea5e9, 0.22));
+    const mugG = new THREE.Group(); mugG.position.set(0.14, 0.311, 0.06); mugG.rotation.y = -0.35; g.add(mugG);
+    cyl(0.042, 0.042, 0.098, 20, new THREE.MeshStandardMaterial({ map: mgTex, roughness: 0.20 }), 0, 0.049, 0, mugG);
+    cyl(0.037, 0.037, 0.092, 18, mat.plastic(0x0ea5e9, 0.20), 0, 0.054, 0, mugG);
+    const mugH = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.006, 8, 16), mat.plastic(0x0ea5e9, 0.20));
     mugH.position.set(0.042, 0.050, 0); mugG.add(mugH);
 
-    // 4. CyberCritters Trucker Hat ($20.50) — charcoal front + black mesh back + "SECURE YOUR PAW!"
+    // 4. CyberCritters Trucker Hat mounted on brushed-metal boutique hat stand
     const htCv = document.createElement('canvas'); htCv.width = 160; htCv.height = 80;
     const htx = htCv.getContext('2d');
     htx.fillStyle = '#333842'; htx.fillRect(0, 0, 160, 80);
@@ -9867,7 +10013,9 @@ function buildMerchRack() {
     htx.fillStyle = htg; htx.font = 'bold 20px Arial, sans-serif'; htx.textAlign = 'center';
     htx.fillText('SECURE', 80, 34); htx.fillText('YOUR PAW!', 80, 60);
     const htTex = new THREE.CanvasTexture(htCv); htTex.colorSpace = THREE.SRGBColorSpace;
-    const cap = new THREE.Group(); cap.position.set(0.32, 0.30, 0.02); cap.rotation.y = 0.22; g.add(cap);
+    cyl(0.048, 0.054, 0.014, 16, chromeM, 0.34, 0.318, 0.01, g).castShadow = false;
+    cyl(0.008, 0.008, 0.11, 10, chromeM, 0.34, 0.375, 0.01, g).castShadow = false;
+    const cap = new THREE.Group(); cap.position.set(0.34, 0.42, 0.01); cap.rotation.y = 0.20; g.add(cap);
     const crownF = new THREE.Mesh(new THREE.SphereGeometry(0.088, 18, 14, -Math.PI * 0.5, Math.PI, 0, Math.PI / 2), mat.fabric(0x333842));
     crownF.rotation.y = Math.PI / 2; crownF.scale.set(1.0, 0.94, 1.06); cap.add(crownF);
     const crownB = new THREE.Mesh(new THREE.SphereGeometry(0.086, 18, 14, Math.PI * 0.5, Math.PI, 0, Math.PI / 2), mat.plastic(0x111217, 0.85));
@@ -9876,7 +10024,7 @@ function buildMerchRack() {
     const hatLbl = new THREE.Mesh(new THREE.PlaneGeometry(0.105, 0.052), new THREE.MeshStandardMaterial({ map: htTex, roughness: 0.72 }));
     hatLbl.position.set(0, 0.048, 0.090); hatLbl.rotation.x = -0.35; cap.add(hatLbl);
 
-    // Crisp printed "SHOP MERCH" tabletop acrylic sign pointing to Fourthwall store
+    // 5. Crisp Printed "SHOP MERCH" Tabletop Acrylic Sign in weighted chrome slot base
     const mcCv = document.createElement('canvas'); mcCv.width = 256; mcCv.height = 176;
     const mcx = mcCv.getContext('2d');
     mcx.fillStyle = '#090d1a'; mcx.fillRect(0, 0, 256, 176);
@@ -9888,12 +10036,13 @@ function buildMerchRack() {
     mcx.fillStyle = '#39ff14'; mcx.fillRect(36, 130, 184, 28);
     mcx.fillStyle = '#090d1a'; mcx.font = 'bold 14px monospace'; mcx.fillText('CLICK TO SHOP ↗', 128, 149);
     const mcTex = new THREE.CanvasTexture(mcCv); mcTex.colorSpace = THREE.SRGBColorSpace;
-    const cardPivot = new THREE.Group(); cardPivot.position.set(0.56, 0.30, 0.14); cardPivot.rotation.set(-0.35, -0.30, 0); g.add(cardPivot);
-    box(0.165, 0.115, 0.006, mat.plastic(0x111827, 0.4), 0, 0.056, 0, cardPivot);
-    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.160, 0.110), new THREE.MeshStandardMaterial({ map: mcTex, emissiveMap: mcTex, emissive: 0xffffff, emissiveIntensity: 0.62, roughness: 0.3 }));
-    card.position.set(0, 0.056, 0.004); cardPivot.add(card);
+    const cardPivot = new THREE.Group(); cardPivot.position.set(0.56, 0.311, 0.13); cardPivot.rotation.set(-0.28, -0.32, 0); g.add(cardPivot);
+    box(0.172, 0.018, 0.036, chromeM, 0, 0.008, 0, cardPivot).castShadow = false;
+    box(0.165, 0.115, 0.008, frameM, 0, 0.068, 0, cardPivot);
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.160, 0.110), new THREE.MeshStandardMaterial({ map: mcTex, emissiveMap: mcTex, emissive: 0xffffff, emissiveIntensity: 0.68, roughness: 0.25 }));
+    card.position.set(0, 0.068, 0.005); cardPivot.add(card);
 
-    // Self-lit emissive sign LEDs keep the merch rack crisp without an extra PointLight
+    // Self-lit emissive sign LEDs + gentle garment breeze sway
     crib3d.ticks.push(function (t) {
         if (!camMoving) {
             signTopLed.material.emissiveIntensity = 1.8 + Math.sin(t * 2.0) * 0.5;
@@ -9902,6 +10051,7 @@ function buildMerchRack() {
         for (let i = 0; i < hanging.length; i++) {
             hanging[i].g.rotation.z = Math.sin(t * 1.15 + hanging[i].phase) * 0.018;
         }
+        toteG.rotation.z = Math.sin(t * 1.0 + 2.1) * 0.022;
     });
 
     interactive(g, '\u{1F6CD}\u{FE0F} CYBERCRITTERS MERCH RACK // NEW OFFICIAL STORE \u2197',
@@ -10042,106 +10192,307 @@ function buildClawMachine() {
     const g = group('clawMachine', 5.38, 0, 4.95);
     g.rotation.y = 0;
 
-    const cabM = mat.plastic(0x180e2e, 0.40);
-    const trimM = mat.metal(0x2a2d3a, 0.26);
-    const chromeM = mat.metal(0xdce4f0, 0.14);
+    const cabM    = mat.plastic(0x140d28, 0.36);
+    const cabDkM  = mat.plastic(0x0b0816, 0.55);
+    const trimM   = mat.metal(0x283044, 0.24);
+    const chromeM = mat.metal(0xdce6f2, 0.12);
+    const aluExtM = mat.alu(0x94a3b8);
 
-    // lower base cabinet + neon underglow + prize drop chute + custom side art decals
-    box(0.84, 0.76, 0.78, cabM, 0, 0.38, 0, g);
-    const clawArtTex = makeGamingCanvasTex(256, 256, (c, w, h) => {
-        const bg = c.createLinearGradient(0, 0, w, h);
-        bg.addColorStop(0, '#14052e'); bg.addColorStop(1, '#0c203e');
-        c.fillStyle = bg; c.fillRect(0, 0, w, h);
-        c.strokeStyle = '#ff00a0'; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20);
-        c.strokeStyle = '#00f3ff'; c.lineWidth = 4; c.beginPath(); c.arc(128, 128, 72, 0, Math.PI * 2); c.stroke();
-        c.fillStyle = '#facc15'; c.font = 'bold 34px monospace'; c.textAlign = 'center';
-        c.fillText('CLAW', 128, 124); c.fillStyle = '#00f3ff'; c.font = 'bold 20px monospace'; c.fillText('PRIZE POD', 128, 156);
-    });
-    const clawArtMat = new THREE.MeshStandardMaterial({ map: clawArtTex, emissiveMap: clawArtTex, emissive: 0xffffff, emissiveIntensity: 0.32, roughness: 0.34 });
-    [-1, 1].forEach((s) => {
-        const sd = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.60), clawArtMat);
-        sd.rotation.y = s * Math.PI / 2; sd.position.set(s * 0.422, 0.40, 0); g.add(sd);
-    });
-    box(0.88, 0.05, 0.82, trimM, 0, 0.025, 0, g);
-    box(0.89, 0.018, 0.83, rgbMat(1.7), 0, 0.012, 0, g).castShadow = false;
-    // prize chute recess on front-left
-    box(0.24, 0.24, 0.04, mat.plastic(0x090710, 0.7), -0.20, 0.30, 0.39, g);
-    box(0.26, 0.018, 0.05, mat.emissive(NEON.cyan, 1.8), -0.20, 0.43, 0.40, g).castShadow = false;
-    // Dual coin-insert faceplate + control deck (ball-top joystick + lit grab button + credit LED!)
-    box(0.18, 0.20, 0.022, trimM, 0.18, 0.44, 0.39, g);
-    box(0.042, 0.048, 0.012, mat.emissive(0xff5500, 1.5), 0.14, 0.48, 0.405, g).castShadow = false;
-    box(0.042, 0.048, 0.012, mat.emissive(0xff5500, 1.5), 0.22, 0.48, 0.405, g).castShadow = false;
-    box(0.42, 0.09, 0.16, trimM, 0.14, 0.72, 0.43, g);
-    cyl(0.030, 0.034, 0.012, 16, mat.plastic(0x111218, 0.4), 0.05, 0.768, 0.44, g).castShadow = false; // dust washer
-    cyl(0.012, 0.012, 0.08, 10, chromeM, 0.05, 0.80, 0.44, g);
-    sph(0.028, 14, mat.emissive(NEON.pink, 1.8), 0.05, 0.85, 0.44, g).castShadow = false;
-    cyl(0.034, 0.036, 0.016, 16, chromeM, 0.22, 0.766, 0.44, g).castShadow = false; // button collar
-    cyl(0.028, 0.030, 0.024, 16, mat.emissive(NEON.lime, 2.0), 0.22, 0.774, 0.44, g).castShadow = false;
-
-    // 4 vertical corner posts framing the prize glass showcase
-    for (const sx of [-0.39, 0.39]) {
-        for (const sz of [-0.36, 0.36]) {
-            box(0.055, 0.88, 0.055, cabM, sx, 1.20, sz, g);
-            box(0.014, 0.84, 0.014, mat.emissive(sx < 0 ? NEON.cyan : NEON.pink, 1.9),
-                sx + (sx < 0 ? 0.025 : -0.025), 1.20, sz + (sz < 0 ? 0.025 : -0.025), g).castShadow = false;
+    // --- Heavy-gauge lower base cabinet with leveling feet, beveled skirt & underglow ---
+    for (const fx of [-0.39, 0.39]) {
+        for (const fz of [-0.36, 0.36]) {
+            cyl(0.030, 0.034, 0.016, 12, trimM, fx, 0.008, fz, g).castShadow = false;
         }
     }
-    // crystal-clear showcase glass panes
-    const paneM = mat.glass(0xd8f4ff, 0.14);
-    box(0.74, 0.82, 0.012, paneM, 0, 1.20,  0.37, g).castShadow = false;
-    box(0.74, 0.82, 0.012, paneM, 0, 1.20, -0.37, g).castShadow = false;
-    box(0.012, 0.82, 0.70, paneM, -0.40, 1.20, 0, g).castShadow = false;
-    box(0.012, 0.82, 0.70, paneM,  0.40, 1.20, 0, g).castShadow = false;
+    box(0.88, 0.048, 0.82, trimM, 0, 0.040, 0, g);
+    box(0.895, 0.016, 0.835, rgbMat(1.75), 0, 0.018, 0, g).castShadow = false;
+    box(0.84, 0.72, 0.78, cabM, 0, 0.415, 0, g);
+    // Raised brushed deck rim beneath the prize pit floor
+    box(0.87, 0.036, 0.81, trimM, 0, 0.775, 0, g);
+    box(0.79, 0.018, 0.73, cabDkM, 0, 0.795, 0, g).castShadow = false;
+    box(0.795, 0.008, 0.735, mat.emissive(NEON.cyan, 1.35), 0, 0.785, 0, g).castShadow = false;
 
-    // pile of cute sculpted plush CyberCritter capsules (with ears & eyes!) inside!
-    const PRIZE_COLS = [0x00f3ff, 0xff00a0, 0x39ff14, 0xfff01f, 0x9b5cff, 0xff8200];
-    for (let i = 0; i < 14; i++) {
-        const px = -0.24 + (i % 4) * 0.16 + ((i * 19) % 5 - 2) * 0.018;
-        const pz = -0.22 + Math.floor(i / 4) * 0.15 + ((i * 13) % 5 - 2) * 0.015;
-        const py = 0.84 + (i > 9 ? 0.11 : 0);
+    // High-res custom vinyl side-art panels
+    const clawArtTex = makeGamingCanvasTex(256, 256, (c, w, h) => {
+        const bg = c.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#170638'); bg.addColorStop(0.55, '#0c1c3e'); bg.addColorStop(1, '#09242f');
+        c.fillStyle = bg; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(0,243,255,0.16)'; c.lineWidth = 1;
+        for (let gi = 24; gi < w; gi += 24) {
+            c.beginPath(); c.moveTo(gi, 0); c.lineTo(gi, h); c.stroke();
+            c.beginPath(); c.moveTo(0, gi); c.lineTo(w, gi); c.stroke();
+        }
+        c.strokeStyle = '#ff00a0'; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20);
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 3.5; c.beginPath(); c.arc(128, 128, 76, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = 'rgba(255,0,160,0.22)'; c.beginPath(); c.arc(128, 128, 62, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fde047'; c.font = 'bold 34px monospace'; c.textAlign = 'center';
+        c.fillText('CLAW', 128, 122);
+        c.fillStyle = '#00f3ff'; c.font = 'bold 18px monospace';
+        c.fillText('UFO 3000', 128, 152);
+        c.fillStyle = '#39ff14'; c.font = 'bold 12px monospace';
+        c.fillText('CYBERCRITTERS', 128, 178);
+    });
+    const clawArtMat = new THREE.MeshStandardMaterial({ map: clawArtTex, emissiveMap: clawArtTex, emissive: 0xffffff, emissiveIntensity: 0.36, roughness: 0.30 });
+    [-1, 1].forEach((s) => {
+        const sd = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.58), clawArtMat);
+        sd.rotation.y = s * Math.PI / 2; sd.position.set(s * 0.422, 0.42, 0); g.add(sd);
+    });
+
+    // --- Recessed Illuminated Prize Retrieval Chute Bay (front-left) ---
+    box(0.28, 0.28, 0.036, chromeM, -0.20, 0.31, 0.392, g);
+    box(0.23, 0.23, 0.044, mat.plastic(0x05070e, 0.8), -0.20, 0.305, 0.394, g);
+    // Clear angled swinging retrieval flap + glowing interior LED lip
+    const flap = box(0.21, 0.16, 0.008, mat.glass(0xbae6fd, 0.28), -0.20, 0.33, 0.408, g);
+    flap.rotation.x = 0.22; flap.castShadow = false;
+    box(0.25, 0.014, 0.022, mat.emissive(NEON.cyan, 1.9), -0.20, 0.435, 0.412, g).castShadow = false;
+    // Internal metal ramp hint
+    const chuteLblTex = labelTexture('PRIZE CHUTE', '#071222', '#39ff14', '#00f3ff', 160, 40);
+    const chuteLbl = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.045), new THREE.MeshBasicMaterial({ map: chuteLblTex }));
+    chuteLbl.position.set(-0.20, 0.478, 0.402); g.add(chuteLbl);
+
+    // --- Steel Dual Coin Door + Digital Credit Readout (front-right) ---
+    box(0.22, 0.28, 0.024, trimM, 0.20, 0.36, 0.392, g);
+    box(0.20, 0.26, 0.012, cabDkM, 0.20, 0.36, 0.402, g).castShadow = false;
+    // Glowing dual coin-reject bezels + key lock cylinder + metal return cups
+    [0.155, 0.245].forEach((cx) => {
+        box(0.046, 0.056, 0.012, mat.emissive(0xff6b00, 1.65), cx, 0.435, 0.408, g).castShadow = false;
+        box(0.008, 0.030, 0.008, cabDkM, cx, 0.435, 0.416, g).castShadow = false;
+        box(0.046, 0.042, 0.016, chromeM, cx, 0.285, 0.410, g).castShadow = false;
+    });
+    cyl(0.011, 0.011, 0.012, 10, chromeM, 0.20, 0.355, 0.412, g).rotation.x = Math.PI / 2;
+    // Digital credit LED plate
+    const crTex = makeGamingCanvasTex(128, 48, (c, w, h) => {
+        c.fillStyle = '#050912'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#ff00a0'; c.lineWidth = 3; c.strokeRect(2, 2, w - 4, h - 4);
+        c.fillStyle = '#94a3b8'; c.font = 'bold 10px monospace'; c.textAlign = 'center'; c.fillText('CREDITS', 64, 15);
+        c.fillStyle = '#39ff14'; c.font = 'bold 24px monospace'; c.fillText('99', 64, 38);
+    });
+    const crScr = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.052), new THREE.MeshBasicMaterial({ map: crTex }));
+    crScr.position.set(0.20, 0.56, 0.398); g.add(crScr);
+
+    // --- Ergonomic Sloped Cantilevered Control Deck (joystick + lit dome button) ---
+    const deck = new THREE.Group();
+    deck.position.set(0.02, 0.72, 0.465);
+    g.add(deck);
+    box(0.76, 0.088, 0.21, trimM, 0, 0, 0, deck);
+    box(0.78, 0.014, 0.22, chromeM, 0, 0.046, 0, deck).castShadow = false;
+    box(0.77, 0.010, 0.012, mat.emissive(NEON.pink, 1.8), 0, -0.042, 0.106, deck).castShadow = false;
+    // Joystick assembly
+    cyl(0.036, 0.040, 0.012, 16, cabDkM, -0.14, 0.056, 0.01, deck).castShadow = false;
+    const dustRing = ring(0.038, 0.004, 16, mat.emissive(NEON.cyan, 1.4), -0.14, 0.062, 0.01, deck);
+    dustRing.rotation.x = Math.PI / 2; dustRing.castShadow = false;
+    cyl(0.010, 0.010, 0.085, 12, chromeM, -0.14, 0.098, 0.01, deck);
+    const joyBall = sph(0.028, 16, mat.emissive(NEON.pink, 1.9), -0.14, 0.148, 0.01, deck);
+    joyBall.castShadow = false;
+    // Illuminated deep-bezel arcade DROP button + secondary LED indicator
+    cyl(0.040, 0.044, 0.018, 18, chromeM, 0.14, 0.058, 0.01, deck).castShadow = false;
+    const dropBtnMesh = cyl(0.031, 0.033, 0.024, 18, mat.emissive(NEON.lime, 2.0), 0.14, 0.069, 0.01, deck);
+    dropBtnMesh.userData.noBatch = true; dropBtnMesh.castShadow = false;
+    const btnRing = ring(0.042, 0.004, 18, mat.emissive(NEON.lime, 1.7), 0.14, 0.062, 0.01, deck);
+    btnRing.rotation.x = Math.PI / 2; btnRing.castShadow = false;
+    const deckLblTex = labelTexture('◀ AIM ▶     DROP', '#0f172a', '#e2e8f0', '#00f3ff', 256, 40);
+    const deckLbl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.062), new THREE.MeshBasicMaterial({ map: deckLblTex }));
+    deckLbl.rotation.x = -Math.PI / 2; deckLbl.position.set(0, 0.054, -0.068); deck.add(deckLbl);
+
+    // --- Upper Glass Showcase Frame + Deep-Space Mirrored Rear Backdrop + Ceiling Diffuser ---
+    for (const sx of [-0.39, 0.39]) {
+        for (const sz of [-0.36, 0.36]) {
+            box(0.062, 0.88, 0.062, cabM, sx, 1.22, sz, g);
+            box(0.018, 0.86, 0.018, aluExtM, sx + (sx < 0 ? 0.026 : -0.026), 1.22, sz + (sz < 0 ? 0.026 : -0.026), g).castShadow = false;
+            box(0.012, 0.82, 0.012, mat.emissive(sx < 0 ? NEON.cyan : NEON.pink, 2.0),
+                sx + (sx < 0 ? 0.016 : -0.016), 1.22, sz + (sz < 0 ? 0.029 : -0.029), g).castShadow = false;
+        }
+    }
+    // Deep-space rear graphic interior wall (adds awesome arcade depth!)
+    const backArtTex = makeGamingCanvasTex(256, 256, (c, w, h) => {
+        const bg = c.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#071329'); bg.addColorStop(0.6, '#14082b'); bg.addColorStop(1, '#081a24');
+        c.fillStyle = bg; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(0,232,255,0.16)'; c.lineWidth = 1.5;
+        for (let i = 0; i < w; i += 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); }
+        for (let j = 0; j < h; j += 32) { c.beginPath(); c.moveTo(0, j); c.lineTo(w, j); c.stroke(); }
+        c.fillStyle = 'rgba(139,92,246,0.22)'; c.beginPath(); c.arc(128, 128, 58, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(255,255,255,0.65)';
+        for (let s = 0; s < 32; s++) {
+            c.fillRect((s * 73) % w, (s * 41) % (h - 40), (s % 3 === 0 ? 3 : 1.5), (s % 3 === 0 ? 3 : 1.5));
+        }
+    });
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.84),
+        new THREE.MeshStandardMaterial({ map: backArtTex, emissiveMap: backArtTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.28 }));
+    backWall.position.set(0, 1.22, -0.355); g.add(backWall);
+
+    // Finished rear exterior service panel with brushed charcoal cladding & cooling louver vents (looks crisp from 360°!)
+    const rearCladM = mat.plastic(0x1e293b, 0.56);
+    const rearTrimM = mat.metal(0x475569, 0.42);
+    box(0.76, 0.84, 0.016, rearCladM, 0, 1.22, -0.368, g);
+    box(0.68, 0.72, 0.008, rearTrimM, 0, 1.22, -0.376, g).castShadow = false;
+    box(0.64, 0.68, 0.008, rearCladM, 0, 1.22, -0.380, g).castShadow = false;
+    for (let uv = 0; uv < 4; uv++) {
+        box(0.44, 0.016, 0.010, cabDkM, 0, 0.98 + uv * 0.044, -0.386, g).castShadow = false;
+    }
+    for (let uv = 0; uv < 3; uv++) {
+        box(0.44, 0.016, 0.010, cabDkM, 0, 1.38 + uv * 0.044, -0.386, g).castShadow = false;
+    }
+    box(0.56, 0.34, 0.018, rearTrimM, 0, 0.38, -0.398, g).castShadow = false;
+    for (let lv = 0; lv < 5; lv++) {
+        box(0.46, 0.016, 0.010, cabDkM, 0, 0.28 + lv * 0.048, -0.408, g).castShadow = false;
+    }
+    const backPlateTex = labelTexture('UFO 3000 // SERVICE', '#090d16', '#00e8ff', '#8b5cf6', 256, 64);
+    const backPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.12), new THREE.MeshBasicMaterial({ map: backPlateTex }));
+    backPlate.rotation.y = Math.PI; backPlate.position.set(0, 0.64, -0.395); g.add(backPlate);
+    // Exterior rear ambient vertical edge strips
+    box(0.014, 0.78, 0.012, mat.emissive(0x8b5cf6, 1.45), -0.37, 1.22, -0.384, g).castShadow = false;
+    box(0.014, 0.78, 0.012, mat.emissive(0x00e8ff, 1.45),  0.37, 1.22, -0.384, g).castShadow = false;
+
+    // Overhead recessed LED ceiling diffuser inside the showcase
+    box(0.64, 0.016, 0.58, mat.emissive(0xcffafe, 1.25), 0, 1.652, 0, g).castShadow = false;
+
+    // Crystal-clear front & side showcase panes
+    const paneM = mat.glass(0xd8f4ff, 0.13);
+    box(0.73, 0.82, 0.010, paneM, 0, 1.22,  0.37, g).castShadow = false;
+    box(0.010, 0.82, 0.69, paneM, -0.40, 1.22, 0, g).castShadow = false;
+    box(0.010, 0.82, 0.69, paneM,  0.40, 1.22, 0, g).castShadow = false;
+
+    // Internal corner prize-chute acrylic wall divider inside the glass pit
+    box(0.010, 0.22, 0.28, mat.glass(0xff8ee0, 0.30), -0.14, 0.91, 0.20, g).castShadow = false;
+    box(0.24, 0.22, 0.010, mat.glass(0xff8ee0, 0.30), -0.26, 0.91, 0.06, g).castShadow = false;
+    box(0.24, 0.012, 0.016, mat.emissive(NEON.pink, 1.6), -0.26, 1.02, 0.06, g).castShadow = false;
+
+    // --- Rich Pile of 16 Character Plushies + Two-Tone Gachapon Capsules ---
+    const PRIZE_COLS = [0x00f3ff, 0xff00a0, 0x39ff14, 0xfff01f, 0x9b5cff, 0xf97316, 0xe0f2fe, 0x8b5cf6];
+    for (let i = 0; i < 16; i++) {
+        const px = -0.22 + (i % 4) * 0.165 + ((i * 19) % 5 - 2) * 0.014;
+        const pz = -0.22 + Math.floor(i / 4) * 0.145 + ((i * 13) % 5 - 2) * 0.012;
+        if (px < -0.13 && pz > 0.05) continue; // keep prize chute opening clean!
+        const py = 0.855 + (i > 10 ? 0.105 : 0);
         const col = PRIZE_COLS[i % PRIZE_COLS.length];
-        const plush = new THREE.Group(); plush.position.set(px, py, pz); plush.rotation.y = i * 0.7; g.add(plush);
-        sph(0.068, 12, mat.plastic(col, 0.56), 0, 0, 0, plush);
-        sph(0.022, 8, mat.plastic(col, 0.56), -0.042, 0.056, 0, plush);
-        sph(0.022, 8, mat.plastic(col, 0.56),  0.042, 0.056, 0, plush);
-        sph(0.010, 6, mat.plastic(0x0b0f18, 0.2), -0.022, 0.014, 0.060, plush).castShadow = false;
-        sph(0.010, 6, mat.plastic(0x0b0f18, 0.2),  0.022, 0.014, 0.060, plush).castShadow = false;
-        sph(0.020, 8, mat.emissive(col, 1.4), 0, 0.048, 0.025, plush).castShadow = false;
+        const isCapsule = i % 3 === 1;
+        const plush = new THREE.Group(); plush.position.set(px, py, pz); plush.rotation.y = i * 0.8; g.add(plush);
+        if (isCapsule) {
+            sph(0.058, 12, mat.plastic(col, 0.20), 0, 0, 0, plush);
+            const seam = ring(0.0585, 0.005, 16, mat.plastic(0xf8fafc, 0.3), 0, 0, 0, plush);
+            seam.rotation.x = Math.PI / 2; seam.castShadow = false;
+            sph(0.022, 8, mat.emissive(col, 1.2), 0, 0.012, 0, plush).castShadow = false;
+        } else {
+            sph(0.064, 14, mat.fabric(col), 0, 0, 0, plush);
+            // Cute ears (bat/round/cat variety)
+            const earY = (i % 2 === 0) ? 0.054 : 0.050;
+            const earS = (i % 2 === 0) ? 0.022 : 0.020;
+            sph(earS, 8, mat.fabric(col), -0.042, earY, 0, plush);
+            sph(earS, 8, mat.fabric(col),  0.042, earY, 0, plush);
+            sph(earS * 0.55, 6, mat.plastic(0xf472b6, 0.5), -0.042, earY, 0.014, plush).castShadow = false;
+            sph(earS * 0.55, 6, mat.plastic(0xf472b6, 0.5),  0.042, earY, 0.014, plush).castShadow = false;
+            // Muzzle + glossy eyes + glowing cyber collar
+            sph(0.024, 10, mat.fabric(0xf8fafc), 0, -0.012, 0.052, plush).castShadow = false;
+            sph(0.009, 6, mat.plastic(0x0b0f18, 0.15), -0.020, 0.016, 0.058, plush).castShadow = false;
+            sph(0.009, 6, mat.plastic(0x0b0f18, 0.15),  0.020, 0.016, 0.058, plush).castShadow = false;
+            const colBand = ring(0.042, 0.005, 12, mat.emissive(NEON.cyan, 1.3), 0, -0.040, 0.012, plush);
+            colBand.rotation.x = Math.PI / 2; colBand.castShadow = false;
+        }
     }
 
-    // animated chrome 3-prong claw gantry
+    // --- Real Dual-Rail X/Y Aluminum Gantry + Articulated 3-Prong Opening/Closing Claw ---
+    for (const rx of [-0.33, 0.33]) {
+        box(0.022, 0.022, 0.66, aluExtM, rx, 1.585, 0, g).castShadow = false;
+    }
     const gantry = new THREE.Group();
     gantry.userData.noBatch = true;
-    gantry.position.set(0, 1.56, 0);
+    gantry.position.set(0, 1.585, 0);
     g.add(gantry);
-    box(0.72, 0.025, 0.03, chromeM, 0, 0, 0, gantry);
+    box(0.68, 0.026, 0.032, chromeM, 0, 0, 0, gantry);
+    box(0.68, 0.008, 0.008, mat.emissive(NEON.cyan, 1.5), 0, -0.015, 0.016, gantry).castShadow = false;
+
     const clawHead = new THREE.Group();
     clawHead.userData.noBatch = true;
     gantry.add(clawHead);
-    cyl(0.008, 0.008, 0.24, 6, chromeM, 0, -0.12, 0, clawHead);
-    cyl(0.034, 0.028, 0.05, 10, mat.emissive(NEON.yellow, 1.6), 0, -0.24, 0, clawHead).castShadow = false;
+    // Motorized sliding carriage housing
+    box(0.095, 0.048, 0.072, trimM, 0, -0.01, 0, clawHead);
+    cyl(0.022, 0.022, 0.052, 12, chromeM, 0, -0.045, 0, clawHead).rotation.z = Math.PI / 2;
+
+    const clawDrop = new THREE.Group();
+    clawDrop.userData.noBatch = true;
+    clawHead.add(clawDrop);
+    // Telescoping / winch drop cable (stretches cleanly relative to clawDrop y)
+    const cable = cyl(0.0055, 0.0055, 0.24, 8, chromeM, 0, -0.14, 0, clawDrop);
+    cable.castShadow = false;
+    // Glowing hub collar + chrome knuckle ring
+    cyl(0.036, 0.028, 0.048, 14, trimM, 0, -0.25, 0, clawDrop).castShadow = false;
+    const hubGlow = ring(0.036, 0.006, 16, mat.emissive(NEON.yellow, 1.85), 0, -0.275, 0, clawDrop);
+    hubGlow.rotation.x = Math.PI / 2; hubGlow.castShadow = false;
+
+    // 3 Articulated two-segment curved prongs that actually open & close!
+    const prongPivots = [];
     for (let p = 0; p < 3; p++) {
         const a = (p / 3) * Math.PI * 2;
-        const prong = cyl(0.006, 0.004, 0.11, 6, chromeM, Math.cos(a) * 0.038, -0.31, Math.sin(a) * 0.038, clawHead);
-        prong.rotation.z = -Math.cos(a) * 0.42;
-        prong.rotation.x = Math.sin(a) * 0.42;
+        const piv = new THREE.Group();
+        piv.position.set(Math.cos(a) * 0.024, -0.272, Math.sin(a) * 0.024);
+        piv.rotation.y = -a;
+        clawDrop.add(piv);
+        // Upper arm swinging outward
+        const upArm = cyl(0.006, 0.005, 0.075, 8, chromeM, 0.028, -0.030, 0, piv);
+        upArm.rotation.z = -0.78;
+        // Knuckle pin joint
+        sph(0.009, 8, trimM, 0.052, -0.056, 0, piv).castShadow = false;
+        // Lower curved inward grabbing finger + rubberized neon grip tip
+        const lowArm = cyl(0.0055, 0.0045, 0.078, 8, chromeM, 0.040, -0.095, 0, piv);
+        lowArm.rotation.z = 0.28;
+        sph(0.009, 8, mat.rubber(0xff00a0), 0.028, -0.130, 0, piv).castShadow = false;
+        prongPivots.push(piv);
     }
 
-    // illuminated neon header canopy
-    box(0.88, 0.26, 0.82, cabM, 0, 1.76, 0, g);
-    const marqTex = labelTexture('CRITTER CLAW', '#120624', '#00f3ff', '#ff00a0', 256, 96);
+    // --- Illuminated Beveled Header Marquee Canopy + Chasing Accent Bulbs ---
+    box(0.88, 0.28, 0.82, cabM, 0, 1.79, 0, g);
+    box(0.91, 0.026, 0.85, trimM, 0, 1.935, 0, g);
+    box(0.90, 0.014, 0.84, chromeM, 0, 1.655, 0, g).castShadow = false;
+    const marqTex = makeGamingCanvasTex(512, 144, (c, w, h) => {
+        const bg = c.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#180533'); bg.addColorStop(0.5, '#0b183d'); bg.addColorStop(1, '#180533');
+        c.fillStyle = bg; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#ff00a0'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10);
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 3; c.strokeRect(13, 13, w - 26, h - 26);
+        c.fillStyle = '#fde047'; c.font = 'bold 20px monospace'; c.textAlign = 'center';
+        c.fillText('★ CYBERCRITTERS ARCADE ★', w / 2, 42);
+        c.fillStyle = '#00f3ff'; c.font = 'bold 44px monospace';
+        c.fillText('CRITTER CLAW', w / 2, 94);
+        c.fillStyle = '#39ff14'; c.font = 'bold 18px monospace';
+        c.fillText('UFO CATCHER 3000  ·  PLAY TO WIN', w / 2, 126);
+    });
     const marq = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.76, 0.19),
+        new THREE.PlaneGeometry(0.78, 0.21),
         new THREE.MeshBasicMaterial({ map: marqTex })
     );
-    marq.position.set(0, 1.76, 0.415); g.add(marq);
-    box(0.88, 0.018, 0.018, mat.emissive(NEON.pink, 2.2), 0, 1.89, 0.41, g).castShadow = false;
+    marq.position.set(0, 1.79, 0.415); g.add(marq);
+
+    // Individual chasing gold/pink/cyan bulbs along marquee rim
+    const bulbs = [];
+    for (let bi = 0; bi < 9; bi++) {
+        const bx = -0.36 + bi * 0.09;
+        const bCol = bi % 3 === 0 ? NEON.cyan : (bi % 3 === 1 ? NEON.yellow : NEON.pink);
+        const bm = mat.emissive(bCol, 1.8);
+        bm.userData.dynEm = true;
+        const bulb = sph(0.011, 8, bm, bx, 1.925, 0.422, g);
+        bulb.userData.noBatch = true; bulb.castShadow = false;
+        bulbs.push(bulb);
+    }
 
     crib3d.ticks.push(function (t) {
-        gantry.position.z = Math.sin(t * 0.65) * 0.22;
-        clawHead.position.x = Math.cos(t * 0.92) * 0.22;
+        gantry.position.z = Math.sin(t * 0.65) * 0.21;
+        clawHead.position.x = Math.cos(t * 0.92) * 0.21;
+        const cycle = (Math.sin(t * 0.55 - 1.2) + 1) * 0.5;
         const dip = Math.max(0, Math.sin(t * 0.55 - 1.2));
-        clawHead.position.y = -dip * 0.24;
+        clawDrop.position.y = -dip * 0.28;
+        // Open fingers wide on descent, pinch shut near bottom!
+        const openAng = dip > 0.72 ? -0.18 : 0.28 * (1 - cycle * 0.35);
+        for (let i = 0; i < prongPivots.length; i++) {
+            prongPivots[i].rotation.z = openAng;
+        }
+        if (!camMoving) {
+            dropBtnMesh.material.emissiveIntensity = 1.45 + Math.sin(t * 3.4) * 0.65;
+            const litIdx = Math.floor(t * 6) % bulbs.length;
+            for (let b = 0; b < bulbs.length; b++) {
+                bulbs[b].material.emissiveIntensity = (b === litIdx || b === (litIdx + 1) % bulbs.length) ? 2.8 : 0.65;
+            }
+        }
     });
 
     interactive(g, '\u{1F9F8} CRITTER CLAW MACHINE // PLAY CLAW GAME',
@@ -15160,63 +15511,219 @@ function buildCyberCrtTv() {
 }
 function dressTelevision(root) { /* replaced by custom procedural buildCyberCrtTv() */ }
 
+function buildCyberBookshelf() {
+    const root = new THREE.Group();
+    root.name = 'wooden_bookshelf_worn';
+
+    const woodM   = pbr('dark_wood', { repeat: [1.5, 2.0], rough: 0.56 });
+    const slateM  = mat.plastic(0x111520, 0.72);
+    const brassM  = mat.metal(0xd4a957, 0.24);
+    const steelM  = mat.metal(0x283244, 0.30);
+
+    const W = 1.36, D = 0.46;
+
+    // Recessed architectural kick-plinth base + leveling trim
+    box(W - 0.06, 0.095, D - 0.05, slateM, 0, 0.0475, -0.01, root);
+    box(W - 0.04, 0.012, 0.012, brassM, 0, 0.088, D / 2 - 0.032, root).castShadow = false;
+    // Subtle warm under-plinth ambient glow
+    box(W - 0.14, 0.008, 0.010, mat.emissive(NEON.cyan, 1.05), 0, 0.006, D / 2 - 0.035, root).castShadow = false;
+
+    // Heavy walnut side gables with vertical front pilasters & brass corner brackets
+    for (const s of [-1, 1]) {
+        const sx = s * (W / 2 - 0.026);
+        box(0.052, 2.02, D, woodM, sx, 1.01, 0, root);
+        // Sculpted front pilaster molding
+        box(0.062, 1.98, 0.026, woodM, sx, 1.00, D / 2 - 0.004, root);
+        // Thin vertical brushed brass reveal strip along inner front edge
+        box(0.006, 1.92, 0.010, brassM, sx - s * 0.029, 1.02, D / 2 - 0.012, root).castShadow = false;
+        // Recessed vertical LED cove channel illuminating the spines!
+        const coveCol = s < 0 ? NEON.cyan : NEON.yellow;
+        box(0.008, 1.88, 0.010, mat.emissive(coveCol, 0.72), sx - s * 0.028, 1.02, D / 2 - 0.038, root).castShadow = false;
+        // Corner brass reinforcement plates
+        [0.12, 1.99].forEach((by) => {
+            box(0.066, 0.022, 0.030, brassM, sx, by, D / 2 - 0.002, root).castShadow = false;
+        });
+    }
+
+    // Slatted dark acoustic back panel for rich architectural depth + rear 360° structural X-brace frame
+    box(W - 0.08, 1.96, 0.024, slateM, 0, 1.04, -D / 2 + 0.018, root);
+    for (let sl = -12; sl <= 12; sl++) {
+        box(0.016, 1.92, 0.010, mat.plastic(0x1b2232, 0.65), sl * 0.048, 1.04, -D / 2 + 0.034, root).castShadow = false;
+    }
+    // Exterior rear brushed-steel X-brace cross-frame & slim vertical violet/cyan ambient channels
+    const rearBraceM = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.42, metalness: 0.52 });
+    for (const ang of [0.58, -0.58]) {
+        const strut = box(0.022, 2.08, 0.016, rearBraceM, 0, 1.04, -D / 2 - 0.008, root);
+        strut.rotation.z = ang; strut.castShadow = false;
+    }
+    box(W - 0.06, 0.020, 0.016, rearBraceM, 0, 1.04, -D / 2 - 0.010, root).castShadow = false;
+    box(0.012, 1.90, 0.012, mat.emissive(0x00e8ff, 1.15), -W / 2 + 0.022, 1.04, -D / 2 - 0.006, root).castShadow = false;
+    box(0.012, 1.90, 0.012, mat.emissive(0x8b5cf6, 1.15),  W / 2 - 0.022, 1.04, -D / 2 - 0.006, root).castShadow = false;
+
+    // Solid walnut shelves aligned EXACTLY to SHELF_Y (keeps fixed Lava Lamp flush at y=1.66!)
+    for (let s = 0; s < SHELF_Y.length; s++) {
+        const y = SHELF_Y[s];
+        box(W - 0.08, 0.028, D - 0.04, woodM, 0, y - 0.014, 0.004, root);
+        // Brushed-brass front shelf nosing / library card rail
+        box(W - 0.09, 0.010, 0.008, brassM, 0, y - 0.014, D / 2 - 0.010, root).castShadow = false;
+    }
+
+    // Chamfered architectural crown cornice + top roof panel (underside at y = 2.02!)
+    box(W - 0.04, 0.036, D, woodM, 0, 2.038, 0, root);
+    box(W + 0.05, 0.046, D + 0.05, woodM, 0, 2.078, 0.012, root);
+    box(W + 0.07, 0.012, D + 0.07, brassM, 0, 2.054, 0.012, root).castShadow = false;
+
+    // Illuminated Library Plaque centered on the crown cornice
+    const plTex = makeGamingCanvasTex(512, 80, (c, w, h) => {
+        c.fillStyle = '#090e18'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#d4a957'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8);
+        c.fillStyle = '#d4a957'; c.font = 'bold 26px monospace'; c.textAlign = 'center';
+        c.fillText('CYBERSECURITY LIBRARY', w / 2, 36);
+        c.fillStyle = '#22d3ee'; c.font = 'bold 16px monospace';
+        c.fillText('23 OPEN-SOURCE VOLUMES  ·  CLICK TO BROWSE', w / 2, 62);
+    });
+    const plaque = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.76, 0.112),
+        new THREE.MeshStandardMaterial({ map: plTex, emissiveMap: plTex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.25 })
+    );
+    plaque.position.set(0, 2.092, D / 2 + 0.040);
+    root.add(plaque);
+    // Steel bezel behind plaque
+    box(0.78, 0.122, 0.014, steelM, 0, 2.092, D / 2 + 0.032, root).castShadow = false;
+    return root;
+}
+
 function dressBookshelf(root) {
     if (!root) return;
-    const SPINES = [0x1f3a8a, 0x7a1f3d, 0x1f5f3a, 0x5a3b1f, 0x2b2b55, 0x6b1f5a,
-                    0x13404a, 0x4a2f13, 0x332b6b, 0x1a5a4a];
+    const SPINES = [0x1e3a5f, 0x6d1f3a, 0x1a4f38, 0x5c3c20, 0x2a2f52, 0x592252,
+                    0x14414a, 0x4b2f17, 0x332d5e, 0x185144, 0x374151, 0x78350f];
     const ACCENT = [NEON.cyan, NEON.lime, NEON.pink, NEON.yellow];
+    const SLIP_LABELS = ['PHRACK', '2600', 'CVE', 'OWASP', 'NIST', 'LINUX'];
+    const pageM = mat.plastic(0xf0e8d4, 0.88);
+    const bookendM = mat.metal(0x334155, 0.25);
+    const brassM = mat.metal(0xd4a957, 0.24);
+    const seeded = (n) => {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+        return s - Math.floor(s);
+    };
 
     for (let s = 0; s < SHELF_Y.length; s++) {
         const y = SHELF_Y[s];
-        const gap = (s + 1 < SHELF_Y.length ? SHELF_Y[s + 1] : 2.06) - y;
-        // accent strip tucked under the front lip of the board above
-        const strip = box(1.22, 0.012, 0.016, mat.emissive(ACCENT[s % 4], 0.85),
-                          0, y + gap - 0.035, 0.235, root);
+        const gap = (s + 1 < SHELF_Y.length ? SHELF_Y[s + 1] : 2.02) - y;
+        // subtle recessed LED strip under the front lip of the board above
+        const strip = box(1.22, 0.008, 0.012, mat.emissive(ACCENT[s % 4], 0.82),
+                          0, y + gap - 0.032, 0.205, root);
         strip.castShadow = false;
 
-        if (s === 5) {                      // top shelf: collectibles (spaced cleanly beside fixed Lava Lamp at +0.44!)
+        if (s === 5) { // top shelf: museum trophy cup, holo-tesseract & ceramic planter (clear of Lava Lamp at +0.44!)
             const tw = new THREE.Vector3(-0.42, 0, 0.02).add(root.position);
             const trophyCase = group('trophyCase', tw.x, 0, tw.z);
-            cyl(0.045, 0.07, 0.05, 16, mat.metal(0xd9a53a, 0.3), 0, y + 0.025, 0, trophyCase);
-            cyl(0.022, 0.022, 0.09, 12, mat.metal(0xd9a53a, 0.3), 0, y + 0.095, 0, trophyCase);
-            const cup = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-                                       mat.metal(0xd9a53a, 0.3));
-            cup.position.set(0, y + 0.14, 0); cup.rotation.x = Math.PI; trophyCase.add(cup);
+            const goldM = mat.metal(0xeab84a, 0.22);
+            // Tiered walnut pedestal + engraved brass plaque
+            box(0.125, 0.038, 0.125, mat.plastic(0x2a1a12, 0.48), 0, y + 0.019, 0, trophyCase);
+            box(0.088, 0.020, 0.006, goldM, 0, y + 0.019, 0.064, trophyCase).castShadow = false;
+            cyl(0.042, 0.056, 0.024, 18, goldM, 0, y + 0.050, 0, trophyCase);
+            cyl(0.016, 0.022, 0.078, 14, goldM, 0, y + 0.098, 0, trophyCase);
+            const cup = new THREE.Mesh(
+                new THREE.SphereGeometry(0.056, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+                goldM
+            );
+            cup.position.set(0, y + 0.168, 0); cup.rotation.x = Math.PI; trophyCase.add(cup);
+            const rim = ring(0.056, 0.006, 18, goldM, 0, y + 0.168, 0, trophyCase);
+            rim.rotation.x = Math.PI / 2; rim.castShadow = false;
+            // Twin curved handles
+            for (const hs of [-1, 1]) {
+                const hnd = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0045, 6, 12, Math.PI), goldM);
+                hnd.position.set(hs * 0.052, y + 0.145, 0);
+                hnd.rotation.z = hs * -Math.PI / 2;
+                trophyCase.add(hnd);
+            }
             trophyCase.name = 'trophyCase';
             interactive(trophyCase, '🏆 TROPHY CASE // CRIB BADGES & DEX',
                         function () { window.openWindow && window.openWindow('win-posters'); },
                         NEON.yellow);
-            // a small holo cube and a pot plant cleanly left of the Lava Lamp
-            const cube = box(0.085, 0.085, 0.085, mat.emissive(NEON.cyan, 0.9), -0.10, y + 0.045, 0.02, root);
-            cube.castShadow = false;
-            cyl(0.055, 0.045, 0.07, 14, mat.plastic(0x7a4a2a, 0.8), 0.16, y + 0.035, 0.02, root);
-            const leaf = new THREE.Mesh(getSphGeo(0.072, 12), mat.plastic(0x2f6b33, 0.9));
-            leaf.position.set(0.16, y + 0.122, 0.02); leaf.scale.y = 1.2; root.add(leaf);
+
+            // Beveled floating holo-tesseract cube on brass pedestal cradle
+            cyl(0.044, 0.050, 0.018, 16, brassM, -0.10, y + 0.009, 0.02, root).castShadow = false;
+            const cube = box(0.078, 0.078, 0.078, mat.tintGlass(0x00f3ff), -0.10, y + 0.078, 0.02, root);
+            cube.rotation.set(0.55, 0.78, 0.25); cube.castShadow = false;
+            const innerCube = box(0.042, 0.042, 0.042, mat.emissive(NEON.cyan, 1.4), -0.10, y + 0.078, 0.02, root);
+            innerCube.rotation.set(-0.4, 0.5, 0.2); innerCube.castShadow = false;
+
+            // Ceramic terracotta planter with multi-leaf sculpted succulent/monstera
+            cyl(0.058, 0.044, 0.074, 16, mat.plastic(0x9a5432, 0.72), 0.16, y + 0.037, 0.02, root);
+            cyl(0.052, 0.052, 0.010, 14, mat.plastic(0x2a1d14, 0.92), 0.16, y + 0.072, 0.02, root).castShadow = false;
+            for (let li = 0; li < 6; li++) {
+                const ang = (li / 6) * Math.PI * 2;
+                const leaf = new THREE.Mesh(getSphGeo(0.046, 10), mat.plastic(li % 2 ? 0x2d6a36 : 0x3b8443, 0.75));
+                leaf.scale.set(0.62, 1.45, 0.30);
+                leaf.position.set(0.16 + Math.cos(ang) * 0.028, y + 0.118 + (li % 2) * 0.018, 0.02 + Math.sin(ang) * 0.028);
+                leaf.rotation.set(Math.sin(ang) * 0.45, -ang, -Math.cos(ang) * 0.45);
+                root.add(leaf);
+            }
             continue;
         }
 
-        // rows of books, leaning the last one of each run
-        let x = -0.60;
+        // Archival magazine slipcase on alternating end of shelf
+        const slipX = s % 2 === 0 ? -0.56 : 0.55;
+        const slTex = makeGamingCanvasTex(64, 160, (c, w, h) => {
+            c.fillStyle = '#0f172a'; c.fillRect(0, 0, w, h);
+            c.strokeStyle = s % 2 === 0 ? '#00f3ff' : '#d4a957'; c.lineWidth = 4; c.strokeRect(3, 3, w - 6, h - 6);
+            c.save(); c.translate(w / 2, h / 2); c.rotate(-Math.PI / 2);
+            c.fillStyle = '#f8fafc'; c.font = 'bold 20px monospace'; c.textAlign = 'center';
+            c.fillText(SLIP_LABELS[s % SLIP_LABELS.length], 0, 7); c.restore();
+        });
+        const slMat = new THREE.MeshStandardMaterial({ map: slTex, roughness: 0.48 });
+        box(0.072, Math.min(gap - 0.055, 0.22), 0.21, mat.plastic(0x161f2e, 0.55), slipX, y + Math.min(gap - 0.055, 0.22) / 2, 0.01, root);
+        const slFace = new THREE.Mesh(new THREE.PlaneGeometry(0.068, Math.min(gap - 0.065, 0.20)), slMat);
+        slFace.position.set(slipX, y + Math.min(gap - 0.055, 0.22) / 2, 0.118); root.add(slFace);
+
+        // Deterministic curated row of hardcover manuals with cream page blocks & steel bookend
+        const startX = s % 2 === 0 ? -0.49 : -0.59;
+        const endX   = s % 2 === 0 ?  0.54 :  0.46;
+        let x = startX;
         let run = 0;
-        while (x < 0.56) {
-            const w = 0.028 + Math.random() * 0.034;
-            const h = Math.min(gap - 0.07, 0.16 + Math.random() * 0.08);
-            const d = 0.16 + Math.random() * 0.05;
-            const lean = (run > 2 && Math.random() < 0.18);
-            const bk = box(w, h, d, mat.plastic(SPINES[Math.floor(Math.random() * SPINES.length)], 0.78),
-                           x + w / 2, y + h / 2, 0.0, root);
-            if (lean) { bk.rotation.z = 0.20; bk.position.y = y + h / 2 - 0.006; }
-            // a lit title band on roughly every third spine - the "manuals"
-            if (run % 3 === 1) {
-                const band = box(w * 0.62, 0.012, 0.012,
-                                 mat.emissive(ACCENT[(s + run) % 4], 1.0),
-                                 x + w / 2, y + h * 0.72, d / 2 + 0.001, root);
-                band.castShadow = false;
+        while (x < endX - 0.14) {
+            // Insert one neat horizontal book stack per shelf for editorial realism!
+            if (run === (s + 4) % 7 + 3) {
+                const stW = 0.145;
+                for (let b = 0; b < 3; b++) {
+                    const bh = 0.026 + (b % 2) * 0.006;
+                    const bc = SPINES[(s * 5 + run + b * 3) % SPINES.length];
+                    box(stW - b * 0.012, bh, 0.18, mat.plastic(bc, 0.72), x + stW / 2, y + bh / 2 + b * 0.030, 0.01, root);
+                    box(stW - b * 0.016, bh - 0.006, 0.165, pageM, x + stW / 2, y + bh / 2 + b * 0.030, 0.019, root).castShadow = false;
+                }
+                x += stW + 0.026;
+                run++;
+                continue;
             }
-            x += w + 0.004 + (Math.random() < 0.12 ? 0.05 : 0);   // occasional gap
+            const r1 = seeded(s * 53 + run * 17 + 1);
+            const r2 = seeded(s * 71 + run * 23 + 2);
+            const r3 = seeded(s * 37 + run * 11 + 3);
+            const w = 0.026 + r1 * 0.026;
+            const h = Math.min(gap - 0.068, 0.165 + r2 * 0.070);
+            const d = 0.175 + r3 * 0.042;
+            const col = SPINES[Math.floor(seeded(s * 19 + run * 29) * SPINES.length)];
+            const bk = box(w, h, d, mat.plastic(col, 0.70), x + w / 2, y + h / 2, 0.01, root);
+            // Cream recessed page block visible on top edge
+            box(w - 0.006, 0.008, d - 0.014, pageM, x + w / 2, y + h - 0.002, 0.006, root).castShadow = false;
+            const lean = (run > 2 && r1 > 0.84 && x + w + 0.04 < endX);
+            if (lean) { bk.rotation.z = 0.18; bk.position.y = y + h / 2 - 0.006; }
+            // Embossed metallic or glowing title bands on alternating spines
+            if (run % 2 === 0) {
+                const band = box(w * 0.72, 0.012, 0.006,
+                                 run % 4 === 0 ? brassM : mat.emissive(ACCENT[(s + run) % 4], 0.9),
+                                 x + w / 2, y + h * 0.74, d / 2 + 0.011, root);
+                band.castShadow = false;
+                box(w * 0.48, 0.006, 0.005, brassM, x + w / 2, y + h * 0.22, d / 2 + 0.011, root).castShadow = false;
+            }
+            x += w + 0.004 + (r3 > 0.86 ? 0.026 : 0);
             run++;
-            if (run > 26) break;
+            if (run > 24) break;
         }
+        // Sleek anodized steel L-bookend anchoring the row
+        box(0.010, 0.12, 0.13, bookendM, Math.min(endX, x + 0.012), y + 0.06, 0.01, root).castShadow = false;
+        box(0.062, 0.008, 0.13, bookendM, Math.min(endX, x + 0.012) - 0.026, y + 0.004, 0.01, root).castShadow = false;
     }
 }
 
@@ -15234,12 +15741,15 @@ function loadModels(onStep) {
            transient, so try again before giving up on the prop. */
         const TRIES = 3;
         return new Promise(function (resolve) {
-          if (id === 'CoffeeTable_01' || id === 'modern_wooden_cabinet') {
-              const root = (id === 'CoffeeTable_01') ? buildCyberCoffeeTable() : buildCyberTvCabinet();
+          if (id === 'CoffeeTable_01' || id === 'modern_wooden_cabinet' || id === 'wooden_bookshelf_worn') {
+              const root = (id === 'CoffeeTable_01')
+                  ? buildCyberCoffeeTable()
+                  : (id === 'modern_wooden_cabinet' ? buildCyberTvCabinet() : buildCyberBookshelf());
               root.position.set(pos[0], pos[1], pos[2]);
               root.rotation.y = rotY;
               root.scale.setScalar(scale);
               scene.add(root);
+              if (id === 'wooden_bookshelf_worn') { dressBookshelf(root); }
               if (fitOffset) {
                   root.updateWorldMatrix(true, true);
                   const fb = new THREE.Box3().setFromObject(root);
@@ -21096,6 +21606,8 @@ export function focusCameraView(preset) {
         tv:         { target: new THREE.Vector3(3.15, 0.75, 1.25),  radius: 3.1,  phi: 1.22, theta: heroAzimuth - 0.85 },
         solder:     { target: new THREE.Vector3(-0.65, 0.90, 3.35), radius: 3.4,  phi: 1.18, theta: heroAzimuth + 0.14 },
         merch:         { target: new THREE.Vector3(3.45, 0.92, 4.95),  radius: 3.4,  phi: 1.18, theta: heroAzimuth + 0.02 },
+        bookshelf:     { target: new THREE.Vector3(3.35, 1.05, -3.25), radius: 3.2,  phi: 1.24, theta: 0.25 },
+        claw:          { target: new THREE.Vector3(5.38, 1.02, 4.95),  radius: 3.1,  phi: 1.22, theta: 0.22 },
         agility:       { target: new THREE.Vector3(1.36, 0.28, 5.18),  radius: 2.38, phi: 1.02, theta: 0.34 },
         agilitySide:   { target: new THREE.Vector3(1.36, 0.28, 5.18),  radius: 2.48, phi: 1.24, theta: 1.48 },
         agilityTop:    { target: new THREE.Vector3(1.36, 0.16, 5.18),  radius: 2.45, phi: 0.26, theta: 0.0 },

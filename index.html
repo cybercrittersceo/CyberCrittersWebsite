@@ -40,12 +40,12 @@
     </script>
     <link rel="modulepreload" href="vendor/three/build/three.module.min.js?v=4d8e72afd963" />
     <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js" />
-    <link rel="modulepreload" href="crib3d.min.js?v=dfa6eb4814ad" />
+    <link rel="modulepreload" href="crib3d.min.js?v=7814df8b4a02" />
     <link rel="preload" as="image" href="images/space-void.webp?v=1ff099280cdd" fetchpriority="low" />
     <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
     <link rel="preload" as="style" data-async-font href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" />
     <noscript><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" /></noscript>
-    <link rel="stylesheet" href="crib.min.css?v=33520e07cee1" />
+    <link rel="stylesheet" href="crib.min.css?v=35e4453a28df" />
     <link rel="stylesheet" href="pcos.min.css?v=4ec5a88f86b5" />
     <link rel="stylesheet" href="tour.css?v=08ca3ac8db6e">
 
@@ -1278,52 +1278,75 @@
         </div>
 
         <!-- NEW 8. CYBER-DECK RETRO PUZZLE CONSOLE WINDOW -->
-        <div id="win-deck" class="y2k-window hidden fixed top-16 left-20 w-[92vw] sm:w-[400px] rounded-md z-30" data-ev-mousedown="e146">
+        <div id="win-deck" class="y2k-window hidden fixed top-12 left-1/2 -translate-x-1/2 rounded-lg z-30" data-ev-mousedown="e146">
             <div class="y2k-titlebar" data-ev-mousedown="e147" data-ev-touchstart="e148">
                 <div class="flex items-center gap-2">
-                    <span>🎮</span>
-                    <span class="font-pixel text-[10px] text-white">CYBER_DECK // SECURITY CHALLENGE</span>
+                    <span>🛡️</span>
+                    <span class="font-pixel text-[10px] text-white">CYBER_DECK // OPS WORKSTATION 2.0</span>
                 </div>
                 <button data-ev-click="e149" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
-            <div class="p-4 space-y-3">
-                <!-- Live scoreboard: real score, real streak, real accuracy -->
-                <div class="grid grid-cols-4 gap-1.5">
-                    <div class="bg-black/60 border border-cyan-500/50 rounded px-1.5 py-1 text-center">
-                        <div class="font-pixel text-[6px] text-cyan-300">SCORE</div>
-                        <div id="deckScore" class="font-pixel text-[11px] text-[#fff01f]">0</div>
+            <div class="cc-deck-body">
+                <div class="cc-deck-hdr">
+                    <div>
+                        <div class="cc-deck-eyebrow">CYBERCRITTERS 2.0 · HOLO-SHIELD TERMINAL</div>
+                        <div class="cc-deck-title">CYBER-DECK OPERATIONS CENTER</div>
                     </div>
-                    <div class="bg-black/60 border border-lime-500/50 rounded px-1.5 py-1 text-center">
-                        <div class="font-pixel text-[6px] text-lime-300">STREAK</div>
-                        <div id="deckStreak" class="font-pixel text-[11px] text-[#39ff14]">0</div>
-                    </div>
-                    <div class="bg-black/60 border border-pink-500/50 rounded px-1.5 py-1 text-center">
-                        <div class="font-pixel text-[6px] text-pink-300">BEST</div>
-                        <div id="deckBestStreak" class="font-pixel text-[11px] text-[#ff5da2]">0</div>
-                    </div>
-                    <div class="bg-black/60 border border-amber-500/50 rounded px-1.5 py-1 text-center">
-                        <div class="font-pixel text-[6px] text-amber-300">ACCURACY</div>
-                        <div id="deckAccuracy" class="font-pixel text-[11px] text-amber-200">--</div>
-                    </div>
+                    <span class="cc-deck-pill">● SECURE LINK</span>
                 </div>
 
-                <div class="bg-black border-2 border-[#39ff14] p-3 rounded space-y-3">
-                    <div id="deckQuestionHost" class="space-y-1"></div>
-                    <div id="deckChoices" class="space-y-1.5"></div>
-                    <div id="deckWhy" class="hidden bg-[#04120b] border border-cyan-500/40 rounded p-2"></div>
-                    <button id="deckNextBtn" data-ev-click="e150" class="hidden y2k-btn w-full py-2 rounded font-pixel text-[9px] text-[#00f3ff]">
-                        NEXT PACKET &#9654;
-                    </button>
-                </div>
+                <div class="cc-deck-layout">
+                    <!-- Left Telemetry Rail -->
+                    <div class="cc-deck-rail">
+                        <div class="cc-deck-kpi-grid">
+                            <div class="cc-deck-kpi">
+                                <div class="cc-deck-kpi-lbl">SCORE</div>
+                                <div id="deckScore" class="cc-deck-kpi-val is-amber">0</div>
+                            </div>
+                            <div class="cc-deck-kpi">
+                                <div class="cc-deck-kpi-lbl">STREAK</div>
+                                <div id="deckStreak" class="cc-deck-kpi-val is-lime">0</div>
+                            </div>
+                            <div class="cc-deck-kpi">
+                                <div class="cc-deck-kpi-lbl">BEST</div>
+                                <div id="deckBestStreak" class="cc-deck-kpi-val is-pink">0</div>
+                            </div>
+                            <div class="cc-deck-kpi">
+                                <div class="cc-deck-kpi-lbl">ACCURACY</div>
+                                <div id="deckAccuracy" class="cc-deck-kpi-val is-cyan">--</div>
+                            </div>
+                        </div>
 
-                <div class="flex items-center justify-between gap-2 text-[10px]">
-                    <span id="deckResultMsg" class="text-lime-400 font-silk">Loading question bank&hellip;</span>
-                    <span class="text-gray-400 font-silk">BANKED <span id="deckBanked">0 / 0</span></span>
+                        <div class="cc-deck-sys-card">
+                            <div class="cc-deck-sys-row"><span>BANKED</span><strong id="deckBanked">0 / 0</strong></div>
+                            <div class="cc-deck-sys-row"><span>ENCRYPTION</span><span class="cc-deck-ok">ZERO-TRUST</span></div>
+                            <div class="cc-deck-sys-row"><span>BUS STATE</span><span class="cc-deck-violet">MONITORING</span></div>
+                            <div class="cc-deck-bars" aria-hidden="true">
+                                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                            </div>
+                        </div>
+                        <p class="cc-deck-note">
+                            First correct answer per packet awards BITZ. Replays keep building your streak. All briefs cover published security guidance.
+                        </p>
+                    </div>
+
+                    <!-- Right Interactive Packet Stage -->
+                    <div class="cc-deck-stage">
+                        <div class="cc-deck-stage-bar">
+                            <span>PACKET INSPECTOR</span>
+                            <span>INTERACTIVE BRIEF</span>
+                        </div>
+                        <div id="deckQuestionHost" class="cc-deck-qhost"></div>
+                        <div id="deckChoices" class="cc-deck-choices"></div>
+                        <div id="deckWhy" class="hidden cc-deck-why"></div>
+                        <button id="deckNextBtn" data-ev-click="e150" class="hidden cc-deck-next">
+                            NEXT PACKET &#9654;
+                        </button>
+                        <div class="cc-deck-foot">
+                            <span id="deckResultMsg" class="cc-deck-status">Loading question bank&hellip;</span>
+                        </div>
+                    </div>
                 </div>
-                <p class="text-[9px] text-gray-500 leading-snug">
-                    Each question pays BITZ the first time you answer it correctly. Replays still build your streak.
-                    All questions cover standard, published security guidance.
-                </p>
             </div>
         </div>
 
@@ -2385,10 +2408,10 @@
   <script defer src="crib.min.js?v=e26934e1e8ef"></script>
     <script defer src="arcade.min.js?v=4721ebf8db96"></script>
     <script defer src="pcos.min.js?v=d2fc6de8c6ff"></script>
-    <script defer src="lounge.min.js?v=c23d1e84ebd5"></script>
+    <script defer src="lounge.min.js?v=75a757405931"></script>
     <script type="module" src="attract3d.min.js?v=7cc832443e55"></script>
     <script type="module" src="tour.js?v=7f464e05d173"></script>
-    <script type="module" src="crib3d.min.js?v=dfa6eb4814ad"></script>
+    <script type="module" src="crib3d.min.js?v=7814df8b4a02"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     
     <script defer src="/_vercel/insights/script.js"></script>

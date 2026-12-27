@@ -467,54 +467,62 @@ const MiniBar = {
     fillPctEl: null, servedEl: null, raf: null, t: 0,
     build() {
         const win = makeWindow(this.id, '🥤', 'CYBERCRITTERS_DRINKS.EXE',
-                               'top-14 right-4 sm:right-8 w-[94vw] sm:w-[490px]');
+                               'top-14 left-1/2 -translate-x-1/2 w-[95vw]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
+        b.className = 'y2k-body cc-bar-body';
 
-        b.appendChild(head('🐾 CYBERCRITTERS SODA BAR & MIXER', 'text-[#00f3ff]'));
+        /* --- Header & Telemetry Pill ---------------------------------- */
+        const hdr = el('div', 'cc-ui-hdr');
+        const hLeft = el('div', '');
+        hLeft.appendChild(el('div', 'cc-ui-eyebrow', 'LOUNGE HOSPITALITY · ZERO-PROOF FOUNTAIN'));
+        hLeft.appendChild(el('div', 'cc-ui-title', 'CYBERCRITTERS SODA BAR & MIXER'));
+        hdr.appendChild(hLeft);
+        hdr.appendChild(el('span', 'cc-ui-pill is-cyan', '❄ 36°F CHILLED'));
+        b.appendChild(hdr);
 
-        /* --- live telemetry header strip ----------------------------- */
-        const telem = el('div', 'flex items-center justify-between gap-2 bg-[#040d1c] border border-[#00f3ff]/40 rounded px-2.5 py-1 font-pixel text-[8px]');
-        telem.appendChild(el('span', 'text-[#38bdf8]', '❄️ 36°F CHILLED'));
-        const fillPct = el('span', 'text-[#39ff14]', 'FILL 0%');
-        fillPct.id = 'barFillPct'; this.fillPctEl = fillPct;
-        const servedSpan = el('span', 'text-[#facc15]', 'SERVED 0');
-        servedSpan.id = 'barServedCount'; this.servedEl = servedSpan;
-        telem.appendChild(fillPct); telem.appendChild(servedSpan);
+        /* --- Live Telemetry Strip ------------------------------------- */
+        const telem = el('div', 'cc-bar-kpi-grid');
+        const mkKpi = (lbl, val, cls, id) => {
+            const k = el('div', 'cc-ui-kpi');
+            k.appendChild(el('div', 'cc-ui-kpi-lbl', lbl));
+            const v = el('div', 'cc-ui-kpi-val ' + cls, val);
+            if (id) v.id = id;
+            k.appendChild(v);
+            return { k, v };
+        };
+        const kTemp = mkKpi('TEMP', '36°F', 'is-cyan');
+        const kFill = mkKpi('FILL', '0%', 'is-lime', 'barFillPct');
+        const kSrv  = mkKpi('SERVED', '0', 'is-amber', 'barServedCount');
+        const kMode = mkKpi('PROOF', '0.0%', 'is-pink');
+        this.fillPctEl = kFill.v; this.servedEl = kSrv.v;
+        telem.appendChild(kTemp.k); telem.appendChild(kFill.k); telem.appendChild(kSrv.k); telem.appendChild(kMode.k);
         b.appendChild(telem);
 
-        /* --- illuminated CyberCritters drink fridge -------------------- */
-        const fridge = el('div', 'rounded-lg border-2 p-2');
-        fridge.style.cssText =
-            'border-color:#00f3ff;background:linear-gradient(180deg,#041826,#020a12);' +
-            'box-shadow:inset 0 0 28px rgba(0,243,255,.22);position:relative;overflow:hidden;';
-        const lamp = el('div');
-        lamp.style.cssText =
-            'position:absolute;inset:0;pointer-events:none;background:' +
-            'radial-gradient(120% 60% at 50% 0%,rgba(0,243,255,.32),transparent 70%);' +
-            'transition:opacity .35s ease;opacity:.6;';
+        /* --- Illuminated CyberCritters Cooler Rack -------------------- */
+        const fridge = el('div', 'cc-bar-cooler');
+        const lamp = el('div', 'cc-bar-lamp');
         fridge.appendChild(lamp);
         this.fridgeLamp = lamp;
 
-        const shelf = el('div', 'relative grid grid-cols-3 gap-2');
+        const shelf = el('div', 'cc-bar-shelf');
         DRINKS.forEach((d) => {
-            const slot = el('button', 'rounded border p-1.5 flex flex-col items-center gap-1 transition-transform');
-            slot.style.cssText = 'border-color:#13405c;background:#02111c;';
+            const slot = el('button', 'cc-bar-can-card');
+            slot.type = 'button';
             slot.setAttribute('data-drink', d.id);
-            const can = el('div');
-            can.style.cssText =
-                'width:24px;height:38px;border-radius:4px;position:relative;display:flex;align-items:center;justify-content:center;' +
-                'background:linear-gradient(180deg,#091122 0%,' + d.colour + '66 50%,#091122 100%);' +
-                'border:1.5px solid ' + d.colour + ';box-shadow:0 0 10px ' + d.colour + '66;font-size:10px;';
+            const can = el('div', 'cc-bar-can');
+            can.style.background = 'linear-gradient(160deg,#091224 0%,' + d.colour + '88 42%,' + d.colour + '33 70%,#07101d 100%)';
+            can.style.borderColor = d.colour;
+            can.style.boxShadow = '0 0 12px ' + d.colour + '44';
             can.textContent = '🐾';
-            const lid = el('div');
-            lid.style.cssText =
-                'position:absolute;left:2px;right:2px;top:-4px;height:4px;background:#cbd5e1;border-radius:2px 2px 0 0;';
+            const lid = el('div', 'cc-bar-can-lid');
             can.appendChild(lid);
+            const sheen = el('div', 'cc-bar-can-sheen');
+            can.appendChild(sheen);
             slot.appendChild(can);
-            slot.appendChild(el('span', 'font-silk text-[7px] text-[#e2f2ff] text-center leading-tight', d.name));
-            const tag = el('span', 'font-pixel text-[6px] px-1 rounded', '+' + d.boost + ' EN');
-            tag.style.cssText = 'color:' + d.colour + ';background:rgba(255,255,255,0.06);';
+            slot.appendChild(el('span', 'cc-bar-can-name', d.name));
+            const tag = el('span', 'cc-bar-can-tag', '+' + d.boost + ' EN');
+            tag.style.color = d.colour;
             slot.appendChild(tag);
             slot.addEventListener('click', () => this.select(d.id));
             shelf.appendChild(slot);
@@ -522,9 +530,9 @@ const MiniBar = {
         fridge.appendChild(shelf);
         b.appendChild(fridge);
 
-        /* --- interactive mix-in / garnish toggles ---------------------- */
-        const mixRow = el('div', 'flex flex-wrap items-center gap-1.5');
-        mixRow.appendChild(el('span', 'font-pixel text-[7px] text-[#94a3b8]', 'MIX-INS:'));
+        /* --- Interactive Mix-In / Garnish Toggle Strip ---------------- */
+        const mixRow = el('div', 'cc-bar-mixrow');
+        mixRow.appendChild(el('span', 'cc-ui-sec-lbl', 'MIX-INS'));
         [
             ['ice',    '🧊 ICE'],
             ['fizz',   '🫧 FIZZ'],
@@ -532,7 +540,8 @@ const MiniBar = {
             ['citrus', '🍊 CITRUS'],
             ['straw',  '🥤 STRAW']
         ].forEach(([key, label]) => {
-            const bt = el('button', 'px-2 py-0.5 rounded border font-pixel text-[7px] transition');
+            const bt = el('button', 'cc-bar-chip');
+            bt.type = 'button';
             bt.setAttribute('data-mixin', key);
             bt.textContent = label;
             bt.addEventListener('click', () => {
@@ -544,127 +553,89 @@ const MiniBar = {
         });
         b.appendChild(mixRow);
 
-        /* --- dispenser bay + layered glass with ice, fizz, citrus & straw --- */
-        const bay = el('div', 'rounded-lg border-2 border-[#39ff14] p-3 flex flex-col items-center justify-end');
-        bay.style.cssText +=
-            'position:relative;min-height:156px;' +
-            'background:linear-gradient(180deg,#030b14 0%,#071522 72%,#0f1a28 100%);overflow:hidden;';
-
-        // stainless faucet head & glowing status ring
-        const faucet = el('div');
-        faucet.style.cssText =
-            'position:absolute;top:0;left:50%;transform:translateX(-50%);width:48px;height:14px;' +
-            'background:linear-gradient(180deg,#94a3b8,#475569);border-radius:0 0 6px 6px;' +
-            'border-bottom:2px solid #00f3ff;';
+        /* --- Brushed Fountain Dispenser Bay + Layered Glass ----------- */
+        const bay = el('div', 'cc-bar-bay');
+        const faucet = el('div', 'cc-bar-faucet');
         bay.appendChild(faucet);
-        const nozzle = el('div');
-        nozzle.style.cssText =
-            'position:absolute;top:14px;left:50%;transform:translateX(-50%);width:22px;height:12px;' +
-            'background:#2a3344;border:1px solid #8e9cb2;border-radius:0 0 4px 4px;';
+        const nozzle = el('div', 'cc-bar-nozzle');
         bay.appendChild(nozzle);
 
-        // animated pour stream
-        const stream = el('div');
-        stream.style.cssText =
-            'position:absolute;top:26px;left:50%;transform:translateX(-50%);width:6px;height:0;' +
-            'border-radius:3px;opacity:0;transition:opacity .12s linear, height .18s linear;z-index:2;';
+        const stream = el('div', 'cc-bar-stream');
         bay.appendChild(stream);
         this.stream = stream;
 
-        // glass assembly wrapper
-        const glassWrap = el('div');
-        glassWrap.style.cssText = 'position:relative;width:78px;height:96px;display:flex;align-items:flex-end;justify-content:center;z-index:3;';
-
-        // neon sipper straw
-        const straw = el('div');
-        straw.style.cssText =
-            'position:absolute;top:-12px;right:16px;width:5px;height:96px;border-radius:3px;' +
-            'background:linear-gradient(180deg,#ff00a0,#00f3ff);transform:rotate(14deg);' +
-            'box-shadow:0 0 8px rgba(255,0,160,0.7);z-index:1;';
+        const glassWrap = el('div', 'cc-bar-glass-wrap');
+        const straw = el('div', 'cc-bar-straw');
         glassWrap.appendChild(straw);
         this.strawEl = straw;
 
-        // citrus slice garnish resting on rim
-        const citrus = el('div');
-        citrus.style.cssText =
-            'position:absolute;top:0;left:-8px;width:26px;height:26px;border-radius:50%;' +
-            'background:radial-gradient(circle,#fef08a 18%,#fb923c 55%,#ea580c 100%);' +
-            'border:2px solid #fff7ed;box-shadow:0 0 8px rgba(251,146,60,0.6);z-index:4;display:none;';
+        const citrus = el('div', 'cc-bar-citrus');
         glassWrap.appendChild(citrus);
         this.citrusEl = citrus;
 
-        // tapered glass shell
-        const glass = el('div');
-        glass.style.cssText =
-            'position:relative;width:66px;height:86px;border:2.5px solid #bae6fd;border-top:none;' +
-            'border-radius:0 0 12px 12px;background:rgba(160,220,255,.08);overflow:hidden;' +
-            'box-shadow:inset 0 0 14px rgba(186,230,253,0.18), 0 4px 12px rgba(0,0,0,0.5);z-index:3;';
+        const glass = el('div', 'cc-bar-glass');
         this.glassEl = glass;
 
-        const fill = el('div');
-        fill.style.cssText =
-            'position:absolute;left:0;right:0;bottom:0;height:0%;transition:height .25s linear;';
-        const foam = el('div');
-        foam.style.cssText =
-            'position:absolute;left:-2px;right:-2px;top:-6px;height:9px;border-radius:50%;opacity:0;transition:opacity .25s ease;';
+        const fill = el('div', 'cc-bar-fill');
+        const foam = el('div', 'cc-bar-foam');
         fill.appendChild(foam);
 
-        // floating ice cubes inside liquid
-        const iceLayer = el('div');
-        iceLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
+        const iceLayer = el('div', 'cc-bar-layer');
         [[10, 12, -12], [28, 18, 18], [40, 8, -6]].forEach(([lx, ty, rot]) => {
-            const cube = el('div');
-            cube.style.cssText =
-                'position:absolute;left:' + lx + 'px;top:' + ty + 'px;width:13px;height:13px;' +
-                'border-radius:3px;background:rgba(224,242,254,0.48);border:1px solid rgba(255,255,255,0.75);' +
-                'transform:rotate(' + rot + 'deg);';
+            const cube = el('div', 'cc-bar-ice');
+            cube.style.left = lx + 'px';
+            cube.style.top = ty + 'px';
+            cube.style.transform = 'rotate(' + rot + 'deg)';
             iceLayer.appendChild(cube);
         });
         fill.appendChild(iceLayer);
         this.iceLayer = iceLayer;
 
-        // fizzy carbonation bubbles inside liquid
-        const bubbleLayer = el('div');
-        bubbleLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
+        const bubbleLayer = el('div', 'cc-bar-layer');
         [[12, 68, 4], [24, 48, 3], [36, 56, 5], [48, 40, 3], [18, 30, 4], [44, 24, 3]].forEach(([lx, ty, sz]) => {
-            const bub = el('div');
-            bub.style.cssText =
-                'position:absolute;left:' + lx + 'px;top:' + ty + 'px;width:' + sz + 'px;height:' + sz + 'px;' +
-                'border-radius:50%;background:rgba(255,255,255,0.75);';
+            const bub = el('div', 'cc-bar-bubble');
+            bub.style.left = lx + 'px';
+            bub.style.top = ty + 'px';
+            bub.style.width = sz + 'px';
+            bub.style.height = sz + 'px';
             bubbleLayer.appendChild(bub);
         });
         fill.appendChild(bubbleLayer);
         this.bubbleLayer = bubbleLayer;
 
         glass.appendChild(fill);
+        glass.appendChild(el('div', 'cc-bar-glass-glare'));
         glassWrap.appendChild(glass);
         bay.appendChild(glassWrap);
         this.glassFill = fill; this.glassFoam = foam;
 
-        // perforated metallic drip tray under the glass
-        const tray = el('div');
-        tray.style.cssText =
-            'width:128px;height:8px;margin-top:2px;border-radius:2px;' +
-            'background:repeating-linear-gradient(90deg,#334155 0 6px,#0f172a 6px 10px);' +
-            'border:1px solid #64748b;';
-        bay.appendChild(tray);
-        b.appendChild(bay);
+        bay.appendChild(el('div', 'cc-bar-tray'));
+        const layout = el('div', 'cc-bar-layout');
+        const leftZ = el('div', 'cc-bar-left');
+        leftZ.appendChild(fridge);
+        leftZ.appendChild(mixRow);
+        layout.appendChild(leftZ);
+        layout.appendChild(bay);
+        b.appendChild(layout);
 
-        /* --- selection + controls ------------------------------------- */
-        const label = el('p', 'font-pixel text-[8px] text-[#39ff14] leading-relaxed'); label.id = 'barSelLine';
+        /* --- Selection Readout & Primary CTAs ------------------------- */
+        const label = el('p', 'cc-bar-sel'); label.id = 'barSelLine';
         b.appendChild(label);
 
-        const row = el('div', 'flex flex-wrap gap-2');
-        const pour = btn('🍾 POUR DRINK');
+        const row = el('div', 'cc-ui-actions');
+        const pour = el('button', 'cc-ui-cta cc-ui-cta--cyan', '🍾 POUR DRINK');
+        pour.type = 'button';
         pour.addEventListener('click', () => this.pour());
-        const serve = btn('✨ SERVE TO LOUNGE', 'border-[#ffe14d] text-[#ffe14d] hover:bg-[#ffe14d] hover:text-black');
+        const serve = el('button', 'cc-ui-cta cc-ui-cta--amber', '✨ SERVE TO LOUNGE');
+        serve.type = 'button';
         serve.addEventListener('click', () => this.serve());
-        const tidy = btn('CLEAR GLASS', 'border-[#7a8ba3] text-[#7a8ba3] hover:bg-[#7a8ba3] hover:text-black');
+        const tidy = el('button', 'cc-ui-cta cc-ui-cta--ghost', 'CLEAR GLASS');
+        tidy.type = 'button';
         tidy.addEventListener('click', () => this.clearGlass());
         row.appendChild(pour); row.appendChild(serve); row.appendChild(tidy);
         b.appendChild(row);
 
-        const status = el('p', 'font-pixel text-[8px] text-[#ffe14d] min-h-[14px]'); status.id = 'barStatus';
+        const status = el('p', 'cc-ui-status'); status.id = 'barStatus';
         b.appendChild(status);
 
         b.appendChild(simNote(
@@ -678,10 +649,7 @@ const MiniBar = {
     syncMixins() {
         document.querySelectorAll('[data-mixin]').forEach((bt) => {
             const k = bt.getAttribute('data-mixin');
-            const on = !!this.mixins[k];
-            bt.style.borderColor = on ? '#39ff14' : '#334155';
-            bt.style.color = on ? '#39ff14' : '#94a3b8';
-            bt.style.background = on ? 'rgba(57,255,20,0.12)' : 'rgba(15,23,42,0.7)';
+            bt.classList.toggle('is-active', !!this.mixins[k]);
         });
         if (this.iceLayer) this.iceLayer.style.display = this.mixins.ice ? 'block' : 'none';
         if (this.bubbleLayer) this.bubbleLayer.style.display = this.mixins.fizz ? 'block' : 'none';
@@ -698,13 +666,13 @@ const MiniBar = {
         if (line) { line.textContent = 'SELECTED  ' + d.name + '  ·  ' + d.note + '  ·  +' + d.boost + ' energy'; line.style.color = d.colour; }
         document.querySelectorAll('[data-drink]').forEach((s) => {
             const on = s.getAttribute('data-drink') === d.id;
-            s.style.borderColor = on ? d.colour : '#13405c';
-            s.style.transform = on ? 'translateY(-2px)' : '';
-            s.style.boxShadow = on ? '0 0 12px ' + d.colour + '77' : '';
+            s.classList.toggle('is-active', on);
+            s.style.borderColor = on ? d.colour : '';
+            s.style.boxShadow = on ? '0 0 14px ' + d.colour + '55' : '';
         });
         if (this.fridgeLamp) {
             this.fridgeLamp.style.background =
-                'radial-gradient(120% 60% at 50% 0%,' + d.colour + '48,transparent 70%)';
+                'radial-gradient(120% 65% at 50% 0%,' + d.colour + '44,transparent 70%)';
         }
     },
     /* The actual pour: the stream appears, the glass fills over ~1.4s in the
@@ -724,9 +692,9 @@ const MiniBar = {
         if (fill) {
             fill.style.background = 'linear-gradient(180deg,' + d.colour + 'ee,' + d.colour + 'aa)';
             fill.style.transition = 'height 1.4s linear';
-            requestAnimationFrame(() => { fill.style.height = '82%'; });
+            requestAnimationFrame(() => { fill.style.height = '78%'; });
         }
-        if (this.fillPctEl) this.fillPctEl.textContent = 'FILL 82%';
+        if (this.fillPctEl) this.fillPctEl.textContent = '78%';
         if (foam) { foam.style.background = d.foam; }
         this.syncMixins();
         setTimeout(() => {
@@ -743,7 +711,7 @@ const MiniBar = {
         const fill = this.glassFill, foam = this.glassFoam;
         if (fill) { fill.style.transition = 'height .3s linear'; fill.style.height = '0%'; }
         if (foam) foam.style.opacity = '0';
-        if (this.fillPctEl) this.fillPctEl.textContent = 'FILL 0%';
+        if (this.fillPctEl) this.fillPctEl.textContent = '0%';
         this.poured = false;
         host.sfx('click');
         const s = document.getElementById('barStatus');
@@ -758,7 +726,7 @@ const MiniBar = {
         }
         const d = this.sel;
         this.served++;
-        if (this.servedEl) this.servedEl.textContent = 'SERVED ' + this.served;
+        if (this.servedEl) this.servedEl.textContent = String(this.served);
         const paid = host.claim('lounge-minibar-first-serve', 15);
         const st = host.state();
         const now = Date.now();
@@ -2634,47 +2602,56 @@ const ClawGame = {
         const off = document.createElement('canvas');
         off.width = W; off.height = H;
         const c = off.getContext('2d');
-        // Rich deep-space CyberCritters glass backdrop
-        const bg = c.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, '#0f0628'); bg.addColorStop(0.5, '#07112a'); bg.addColorStop(1, '#120526');
+        // Deep architectural dark-slate arcade glass backdrop
+        const bg = c.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#070f1d'); bg.addColorStop(0.55, '#0b1628'); bg.addColorStop(1, '#080e1a');
         c.fillStyle = bg; c.fillRect(0, 0, W, H);
-        // Soft painted magenta & cyan cosmic nebula glows inside the glass
-        const neb1 = c.createRadialGradient(240, 410, 20, 240, 410, 340);
-        neb1.addColorStop(0, 'rgba(255,0,160,0.20)'); neb1.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = neb1; c.fillRect(0, 0, W, H);
-        const neb2 = c.createRadialGradient(690, 190, 20, 690, 190, 320);
-        neb2.addColorStop(0, 'rgba(0,243,255,0.16)'); neb2.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = neb2; c.fillRect(0, 0, W, H);
+        // Subtle ambient cabinet side wash (cyan right, rose left)
+        const washL = c.createRadialGradient(140, 380, 20, 140, 380, 340);
+        washL.addColorStop(0, 'rgba(244,63,142,0.16)'); washL.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = washL; c.fillRect(0, 0, W, H);
+        const washR = c.createRadialGradient(780, 180, 20, 780, 180, 360);
+        washR.addColorStop(0, 'rgba(34,211,238,0.14)'); washR.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = washR; c.fillRect(0, 0, W, H);
 
-        // Recessed inner cabinet frame + perspective struts
-        c.strokeStyle = 'rgba(0,243,255,0.20)'; c.lineWidth = 2;
-        c.strokeRect(28, 66, W - 56, H - 110);
-        [[0, 0, 28, 66], [W, 0, W - 28, 66], [0, H, 28, H - 44], [W, H, W - 28, H - 44]].forEach(([x1, y1, x2, y2]) => {
+        // Brushed dark-anodized cabinet structural side pillars & perspective depth lines
+        c.fillStyle = '#070c16';
+        c.fillRect(0, 58, 28, H - 58); c.fillRect(W - 28, 58, 28, H - 58);
+        c.strokeStyle = 'rgba(148,163,184,0.22)'; c.lineWidth = 1.5;
+        c.strokeRect(28, 66, W - 56, H - 106);
+        [[0, 58, 28, 66], [W, 58, W - 28, 66], [0, H, 28, H - 40], [W, H, W - 28, H - 40]].forEach(([x1, y1, x2, y2]) => {
             c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
         });
-        // Subtle cyber-grid
-        c.strokeStyle = 'rgba(0,243,255,0.065)'; c.lineWidth = 1;
-        for (let gx = 28; gx < W - 28; gx += 48) { c.beginPath(); c.moveTo(gx, 66); c.lineTo(gx, H - 44); c.stroke(); }
-        for (let gy = 66; gy < H - 44; gy += 48) { c.beginPath(); c.moveTo(28, gy); c.lineTo(W - 28, gy); c.stroke(); }
-        // Glowing Cyber-Paw watermark center-back
-        c.fillStyle = 'rgba(0,243,255,0.075)';
-        c.beginPath(); c.ellipse(560, 275, 76, 58, 0, 0, Math.PI * 2); c.fill();
-        [[-80, -34], [-28, -72], [28, -72], [80, -34]].forEach(([ox, oy]) => {
-            c.beginPath(); c.arc(560 + ox, 250 + oy, 26, 0, Math.PI * 2); c.fill();
+        // Subtle precision grid on back glass
+        c.strokeStyle = 'rgba(34,211,238,0.055)'; c.lineWidth = 1;
+        for (let gx = 28; gx < W - 28; gx += 48) { c.beginPath(); c.moveTo(gx, 66); c.lineTo(gx, H - 40); c.stroke(); }
+        for (let gy = 66; gy < H - 40; gy += 48) { c.beginPath(); c.moveTo(28, gy); c.lineTo(W - 28, gy); c.stroke(); }
+        // Crisp glowing Cyber-Paw crest watermark
+        c.fillStyle = 'rgba(34,211,238,0.065)';
+        c.beginPath(); c.ellipse(560, 275, 74, 56, 0, 0, Math.PI * 2); c.fill();
+        [[-78, -32], [-27, -70], [27, -70], [78, -32]].forEach(([ox, oy]) => {
+            c.beginPath(); c.arc(560 + ox, 250 + oy, 25, 0, Math.PI * 2); c.fill();
         });
-        // Integrated Top Marquee Crown Bar
-        const mG = c.createLinearGradient(0, 0, W, 0);
-        mG.addColorStop(0, '#1e0632'); mG.addColorStop(0.5, '#0b183a'); mG.addColorStop(1, '#1e0632');
-        c.fillStyle = mG; c.fillRect(0, 0, W, 58);
-        c.fillStyle = '#ff00a0'; c.fillRect(0, 56, W, 3);
+        // Sleek integrated dark-glass Marquee Crown Header Bar
+        const mG = c.createLinearGradient(0, 0, 0, 62);
+        mG.addColorStop(0, '#0f172a'); mG.addColorStop(1, '#09101d');
+        c.fillStyle = mG; c.fillRect(0, 0, W, 60);
+        const ruleG = c.createLinearGradient(0, 0, W, 0);
+        ruleG.addColorStop(0, '#22d3ee'); ruleG.addColorStop(0.5, '#f472b6'); ruleG.addColorStop(1, '#a3e635');
+        c.fillStyle = ruleG; c.fillRect(0, 58, W, 2.5);
         // Dual-Rail Brushed Chrome Overhead Gantry Track
         const rG = c.createLinearGradient(0, 66, 0, 86);
-        rG.addColorStop(0, '#334155'); rG.addColorStop(0.45, '#f1f5f9'); rG.addColorStop(1, '#0f172a');
+        rG.addColorStop(0, '#1e293b'); rG.addColorStop(0.42, '#e2e8f0'); rG.addColorStop(0.65, '#94a3b8'); rG.addColorStop(1, '#0f172a');
         c.fillStyle = rG; c.fillRect(28, 68, W - 56, 16);
-        c.fillStyle = '#00f3ff'; c.fillRect(28, 84, W - 56, 3);
-        // Prize Pit Floor Deck
-        c.fillStyle = '#120a24'; c.fillRect(204, 492, W - 232, 40);
-        c.fillStyle = '#39ff14'; c.fillRect(204, 492, W - 232, 3.5);
+        c.fillStyle = '#22d3ee'; c.fillRect(28, 84, W - 56, 2.5);
+        // Prize Pit Floor Deck with perspective bevel trim
+        const fG = c.createLinearGradient(0, 492, 0, H);
+        fG.addColorStop(0, '#132033'); fG.addColorStop(1, '#090f19');
+        c.fillStyle = fG; c.fillRect(204, 492, W - 232, 48);
+        c.fillStyle = '#a3e635'; c.fillRect(204, 492, W - 232, 3);
+        // subtle deck lane tick marks
+        c.fillStyle = 'rgba(148,163,184,0.22)';
+        for (let tx = 240; tx < W - 44; tx += 64) { c.fillRect(tx, 504, 2, 12); }
         this._bgCv = off;
         return off;
     },
@@ -2689,38 +2666,62 @@ const ClawGame = {
 
         // Twinkling deep-space stars inside the cabinet glass
         for (const st of this.stars) {
-            c.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(T * 1.9 + st.ph));
+            c.globalAlpha = 0.28 + 0.52 * Math.abs(Math.sin(T * 1.9 + st.ph));
             c.fillStyle = st.col;
             c.beginPath(); c.arc(st.x, st.y, st.r, 0, Math.PI * 2); c.fill();
         }
         c.globalAlpha = 1;
 
-        // Integrated Live HUD in the Top Marquee Crown!
+        // Integrated Live HUD in the Top Marquee Crown with crisp glass chips!
+        const tgtCrown = this.getTargetUnderClaw();
         c.textBaseline = 'middle';
         c.textAlign = 'left';
-        c.fillStyle = '#00f3ff'; c.font = 'bold 20px monospace';
-        c.fillText('★ CYBER UFO CATCHER 3000', 22, 22);
-        c.fillStyle = '#b4ff5a'; c.font = 'bold 12px monospace';
-        c.fillText(this.statusText, 24, 44);
+        c.fillStyle = '#00e8ff'; c.font = 'bold 9.5px monospace';
+        c.fillText('CYBERCRITTERS 2.0  ·  UFO CATCHER 3000', 22, 16);
+        c.fillStyle = '#f8fafc'; c.font = 'bold 17px monospace';
+        c.fillText('CRITTER CLAW', 22, 36);
+        if (tgtCrown && this.state === 'idle' && tgtCrown.pct >= 45) {
+            const tc = tgtCrown.prize.col || '#00e8ff';
+            c.fillStyle = tc; c.font = 'bold 11px monospace';
+            c.fillText('▸ LOCKED: ' + tgtCrown.prize.icon + ' ' + tgtCrown.prize.name + ' [' + tgtCrown.prize.tier + ']', 172, 36);
+        } else {
+            c.fillStyle = '#94a3b8'; c.font = 'bold 10.5px monospace';
+            const stMsg = String(this.statusText || '').slice(0, 48);
+            c.fillText('· ' + stMsg, 172, 36);
+        }
 
-        // Right-side telemetry chips inside the crown: Collected, Streak, Hyper-Grip Charge bar
+        // Right-side pill telemetry chips: FREE PLAY, PRIZES, STREAK + segmented HYPER-GRIP bar
         const got = Object.keys(this.won).length;
-        c.textAlign = 'right';
-        c.fillStyle = '#fde047'; c.font = 'bold 16px monospace';
-        c.fillText(got + '/' + CLAW_PRIZES.length + ' PRIZES   🔥' + this.streak, W - 22, 20);
-        // Hyper-Grip Magnet Capacitor bar
-        const bx = W - 220, by = 34, bw = 198, bh = 13;
-        c.fillStyle = '#050814'; c.fillRect(bx, by, bw, bh);
-        c.strokeStyle = hyper ? '#fde047' : '#00f3ff'; c.lineWidth = 1.6; c.strokeRect(bx, by, bw, bh);
-        const fillW = Math.round((this.charge / 100) * (bw - 4));
-        if (fillW > 0) {
-            const fg = c.createLinearGradient(bx, 0, bx + bw, 0);
-            fg.addColorStop(0, '#00f3ff'); fg.addColorStop(0.5, '#ff00a0'); fg.addColorStop(1, '#fde047');
-            c.fillStyle = fg; c.fillRect(bx + 2, by + 2, fillW, bh - 4);
+        const drawChip = (cx, cy, cw, ch, strokeCol, txt, txtCol) => {
+            c.fillStyle = 'rgba(11,16,27,0.92)';
+            c.strokeStyle = strokeCol; c.lineWidth = 1.3;
+            c.beginPath(); c.roundRect(cx, cy, cw, ch, 6); c.fill(); c.stroke();
+            c.fillStyle = txtCol; c.font = 'bold 11px monospace'; c.textAlign = 'center';
+            c.fillText(txt, cx + cw / 2, cy + ch / 2 + 0.5);
+        };
+        drawChip(W - 352, 8, 122, 22, 'rgba(52,211,153,0.55)', 'FREE PLAY · 0 BZ', '#6ee7b7');
+        drawChip(W - 222, 8, 118, 22, 'rgba(0,232,255,0.55)',  'PRIZES ' + got + '/' + CLAW_PRIZES.length, '#e0f2fe');
+        drawChip(W - 96,  8, 76,  22, 'rgba(251,191,36,0.55)', '🔥 ' + this.streak, '#fde047');
+
+        // Segmented Hyper-Grip Magnet Capacitor bar
+        const bx = W - 222, by = 36, bw = 202, bh = 14;
+        c.fillStyle = '#060911';
+        c.beginPath(); c.roundRect(bx, by, bw, bh, 4); c.fill();
+        c.strokeStyle = hyper ? '#fde047' : 'rgba(139,92,246,0.65)'; c.lineWidth = 1.4; c.stroke();
+        const segs = 12, segGap = 2.5, segW = (bw - 6 - segGap * (segs - 1)) / segs;
+        const litSegs = Math.round((this.charge / 100) * segs);
+        for (let si = 0; si < segs; si++) {
+            const sx = bx + 3 + si * (segW + segGap);
+            if (si < litSegs) {
+                c.fillStyle = hyper ? '#fde047' : (si > 7 ? '#ec4899' : (si > 3 ? '#8b5cf6' : '#00e8ff'));
+            } else {
+                c.fillStyle = 'rgba(51,65,85,0.45)';
+            }
+            c.fillRect(sx, by + 3, segW, bh - 6);
         }
         c.textAlign = 'right';
-        c.fillStyle = hyper ? '#fde047' : '#cbd5e1'; c.font = 'bold 11px monospace';
-        c.fillText(hyper ? '⚡ HYPER-GRIP 100% READY!' : ('HYPER-GRIP ' + this.charge + '%'), bx - 10, 41);
+        c.fillStyle = hyper ? '#fde047' : '#94a3b8'; c.font = 'bold 10px monospace';
+        c.fillText(hyper ? '⚡ HYPER READY' : ('HYPER ' + this.charge + '%'), bx - 8, 43);
 
         // Vertical chasing RGB neon LED pillar strips along left & right cabinet walls
         for (let i = 0; i < 14; i++) {
@@ -2978,16 +2979,21 @@ const SolderGame = {
     get diff() { return SOLDER_DIFFS[this.diffKey] || SOLDER_DIFFS.normal; },
     build() {
         const win = makeWindow(this.id, '🔥', 'PCB_SOLDER_MASTER.EXE',
-                               'top-10 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[560px]');
+                               'top-10 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[590px]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
+        b.className = 'y2k-body cc-sd-body';
 
-        const hdr = el('div', 'flex flex-wrap items-center justify-between gap-2');
-        hdr.appendChild(head('🔥 PCB SOLDER MASTER // WORKBENCH', 'text-[#39ff14]'));
-        // Difficulty & optional Timer controls right in top bar
-        const opts = el('div', 'flex flex-wrap items-center gap-1');
+        // Sleek hardware workbench header
+        const hdr = el('div', 'cc-ui-hdr');
+        const hLeft = el('div', '');
+        hLeft.appendChild(el('div', 'cc-ui-eyebrow', 'HAKKO-GRADE WORKBENCH · ESD SAFE 350°C'));
+        hLeft.appendChild(el('div', 'cc-ui-title', 'PCB SOLDER MASTER'));
+        hdr.appendChild(hLeft);
+        const opts = el('div', 'cc-sd-opts');
         ['easy', 'normal', 'pro'].forEach((dk) => {
-            const db = btn(SOLDER_DIFFS[dk].label, 'text-[7px] py-0.5 px-2');
+            const db = el('button', 'cc-sd-seg', SOLDER_DIFFS[dk].label);
+            db.type = 'button';
             db.setAttribute('data-sd-diff', dk);
             db.addEventListener('click', () => {
                 this.diffKey = dk;
@@ -2997,7 +3003,8 @@ const SolderGame = {
             });
             opts.appendChild(db);
         });
-        const tgl = btn('⏱ TIMER: OFF', 'text-[7px] py-0.5 px-2 border-[#facc15] text-[#facc15]');
+        const tgl = el('button', 'cc-sd-timer-btn', '⏱ TIMER: OFF');
+        tgl.type = 'button';
         tgl.id = 'solderTimerBtn';
         tgl.addEventListener('click', () => {
             this.timerOn = !this.timerOn;
@@ -3012,18 +3019,41 @@ const SolderGame = {
         hdr.appendChild(opts);
         b.appendChild(hdr);
 
-        const hud = el('div', 'grid grid-cols-5 gap-1.5 bg-[#060d1c] border border-[#39ff14]/50 rounded p-1.5 font-pixel text-[7px] text-[#e2e8f0] text-center');
+        // Quick board selector tabs (LVL 1..3)
+        const tabs = el('div', 'cc-sd-tabs');
+        SOLDER_BOARDS.forEach((brd, bi) => {
+            const tb = el('button', 'cc-sd-tab', 'LVL ' + (bi + 1) + ' · ' + brd.chip.label);
+            tb.type = 'button';
+            tb.setAttribute('data-sd-lvl', String(bi));
+            tb.addEventListener('click', () => {
+                host.sfx('click');
+                this.loadLevel(bi);
+                this.syncControls();
+            });
+            tabs.appendChild(tb);
+        });
+        b.appendChild(tabs);
+
+        // 5-Card Digital Instrument KPI Strip
+        const hud = el('div', 'cc-sd-kpi-grid');
         this.hudEl = hud;
         b.appendChild(hud);
 
+        // Joint Completion Progress Bar
+        const pTrack = el('div', 'cc-ui-prog-track');
+        const pFill = el('div', 'cc-ui-prog-fill');
+        pTrack.appendChild(pFill);
+        this.progFillEl = pFill;
+        b.appendChild(pTrack);
+
         // Optional Timer Bar (shown only when TIMER is toggled ON)
-        const tWrap = el('div', 'hidden flex items-center gap-2 bg-[#050a16] border border-[#facc15]/50 rounded px-2 py-1');
-        const tTrack = el('div', 'flex-1 h-2 bg-[#111a2e] rounded overflow-hidden');
-        const tFill = el('div', 'h-full bg-[#39ff14] transition-all duration-100');
+        const tWrap = el('div', 'hidden cc-sd-timer-bar');
+        const tTrack = el('div', 'cc-sd-timer-track');
+        const tFill = el('div', 'cc-sd-timer-fill');
         tFill.style.width = '100%';
         tTrack.appendChild(tFill);
-        const tTxt = el('span', 'font-pixel text-[7px] text-[#facc15] w-10 text-right', '55s');
-        tWrap.appendChild(el('span', 'font-pixel text-[7px] text-[#facc15]', '⏱'));
+        const tTxt = el('span', 'cc-sd-timer-txt', '55s');
+        tWrap.appendChild(el('span', 'cc-ui-sec-lbl', '⏱ TIME'));
         tWrap.appendChild(tTrack);
         tWrap.appendChild(tTxt);
         this.timerWrapEl = tWrap;
@@ -3031,24 +3061,47 @@ const SolderGame = {
         this.timerTxtEl = tTxt;
         b.appendChild(tWrap);
 
+        // ESD Anti-Static Bench Mat Frame holding the PCB Canvas
+        const matFrame = el('div', 'cc-sd-mat');
         const cv = document.createElement('canvas');
         cv.width = 500; cv.height = 296;
-        cv.className = 'w-full rounded border-2 border-[#00f3ff] bg-[#04100a] block shadow-[0_0_20px_rgba(0,243,255,0.18)]';
-        cv.style.cssText = 'cursor:none;touch-action:none;max-height:316px;';
+        cv.className = 'w-full block cc-sd-canvas';
+        cv.style.cssText = 'cursor:none;touch-action:none;max-height:330px;';
         this.cv = cv;
         this.ctx = cv.getContext('2d');
-        b.appendChild(cv);
+        matFrame.appendChild(cv);
+        b.appendChild(matFrame);
 
-        const msg = el('p', 'font-pixel text-[8px] text-[#ffe14d] min-h-[18px] leading-relaxed',
+        // Compact component/joint state legend strip
+        const legend = el('div', 'cc-sd-legend');
+        [
+            ['#fbbf24', 'OPEN PAD'],
+            ['#34d399', 'SWEET SPOT'],
+            ['#e2e8f0', 'PERFECT FILLET'],
+            ['#38bdf8', 'COLD JOINT'],
+            ['#f43f5e', 'BURNT']
+        ].forEach(([col, lbl]) => {
+            const it = el('span', 'cc-sd-leg-item');
+            const sw = el('i', 'cc-sd-leg-dot');
+            sw.style.background = col;
+            it.appendChild(sw);
+            it.appendChild(document.createTextNode(lbl));
+            legend.appendChild(it);
+        });
+        b.appendChild(legend);
+
+        const msg = el('p', 'cc-ui-status',
                        'Aim at a pulsing gold pad, HOLD to heat into the GREEN sweet spot, then RELEASE!');
         this.statusEl = msg;
         b.appendChild(msg);
 
-        const row = el('div', 'flex flex-wrap gap-1.5 items-center');
-        const fluxBtn = btn('🧪 FLUX PEN (2)', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[8px] py-1 px-2.5');
+        const row = el('div', 'cc-ui-actions');
+        const fluxBtn = el('button', 'cc-ui-cta cc-ui-cta--cyan', '🧪 FLUX PEN (2)');
+        fluxBtn.type = 'button';
         fluxBtn.id = 'solderFluxBtn';
         fluxBtn.addEventListener('click', () => this.useFlux());
-        const woolBtn = btn('✨ CLEAN TIP', 'border-[#ffe14d] text-[#ffe14d] hover:bg-[#ffe14d] hover:text-black text-[8px] py-1 px-2.5');
+        const woolBtn = el('button', 'cc-ui-cta cc-ui-cta--amber', '✨ CLEAN TIP');
+        woolBtn.type = 'button';
         woolBtn.addEventListener('click', () => {
             this.tipClean = 100;
             this.spawnBurst(this.ironX, this.ironY, '#ffe14d', 8);
@@ -3056,14 +3109,18 @@ const SolderGame = {
             host.sfx('click');
             this.updateHud();
         });
-        const retryBtn = btn('↻ RETRY', 'border-[#ff66aa] text-[#ff66aa] hover:bg-[#ff66aa] hover:text-black text-[8px] py-1 px-2.5');
+        const retryBtn = el('button', 'cc-ui-cta cc-ui-cta--ghost', '↻ RETRY');
+        retryBtn.type = 'button';
         retryBtn.addEventListener('click', () => { this.loadLevel(this.level); host.sfx('click'); });
-        const nextBtn = btn('▶ NEXT BOARD', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[8px] py-1 px-2.5');
+        const nextBtn = el('button', 'cc-ui-cta cc-ui-cta--lime', '▶ NEXT');
+        nextBtn.type = 'button';
         nextBtn.addEventListener('click', () => {
             this.loadLevel((this.level + 1) % SOLDER_BOARDS.length);
+            this.syncControls();
             host.sfx('click');
         });
-        const labBtn = btn('📟 LAB SCOPE', 'border-[#a855f7] text-[#a855f7] hover:bg-[#a855f7] hover:text-black text-[8px] py-1 px-2.5');
+        const labBtn = el('button', 'cc-ui-cta cc-ui-cta--ghost', '📟 SCOPE');
+        labBtn.type = 'button';
         labBtn.addEventListener('click', () => {
             if (window.openWorkshopBench) { window.openWorkshopBench(); }
         });
@@ -3099,15 +3156,17 @@ const SolderGame = {
         document.querySelectorAll('[data-sd-diff]').forEach((elBtn) => {
             const dk = elBtn.getAttribute('data-sd-diff');
             const on = dk === this.diffKey;
-            elBtn.style.borderColor = on ? SOLDER_DIFFS[dk].col : 'rgba(148,163,184,0.35)';
-            elBtn.style.color = on ? SOLDER_DIFFS[dk].col : '#94a3b8';
-            elBtn.style.backgroundColor = on ? 'rgba(15,23,42,0.9)' : '';
+            elBtn.classList.toggle('is-active', on);
+            elBtn.style.borderColor = on ? SOLDER_DIFFS[dk].col : '';
+            elBtn.style.color = on ? SOLDER_DIFFS[dk].col : '';
+        });
+        document.querySelectorAll('[data-sd-lvl]').forEach((tb) => {
+            tb.classList.toggle('is-active', Number(tb.getAttribute('data-sd-lvl')) === this.level);
         });
         const tgl = document.getElementById('solderTimerBtn');
         if (tgl) {
             tgl.textContent = this.timerOn ? '⏱ TIMER: ON' : '⏱ TIMER: OFF';
-            tgl.style.borderColor = this.timerOn ? '#39ff14' : '#facc15';
-            tgl.style.color = this.timerOn ? '#39ff14' : '#facc15';
+            tgl.classList.toggle('is-on', this.timerOn);
         }
         if (this.timerWrapEl) this.timerWrapEl.classList.toggle('hidden', !this.timerOn);
     },
@@ -3127,7 +3186,6 @@ const SolderGame = {
     loadLevel(idx) {
         this.level = idx;
         const B = SOLDER_BOARDS[idx];
-        // Scale 460x280 layout cleanly into 500x296 canvas
         const sx = 500 / 460, sy = 296 / 280;
         this.pads = B.pads.map((p) => ({ x: Math.round(p.x * sx), y: Math.round(p.y * sy), lbl: p.lbl, state: 'open', quality: '' }));
         this.heatingIdx = -1; this.heat = 0; this.holding = false; this.boardWon = false; this.timedOut = false;
@@ -3136,26 +3194,37 @@ const SolderGame = {
         this.timeLeft = this.diff.timeLimit;
         this.sparks = []; this.smoke = []; this.popups = [];
         this.say(B.name + ' [' + this.diff.label + '] — hold iron on gold pads & release in GREEN!');
+        this.syncControls();
         this.updateHud();
     },
     updateHud() {
         if (!this.hudEl) return;
         const done = this.pads.filter(p => p.state === 'good').length;
-        const tipCls = this.tipClean >= 70 ? 'cc-ok' : (this.tipClean >= 45 ? 'cc-warn' : 'cc-bad');
-        this.hudEl.innerHTML =
-            '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">BOARD</div><div class="text-[#00f3ff] mt-0.5">LVL ' + (this.level + 1) + '/' + SOLDER_BOARDS.length + '</div></div>' +
-            '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">JOINTS</div><div class="text-[#39ff14] mt-0.5">' + done + '/' + this.pads.length + '</div></div>' +
-            '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">SCORE</div><div class="text-[#ffe14d] mt-0.5">' + this.score + '</div></div>' +
-            '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">COMBO</div><div class="text-[#ff66cc] mt-0.5">x' + Math.max(1, this.combo) + '</div></div>' +
-            '<div class="bg-[#0b152a] rounded py-1"><div class="text-[#94a3b8]">TIP</div><div class="mt-0.5 ' + tipCls + '">' + Math.round(this.tipClean) + '%</div></div>';
+        const total = Math.max(1, this.pads.length);
+        const pctDone = Math.round((done / total) * 100);
+        if (this.progFillEl) this.progFillEl.style.width = pctDone + '%';
+        const tipCls = this.tipClean >= 70 ? 'is-lime' : (this.tipClean >= 45 ? 'is-amber' : 'is-pink');
+        this.hudEl.textContent = '';
+        [
+            ['BOARD',  'LVL ' + (this.level + 1) + '/' + SOLDER_BOARDS.length, 'is-cyan'],
+            ['JOINTS', done + '/' + this.pads.length, 'is-lime'],
+            ['SCORE',  String(this.score), 'is-amber'],
+            ['COMBO',  'x' + Math.max(1, this.combo), 'is-pink'],
+            ['TIP',    Math.round(this.tipClean) + '%', tipCls]
+        ].forEach(([lbl, val, cls]) => {
+            const k = el('div', 'cc-ui-kpi');
+            k.appendChild(el('div', 'cc-ui-kpi-lbl', lbl));
+            k.appendChild(el('div', 'cc-ui-kpi-val ' + cls, val));
+            this.hudEl.appendChild(k);
+        });
         if (this.timerOn && this.timerBarEl && this.timerTxtEl) {
             const pct = Math.max(0, Math.min(100, (this.timeLeft / Math.max(1, this.timeMax)) * 100));
             this.timerBarEl.style.width = pct.toFixed(1) + '%';
-            this.timerBarEl.style.backgroundColor = pct > 50 ? '#39ff14' : (pct > 25 ? '#facc15' : '#ff3355');
+            this.timerBarEl.style.backgroundColor = pct > 50 ? '#a3e635' : (pct > 25 ? '#facc15' : '#f43f5e');
             this.timerTxtEl.textContent = Math.ceil(Math.max(0, this.timeLeft)) + 's';
         }
         const fb = document.getElementById('solderFluxBtn');
-        if (fb) fb.textContent = '🧪 FLUX PEN (' + this.fluxCharges + ')' + (this.fluxBoost > 0 ? ' ★' : '');
+        if (fb) fb.textContent = '🧪 FLUX (' + this.fluxCharges + ')' + (this.fluxBoost > 0 ? ' ★' : '');
     },
     startHeat() {
         if (this.boardWon || this.timedOut) return;
@@ -3515,8 +3584,11 @@ const FALLBACK_CYBER_NEWS = [
 const CyberNewsGlobe = {
     id: 'win-cybernews',
     cv: null, ctx: null, raf: null, pollTimer: null, tickTimer: null,
-    region: 'ALL', items: [], lastSync: 0, nextRefresh: 60, isLive: false,
-    listEl: null, statusEl: null,
+    region: 'ALL', tagFilter: 'ALL', query: '',
+    rotY: -0.35, rotX: 0.28, dragging: false, dragX: 0, dragY: 0, autoSpin: true,
+    items: [], lastSync: 0, nextRefresh: 60, isLive: false,
+    _projectedNodes: [],
+    listEl: null, statusEl: null, kpiEl: null, pillEl: null, syncBarEl: null, spinBtnEl: null,
     detectRegion(txt) {
         const s = (txt || '').toLowerCase();
         if (/\b(us|usa|cisa|fbi|nist|american|canada|texas|california)\b/.test(s)) return 'NA';
@@ -3538,55 +3610,187 @@ const CyberNewsGlobe = {
         if (h < 24) return h + 'h ago';
         return Math.floor(h / 24) + 'd ago';
     },
+    project3D(latDeg, lonDeg, cx, cy, R, lift) {
+        const lat = latDeg * Math.PI / 180;
+        const lon = lonDeg * Math.PI / 180 + this.rotY;
+        const r = R * (lift || 1);
+        const x0 = Math.cos(lat) * Math.sin(lon);
+        const y0 = Math.sin(lat);
+        const z0 = Math.cos(lat) * Math.cos(lon);
+        const cosX = Math.cos(this.rotX), sinX = Math.sin(this.rotX);
+        const y1 = y0 * cosX - z0 * sinX;
+        const z1 = y0 * sinX + z0 * cosX;
+        return { x: cx + x0 * r, y: cy - y1 * r, z: z1 };
+    },
     build() {
         const win = makeWindow(this.id, '🌍', 'GLOBAL_CYBER_NEWS.EXE',
-                               'top-12 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[580px]');
+                               'top-10 left-1/2 -translate-x-1/2');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
+        b.className = 'y2k-body cc-gn-body';
 
-        b.appendChild(head('🌍 GLOBAL CYBER NEWS GLOBE // LIVE WORLD SECURITY FEED', 'text-[#00f3ff]'));
+        // Header + Semantic Status Pill
+        const hdr = el('div', 'cc-ui-hdr');
+        const hLeft = el('div', '');
+        hLeft.appendChild(el('div', 'cc-ui-eyebrow', 'CYBERCRITTERS 2.0 · LIVE THREAT INTELLIGENCE'));
+        hLeft.appendChild(el('div', 'cc-ui-title', 'GLOBAL CYBER NEWS GLOBE'));
+        hdr.appendChild(hLeft);
+        const pill = el('span', 'cc-ui-pill is-amber', '● SYNCING');
+        this.pillEl = pill;
+        hdr.appendChild(pill);
+        b.appendChild(hdr);
 
-        // Live animated world telemetry map canvas
+        // Two-Column Ops Layout (left: interactive 3D Globe + KPIs, right: filterable feed)
+        const grid = el('div', 'cc-gn-layout');
+
+        // LEFT COLUMN: Interactive 3D Rotating Globe
+        const leftCol = el('div', 'cc-gn-left');
+        const mapCard = el('div', 'cc-gn-map-card');
         const cv = document.createElement('canvas');
-        cv.width = 480; cv.height = 148;
-        cv.className = 'w-full rounded border-2 border-[#00f3ff] bg-[#040c18] block';
+        cv.width = 300; cv.height = 280;
+        cv.className = 'w-full block cc-gn-canvas';
+        cv.title = 'Drag to spin the 3D globe · Click a glowing beacon to filter';
+        let movedDist = 0;
+        cv.addEventListener('pointerdown', (e) => {
+            this.dragging = true;
+            movedDist = 0;
+            this.dragX = e.clientX;
+            this.dragY = e.clientY;
+            try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        cv.addEventListener('pointermove', (e) => {
+            if (!this.dragging) return;
+            const dx = e.clientX - this.dragX;
+            const dy = e.clientY - this.dragY;
+            movedDist += Math.hypot(dx, dy);
+            this.dragX = e.clientX;
+            this.dragY = e.clientY;
+            this.rotY += dx * 0.010;
+            this.rotX = clamp(this.rotX + dy * 0.008, -0.75, 0.75);
+            this.drawMap();
+        });
+        const endDrag = (e) => {
+            if (!this.dragging) return;
+            this.dragging = false;
+            if (movedDist < 6) {
+                const rc = cv.getBoundingClientRect();
+                const mx = ((e.clientX - rc.left) / Math.max(1, rc.width)) * cv.width;
+                const my = ((e.clientY - rc.top) / Math.max(1, rc.height)) * cv.height;
+                let hit = null, bestD = 26;
+                this._projectedNodes.forEach((n) => {
+                    if (n.z < -0.15) return;
+                    const d = Math.hypot(mx - n.x, my - n.y);
+                    if (d < bestD) { bestD = d; hit = n.id; }
+                });
+                if (hit) {
+                    this.region = this.region === hit ? 'ALL' : hit;
+                    host.sfx('click');
+                    this.renderList();
+                    this.drawMap();
+                }
+            }
+        };
+        cv.addEventListener('pointerup', endDrag);
+        cv.addEventListener('pointercancel', () => { this.dragging = false; });
         this.cv = cv; this.ctx = cv.getContext('2d');
-        b.appendChild(cv);
+        mapCard.appendChild(cv);
 
-        // Region filter pills + live refresh bar
-        const bar = el('div', 'flex flex-wrap items-center justify-between gap-1.5');
-        const pills = el('div', 'flex flex-wrap gap-1');
+        const gFoot = el('div', 'cc-gn-map-bar');
+        gFoot.appendChild(el('span', 'cc-gn-map-hint', 'DRAG TO SPIN · CLICK BEACON'));
+        const spinBtn = el('button', 'cc-gn-spin-btn is-active', '⟳ SPIN: ON');
+        spinBtn.type = 'button';
+        spinBtn.addEventListener('click', () => {
+            this.autoSpin = !this.autoSpin;
+            spinBtn.textContent = this.autoSpin ? '⟳ SPIN: ON' : '⟳ SPIN: OFF';
+            spinBtn.classList.toggle('is-active', this.autoSpin);
+            host.sfx('click');
+        });
+        this.spinBtnEl = spinBtn;
+        gFoot.appendChild(spinBtn);
+        mapCard.appendChild(gFoot);
+        leftCol.appendChild(mapCard);
+
+        // Live 2x2 KPI Summary Grid under the 3D Globe
+        const kpi = el('div', 'cc-gn-kpi-grid');
+        this.kpiEl = kpi;
+        leftCol.appendChild(kpi);
+
+        // Auto-sync countdown bar
+        const stWrap = el('div', 'cc-gn-sync');
+        const st = el('div', 'cc-gn-status', 'CONNECTING TO LIVE FEED...');
+        this.statusEl = st;
+        const syncTrack = el('div', 'cc-ui-prog-track');
+        const syncFill = el('div', 'cc-ui-prog-fill');
+        syncFill.style.width = '100%';
+        syncTrack.appendChild(syncFill);
+        this.syncBarEl = syncFill;
+        stWrap.appendChild(st); stWrap.appendChild(syncTrack);
+        leftCol.appendChild(stWrap);
+
+        // RIGHT COLUMN: Filters, Search & News Card Stream
+        const rightCol = el('div', 'cc-gn-right');
+        const bar = el('div', 'cc-gn-controls');
+        const pills = el('div', 'cc-gn-pills');
         GLOBE_REGIONS.forEach((rg) => {
-            const p = el('button', 'y2k-btn px-2 py-0.5 rounded font-silk text-[9px]');
-            p.textContent = rg.label;
+            const p = el('button', 'cc-gn-chip', rg.label);
+            p.type = 'button';
             p.setAttribute('data-gn-reg', rg.id);
             p.addEventListener('click', () => {
                 this.region = rg.id;
                 host.sfx('click');
                 this.renderList();
+                this.drawMap();
             });
             pills.appendChild(p);
         });
-        const refBtn = btn('🔄 REFRESH', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[8px] py-0.5 px-2');
+        const refBtn = el('button', 'cc-ui-cta cc-ui-cta--lime cc-gn-ref', '↻ REFRESH');
+        refBtn.type = 'button';
         refBtn.addEventListener('click', () => { host.sfx('click'); this.fetchLive(true); });
         bar.appendChild(pills); bar.appendChild(refBtn);
-        b.appendChild(bar);
+        rightCol.appendChild(bar);
 
-        const st = el('div', 'font-pixel text-[8px] text-[#39ff14] bg-[#061224] border border-cyan-500/40 rounded px-2 py-1');
-        st.textContent = '● CONNECTING TO GLOBAL CYBER NEWS FEED...';
-        this.statusEl = st;
-        b.appendChild(st);
+        const subBar = el('div', 'cc-gn-subbar');
+        const tagsWrap = el('div', 'cc-gn-pills');
+        ['ALL', 'CVE / PATCH', 'BREACH', 'ADVISORY', 'INTEL'].forEach((tg) => {
+            const tb = el('button', 'cc-gn-tagchip', tg === 'ALL' ? 'ALL' : tg);
+            tb.type = 'button';
+            tb.setAttribute('data-gn-tag', tg);
+            tb.addEventListener('click', () => {
+                this.tagFilter = tg;
+                host.sfx('click');
+                this.renderList();
+            });
+            tagsWrap.appendChild(tb);
+        });
+        const search = document.createElement('input');
+        search.type = 'search';
+        search.className = 'cc-gn-search';
+        search.placeholder = 'Search headlines or domain…';
+        search.setAttribute('aria-label', 'Filter global cyber news');
+        search.addEventListener('input', () => {
+            this.query = String(search.value || '').trim().toLowerCase();
+            this.renderList();
+        });
+        subBar.appendChild(tagsWrap);
+        subBar.appendChild(search);
+        rightCol.appendChild(subBar);
 
-        const list = el('div', 'space-y-2 max-h-[250px] overflow-y-auto pr-1');
+        const list = el('div', 'cc-gn-list');
         this.listEl = list;
-        b.appendChild(list);
+        rightCol.appendChild(list);
+
+        grid.appendChild(leftCol);
+        grid.appendChild(rightCol);
+        b.appendChild(grid);
 
         this.items = FALLBACK_CYBER_NEWS.slice();
         this.renderList();
+        this.drawMap();
         return win;
     },
     async fetchLive(manual) {
-        if (this.statusEl && manual) this.statusEl.textContent = '● SYNCING LATEST GLOBAL CYBER NEWS...';
+        if (this.statusEl && manual) this.statusEl.textContent = 'SYNCING LATEST GLOBAL BRIEF...';
+        if (this.pillEl && manual) { this.pillEl.textContent = '● SYNCING'; this.pillEl.className = 'cc-ui-pill is-amber'; }
         this.nextRefresh = 60;
         try {
             const urls = [
@@ -3628,43 +3832,77 @@ const CyberNewsGlobe = {
                 this.updateStatus();
                 return;
             }
-        } catch (e) {
-            // Graceful fallback when offline or blocked by local network policy
-        }
+        } catch (e) {}
         this.isLive = false;
         this.lastSync = Date.now();
         this.renderList();
         this.updateStatus();
     },
     updateStatus() {
+        if (this.pillEl) {
+            this.pillEl.textContent = this.isLive ? '● LIVE FEED' : '● CACHED';
+            this.pillEl.className = 'cc-ui-pill ' + (this.isLive ? 'is-lime' : 'is-cyan');
+        }
+        if (this.syncBarEl) {
+            this.syncBarEl.style.width = Math.max(0, Math.min(100, (this.nextRefresh / 60) * 100)).toFixed(1) + '%';
+        }
         if (!this.statusEl) return;
-        const ts = this.lastSync ? new Date(this.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '--';
-        this.statusEl.textContent = (this.isLive ? '● LIVE GLOBAL FEED' : '● CACHED GLOBAL BRIEFING (OFFLINE MODE)') +
-            '  |  UPDATED ' + ts + '  |  AUTO-SYNC IN ' + this.nextRefresh + 's';
+        const ts = this.lastSync ? new Date(this.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--';
+        this.statusEl.textContent = (this.isLive ? 'LIVE' : 'OFFLINE CACHE') + ' · ' + ts + ' · SYNC ' + this.nextRefresh + 's';
     },
     renderList() {
         if (!this.listEl) return;
+        if (this.kpiEl) {
+            const cCve = this.items.filter(i => i.tag === 'CVE / PATCH').length;
+            const cBr  = this.items.filter(i => i.tag === 'BREACH').length;
+            const cAdv = this.items.filter(i => i.tag === 'ADVISORY').length;
+            this.kpiEl.textContent = '';
+            [
+                ['TOTAL',   String(this.items.length), 'is-cyan'],
+                ['CVE',     String(cCve),              'is-amber'],
+                ['BREACH',  String(cBr),               'is-pink'],
+                ['ADVISORY', String(cAdv),             'is-violet']
+            ].forEach(([lbl, val, cls]) => {
+                const k = el('div', 'cc-ui-kpi');
+                k.appendChild(el('div', 'cc-ui-kpi-lbl', lbl));
+                k.appendChild(el('div', 'cc-ui-kpi-val ' + cls, val));
+                this.kpiEl.appendChild(k);
+            });
+        }
         document.querySelectorAll('[data-gn-reg]').forEach((b) => {
-            const on = b.getAttribute('data-gn-reg') === this.region;
-            b.style.borderColor = on ? '#00f3ff' : '';
-            b.style.color = on ? '#00f3ff' : '';
+            b.classList.toggle('is-active', b.getAttribute('data-gn-reg') === this.region);
         });
-        const shown = this.region === 'ALL' ? this.items : this.items.filter(i => i.region === this.region);
+        document.querySelectorAll('[data-gn-tag]').forEach((b) => {
+            b.classList.toggle('is-active', b.getAttribute('data-gn-tag') === this.tagFilter);
+        });
+        let shown = this.region === 'ALL' ? this.items : this.items.filter(i => i.region === this.region);
+        if (this.tagFilter !== 'ALL') shown = shown.filter(i => i.tag === this.tagFilter);
+        if (this.query) {
+            const q = this.query;
+            shown = shown.filter(i =>
+                String(i.title || '').toLowerCase().includes(q) ||
+                String(i.source || '').toLowerCase().includes(q));
+        }
         this.listEl.textContent = '';
         if (!shown.length) {
-            this.listEl.appendChild(el('div', 'text-xs text-slate-400 p-3 text-center', 'No stories in this region right now — switch to ALL REGIONS or click Refresh.'));
+            this.listEl.appendChild(el('div', 'cc-gn-empty', 'No matching briefings — try ALL REGIONS or clear search.'));
             return;
         }
         shown.forEach((it) => {
-            const row = el('a', 'block rounded border border-cyan-500/40 hover:border-[#00f3ff] bg-[#071122] p-2 transition');
-            row.href = safeUrl(it.url) || 'https://news.ycombinator.com/'; row.target = '_blank'; row.rel = 'noopener noreferrer';
-            const tagCol = it.tag === 'BREACH' ? '#ff4fd8' : (it.tag === 'CVE / PATCH' ? '#facc15' : '#39ff14');
-            const top = el('div', 'flex items-center justify-between gap-2 mb-1');
-            const badge = el('span', 'font-pixel text-[7px] px-1.5 py-0.5 rounded border', it.tag + ' • ' + it.region);
-            badge.style.cssText = 'color:' + tagCol + ';border-color:' + tagCol + '66;background:' + tagCol + '15;';
-            const meta = el('span', 'font-silk text-[9px] text-slate-400', it.source + ' · ' + this.ago(it.ts));
+            const tagCol = it.tag === 'BREACH' ? '#ec4899' : (it.tag === 'CVE / PATCH' ? '#fbbf24' : (it.tag === 'ADVISORY' ? '#34d399' : '#00e8ff'));
+            const row = el('a', 'cc-gn-card');
+            row.style.borderLeftColor = tagCol;
+            row.href = safeUrl(it.url) || 'https://news.ycombinator.com/';
+            row.target = '_blank';
+            row.rel = 'noopener noreferrer';
+            const top = el('div', 'cc-gn-card-top');
+            const badge = el('span', 'cc-gn-badge', it.tag + ' · ' + it.region);
+            badge.style.color = tagCol;
+            badge.style.borderColor = tagCol + '66';
+            badge.style.background = tagCol + '1a';
+            const meta = el('span', 'cc-gn-meta', it.source + ' · ' + this.ago(it.ts) + ' ↗');
             top.appendChild(badge); top.appendChild(meta);
-            const title = el('div', 'text-xs text-slate-100 font-sans leading-snug', it.title);
+            const title = el('div', 'cc-gn-card-title', it.title);
             row.appendChild(top); row.appendChild(title);
             this.listEl.appendChild(row);
         });
@@ -3672,50 +3910,175 @@ const CyberNewsGlobe = {
     drawMap() {
         const x = this.ctx, W = this.cv.width, H = this.cv.height;
         const t = performance.now() * 0.001;
-        x.fillStyle = '#040c18'; x.fillRect(0, 0, W, H);
-        // Latitude / longitude cyber grid
-        x.strokeStyle = 'rgba(0,243,255,0.12)'; x.lineWidth = 1;
-        for (let gx = 0; gx <= W; gx += 40) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
-        for (let gy = 0; gy <= H; gy += 24) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+        const cx = W * 0.5, cy = H * 0.51, R = Math.min(W, H) * 0.375;
 
-        // Stylized glowing cyber continent silhouettes
-        const LAND = [
-            [[54,28],[146,24],[158,64],[126,86],[94,82],[64,58]],          // N. America
-            [[126,90],[162,96],[152,136],[128,132]],                        // S. America
-            [[218,32],[288,28],[296,62],[232,68],[214,52]],                 // Europe
-            [[224,72],[286,74],[278,128],[242,126],[220,96]],               // Africa
-            [[296,30],[426,34],[432,82],[356,92],[302,68]],                 // Asia
-            [[384,102],[432,102],[428,132],[386,128]]                       // Australia
-        ];
-        x.fillStyle = 'rgba(0,243,255,0.16)'; x.strokeStyle = 'rgba(0,243,255,0.42)'; x.lineWidth = 1.2;
-        LAND.forEach((poly) => {
+        // Deep obsidian space vignette
+        const bg = x.createRadialGradient(cx, cy, R * 0.25, cx, cy, W * 0.72);
+        bg.addColorStop(0, '#0c1528'); bg.addColorStop(0.65, '#070b14'); bg.addColorStop(1, '#04060c');
+        x.fillStyle = bg; x.fillRect(0, 0, W, H);
+
+        // Subtle starfield background
+        x.fillStyle = 'rgba(226,232,240,0.45)';
+        for (let s = 0; s < 28; s++) {
+            const sx = (s * 97 + 19) % W, sy = (s * 61 + 11) % H;
+            x.fillRect(sx, sy, (s % 5 === 0 ? 2 : 1), (s % 5 === 0 ? 2 : 1));
+        }
+
+        // Atmospheric Fresnel cyan-violet outer limb glow
+        const halo = x.createRadialGradient(cx, cy, R * 0.85, cx, cy, R * 1.24);
+        halo.addColorStop(0, 'rgba(0,232,255,0.22)');
+        halo.addColorStop(0.45, 'rgba(139,92,246,0.14)');
+        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = halo;
+        x.beginPath(); x.arc(cx, cy, R * 1.24, 0, Math.PI * 2); x.fill();
+
+        // Dark 3D sphere body with directional specular lighting
+        const sphG = x.createRadialGradient(cx - R * 0.36, cy - R * 0.38, R * 0.10, cx, cy, R);
+        sphG.addColorStop(0, '#182b4a'); sphG.addColorStop(0.55, '#091121'); sphG.addColorStop(1, '#04070e');
+        x.fillStyle = sphG;
+        x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.fill();
+
+        // Back half of tilted orbital satellite ring
+        x.save();
+        x.translate(cx, cy);
+        x.rotate(-0.28);
+        x.strokeStyle = 'rgba(139,92,246,0.34)';
+        x.lineWidth = 1.4;
+        x.beginPath(); x.ellipse(0, 0, R * 1.28, R * 0.28, 0, Math.PI, Math.PI * 2); x.stroke();
+        x.restore();
+
+        // Clip globe interior for crisp lat/lon wireframe & 3D continent polygons
+        x.save();
+        x.beginPath(); x.arc(cx, cy, R - 0.5, 0, Math.PI * 2); x.clip();
+
+        // 3D Latitude & Longitude graticule lines
+        x.lineWidth = 0.85;
+        for (let lat = -60; lat <= 60; lat += 30) {
+            x.strokeStyle = lat === 0 ? 'rgba(0,232,255,0.28)' : 'rgba(148,163,184,0.14)';
             x.beginPath();
-            poly.forEach((pt, i) => i === 0 ? x.moveTo(pt[0], pt[1]) : x.lineTo(pt[0], pt[1]));
+            for (let lon = -180; lon <= 180; lon += 10) {
+                const p = this.project3D(lat, lon, cx, cy, R, 1);
+                if (lon === -180) x.moveTo(p.x, p.y);
+                else x.lineTo(p.x, p.y);
+            }
+            x.stroke();
+        }
+        for (let lon = -180; lon < 180; lon += 30) {
+            x.strokeStyle = 'rgba(148,163,184,0.12)';
+            x.beginPath();
+            for (let lat = -85; lat <= 85; lat += 10) {
+                const p = this.project3D(lat, lon, cx, cy, R, 1);
+                if (lat === -85) x.moveTo(p.x, p.y);
+                else x.lineTo(p.x, p.y);
+            }
+            x.stroke();
+        }
+
+        // 3D stylized continent silhouettes (lat, lon pairs)
+        const LAND3D = [
+            [[70,-162],[70,-138],[68,-112],[62,-95],[58,-80],[52,-60],[44,-66],[38,-75],[30,-81],[25,-81],[29,-90],[26,-97],[18,-95],[12,-84],[16,-94],[22,-106],[32,-117],[40,-124],[50,-128],[60,-142],[64,-162]], // N. America
+            [[76,-58],[81,-24],[72,-18],[62,-42],[68,-54]], // Greenland
+            [[11,-75],[9,-62],[2,-50],[-6,-35],[-16,-39],[-24,-43],[-36,-54],[-54,-67],[-50,-74],[-32,-72],[-14,-77],[-2,-81]], // S. America
+            [[60,-6],[70,18],[66,34],[58,36],[50,36],[44,30],[40,22],[44,12],[36,-6],[44,-9],[52,0]], // Europe
+            [[58,-6],[58,0],[50,1],[51,-5]], // UK & Ireland
+            [[36,-6],[36,10],[31,20],[32,32],[20,38],[11,50],[-2,42],[-16,38],[-26,34],[-34,25],[-34,18],[-20,13],[-6,11],[4,8],[6,-6],[14,-16],[26,-15]], // Africa
+            [[70,38],[72,72],[72,118],[66,170],[54,142],[44,132],[34,120],[22,114],[12,108],[2,102],[8,96],[22,88],[18,74],[8,77],[24,66],[26,56],[14,44],[30,36],[42,40],[56,36]], // Asia
+            [[44,142],[38,140],[31,131],[36,136]], // Japan
+            [[-12,130],[-14,142],[-22,150],[-36,150],[-38,142],[-34,126],[-34,115],[-22,114],[-14,126]] // Australia
+        ];
+        LAND3D.forEach((poly) => {
+            const pts = poly.map(([la, lo]) => this.project3D(la, lo, cx, cy, R, 1));
+            const avgZ = pts.reduce((a, p) => a + p.z, 0) / pts.length;
+            if (avgZ < -0.15) return;
+            const front = avgZ > 0.1;
+            x.fillStyle = front ? 'rgba(0,232,255,0.20)' : 'rgba(139,92,246,0.08)';
+            x.strokeStyle = front ? 'rgba(0,232,255,0.62)' : 'rgba(139,92,246,0.25)';
+            x.lineWidth = front ? 1.2 : 0.7;
+            x.beginPath();
+            pts.forEach((p, i) => i === 0 ? x.moveTo(p.x, p.y) : x.lineTo(p.x, p.y));
             x.closePath(); x.fill(); x.stroke();
         });
 
-        // Animated telemetry arcs connecting global hotspots
-        const nodes = GLOBE_REGIONS.slice(1);
-        for (let i = 0; i < nodes.length; i++) {
-            const a = nodes[i], b = nodes[(i + 1) % nodes.length];
-            const mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - 18;
-            x.strokeStyle = 'rgba(255,0,160,0.32)'; x.lineWidth = 1.2;
-            x.beginPath(); x.moveTo(a.x, a.y); x.quadraticCurveTo(mx, my, b.x, b.y); x.stroke();
-            const u = (t * 0.45 + i * 0.27) % 1;
-            const px = (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x;
-            const py = (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y;
-            x.fillStyle = '#00f3ff'; x.beginPath(); x.arc(px, py, 2.8, 0, Math.PI * 2); x.fill();
+        // 3D Regional Beacons & Great-Circle Arc Packets
+        const NODES3D = [
+            { id: 'NA',     lat: 39,  lon: -98,  col: '#34d399' },
+            { id: 'EU',     lat: 51,  lon: 12,   col: '#00e8ff' },
+            { id: 'APAC',   lat: 34,  lon: 130,  col: '#ec4899' },
+            { id: 'GLOBAL', lat: -10, lon: 18,   col: '#fbbf24' }
+        ];
+        for (let i = 0; i < NODES3D.length; i++) {
+            const a = NODES3D[i], b = NODES3D[(i + 1) % NODES3D.length];
+            x.strokeStyle = 'rgba(236,72,153,0.42)';
+            x.lineWidth = 1.2;
+            x.beginPath();
+            let started = false;
+            for (let k = 0; k <= 16; k++) {
+                const u = k / 16;
+                const la = a.lat + (b.lat - a.lat) * u;
+                const lo = a.lon + (b.lon - a.lon) * u;
+                const lift = 1 + Math.sin(u * Math.PI) * 0.16;
+                const p = this.project3D(la, lo, cx, cy, R, lift);
+                if (p.z > -0.1) {
+                    if (!started) { x.moveTo(p.x, p.y); started = true; }
+                    else x.lineTo(p.x, p.y);
+                } else { started = false; }
+            }
+            x.stroke();
+            const u = (t * 0.36 + i * 0.25) % 1;
+            const pk = this.project3D(a.lat + (b.lat - a.lat) * u, a.lon + (b.lon - a.lon) * u, cx, cy, R, 1 + Math.sin(u * Math.PI) * 0.16);
+            if (pk.z > 0) {
+                x.fillStyle = '#e0f2fe';
+                x.beginPath(); x.arc(pk.x, pk.y, 2.8, 0, Math.PI * 2); x.fill();
+            }
         }
-        // Pulsing regional cyber-news beacon dots
-        nodes.forEach((n, idx) => {
+        x.restore();
+
+        // Crisp glowing globe rim border
+        x.strokeStyle = 'rgba(0,232,255,0.62)';
+        x.lineWidth = 1.5;
+        x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
+
+        // Front half of tilted orbital satellite ring + orbiting satellite beacon
+        x.save();
+        x.translate(cx, cy);
+        x.rotate(-0.28);
+        x.strokeStyle = 'rgba(0,232,255,0.55)';
+        x.lineWidth = 1.5;
+        x.beginPath(); x.ellipse(0, 0, R * 1.28, R * 0.28, 0, 0, Math.PI); x.stroke();
+        const satA = t * 0.9;
+        const satX = Math.cos(satA) * R * 1.28, satY = Math.sin(satA) * R * 0.28;
+        if (Math.sin(satA) >= 0) {
+            x.fillStyle = '#ec4899';
+            x.beginPath(); x.arc(satX, satY, 3.6, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#ffffff';
+            x.beginPath(); x.arc(satX, satY, 1.6, 0, Math.PI * 2); x.fill();
+        }
+        x.restore();
+
+        // Draw foreground clickable 3D markers & store projected screen coords
+        const nodes = [
+            { id: 'NA',     lat: 39,  lon: -98,  col: '#34d399' },
+            { id: 'EU',     lat: 51,  lon: 12,   col: '#00e8ff' },
+            { id: 'APAC',   lat: 34,  lon: 130,  col: '#ec4899' },
+            { id: 'GLOBAL', lat: -10, lon: 18,   col: '#fbbf24' }
+        ];
+        this._projectedNodes = nodes.map((n) => {
+            const p = this.project3D(n.lat, n.lon, cx, cy, R, 1.02);
+            return { ...n, x: p.x, y: p.y, z: p.z };
+        });
+        this._projectedNodes.forEach((n, idx) => {
+            if (n.z < -0.08) return;
             const active = (this.region === 'ALL' || this.region === n.id);
-            const r = 5 + ((t * 14 + idx * 5) % 12);
-            x.strokeStyle = n.col; x.globalAlpha = active ? (1 - (r - 5) / 12) * 0.85 : 0.2;
-            x.lineWidth = 1.5; x.beginPath(); x.arc(n.x, n.y, r, 0, Math.PI * 2); x.stroke();
-            x.globalAlpha = active ? 1 : 0.35;
-            x.fillStyle = n.col; x.beginPath(); x.arc(n.x, n.y, 4, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#e2e8f0'; x.font = 'bold 8px monospace'; x.textAlign = 'center';
-            x.fillText(n.id, n.x, n.y - 8);
+            const r = 6 + ((t * 14 + idx * 5) % 14);
+            x.strokeStyle = n.col; x.globalAlpha = active ? (1 - (r - 6) / 14) * 0.85 : 0.18;
+            x.lineWidth = 1.6; x.beginPath(); x.arc(n.x, n.y, r, 0, Math.PI * 2); x.stroke();
+            x.globalAlpha = active ? Math.min(1, 0.5 + n.z * 0.6) : 0.35;
+            x.fillStyle = n.col; x.beginPath(); x.arc(n.x, n.y, this.region === n.id ? 6 : 4.2, 0, Math.PI * 2); x.fill();
+            x.fillStyle = 'rgba(6,9,17,0.88)';
+            x.fillRect(n.x - 20, n.y - 20, 40, 12);
+            x.fillStyle = this.region === n.id ? n.col : '#e2e8f0';
+            x.font = 'bold 8.5px monospace'; x.textAlign = 'center';
+            x.fillText(n.id, n.x, n.y - 11);
             x.globalAlpha = 1;
         });
     },
@@ -3733,9 +4096,13 @@ const CyberNewsGlobe = {
             }, 1000);
         }
         if (!this.raf) {
-            const loop = () => {
+            let last = performance.now();
+            const loop = (now) => {
                 const w = document.getElementById(this.id);
                 if (!w || w.classList.contains('hidden')) { this.raf = null; return; }
+                const dt = Math.min(0.05, (now - last) / 1000);
+                last = now;
+                if (this.autoSpin && !this.dragging) this.rotY += dt * 0.28;
                 this.drawMap();
                 this.raf = requestAnimationFrame(loop);
             };
@@ -4232,100 +4599,117 @@ const FRIDGE_STOCK = [
 
 const MiniFridge = {
     id: 'win-fridge',
-    sel: FRIDGE_STOCK[0], tempF: 36, ledCol: '#f59e0b', popped: 0, lastBoost: 0,
+    sel: FRIDGE_STOCK[0], tempF: 36, ledCol: '#f59e0b', popped: 0, lastBoost: 0, poppedEl: null,
     build() {
         const win = makeWindow(this.id, '🍺', 'GAMER_MINI_FRIDGE.EXE',
-                               'top-14 left-1/2 -translate-x-1/2 w-[94vw] sm:w-[470px]');
+                               'top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[500px]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
+        b.className = 'y2k-body cc-fr-body';
 
-        b.appendChild(head('🍺 GAMER MINI-FRIDGE // IGGY BEER & CHILLED DRINKS', 'text-[#fbbf24]'));
+        // Sleek cooler console header
+        const hdr = el('div', 'cc-ui-hdr');
+        const hLeft = el('div', '');
+        hLeft.appendChild(el('div', 'cc-ui-eyebrow', 'CHILLED BEVERAGE VAULT · GLASS DOOR'));
+        hLeft.appendChild(el('div', 'cc-ui-title', 'GAMER MINI-FRIDGE'));
+        hdr.appendChild(hLeft);
+        hdr.appendChild(el('span', 'cc-ui-pill is-amber', '● COOLING'));
+        b.appendChild(hdr);
 
         // Glass-door illuminated fridge cavity
-        const cavity = el('div', 'rounded-lg border-2 p-3 relative overflow-hidden space-y-2.5');
+        const cavity = el('div', 'cc-fr-cavity');
         cavity.id = 'fridgeCavity';
-        cavity.style.cssText = 'border-color:#f59e0b;background:linear-gradient(180deg,#081526,#040a14);box-shadow:inset 0 0 32px rgba(245,158,11,0.28);';
+        cavity.style.borderColor = this.ledCol;
+        cavity.style.boxShadow = 'inset 0 0 36px rgba(245,158,11,0.22)';
 
         // Top digital thermostat strip inside fridge
-        const topBar = el('div', 'flex items-center justify-between text-[10px] font-pixel text-[#38bdf8] bg-black/60 border border-cyan-500/40 rounded px-2 py-1');
-        const tempSpan = el('span', '', '❄️ 36°F CHILLED');
+        const topBar = el('div', 'cc-fr-topbar');
+        const tempSpan = el('span', 'cc-fr-temp', '❄ 36°F CHILLED');
         tempSpan.id = 'fridgeTempRead';
-        const rgbRow = el('div', 'flex items-center gap-1.5');
-        rgbRow.appendChild(el('span', 'text-[8px] text-slate-400', 'RGB:'));
-        ['#f59e0b', '#00f3ff', '#39ff14', '#ff00a0'].forEach((c) => {
-            const dot = el('button', 'w-4 h-4 rounded-full border border-white/70');
+        const cntSpan = el('span', 'cc-fr-cnt', 'CRACKED 0');
+        this.poppedEl = cntSpan;
+        const rgbRow = el('div', 'cc-fr-rgb');
+        rgbRow.appendChild(el('span', 'cc-ui-sec-lbl', 'LED'));
+        ['#f59e0b', '#00e8ff', '#8b5cf6', '#ec4899', '#34d399'].forEach((c) => {
+            const dot = el('button', 'cc-fr-swatch');
+            dot.type = 'button';
             dot.style.background = c;
+            dot.title = 'Switch interior LED accent';
             dot.addEventListener('click', () => {
                 this.ledCol = c;
                 cavity.style.borderColor = c;
-                cavity.style.boxShadow = 'inset 0 0 34px ' + c + '55';
+                cavity.style.boxShadow = 'inset 0 0 38px ' + c + '44';
+                rgbRow.querySelectorAll('.cc-fr-swatch').forEach(s => s.classList.toggle('is-active', s === dot));
                 host.sfx('click');
             });
+            if (c === this.ledCol) dot.classList.add('is-active');
             rgbRow.appendChild(dot);
         });
-        topBar.appendChild(tempSpan); topBar.appendChild(rgbRow);
+        topBar.appendChild(tempSpan);
+        topBar.appendChild(cntSpan);
+        topBar.appendChild(rgbRow);
         cavity.appendChild(topBar);
 
-        // Two illuminated glass shelves with custom-drawn amber craft bottles & neon energy cans!
-        const shelf = el('div', 'grid grid-cols-3 gap-2');
+        // Illuminated glass shelves with shaded craft bottles & tall cans
+        const shelf = el('div', 'cc-fr-shelf');
         FRIDGE_STOCK.forEach((item, idx) => {
-            const card = el('button', 'rounded-md border p-2 flex flex-col items-center gap-1.5 transition hover:scale-[1.03]');
-            card.style.cssText = 'border-color:#1e3a5f;background:linear-gradient(180deg,rgba(8,22,42,0.9),rgba(3,9,18,0.95));';
+            const card = el('button', 'cc-fr-card');
+            card.type = 'button';
             card.setAttribute('data-fridge-item', item.id);
             const isBottle = idx < 2;
-            const vessel = el('div', 'relative flex items-center justify-center');
+            const vessel = el('div', 'cc-fr-vessel');
             if (isBottle) {
-                vessel.style.cssText =
-                    'width:22px;height:44px;border-radius:6px 6px 3px 3px;' +
-                    'background:linear-gradient(180deg,' + item.col + 'aa 0%,#78350f 65%,#451a03 100%);' +
-                    'border:1.5px solid ' + item.col + ';box-shadow:0 0 10px ' + item.col + '66;margin-top:6px;';
-                const neck = el('div');
-                neck.style.cssText = 'position:absolute;top:-8px;left:6px;width:8px;height:8px;background:#b45309;border:1px solid ' + item.col + ';border-bottom:none;';
-                const cap = el('div');
-                cap.style.cssText = 'position:absolute;top:-11px;left:5px;width:10px;height:4px;background:#e2e8f0;border-radius:2px;';
-                const lbl = el('div', 'font-pixel text-[5px] text-black font-bold px-0.5 rounded', 'IGGY');
+                vessel.classList.add('is-bottle');
+                vessel.style.background = 'linear-gradient(155deg,' + item.col + 'cc 0%,#78350f 62%,#451a03 100%)';
+                vessel.style.borderColor = item.col;
+                vessel.style.boxShadow = '0 0 12px ' + item.col + '44';
+                const neck = el('div', 'cc-fr-neck');
+                neck.style.borderColor = item.col;
+                const cap = el('div', 'cc-fr-cap');
+                const lbl = el('div', 'cc-fr-lbl', 'IGGY');
                 lbl.style.background = item.col;
                 vessel.appendChild(neck); vessel.appendChild(cap); vessel.appendChild(lbl);
             } else {
-                vessel.style.cssText =
-                    'width:24px;height:40px;border-radius:4px;' +
-                    'background:linear-gradient(180deg,#091122 0%,' + item.col + '77 50%,#091122 100%);' +
-                    'border:1.5px solid ' + item.col + ';box-shadow:0 0 10px ' + item.col + '66;margin-top:10px;';
-                const lid = el('div');
-                lid.style.cssText = 'position:absolute;top:-4px;left:2px;right:2px;height:4px;background:#cbd5e1;border-radius:2px 2px 0 0;';
-                const ico = el('span', 'text-xs leading-none', item.badge);
-                vessel.appendChild(lid); vessel.appendChild(ico);
+                vessel.classList.add('is-can');
+                vessel.style.background = 'linear-gradient(155deg,#091224 0%,' + item.col + '88 45%,#091224 100%)';
+                vessel.style.borderColor = item.col;
+                vessel.style.boxShadow = '0 0 12px ' + item.col + '44';
+                vessel.appendChild(el('div', 'cc-fr-lid'));
+                vessel.appendChild(el('span', 'cc-fr-ico', item.badge));
             }
-            const nm = el('div', 'font-pixel text-[8px] text-center leading-tight', item.name);
+            const nm = el('div', 'cc-fr-name', item.name);
             nm.style.color = item.col;
-            const tg = el('div', 'font-silk text-[6px] text-slate-300 text-center leading-tight', item.tag);
-            const boost = el('span', 'font-pixel text-[6px] px-1 rounded', '+' + item.boost + ' EN');
-            boost.style.cssText = 'color:' + item.col + ';background:rgba(255,255,255,0.08);';
+            const tg = el('div', 'cc-fr-tag', item.tag);
+            const boost = el('span', 'cc-fr-boost', '+' + item.boost + ' EN');
+            boost.style.color = item.col;
             card.appendChild(vessel); card.appendChild(nm); card.appendChild(tg); card.appendChild(boost);
             card.addEventListener('click', () => this.select(item.id));
             shelf.appendChild(card);
         });
         cavity.appendChild(shelf);
+        cavity.appendChild(el('div', 'cc-fr-glare'));
         b.appendChild(cavity);
 
-        const desc = el('div', 'bg-[#071122] border border-amber-400/50 rounded p-2.5 text-xs text-slate-200 font-sans');
+        const desc = el('div', 'cc-fr-desc');
         desc.id = 'fridgeDesc';
         b.appendChild(desc);
 
-        const actions = el('div', 'flex flex-wrap gap-2 items-center');
-        const popBtn = btn('🍺 POP OPEN COLD ONE', 'border-[#fbbf24] text-[#fbbf24] hover:bg-[#fbbf24] hover:text-black');
+        const actions = el('div', 'cc-ui-actions');
+        const popBtn = el('button', 'cc-ui-cta cc-ui-cta--amber', '🍺 POP OPEN COLD ONE');
+        popBtn.type = 'button';
         popBtn.addEventListener('click', () => this.popDrink());
-        const chillBtn = btn('❄️ EXTRA FROST (-2°F)', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black');
+        const chillBtn = el('button', 'cc-ui-cta cc-ui-cta--cyan', '❄ EXTRA FROST (-2°F)');
+        chillBtn.type = 'button';
         chillBtn.addEventListener('click', () => {
             this.tempF = this.tempF <= 33 ? 40 : this.tempF - 2;
             const tr = document.getElementById('fridgeTempRead');
-            if (tr) tr.textContent = '❄️ ' + this.tempF + '°F ' + (this.tempF <= 35 ? 'SUB-ZERO!' : 'CHILLED');
+            if (tr) tr.textContent = '❄ ' + this.tempF + '°F ' + (this.tempF <= 35 ? 'SUB-ZERO!' : 'CHILLED');
             host.sfx('click');
         });
         actions.appendChild(popBtn); actions.appendChild(chillBtn);
         b.appendChild(actions);
 
-        const st = el('p', 'font-pixel text-[8px] text-[#39ff14]', 'Grab an ice-cold IGGY BEER or chilled cyber drink from the fridge!');
+        const st = el('p', 'cc-ui-status', 'Grab an ice-cold IGGY BEER or chilled cyber drink from the fridge!');
         st.id = 'fridgeStatus';
         b.appendChild(st);
 
@@ -4338,13 +4722,14 @@ const MiniFridge = {
         host.sfx('click');
         document.querySelectorAll('[data-fridge-item]').forEach(c => {
             const on = c.getAttribute('data-fridge-item') === it.id;
-            c.style.borderColor = on ? it.col : '#1e3a5f';
-            c.style.boxShadow = on ? ('0 0 12px ' + it.col + '55') : '';
+            c.classList.toggle('is-active', on);
+            c.style.borderColor = on ? it.col : '';
+            c.style.boxShadow = on ? ('0 0 14px ' + it.col + '44') : '';
         });
         const d = document.getElementById('fridgeDesc');
         if (d) {
             d.textContent = '';
-            const b = document.createElement('b');
+            const b = document.createElement('strong');
             b.style.color = it.col;
             b.textContent = it.badge + ' ' + it.name;
             d.appendChild(b);
@@ -4354,6 +4739,7 @@ const MiniFridge = {
     popDrink() {
         const it = this.sel;
         this.popped++;
+        if (this.poppedEl) this.poppedEl.textContent = 'CRACKED ' + this.popped;
         const paid = host.claim('gamer-fridge-iggy-beer', 15);
         const st = host.state();
         const now = Date.now();
