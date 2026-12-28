@@ -1,6 +1,6 @@
 /* CyberCritters Service Worker — PWA & Android Trusted Web Activity support */
-const SHELL_CACHE = "cybercritters-shell-v26";
-const RUNTIME_CACHE = "cybercritters-runtime-v26";
+const SHELL_CACHE = "cybercritters-shell-v27";
+const RUNTIME_CACHE = "cybercritters-runtime-v27";
 const RUNTIME_MAX_ENTRIES = 80;
 const OFFLINE_URL = "/offline.html";
 

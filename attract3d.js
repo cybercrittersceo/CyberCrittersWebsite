@@ -1100,7 +1100,14 @@ const Stage = {
                 if (this.cycleDmdOverlay) this.cycleDmdOverlay();
             }
             if (this.pbDmdCtx && this.pbDmdMode !== 0 && eng.dmd && eng.dmd.cv) {
+                this.pbDmdCtx.imageSmoothingEnabled = true;
+                this.pbDmdCtx.imageSmoothingQuality = 'high';
                 this.pbDmdCtx.drawImage(eng.dmd.cv, 0, 0, this.pbDmdCv.width, this.pbDmdCv.height);
+                const dCol = (eng.dmdAnim && eng.dmdAnim.color) || '#ff9f1c';
+                if (this.pbDmdPip && this._lastPipCol !== dCol) {
+                    this._lastPipCol = dCol;
+                    this.pbDmdPip.style.borderColor = dCol;
+                }
             }
         }
         if (this.topFlash) {
@@ -3748,9 +3755,14 @@ class Pinball3D extends Attraction {
         this.bossLunge = 0;
         this.impactLightT = 0;
         this.lightshowT = 0;
-        this.dmdAnim = { text: 'CYBERCRITTERS', sub: 'FELLOWSHIP OF THE PAW', color: '#00f3ff', mode: 'attract', t: 0, dur: 4.5 };
+        this.dmdAnim = { text: 'CYBERCRITTERS', sub: 'FELLOWSHIP OF THE PAW', color: '#00f3ff', mode: 'attract', t: 0, dur: 4.5, prevColor: '#ff9f1c' };
         this.dmdDirty = true;
         this._dmdPaintT = 0;
+        this._dmdShownScore = 0;
+        this._dmdScoreFlash = 0;
+        this._dmdLastScore = 0;
+        this._dmdDotMask = null;
+        this._dmdSeqIdx = 0;
         this._camInit = false;
         this._camLook = new THREE.Vector3(0, 0.14, -0.22);
         this.camera.fov = 44;
@@ -4754,8 +4766,40 @@ class Pinball3D extends Attraction {
     }
 
     setDMD(text, sub, color, mode, dur) {
-        this.dmdAnim = { text, sub: sub || '', color: color || '#00f3ff', mode: mode || 'hit', t: 0, dur: dur || 1.9 };
+        const prevCol = (this.dmdAnim && this.dmdAnim.color) || '#00f3ff';
+        const prevMode = (this.dmdAnim && this.dmdAnim.mode) || 'score';
+        this.dmdAnim = {
+            text, sub: sub || '', color: color || '#00f3ff', mode: mode || 'hit',
+            t: 0, dur: dur || 1.9, prevColor: prevCol, prevMode: prevMode
+        };
         this.dmdDirty = true;
+    }
+
+    _ensureDmdDotMask() {
+        if (this._dmdDotMask) return this._dmdDotMask;
+        const mcv = document.createElement('canvas');
+        mcv.width = 1024; mcv.height = 256;
+        const mc = mcv.getContext('2d');
+        // Authentic 128x32 RGB LED cavity grille (dark mask with crisp circular phosphor apertures)
+        mc.fillStyle = 'rgba(4,2,8,0.44)';
+        mc.fillRect(0, 0, 1024, 256);
+        mc.globalCompositeOperation = 'destination-out';
+        for (let py = 4; py < 256; py += 8) {
+            for (let px = 4; px < 1024; px += 8) {
+                mc.beginPath();
+                mc.arc(px, py, 3.05, 0, Math.PI * 2);
+                mc.fill();
+            }
+        }
+        mc.globalCompositeOperation = 'source-over';
+        // Subtle recessed anti-glare glass top-sheen diagonal
+        const sheen = mc.createLinearGradient(0, 0, 0, 96);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.065)');
+        sheen.addColorStop(1, 'rgba(255,255,255,0)');
+        mc.fillStyle = sheen;
+        mc.fillRect(0, 0, 1024, 96);
+        this._dmdDotMask = mcv;
+        return mcv;
     }
 
     paintDMD() {
@@ -4764,17 +4808,37 @@ class Pinball3D extends Attraction {
         const a = this.dmdAnim;
         const T = this.t;
         const at = a.t || 0;
-        const pulse = 0.58 + 0.42 * Math.sin(T * 16);
+        const pulse = 0.58 + 0.42 * Math.sin(T * 14);
+        const scorePulse = Math.max(0, Math.min(1, this._dmdScoreFlash || 0));
 
         x.save();
-        x.fillStyle = '#07030c'; x.fillRect(0, 0, W, H);
+        // Rich obsidian phosphor cavity with subtle ambient back-glow
+        x.fillStyle = '#06020b'; x.fillRect(0, 0, W, H);
+        const amb = x.createRadialGradient(W / 2, H / 2, 24, W / 2, H / 2, 540);
+        amb.addColorStop(0, (a.color || '#00f3ff') + '26');
+        amb.addColorStop(0.65, 'rgba(20,8,44,0.14)');
+        amb.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = amb; x.fillRect(0, 0, W, H);
+
+        // Ambient twinkling phosphor dust pixels (gives idle & alerts real depth)
+        for (let si = 0; si < 18; si++) {
+            const tw = 0.25 + 0.75 * Math.max(0, Math.sin(T * 3.4 + si * 2.17));
+            const sx = ((si * 173 + 37) % (W - 40)) + 20;
+            const sy = ((si * 97 + 19) % (H - 36)) + 18;
+            x.fillStyle = si % 3 === 0 ? a.color : (si % 2 ? '#fde047' : '#ffffff');
+            x.globalAlpha = tw * 0.22;
+            x.fillRect(sx, sy, 6, 6);
+        }
+        x.globalAlpha = 1;
 
         // Helper: animated miniature Iggy-Byte Boston Terrier mascot on HD DMD!
-        const drawDmdIggy = (cx, cy, sc, blink) => {
+        const drawDmdIggy = (cx, cy, sc, blink, happy) => {
             x.save(); x.translate(cx, cy); x.scale(sc, sc);
-            const earBob = Math.sin(T * 6) * 2.5;
+            const earBob = Math.sin(T * (happy ? 10 : 6)) * (happy ? 4 : 2.5);
+            x.shadowColor = '#62f2e4'; x.shadowBlur = 10;
             x.strokeStyle = '#62f2e4'; x.lineWidth = 3.5;
             x.beginPath(); x.arc(0, 2, 34, 0, Math.PI * 2); x.stroke();
+            x.shadowBlur = 0;
             x.fillStyle = '#181c28';
             x.beginPath(); x.moveTo(-18, -8); x.lineTo(-26, -34 + earBob); x.lineTo(-6, -18); x.closePath(); x.fill();
             x.beginPath(); x.moveTo( 18, -8); x.lineTo( 26, -34 - earBob); x.lineTo( 6, -18); x.closePath(); x.fill();
@@ -4788,6 +4852,9 @@ class Pinball3D extends Attraction {
                 if (blink) {
                     x.strokeStyle = '#ffffff'; x.lineWidth = 2.5;
                     x.beginPath(); x.moveTo(ex - 4, -2); x.lineTo(ex + 4, -2); x.stroke();
+                } else if (happy) {
+                    x.strokeStyle = '#fde047'; x.lineWidth = 3;
+                    x.beginPath(); x.arc(ex, 0, 4.5, Math.PI, 0); x.stroke();
                 } else {
                     x.fillStyle = '#ffffff'; x.beginPath(); x.arc(ex, -2, 5.5, 0, Math.PI * 2); x.fill();
                     x.fillStyle = '#4a2610'; x.beginPath(); x.arc(ex, -2, 3.6, 0, Math.PI * 2); x.fill();
@@ -4811,15 +4878,21 @@ class Pinball3D extends Attraction {
             x.fillStyle = '#ff0066'; x.fillRect(-7, -5, 14, 5);
             x.restore();
         };
-        // Helper: chunky 3D-extruded bowling-alley banner headline!
+        // Helper: chunky glowing phosphor arcade banner headline!
         const drawBannerText = (txt, cy, sz, fg, sh) => {
             x.save();
             x.font = `bold ${sz}px monospace`;
             x.textAlign = 'center'; x.textBaseline = 'middle';
             x.fillStyle = sh || '#0b031a';
             x.fillText(txt, W / 2 + 5, cy + 5);
-            x.lineWidth = 8; x.strokeStyle = '#090418'; x.strokeText(txt, W / 2, cy);
+            x.lineWidth = 9; x.strokeStyle = '#090418'; x.strokeText(txt, W / 2, cy);
+            x.shadowColor = fg; x.shadowBlur = 18;
             x.fillStyle = fg; x.fillText(txt, W / 2, cy);
+            x.shadowBlur = 0;
+            // Crisp bright inner core highlight on top half
+            x.globalAlpha = 0.28;
+            x.fillStyle = '#ffffff';
+            x.fillText(txt, W / 2, cy - 2);
             x.restore();
         };
 
@@ -4844,9 +4917,9 @@ class Pinball3D extends Attraction {
         // Helper: pixel firework burst
         const drawFirework = (cx, cy, phase, colA, colB, rad) => {
             const p = phase % 1;
-            const rays = 12;
+            const rays = 14;
             const r = p * (rad || 88);
-            const alpha = Math.max(0, 1 - p * 0.92);
+            const alpha = Math.max(0, 1 - p * 0.90);
             x.save();
             x.globalAlpha = alpha;
             for (let i = 0; i < rays; i++) {
@@ -4854,7 +4927,10 @@ class Pinball3D extends Attraction {
                 const fx = cx + Math.cos(ang) * r;
                 const fy = cy + Math.sin(ang) * r * 0.68;
                 x.fillStyle = (i % 2 === 0) ? colA : colB;
+                x.shadowColor = x.fillStyle; x.shadowBlur = 8;
                 x.fillRect(fx - 4, fy - 4, 8, 8);
+                // Short spark tail
+                x.fillRect(cx + Math.cos(ang) * r * 0.72 - 2, cy + Math.sin(ang) * r * 0.48 - 2, 4, 4);
             }
             x.restore();
         };
@@ -4863,6 +4939,7 @@ class Pinball3D extends Attraction {
         const drawCyberPaw = (cx, cy, sc, col) => {
             x.save(); x.translate(cx, cy); x.scale(sc, sc);
             x.fillStyle = col;
+            x.shadowColor = col; x.shadowBlur = 10;
             x.beginPath(); x.ellipse(0, 10, 20, 15, 0, 0, Math.PI * 2); x.fill();
             [[-18,-10],[-6,-20],[8,-20],[20,-10]].forEach((t) => {
                 x.beginPath(); x.ellipse(t[0], t[1], 7, 9, 0, 0, Math.PI * 2); x.fill();
@@ -4870,20 +4947,27 @@ class Pinball3D extends Attraction {
             x.restore();
         };
 
-        // Subtle animated transition wipe on first 0.22s of any new DMD event
-        if (at < 0.22 && dMode !== 'score' && dMode !== 'attract') {
-            const wp = 1 - (at / 0.22);
-            x.fillStyle = `rgba(255,255,255,${wp * 0.22})`;
+        // Smooth phosphor shutter/wipe transition on first 0.28s of any new DMD screen
+        const transEase = (at < 0.28 && dMode !== 'score' && dMode !== 'attract') ? (1 - at / 0.28) : 0;
+        if (transEase > 0) {
+            const ease = transEase * transEase;
+            const prevCol = a.prevColor || a.color;
+            x.fillStyle = prevCol;
+            x.globalAlpha = ease * 0.22;
             x.fillRect(0, 0, W, H);
+            const wipeX = W * (1 - ease);
             x.fillStyle = a.color;
-            x.globalAlpha = wp * 0.55;
-            x.fillRect(0, H * (1 - wp) * 0.5, W, H * wp * 0.22);
+            x.globalAlpha = ease * 0.72;
+            x.fillRect(wipeX - 30, 0, 38, H);
+            x.fillStyle = '#ffffff';
+            x.globalAlpha = ease * 0.45;
+            x.fillRect(wipeX - 6, 0, 8, H);
             x.globalAlpha = 1;
         }
 
         if (dMode === 'ready') {
-            // Cycling attract/launch showcase (5 distinct animations every 3.2s + live plunger charge bar!)
-            const cycle = Math.floor(T / 3.2) % 5;
+            // Cycling attract/launch showcase (6 distinct animations every 3.0s + segmented LED plunger meter!)
+            const cycle = Math.floor(T / 3.0) % 6;
             const charge = Math.max(0, Math.min(1, this.plungerCharge || 0));
             if (cycle === 0) {
                 // Synthwave perspective horizon grid + neon sun
@@ -4930,22 +5014,35 @@ class Pinball3D extends Attraction {
                 drawCyberPaw(W - 120, 128, 1.15 + Math.cos(T * 5) * 0.08, 'rgba(255,45,166,0.45)');
                 drawFirework(230, 88, T * 0.9, '#00f3ff', '#ffe066', 64);
                 drawFirework(W - 230, 96, T * 0.9 + 0.45, '#ff2da6', '#39ff14', 68);
-            } else {
+            } else if (cycle === 4) {
                 // Racing neon chevrons & strobe light chase
                 for (let ch = 0; ch < 9; ch++) {
                     const cx = ((ch * 130 + T * 340) % (W + 130)) - 65;
-                    x.strokeStyle = ch % 2 ? 'rgba(0,243,255,0.34)' : 'rgba(255,45,166,0.28)';
+                    x.strokeStyle = ch % 2 ? 'rgba(0,243,255,0.38)' : 'rgba(255,45,166,0.32)';
                     x.lineWidth = 10;
                     x.beginPath(); x.moveTo(cx - 24, 34); x.lineTo(cx + 16, H / 2); x.lineTo(cx - 24, H - 34); x.stroke();
                 }
+            } else {
+                // CyberCritter Parade — bouncing Iggy mascots & spinning paw emblems across the matrix
+                const pxA = ((T * 210) % (W + 180)) - 90;
+                const pxB = (pxA + W * 0.5 + 90) % (W + 180) - 90;
+                drawDmdIggy(pxA, 128 + Math.sin(T * 10) * 18, 1.35, (T % 2.4) > 2.25, true);
+                drawCyberPaw(pxB, 128 + Math.cos(T * 10) * 14, 1.25, 'rgba(0,243,255,0.65)');
+                drawFirework(W / 2, 72, T * 0.9, '#fde047', '#ff2da6', 78);
             }
-            // Live plunger charge power bar at bottom whenever holding launch!
+            // Segmented LED plunger power bar at bottom whenever holding launch!
             if (charge > 0.02) {
-                x.fillStyle = 'rgba(9,16,32,0.85)'; x.fillRect(190, H - 42, W - 380, 18);
-                const pg = x.createLinearGradient(190, 0, W - 190, 0);
-                pg.addColorStop(0, '#39ff14'); pg.addColorStop(0.6, '#fde047'); pg.addColorStop(1, '#ff0066');
-                x.fillStyle = pg; x.fillRect(190, H - 42, (W - 380) * charge, 18);
-                x.strokeStyle = '#00f3ff'; x.lineWidth = 3; x.strokeRect(190, H - 42, W - 380, 18);
+                const segs = 24, bw = W - 380, sw = bw / segs;
+                x.fillStyle = 'rgba(8,10,20,0.88)'; x.fillRect(184, H - 44, bw + 12, 22);
+                const lit = Math.ceil(charge * segs);
+                for (let si = 0; si < segs; si++) {
+                    const col = si < 11 ? '#39ff14' : (si < 18 ? '#fde047' : '#ff2255');
+                    x.fillStyle = si < lit ? col : 'rgba(255,255,255,0.08)';
+                    x.shadowColor = si < lit ? col : 'transparent'; x.shadowBlur = si < lit ? 8 : 0;
+                    x.fillRect(190 + si * sw + 2, H - 40, sw - 5, 14);
+                }
+                x.shadowBlur = 0;
+                x.strokeStyle = '#00f3ff'; x.lineWidth = 2.5; x.strokeRect(184, H - 44, bw + 12, 22);
             }
         } else if (dMode === 'ring') {
             const grad = x.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 520);
@@ -5230,32 +5327,91 @@ class Pinball3D extends Attraction {
             }
         }
 
-        // Animated marquee corner border
-        x.strokeStyle = a.color; x.lineWidth = 10; x.strokeRect(6, 6, W - 12, H - 12);
+        // Animated chasing LED marquee perimeter frame + corner accents
+        x.strokeStyle = a.color; x.lineWidth = 6; x.strokeRect(4, 4, W - 8, H - 8);
+        const dotStep = 32;
+        const dotShift = Math.floor(T * 14);
+        for (let dx = 16; dx < W; dx += dotStep) {
+            const on = ((Math.floor(dx / dotStep) + dotShift) % 5) === 0;
+            x.fillStyle = on ? '#ffffff' : a.color;
+            x.globalAlpha = on ? 0.95 : 0.35;
+            x.fillRect(dx - 4, 8, 8, 5);
+            x.fillRect(dx - 4, H - 13, 8, 5);
+        }
+        x.globalAlpha = 1;
         x.textAlign = 'center';
         if (a.mode === 'score') {
-            x.fillStyle = '#5c2d06';
-            x.font = 'bold 108px monospace';
-            x.fillText(String(Math.round(this.score)).padStart(7, '0'), 528, 134);
-            x.fillStyle = '#ffaa2b';
-            x.fillText(String(Math.round(this.score)).padStart(7, '0'), 522, 128);
-            x.fillStyle = '#00f3ff'; x.font = 'bold 26px monospace';
-            const modeTag = this.balls.length > 1 ? `MULTI ×${this.balls.length}` : PB_MODES[this.modeIdx].slice(0, 14);
-            x.fillText(`B${4 - this.ballsLeft}/3 · ${this.mult}X · L${this.bladeLocks}/3 · ${modeTag}`, 522, 206);
+            const shown = Math.round(this._dmdShownScore !== undefined ? this._dmdShownScore : this.score);
+            const scoreStr = String(shown).padStart(7, '0');
+            // Subtle mode banner at top center
+            const modeTag = this.balls.length > 1 ? `MULTIBALL ×${this.balls.length}` : PB_MODES[this.modeIdx].slice(0, 16);
+            x.fillStyle = 'rgba(0,243,255,0.14)'; x.fillRect(312, 22, 420, 28);
+            x.strokeStyle = 'rgba(0,243,255,0.55)'; x.lineWidth = 2; x.strokeRect(312, 22, 420, 28);
+            x.font = 'bold 20px monospace'; x.fillStyle = '#67e8f9';
+            x.fillText(`● ${modeTag} ●`, 522, 42);
+            // Rolling amber->gold->white phosphor score numeral with pop glow!
+            const scScale = 1 + scorePulse * 0.055;
+            x.save();
+            x.translate(522, 128);
+            x.scale(scScale, scScale);
+            x.font = 'bold 104px monospace';
+            x.fillStyle = '#471f04';
+            x.fillText(scoreStr, 5, 22);
+            x.shadowColor = scorePulse > 0.2 ? '#fde047' : '#ff9f1c';
+            x.shadowBlur = 16 + scorePulse * 18;
+            const sg = x.createLinearGradient(0, -60, 0, 28);
+            sg.addColorStop(0, scorePulse > 0.3 ? '#ffffff' : '#fef08a');
+            sg.addColorStop(0.55, '#ffaa2b');
+            sg.addColorStop(1, '#ff6a00');
+            x.fillStyle = sg;
+            x.fillText(scoreStr, 0, 16);
+            x.shadowBlur = 0;
+            x.restore();
+            // Bottom telemetry readout pills
+            const pillY = 194, pills = [
+                [`BALL ${4 - this.ballsLeft}/3`, '#00f3ff'],
+                [`${this.mult}X MULT`, '#39ff14'],
+                [`LOCK ${this.bladeLocks}/3`, '#fde047']
+            ];
+            pills.forEach((pl, pi) => {
+                const px = 278 + pi * 166;
+                x.fillStyle = 'rgba(10,16,30,0.88)'; x.fillRect(px, pillY, 152, 32);
+                x.strokeStyle = pl[1] + '99'; x.lineWidth = 2; x.strokeRect(px, pillY, 152, 32);
+                x.fillStyle = pl[1]; x.font = 'bold 20px monospace';
+                x.fillText(pl[0], px + 76, pillY + 23);
+            });
+            // Happy mascot bounce whenever scoring actively
+            if (scorePulse > 0.2) {
+                drawDmdIggy(116, 128 - scorePulse * 6, 2.25, false, true);
+            }
         } else {
+            // Compact top telemetry chip during gameplay alerts
+            if (this.score > 0 || this.ballsLeft < 3) {
+                x.font = 'bold 17px monospace'; x.fillStyle = 'rgba(203,213,225,0.80)';
+                x.textAlign = 'left'; x.fillText(`B${4 - this.ballsLeft}/3 · ${this.mult}X`, 24, 34);
+                x.textAlign = 'right'; x.fillText(`${String(Math.round(this.score)).padStart(7, '0')}`, W - 24, 34);
+                x.textAlign = 'center';
+            }
             const sz = a.text.length > 15 ? 58 : 82;
-            const bounce = at < 0.30 ? Math.sin(at * 36) * 12 : 0;
+            const popIn = at < 0.26 ? (1 - at / 0.26) : 0;
+            const bounce = Math.sin(popIn * Math.PI) * -14;
+            const scalePop = 1 + popIn * 0.14;
+            x.save();
+            x.translate(W / 2, 108 + bounce);
+            x.scale(scalePop, scalePop);
+            x.translate(-W / 2, -(108 + bounce));
             drawBannerText(a.text, 108 + bounce, sz, a.color, '#120424');
-            x.font = 'bold 38px monospace'; x.lineWidth = 6; x.strokeStyle = '#090314';
+            x.restore();
+            x.font = 'bold 36px monospace'; x.lineWidth = 7; x.strokeStyle = '#090314';
             const sub = a.sub || `SCORE ${Math.round(this.score)}`;
-            x.strokeText(sub, W / 2, 188);
-            x.fillStyle = '#ffe066'; x.fillText(sub, W / 2, 188);
+            x.strokeText(sub, W / 2, 190);
+            x.shadowColor = '#fde047'; x.shadowBlur = 10;
+            x.fillStyle = '#fef08a'; x.fillText(sub, W / 2, 190);
+            x.shadowBlur = 0;
         }
 
-        // Subtle crisp LED scan-grille (much brighter & easier to read than 0.34!)
-        x.fillStyle = 'rgba(0,0,0,0.16)';
-        for (let py = 0; py < H; py += 6) x.fillRect(0, py, W, 1.4);
-        for (let px = 0; px < W; px += 10) x.fillRect(px, 0, 1.2, H);
+        // Authentic cached 128x32 circular LED dot-matrix grille + glass sheen overlay
+        x.drawImage(this._ensureDmdDotMask(), 0, 0);
         x.restore();
         this.dmd.tex.needsUpdate = true;
         this.dmdDirty = false;
@@ -5342,12 +5498,21 @@ class Pinball3D extends Attraction {
     addScore(pts, label, col, mode) {
         const gain = Math.round(pts * this.mult);
         this.score += gain;
+        this._dmdScoreFlash = Math.min(1, (this._dmdScoreFlash || 0) + 0.85);
         if (this.comboT > 0) this.combo = Math.min(15, this.combo + 1);
         else this.combo = 1;
         this.comboT = 2.8;
+        const storedHi = (typeof Store !== 'undefined' && Store.high) ? (Store.high('pinball') || 0) : 0;
+        if (storedHi > 0 && this.score > storedHi && !this._dmdBeatHighShown) {
+            this._dmdBeatHighShown = true;
+            this.flash('NEW HIGH SCORE!!', 2.0);
+            this.setDMD('NEW HIGH SCORE!!', `${Math.round(this.score)} PTS · RECORD BROKEN!`, '#fde047', 'highscore', 2.3);
+            return;
+        }
         if (label) {
+            const effMode = (this.combo >= 4 && (!mode || mode === 'hit') && gain >= 300) ? 'combo' : (mode || 'hit');
             this.flash(`${label} +${gain}`, 1.2);
-            this.setDMD(label, `+${gain} PTS (${this.mult}X · COMBO ${this.combo})`, col || '#00f3ff', mode || 'hit', 1.55);
+            this.setDMD(label, `+${gain} PTS (${this.mult}X · COMBO ${this.combo})`, col || '#00f3ff', effMode, 1.55);
         }
     }
 
@@ -5712,13 +5877,25 @@ class Pinball3D extends Attraction {
             p.mesh.scale.setScalar(clamp(p.life * 3.0, 0.1, 1));
         }
 
-        // DMD timer & live score fallback
+        // DMD rolling score odometer, flash decay & smooth alert cadence
+        const curSc = Math.round(this.score || 0);
+        if (this._dmdShownScore === undefined) this._dmdShownScore = curSc;
+        if (this._dmdShownScore < curSc) {
+            const step = Math.max(1, Math.ceil((curSc - this._dmdShownScore) * Math.min(1, dt * 11)));
+            this._dmdShownScore = Math.min(curSc, this._dmdShownScore + step);
+            this._dmdScoreFlash = Math.max(this._dmdScoreFlash || 0, 0.72);
+        } else if (this._dmdShownScore > curSc) {
+            this._dmdShownScore = curSc;
+        }
+        if ((this._dmdScoreFlash || 0) > 0) this._dmdScoreFlash = Math.max(0, this._dmdScoreFlash - dt * 2.2);
+
         if (this.dmdAnim.mode !== 'score') {
             this.dmdAnim.t += dt;
             if (this.dmdAnim.t >= this.dmdAnim.dur) this.setDMD('', '', '#00f3ff', 'score', 999);
         }
         this._dmdPaintT += dt;
-        const dmdInterval = (this.dmdAnim.mode === 'score') ? 0.15 : 0.065;
+        const counting = this.dmdAnim.mode === 'score' && this._dmdShownScore < curSc;
+        const dmdInterval = counting ? 0.045 : (this.dmdAnim.mode === 'score' ? 0.095 : 0.055);
         if (this.dmdDirty || this._dmdPaintT >= dmdInterval) {
             this._dmdPaintT = 0;
             this.paintDMD();

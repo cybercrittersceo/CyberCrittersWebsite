@@ -9084,46 +9084,67 @@ const CyberLibrary = {
                                'top-12 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[720px]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
+        b.classList.add('cc-lib-body');
 
-        const topRow = el('div', 'flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-cyan-500/30');
-        const titleWrap = el('div', '');
-        titleWrap.appendChild(el('div', 'font-pixel text-[11px] text-[#00f3ff]', 'OPEN-SOURCE CYBERSECURITY & ETHICAL HACKING PDFs'));
-        titleWrap.appendChild(el('div', 'text-[11px] text-gray-300 mt-0.5', '100% free, legal Creative Commons & Public Domain manuals ready to read or download.'));
-        topRow.appendChild(titleWrap);
+        const hero = el('div', 'cc-lib-hero');
+        const titleWrap = el('div', 'cc-lib-hero-copy');
+        const eyebrow = el('div', 'cc-lib-eyebrow font-pixel', 'CYBERCRITTERS // OBSIDIAN ARCHIVE');
+        const title = el('div', 'cc-lib-title font-pixel', 'OPEN-SOURCE CYBERSECURITY & ETHICAL HACKING PDFs');
+        const sub = el('div', 'cc-lib-sub', '100% free, legal Creative Commons & Public Domain manuals ready to read or download.');
+        titleWrap.appendChild(eyebrow);
+        titleWrap.appendChild(title);
+        titleWrap.appendChild(sub);
+        hero.appendChild(titleWrap);
 
-        const blogBtn = btn('📡 OPEN CYBER BLOG', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black shrink-0');
-        blogBtn.addEventListener('click', () => { host.open('win-blog'); });
-        topRow.appendChild(blogBtn);
-        b.appendChild(topRow);
+        const heroRight = el('div', 'cc-lib-hero-actions');
+        const blogBtn = btn('📡 OPEN CYBER BLOG', 'cc-lib-blog-btn shrink-0');
+        blogBtn.addEventListener('click', () => {
+            window.triggerBookshelfFX && window.triggerBookshelfFX('#ff00a0', 0);
+            host.open('win-blog');
+        });
+        heroRight.appendChild(blogBtn);
+        hero.appendChild(heroRight);
+        b.appendChild(hero);
 
         // Search + category filter bar
-        const ctrl = el('div', 'flex flex-wrap items-center gap-2');
-        const search = el('input', 'flex-1 min-w-[180px] bg-[#070c18] border border-cyan-500/50 rounded px-2.5 py-1.5 text-xs text-cyan-100 placeholder-gray-500 focus:outline-none focus:border-[#00f3ff]');
+        const ctrl = el('div', 'cc-lib-ctrl');
+        const search = el('input', 'cc-lib-search');
         search.type = 'search';
         search.placeholder = 'Search OWASP, NIST, Linux, Crypto, Pentesting...';
         search.addEventListener('input', () => { this.query = search.value.trim().toLowerCase(); this.renderList(); });
         ctrl.appendChild(search);
+        this.countEl = el('div', 'cc-lib-count font-silk');
+        ctrl.appendChild(this.countEl);
         b.appendChild(ctrl);
 
         const cats = ['ALL', 'ETHICAL HACKING', 'DEFENSE & BLUE TEAM', 'INCIDENT RESPONSE & FORENSICS', 'LINUX & NETWORKING', 'CRYPTOGRAPHY'];
-        const catRow = el('div', 'flex flex-wrap gap-1.5');
+        const CAT_ACCENTS = {
+            ALL: '#00f3ff',
+            'ETHICAL HACKING': '#ff00a0',
+            'DEFENSE & BLUE TEAM': '#38bdf8',
+            'INCIDENT RESPONSE & FORENSICS': '#39ff14',
+            'LINUX & NETWORKING': '#fff01f',
+            CRYPTOGRAPHY: '#a855f7'
+        };
+        const catRow = el('div', 'cc-lib-cats');
         this.catBtns = [];
-        cats.forEach(c => {
-            const cb = btn(c, 'border-cyan-500/40 text-cyan-200 hover:border-[#00f3ff]');
+        cats.forEach((c, ci) => {
+            const cb = btn(c, 'cc-lib-cat');
             cb.dataset.cat = c;
-            cb.addEventListener('click', () => { this.cat = c; this.renderList(); });
+            cb.addEventListener('click', () => {
+                this.cat = c;
+                window.triggerBookshelfFX && window.triggerBookshelfFX(CAT_ACCENTS[c] || '#00f3ff', ci);
+                this.renderList();
+            });
             this.catBtns.push(cb);
             catRow.appendChild(cb);
         });
         b.appendChild(catRow);
 
-        this.countEl = el('div', 'font-silk text-[10px] text-[#39ff14]');
-        b.appendChild(this.countEl);
-
-        this.listEl = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2.5');
+        this.listEl = el('div', 'cc-lib-grid');
         b.appendChild(this.listEl);
 
-        const foot = el('div', 'text-[10px] text-gray-400 pt-1 border-t border-cyan-500/20');
+        const foot = el('div', 'cc-lib-foot');
         foot.textContent = 'Tip: All links point directly to official open-source project releases (OWASP, NIST, CISA, MITRE, Creative Commons authors).';
         b.appendChild(foot);
 
@@ -9134,9 +9155,8 @@ const CyberLibrary = {
         if (!this.listEl) return;
         this.catBtns.forEach(cb => {
             const on = cb.dataset.cat === this.cat;
-            cb.style.background = on ? '#00f3ff' : '#081224';
-            cb.style.color = on ? '#050814' : '#a5f3fc';
-            cb.style.borderColor = on ? '#00f3ff' : 'rgba(0,243,255,0.35)';
+            cb.classList.toggle('is-active', on);
+            cb.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
         const items = CYBER_PDF_BOOKS.filter(bk => {
             if (this.cat !== 'ALL' && bk.category !== this.cat) return false;
@@ -9147,52 +9167,65 @@ const CyberLibrary = {
         this.countEl.textContent = `SHOWING ${items.length} OF ${CYBER_PDF_BOOKS.length} FREE OPEN-SOURCE PDF BOOKS`;
         this.listEl.innerHTML = '';
         if (!items.length) {
-            this.listEl.appendChild(el('div', 'col-span-full text-center text-xs text-gray-400 py-6', 'No books matched that filter. Try clearing the search!'));
+            this.listEl.appendChild(el('div', 'cc-lib-empty text-center text-xs text-gray-400 py-6', 'No books matched that filter. Try clearing the search!'));
             return;
         }
-        items.forEach(bk => {
-            const card = el('div', 'rounded-md border p-3 flex flex-col justify-between gap-2 bg-[#07101f]');
-            card.style.borderColor = bk.accent + '66';
-            card.style.boxShadow = `inset 3px 0 0 ${bk.accent}`;
+        items.forEach((bk, idx) => {
+            const card = el('div', 'cc-lib-card');
+            card.style.setProperty('--cc-book-accent', bk.accent);
+            card.addEventListener('mouseenter', () => {
+                window.triggerBookshelfFX && window.triggerBookshelfFX(bk.accent, idx);
+            });
 
-            const top = el('div', 'space-y-1');
-            const badges = el('div', 'flex flex-wrap items-center gap-1.5');
-            const catB = el('span', 'font-pixel text-[7px] px-1.5 py-0.5 rounded', bk.category);
-            catB.style.cssText = `background:${bk.accent}22;color:${bk.accent};border:1px solid ${bk.accent}66;`;
-            const licB = el('span', 'font-silk text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 text-[#39ff14] border border-emerald-500/40', bk.license);
-            const pgB = el('span', 'font-silk text-[9px] text-gray-400 ml-auto', bk.pages);
-            badges.appendChild(catB); badges.appendChild(licB); badges.appendChild(pgB);
+            const top = el('div', 'space-y-1.5');
+            const badges = el('div', 'cc-lib-badges');
+            const volB = el('span', 'cc-lib-vol font-pixel', 'VOL.' + String(idx + 1).padStart(2, '0'));
+            const catB = el('span', 'cc-lib-cat-pill font-pixel', bk.category);
+            const licB = el('span', 'cc-lib-lic font-silk', bk.license);
+            const pgB = el('span', 'cc-lib-pg font-silk', bk.pages);
+            badges.appendChild(volB); badges.appendChild(catB); badges.appendChild(licB); badges.appendChild(pgB);
             top.appendChild(badges);
 
-            top.appendChild(el('div', 'font-pixel text-[9px] text-white leading-snug pt-0.5', bk.title));
-            top.appendChild(el('div', 'text-[10px] text-cyan-300 font-silk', 'By ' + bk.author));
-            top.appendChild(el('p', 'text-[11px] text-gray-300 leading-snug', bk.desc));
+            top.appendChild(el('div', 'cc-lib-book-title font-pixel', bk.title));
+            top.appendChild(el('div', 'cc-lib-book-author font-silk', 'By ' + bk.author));
+            top.appendChild(el('p', 'cc-lib-book-desc', bk.desc));
             card.appendChild(top);
 
-            const actions = el('div', 'flex flex-wrap items-center gap-1.5 pt-1');
+            const actions = el('div', 'cc-lib-actions');
             const dl = document.createElement('a');
             dl.href = bk.pdfUrl;
             dl.target = '_blank';
             dl.rel = 'noopener noreferrer';
-            dl.className = 'flex-1 text-center font-pixel text-[8px] px-2.5 py-1.5 rounded border transition';
-            dl.style.cssText = `background:${bk.accent}22;border-color:${bk.accent};color:${bk.accent};`;
+            dl.className = 'cc-lib-dl font-pixel';
             dl.textContent = '⬇ DOWNLOAD PDF ↗';
-            dl.addEventListener('click', () => { host.sfx('click'); host.toast('📚 Opening PDF: ' + bk.title); });
+            dl.addEventListener('click', () => {
+                window.triggerBookshelfFX && window.triggerBookshelfFX(bk.accent, idx);
+                host.sfx('click');
+                host.toast('📚 Opening PDF: ' + bk.title);
+            });
             actions.appendChild(dl);
 
             const src = document.createElement('a');
             src.href = bk.homeUrl;
             src.target = '_blank';
             src.rel = 'noopener noreferrer';
-            src.className = 'font-silk text-[10px] px-2 py-1.5 rounded border border-gray-600 text-gray-300 hover:border-cyan-400 hover:text-white';
+            src.className = 'cc-lib-docs font-silk';
             src.textContent = 'DOCS ↗';
+            src.addEventListener('click', () => {
+                window.triggerBookshelfFX && window.triggerBookshelfFX(bk.accent, idx);
+                host.sfx('click');
+            });
             actions.appendChild(src);
 
             card.appendChild(actions);
             this.listEl.appendChild(card);
         });
     },
-    open() { this.build(); host.open(this.id); }
+    open() {
+        this.build();
+        host.open(this.id);
+        window.triggerBookshelfFX && window.triggerBookshelfFX('#00f3ff', 0);
+    }
 };
 window.openCyberLibrary = function () { CyberLibrary.open(); };
 

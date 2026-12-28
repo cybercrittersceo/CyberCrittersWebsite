@@ -40,12 +40,12 @@
     </script>
     <link rel="modulepreload" href="vendor/three/build/three.module.min.js?v=4d8e72afd963" />
     <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js" />
-    <link rel="modulepreload" href="crib3d.min.js?v=1232228f98fe" />
+    <link rel="modulepreload" href="crib3d.min.js?v=6f975f26f1ec" />
     <link rel="preload" as="image" href="images/space-void.webp?v=1ff099280cdd" fetchpriority="low" />
     <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
     <link rel="preload" as="style" data-async-font href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" />
     <noscript><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" /></noscript>
-    <link rel="stylesheet" href="crib.min.css?v=c6130a87b2a6" />
+    <link rel="stylesheet" href="crib.min.css?v=1f69e528ebec" />
     <link rel="stylesheet" href="pcos.min.css?v=4ec5a88f86b5" />
     <link rel="stylesheet" href="tour.css?v=08ca3ac8db6e">
 
@@ -1148,7 +1148,7 @@
         </div>
 
         <!-- 4B. OFFICIAL CYBERCRITTERS MERCH RACK & FOURTHWALL STORE WINDOW -->
-        <div id="win-merch" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[540px] rounded-md z-30" data-ev-mousedown="e125">
+        <div id="win-merch" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[680px] rounded-md z-30" data-ev-mousedown="e125">
             <div class="y2k-titlebar" data-ev-mousedown="e126" data-ev-touchstart="e127">
                 <div class="flex items-center gap-2">
                     <span>🛍️</span>
@@ -1157,49 +1157,65 @@
                 <button data-ev-click="e128" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
             </div>
 
-            <div class="p-4 space-y-3 max-h-[82vh] overflow-y-auto">
-                <!-- New Merch Store Launch Banner -->
-                <div class="bg-gradient-to-r from-[#220a36] via-[#0c1a36] to-[#082428] border-2 border-[#00f3ff] rounded-lg p-3.5 space-y-2 shadow-[0_0_20px_rgba(0,243,255,0.2)]">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="bg-[#39ff14] text-black font-pixel text-[8px] px-2 py-0.5 rounded">★ NEW OFFICIAL STORE LIVE ★</span>
-                        <span class="font-silk text-xs text-[#fff01f]">POWERED BY FOURTHWALL</span>
+            <div class="cc-merch-body">
+                <!-- Storefront Launch Header -->
+                <div class="cc-merch-hero">
+                    <div class="cc-merch-hero-badges">
+                        <span class="cc-merch-live-pill font-pixel">★ OFFICIAL DROP LIVE ★</span>
+                        <span class="cc-merch-fw-pill font-silk">POWERED BY FOURTHWALL</span>
                     </div>
-                    <h3 class="font-pixel text-xs sm:text-sm text-[#00f3ff] leading-snug">REP THE SQUAD — SECURE YOUR PAW!</h3>
-                    <p class="text-xs sm:text-sm text-gray-200 leading-relaxed">
-                        Ready to rock official CyberCritters gear? Our brand-new merch store is now open! Every purchase supports our community-rooted cybersecurity outreach, guides, and livestreams.
+                    <h3 class="cc-merch-hero-title font-pixel">REP THE SQUAD — SECURE YOUR PAW!</h3>
+                    <p class="cc-merch-hero-sub">
+                        Preview every item on our 3D merch stand, swap colorways &amp; specs, then jump straight into Fourthwall checkout. Every order supports CyberCritters guides &amp; community outreach.
                     </p>
                 </div>
 
-                <!-- Featured Rack Lineup Preview -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    <div class="bg-[#120b24] border border-[#00f3ff]/70 rounded p-2.5 text-center space-y-1">
-                        <div class="text-2xl">🧥</div>
-                        <div class="font-pixel text-[8px] text-[#00f3ff]">CYBER HOODIES</div>
-                        <p class="text-[11px] text-gray-300 leading-snug">Cozy heavyweight hoodies with bold cyber-paw artwork.</p>
+                <!-- Interactive Product Showcase Stage + Catalog -->
+                <div class="cc-merch-split">
+                    <div class="cc-merch-stage">
+                        <div class="cc-merch-stage-head">
+                            <span id="merchStageBay" class="cc-merch-bay font-pixel">BAY 01 · FLAGSHIP</span>
+                            <button id="merchStageRotate" type="button" class="cc-merch-spin-btn font-pixel" aria-pressed="true">⟳ 360° PREVIEW</button>
+                        </div>
+                        <canvas id="merchStageCanvas" width="320" height="210" class="cc-merch-canvas"></canvas>
+                        <div class="cc-merch-stage-meta">
+                            <div class="cc-merch-stage-top">
+                                <span id="merchStageName" class="cc-merch-stage-name font-pixel">CYBERCRITTERS HOODIE</span>
+                                <span id="merchStagePrice" class="cc-merch-stage-price font-pixel">$54</span>
+                            </div>
+                            <div id="merchStageSpec" class="cc-merch-stage-spec font-silk">Heavyweight fleece · Woven Cyber-Paw crest</div>
+                            <div class="cc-merch-var-row">
+                                <span class="cc-merch-var-lbl font-pixel">COLOR:</span>
+                                <div id="merchSwatches" class="cc-merch-swatches"></div>
+                                <span class="cc-merch-var-lbl font-pixel cc-merch-size-lbl">SIZE:</span>
+                                <div id="merchSizes" class="cc-merch-sizes"></div>
+                            </div>
+                            <button id="merchHighlightBtn" type="button" class="cc-merch-rack-btn font-pixel">✨ SPOTLIGHT ON 3D RACK</button>
+                        </div>
                     </div>
-                    <div class="bg-[#120b24] border border-[#ff00a0]/70 rounded p-2.5 text-center space-y-1">
-                        <div class="text-2xl">👕</div>
-                        <div class="font-pixel text-[8px] text-[#ff00a0]">GRAPHIC TEES</div>
-                        <p class="text-[11px] text-gray-300 leading-snug">Official mascot prints for everyday techwear vibes.</p>
-                    </div>
-                    <div class="bg-[#120b24] border border-[#39ff14]/70 rounded p-2.5 text-center space-y-1">
-                        <div class="text-2xl">🧢</div>
-                        <div class="font-pixel text-[8px] text-[#39ff14]">HATS &amp; GEAR</div>
-                        <p class="text-[11px] text-gray-300 leading-snug">Caps, beanies, stickers &amp; desk accessories.</p>
+
+                    <div class="cc-merch-catalog-col">
+                        <div id="merchCatBar" class="cc-merch-cats">
+                            <button type="button" data-mcat="ALL" class="cc-merch-cat is-active font-pixel" aria-pressed="true">ALL (6)</button>
+                            <button type="button" data-mcat="APPAREL" class="cc-merch-cat font-pixel" aria-pressed="false">APPAREL</button>
+                            <button type="button" data-mcat="GEAR" class="cc-merch-cat font-pixel" aria-pressed="false">HEADWEAR &amp; GEAR</button>
+                            <button type="button" data-mcat="COLLECTIBLES" class="cc-merch-cat font-pixel" aria-pressed="false">COLLECTIBLES</button>
+                        </div>
+                        <div id="merchGrid" class="cc-merch-grid"></div>
                     </div>
                 </div>
 
                 <!-- Direct Fourthwall Store Link CTA -->
-                <div class="bg-black/70 border-2 border-[#ff00a0] rounded p-3 space-y-2.5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                            <div class="font-pixel text-[8px] text-[#fff01f]">OFFICIAL STORE URL:</div>
-                            <div class="text-xs sm:text-sm text-[#00f3ff] font-silk select-all">https://cybercritters-shop.fourthwall.com/</div>
+                <div class="cc-merch-cta-box">
+                    <div class="cc-merch-url-row">
+                        <div class="min-w-0">
+                            <div class="cc-merch-url-lbl font-pixel">OFFICIAL STORE URL:</div>
+                            <div class="cc-merch-url-val font-silk select-all">https://cybercritters-shop.fourthwall.com/</div>
                         </div>
-                        <button data-ev-click="e129" class="y2k-btn px-2.5 py-1.5 rounded font-pixel text-[8px] text-cyan-300 shrink-0">📋 COPY LINK</button>
+                        <button data-ev-click="e129" class="y2k-btn cc-merch-copy-btn font-pixel">📋 COPY LINK</button>
                     </div>
                     <a id="linkMerchShopModal" href="https://cybercritters-shop.fourthwall.com/" target="_blank" rel="noopener noreferrer"
-                       class="y2k-btn block w-full text-center py-2.5 rounded font-pixel text-[10px] text-[#39ff14] border-2 border-[#39ff14] hover:bg-[#39ff14] hover:text-black transition">
+                       class="y2k-btn cc-merch-visit-btn font-pixel">
                         🛍️ VISIT CYBERCRITTERS MERCH STORE ↗
                     </a>
                 </div>
@@ -2355,13 +2371,13 @@
 
     <script defer src="bootstrap.js?v=c1b8ebb882df"></script>
   <script defer src="events.js?v=c262e2b40eaa"></script>
-  <script defer src="crib.min.js?v=ee6976a2e1f0"></script>
+  <script defer src="crib.min.js?v=a020eccc4be9"></script>
     <script defer src="arcade.min.js?v=f68ad239d841"></script>
     <script defer src="pcos.min.js?v=d2fc6de8c6ff"></script>
-    <script defer src="lounge.min.js?v=9a44b909ea20"></script>
-    <script type="module" src="attract3d.min.js?v=7cc832443e55"></script>
+    <script defer src="lounge.min.js?v=f8de147fc7b2"></script>
+    <script type="module" src="attract3d.min.js?v=47042b762fa8"></script>
     <script type="module" src="tour.js?v=7f464e05d173"></script>
-    <script type="module" src="crib3d.min.js?v=1232228f98fe"></script>
+    <script type="module" src="crib3d.min.js?v=6f975f26f1ec"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     
     <script defer src="/_vercel/insights/script.js"></script>

@@ -14,7 +14,7 @@ import { GLTFLoader }   from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader }   from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=4b9f6355b052';
+import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=854bdb6265c9';
 
 // ---------------------------------------------------------------
 // Single balanced render profile — crisp, smooth & interactive
@@ -4997,24 +4997,137 @@ function buildPinball() {
     const dmdCv = document.createElement('canvas'); dmdCv.width = 512; dmdCv.height = 128;
     const dmx = dmdCv.getContext('2d');
     const dmdTex = new THREE.CanvasTexture(dmdCv); dmdTex.colorSpace = THREE.SRGBColorSpace;
+    const dmdMaskCv = document.createElement('canvas'); dmdMaskCv.width = 512; dmdMaskCv.height = 128;
+    const dmk = dmdMaskCv.getContext('2d');
+    dmk.fillStyle = 'rgba(0,0,0,0.42)'; dmk.fillRect(0, 0, 512, 128);
+    dmk.globalCompositeOperation = 'destination-out';
+    for (let my = 2; my < 128; my += 4) {
+        for (let mx = 2; mx < 512; mx += 4) {
+            dmk.beginPath(); dmk.arc(mx, my, 1.55, 0, Math.PI * 2); dmk.fill();
+        }
+    }
     const DMD_FRAMES = [
-        ['CYBERCRITTERS',    '★ FELLOWSHIP PAW ★', '#ff9f1c'],
-        ['SHOOT THE RING',   'MAGNET LOCK +6000',  '#ffd54a'],
-        ['SMASH HYDRA BOSS', '★ BOSS MULTIBALL ★', '#ff00a0'],
-        ['CYBER-VAULT SCOOP','MYSTERY MODE LIT!',  '#00f3ff'],
-        ['BLADE LOCK 3/3',   '3-BALL MULTIBALL!',  '#39ff14']
+        ['CYBERCRITTERS',     '★ FELLOWSHIP PAW ★', '#ff9f1c', 'iggy'],
+        ['SHOOT THE RING',    'MAGNET LOCK +6000',  '#ffd54a', 'ring'],
+        ['SMASH HYDRA BOSS',  '★ BOSS MULTIBALL ★', '#ff2da6', 'boss'],
+        ['CYBER-VAULT SCOOP', 'MYSTERY MODE LIT!',  '#00f3ff', 'vault'],
+        ['BLADE LOCK 3/3',    '3-BALL MULTIBALL!',  '#39ff14', 'blade'],
+        ['HIGH SCORE',        'LIVE RECORD',        '#fde047', 'hi']
     ];
-    let lastDmdIdx = -1;
-    function paint3dDmd(idx) {
-        if (idx === lastDmdIdx) return;
-        lastDmdIdx = idx;
-        const f = DMD_FRAMES[idx % DMD_FRAMES.length];
-        dmx.fillStyle = '#0d0408'; dmx.fillRect(0, 0, 512, 128);
-        dmx.strokeStyle = f[2]; dmx.lineWidth = 8; dmx.strokeRect(4, 4, 504, 120);
-        dmx.fillStyle = f[2]; dmx.font = 'bold 42px monospace'; dmx.textAlign = 'center';
-        dmx.fillText(f[0], 256, 56);
-        dmx.font = 'bold 28px monospace'; dmx.fillStyle = '#fef9c3';
-        dmx.fillText(f[1], 256, 102);
+    let lastDmdPaint = -1;
+    function drawDmdMiniIggy(c, cx, cy, blink) {
+        c.save(); c.translate(cx, cy);
+        c.fillStyle = '#0f172a';
+        c.beginPath(); c.moveTo(-14, -6); c.lineTo(-20, -26); c.lineTo(-4, -14); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo( 14, -6); c.lineTo( 20, -26); c.lineTo( 4, -14); c.closePath(); c.fill();
+        c.fillStyle = '#f28db2';
+        c.beginPath(); c.moveTo(-13, -8); c.lineTo(-17, -21); c.lineTo(-7, -13); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo( 13, -8); c.lineTo( 17, -21); c.lineTo( 7, -13); c.closePath(); c.fill();
+        c.fillStyle = '#182032'; c.beginPath(); c.arc(0, 0, 17, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#f8fafc'; c.fillRect(-3, -15, 6, 17);
+        c.beginPath(); c.ellipse(0, 8, 11, 7, 0, 0, Math.PI * 2); c.fill();
+        [-7, 7].forEach((ex) => {
+            if (blink) {
+                c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+                c.beginPath(); c.moveTo(ex - 3, -2); c.lineTo(ex + 3, -2); c.stroke();
+            } else {
+                c.fillStyle = '#00f3ff'; c.beginPath(); c.arc(ex, -2, 3.8, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#050810'; c.beginPath(); c.arc(ex, -2, 2.0, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#ffffff'; c.fillRect(ex, -4, 1.8, 1.8);
+            }
+        });
+        c.fillStyle = '#050810'; c.beginPath(); c.ellipse(0, 4.5, 3.8, 2.5, 0, 0, Math.PI * 2); c.fill();
+        c.restore();
+    }
+    function paint3dDmd(t) {
+        const slot = Math.floor(t * 10);
+        if (slot === lastDmdPaint) return;
+        lastDmdPaint = slot;
+        const slideDur = 2.8;
+        const idx = Math.floor(t / slideDur) % DMD_FRAMES.length;
+        const localT = t % slideDur;
+        const f = DMD_FRAMES[idx];
+        const col = f[2], kind = f[3];
+        const pulse = 0.65 + 0.35 * Math.sin(t * 8.5);
+        dmx.fillStyle = '#07030b'; dmx.fillRect(0, 0, 512, 128);
+        // Subtle phosphor ambient glow matching current slide color
+        const bgG = dmx.createRadialGradient(256, 64, 12, 256, 64, 240);
+        bgG.addColorStop(0, col + '30'); bgG.addColorStop(1, 'rgba(0,0,0,0)');
+        dmx.fillStyle = bgG; dmx.fillRect(0, 0, 512, 128);
+        // Chasing LED dot marquee frame
+        for (let bx = 6; bx <= 506; bx += 16) {
+            const lit = ((Math.floor(bx / 16) + Math.floor(t * 12)) % 4 === 0);
+            dmx.fillStyle = lit ? '#ffffff' : col + '70';
+            dmx.fillRect(bx - 3, 4, 6, 4);
+            dmx.fillRect(bx - 3, 120, 6, 4);
+        }
+        // Flanking themed pixel-art motifs
+        if (kind === 'iggy') {
+            drawDmdMiniIggy(dmx, 48, 66 + Math.sin(t * 5) * 3, (t % 3.1) > 2.9);
+            drawDmdMiniIggy(dmx, 464, 66 + Math.cos(t * 5) * 3, (t % 3.1) > 2.9);
+        } else if (kind === 'ring') {
+            [48, 464].forEach((cx) => {
+                const rx = Math.max(6, Math.abs(Math.cos(t * 4.5)) * 22);
+                dmx.strokeStyle = '#ffd54a'; dmx.lineWidth = 5;
+                dmx.beginPath(); dmx.ellipse(cx, 64, rx, 24, 0, 0, Math.PI * 2); dmx.stroke();
+            });
+        } else if (kind === 'boss') {
+            const fl = Math.sin(t * 14) * 8;
+            [48, 464].forEach((cx) => {
+                dmx.strokeStyle = '#ff3b5c'; dmx.lineWidth = 4;
+                dmx.beginPath(); dmx.moveTo(cx - 20, 52 + fl); dmx.lineTo(cx, 64); dmx.lineTo(cx + 20, 52 + fl); dmx.stroke();
+                dmx.fillStyle = '#fde047'; dmx.fillRect(cx - 10, 56, 6, 6); dmx.fillRect(cx + 4, 56, 6, 6);
+            });
+        } else if (kind === 'vault') {
+            const wc = ['#ff2da6', '#00f3ff', '#fde047', '#39ff14', '#8b5cf6', '#ff9f1c'];
+            [48, 464].forEach((cx) => {
+                dmx.save(); dmx.translate(cx, 64); dmx.rotate(t * 4);
+                for (let s = 0; s < 6; s++) {
+                    dmx.fillStyle = wc[s];
+                    dmx.beginPath(); dmx.moveTo(0, 0); dmx.arc(0, 0, 22, s * Math.PI / 3, (s + 1) * Math.PI / 3); dmx.closePath(); dmx.fill();
+                }
+                dmx.restore();
+            });
+        } else if (kind === 'blade') {
+            for (let li = 0; li < 3; li++) {
+                dmx.fillStyle = ((Math.floor(t * 5) + li) % 2 === 0) ? '#39ff14' : '#0f3d1a';
+                dmx.beginPath(); dmx.arc(32 + li * 16, 64, 5, 0, Math.PI * 2); dmx.fill();
+                dmx.beginPath(); dmx.arc(448 + li * 16, 64, 5, 0, Math.PI * 2); dmx.fill();
+            }
+        } else {
+            [46, 466].forEach((cx) => {
+                dmx.fillStyle = '#fde047';
+                dmx.beginPath();
+                dmx.moveTo(cx - 16, 82); dmx.lineTo(cx - 18, 52); dmx.lineTo(cx - 6, 66);
+                dmx.lineTo(cx, 44); dmx.lineTo(cx + 6, 66); dmx.lineTo(cx + 18, 52);
+                dmx.lineTo(cx + 16, 82); dmx.closePath(); dmx.fill();
+            });
+        }
+        // Bright phosphor headline & subtitle (or live high score!)
+        const hiVal = (window.CyberArcade && window.CyberArcade.Store)
+            ? (window.CyberArcade.Store.high('pinball') || 0) : 0;
+        const subText = kind === 'hi' ? String(hiVal).padStart(7, '0') + ' PTS' : f[1];
+        const popY = localT < 0.25 ? Math.sin((localT / 0.25) * Math.PI) * -6 : 0;
+        dmx.textAlign = 'center';
+        dmx.shadowColor = col; dmx.shadowBlur = 10 * pulse;
+        dmx.fillStyle = col; dmx.font = 'bold 34px monospace';
+        dmx.fillText(f[0], 256, 56 + popY);
+        dmx.shadowColor = '#fde047'; dmx.shadowBlur = 6;
+        dmx.font = 'bold 24px monospace'; dmx.fillStyle = '#fef9c3';
+        dmx.fillText(subText, 256, 98);
+        dmx.shadowBlur = 0;
+        // Horizontal phosphor wipe transition on first 0.28s of each slide
+        if (localT < 0.28) {
+            const wp = 1 - (localT / 0.28);
+            const wx = 512 * (1 - wp);
+            dmx.fillStyle = col; dmx.globalAlpha = wp * 0.65;
+            dmx.fillRect(wx - 22, 0, 26, 128);
+            dmx.fillStyle = '#07030b'; dmx.globalAlpha = wp * 0.45;
+            dmx.fillRect(wx, 0, 512 - wx, 128);
+            dmx.globalAlpha = 1;
+        }
+        // Authentic circular LED dot-matrix grille overlay
+        dmx.drawImage(dmdMaskCv, 0, 0);
         dmdTex.needsUpdate = true;
     }
     paint3dDmd(0);
@@ -5050,7 +5163,7 @@ function buildPinball() {
             for (let tb = 0; tb < topBulbs.length; tb++) {
                 topBulbs[tb].material.emissiveIntensity = tb === chase ? 3.3 : 0.75;
             }
-            paint3dDmd(Math.floor(t / 2.2) % DMD_FRAMES.length);
+            paint3dDmd(t);
             miniEye.material.emissiveIntensity = 1.9 + Math.sin(t * 5.2) * 0.85;
             for (let bi = 0; bi < bumperCaps.length; bi++) {
                 bumperCaps[bi].material.emissiveIntensity = 1.7 + Math.max(0, Math.sin(t * 4.5 + bi * 2.1)) * 1.3;
@@ -9417,11 +9530,11 @@ function buildMerchRack() {
     const g = group('merchRack', 3.45, 0, 4.95);
     g.rotation.y = 0;
 
-    const frameM   = mat.metal(0x161b26, 0.30);
-    const chromeM  = mat.metal(0xd8e0ec, 0.14);
-    const brassM   = mat.metal(0xd4a957, 0.28);
-    const shelfM   = pbr('dark_wood', { repeat: [1.6, 0.6], rough: 0.58 });
-    const slateM   = mat.plastic(0x0f141e, 0.62);
+    const frameM   = mat.metal(0x161b26, 0.28);
+    const chromeM  = mat.metal(0xdce4f0, 0.14);
+    const brassM   = mat.metal(0xd4a957, 0.26);
+    const shelfM   = pbr('dark_wood', { repeat: [1.6, 0.6], rough: 0.56 });
+    const slateM   = mat.plastic(0x0b101b, 0.58);
 
     // --- Architectural tiered boutique plinth with recessed leveling feet & ambient edge light ---
     for (const fx of [-0.72, 0.72]) {
@@ -9433,11 +9546,16 @@ function buildMerchRack() {
     box(1.56, 0.016, 0.74, shelfM, 0, 0.062, 0, g).castShadow = false;
     // Chamfered brushed-steel plinth kick trim + crisp glowing base perimeter
     box(1.635, 0.010, 0.815, chromeM, 0, 0.052, 0, g).castShadow = false;
-    const baseGlow = box(1.61, 0.012, 0.79, rgbMat(1.6), 0, 0.016, 0, g);
-    baseGlow.castShadow = false; baseGlow.receiveShadow = false;
+    const baseGlowMat = new THREE.MeshStandardMaterial({
+        color: 0x061422, emissive: 0x00f3ff, emissiveIntensity: 1.45, roughness: 0.25
+    });
+    baseGlowMat.userData.dynEm = true;
+    const baseGlow = box(1.61, 0.012, 0.79, baseGlowMat, 0, 0.016, 0, g);
+    baseGlow.castShadow = false; baseGlow.receiveShadow = false; baseGlow.userData.noBatch = true;
 
     // --- Industrial A-frame uprights with welded gussets & brushed collars ---
     const SPAN = 1.40;
+    const sideLeds = [];
     for (const s of [-1, 1]) {
         const ux = s * (SPAN / 2);
         const legF = cyl(0.019, 0.021, 1.72, 12, frameM, ux, 0.90,  0.145, g);
@@ -9455,73 +9573,14 @@ function buildMerchRack() {
         box(0.032, 0.026, 0.40, frameM, ux, 0.295, 0, g);
         box(0.026, 0.022, 0.22, frameM, ux, 1.24, 0, g);
         // Slim anodized channel LED wash strip tucked inside uprights
-        const led = box(0.012, 1.34, 0.012, mat.emissive(s < 0 ? NEON.cyan : NEON.pink, 1.8),
-                        ux - s * 0.026, 0.97, 0.0, g);
-        led.castShadow = false;
+        const ledMat = mat.emissive(s < 0 ? NEON.cyan : NEON.pink, 1.75);
+        ledMat.userData.dynEm = true;
+        const led = box(0.012, 1.34, 0.012, ledMat, ux - s * 0.026, 0.97, 0.0, g);
+        led.castShadow = false; led.userData.noBatch = true;
+        sideLeds.push({ mat: ledMat, baseCol: new THREE.Color(s < 0 ? NEON.cyan : NEON.pink) });
     }
 
-    // Side accessory hook bar on right upright holding a sleek CyberCritters canvas tote bag!
-    const toteBar = cyl(0.008, 0.008, 0.18, 10, chromeM, SPAN / 2 + 0.095, 1.18, 0.04, g);
-    toteBar.rotation.z = Math.PI / 2;
-    const toteG = new THREE.Group();
-    toteG.position.set(SPAN / 2 + 0.145, 1.17, 0.04);
-    toteG.rotation.y = Math.PI / 2;
-    toteG.userData.noBatch = true;
-    g.add(toteG);
-    const toteHandle = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.006, 6, 14, Math.PI), mat.fabric(0x0f172a));
-    toteHandle.position.set(0, -0.05, 0); toteG.add(toteHandle);
-    box(0.20, 0.24, 0.024, mat.fabric(0x131d2e), 0, -0.18, 0, toteG);
-    box(0.10, 0.08, 0.006, mat.emissive(NEON.cyan, 0.85), 0, -0.18, 0.015, toteG).castShadow = false;
-
-    // Brushed chrome top hanging rail with brass collar rings & lit end-caps
-    const rail = cyl(0.019, 0.019, SPAN + 0.14, 16, chromeM, 0, 1.56, 0, g);
-    rail.rotation.z = Math.PI / 2;
-    for (const s of [-1, 1]) {
-        const capCol = cyl(0.025, 0.025, 0.022, 14, brassM, s * (SPAN / 2 + 0.06), 1.56, 0, g);
-        capCol.rotation.z = Math.PI / 2; capCol.castShadow = false;
-        sph(0.024, 12, mat.emissive(s < 0 ? NEON.cyan : NEON.pink, 1.65), s * (SPAN / 2 + 0.08), 1.56, 0, g).castShadow = false;
-    }
-
-    // --- Overhead boutique lighting gantry bar with 4 articulated gimbal spotlights ---
-    const lightBar = cyl(0.010, 0.010, SPAN + 0.02, 12, frameM, 0, 2.02, 0.25, g);
-    lightBar.rotation.z = Math.PI / 2; lightBar.castShadow = false;
-    for (const sx of [-0.52, -0.17, 0.17, 0.52]) {
-        cyl(0.007, 0.007, 0.045, 8, brassM, sx, 2.00, 0.25, g).castShadow = false;
-        const sp = cyl(0.024, 0.032, 0.072, 14, frameM, sx, 1.96, 0.22, g);
-        sp.rotation.x = 0.62;
-        const spRim = ring(0.029, 0.004, 14, brassM, sx, 1.938, 0.198, g);
-        spRim.rotation.x = 0.62 + Math.PI / 2; spRim.castShadow = false;
-        cyl(0.020, 0.020, 0.008, 12, mat.emissive(0xfff1cc, 2.2), sx, 1.936, 0.196, g).rotation.x = 0.62;
-    }
-    for (const s of [-1, 1]) {
-        const arm = cyl(0.009, 0.009, 0.26, 8, frameM, s * (SPAN / 2 - 0.02), 1.96, 0.125, g);
-        arm.rotation.x = Math.PI / 2; arm.rotation.z = 0; arm.castShadow = false;
-        cyl(0.009, 0.009, 0.22, 8, frameM, s * (SPAN / 2 - 0.02), 1.85, 0.0, g).castShadow = false;
-    }
-
-    // --- Beveled Dual-Sided Illuminated Lightbox Header Signboard ---
-    const header = new THREE.Group();
-    header.position.set(0, 1.84, 0);
-    g.add(header);
-    box(1.48, 0.31, 0.072, frameM, 0, 0, 0, header);
-    // Brushed aluminum miter frame strips around lightbox
-    box(1.50, 0.016, 0.078, chromeM, 0,  0.156, 0, header).castShadow = false;
-    box(1.50, 0.016, 0.078, chromeM, 0, -0.156, 0, header).castShadow = false;
-    const signTex = makeMerchSignTex();
-    const signMat = new THREE.MeshStandardMaterial({
-        map: signTex, emissiveMap: signTex, emissive: 0xffffff,
-        emissiveIntensity: 1.18, roughness: 0.22, metalness: 0.06
-    });
-    const signF = new THREE.Mesh(new THREE.PlaneGeometry(1.40, 0.26), signMat);
-    signF.position.set(0, 0, 0.038); header.add(signF);
-    const signB = new THREE.Mesh(new THREE.PlaneGeometry(1.40, 0.26), signMat);
-    signB.position.set(0, 0, -0.038); signB.rotation.y = Math.PI; header.add(signB);
-    const signTopLed = box(1.48, 0.012, 0.012, mat.emissive(NEON.cyan, 2.1), 0, 0.168, 0.036, header);
-    signTopLed.material.userData.dynEm = true; signTopLed.castShadow = false;
-    const signBotLed = box(1.48, 0.012, 0.012, mat.emissive(NEON.pink, 1.9), 0, -0.168, 0.036, header);
-    signBotLed.material.userData.dynEm = true; signBotLed.castShadow = false;
-
-    // --- Authentic Fourthwall Store Lineup ---
+    // Crisp vector-drawn Boston head badge shared by CanvasTextures
     const drawStoreBostonHead = (c, cx, cy, r) => {
         c.strokeStyle = '#38e8ff'; c.lineWidth = r * 0.08;
         c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
@@ -9549,19 +9608,98 @@ function buildMerchRack() {
         c.strokeRect(cx - r * 0.32, cy + r * 0.52, r * 0.64, r * 0.36);
     };
 
-    const makeStoreApparelTex = (bgHex) => {
+    // Side accessory hook bar on right upright holding an embossed CyberCritters canvas tote bag!
+    const toteBar = cyl(0.008, 0.008, 0.18, 10, chromeM, SPAN / 2 + 0.095, 1.18, 0.04, g);
+    toteBar.rotation.z = Math.PI / 2;
+    const toteG = new THREE.Group();
+    toteG.position.set(SPAN / 2 + 0.145, 1.17, 0.04);
+    toteG.rotation.y = Math.PI / 2;
+    toteG.userData.noBatch = true;
+    g.add(toteG);
+    const toteHandle = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.006, 6, 14, Math.PI), mat.fabric(0x0f172a));
+    toteHandle.position.set(0, -0.05, 0); toteG.add(toteHandle);
+    box(0.20, 0.24, 0.028, mat.fabric(0x131d2e), 0, -0.18, 0, toteG);
+    const toteCv = document.createElement('canvas'); toteCv.width = 160; toteCv.height = 192;
+    const ttx = toteCv.getContext('2d');
+    ttx.fillStyle = '#131d2e'; ttx.fillRect(0, 0, 160, 192);
+    ttx.strokeStyle = '#00f3ff'; ttx.lineWidth = 4; ttx.strokeRect(10, 10, 140, 172);
+    drawStoreBostonHead(ttx, 80, 76, 46);
+    ttx.fillStyle = '#38bdf8'; ttx.font = 'bold 14px monospace'; ttx.textAlign = 'center';
+    ttx.fillText('CYBERCRITTERS', 80, 156);
+    const toteTex = new THREE.CanvasTexture(toteCv); toteTex.colorSpace = THREE.SRGBColorSpace;
+    const totePrint = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.19), new THREE.MeshStandardMaterial({ map: toteTex, roughness: 0.72 }));
+    totePrint.position.set(0, -0.18, 0.0155); toteG.add(totePrint);
+
+    // Brushed chrome top hanging rail with brass collar rings & lit end-caps
+    const rail = cyl(0.019, 0.019, SPAN + 0.14, 16, chromeM, 0, 1.56, 0, g);
+    rail.rotation.z = Math.PI / 2;
+    for (const s of [-1, 1]) {
+        const capCol = cyl(0.025, 0.025, 0.022, 14, brassM, s * (SPAN / 2 + 0.06), 1.56, 0, g);
+        capCol.rotation.z = Math.PI / 2; capCol.castShadow = false;
+        sph(0.024, 12, mat.emissive(s < 0 ? NEON.cyan : NEON.pink, 1.65), s * (SPAN / 2 + 0.08), 1.56, 0, g).castShadow = false;
+    }
+
+    // --- Overhead boutique lighting gantry bar with 4 articulated gimbal spotlights ---
+    const lightBar = cyl(0.010, 0.010, SPAN + 0.02, 12, frameM, 0, 2.02, 0.25, g);
+    lightBar.rotation.z = Math.PI / 2; lightBar.castShadow = false;
+    const spotLenses = [];
+    for (const sx of [-0.52, -0.17, 0.17, 0.52]) {
+        cyl(0.007, 0.007, 0.045, 8, brassM, sx, 2.00, 0.25, g).castShadow = false;
+        const sp = cyl(0.024, 0.032, 0.072, 14, frameM, sx, 1.96, 0.22, g);
+        sp.rotation.x = 0.62;
+        const spRim = ring(0.029, 0.004, 14, brassM, sx, 1.938, 0.198, g);
+        spRim.rotation.x = 0.62 + Math.PI / 2; spRim.castShadow = false;
+        const lensMat = mat.emissive(0xfff1cc, 2.1);
+        lensMat.userData.dynEm = true;
+        const lens = cyl(0.020, 0.020, 0.008, 12, lensMat, sx, 1.936, 0.196, g);
+        lens.rotation.x = 0.62; lens.userData.noBatch = true;
+        spotLenses.push(lensMat);
+    }
+    for (const s of [-1, 1]) {
+        const arm = cyl(0.009, 0.009, 0.26, 8, frameM, s * (SPAN / 2 - 0.02), 1.96, 0.125, g);
+        arm.rotation.x = Math.PI / 2; arm.rotation.z = 0; arm.castShadow = false;
+        cyl(0.009, 0.009, 0.22, 8, frameM, s * (SPAN / 2 - 0.02), 1.85, 0.0, g).castShadow = false;
+    }
+
+    // --- Beveled Dual-Sided Illuminated Lightbox Header Signboard ---
+    const header = new THREE.Group();
+    header.position.set(0, 1.84, 0);
+    g.add(header);
+    box(1.48, 0.31, 0.072, frameM, 0, 0, 0, header);
+    // Brushed aluminum miter frame strips around lightbox
+    box(1.50, 0.016, 0.078, chromeM, 0,  0.156, 0, header).castShadow = false;
+    box(1.50, 0.016, 0.078, chromeM, 0, -0.156, 0, header).castShadow = false;
+    const signTex = makeMerchSignTex();
+    const signMat = new THREE.MeshStandardMaterial({
+        map: signTex, emissiveMap: signTex, emissive: 0xffffff,
+        emissiveIntensity: 1.18, roughness: 0.22, metalness: 0.06
+    });
+    const signF = new THREE.Mesh(new THREE.PlaneGeometry(1.40, 0.26), signMat);
+    signF.position.set(0, 0, 0.038); header.add(signF);
+    const signB = new THREE.Mesh(new THREE.PlaneGeometry(1.40, 0.26), signMat);
+    signB.position.set(0, 0, -0.038); signB.rotation.y = Math.PI; header.add(signB);
+    const signTopLed = box(1.48, 0.012, 0.012, mat.emissive(NEON.cyan, 2.1), 0, 0.168, 0.036, header);
+    signTopLed.material.userData.dynEm = true; signTopLed.castShadow = false; signTopLed.userData.noBatch = true;
+    const signBotLed = box(1.48, 0.012, 0.012, mat.emissive(NEON.pink, 1.9), 0, -0.168, 0.036, header);
+    signBotLed.material.userData.dynEm = true; signBotLed.castShadow = false; signBotLed.userData.noBatch = true;
+
+    const makeStoreApparelTex = (bgHex, ringHex) => {
         const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
         const c = cv.getContext('2d');
         c.fillStyle = bgHex; c.fillRect(0, 0, 256, 256);
         drawStoreBostonHead(c, 128, 126, 98);
+        if (ringHex) {
+            c.strokeStyle = ringHex; c.lineWidth = 4;
+            c.beginPath(); c.arc(128, 126, 108, 0, Math.PI * 2); c.stroke();
+        }
         const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
         return t;
     };
-    const makeStoreBackTex = (bgHex) => {
+    const makeStoreBackTex = (bgHex, accentHex) => {
         const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
         const c = cv.getContext('2d');
         c.fillStyle = bgHex; c.fillRect(0, 0, 256, 256);
-        c.strokeStyle = '#00f3ff'; c.lineWidth = 6;
+        c.strokeStyle = accentHex || '#00f3ff'; c.lineWidth = 6;
         c.beginPath(); c.moveTo(128, 36); c.lineTo(192, 86); c.lineTo(192, 168); c.lineTo(64, 168); c.lineTo(64, 86); c.closePath(); c.stroke();
         const tg = c.createLinearGradient(36, 0, 220, 0); tg.addColorStop(0, '#00f3ff'); tg.addColorStop(1, '#a855f7');
         c.fillStyle = tg; c.font = 'bold 26px Arial, sans-serif'; c.textAlign = 'center';
@@ -9572,16 +9710,16 @@ function buildMerchRack() {
     // Real store garments on boutique walnut hangers with sculpted collars, cuffs & drawstring aglets!
     const hangerWood = mat.plastic(0x6e472b, 0.52);
     const GARMENTS = [
-        { x: -0.47, kind: 'hoodie', body: 0x11131a, bgHex: '#11131a' },
-        { x: -0.16, kind: 'tee',    body: 0x152540, bgHex: '#152540' },
-        { x:  0.16, kind: 'hoodie', body: 0x11131a, bgHex: '#11131a' },
-        { x:  0.47, kind: 'tee',    body: 0x152540, bgHex: '#152540' }
+        { x: -0.47, kind: 'hoodie', body: 0x11131a, bgHex: '#11131a', trim: '#00f3ff' },
+        { x: -0.16, kind: 'tee',    body: 0x152540, bgHex: '#152540', trim: '#38bdf8' },
+        { x:  0.16, kind: 'hoodie', body: 0x1d1330, bgHex: '#1d1330', trim: '#ff00a0' },
+        { x:  0.47, kind: 'tee',    body: 0x0f2528, bgHex: '#0f2528', trim: '#39ff14' }
     ];
     const hanging = [];
     GARMENTS.forEach(function (item, idx) {
         const hg = new THREE.Group();
         hg.position.set(item.x, 1.56, 0);
-        hg.rotation.y = 0.22;
+        hg.rotation.y = 0.20;
         g.add(hg);
 
         // Chrome swivel hook + sculpted walnut hanger shoulders
@@ -9634,43 +9772,73 @@ function buildMerchRack() {
         }
 
         // Crisp hang-tag dangling from left collar
-        const tag = box(0.024, 0.038, 0.003, mat.emissive(NEON.cyan, 0.65), -0.055, -0.14, dBody / 2 + 0.016, hg);
+        const tag = box(0.024, 0.038, 0.003, mat.emissive(NEON.cyan, 0.75), -0.055, -0.14, dBody / 2 + 0.016, hg);
         tag.rotation.z = 0.25; tag.castShadow = false;
 
         // Front & back authentic Fourthwall prints
-        const printTex = makeStoreApparelTex(item.bgHex);
+        const printTex = makeStoreApparelTex(item.bgHex, item.trim);
         const printMesh = new THREE.Mesh(
             new THREE.PlaneGeometry(wBody * 0.82, wBody * 0.82),
-            new THREE.MeshStandardMaterial({ map: printTex, roughness: 0.72, metalness: 0.02 })
+            new THREE.MeshStandardMaterial({ map: printTex, roughness: 0.70, metalness: 0.02 })
         );
-        printMesh.position.set(0, -0.28, dBody / 2 + 0.003); hg.add(printMesh);
+        printMesh.position.set(0, -0.28, dBody / 2 + 0.0035); hg.add(printMesh);
         const backMesh = new THREE.Mesh(
             new THREE.PlaneGeometry(wBody * 0.78, wBody * 0.78),
-            new THREE.MeshStandardMaterial({ map: makeStoreBackTex(item.bgHex), roughness: 0.72 })
+            new THREE.MeshStandardMaterial({ map: makeStoreBackTex(item.bgHex, item.trim), roughness: 0.70 })
         );
-        backMesh.rotation.y = Math.PI; backMesh.position.set(0, -0.30, -dBody / 2 - 0.003); hg.add(backMesh);
+        backMesh.rotation.y = Math.PI; backMesh.position.set(0, -0.30, -dBody / 2 - 0.0035); hg.add(backMesh);
 
-        hanging.push({ g: hg, phase: idx * 1.15 });
+        hanging.push({ g: hg, phase: idx * 1.15, baseX: item.x, pullZ: 0 });
         hg.userData.noBatch = true;
     });
 
     // --- Single Unified Walnut & Chrome Lower Display Shelf + Individual Collector Compartments ---
     box(SPAN - 0.04, 0.032, 0.46, shelfM, 0, 0.295, 0, g);
     box(SPAN - 0.02, 0.010, 0.47, chromeM, 0, 0.278, 0, g).castShadow = false;
-    // Recessed front shelf price-rail strip with subtle cyan LED edge diffuser
-    box(SPAN - 0.06, 0.018, 0.010, frameM, 0, 0.295, 0.233, g).castShadow = false;
-    const shelfLed = box(SPAN - 0.10, 0.008, 0.008, mat.emissive(0x00e8ff, 1.55), 0, 0.274, 0.233, g);
-    shelfLed.castShadow = false;
+    // Recessed front shelf price-rail strip with subtle cyan LED edge diffuser & bay label plates
+    box(SPAN - 0.06, 0.020, 0.012, frameM, 0, 0.295, 0.234, g).castShadow = false;
+    const shelfLedMat = mat.emissive(0x00e8ff, 1.55);
+    shelfLedMat.userData.dynEm = true;
+    const shelfLed = box(SPAN - 0.10, 0.008, 0.008, shelfLedMat, 0, 0.274, 0.234, g);
+    shelfLed.castShadow = false; shelfLed.userData.noBatch = true;
+
+    const BAY_TAGS = [
+        { x: -0.57, lbl: 'TEES · $28',   col: '#38bdf8' },
+        { x: -0.34, lbl: 'PUZZLE · $24', col: '#00f3ff' },
+        { x: -0.09, lbl: 'BOWL · $22',   col: '#a855f7' },
+        { x:  0.14, lbl: 'MUG · $16',    col: '#0ea5e9' },
+        { x:  0.34, lbl: 'CAP · $29',    col: '#39ff14' }
+    ];
+    BAY_TAGS.forEach((bt) => {
+        const bTex = makeGamingCanvasTex(160, 32, (c, w, h) => {
+            c.fillStyle = '#090e1a'; c.fillRect(0, 0, w, h);
+            c.strokeStyle = bt.col; c.lineWidth = 2; c.strokeRect(2, 2, w - 4, h - 4);
+            c.fillStyle = bt.col; c.font = 'bold 17px monospace'; c.textAlign = 'center';
+            c.fillText(bt.lbl, w / 2, 22);
+        });
+        const badge = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.145, 0.022),
+            new THREE.MeshStandardMaterial({ map: bTex, emissiveMap: bTex, emissive: 0xffffff, emissiveIntensity: 0.65, roughness: 0.25 })
+        );
+        badge.position.set(bt.x, 0.296, 0.242);
+        g.add(badge);
+    });
+
     // Individual compartment divider fins & slim overhead micro-LED accent bar framing the collectibles
     const bayGlassM = mat.glass(0x93c5fd, 0.16);
     const bayBack = box(SPAN - 0.08, 0.30, 0.010, mat.plastic(0x0c1220, 0.55), 0, 0.455, -0.215, g);
     bayBack.castShadow = false;
     box(SPAN - 0.06, 0.012, 0.018, frameM, 0, 0.608, -0.210, g).castShadow = false;
+    const bayLeds = [];
     [-0.46, -0.22, 0.02, 0.24, 0.45].forEach((dx, di) => {
         box(0.010, 0.28, 0.34, frameM, dx, 0.448, -0.04, g).castShadow = false;
         box(0.006, 0.26, 0.30, bayGlassM, dx, 0.448, -0.04, g).castShadow = false;
-        const bayLed = box(0.18, 0.006, 0.008, mat.emissive(di % 2 ? 0x8b5cf6 : 0x00e8ff, 1.35), dx + 0.11, 0.588, -0.195, g);
-        bayLed.castShadow = false;
+        const bc = di % 2 ? 0x8b5cf6 : 0x00e8ff;
+        const bayLedMat = mat.emissive(bc, 1.35);
+        bayLedMat.userData.dynEm = true;
+        const bayLed = box(0.18, 0.006, 0.008, bayLedMat, dx + 0.11, 0.588, -0.195, g);
+        bayLed.castShadow = false; bayLed.userData.noBatch = true;
+        bayLeds.push({ mat: bayLedMat, baseCol: new THREE.Color(bc), idx: di });
     });
     // Rear architectural brand badge panel so orbiting behind the rack looks finished too
     const rearBadge = box(0.54, 0.12, 0.008, frameM, 0, 0.455, -0.224, g);
@@ -9699,11 +9867,11 @@ function buildMerchRack() {
     const pzBox = new THREE.Group(); pzBox.position.set(-0.34, 0.41, 0.04); pzBox.rotation.set(-0.22, 0.22, 0); g.add(pzBox);
     box(0.22, 0.15, 0.040, mat.plastic(0xf8fafc, 0.35), 0, 0, 0, pzBox);
     const pzFace = new THREE.Mesh(new THREE.PlaneGeometry(0.216, 0.146), new THREE.MeshStandardMaterial({ map: pzTex, roughness: 0.30 }));
-    pzFace.position.set(0, 0, 0.021); pzBox.add(pzFace);
+    pzFace.position.set(0, 0, 0.0215); pzBox.add(pzFace);
     // Acrylic easel lip
     box(0.18, 0.010, 0.06, mat.tintGlass(0x94a3b8), -0.34, 0.316, 0.055, g).castShadow = false;
 
-    // 2. CyberCritters Stainless-Core Bowl on low walnut riser puck
+    // 2. CyberCritters Stainless-Core Bowl on illuminated riser halo puck
     const bwCv = document.createElement('canvas'); bwCv.width = 512; bwCv.height = 128;
     const bwx = bwCv.getContext('2d');
     bwx.fillStyle = '#f8fafc'; bwx.fillRect(0, 0, 512, 128);
@@ -9714,7 +9882,9 @@ function buildMerchRack() {
     bwx.fillStyle = '#dc2626'; bwx.fillRect(386, 36, 36, 64);
     const bwTex = new THREE.CanvasTexture(bwCv); bwTex.colorSpace = THREE.SRGBColorSpace;
     cyl(0.105, 0.110, 0.024, 24, slateM, -0.09, 0.323, 0.03, g).castShadow = false;
-    const bowlG = new THREE.Group(); bowlG.position.set(-0.09, 0.335, 0.03); g.add(bowlG);
+    const bowlHalo = ring(0.102, 0.005, 24, mat.emissive(NEON.cyan, 1.4), -0.09, 0.336, 0.03, g);
+    bowlHalo.rotation.x = Math.PI / 2; bowlHalo.castShadow = false;
+    const bowlG = new THREE.Group(); bowlG.position.set(-0.09, 0.336, 0.03); g.add(bowlG);
     cyl(0.088, 0.094, 0.072, 24, new THREE.MeshStandardMaterial({ map: bwTex, roughness: 0.24 }), 0, 0.036, 0, bowlG);
     cyl(0.076, 0.072, 0.068, 22, mat.metal(0xdbe2ec, 0.14), 0, 0.040, 0, bowlG);
 
@@ -9732,7 +9902,7 @@ function buildMerchRack() {
     const mugH = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.006, 8, 16), mat.plastic(0x0ea5e9, 0.20));
     mugH.position.set(0.042, 0.050, 0); mugG.add(mugH);
 
-    // 4. CyberCritters Trucker Hat mounted on brushed-metal boutique hat stand
+    // 4. CyberCritters Trucker Hat mounted on rotating brushed-chrome boutique turntable
     const htCv = document.createElement('canvas'); htCv.width = 160; htCv.height = 80;
     const htx = htCv.getContext('2d');
     htx.fillStyle = '#333842'; htx.fillRect(0, 0, 160, 80);
@@ -9740,9 +9910,16 @@ function buildMerchRack() {
     htx.fillStyle = htg; htx.font = 'bold 20px Arial, sans-serif'; htx.textAlign = 'center';
     htx.fillText('SECURE', 80, 34); htx.fillText('YOUR PAW!', 80, 60);
     const htTex = new THREE.CanvasTexture(htCv); htTex.colorSpace = THREE.SRGBColorSpace;
-    cyl(0.048, 0.054, 0.014, 16, chromeM, 0.34, 0.318, 0.01, g).castShadow = false;
-    cyl(0.008, 0.008, 0.11, 10, chromeM, 0.34, 0.375, 0.01, g).castShadow = false;
-    const cap = new THREE.Group(); cap.position.set(0.34, 0.42, 0.01); cap.rotation.y = 0.20; g.add(cap);
+    const hatTurntable = new THREE.Group();
+    hatTurntable.position.set(0.34, 0.312, 0.01);
+    hatTurntable.userData.noBatch = true;
+    g.add(hatTurntable);
+    cyl(0.068, 0.074, 0.016, 20, frameM, 0, 0.008, 0, hatTurntable).castShadow = false;
+    cyl(0.052, 0.056, 0.012, 18, chromeM, 0, 0.020, 0, hatTurntable).castShadow = false;
+    const ttGlow = ring(0.066, 0.004, 20, mat.emissive(NEON.lime, 1.45), 0, 0.017, 0, hatTurntable);
+    ttGlow.rotation.x = Math.PI / 2; ttGlow.castShadow = false;
+    cyl(0.008, 0.008, 0.10, 10, chromeM, 0, 0.072, 0, hatTurntable).castShadow = false;
+    const cap = new THREE.Group(); cap.position.set(0, 0.112, 0); cap.rotation.y = 0.20; hatTurntable.add(cap);
     const crownF = new THREE.Mesh(new THREE.SphereGeometry(0.088, 18, 14, -Math.PI * 0.5, Math.PI, 0, Math.PI / 2), mat.fabric(0x333842));
     crownF.rotation.y = Math.PI / 2; crownF.scale.set(1.0, 0.94, 1.06); cap.add(crownF);
     const crownB = new THREE.Mesh(new THREE.SphereGeometry(0.086, 18, 14, Math.PI * 0.5, Math.PI, 0, Math.PI / 2), mat.plastic(0x111217, 0.85));
@@ -9769,20 +9946,72 @@ function buildMerchRack() {
     const card = new THREE.Mesh(new THREE.PlaneGeometry(0.160, 0.110), new THREE.MeshStandardMaterial({ map: mcTex, emissiveMap: mcTex, emissive: 0xffffff, emissiveIntensity: 0.68, roughness: 0.25 }));
     card.position.set(0, 0.068, 0.005); cardPivot.add(card);
 
-    // Self-lit emissive sign LEDs + gentle garment breeze sway
-    crib3d.ticks.push(function (t) {
+    // Interactive merch FX state + external window controller bridge
+    const merchFX = { pulseT: 0, burstT: 0, selectedIdx: -1, color: new THREE.Color(NEON.cyan) };
+    window.triggerMerchRackFX = function (mode, itemIdx, colorHex) {
+        merchFX.pulseT = 1.0;
+        if (mode === 'shop' || mode === 'copy' || mode === 'open') merchFX.burstT = 1.0;
+        if (typeof itemIdx === 'number') merchFX.selectedIdx = itemIdx;
+        if (colorHex) {
+            try { merchFX.color.set(colorHex); } catch (_) {}
+        }
+    };
+
+    // Self-lit emissive sign LEDs, turntable cap showcase, garment spotlight + hover/selection feedback
+    crib3d.ticks.push(function (t, dt) {
+        const d = Math.min(dt || 0.016, 0.05);
+        const smooth = 1 - Math.exp(-8.0 * d);
+        const isHovered = (typeof hovered !== 'undefined' && hovered === g);
+        if (merchFX.pulseT > 0) merchFX.pulseT = Math.max(0, merchFX.pulseT - d * 0.72);
+        if (merchFX.burstT > 0) merchFX.burstT = Math.max(0, merchFX.burstT - d * 0.60);
+        const fx = Math.max(isHovered ? 0.65 : 0, merchFX.pulseT);
+
         if (!camMoving) {
-            signTopLed.material.emissiveIntensity = 1.8 + Math.sin(t * 2.0) * 0.5;
-            signBotLed.material.emissiveIntensity = 1.6 + Math.sin(t * 2.0 + Math.PI) * 0.5;
+            signTopLed.material.emissiveIntensity = 1.8 + Math.sin(t * 2.0) * 0.45 + fx * 0.9;
+            signBotLed.material.emissiveIntensity = 1.6 + Math.sin(t * 2.0 + Math.PI) * 0.45 + fx * 0.9;
+            baseGlowMat.emissiveIntensity = 1.35 + Math.sin(t * 1.4) * 0.25 + merchFX.burstT * 0.9;
+            shelfLedMat.emissiveIntensity = 1.45 + fx * 0.85;
+            if (merchFX.pulseT > 0.04) {
+                baseGlowMat.emissive.copy(merchFX.color);
+                shelfLedMat.emissive.lerp(merchFX.color, smooth * 0.5);
+            } else {
+                const hue = (t * 0.05) % 1;
+                baseGlowMat.emissive.setHSL(hue, 0.9, 0.55);
+                shelfLedMat.emissive.setHex(0x00e8ff);
+            }
+            for (let si = 0; si < sideLeds.length; si++) {
+                sideLeds[si].mat.emissiveIntensity = 1.75 + Math.sin(t * 2.2 + si * 1.5) * 0.35 + merchFX.burstT * 1.1;
+                sideLeds[si].mat.emissive.copy(sideLeds[si].baseCol).lerp(merchFX.color, merchFX.pulseT * 0.75);
+            }
+            for (let bi = 0; bi < bayLeds.length; bi++) {
+                const activeBay = merchFX.selectedIdx >= 0 && (merchFX.selectedIdx % bayLeds.length) === bi;
+                bayLeds[bi].mat.emissiveIntensity = 1.35 + (activeBay ? 1.4 * fx : 0);
+                bayLeds[bi].mat.emissive.copy(bayLeds[bi].baseCol).lerp(merchFX.color, activeBay ? fx : 0);
+            }
+            for (let li = 0; li < spotLenses.length; li++) {
+                spotLenses[li].emissiveIntensity = 2.0 + (merchFX.burstT * 1.1);
+            }
         }
+
+        // Smooth rotating turntable cap showcase + gentle surge on selection/open
+        hatTurntable.rotation.y += d * (0.42 + merchFX.burstT * 2.1 + (merchFX.selectedIdx === 2 ? fx * 1.2 : 0));
+
+        // Garments gentle breeze sway + subtle showcase pull/angle when hovered or selected in store UI
         for (let i = 0; i < hanging.length; i++) {
-            hanging[i].g.rotation.z = Math.sin(t * 1.15 + hanging[i].phase) * 0.018;
+            const h = hanging[i];
+            const isSel = (merchFX.selectedIdx === 0 && (i === 0 || i === 2)) || (merchFX.selectedIdx === 1 && (i === 1 || i === 3));
+            const wantZ = isSel ? 0.045 * fx : (isHovered ? 0.022 : 0);
+            h.pullZ += (wantZ - h.pullZ) * smooth;
+            h.g.position.z = h.pullZ;
+            h.g.rotation.y = 0.20 + (isSel ? Math.sin(t * 2.5) * 0.16 * fx : 0);
+            h.g.rotation.z = Math.sin(t * 1.15 + h.phase) * (0.018 + fx * 0.012);
         }
-        toteG.rotation.z = Math.sin(t * 1.0 + 2.1) * 0.022;
+        toteG.rotation.z = Math.sin(t * 1.0 + 2.1) * (0.022 + merchFX.burstT * 0.04);
     });
 
     interactive(g, '\u{1F6CD}\u{FE0F} CYBERCRITTERS MERCH RACK // NEW OFFICIAL STORE \u2197',
                 function () {
+                    window.triggerMerchRackFX && window.triggerMerchRackFX('open');
                     if (window.openMerchShop) { window.openMerchShop(); }
                     else if (window.openWindow) { window.openWindow('win-merch'); }
                     window.playSfx && window.playSfx('click');
@@ -15109,6 +15338,7 @@ const MODEL_ACTIONS = {
     chair:   function () { window.inspectGamerGear && window.inspectGamerGear('chair'); },
     // Opens the open-source Cybersecurity & Ethical Hacking PDF Library (with quick switch to Blog).
     library: function () {
+        if (window.triggerBookshelfFX) window.triggerBookshelfFX('#00f3ff', 0);
         if (window.openCyberLibrary) { window.openCyberLibrary(); }
         else if (window.openWindow) { window.openWindow('win-blog'); }
     },
@@ -15416,42 +15646,43 @@ function buildCyberBookshelf() {
     const root = new THREE.Group();
     root.name = 'wooden_bookshelf_worn';
 
-    const woodM   = pbr('dark_wood', { repeat: [1.5, 2.0], rough: 0.56 });
-    const slateM  = mat.plastic(0x111520, 0.72);
-    const brassM  = mat.metal(0xd4a957, 0.24);
-    const steelM  = mat.metal(0x283244, 0.30);
+    const woodM   = pbr('dark_wood', { repeat: [1.5, 2.0], rough: 0.54 });
+    const slateM  = mat.plastic(0x111520, 0.70);
+    const brassM  = mat.metal(0xd4a957, 0.22);
+    const steelM  = mat.metal(0x283244, 0.28);
 
     const W = 1.36, D = 0.46;
 
     // Recessed architectural kick-plinth base + leveling trim
     box(W - 0.06, 0.095, D - 0.05, slateM, 0, 0.0475, -0.01, root);
     box(W - 0.04, 0.012, 0.012, brassM, 0, 0.088, D / 2 - 0.032, root).castShadow = false;
-    // Subtle warm under-plinth ambient glow
-    box(W - 0.14, 0.008, 0.010, mat.emissive(NEON.cyan, 1.05), 0, 0.006, D / 2 - 0.035, root).castShadow = false;
+    // Warm under-plinth ambient glow channel
+    const plinthGlow = box(W - 0.14, 0.008, 0.010, mat.emissive(NEON.cyan, 1.05), 0, 0.006, D / 2 - 0.035, root);
+    plinthGlow.castShadow = false;
 
     // Heavy walnut side gables (height 2.012 keeps top cleanly below crown roof underside 2.020!)
     for (const s of [-1, 1]) {
         const sx = s * (W / 2 - 0.026);
         box(0.052, 2.012, D, woodM, sx, 1.006, 0, root);
-        // Sculpted front pilaster molding (distinct front face beyond D/2)
+        // Sculpted front pilaster molding + subtle vertical fluted reveal
         box(0.062, 1.98, 0.026, woodM, sx, 1.00, D / 2 + 0.014, root);
+        box(0.010, 1.88, 0.006, slateM, sx, 1.02, D / 2 + 0.028, root).castShadow = false;
         // Thin vertical brushed brass reveal strip along inner front edge of pilaster
         box(0.006, 1.92, 0.010, brassM, sx - s * 0.036, 1.02, D / 2 + 0.010, root).castShadow = false;
-        // Recessed vertical LED cove channel inside gable front (no gable/reveal overlap)
+        // Recessed vertical LED cove channel inside gable front
         const coveCol = s < 0 ? NEON.cyan : NEON.yellow;
-        box(0.008, 1.88, 0.010, mat.emissive(coveCol, 0.72), sx - s * 0.034, 1.02, D / 2 - 0.036, root).castShadow = false;
-        // Corner brass reinforcement plates (clear proud wrap)
+        box(0.008, 1.88, 0.010, mat.emissive(coveCol, 0.78), sx - s * 0.034, 1.02, D / 2 - 0.036, root).castShadow = false;
+        // Corner brushed-brass reinforcement plates
         [0.12, 1.99].forEach((by) => {
-            box(0.070, 0.024, 0.032, brassM, sx, by, D / 2 + 0.015, root).castShadow = false;
+            box(0.072, 0.024, 0.032, brassM, sx, by, D / 2 + 0.015, root).castShadow = false;
         });
     }
 
-    // Slatted dark acoustic back panel for rich architectural depth + rear 360° structural X-brace frame
+    // Slatted dark acoustic back panel + rear 360° structural X-brace frame
     box(W - 0.112, 1.94, 0.022, slateM, 0, 1.03, -D / 2 + 0.018, root);
     for (let sl = -11; sl <= 11; sl++) {
         box(0.016, 1.90, 0.010, mat.plastic(0x1b2232, 0.65), sl * 0.048, 1.03, -D / 2 + 0.038, root).castShadow = false;
     }
-    // Exterior rear brushed-steel X-brace cross-frame & slim vertical violet/cyan ambient channels (non-coplanar Z planes!)
     const rearBraceM = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.42, metalness: 0.52 });
     const strutA = box(0.022, 2.06, 0.014, rearBraceM, 0, 1.03, -D / 2 - 0.010, root);
     strutA.rotation.z = 0.58; strutA.castShadow = false;
@@ -15461,12 +15692,39 @@ function buildCyberBookshelf() {
     box(0.012, 1.88, 0.010, mat.emissive(0x00e8ff, 1.15), -W / 2 + 0.022, 1.03, -D / 2 - 0.008, root).castShadow = false;
     box(0.012, 1.88, 0.010, mat.emissive(0x8b5cf6, 1.15),  W / 2 - 0.022, 1.03, -D / 2 - 0.008, root).castShadow = false;
 
+    // Shared texture atlas for brushed-brass shelf section label plates (1 draw pattern, crisp text!)
+    const tagTex = makeGamingCanvasTex(256, 384, (c) => {
+        const labels = ['06 · RELICS & PRIZES', '05 · DFIR & FORENSICS', '04 · CRYPTOGRAPHY', '03 · LINUX & KERNEL', '02 · OWASP PENTEST', '01 · NETSEC ARCHIVE'];
+        for (let i = 0; i < 6; i++) {
+            const y0 = i * 64;
+            c.fillStyle = '#0c111b'; c.fillRect(0, y0, 256, 64);
+            c.strokeStyle = '#d4a957'; c.lineWidth = 3; c.strokeRect(4, y0 + 4, 248, 56);
+            c.fillStyle = '#fde68a'; c.font = 'bold 17px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText(labels[i], 128, y0 + 32);
+        }
+    });
+
     // Solid walnut shelves aligned EXACTLY to SHELF_Y (trimmed cleanly inside gables ±0.628!)
     for (let s = 0; s < SHELF_Y.length; s++) {
         const y = SHELF_Y[s];
         box(W - 0.112, 0.028, D - 0.056, woodM, 0, y - 0.014, 0.002, root);
         // Brushed-brass front shelf nosing / library card rail (proud of shelf front)
         box(W - 0.116, 0.010, 0.008, brassM, 0, y - 0.014, D / 2 - 0.016, root).castShadow = false;
+        // Centered brass Dewey/Section card plate framed cleanly on the front shelf rail
+        box(0.24, 0.022, 0.008, brassM, 0, y - 0.014, D / 2 - 0.013, root).castShadow = false;
+        const tGeo = new THREE.PlaneGeometry(0.224, 0.018);
+        const uv = tGeo.attributes.uv;
+        const vTop = 1 - (5 - s) / 6, vBot = 1 - (6 - s) / 6;
+        for (let k = 0; k < uv.count; k++) {
+            uv.setY(k, uv.getY(k) > 0.5 ? vTop : vBot);
+        }
+        const tPlane = new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({
+            map: tagTex, roughness: 0.34, metalness: 0.25,
+            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        }));
+        tPlane.position.set(0, y - 0.014, D / 2 - 0.007);
+        tPlane.castShadow = false;
+        root.add(tPlane);
     }
 
     // Chamfered architectural crown cornice + top roof panel (underside at y = 2.020, tiered with clear gaps!)
@@ -15483,14 +15741,25 @@ function buildCyberBookshelf() {
         c.fillStyle = '#22d3ee'; c.font = 'bold 16px monospace';
         c.fillText('23 OPEN-SOURCE VOLUMES  ·  CLICK TO BROWSE', w / 2, 62);
     });
-    // Steel bezel behind plaque (front at D/2 + 0.046), plaque plane stepped cleanly to D/2 + 0.052
     box(0.78, 0.122, 0.012, steelM, 0, 2.092, D / 2 + 0.040, root).castShadow = false;
-    const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.76, 0.112),
-        new THREE.MeshStandardMaterial({ map: plTex, emissiveMap: plTex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
-    );
+    const plaqueMat = new THREE.MeshStandardMaterial({
+        map: plTex, emissiveMap: plTex, emissive: 0xffffff, emissiveIntensity: 0.45,
+        roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.112), plaqueMat);
     plaque.position.set(0, 2.092, D / 2 + 0.052);
     root.add(plaque);
+    root.userData.shelfAnim = {
+        plinthMat: plinthGlow.material,
+        plaqueMat: plaqueMat,
+        strips: [],
+        featuredBooks: [],
+        holoOuter: null,
+        holoInner: null,
+        rubberDuck: null,
+        activeBookIdx: 0,
+        pulseT: 0
+    };
     return root;
 }
 
@@ -15500,9 +15769,47 @@ function dressBookshelf(root) {
                     0x14414a, 0x4b2f17, 0x332d5e, 0x185144, 0x374151, 0x78350f];
     const ACCENT = [NEON.cyan, NEON.lime, NEON.pink, NEON.yellow];
     const SLIP_LABELS = ['PHRACK', '2600', 'CVE', 'OWASP', 'NIST', 'LINUX'];
+    const BOOK_TITLES = ['OWASP WSTG', 'CRYPTO 101', 'LINUX KERNEL', 'ZERO TRUST', 'NETSEC LAB', 'RE4B MANUAL', 'NIST CSF 2', 'TCP/IP PRO'];
     const pageM = mat.plastic(0xf0e8d4, 0.88);
-    const bookendM = mat.metal(0x334155, 0.25);
-    const brassM = mat.metal(0xd4a957, 0.24);
+    const bookendM = mat.metal(0x2d3748, 0.26);
+    const brassM = mat.metal(0xd4a957, 0.22);
+    const slateM = mat.plastic(0x111827, 0.42);
+    const anim = root.userData.shelfAnim || (root.userData.shelfAnim = {
+        strips: [], featuredBooks: [], holoOuter: null, holoInner: null, rubberDuck: null, activeBookIdx: 0, pulseT: 0
+    });
+
+    // Shared crisp foil-embossed vertical spine typography atlas (8 classic manual spines)
+    const spineAtlasTex = makeGamingCanvasTex(512, 256, (c) => {
+        const bgCols = ['#1e3a5f', '#6d1f3a', '#1a4f38', '#4b2f17', '#2a2f52', '#14414a', '#374151', '#592252'];
+        const foCols = ['#00e8ff', '#fde047', '#34d399', '#e2e8f0', '#a78bfa', '#00e8ff', '#fde047', '#f472b6'];
+        for (let i = 0; i < 8; i++) {
+            const x0 = i * 64;
+            c.fillStyle = bgCols[i]; c.fillRect(x0, 0, 64, 256);
+            // Subtle leather spine crease shading on left/right edges
+            const g = c.createLinearGradient(x0, 0, x0 + 64, 0);
+            g.addColorStop(0, 'rgba(0,0,0,0.42)'); g.addColorStop(0.25, 'rgba(255,255,255,0.08)');
+            g.addColorStop(0.75, 'rgba(0,0,0,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0.48)');
+            c.fillStyle = g; c.fillRect(x0, 0, 64, 256);
+            // Gold/foil spine ribs
+            c.fillStyle = '#d4a957';
+            [24, 34, 212, 222].forEach(ry => c.fillRect(x0 + 6, ry, 52, 4));
+            c.save();
+            c.translate(x0 + 32, 124);
+            c.rotate(-Math.PI / 2);
+            c.fillStyle = foCols[i];
+            c.font = 'bold 17px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText(BOOK_TITLES[i], 0, 0);
+            c.restore();
+        }
+    });
+    const spineMats = Array.from({ length: 8 }, (_, idx) => {
+        const t = spineAtlasTex.clone();
+        t.needsUpdate = true;
+        t.offset.set(idx / 8, 0);
+        t.repeat.set(1 / 8, 1);
+        return new THREE.MeshStandardMaterial({ map: t, roughness: 0.56, metalness: 0.08 });
+    });
+
     const seeded = (n) => {
         const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
         return s - Math.floor(s);
@@ -15511,16 +15818,16 @@ function dressBookshelf(root) {
     for (let s = 0; s < SHELF_Y.length; s++) {
         const y = SHELF_Y[s];
         const gap = (s + 1 < SHELF_Y.length ? SHELF_Y[s + 1] : 2.02) - y;
-        // subtle recessed LED strip under the front lip of the board above
-        const strip = box(1.20, 0.008, 0.012, mat.emissive(ACCENT[s % 4], 0.82),
-                          0, y + gap - 0.036, 0.200, root);
+        // Recessed LED cove light strip under each upper shelf board (animated gently in ticks!)
+        const stripMat = mat.emissive(ACCENT[s % 4], 0.85);
+        const strip = box(1.20, 0.008, 0.012, stripMat, 0, y + gap - 0.036, 0.200, root);
         strip.castShadow = false;
+        anim.strips.push({ m: stripMat, base: 0.85, baseCol: ACCENT[s % 4], idx: s });
 
-        if (s === 5) { // top shelf: museum trophy cup, holo-tesseract & ceramic planter (clear of Lava Lamp at +0.44!)
+        if (s === 5) { // top shelf: trophy cup, animated holo-tesseract, planter & brass loupe (clear of Lava Lamp at +0.44!)
             const tw = new THREE.Vector3(-0.42, 0, 0.02).add(root.position);
             const trophyCase = group('trophyCase', tw.x, 0, tw.z);
             const goldM = mat.metal(0xeab84a, 0.22);
-            // Tiered walnut pedestal + engraved brass plaque
             box(0.125, 0.038, 0.125, mat.plastic(0x2a1a12, 0.48), 0, y + 0.019, 0, trophyCase);
             box(0.088, 0.020, 0.006, goldM, 0, y + 0.019, 0.068, trophyCase).castShadow = false;
             cyl(0.042, 0.056, 0.024, 18, goldM, 0, y + 0.050, 0, trophyCase);
@@ -15532,7 +15839,6 @@ function dressBookshelf(root) {
             cup.position.set(0, y + 0.168, 0); cup.rotation.x = Math.PI; trophyCase.add(cup);
             const rim = ring(0.056, 0.006, 18, goldM, 0, y + 0.170, 0, trophyCase);
             rim.rotation.x = Math.PI / 2; rim.castShadow = false;
-            // Twin curved handles
             for (const hs of [-1, 1]) {
                 const hnd = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0045, 6, 12, Math.PI), goldM);
                 hnd.position.set(hs * 0.052, y + 0.145, 0);
@@ -15544,23 +15850,31 @@ function dressBookshelf(root) {
                         function () { window.openWindow && window.openWindow('win-posters'); },
                         NEON.yellow);
 
-            // Beveled floating holo-tesseract cube on brass pedestal cradle
-            cyl(0.044, 0.050, 0.018, 16, brassM, -0.10, y + 0.009, 0.02, root).castShadow = false;
-            const cube = box(0.078, 0.078, 0.078, mat.tintGlass(0x00f3ff), -0.10, y + 0.078, 0.02, root);
+            // Animated levitating holo-tesseract cube on tiered obsidian & brass pedestal cradle
+            cyl(0.052, 0.058, 0.012, 16, mat.plastic(0x0b101b, 0.45), -0.10, y + 0.006, 0.02, root).castShadow = false;
+            cyl(0.042, 0.048, 0.014, 16, brassM, -0.10, y + 0.018, 0.02, root).castShadow = false;
+            const emitterRing = ring(0.036, 0.0035, 18, mat.emissive(NEON.cyan, 1.4), -0.10, y + 0.026, 0.02, root);
+            emitterRing.rotation.x = Math.PI / 2; emitterRing.castShadow = false;
+            const cube = box(0.078, 0.078, 0.078, mat.tintGlass(0x00f3ff), -0.10, y + 0.086, 0.02, root);
             cube.rotation.set(0.55, 0.78, 0.25); cube.castShadow = false;
-            cube.material.depthWrite = false; cube.renderOrder = 2;
-            const innerCube = box(0.042, 0.042, 0.042, mat.emissive(NEON.cyan, 1.4), -0.10, y + 0.078, 0.02, root);
+            cube.material.depthWrite = false; cube.renderOrder = 2; cube.userData.noBatch = true;
+            const innerCube = box(0.042, 0.042, 0.042, mat.emissive(NEON.cyan, 1.45), -0.10, y + 0.086, 0.02, root);
             innerCube.rotation.set(-0.4, 0.5, 0.2); innerCube.castShadow = false;
-            innerCube.renderOrder = 1;
+            innerCube.renderOrder = 1; innerCube.userData.noBatch = true;
+            anim.holoOuter = cube;
+            anim.holoInner = innerCube;
+            anim.holoBaseY = y + 0.086;
 
-            // Ceramic terracotta planter with multi-leaf sculpted succulent/monstera
-            cyl(0.058, 0.044, 0.074, 16, mat.plastic(0x9a5432, 0.72), 0.16, y + 0.037, 0.02, root);
+            // Ceramic terracotta planter with fluted rim & multi-leaf sculpted succulent
+            cyl(0.060, 0.044, 0.074, 18, mat.plastic(0xa35634, 0.68), 0.16, y + 0.037, 0.02, root);
+            const potLip = ring(0.056, 0.007, 18, mat.plastic(0xb5623d, 0.64), 0.16, y + 0.074, 0.02, root);
+            potLip.rotation.x = Math.PI / 2; potLip.castShadow = false;
             cyl(0.052, 0.052, 0.010, 14, mat.plastic(0x2a1d14, 0.92), 0.16, y + 0.075, 0.02, root).castShadow = false;
-            for (let li = 0; li < 6; li++) {
-                const ang = (li / 6) * Math.PI * 2;
-                const leaf = new THREE.Mesh(getSphGeo(0.046, 10), mat.plastic(li % 2 ? 0x2d6a36 : 0x3b8443, 0.75));
-                leaf.scale.set(0.62, 1.45, 0.30);
-                leaf.position.set(0.16 + Math.cos(ang) * 0.028, y + 0.118 + (li % 2) * 0.018, 0.02 + Math.sin(ang) * 0.028);
+            for (let li = 0; li < 7; li++) {
+                const ang = (li / 7) * Math.PI * 2;
+                const leaf = new THREE.Mesh(getSphGeo(0.044, 10), mat.plastic(li % 2 ? 0x226836 : 0x3b8c45, 0.68));
+                leaf.scale.set(0.60, 1.45, 0.28);
+                leaf.position.set(0.16 + Math.cos(ang) * 0.026, y + 0.118 + (li % 2) * 0.018, 0.02 + Math.sin(ang) * 0.026);
                 leaf.rotation.set(Math.sin(ang) * 0.45, -ang, -Math.cos(ang) * 0.45);
                 root.add(leaf);
             }
@@ -15576,57 +15890,97 @@ function dressBookshelf(root) {
             c.fillStyle = '#f8fafc'; c.font = 'bold 20px monospace'; c.textAlign = 'center';
             c.fillText(SLIP_LABELS[s % SLIP_LABELS.length], 0, 7); c.restore();
         });
-        const slMat = new THREE.MeshStandardMaterial({ map: slTex, roughness: 0.48, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        const slMat = new THREE.MeshStandardMaterial({ map: slTex, roughness: 0.46, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
         box(0.072, Math.min(gap - 0.055, 0.22), 0.21, mat.plastic(0x161f2e, 0.55), slipX, y + Math.min(gap - 0.055, 0.22) / 2, 0.01, root);
         const slFace = new THREE.Mesh(new THREE.PlaneGeometry(0.068, Math.min(gap - 0.065, 0.20)), slMat);
         slFace.position.set(slipX, y + Math.min(gap - 0.055, 0.22) / 2, 0.123); root.add(slFace);
 
-        // Deterministic curated row of hardcover manuals with cream page blocks & steel bookend
+        // Deterministic curated row of sculpted hardcover manuals + horizontal stacks & collectibles
         const startX = s % 2 === 0 ? -0.49 : -0.58;
         const endX   = s % 2 === 0 ?  0.53 :  0.46;
         let x = startX;
         let run = 0;
         while (x < endX - 0.14) {
-            // Insert one neat horizontal book stack per shelf for editorial realism!
+            // Insert one neat horizontal book stack per shelf crowned by a small collectible!
             if (run === (s + 4) % 7 + 3) {
-                const stW = 0.145;
+                const stW = 0.148;
+                let stackTopY = y;
                 for (let b = 0; b < 3; b++) {
-                    const bh = 0.026 + (b % 2) * 0.006;
+                    const bh = 0.024 + (b % 2) * 0.005;
                     const bc = SPINES[(s * 5 + run + b * 3) % SPINES.length];
-                    box(stW - b * 0.012, bh, 0.18, mat.plastic(bc, 0.72), x + stW / 2, y + bh / 2 + b * 0.032, 0.01, root);
-                    box(stW - b * 0.016, bh - 0.006, 0.165, pageM, x + stW / 2, y + bh / 2 + b * 0.032, 0.024, root).castShadow = false;
+                    const by = y + bh / 2 + b * 0.029;
+                    box(stW - b * 0.012, bh, 0.18, mat.plastic(bc, 0.68), x + stW / 2, by, 0.01, root);
+                    // Inset realistic page block peeking neatly from fore-edge & spine ends
+                    box(stW - b * 0.018, bh - 0.008, 0.168, pageM, x + stW / 2, by, 0.014, root).castShadow = false;
+                    stackTopY = y + bh + b * 0.029;
                 }
-                x += stW + 0.026;
+                if (s === 1) {
+                    // Iconic Rubber Duck Debugger resting cleanly on Shelf 1 horizontal stack!
+                    const dk = new THREE.Group();
+                    dk.position.set(x + stW / 2, stackTopY, 0.02);
+                    dk.rotation.y = -0.35;
+                    dk.userData.noBatch = true;
+                    const duckYel = mat.plastic(0xfacc15, 0.28);
+                    const duckOrg = mat.plastic(0xf97316, 0.35);
+                    sph(0.024, 12, duckYel, 0, 0.018, 0, dk).scale.set(0.95, 0.78, 1.25);
+                    sph(0.017, 12, duckYel, 0, 0.042, 0.016, dk);
+                    const bill = box(0.014, 0.007, 0.016, duckOrg, 0, 0.040, 0.032, dk);
+                    bill.castShadow = false;
+                    [-1, 1].forEach(es => sph(0.003, 6, slateM, es * 0.009, 0.046, 0.028, dk).castShadow = false);
+                    root.add(dk);
+                    anim.rubberDuck = { g: dk, baseY: stackTopY };
+                } else if (s === 3) {
+                    // Brushed brass cyber-compass / magnifying paperweight on Shelf 3 stack!
+                    ring(0.024, 0.005, 16, brassM, x + stW / 2, stackTopY + 0.005, 0.02, root).rotation.x = Math.PI / 2;
+                    cyl(0.022, 0.022, 0.004, 16, mat.tintGlass(0x00f3ff), x + stW / 2, stackTopY + 0.005, 0.02, root).castShadow = false;
+                }
+                x += stW + 0.028;
                 run++;
                 continue;
             }
             const r1 = seeded(s * 53 + run * 17 + 1);
             const r2 = seeded(s * 71 + run * 23 + 2);
             const r3 = seeded(s * 37 + run * 11 + 3);
-            const w = 0.026 + r1 * 0.026;
-            const h = Math.min(gap - 0.068, 0.165 + r2 * 0.070);
-            const d = 0.175 + r3 * 0.042;
+            const isHero = (run === 2 && (s === 1 || s === 2 || s === 3 || s === 4));
+            const w = isHero ? 0.042 : (0.026 + r1 * 0.024);
+            const h = Math.min(gap - 0.068, isHero ? 0.228 : (0.168 + r2 * 0.068));
+            const d = isHero ? 0.205 : (0.175 + r3 * 0.040);
             const col = SPINES[Math.floor(seeded(s * 19 + run * 29) * SPINES.length)];
-            const bk = box(w, h, d, mat.plastic(col, 0.70), x + w / 2, y + h / 2, 0.01, root);
-            // Cream recessed page block cleanly lifted above book top edge
-            box(w - 0.006, 0.008, d - 0.016, pageM, x + w / 2, y + h + 0.002, 0.006, root).castShadow = false;
-            const lean = (run > 2 && r1 > 0.84 && x + w + 0.04 < endX);
-            if (lean) { bk.rotation.z = 0.18; bk.position.y = y + h / 2 - 0.006; }
-            // Embossed metallic or glowing title bands cleanly proud of spine front
-            if (run % 2 === 0 && !lean) {
-                const band = box(w * 0.72, 0.012, 0.006,
-                                 run % 4 === 0 ? brassM : mat.emissive(ACCENT[(s + run) % 4], 0.9),
-                                 x + w / 2, y + h * 0.74, d / 2 + 0.015, root);
-                band.castShadow = false;
-                box(w * 0.48, 0.006, 0.005, brassM, x + w / 2, y + h * 0.22, d / 2 + 0.015, root).castShadow = false;
+            const spineMat = spineMats[(s * 3 + run) % spineMats.length];
+
+            const bkG = new THREE.Group();
+            bkG.position.set(x + w / 2, y + h / 2, 0.01);
+            if (isHero) bkG.userData.noBatch = true;
+
+            // Textured cloth/leather main book hull + rounded cylindrical spine along +Z!
+            const lean = (!isHero && run > 3 && r1 > 0.85 && x + w + 0.04 < endX);
+            if (lean) { bkG.rotation.z = 0.17; bkG.position.y -= 0.005; }
+            box(w, h, d, isHero ? spineMat : mat.plastic(col, 0.68), 0, 0, 0, bkG);
+            const spineCap = cyl(w * 0.48, w * 0.48, h - 0.004, 10, isHero ? spineMat : mat.plastic(col, 0.64), 0, 0, d / 2 - 0.003, bkG);
+            spineCap.scale.set(1, 1, 0.45); spineCap.castShadow = false;
+            // Realistic inset cream page block (visible inside cover overhanging boards at top!)
+            box(w - 0.010, 0.006, d - 0.022, pageM, 0, h / 2 - 0.002, -0.004, bkG).castShadow = false;
+            // Embossed metallic / glowing spine foil title bands
+            const bandCol = isHero ? mat.emissive(ACCENT[s % 4], 1.35) : (run % 4 === 0 ? brassM : mat.emissive(ACCENT[(s + run) % 4], 0.85));
+            box(w * 0.72, 0.013, 0.006, bandCol, 0, h * 0.25, d / 2 + 0.004, bkG).castShadow = false;
+            box(w * 0.50, 0.006, 0.005, brassM, 0, -h * 0.26, d / 2 + 0.004, bkG).castShadow = false;
+
+            if (isHero) {
+                // Crisp satin bookmark ribbon peaking cleanly from top cover edge
+                box(0.008, 0.024, 0.004, mat.emissive(ACCENT[s % 4], 1.1), 0, h / 2 + 0.008, d / 2 - 0.015, bkG).castShadow = false;
+                anim.featuredBooks.push({ g: bkG, baseZ: 0.01, baseY: y + h / 2, idx: anim.featuredBooks.length });
             }
+            root.add(bkG);
+
             x += w + 0.004 + (r3 > 0.86 ? 0.026 : 0);
             run++;
             if (run > 24) break;
         }
-        // Sleek anodized steel L-bookend anchoring the row
-        box(0.010, 0.12, 0.13, bookendM, Math.min(endX, x + 0.012), y + 0.06, 0.01, root).castShadow = false;
-        box(0.062, 0.008, 0.13, bookendM, Math.min(endX, x + 0.012) - 0.026, y + 0.005, 0.01, root).castShadow = false;
+        // Heavy architectural obsidian & brass wedge bookend anchoring the row
+        const beX = Math.min(endX, x + 0.016);
+        box(0.012, 0.135, 0.14, bookendM, beX, y + 0.068, 0.01, root).castShadow = false;
+        box(0.066, 0.010, 0.14, bookendM, beX - 0.028, y + 0.005, 0.01, root).castShadow = false;
+        box(0.016, 0.020, 0.020, brassM, beX + 0.004, y + 0.125, 0.06, root).castShadow = false;
     }
 }
 
@@ -15652,7 +16006,87 @@ function loadModels(onStep) {
               root.rotation.y = rotY;
               root.scale.setScalar(scale);
               scene.add(root);
-              if (id === 'wooden_bookshelf_worn') { dressBookshelf(root); }
+              if (id === 'wooden_bookshelf_worn') {
+                  dressBookshelf(root);
+                  const sa = root.userData.shelfAnim;
+                  if (sa) {
+                      let activeColor = null;
+                      window.triggerBookshelfFX = function (accentHex, bookIdx) {
+                          sa.pulseT = 1.0;
+                          if (typeof bookIdx === 'number' && sa.featuredBooks.length) {
+                              sa.activeBookIdx = ((Math.floor(bookIdx) % sa.featuredBooks.length) + sa.featuredBooks.length) % sa.featuredBooks.length;
+                          }
+                          if (accentHex) {
+                              try { activeColor = new THREE.Color(accentHex); } catch (_) { activeColor = null; }
+                          }
+                      };
+                      let hoverBlend = 0;
+                      const bookPulls = sa.featuredBooks.map(() => 0);
+                      const baseColCache = sa.strips.map(st => new THREE.Color(st.baseCol));
+                      crib3d.ticks.push(function (t, dt) {
+                          const d = Math.min(dt || 0.016, 0.05);
+                          const smooth = 1 - Math.exp(-8.5 * d);
+                          const isHovered = (typeof hovered !== 'undefined' && hovered === root);
+                          if (sa.pulseT > 0) sa.pulseT = Math.max(0, sa.pulseT - d * 0.85);
+                          const fx = Math.max(isHovered ? 0.85 : 0, sa.pulseT);
+                          hoverBlend += ((isHovered || sa.pulseT > 0.08 ? 1 : 0) - hoverBlend) * smooth;
+
+                          // 1. Holo-tesseract levitation & dual-axis crystal spin
+                          if (sa.holoOuter && sa.holoInner) {
+                              const spin = 1 + fx * 1.4;
+                              sa.holoOuter.rotation.y = t * 0.65 * spin;
+                              sa.holoOuter.rotation.x = 0.55 + Math.sin(t * 0.9) * 0.16;
+                              sa.holoOuter.position.y = sa.holoBaseY + Math.sin(t * 1.65) * 0.013 + fx * 0.014;
+                              sa.holoInner.rotation.y = -t * 1.15 * spin;
+                              sa.holoInner.rotation.z = t * 0.72 * spin;
+                              sa.holoInner.position.y = sa.holoOuter.position.y;
+                              if (sa.holoInner.material) {
+                                  sa.holoInner.material.emissiveIntensity = 1.35 + Math.sin(t * 3.1) * 0.28 + fx * 0.75;
+                              }
+                          }
+
+                          // 2. Rubber Duck Debugger gentle excited bob when library interacts
+                          if (sa.rubberDuck && sa.rubberDuck.g) {
+                              const dk = sa.rubberDuck.g;
+                              const excite = sa.pulseT > 0.02 ? Math.sin(t * 12) * 0.012 * sa.pulseT : 0;
+                              dk.position.y = sa.rubberDuck.baseY + Math.max(0, excite);
+                              dk.rotation.z = (isHovered || sa.pulseT > 0.05) ? Math.sin(t * 7.5) * 0.09 * Math.max(0.4, sa.pulseT) : 0;
+                              dk.rotation.y = -0.35 + Math.sin(t * 1.1) * 0.05;
+                          }
+
+                          // 3. Featured hardcover volumes glide smoothly out on hover or card interaction
+                          const targetIdx = isHovered ? Math.floor(t * 0.45) % Math.max(1, sa.featuredBooks.length) : sa.activeBookIdx;
+                          for (let bi = 0; bi < sa.featuredBooks.length; bi++) {
+                              const fb = sa.featuredBooks[bi];
+                              const wantPull = (hoverBlend > 0.06 && bi === targetIdx) ? (0.075 * Math.min(1, hoverBlend + sa.pulseT * 0.5)) : 0;
+                              bookPulls[bi] += (wantPull - bookPulls[bi]) * smooth;
+                              const p = bookPulls[bi];
+                              fb.g.position.z = fb.baseZ + p;
+                              fb.g.position.y = fb.baseY + p * 0.16;
+                              fb.g.rotation.x = -p * 1.35;
+                          }
+
+                          // 4. Staggered cove LED breathing & crown plaque illumination
+                          if (!camMoving) {
+                              if (sa.plaqueMat) {
+                                  sa.plaqueMat.emissiveIntensity = 0.45 + Math.sin(t * 1.5) * 0.08 + fx * 0.55;
+                              }
+                              if (sa.plinthMat) {
+                                  sa.plinthMat.emissiveIntensity = 1.2 + Math.sin(t * 1.8) * 0.25 + fx * 0.7;
+                              }
+                              for (let si = 0; si < sa.strips.length; si++) {
+                                  const st = sa.strips[si];
+                                  st.m.emissiveIntensity = st.base + Math.sin(t * 1.7 + st.idx * 0.85) * 0.18 + fx * 0.65;
+                                  if (activeColor && sa.pulseT > 0.02) {
+                                      st.m.emissive.copy(baseColCache[si]).lerp(activeColor, sa.pulseT * 0.85);
+                                  } else if (sa.pulseT <= 0.02) {
+                                      st.m.emissive.copy(baseColCache[si]);
+                                  }
+                              }
+                          }
+                      });
+                  }
+              }
               if (fitOffset) {
                   root.updateWorldMatrix(true, true);
                   const fb = new THREE.Box3().setFromObject(root);
@@ -17777,12 +18211,12 @@ let speciesBedsFX = null;
 let _currentSpecies = 'terrier';
 const BED_HOME = { x: 0.00, z: -0.54 };
 const BED_SLEEP_SPOT = {
-    terrier:  { x: 0.00, z: -0.56, y: 0.088, obsR: 0.35, yawOff: 0.42 },
-    husky:    { x: 0.00, z: -0.49, y: 0.074, obsR: 0.34, yawOff: 0.65 },
-    bear:     { x: 0.00, z: -0.54, y: 0.100, obsR: 0.38, yawOff: 0.32 },
-    cat:      { x: 0.00, z: -0.52, y: 0.146, obsR: 0.29, yawOff: 0.72 },
-    hamster:  { x: 0.00, z: -0.46, y: 0.053, obsR: 0.25, yawOff: 0.0  },
-    hedgehog: { x: 0.00, z: -0.42, y: 0.062, obsR: 0.27, yawOff: 0.0  }
+    terrier:  { x: 0.00, z: -0.525, y: 0.088, obsR: 0.37, yawOff: 0.38 },
+    husky:    { x: 0.00, z: -0.515, y: 0.074, obsR: 0.39, yawOff: 0.52 },
+    bear:     { x: 0.00, z: -0.525, y: 0.102, obsR: 0.46, yawOff: 0.34 },
+    cat:      { x: 0.00, z: -0.52,  y: 0.146, obsR: 0.32, yawOff: 0.62 },
+    hamster:  { x: 0.00, z: -0.45,  y: 0.053, obsR: 0.28, yawOff: 0.12 },
+    hedgehog: { x: 0.00, z: -0.46,  y: 0.060, obsR: 0.30, yawOff: 0.18 }
 };
 const _floorClampBox = new THREE.Box3();
 const orbMotion = { x: 0.44, z: 0.30, vx: 0, vz: 0, yOff: 0, vy: 0, nextDart: 0, squash: 0, flash: 0 };
@@ -17870,10 +18304,6 @@ function buildSpeciesBeds(parent) {
         g.userData.noBatch = true;
         g.position.set(BED_HOME.x, HAB.FLOOR, BED_HOME.z);
         parent.add(g);
-        interactive(g, '🛏️ CUSTOM CRITTER BED // REST & RECHARGE', function () {
-            if (window.interactCritter) { window.interactCritter('sleep'); }
-            else { playCritterAction('sleep'); }
-        }, NEON.cyan);
         return g;
     };
 
@@ -17881,109 +18311,116 @@ function buildSpeciesBeds(parent) {
     const ig = makeBedRoot('bedTerrier');
     const igShell = mat.fabric(0x161d2e), igPad = mat.fabric(0x283856), igWhite = mat.fabric(0xeef4fb);
     const igCyan = mat.emissive(NEON.cyan, 1.55);
-    box(0.66, 0.06, 0.46, igShell, 0, 0.03, 0, ig);
-    box(0.54, 0.045, 0.34, igPad, 0, 0.065, 0.02, ig);
+    box(0.70, 0.06, 0.50, igShell, 0, 0.03, 0, ig);
+    box(0.58, 0.045, 0.38, igPad, 0, 0.065, 0.025, ig);
     // U-shaped bolstered arms + back rest with crisp tuxedo white piping
-    box(0.66, 0.125, 0.08, igShell, 0, 0.082, -0.19, ig);
-    box(0.08, 0.105, 0.46, igShell, -0.29, 0.072, 0, ig);
-    box(0.08, 0.105, 0.46, igShell, 0.29, 0.072, 0, ig);
-    box(0.64, 0.014, 0.014, igWhite, 0, 0.145, -0.15, ig).castShadow = false;
-    box(0.67, 0.012, 0.012, igCyan, 0, 0.012, 0.23, ig).castShadow = false;
+    box(0.70, 0.125, 0.08, igShell, 0, 0.082, -0.21, ig);
+    box(0.08, 0.105, 0.50, igShell, -0.31, 0.072, 0, ig);
+    box(0.08, 0.105, 0.50, igShell, 0.31, 0.072, 0, ig);
+    box(0.68, 0.014, 0.014, igWhite, 0, 0.145, -0.17, ig).castShadow = false;
+    box(0.71, 0.012, 0.012, igCyan, 0, 0.012, 0.25, ig).castShadow = false;
     // Mini cyber bone pillow tucked on back-left corner for head rest
     const pCol = mat.fabric(0xdbe7f5);
-    cyl(0.024, 0.024, 0.12, 10, pCol, -0.12, 0.106, -0.09, ig).rotation.z = Math.PI / 2;
-    sph(0.028, 8, pCol, -0.184, 0.106, -0.09, ig); sph(0.028, 8, pCol, -0.056, 0.106, -0.09, ig);
+    cyl(0.022, 0.022, 0.12, 10, pCol, -0.14, 0.104, -0.11, ig).rotation.z = Math.PI / 2;
+    sph(0.026, 8, pCol, -0.20, 0.104, -0.11, ig); sph(0.026, 8, pCol, -0.08, 0.104, -0.11, ig);
     beds.terrier = ig;
 
     // 2. BLIZZARD-BOLT (husky): Arctic Ice-Cave Pod Bed (frosted white nest + translucent glacier canopy)
     const kz = makeBedRoot('bedHusky');
-    const kzFur = mat.fabric(0xeef6ff), kzIce = mat.glass(0x7be8ff, 0.36);
+    const kzFur = mat.fabric(0xeef6ff), kzIce = mat.glass(0x7be8ff, 0.34);
     const kzCyan = mat.emissive(0x5ad8ff, 1.6), kzSil = mat.alu(0xcbd5e1);
-    cyl(0.28, 0.31, 0.055, 28, kzFur, 0, 0.028, 0, kz);
-    cyl(0.23, 0.23, 0.024, 24, mat.fabric(0x8fd6f2), 0, 0.062, 0, kz);
-    const kzRim = ring(0.265, 0.042, 28, kzFur, 0, 0.068, 0, kz);
+    cyl(0.33, 0.36, 0.055, 28, kzFur, 0, 0.028, 0, kz);
+    cyl(0.285, 0.285, 0.024, 24, mat.fabric(0x8fd6f2), 0, 0.062, 0.01, kz);
+    const kzRim = ring(0.315, 0.044, 28, kzFur, 0, 0.068, 0, kz);
     kzRim.rotation.x = Math.PI / 2;
-    ring(0.305, 0.010, 32, kzCyan, 0, 0.016, 0, kz).rotation.x = Math.PI / 2;
+    ring(0.355, 0.010, 32, kzCyan, 0, 0.016, 0, kz).rotation.x = Math.PI / 2;
     // Faceted translucent ice-crystal arch canopy over back half
     const arch = new THREE.Mesh(
-        new THREE.SphereGeometry(0.29, 12, 8, 0, Math.PI, 0, Math.PI * 0.48),
+        new THREE.SphereGeometry(0.335, 14, 10, 0, Math.PI, 0, Math.PI * 0.48),
         kzIce
     );
-    arch.rotation.y = Math.PI; arch.position.set(0, 0.075, -0.01); arch.castShadow = false; kz.add(arch);
-    const archRib = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.008, 6, 20, Math.PI), kzSil);
-    archRib.position.set(0, 0.075, -0.01); archRib.castShadow = false; kz.add(archRib);
+    arch.rotation.y = Math.PI; arch.position.set(0, 0.078, -0.015); arch.castShadow = false; kz.add(arch);
+    const archRib = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.008, 6, 22, Math.PI), kzSil);
+    archRib.position.set(0, 0.078, -0.015); archRib.castShadow = false; kz.add(archRib);
     beds.husky = kz;
 
     // 3. BRAM-CORE (bear): roomy Honey-Timber Bear Den Bed (carved cedar log ring + mossy sherpa + honeycomb glow)
     const br = makeBedRoot('bedBear');
     const brWood = mat.metal(0x5e3a1f, 0.78), brMoss = mat.fabric(0x3a5f32), brHoney = mat.emissive(0xffc24d, 1.65);
     const brFur = mat.fabric(0x7c5332);
-    cyl(0.35, 0.37, 0.055, 24, brWood, 0, 0.028, 0, br);
-    const logNest = ring(0.325, 0.048, 24, brWood, 0, 0.072, 0, br);
+    cyl(0.44, 0.46, 0.055, 26, brWood, 0, 0.028, 0, br);
+    const logNest = ring(0.415, 0.052, 26, brWood, 0, 0.072, 0, br);
     logNest.rotation.x = Math.PI / 2;
-    cyl(0.29, 0.29, 0.045, 24, brMoss, 0, 0.068, 0, br);
-    cyl(0.22, 0.23, 0.024, 20, brFur, 0, 0.088, 0.01, br);
+    cyl(0.385, 0.385, 0.045, 24, brMoss, 0, 0.068, 0, br);
+    cyl(0.320, 0.330, 0.024, 22, brFur, 0, 0.088, 0.01, br);
     // Glowing golden honeycomb hex emblem on front rim
-    const hexBadge = cyl(0.038, 0.038, 0.016, 6, brHoney, 0, 0.065, 0.355, br);
+    const hexBadge = cyl(0.038, 0.038, 0.016, 6, brHoney, 0, 0.066, 0.455, br);
     hexBadge.rotation.x = Math.PI / 2; hexBadge.castShadow = false;
-    ring(0.362, 0.009, 28, brHoney, 0, 0.020, 0, br).rotation.x = Math.PI / 2;
+    ring(0.452, 0.009, 28, brHoney, 0, 0.020, 0, br).rotation.x = Math.PI / 2;
     beds.bear = br;
 
     // 4. GEDDY-SPAGHETTI (cat): Elevated Tabby Hammock Lounge (brass frame + suspended woven cushion + pink trim)
     const ct = makeBedRoot('bedCat');
     const ctBrass = mat.metal(0xd4a259, 0.26), ctSling = mat.fabric(0xe87b2d), ctCream = mat.fabric(0xfff1d8);
     const ctPink = mat.emissive(NEON.pink, 1.45);
-    // Curved side legs & base rails
+    // Curved side legs & base rails widened to frame the hammock cleanly
     for (const s of [-1, 1]) {
-        box(0.022, 0.022, 0.30, ctBrass, s * 0.26, 0.011, 0, ct);
-        cyl(0.012, 0.014, 0.16, 10, ctBrass, s * 0.26, 0.085, -0.10, ct);
-        cyl(0.012, 0.014, 0.12, 10, ctBrass, s * 0.26, 0.065, 0.10, ct);
-        sph(0.016, 8, ctPink, s * 0.26, 0.168, -0.10, ct).castShadow = false;
+        box(0.022, 0.022, 0.34, ctBrass, s * 0.285, 0.011, 0, ct);
+        cyl(0.012, 0.014, 0.16, 10, ctBrass, s * 0.285, 0.085, -0.11, ct);
+        cyl(0.012, 0.014, 0.12, 10, ctBrass, s * 0.285, 0.065, 0.11, ct);
+        sph(0.016, 8, ctPink, s * 0.285, 0.168, -0.11, ct).castShadow = false;
     }
-    const sling = cyl(0.24, 0.20, 0.045, 24, ctSling, 0, 0.115, 0, ct);
-    sling.scale.set(1.12, 1, 0.78);
-    const pad = cyl(0.20, 0.19, 0.028, 22, ctCream, 0, 0.132, 0.01, ct);
-    pad.scale.set(1.08, 1, 0.76);
-    const cTrim = ring(0.24, 0.008, 28, ctPink, 0, 0.132, 0, ct);
-    cTrim.rotation.x = Math.PI / 2; cTrim.scale.set(1.12, 0.78, 1); cTrim.castShadow = false;
+    const sling = cyl(0.245, 0.21, 0.045, 24, ctSling, 0, 0.115, 0, ct);
+    sling.scale.set(1.20, 1, 0.90);
+    const pad = cyl(0.215, 0.205, 0.028, 22, ctCream, 0, 0.132, 0.01, ct);
+    pad.scale.set(1.16, 1, 0.88);
+    const cTrim = ring(0.245, 0.008, 28, ctPink, 0, 0.132, 0, ct);
+    cTrim.rotation.x = Math.PI / 2; cTrim.scale.set(1.20, 0.90, 1); cTrim.castShadow = false;
     beds.cat = ct;
 
-    // 5. HAMSTER-PLUMBER (hamster): Cozy Tunnel Hideaway Igloo (natural tan/denim dome + sherpa doorway + lime glow)
+    // 5. HAMSTER-PLUMBER (hamster): Cozy Tunnel Hideaway Igloo (roomy natural tan/denim dome + sherpa doorway + lime glow)
     const hm = makeBedRoot('bedHamster');
     const hmDenim = mat.fabric(0x28354d), hmFleece = mat.fabric(0xe9d4b6), hmLime = mat.emissive(NEON.lime, 1.55);
-    cyl(0.21, 0.22, 0.040, 24, hmDenim, 0, 0.020, 0, hm);
-    cyl(0.18, 0.18, 0.022, 20, hmFleece, 0, 0.042, 0, hm);
+    cyl(0.25, 0.26, 0.040, 24, hmDenim, 0, 0.020, 0, hm);
+    cyl(0.22, 0.22, 0.022, 22, hmFleece, 0, 0.042, 0.01, hm);
     // Cozy rounded igloo shell open in front
     const hood = new THREE.Mesh(
-        new THREE.SphereGeometry(0.20, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        new THREE.SphereGeometry(0.24, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
         hmDenim
     );
-    hood.position.set(0, 0.032, -0.02); hood.scale.set(1.02, 0.92, 1.08); hm.add(hood);
+    hood.position.set(0, 0.032, -0.025); hood.scale.set(1.04, 0.96, 1.08); hm.add(hood);
     // Dark recessed arched entry + fluffy cream doorway collar
-    const door = new THREE.Mesh(new THREE.CircleGeometry(0.088, 18, 0, Math.PI), mat.plastic(0x0c0f16, 0.95));
-    door.position.set(0, 0.042, 0.188); door.castShadow = false; hm.add(door);
-    const dRim = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.020, 10, 20, Math.PI), hmFleece);
-    dRim.position.set(0, 0.042, 0.185); dRim.castShadow = false; hm.add(dRim);
-    ring(0.215, 0.009, 28, hmLime, 0, 0.020, 0, hm).rotation.x = Math.PI / 2;
+    const door = new THREE.Mesh(new THREE.CircleGeometry(0.115, 20, 0, Math.PI), mat.plastic(0x0c0f16, 0.95));
+    door.position.set(0, 0.042, 0.225); door.castShadow = false; hm.add(door);
+    const dRim = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.022, 10, 22, Math.PI), hmFleece);
+    dRim.position.set(0, 0.042, 0.222); dRim.castShadow = false; hm.add(dRim);
+    ring(0.255, 0.009, 28, hmLime, 0, 0.020, 0, hm).rotation.x = Math.PI / 2;
     beds.hamster = hm;
 
     // 6. SPIKE-NODE (hedgehog): Soft Snuggle-Sack Nest Bed (plum velvet pocket + cream fleece + lime/pink stitches)
     const hg = makeBedRoot('bedHedgehog');
     const hgPlum = mat.fabric(0x4a2554), hgSage = mat.fabric(0x3a6e59), hgCream = mat.fabric(0xf5e8d0);
     const hgLime = mat.emissive(NEON.lime, 1.45), hgPink = mat.emissive(NEON.pink, 1.45);
-    cyl(0.23, 0.25, 0.048, 26, hgPlum, 0, 0.024, 0, hg);
-    cyl(0.20, 0.21, 0.024, 24, hgCream, 0, 0.048, 0.01, hg);
+    cyl(0.26, 0.28, 0.048, 26, hgPlum, 0, 0.024, 0, hg);
+    cyl(0.23, 0.24, 0.024, 24, hgCream, 0, 0.048, 0.015, hg);
     // Folded quilted sleeping-sack hood over the back half
     const flap = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 18, 12, Math.PI * 0.95, Math.PI * 1.1, 0, Math.PI * 0.48),
+        new THREE.SphereGeometry(0.25, 18, 12, Math.PI * 0.95, Math.PI * 1.1, 0, Math.PI * 0.48),
         hgSage
     );
-    flap.scale.set(1.02, 0.68, 1.02); flap.position.set(0, 0.042, -0.02); hg.add(flap);
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.016, 8, 20, Math.PI), hgCream);
-    lip.position.set(0, 0.048, -0.02); lip.rotation.set(0.32, 0, 0); lip.castShadow = false; hg.add(lip);
-    ring(0.246, 0.009, 28, hgLime, 0, 0.018, 0, hg).rotation.x = Math.PI / 2;
-    ring(0.238, 0.007, 28, hgPink, 0, 0.044, 0, hg).rotation.x = Math.PI / 2;
+    flap.scale.set(1.04, 0.72, 1.04); flap.position.set(0, 0.044, -0.025); hg.add(flap);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.017, 8, 20, Math.PI), hgCream);
+    lip.position.set(0, 0.050, -0.025); lip.rotation.set(0.32, 0, 0); lip.castShadow = false; hg.add(lip);
+    ring(0.276, 0.009, 28, hgLime, 0, 0.018, 0, hg).rotation.x = Math.PI / 2;
+    ring(0.268, 0.007, 28, hgPink, 0, 0.044, 0, hg).rotation.x = Math.PI / 2;
     beds.hedgehog = hg;
+
+    Object.values(beds).forEach((bed) => {
+        interactive(bed, '🛏️ CUSTOM CRITTER BED // REST & RECHARGE', function () {
+            if (window.interactCritter) { window.interactCritter('sleep'); }
+            else { playCritterAction('sleep'); }
+        }, NEON.cyan);
+    });
 
     return beds;
 }
@@ -18463,9 +18900,30 @@ function burstBearFX(list, yBase, spread) {
 export function playCritterAction(action, focus) {
     ensureCritterFX();
     const now = clock.getElapsedTime();
+    const wasSleeping = (critterState.action === 'sleep' || critterState.action === 'rest' || (critterState.bedHeightOff || 0) > 0.015);
     critterState.action = action;
     critterState.react = 1;
     critterState.until = now + (ACTION_SECONDS[action] || 2.5);
+    if (action === 'sleep' || action === 'rest') {
+        critterState.sleepPhase = 'bed_approach';
+        critterState.sleepPhaseT = now;
+        critterState.sleepBlend = 0;
+        critterState.bedClimbDone = false;
+        critterState.nextDreamT = now + 2.8 + Math.random() * 2.5;
+        critterState.nextShiftT = now + 4.8 + Math.random() * 3.5;
+        critterState.dreamUntil = 0;
+        critterState.shiftUntil = 0;
+        critterState.target = null;
+        return;
+    }
+    if (wasSleeping && (critterState.bedHeightOff || 0) > 0.01) {
+        critterState.exitBedUntil = now + 0.68;
+    }
+    critterState.sleepBlend = undefined;
+    critterState.sleepBreath = 0;
+    critterState.sleepDream = 0;
+    critterState.sleepShift = 0;
+    critterState.sleepPhase = undefined;
     if (action === 'play') {
         critterState.playStart = now;
         critterState.playFocus = focus || critterState._pendingFocus || null;
@@ -18920,10 +19378,18 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         critterState.target = null;
         critterState.playFocus = null;
         critterState.frontPawOverride = null;
+        critterState.sleepBlend = undefined;
+        critterState.sleepBreath = 0;
+        critterState.sleepDream = 0;
+        critterState.sleepShift = 0;
+        critterState.sleepPhase = undefined;
         critterState.idleMode = 'stand';
-        critterState.idleUntil = t + 1.8;
+        critterState.idleUntil = t + 2.1;
         if (prevAct === 'rest' || prevAct === 'sleep') {
-            critterState.wakeUntil = t + 1.35;
+            if ((critterState.bedHeightOff || 0) > 0.01) {
+                critterState.exitBedUntil = t + 0.68;
+            }
+            critterState.wakeUntil = t + 1.85;
             critterState.rechargeCompletedAt = t;
             try {
                 window.dispatchEvent(new CustomEvent('cc:recharge-complete', { detail: { species: sp } }));
@@ -18934,7 +19400,8 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     critterState.react *= Math.exp(-1.8 * dts);
 
     // ---- always on: species-scaled breathing, double-blink cadence, nose ----
-    const breathHz = (a === 'rest' || a === 'sleep')
+    const isSleepState = (a === 'rest' || a === 'sleep' || (a === 'idle' && critterState.idleMode === 'bed_nap'));
+    const breathHz = isSleepState
         ? (sp === 'bear' ? 1.05 : sp === 'hamster' ? 2.6 : sp === 'hedgehog' ? 2.1 : 1.32)
         : (sp === 'hamster' ? 3.2 : sp === 'hedgehog' ? 2.6 : sp === 'bear' ? 1.55 : 2.1 * L.pace);
     const breath = Math.sin(t * breathHz);
@@ -18954,7 +19421,10 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         }
     }
     critterState.blink = Math.max(0, critterState.blink - dts * 7.8);
-    const shut = (a === 'rest' || a === 'sleep') ? 1 : critterState.blink;
+    const sleepEyeClose = (isSleepState && !critterState.walkingToBed)
+        ? Math.min(1, Math.max(critterState.blink, ((critterState.sleepBlend ?? 1) - 0.18) / 0.52))
+        : 0;
+    const shut = Math.max(critterState.blink, sleepEyeClose);
     p.brows.forEach(function (lid) {
         const open = p.plan.eyeR * 1.15, closed = -p.plan.eyeR * 0.16;
         const want = open + (closed - open) * shut;
@@ -18979,8 +19449,8 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             else if (sp === 'hamster') ph = critterState.hamPhase || 'approach';
             else if (sp === 'hedgehog') ph = critterState.hogPhase || 'approach';
             else if (sp === 'bear') ph = critterState.playFocus === 'log' ? 'log_roll' : (critterState.bearPhase || 'bag_combo');
-        } else if (a === 'rest' || a === 'sleep') {
-            ph = critterState.walkingToBed ? 'to_bed' : 'sleeping';
+        } else if (a === 'rest' || a === 'sleep' || (a === 'idle' && critterState.idleMode === 'bed_nap')) {
+            ph = critterState.sleepPhase || (critterState.walkingToBed ? 'bed_approach' : 'bed_sleep');
         }
         try {
             window.dispatchEvent(new CustomEvent('cc:critter-state', {
@@ -18995,6 +19465,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     let earFlick = 0, tailWag = 0, tailLift = 0;
     let wantGait = 0, gaitMul = 1, browLift = 0;
     let catScratching = false, bearPunching = false, bearLogging = false, dogPlayBow = false, inBedSleep = false;
+    let bedLiftTarget = 0;
     critterState.frontPawOverride = null;
     critterState.walkingToBed = false;
     const activeBedSpot = BED_SLEEP_SPOT[sp] || BED_SLEEP_SPOT.terrier;
@@ -19043,7 +19514,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         syncSpeciesToy(actSp);
 
         if (actSp === 'hamster' && speciesToysFX) {
-            // HAMSTER: approach -> sniff rim -> sprint inside wheel -> pause & peek -> resume sprint!
+            // HAMSTER: approach -> sniff rim -> sprint inside wheel -> brake rock & rim peek -> resume sprint!
             const wh = speciesToysFX.wheel;
             const dWh = Math.hypot(wh.x - cxLocal, wh.z - czLocal);
             if (dWh > 0.10) {
@@ -19062,19 +19533,25 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 if (cyc < 0.7) {
                     critterState.hamPhase = 'sniff';
                     wantGait = 0.15; gaitMul = 0.6;
+                    bodyY = 0.020;
                     headPitch = 0.26 + Math.sin(t * 10.0) * 0.05;
                     headYaw = Math.sin(t * 5.0) * 0.22;
                     earFlick = 0.35; tailWag = 0.3;
                     wh.spin *= Math.exp(-2.2 * dtBall);
-                } else if (cyc > 4.6) {
-                    // Catch breath & peek curiously out of the wheel while it coasts naturally!
+                } else if (cyc > 4.55) {
+                    // Catch breath, brace front paws on drum & peek curiously around rim while wheel coasts!
                     critterState.hamPhase = 'pause_peek';
                     wantGait = 0.0; gaitMul = 0.5;
-                    bodyY = 0.028 + Math.sin(t * 5.5) * 0.008;
-                    headPitch = -0.10;
-                    headYaw = Math.sin(t * 2.8) * 0.42;
-                    earFlick = 0.40; browLift = 0.45;
-                    wh.spin *= Math.exp(-1.6 * dtBall);
+                    const peekT = (cyc - 4.55) / 1.65;
+                    const coastRock = Math.sin(t * 4.5) * Math.max(0, 1 - peekT * 1.1) * 0.08;
+                    bodyY = 0.032 + Math.sin(t * 5.5) * 0.009;
+                    bodyPitch = -0.14 + coastRock;
+                    headPitch = -0.12;
+                    headYaw = Math.sin(t * 3.1) * 0.46;
+                    headRoll = Math.sin(t * 4.8) * 0.14;
+                    earFlick = 0.44; browLift = 0.52;
+                    critterState.frontPawOverride = [[-0.56, -0.32, 0.24, 0.06], [-0.56, -0.32, 0.24, 0.06]];
+                    wh.spin *= Math.exp(-2.0 * dtBall);
                 } else {
                     critterState.hamPhase = 'sprint';
                     const sprintRamp = Math.min(1, 0.55 + (cyc - 0.7) * 0.45);
@@ -19096,10 +19573,10 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             wh.backRimMat.emissiveIntensity = glowPulse * 0.9;
             wh.hubMat.emissiveIntensity = glowPulse * 1.1;
         } else if (actSp === 'cat' && speciesToysFX) {
-            // CAT: approach -> sniff post -> crouch/wiggle stalk -> pounce & alternating real front-paw swats!
+            // CAT: approach -> sniff post -> crouch/wiggle stalk -> airborne pounce leap -> alternating pom swats!
             const sc = speciesToysFX.scratch;
             const standX = sc.x + 0.25, standZ = sc.z + 0.15;
-            const nav = steerToward(standX - cxLocal, standZ - czLocal, 1.12, 0.09);
+            const nav = steerToward(standX - cxLocal, standZ - czLocal, 1.15, 0.09);
             if (!nav.arrived) {
                 critterState.catPhase = 'approach';
                 wantGait = 1.0; gaitMul = 1.25;
@@ -19110,7 +19587,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             } else {
                 const facePost = Math.atan2(sc.x - cxLocal, sc.z - czLocal);
                 critterState.heading = wrapAngle(critterState.heading + wrapAngle(facePost - critterState.heading) * damp(9.0));
-                const cCyc = playElapsed % 5.8;
+                const cCyc = playElapsed % 6.3;
                 if (cCyc < 0.85) {
                     // Curious sniff inspecting the sisal & dangling pom
                     critterState.catPhase = 'sniff';
@@ -19119,18 +19596,39 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                     tailWag = 0.72 * L.wag; tailLift = 0.42; earFlick = 0.26;
                     sc.swing = Math.sin(t * 4.0) * 0.22;
                     sc.arm.rotation.z = sc.swing;
-                } else if (cCyc < 1.85) {
-                    // Low stalk crouch + signature feline butt-wiggle before batting!
+                } else if (cCyc < 1.80) {
+                    // Low stalk crouch + signature feline butt-wiggle before springing!
                     critterState.catPhase = 'stalk_pounce';
                     bodyY = -0.05;
                     bodyPitch = 0.18;
-                    bodyRoll = Math.sin(t * 16.0) * 0.07;
-                    headPitch = -0.18;
-                    earFlick = 0.45; browLift = 0.60;
-                    tailWag = 1.45 * L.wag; tailLift = 0.25;
+                    bodyRoll = Math.sin(t * 17.0) * 0.075;
+                    headPitch = -0.20;
+                    earFlick = 0.48; browLift = 0.62;
+                    tailWag = 1.50 * L.wag; tailLift = 0.24;
                     critterState.frontPawOverride = [[-0.36, -0.55, 0.28, 0.06], [-0.36, -0.55, 0.28, 0.06]];
                     sc.swing = Math.sin(t * 5.0) * 0.35;
                     sc.arm.rotation.z = sc.swing;
+                } else if (cCyc < 2.38) {
+                    // Coiled feline leap high toward the dangling pom with outstretched double paws!
+                    critterState.catPhase = 'pounce_leap';
+                    catScratching = true;
+                    const lp = (cCyc - 1.80) / 0.58;
+                    const arc = Math.sin(lp * Math.PI);
+                    bodyY = 0.025 + arc * 0.075;
+                    bodyPitch = -0.48 * arc;
+                    headPitch = -0.22;
+                    earFlick = 0.56; browLift = 0.75; jawOpen = 0.22;
+                    tailWag = 1.65 * L.wag; tailLift = 0.64;
+                    critterState.frontPawOverride = [
+                        [-1.08 * arc - 0.32, -0.30, 0.22, 0.22],
+                        [-1.02 * arc - 0.32, -0.30, 0.22, -0.18]
+                    ];
+                    sc.swing = Math.sin(lp * Math.PI * 1.5) * 1.05;
+                    sc.arm.rotation.z = sc.swing;
+                    if (lp > 0.35 && lp < 0.65 && t > sc.nextSpark) {
+                        burstScratchSparks(sc);
+                        sc.nextSpark = t + 0.35;
+                    }
                 } else {
                     // Real alternating FL/FR front-paw swats synced to dangling pom swing!
                     critterState.catPhase = 'paw_bat';
@@ -19159,7 +19657,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 }
             }
         } else if (actSp === 'hedgehog' && speciesToysFX) {
-            // HEDGEHOG: approach -> sniff rubber ball -> gentle nose-nudge with friction & bounce -> curious pause!
+            // HEDGEHOG: approach -> sniff rubber ball -> nose-nudge with happy hop & quill wiggle!
             const rb = speciesToysFX.rubber;
             const MAX_R = 0.50;
             const toX = orbMotion.x - cxLocal, toZ = orbMotion.z - czLocal;
@@ -19167,13 +19665,13 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             orbMotion.vx *= Math.exp(-0.92 * dtBall);
             orbMotion.vz *= Math.exp(-0.92 * dtBall);
             if (dBall < 0.24 && t > orbMotion.nextDart) {
-                const pushAng = Math.atan2(toX, toZ) + (Math.random() - 0.5) * 0.42;
-                orbMotion.vx = Math.sin(pushAng) * 0.84;
-                orbMotion.vz = Math.cos(pushAng) * 0.84;
-                orbMotion.vy = 0.38;
+                const pushAng = Math.atan2(toX, toZ) + (Math.random() - 0.5) * 0.48;
+                orbMotion.vx = Math.sin(pushAng) * 0.88;
+                orbMotion.vz = Math.cos(pushAng) * 0.88;
+                orbMotion.vy = 0.42;
                 rb.squash = 1.0;
-                orbMotion.nextDart = t + 1.15;
-                critterState.boopUntil = t + 0.38;
+                orbMotion.nextDart = t + 1.08;
+                critterState.boopUntil = t + 0.44;
             }
             const hSpd = Math.hypot(orbMotion.vx, orbMotion.vz);
             if (hSpd < 0.20 && dBall > 0.30) {
@@ -19210,12 +19708,17 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             rb.group.rotation.x += orbMotion.vz * dtBall * 8.5;
             rb.group.rotation.z -= orbMotion.vx * dtBall * 8.5;
             rb.halo.position.set(ox, HAB.FLOOR + 0.012, oz);
-            const nav = steerToward(ox - cxLocal, oz - czLocal, 1.12, 0.16);
+            const nav = steerToward(ox - cxLocal, oz - czLocal, 1.15, 0.16);
             const booping = t < (critterState.boopUntil || 0);
             if (booping) {
+                const bp = 1 - Math.max(0, ((critterState.boopUntil - t) / 0.44));
                 critterState.hogPhase = 'nose_nudge';
-                headPitch = 0.36; bodyPitch = 0.16; bodyY = 0;
-                wantGait = 0.6; gaitMul = 1.4; tailWag = 1.3; earFlick = 0.42;
+                headPitch = 0.34 - Math.sin(bp * Math.PI) * 0.16;
+                bodyPitch = 0.14;
+                bodyY = Math.sin(bp * Math.PI) * 0.028;
+                bodyRoll = Math.sin(t * 16.0) * 0.08;
+                critterState.frontPawOverride = [[-0.45, -0.35, 0.22, 0.14], [-0.45, -0.35, 0.22, 0.14]];
+                wantGait = 0.6; gaitMul = 1.4; tailWag = 1.45; earFlick = 0.46;
             } else if (!nav.arrived) {
                 critterState.hogPhase = 'approach';
                 wantGait = 1.05; gaitMul = 1.32;
@@ -19227,7 +19730,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 wantGait = 0.2; gaitMul = 0.7; tailWag = 1.0; earFlick = 0.35;
             }
         } else if (actSp === 'bear' && speciesToysFX && speciesToysFX.bag && speciesToysFX.log) {
-            // BEAR: real alternating front-paw boxing combos on heavy bag, then sniff & paw-roll cedar log!
+            // BEAR: heavy paw hooks + overhead slam combos on bag, then sniff & alternate paw-roll cedar log!
             const bag = speciesToysFX.bag;
             const log = speciesToysFX.log;
             const doLog = critterState.playFocus === 'log' || (critterState.playFocus !== 'bag' && playElapsed > 5.5);
@@ -19246,23 +19749,23 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                     const rake = Math.sin(t * 7.2);
                     const pL = Math.max(0, rake), pR = Math.max(0, -rake);
                     critterState.frontPawOverride = [
-                        [-0.56 - pL * 0.36, -0.34 - pL * 0.24, 0.30, pL * 0.22],
-                        [-0.56 - pR * 0.36, -0.34 - pR * 0.24, 0.30, pR * 0.22]
+                        [-0.56 - pL * 0.38, -0.34 - pL * 0.24, 0.30, pL * 0.24],
+                        [-0.56 - pR * 0.38, -0.34 - pR * 0.24, 0.30, pR * 0.24]
                     ];
-                    bodyPitch = 0.14 + rake * 0.05;
-                    bodyRoll = Math.sin(t * 3.8) * 0.07;
+                    bodyPitch = 0.15 + rake * 0.06;
+                    bodyRoll = Math.sin(t * 3.8) * 0.08;
                     headPitch = 0.26 + Math.sin(t * 6.5) * 0.06;
-                    headYaw = Math.sin(t * 3.2) * 0.15;
-                    jawOpen = 0.18; earFlick = 0.28; tailWag = 0.8;
-                    log.roll = Math.sin(t * 4.5) * 0.56;
+                    headYaw = Math.sin(t * 3.2) * 0.16;
+                    jawOpen = 0.18; earFlick = 0.28; tailWag = 0.85;
+                    log.roll = Math.sin(t * 4.5) * 0.62;
                     log.body.rotation.x = log.roll;
-                    const wobble = Math.sin(t * 4.5) * 0.052;
+                    const wobble = Math.sin(t * 4.5) * 0.056;
                     log.x = log.homeX + Math.sin(log.ry) * wobble;
                     log.z = log.homeZ + Math.cos(log.ry) * wobble;
                     log.group.position.set(log.x, HAB.FLOOR + log.radius, log.z);
                     if (t > log.nextChip) {
                         burstBearFX(log.chips, 0.06, 0.08);
-                        log.nextChip = t + 0.58;
+                        log.nextChip = t + 0.56;
                     }
                 }
             } else {
@@ -19277,25 +19780,39 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                     critterState.heading = wrapAngle(critterState.heading + wrapAngle(faceBag - critterState.heading) * damp(8.5));
                     critterState.bearPhase = 'bag_combo';
                     bearPunching = true;
+                    const slamCyc = playElapsed % 3.6;
+                    const isSlam = slamCyc > 2.9;
                     const punch = Math.sin(t * 6.8);
                     const hkL = Math.max(0, punch), hkR = Math.max(0, -punch);
-                    critterState.frontPawOverride = [
-                        [-0.86 - hkL * 0.44, -0.46 - hkL * 0.22, 0.34, hkL * 0.28],
-                        [-0.86 - hkR * 0.44, -0.46 - hkR * 0.22, 0.34, hkR * 0.28]
-                    ];
-                    bodyPitch = -0.44 + punch * 0.10;
-                    bodyY = 0.036 + Math.abs(punch) * 0.022;
-                    bodyYaw = Math.sin(t * 3.4) * 0.20;
-                    bodyRoll = Math.sin(t * 6.8) * 0.09;
+                    if (isSlam) {
+                        const spP = (slamCyc - 2.9) / 0.7;
+                        const sArc = Math.sin(spP * Math.PI);
+                        critterState.frontPawOverride = [
+                            [-1.12 * sArc - 0.3, -0.35, 0.24, 0.22],
+                            [-1.12 * sArc - 0.3, -0.35, 0.24, 0.22]
+                        ];
+                        bodyPitch = -0.52 * sArc;
+                        bodyY = 0.055 * sArc;
+                        jawOpen = 0.38 * sArc;
+                    } else {
+                        critterState.frontPawOverride = [
+                            [-0.86 - hkL * 0.44, -0.46 - hkL * 0.22, 0.34, hkL * 0.28],
+                            [-0.86 - hkR * 0.44, -0.46 - hkR * 0.22, 0.34, hkR * 0.28]
+                        ];
+                        bodyPitch = -0.44 + punch * 0.10;
+                        bodyY = 0.036 + Math.abs(punch) * 0.022;
+                        bodyYaw = Math.sin(t * 3.4) * 0.20;
+                        bodyRoll = Math.sin(t * 6.8) * 0.09;
+                        jawOpen = 0.28 + Math.max(0, punch) * 0.16;
+                    }
                     headPitch = -0.10 - punch * 0.06;
-                    jawOpen = 0.28 + Math.max(0, punch) * 0.16;
-                    earFlick = 0.34; tailWag = 0.85;
+                    earFlick = 0.36; tailWag = 0.90;
                     if (t > bag.nextSpark) {
                         const side = (Math.floor(t * 2.2) % 2) ? 1 : -1;
-                        bag.velX += -side * 1.45;
-                        bag.velZ += -2.85;
+                        bag.velX += -side * (isSlam ? 2.1 : 1.45);
+                        bag.velZ += isSlam ? -3.65 : -2.85;
                         burstBearFX(bag.sparks, 0.34, 0.095);
-                        bag.nextSpark = t + 0.46;
+                        bag.nextSpark = t + (isSlam ? 0.35 : 0.46);
                     }
                 }
             }
@@ -19677,36 +20194,131 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             bodyY = Math.abs(Math.sin(t * 4.5)) * 0.022;
         }
     } else if (a === 'rest' || a === 'sleep') {
-        // Walk cleanly around obstacles to the active critter's exact bed cushion, curl up & snooze!
-        const bdx = activeBedSpot.x - (critterGroup.position.x - HAB.CX);
-        const bdz = activeBedSpot.z - (critterGroup.position.z - HAB.CZ);
-        const dBed = Math.hypot(bdx, bdz);
-        if (dBed > 0.14) {
-            critterState.walkingToBed = true;
-            steerToward(bdx, bdz, 0.85, 0.08);
-            wantGait = 0.78; gaitMul = 0.94;
-            headPitch = 0.10; tailWag = 0.25;
-        } else {
+        // 4-stage organic bed choreography: walk to rim -> parabolic step-in -> nestle/circling -> deep sleep with breathing, shifts & dreams!
+        if (!critterState.sleepPhase) {
+            critterState.sleepPhase = 'bed_approach';
+            critterState.sleepPhaseT = t;
+            critterState.nextDreamT = t + 3.0 + Math.random() * 2.5;
+            critterState.nextShiftT = t + 5.0 + Math.random() * 3.5;
+        }
+        const clx = critterGroup.position.x - HAB.CX;
+        const clz = critterGroup.position.z - HAB.CZ;
+        const dBed = Math.hypot(activeBedSpot.x - clx, activeBedSpot.z - clz);
+        const entryX = activeBedSpot.x;
+        const entryZ = activeBedSpot.z + 0.24;
+        const dEntry = Math.hypot(entryX - clx, entryZ - clz);
+        const restHeading = wrapAngle(visitorHeading() + (activeBedSpot.yawOff || 0));
+
+        if (critterState.sleepPhase === 'bed_approach') {
+            if (dBed <= 0.26 || dEntry <= 0.13) {
+                critterState.sleepPhase = 'bed_climb';
+                critterState.sleepPhaseT = t;
+            } else {
+                critterState.walkingToBed = true;
+                critterState.sleepBlend = 0;
+                const appMul = sp === 'bear' ? 2.25 : 1.50;
+                steerToward(entryX - clx, entryZ - clz, appMul, 0.08);
+                wantGait = 0.85; gaitMul = sp === 'bear' ? 1.45 : 1.12;
+                headPitch = 0.12; tailWag = 0.28;
+            }
+        }
+        if (critterState.sleepPhase === 'bed_climb') {
+            const cp = Math.min(1, (t - (critterState.sleepPhaseT || t)) / 0.28);
+            const easeC = cp * (2 - cp);
+            critterGroup.position.x += ((HAB.CX + activeBedSpot.x) - critterGroup.position.x) * damp(9.0);
+            critterGroup.position.z += ((HAB.CZ + activeBedSpot.z) - critterGroup.position.z) * damp(9.0);
+            const climbHeading = wrapAngle(restHeading - 0.52 * (1 - easeC));
+            critterState.heading = wrapAngle(critterState.heading + wrapAngle(climbHeading - critterState.heading) * damp(7.5));
+            const hopArc = Math.sin(cp * Math.PI) * 0.018;
+            bedLiftTarget = activeBedSpot.y * easeC + hopArc;
+            bodyY = activeBedSpot.y;
+            wantGait = 0.48 * (1 - cp * 0.7); gaitMul = 0.9;
+            headPitch = 0.26 * (1 - cp * 0.5);
+            bodyPitch = 0.08 * Math.sin(cp * Math.PI);
+            critterState.sleepBlend = easeC * 0.36;
+            const stepPaw = Math.sin(cp * Math.PI);
+            critterState.frontPawOverride = [
+                [-0.45 * stepPaw, -0.35 * stepPaw, 0.22 * stepPaw, 0.04],
+                [-0.28 * stepPaw, -0.20 * stepPaw, 0.15 * stepPaw, 0.04]
+            ];
+            if (cp >= 1) {
+                critterState.sleepPhase = 'bed_nestle';
+                critterState.sleepPhaseT = t;
+            }
+        } else if (critterState.sleepPhase === 'bed_nestle') {
+            const np = Math.min(1, (t - (critterState.sleepPhaseT || t)) / 0.36);
+            const easeN = np * np * (3 - 2 * np);
+            inBedSleep = np > 0.65;
+            bedLiftTarget = activeBedSpot.y;
+            critterGroup.position.x += ((HAB.CX + activeBedSpot.x) - critterGroup.position.x) * damp(10.0);
+            critterGroup.position.z += ((HAB.CZ + activeBedSpot.z) - critterGroup.position.z) * damp(10.0);
+            const nestleHeading = wrapAngle(restHeading + Math.sin(np * Math.PI) * 0.42);
+            critterState.heading = wrapAngle(critterState.heading + wrapAngle(nestleHeading - critterState.heading) * damp(8.0));
+            const knead = Math.sin(np * Math.PI * 3.0);
+            if (np < 0.72) {
+                critterState.frontPawOverride = [
+                    [-0.42 - Math.max(0, knead) * 0.22, -0.45, 0.24, 0.08],
+                    [-0.42 - Math.max(0, -knead) * 0.22, -0.45, 0.24, 0.08]
+                ];
+            }
+            bodyY = activeBedSpot.y;
+            bodyPitch = 0.06 * (1 - easeN);
+            bodyRoll = Math.sin(np * Math.PI * 2) * 0.06 * (1 - easeN);
+            headPitch = 0.22 * (1 - easeN);
+            headYaw = Math.sin(np * Math.PI) * 0.22;
+            critterState.sleepBlend = 0.36 + easeN * 0.64;
+            if (np >= 1) {
+                critterState.sleepPhase = 'bed_sleep';
+                critterState.sleepPhaseT = t;
+            }
+        } else if (critterState.sleepPhase === 'bed_sleep') {
             inBedSleep = true;
+            bedLiftTarget = activeBedSpot.y;
             critterState.walkingToBed = false;
-            // Settle stably centered on the bed cushion at a natural species-specific curled angle!
+            critterState.sleepBlend = 1.0;
             critterGroup.position.x += ((HAB.CX + activeBedSpot.x) - critterGroup.position.x) * damp(6.5);
             critterGroup.position.z += ((HAB.CZ + activeBedSpot.z) - critterGroup.position.z) * damp(6.5);
-            const restHeading = wrapAngle(visitorHeading() + (activeBedSpot.yawOff || 0));
-            critterState.heading = wrapAngle(critterState.heading + wrapAngle(restHeading - critterState.heading) * damp(4.0));
-            // Slow deep peaceful breathing, occasional dream ear/paw twitch (no position jitter!)
-            const breathRate = sp === 'bear' ? 1.05 : sp === 'hamster' ? 2.8 : sp === 'hedgehog' ? 2.2 : 1.35;
+            critterState.heading = wrapAngle(critterState.heading + wrapAngle(restHeading - critterState.heading) * damp(4.5));
+
+            // Organic REM dream micro-twitches & cozy posture shifts while breathing peacefully!
+            const breathRate = sp === 'bear' ? 1.05 : sp === 'hamster' ? 2.6 : sp === 'hedgehog' ? 2.1 : 1.32;
             const deepBreath = Math.sin(t * breathRate);
+            critterState.sleepBreath = deepBreath;
+
+            if (t >= (critterState.nextDreamT || 0)) {
+                critterState.dreamUntil = t + 0.68;
+                critterState.nextDreamT = t + 3.4 + Math.random() * 4.0;
+            }
+            let dreamAmt = 0;
+            if (t < (critterState.dreamUntil || 0)) {
+                const dp = 1 - Math.max(0, (critterState.dreamUntil - t) / 0.68);
+                dreamAmt = Math.sin(dp * Math.PI * 3.0) * Math.sin(dp * Math.PI);
+            }
+            critterState.sleepDream = dreamAmt;
+
+            if (t >= (critterState.nextShiftT || 0)) {
+                critterState.shiftUntil = t + 1.15;
+                critterState.nextShiftT = t + 5.2 + Math.random() * 4.2;
+                critterState.shiftDir = -(critterState.shiftDir || -1);
+            }
+            let shiftAmt = 0;
+            if (t < (critterState.shiftUntil || 0)) {
+                const sf = 1 - Math.max(0, (critterState.shiftUntil - t) / 1.15);
+                shiftAmt = Math.sin(sf * Math.PI) * (critterState.shiftDir || 1);
+            }
+            critterState.sleepShift = shiftAmt;
+
             p.torso.scale.y = bsy * (1 + deepBreath * 0.038);
             p.torso.scale.x = bsx * (1 + deepBreath * 0.025);
             bodyY = activeBedSpot.y;
             bodyPitch = 0;
-            bodyRoll = deepBreath * 0.014;
-            headPitch = deepBreath * 0.025;
-            headYaw = sp === 'hamster' ? Math.sin(t * 0.9) * 0.08 : 0.0;
-            headRoll = 0;
-            earFlick = Math.sin(t * 1.9) > 0.95 ? 0.22 : 0.0;
-            tailWag = (sp === 'cat' ? Math.sin(t * 1.2) * 0.14 : (Math.sin(t * 2.4) > 0.92 ? 0.10 : 0.015));
+            bodyRoll = deepBreath * 0.015 + shiftAmt * 0.055;
+            headPitch = deepBreath * 0.025 + Math.abs(shiftAmt) * 0.04;
+            headYaw = (sp === 'hamster' ? Math.sin(t * 0.9) * 0.08 : 0.0) + shiftAmt * 0.14;
+            headRoll = dreamAmt * 0.03;
+            jawOpen = Math.abs(shiftAmt) * 0.12;
+            earFlick = Math.abs(dreamAmt) * 0.36;
+            tailWag = (sp === 'cat' ? Math.sin(t * 1.2) * 0.14 : Math.abs(dreamAmt) * 0.20 + 0.015);
             tailLift = 0.0;
         }
     } else if (a === 'pet' || critterState.react > 0.05) {
@@ -19721,94 +20333,239 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         jawOpen = 0.18 + Math.sin(t * 5.5) * 0.07;
         bodyY = Math.abs(Math.sin(t * 3.8)) * 0.024 * L.bounce;
     } else {
-        // ---- Fluid autonomous idle choreography (stand -> wander -> sniff -> sit) ----
-        if (!critterState.idleUntil || t > critterState.idleUntil) {
-            const roll = Math.random();
-            const quick = sp === 'hamster';
-            const wanderCutoff = quick ? 0.82 : 0.36;
-            const standCutoff = quick ? 0.90 : 0.62;
-            const sniffCutoff = quick ? 0.98 : 0.82;
-            if (roll < wanderCutoff) {
-                critterState.idleMode = 'wander';
-                critterState.target = pickDomeRoamPoint(p.rad, sp);
-                critterState.idleUntil = t + (quick ? 2.0 + Math.random() * 1.5 : 3.4 + Math.random() * 2.4);
-            } else if (roll < standCutoff) {
-                critterState.idleMode = 'stand';
-                critterState.target = null;
-                critterState.idleUntil = t + (quick ? 0.9 + Math.random() * 0.8 : 2.4 + Math.random() * 2.2);
-            } else if (roll < sniffCutoff) {
-                critterState.idleMode = 'sniff';
-                critterState.target = null;
-                critterState.idleUntil = t + (quick ? 0.8 + Math.random() * 0.7 : 2.0 + Math.random() * 1.8);
+        // ---- Rich autonomous idle life (wander, stand, sniff, sit, stretch, drink, toy_nudge, bed_nap) ----
+        const exitingBed = t < (critterState.exitBedUntil || 0);
+        if (exitingBed) {
+            const ep = 1 - Math.max(0, (critterState.exitBedUntil - t) / 0.68);
+            const easeE = ep * (2 - ep);
+            const exitX = activeBedSpot.x;
+            const exitZ = activeBedSpot.z + Math.max(0.44, (activeBedSpot.obsR || 0.32) + 0.14);
+            if (ep < 0.42) {
+                bedLiftTarget = activeBedSpot.y;
             } else {
-                critterState.idleMode = 'sit';
-                critterState.target = null;
-                critterState.idleUntil = t + (quick ? 1.2 + Math.random() * 1.0 : 3.0 + Math.random() * 2.5);
+                const dp = (ep - 0.42) / 0.58;
+                bedLiftTarget = activeBedSpot.y * (1 - dp) + Math.sin(dp * Math.PI) * 0.022;
             }
-        }
-        const m = critterState.idleMode || 'stand';
-        if (m === 'wander' && critterState.target) {
-            const tx = critterState.target.x - (critterGroup.position.x - HAB.CX);
-            const tz = critterState.target.z - (critterGroup.position.z - HAB.CZ);
-            const nav = steerToward(tx, tz, sp === 'hamster' ? 0.85 : 0.58, 0.14);
-            const safeW = resolveHabitatObstacles(critterGroup.position.x - HAB.CX, critterGroup.position.z - HAB.CZ, p.rad || 0.24, sp, false);
-            critterGroup.position.x = HAB.CX + safeW.x;
-            critterGroup.position.z = HAB.CZ + safeW.z;
-            if (nav.arrived) {
-                critterState.idleMode = 'sniff';
-                critterState.idleUntil = t + (sp === 'hamster' ? 0.8 + Math.random() * 0.6 : 1.8);
-            } else {
-                wantGait = sp === 'hamster' ? 1.0 : 0.85;
-                gaitMul = sp === 'hamster' ? 1.0 : 0.88;
-                tailWag = 0.65 * L.wag; tailLift = 0.14;
-                headPitch = Math.sin(t * 1.4) * 0.06;
-            }
-        } else if (m === 'sit') {
-            // Unscaled local sit drop with gentle breathing sway & species personality head tracking
-            bodyY = -p.plan.legL * 0.18; bodyPitch = -0.22;
-            bodyRoll = Math.sin(t * (sp === 'bear' ? 0.65 : 1.15)) * (sp === 'bear' ? 0.032 : 0.018);
-            tailWag = (sp === 'cat' ? 0.55 : sp === 'terrier' ? 0.52 : 0.30) * L.wag;
-            const faceErr = wrapAngle(visitorHeading() - critterState.heading);
-            critterState.heading = wrapAngle(critterState.heading + faceErr * damp(1.4));
-            headYaw = Math.sin(t * (sp === 'husky' ? 0.38 : 0.58) * L.curious) * (sp === 'husky' ? 0.42 : 0.34);
-            headPitch = -0.06 + Math.sin(t * 0.72) * 0.06;
-            headRoll = Math.sin(t * (sp === 'terrier' ? 0.92 : 0.44)) * (sp === 'terrier' ? 0.18 : 0.11);
-            if (sp === 'cat' && Math.sin(t * 0.8) > 0.62) {
-                // Feline gentle paw-grooming lift while seated!
-                critterState.frontPawOverride = [[-0.58, -0.82, 0.44, 0.18], [0.05, 0.0, 0.0, 0.0]];
-                headPitch = 0.22; headYaw = -0.18;
-            }
-        } else if (m === 'sniff') {
-            bodyY = Math.sin(t * 2.0) * 0.005;
-            bodyRoll = Math.sin(t * 1.4) * 0.022;
-            headPitch = (sp === 'hedgehog' ? 0.38 : 0.32) + Math.sin(t * (sp === 'hamster' ? 8.5 : 4.5)) * 0.055;
-            headYaw = Math.sin(t * (sp === 'hamster' ? 4.2 : 2.2)) * 0.26;
-            tailWag = (sp === 'terrier' ? 0.78 : 0.52) * L.wag; tailLift = 0.14;
+            critterGroup.position.x += ((HAB.CX + exitX) - critterGroup.position.x) * damp(6.5);
+            critterGroup.position.z += ((HAB.CZ + exitZ) - critterGroup.position.z) * damp(6.5);
+            wantGait = 0.62; gaitMul = 0.92;
+            headPitch = -0.10;
+            critterState.sleepBlend = Math.max(0, 1 - easeE * 1.45);
         } else {
-            // Personality-driven alive idle: weight shifting, curious visitor tracking, wake stretch!
-            const waking = t < (critterState.wakeUntil || 0);
-            if (waking) {
-                const wp = 1 - Math.max(0, ((critterState.wakeUntil - t) / 1.35));
-                const arc = Math.sin(wp * Math.PI);
-                bodyPitch = wp < 0.55 ? (0.18 * arc) : (-0.08 * arc);
-                bodyY = 0.015 * arc;
-                headPitch = -0.22 * arc;
-                headYaw = Math.sin(wp * Math.PI * 3) * 0.20 * (1 - wp * 0.4);
-                jawOpen = 0.28 * arc; // big cozy wake-up yawn!
-                tailWag = 0.95 * L.wag; tailLift = 0.35;
-                earFlick = 0.45 * arc;
+            if (critterState.idleMode !== 'bed_nap') critterState.sleepBlend = undefined;
+            if (!critterState.idleUntil || t > critterState.idleUntil) {
+                const prevMode = critterState.idleMode || 'stand';
+                const roll = Math.random();
+                const quick = sp === 'hamster';
+                const wanderCutoff = quick ? 0.82 : 0.36;
+                const standCutoff = quick ? 0.88 : 0.52;
+                const sniffCutoff = quick ? 0.93 : 0.66;
+                const sitCutoff = quick ? 0.96 : 0.78;
+                const stretchCutoff = quick ? 0.985 : 0.86;
+                const drinkCutoff = quick ? 0.992 : 0.92;
+                const toyCutoff = quick ? 0.998 : 0.97;
+                if (roll < wanderCutoff) {
+                    critterState.idleMode = 'wander';
+                    critterState.target = pickDomeRoamPoint(p.rad, sp);
+                    critterState.idleUntil = t + (quick ? 2.0 + Math.random() * 1.5 : 3.2 + Math.random() * 2.2);
+                } else if (roll < standCutoff) {
+                    critterState.idleMode = 'stand';
+                    critterState.target = null;
+                    critterState.idleUntil = t + (quick ? 0.9 + Math.random() * 0.7 : 2.3 + Math.random() * 2.0);
+                } else if (roll < sniffCutoff) {
+                    critterState.idleMode = 'sniff';
+                    critterState.target = null;
+                    critterState.idleUntil = t + (quick ? 0.8 + Math.random() * 0.6 : 1.9 + Math.random() * 1.6);
+                } else if (roll < sitCutoff) {
+                    critterState.idleMode = 'sit';
+                    critterState.target = null;
+                    critterState.idleUntil = t + (quick ? 1.2 + Math.random() * 0.9 : 2.8 + Math.random() * 2.2);
+                } else if (roll < stretchCutoff && prevMode !== 'stretch') {
+                    critterState.idleMode = 'stretch';
+                    critterState.idleStartT = t;
+                    critterState.target = null;
+                    critterState.idleUntil = t + 2.2;
+                } else if (roll < drinkCutoff && prevMode !== 'drink') {
+                    critterState.idleMode = 'drink';
+                    critterState.target = { x: 0.44, z: -0.34 }; // cleanly in front of water bowl at (0.66, -0.52)
+                    critterState.idleUntil = t + 4.4;
+                } else if (roll < toyCutoff && prevMode !== 'toy_nudge') {
+                    critterState.idleMode = 'toy_nudge';
+                    critterState.idleStartT = t;
+                    critterState.target = null;
+                    critterState.idleUntil = t + 2.8;
+                } else if (prevMode !== 'bed_nap') {
+                    critterState.idleMode = 'bed_nap';
+                    critterState.sleepPhase = 'bed_approach';
+                    critterState.sleepPhaseT = t;
+                    critterState.sleepBlend = 0;
+                    critterState.target = null;
+                    critterState.idleUntil = t + 6.5;
+                } else {
+                    critterState.idleMode = 'wander';
+                    critterState.target = pickDomeRoamPoint(p.rad, sp);
+                    critterState.idleUntil = t + 3.0;
+                }
+            }
+            const m = critterState.idleMode || 'stand';
+            if (m === 'wander' && critterState.target) {
+                const tx = critterState.target.x - (critterGroup.position.x - HAB.CX);
+                const tz = critterState.target.z - (critterGroup.position.z - HAB.CZ);
+                const nav = steerToward(tx, tz, sp === 'hamster' ? 0.85 : 0.58, 0.14);
+                const safeW = resolveHabitatObstacles(critterGroup.position.x - HAB.CX, critterGroup.position.z - HAB.CZ, p.rad || 0.24, sp, false);
+                critterGroup.position.x = HAB.CX + safeW.x;
+                critterGroup.position.z = HAB.CZ + safeW.z;
+                if (nav.arrived) {
+                    critterState.idleMode = 'sniff';
+                    critterState.idleUntil = t + (sp === 'hamster' ? 0.8 + Math.random() * 0.6 : 1.8);
+                } else {
+                    wantGait = sp === 'hamster' ? 1.0 : 0.85;
+                    gaitMul = sp === 'hamster' ? 1.0 : 0.88;
+                    tailWag = 0.65 * L.wag; tailLift = 0.14;
+                    headPitch = Math.sin(t * 1.4) * 0.06;
+                }
+            } else if (m === 'stretch') {
+                // Playful bow-stretch -> happy fur-shake wiggle!
+                const spP = Math.min(1, (t - (critterState.idleStartT || t)) / 2.2);
+                if (spP < 0.65) {
+                    const arc = Math.sin((spP / 0.65) * Math.PI);
+                    bodyPitch = 0.28 * arc;
+                    headPitch = -0.26 * arc;
+                    jawOpen = 0.24 * arc;
+                    critterState.frontPawOverride = [
+                        [-0.58 * arc, -0.35 * arc, 0.25 * arc, 0.04],
+                        [-0.58 * arc, -0.35 * arc, 0.25 * arc, 0.04]
+                    ];
+                    tailWag = 0.72 * L.wag; tailLift = 0.42;
+                } else {
+                    const sh = (spP - 0.65) / 0.35;
+                    const wig = Math.sin(sh * Math.PI * 5.0) * (1 - sh);
+                    bodyRoll = wig * 0.16;
+                    headRoll = -wig * 0.22;
+                    earFlick = 0.65 * (1 - sh);
+                    tailWag = 1.2 * L.wag;
+                }
+            } else if (m === 'drink' && critterState.target) {
+                const clx = critterGroup.position.x - HAB.CX;
+                const clz = critterGroup.position.z - HAB.CZ;
+                const nav = steerToward(critterState.target.x - clx, critterState.target.z - clz, 0.72, 0.11);
+                if (!nav.arrived) {
+                    wantGait = 0.75; gaitMul = 0.90;
+                    headPitch = 0.14; tailWag = 0.45 * L.wag;
+                } else {
+                    const faceBowl = Math.atan2(0.66 - clx, -0.52 - clz);
+                    critterState.heading = wrapAngle(critterState.heading + wrapAngle(faceBowl - critterState.heading) * damp(7.5));
+                    headPitch = 0.48 + Math.sin(t * 7.5) * 0.06;
+                    bodyPitch = 0.08;
+                    jawOpen = 0.12 + Math.max(0, Math.sin(t * 9.0)) * 0.22;
+                    tailWag = 0.65 * L.wag; earFlick = 0.16;
+                }
+            } else if (m === 'toy_nudge') {
+                const clx = critterGroup.position.x - HAB.CX;
+                const clz = critterGroup.position.z - HAB.CZ;
+                let tx = orbMotion.x, tz = orbMotion.z;
+                if (sp === 'hamster' && speciesToysFX && speciesToysFX.wheel) { tx = speciesToysFX.wheel.x + 0.18; tz = speciesToysFX.wheel.z + 0.18; }
+                else if (sp === 'cat' && speciesToysFX && speciesToysFX.scratch) { tx = speciesToysFX.scratch.x + 0.24; tz = speciesToysFX.scratch.z + 0.16; }
+                else if (sp === 'bear' && speciesToysFX && speciesToysFX.log) { tx = speciesToysFX.log.x - 0.24; tz = speciesToysFX.log.z + 0.22; }
+                const nav = steerToward(tx - clx, tz - clz, 0.78, 0.22);
+                if (!nav.arrived) {
+                    wantGait = 0.82; gaitMul = 0.98;
+                    headPitch = 0.10; tailWag = 0.85 * L.wag;
+                } else {
+                    const tap = Math.sin(t * 6.5);
+                    critterState.frontPawOverride = [[-0.58 - Math.max(0, tap) * 0.25, -0.42, 0.24, 0.10], [0.04, 0, 0, 0]];
+                    bodyPitch = 0.12;
+                    headPitch = 0.26; headYaw = Math.sin(t * 4.5) * 0.16;
+                    tailWag = 1.1 * L.wag; tailLift = 0.35;
+                    if (sp === 'cat' && speciesToysFX && speciesToysFX.scratch) {
+                        speciesToysFX.scratch.swing = Math.sin(t * 5.0) * 0.38;
+                        speciesToysFX.scratch.arm.rotation.z = speciesToysFX.scratch.swing;
+                    }
+                }
+            } else if (m === 'bed_nap') {
+                // Spontaneous quick bed nap using natural bed climb/sleep -> smooth exit when idleUntil expires!
+                const clx = critterGroup.position.x - HAB.CX;
+                const clz = critterGroup.position.z - HAB.CZ;
+                const entryX = activeBedSpot.x, entryZ = activeBedSpot.z + 0.24;
+                const restHeading = wrapAngle(visitorHeading() + (activeBedSpot.yawOff || 0));
+                if (critterState.sleepPhase === 'bed_approach') {
+                    const dE = Math.hypot(entryX - clx, entryZ - clz);
+                    if (dE <= 0.14) {
+                        critterState.sleepPhase = 'bed_climb';
+                        critterState.sleepPhaseT = t;
+                    } else {
+                        critterState.walkingToBed = true;
+                        steerToward(entryX - clx, entryZ - clz, sp === 'bear' ? 1.8 : 1.05, 0.08);
+                        wantGait = 0.78; gaitMul = 0.94; headPitch = 0.12;
+                    }
+                } else if (critterState.sleepPhase === 'bed_climb') {
+                    const cp = Math.min(1, (t - (critterState.sleepPhaseT || t)) / 0.32);
+                    critterGroup.position.x += ((HAB.CX + activeBedSpot.x) - critterGroup.position.x) * damp(8.5);
+                    critterGroup.position.z += ((HAB.CZ + activeBedSpot.z) - critterGroup.position.z) * damp(8.5);
+                    bedLiftTarget = activeBedSpot.y * cp + Math.sin(cp * Math.PI) * 0.014;
+                    critterState.sleepBlend = cp * 0.45;
+                    if (cp >= 1) { critterState.sleepPhase = 'bed_sleep'; critterState.sleepPhaseT = t; }
+                } else {
+                    inBedSleep = true;
+                    bedLiftTarget = activeBedSpot.y;
+                    critterState.sleepBlend = 1.0;
+                    critterState.sleepBreath = Math.sin(t * 1.3);
+                    critterGroup.position.x += ((HAB.CX + activeBedSpot.x) - critterGroup.position.x) * damp(6.0);
+                    critterGroup.position.z += ((HAB.CZ + activeBedSpot.z) - critterGroup.position.z) * damp(6.0);
+                    critterState.heading = wrapAngle(critterState.heading + wrapAngle(restHeading - critterState.heading) * damp(4.0));
+                    if (t > (critterState.idleUntil - 0.72)) {
+                        critterState.exitBedUntil = t + 0.68;
+                        critterState.wakeUntil = t + 1.80;
+                        critterState.idleMode = 'stand';
+                    }
+                }
+            } else if (m === 'sit') {
+                // Unscaled local sit drop with gentle breathing sway & species personality head tracking
+                bodyY = -p.plan.legL * 0.18; bodyPitch = -0.22;
+                bodyRoll = Math.sin(t * (sp === 'bear' ? 0.65 : 1.15)) * (sp === 'bear' ? 0.032 : 0.018);
+                tailWag = (sp === 'cat' ? 0.55 : sp === 'terrier' ? 0.52 : 0.30) * L.wag;
+                const faceErr = wrapAngle(visitorHeading() - critterState.heading);
+                critterState.heading = wrapAngle(critterState.heading + faceErr * damp(1.4));
+                headYaw = Math.sin(t * (sp === 'husky' ? 0.38 : 0.58) * L.curious) * (sp === 'husky' ? 0.42 : 0.34);
+                headPitch = -0.06 + Math.sin(t * 0.72) * 0.06;
+                headRoll = Math.sin(t * (sp === 'terrier' ? 0.92 : 0.44)) * (sp === 'terrier' ? 0.18 : 0.11);
+                if (sp === 'cat' && Math.sin(t * 0.8) > 0.62) {
+                    // Feline gentle paw-grooming lift while seated!
+                    critterState.frontPawOverride = [[-0.58, -0.82, 0.44, 0.18], [0.05, 0.0, 0.0, 0.0]];
+                    headPitch = 0.22; headYaw = -0.18;
+                }
+            } else if (m === 'sniff') {
+                bodyY = Math.sin(t * 2.0) * 0.005;
+                bodyRoll = Math.sin(t * 1.4) * 0.022;
+                headPitch = (sp === 'hedgehog' ? 0.38 : 0.32) + Math.sin(t * (sp === 'hamster' ? 8.5 : 4.5)) * 0.055;
+                headYaw = Math.sin(t * (sp === 'hamster' ? 4.2 : 2.2)) * 0.26;
+                tailWag = (sp === 'terrier' ? 0.78 : 0.52) * L.wag; tailLift = 0.14;
             } else {
-                const shiftHz = sp === 'bear' ? 0.55 : sp === 'husky' ? 0.72 : sp === 'hamster' ? 1.8 : 0.95;
-                bodyY = Math.sin(t * 1.7) * 0.005;
-                bodyRoll = Math.sin(t * shiftHz) * (sp === 'bear' ? 0.036 : sp === 'husky' ? 0.022 : 0.018);
-                bodyYaw = Math.sin(t * shiftHz * 0.65) * 0.035;
-                // Gentle visitor gaze curiosity
-                const lookBias = Math.max(-0.34, Math.min(0.34, wrapAngle(visitorHeading() - critterState.heading) * 0.55));
-                headYaw = lookBias * 0.5 + Math.sin(t * (sp === 'husky' ? 0.42 : 0.62) * L.curious) * (sp === 'terrier' ? 0.34 : 0.28);
-                headPitch = (sp === 'hedgehog' ? 0.10 : -0.02) + Math.sin(t * 0.86) * 0.08;
-                headRoll = Math.sin(t * (sp === 'terrier' ? 0.95 : 0.42)) * (sp === 'terrier' ? 0.16 : 0.10);
-                tailWag = (sp === 'cat' ? 0.78 : sp === 'terrier' ? 0.72 : sp === 'bear' ? 0.32 : 0.52) * L.wag;
-                tailLift = sp === 'husky' ? 0.28 : sp === 'cat' ? 0.22 : 0.10;
+                // Personality-driven alive idle: weight shifting, curious visitor tracking, wake stretch!
+                const waking = t < (critterState.wakeUntil || 0);
+                if (waking) {
+                    const wp = 1 - Math.max(0, ((critterState.wakeUntil - t) / 1.35));
+                    const arc = Math.sin(wp * Math.PI);
+                    bodyPitch = wp < 0.55 ? (0.18 * arc) : (-0.08 * arc);
+                    bodyY = 0.015 * arc;
+                    headPitch = -0.22 * arc;
+                    headYaw = Math.sin(wp * Math.PI * 3) * 0.20 * (1 - wp * 0.4);
+                    jawOpen = 0.28 * arc; // big cozy wake-up yawn!
+                    tailWag = 0.95 * L.wag; tailLift = 0.35;
+                    earFlick = 0.45 * arc;
+                } else {
+                    const shiftHz = sp === 'bear' ? 0.55 : sp === 'husky' ? 0.72 : sp === 'hamster' ? 1.8 : 0.95;
+                    bodyY = Math.sin(t * 1.7) * 0.005;
+                    bodyRoll = Math.sin(t * shiftHz) * (sp === 'bear' ? 0.036 : sp === 'husky' ? 0.022 : 0.018);
+                    bodyYaw = Math.sin(t * shiftHz * 0.65) * 0.035;
+                    // Gentle visitor gaze curiosity
+                    const lookBias = Math.max(-0.34, Math.min(0.34, wrapAngle(visitorHeading() - critterState.heading) * 0.55));
+                    headYaw = lookBias * 0.5 + Math.sin(t * (sp === 'husky' ? 0.42 : 0.62) * L.curious) * (sp === 'terrier' ? 0.34 : 0.28);
+                    headPitch = (sp === 'hedgehog' ? 0.10 : -0.02) + Math.sin(t * 0.86) * 0.08;
+                    headRoll = Math.sin(t * (sp === 'terrier' ? 0.95 : 0.42)) * (sp === 'terrier' ? 0.16 : 0.10);
+                    tailWag = (sp === 'cat' ? 0.78 : sp === 'terrier' ? 0.72 : sp === 'bear' ? 0.32 : 0.52) * L.wag;
+                    tailLift = sp === 'husky' ? 0.28 : sp === 'cat' ? 0.22 : 0.10;
+                }
             }
         }
         if (Math.sin(t * (sp === 'terrier' ? 0.55 : 0.37)) > 0.93) earFlick = 0.46;
@@ -19881,9 +20638,12 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             const s = Math.sin(phase + off);
             hipA = s * G.hip * gait;
             kneeA = Math.max(0, Math.sin(phase + off + 0.95)) * G.knee * gait;
-        } else if (a === 'rest' || a === 'sleep') {
-            // Cozy sphinx/tucked-paw rest pose so paws lie flat on top of the deck
-            hipA = Lg.front ? -1.05 : -0.82; kneeA = Lg.front ? 0.35 : 1.18;
+        } else if (inBedSleep || (critterState.sleepBlend || 0) > 0.45 || a === 'rest' || a === 'sleep') {
+            // Smooth sphinx/tucked-paw rest blend + delicate dream paw twitch on procedural rigs
+            const sb = typeof critterState.sleepBlend === 'number' ? critterState.sleepBlend : 1.0;
+            const dk = (critterState.sleepDream || 0) * 0.10 * (i % 2 ? -1 : 1);
+            hipA = (Lg.front ? -1.05 : -0.82) * sb + dk;
+            kneeA = (Lg.front ? 0.35 : 1.18) * sb;
         } else if (bodyPitch < -0.18) {
             hipA = Lg.front ? 0.18 : -0.68; kneeA = Lg.front ? 0.0 : 1.12;
         } else if (bodyPitch > 0.20) {
@@ -19941,14 +20701,17 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         for (let i = 0; i < p.fluff.length; i++) p.fluff[i].scale.multiplyScalar(lag);
     }
 
-    // ---- BULLETPROOF FLOOR / BED CUSHION CLAMP: paws rest snugly ON deck or bed surface! ----
+    // ---- BULLETPROOF FLOOR / BED CUSHION CLAMP: smooth vertical bed climb/exit without snapping! ----
     if (p.sync) p.sync(critterState, dts, guiding);
     critterGroup.updateMatrixWorld(true);
     // A skinned animal's box does not follow its pose, so it reports its own lowest point
     if (p.lowest) _floorClampBox.min.y = p.lowest();
     else _floorClampBox.setFromObject(critterGroup);
-    const minSurfaceY = HAB.FLOOR + (inBedSleep ? activeBedSpot.y : 0.004);
-    if (isFinite(_floorClampBox.min.y) && (guiding || inBedSleep || (p.settled && p.settled()) || _floorClampBox.min.y < minSurfaceY)) {
+    critterState.bedHeightOff = (critterState.bedHeightOff || 0) + (bedLiftTarget - (critterState.bedHeightOff || 0)) * damp(12.5);
+    const bedSurface = inBedSleep ? activeBedSpot.y : critterState.bedHeightOff;
+    const onBedNow = inBedSleep || critterState.bedHeightOff > 0.005;
+    const minSurfaceY = HAB.FLOOR + Math.max(0.004, bedSurface);
+    if (isFinite(_floorClampBox.min.y) && (guiding || onBedNow || (p.settled && p.settled()) || _floorClampBox.min.y < minSurfaceY)) {
         critterGroup.position.y += (minSurfaceY - _floorClampBox.min.y);
     }
 
@@ -19975,7 +20738,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         }
     }
     if (rechargeFX) {
-        const showR = (a === 'rest' || a === 'sleep');
+        const showR = ((a === 'rest' || a === 'sleep' || (a === 'idle' && critterState.idleMode === 'bed_nap')) && !critterState.walkingToBed);
         rechargeFX.group.visible = showR;
         if (showR) {
             rechargeFX.group.position.set(

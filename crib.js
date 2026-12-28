@@ -1712,8 +1712,259 @@
             setHref('linkVolunteerForm', SOCIAL_CONFIG.volunteerForm);
         }
 
+        const MERCH_CATALOG = [
+            { id: 'hoodie', bay: 0, icon: '🧥', name: 'CYBERCRITTERS HOODIE', tag: 'FLAGSHIP', cat: 'APPAREL', price: '$54', accent: '#00f3ff', spec: 'Heavyweight 10oz cotton fleece · Woven Cyber-Paw emblem', colors: ['#11131a', '#152540', '#2b1046'], sizes: ['S', 'M', 'L', 'XL', '2X'] },
+            { id: 'tee',    bay: 1, icon: '👕', name: 'BOSTON CIRCUIT TEE',   tag: 'DROP 01',  cat: 'APPAREL', price: '$28', accent: '#38bdf8', spec: 'Combed ring-spun tee · Dual front & back Fourthwall print', colors: ['#152540', '#0f172a', '#d8e2ec'], sizes: ['S', 'M', 'L', 'XL', '2X'] },
+            { id: 'cap',    bay: 2, icon: '🧢', name: 'SECURE YOUR PAW CAP',  tag: 'LIMITED',  cat: 'GEAR',    price: '$29', accent: '#39ff14', spec: 'Structured mid-profile trucker mesh · Snapback fit', colors: ['#333842', '#0f172a', '#1d1330'], sizes: ['OSFA'] },
+            { id: 'bowl',   bay: 3, icon: '🥣', name: 'CRITTER STEEL BOWL',   tag: 'PET GEAR', cat: 'GEAR',    price: '$22', accent: '#a855f7', spec: 'Double-wall stainless core · Rubber anti-skid ring', colors: ['#f8fafc', '#cbd5e1'], sizes: ['32OZ'] },
+            { id: 'mug',    bay: 4, icon: '☕', name: 'BOT-SLAYER MUG',       tag: 'DESK',     cat: 'COLLECTIBLES', price: '$16', accent: '#0ea5e9', spec: '11oz high-gloss ceramic · Cyan accent interior & handle', colors: ['#f8fafc', '#0b1120'], sizes: ['11OZ'] },
+            { id: 'puzzle', bay: 1, icon: '🧩', name: 'CYBER 100PC PUZZLE',   tag: 'COLLECTOR',cat: 'COLLECTIBLES', price: '$24', accent: '#ff00a0', spec: 'Linen-finish interlocking board · Collectible tin box', colors: ['#070b18', '#172554'], sizes: ['100PC'] }
+        ];
+        const merchState = { idx: 0, colorIdx: 0, sizeIdx: 0, cat: 'ALL', spin: true, bound: false, rafId: 0, phase: 0 };
+
+        function paintMerchStage(item, angle) {
+            const cv = document.getElementById('merchStageCanvas');
+            if (!cv) return;
+            const c = cv.getContext('2d');
+            if (!c) return;
+            const W = cv.width, H = cv.height;
+            c.clearRect(0, 0, W, H);
+            // Dark boutique backdrop + perspective pedestal grid
+            const bg = c.createRadialGradient(W * 0.5, H * 0.45, 14, W * 0.5, H * 0.5, W * 0.65);
+            bg.addColorStop(0, '#0f1b32');
+            bg.addColorStop(1, '#04070e');
+            c.fillStyle = bg; c.fillRect(0, 0, W, H);
+
+            c.strokeStyle = 'rgba(0, 243, 255, 0.14)';
+            c.lineWidth = 1;
+            for (let gx = 20; gx < W; gx += 28) {
+                c.beginPath(); c.moveTo(gx, H - 44); c.lineTo(W / 2 + (gx - W / 2) * 1.35, H); c.stroke();
+            }
+            c.beginPath(); c.ellipse(W / 2, H - 28, 86, 16, 0, 0, Math.PI * 2); c.stroke();
+            const pedG = c.createLinearGradient(0, H - 40, 0, H - 14);
+            pedG.addColorStop(0, item.accent + '44'); pedG.addColorStop(1, 'rgba(6,12,24,0.9)');
+            c.fillStyle = pedG;
+            c.beginPath(); c.ellipse(W / 2, H - 26, 76, 13, 0, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = item.accent; c.lineWidth = 1.6; c.stroke();
+
+            const sw = item.colors[merchState.colorIdx] || item.colors[0];
+            const bob = Math.sin(angle * 2.1) * 4;
+            const flip = Math.cos(angle) * 0.14;
+            c.save();
+            c.translate(W / 2, H * 0.46 + bob);
+            c.scale(1 - Math.abs(flip), 1);
+
+            const drawMiniBoston = (x, y, r) => {
+                c.strokeStyle = item.accent; c.lineWidth = 2.4;
+                c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
+                c.fillStyle = '#0f172a';
+                for (const s of [-1, 1]) {
+                    c.beginPath(); c.moveTo(x + s * r * 0.2, y - r * 0.25); c.lineTo(x + s * r * 0.56, y - r * 0.85); c.lineTo(x + s * r * 0.62, y - r * 0.10); c.closePath(); c.fill();
+                }
+                c.beginPath(); c.arc(x, y + r * 0.05, r * 0.52, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#f8fafc'; c.fillRect(x - r * 0.1, y - r * 0.35, r * 0.2, r * 0.46);
+                c.beginPath(); c.ellipse(x, y + r * 0.24, r * 0.34, r * 0.20, 0, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#0f172a';
+                c.beginPath(); c.arc(x - r * 0.22, y - r * 0.04, r * 0.09, 0, Math.PI * 2); c.fill();
+                c.beginPath(); c.arc(x + r * 0.22, y - r * 0.04, r * 0.09, 0, Math.PI * 2); c.fill();
+            };
+
+            if (item.id === 'hoodie' || item.id === 'tee') {
+                const isH = item.id === 'hoodie';
+                c.fillStyle = sw; c.strokeStyle = item.accent; c.lineWidth = 2;
+                c.beginPath();
+                c.moveTo(-42, -52); c.lineTo(-74, isH ? 24 : -12); c.lineTo(-54, isH ? 30 : -4); c.lineTo(-42, -16);
+                c.lineTo(-42, 56); c.lineTo(42, 56); c.lineTo(42, -16); c.lineTo(54, isH ? 30 : -4); c.lineTo(74, isH ? 24 : -12);
+                c.lineTo(42, -52); c.closePath(); c.fill(); c.stroke();
+                if (isH) {
+                    c.beginPath(); c.arc(0, -54, 22, Math.PI, 0); c.fill(); c.stroke();
+                    c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(-26, 20, 52, 24);
+                    c.strokeStyle = '#cbd5e1'; c.lineWidth = 2;
+                    c.beginPath(); c.moveTo(-9, -48); c.lineTo(-9, -24); c.moveTo(9, -48); c.lineTo(9, -24); c.stroke();
+                }
+                drawMiniBoston(0, -4, 22);
+            } else if (item.id === 'cap') {
+                c.fillStyle = sw; c.strokeStyle = item.accent; c.lineWidth = 2;
+                c.beginPath(); c.arc(0, 6, 48, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+                c.fillStyle = '#1f2937';
+                c.beginPath(); c.ellipse(16, 12, 52, 13, 0.08, 0, Math.PI * 2); c.fill(); c.stroke();
+                c.fillStyle = item.accent; c.font = 'bold 11px monospace'; c.textAlign = 'center';
+                c.fillText('SECURE YOUR PAW', 0, -14);
+            } else if (item.id === 'bowl') {
+                c.fillStyle = '#dbe4ef'; c.strokeStyle = item.accent; c.lineWidth = 2;
+                c.beginPath(); c.ellipse(0, -16, 56, 15, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+                c.fillStyle = sw;
+                c.beginPath(); c.moveTo(-56, -16); c.lineTo(-64, 34); c.quadraticCurveTo(0, 52, 64, 34); c.lineTo(56, -16); c.closePath(); c.fill(); c.stroke();
+                drawMiniBoston(-24, 12, 14);
+                c.fillStyle = '#0f172a'; c.font = 'bold 9px monospace'; c.textAlign = 'center';
+                c.fillText('SECURE PAW', 22, 15);
+            } else if (item.id === 'mug') {
+                c.strokeStyle = '#0ea5e9'; c.lineWidth = 6;
+                c.beginPath(); c.arc(38, 8, 18, -Math.PI * 0.45, Math.PI * 0.45); c.stroke();
+                c.fillStyle = sw; c.strokeStyle = item.accent; c.lineWidth = 2;
+                c.fillRect(-38, -38, 76, 86); c.strokeRect(-38, -38, 76, 86);
+                c.fillStyle = '#0ea5e9';
+                c.beginPath(); c.ellipse(0, -38, 38, 10, 0, 0, Math.PI * 2); c.fill();
+                drawMiniBoston(0, 6, 20);
+            } else {
+                c.fillStyle = sw; c.strokeStyle = item.accent; c.lineWidth = 2.2;
+                c.fillRect(-62, -42, 124, 84); c.strokeRect(-62, -42, 124, 84);
+                drawMiniBoston(-22, 0, 22);
+                c.fillStyle = '#f8fafc'; c.fillRect(10, -38, 48, 76);
+                c.fillStyle = '#0f172a'; c.font = 'bold 12px monospace'; c.textAlign = 'center';
+                c.fillText('100PC', 34, -4); c.fillText('PUZZLE', 34, 14);
+            }
+            c.restore();
+
+            // Corner HUD telemetry readout
+            c.fillStyle = 'rgba(0, 243, 255, 0.72)';
+            c.font = 'bold 10px monospace'; c.textAlign = 'left';
+            c.fillText('BAY ' + String(item.bay + 1).padStart(2, '0') + ' // ' + item.tag, 10, 18);
+        }
+
+        function renderMerchUI() {
+            const win = document.getElementById('win-merch');
+            if (!win) return;
+            const grid = document.getElementById('merchGrid');
+            const swWrap = document.getElementById('merchSwatches');
+            const szWrap = document.getElementById('merchSizes');
+            const item = MERCH_CATALOG[merchState.idx] || MERCH_CATALOG[0];
+
+            const bayEl = document.getElementById('merchStageBay');
+            const nmEl = document.getElementById('merchStageName');
+            const prEl = document.getElementById('merchStagePrice');
+            const spEl = document.getElementById('merchStageSpec');
+            if (bayEl) { bayEl.textContent = `BAY 0${item.bay + 1} · ${item.tag}`; bayEl.style.color = item.accent; }
+            if (nmEl) { nmEl.textContent = item.name; nmEl.style.color = item.accent; }
+            if (prEl) prEl.textContent = item.price;
+            if (spEl) spEl.textContent = item.spec;
+
+            if (swWrap) {
+                swWrap.innerHTML = '';
+                item.colors.forEach((col, ci) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'cc-merch-swatch' + (ci === merchState.colorIdx ? ' is-active' : '');
+                    b.style.background = col;
+                    b.setAttribute('aria-label', 'Color ' + col);
+                    b.addEventListener('click', () => {
+                        merchState.colorIdx = ci;
+                        playSfx('click');
+                        window.triggerMerchRackFX && window.triggerMerchRackFX('select', item.bay, item.accent);
+                        renderMerchUI();
+                    });
+                    swWrap.appendChild(b);
+                });
+            }
+            if (szWrap) {
+                szWrap.innerHTML = '';
+                item.sizes.forEach((sz, si) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'cc-merch-size' + (si === merchState.sizeIdx ? ' is-active' : '');
+                    b.textContent = sz;
+                    b.addEventListener('click', () => {
+                        merchState.sizeIdx = si;
+                        playSfx('click');
+                        renderMerchUI();
+                    });
+                    szWrap.appendChild(b);
+                });
+            }
+
+            if (grid) {
+                grid.innerHTML = '';
+                MERCH_CATALOG.forEach((it, ii) => {
+                    if (merchState.cat !== 'ALL' && it.cat !== merchState.cat) return;
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'cc-merch-card' + (ii === merchState.idx ? ' is-selected' : '');
+                    card.style.setProperty('--cc-merch-accent', it.accent);
+                    const ic = document.createElement('span'); ic.className = 'cc-merch-card-ico'; ic.textContent = it.icon;
+                    const tx = document.createElement('span'); tx.className = 'cc-merch-card-copy';
+                    const nm = document.createElement('span'); nm.className = 'cc-merch-card-nm font-pixel'; nm.textContent = it.name;
+                    const tg = document.createElement('span'); tg.className = 'cc-merch-card-tg font-silk'; tg.textContent = `${it.tag} · ${it.price}`;
+                    tx.appendChild(nm); tx.appendChild(tg);
+                    card.appendChild(ic); card.appendChild(tx);
+                    card.addEventListener('click', () => {
+                        merchState.idx = ii;
+                        merchState.colorIdx = 0;
+                        merchState.sizeIdx = 0;
+                        playSfx('click');
+                        window.triggerMerchRackFX && window.triggerMerchRackFX('select', it.bay, it.accent);
+                        renderMerchUI();
+                    });
+                    grid.appendChild(card);
+                });
+            }
+            paintMerchStage(item, merchState.phase);
+        }
+
+        function ensureMerchController() {
+            if (!merchState.bound) {
+                merchState.bound = true;
+                document.querySelectorAll('#merchCatBar [data-mcat]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        merchState.cat = btn.dataset.mcat || 'ALL';
+                        document.querySelectorAll('#merchCatBar [data-mcat]').forEach((b) => {
+                            const on = b === btn;
+                            b.classList.toggle('is-active', on);
+                            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                        });
+                        playSfx('click');
+                        renderMerchUI();
+                    });
+                });
+                const rotBtn = document.getElementById('merchStageRotate');
+                if (rotBtn) {
+                    rotBtn.addEventListener('click', () => {
+                        merchState.spin = !merchState.spin;
+                        rotBtn.setAttribute('aria-pressed', merchState.spin ? 'true' : 'false');
+                        rotBtn.classList.toggle('is-off', !merchState.spin);
+                        playSfx('click');
+                    });
+                }
+                const spotBtn = document.getElementById('merchHighlightBtn');
+                if (spotBtn) {
+                    spotBtn.addEventListener('click', () => {
+                        const it = MERCH_CATALOG[merchState.idx] || MERCH_CATALOG[0];
+                        window.triggerMerchRackFX && window.triggerMerchRackFX('shop', it.bay, it.accent);
+                        playSfx('coin');
+                        cribFeedback('Spotlighting ' + it.name + ' on the 3D Merch Stand!');
+                    });
+                }
+                const visitBtn = document.getElementById('linkMerchShopModal');
+                if (visitBtn) {
+                    visitBtn.addEventListener('click', () => {
+                        const it = MERCH_CATALOG[merchState.idx] || MERCH_CATALOG[0];
+                        window.triggerMerchRackFX && window.triggerMerchRackFX('shop', it.bay, '#39ff14');
+                    });
+                }
+            }
+            if (!merchState.rafId) {
+                let lastTs = 0;
+                const step = (ts) => {
+                    const win = document.getElementById('win-merch');
+                    if (!win || win.classList.contains('hidden')) {
+                        merchState.rafId = 0;
+                        return;
+                    }
+                    const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
+                    lastTs = ts;
+                    if (merchState.spin) merchState.phase += dt * 1.45;
+                    const it = MERCH_CATALOG[merchState.idx] || MERCH_CATALOG[0];
+                    paintMerchStage(it, merchState.phase);
+                    merchState.rafId = requestAnimationFrame(step);
+                };
+                merchState.rafId = requestAnimationFrame(step);
+            }
+        }
+
         function openMerchShop() {
             openWindow('win-merch');
+            ensureMerchController();
+            renderMerchUI();
+            window.triggerMerchRackFX && window.triggerMerchRackFX('open', 0, '#00f3ff');
             playSfx('coin');
             cribFeedback('Official CyberCritters Merch Store is LIVE — check out the new drop!');
         }
@@ -3671,6 +3922,10 @@
             wander: 'EXPLORING POD',
             sniff: 'INVESTIGATING',
             sit: 'SITTING · CURIOUS',
+            stretch: 'STRETCHING PAWS',
+            drink: 'HYDRATING AT BOWL',
+            toy_nudge: 'BATTING TOY',
+            bed_nap: 'COZY NAP IN BED',
             waking: 'WAKING · STRETCHING',
             chase: 'CHASING BALL',
             trap_pin: 'PAW PIN ON BALL',
@@ -3681,6 +3936,7 @@
             paw_launch: 'PAW LAUNCH',
             approach: 'APPROACHING TOY',
             stalk_pounce: 'STALK & POUNCE',
+            pounce_leap: 'LEAP & SWAT',
             paw_bat: 'PAW SWATTING POM',
             sprint: 'WHEEL SPRINT',
             pause_peek: 'PAUSING · PEEKING',
@@ -3692,6 +3948,10 @@
             feed: 'ENJOYING TREAT',
             train: 'PATROLLING PERIMETER',
             to_bed: 'WALKING TO BED',
+            bed_approach: 'WALKING TO BED',
+            bed_climb: 'CLIMBING INTO BED',
+            bed_nestle: 'NESTLING IN BED',
+            bed_sleep: 'DEEP RECHARGE',
             sleeping: 'DEEP RECHARGE',
             pet: 'HAPPY REACTION'
         };

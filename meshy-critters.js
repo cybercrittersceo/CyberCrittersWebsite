@@ -182,43 +182,61 @@ export function buildMeshyCritter(id, kit) {
     const sync = (state, dt, guiding) => {
         const a = state.action;
         const k = 1 - Math.exp(-6 * dt);
-        const kRest = 1 - Math.exp(-5.5 * dt);
+        const kRest = 1 - Math.exp(-6.5 * dt);
         const eating = a === 'feed' && state.treat && !state.treat.eaten && (state.gaitSmooth || 0) < 0.3;
         const sitting = guiding ? state.sit && !state.quiet
             : a === 'idle' && state.idleMode === 'sit' && state.react <= 0.05;
-        const wantRest = (a === 'rest' || a === 'sleep') && !state.walkingToBed;
-        rest += ((wantRest ? 1 : 0) - rest) * kRest;
+        const hasSleepBlend = typeof state.sleepBlend === 'number' && !state.quiet;
+        const wantRest = hasSleepBlend
+            ? Math.max(0, Math.min(1, state.sleepBlend))
+            : (((a === 'rest' || a === 'sleep') && !state.walkingToBed) ? 1 : 0);
+        rest += (wantRest - rest) * kRest;
         sit += ((sitting ? 1 : 0) - sit) * k;
         eat += ((eating ? 1 : 0) - eat) * k;
 
+        const breath = rest * (state.sleepBreath || 0);
+        const dream = rest * (state.sleepDream || 0);
+        const shift = rest * (state.sleepShift || 0);
+
         const b = bone.body, p = part.body;
         const ryBase = mix(p.position.y, R.sit.y, sit);
-        b.position.set(0, ryBase + (R.rest.y || 0) * rest, R.sit.z * sit);
+        b.position.set(0, ryBase + (R.rest.y || 0) * rest + breath * 0.008, R.sit.z * sit);
         b.rotation.copy(p.rotation);
         b.rotation.x = mix(p.rotation.x + R.eat.pitch * eat + R.rest.pitch * rest, R.sit.pitch, sit);
         b.rotation.y += (R.rest.bodyYaw || 0) * rest;
-        b.rotation.z += (R.rest.bodyRoll || 0) * rest;
-        b.scale.y = part.torso.scale.y;
+        b.rotation.z += ((R.rest.bodyRoll || 0) + shift * 0.09) * rest;
+        b.scale.set(
+            part.torso.scale.x * (1 + breath * 0.022),
+            part.torso.scale.y * (1 + breath * 0.026),
+            part.torso.scale.z
+        );
         bone.neck.rotation.copy(part.neck.rotation);
-        bone.neck.rotation.x += R.eat.neck * eat + R.rest.neck * rest + R.sit.neck * sit;
+        bone.neck.rotation.x += R.eat.neck * eat + R.rest.neck * rest + R.sit.neck * sit + breath * 0.035;
         bone.head.rotation.copy(part.head.rotation);
-        bone.head.rotation.x += R.eat.head * eat + (R.rest.head || 0) * rest;
-        bone.head.rotation.y += (R.rest.headYaw || 0) * rest;
-        bone.head.rotation.z += (R.rest.headRoll || 0) * rest;
+        bone.head.rotation.x += R.eat.head * eat + (R.rest.head || 0) * rest - breath * 0.025 + Math.abs(dream) * 0.035;
+        bone.head.rotation.y += ((R.rest.headYaw || 0) + shift * 0.16) * rest;
+        bone.head.rotation.z += ((R.rest.headRoll || 0) + dream * 0.04) * rest;
         bone.jaw.rotation.x = part.jaw.rotation.x * R.jaw;
         const earDrp = (R.rest.earDroop || 0) * rest;
-        part.ears.forEach((e, i) => bone['ear' + i].rotation.set(e.rotation.x + earDrp * 0.4, 0, e.rotation.z + ((R.earRest || 0) + earDrp) * (i ? -1 : 1)));
+        part.ears.forEach((e, i) => {
+            const earFlutter = dream * (i === 0 ? 0.18 : -0.09);
+            bone['ear' + i].rotation.set(
+                e.rotation.x + earDrp * 0.4 + Math.abs(earFlutter) * 0.45,
+                0,
+                e.rotation.z + ((R.earRest || 0) + earDrp) * (i ? -1 : 1) + earFlutter
+            );
+        });
         const wag = part.tailBase.rotation.y;
         bone.tail.rotation.set(
             R.mesh === 'GettySpaghetti'
                 ? (part.tailBase.rotation.x * 0.12 + (R.rest.tail || 0) * rest)
                 : (part.tailBase.rotation.x - R.tail + (R.sit.tail || 0) * sit + (R.rest.tail || 0) * rest),
-            wag * R.wag[0] + (R.rest.tailYaw || 0) * rest,
+            wag * R.wag[0] + ((R.rest.tailYaw || 0) + dream * 0.24) * rest,
             wag * R.wag[1]
         );
         // animateRig() slides a brow between 1.15 (open) and -0.16 (shut) eye radii
         brows.forEach((brow, i) => blink(i, Math.max(0, Math.min(1, (1.15 - brow.position.y / R.eyeR) / 1.31))));
-        const free = 1 - Math.min(1, rest + sit);
+        const free = Math.max(0, 1 - Math.min(1, rest + sit));
         const ovr = (!guiding && state.frontPawOverride) ? state.frontPawOverride : null;
         const kp = 1 - Math.exp(-16 * dt);
         const kpb = 1 - Math.exp(-12 * dt);
@@ -234,7 +252,8 @@ export function buildMeshyCritter(id, kit) {
             }
             const pb = (i < 2) ? pawBlend[i] : 0;
             ['hip', 'knee', 'paw'].forEach((n, j) => {
-                const base = step[j] * free + r[j] * rest + s[j] * sit;
+                const dreamKick = (j === 2 && rest > 0.85) ? dream * 0.14 * (i % 2 ? -1 : 1) : 0;
+                const base = step[j] * free + r[j] * rest + s[j] * sit + dreamKick;
                 bone[n + i].rotation.x = pb > 0.001 ? mix(base, pawPose[i][j], pb) : base;
             });
             if (i < 2 && bone['hip' + i]) {
