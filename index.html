@@ -40,12 +40,12 @@
     </script>
     <link rel="modulepreload" href="vendor/three/build/three.module.min.js?v=4d8e72afd963" />
     <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js" />
-    <link rel="modulepreload" href="crib3d.min.js?v=7814df8b4a02" />
+    <link rel="modulepreload" href="crib3d.min.js?v=cc2a56fd5563" />
     <link rel="preload" as="image" href="images/space-void.webp?v=1ff099280cdd" fetchpriority="low" />
     <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
     <link rel="preload" as="style" data-async-font href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" />
     <noscript><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" /></noscript>
-    <link rel="stylesheet" href="crib.min.css?v=35e4453a28df" />
+    <link rel="stylesheet" href="crib.min.css?v=617a16271cb4" />
     <link rel="stylesheet" href="pcos.min.css?v=4ec5a88f86b5" />
     <link rel="stylesheet" href="tour.css?v=08ca3ac8db6e">
 
@@ -1225,57 +1225,7 @@
             </div>
         </div>
 
-        <!-- 6. RETRO ARCADE CABINET MINI-GAME WINDOW -->
-        <div id="win-arcade" class="y2k-window hidden fixed top-12 left-1/2 -translate-x-1/2 w-[94vw] sm:w-[460px] rounded-md z-30" data-ev-mousedown="e134">
-            <div class="y2k-titlebar" data-ev-mousedown="e135" data-ev-touchstart="e136">
-                <div class="flex items-center gap-2">
-                    <span>🕹️</span>
-                    <span class="font-pixel text-[10px] text-white">ARCADE // SECURE YOUR PAW: ORB RUNNER</span>
-                </div>
-                <button data-ev-click="e137" class="bg-[#ff0055] text-white font-pixel text-[10px] px-2 py-0.5 border border-white rounded">X</button>
-            </div>
-            <div class="p-4 flex flex-col items-center space-y-3">
-                <div class="w-full flex justify-between items-center bg-black px-3 py-1.5 rounded border border-yellow-400">
-                    <span class="font-pixel text-[10px] text-cyan-300">SCORE: <span id="arcadeScore" class="text-yellow-300">0</span></span>
-                    <span class="font-pixel text-[10px] text-pink-400">HIGH: <span id="arcadeHigh">120</span></span>
-                    <span class="font-pixel text-[10px] text-lime-400">FIREWALL: <span id="arcadeLives">♥♥♥</span></span>
-                </div>
-
-                <!-- Playable HTML5 Canvas -->
-                <div class="relative w-full bg-[#060814] border-2 border-[#00f3ff] rounded overflow-hidden">
-                    <canvas id="arcadeCanvas" width="400" height="260" class="w-full h-[250px] block"></canvas>
-                    
-                    <!-- Start Game Overlay -->
-                    <div id="arcadeOverlay" class="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center">
-                        <h3 class="font-pixel text-xs sm:text-sm text-[#00f3ff] mb-2">SECURE YOUR PAW: ORB RUNNER</h3>
-                        <p class="text-sm text-cyan-200 mb-4 max-w-xs">
-                            Use your <span class="text-[#fff01f]">Arrow Keys (▲ ▼ ◀ ▶)</span> or <span class="text-[#39ff14]">WASD</span> to guide your active Cyber-Critter around the grid! Catch <span class="text-cyan-300">🔵 Data Orbs</span> & <span class="text-lime-400">🦴 Cyber Treats</span> while dodging <span class="text-red-500">👾 Malware Glitches</span>!
-                        </p>
-                        <button data-ev-click="e138" class="y2k-btn px-5 py-2 font-pixel text-xs text-[#39ff14] rounded">
-                            INSERT COIN (START)
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 4-Way Arrow Key & Mobile Touch D-Pad Controls -->
-                <div class="mob-game-pad w-full flex flex-col sm:flex-row justify-between items-center gap-2 bg-black/60 p-2.5 rounded border border-cyan-500/40">
-                    <div class="mob-hide-kbd-hint text-xs text-cyan-200 font-silk text-center sm:text-left">
-                        ⌨️ <span class="text-[#fff01f]">ARROW KEYS (▲▼◀▶)</span> or <span class="text-[#39ff14]">WASD</span> active!
-                    </div>
-                    <div class="mob-show-touch-hint hidden text-xs text-[#39ff14] font-silk text-center">
-                        👆 DRAG FINGER ON SCREEN OR USE TOUCH D-PAD!
-                    </div>
-                    <div class="grid grid-cols-3 gap-1.5 w-44 sm:w-36">
-                        <div></div>
-                        <button type="button" data-ev-pointerdown="e139" data-ev-pointerup="e140" data-ev-pointerleave="e141" data-ev-pointercancel="e142" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">▲</button>
-                        <div></div>
-                        <button type="button" data-ev-pointerdown="e143" data-ev-pointerup="e140" data-ev-pointerleave="e141" data-ev-pointercancel="e142" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">◀</button>
-                        <button type="button" data-ev-pointerdown="e144" data-ev-pointerup="e140" data-ev-pointerleave="e141" data-ev-pointercancel="e142" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">▼</button>
-                        <button type="button" data-ev-pointerdown="e145" data-ev-pointerup="e140" data-ev-pointerleave="e141" data-ev-pointercancel="e142" class="y2k-btn py-2 sm:py-1.5 rounded font-pixel text-xs sm:text-[10px] touch-none select-none">▶</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <!-- 6. ORB RUNNER is now integrated inside #cyber-arcade (arcade.js) -->
 
         <!-- NEW 8. CYBER-DECK RETRO PUZZLE CONSOLE WINDOW -->
         <div id="win-deck" class="y2k-window hidden fixed top-12 left-1/2 -translate-x-1/2 rounded-lg z-30" data-ev-mousedown="e146">
@@ -2404,14 +2354,14 @@
     </div>
 
     <script defer src="bootstrap.js?v=c1b8ebb882df"></script>
-  <script defer src="events.js?v=84212355ea85"></script>
-  <script defer src="crib.min.js?v=e26934e1e8ef"></script>
-    <script defer src="arcade.min.js?v=4721ebf8db96"></script>
+  <script defer src="events.js?v=c262e2b40eaa"></script>
+  <script defer src="crib.min.js?v=d07d81797365"></script>
+    <script defer src="arcade.min.js?v=f68ad239d841"></script>
     <script defer src="pcos.min.js?v=d2fc6de8c6ff"></script>
-    <script defer src="lounge.min.js?v=75a757405931"></script>
+    <script defer src="lounge.min.js?v=a2aeaa48ad31"></script>
     <script type="module" src="attract3d.min.js?v=7cc832443e55"></script>
     <script type="module" src="tour.js?v=7f464e05d173"></script>
-    <script type="module" src="crib3d.min.js?v=7814df8b4a02"></script>
+    <script type="module" src="crib3d.min.js?v=cc2a56fd5563"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     
     <script defer src="/_vercel/insights/script.js"></script>

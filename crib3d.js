@@ -6772,20 +6772,21 @@ function buildArcade() {
     /* Side panels: the same outline, scaled a touch smaller and laid flat
        against each cheek, so the artwork follows the cabinet's shape instead
        of being a plain rectangle. */
-    const artGeo = new THREE.ExtrudeGeometry(prof, { depth: 0.012, bevelEnabled: false });
+    const artGeo = new THREE.ExtrudeGeometry(prof, { depth: 0.010, bevelEnabled: false });
     artGeo.rotateY(-Math.PI / 2);
     [-1, 1].forEach(function (s) {
         const art = new THREE.Mesh(artGeo, artMat);
-        art.scale.set(1, 0.985, 0.985);
-        art.position.set(s * (W / 2 + 0.006), H * 0.0075, D * 0.0075);
+        art.scale.set(1, 0.98, 0.98);
+        // Cabinet body bevel extends to ±(W/2 + 0.010). Place art sheet wholly outside it (0.004m clear gap).
+        art.position.set(s > 0 ? (W / 2 + 0.024) : -(W / 2 + 0.014), H * 0.010, D * 0.010);
         art.castShadow = false;
         g.add(art);
         // Glowing T-molding down the front edge of each cheek
         const tm = box(0.024, 0.80, 0.026, rgbMat(2.3),
-                       s * (W / 2 + 0.014), 0.52, BODY_X + 0.02, g);
+                       s * (W / 2 + 0.016), 0.52, BODY_X + 0.022, g);
         tm.castShadow = false;
         const tm2 = box(0.024, 0.30, 0.026, rgbMat(2.3),
-                        s * (W / 2 + 0.014), MARQ_LO + 0.14, MARQ_X + 0.02, g);
+                        s * (W / 2 + 0.016), MARQ_LO + 0.14, MARQ_X + 0.022, g);
         tm2.castShadow = false;
     });
 
@@ -6809,20 +6810,19 @@ function buildArcade() {
         new THREE.MeshStandardMaterial({ map: mqTex, emissiveMap: mqTex, emissive: 0xffffff, emissiveIntensity: 1.15, roughness: 0.25 })
     );
     mqFace.rotation.y = Math.PI;
-    mqFace.position.set(0, (MARQ_HI + MARQ_LO) / 2, MARQ_X - 0.019);
+    mqFace.position.set(0, (MARQ_HI + MARQ_LO) / 2, MARQ_X - 0.022);
     g.add(mqFace);
-    box(W + 0.03, 0.035, 0.12, blackMat, 0, MARQ_HI + 0.01, MARQ_X + 0.04, g);
+    box(W + 0.03, 0.035, 0.12, blackMat, 0, MARQ_HI + 0.014, MARQ_X + 0.04, g);
     box(W - 0.04, 0.02, 0.02, mat.emissive(NEON.cyan, 2.2),
-        0, MARQ_LO + 0.01, MARQ_X - 0.012, g).castShadow = false;
+        0, MARQ_LO + 0.01, MARQ_X - 0.020, g).castShadow = false;
 
-    // --- Monitor: recessed behind a bezel, with live retro CRT attract-mode canvas + glass
-    const bezel = box(W - 0.02, BEZEL_HI - BEZEL_LO, 0.05, blackMat,
-                      0, (BEZEL_HI + BEZEL_LO) / 2, BEZEL_X + 0.02, g);
+    // --- Monitor: cleanly stepped forward past ExtrudeGeometry bevel (BEZEL_X - 0.010m)
+    const bezel = box(W - 0.02, BEZEL_HI - BEZEL_LO, 0.016, blackMat,
+                      0, (BEZEL_HI + BEZEL_LO) / 2, BEZEL_X - 0.020, g);
     bezel.receiveShadow = true;
     const scrCv = document.createElement('canvas'); scrCv.width = 256; scrCv.height = 192;
     const sc2 = scrCv.getContext('2d');
     sc2.fillStyle = '#040a1e'; sc2.fillRect(0, 0, 256, 192);
-    // Synthwave horizon grid & stars
     sc2.strokeStyle = '#ff00a0'; sc2.lineWidth = 1.5;
     for (let r = 0; r < 6; r++) { const yy = 108 + r * 14; sc2.beginPath(); sc2.moveTo(0, yy); sc2.lineTo(256, yy); sc2.stroke(); }
     for (let c2 = -5; c2 <= 5; c2++) { sc2.beginPath(); sc2.moveTo(128 + c2 * 10, 108); sc2.lineTo(128 + c2 * 44, 192); sc2.stroke(); }
@@ -6830,22 +6830,38 @@ function buildArcade() {
     sc2.fillStyle = '#00f3ff'; sc2.font = 'bold 20px monospace'; sc2.textAlign = 'center'; sc2.fillText('PRESS START', 128, 56);
     sc2.fillStyle = '#39ff14'; sc2.font = 'bold 12px monospace'; sc2.fillText('HIGH  0048200', 128, 178);
     const scrTex = new THREE.CanvasTexture(scrCv); scrTex.colorSpace = THREE.SRGBColorSpace;
-    const screen = box(W - 0.16, BEZEL_HI - BEZEL_LO - 0.08, 0.012,
-                       new THREE.MeshStandardMaterial({ map: scrTex, emissiveMap: scrTex, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 0.2 }),
-                       0, (BEZEL_HI + BEZEL_LO) / 2, BEZEL_X - 0.008, g);
+    // Bezel front is BEZEL_X - 0.028; step screen, shade, and glass cleanly outward with 0.004-0.008m separation
+    const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(W - 0.14, BEZEL_HI - BEZEL_LO - 0.07),
+        new THREE.MeshStandardMaterial({ map: scrTex, emissiveMap: scrTex, emissive: 0xffffff, emissiveIntensity: 1.35, roughness: 0.2 })
+    );
+    screen.rotation.y = Math.PI;
+    screen.position.set(0, (BEZEL_HI + BEZEL_LO) / 2, BEZEL_X - 0.032);
     screen.castShadow = false;
+    screen.renderOrder = 0;
     screen.name = 'arcadeScreen3D';
-    box(W - 0.16, BEZEL_HI - BEZEL_LO - 0.08, 0.004,
-        new THREE.MeshStandardMaterial({ color: 0x000000, transparent: true, opacity: 0.18, roughness: 1 }),
-        0, (BEZEL_HI + BEZEL_LO) / 2, BEZEL_X - 0.014, g).castShadow = false;
-    box(W - 0.10, BEZEL_HI - BEZEL_LO - 0.02, 0.008,
+    g.add(screen);
+    const scrShade = new THREE.Mesh(
+        new THREE.PlaneGeometry(W - 0.14, BEZEL_HI - BEZEL_LO - 0.07),
+        new THREE.MeshStandardMaterial({ color: 0x000000, transparent: true, opacity: 0.10, roughness: 1, depthWrite: false })
+    );
+    scrShade.rotation.y = Math.PI;
+    scrShade.position.set(0, (BEZEL_HI + BEZEL_LO) / 2, BEZEL_X - 0.040);
+    scrShade.renderOrder = 1;
+    g.add(scrShade);
+    const scrGlass = new THREE.Mesh(
+        new THREE.PlaneGeometry(W - 0.08, BEZEL_HI - BEZEL_LO - 0.02),
         new THREE.MeshStandardMaterial({ color: 0x0a1424, roughness: 0.06, metalness: 0.14,
-                                         transparent: true, opacity: 0.16 }),
-        0, (BEZEL_HI + BEZEL_LO) / 2, BEZEL_X - 0.022, g).castShadow = false;
+                                         transparent: true, opacity: 0.12, depthWrite: false })
+    );
+    scrGlass.rotation.y = Math.PI;
+    scrGlass.position.set(0, (BEZEL_HI + BEZEL_LO) / 2, BEZEL_X - 0.048);
+    scrGlass.renderOrder = 2;
+    g.add(scrGlass);
 
     // --- Speaker grille in the brow between marquee and screen
     const grille = new THREE.Group();
-    grille.position.set(0, BEZEL_HI + 0.03, BEZEL_X - 0.04);
+    grille.position.set(0, BEZEL_HI + 0.03, BEZEL_X - 0.042);
     g.add(grille);
     for (let r = 0; r < 2; r++) {
         for (let c = 0; c < 12; c++) {
@@ -6859,21 +6875,21 @@ function buildArcade() {
     const deckRise = DECK_HI - DECK_LO, deckRun = BEZEL_X - DECK_X;
     const deckTilt = Math.atan2(deckRise, deckRun);
     const deck = new THREE.Group();
-    deck.position.set(0, (DECK_LO + DECK_HI) / 2 + 0.012, (DECK_X + BEZEL_X) / 2);
+    deck.position.set(0, (DECK_LO + DECK_HI) / 2 + 0.016, (DECK_X + BEZEL_X) / 2);
     deck.rotation.x = -deckTilt;
     g.add(deck);
     const deckLen = Math.hypot(deckRun, deckRise);
     const deckTop = box(W - 0.015, 0.03, deckLen, mat.metal(0x2e3138, 0.38), 0, 0, 0, deck);
     deckTop.receiveShadow = true;
-    box(W - 0.015, 0.014, 0.016, rgbMat(1.8), 0, 0.022, -deckLen / 2 + 0.012, deck).castShadow = false;
+    box(W - 0.015, 0.014, 0.016, rgbMat(1.8), 0, 0.024, -deckLen / 2 + 0.012, deck).castShadow = false;
 
     // joystick (base, dust washer, shaft, ball top)
-    cyl(0.044, 0.050, 0.016, 20, mat.metal(0x6e737e, 0.35), -0.20, 0.022, 0.02, deck);
-    cyl(0.031, 0.042, 0.014, 18, mat.rubber(0x15151b), -0.20, 0.036, 0.02, deck);
-    cyl(0.011, 0.011, 0.082, 12, mat.metal(0xc3c9d4, 0.22), -0.20, 0.080, 0.02, deck);
+    cyl(0.044, 0.050, 0.016, 20, mat.metal(0x6e737e, 0.35), -0.20, 0.024, 0.02, deck);
+    cyl(0.031, 0.042, 0.014, 18, mat.rubber(0x15151b), -0.20, 0.038, 0.02, deck);
+    cyl(0.011, 0.011, 0.082, 12, mat.metal(0xc3c9d4, 0.22), -0.20, 0.082, 0.02, deck);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.034, 20, 16),
         new THREE.MeshStandardMaterial({ color: 0xe8143c, roughness: 0.12, metalness: 0.18 }));
-    ball.position.set(-0.20, 0.136, 0.02); ball.castShadow = true; deck.add(ball);
+    ball.position.set(-0.20, 0.138, 0.02); ball.castShadow = true; deck.add(ball);
 
     // six action buttons in the classic two-row arc, plus start buttons
     const BTN = [NEON.cyan, NEON.pink, NEON.lime, NEON.yellow, 0xff5e3a, 0x9b5cff];
@@ -6881,54 +6897,47 @@ function buildArcade() {
         const col = i % 3, row = Math.floor(i / 3);
         const bx = 0.01 + col * 0.078;
         const bz = -0.03 + row * 0.072 + col * 0.010;
-        cyl(0.029, 0.029, 0.012, 20, mat.metal(0x53585f, 0.4), bx, 0.020, bz, deck).castShadow = false;
-        cyl(0.025, 0.025, 0.015, 20, mat.emissive(BTN[i], 1.7), bx, 0.030, bz, deck).castShadow = false;
+        cyl(0.029, 0.029, 0.012, 20, mat.metal(0x53585f, 0.4), bx, 0.022, bz, deck).castShadow = false;
+        cyl(0.025, 0.025, 0.015, 20, mat.emissive(BTN[i], 1.7), bx, 0.034, bz, deck).castShadow = false;
     }
     [-0.13, -0.06].forEach(function (x, i) {
         cyl(0.016, 0.016, 0.012, 14, mat.emissive(i ? NEON.lime : NEON.cyan, 1.4),
-            x, 0.026, deckLen / 2 - 0.045, deck).castShadow = false;
+            x, 0.028, deckLen / 2 - 0.045, deck).castShadow = false;
     });
 
-    // --- Detailed dual-slot coin door on lower body front (glowing 25¢ reject buttons!)
-    box(0.32, 0.28, 0.030, mat.metal(0x282d38, 0.36), 0, 0.56, BODY_X - 0.014, g);
-    box(0.28, 0.24, 0.012, mat.metal(0x4b5262, 0.34), 0, 0.56, BODY_X - 0.026, g);
+    // --- Detailed dual-slot coin door on lower body front (cleanly stepped layers)
+    box(0.32, 0.28, 0.024, mat.metal(0x282d38, 0.36), 0, 0.56, BODY_X - 0.020, g);
+    box(0.28, 0.24, 0.012, mat.metal(0x4b5262, 0.34), 0, 0.56, BODY_X - 0.038, g);
     [-0.068, 0.068].forEach(function (x) {
-        box(0.054, 0.062, 0.012, mat.emissive(0xff5500, 1.5), x, 0.625, BODY_X - 0.032, g).castShadow = false;
-        box(0.018, 0.028, 0.008, blackMat, x, 0.625, BODY_X - 0.039, g).castShadow = false;
+        box(0.054, 0.062, 0.010, mat.emissive(0xff5500, 1.5), x, 0.625, BODY_X - 0.049, g).castShadow = false;
+        box(0.018, 0.028, 0.008, blackMat, x, 0.625, BODY_X - 0.058, g).castShadow = false;
     });
-    box(0.14, 0.052, 0.014, blackMat, 0, 0.485, BODY_X - 0.032, g).castShadow = false;
-    const lock = cyl(0.012, 0.012, 0.016, 12, mat.metal(0xcbd5e1, 0.25), 0, 0.558, BODY_X - 0.032, g);
+    box(0.14, 0.052, 0.012, blackMat, 0, 0.485, BODY_X - 0.050, g).castShadow = false;
+    const lock = cyl(0.012, 0.012, 0.014, 12, mat.metal(0xcbd5e1, 0.25), 0, 0.558, BODY_X - 0.051, g);
     lock.rotation.x = Math.PI / 2;
 
     // --- Kick plate with brushed guard strip + 4 heavy leveling feet
-    box(W + 0.01, 0.10, 0.026, mat.metal(0x3a3f4a, 0.4), 0, 0.055, KICK_X - 0.012, g);
-    box(W - 0.04, 0.014, 0.010, mat.emissive(NEON.cyan, 1.2), 0, 0.105, KICK_X - 0.020, g).castShadow = false;
+    box(W + 0.01, 0.10, 0.026, mat.metal(0x3a3f4a, 0.4), 0, 0.055, KICK_X - 0.022, g);
+    box(W - 0.04, 0.014, 0.010, mat.emissive(NEON.cyan, 1.2), 0, 0.108, KICK_X - 0.036, g).castShadow = false;
     [[-0.28, KICK_X + 0.05], [0.28, KICK_X + 0.05], [-0.28, BACK - 0.06], [0.28, BACK - 0.06]].forEach(function (lf) {
         cyl(0.022, 0.025, 0.020, 10, blackMat, lf[0], 0.010, lf[1], g);
-    });
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) {
-        cyl(0.020, 0.024, 0.030, 10, mat.metal(0x3a3a42, 0.5),
-            s[0] * (W / 2 - 0.06), 0.015, s[1] * (D / 2 - 0.10), g);
     });
 
     g.name = 'arcade';
     pinFraming(g, 0, 0.35);
-    interactive(g, '\ud83d\udd79\ufe0f RETRO ARCADE // PLAY ORB RUNNER',
+    interactive(g, '\ud83d\udd79\ufe0f RETRO ARCADE // PLAY GAMES',
                 function () {
-                    /* Opens the full arcade when it is loaded; the original
-                       Orb Runner window remains the fallback and is still
-                       reachable from the arcade menu. */
                     if (window.openCyberArcade) window.openCyberArcade();
-                    else if (window.openWindow) window.openWindow('win-arcade');
+                    else if (window.openCyberArcadeGame) window.openCyberArcadeGame('classic');
                 }, NEON.pink);
 
-    // Mirror the live game onto the cabinet screen (cached DOM lookups + 20Hz GPU upload throttle).
-    let cachedArcadeCanvas = null, cachedArcadeWin = null, lastArcadeMirror = 0;
+    // Mirror the live unified #cyber-arcade game canvas onto the 3D cabinet screen (20Hz GPU upload throttle).
+    let cachedArcadeCanvas = null, cachedArcadeShell = null, lastArcadeMirror = 0;
     crib3d.ticks.push(function (t) {
         if (camMoving) return;
-        if (!cachedArcadeCanvas) cachedArcadeCanvas = document.getElementById('arcadeCanvas');
-        if (!cachedArcadeWin) cachedArcadeWin = document.getElementById('win-arcade');
-        const running = cachedArcadeCanvas && cachedArcadeWin && !cachedArcadeWin.classList.contains('hidden');
+        if (!cachedArcadeShell || !cachedArcadeShell.isConnected) cachedArcadeShell = document.getElementById('cyber-arcade');
+        if (!cachedArcadeCanvas || !cachedArcadeCanvas.isConnected) cachedArcadeCanvas = cachedArcadeShell ? cachedArcadeShell.querySelector('canvas') : null;
+        const running = cachedArcadeCanvas && cachedArcadeShell && cachedArcadeShell.classList.contains('on');
         if (running) {
             if (!screen.userData.tex) {
                 const tex = new THREE.CanvasTexture(cachedArcadeCanvas);
@@ -10212,8 +10221,8 @@ function buildClawMachine() {
     box(0.79, 0.018, 0.73, cabDkM, 0, 0.795, 0, g).castShadow = false;
     box(0.795, 0.008, 0.735, mat.emissive(NEON.cyan, 1.35), 0, 0.785, 0, g).castShadow = false;
 
-    // High-res custom vinyl side-art panels
-    const clawArtTex = makeGamingCanvasTex(256, 256, (c, w, h) => {
+    // High-res custom vinyl side-art panels with official CyberCritter Paw Logo
+    const drawClawSideArt = (c, w, h, logoImg) => {
         const bg = c.createLinearGradient(0, 0, w, h);
         bg.addColorStop(0, '#170638'); bg.addColorStop(0.55, '#0c1c3e'); bg.addColorStop(1, '#09242f');
         c.fillStyle = bg; c.fillRect(0, 0, w, h);
@@ -10223,19 +10232,29 @@ function buildClawMachine() {
             c.beginPath(); c.moveTo(0, gi); c.lineTo(w, gi); c.stroke();
         }
         c.strokeStyle = '#ff00a0'; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20);
-        c.strokeStyle = '#00f3ff'; c.lineWidth = 3.5; c.beginPath(); c.arc(128, 128, 76, 0, Math.PI * 2); c.stroke();
-        c.fillStyle = 'rgba(255,0,160,0.22)'; c.beginPath(); c.arc(128, 128, 62, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#fde047'; c.font = 'bold 34px monospace'; c.textAlign = 'center';
-        c.fillText('CLAW', 128, 122);
-        c.fillStyle = '#00f3ff'; c.font = 'bold 18px monospace';
-        c.fillText('UFO 3000', 128, 152);
-        c.fillStyle = '#39ff14'; c.font = 'bold 12px monospace';
-        c.fillText('CYBERCRITTERS', 128, 178);
-    });
-    const clawArtMat = new THREE.MeshStandardMaterial({ map: clawArtTex, emissiveMap: clawArtTex, emissive: 0xffffff, emissiveIntensity: 0.36, roughness: 0.30 });
+        c.strokeStyle = '#00f3ff'; c.lineWidth = 3.5; c.beginPath(); c.arc(128, 128, 86, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = 'rgba(13,22,42,0.78)'; c.beginPath(); c.arc(128, 128, 76, 0, Math.PI * 2); c.fill();
+        if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+            const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
+            const lh = 76, lw = lh * aspect;
+            c.drawImage(logoImg, 128 - lw / 2, 62, lw, lh);
+        }
+        c.fillStyle = '#fde047'; c.font = 'bold 28px monospace'; c.textAlign = 'center';
+        c.fillText('CRITTER CLAW', 128, 166);
+        c.fillStyle = '#00f3ff'; c.font = 'bold 16px monospace';
+        c.fillText('UFO 3000', 128, 188);
+        c.fillStyle = '#39ff14'; c.font = 'bold 11px monospace';
+        c.fillText('CYBERCRITTERS', 128, 224);
+    };
+    const clawArtCv = document.createElement('canvas'); clawArtCv.width = 256; clawArtCv.height = 256;
+    const clawArtCtx = clawArtCv.getContext('2d');
+    drawClawSideArt(clawArtCtx, 256, 256, null);
+    const clawArtTex = new THREE.CanvasTexture(clawArtCv);
+    clawArtTex.colorSpace = THREE.SRGBColorSpace;
+    const clawArtMat = new THREE.MeshStandardMaterial({ map: clawArtTex, emissiveMap: clawArtTex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.30 });
     [-1, 1].forEach((s) => {
         const sd = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.58), clawArtMat);
-        sd.rotation.y = s * Math.PI / 2; sd.position.set(s * 0.422, 0.42, 0); g.add(sd);
+        sd.rotation.y = s * Math.PI / 2; sd.position.set(s * 0.426, 0.42, 0); g.add(sd);
     });
 
     // --- Recessed Illuminated Prize Retrieval Chute Bay (front-left) ---
@@ -10278,21 +10297,38 @@ function buildClawMachine() {
     box(0.78, 0.014, 0.22, chromeM, 0, 0.046, 0, deck).castShadow = false;
     box(0.77, 0.010, 0.012, mat.emissive(NEON.pink, 1.8), 0, -0.042, 0.106, deck).castShadow = false;
     // Joystick assembly
-    cyl(0.036, 0.040, 0.012, 16, cabDkM, -0.14, 0.056, 0.01, deck).castShadow = false;
-    const dustRing = ring(0.038, 0.004, 16, mat.emissive(NEON.cyan, 1.4), -0.14, 0.062, 0.01, deck);
+    cyl(0.036, 0.040, 0.012, 16, cabDkM, -0.14, 0.056, -0.028, deck).castShadow = false;
+    const dustRing = ring(0.038, 0.004, 16, mat.emissive(NEON.cyan, 1.4), -0.14, 0.062, -0.028, deck);
     dustRing.rotation.x = Math.PI / 2; dustRing.castShadow = false;
-    cyl(0.010, 0.010, 0.085, 12, chromeM, -0.14, 0.098, 0.01, deck);
-    const joyBall = sph(0.028, 16, mat.emissive(NEON.pink, 1.9), -0.14, 0.148, 0.01, deck);
+    cyl(0.010, 0.010, 0.085, 12, chromeM, -0.14, 0.098, -0.028, deck);
+    const joyBall = sph(0.028, 16, mat.emissive(NEON.pink, 1.9), -0.14, 0.148, -0.028, deck);
     joyBall.castShadow = false;
     // Illuminated deep-bezel arcade DROP button + secondary LED indicator
-    cyl(0.040, 0.044, 0.018, 18, chromeM, 0.14, 0.058, 0.01, deck).castShadow = false;
-    const dropBtnMesh = cyl(0.031, 0.033, 0.024, 18, mat.emissive(NEON.lime, 2.0), 0.14, 0.069, 0.01, deck);
+    cyl(0.040, 0.044, 0.018, 18, chromeM, 0.14, 0.058, -0.028, deck).castShadow = false;
+    const dropBtnMesh = cyl(0.031, 0.033, 0.024, 18, mat.emissive(NEON.lime, 2.0), 0.14, 0.069, -0.028, deck);
     dropBtnMesh.userData.noBatch = true; dropBtnMesh.castShadow = false;
-    const btnRing = ring(0.042, 0.004, 18, mat.emissive(NEON.lime, 1.7), 0.14, 0.062, 0.01, deck);
+    const btnRing = ring(0.042, 0.004, 18, mat.emissive(NEON.lime, 1.7), 0.14, 0.062, -0.028, deck);
     btnRing.rotation.x = Math.PI / 2; btnRing.castShadow = false;
-    const deckLblTex = labelTexture('◀ AIM ▶     DROP', '#0f172a', '#e2e8f0', '#00f3ff', 256, 40);
-    const deckLbl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.062), new THREE.MeshBasicMaterial({ map: deckLblTex }));
-    deckLbl.rotation.x = -Math.PI / 2; deckLbl.position.set(0, 0.054, -0.068); deck.add(deckLbl);
+    const deckLblCv = document.createElement('canvas'); deckLblCv.width = 320; deckLblCv.height = 56;
+    const deckLblCtx = deckLblCv.getContext('2d');
+    const drawClawDeck = (logoImg) => {
+        const c = deckLblCtx, w = 320, h = 56;
+        c.fillStyle = '#090e1c'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#00e8ff'; c.lineWidth = 3; c.strokeRect(2, 2, w - 4, h - 4);
+        c.fillStyle = '#e2e8f0'; c.font = 'bold 17px monospace'; c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.fillText('◀ AIM ▶', 18, h / 2);
+        c.textAlign = 'right'; c.fillStyle = '#39ff14';
+        c.fillText('DROP ●', w - 18, h / 2);
+        if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+            const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
+            const lh = 42, lw = lh * aspect;
+            c.drawImage(logoImg, w / 2 - lw / 2, (h - lh) / 2, lw, lh);
+        }
+    };
+    drawClawDeck(null);
+    const deckLblTex = new THREE.CanvasTexture(deckLblCv); deckLblTex.colorSpace = THREE.SRGBColorSpace;
+    const deckLbl = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.076), new THREE.MeshBasicMaterial({ map: deckLblTex }));
+    deckLbl.rotation.x = -Math.PI / 2; deckLbl.position.set(0, 0.056, 0.062); deck.add(deckLbl);
 
     // --- Upper Glass Showcase Frame + Deep-Space Mirrored Rear Backdrop + Ceiling Diffuser ---
     for (const sx of [-0.39, 0.39]) {
@@ -10444,24 +10480,51 @@ function buildClawMachine() {
     box(0.88, 0.28, 0.82, cabM, 0, 1.79, 0, g);
     box(0.91, 0.026, 0.85, trimM, 0, 1.935, 0, g);
     box(0.90, 0.014, 0.84, chromeM, 0, 1.655, 0, g).castShadow = false;
-    const marqTex = makeGamingCanvasTex(512, 144, (c, w, h) => {
+    const marqCv = document.createElement('canvas'); marqCv.width = 512; marqCv.height = 144;
+    const marqCtx = marqCv.getContext('2d');
+    const drawClawMarquee = (logoImg) => {
+        const c = marqCtx, w = 512, h = 144;
         const bg = c.createLinearGradient(0, 0, w, h);
         bg.addColorStop(0, '#180533'); bg.addColorStop(0.5, '#0b183d'); bg.addColorStop(1, '#180533');
         c.fillStyle = bg; c.fillRect(0, 0, w, h);
         c.strokeStyle = '#ff00a0'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10);
         c.strokeStyle = '#00f3ff'; c.lineWidth = 3; c.strokeRect(13, 13, w - 26, h - 26);
-        c.fillStyle = '#fde047'; c.font = 'bold 20px monospace'; c.textAlign = 'center';
-        c.fillText('★ CYBERCRITTERS ARCADE ★', w / 2, 42);
-        c.fillStyle = '#00f3ff'; c.font = 'bold 44px monospace';
-        c.fillText('CRITTER CLAW', w / 2, 94);
-        c.fillStyle = '#39ff14'; c.font = 'bold 18px monospace';
-        c.fillText('UFO CATCHER 3000  ·  PLAY TO WIN', w / 2, 126);
-    });
+        if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+            const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
+            const lh = 94, lw = lh * aspect;
+            // Clean glowing emblem framing on left & crisp title centered right
+            c.drawImage(logoImg, 24, (h - lh) / 2, lw, lh);
+            c.fillStyle = '#fde047'; c.font = 'bold 17px monospace'; c.textAlign = 'center';
+            c.fillText('CYBERCRITTERS ARCADE', w * 0.60, 42);
+            c.fillStyle = '#00f3ff'; c.font = 'bold 40px monospace';
+            c.fillText('CRITTER CLAW', w * 0.60, 90);
+            c.fillStyle = '#39ff14'; c.font = 'bold 16px monospace';
+            c.fillText('UFO CATCHER 3000 · PLAY', w * 0.60, 122);
+        } else {
+            c.fillStyle = '#fde047'; c.font = 'bold 20px monospace'; c.textAlign = 'center';
+            c.fillText('★ CYBERCRITTERS ARCADE ★', w / 2, 42);
+            c.fillStyle = '#00f3ff'; c.font = 'bold 44px monospace';
+            c.fillText('CRITTER CLAW', w / 2, 94);
+            c.fillStyle = '#39ff14'; c.font = 'bold 18px monospace';
+            c.fillText('UFO CATCHER 3000  ·  PLAY TO WIN', w / 2, 126);
+        }
+    };
+    drawClawMarquee(null);
+    const marqTex = new THREE.CanvasTexture(marqCv); marqTex.colorSpace = THREE.SRGBColorSpace;
     const marq = new THREE.Mesh(
         new THREE.PlaneGeometry(0.78, 0.21),
         new THREE.MeshBasicMaterial({ map: marqTex })
     );
     marq.position.set(0, 1.79, 0.415); g.add(marq);
+
+    // Load official CyberCritter Paw Logo once and apply to Marquee, Control Panel, and Side Art
+    const clawPawImg = new Image();
+    clawPawImg.onload = function () {
+        drawClawMarquee(clawPawImg); marqTex.needsUpdate = true;
+        drawClawDeck(clawPawImg); deckLblTex.needsUpdate = true;
+        drawClawSideArt(clawArtCtx, 256, 256, clawPawImg); clawArtTex.needsUpdate = true;
+    };
+    clawPawImg.src = 'images/cyber-paw-logo.png';
 
     // Individual chasing gold/pink/cyan bulbs along marquee rim
     const bulbs = [];
@@ -13880,14 +13943,14 @@ function buildPodAndOrb() {
     const podDark = mat.metal(0x121622, 0.42);
     const podCyn  = mat.emissive(NEON.cyan, 2.1);
     const podLim  = mat.emissive(NEON.lime, 2.0);
-    // Stepped octagonal machined base pedestal + coolant intake vents + chrome collar
-    cyl(0.68, 0.78, 0.10, 8, podDark, 0, 0.05, 0, pod);
-    cyl(0.62, 0.68, 0.09, 8, podTi,   0, 0.135, 0, pod);
-    ring(0.66, 0.016, 48, podTrim, 0, 0.102, 0, pod).rotation.x = Math.PI / 2;
-    ring(0.59, 0.010, 48, podCyn,  0, 0.180, 0, pod).rotation.x = Math.PI / 2;
+    // Stepped octagonal machined base pedestal + coolant intake vents + chrome collar (clean non-overlapping tiers)
+    cyl(0.68, 0.78, 0.096, 8, podDark, 0, 0.048, 0, pod);
+    cyl(0.62, 0.68, 0.088, 8, podTi,   0, 0.140, 0, pod);
+    ring(0.665, 0.016, 48, podTrim, 0, 0.104, 0, pod).rotation.x = Math.PI / 2;
+    ring(0.595, 0.010, 48, podCyn,  0, 0.186, 0, pod).rotation.x = Math.PI / 2;
     for (let vi = 0; vi < 8; vi++) {
         const a = (vi / 8) * Math.PI * 2 + Math.PI / 8;
-        const vent = box(0.18, 0.032, 0.018, podCyn, Math.cos(a) * 0.65, 0.092, Math.sin(a) * 0.65, pod);
+        const vent = box(0.18, 0.032, 0.018, podCyn, Math.cos(a) * 0.67, 0.092, Math.sin(a) * 0.67, pod);
         vent.rotation.y = -a + Math.PI / 2; vent.castShadow = false;
     }
     // Pulsing concentric Quantum Emitter Deck Pad
@@ -13905,40 +13968,46 @@ function buildPodAndOrb() {
     });
     const emitPad = new THREE.Mesh(
         new THREE.CircleGeometry(0.50, 40),
-        new THREE.MeshStandardMaterial({ map: padTex, emissiveMap: padTex, emissive: 0xffffff, emissiveIntensity: 1.55, roughness: 0.2 })
+        new THREE.MeshStandardMaterial({ map: padTex, emissiveMap: padTex, emissive: 0xffffff, emissiveIntensity: 1.55, roughness: 0.2, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
     );
-    emitPad.rotation.x = -Math.PI / 2; emitPad.position.set(0, 0.184, 0); pod.add(emitPad);
+    emitPad.rotation.x = -Math.PI / 2; emitPad.position.set(0, 0.194, 0); pod.add(emitPad);
     // 4 Articulated Titanium Structural Struts with fiber-optic channels & bolted flanges
     for (let si = 0; si < 4; si++) {
         const a = (si / 4) * Math.PI * 2 + Math.PI / 4;
         const sx = Math.cos(a) * 0.56, sz = Math.sin(a) * 0.56;
         const strut = box(0.048, 1.54, 0.068, podTi, sx, 0.94, sz, pod);
         strut.rotation.y = -a + Math.PI / 2;
-        const fib = box(0.012, 1.44, 0.012, si % 2 ? podCyn : podLim, Math.cos(a) * 0.528, 0.94, Math.sin(a) * 0.528, pod);
+        const fib = box(0.012, 1.44, 0.012, si % 2 ? podCyn : podLim, Math.cos(a) * 0.518, 0.94, Math.sin(a) * 0.518, pod);
         fib.rotation.y = -a + Math.PI / 2; fib.castShadow = false;
         box(0.088, 0.070, 0.095, podTrim, sx, 0.22, sz, pod).rotation.y = -a + Math.PI / 2;
         box(0.088, 0.070, 0.095, podTrim, sx, 1.66, sz, pod).rotation.y = -a + Math.PI / 2;
     }
-    // Curved Glass Containment Tube + Machined Top Emitter Canopy Dome
-    const tube = cyl(0.51, 0.51, 1.48, 44, mat.glass(0x88f2ff, 0.12), 0, 0.93, 0, pod);
+    // Curved Glass Containment Tube (FrontSide + stable renderOrder prevents DoubleSide sorting flicker!)
+    const podGlassMat = mat.glass(0x88f2ff, 0.14);
+    podGlassMat.side = THREE.FrontSide;
+    podGlassMat.depthWrite = false;
+    const tube = cyl(0.51, 0.51, 1.48, 44, podGlassMat, 0, 0.93, 0, pod);
     tube.castShadow = false;
+    tube.renderOrder = 3;
     cyl(0.68, 0.62, 0.14, 8, podDark, 0, 1.72, 0, pod);
-    cyl(0.46, 0.64, 0.12, 16, podTi, 0, 1.85, 0, pod);
-    cyl(0.24, 0.34, 0.08, 16, podTrim, 0, 1.94, 0, pod);
-    const domeCore = sph(0.11, 16, podCyn, 0, 1.99, 0, pod); domeCore.castShadow = false;
-    ring(0.54, 0.016, 44, podLim, 0, 1.67, 0, pod).rotation.x = Math.PI / 2;
+    cyl(0.46, 0.64, 0.12, 16, podTi, 0, 1.86, 0, pod);
+    cyl(0.24, 0.34, 0.08, 16, podTrim, 0, 1.96, 0, pod);
+    const domeCore = sph(0.11, 16, podCyn, 0, 2.02, 0, pod); domeCore.castShadow = false;
+    ring(0.54, 0.016, 44, podLim, 0, 1.66, 0, pod).rotation.x = Math.PI / 2;
     // Dual counter-rotating upper containment coil rings
     const coilA = ring(0.42, 0.012, 32, podCyn, 0, 1.80, 0, pod); coilA.rotation.x = Math.PI / 2;
-    const coilB = ring(0.32, 0.010, 32, mat.emissive(NEON.pink, 2.0), 0, 1.88, 0, pod); coilB.rotation.x = Math.PI / 2;
+    const coilB = ring(0.32, 0.010, 32, mat.emissive(NEON.pink, 2.0), 0, 1.90, 0, pod); coilB.rotation.x = Math.PI / 2;
     // Multi-layered VOLUMETRIC translucent teleporter energy beam + inner pulsing plasma core!
-    const beamOuter = cyl(0.36, 0.44, 1.46, 32,
-        new THREE.MeshBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+    const beamOuter = cyl(0.36, 0.44, 1.44, 32,
+        new THREE.MeshBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.14, side: THREE.FrontSide, depthWrite: false, blending: THREE.AdditiveBlending }),
         0, 0.92, 0, pod);
     beamOuter.castShadow = false;
-    const beamCore = cyl(0.14, 0.18, 1.46, 20,
-        new THREE.MeshBasicMaterial({ color: 0xbaffd1, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+    beamOuter.renderOrder = 2;
+    const beamCore = cyl(0.14, 0.18, 1.44, 20,
+        new THREE.MeshBasicMaterial({ color: 0xbaffd1, transparent: true, opacity: 0.24, side: THREE.FrontSide, depthWrite: false, blending: THREE.AdditiveBlending }),
         0, 0.92, 0, pod);
     beamCore.castShadow = false;
+    beamCore.renderOrder = 1;
     for (let i = 0; i < 4; i++) {
         const r = new THREE.Mesh(new THREE.TorusGeometry(0.44 - (i % 2) * 0.04, 0.013, 8, 44), mat.emissive(i % 2 ? NEON.lime : NEON.cyan, 2.4));
         r.rotation.x = Math.PI / 2; r.position.y = 0.30 + i * 0.34; pod.add(r); podRings.push(r);
@@ -13969,8 +14038,8 @@ function buildPodAndOrb() {
         c.fillStyle = '#39ff14'; c.font = 'bold 12px monospace'; c.fillText('ADOPT', 128, 106);
     });
     const kScr = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.18),
-        new THREE.MeshStandardMaterial({ map: kTex, emissiveMap: kTex, emissive: 0xffffff, emissiveIntensity: 1.05 }));
-    kScr.position.set(0, 0, 0.016); kp.add(kScr);
+        new THREE.MeshStandardMaterial({ map: kTex, emissiveMap: kTex, emissive: 0xffffff, emissiveIntensity: 1.05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    kScr.position.set(0, 0, 0.019); kp.add(kScr);
     crib3d.ticks.push(function (t) {
         coilA.rotation.z = t * 1.4;
         coilB.rotation.z = -t * 1.9;
@@ -13995,7 +14064,6 @@ function buildPodAndOrb() {
        rear-rim smart water bowl & bio-telemetry pylon, and floating ambient
        motes. HAB constants, fitBox, and dome.userData.seeThrough stay exact. --- */
     const orb = group('habitat', 0.55, 0, 0.75);
-    // Declare every habitat material up front to avoid any TDZ ordering risk.
     const habObsidian = mat.metal(0x10131e, 0.36);
     const habTitanium = mat.metal(0x2a3348, 0.28);
     const habChrome   = mat.alu(0xc4d2e4);
@@ -14004,38 +14072,38 @@ function buildPodAndOrb() {
     const habPink     = mat.emissive(NEON.pink, 1.65);
     const habLime     = mat.emissive(NEON.lime, 1.70);
 
-    // Multi-tier stepped machined plinth + beveled collar trim rings
-    cyl(1.16, 1.25, 0.08, 48, habObsidian, 0, 0.04, 0, orb);
-    cyl(1.10, 1.16, 0.075, 48, habTitanium, 0, 0.117, 0, orb);
-    cyl(1.06, 1.10, 0.06, 48, habObsidian, 0, 0.184, 0, orb);
+    // Multi-tier stepped machined plinth with non-coplanar vertical offsets (eliminates z-fighting!)
+    cyl(1.16, 1.25, 0.072, 48, habObsidian, 0, 0.036, 0, orb);
+    cyl(1.10, 1.16, 0.070, 48, habTitanium, 0, 0.111, 0, orb);
+    cyl(1.06, 1.10, 0.056, 48, habObsidian, 0, 0.178, 0, orb);
     const baseTrim = ring(1.21, 0.013, 64, habChrome, 0, 0.080, 0, orb);
     baseTrim.rotation.x = Math.PI / 2; baseTrim.castShadow = false;
-    const midTrim = ring(1.115, 0.010, 64, habCyan, 0, 0.155, 0, orb);
+    const midTrim = ring(1.115, 0.010, 64, habCyan, 0, 0.154, 0, orb);
     midTrim.rotation.x = Math.PI / 2; midTrim.castShadow = false;
-    const subGlow = ring(1.245, 0.012, 64, rgbMat(1.25), 0, 0.012, 0, orb);
+    const subGlow = ring(1.245, 0.012, 64, rgbMat(1.25), 0, 0.016, 0, orb);
     subGlow.rotation.x = Math.PI / 2; subGlow.castShadow = false;
 
     // 24 recessed coolant heat-sink fins + glowing recessed intake pips
     for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
-        const fx = Math.cos(a) * 1.185, fz = Math.sin(a) * 1.185;
-        const v = box(0.065, 0.042, 0.028, habVentMat, fx, 0.044, fz, orb);
+        const fx = Math.cos(a) * 1.195, fz = Math.sin(a) * 1.195;
+        const v = box(0.065, 0.040, 0.028, habVentMat, fx, 0.044, fz, orb);
         v.rotation.y = -a + Math.PI / 2; v.castShadow = false;
         const slot = box(0.052, 0.008, 0.010, i % 2 ? habCyan : habPink,
-                         Math.cos(a) * 1.14, 0.118, Math.sin(a) * 1.14, orb);
+                         Math.cos(a) * 1.152, 0.116, Math.sin(a) * 1.152, orb);
         slot.rotation.y = -a + Math.PI / 2; slot.castShadow = false;
     }
     // 6 heavy bolted titanium anchor clamps evenly spaced around the plinth
     for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
-        const cx = Math.cos(a) * 1.115, cz = Math.sin(a) * 1.115;
-        const clamp = box(0.092, 0.11, 0.072, habTitanium, cx, 0.215, cz, orb);
+        const cx = Math.cos(a) * 1.125, cz = Math.sin(a) * 1.125;
+        const clamp = box(0.092, 0.106, 0.072, habTitanium, cx, 0.215, cz, orb);
         clamp.rotation.y = -a + Math.PI / 2;
         const bolt = cyl(0.014, 0.014, 0.018, 8, habChrome,
-                         Math.cos(a) * 1.075, 0.272, Math.sin(a) * 1.075, orb);
+                         Math.cos(a) * 1.080, 0.276, Math.sin(a) * 1.080, orb);
         bolt.castShadow = false;
         const led = box(0.042, 0.012, 0.012, i % 2 ? habLime : habCyan,
-                        Math.cos(a) * 1.155, 0.215, Math.sin(a) * 1.155, orb);
+                        Math.cos(a) * 1.168, 0.215, Math.sin(a) * 1.168, orb);
         led.rotation.y = -a + Math.PI / 2; led.castShadow = false;
     }
 
@@ -14050,7 +14118,6 @@ function buildPodAndOrb() {
     hgrad.addColorStop(1, '#070a14');
     hctx.fillStyle = hgrad;
     hctx.fillRect(0, 0, 1024, 1024);
-    // Subtle precision hex mesh overlay across the deck
     hctx.strokeStyle = 'rgba(0, 243, 255, 0.075)';
     hctx.lineWidth = 2;
     const hexR = 34, hexW = hexR * 1.5, hexH = hexR * Math.sqrt(3);
@@ -14069,7 +14136,6 @@ function buildPodAndOrb() {
             hctx.closePath(); hctx.stroke();
         }
     }
-    // Concentric glowing calibration rings & dashed telemetry arcs
     hctx.strokeStyle = 'rgba(0, 243, 255, 0.34)';
     hctx.lineWidth = 4;
     [136, 276, 404, 476].forEach(function (rad) {
@@ -14081,7 +14147,6 @@ function buildPodAndOrb() {
     hctx.lineWidth = 5;
     hctx.beginPath(); hctx.arc(512, 512, 342, 0, Math.PI * 2); hctx.stroke();
     hctx.restore();
-    // Radial degree ticks & pink circuit trace spokes
     hctx.strokeStyle = 'rgba(255, 0, 160, 0.20)';
     hctx.lineWidth = 3;
     for (let i = 0; i < 12; i++) {
@@ -14113,53 +14178,55 @@ function buildPodAndOrb() {
     const habDeckMat = new THREE.MeshStandardMaterial({
         map: habDeckTex, roughness: 0.62, metalness: 0.18
     });
-    cyl(1.02, 1.06, 0.052, 48, habDeckMat, 0, 0.234, 0, orb);
+    // Top face sits at HAB.FLOOR (0.260), bottom at 0.212 (> habObsidian top 0.206) -> zero coplanar overlap
+    cyl(1.02, 1.06, 0.048, 48, habDeckMat, 0, 0.236, 0, orb);
     // Hollow torus RGB rim + recessed dark titanium gasket ring
-    const habRim = new THREE.Mesh(new THREE.TorusGeometry(1.028, 0.019, 12, 64), rgbMat(1.55));
-    habRim.rotation.x = Math.PI / 2; habRim.position.y = 0.262; habRim.castShadow = false; orb.add(habRim);
+    const habRim = new THREE.Mesh(new THREE.TorusGeometry(1.032, 0.019, 12, 64), rgbMat(1.55));
+    habRim.rotation.x = Math.PI / 2; habRim.position.y = 0.268; habRim.castShadow = false; orb.add(habRim);
 
-    // Crystal-clear glass hemisphere (seeThrough preserved!) + 6 sleek geodesic ribs
+    // Crystal-clear glass hemisphere (FrontSide + renderOrder 4 eliminates transparent sorting flicker!)
     const dome = new THREE.Mesh(
         new THREE.SphereGeometry(HAB.R, 56, 32, 0, Math.PI * 2, 0, Math.PI / 2),
         new THREE.MeshStandardMaterial({
             color: 0xdff8ff, roughness: 0.04, metalness: 0.16,
-            transparent: true, opacity: 0.09,
-            envMapIntensity: 0.90, side: THREE.DoubleSide,
+            transparent: true, opacity: 0.095,
+            envMapIntensity: 0.90, side: THREE.FrontSide,
             depthWrite: false
         })
     );
     dome.userData.seeThrough = true;
-    dome.renderOrder = 2;
-    dome.position.y = HAB.FLOOR; dome.castShadow = false; dome.name = 'habitatDome'; orb.add(dome);
+    dome.renderOrder = 4;
+    dome.position.y = HAB.FLOOR + 0.002; dome.castShadow = false; dome.name = 'habitatDome'; orb.add(dome);
 
-    const springRing = new THREE.Mesh(new THREE.TorusGeometry(HAB.R + 0.004, 0.022, 10, 64), habTitanium);
-    springRing.position.y = HAB.FLOOR + 0.002; springRing.rotation.x = Math.PI / 2;
+    const springRing = new THREE.Mesh(new THREE.TorusGeometry(HAB.R + 0.006, 0.022, 10, 64), habTitanium);
+    springRing.position.y = HAB.FLOOR + 0.008; springRing.rotation.x = Math.PI / 2;
     springRing.castShadow = false; orb.add(springRing);
     for (let i = 0; i < 6; i++) {
         const ry = (i / 6) * Math.PI + Math.PI / 12;
-        const rib = new THREE.Mesh(new THREE.TorusGeometry(HAB.R, 0.0095, 8, 52, Math.PI), habChrome);
-        rib.position.y = HAB.FLOOR;
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(HAB.R + 0.004, 0.0095, 8, 52, Math.PI), habChrome);
+        rib.position.y = HAB.FLOOR + 0.002;
         rib.rotation.set(0, ry, 0);
         rib.castShadow = false; orb.add(rib);
     }
     // Subtle mid-latitude structural accent collar (open front clarity via ultra-thin wire)
-    const midCollar = new THREE.Mesh(new THREE.TorusGeometry(HAB.R * Math.cos(0.46), 0.0045, 6, 56), habCyan);
+    const midCollar = new THREE.Mesh(new THREE.TorusGeometry(HAB.R * Math.cos(0.46) + 0.004, 0.0045, 6, 56), habCyan);
     midCollar.position.y = HAB.FLOOR + HAB.R * Math.sin(0.46);
     midCollar.rotation.x = Math.PI / 2;
     midCollar.material = habCyan.clone();
-    midCollar.material.transparent = true; midCollar.material.opacity = 0.24;
+    midCollar.material.transparent = true; midCollar.material.opacity = 0.24; midCollar.material.depthWrite = false;
+    midCollar.renderOrder = 3;
     midCollar.castShadow = false; orb.add(midCollar);
 
     // Machined brushed-chrome & obsidian apex cap dome + rotating holographic projector halo
     const crownR = HAB.R * 0.24;
     const crownY = HAB.FLOOR + HAB.R * 0.968;
-    cyl(crownR * 0.95, crownR * 1.12, 0.036, 28, habTitanium, 0, crownY + 0.015, 0, orb).castShadow = false;
-    cyl(crownR * 0.56, crownR * 0.72, 0.026, 24, habChrome, 0, crownY + 0.044, 0, orb).castShadow = false;
+    cyl(crownR * 0.95, crownR * 1.12, 0.034, 28, habTitanium, 0, crownY + 0.017, 0, orb).castShadow = false;
+    cyl(crownR * 0.56, crownR * 0.72, 0.026, 24, habChrome, 0, crownY + 0.050, 0, orb).castShadow = false;
     const crownRing = new THREE.Mesh(new THREE.TorusGeometry(crownR * 1.04, 0.012, 10, 36), habChrome);
     crownRing.position.y = crownY; crownRing.rotation.x = Math.PI / 2; crownRing.castShadow = false; orb.add(crownRing);
     const crownEmitter = new THREE.Mesh(new THREE.CircleGeometry(crownR * 0.78, 28),
-        new THREE.MeshBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
-    crownEmitter.rotation.x = Math.PI / 2; crownEmitter.position.y = crownY - 0.006; orb.add(crownEmitter);
+        new THREE.MeshBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.42, side: THREE.FrontSide, depthWrite: false }));
+    crownEmitter.rotation.x = Math.PI / 2; crownEmitter.position.y = crownY - 0.008; crownEmitter.renderOrder = 2; orb.add(crownEmitter);
     const apexHalo = new THREE.Group();
     apexHalo.userData.noBatch = true;
     apexHalo.position.set(0, HAB.FLOOR + HAB.R * 0.86, 0);
@@ -14170,7 +14237,7 @@ function buildPodAndOrb() {
     haloB.rotation.set(Math.PI / 2 + 0.18, 0, 0); haloB.castShadow = false;
     // Ultra-subtle volumetric showcase cone from apex projector
     const habCone = cyl(0.14, 0.78, 0.88, 32,
-        new THREE.MeshBasicMaterial({ color: 0xbff8ff, transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+        new THREE.MeshBasicMaterial({ color: 0xbff8ff, transparent: true, opacity: 0.035, side: THREE.FrontSide, depthWrite: false, blending: THREE.AdditiveBlending }),
         0, HAB.FLOOR + 0.46, 0, orb);
     habCone.castShadow = false; habCone.renderOrder = 1;
 
@@ -14179,12 +14246,12 @@ function buildPodAndOrb() {
     const bowlG = new THREE.Group();
     bowlG.position.set(0.66, HAB.FLOOR, -0.52);
     cyl(0.11, 0.125, 0.048, 22, habTitanium, 0, 0.024, 0, bowlG);
-    ring(0.116, 0.007, 24, habCyan, 0, 0.044, 0, bowlG).rotation.x = Math.PI / 2;
+    ring(0.116, 0.007, 24, habCyan, 0, 0.046, 0, bowlG).rotation.x = Math.PI / 2;
     const waterMesh = new THREE.Mesh(
         new THREE.CircleGeometry(0.095, 22),
-        new THREE.MeshStandardMaterial({ color: 0x16a8e8, emissive: 0x0088cc, emissiveIntensity: 0.38, roughness: 0.08, metalness: 0.35 })
+        new THREE.MeshStandardMaterial({ color: 0x16a8e8, emissive: 0x0088cc, emissiveIntensity: 0.38, roughness: 0.08, metalness: 0.35, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
     );
-    waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.y = 0.046; waterMesh.userData.noBatch = true; bowlG.add(waterMesh);
+    waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.y = 0.050; waterMesh.userData.noBatch = true; bowlG.add(waterMesh);
     orb.add(bowlG);
 
     // 2) Bio-Telemetry Micro-Pylon (back-center-right)
@@ -14195,10 +14262,10 @@ function buildPodAndOrb() {
     box(0.13, 0.09, 0.016, habObsidian, 0, 0.26, 0, pylonG);
     const bioScr = new THREE.Mesh(new THREE.PlaneGeometry(0.112, 0.072),
         new THREE.MeshBasicMaterial({ color: 0x072638 }));
-    bioScr.position.set(0, 0.26, 0.010); pylonG.add(bioScr);
-    box(0.082, 0.009, 0.006, habLime, -0.008, 0.278, 0.012, pylonG).castShadow = false;
-    box(0.062, 0.009, 0.006, habCyan, -0.018, 0.260, 0.012, pylonG).castShadow = false;
-    box(0.048, 0.009, 0.006, habPink, -0.025, 0.242, 0.012, pylonG).castShadow = false;
+    bioScr.position.set(0, 0.26, 0.012); pylonG.add(bioScr);
+    box(0.082, 0.009, 0.006, habLime, -0.008, 0.278, 0.016, pylonG).castShadow = false;
+    box(0.062, 0.009, 0.006, habCyan, -0.018, 0.260, 0.016, pylonG).castShadow = false;
+    box(0.048, 0.009, 0.006, habPink, -0.025, 0.242, 0.016, pylonG).castShadow = false;
     orb.add(pylonG);
 
     // Ambient floating firefly / bio-data motes drifting gently inside the upper dome
@@ -15528,50 +15595,50 @@ function buildCyberBookshelf() {
     // Subtle warm under-plinth ambient glow
     box(W - 0.14, 0.008, 0.010, mat.emissive(NEON.cyan, 1.05), 0, 0.006, D / 2 - 0.035, root).castShadow = false;
 
-    // Heavy walnut side gables with vertical front pilasters & brass corner brackets
+    // Heavy walnut side gables (height 2.012 keeps top cleanly below crown roof underside 2.020!)
     for (const s of [-1, 1]) {
         const sx = s * (W / 2 - 0.026);
-        box(0.052, 2.02, D, woodM, sx, 1.01, 0, root);
-        // Sculpted front pilaster molding
-        box(0.062, 1.98, 0.026, woodM, sx, 1.00, D / 2 - 0.004, root);
-        // Thin vertical brushed brass reveal strip along inner front edge
-        box(0.006, 1.92, 0.010, brassM, sx - s * 0.029, 1.02, D / 2 - 0.012, root).castShadow = false;
-        // Recessed vertical LED cove channel illuminating the spines!
+        box(0.052, 2.012, D, woodM, sx, 1.006, 0, root);
+        // Sculpted front pilaster molding (distinct front face beyond D/2)
+        box(0.062, 1.98, 0.026, woodM, sx, 1.00, D / 2 + 0.014, root);
+        // Thin vertical brushed brass reveal strip along inner front edge of pilaster
+        box(0.006, 1.92, 0.010, brassM, sx - s * 0.036, 1.02, D / 2 + 0.010, root).castShadow = false;
+        // Recessed vertical LED cove channel inside gable front (no gable/reveal overlap)
         const coveCol = s < 0 ? NEON.cyan : NEON.yellow;
-        box(0.008, 1.88, 0.010, mat.emissive(coveCol, 0.72), sx - s * 0.028, 1.02, D / 2 - 0.038, root).castShadow = false;
-        // Corner brass reinforcement plates
+        box(0.008, 1.88, 0.010, mat.emissive(coveCol, 0.72), sx - s * 0.034, 1.02, D / 2 - 0.036, root).castShadow = false;
+        // Corner brass reinforcement plates (clear proud wrap)
         [0.12, 1.99].forEach((by) => {
-            box(0.066, 0.022, 0.030, brassM, sx, by, D / 2 - 0.002, root).castShadow = false;
+            box(0.070, 0.024, 0.032, brassM, sx, by, D / 2 + 0.015, root).castShadow = false;
         });
     }
 
     // Slatted dark acoustic back panel for rich architectural depth + rear 360° structural X-brace frame
-    box(W - 0.08, 1.96, 0.024, slateM, 0, 1.04, -D / 2 + 0.018, root);
-    for (let sl = -12; sl <= 12; sl++) {
-        box(0.016, 1.92, 0.010, mat.plastic(0x1b2232, 0.65), sl * 0.048, 1.04, -D / 2 + 0.034, root).castShadow = false;
+    box(W - 0.112, 1.94, 0.022, slateM, 0, 1.03, -D / 2 + 0.018, root);
+    for (let sl = -11; sl <= 11; sl++) {
+        box(0.016, 1.90, 0.010, mat.plastic(0x1b2232, 0.65), sl * 0.048, 1.03, -D / 2 + 0.038, root).castShadow = false;
     }
-    // Exterior rear brushed-steel X-brace cross-frame & slim vertical violet/cyan ambient channels
+    // Exterior rear brushed-steel X-brace cross-frame & slim vertical violet/cyan ambient channels (non-coplanar Z planes!)
     const rearBraceM = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.42, metalness: 0.52 });
-    for (const ang of [0.58, -0.58]) {
-        const strut = box(0.022, 2.08, 0.016, rearBraceM, 0, 1.04, -D / 2 - 0.008, root);
-        strut.rotation.z = ang; strut.castShadow = false;
-    }
-    box(W - 0.06, 0.020, 0.016, rearBraceM, 0, 1.04, -D / 2 - 0.010, root).castShadow = false;
-    box(0.012, 1.90, 0.012, mat.emissive(0x00e8ff, 1.15), -W / 2 + 0.022, 1.04, -D / 2 - 0.006, root).castShadow = false;
-    box(0.012, 1.90, 0.012, mat.emissive(0x8b5cf6, 1.15),  W / 2 - 0.022, 1.04, -D / 2 - 0.006, root).castShadow = false;
+    const strutA = box(0.022, 2.06, 0.014, rearBraceM, 0, 1.03, -D / 2 - 0.010, root);
+    strutA.rotation.z = 0.58; strutA.castShadow = false;
+    const strutB = box(0.022, 2.06, 0.014, rearBraceM, 0, 1.03, -D / 2 - 0.026, root);
+    strutB.rotation.z = -0.58; strutB.castShadow = false;
+    box(W - 0.06, 0.020, 0.014, rearBraceM, 0, 1.03, -D / 2 - 0.042, root).castShadow = false;
+    box(0.012, 1.88, 0.010, mat.emissive(0x00e8ff, 1.15), -W / 2 + 0.022, 1.03, -D / 2 - 0.008, root).castShadow = false;
+    box(0.012, 1.88, 0.010, mat.emissive(0x8b5cf6, 1.15),  W / 2 - 0.022, 1.03, -D / 2 - 0.008, root).castShadow = false;
 
-    // Solid walnut shelves aligned EXACTLY to SHELF_Y (keeps fixed Lava Lamp flush at y=1.66!)
+    // Solid walnut shelves aligned EXACTLY to SHELF_Y (trimmed cleanly inside gables ±0.628!)
     for (let s = 0; s < SHELF_Y.length; s++) {
         const y = SHELF_Y[s];
-        box(W - 0.08, 0.028, D - 0.04, woodM, 0, y - 0.014, 0.004, root);
-        // Brushed-brass front shelf nosing / library card rail
-        box(W - 0.09, 0.010, 0.008, brassM, 0, y - 0.014, D / 2 - 0.010, root).castShadow = false;
+        box(W - 0.112, 0.028, D - 0.056, woodM, 0, y - 0.014, 0.002, root);
+        // Brushed-brass front shelf nosing / library card rail (proud of shelf front)
+        box(W - 0.116, 0.010, 0.008, brassM, 0, y - 0.014, D / 2 - 0.016, root).castShadow = false;
     }
 
-    // Chamfered architectural crown cornice + top roof panel (underside at y = 2.02!)
-    box(W - 0.04, 0.036, D, woodM, 0, 2.038, 0, root);
-    box(W + 0.05, 0.046, D + 0.05, woodM, 0, 2.078, 0.012, root);
-    box(W + 0.07, 0.012, D + 0.07, brassM, 0, 2.054, 0.012, root).castShadow = false;
+    // Chamfered architectural crown cornice + top roof panel (underside at y = 2.020, tiered with clear gaps!)
+    box(W - 0.04, 0.034, D, woodM, 0, 2.037, 0, root);
+    box(W + 0.05, 0.042, D + 0.05, woodM, 0, 2.084, 0.012, root);
+    box(W + 0.07, 0.010, D + 0.07, brassM, 0, 2.058, 0.012, root).castShadow = false;
 
     // Illuminated Library Plaque centered on the crown cornice
     const plTex = makeGamingCanvasTex(512, 80, (c, w, h) => {
@@ -15582,14 +15649,14 @@ function buildCyberBookshelf() {
         c.fillStyle = '#22d3ee'; c.font = 'bold 16px monospace';
         c.fillText('23 OPEN-SOURCE VOLUMES  ·  CLICK TO BROWSE', w / 2, 62);
     });
+    // Steel bezel behind plaque (front at D/2 + 0.046), plaque plane stepped cleanly to D/2 + 0.052
+    box(0.78, 0.122, 0.012, steelM, 0, 2.092, D / 2 + 0.040, root).castShadow = false;
     const plaque = new THREE.Mesh(
         new THREE.PlaneGeometry(0.76, 0.112),
-        new THREE.MeshStandardMaterial({ map: plTex, emissiveMap: plTex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.25 })
+        new THREE.MeshStandardMaterial({ map: plTex, emissiveMap: plTex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
     );
-    plaque.position.set(0, 2.092, D / 2 + 0.040);
+    plaque.position.set(0, 2.092, D / 2 + 0.052);
     root.add(plaque);
-    // Steel bezel behind plaque
-    box(0.78, 0.122, 0.014, steelM, 0, 2.092, D / 2 + 0.032, root).castShadow = false;
     return root;
 }
 
@@ -15611,8 +15678,8 @@ function dressBookshelf(root) {
         const y = SHELF_Y[s];
         const gap = (s + 1 < SHELF_Y.length ? SHELF_Y[s + 1] : 2.02) - y;
         // subtle recessed LED strip under the front lip of the board above
-        const strip = box(1.22, 0.008, 0.012, mat.emissive(ACCENT[s % 4], 0.82),
-                          0, y + gap - 0.032, 0.205, root);
+        const strip = box(1.20, 0.008, 0.012, mat.emissive(ACCENT[s % 4], 0.82),
+                          0, y + gap - 0.036, 0.200, root);
         strip.castShadow = false;
 
         if (s === 5) { // top shelf: museum trophy cup, holo-tesseract & ceramic planter (clear of Lava Lamp at +0.44!)
@@ -15621,15 +15688,15 @@ function dressBookshelf(root) {
             const goldM = mat.metal(0xeab84a, 0.22);
             // Tiered walnut pedestal + engraved brass plaque
             box(0.125, 0.038, 0.125, mat.plastic(0x2a1a12, 0.48), 0, y + 0.019, 0, trophyCase);
-            box(0.088, 0.020, 0.006, goldM, 0, y + 0.019, 0.064, trophyCase).castShadow = false;
+            box(0.088, 0.020, 0.006, goldM, 0, y + 0.019, 0.068, trophyCase).castShadow = false;
             cyl(0.042, 0.056, 0.024, 18, goldM, 0, y + 0.050, 0, trophyCase);
-            cyl(0.016, 0.022, 0.078, 14, goldM, 0, y + 0.098, 0, trophyCase);
+            cyl(0.016, 0.022, 0.078, 14, goldM, 0, y + 0.100, 0, trophyCase);
             const cup = new THREE.Mesh(
                 new THREE.SphereGeometry(0.056, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
                 goldM
             );
             cup.position.set(0, y + 0.168, 0); cup.rotation.x = Math.PI; trophyCase.add(cup);
-            const rim = ring(0.056, 0.006, 18, goldM, 0, y + 0.168, 0, trophyCase);
+            const rim = ring(0.056, 0.006, 18, goldM, 0, y + 0.170, 0, trophyCase);
             rim.rotation.x = Math.PI / 2; rim.castShadow = false;
             // Twin curved handles
             for (const hs of [-1, 1]) {
@@ -15647,12 +15714,14 @@ function dressBookshelf(root) {
             cyl(0.044, 0.050, 0.018, 16, brassM, -0.10, y + 0.009, 0.02, root).castShadow = false;
             const cube = box(0.078, 0.078, 0.078, mat.tintGlass(0x00f3ff), -0.10, y + 0.078, 0.02, root);
             cube.rotation.set(0.55, 0.78, 0.25); cube.castShadow = false;
+            cube.material.depthWrite = false; cube.renderOrder = 2;
             const innerCube = box(0.042, 0.042, 0.042, mat.emissive(NEON.cyan, 1.4), -0.10, y + 0.078, 0.02, root);
             innerCube.rotation.set(-0.4, 0.5, 0.2); innerCube.castShadow = false;
+            innerCube.renderOrder = 1;
 
             // Ceramic terracotta planter with multi-leaf sculpted succulent/monstera
             cyl(0.058, 0.044, 0.074, 16, mat.plastic(0x9a5432, 0.72), 0.16, y + 0.037, 0.02, root);
-            cyl(0.052, 0.052, 0.010, 14, mat.plastic(0x2a1d14, 0.92), 0.16, y + 0.072, 0.02, root).castShadow = false;
+            cyl(0.052, 0.052, 0.010, 14, mat.plastic(0x2a1d14, 0.92), 0.16, y + 0.075, 0.02, root).castShadow = false;
             for (let li = 0; li < 6; li++) {
                 const ang = (li / 6) * Math.PI * 2;
                 const leaf = new THREE.Mesh(getSphGeo(0.046, 10), mat.plastic(li % 2 ? 0x2d6a36 : 0x3b8443, 0.75));
@@ -15665,7 +15734,7 @@ function dressBookshelf(root) {
         }
 
         // Archival magazine slipcase on alternating end of shelf
-        const slipX = s % 2 === 0 ? -0.56 : 0.55;
+        const slipX = s % 2 === 0 ? -0.555 : 0.545;
         const slTex = makeGamingCanvasTex(64, 160, (c, w, h) => {
             c.fillStyle = '#0f172a'; c.fillRect(0, 0, w, h);
             c.strokeStyle = s % 2 === 0 ? '#00f3ff' : '#d4a957'; c.lineWidth = 4; c.strokeRect(3, 3, w - 6, h - 6);
@@ -15673,14 +15742,14 @@ function dressBookshelf(root) {
             c.fillStyle = '#f8fafc'; c.font = 'bold 20px monospace'; c.textAlign = 'center';
             c.fillText(SLIP_LABELS[s % SLIP_LABELS.length], 0, 7); c.restore();
         });
-        const slMat = new THREE.MeshStandardMaterial({ map: slTex, roughness: 0.48 });
+        const slMat = new THREE.MeshStandardMaterial({ map: slTex, roughness: 0.48, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
         box(0.072, Math.min(gap - 0.055, 0.22), 0.21, mat.plastic(0x161f2e, 0.55), slipX, y + Math.min(gap - 0.055, 0.22) / 2, 0.01, root);
         const slFace = new THREE.Mesh(new THREE.PlaneGeometry(0.068, Math.min(gap - 0.065, 0.20)), slMat);
-        slFace.position.set(slipX, y + Math.min(gap - 0.055, 0.22) / 2, 0.118); root.add(slFace);
+        slFace.position.set(slipX, y + Math.min(gap - 0.055, 0.22) / 2, 0.123); root.add(slFace);
 
         // Deterministic curated row of hardcover manuals with cream page blocks & steel bookend
-        const startX = s % 2 === 0 ? -0.49 : -0.59;
-        const endX   = s % 2 === 0 ?  0.54 :  0.46;
+        const startX = s % 2 === 0 ? -0.49 : -0.58;
+        const endX   = s % 2 === 0 ?  0.53 :  0.46;
         let x = startX;
         let run = 0;
         while (x < endX - 0.14) {
@@ -15690,8 +15759,8 @@ function dressBookshelf(root) {
                 for (let b = 0; b < 3; b++) {
                     const bh = 0.026 + (b % 2) * 0.006;
                     const bc = SPINES[(s * 5 + run + b * 3) % SPINES.length];
-                    box(stW - b * 0.012, bh, 0.18, mat.plastic(bc, 0.72), x + stW / 2, y + bh / 2 + b * 0.030, 0.01, root);
-                    box(stW - b * 0.016, bh - 0.006, 0.165, pageM, x + stW / 2, y + bh / 2 + b * 0.030, 0.019, root).castShadow = false;
+                    box(stW - b * 0.012, bh, 0.18, mat.plastic(bc, 0.72), x + stW / 2, y + bh / 2 + b * 0.032, 0.01, root);
+                    box(stW - b * 0.016, bh - 0.006, 0.165, pageM, x + stW / 2, y + bh / 2 + b * 0.032, 0.024, root).castShadow = false;
                 }
                 x += stW + 0.026;
                 run++;
@@ -15705,17 +15774,17 @@ function dressBookshelf(root) {
             const d = 0.175 + r3 * 0.042;
             const col = SPINES[Math.floor(seeded(s * 19 + run * 29) * SPINES.length)];
             const bk = box(w, h, d, mat.plastic(col, 0.70), x + w / 2, y + h / 2, 0.01, root);
-            // Cream recessed page block visible on top edge
-            box(w - 0.006, 0.008, d - 0.014, pageM, x + w / 2, y + h - 0.002, 0.006, root).castShadow = false;
+            // Cream recessed page block cleanly lifted above book top edge
+            box(w - 0.006, 0.008, d - 0.016, pageM, x + w / 2, y + h + 0.002, 0.006, root).castShadow = false;
             const lean = (run > 2 && r1 > 0.84 && x + w + 0.04 < endX);
             if (lean) { bk.rotation.z = 0.18; bk.position.y = y + h / 2 - 0.006; }
-            // Embossed metallic or glowing title bands on alternating spines
-            if (run % 2 === 0) {
+            // Embossed metallic or glowing title bands cleanly proud of spine front
+            if (run % 2 === 0 && !lean) {
                 const band = box(w * 0.72, 0.012, 0.006,
                                  run % 4 === 0 ? brassM : mat.emissive(ACCENT[(s + run) % 4], 0.9),
-                                 x + w / 2, y + h * 0.74, d / 2 + 0.011, root);
+                                 x + w / 2, y + h * 0.74, d / 2 + 0.015, root);
                 band.castShadow = false;
-                box(w * 0.48, 0.006, 0.005, brassM, x + w / 2, y + h * 0.22, d / 2 + 0.011, root).castShadow = false;
+                box(w * 0.48, 0.006, 0.005, brassM, x + w / 2, y + h * 0.22, d / 2 + 0.015, root).castShadow = false;
             }
             x += w + 0.004 + (r3 > 0.86 ? 0.026 : 0);
             run++;
@@ -15723,7 +15792,7 @@ function dressBookshelf(root) {
         }
         // Sleek anodized steel L-bookend anchoring the row
         box(0.010, 0.12, 0.13, bookendM, Math.min(endX, x + 0.012), y + 0.06, 0.01, root).castShadow = false;
-        box(0.062, 0.008, 0.13, bookendM, Math.min(endX, x + 0.012) - 0.026, y + 0.004, 0.01, root).castShadow = false;
+        box(0.062, 0.008, 0.13, bookendM, Math.min(endX, x + 0.012) - 0.026, y + 0.005, 0.01, root).castShadow = false;
     }
 }
 

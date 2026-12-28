@@ -549,7 +549,8 @@
 #cyber-arcade .ca-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;
   background:linear-gradient(90deg,rgba(26,13,46,.92),rgba(18,38,62,.92));border:1.5px solid rgba(255,95,162,.75);border-radius:10px;
   padding:8px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45),0 0 18px rgba(255,95,162,.28),inset 0 1px 0 rgba(255,255,255,.12);}
-#cyber-arcade .ca-logo{font-size:10px;color:#ffe14d;text-shadow:0 0 10px rgba(255,95,162,.8);letter-spacing:1.2px;}
+#cyber-arcade .ca-logo{display:inline-flex;align-items:center;gap:8px;font-size:10px;color:#ffe14d;text-shadow:0 0 10px rgba(255,95,162,.8);letter-spacing:1.2px;}
+#cyber-arcade .ca-paw{width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 0 6px rgba(0,243,255,.75));flex-shrink:0;}
 #cyber-arcade .ca-aud{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
 #cyber-arcade .ca-aud label{font-size:7px;color:#7df9ff;display:flex;align-items:center;gap:3px;}
 #cyber-arcade .ca-aud input[type=range]{width:54px;accent-color:#7df9ff;height:12px;}
@@ -560,8 +561,9 @@
 #cyber-arcade .ca-ab.off{color:#5a6a7a;border-color:#2a3a48;}
 #cyber-arcade .ca-x{color:#ff5fa2;border-color:#ff5fa2;}
 #cyber-arcade .ca-screen{position:relative;border:2.5px solid #3888b2;border-radius:12px;overflow:hidden;
-  background:#05070f;box-shadow:0 12px 38px rgba(0,0,0,.62),0 0 28px rgba(0,243,255,.20),inset 0 0 40px rgba(0,0,0,.65);}
-#cyber-arcade canvas{display:block;width:100%;height:auto;image-rendering:pixelated;}
+  background:#05070f;box-shadow:0 12px 38px rgba(0,0,0,.62),0 0 28px rgba(0,243,255,.20),inset 0 0 40px rgba(0,0,0,.65);
+  display:flex;align-items:center;justify-content:center;}
+#cyber-arcade canvas{display:block;width:100%;max-width:100%;aspect-ratio:480 / 320;height:auto;object-fit:contain;image-rendering:pixelated;}
 #cyber-arcade .ca-scan{position:absolute;inset:0;pointer-events:none;
   background:repeating-linear-gradient(to bottom,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);
   mix-blend-mode:multiply;}
@@ -6767,11 +6769,31 @@ header #crtBtn {
 #win-fridge {
     width: min(540px, 95vw) !important;
     max-width: 95vw !important;
+    max-height: calc(100vh - 76px) !important;
+    max-height: calc(100dvh - 76px) !important;
+}
+#win-fridge:not(.hidden) {
+    display: flex;
+    flex-direction: column;
+}
+#win-fridge .y2k-titlebar {
+    flex: 0 0 auto;
 }
 #win-fridge .cc-fr-body {
-    display: flex; flex-direction: column; gap: 10px; padding: 13px 14px;
-    max-height: calc(100vh - 96px); overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex; flex-direction: column; gap: 10px; padding: 13px 14px 18px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 232, 255, 0.45) rgba(6, 10, 18, 0.6);
     background: linear-gradient(170deg, rgba(9, 14, 24, 0.98), rgba(5, 9, 16, 0.99));
+}
+#win-fridge .cc-fr-body > * {
+    flex: 0 0 auto;
 }
 .cc-fr-cavity {
     position: relative; overflow: hidden; border-radius: 10px;
@@ -6793,7 +6815,7 @@ header #crtBtn {
 .cc-fr-temp { color: #00e8ff; }
 .cc-fr-cnt  { color: #fde047; }
 .cc-fr-rgb  { display: flex; align-items: center; gap: 5px; }
-.cc-fr-swatch { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.50); cursor: pointer; transition: transform 0.12s ease; }
+.cc-fr-swatch { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.50); cursor: pointer; transition: transform 0.12s ease; touch-action: manipulation; }
 .cc-fr-swatch.is-active { transform: scale(1.22); border-color: #ffffff; box-shadow: 0 0 8px rgba(255,255,255,0.55); }
 .cc-fr-shelf { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .cc-fr-card {
@@ -6801,7 +6823,8 @@ header #crtBtn {
     padding: 10px 6px 8px; border-radius: 8px;
     border: 1px solid rgba(148, 163, 184, 0.20);
     background: linear-gradient(180deg, rgba(14, 23, 38, 0.92), rgba(6, 11, 20, 0.96));
-    cursor: pointer; transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    cursor: pointer; touch-action: manipulation;
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 .cc-fr-card:hover, .cc-fr-card.is-active { transform: translateY(-2px); }
 .cc-fr-vessel { position: relative; display: flex; align-items: center; justify-content: center; border: 1.5px solid; }
@@ -6819,6 +6842,15 @@ header #crtBtn {
     padding: 9px 11px; border-radius: 8px;
     background: rgba(11, 18, 30, 0.95); border: 1px solid rgba(251, 191, 36, 0.34);
     font-size: 12px; color: #e2e8f0; line-height: 1.38;
+}
+@media (max-width: 520px), (max-height: 700px) {
+    #win-fridge {
+        top: 44px !important;
+        max-height: calc(100vh - 96px) !important;
+        max-height: calc(100dvh - 96px) !important;
+    }
+    #win-fridge .cc-fr-body { padding: 10px 10px 20px; gap: 8px; }
+    #win-fridge .cc-ui-actions .cc-ui-cta { min-height: 40px; }
 }
 
 /* --- 5. PCB SOLDERING STATION (#win-solder) --- */

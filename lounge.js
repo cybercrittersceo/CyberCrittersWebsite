@@ -2128,6 +2128,31 @@ const ClawGame = {
         this.clawOpen = 1;
         this.setStatus('12 CYBER-CRITTER CAPSULES READY  ·  LINE UP THE LASER!');
         this.renderShelf();
+        this.resetClawState(true);
+    },
+
+    getPawLogo() {
+        if (this._pawLogo) return this._pawLogo;
+        const img = new Image();
+        img.src = '/images/cyber-paw-logo.png';
+        img.onload = () => { this._bgCv = null; };
+        this._pawLogo = img;
+        return img;
+    },
+
+    resetClawState(snapHome) {
+        this.state = 'idle';
+        this.moveDir = 0;
+        this.clawY = 118;
+        this.clawOpen = 1;
+        this.grabTimer = 0;
+        this.dropTimer = 0;
+        this.sway = 0;
+        this.swayV = 0;
+        this.caught = null;
+        this.falling = null;
+        if (snapHome) this.clawX = 540;
+        this.updateHud();
     },
 
     setStatus(msg) {
@@ -2399,6 +2424,9 @@ const ClawGame = {
                 if ((e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') && this.moveDir === -1) { this.moveDir = 0; this.updateHud(); }
                 if ((e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') && this.moveDir === 1) { this.moveDir = 0; this.updateHud(); }
             });
+            window.addEventListener('blur', () => {
+                if (this.moveDir !== 0) { this.moveDir = 0; this.updateHud(); }
+            });
         }
         return win;
     },
@@ -2406,11 +2434,19 @@ const ClawGame = {
     open() {
         this.build();
         this.toggleDrawer(false);
+        this.resetClawState(true);
         host.open(this.id);
         this.loop();
     },
 
     drop() {
+        if (this.state === 'resetting') {
+            this.state = 'idle';
+            this.clawY = 118;
+            this.clawOpen = 1;
+            this.sway = 0;
+            this.swayV = 0;
+        }
         if (this.state !== 'idle') return;
         const remaining = this.prizes.filter((p) => !p.collected);
         if (!remaining.length) {
@@ -2541,44 +2577,91 @@ const ClawGame = {
             if (Math.abs(this.clawX - CHUTE_X) < 3) {
                 this.clawX = CHUTE_X;
                 this.state = 'dropping';
+                this.dropTimer = 0;
                 this.falling = this.caught;
                 this.caught = null;
-                if (this.falling) { this.falling.vx = 0; this.falling.vy = 45; this.falling.bounced = false; }
+                if (this.falling) { this.falling.vx = 0; this.falling.vy = 60; this.falling.bounces = 0; }
                 this.updateHud();
             }
         } else if (this.state === 'dropping') {
             this.clawOpen = Math.min(1, this.clawOpen + dt * 5.2);
+            this.dropTimer = (this.dropTimer || 0) + dt;
             if (this.falling) {
                 this.falling.vy += 1280 * dt;
                 this.falling.y += this.falling.vy * dt;
-                if (this.falling.y >= FLOOR_Y - 22 && !this.falling.bounced) {
-                    this.falling.y = FLOOR_Y - 22;
-                    this.falling.vy = -this.falling.vy * 0.34;
-                    this.falling.bounced = true;
-                    this.spawnSparkles(CHUTE_X, FLOOR_Y - 36, this.falling.col, 18);
-                } else if (this.falling.y >= FLOOR_Y - 20 && this.falling.bounced && Math.abs(this.falling.vy) < 160) {
+                const restY = FLOOR_Y - 22;
+                if (this.falling.y >= restY) {
+                    this.falling.y = restY;
+                    if (!this.falling.bounces && this.dropTimer < 1.2) {
+                        this.falling.vy = -Math.min(280, Math.abs(this.falling.vy) * 0.30);
+                        this.falling.bounces = 1;
+                        this.spawnSparkles(CHUTE_X, FLOOR_Y - 36, this.falling.col, 18);
+                        host.sfx('blip');
+                    } else {
+                        // Always settle and collect cleanly on second floor contact (never fall through!)
+                        const prize = this.falling;
+                        prize.collected = true;
+                        this.falling = null;
+                        this.won[prize.id] = (this.won[prize.id] || 0) + 1;
+                        this.streak++;
+                        this.winFlashT = 2.4;
+                        this.shockX = CHUTE_X; this.shockY = FLOOR_Y - 40; this.shockT = 1.0;
+                        this.lastWonPrize = prize;
+                        this.spawnSparkles(CHUTE_X, FLOOR_Y - 40, prize.col, 52);
+                        const paid = host.claim('claw-prize-' + prize.id, 10);
+                        this.addFloater(CHUTE_X + 120, 290, '★ ' + prize.name + (paid ? ' +' + paid + ' BITZ!' : ' ★'), '#fde047');
+                        host.sfx('powerup');
+                        this.setStatus('★ WON ' + prize.icon + ' ' + prize.name + ' [' + prize.tier + ']' + (paid ? (' +' + paid + ' BITZ!') : ''));
+                        host.say('Critter Claw: won ' + prize.name + '!');
+                        this.renderShelf();
+                        host.save();
+                        // Begin smooth automatic home-reset while resetting claw mechanism immediately
+                        this.clawY = TOP_Y;
+                        this.clawOpen = 1;
+                        this.caught = null;
+                        this.grabTimer = 0;
+                        this.dropTimer = 0;
+                        this.moveDir = 0;
+                        this.sway = 0;
+                        this.swayV = 0;
+                        this.state = 'resetting';
+                        this.updateHud();
+                    }
+                } else if (this.dropTimer > 2.2) {
+                    // Failsafe: never hang in 'dropping'
                     const prize = this.falling;
                     prize.collected = true;
                     this.falling = null;
                     this.won[prize.id] = (this.won[prize.id] || 0) + 1;
                     this.streak++;
-                    this.winFlashT = 2.6;
-                    this.shockX = CHUTE_X; this.shockY = FLOOR_Y - 40; this.shockT = 1.0;
-                    this.lastWonPrize = prize;
-                    this.spawnSparkles(CHUTE_X, FLOOR_Y - 40, prize.col, 52);
-                    const paid = host.claim('claw-prize-' + prize.id, 10);
-                    this.addFloater(CHUTE_X + 120, 290, '★ ' + prize.name + (paid ? ' +' + paid + ' BITZ!' : ' ★'), '#fde047');
-                    host.sfx('powerup');
-                    this.setStatus('★ WON ' + prize.icon + ' ' + prize.name + ' [' + prize.tier + ']' + (paid ? (' +' + paid + ' BITZ!') : ''));
-                    host.say('Critter Claw: won ' + prize.name + '!');
                     this.renderShelf();
                     host.save();
-                    this.state = 'idle';
-                    this.clawX = 540;
-                    this.updateHud();
+                    this.resetClawState(true);
                 }
             } else {
+                this.resetClawState(false);
+                this.state = 'resetting';
+            }
+        } else if (this.state === 'resetting') {
+            this.clawOpen = Math.min(1, this.clawOpen + dt * 5.0);
+            this.clawY = TOP_Y;
+            const HOME_X = 540;
+            const dx = HOME_X - this.clawX;
+            const mv = Math.sign(dx) * Math.min(Math.abs(dx), 620 * spdMul * dt);
+            this.clawX += mv;
+            // Allow immediate player override so resetting never blocks replay
+            if (Math.abs(this.clawX - HOME_X) < 4 || this.moveDir !== 0) {
+                if (this.moveDir === 0) this.clawX = HOME_X;
                 this.state = 'idle';
+                this.clawOpen = 1;
+                this.sway = 0;
+                this.swayV = 0;
+                this.dropTimer = 0;
+                const remaining = this.prizes.filter((p) => !p.collected).length;
+                if (remaining === 0) {
+                    this.setStatus('🏆 ALL 12 PRIZES CLEARED! DROP OR ↻ TO RESTOCK!');
+                }
+                this.updateHud();
             }
         }
 
@@ -2626,12 +2709,16 @@ const ClawGame = {
         c.strokeStyle = 'rgba(34,211,238,0.055)'; c.lineWidth = 1;
         for (let gx = 28; gx < W - 28; gx += 48) { c.beginPath(); c.moveTo(gx, 66); c.lineTo(gx, H - 40); c.stroke(); }
         for (let gy = 66; gy < H - 40; gy += 48) { c.beginPath(); c.moveTo(28, gy); c.lineTo(W - 28, gy); c.stroke(); }
-        // Crisp glowing Cyber-Paw crest watermark
-        c.fillStyle = 'rgba(34,211,238,0.065)';
-        c.beginPath(); c.ellipse(560, 275, 74, 56, 0, 0, Math.PI * 2); c.fill();
-        [[-78, -32], [-27, -70], [27, -70], [78, -32]].forEach(([ox, oy]) => {
-            c.beginPath(); c.arc(560 + ox, 250 + oy, 25, 0, Math.PI * 2); c.fill();
-        });
+        // Official CyberCritters Paw Logo watermark (no generic paw substitute!)
+        const pawImg = this.getPawLogo();
+        if (pawImg && pawImg.complete && pawImg.naturalWidth > 0) {
+            const aspect = pawImg.naturalWidth / pawImg.naturalHeight;
+            const lh = 132, lw = lh * aspect;
+            c.save();
+            c.globalAlpha = 0.14;
+            c.drawImage(pawImg, 560 - lw / 2, 275 - lh / 2, lw, lh);
+            c.restore();
+        }
         // Sleek integrated dark-glass Marquee Crown Header Bar
         const mG = c.createLinearGradient(0, 0, 0, 62);
         mG.addColorStop(0, '#0f172a'); mG.addColorStop(1, '#09101d');
@@ -2672,22 +2759,31 @@ const ClawGame = {
         }
         c.globalAlpha = 1;
 
-        // Integrated Live HUD in the Top Marquee Crown with crisp glass chips!
+        // Integrated Live HUD in the Top Marquee Crown with official CyberCritter Paw Logo!
+        const pawCrown = this.getPawLogo();
+        let txtX = 22;
+        if (pawCrown && pawCrown.complete && pawCrown.naturalWidth > 0) {
+            const aspect = pawCrown.naturalWidth / pawCrown.naturalHeight;
+            const lh = 42, lw = lh * aspect;
+            c.drawImage(pawCrown, 14, 8, lw, lh);
+            txtX = 14 + lw + 10;
+        }
         const tgtCrown = this.getTargetUnderClaw();
         c.textBaseline = 'middle';
         c.textAlign = 'left';
         c.fillStyle = '#00e8ff'; c.font = 'bold 9.5px monospace';
-        c.fillText('CYBERCRITTERS 2.0  ·  UFO CATCHER 3000', 22, 16);
+        c.fillText('CYBERCRITTERS 2.0  ·  UFO CATCHER 3000', txtX, 16);
         c.fillStyle = '#f8fafc'; c.font = 'bold 17px monospace';
-        c.fillText('CRITTER CLAW', 22, 36);
+        c.fillText('CRITTER CLAW', txtX, 36);
         if (tgtCrown && this.state === 'idle' && tgtCrown.pct >= 45) {
             const tc = tgtCrown.prize.col || '#00e8ff';
             c.fillStyle = tc; c.font = 'bold 11px monospace';
-            c.fillText('▸ LOCKED: ' + tgtCrown.prize.icon + ' ' + tgtCrown.prize.name + ' [' + tgtCrown.prize.tier + ']', 172, 36);
+            c.fillText('▸ LOCKED: ' + tgtCrown.prize.icon + ' ' + tgtCrown.prize.name + ' [' + tgtCrown.prize.tier + ']', txtX + 148, 36);
         } else {
-            c.fillStyle = '#94a3b8'; c.font = 'bold 10.5px monospace';
-            const stMsg = String(this.statusText || '').slice(0, 48);
-            c.fillText('· ' + stMsg, 172, 36);
+            c.fillStyle = this.state === 'resetting' ? '#34d399' : '#94a3b8';
+            c.font = 'bold 10.5px monospace';
+            const stMsg = this.state === 'resetting' ? 'RESETTING CLAW TO HOME...' : String(this.statusText || '').slice(0, 40);
+            c.fillText('· ' + stMsg, txtX + 148, 36);
         }
 
         // Right-side pill telemetry chips: FREE PLAY, PRIZES, STREAK + segmented HYPER-GRIP bar
@@ -4135,7 +4231,8 @@ const PrinterGame = {
     id: 'win-printer3d',
     cv: null, ctx: null, raf: null, lastTs: 0,
     model: PRINT_MODELS[0], spool: PRINT_SPOOLS[0],
-    printing: false, layer: 0, progress: 0, temp: 207, tempDrift: 0,
+    printing: false, printComplete: false, lastCompleted: null,
+    layer: 0, progress: 0, temp: 207, tempDrift: 0,
     quality: 100, clogged: false, clogTimer: 0, nozX: 0.5, nozDir: 1,
     printedCount: 0, sparks: [], statusEl: null, hudEl: null,
     build() {
@@ -4153,8 +4250,16 @@ const PrinterGame = {
             const bt = el('button', 'y2k-btn px-2 py-0.5 rounded font-silk text-[8px]', m.name);
             bt.setAttribute('data-pm', m.id);
             bt.addEventListener('click', () => {
-                if (this.printing) return;
-                this.model = m; host.sfx('click'); this.syncSelectors();
+                if (this.printing) {
+                    this.say('Print in progress — finish or click RESET PLATE to switch models!');
+                    host.sfx('click');
+                    return;
+                }
+                this.model = m;
+                this.resetPrinter({ silent: true });
+                this.syncSelectors();
+                this.say('Ready: ' + m.name + ' (' + m.layers + ' layers) loaded on clean build plate. Click START PRINT!');
+                host.sfx('click');
             });
             mWrap.appendChild(bt);
         });
@@ -4164,7 +4269,13 @@ const PrinterGame = {
             sw.title = s.name;
             sw.style.background = s.col;
             sw.setAttribute('data-ps', s.id);
-            sw.addEventListener('click', () => { this.spool = s; host.sfx('click'); this.syncSelectors(); });
+            sw.addEventListener('click', () => {
+                this.spool = s;
+                host.sfx('click');
+                this.syncSelectors();
+                this.updateHud();
+                if (this.ctx) this.draw();
+            });
             sWrap.appendChild(sw);
         });
         selRow.appendChild(mWrap); selRow.appendChild(sWrap);
@@ -4208,15 +4319,19 @@ const PrinterGame = {
 
         const ctrls = el('div', 'flex flex-wrap gap-2 items-center');
         const startBtn = btn('▶ START PRINT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black');
+        startBtn.id = 'printerStartBtn';
         startBtn.addEventListener('click', () => this.startPrint());
         const heatBtn = btn('🔥 HEAT +', 'border-[#fb923c] text-[#fb923c] hover:bg-[#fb923c] hover:text-black');
-        heatBtn.addEventListener('click', () => { this.temp = Math.min(235, this.temp + 6.5); host.sfx('click'); });
+        heatBtn.addEventListener('click', () => { this.temp = Math.min(235, this.temp + 6.5); host.sfx('click'); this.updateHud(); });
         const coolBtn = btn('❄️ COOL FAN -', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black');
-        coolBtn.addEventListener('click', () => { this.temp = Math.max(175, this.temp - 6.5); host.sfx('click'); });
+        coolBtn.addEventListener('click', () => { this.temp = Math.max(175, this.temp - 6.5); host.sfx('click'); this.updateHud(); });
         const clogBtn = btn('🧹 CLEAR CLOG', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black');
         clogBtn.id = 'printerClogBtn';
         clogBtn.addEventListener('click', () => this.clearClog());
-        ctrls.appendChild(startBtn); ctrls.appendChild(heatBtn); ctrls.appendChild(coolBtn); ctrls.appendChild(clogBtn);
+        const resetBtn = btn('↺ RESET PLATE', 'border-[#94a3b8] text-[#cbd5e1] hover:bg-[#334155] hover:text-white');
+        resetBtn.id = 'printerResetBtn';
+        resetBtn.addEventListener('click', () => { this.resetPrinter(); host.sfx('click'); });
+        ctrls.appendChild(startBtn); ctrls.appendChild(heatBtn); ctrls.appendChild(coolBtn); ctrls.appendChild(clogBtn); ctrls.appendChild(resetBtn);
         b.appendChild(ctrls);
 
         this.syncSelectors();
@@ -4228,6 +4343,7 @@ const PrinterGame = {
             const on = b.getAttribute('data-pm') === this.model.id;
             b.style.borderColor = on ? '#facc15' : '';
             b.style.color = on ? '#facc15' : '';
+            b.style.opacity = (this.printing && !on) ? '0.45' : '1';
         });
         document.querySelectorAll('[data-ps]').forEach(b => {
             const on = b.getAttribute('data-ps') === this.spool.id;
@@ -4236,11 +4352,35 @@ const PrinterGame = {
         });
     },
     say(t) { if (this.statusEl) this.statusEl.textContent = t; },
+    resetPrinter(opts) {
+        const silent = !!(opts && opts.silent);
+        this.printing = false;
+        this.printComplete = false;
+        this.lastCompleted = null;
+        this.layer = 0;
+        this.progress = 0;
+        this.temp = 207;
+        this.tempDrift = 0;
+        this.quality = 100;
+        this.clogged = false;
+        this.clogTimer = 0;
+        this.nozX = 0.5;
+        this.nozDir = 1;
+        this.sparks = [];
+        this.syncSelectors();
+        this.updateHud();
+        if (this.ctx) this.draw();
+        if (!silent) {
+            this.say('Build plate cleared & printer reset. Select any model & click START PRINT!');
+        }
+    },
     startPrint() {
-        this.printing = true; this.layer = 0; this.progress = 0;
-        this.temp = 207; this.quality = 100; this.clogged = false;
+        if (this.printing) return;
+        this.resetPrinter({ silent: true });
+        this.printing = true;
         this.clogTimer = 3.2 + Math.random() * 2.5;
         this.tempDrift = (Math.random() > 0.5 ? 1 : -1) * 5.2;
+        this.syncSelectors();
         this.say('Printing ' + this.model.name + ' in ' + this.spool.name + ' — balance temp in GREEN zone!');
         host.sfx('powerup');
         this.updateHud();
@@ -4252,9 +4392,10 @@ const PrinterGame = {
         this.quality = Math.min(100, this.quality + 4);
         this.say('✨ Nozzle unclogged! Smooth extrusion resumed (+4% quality)!');
         host.sfx('powerup');
+        this.updateHud();
     },
     updateHud() {
-        const pct = Math.round((this.progress / this.model.layers) * 100);
+        const pct = Math.max(0, Math.min(100, Math.round((this.progress / Math.max(1, this.model.layers)) * 100)));
         const inZone = (this.temp >= 200 && this.temp <= 215);
         const tEl = document.getElementById('pTempCard');
         if (tEl) { tEl.textContent = Math.round(this.temp) + '°C'; tEl.style.color = inZone ? '#39ff14' : (this.temp > 215 ? '#ff3355' : '#38bdf8'); }
@@ -4274,8 +4415,22 @@ const PrinterGame = {
             cb.style.boxShadow = this.clogged ? '0 0 14px #ff00a0' : '';
             cb.textContent = this.clogged ? '⚠️ CLEAR CLOG NOW!' : '🧹 CLEAR CLOG';
         }
+        const sb = document.getElementById('printerStartBtn');
+        if (sb) {
+            sb.disabled = this.printing;
+            sb.style.opacity = this.printing ? '0.55' : '1';
+            sb.textContent = this.printing ? '⏳ PRINTING...' : (this.printComplete ? '▶ PRINT AGAIN' : '▶ START PRINT');
+        }
     },
     step(dt) {
+        if (this.lastCompleted && !this.printing) {
+            this.lastCompleted.timer -= dt;
+            if (this.lastCompleted.timer <= 0) {
+                this.lastCompleted = null;
+                this.printComplete = false;
+                this.updateHud();
+            }
+        }
         if (!this.printing) return;
         // Gentle unpredictable thermal drift requiring HEAT+ / COOL- balance
         if (Math.random() < dt * 0.45) this.tempDrift = (Math.random() - 0.5) * 13;
@@ -4297,6 +4452,7 @@ const PrinterGame = {
             if (this.nozX > 0.85) { this.nozX = 0.85; this.nozDir = -1; }
             if (this.nozX < 0.15) { this.nozX = 0.15; this.nozDir = 1; }
             this.progress += dt * (inZone ? 0.92 : 0.48);
+            this.layer = Math.min(this.model.layers, Math.floor(this.progress));
             if (Math.random() < 0.35) {
                 this.sparks.push({ x: 130 + this.nozX * 200, y: 188 - this.progress * 10, vy: -18 - Math.random() * 14, life: 0.4 });
             }
@@ -4306,17 +4462,30 @@ const PrinterGame = {
             if (this.sparks[i].life <= 0) this.sparks.splice(i, 1);
         }
         if (this.progress >= this.model.layers) {
-            this.progress = this.model.layers;
-            this.printing = false;
-            this.clogged = false;
-            this.printedCount++;
+            const doneModel = this.model;
+            const doneSpool = this.spool;
             const q = Math.round(this.quality);
             const bitz = q >= 85 ? 18 : 10;
-            if (window.CyberArcade && window.CyberArcade.Reward) {
-                window.CyberArcade.Reward.award(bitz, '3D Printer Lab');
-            }
-            this.say('🎉 PRINT COMPLETE! ' + this.model.name + ' (' + q + '% Quality) • +' + bitz + ' BITZ!');
-            host.say('3D Printer: fabricated ' + this.model.name + ' (' + q + '% quality)!');
+            this.printedCount++;
+            const earned = host.claim('printer3d_' + doneModel.id, bitz) || 0;
+            // Fully reset internal print state, build plate, nozzle, sparks, and progress
+            // so another model can be selected and printed immediately with zero stale state.
+            this.printing = false;
+            this.printComplete = true;
+            this.clogged = false;
+            this.clogTimer = 0;
+            this.layer = 0;
+            this.progress = 0;
+            this.temp = 207;
+            this.tempDrift = 0;
+            this.quality = 100;
+            this.nozX = 0.5;
+            this.nozDir = 1;
+            this.sparks = [];
+            this.lastCompleted = { model: doneModel, spool: doneSpool, quality: q, bitz: earned, timer: 2.8 };
+            this.syncSelectors();
+            this.say('🎉 PRINT COMPLETE! ' + doneModel.name + ' (' + q + '% Quality)' + (earned ? ' • +' + earned + ' BITZ!' : ' • Collectible logged!') + ' Plate reset & ready!');
+            host.say('3D Printer: fabricated ' + doneModel.name + ' (' + q + '% quality)!');
             host.sfx('powerup');
         }
         this.updateHud();
@@ -4560,24 +4729,52 @@ const PrinterGame = {
             x.fillStyle = 'rgba(255,0,85,0.22)'; x.fillRect(72, 18, 316, 186);
             x.fillStyle = '#ff3366'; x.font = 'bold 14px monospace'; x.textAlign = 'center';
             x.fillText('⚠ FILAMENT CLOG — CLICK CLEAR CLOG!', 230, 56);
+        } else if (this.lastCompleted && !this.printing) {
+            const lc = this.lastCompleted;
+            const alpha = Math.max(0.2, Math.min(1, lc.timer / 0.8));
+            x.save();
+            x.globalAlpha = alpha;
+            x.fillStyle = 'rgba(5,16,28,0.84)';
+            x.fillRect(92, 34, 276, 48);
+            x.strokeStyle = '#39ff14';
+            x.lineWidth = 1.5;
+            x.strokeRect(92, 34, 276, 48);
+            x.fillStyle = '#39ff14';
+            x.font = 'bold 11px monospace';
+            x.textAlign = 'center';
+            x.fillText('✓ COMPLETE: ' + lc.model.name, 230, 53);
+            x.fillStyle = '#e2e8f0';
+            x.font = '9px monospace';
+            x.fillText('QUALITY ' + lc.quality + '%' + (lc.bitz ? ' · +' + lc.bitz + ' BITZ' : ' · READY') + ' · PLATE RESET', 230, 70);
+            x.restore();
+        } else if (!this.printing) {
+            x.fillStyle = 'rgba(0,243,255,0.82)';
+            x.font = 'bold 8px monospace';
+            x.textAlign = 'right';
+            x.fillText('READY · ' + this.model.name, 362, 34);
         }
     },
     open() {
         this.build();
+        if (!this.printing && (this.progress >= this.model.layers || this.printComplete)) {
+            this.resetPrinter({ silent: true });
+        } else {
+            this.syncSelectors();
+            this.updateHud();
+        }
         host.open(this.id);
         this.lastTs = performance.now();
-        if (!this.raf) {
-            const loop = (ts) => {
-                const w = document.getElementById(this.id);
-                if (!w || w.classList.contains('hidden')) { this.raf = null; return; }
-                const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
-                this.lastTs = ts;
-                this.step(dt);
-                this.draw();
-                this.raf = requestAnimationFrame(loop);
-            };
+        if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
+        const loop = (ts) => {
+            const w = document.getElementById(this.id);
+            if (!w || w.classList.contains('hidden')) { this.raf = null; return; }
+            const dt = Math.min(0.05, Math.max(0, (ts - this.lastTs) / 1000));
+            this.lastTs = ts;
+            this.step(dt);
+            this.draw();
             this.raf = requestAnimationFrame(loop);
-        }
+        };
+        this.raf = requestAnimationFrame(loop);
     }
 };
 window.openPrinterGame = function () { PrinterGame.open(); };

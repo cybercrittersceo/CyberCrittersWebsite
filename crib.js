@@ -3300,6 +3300,15 @@
         }
 
         function openWindow(winId) {
+            if (winId === 'win-arcade') {
+                toggleMobileDrawer(false);
+                if (typeof window.openCyberArcadeGame === 'function') {
+                    window.openCyberArcadeGame('classic');
+                } else if (typeof window.openCyberArcade === 'function') {
+                    window.openCyberArcade();
+                }
+                return;
+            }
             playSfx('click');
             toggleMobileDrawer(false);
             const win = document.getElementById(winId);
@@ -4220,222 +4229,17 @@
         }
 
         // -----------------------------------------------------------------
-        // 5. PLAYABLE ARCADE CABINET MINI-GAME (4-WAY ARROW KEYS ORB RUNNER)
+        // 5. ORB RUNNER (now integrated directly inside #cyber-arcade in arcade.js)
+        // Legacy helpers forward to CyberArcade so stale callers still work.
         // -----------------------------------------------------------------
-        let arcadeRunning = false;
-        let arcadeAnimId = null;
-        let arcadePlayerX = 180;
-        let arcadePlayerY = 215;
-        let arcadeKeys = { left: false, right: false, up: false, down: false };
-        let arcadeTouchDir = { x: 0, y: 0 };
-        let arcadeScoreVal = 0;
-        let arcadeHighVal = 120;
-        let arcadeLivesVal = 3;
-        let arcadeItems = [];
-
-        function setArcadeDir(dx, dy) {
-            arcadeTouchDir.x = dx;
-            arcadeTouchDir.y = dy;
-        }
-
-        function setArcadeMove(dir) {
-            arcadeTouchDir.x = dir;
-            arcadeTouchDir.y = 0;
-        }
-
-        // Direct touchscreen finger-follow steering on Orb Runner canvas!
-        (function bindOrbRunnerTouch() {
-            const wire = () => {
-                const cv = document.getElementById('arcadeCanvas');
-                if (!cv || cv._touchBound) return;
-                cv._touchBound = true;
-                cv.style.touchAction = 'none';
-                let active = false;
-                const guide = (clientX, clientY) => {
-                    if (!arcadeRunning) return;
-                    const rc = cv.getBoundingClientRect();
-                    const tx = ((clientX - rc.left) / Math.max(1, rc.width)) * cv.width;
-                    const ty = ((clientY - rc.top)  / Math.max(1, rc.height)) * cv.height;
-                    const dx = tx - (arcadePlayerX + 15);
-                    const dy = ty - (arcadePlayerY + 15);
-                    arcadeTouchDir.x = Math.abs(dx) > 10 ? (dx > 0 ? 1 : -1) : 0;
-                    arcadeTouchDir.y = Math.abs(dy) > 10 ? (dy > 0 ? 1 : -1) : 0;
-                };
-                cv.addEventListener('pointerdown', (e) => {
-                    e.preventDefault(); active = true;
-                    cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
-                    guide(e.clientX, e.clientY);
-                });
-                cv.addEventListener('pointermove', (e) => {
-                    if (!active) return;
-                    e.preventDefault(); guide(e.clientX, e.clientY);
-                });
-                const stop = () => { active = false; arcadeTouchDir.x = 0; arcadeTouchDir.y = 0; };
-                cv.addEventListener('pointerup', stop);
-                cv.addEventListener('pointercancel', stop);
-            };
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
-            else wire();
-        })();
-
-        document.addEventListener('keydown', (e) => {
-            const arcadeWin = document.getElementById('win-arcade');
-            const isArcadeVisible = arcadeWin && !arcadeWin.classList.contains('hidden');
-            if (!isArcadeVisible) return;
-
-            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
-                e.preventDefault(); // Prevent page scroll when using arrow keys
-                if (!arcadeRunning && document.activeElement?.tagName !== 'INPUT') {
-                    startArcadeGame();
-                }
-            }
-
-            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') arcadeKeys.left = true;
-            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') arcadeKeys.right = true;
-            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') arcadeKeys.up = true;
-            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') arcadeKeys.down = true;
-        });
-
-        document.addEventListener('keyup', (e) => {
-            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') arcadeKeys.left = false;
-            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') arcadeKeys.right = false;
-            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') arcadeKeys.up = false;
-            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') arcadeKeys.down = false;
-        });
-
+        function setArcadeDir() {}
+        function setArcadeMove() {}
         function startArcadeGame() {
-            playSfx('powerup');
-            document.getElementById('arcadeOverlay').classList.add('hidden');
-            arcadeRunning = true;
-            arcadeScoreVal = 0;
-            arcadeLivesVal = 3;
-            arcadePlayerX = 185;
-            arcadePlayerY = 215;
-            arcadeKeys = { left: false, right: false, up: false, down: false };
-            arcadeTouchDir = { x: 0, y: 0 };
-            arcadeItems = [];
-            updateArcadeHUD();
-            if (arcadeAnimId) cancelAnimationFrame(arcadeAnimId);
-            arcadeLoop();
+            if (typeof window.openCyberArcadeGame === 'function') window.openCyberArcadeGame('classic');
+            else if (typeof window.openCyberArcade === 'function') window.openCyberArcade();
         }
-
         function closeArcadeWindow() {
-            arcadeRunning = false;
-            if (arcadeAnimId) cancelAnimationFrame(arcadeAnimId);
-            closeWindow('win-arcade');
-        }
-
-        function updateArcadeHUD() {
-            document.getElementById('arcadeScore').textContent = arcadeScoreVal;
-            document.getElementById('arcadeHigh').textContent = arcadeHighVal;
-            document.getElementById('arcadeLives').textContent = '♥'.repeat(Math.max(0, arcadeLivesVal));
-        }
-
-        function arcadeLoop() {
-            if (!arcadeRunning) return;
-            const canvas = document.getElementById('arcadeCanvas');
-            const ctx = canvas.getContext('2d');
-
-            // Warm Cozy Cyber-Wood Arcade Background
-            ctx.fillStyle = '#0e0906';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // Cyber Grid Lines (Vertical & Horizontal)
-            ctx.strokeStyle = 'rgba(245, 158, 11, 0.14)';
-            for (let x = 0; x < canvas.width; x += 40) {
-                ctx.beginPath();
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, canvas.height);
-                ctx.stroke();
-            }
-            for (let y = 0; y < canvas.height; y += 40) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(canvas.width, y);
-                ctx.stroke();
-            }
-
-            // Compute 4-Way Arrow Key + Touch Movement
-            const moveX = (arcadeKeys.right ? 1 : 0) - (arcadeKeys.left ? 1 : 0) + arcadeTouchDir.x;
-            const moveY = (arcadeKeys.down ? 1 : 0) - (arcadeKeys.up ? 1 : 0) + arcadeTouchDir.y;
-
-            arcadePlayerX = Math.max(14, Math.min(canvas.width - 42, arcadePlayerX + moveX * 5.2));
-            arcadePlayerY = Math.max(36, Math.min(canvas.height - 16, arcadePlayerY + moveY * 4.6));
-
-            // Draw Active Critter Player Avatar + Glowing Shield Ring
-            const activeCritter = CRITTER_DB.find(c => c.id === state.activeCritterId) || CRITTER_DB[0];
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(arcadePlayerX + 13, arcadePlayerY - 9, 18, 0, Math.PI * 2);
-            ctx.strokeStyle = '#00f3ff';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.font = '26px serif';
-            ctx.fillText(activeCritter.icon, arcadePlayerX, arcadePlayerY);
-            ctx.restore();
-
-            // Spawn Orbs, Cyber-Bones & Glitches
-            if (Math.random() < 0.05) {
-                const isGlitch = Math.random() < 0.32;
-                arcadeItems.push({
-                    x: 20 + Math.random() * (canvas.width - 45),
-                    y: -15,
-                    speed: 2.2 + Math.random() * 1.9,
-                    type: isGlitch ? 'glitch' : (Math.random() < 0.7 ? 'orb' : 'bone')
-                });
-            }
-
-            for (let i = arcadeItems.length - 1; i >= 0; i--) {
-                const it = arcadeItems[i];
-                it.y += it.speed;
-
-                ctx.font = '20px serif';
-                const symbol = it.type === 'glitch' ? '👾' : (it.type === 'orb' ? '🔵' : '🦴');
-                ctx.fillText(symbol, it.x, it.y);
-
-                // 2D Distance Collision Check against Player (X & Y)
-                const dx = (it.x + 10) - (arcadePlayerX + 13);
-                const dy = (it.y - 8) - (arcadePlayerY - 9);
-                const dist = Math.hypot(dx, dy);
-
-                if (dist < 25) {
-                    if (it.type === 'glitch') {
-                        arcadeLivesVal--;
-                        playSfx('hit');
-                    } else {
-                        arcadeScoreVal += it.type === 'orb' ? 15 : 25;
-                        state.bitz += 5;
-                        playSfx('coin');
-                        if (arcadeScoreVal > arcadeHighVal) arcadeHighVal = arcadeScoreVal;
-                    }
-                    updateArcadeHUD();
-                    updateStatsUI();
-                    arcadeItems.splice(i, 1);
-                    continue;
-                }
-
-                if (it.y > canvas.height + 20) {
-                    arcadeItems.splice(i, 1);
-                }
-            }
-
-            if (arcadeScoreVal >= 100) {
-                const badgeArcade = document.getElementById('badgeArcade');
-                if (badgeArcade) {
-                    badgeArcade.classList.remove('opacity-60');
-                    badgeArcade.classList.add('border-yellow-400');
-                }
-            }
-
-            if (arcadeLivesVal <= 0) {
-                arcadeRunning = false;
-                const overlay = document.getElementById('arcadeOverlay');
-                overlay.classList.remove('hidden');
-                overlay.querySelector('h3').textContent = `GAME OVER // SCORE: ${arcadeScoreVal}`;
-                return;
-            }
-
-            arcadeAnimId = requestAnimationFrame(arcadeLoop);
+            if (window.CyberArcade && typeof window.CyberArcade.close === 'function') window.CyberArcade.close();
         }
 
         // -----------------------------------------------------------------
@@ -5835,7 +5639,7 @@
                 run: function () {
                     terminalLine('Powering up the cabinet\u2026');
                     if (window.openCyberArcade) { window.openCyberArcade(); }
-                    else { openWindow('win-arcade'); }
+                    else { terminalLine('Arcade cabinet is still booting\u2026'); }
                 }
             },
             party: {
