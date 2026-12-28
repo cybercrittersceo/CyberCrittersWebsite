@@ -1159,38 +1159,70 @@ function buildBattlestation() {
     pc.position.set(2.32, 0, -0.14);
     g.add(pc);
 
-    const pcBlk    = mat.plastic(0x111319, 0.38);  // Matte-charcoal chassis steel
-    const pcDark   = mat.plastic(0x0b0d12, 0.44);  // Deep matte interior backing
-    const pcGun    = mat.metal(0x282d38, 0.28);    // Gunmetal heatsinks & brackets
-    const pcSteel  = mat.metal(0x6e778a, 0.24);    // Brushed aluminum & chrome trim
-    const pcCopper = mat.metal(0xb86f43, 0.26);    // Copper heatpipes & coldplate rim
-    const pcGlass  = mat.tintGlass(0x090f18);      // Frameless aquarium tempered glass
+    const pcBlk    = mat.metal(0x11151f, 0.30);      // Brushed obsidian anodized chassis
+    const pcDark   = mat.plastic(0x090c12, 0.42);    // Deep matte interior backing
+    const pcGun    = mat.metal(0x252c3b, 0.24);      // Gunmetal heatsinks & brackets
+    const pcSteel  = mat.metal(0x7c879c, 0.20);      // Brushed aluminum & chrome trim
+    const pcCopper = mat.metal(0xc27747, 0.24);      // Copper heatpipes & coldplate rim
+    // Crisp low-glare panoramic tempered glass (clean depth sorting, higher reflectivity)
+    const pcGlass  = new THREE.MeshStandardMaterial({
+        color: 0x0d1b2a, roughness: 0.05, metalness: 0.22,
+        transparent: true, opacity: 0.19, envMapIntensity: 1.55,
+        side: THREE.DoubleSide, depthWrite: false
+    });
+    // Local RGB registry so #pcSpecsModal themes & lighting effects drive EVERY zone on this rig!
+    const pcRgbNodes = [];
+    function pcRgbMat(intensity = 2.0, phase = 0) {
+        const m = new THREE.MeshStandardMaterial({
+            color: 0x05060b, emissive: NEON.cyan,
+            emissiveIntensity: intensity, roughness: 0.32, metalness: 0.1
+        });
+        m.userData.dynEm = true;
+        pcRgbNodes.push({ m: m, base: intensity, phase: phase });
+        return m;
+    }
 
-    // Brushed dark-anodized case feet with rubber anti-vibration pads
+    // CNC anodized case feet with rubber anti-vibration pads + chassis ARGB underglow rails
     [[-0.20, -0.42], [0.20, -0.42], [-0.20, 0.42], [0.20, 0.42]].forEach(function (ft) {
-        box(0.082, 0.024, 0.102, pcGun, ft[0], 0.018, ft[1], pc).castShadow = false;
-        box(0.078, 0.008, 0.098, mat.rubber(0x0c0e13), ft[0], 0.004, ft[1], pc).castShadow = false;
+        box(0.088, 0.026, 0.108, pcGun, ft[0], 0.018, ft[1], pc).castShadow = false;
+        box(0.082, 0.008, 0.102, mat.rubber(0x0c0e13), ft[0], 0.004, ft[1], pc).castShadow = false;
+    });
+    [-0.235, 0.235].forEach(function (ux, ui) {
+        const ug = box(0.014, 0.009, 0.72, pcRgbMat(1.65, 0.3 + ui * 0.5), ux, 0.024, 0, pc);
+        ug.castShadow = false;
     });
 
-    // Clean panoramic structural frame (NO front-right corner pillar, NO logos, NO decorative fascia)
+    // Dual-chamber panoramic structural frame with brushed aluminum chamfer strips
     box(0.54, 0.04, 1.04, pcBlk, 0, 0.05, 0, pc);          // bottom floor plate
     box(0.54, 0.05, 1.04, pcBlk, 0, 1.06, 0, pc);          // top roof plate
     box(0.54, 0.98, 0.06, pcBlk, 0, 0.56, -0.49, pc);      // rear exhaust wall
-    // Slim-bezel corner rails on desk-facing (-X) side (replaces solid opaque side wall so RGB fans shine toward desk!)
-    box(0.032, 0.98, 0.042, pcBlk, -0.252, 0.56, -0.49, pc).castShadow = false; // rear-left slim pillar
-    box(0.032, 0.98, 0.042, pcBlk, -0.252, 0.56,  0.49, pc).castShadow = false; // front-left slim pillar
-    // Clear low-tint tempered glass panel on the desk-facing (-X) side
+    // Slim anodized aluminum chamfer trim along roof & floor edges
+    box(0.548, 0.010, 1.048, pcGun, 0, 1.036, 0, pc).castShadow = false;
+    box(0.548, 0.010, 1.048, pcGun, 0, 0.068, 0, pc).castShadow = false;
+    // Front chamfered vertical ARGB diffuser strip tucked flush inside left-front edge
+    box(0.012, 0.96, 0.014, pcRgbMat(1.9, 0.0), -0.258, 0.56, 0.514, pc).castShadow = false;
+    // Top-front signature RGB bar
+    box(0.46, 0.010, 0.014, pcRgbMat(1.75, 0.4), 0.01, 1.085, 0.514, pc).castShadow = false;
+    // Slim-bezel corner rails on desk-facing (-X) side (open view for RGB fans!)
+    box(0.032, 0.98, 0.042, pcBlk, -0.252, 0.56, -0.49, pc).castShadow = false;
+    box(0.032, 0.98, 0.042, pcBlk, -0.252, 0.56,  0.49, pc).castShadow = false;
+    // Clear low-tint tempered glass panel on the desk-facing (-X) side + corner thumbscrews
     const pcDeskGlass = box(0.008, 0.78, 0.94, pcGlass, -0.264, 0.66, 0, pc);
     pcDeskGlass.castShadow = false;
-    // Perforated matte-dark top mesh strip (subtle ventilation)
+    [[-0.268, 0.99, -0.43], [-0.268, 0.99, 0.43], [-0.268, 0.31, -0.43], [-0.268, 0.31, 0.43],
+     [ 0.272, 0.99, -0.44], [ 0.272, 0.99, 0.44], [ 0.272, 0.31, -0.44], [ 0.272, 0.31, 0.44]].forEach(function (ts) {
+        const sc = cyl(0.010, 0.010, 0.010, 12, pcSteel, ts[0], ts[1], ts[2], pc);
+        sc.rotation.z = Math.PI / 2; sc.castShadow = false;
+    });
+    // Perforated top magnetic dust-filter mesh strip
     box(0.32, 0.008, 0.78, pcGun, 0.02, 1.088, -0.02, pc).castShadow = false;
 
-    // Clean matte-dark perforated PSU shroud (NO logo / badge)
+    // Clean matte-dark perforated PSU shroud with anodized edge bevel
     const shroudCv = document.createElement('canvas');
     shroudCv.width = 512; shroudCv.height = 128;
     const scx = shroudCv.getContext('2d');
-    scx.fillStyle = '#10131a'; scx.fillRect(0, 0, 512, 128);
-    scx.fillStyle = '#07090d';
+    scx.fillStyle = '#0f141e'; scx.fillRect(0, 0, 512, 128);
+    scx.fillStyle = '#06080d';
     for (let sx = 28; sx < 484; sx += 16) {
         for (let sy = 24; sy < 104; sy += 16) {
             scx.fillRect(sx, sy, 8, 8);
@@ -1199,9 +1231,11 @@ function buildBattlestation() {
     const shroudTex = new THREE.CanvasTexture(shroudCv);
     shroudTex.colorSpace = THREE.SRGBColorSpace;
     box(0.48, 0.20, 0.96, pcBlk, 0.01, 0.17, 0, pc);
+    // Subtle slim PSU shroud RGB accent line along glass-facing (+X) bevel
+    box(0.008, 0.008, 0.90, pcRgbMat(1.45, 1.2), 0.252, 0.264, 0, pc).castShadow = false;
     const shroudPerf = new THREE.Mesh(
         new THREE.PlaneGeometry(0.17, 0.92),
-        new THREE.MeshStandardMaterial({ map: shroudTex, roughness: 0.58, metalness: 0.35 })
+        new THREE.MeshStandardMaterial({ map: shroudTex, roughness: 0.52, metalness: 0.42 })
     );
     shroudPerf.rotation.x = -Math.PI / 2;
     shroudPerf.position.set(0.02, 0.272, 0);
@@ -1218,16 +1252,16 @@ function buildBattlestation() {
     pcFrontGlass.castShadow = false;
 
     // Top I/O panel: unbranded circular power button LED ring, reset button, USB-A/C & audio jacks
-    const pwrRing = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0045, 8, 22), rgbMat(2.1));
+    const pwrRing = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0045, 8, 22), pcRgbMat(2.2, 0.2));
     pwrRing.rotation.x = Math.PI / 2;
     pwrRing.position.set(0.15, 1.09, 0.41);
     pwrRing.castShadow = false; pc.add(pwrRing);
     cyl(0.017, 0.017, 0.008, 16, pcBlk, 0.15, 1.09, 0.41, pc).castShadow = false;
-    cyl(0.007, 0.007, 0.008, 12, pcSteel, 0.09, 1.09, 0.41, pc).castShadow = false; // reset
+    cyl(0.007, 0.007, 0.008, 12, pcSteel, 0.09, 1.09, 0.41, pc).castShadow = false;
     [-0.12, -0.06, 0.00].forEach(function (ux) {
-        box(0.030, 0.008, 0.015, pcSteel, ux, 1.09, 0.41, pc).castShadow = false; // USB ports
+        box(0.030, 0.008, 0.015, pcSteel, ux, 1.09, 0.41, pc).castShadow = false;
     });
-    cyl(0.006, 0.006, 0.008, 10, pcGun, 0.045, 1.09, 0.41, pc).castShadow = false; // 3.5mm audio
+    cyl(0.006, 0.006, 0.008, 10, pcGun, 0.045, 1.09, 0.41, pc).castShadow = false;
 
     // --- FULL-ATX MOTHERBOARD (silkscreen traces, VRM fins, chokes, caps, CMOS, PCIe x16, headers) ---
     const moboCv = document.createElement('canvas');
@@ -1368,17 +1402,17 @@ function buildBattlestation() {
     box(0.32, 0.052, 0.78, pcGun, 0, 0, 0, aioRadGroup).castShadow = false; // top radiator core
     box(0.325, 0.056, 0.055, pcDark, 0, 0, 0.37, aioRadGroup).castShadow = false; // rad front tank
     box(0.325, 0.056, 0.055, pcDark, 0, 0, -0.37, aioRadGroup).castShadow = false; // rad rear tank
-    const aioFan3rd = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 8, 20), rgbMat(1.6));
+    const aioFan3rd = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 8, 20), pcRgbMat(1.75, 0.9));
     aioFan3rd.rotation.x = Math.PI / 2; aioFan3rd.position.set(0.02, 0.973, -0.24); aioFan3rd.castShadow = false;
     aioGroup.add(aioFan3rd);
-    const aioFanPair = [-0.12, 0.12].map(fz => {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 8, 20), rgbMat(1.6));
+    const aioFanPair = [-0.12, 0.12].map((fz, fi) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 8, 20), pcRgbMat(1.75, 1.3 + fi * 0.4));
         ring.rotation.x = Math.PI / 2; ring.position.set(0.02, 0.973, fz); ring.castShadow = false;
         aioGroup.add(ring); return ring;
     });
     const aioBody = cyl(0.084, 0.088, 0.062, 28, pcDark, -0.126, 0.70, -0.12, aioGroup);
     aioBody.rotation.z = Math.PI / 2;
-    const aioRingMat = rgbMat(2.0);
+    const aioRingMat = pcRgbMat(2.1, 0.7);
     const aioRing = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.0085, 10, 28), aioRingMat);
     aioRing.rotation.y = Math.PI / 2; aioRing.position.set(-0.094, 0.70, -0.12); aioGroup.add(aioRing);
     const aioCap = cyl(0.054, 0.054, 0.008, 24, pcGun, -0.096, 0.70, -0.12, aioGroup);
@@ -1490,18 +1524,19 @@ function buildBattlestation() {
         const hp = cyl(0.007, 0.007, 0.54, 10, pcCopper, 0.144, hy, -0.01, gpuGroup);
         hp.rotation.x = Math.PI / 2; hp.castShadow = false;
     });
-    // Subtle unbranded RGB edge accent strip on GPU side
-    const gpuLedMat = rgbMat(2.0);
-    box(0.010, 0.012, 0.52, gpuLedMat, 0.154, 0.038, -0.02, gpuGroup).castShadow = false;
+    // Dual-zone RGB accent bars on GPU side & brushed backplate edge
+    const gpuLedMat = pcRgbMat(2.1, 1.5);
+    box(0.011, 0.013, 0.56, gpuLedMat, 0.154, 0.038, -0.02, gpuGroup).castShadow = false;
+    box(0.008, 0.008, 0.42, gpuLedMat, 0.150, 0.056, -0.08, gpuGroup).castShadow = false;
     // PCIe steel rear I/O retention bracket
     box(0.048, 0.115, 0.018, pcSteel, -0.14, gpuY, -0.455, pc).castShadow = false;
     // Minimalist rear-corner anti-sag bracket (100% clear of all 3 bottom intake fans!)
     box(0.020, 0.145, 0.020, pcGun, -0.155, 0.355, -0.37, pc).castShadow = false;
     box(0.045, 0.012, 0.026, pcSteel, -0.135, 0.428, -0.37, pc).castShadow = false;
 
-    // --- COMBED SLEEVED CABLES (24-pin ATX, 8-pin EPS, 12VHPWR GPU) ---
-    // 24-pin ATX (4 bundled strands + 2 cable combs)
-    [-0.024, -0.008, 0.008, 0.024].forEach(function (cz) {
+    // --- COMBED SLEEVED CABLES + ARGB STRIMER LIGHT GUIDES (24-pin ATX, 8-pin EPS, 12VHPWR GPU) ---
+    const strimerMat = pcRgbMat(1.85, 2.1);
+    [-0.024, -0.008, 0.008, 0.024].forEach(function (cz, si) {
         const strand = new THREE.Mesh(
             new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
                 new THREE.Vector3(-0.158, 0.64, 0.16 + cz * 0.6),
@@ -1509,7 +1544,7 @@ function buildBattlestation() {
                 new THREE.Vector3(-0.082, 0.42, 0.20 + cz * 0.6),
                 new THREE.Vector3(-0.082, 0.27, 0.16 + cz * 0.6)
             ]), 14, 0.006, 6, false),
-            cz < 0 ? pcSteel : pcGun
+            si % 2 === 0 ? strimerMat : pcGun
         );
         strand.castShadow = false; pc.add(strand);
     });
@@ -1529,27 +1564,27 @@ function buildBattlestation() {
         eps.castShadow = false; pc.add(eps);
     });
 
-    // 12VHPWR GPU power cable routed UP & BACK into motherboard grommet (bottom fans 100% clear!)
-    [-0.010, 0.010].forEach(function (gz) {
+    // 12VHPWR GPU power cable with central ARGB Strimer diffuser routed UP & BACK
+    [-0.010, 0.010].forEach(function (gz, gi) {
         const gCab = new THREE.Mesh(
             new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
                 new THREE.Vector3(0.110, gpuY + 0.015, 0.04 + gz),
                 new THREE.Vector3(0.060, gpuY + 0.055, 0.14 + gz),
                 new THREE.Vector3(-0.145, gpuY + 0.050, 0.175 + gz)
             ]), 14, 0.007, 6, false),
-            pcDark
+            gi === 0 ? strimerMat : pcDark
         );
         gCab.castShadow = false; pc.add(gCab);
     });
     box(0.022, 0.014, 0.034, pcSteel, 0.055, gpuY + 0.055, 0.14, pc).castShadow = false; // GPU comb
 
     // --- SPINNING RGB HALO FANS (square frame, corner pads, hub, curved blades, RGB ring) ---
-    function addRgbFan(fx, fy, fz, radius, axis, speed) {
+    function addRgbFan(fx, fy, fz, radius, axis, speed, phase) {
         const hub = new THREE.Group();
         hub.position.set(fx, fy, fz);
         pc.add(hub);
         // Smooth RGB diffuser halo cleanly INSIDE bezel frame (zero z-fighting or jagged clipping!)
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.86, 0.0082, 12, 36), rgbMat(2.15));
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.86, 0.0085, 12, 36), pcRgbMat(2.2, phase || 0));
         if (axis === 'x') { ring.rotation.y = Math.PI / 2; ring.position.x = 0.003; }
         else if (axis === 'y') { ring.rotation.x = Math.PI / 2; ring.position.y = 0.003; }
         else { ring.position.z = 0.003; }
@@ -1606,45 +1641,61 @@ function buildBattlestation() {
     }
 
     // 3 side intake RGB fans
-    for (let i = 0; i < 3; i++) addRgbFan(-0.205, 0.41 + i * 0.23, 0.34, 0.102, 'x', 7.8 + i * 0.5);
+    for (let i = 0; i < 3; i++) addRgbFan(-0.205, 0.41 + i * 0.23, 0.34, 0.102, 'x', 7.8 + i * 0.5, i * 0.42);
     // Double-sided subtle RGB diffuser ring trim facing the desk (-X) for crisp angle visibility
     for (let i = 0; i < 3; i++) {
-        const dHalo = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.0075, 12, 36), rgbMat(2.1));
+        const dHalo = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 12, 36), pcRgbMat(2.15, i * 0.42));
         dHalo.rotation.y = Math.PI / 2;
         dHalo.position.set(-0.236, 0.41 + i * 0.23, 0.34);
         dHalo.castShadow = false; pc.add(dHalo);
     }
     // 1 rear exhaust RGB fan
-    addRgbFan(0.02, 0.72, -0.455, 0.108, 'z', 8.4);
+    addRgbFan(0.02, 0.72, -0.455, 0.108, 'z', 8.4, 2.5);
     // 3 top radiator RGB fans
-    for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.968, -0.24 + i * 0.24, 0.098, 'y', 8.0 + i * 0.4);
+    for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.968, -0.24 + i * 0.24, 0.098, 'y', 8.0 + i * 0.4, 1.1 + i * 0.4);
     // 3 bottom PSU-shroud intake RGB fans
-    for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.302, -0.22 + i * 0.22, 0.088, 'y', 7.2 + i * 0.35);
+    for (let i = 0; i < 3; i++) addRgbFan(0.02, 0.302, -0.22 + i * 0.22, 0.088, 'y', 7.2 + i * 0.35, 0.5 + i * 0.35);
 
-    // --- NZXT KRAKEN ELITE 360 ROUND LCD SCREEN (live CPU temp CanvasTexture) ---
+    // --- KRAKEN ELITE 360 ROUND LCD SCREEN (crisp 256px radial telemetry gauge) ---
     const lcdCv = document.createElement('canvas');
-    lcdCv.width = 128; lcdCv.height = 128;
+    lcdCv.width = 256; lcdCv.height = 256;
     const lcdCtx = lcdCv.getContext('2d');
     const lcdTex = new THREE.CanvasTexture(lcdCv);
     lcdTex.colorSpace = THREE.SRGBColorSpace;
     function drawKrakenLcd(tempC, accent) {
-        lcdCtx.fillStyle = '#040814';
-        lcdCtx.fillRect(0, 0, 128, 128);
-        lcdCtx.strokeStyle = accent || '#00f3ff';
-        lcdCtx.lineWidth = 8;
-        lcdCtx.beginPath(); lcdCtx.arc(64, 64, 52, 0, Math.PI * 2); lcdCtx.stroke();
-        lcdCtx.fillStyle = '#e2e8f0';
+        const col = accent || '#00e8ff';
+        const gpuT = Math.round(tempC + 6);
+        const pct = Math.max(0.18, Math.min(0.95, (tempC - 20) / 68));
+        lcdCtx.fillStyle = '#040812';
+        lcdCtx.fillRect(0, 0, 256, 256);
+        // Subtle background ring track
+        lcdCtx.strokeStyle = 'rgba(148,163,184,0.22)';
+        lcdCtx.lineWidth = 14;
+        lcdCtx.beginPath(); lcdCtx.arc(128, 128, 104, 0, Math.PI * 2); lcdCtx.stroke();
+        // Glowing thermal arc gauge
+        lcdCtx.strokeStyle = col;
+        lcdCtx.lineWidth = 14;
+        lcdCtx.lineCap = 'round';
+        lcdCtx.beginPath(); lcdCtx.arc(128, 128, 104, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pct); lcdCtx.stroke();
+        // Inner crosshair bezel
+        lcdCtx.strokeStyle = 'rgba(255,255,255,0.10)';
+        lcdCtx.lineWidth = 2;
+        lcdCtx.beginPath(); lcdCtx.arc(128, 128, 86, 0, Math.PI * 2); lcdCtx.stroke();
         lcdCtx.textAlign = 'center';
-        lcdCtx.font = 'bold 14px monospace';
-        lcdCtx.fillText('CPU TEMP', 64, 48);
-        lcdCtx.fillStyle = accent || '#00f3ff';
-        lcdCtx.font = 'bold 34px monospace';
-        lcdCtx.fillText(Math.round(tempC) + '°C', 64, 84);
+        lcdCtx.fillStyle = '#94a3b8';
+        lcdCtx.font = 'bold 20px monospace';
+        lcdCtx.fillText('CPU TEMP', 128, 84);
+        lcdCtx.fillStyle = col;
+        lcdCtx.font = 'bold 62px monospace';
+        lcdCtx.fillText(Math.round(tempC) + '°', 128, 144);
+        lcdCtx.fillStyle = '#e2e8f0';
+        lcdCtx.font = 'bold 18px monospace';
+        lcdCtx.fillText('GPU ' + gpuT + '°C · 1420 RPM', 128, 182);
         lcdTex.needsUpdate = true;
     }
-    drawKrakenLcd(42, '#00f3ff');
+    drawKrakenLcd(42, '#00e8ff');
     const krakenLcdMesh = new THREE.Mesh(
-        new THREE.CircleGeometry(0.056, 28),
+        new THREE.CircleGeometry(0.056, 32),
         new THREE.MeshBasicMaterial({ map: lcdTex })
     );
     krakenLcdMesh.rotation.y = Math.PI / 2;
@@ -1743,18 +1794,34 @@ function buildBattlestation() {
     const nvmeAccentMat = nvme2Stripe.material;
     if (nvmeAccentMat && nvmeAccentMat.userData) nvmeAccentMat.userData.dynEm = true;
 
-    // Live customizable PC hardware & RGB theme state (updated by #pcSpecsModal)
+    // Live customizable PC hardware, RGB theme & lighting effect state (updated by #pcSpecsModal)
     let pcRgbTheme = 'rainbow';
+    let pcRgbEffect = 'wave';
     let pcGpuLedMult = 1.0;
     let lastLcdTemp = 42;
     let lcdTick = -1;
-    const pcAccentMats = [aioRingMat, gpuLedMat, airRgbMat, coolantMat];
-    pcAccentMats.forEach(m => { if (m && m.userData) m.userData.dynEm = true; });
+    const PC_THEME_HEX = {
+        cyan:    0x00e8ff,
+        violet:  0x8b5cf6,
+        magenta: 0xff00a0,
+        emerald: 0x10b981,
+        crimson: 0xf43f5e,
+        amber:   0xf59e0b,
+        ice:     0x7dd3fc,
+        white:   0xe2e8f0
+    };
+    const PC_THEME_CSS = {
+        rainbow: '#00e8ff', cyan: '#00e8ff', violet: '#a78bfa', magenta: '#ff00a0',
+        emerald: '#34d399', crimson: '#fb7185', amber: '#fbbf24', ice: '#7dd3fc', white: '#e2e8f0', off: '#475569'
+    };
+    const pcExtraMats = [airRgbMat, coolantMat];
+    pcExtraMats.forEach(m => { if (m && m.userData) m.userData.dynEm = true; });
     ramMats.forEach(m => { if (m && m.userData) m.userData.dynEm = true; });
 
     window.applyPcConfig3D = function (cfg) {
         if (!cfg || typeof cfg !== 'object') return;
         if (typeof cfg.rgb === 'string') pcRgbTheme = cfg.rgb;
+        if (typeof cfg.effect === 'string') pcRgbEffect = cfg.effect;
 
         // 1. RAM brand & stick count (Kingston Fury = 2 sticks; G.Skill / Dominator / T-Force = 4 sticks)
         const dimms = cfg.ram === 'fury32' ? 2 : 4;
@@ -1781,7 +1848,7 @@ function buildBattlestation() {
             aioFan3rd.visible = !is240;
             krakenLcdMesh.visible = (cfg.cooler === 'kraken');
             lastLcdTemp = cfg.cpu === '9950x3d' || cfg.cpu === '285k' ? 54 : 42;
-            if (krakenLcdMesh.visible) drawKrakenLcd(lastLcdTemp, pcRgbTheme === 'magenta' ? '#ff00a0' : '#00f3ff');
+            if (krakenLcdMesh.visible) drawKrakenLcd(lastLcdTemp, PC_THEME_CSS[pcRgbTheme] || '#00e8ff');
         }
 
         // 3. GPU brand shroud color, material tint, physical scale & LED brightness
@@ -1822,25 +1889,29 @@ function buildBattlestation() {
         if (aioGroup.visible && krakenLcdMesh.visible && Math.floor(t * 2) !== lcdTick) {
             lcdTick = Math.floor(t * 2);
             const liveTemp = lastLcdTemp + Math.sin(t * 0.7) * 2.5;
-            drawKrakenLcd(liveTemp, pcRgbTheme === 'magenta' ? '#ff00a0' : (pcRgbTheme === 'amber' ? '#f59e0b' : '#00f3ff'));
+            drawKrakenLcd(liveTemp, PC_THEME_CSS[pcRgbTheme] || '#00e8ff');
         }
-        const applyMatTheme = (m, idx, mult) => {
+        const applyZone = (m, phase, mult) => {
             if (!m || !m.emissive) return;
-            if (pcRgbTheme === 'off') { m.emissiveIntensity = 0.0; }
-            else if (pcRgbTheme === 'cyan') { m.emissive.setHex(0x00f3ff); m.emissiveIntensity = (1.6 + Math.sin(t * 3.0 + idx * 0.5) * 0.45) * mult; }
-            else if (pcRgbTheme === 'magenta') { m.emissive.setHex(0xff00a0); m.emissiveIntensity = (1.6 + Math.sin(t * 3.0 + idx * 0.5) * 0.45) * mult; }
-            else if (pcRgbTheme === 'white') { m.emissive.setHex(0xe2e8f0); m.emissiveIntensity = 1.45 * mult; }
-            else if (pcRgbTheme === 'amber') { m.emissive.setHex(0xf59e0b); m.emissiveIntensity = (1.55 + Math.sin(t * 2.8 + idx * 0.5) * 0.4) * mult; }
-            else if (pcRgbTheme === 'ice') { m.emissive.setHex(0x7dd3fc); m.emissiveIntensity = (1.65 + Math.sin(t * 2.4 + idx * 0.5) * 0.4) * mult; }
-            else {
-                if (m.emissive.setHSL) m.emissive.setHSL((t * 0.18 + idx * 0.16) % 1, 0.95, 0.55);
-                m.emissiveIntensity = (1.6 + Math.sin(t * 3.2 + idx * 0.8) * 0.5) * mult;
+            if (pcRgbTheme === 'off') { m.emissiveIntensity = 0.0; return; }
+            let eff = 1.0;
+            if (pcRgbEffect === 'breathe') eff = 0.55 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.9));
+            else if (pcRgbEffect === 'pulse') eff = 0.45 + 0.95 * Math.pow(0.5 + 0.5 * Math.sin(t * 4.4), 3);
+            else if (pcRgbEffect === 'wave') eff = 0.65 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3.0 - phase * 1.45));
+            else eff = 1.0; // static
+            if (pcRgbTheme === 'rainbow') {
+                if (m.emissive.setHSL) m.emissive.setHSL((t * 0.16 + phase * 0.12) % 1, 0.94, 0.55);
+            } else {
+                m.emissive.setHex(PC_THEME_HEX[pcRgbTheme] || 0x00e8ff);
             }
+            m.emissiveIntensity = 1.75 * eff * mult;
         };
-        for (let r = 0; r < ramMats.length; r++) applyMatTheme(ramMats[r], r, 1.0);
-        for (let a = 0; a < pcAccentMats.length; a++) {
-            applyMatTheme(pcAccentMats[a], a + 2, pcAccentMats[a] === gpuLedMat ? pcGpuLedMult : 1.0);
+        for (let n = 0; n < pcRgbNodes.length; n++) {
+            const node = pcRgbNodes[n];
+            applyZone(node.m, node.phase, node.m === gpuLedMat ? pcGpuLedMult : (node.base / 2.0));
         }
+        for (let r = 0; r < ramMats.length; r++) applyZone(ramMats[r], r * 0.25 + 1.1, 1.05);
+        for (let a = 0; a < pcExtraMats.length; a++) applyZone(pcExtraMats[a], a * 0.6 + 1.8, 1.0);
     });
 
     pc.name = 'pcTower';
@@ -9122,488 +9193,135 @@ function agilityAction() {
 
 function buildAgilityArea() {
     const made = [];
-    const turfBase = new THREE.MeshStandardMaterial({ color: 0x174d2a, roughness: 0.96, metalness: 0.0 });
-    const trimMatA = mat.rubber(0x161b26);
-    const trimMatB = mat.rubber(0x1f2d45);
-    const aluMat = mat.alu(0xb8c5d6);
-    const darkFrame = mat.metal(0x181c28, 0.36);
+    const aluMat = mat.alu(0xc2cfde);
+    const darkFrame = mat.metal(0x181f2c, 0.36);
+    const whitePvc = mat.plastic(0xf1f5f9, 0.34);
 
-    // --- 1. PRO SPORTS-TECH COMPETITION AGILITY TURF MAT (petMat) ---
+    // --- 1. CLEAN LOW-PROFILE AGILITY TURF MAT (petMat) ---
     const mat0 = group('petMat', 1.35, 0, 5.20);
-    const agCv = document.createElement('canvas'); agCv.width = 1536; agCv.height = 1248;
+    const agCv = document.createElement('canvas'); agCv.width = 1024; agCv.height = 820;
     const ax = agCv.getContext('2d');
-    // Authentic deep stadium emerald turf base
-    ax.fillStyle = '#114326'; ax.fillRect(0, 0, 1536, 1248);
-    // Alternating precision-mowed turf bands (realistic sports-field sheen contrast)
-    const stripeCount = 12;
-    const stripeW = 1536 / stripeCount;
-    for (let s = 0; s < stripeCount; s++) {
-        ax.fillStyle = s % 2 ? 'rgba(163, 230, 53, 0.065)' : 'rgba(4, 22, 12, 0.11)';
-        ax.fillRect(s * stripeW, 0, stripeW, 1248);
+    ax.fillStyle = '#14492a'; ax.fillRect(0, 0, 1024, 820);
+    for (let s = 0; s < 10; s++) {
+        ax.fillStyle = s % 2 ? 'rgba(163, 230, 53, 0.055)' : 'rgba(5, 22, 12, 0.08)';
+        ax.fillRect(s * (1024 / 10), 0, 1024 / 10, 820);
     }
-    // Fine woven artificial turf blade micro-grain
-    for (let g = 0; g < 9000; g++) {
-        const gx = (g * 313 + (g % 7) * 19) % 1536, gy = (g * 571 + (g % 11) * 13) % 1248;
-        ax.fillStyle = g % 3 === 0 ? 'rgba(187, 247, 208, 0.10)' : (g % 3 === 1 ? 'rgba(4, 24, 14, 0.16)' : 'rgba(134, 239, 172, 0.07)');
-        ax.fillRect(gx, gy, 2, 5);
-    }
+    ax.strokeStyle = '#a3e635'; ax.lineWidth = 8; ax.strokeRect(24, 24, 976, 772);
+    ax.strokeStyle = 'rgba(241, 245, 249, 0.65)'; ax.lineWidth = 3; ax.strokeRect(42, 42, 940, 736);
+    ax.strokeStyle = 'rgba(241, 245, 249, 0.40)'; ax.lineWidth = 4; ax.setLineDash([22, 18]);
+    ax.beginPath(); ax.moveTo(512, 54); ax.lineTo(512, 766); ax.stroke(); ax.setLineDash([]);
 
-    // Paired procedural woven-turf bump map for tactile surface realism
-    const bmCv = document.createElement('canvas'); bmCv.width = 512; bmCv.height = 512;
-    const bx = bmCv.getContext('2d');
-    bx.fillStyle = '#808080'; bx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 14000; i++) {
-        const x = (i * 197) % 512, y = (i * 353) % 512;
-        const v = 90 + (i % 75);
-        bx.fillStyle = `rgb(${v},${v},${v})`;
-        bx.fillRect(x, y, 2, 3);
-    }
-    const turfBumpTex = new THREE.CanvasTexture(bmCv);
-    turfBumpTex.wrapS = turfBumpTex.wrapT = THREE.RepeatWrapping;
-    turfBumpTex.repeat.set(4, 3);
-
-    // Subtle dark rubberized run-off border apron
-    ax.strokeStyle = '#0c1522'; ax.lineWidth = 44; ax.strokeRect(22, 22, 1492, 1204);
-    // Crisp athletic chalk outer & inner regulation lines
-    ax.strokeStyle = '#a3e635'; ax.lineWidth = 11; ax.strokeRect(48, 48, 1440, 1152);
-    ax.strokeStyle = 'rgba(241, 245, 249, 0.88)'; ax.lineWidth = 4.5; ax.strokeRect(72, 72, 1392, 1104);
-    // Quarter-field metric training gridlines (subtle performance lab calibration)
-    ax.strokeStyle = 'rgba(241, 245, 249, 0.16)'; ax.lineWidth = 2;
-    for (let q = 1; q < 4; q++) {
-        const qx = 72 + (1392 / 4) * q;
-        ax.beginPath(); ax.moveTo(qx, 72); ax.lineTo(qx, 1176); ax.stroke();
-    }
-    // Regulation meter ruler ticks (0m..10m) along top and bottom margins
-    ax.fillStyle = 'rgba(226, 232, 240, 0.82)'; ax.font = 'bold 20px monospace'; ax.textAlign = 'center';
-    for (let m = 0; m <= 10; m++) {
-        const mx = 108 + (1320 / 10) * m;
-        ax.fillRect(mx - 1.5, 72, 3, (m % 2 === 0 ? 18 : 10));
-        ax.fillRect(mx - 1.5, 1176 - (m % 2 === 0 ? 18 : 10), 3, (m % 2 === 0 ? 18 : 10));
-        if (m % 2 === 0) {
-            ax.fillText(m + 'm', mx, 112);
-            ax.fillText(m + 'm', mx, 1152);
-        }
-    }
-    // Crisp dashed center lane line
-    ax.strokeStyle = 'rgba(241, 245, 249, 0.72)'; ax.lineWidth = 6; ax.setLineDash([34, 24]);
-    ax.beginPath(); ax.moveTo(768, 86); ax.lineTo(768, 1162); ax.stroke(); ax.setLineDash([]);
-
-    // Training flow directional chevrons guiding 01 -> 02 -> 03 -> 04
-    const drawChevron = (cx, cy, ang) => {
-        ax.save(); ax.translate(cx, cy); ax.rotate(ang);
-        ax.strokeStyle = 'rgba(163, 230, 53, 0.48)'; ax.lineWidth = 7; ax.lineCap = 'round'; ax.lineJoin = 'round';
-        ax.beginPath(); ax.moveTo(-18, -22); ax.lineTo(14, 0); ax.lineTo(-18, 22); ax.stroke();
-        ax.restore();
-    };
-    [[540, 290, 0], [660, 290, 0], [920, 290, 0], [1160, 520, Math.PI / 2], [900, 900, Math.PI], [580, 900, Math.PI]].forEach(([x, y, a]) => drawChevron(x, y, a));
-
-    // Precision checkered START & FINISH end zones with athletic banners
-    for (let r = 0; r < 2; r++) {
-        for (let c = 0; c < 8; c++) {
-            ax.fillStyle = (r + c) % 2 ? '#f8fafc' : '#0f172a';
-            ax.fillRect(102 + c * 32, 134 + r * 30, 32, 30);
-            ax.fillRect(1178 + c * 32, 1054 + r * 30, 32, 30);
-        }
-    }
-    ax.fillStyle = 'rgba(9, 17, 29, 0.88)';
-    ax.fillRect(102, 198, 256, 44); ax.fillRect(1178, 1004, 256, 44);
-    ax.strokeStyle = '#22d3ee'; ax.lineWidth = 3; ax.strokeRect(102, 198, 256, 44);
-    ax.strokeStyle = '#a3e635'; ax.strokeRect(1178, 1004, 256, 44);
-    ax.fillStyle = '#e0f2fe'; ax.font = 'bold 28px monospace'; ax.textAlign = 'center';
-    ax.fillText('START · 0m', 230, 230);
-    ax.fillStyle = '#d9f99d';
-    ax.fillText('FINISH · 10m', 1306, 1036);
-
-    // Clean numbered station discs (01..04) along the course flow
-    [[370, 290, '01'], [1140, 290, '02'], [1140, 860, '03'], [440, 900, '04']].forEach(([nx, ny, lbl]) => {
-        ax.fillStyle = 'rgba(7, 16, 28, 0.90)';
-        ax.beginPath(); ax.arc(nx, ny, 38, 0, Math.PI * 2); ax.fill();
-        ax.strokeStyle = '#22d3ee'; ax.lineWidth = 5; ax.stroke();
-        ax.strokeStyle = 'rgba(163, 230, 53, 0.55)'; ax.lineWidth = 2;
-        ax.beginPath(); ax.arc(nx, ny, 30, 0, Math.PI * 2); ax.stroke();
-        ax.fillStyle = '#f8fafc'; ax.font = 'bold 30px monospace';
-        ax.fillText(lbl, nx, ny + 11);
+    // Simple center Cyber-Paw crest
+    ax.strokeStyle = 'rgba(0, 232, 255, 0.72)'; ax.lineWidth = 5;
+    ax.beginPath(); ax.arc(512, 410, 104, 0, Math.PI * 2); ax.stroke();
+    ax.fillStyle = 'rgba(0, 232, 255, 0.25)';
+    ax.beginPath(); ax.ellipse(512, 424, 28, 22, 0, 0, Math.PI * 2); ax.fill();
+    [[-30, -18], [-11, -34], [11, -34], [30, -18]].forEach(([ox, oy]) => {
+        ax.beginPath(); ax.arc(512 + ox, 414 + oy, 10, 0, Math.PI * 2); ax.fill();
     });
-
-    // Center court Pro Performance Arena circular crest with crisp Cyber-Paw!
-    ax.fillStyle = 'rgba(6, 16, 22, 0.78)';
-    ax.beginPath(); ax.arc(768, 624, 174, 0, Math.PI * 2); ax.fill();
-    ax.strokeStyle = '#22d3ee'; ax.lineWidth = 7; ax.stroke();
-    ax.strokeStyle = '#a3e635'; ax.lineWidth = 3.5;
-    ax.beginPath(); ax.arc(768, 624, 156, 0, Math.PI * 2); ax.stroke();
-    ax.fillStyle = '#22d3ee';
-    ax.beginPath(); ax.ellipse(768, 602, 36, 28, 0, 0, Math.PI * 2); ax.fill();
-    [[-38, -26], [-13, -44], [13, -44], [38, -26]].forEach(([ox, oy]) => {
-        ax.beginPath(); ax.arc(768 + ox, 592 + oy, 13, 0, Math.PI * 2); ax.fill();
-    });
-    ax.fillStyle = '#ffffff'; ax.font = 'bold 32px monospace';
-    ax.fillText('CYBERCRITTERS', 768, 672);
-    ax.fillStyle = '#a3e635'; ax.font = 'bold 24px monospace';
-    ax.fillText('PRO AGILITY LAB', 768, 706);
+    // Crisp START & FINISH badges
+    ax.font = 'bold 26px monospace'; ax.textAlign = 'center';
+    ax.fillStyle = '#67e8f9'; ax.fillText('START', 120, 96);
+    ax.fillStyle = '#bef264'; ax.fillText('FINISH', 904, 742);
 
     const agTex = new THREE.CanvasTexture(agCv);
     agTex.colorSpace = THREE.SRGBColorSpace;
-    agTex.anisotropy = 8;
-    // Thick shock-absorbing rubberized composite slab + textured turf plane (zero Z-fighting!)
-    const pad = box(1.68, 0.028, 1.34, mat.rubber(0x0f1722), 0, 0.014, 0, mat0);
+    agTex.anisotropy = 4;
+    const pad = box(1.68, 0.024, 1.34, mat.rubber(0x0f1622), 0, 0.012, 0, mat0);
     pad.castShadow = false; pad.receiveShadow = true;
     const padTop = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.64, 1.30),
+        new THREE.PlaneGeometry(1.62, 1.28),
         new THREE.MeshStandardMaterial({
-            map: agTex, bumpMap: turfBumpTex, bumpScale: 0.008,
-            roughness: 0.90, metalness: 0.02,
+            map: agTex, roughness: 0.90, metalness: 0.02,
             polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
         })
     );
-    padTop.rotation.x = -Math.PI / 2; padTop.position.set(0, 0.029, 0); padTop.receiveShadow = true;
+    padTop.rotation.x = -Math.PI / 2; padTop.position.set(0, 0.025, 0); padTop.receiveShadow = true;
     mat0.add(padTop);
 
-    // Mitered brushed-aluminum trim channels + interlocking shock-foam border tiles + bolted corner caps
-    for (let i = 0; i < 8; i++) {
-        const tx = -0.735 + i * 0.21;
-        box(0.205, 0.024, 0.058, i % 2 ? trimMatA : trimMatB, tx, 0.012, -0.692, mat0).castShadow = false;
-        box(0.205, 0.024, 0.058, i % 2 ? trimMatB : trimMatA, tx, 0.012,  0.692, mat0).castShadow = false;
-    }
-    for (let j = 0; j < 6; j++) {
-        const tz = -0.55 + j * 0.22;
-        box(0.058, 0.024, 0.215, j % 2 ? trimMatA : trimMatB, -0.862, 0.012, tz, mat0).castShadow = false;
-        box(0.058, 0.024, 0.215, j % 2 ? trimMatB : trimMatA,  0.862, 0.012, tz, mat0).castShadow = false;
-    }
-    // Crisp brushed-aluminum edge retaining rails inset flush against the turf
-    [[-0.832, 0, 0.012, 1.32], [0.832, 0, 0.012, 1.32], [0, -0.662, 1.676, 0.012], [0, 0.662, 1.676, 0.012]].forEach(([ex, ez, ew, ed]) => {
-        box(ew, 0.030, ed, aluMat, ex, 0.015, ez, mat0).castShadow = false;
-    });
-    // Heavy stepped futuristic foundation chassis skirt & anodized corner power bollards
-    const skirtMat = mat.metal(0x111724, 0.36);
-    [[-0.862, 0, 0.044, 1.38], [0.862, 0, 0.044, 1.38], [0, -0.692, 1.768, 0.044], [0, 0.692, 1.768, 0.044]].forEach(([sx, sz, sw, sd]) => {
-        box(sw, 0.012, sd, skirtMat, sx, 0.006, sz, mat0).castShadow = false;
-    });
-    const energySegs = [];
-    const eCols = [0x00e8ff, 0x8b5cf6, 0xec4899, 0x00e8ff];
-    for (let i = 0; i < 6; i++) {
-        const px = -0.625 + i * 0.25;
-        [-0.664, 0.664].forEach((pz, row) => {
-            const em = mat.emissive(eCols[(i + row) % eCols.length], 1.1);
-            em.userData.dynEm = true;
-            const seg = box(0.18, 0.006, 0.008, em, px, 0.032, pz, mat0);
-            seg.userData.noBatch = true; seg.castShadow = false;
-            energySegs.push({ m: em, phase: i * 0.8 + row * 1.6 });
-        });
-    }
-    [[-0.862, -0.692], [0.862, -0.692], [-0.862, 0.692], [0.862, 0.692]].forEach(([cx, cz], ci) => {
-        box(0.078, 0.036, 0.078, darkFrame, cx, 0.018, cz, mat0).castShadow = false;
-        cyl(0.022, 0.026, 0.012, 6, aluMat, cx, 0.038, cz, mat0).castShadow = false;
-        const pNode = cyl(0.012, 0.012, 0.006, 12, mat.emissive(ci % 2 ? 0x8b5cf6 : 0x00e8ff, 1.85), cx, 0.045, cz, mat0);
-        pNode.castShadow = false;
-    });
-    crib3d.ticks.push(function (t) {
-        if (!camMoving) {
-            for (let i = 0; i < energySegs.length; i++) {
-                energySegs[i].m.emissiveIntensity = 0.72 + Math.max(0, Math.sin(t * 2.6 - energySegs[i].phase)) * 1.45;
-            }
-        }
-    });
-
-    // Sleek Digital Finish-Line Split-Timer Scoreboard Pylon (00.00s · PRO TRACK)
-    const sbCv = document.createElement('canvas'); sbCv.width = 256; sbCv.height = 112;
-    const sbx = sbCv.getContext('2d');
-    sbx.fillStyle = '#07111e'; sbx.fillRect(0, 0, 256, 112);
-    sbx.strokeStyle = '#22d3ee'; sbx.lineWidth = 5; sbx.strokeRect(4, 4, 248, 104);
-    sbx.fillStyle = '#94a3b8'; sbx.font = 'bold 16px monospace'; sbx.textAlign = 'center';
-    sbx.fillText('AGILITY LAB · TRACK 01', 128, 28);
-    sbx.fillStyle = '#a3e635'; sbx.font = 'bold 42px monospace';
-    sbx.fillText('00.00s', 128, 72);
-    sbx.fillStyle = '#22d3ee'; sbx.font = 'bold 14px monospace';
-    sbx.fillText('OPTICAL GATE · READY', 128, 96);
-    const sbTex = new THREE.CanvasTexture(sbCv); sbTex.colorSpace = THREE.SRGBColorSpace;
-    const sbGroup = new THREE.Group();
-    sbGroup.position.set(0.76, 0.029, -0.62);
-    sbGroup.rotation.y = -0.35;
-    mat0.add(sbGroup);
-    cyl(0.036, 0.044, 0.018, 16, darkFrame, 0, 0.009, 0, sbGroup).castShadow = false;
-    cyl(0.010, 0.012, 0.28, 12, aluMat, 0, 0.145, 0, sbGroup).castShadow = false;
-    box(0.24, 0.11, 0.024, darkFrame, 0, 0.30, 0, sbGroup);
-    const sbScr = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.096), new THREE.MeshBasicMaterial({ map: sbTex }));
-    sbScr.position.set(0, 0.30, 0.013); sbGroup.add(sbScr);
-    const sbBezelTop = box(0.246, 0.012, 0.028, aluMat, 0, 0.359, 0, sbGroup);
-    sbBezelTop.castShadow = false;
-    const sbLed = box(0.18, 0.006, 0.008, mat.emissive(NEON.lime, 1.9), 0, 0.366, 0.012, sbGroup);
-    sbLed.userData.noBatch = true; sbLed.castShadow = false;
-
-    // Sleek Winged Competition Jump Hurdle (weighted T-bases, perforated wing gussets, height-marker decals!)
+    // Clean single-piece jump hurdle (2 uprights, T-feet, crisp striped crossbar)
     const hurdle = new THREE.Group();
-    hurdle.position.set(0.32, 0.029, 0.32);
+    hurdle.position.set(0.32, 0.025, 0.30);
     hurdle.rotation.y = 0.20;
     mat0.add(hurdle);
-    const wingMat = mat.plastic(0x112f59, 0.40);
-    const whitePvc = mat.plastic(0xf8fafc, 0.34);
-    const wingDecCv = document.createElement('canvas'); wingDecCv.width = 96; wingDecCv.height = 192;
-    const wdx = wingDecCv.getContext('2d');
-    wdx.fillStyle = '#0f274a'; wdx.fillRect(0, 0, 96, 192);
-    wdx.strokeStyle = '#a3e635'; wdx.lineWidth = 4; wdx.strokeRect(4, 4, 88, 184);
-    wdx.fillStyle = '#e2e8f0'; wdx.font = 'bold 20px monospace'; wdx.textAlign = 'center';
-    wdx.fillText('16"', 48, 42); wdx.fillText('12"', 48, 98); wdx.fillText('8"', 48, 152);
-    wdx.strokeStyle = '#22d3ee'; wdx.lineWidth = 2;
-    [52, 108, 162].forEach((ly) => { wdx.beginPath(); wdx.moveTo(16, ly); wdx.lineTo(80, ly); wdx.stroke(); });
-    const wingDecTex = new THREE.CanvasTexture(wingDecCv); wingDecTex.colorSpace = THREE.SRGBColorSpace;
     for (const s of [-1, 1]) {
-        box(0.042, 0.018, 0.185, whitePvc, s * 0.22, 0.009, 0, hurdle).castShadow = false;
-        box(0.046, 0.022, 0.024, darkFrame, s * 0.22, 0.011,  0.092, hurdle).castShadow = false;
-        box(0.046, 0.022, 0.024, darkFrame, s * 0.22, 0.011, -0.092, hurdle).castShadow = false;
-        cyl(0.014, 0.014, 0.36, 14, whitePvc, s * 0.22, 0.18, 0, hurdle).castShadow = true;
-        cyl(0.018, 0.018, 0.016, 12, aluMat, s * 0.22, 0.36, 0, hurdle).castShadow = false;
-        sph(0.013, 10, mat.emissive(NEON.cyan, 1.35), s * 0.22, 0.372, 0, hurdle).castShadow = false;
-        box(0.088, 0.23, 0.016, wingMat, s * 0.268, 0.15, 0, hurdle).castShadow = false;
-        const wDec = new THREE.Mesh(new THREE.PlaneGeometry(0.078, 0.205), new THREE.MeshBasicMaterial({ map: wingDecTex }));
-        wDec.position.set(s * 0.268, 0.15, 0.009); hurdle.add(wDec);
-        [0.12, 0.195, 0.27].forEach((hy) => {
-            box(0.028, 0.012, 0.032, mat.plastic(0x2563eb, 0.36), s * 0.208, hy, 0.017, hurdle).castShadow = false;
-        });
+        box(0.036, 0.016, 0.16, darkFrame, s * 0.21, 0.008, 0, hurdle).castShadow = false;
+        cyl(0.012, 0.012, 0.32, 10, whitePvc, s * 0.21, 0.16, 0, hurdle).castShadow = true;
     }
-    for (let b = 0; b < 7; b++) {
-        const seg = cyl(0.0125, 0.0125, 0.064, 14, mat.plastic(b % 2 ? 0xfacc15 : 0x0284c7, 0.30), -0.192 + b * 0.064, 0.202, 0.019, hurdle);
-        seg.rotation.z = Math.PI / 2; seg.castShadow = true;
-    }
-    // Contoured rubber end-caps on the jump crossbar
-    for (const s of [-1, 1]) {
-        const eCap = cyl(0.0155, 0.0155, 0.018, 12, darkFrame, s * 0.224, 0.202, 0.019, hurdle);
-        eCap.rotation.z = Math.PI / 2; eCap.castShadow = false;
-    }
+    const bar = cyl(0.011, 0.011, 0.44, 10, mat.plastic(0xfacc15, 0.32), 0, 0.19, 0.014, hurdle);
+    bar.rotation.z = Math.PI / 2; bar.castShadow = true;
+    const barBand = cyl(0.012, 0.012, 0.14, 10, mat.plastic(0x0284c7, 0.32), 0, 0.19, 0.014, hurdle);
+    barBand.rotation.z = Math.PI / 2; barBand.castShadow = false;
 
-    // 4 Sleek Optical Laser Timing-Gate Pylons at START & FINISH with subtle animated trip beams + corner camera pods!
-    const laserMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.22, depthWrite: false });
-    [[-0.78, -0.58, NEON.cyan], [0.78, -0.58, NEON.cyan], [-0.78, 0.58, NEON.lime], [0.78, 0.58, NEON.lime]].forEach(function (cp) {
-        cyl(0.034, 0.044, 0.018, 16, darkFrame, cp[0], 0.038, cp[1], mat0).castShadow = false;
-        cyl(0.010, 0.012, 0.17, 12, aluMat, cp[0], 0.128, cp[1], mat0).castShadow = false;
-        box(0.030, 0.038, 0.030, darkFrame, cp[0], 0.218, cp[1], mat0).castShadow = false;
-        sph(0.011, 10, mat.emissive(cp[2], 2.0), cp[0], 0.218, cp[1], mat0).castShadow = false;
-        // High-speed optical shutter collar ring
-        const colR = ring(0.019, 0.0035, 14, aluMat, cp[0], 0.185, cp[1], mat0);
-        colR.rotation.x = Math.PI / 2; colR.castShadow = false;
-    });
-    // Compact side track marker banner plaques flanking START (-0.58) & FINISH (+0.58)
-    const makeGateBanner = (txt, accent) => {
-        const cv = document.createElement('canvas'); cv.width = 160; cv.height = 40;
-        const gx = cv.getContext('2d');
-        gx.fillStyle = '#07111e'; gx.fillRect(0, 0, 160, 40);
-        gx.strokeStyle = accent; gx.lineWidth = 4; gx.strokeRect(2, 2, 156, 36);
-        gx.fillStyle = accent; gx.font = 'bold 17px monospace'; gx.textAlign = 'center';
-        gx.fillText(txt, 80, 26);
-        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-        return new THREE.MeshBasicMaterial({ map: t });
-    };
-    const startGateBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.040), makeGateBanner('GATE · START', '#22d3ee'));
-    startGateBadge.position.set(-0.78, 0.268, -0.58); mat0.add(startGateBadge);
-    const finGateBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.040), makeGateBanner('GATE · FINISH', '#a3e635'));
-    finGateBadge.position.set(-0.78, 0.268, 0.58); mat0.add(finGateBadge);
-
-    // Compact stadium corner training cone set on front apron edge
-    [[-0.74, -0.18, NEON.cyan], [-0.74, 0.04, NEON.lime]].forEach(([cx, cz, col]) => {
-        box(0.068, 0.010, 0.068, darkFrame, cx, 0.034, cz, mat0).castShadow = false;
-        cyl(0.008, 0.028, 0.088, 12, mat.plastic(col === NEON.cyan ? 0x0284c7 : 0x65a30d, 0.36), cx, 0.082, cz, mat0).castShadow = false;
-        cyl(0.014, 0.019, 0.014, 12, mat.emissive(col, 1.3), cx, 0.095, cz, mat0).castShadow = false;
-    });
-
-    const gatePulse = new THREE.Mesh(
-        new THREE.BoxGeometry(0.010, 0.010, 0.010),
-        mat.emissive(NEON.lime, 2.2)
-    );
-    gatePulse.userData.noBatch = true; gatePulse.position.set(0, 0.218, 0.58); mat0.add(gatePulse);
-    [-0.58, 0.58].forEach((lz) => {
-        const beam = cyl(0.0020, 0.0020, 1.52, 6, laserMat, 0, 0.218, lz, mat0);
-        beam.rotation.z = Math.PI / 2; beam.castShadow = false;
-    });
-    crib3d.ticks.push(function (t) {
-        laserMat.opacity = 0.16 + Math.abs(Math.sin(t * 2.1)) * 0.16;
-        gatePulse.position.x = Math.sin(t * 1.8) * 0.72;
-        sbLed.material.emissiveIntensity = 1.15 + Math.max(0, Math.sin(t * 3.0)) * 1.25;
-    });
-
-    // Sculpted Plush Bolster Rest Bed in near-left chill corner with quilted cushion + cyan piping
-    const bedC = mat.fabric(0x361d4f);
-    const bedInner = mat.fabric(0x1f1530);
-    cyl(0.23, 0.25, 0.052, 24, bedC, -0.56, 0.051, 0.41, mat0);
-    const bolster = ring(0.215, 0.056, 26, bedC, -0.56, 0.084, 0.41, mat0);
-    bolster.rotation.x = Math.PI / 2; bolster.castShadow = true;
-    cyl(0.180, 0.180, 0.026, 22, bedInner, -0.56, 0.088, 0.41, mat0).castShadow = false;
-    const bedPipe = ring(0.184, 0.0065, 24, mat.emissive(NEON.cyan, 1.4), -0.56, 0.104, 0.41, mat0);
-    bedPipe.rotation.x = Math.PI / 2; bedPipe.castShadow = false;
-    // Cute mini pillow tucked inside the bed
-    const miniPil = box(0.11, 0.036, 0.085, mat.fabric(0x283a5e), -0.63, 0.112, 0.36, mat0);
-    miniPil.rotation.y = 0.45; miniPil.rotation.z = -0.18; miniPil.castShadow = false;
-
-    // Clean, realistic dog agility toys in the open lane (stitched optic-yellow tennis ball, cyber ring, chew bone)
-    const tb = sph(0.044, 16, mat.rubber(0xc8ff1a), 0.62, 0.069, -0.08, mat0);
-    const tbSeam = ring(0.0445, 0.0032, 18, mat.plastic(0xf8fafc, 0.6), 0.62, 0.069, -0.08, mat0);
-    tbSeam.rotation.x = 0.65; tbSeam.castShadow = false;
-    const pullRing = ring(0.058, 0.015, 18, mat.rubber(0xff00a0), 0.34, 0.040, -0.07, mat0);
-    pullRing.rotation.x = Math.PI / 2; pullRing.castShadow = false;
-    const boneG = new THREE.Group();
-    boneG.position.set(0.10, 0.046, -0.05); boneG.rotation.y = 0.45; mat0.add(boneG);
-    cyl(0.019, 0.019, 0.135, 12, mat.rubber(0xf0ead6), 0, 0, 0, boneG).rotation.z = Math.PI / 2;
-    for (const sx of [-0.070, 0.070]) for (const sz of [-0.016, 0.016]) sph(0.023, 10, mat.rubber(0xf0ead6), sx, 0, sz, boneG);
-    cyl(0.022, 0.022, 0.036, 12, mat.emissive(NEON.cyan, 1.4), 0, 0, 0, boneG).rotation.z = Math.PI / 2;
+    // Single iconic optic-yellow tennis ball on open turf lane
+    sph(0.042, 12, mat.rubber(0xc8ff1a), 0.56, 0.066, -0.08, mat0);
 
     made.push(interactive(mat0, '\u{1F43E} AGILITY MAT // OPEN THE AGILITY CENTRE', agilityAction, NEON.lime));
 
-    // --- 2. PRECISION-JOINED COMPETITION A-FRAME RAMP (agilityAFrame) ---
+    // --- 2. CLEAN A-FRAME RAMP (agilityAFrame) ---
     const af = group('agilityAFrame', 0.90, 0, 4.82);
-    const boardM = mat.plastic(0x1b589c, 0.52);
-    const contactM = mat.emissive(NEON.lime, 1.15);
+    const boardM = mat.plastic(0x1b589c, 0.48);
+    const contactM = mat.plastic(0x84cc16, 0.40);
     const slatM = mat.rubber(0xfacc15);
     for (const s of [-1, 1]) {
         const rampPiv = new THREE.Group();
-        rampPiv.position.set(0, 0.46, 0);
+        rampPiv.position.set(0, 0.44, 0);
         rampPiv.rotation.x = s * 0.72;
         af.add(rampPiv);
-        // Main textured deck plank extending smoothly from apex to floor
-        box(0.62, 0.032, 0.56, boardM, 0, -0.016, s * 0.28, rampPiv);
-        // Clean aluminum side rails flanking the ramp board
-        for (const rx of [-0.315, 0.315]) {
-            box(0.016, 0.042, 0.565, aluMat, rx, -0.014, s * 0.28, rampPiv).castShadow = false;
+        box(0.60, 0.030, 0.54, boardM, 0, -0.015, s * 0.27, rampPiv);
+        box(0.58, 0.008, 0.14, contactM, 0, 0.004, s * 0.46, rampPiv).castShadow = false;
+        for (let i = 0; i < 3; i++) {
+            box(0.56, 0.010, 0.020, slatM, 0, 0.005, s * (0.12 + i * 0.13), rampPiv).castShadow = false;
         }
-        // High-contrast lime contact zone flush on the bottom third of the ramp!
-        box(0.60, 0.008, 0.16, contactM, 0, 0.004, s * 0.47, rampPiv).castShadow = false;
-        // 4 Precision rubberized grip cleats evenly spaced up the board
-        for (let i = 0; i < 4; i++) {
-            box(0.58, 0.011, 0.020, slatM, 0, 0.006, s * (0.10 + i * 0.115), rampPiv).castShadow = false;
-        }
-        // Stabilizer rubber floor foot bar
-        box(0.65, 0.024, 0.045, darkFrame, 0, 0.012, s * 0.375, af).castShadow = false;
     }
-    // Rounded brushed aluminum hinge crest + side cross-brace tension bars
-    const apexCyl = cyl(0.028, 0.028, 0.66, 16, mat.plastic(0xd81e5b, 0.38), 0, 0.462, 0, af);
+    const apexCyl = cyl(0.024, 0.024, 0.62, 12, mat.plastic(0xec4899, 0.38), 0, 0.442, 0, af);
     apexCyl.rotation.z = Math.PI / 2;
-    for (const sx of [-0.30, 0.30]) {
-        box(0.018, 0.022, 0.52, darkFrame, sx, 0.16, 0, af).castShadow = false;
-    }
     made.push(interactive(af, '\u{1F415} A-FRAME RAMP // OPEN THE AGILITY CENTRE', agilityAction, NEON.lime));
 
-    // --- 3. SLEEK COMPETITION WEAVE POLES (agilityWeave) ---
+    // --- 3. SIMPLE WEAVE POLES (agilityWeave) ---
     const wv = group('agilityWeave', 1.78, 0, 4.86);
-    // Low-profile powder-coated steel base rail + offset stabilizer feet
-    box(0.76, 0.026, 0.085, darkFrame, 0, 0.013, 0, wv);
-    for (const fx of [-0.32, 0, 0.32]) {
-        box(0.042, 0.018, 0.22, darkFrame, fx, 0.009, 0, wv).castShadow = false;
-    }
+    box(0.74, 0.022, 0.075, darkFrame, 0, 0.011, 0, wv);
+    const weaveBandMat = mat.plastic(0x00e8ff, 0.30);
     for (let i = 0; i < 5; i++) {
         const px = -0.30 + i * 0.15;
-        // Numbered anodized base boot marker plate (1..5)
-        const numCv = document.createElement('canvas'); numCv.width = 48; numCv.height = 48;
-        const nx = numCv.getContext('2d');
-        nx.fillStyle = '#0f172a'; nx.fillRect(0, 0, 48, 48);
-        nx.strokeStyle = '#22d3ee'; nx.lineWidth = 4; nx.strokeRect(2, 2, 44, 44);
-        nx.fillStyle = '#a3e635'; nx.font = 'bold 28px monospace'; nx.textAlign = 'center'; nx.fillText(String(i + 1), 24, 34);
-        const numTex = new THREE.CanvasTexture(numCv); numTex.colorSpace = THREE.SRGBColorSpace;
-        const numTile = new THREE.Mesh(new THREE.PlaneGeometry(0.044, 0.044), new THREE.MeshBasicMaterial({ map: numTex }));
-        numTile.rotation.x = -Math.PI / 2; numTile.position.set(px, 0.027, 0.072); wv.add(numTile);
-        // Rubberized spring-mount base boot
-        cyl(0.024, 0.032, 0.045, 14, mat.rubber(0x1f2432), px, 0.044, 0, wv).castShadow = false;
-        // Glossy white competition pole + rounded top cap
-        cyl(0.017, 0.017, 0.65, 14, whitePvc, px, 0.385, 0, wv);
-        sph(0.017, 10, whitePvc, px, 0.71, 0, wv).castShadow = false;
-        // Crisp pro cyan/volt-lime vinyl training bands
-        for (let b = 0; b < 3; b++) {
-            const band = cyl(0.019, 0.019, 0.075, 14, mat.emissive((i + b) % 2 ? NEON.cyan : NEON.lime, 1.25),
-                             px, 0.17 + b * 0.20, 0, wv);
-            band.castShadow = false;
-        }
+        cyl(0.016, 0.016, 0.62, 10, whitePvc, px, 0.32, 0, wv);
+        cyl(0.018, 0.018, 0.09, 10, weaveBandMat, px, 0.42, 0, wv).castShadow = false;
     }
     made.push(interactive(wv, '\u{1FA9D} WEAVE POLES // OPEN THE AGILITY CENTRE', agilityAction, NEON.cyan));
 
-    // --- 4. SMOOTH CONTOURED COMPETITION CRAWL TUNNEL (agilityTunnel) ---
+    // --- 4. CLEAN CRAWL TUNNEL (agilityTunnel) ---
     const tn = group('agilityTunnel', 1.36, 0, 5.56);
-    const tnCv = document.createElement('canvas'); tnCv.width = 512; tnCv.height = 256;
+    const tnCv = document.createElement('canvas'); tnCv.width = 256; tnCv.height = 128;
     const tnx = tnCv.getContext('2d');
-    for (let s = 0; s < 16; s++) {
-        tnx.fillStyle = s % 2 ? '#145896' : '#1d74bf';
-        tnx.fillRect(0, s * 16, 512, 16);
-        tnx.fillStyle = 'rgba(0,0,0,0.18)';
-        tnx.fillRect(0, s * 16 + 14, 512, 2);
+    for (let s = 0; s < 8; s++) {
+        tnx.fillStyle = s % 2 ? '#165a96' : '#1d74bf';
+        tnx.fillRect(0, s * 16, 256, 16);
     }
-    tnx.fillStyle = '#facc15'; tnx.fillRect(0, 58, 512, 9); tnx.fillRect(0, 189, 512, 9);
+    tnx.fillStyle = '#a3e635'; tnx.fillRect(0, 26, 256, 8); tnx.fillRect(0, 94, 256, 8);
     const tnTex = new THREE.CanvasTexture(tnCv); tnTex.colorSpace = THREE.SRGBColorSpace;
     const tubeM = new THREE.MeshStandardMaterial({ map: tnTex, roughness: 0.52, metalness: 0.05, side: THREE.DoubleSide });
-    tube(0.236, 0.82, 28, tubeM, 0, 0.238, 0, tn);
-    // 7 Clean external padded spiral wire ribs
-    for (let i = 0; i < 7; i++) {
-        const rib = ring(0.242, 0.0095, 24, mat.emissive(i % 2 ? NEON.yellow : NEON.lime, 1.05),
-                         -0.345 + i * 0.115, 0.238, 0, tn);
-        rib.rotation.y = Math.PI / 2; rib.castShadow = false;
-    }
-    // Reinforced dark stitched entrance cuffs + crisp cyan inner rim glow
+    tube(0.232, 0.78, 22, tubeM, 0, 0.234, 0, tn);
     for (const s of [-1, 1]) {
-        const mouth = ring(0.238, 0.022, 26, darkFrame, s * 0.412, 0.238, 0, tn);
+        const mouth = ring(0.234, 0.018, 20, darkFrame, s * 0.39, 0.234, 0, tn);
         mouth.rotation.y = Math.PI / 2; mouth.castShadow = true;
-        const innerRim = ring(0.218, 0.006, 26, mat.emissive(NEON.cyan, 1.35), s * 0.415, 0.238, 0, tn);
-        innerRim.rotation.y = Math.PI / 2; innerRim.castShadow = false;
     }
-    // Translucent top inspection skylight strip on the tunnel crown
-    const skyStrip = box(0.56, 0.006, 0.095, mat.tintGlass(0x38bdf8), 0, 0.474, 0, tn);
-    skyStrip.castShadow = false;
-    // Contoured weighted vinyl saddlebags hugging the tunnel cleanly with woven over-straps & aluminum buckles
-    [-0.24, 0.24].forEach(function (sx) {
-        const strap = ring(0.246, 0.009, 26, mat.plastic(0x111827, 0.78), sx, 0.238, 0, tn);
-        strap.rotation.y = Math.PI / 2; strap.castShadow = false;
-        for (const sz of [-1, 1]) {
-            const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.085, 8, 14), mat.plastic(0x1e293b, 0.78));
-            bag.position.set(sx, 0.056, sz * 0.248);
-            bag.rotation.z = Math.PI / 2; bag.scale.set(1.0, 1.0, 0.85);
-            bag.castShadow = true; tn.add(bag);
-            box(0.11, 0.012, 0.016, mat.emissive(NEON.yellow, 0.95), sx, 0.095, sz * 0.268, tn).castShadow = false;
-            box(0.022, 0.018, 0.014, aluMat, sx, 0.112, sz * 0.242, tn).castShadow = false;
-        }
+    // 2 clean stabilizer base weights
+    [-0.22, 0.22].forEach(sx => {
+        box(0.16, 0.05, 0.48, darkFrame, sx, 0.025, 0, tn).castShadow = false;
     });
     made.push(interactive(tn, '\u{1F573}\u{FE0F} CRAWL TUNNEL // OPEN THE AGILITY CENTRE', agilityAction, NEON.yellow));
 
-    // --- 5. SLEEK SMART CYBER BALL LAUNCHER (agilityLauncher) ---
+    // --- 5. COMPACT BALL LAUNCHER (agilityLauncher) ---
     const bl = group('agilityLauncher', 2.06, 0, 5.44);
-    cyl(0.155, 0.175, 0.034, 20, darkFrame, 0, 0.017, 0, bl);
-    // 4 rubberized leveling feet around base perimeter
-    for (let f = 0; f < 4; f++) {
-        const fa = (f / 4) * Math.PI * 2 + Math.PI / 4;
-        cyl(0.020, 0.022, 0.010, 10, mat.rubber(0x090d14), Math.cos(fa) * 0.142, 0.005, Math.sin(fa) * 0.142, bl).castShadow = false;
-    }
-    ring(0.162, 0.0055, 22, mat.emissive(NEON.lime, 1.6), 0, 0.036, 0, bl).rotation.x = Math.PI / 2;
-    cyl(0.038, 0.044, 0.52, 16, aluMat, 0, 0.29, 0, bl);
-    // Brushed aluminum height-lock collar midway up mast
-    cyl(0.048, 0.048, 0.024, 16, darkFrame, 0, 0.36, 0, bl).castShadow = false;
-    // Sleek sculpted rounded launcher head with OLED status display + front IR motion sensor pod
-    const head = box(0.26, 0.175, 0.22, mat.plastic(0x1b1e2c, 0.38), 0, 0.635, 0, bl);
-    box(0.272, 0.016, 0.232, aluMat, 0, 0.720, 0, bl).castShadow = false;
-    // Side brushed carry handle arch
-    const hArch = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.009, 8, 16, Math.PI), aluMat);
-    hArch.position.set(0.132, 0.635, 0); hArch.rotation.y = Math.PI / 2; hArch.rotation.z = -Math.PI / 2; bl.add(hArch);
-    // IR motion-sensor lens dome on front-bottom corner
-    cyl(0.020, 0.022, 0.016, 12, darkFrame, 0, 0.568, 0.112, bl).rotation.x = Math.PI / 2;
-    sph(0.014, 10, mat.emissive(NEON.cyan, 1.75), 0, 0.568, 0.118, bl).castShadow = false;
-    const blCv = document.createElement('canvas'); blCv.width = 160; blCv.height = 80;
-    const blx = blCv.getContext('2d');
-    blx.fillStyle = '#06101e'; blx.fillRect(0, 0, 160, 80);
-    blx.strokeStyle = '#00f3ff'; blx.lineWidth = 4; blx.strokeRect(3, 3, 154, 74);
-    blx.fillStyle = '#39ff14'; blx.font = 'bold 20px monospace'; blx.textAlign = 'center';
-    blx.fillText('AUTO-FETCH', 80, 34);
-    blx.fillStyle = '#00f3ff'; blx.font = 'bold 16px monospace';
-    blx.fillText('READY · 30FT', 80, 62);
-    const blTex = new THREE.CanvasTexture(blCv); blTex.colorSpace = THREE.SRGBColorSpace;
-    const blScr = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.095), new THREE.MeshBasicMaterial({ map: blTex }));
-    blScr.position.set(0, 0.648, 0.112); bl.add(blScr);
-    // Translucent funnel hopper filled with crisp optic-yellow tennis balls
-    const hopper = cyl(0.120, 0.072, 0.135, 18, mat.tintGlass(0x162638), 0, 0.785, 0, bl);
-    hopper.castShadow = false;
-    ring(0.120, 0.008, 18, aluMat, 0, 0.852, 0, bl).rotation.x = Math.PI / 2;
-    for (const [hx, hy, hz] of [[-0.042, 0.76, -0.025], [0.042, 0.76, 0.020], [0.0, 0.77, 0.048], [0.0, 0.815, -0.01]]) {
-        sph(0.034, 12, mat.rubber(0xc8ff1a), hx, hy, hz, bl);
-    }
-    // Angled launch barrel + animated glowing charging muzzle ring
-    const chute = cyl(0.052, 0.056, 0.17, 16, darkFrame, -0.105, 0.59, 0.02, bl);
+    cyl(0.135, 0.155, 0.028, 16, darkFrame, 0, 0.014, 0, bl);
+    cyl(0.032, 0.036, 0.48, 12, aluMat, 0, 0.26, 0, bl);
+    box(0.22, 0.15, 0.19, mat.plastic(0x1b2232, 0.38), 0, 0.57, 0, bl);
+    box(0.16, 0.014, 0.008, mat.emissive(0x84cc16, 1.5), 0, 0.585, 0.098, bl).castShadow = false;
+    cyl(0.10, 0.062, 0.11, 14, mat.glass(0xc8e8ff, 0.28), 0, 0.695, 0, bl).castShadow = false;
+    sph(0.032, 10, mat.rubber(0xc8ff1a), -0.026, 0.675, 0, bl);
+    sph(0.032, 10, mat.rubber(0xc8ff1a),  0.028, 0.685, 0.02, bl);
+    const chute = cyl(0.044, 0.048, 0.14, 12, darkFrame, -0.095, 0.54, 0.015, bl);
     chute.rotation.z = 1.05;
-    const muzzle = ring(0.056, 0.010, 18, mat.emissive(NEON.lime, 2.0), -0.175, 0.552, 0.02, bl);
-    muzzle.material.userData.dynEm = true;
-    muzzle.rotation.y = Math.PI / 2; muzzle.rotation.x = 1.05;
-    crib3d.ticks.push(function (t) {
-        muzzle.material.emissiveIntensity = 1.3 + Math.max(0, Math.sin(t * 2.0)) * 2.0;
-    });
     made.push(interactive(bl, '\u{1F3BE} BALL LAUNCHER // OPEN THE AGILITY CENTRE', agilityAction, NEON.lime));
 
     return made;
@@ -13432,73 +13150,117 @@ function buildLoungeAttractions() {
 // APPLIANCES: mini-fridge, 3D printer, server rack
 // ---------------------------------------------------------------
 function buildAppliances() {
-    // --- Detailed brushed-steel RGB gamer mini-fridge (IGGY BEER & chilled cans!)
+    // --- PREMIUM RGB GAMER MINI-FRIDGE (IGGY BEER & CHILLED CYBER CANS · LIVE UI SYNC) ---
     const fr = group('fridge', -3.25, 0, 1.95);
     fr.rotation.y = 0.5;
-    const frBodyM = mat.metal(0x1f2432, 0.24);
-    const frChrome = mat.alu(0xd2dce8);
-    // Leveling feet + insulated cabinet body + lower ventilated kick grille
+    const frBodyM  = mat.metal(0x141925, 0.26);
+    const frTrimM  = mat.metal(0x283042, 0.24);
+    const frChrome = mat.alu(0xd8e2f0);
+    // Heavy anti-vibration leveling feet + insulated steel cabinet shell
     [[-0.25, -0.24], [0.25, -0.24], [-0.25, 0.24], [0.25, 0.24]].forEach(function (ft) {
-        cyl(0.024, 0.028, 0.024, 10, mat.rubber(0x111218), ft[0], 0.012, ft[1], fr);
+        cyl(0.026, 0.030, 0.026, 12, mat.rubber(0x0c0e13), ft[0], 0.013, ft[1], fr);
     });
     box(0.62, 0.84, 0.60, frBodyM, 0, 0.44, 0, fr);
-    // Top rubberized coaster mat edge + chrome trim lip
-    box(0.64, 0.024, 0.62, mat.plastic(0x231d36, 0.40), 0, 0.87, 0, fr);
-    box(0.016, 0.016, 0.56, mat.emissive(0xfbbf24, 1.8), 0.315, 0.865, 0, fr).castShadow = false;
-    // Lower front compressor vent grille bars
-    box(0.016, 0.11, 0.52, mat.plastic(0x0b0c12, 0.6), 0.312, 0.08, 0, fr);
-    for (let gv = 0; gv < 4; gv++) {
-        box(0.020, 0.008, 0.48, frChrome, 0.316, 0.048 + gv * 0.020, 0, fr).castShadow = false;
+    // Subtle brushed side accent grooves
+    [-0.304, 0.304].forEach(sz => {
+        box(0.54, 0.012, 0.008, frTrimM, 0, 0.68, sz, fr).castShadow = false;
+        box(0.54, 0.012, 0.008, frTrimM, 0, 0.24, sz, fr).castShadow = false;
+    });
+    // Top rubberized coaster tray with anodized rim & subtle live RGB front lip
+    box(0.64, 0.024, 0.62, mat.plastic(0x1b1e2c, 0.42), 0, 0.87, 0, fr);
+    box(0.648, 0.008, 0.628, frTrimM, 0, 0.858, 0, fr).castShadow = false;
+    const frRgbMat = mat.emissive(0xf59e0b, 1.85);
+    frRgbMat.userData.dynEm = true;
+    const frInnerRgbMat = mat.emissive(0xf59e0b, 1.35);
+    frInnerRgbMat.userData.dynEm = true;
+    box(0.014, 0.012, 0.58, frRgbMat, 0.318, 0.865, 0, fr).castShadow = false;
+    // Lower front recessed compressor louver grille
+    box(0.016, 0.11, 0.52, mat.plastic(0x070a10, 0.65), 0.312, 0.08, 0, fr);
+    for (let gv = 0; gv < 5; gv++) {
+        box(0.020, 0.007, 0.48, frChrome, 0.316, 0.040 + gv * 0.018, 0, fr).castShadow = false;
     }
-    // Framed glass door + machined hinges + panel seams + digital thermostat ("36°F · IGGY CHILL")
-    const door = box(0.026, 0.72, 0.56, mat.metal(0x1e2230, 0.26), 0.315, 0.49, 0, fr);
+    // Framed double-pane glass door + machined hinges + OLED header readout synced live!
+    box(0.026, 0.72, 0.56, mat.metal(0x181d2a, 0.24), 0.315, 0.49, 0, fr);
     [-0.22, 0.22].forEach(hy => box(0.026, 0.052, 0.022, frChrome, 0.322, 0.49 + hy, 0.285, fr).castShadow = false);
-    box(0.012, 0.012, 0.012, mat.emissive(NEON.cyan, 1.8), 0.333, 0.835, -0.22, fr).castShadow = false;
-    box(0.012, 0.012, 0.012, mat.emissive(NEON.lime, 1.8), 0.333, 0.835, -0.19, fr).castShadow = false;
-    const frHdrCv = document.createElement('canvas'); frHdrCv.width = 512; frHdrCv.height = 96;
+    box(0.011, 0.011, 0.011, mat.emissive(0x00e8ff, 1.7), 0.333, 0.835, -0.22, fr).castShadow = false;
+    box(0.011, 0.011, 0.011, mat.emissive(0x34d399, 1.7), 0.333, 0.835, -0.19, fr).castShadow = false;
+
+    const frHdrCv = document.createElement('canvas'); frHdrCv.width = 768; frHdrCv.height = 144;
     const fhx = frHdrCv.getContext('2d');
-    fhx.fillStyle = '#07101c'; fhx.fillRect(0, 0, 512, 96);
-    fhx.strokeStyle = '#00f3ff'; fhx.lineWidth = 6; fhx.strokeRect(4, 4, 504, 88);
-    fhx.fillStyle = '#fbbf24'; fhx.font = 'bold 38px monospace'; fhx.textAlign = 'left'; fhx.fillText('IGGY BEER', 24, 60);
-    fhx.fillStyle = '#39ff14'; fhx.font = 'bold 34px monospace'; fhx.textAlign = 'right'; fhx.fillText('36°F OK', 488, 60);
     const frHdrTex = new THREE.CanvasTexture(frHdrCv); frHdrTex.colorSpace = THREE.SRGBColorSpace;
+    function drawFridgeOled(tempF, hexCss) {
+        const col = hexCss || '#f59e0b';
+        const tf = Math.round(tempF || 36);
+        fhx.fillStyle = '#050b16'; fhx.fillRect(0, 0, 768, 144);
+        fhx.strokeStyle = col; fhx.lineWidth = 7; fhx.strokeRect(5, 5, 758, 134);
+        fhx.fillStyle = '#fbbf24'; fhx.font = 'bold 54px monospace'; fhx.textAlign = 'left';
+        fhx.fillText('IGGY BEER', 34, 92);
+        fhx.fillStyle = tf <= 35 ? '#00e8ff' : '#34d399';
+        fhx.font = 'bold 48px monospace'; fhx.textAlign = 'right';
+        fhx.fillText(tf + '°F ' + (tf <= 35 ? 'ICE' : 'OK'), 734, 90);
+        frHdrTex.needsUpdate = true;
+    }
+    drawFridgeOled(36, '#f59e0b');
     const frHdr = new THREE.Mesh(
         new THREE.PlaneGeometry(0.42, 0.072),
-        new THREE.MeshStandardMaterial({ map: frHdrTex, emissiveMap: frHdrTex, emissive: 0xffffff, emissiveIntensity: 0.9 })
+        new THREE.MeshStandardMaterial({ map: frHdrTex, emissiveMap: frHdrTex, emissive: 0xffffff, emissiveIntensity: 0.92 })
     );
     frHdr.rotation.y = Math.PI / 2; frHdr.position.set(0.333, 0.79, 0); fr.add(frHdr);
 
-    // Tempered glass window + perimeter aluminum trim
-    box(0.014, 0.54, 0.40, mat.tintGlass(0x0b1622), 0.331, 0.46, 0, fr).castShadow = false;
+    // Clear low-glare double-pane tempered glass window + machined aluminum bezel
+    const frGlassMat = new THREE.MeshStandardMaterial({
+        color: 0x0b1c2c, roughness: 0.05, metalness: 0.24,
+        transparent: true, opacity: 0.20, depthWrite: false, envMapIntensity: 1.5
+    });
+    box(0.012, 0.54, 0.40, frGlassMat, 0.331, 0.46, 0, fr).castShadow = false;
     box(0.020, 0.018, 0.43, frChrome, 0.331, 0.73, 0, fr).castShadow = false;
     box(0.020, 0.018, 0.43, frChrome, 0.331, 0.19, 0, fr).castShadow = false;
     box(0.020, 0.56, 0.018, frChrome, 0.331, 0.46, -0.205, fr).castShadow = false;
     box(0.020, 0.56, 0.018, frChrome, 0.331, 0.46,  0.205, fr).castShadow = false;
-    // Vertical RGB edge light + interior warm amber LED strips
-    box(0.018, 0.70, 0.018, rgbMat(2.0), 0.332, 0.49, 0.272, fr).castShadow = false;
-    box(0.014, 0.52, 0.014, mat.emissive(0xfbbf24, 1.5), 0.22, 0.46, -0.18, fr).castShadow = false;
-    box(0.014, 0.52, 0.014, mat.emissive(NEON.cyan, 1.4), 0.22, 0.46,  0.18, fr).castShadow = false;
-    // Brushed vertical pull handle with standoffs
-    cyl(0.012, 0.012, 0.24, 10, frChrome, 0.352, 0.46, -0.24, fr);
-    box(0.028, 0.014, 0.016, frChrome, 0.338, 0.56, -0.24, fr).castShadow = false;
-    box(0.028, 0.014, 0.016, frChrome, 0.338, 0.36, -0.24, fr).castShadow = false;
-    // Interior steel wire shelves
-    [0.24, 0.48].forEach(function (sy2) {
-        box(0.28, 0.008, 0.42, frChrome, 0.10, sy2, 0, fr).castShadow = false;
+    // Glowing perimeter RGB edge bezel synced with Mini-Fridge UI swatches!
+    box(0.012, 0.70, 0.012, frRgbMat, 0.332, 0.49,  0.272, fr).castShadow = false;
+    box(0.012, 0.70, 0.012, frRgbMat, 0.332, 0.49, -0.272, fr).castShadow = false;
+    box(0.012, 0.012, 0.54, frRgbMat, 0.332, 0.145, 0, fr).castShadow = false;
+    // Interior ambient LED diffuser strips (left & right recessed channels)
+    box(0.014, 0.52, 0.014, frInnerRgbMat, 0.22, 0.46, -0.18, fr).castShadow = false;
+    box(0.014, 0.52, 0.014, frInnerRgbMat, 0.22, 0.46,  0.18, fr).castShadow = false;
+    // Brushed stainless vertical pull handle with CNC standoffs
+    cyl(0.012, 0.012, 0.26, 12, frChrome, 0.354, 0.46, -0.24, fr);
+    box(0.028, 0.014, 0.016, frChrome, 0.338, 0.57, -0.24, fr).castShadow = false;
+    box(0.028, 0.014, 0.016, frChrome, 0.338, 0.35, -0.24, fr).castShadow = false;
+    // Frosted illuminated glass shelves
+    const frShelfMat = new THREE.MeshStandardMaterial({
+        color: 0xcbe9ff, roughness: 0.20, metalness: 0.10, transparent: true, opacity: 0.45, depthWrite: false
     });
-    // Top shelf: 3 detailed amber-gold IGGY BEER craft bottles w/ crown caps; bottom shelf: chilled energy cans
+    [0.24, 0.48].forEach(function (sy2) {
+        box(0.28, 0.008, 0.42, frShelfMat, 0.10, sy2, 0, fr).castShadow = false;
+        box(0.010, 0.010, 0.42, frChrome, 0.24, sy2, 0, fr).castShadow = false;
+    });
+    // Top shelf: 3 amber-gold IGGY BEER craft bottles w/ label bands & caps; bottom shelf: chilled energy cans
     for (let i = 0; i < 3; i++) {
         const iz = -0.13 + i * 0.13;
         cyl(0.030, 0.032, 0.118, 16, mat.glass(0xd97706, 0.24), 0.10, 0.545, iz, fr);
-        cyl(0.0325, 0.0325, 0.046, 16, mat.emissive(0xfbbf24, 1.25), 0.10, 0.542, iz, fr).castShadow = false;
+        cyl(0.0325, 0.0325, 0.046, 16, mat.emissive(0xfbbf24, 1.3), 0.10, 0.542, iz, fr).castShadow = false;
         cyl(0.013, 0.025, 0.046, 12, mat.glass(0xb45309, 0.28), 0.10, 0.625, iz, fr);
         cyl(0.014, 0.014, 0.012, 12, frChrome, 0.10, 0.652, iz, fr).castShadow = false;
-        // Bottom shelf: chilled neon cans with silver lids
-        const cCol = [NEON.cyan, NEON.lime, NEON.pink][i];
-        cyl(0.030, 0.030, 0.108, 14, mat.metal(0x091320, 0.28), 0.10, 0.30, iz, fr);
-        cyl(0.031, 0.031, 0.036, 14, mat.emissive(cCol, 1.4), 0.10, 0.30, iz, fr).castShadow = false;
+        const cCol = [0x00e8ff, 0x34d399, 0xec4899][i];
+        cyl(0.030, 0.030, 0.108, 14, mat.metal(0x0a1220, 0.24), 0.10, 0.30, iz, fr);
+        cyl(0.031, 0.031, 0.038, 14, mat.emissive(cCol, 1.45), 0.10, 0.30, iz, fr).castShadow = false;
         cyl(0.030, 0.030, 0.010, 14, frChrome, 0.10, 0.356, iz, fr).castShadow = false;
     }
+
+    // Live UI -> 3D sync hook called by MiniFridge in lounge.js when temp or LED swatch changes
+    window.setMiniFridge3D = function (tempF, hexCss) {
+        try {
+            if (typeof hexCss === 'string' && /^#[0-9a-f]{6}$/i.test(hexCss)) {
+                const hx = parseInt(hexCss.slice(1), 16);
+                frRgbMat.emissive.setHex(hx);
+                frInnerRgbMat.emissive.setHex(hx);
+            }
+            drawFridgeOled(tempF, hexCss);
+        } catch (_) {}
+    };
+
     fr.name = 'fridge';
     pinFraming(fr, 0, 0.40);
     interactive(fr, '🍺 GAMER MINI-FRIDGE // IGGY BEER & CHILLED CANS',
@@ -13705,71 +13467,78 @@ function buildAppliances() {
                     else if (window.inspectGamerGear) { window.inspectGamerGear('printer'); }
                 }, NEON.yellow);
 
-    // --- ULTRA-DETAILED, OPTIMIZED CYBERCRITTERS SERVER RACK (CRITTER-NET // RACK 01) ---
+    // --- ENTERPRISE 42U CYBERCRITTERS SERVER RACK, FIREWALL & CORE SWITCH (CRITTER-NET // RACK 01) ---
     const sv = group('server', 1.45, 0, -3.30);
     sv.rotation.y = -0.85;
 
-    const rackBlk   = mat.metal(0x13161e, 0.44);
-    const rackTrim  = mat.metal(0x272d3c, 0.36);
-    const rackSteel = mat.metal(0x6b7485, 0.28);
-    const rackDark  = mat.plastic(0x0d1016, 0.50);
+    const rackBlk   = mat.metal(0x111622, 0.36);
+    const rackTrim  = mat.metal(0x232a3a, 0.30);
+    const rackSteel = mat.metal(0x7c879c, 0.22);
+    const rackDark  = mat.plastic(0x090c12, 0.48);
 
-    // Outer open-frame structural cabinet (corner posts, top/bottom plates, recessed side mesh panels)
-    box(0.64, 0.05, 0.62, rackBlk, 0, 0.025, 0, sv);   // heavy base plinth
-    box(0.64, 0.05, 0.62, rackBlk, 0, 1.655, 0, sv);   // top roof frame
+    // Outer structural cabinet (heavy base plinth, vented roof, corner posts)
+    box(0.66, 0.05, 0.64, rackBlk, 0, 0.025, 0, sv);
+    box(0.66, 0.05, 0.64, rackBlk, 0, 1.655, 0, sv);
+    box(0.67, 0.014, 0.65, rackTrim, 0, 1.628, 0, sv).castShadow = false;
     // 4 heavy steel leveling feet
     [[-0.27, -0.25], [0.27, -0.25], [-0.27, 0.25], [0.27, 0.25]].forEach(function (rf) {
-        cyl(0.028, 0.032, 0.022, 10, rackSteel, rf[0], 0.011, rf[1], sv).castShadow = false;
+        cyl(0.030, 0.034, 0.024, 12, rackSteel, rf[0], 0.012, rf[1], sv).castShadow = false;
     });
-    // Back solid perforated chassis panel + side perforated mesh CanvasTexture
+    // Crisp high-res hex-perforated side mesh CanvasTexture
     const meshCv = document.createElement('canvas');
-    meshCv.width = 256; meshCv.height = 512;
+    meshCv.width = 512; meshCv.height = 1024;
     const mx = meshCv.getContext('2d');
-    mx.fillStyle = '#141822'; mx.fillRect(0, 0, 256, 512);
-    mx.fillStyle = '#07090e';
-    for (let py = 12; py < 500; py += 12) {
-        for (let px = 12; px < 244; px += 12) {
-            mx.fillRect(px, py, 6, 6);
+    mx.fillStyle = '#111622'; mx.fillRect(0, 0, 512, 1024);
+    mx.fillStyle = '#05070c';
+    for (let row = 0; row < 48; row++) {
+        const py = 20 + row * 20;
+        const off = (row % 2) * 10;
+        for (let px = 16 + off; px < 492; px += 20) {
+            mx.beginPath(); mx.arc(px, py, 6, 0, Math.PI * 2); mx.fill();
         }
     }
+    mx.strokeStyle = '#334155'; mx.lineWidth = 8; mx.strokeRect(4, 4, 504, 1016);
     const rackMeshTex = new THREE.CanvasTexture(meshCv);
     rackMeshTex.colorSpace = THREE.SRGBColorSpace;
-    const rackMeshMat = new THREE.MeshStandardMaterial({ map: rackMeshTex, roughness: 0.56, metalness: 0.42 });
-    box(0.62, 1.60, 0.03, rackBlk, 0, 0.84, -0.295, sv); // rear wall
+    const rackMeshMat = new THREE.MeshStandardMaterial({ map: rackMeshTex, roughness: 0.48, metalness: 0.52 });
+    box(0.62, 1.60, 0.03, rackBlk, 0, 0.84, -0.295, sv);
     const leftSide = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.54), rackMeshMat);
-    leftSide.rotation.y = -Math.PI / 2; leftSide.position.set(-0.318, 0.84, 0); sv.add(leftSide);
+    leftSide.rotation.y = -Math.PI / 2; leftSide.position.set(-0.326, 0.84, 0); sv.add(leftSide);
     const rightSide = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.54), rackMeshMat);
-    rightSide.rotation.y = Math.PI / 2; rightSide.position.set(0.318, 0.84, 0); sv.add(rightSide);
+    rightSide.rotation.y = Math.PI / 2; rightSide.position.set(0.326, 0.84, 0); sv.add(rightSide);
 
-    // 4 vertical steel mounting rails with rack-unit screw holes + vertical cyan LED accent strips
-    [[-0.285, 0.285], [0.285, 0.285], [-0.285, -0.265], [0.285, -0.265]].forEach(function (rp) {
+    // Corner posts, brushed aluminum inner rails & subtle cyan/violet perimeter glow bars
+    [[-0.295, 0.285], [0.295, 0.285], [-0.295, -0.265], [0.295, -0.265]].forEach(function (rp) {
         box(0.038, 1.60, 0.038, rackBlk, rp[0], 0.84, rp[1], sv).castShadow = false;
     });
-    // Vertical steel inner mounting rails with crisp screw dots
-    [-0.258, 0.258].forEach(function (rx) {
+    [-0.258, 0.258].forEach(function (rx, ri) {
         box(0.022, 1.50, 0.014, rackSteel, rx, 0.84, 0.268, sv).castShadow = false;
-        box(0.012, 1.48, 0.012, mat.emissive(NEON.cyan, 1.5), rx * 1.16, 0.84, 0.295, sv).castShadow = false;
+        box(0.010, 1.48, 0.010, mat.emissive(ri === 0 ? 0x00e8ff : 0x8b5cf6, 1.45), rx * 1.19, 0.84, 0.298, sv).castShadow = false;
     });
-    // Slim vertical cable-management duct fingers on left & right interior
+    // Vertical cable-management ducts
     [-0.242, 0.242].forEach(function (dx) {
         box(0.024, 1.44, 0.036, rackDark, dx, 0.82, 0.22, sv).castShadow = false;
     });
 
-    // Vertical 0U PDU power strip mounted along inner-left rear rail with outlet blocks
+    // Vertical 0U smart PDU power strip
     box(0.036, 1.24, 0.032, rackTrim, -0.268, 0.80, -0.18, sv).castShadow = false;
     for (let oi = 0; oi < 8; oi++) {
         box(0.022, 0.034, 0.012, rackDark, -0.248, 0.30 + oi * 0.14, -0.18, sv).castShadow = false;
     }
 
-    // Slim tinted glass front door frame with hinge blocks & vertical lock handle
-    const doorGlass = box(0.50, 1.46, 0.008, mat.tintGlass(0x0b1522), 0, 0.84, 0.312, sv);
+    // Smoked low-glare tempered glass front door cleared well past patch cables (z = 0.324)
+    const rackDoorMat = new THREE.MeshStandardMaterial({
+        color: 0x0a1626, roughness: 0.06, metalness: 0.22,
+        transparent: true, opacity: 0.20, depthWrite: false, envMapIntensity: 1.45
+    });
+    const doorGlass = box(0.50, 1.46, 0.008, rackDoorMat, 0, 0.84, 0.324, sv);
     doorGlass.castShadow = false;
     [-0.58, 0.0, 0.58].forEach(function (hy) {
-        box(0.022, 0.055, 0.020, rackSteel, -0.262, 0.84 + hy, 0.312, sv).castShadow = false; // hinges
+        box(0.022, 0.055, 0.020, rackSteel, -0.262, 0.84 + hy, 0.324, sv).castShadow = false;
     });
-    box(0.020, 0.14, 0.024, rackSteel, 0.232, 0.84, 0.324, sv).castShadow = false; // lock handle
+    box(0.020, 0.14, 0.024, rackSteel, 0.232, 0.84, 0.336, sv).castShadow = false;
 
-    // Clean flat vented enterprise top exhaust panel (ZERO antennas, ZERO vertical stubs!)
+    // Flat enterprise roof exhaust fans
     box(0.54, 0.026, 0.48, rackTrim, 0, 1.682, -0.01, sv).castShadow = false;
     [-0.13, 0.13].forEach(function (fx) {
         cyl(0.095, 0.095, 0.014, 20, rackDark, fx, 1.696, -0.01, sv).castShadow = false;
@@ -13778,30 +13547,30 @@ function buildAppliances() {
         tBlade.castShadow = false; tBlade.userData.noBatch = true;
         spinners.push({ mesh: tBlade, speed: 6.5, axis: 'y' });
     });
-    // Corner flush mounting hex bolts on top plate
     [[-0.24, -0.22], [0.24, -0.22], [-0.24, 0.20], [0.24, 0.20]].forEach(([bx, bz]) => {
         cyl(0.010, 0.010, 0.008, 6, rackSteel, bx, 1.697, bz, sv).castShadow = false;
     });
 
-    // Shared batched emissive LED materials (3 materials instead of 28+ separate updates per frame!)
-    const ledGrnMat = mat.emissive(NEON.lime, 1.7); ledGrnMat.userData.dynEm = true;
-    const ledCynMat = mat.emissive(NEON.cyan, 1.7); ledCynMat.userData.dynEm = true;
-    const ledAmbMat = mat.emissive(0xffaa00, 1.6); ledAmbMat.userData.dynEm = true;
-    box(0.51, 0.010, 0.010, ledCynMat, 0, 1.57, 0.316, sv).castShadow = false;
-    box(0.51, 0.010, 0.010, ledGrnMat, 0, 0.11, 0.316, sv).castShadow = false;
+    // Shared batched emissive LED materials (4 materials for zero draw-call bloat)
+    const ledGrnMat = mat.emissive(0x34d399, 1.7); ledGrnMat.userData.dynEm = true;
+    const ledCynMat = mat.emissive(0x00e8ff, 1.7); ledCynMat.userData.dynEm = true;
+    const ledAmbMat = mat.emissive(0xfbbf24, 1.6); ledAmbMat.userData.dynEm = true;
+    const ledRedMat = mat.emissive(0xf43f5e, 1.8); ledRedMat.userData.dynEm = true;
+    box(0.51, 0.009, 0.009, ledCynMat, 0, 1.59, 0.326, sv).castShadow = false;
+    box(0.51, 0.009, 0.009, ledGrnMat, 0, 0.11, 0.326, sv).castShadow = false;
 
-    // Top LCD KVM / Telemetry Console Unit (crisp high-res CanvasTexture)
+    // Top LCD KVM / Telemetry Console (768x192 crisp CanvasTexture)
     const lcdCv = document.createElement('canvas');
-    lcdCv.width = 512; lcdCv.height = 128;
+    lcdCv.width = 768; lcdCv.height = 192;
     const lx = lcdCv.getContext('2d');
-    lx.fillStyle = '#05111a'; lx.fillRect(0, 0, 512, 128);
-    lx.strokeStyle = '#00e5ff'; lx.lineWidth = 5; lx.strokeRect(4, 4, 504, 120);
-    lx.fillStyle = '#39ff14'; lx.font = 'bold 30px monospace'; lx.textAlign = 'center';
-    lx.fillText('CRITTER-NET // RACK 01', 256, 44);
-    lx.fillStyle = '#38bdf8'; lx.font = 'bold 20px monospace';
-    lx.fillText('CPU 28%  TEMP 34C  NET 9.8G  UPS 100%', 256, 86);
-    lx.fillStyle = '#facc15'; lx.fillRect(44, 102, 424, 8);
-    lx.fillStyle = '#39ff14'; lx.fillRect(44, 102, 310, 8);
+    lx.fillStyle = '#040d18'; lx.fillRect(0, 0, 768, 192);
+    lx.strokeStyle = '#00e8ff'; lx.lineWidth = 6; lx.strokeRect(5, 5, 758, 182);
+    lx.fillStyle = '#34d399'; lx.font = 'bold 42px monospace'; lx.textAlign = 'center';
+    lx.fillText('CRITTER-NET // RACK 01', 384, 64);
+    lx.fillStyle = '#67e8f9'; lx.font = 'bold 28px monospace';
+    lx.fillText('CPU 28%  TEMP 34C  NET 9.8G  UPS 100%', 384, 118);
+    lx.fillStyle = '#0f172a'; lx.fillRect(58, 142, 652, 18);
+    lx.fillStyle = '#00e8ff'; lx.fillRect(58, 142, 470, 18);
     const lcdTex = new THREE.CanvasTexture(lcdCv);
     lcdTex.colorSpace = THREE.SRGBColorSpace;
     const lcdScreen = new THREE.Mesh(
@@ -13811,63 +13580,96 @@ function buildAppliances() {
     lcdScreen.position.set(0, 1.545, 0.286);
     sv.add(lcdScreen);
 
-    // Shared CanvasTexture for managed switch faceplates (RJ45 ports + SFP+ fiber cages)
+    // High-res 24-port Managed Core Switch faceplate (y = 1.38)
     const swCv = document.createElement('canvas');
-    swCv.width = 512; swCv.height = 96;
+    swCv.width = 768; swCv.height = 144;
     const sx = swCv.getContext('2d');
-    sx.fillStyle = '#1b212d'; sx.fillRect(0, 0, 512, 96);
-    sx.strokeStyle = '#334155'; sx.lineWidth = 3; sx.strokeRect(2, 2, 508, 92);
+    sx.fillStyle = '#141b28'; sx.fillRect(0, 0, 768, 144);
+    sx.strokeStyle = '#00e8ff'; sx.lineWidth = 4; sx.strokeRect(3, 3, 762, 138);
+    sx.fillStyle = '#00e8ff'; sx.fillRect(10, 10, 8, 124);
     for (let pi = 0; pi < 16; pi++) {
-        const px = 22 + pi * 24;
-        sx.fillStyle = '#090c12';
-        sx.fillRect(px, 20, 18, 22);
-        sx.fillRect(px, 52, 18, 22);
-        sx.fillStyle = (pi % 3 === 0) ? '#39ff14' : '#00e5ff';
-        sx.fillRect(px + 2, 14, 6, 4);
-        sx.fillStyle = '#ffaa00';
-        sx.fillRect(px + 10, 14, 6, 4);
+        const px = 32 + pi * 36;
+        sx.fillStyle = '#060910';
+        sx.fillRect(px, 28, 26, 36);
+        sx.fillRect(px, 78, 26, 36);
+        sx.strokeStyle = '#475569'; sx.lineWidth = 1.5;
+        sx.strokeRect(px, 28, 26, 36); sx.strokeRect(px, 78, 26, 36);
+        sx.fillStyle = '#d97706';
+        for (let pin = 0; pin < 3; pin++) {
+            sx.fillRect(px + 6 + pin * 6, 38, 2, 10);
+            sx.fillRect(px + 6 + pin * 6, 88, 2, 10);
+        }
+        sx.fillStyle = (pi % 3 === 0) ? '#34d399' : '#00e8ff';
+        sx.fillRect(px + 3, 18, 8, 6);
+        sx.fillStyle = '#fbbf24';
+        sx.fillRect(px + 14, 18, 8, 6);
     }
-    // 4 SFP+ 10GbE cages on right side
     for (let si = 0; si < 4; si++) {
-        sx.fillStyle = '#64748b';
-        sx.fillRect(418 + si * 21, 24, 16, 46);
-        sx.fillStyle = '#05080d';
-        sx.fillRect(421 + si * 21, 28, 10, 38);
+        sx.fillStyle = '#64748b'; sx.fillRect(622 + si * 33, 30, 26, 84);
+        sx.fillStyle = '#04070c'; sx.fillRect(626 + si * 33, 36, 18, 72);
     }
     const swTex = new THREE.CanvasTexture(swCv);
     swTex.colorSpace = THREE.SRGBColorSpace;
-    const swFaceMat = new THREE.MeshStandardMaterial({ map: swTex, roughness: 0.48, metalness: 0.35 });
+    box(0.50, 0.11, 0.48, rackTrim, 0, 1.38, 0.02, sv);
+    const swFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.49, 0.095),
+        new THREE.MeshStandardMaterial({ map: swTex, roughness: 0.42, metalness: 0.38 })
+    );
+    swFace.position.set(0, 1.38, 0.264); sv.add(swFace);
 
-    // 2x Top-of-rack 1U/2U Managed Core/Fiber Switches (y = 1.38 & 1.22)
-    [1.38, 1.22].forEach(function (sy, idx) {
-        box(0.50, 0.11, 0.48, rackTrim, 0, sy, 0.02, sv);
-        const face = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.095), swFaceMat);
-        face.position.set(0, sy, 0.264); sv.add(face);
-        // Tiny batched status LEDs
-        for (let j = 0; j < 6; j++) {
-            const lm = (j + idx) % 3 === 0 ? ledGrnMat : ((j + idx) % 3 === 1 ? ledCynMat : ledAmbMat);
-            box(0.012, 0.010, 0.008, lm, -0.20 + j * 0.06, sy + 0.036, 0.270, sv).castShadow = false;
-        }
-    });
+    // Dedicated PAW-NGFW-01 Enterprise Firewall Appliance (y = 1.22)
+    const fwCv = document.createElement('canvas');
+    fwCv.width = 768; fwCv.height = 144;
+    const fx = fwCv.getContext('2d');
+    fx.fillStyle = '#18101c'; fx.fillRect(0, 0, 768, 144);
+    fx.strokeStyle = '#f43f5e'; fx.lineWidth = 4; fx.strokeRect(3, 3, 762, 138);
+    fx.fillStyle = '#f43f5e'; fx.fillRect(10, 10, 10, 124);
+    fx.fillStyle = '#f8fafc'; fx.font = 'bold 30px monospace'; fx.fillText('PAW-NGFW-01', 36, 58);
+    fx.fillStyle = '#fb7185'; fx.font = 'bold 20px monospace'; fx.fillText('ZERO-TRUST HA FIREWALL', 36, 98);
+    fx.fillStyle = '#04121b'; fx.fillRect(364, 22, 194, 100);
+    fx.strokeStyle = '#00e8ff'; fx.lineWidth = 2.5; fx.strokeRect(364, 22, 194, 100);
+    fx.fillStyle = '#34d399'; fx.font = 'bold 20px monospace'; fx.fillText('IDS: ACTIVE', 382, 58);
+    fx.fillStyle = '#fbbf24'; fx.fillText('DROP: 1.4k/s', 382, 94);
+    for (let wi = 0; wi < 4; wi++) {
+        fx.fillStyle = '#060910'; fx.fillRect(584 + wi * 42, 42, 32, 42);
+        fx.strokeStyle = '#94a3b8'; fx.strokeRect(584 + wi * 42, 42, 32, 42);
+        fx.fillStyle = wi < 3 ? '#34d399' : '#f43f5e'; fx.fillRect(588 + wi * 42, 94, 24, 10);
+    }
+    const fwTex = new THREE.CanvasTexture(fwCv);
+    fwTex.colorSpace = THREE.SRGBColorSpace;
+    box(0.50, 0.11, 0.48, rackTrim, 0, 1.22, 0.02, sv);
+    const fwFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.49, 0.095),
+        new THREE.MeshStandardMaterial({ map: fwTex, roughness: 0.40, metalness: 0.36 })
+    );
+    fwFace.position.set(0, 1.22, 0.264); sv.add(fwFace);
+    for (let j = 0; j < 6; j++) {
+        const lm = j === 0 ? ledRedMat : (j % 2 === 0 ? ledGrnMat : ledCynMat);
+        box(0.012, 0.009, 0.008, lm, -0.20 + j * 0.055, 1.258, 0.270, sv).castShadow = false;
+    }
 
-    // 1U Patch Panel + color-coded curved Cat6/fiber patch cables routed into side ducts (y = 1.08)
+    // 1U Patch Panel + neatly duct-routed Cat6A/fiber cables (PAW-NGFW-01 stays 100% unobstructed!)
     box(0.50, 0.085, 0.46, rackDark, 0, 1.08, 0.02, sv);
-    [0x00ffff, 0x39ff14, 0xfacc15, 0xff2a85, 0x38bdf8, 0x39ff14].forEach(function (pcCol, ci) {
-        const px = -0.18 + ci * 0.072;
-        const ductX = ci < 3 ? -0.225 : 0.225;
+    [0x00e8ff, 0x34d399, 0xfbbf24, 0xec4899, 0x38bdf8, 0x8b5cf6].forEach(function (pcCol, ci) {
+        const isLeft = ci < 3;
+        const slot = isLeft ? ci : (ci - 3);
+        const px = isLeft ? (-0.205 + slot * 0.016) : (0.173 + slot * 0.016);
+        const ductX = isLeft ? (-0.244 + slot * 0.008) : (0.244 - slot * 0.008);
+        const zOff = 0.270 + slot * 0.006;
         const cable = new THREE.Mesh(
             new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
                 new THREE.Vector3(px, 1.08, 0.258),
-                new THREE.Vector3(px + (ci < 3 ? -0.02 : 0.02), 1.12, 0.302),
-                new THREE.Vector3(ductX, 1.24, 0.282),
-                new THREE.Vector3(px, 1.35, 0.264)
-            ]), 10, 0.0045, 6, false),
-            mat.plastic(pcCol, 0.42)
+                new THREE.Vector3(ductX, 1.11, zOff),
+                new THREE.Vector3(ductX, 1.24, zOff),
+                new THREE.Vector3(ductX, 1.35, zOff),
+                new THREE.Vector3(px, 1.37, 0.264)
+            ]), 14, 0.0042, 6, false),
+            mat.plastic(pcCol, 0.36)
         );
         cable.castShadow = false; sv.add(cable);
     });
 
-    // 2x 2U Compute Blades + 2x 4U Hot-Swap Storage Arrays (caddies, metallic latches, honeycomb vents, batched LEDs)
+    // 2x 2U Compute Blades + 4U Hot-Swap NVMe Storage Array (brushed handles + activity LEDs)
     [0.92, 0.74, 0.54].forEach(function (ry, row) {
         const uH = row === 2 ? 0.19 : 0.14;
         box(0.50, uH, 0.48, rackTrim, 0, ry, 0.02, sv);
@@ -13876,24 +13678,24 @@ function buildAppliances() {
         for (let b = 0; b < bays; b++) {
             const bx = -0.22 + step * 0.5 + b * step;
             box(step * 0.86, uH * 0.78, 0.018, rackDark, bx, ry, 0.266, sv).castShadow = false;
-            // Metallic release latch handle
-            box(step * 0.56, 0.010, 0.010, rackSteel, bx, ry - uH * 0.24, 0.278, sv).castShadow = false;
-            // Batched activity LED
+            box(step * 0.56, 0.011, 0.010, rackSteel, bx, ry - uH * 0.24, 0.278, sv).castShadow = false;
             const lm = (b + row) % 4 === 0 ? ledAmbMat : ((b + row) % 2 === 0 ? ledGrnMat : ledCynMat);
             box(0.010, 0.010, 0.008, lm, bx - step * 0.22, ry + uH * 0.26, 0.278, sv).castShadow = false;
         }
     });
 
-    // Heavy bottom 4U UPS Battery Backup with crisp status LCD readout (y = 0.24)
+    // Heavy bottom 4U Double-Conversion UPS with crisp 512x192 OLED readout
     box(0.50, 0.28, 0.49, rackBlk, 0, 0.24, 0.02, sv);
     box(0.46, 0.22, 0.014, rackDark, 0, 0.24, 0.270, sv).castShadow = false;
     const upsCv = document.createElement('canvas');
-    upsCv.width = 256; upsCv.height = 96;
+    upsCv.width = 512; upsCv.height = 192;
     const ux = upsCv.getContext('2d');
-    ux.fillStyle = '#07140d'; ux.fillRect(0, 0, 256, 96);
-    ux.strokeStyle = '#39ff14'; ux.lineWidth = 4; ux.strokeRect(3, 3, 250, 90);
-    ux.fillStyle = '#39ff14'; ux.font = 'bold 26px monospace'; ux.fillText('UPS: 100%', 18, 42);
-    ux.fillStyle = '#facc15'; ux.font = 'bold 18px monospace'; ux.fillText('LOAD 32% | 240V', 18, 74);
+    ux.fillStyle = '#05140d'; ux.fillRect(0, 0, 512, 192);
+    ux.strokeStyle = '#34d399'; ux.lineWidth = 6; ux.strokeRect(5, 5, 502, 182);
+    ux.fillStyle = '#34d399'; ux.font = 'bold 48px monospace'; ux.fillText('UPS: 100%', 32, 74);
+    ux.fillStyle = '#fbbf24'; ux.font = 'bold 30px monospace'; ux.fillText('LOAD 32% · 240V 60Hz', 32, 126);
+    ux.fillStyle = '#0f172a'; ux.fillRect(32, 148, 448, 22);
+    ux.fillStyle = '#34d399'; ux.fillRect(32, 148, 448, 22);
     const upsTex = new THREE.CanvasTexture(upsCv);
     upsTex.colorSpace = THREE.SRGBColorSpace;
     const upsLcd = new THREE.Mesh(
@@ -13902,15 +13704,14 @@ function buildAppliances() {
     );
     upsLcd.position.set(-0.12, 0.26, 0.280);
     sv.add(upsLcd);
-    // UPS status bar LEDs (batched materials)
     box(0.06, 0.014, 0.010, ledGrnMat, 0.14, 0.29, 0.280, sv).castShadow = false;
     box(0.06, 0.014, 0.010, ledAmbMat, 0.14, 0.25, 0.280, sv).castShadow = false;
 
-    // Lightweight batched LED animation tick (updates only 3 shared materials per frame!)
     crib3d.ticks.push(function (t) {
         ledGrnMat.emissiveIntensity = 1.0 + Math.abs(Math.sin(t * 3.1)) * 1.4;
         ledCynMat.emissiveIntensity = 0.9 + Math.abs(Math.sin(t * 4.4 + 1.2)) * 1.5;
         ledAmbMat.emissiveIntensity = 0.7 + Math.abs(Math.sin(t * 2.2 + 2.4)) * 1.6;
+        ledRedMat.emissiveIntensity = 0.9 + Math.abs(Math.sin(t * 5.2 + 0.6)) * 1.3;
     });
 
     sv.name = 'server';
@@ -14847,157 +14648,190 @@ function buildWallFixtures() {
     interactive(led, '📟 LED MATRIX // CYBERCRITTERS SECURE YOUR PAW!',
                 function () { window.inspectGamerGear && window.inspectGamerGear('led'); }, NEON.lime);
 
-    // --- Wall-Mounted 6U Network Rack: Firewalls, Core Switch & Patch Cables
-    // Replaces the old pegboard with a sleek, low-draw-call enterprise security rack!
+    // --- Wall-Mounted 6U Enterprise Network Security Rack: NGFW, IDS, Core Switch & Patch Bay
     const rack = group('netRack', WX + 0.03, 1.50, -3.05);
     rack.rotation.y = Math.PI / 2;
-    const rackSteel = mat.metal(0x171923, 0.38);
-    const rackDark  = mat.plastic(0x0d1018, 0.55);
-    // Outer wall-mount 6U cabinet frame (open front, ventilated top/sides)
-    box(1.04, 0.88, 0.28, rackSteel, 0, 0, 0.11, rack);
+    const rackSteel = mat.metal(0x161b26, 0.34);
+    const rackBezel = mat.metal(0x3a4356, 0.24);
+    const rackDark  = mat.plastic(0x0a0d14, 0.50);
+    // Outer powder-coated 6U wall-mount cabinet frame + top/bottom bevel lips
+    box(1.06, 0.90, 0.28, rackSteel, 0, 0, 0.11, rack);
+    box(1.08, 0.022, 0.30, rackBezel, 0,  0.455, 0.12, rack).castShadow = false;
+    box(1.08, 0.022, 0.30, rackBezel, 0, -0.455, 0.12, rack).castShadow = false;
     box(0.96, 0.80, 0.24, rackDark,  0, 0, 0.135, rack);
-    // Side vertical neon status accent rails
-    box(0.014, 0.82, 0.014, mat.emissive(NEON.cyan, 1.8), -0.505, 0, 0.25, rack).castShadow = false;
-    box(0.014, 0.82, 0.014, mat.emissive(NEON.pink, 1.8),  0.505, 0, 0.25, rack).castShadow = false;
+    // Brushed vertical 19-inch mounting rails + subtle cyan/violet enterprise edge LEDs
+    [-0.488, 0.488].forEach((rx) => {
+        box(0.018, 0.84, 0.020, rackBezel, rx, 0, 0.252, rack).castShadow = false;
+    });
+    box(0.012, 0.84, 0.012, mat.emissive(0x00e8ff, 1.65), -0.514, 0, 0.252, rack).castShadow = false;
+    box(0.012, 0.84, 0.012, mat.emissive(0x8b5cf6, 1.65),  0.514, 0, 0.252, rack).castShadow = false;
+    // Recessed corner hex mounting bolts on bezel
+    [[-0.49, 0.40], [0.49, 0.40], [-0.49, -0.40], [0.49, -0.40]].forEach(([bx, by]) => {
+        const b = cyl(0.008, 0.008, 0.010, 6, mat.alu(0xcbd5e1), bx, by, 0.264, rack);
+        b.rotation.x = Math.PI / 2; b.castShadow = false;
+    });
 
-    // Single crisp high-res CanvasTexture faceplate for all 4 racked units (NGFW, IDS/VPN, 24p Switch, Patch Panel)
+    // High-resolution 1024x840 enterprise CanvasTexture faceplate for all 4 racked appliances
     const rfCv = document.createElement('canvas');
-    rfCv.width = 512; rfCv.height = 420;
+    rfCv.width = 1024; rfCv.height = 840;
     const rctx = rfCv.getContext('2d');
-    rctx.fillStyle = '#090c14';
-    rctx.fillRect(0, 0, 512, 420);
+    rctx.fillStyle = '#070a11';
+    rctx.fillRect(0, 0, 1024, 840);
 
     function drawRackUnit(y, h, accent, tag, sub, drawDetail) {
-        rctx.fillStyle = '#141926';
-        rctx.fillRect(10, y, 492, h);
-        rctx.strokeStyle = '#2d3748';
-        rctx.lineWidth = 2;
-        rctx.strokeRect(10, y, 492, h);
-        // Rack mounting ears + silver screws
-        rctx.fillStyle = '#1f2937';
-        rctx.fillRect(10, y, 18, h);
-        rctx.fillRect(484, y, 18, h);
+        const grad = rctx.createLinearGradient(0, y, 0, y + h);
+        grad.addColorStop(0, '#182030');
+        grad.addColorStop(1, '#0f1522');
+        rctx.fillStyle = grad;
+        rctx.fillRect(20, y, 984, h);
+        rctx.strokeStyle = '#334155';
+        rctx.lineWidth = 3;
+        rctx.strokeRect(20, y, 984, h);
+        // Inner anodized hairline highlight
+        rctx.fillStyle = 'rgba(255,255,255,0.06)';
+        rctx.fillRect(22, y + 2, 980, 3);
+        // Rack mounting ears + machined silver cage screws
+        rctx.fillStyle = '#253042';
+        rctx.fillRect(20, y, 36, h);
+        rctx.fillRect(968, y, 36, h);
         rctx.fillStyle = '#cbd5e1';
-        [19, 493].forEach(sx => {
-            rctx.beginPath(); rctx.arc(sx, y + 16, 3.5, 0, Math.PI * 2); rctx.fill();
-            rctx.beginPath(); rctx.arc(sx, y + h - 16, 3.5, 0, Math.PI * 2); rctx.fill();
+        [38, 986].forEach(sx => {
+            [y + 30, y + h - 30].forEach(sy => {
+                rctx.beginPath(); rctx.arc(sx, sy, 7, 0, Math.PI * 2); rctx.fill();
+                rctx.strokeStyle = '#475569'; rctx.lineWidth = 2;
+                rctx.beginPath(); rctx.moveTo(sx - 4, sy); rctx.lineTo(sx + 4, sy); rctx.stroke();
+            });
         });
-        // Left color stripe & title
+        // Left color identity bar & crisp typography
         rctx.fillStyle = accent;
-        rctx.fillRect(32, y + 8, 6, h - 16);
+        rctx.fillRect(66, y + 18, 10, h - 36);
         rctx.fillStyle = '#f8fafc';
-        rctx.font = 'bold 16px monospace';
-        rctx.fillText(tag, 46, y + 28);
+        rctx.font = 'bold 31px monospace';
+        rctx.fillText(tag, 92, y + 58);
         rctx.fillStyle = accent;
-        rctx.font = 'bold 11px monospace';
-        rctx.fillText(sub, 46, y + 46);
+        rctx.font = 'bold 20px monospace';
+        rctx.fillText(sub, 92, y + 92);
         drawDetail(y, h);
     }
 
-    // 1U: NGFW-01 Perimeter Firewall (red accent + OLED screen + WAN ports)
-    drawRackUnit(12, 88, '#ff2e63', 'NGFW-01 // FIREWALL', 'ZERO-TRUST PERIMETER', (y) => {
-        rctx.fillStyle = '#061a24'; rctx.fillRect(210, y + 14, 126, 58);
-        rctx.strokeStyle = '#00f3ff'; rctx.lineWidth = 1.5; rctx.strokeRect(210, y + 14, 126, 58);
-        rctx.fillStyle = '#39ff14'; rctx.font = 'bold 11px monospace';
-        rctx.fillText('ACL: ACTIVE', 218, y + 34);
-        rctx.fillStyle = '#00f3ff'; rctx.fillText('WAN1: 10GbE', 218, y + 50);
-        rctx.fillStyle = '#fff01f'; rctx.fillText('DROP: 1.4k/s', 218, y + 64);
-        // 4 WAN/DMZ SFP ports
+    // 1U: NGFW-01 Enterprise Perimeter Firewall (crimson/magenta shield + OLED telemetry + HA/WAN ports)
+    drawRackUnit(24, 178, '#f43f5e', 'NGFW-01 // FIREWALL', 'ZERO-TRUST HA PERIMETER', (y) => {
+        rctx.fillStyle = '#04121d'; rctx.fillRect(430, y + 24, 248, 128);
+        rctx.strokeStyle = '#f43f5e'; rctx.lineWidth = 3; rctx.strokeRect(430, y + 24, 248, 128);
+        rctx.fillStyle = '#34d399'; rctx.font = 'bold 22px monospace';
+        rctx.fillText('ACL: ENFORCED', 448, y + 60);
+        rctx.fillStyle = '#00e8ff'; rctx.fillText('WAN1: 10GbE UP', 448, y + 94);
+        rctx.fillStyle = '#fbbf24'; rctx.fillText('DROP: 1.4k pkt/s', 448, y + 128);
+        // 4 shielded WAN/DMZ SFP+ cages with metal latches
         for (let i = 0; i < 4; i++) {
-            rctx.fillStyle = '#070a10'; rctx.fillRect(352 + i * 30, y + 26, 22, 20);
-            rctx.strokeStyle = '#ff2e63'; rctx.strokeRect(352 + i * 30, y + 26, 22, 20);
-            rctx.fillStyle = i < 3 ? '#39ff14' : '#ff2e63';
-            rctx.fillRect(356 + i * 30, y + 52, 14, 5);
+            const px = 706 + i * 60;
+            rctx.fillStyle = '#070a10'; rctx.fillRect(px, y + 48, 44, 44);
+            rctx.strokeStyle = '#94a3b8'; rctx.lineWidth = 2.5; rctx.strokeRect(px, y + 48, 44, 44);
+            rctx.fillStyle = '#f59e0b';
+            for (let pin = 0; pin < 4; pin++) rctx.fillRect(px + 9 + pin * 7, y + 58, 3, 14);
+            rctx.fillStyle = i < 3 ? '#34d399' : '#f43f5e';
+            rctx.fillRect(px + 8, y + 104, 28, 10);
+            rctx.fillStyle = '#64748b'; rctx.font = 'bold 14px monospace';
+            rctx.fillText(i === 0 ? 'WAN' : (i === 1 ? 'DMZ' : 'HA' + (i - 1)), px + 6, y + 136);
         }
     });
 
-    // 2U: IDS/VPN Gateway (cyan accent + status bars)
-    drawRackUnit(112, 84, '#00f3ff', 'IDS-02 // VPN & IPS', 'DEEP PACKET INSPECTOR', (y) => {
-        // Vent slats + console/mgmt ports
+    // 2U: IDS-02 Deep Packet Inspection & WireGuard VPN Gateway
+    drawRackUnit(222, 170, '#a78bfa', 'IDS-02 // IPS & VPN', 'SURICATA DEEP INSPECT', (y) => {
         for (let i = 0; i < 6; i++) {
-            rctx.fillStyle = '#0b0e17'; rctx.fillRect(214 + i * 16, y + 16, 10, 50);
+            rctx.fillStyle = '#060911'; rctx.fillRect(432 + i * 32, y + 32, 20, 106);
+            rctx.strokeStyle = '#1e293b'; rctx.lineWidth = 1.5; rctx.strokeRect(432 + i * 32, y + 32, 20, 106);
         }
-        rctx.fillStyle = '#071422'; rctx.fillRect(322, y + 16, 152, 50);
-        rctx.strokeStyle = '#00f3ff'; rctx.strokeRect(322, y + 16, 152, 50);
-        rctx.fillStyle = '#00f3ff'; rctx.font = 'bold 11px monospace';
-        rctx.fillText('TUNNEL: WG-UP', 330, y + 36);
-        rctx.fillStyle = '#39ff14'; rctx.fillText('IPS SIGS: OK', 330, y + 54);
+        rctx.fillStyle = '#071222'; rctx.fillRect(652, y + 30, 294, 108);
+        rctx.strokeStyle = '#a78bfa'; rctx.lineWidth = 3; rctx.strokeRect(652, y + 30, 294, 108);
+        rctx.fillStyle = '#00e8ff'; rctx.font = 'bold 22px monospace';
+        rctx.fillText('WG-MESH: ACTIVE', 670, y + 72);
+        rctx.fillStyle = '#34d399'; rctx.fillText('SIGS: 48,920 OK', 670, y + 108);
     });
 
-    // 3U: CORE-SW-24 Managed 24-Port PoE+ Switch (lime accent + 24 RJ45 ports + 4 SFP+ uplinks)
-    drawRackUnit(208, 96, '#39ff14', 'CORE-SW-24', 'L3 VLAN / POE+ SWITCH', (y) => {
+    // 3U: CORE-SW-24 Managed 24-Port PoE+ Switch (recessed RJ45 cavities + copper pins + 4x SFP+ cages)
+    drawRackUnit(412, 194, '#00e8ff', 'CORE-SW-24', 'L3 VLAN / POE+ CORE', (y) => {
         for (let row = 0; row < 2; row++) {
             for (let col = 0; col < 12; col++) {
-                const px = 178 + col * 18, py = y + 20 + row * 30;
-                rctx.fillStyle = '#05080f'; rctx.fillRect(px, py, 14, 18);
-                rctx.strokeStyle = '#334155'; rctx.lineWidth = 1; rctx.strokeRect(px, py, 14, 18);
-                rctx.fillStyle = ((col + row) % 3 === 0) ? '#39ff14' : ((col % 4 === 1) ? '#00f3ff' : '#fbbf24');
-                rctx.fillRect(px + 3, py - 5, 8, 3);
+                const px = 370 + col * 36, py = y + 38 + row * 62;
+                rctx.fillStyle = '#04070d'; rctx.fillRect(px, py, 28, 38);
+                rctx.strokeStyle = '#475569'; rctx.lineWidth = 2; rctx.strokeRect(px, py, 28, 38);
+                rctx.fillStyle = '#d97706';
+                for (let g = 0; g < 4; g++) rctx.fillRect(px + 6 + g * 4.5, py + 8, 2, 10);
+                rctx.fillStyle = ((col + row) % 3 === 0) ? '#34d399' : ((col % 4 === 1) ? '#00e8ff' : '#fbbf24');
+                rctx.fillRect(px + 6, py - 10, 16, 6);
             }
         }
-        // 4 SFP+ fiber uplink cages on right
+        // 4 brushed metallic SFP+ 10G optical uplink cages
         for (let u = 0; u < 4; u++) {
-            const ux = 404 + (u % 2) * 34, uy = y + 20 + Math.floor(u / 2) * 30;
-            rctx.fillStyle = '#090d16'; rctx.fillRect(ux, uy, 26, 18);
-            rctx.strokeStyle = '#39ff14'; rctx.strokeRect(ux, uy, 26, 18);
+            const ux = 824 + (u % 2) * 62, uy = y + 36 + Math.floor(u / 2) * 62;
+            rctx.fillStyle = '#1e293b'; rctx.fillRect(ux, uy, 48, 40);
+            rctx.fillStyle = '#04070c'; rctx.fillRect(ux + 5, uy + 6, 38, 28);
+            rctx.strokeStyle = '#00e8ff'; rctx.lineWidth = 2; rctx.strokeRect(ux, uy, 48, 40);
         }
     });
 
-    // 4U: Modular Patch Panel (yellow/pink accent + labeled keystone jacks)
-    drawRackUnit(316, 88, '#fff01f', 'PATCH-24', 'CAT6A TRUNK & VLAN BAY', (y) => {
-        const colors = ['#00f3ff', '#39ff14', '#fff01f', '#ff00a0'];
+    // 4U: PATCH-24 Modular Shielded Keystone Patch Bay
+    drawRackUnit(626, 178, '#fbbf24', 'PATCH-24', 'CAT6A TRUNK & VLAN BAY', (y) => {
+        const colors = ['#00e8ff', '#34d399', '#fbbf24', '#ec4899'];
         for (let i = 0; i < 8; i++) {
-            const px = 196 + i * 34;
-            rctx.fillStyle = '#070a12'; rctx.fillRect(px, y + 24, 24, 24);
-            rctx.strokeStyle = colors[i % 4]; rctx.lineWidth = 2; rctx.strokeRect(px, y + 24, 24, 24);
-            rctx.fillStyle = '#94a3b8'; rctx.font = 'bold 9px monospace';
-            rctx.fillText('P' + (i + 1), px + 6, y + 66);
+            const px = 408 + i * 68;
+            rctx.fillStyle = '#05080f'; rctx.fillRect(px, y + 40, 48, 52);
+            rctx.strokeStyle = colors[i % 4]; rctx.lineWidth = 4; rctx.strokeRect(px, y + 40, 48, 52);
+            rctx.fillStyle = '#94a3b8'; rctx.font = 'bold 18px monospace';
+            rctx.fillText('P' + (i + 1), px + 12, y + 122);
+            rctx.fillStyle = colors[i % 4];
+            rctx.fillRect(px + 4, y + 132, 40, 8);
         }
     });
 
     const rfTex = new THREE.CanvasTexture(rfCv);
     rfTex.colorSpace = THREE.SRGBColorSpace;
+    rfTex.anisotropy = 4;
     const rfMat = new THREE.MeshStandardMaterial({
         map: rfTex, emissiveMap: rfTex, emissive: new THREE.Color(0xffffff),
-        emissiveIntensity: 0.62, roughness: 0.35, metalness: 0.40
+        emissiveIntensity: 0.56, roughness: 0.34, metalness: 0.38
     });
     const rfFace = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.78), rfMat);
     rfFace.position.set(0, 0, 0.258);
     rack.add(rfFace);
 
-    // 8 lightweight live-blinking rack activity LEDs
+    // 8 crisp activity LEDs (aligned neatly inside unit bars)
     const rackLeds = [];
     const ledSpecs = [
-        [-0.36,  0.30, 0x39ff14], [-0.31,  0.30, 0xff2e63],
-        [-0.36,  0.10, 0x00f3ff], [-0.31,  0.10, 0x39ff14],
-        [-0.12, -0.06, 0x39ff14], [ 0.04, -0.06, 0x00f3ff],
-        [ 0.20, -0.06, 0xfff01f], [ 0.34, -0.06, 0xff00a0]
+        [-0.36,  0.30, 0x34d399], [-0.31,  0.30, 0xf43f5e],
+        [-0.36,  0.10, 0x00e8ff], [-0.31,  0.10, 0xa78bfa],
+        [-0.12, -0.06, 0x34d399], [ 0.04, -0.06, 0x00e8ff],
+        [ 0.20, -0.06, 0xfbbf24], [ 0.34, -0.06, 0xec4899]
     ];
     ledSpecs.forEach(function (sp, idx) {
         const m = mat.emissive(sp[2], 2.0);
-        const ledDot = box(0.018, 0.010, 0.008, m, sp[0], sp[1], 0.262, rack);
+        const ledDot = box(0.016, 0.009, 0.008, m, sp[0], sp[1], 0.264, rack);
         ledDot.castShadow = false;
         m.userData.dynEm = true;
         rackLeds.push({ m: m, phase: idx * 1.15 });
     });
 
-    // 4 sculpted neon Cat6A/Fiber patch cables looping cleanly between Firewall, Switch & Patch Bay
-    const cableDefs = [
-        { x:  0.22, yMid:  0.10, r: 0.17, col: 0x00f3ff },
-        { x:  0.29, yMid:  0.04, r: 0.14, col: 0x39ff14 },
-        { x:  0.35, yMid: -0.14, r: 0.13, col: 0xfff01f },
-        { x:  0.41, yMid: -0.17, r: 0.11, col: 0xff00a0 }
+    // 4 realistic routed Cat6A / OM4 fiber TubeGeometry patch cables with molded strain-relief boots
+    const patchPaths = [
+        { col: 0x00e8ff, pts: [[0.19, 0.24, 0.262], [0.22, 0.21, 0.302], [0.29, 0.09, 0.304], [0.26, -0.02, 0.262]] },
+        { col: 0x34d399, pts: [[0.25, 0.24, 0.262], [0.30, 0.19, 0.312], [0.36, 0.06, 0.312], [0.31, -0.02, 0.262]] },
+        { col: 0xfbbf24, pts: [[0.32, -0.03, 0.262], [0.38, -0.10, 0.306], [0.39, -0.18, 0.306], [0.34, -0.25, 0.262]] },
+        { col: 0xec4899, pts: [[0.38, -0.03, 0.262], [0.43, -0.11, 0.314], [0.43, -0.20, 0.314], [0.39, -0.25, 0.262]] }
     ];
-    cableDefs.forEach(function (cd) {
-        const arc = new THREE.Mesh(
-            new THREE.TorusGeometry(cd.r, 0.0065, 6, 16, Math.PI),
-            mat.emissive(cd.col, 1.35)
+    patchPaths.forEach(function (cd) {
+        const vecs = cd.pts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+        const cable = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vecs), 18, 0.0058, 8, false),
+            mat.plastic(cd.col, 0.34)
         );
-        arc.position.set(cd.x, cd.yMid, 0.258);
-        arc.rotation.y = Math.PI / 2;
-        arc.rotation.x = -Math.PI / 2;
-        arc.castShadow = false;
-        rack.add(arc);
+        cable.castShadow = false;
+        rack.add(cable);
+        // Molded connector boots at both ends
+        [vecs[0], vecs[vecs.length - 1]].forEach(vp => {
+            const boot = box(0.014, 0.014, 0.018, rackDark, vp.x, vp.y, vp.z + 0.004, rack);
+            boot.castShadow = false;
+        });
     });
 
     let rackLedTick = -1;

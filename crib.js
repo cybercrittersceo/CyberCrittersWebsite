@@ -6722,16 +6722,25 @@
             { id: 'evga',     label: 'EVGA SuperNOVA 1000 G7',      cap: 1000 }
         ],
         rgb: [
-            { id: 'rainbow', label: 'Rainbow Cycle' },
-            { id: 'cyan',    label: 'Cyan Pulse' },
-            { id: 'magenta', label: 'Magenta Glow' },
-            { id: 'white',   label: 'Stealth White' },
-            { id: 'amber',   label: 'Amber Gold' },
-            { id: 'ice',     label: 'Liquid Ice' },
-            { id: 'off',     label: 'Off' }
+            { id: 'rainbow', label: 'Rainbow Cycle', swatch: 'linear-gradient(135deg,#00e8ff,#8b5cf6,#ec4899,#fbbf24)' },
+            { id: 'cyan',    label: 'Electric Cyan', swatch: '#00e8ff' },
+            { id: 'violet',  label: 'Cyber Violet',  swatch: '#8b5cf6' },
+            { id: 'magenta', label: 'Neon Magenta',  swatch: '#ff00a0' },
+            { id: 'emerald', label: 'Matrix Emerald',swatch: '#10b981' },
+            { id: 'crimson', label: 'Crimson Core',  swatch: '#f43f5e' },
+            { id: 'amber',   label: 'Amber Gold',    swatch: '#f59e0b' },
+            { id: 'ice',     label: 'Liquid Ice',    swatch: '#7dd3fc' },
+            { id: 'white',   label: 'Stealth White', swatch: '#e2e8f0' },
+            { id: 'off',     label: 'Stealth Off',   swatch: '#1e293b' }
+        ],
+        effect: [
+            { id: 'wave',    label: 'WAVE' },
+            { id: 'breathe', label: 'BREATHE' },
+            { id: 'pulse',   label: 'PULSE' },
+            { id: 'static',  label: 'STATIC' }
         ]
     };
-    const DEF = { cpu: '9800x3d', gpu: '5090fe', ram: 'gskill64', ssd: 'sam2tb', cooler: 'kraken', psu: 'seasonic', rgb: 'rainbow' };
+    const DEF = { cpu: '9800x3d', gpu: '5090fe', ram: 'gskill64', ssd: 'sam2tb', cooler: 'kraken', psu: 'seasonic', rgb: 'rainbow', effect: 'wave' };
     let cfg = Object.assign({}, DEF);
 
     function loadCfg() {
@@ -6748,6 +6757,63 @@
     function saveCfg() {
         try { localStorage.setItem(PC_STORE_KEY, JSON.stringify(cfg)); } catch (_) {}
     }
+    function renderRgbControls() {
+        const swWrap = document.getElementById('pcRgbSwatches');
+        if (swWrap && swWrap.childElementCount !== PC_OPTS.rgb.length) {
+            swWrap.textContent = '';
+            PC_OPTS.rgb.forEach(o => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'pc-swatch-btn';
+                b.dataset.rgbId = o.id;
+                b.title = o.label;
+                b.setAttribute('aria-label', o.label);
+                b.style.background = o.swatch;
+                b.addEventListener('click', () => {
+                    cfg.rgb = o.id;
+                    const sel = document.getElementById('pcSelRgb');
+                    if (sel) sel.value = o.id;
+                    if (window.playSfx) window.playSfx('click');
+                    saveCfg(); renderMetrics();
+                });
+                swWrap.appendChild(b);
+            });
+        }
+        if (swWrap) {
+            swWrap.querySelectorAll('.pc-swatch-btn').forEach(b => {
+                b.classList.toggle('is-active', b.dataset.rgbId === cfg.rgb);
+            });
+        }
+        const efWrap = document.getElementById('pcRgbEffects');
+        if (efWrap && efWrap.childElementCount !== PC_OPTS.effect.length) {
+            efWrap.textContent = '';
+            PC_OPTS.effect.forEach(o => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'pc-effect-btn';
+                b.dataset.effId = o.id;
+                b.textContent = o.label;
+                b.addEventListener('click', () => {
+                    cfg.effect = o.id;
+                    if (window.playSfx) window.playSfx('click');
+                    saveCfg(); renderMetrics();
+                });
+                efWrap.appendChild(b);
+            });
+        }
+        if (efWrap) {
+            efWrap.querySelectorAll('.pc-effect-btn').forEach(b => {
+                const active = b.dataset.effId === cfg.effect;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+        }
+        const tag = document.getElementById('pcRgbActiveTag');
+        if (tag) {
+            const themeObj = PC_OPTS.rgb.find(o => o.id === cfg.rgb) || PC_OPTS.rgb[0];
+            tag.textContent = cfg.rgb === 'off' ? 'LIGHTS OFF' : (themeObj.id.toUpperCase() + ' · ' + (cfg.effect || 'wave').toUpperCase());
+        }
+    }
     function populateSelects() {
         const map = { pcSelCpu: 'cpu', pcSelGpu: 'gpu', pcSelRam: 'ram', pcSelSsd: 'ssd', pcSelCooler: 'cooler', pcSelPsu: 'psu', pcSelRgb: 'rgb' };
         Object.keys(map).forEach(id => {
@@ -6762,18 +6828,27 @@
             }
             sel.value = cfg[map[id]];
         });
+        renderRgbControls();
     }
     function renderMetrics() {
         const f = (k) => PC_OPTS[k].find(o => o.id === cfg[k]) || PC_OPTS[k][0];
         const watts = f('cpu').w + f('gpu').w + f('ram').w + f('ssd').w + f('cooler').w + 80;
+        const psuCap = f('psu').cap;
         const cool = Math.max(55, Math.min(99, f('cooler').cool - Math.round(watts / 95)));
         const fps = Math.round((f('cpu').fps * 0.4 + f('gpu').fps * 0.6) + f('ram').fps + f('ssd').fps);
         const wEl = document.getElementById('pcMetricWatts');
         const cEl = document.getElementById('pcMetricCool');
         const fEl = document.getElementById('pcMetricFps');
-        if (wEl) { wEl.textContent = watts + 'W / ' + f('psu').cap + 'W'; wEl.style.color = watts > f('psu').cap ? '#ff2a55' : '#39ff14'; }
+        const bw = document.getElementById('pcBarWatts');
+        const bc = document.getElementById('pcBarCool');
+        const bf = document.getElementById('pcBarFps');
+        if (wEl) { wEl.textContent = watts + 'W / ' + psuCap + 'W'; wEl.style.color = watts > psuCap ? '#f43f5e' : '#34d399'; }
         if (cEl) cEl.textContent = cool + '%';
         if (fEl) fEl.textContent = fps + ' FPS';
+        if (bw) { bw.style.width = Math.min(100, Math.round((watts / psuCap) * 100)) + '%'; bw.className = 'pc-metric-fill ' + (watts > psuCap ? 'is-crimson' : watts / psuCap > 0.8 ? 'is-amber' : 'is-lime'); }
+        if (bc) bc.style.width = Math.min(100, cool) + '%';
+        if (bf) bf.style.width = Math.min(100, Math.round((fps / 345) * 100)) + '%';
+        renderRgbControls();
         if (typeof window.applyPcConfig3D === 'function') window.applyPcConfig3D(cfg);
     }
     window.openPcSpecsModal = function () {
@@ -6798,4 +6873,5 @@
         saveCfg(); populateSelects(); renderMetrics();
     };
     loadCfg();
+    setTimeout(() => { if (typeof window.applyPcConfig3D === 'function') window.applyPcConfig3D(cfg); }, 1200);
 })();

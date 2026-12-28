@@ -40,12 +40,12 @@
     </script>
     <link rel="modulepreload" href="vendor/three/build/three.module.min.js?v=4d8e72afd963" />
     <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js" />
-    <link rel="modulepreload" href="crib3d.min.js?v=cc2a56fd5563" />
+    <link rel="modulepreload" href="crib3d.min.js?v=1232228f98fe" />
     <link rel="preload" as="image" href="images/space-void.webp?v=1ff099280cdd" fetchpriority="low" />
     <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
     <link rel="preload" as="style" data-async-font href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" />
     <noscript><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" /></noscript>
-    <link rel="stylesheet" href="crib.min.css?v=617a16271cb4" />
+    <link rel="stylesheet" href="crib.min.css?v=c6130a87b2a6" />
     <link rel="stylesheet" href="pcos.min.css?v=4ec5a88f86b5" />
     <link rel="stylesheet" href="tour.css?v=08ca3ac8db6e">
 
@@ -2355,43 +2355,71 @@
 
     <script defer src="bootstrap.js?v=c1b8ebb882df"></script>
   <script defer src="events.js?v=c262e2b40eaa"></script>
-  <script defer src="crib.min.js?v=d07d81797365"></script>
+  <script defer src="crib.min.js?v=ee6976a2e1f0"></script>
     <script defer src="arcade.min.js?v=f68ad239d841"></script>
     <script defer src="pcos.min.js?v=d2fc6de8c6ff"></script>
-    <script defer src="lounge.min.js?v=a2aeaa48ad31"></script>
+    <script defer src="lounge.min.js?v=9a44b909ea20"></script>
     <script type="module" src="attract3d.min.js?v=7cc832443e55"></script>
     <script type="module" src="tour.js?v=7f464e05d173"></script>
-    <script type="module" src="crib3d.min.js?v=cc2a56fd5563"></script>
+    <script type="module" src="crib3d.min.js?v=1232228f98fe"></script>
     <!-- Vercel Web Analytics & Speed Insights -->
     
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Progressive Web App / Android TWA Service Worker -->
     
-    <!-- Interactive Gaming PC Hardware Inspector & Upgrade Modal -->
+    <!-- Interactive Gaming PC Hardware Inspector & RGB Studio Modal -->
     <div id="pcSpecsModal" class="hidden" role="dialog" aria-modal="true" aria-label="PC Hardware Inspector">
         <div class="pc-specs-card">
-            <div class="cs-c43567f3">
-                <span class="font-pixel text-[11px] text-[#00f3ff]">PC_CONFIG // HARDWARE INSPECTOR</span>
-                <button type="button" class="blog-window-control blog-window-control-close" data-ev-click="e265" aria-label="Close PC Specs">X</button>
+            <div class="pc-hdr">
+                <div>
+                    <div class="pc-eyebrow">CUSTOM RIG // DUAL-CHAMBER RGB STUDIO</div>
+                    <div class="pc-title">CYBER RIG CONFIGURATOR</div>
+                </div>
+                <div class="pc-hdr-right">
+                    <span class="pc-live-pill">● LIVE 3D</span>
+                    <button type="button" class="blog-window-control blog-window-control-close" data-ev-click="e265" aria-label="Close PC Specs">X</button>
+                </div>
             </div>
+            <div class="pc-sec-lbl">01 · CORE HARDWARE</div>
             <div class="pc-specs-grid">
-                <div class="pc-spec-field"><label for="pcSelCpu">CPU</label><select id="pcSelCpu" data-ev-change="e266"></select></div>
-                <div class="pc-spec-field"><label for="pcSelGpu">GPU</label><select id="pcSelGpu" data-ev-change="e266"></select></div>
-                <div class="pc-spec-field"><label for="pcSelRam">RAM (DDR5)</label><select id="pcSelRam" data-ev-change="e266"></select></div>
-                <div class="pc-spec-field"><label for="pcSelSsd">Storage (NVMe)</label><select id="pcSelSsd" data-ev-change="e266"></select></div>
-                <div class="pc-spec-field"><label for="pcSelCooler">Cooling</label><select id="pcSelCooler" data-ev-change="e266"></select></div>
-                <div class="pc-spec-field"><label for="pcSelPsu">PSU</label><select id="pcSelPsu" data-ev-change="e266"></select></div>
-                <div class="pc-spec-field"><label for="pcSelRgb">RGB Theme</label><select id="pcSelRgb" data-ev-change="e266"></select></div>
+                <div class="pc-spec-field"><label for="pcSelCpu">CPU PROCESSOR</label><select id="pcSelCpu" data-ev-change="e266"></select></div>
+                <div class="pc-spec-field"><label for="pcSelGpu">GRAPHICS (GPU)</label><select id="pcSelGpu" data-ev-change="e266"></select></div>
+                <div class="pc-spec-field"><label for="pcSelRam">MEMORY (DDR5)</label><select id="pcSelRam" data-ev-change="e266"></select></div>
+                <div class="pc-spec-field"><label for="pcSelSsd">STORAGE (NVMe)</label><select id="pcSelSsd" data-ev-change="e266"></select></div>
+                <div class="pc-spec-field"><label for="pcSelCooler">COOLING LOOP</label><select id="pcSelCooler" data-ev-change="e266"></select></div>
+                <div class="pc-spec-field"><label for="pcSelPsu">POWER SUPPLY</label><select id="pcSelPsu" data-ev-change="e266"></select></div>
             </div>
+            <div class="pc-rgb-studio">
+                <div class="pc-rgb-top">
+                    <span class="pc-sec-lbl">02 · RGB LIGHTING &amp; EFFECTS</span>
+                    <span id="pcRgbActiveTag" class="pc-rgb-tag">RAINBOW · WAVE</span>
+                </div>
+                <div class="pc-swatch-row" id="pcRgbSwatches" role="group" aria-label="RGB color theme"></div>
+                <div class="pc-effect-row" id="pcRgbEffects" role="group" aria-label="RGB lighting effect"></div>
+                <div class="pc-spec-field pc-rgb-select-wrap"><label for="pcSelRgb">THEME PRESET</label><select id="pcSelRgb" data-ev-change="e266"></select></div>
+            </div>
+            <div class="pc-sec-lbl">03 · LIVE SYSTEM TELEMETRY</div>
             <div class="pc-metrics-row">
-                <div class="pc-metric-box"><div class="pc-metric-label">EST. WATTAGE</div><div id="pcMetricWatts" class="pc-metric-val">620W</div></div>
-                <div class="pc-metric-box"><div class="pc-metric-label">COOLING SCORE</div><div id="pcMetricCool" class="pc-metric-val">92%</div></div>
-                <div class="pc-metric-box"><div class="pc-metric-label">PERF / FPS INDEX</div><div id="pcMetricFps" class="pc-metric-val">240 FPS</div></div>
+                <div class="pc-metric-box">
+                    <div class="pc-metric-label">EST. WATTAGE</div>
+                    <div id="pcMetricWatts" class="pc-metric-val">620W</div>
+                    <div class="pc-metric-bar"><span id="pcBarWatts" class="pc-metric-fill is-lime"></span></div>
+                </div>
+                <div class="pc-metric-box">
+                    <div class="pc-metric-label">COOLING SCORE</div>
+                    <div id="pcMetricCool" class="pc-metric-val">92%</div>
+                    <div class="pc-metric-bar"><span id="pcBarCool" class="pc-metric-fill is-cyan"></span></div>
+                </div>
+                <div class="pc-metric-box">
+                    <div class="pc-metric-label">PERF / FPS INDEX</div>
+                    <div id="pcMetricFps" class="pc-metric-val">240 FPS</div>
+                    <div class="pc-metric-bar"><span id="pcBarFps" class="pc-metric-fill is-violet"></span></div>
+                </div>
             </div>
-            <div class="cs-1dd73e6d">
-                <button type="button" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] border border-amber-400 text-amber-300" data-ev-click="e267">Reset Default</button>
-                <button type="button" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] border border-[#39ff14] text-[#39ff14]" data-ev-click="e265">Apply &amp; Close</button>
+            <div class="pc-actions-row">
+                <button type="button" class="pc-cta pc-cta--ghost" data-ev-click="e267">↺ Reset Default</button>
+                <button type="button" class="pc-cta pc-cta--primary" data-ev-click="e265">✓ Apply &amp; Close</button>
             </div>
         </div>
     </div>

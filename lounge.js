@@ -853,35 +853,36 @@ const Agility = {
     pet: 'iggybyte', running: false, lastRun: 0, stationEl: null, bestTimes: {}, activeView: 'agility',
     build() {
         const win = makeWindow(this.id, '🏅', 'PET_AGILITY_CENTER.EXE',
-                               'top-12 left-3 sm:left-8 w-[94vw] sm:w-[480px]');
+                               'top-12 left-3 sm:left-8 w-[95vw] sm:w-[540px]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
         b.classList.add('cc-ag-body');
 
-        // Header strip: title + live mode badge
+        // Header strip: CyberCritters 2.0 sports-lab hero
         const hdr = el('div', 'cc-ag-hdr');
         const hLeft = el('div', 'cc-ag-hdr-left');
-        const hEyebrow = el('div', 'cc-ag-eyebrow', 'CYBERCRITTERS // PRO TRAINING LAB');
-        const hTitle = el('div', 'cc-ag-title', 'PET AGILITY & ENRICHMENT CENTER');
+        const hEyebrow = el('div', 'cc-ag-eyebrow', 'CYBERCRITTERS // PERFORMANCE STUDIO');
+        const hTitle = el('div', 'cc-ag-title', 'AGILITY & ENRICHMENT LAB');
         hLeft.appendChild(hEyebrow); hLeft.appendChild(hTitle);
         const hPill = el('span', 'cc-ag-mode-pill', 'READY'); hPill.id = 'agModePill';
         hdr.appendChild(hLeft); hdr.appendChild(hPill);
         b.appendChild(hdr);
 
-        // Section 1: Athlete Roster Grid (3x2 responsive cards)
+        // Section 1: Athlete Roster Grid (3x2 sleek cards with mode pill)
         const icons = { iggybyte: '🐶', kodavolt: '🐺', gettyspaghetti: '🐱', hamster: '🐹', bramcore: '🐻', spikenode: '🦔' };
-        const s1Lbl = el('div', 'cc-ag-sec-lbl', '01 · SELECT ATHLETE');
-        b.appendChild(s1Lbl);
+        b.appendChild(el('div', 'cc-ag-sec-lbl', '01 · SELECT ATHLETE'));
         const pick = el('div', 'cc-ag-roster');
         Object.keys(COURSES).forEach((id) => {
             const c = COURSES[id];
-            const p = el('button', 'cc-ag-pet-btn');
+            const isAg = c.kind === 'agility';
+            const p = el('button', 'cc-ag-pet-btn' + (isAg ? ' is-agility' : ' is-enrichment'));
             p.type = 'button';
             p.setAttribute('data-pet', id);
-            const ic = el('span', 'cc-ag-pet-ic', icons[id] || '🐾');
+            const topRow = el('div', 'cc-ag-pet-top');
+            topRow.appendChild(el('span', 'cc-ag-pet-ic', icons[id] || '🐾'));
+            topRow.appendChild(el('span', 'cc-ag-pet-tg', isAg ? 'AGILITY' : 'ENRICH'));
             const nm = el('span', 'cc-ag-pet-nm', PET_NAMES[id]);
-            const tg = el('span', 'cc-ag-pet-tg', c.kind === 'agility' ? 'AGILITY' : 'ENRICHMENT');
-            p.appendChild(ic); p.appendChild(nm); p.appendChild(tg);
+            p.appendChild(topRow); p.appendChild(nm);
             p.addEventListener('click', () => this.choose(id));
             pick.appendChild(p);
         });
@@ -890,16 +891,16 @@ const Agility = {
         const why = el('p', 'cc-ag-why'); why.id = 'agWhy';
         b.appendChild(why);
 
-        // Section 2: Telemetry KPI strip + smooth progress bar
+        // Section 2: Telemetry Readout Strip + Smooth Progress Track
         const kpi = el('div', 'cc-ag-kpi-grid');
         const makeKpi = (lbl, val, id, cls) => {
             const c = el('div', 'cc-ag-kpi');
-            const l = el('div', 'cc-ag-kpi-lbl', lbl);
+            c.appendChild(el('div', 'cc-ag-kpi-lbl', lbl));
             const v = el('div', 'cc-ag-kpi-val ' + (cls || ''), val); v.id = id;
-            c.appendChild(l); c.appendChild(v);
+            c.appendChild(v);
             return c;
         };
-        kpi.appendChild(makeKpi('ELAPSED TIME', '0.00s', 'agTimer', 'is-cyan'));
+        kpi.appendChild(makeKpi('ELAPSED', '0.00s', 'agTimer', 'is-cyan'));
         kpi.appendChild(makeKpi('SPLIT', '0 / 4', 'agSplit', 'is-slate'));
         kpi.appendChild(makeKpi('BOOSTS', '0', 'agBoostCount', 'is-amber'));
         kpi.appendChild(makeKpi('MEDAL / PB', '—', 'agMedal', 'is-lime'));
@@ -910,7 +911,7 @@ const Agility = {
         progWrap.appendChild(progFill);
         b.appendChild(progWrap);
 
-        // Section 3: High-DPI Pro Turf Diagram Canvas
+        // Section 3: Minimalist Futuristic Course Diagram Canvas + Split Cards
         const track = el('div', 'cc-ag-arena-card');
         const agCv = document.createElement('canvas');
         agCv.width = 520; agCv.height = 148; agCv.id = 'agArenaCanvas';
@@ -922,10 +923,10 @@ const Agility = {
         b.appendChild(track);
         this.stationEl = stations;
 
-        // Section 4: Interactive 3D Mat Camera & Zoom Controls
+        // Section 4: Segmented 3D Camera & Zoom Controls
         const camWrap = el('div', 'cc-ag-cam-card');
         const camTop = el('div', 'cc-ag-sec-row');
-        camTop.appendChild(el('span', 'cc-ag-sec-lbl', '02 · 3D MAT VIEW & CAMERA'));
+        camTop.appendChild(el('span', 'cc-ag-sec-lbl', '02 · 3D CAMERA'));
         const camBtns = el('div', 'cc-ag-cam-btns');
         const views = [
             ['agility', 'MAT'],
@@ -959,7 +960,7 @@ const Agility = {
         camWrap.appendChild(camTop);
 
         const zoomRow = el('div', 'cc-ag-zoom-row');
-        const zLbl = el('span', 'cc-ag-zoom-lbl', 'ZOOM');
+        zoomRow.appendChild(el('span', 'cc-ag-zoom-lbl', 'ZOOM'));
         const zSlider = document.createElement('input');
         zSlider.type = 'range'; zSlider.min = '120'; zSlider.max = '600'; zSlider.value = '340';
         zSlider.className = 'cc-ag-zoom-slider'; zSlider.setAttribute('aria-label', '3D agility mat zoom');
@@ -969,7 +970,7 @@ const Agility = {
             zVal.textContent = pct + '%';
             if (typeof window.crib3dSetZoom === 'function') window.crib3dSetZoom(pct);
         });
-        zoomRow.appendChild(zLbl); zoomRow.appendChild(zSlider); zoomRow.appendChild(zVal);
+        zoomRow.appendChild(zSlider); zoomRow.appendChild(zVal);
         camWrap.appendChild(zoomRow);
         b.appendChild(camWrap);
 
@@ -981,7 +982,7 @@ const Agility = {
         const run = el('button', 'cc-ag-cta cc-ag-cta--primary', '▶ START COURSE');
         run.type = 'button';
         run.addEventListener('click', () => this.run());
-        const cheer = el('button', 'cc-ag-cta cc-ag-cta--boost', '⚡ CHEER BOOST');
+        const cheer = el('button', 'cc-ag-cta cc-ag-cta--boost', '⚡ BOOST');
         cheer.type = 'button';
         cheer.addEventListener('click', () => {
             if (!this.running) { host.sfx('click'); return; }
@@ -1029,63 +1030,56 @@ const Agility = {
     drawArena(prog, activeIdx, burst) {
         if (!this.ctx || !this.cv) return;
         const x = this.ctx, W = this.cv.width, H = this.cv.height;
-        // Pro stadium dual-tone mowed turf backdrop
-        const sw = W / 13;
-        for (let i = 0; i < 13; i++) {
-            x.fillStyle = i % 2 ? '#0e3d21' : '#144e2b';
-            x.fillRect(i * sw, 0, sw + 0.5, H);
+        // Clean modern dark-slate + emerald stadium track backdrop
+        const bg = x.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#071422');
+        bg.addColorStop(1, '#091f1a');
+        x.fillStyle = bg; x.fillRect(0, 0, W, H);
+        // Subtle vertical lane bands
+        for (let i = 0; i < 10; i++) {
+            x.fillStyle = i % 2 ? 'rgba(0,232,255,0.025)' : 'rgba(52,211,153,0.035)';
+            x.fillRect(i * (W / 10), 0, W / 10, H);
         }
-        // Subtle perimeter chalk frame + metric ticks
-        x.strokeStyle = 'rgba(163,230,53,0.75)'; x.lineWidth = 2.5; x.strokeRect(8, 8, W - 16, H - 16);
-        x.strokeStyle = 'rgba(241,245,249,0.22)'; x.lineWidth = 1; x.strokeRect(14, 14, W - 28, H - 28);
-        x.fillStyle = 'rgba(226,232,240,0.48)'; x.font = 'bold 8px monospace'; x.textAlign = 'center';
-        for (let m = 0; m <= 10; m += 2) {
-            const mx = 36 + (m / 10) * (W - 72);
-            x.fillRect(mx, 14, 1, 6);
-            x.fillText(m + 'm', mx, 28);
-        }
-        // Dashed competition lane
-        x.strokeStyle = 'rgba(241,245,249,0.34)'; x.lineWidth = 2; x.setLineDash([10, 8]);
-        x.beginPath(); x.moveTo(32, 84); x.lineTo(W - 32, 84); x.stroke(); x.setLineDash([]);
-        // 4 Detailed Vector Obstacles
-        const obsX = [98, 210, 326, 434];
-        // 1. Weave Poles
-        for (let p = 0; p < 4; p++) {
-            x.fillStyle = p % 2 ? '#22d3ee' : '#f8fafc';
-            x.fillRect(obsX[0] - 20 + p * 12, 42, 5, 50);
-            x.fillStyle = '#0f172a'; x.fillRect(obsX[0] - 22 + p * 12, 90, 9, 4);
-        }
-        // 2. Winged Hurdle
-        x.fillStyle = '#1e3a8a'; x.fillRect(obsX[1] - 22, 50, 8, 44); x.fillRect(obsX[1] + 14, 50, 8, 44);
-        x.fillStyle = '#facc15'; x.fillRect(obsX[1] - 18, 56, 36, 7);
-        x.fillStyle = '#0284c7'; x.fillRect(obsX[1] - 6, 56, 12, 7);
-        // 3. Ribbed Competition Tunnel
-        x.fillStyle = '#165a96'; x.beginPath(); x.roundRect(obsX[2] - 32, 50, 64, 42, 12); x.fill();
-        x.strokeStyle = '#a3e635'; x.lineWidth = 2.5;
-        for (let r = -20; r <= 20; r += 13) { x.beginPath(); x.moveTo(obsX[2] + r, 50); x.lineTo(obsX[2] + r, 92); x.stroke(); }
-        x.strokeStyle = '#22d3ee'; x.lineWidth = 2; x.strokeRect(obsX[2] - 32, 50, 64, 42);
-        // 4. Optical Laser Finish Gate
-        x.fillStyle = activeIdx >= 3 ? '#a3e635' : '#0f172a';
-        x.beginPath(); x.arc(obsX[3], 76, 17, 0, Math.PI * 2); x.fill();
-        x.strokeStyle = activeIdx >= 3 ? '#ffffff' : '#22d3ee'; x.lineWidth = 3; x.stroke();
-        // Station labels
-        x.font = 'bold 9px monospace';
-        ['01 WEAVE', '02 JUMP', '03 TUNNEL', '04 FINISH'].forEach((lbl, idx) => {
-            x.fillStyle = activeIdx === idx ? '#fde047' : (activeIdx > idx ? '#a3e635' : '#cbd5e1');
-            x.fillText(lbl, obsX[idx], 124);
+        // Minimal perimeter frame
+        x.strokeStyle = 'rgba(0,232,255,0.32)'; x.lineWidth = 1.5; x.strokeRect(10, 10, W - 20, H - 20);
+        // Clean progress track rail across center
+        x.strokeStyle = 'rgba(148,163,184,0.28)'; x.lineWidth = 3;
+        x.beginPath(); x.moveTo(42, 74); x.lineTo(W - 42, 74); x.stroke();
+        const pClamped = Math.max(0, Math.min(1, prog));
+        const px = 42 + pClamped * (W - 84);
+        const railGrad = x.createLinearGradient(42, 0, px, 0);
+        railGrad.addColorStop(0, '#00e8ff'); railGrad.addColorStop(1, '#84cc16');
+        x.strokeStyle = railGrad; x.lineWidth = 4;
+        x.beginPath(); x.moveTo(42, 74); x.lineTo(px, 74); x.stroke();
+        // 4 sleek station nodes
+        const obsX = [104, 214, 326, 434];
+        const names = ['01 WEAVE', '02 JUMP', '03 TUNNEL', '04 FINISH'];
+        obsX.forEach((ox, idx) => {
+            const done = activeIdx > idx, cur = activeIdx === idx;
+            x.fillStyle = cur ? '#1f2937' : (done ? '#0d2b1f' : '#0b1322');
+            x.beginPath(); x.arc(ox, 74, cur ? 19 : 16, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = cur ? '#fbbf24' : (done ? '#34d399' : '#00e8ff');
+            x.lineWidth = cur ? 3 : 2;
+            x.stroke();
+            x.fillStyle = done ? '#34d399' : (cur ? '#fde047' : '#cbd5e1');
+            x.font = 'bold 10px monospace'; x.textAlign = 'center';
+            x.fillText(String(idx + 1), ox, 78);
+            x.font = 'bold 9px monospace';
+            x.fillStyle = cur ? '#fde047' : (done ? '#6ee7b7' : '#94a3b8');
+            x.fillText(names[idx], ox, 118);
         });
-        // Athlete progress token + boost shockwave
+        // Athlete progress avatar with clean glow ring
         const icons = { iggybyte: '🐶', kodavolt: '🐺', gettyspaghetti: '🐱', hamster: '🐹', bramcore: '🐻', spikenode: '🦔' };
-        const px = 36 + Math.max(0, Math.min(1, prog)) * (W - 88);
-        const hop = activeIdx === 1 ? -18 : (activeIdx >= 0 ? -Math.abs(Math.sin(prog * 18)) * 7 : 0);
+        const hop = activeIdx === 1 ? -16 : (activeIdx >= 0 ? -Math.abs(Math.sin(pClamped * 16)) * 6 : 0);
         if (burst) {
-            x.beginPath(); x.arc(px, 76 + hop, 26, 0, Math.PI * 2);
-            x.strokeStyle = 'rgba(250, 204, 21, 0.9)'; x.lineWidth = 4; x.stroke();
+            x.beginPath(); x.arc(px, 44 + hop, 24, 0, Math.PI * 2);
+            x.strokeStyle = 'rgba(251, 191, 36, 0.85)'; x.lineWidth = 3; x.stroke();
         }
-        x.beginPath(); x.arc(px, 76 + hop, 17, 0, Math.PI * 2);
-        x.fillStyle = activeIdx >= 0 ? '#a3e635' : '#22d3ee'; x.fill();
-        x.strokeStyle = '#07111e'; x.lineWidth = 2.5; x.stroke();
-        x.font = '18px serif'; x.fillText(icons[this.pet] || '🐾', px, 82 + hop);
+        x.beginPath(); x.arc(px, 44 + hop, 15, 0, Math.PI * 2);
+        x.fillStyle = activeIdx >= 0 ? '#0f2d22' : '#0b1d33'; x.fill();
+        x.strokeStyle = activeIdx >= 0 ? '#84cc16' : '#00e8ff'; x.lineWidth = 2.5; x.stroke();
+        x.font = '16px serif'; x.textAlign = 'center';
+        x.fillText(icons[this.pet] || '🐾', px, 50 + hop);
     },
     open() {
         const wasBuilt = !!document.getElementById(this.id);
@@ -4821,22 +4815,30 @@ const MiniFridge = {
 
         // Top digital thermostat strip inside fridge
         const topBar = el('div', 'cc-fr-topbar');
-        const tempSpan = el('span', 'cc-fr-temp', '❄ 36°F CHILLED');
+        const tempSpan = el('span', 'cc-fr-temp', '❄ ' + this.tempF + '°F CHILLED');
         tempSpan.id = 'fridgeTempRead';
         const cntSpan = el('span', 'cc-fr-cnt', 'CRACKED 0');
         this.poppedEl = cntSpan;
         const rgbRow = el('div', 'cc-fr-rgb');
         rgbRow.appendChild(el('span', 'cc-ui-sec-lbl', 'LED'));
-        ['#f59e0b', '#00e8ff', '#8b5cf6', '#ec4899', '#34d399'].forEach((c) => {
+        [
+            ['#f59e0b', 'Amber'],
+            ['#00e8ff', 'Cyan'],
+            ['#8b5cf6', 'Violet'],
+            ['#ec4899', 'Magenta'],
+            ['#34d399', 'Emerald']
+        ].forEach(([c, label]) => {
             const dot = el('button', 'cc-fr-swatch');
             dot.type = 'button';
             dot.style.background = c;
-            dot.title = 'Switch interior LED accent';
+            dot.title = label + ' LED accent';
+            dot.setAttribute('aria-label', label + ' LED accent');
             dot.addEventListener('click', () => {
                 this.ledCol = c;
                 cavity.style.borderColor = c;
-                cavity.style.boxShadow = 'inset 0 0 38px ' + c + '44';
+                cavity.style.boxShadow = 'inset 0 0 40px ' + c + '48';
                 rgbRow.querySelectorAll('.cc-fr-swatch').forEach(s => s.classList.toggle('is-active', s === dot));
+                if (typeof window.setMiniFridge3D === 'function') window.setMiniFridge3D(this.tempF, this.ledCol);
                 host.sfx('click');
             });
             if (c === this.ledCol) dot.classList.add('is-active');
@@ -4846,6 +4848,28 @@ const MiniFridge = {
         topBar.appendChild(cntSpan);
         topBar.appendChild(rgbRow);
         cavity.appendChild(topBar);
+
+        // Live Precision Thermostat Slider (32°F–42°F) synced with 3D OLED header
+        const thermRow = el('div', 'cc-fr-therm-row');
+        const tMin = el('span', 'cc-fr-therm-end', '32°F');
+        const tSlider = document.createElement('input');
+        tSlider.type = 'range'; tSlider.min = '32'; tSlider.max = '42'; tSlider.value = String(this.tempF);
+        tSlider.id = 'fridgeTempSlider';
+        tSlider.className = 'cc-fr-therm-slider';
+        tSlider.setAttribute('aria-label', 'Mini fridge temperature in Fahrenheit');
+        const tMax = el('span', 'cc-fr-therm-end', '42°F');
+        const syncTempUI = () => {
+            const tr = document.getElementById('fridgeTempRead');
+            if (tr) tr.textContent = '❄ ' + this.tempF + '°F ' + (this.tempF <= 35 ? 'SUB-ZERO' : 'CHILLED');
+            tSlider.value = String(this.tempF);
+            if (typeof window.setMiniFridge3D === 'function') window.setMiniFridge3D(this.tempF, this.ledCol);
+        };
+        tSlider.addEventListener('input', () => {
+            this.tempF = Number(tSlider.value) || 36;
+            syncTempUI();
+        });
+        thermRow.appendChild(tMin); thermRow.appendChild(tSlider); thermRow.appendChild(tMax);
+        cavity.appendChild(thermRow);
 
         // Illuminated glass shelves with shaded craft bottles & tall cans
         const shelf = el('div', 'cc-fr-shelf');
@@ -4898,9 +4922,8 @@ const MiniFridge = {
         const chillBtn = el('button', 'cc-ui-cta cc-ui-cta--cyan', '❄ EXTRA FROST (-2°F)');
         chillBtn.type = 'button';
         chillBtn.addEventListener('click', () => {
-            this.tempF = this.tempF <= 33 ? 40 : this.tempF - 2;
-            const tr = document.getElementById('fridgeTempRead');
-            if (tr) tr.textContent = '❄ ' + this.tempF + '°F ' + (this.tempF <= 35 ? 'SUB-ZERO!' : 'CHILLED');
+            this.tempF = this.tempF <= 33 ? 42 : this.tempF - 2;
+            syncTempUI();
             host.sfx('click');
         });
         actions.appendChild(popBtn); actions.appendChild(chillBtn);
@@ -10028,20 +10051,30 @@ const NetworkRackGame = {
     },
     build() {
         const win = makeWindow(this.id, '🔌', 'NET_RACK_OPS.EXE // FIREWALL & SWITCH LAB',
-                               'top-10 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[700px]');
+                               'top-10 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[740px]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
+        b.className = 'y2k-body cc-net-body';
+
+        // Unified CyberCritters 2.0 Enterprise Header
+        const hdr = el('div', 'cc-ui-hdr');
+        const hLeft = el('div', '');
+        hLeft.appendChild(el('div', 'cc-ui-eyebrow', '6U WALL RACK // ENTERPRISE NETWORK LAB'));
+        hLeft.appendChild(el('div', 'cc-ui-title', 'FIREWALL & SWITCH OPERATIONS'));
+        hdr.appendChild(hLeft);
+        hdr.appendChild(el('span', 'cc-ui-pill is-cyan', '● LINK READY'));
+        b.appendChild(hdr);
 
         // Top mission selector strip
-        this.missionBar = el('div', 'flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-cyan-500/30');
+        this.missionBar = el('div', 'cc-net-missionbar');
         b.appendChild(this.missionBar);
 
         // Mission briefing banner
-        this.briefBox = el('div', 'rounded border border-cyan-400/50 bg-[#071122] p-2.5');
+        this.briefBox = el('div', 'cc-net-brief');
         b.appendChild(this.briefBox);
 
         // Animated Live Packet Flow Canvas
-        const cvWrap = el('div', 'rounded border-2 border-[#00f3ff]/60 bg-[#040812] overflow-hidden');
+        const cvWrap = el('div', 'cc-net-canvas-wrap');
         this.cv = document.createElement('canvas');
         this.cv.width = 580; this.cv.height = 132;
         this.cv.className = 'w-full h-auto block';
@@ -10049,18 +10082,20 @@ const NetworkRackGame = {
         b.appendChild(cvWrap);
 
         // Dynamic tactile rack controls (Firewall + Switch + Shields)
-        this.controlsWrap = el('div', 'space-y-2.5');
+        this.controlsWrap = el('div', 'cc-net-units');
         b.appendChild(this.controlsWrap);
 
-        // Live Cisco/FortiGate CLI echo strip
-        this.cliEl = el('div', 'rounded bg-black border border-[#39ff14]/50 px-2.5 py-1.5 font-mono text-[11px] text-[#39ff14] truncate', this.cliLog);
+        // Live CLI echo strip
+        this.cliEl = el('div', 'cc-net-cli', this.cliLog);
         b.appendChild(this.cliEl);
 
         // Action row
-        const actRow = el('div', 'flex flex-wrap items-center gap-2');
-        const testBtn = btn('▶ DEPLOY & RUN PACKET TEST', 'flex-1 py-2 border-[#39ff14] bg-[#39ff14]/20 text-[#39ff14] hover:bg-[#39ff14] hover:text-black');
+        const actRow = el('div', 'cc-ui-actions');
+        const testBtn = el('button', 'cc-ui-cta cc-ui-cta--lime', '▶ DEPLOY & RUN PACKET TEST');
+        testBtn.type = 'button';
         testBtn.addEventListener('click', () => this.runPacketTest());
-        const resetBtn = btn('↺ RESET LEVEL', 'border-cyan-500/60 text-cyan-200 hover:border-white');
+        const resetBtn = el('button', 'cc-ui-cta cc-ui-cta--ghost', '↺ RESET LEVEL');
+        resetBtn.type = 'button';
         resetBtn.addEventListener('click', () => this.loadMission(this.levelIdx));
         actRow.appendChild(testBtn); actRow.appendChild(resetBtn);
         b.appendChild(actRow);
@@ -10075,51 +10110,47 @@ const NetworkRackGame = {
     renderMissionBar() {
         if (!this.missionBar) return;
         this.missionBar.innerHTML = '';
-        const pills = el('div', 'flex flex-wrap gap-1');
+        const pills = el('div', 'flex flex-wrap gap-1.5');
         NET_MISSIONS.forEach((m, idx) => {
             const on = idx === this.levelIdx;
             const done = !!this.cleared[m.id];
-            const pb = btn((done ? '✓ ' : '') + m.code, 'text-[8px] px-2 py-1');
-            pb.style.cssText = on
-                ? 'background:#00f3ff;color:#050814;border-color:#00f3ff;'
-                : (done ? 'background:#0a2a18;color:#39ff14;border-color:#39ff14;' : 'background:#0b1224;color:#94a3b8;border-color:#334155;');
+            const pb = el('button', 'cc-net-pill' + (on ? ' is-active' : (done ? ' is-done' : '')), (done ? '✓ ' : '') + m.code);
+            pb.type = 'button';
             pb.addEventListener('click', () => this.loadMission(idx));
             pills.appendChild(pb);
         });
         this.missionBar.appendChild(pills);
-        const prog = el('div', 'font-pixel text-[8px] text-[#fff01f]',
-            `CLEARED: ${Object.keys(this.cleared).length}/${NET_MISSIONS.length}`);
+        const prog = el('div', 'cc-ui-pill is-amber',
+            `CLEARED ${Object.keys(this.cleared).length}/${NET_MISSIONS.length}`);
         this.missionBar.appendChild(prog);
     },
     renderControls() {
         this.renderMissionBar();
         const m = NET_MISSIONS[this.levelIdx];
         this.briefBox.innerHTML = '';
-        this.briefBox.appendChild(el('div', 'font-pixel text-[9px] text-[#fff01f]', `${m.code} // ${m.title}`));
-        this.briefBox.appendChild(el('div', 'text-xs text-cyan-100 mt-1 leading-snug', m.brief));
+        this.briefBox.appendChild(el('div', 'cc-net-brief-title', `${m.code} // ${m.title}`));
+        this.briefBox.appendChild(el('div', 'cc-net-brief-text', m.brief));
 
         this.controlsWrap.innerHTML = '';
         if (this.cliEl) this.cliEl.textContent = this.cliLog;
 
         // 1U: NGFW-01 FIREWALL ACL PANEL
         if (m.showFirewall) {
-            const fwBox = el('div', 'rounded border border-[#ff2e63]/60 bg-[#120918] p-2.5 space-y-2');
-            fwBox.appendChild(el('div', 'font-pixel text-[8px] text-[#ff5fa2]', '🔥 1U // NGFW-01 PERIMETER FIREWALL RULES (CLICK TO TOGGLE ALLOW / DENY)'));
-            const grid = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-1.5');
+            const fwBox = el('div', 'cc-net-unit is-fw');
+            const fHead = el('div', 'cc-net-unit-hdr');
+            fHead.appendChild(el('span', 'cc-net-unit-tag is-fw', '1U · NGFW-01'));
+            fHead.appendChild(el('span', 'cc-net-unit-sub', 'PERIMETER FIREWALL ACL — TAP TO TOGGLE'));
+            fwBox.appendChild(fHead);
+            const grid = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-2');
             Object.keys(this.state.acl).forEach(port => {
                 const allow = this.state.acl[port] === 'ALLOW';
                 const card = document.createElement('button');
                 card.type = 'button';
-                card.className = 'flex items-center justify-between gap-2 rounded border px-2.5 py-1.5 text-left transition';
-                card.style.cssText = allow
-                    ? 'background:#072418;border-color:#39ff14;color:#e2ffe9;'
-                    : 'background:#290915;border-color:#ff2e63;color:#ffd6e2;';
+                card.className = 'cc-net-acl-card' + (allow ? ' is-allow' : ' is-deny');
                 const lft = el('div', '');
-                lft.appendChild(el('div', 'font-pixel text-[8px]', 'PORT ' + port));
-                lft.appendChild(el('div', 'text-[10px] opacity-80', ACL_NAMES[port] || 'TCP/UDP'));
-                const badge = el('span', 'font-pixel text-[7px] px-1.5 py-0.5 rounded shrink-0', allow ? 'ALLOW' : 'DENY');
-                badge.style.background = allow ? '#39ff14' : '#ff2e63';
-                badge.style.color = '#050814';
+                lft.appendChild(el('div', 'cc-net-port-lbl', 'PORT ' + port));
+                lft.appendChild(el('div', 'cc-net-port-sub', ACL_NAMES[port] || 'TCP/UDP'));
+                const badge = el('span', 'cc-net-state-badge ' + (allow ? 'is-allow' : 'is-deny'), allow ? 'ALLOW' : 'DENY');
                 card.appendChild(lft); card.appendChild(badge);
                 card.addEventListener('click', () => {
                     this.state.acl[port] = allow ? 'DENY' : 'ALLOW';
@@ -10135,23 +10166,21 @@ const NetworkRackGame = {
 
         // 2U: CORE-SW-24 MANAGED SWITCH PORT & VLAN BAY
         if (m.showSwitch) {
-            const swBox = el('div', 'rounded border border-[#00f3ff]/60 bg-[#081322] p-2.5 space-y-2');
-            swBox.appendChild(el('div', 'font-pixel text-[8px] text-[#00f3ff]', '🔀 2U // CORE-SW-24 MANAGED SWITCH (TAP VLAN TO CYCLE • TAP UP/SHUT TO ISOLATE)'));
-            const grid = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-1.5');
+            const swBox = el('div', 'cc-net-unit is-sw');
+            const sHead = el('div', 'cc-net-unit-hdr');
+            sHead.appendChild(el('span', 'cc-net-unit-tag is-sw', '2U · CORE-SW-24'));
+            sHead.appendChild(el('span', 'cc-net-unit-sub', 'MANAGED VLAN & PORT ISOLATION'));
+            swBox.appendChild(sHead);
+            const grid = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-2');
             this.state.ports.forEach(pt => {
                 const vInfo = NET_VLANS.find(v => v.id === pt.vlan) || NET_VLANS[0];
-                const card = el('div', 'rounded border p-2 space-y-1.5');
-                card.style.cssText = pt.up
-                    ? `background:#071929;border-color:${vInfo.col}88;`
-                    : 'background:#160b14;border-color:#64748b;opacity:0.78;';
+                const card = el('div', 'cc-net-sw-card' + (pt.up ? '' : ' is-shut'));
+                card.style.borderColor = pt.up ? (vInfo.col + '88') : '';
                 const top = el('div', 'flex items-center justify-between gap-1');
-                top.appendChild(el('span', 'font-pixel text-[8px] text-white', `Gi0/${pt.p}`));
+                top.appendChild(el('span', 'cc-net-port-lbl', `Gi0/${pt.p}`));
                 const stBtn = document.createElement('button');
                 stBtn.type = 'button';
-                stBtn.className = 'font-pixel text-[7px] px-1.5 py-0.5 rounded border';
-                stBtn.style.cssText = pt.up
-                    ? 'background:#0b2d1b;border-color:#39ff14;color:#39ff14;'
-                    : 'background:#330c18;border-color:#ff2e63;color:#ff5fa2;';
+                stBtn.className = 'cc-net-state-badge ' + (pt.up ? 'is-allow' : 'is-deny');
                 stBtn.textContent = pt.up ? '● UP' : '✕ SHUT';
                 stBtn.addEventListener('click', () => {
                     pt.up = !pt.up;
@@ -10161,12 +10190,12 @@ const NetworkRackGame = {
                 });
                 top.appendChild(stBtn);
                 card.appendChild(top);
-                card.appendChild(el('div', 'text-[10px] text-gray-300 truncate', pt.dev));
+                card.appendChild(el('div', 'cc-net-port-sub truncate', pt.dev));
 
                 const vBtn = document.createElement('button');
                 vBtn.type = 'button';
-                vBtn.className = 'w-full font-pixel text-[7px] py-1 rounded border text-center';
-                vBtn.style.cssText = `background:${vInfo.col}22;border-color:${vInfo.col};color:${vInfo.col};`;
+                vBtn.className = 'cc-net-vlan-btn';
+                vBtn.style.cssText = `background:${vInfo.col}1f;border-color:${vInfo.col}aa;color:${vInfo.col};`;
                 vBtn.textContent = vInfo.label + ' ↻';
                 vBtn.addEventListener('click', () => {
                     const idx = NET_VLANS.findIndex(v => v.id === pt.vlan);
@@ -10185,9 +10214,12 @@ const NetworkRackGame = {
 
         // 3U: IDS/IPS & SWITCH SECURITY SHIELDS
         if (m.showShields) {
-            const shBox = el('div', 'rounded border border-[#fff01f]/60 bg-[#141122] p-2.5 space-y-2');
-            shBox.appendChild(el('div', 'font-pixel text-[8px] text-[#fff01f]', '🛡️ 3U // ACTIVE SECURITY SHIELDS (IPS / L2 PROTECTION)'));
-            const row = el('div', 'grid grid-cols-1 sm:grid-cols-3 gap-1.5');
+            const shBox = el('div', 'cc-net-unit is-ids');
+            const shHead = el('div', 'cc-net-unit-hdr');
+            shHead.appendChild(el('span', 'cc-net-unit-tag is-ids', '3U · IDS-02'));
+            shHead.appendChild(el('span', 'cc-net-unit-sub', 'ACTIVE IPS & L2 PROTECTION SHIELDS'));
+            shBox.appendChild(shHead);
+            const row = el('div', 'grid grid-cols-1 sm:grid-cols-3 gap-2');
             const defs = [
                 { key: 'ddos',    name: 'DDoS RATE LIMIT', cli: 'ngfw dos-policy rate-limit enable' },
                 { key: 'dhcp',    name: 'DHCP SNOOPING',   cli: 'ip dhcp snooping vlan 10,20,30,40' },
@@ -10197,11 +10229,8 @@ const NetworkRackGame = {
                 const on = !!this.state.shields[d.key];
                 const b2 = document.createElement('button');
                 b2.type = 'button';
-                b2.className = 'rounded border px-2.5 py-2 font-pixel text-[8px] flex items-center justify-between gap-1';
-                b2.style.cssText = on
-                    ? 'background:#0b2a19;border-color:#39ff14;color:#39ff14;'
-                    : 'background:#1a1026;border-color:#475569;color:#94a3b8;';
-                b2.textContent = (on ? '🛡️ ' : '○ ') + d.name + (on ? ' [ON]' : ' [OFF]');
+                b2.className = 'cc-net-shield-btn' + (on ? ' is-on' : '');
+                b2.textContent = (on ? '🛡️ ' : '○ ') + d.name + (on ? ' · ON' : ' · OFF');
                 b2.addEventListener('click', () => {
                     this.state.shields[d.key] = !on;
                     this.cliLog = `IDS-02(config)# ${this.state.shields[d.key] ? '' : 'no '}${d.cli}`;
@@ -10468,25 +10497,35 @@ const ServerRackSOC = {
 
     build() {
         const win = makeWindow(this.id, '🖥️', 'CRITTER-NET // RACK 01 SOC TELEMETRY CONSOLE',
-                               'top-5 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[880px] max-w-[96vw]');
+                               'top-5 left-1/2 -translate-x-1/2 w-[96vw] sm:w-[900px] max-w-[96vw]');
         const b = bodyOf(win);
         if (b.childElementCount) return win;
+        b.className = 'y2k-body cc-soc-body';
+
+        // Unified Enterprise SOC Header
+        const hdr = el('div', 'cc-ui-hdr');
+        const hLeft = el('div', '');
+        hLeft.appendChild(el('div', 'cc-ui-eyebrow', '42U ENTERPRISE RACK · ZERO-TRUST SOC'));
+        hLeft.appendChild(el('div', 'cc-ui-title', 'CRITTER-NET // RACK 01 CONSOLE'));
+        hdr.appendChild(hLeft);
+        hdr.appendChild(el('span', 'cc-ui-pill is-lime', '● 7/7 ONLINE'));
+        b.appendChild(hdr);
 
         // Top Datacenter KPI Telemetry Header Strip (6 glowing SOC tiles)
-        const kpiBar = el('div', 'grid grid-cols-3 sm:grid-cols-6 gap-1.5 bg-[#030712] border border-[#00f3ff]/45 rounded-lg p-2 shadow-inner');
+        const kpiBar = el('div', 'cc-soc-kpis');
         kpiBar.id = 'rackKpiBar';
         const kpiDefs = [
             ['rackKpiPwr',    'RACK LOAD',   '1.98 kW',    'text-[#fb923c]'],
-            ['rackKpiPue',    'PUE / COOL',  '1.14 · STD', 'text-[#00f3ff]'],
-            ['rackKpiTemp',   'DELTA-T',     '+9.4°C',     'text-[#39ff14]'],
-            ['rackKpiPps',    'THROUGHPUT',  '31.7 Gbps',  'text-[#a855f7]'],
-            ['rackKpiLat',    'AVG LATENCY', '0.68 ms',    'text-[#facc15]'],
-            ['rackKpiDefcon', 'THREAT LVL',  'DEFCON 5',   'text-[#39ff14]']
+            ['rackKpiPue',    'PUE / COOL',  '1.14 · STD', 'text-[#00e8ff]'],
+            ['rackKpiTemp',   'DELTA-T',     '+9.4°C',     'text-[#34d399]'],
+            ['rackKpiPps',    'THROUGHPUT',  '31.7 Gbps',  'text-[#a78bfa]'],
+            ['rackKpiLat',    'AVG LATENCY', '0.68 ms',    'text-[#fbbf24]'],
+            ['rackKpiDefcon', 'THREAT LVL',  'DEFCON 5',   'text-[#34d399]']
         ];
         kpiDefs.forEach(([id, lbl, val, cls]) => {
-            const card = el('div', 'bg-[#081124] border border-slate-700/80 rounded px-1.5 py-1 text-center');
-            card.appendChild(el('div', 'font-pixel text-[6px] text-slate-400 tracking-wider', lbl));
-            const v = el('div', 'font-pixel text-[8px] sm:text-[9px] ' + cls, val);
+            const card = el('div', 'cc-ui-kpi');
+            card.appendChild(el('div', 'cc-ui-kpi-lbl', lbl));
+            const v = el('div', 'font-pixel text-[8px] sm:text-[9px] mt-1 ' + cls, val);
             v.id = id;
             card.appendChild(v);
             kpiBar.appendChild(card);
@@ -10494,82 +10533,78 @@ const ServerRackSOC = {
         b.appendChild(kpiBar);
 
         // Main Split: Left Realistic 42U Rack Elevation | Right 4-Tab SOC Command & Pro Lab Oscilloscope
-        const split = el('div', 'grid grid-cols-1 md:grid-cols-12 gap-3');
+        const split = el('div', 'cc-soc-split');
 
         // ---- LEFT: REALISTIC 42U RACK CABINET ELEVATION ----
-        const rackWrap = el('div', 'md:col-span-5 bg-[#04070f] border-2 border-[#334155] rounded-lg p-2 flex flex-col gap-1.5');
-        const rackHead = el('div', 'flex items-center justify-between pb-1 border-b border-slate-700/80');
-        rackHead.appendChild(el('span', 'font-pixel text-[7px] text-[#00f3ff]', '42U FRONT ELEVATION // RACK 01'));
-        rackHead.appendChild(el('span', 'font-mono text-[9px] text-[#39ff14]', '● LINK SYNC'));
+        const rackWrap = el('div', 'cc-soc-cabinet');
+        const rackHead = el('div', 'flex items-center justify-between pb-1.5 border-b border-slate-700/60');
+        rackHead.appendChild(el('span', 'font-pixel text-[7px] text-[#00e8ff]', '42U FRONT ELEVATION // RACK 01'));
+        rackHead.appendChild(el('span', 'font-mono text-[9px] text-[#34d399]', '● LINK SYNC'));
         rackWrap.appendChild(rackHead);
 
-        const rackChassis = el('div', 'space-y-1.5 bg-[#02040a] p-1.5 rounded border border-slate-800 relative flex-1');
+        const rackChassis = el('div', 'cc-soc-chassis');
         rackChassis.id = 'rackElevationList';
         RACK_BLADES.forEach((bl) => {
-            const row = el('button', 'w-full rounded border px-1.5 py-1.5 text-left transition hover:brightness-125 relative overflow-hidden');
+            const row = el('button', 'cc-soc-blade');
             row.type = 'button';
             row.setAttribute('data-blade', bl.id);
-            row.style.cssText = 'border-color:#1e293b;background:linear-gradient(180deg,#111a2e 0%,#070c18 100%);';
+            row.style.setProperty('--blade-col', bl.col);
 
-            const top = el('div', 'flex items-center justify-between gap-1 mb-1');
-            const left = el('div', 'flex items-center gap-1.5 min-w-0');
-            const screwL = el('span', 'w-1.5 h-1.5 rounded-full bg-slate-600 border border-slate-400 shrink-0');
-            const uTag = el('span', 'font-mono text-[8px] px-1 rounded bg-slate-900 border border-slate-700 text-slate-300 shrink-0', bl.u);
-            const dot = el('span', 'w-2 h-2 rounded-full shrink-0');
+            const top = el('div', 'cc-soc-blade-top');
+            const left = el('div', 'cc-soc-blade-id');
+            const uTag = el('span', 'cc-soc-utag', bl.u);
+            const dot = el('span', 'cc-soc-led-dot');
             dot.setAttribute('data-led-main', bl.id);
             dot.style.cssText = 'background:' + bl.col + ';box-shadow:0 0 8px ' + bl.col + ';';
-            const nm = el('span', 'font-pixel text-[7px] text-white truncate', bl.name);
-            left.appendChild(screwL); left.appendChild(uTag); left.appendChild(dot); left.appendChild(nm);
+            const nm = el('span', 'cc-soc-blade-name', bl.name);
+            left.appendChild(uTag); left.appendChild(dot); left.appendChild(nm);
 
-            const rightMeta = el('div', 'flex items-center gap-1 shrink-0');
-            const tBadge = el('span', 'font-mono text-[9px] font-bold', bl.temp + '°C');
+            const tBadge = el('span', 'cc-soc-temp', bl.temp + '°C');
             tBadge.setAttribute('data-temp-badge', bl.id);
             tBadge.style.color = bl.col;
-            const screwR = el('span', 'w-1.5 h-1.5 rounded-full bg-slate-600 border border-slate-400');
-            rightMeta.appendChild(tBadge); rightMeta.appendChild(screwR);
-            top.appendChild(left); top.appendChild(rightMeta);
+            top.appendChild(left); top.appendChild(tBadge);
             row.appendChild(top);
 
-            const plate = el('div', 'flex items-center justify-between gap-1 bg-[#03060d] border border-slate-800 rounded px-1.5 py-1');
+            const plate = el('div', 'cc-soc-plate');
             plate.setAttribute('data-plate', bl.id);
             if (bl.face === 'switch' || bl.face === 'patch') {
-                const ports = el('div', 'flex items-center gap-[2px] flex-wrap');
+                const ports = el('div', 'cc-soc-ports');
                 const cnt = bl.face === 'switch' ? 18 : 14;
                 for (let p = 0; p < cnt; p++) {
-                    const jack = el('span', 'w-1.5 h-2 rounded-[1px] inline-block');
+                    const jack = el('span', 'cc-soc-jack');
                     jack.setAttribute('data-port', bl.id + '-' + p);
                     jack.style.cssText = bl.face === 'switch'
-                        ? ('background:' + (p % 3 === 0 ? '#39ff14' : '#00f3ff') + ';opacity:' + (p % 4 === 0 ? '0.95' : '0.45') + ';')
-                        : ('background:' + ['#facc15', '#00f3ff', '#ff00a0', '#39ff14'][p % 4] + ';opacity:0.85;');
+                        ? ('background:' + (p % 3 === 0 ? '#34d399' : '#00e8ff') + ';opacity:' + (p % 4 === 0 ? '0.95' : '0.45') + ';')
+                        : ('background:' + ['#fbbf24', '#00e8ff', '#ec4899', '#34d399'][p % 4] + ';opacity:0.85;');
                     ports.appendChild(jack);
                 }
                 plate.appendChild(ports);
-                plate.appendChild(el('span', 'font-mono text-[7px] text-cyan-300 shrink-0', bl.face === 'switch' ? 'SFP+ 40G' : 'CAT6A'));
+                plate.appendChild(el('span', 'cc-soc-plate-lbl', bl.face === 'switch' ? 'SFP+ 40G' : 'CAT6A'));
             } else if (bl.face === 'firewall') {
-                const bar = el('div', 'flex-1 h-2 bg-slate-900 rounded overflow-hidden border border-pink-500/40 mr-1');
-                const fill = el('div', 'h-full bg-gradient-to-r from-[#ff00a0] via-[#00f3ff] to-[#39ff14]');
+                const bar = el('div', 'cc-soc-fw-track');
+                const fill = el('div', 'cc-soc-fw-fill');
                 fill.style.width = '82%';
                 fill.setAttribute('data-fw-bar', bl.id);
                 bar.appendChild(fill);
                 plate.appendChild(bar);
-                plate.appendChild(el('span', 'font-mono text-[7px] text-pink-300 shrink-0', 'IDS/HA'));
+                plate.appendChild(el('span', 'cc-soc-plate-lbl is-rose', 'IDS/HA'));
             } else if (bl.face === 'compute' || bl.face === 'storage') {
-                const bays = el('div', 'flex items-center gap-1 flex-1');
+                const bays = el('div', 'cc-soc-bays');
                 for (let d = 0; d < 6; d++) {
-                    const caddy = el('span', 'flex-1 h-2.5 rounded-[2px] bg-slate-800 border border-slate-700 relative overflow-hidden');
-                    const act = el('span', 'block w-1 h-1 rounded-full m-[2px]');
+                    const caddy = el('span', 'cc-soc-caddy');
+                    const act = el('span', 'cc-soc-caddy-led');
                     act.setAttribute('data-port', bl.id + '-' + d);
-                    act.style.cssText = 'background:' + bl.col + ';opacity:' + (d % 2 ? '0.95' : '0.4') + ';';
+                    act.style.cssText = 'background:' + bl.col + ';opacity:' + (d % 2 ? '0.95' : '0.45') + ';';
                     caddy.appendChild(act);
                     bays.appendChild(caddy);
                 }
                 plate.appendChild(bays);
-                plate.appendChild(el('span', 'font-mono text-[7px] text-slate-300 shrink-0', bl.face === 'storage' ? '8×NVMe' : '2×GPU'));
+                plate.appendChild(el('span', 'cc-soc-plate-lbl', bl.face === 'storage' ? '8×NVMe' : '2×GPU'));
             } else {
-                const bat = el('div', 'flex-1 h-2.5 bg-slate-900 rounded border border-orange-500/50 p-[1px] flex gap-[2px]');
-                for (let u = 0; u < 8; u++) bat.appendChild(el('span', 'flex-1 h-full rounded-[1px] bg-[#39ff14]'));
+                const bat = el('div', 'cc-soc-bat');
+                for (let u = 0; u < 8; u++) bat.appendChild(el('span', 'cc-soc-bat-cell'));
                 plate.appendChild(bat);
-                plate.appendChild(el('span', 'font-mono text-[7px] text-orange-300 shrink-0', '240V 100%'));
+                plate.appendChild(el('span', 'cc-soc-plate-lbl is-amber', '240V 100%'));
             }
             row.appendChild(plate);
 
@@ -10580,16 +10615,16 @@ const ServerRackSOC = {
         split.appendChild(rackWrap);
 
         // ---- RIGHT: 4-TAB INTERACTIVE SOC COMMAND & PRO LAB OSCILLOSCOPE DECK ----
-        const rightCol = el('div', 'md:col-span-7 flex flex-col gap-2 min-w-0');
+        const rightCol = el('div', 'cc-soc-right');
 
-        const tabBar = el('div', 'grid grid-cols-2 sm:grid-cols-4 gap-1');
+        const tabBar = el('div', 'grid grid-cols-2 sm:grid-cols-4 gap-1.5');
         [
             ['telemetry', '📊 DSO SCOPE'],
             ['topology',  '🌐 TOPOLOGY'],
             ['thermal',   '🌡️ THERMAL/PDU'],
             ['soclog',    '🛡️ SIEM & AUDIT']
         ].forEach(([tid, tlbl]) => {
-            const tb = el('button', 'font-pixel text-[6px] sm:text-[7px] py-1.5 px-1.5 rounded border transition', tlbl);
+            const tb = el('button', 'cc-soc-tab', tlbl);
             tb.type = 'button';
             tb.setAttribute('data-soctab', tid);
             tb.addEventListener('click', () => this.switchTab(tid));
@@ -10600,19 +10635,19 @@ const ServerRackSOC = {
         // TAB 1: NODE INSPECTOR + PRO LAB 4-CHANNEL DIGITAL STORAGE OSCILLOSCOPE + FFT SPECTRUM!
         const paneTel = el('div', 'space-y-1.5');
         paneTel.id = 'rackPaneTelemetry';
-        const info = el('div', 'bg-[#060f1f] border border-[#00f3ff]/50 rounded-lg p-2 space-y-1.5');
+        const info = el('div', 'cc-soc-panel space-y-1.5');
         info.id = 'rackBladeInfo';
         paneTel.appendChild(info);
 
-        // Interactive Pro Lab Oscilloscope Controls Toolbar (Channels, Hold, Timebase, Persistence!)
-        const scopeBar = el('div', 'flex flex-wrap items-center justify-between gap-1 bg-[#040a16] border border-slate-700/90 rounded-md px-1.5 py-1');
+        // Interactive Pro Lab Oscilloscope Controls Toolbar
+        const scopeBar = el('div', 'flex flex-wrap items-center justify-between gap-1 bg-[#040a16] border border-slate-700/70 rounded-lg px-2 py-1.5');
         const chWrap = el('div', 'flex flex-wrap items-center gap-1');
         [
-            ['cpu', 'CH1 CPU', '#00f3ff'],
-            ['mem', 'CH2 MEM', '#a855f7'],
-            ['net', 'CH3 NET', '#facc15'],
-            ['pwr', 'CH4 PWR', '#39ff14']
-        ].forEach(([ck, clbl, ccol]) => {
+            ['cpu', 'CH1 CPU', '#00e8ff'],
+            ['mem', 'CH2 MEM', '#a78bfa'],
+            ['net', 'CH3 NET', '#fbbf24'],
+            ['pwr', 'CH4 PWR', '#34d399']
+        ].forEach(([ck, clbl]) => {
             const cb = el('button', 'font-mono text-[8px] font-bold px-1.5 py-0.5 rounded border transition', clbl);
             cb.type = 'button';
             cb.setAttribute('data-ch', ck);
@@ -10655,7 +10690,7 @@ const ServerRackSOC = {
 
         const cv = document.createElement('canvas');
         cv.width = 560; cv.height = 274;
-        cv.className = 'w-full rounded-lg border-2 border-[#00f3ff]/55 bg-[#02060f] block shadow-[0_0_20px_rgba(0,243,255,0.20)]';
+        cv.className = 'w-full rounded-lg border border-[#00e8ff]/45 bg-[#02060f] block shadow-[0_0_24px_rgba(0,232,255,0.14)]';
         this.cv = cv; this.ctx = cv.getContext('2d');
         paneTel.appendChild(cv);
         rightCol.appendChild(paneTel);
@@ -10665,17 +10700,17 @@ const ServerRackSOC = {
         paneTopo.id = 'rackPaneTopology';
         const topoCv = document.createElement('canvas');
         topoCv.width = 560; topoCv.height = 266;
-        topoCv.className = 'w-full rounded-lg border-2 border-[#a855f7]/55 bg-[#030612] block cursor-pointer';
+        topoCv.className = 'w-full rounded-lg border border-[#8b5cf6]/50 bg-[#030612] block cursor-pointer';
         this.topoCv = topoCv; this.topoCtx = topoCv.getContext('2d');
         topoCv.addEventListener('click', (e) => this.handleTopoClick(e));
         paneTopo.appendChild(topoCv);
-        const topoHint = el('div', 'font-mono text-[10px] text-cyan-200 bg-[#060f1f] border border-slate-700 rounded p-2 flex items-center justify-between gap-2');
+        const topoHint = el('div', 'cc-soc-panel font-mono text-[10px] text-cyan-200 flex items-center justify-between gap-2');
         topoHint.appendChild(el('span', '', 'Live L2/L3 optical mesh — click any rack node in the graph to inspect.'));
-        const burstBtn = btn('⚡ INJECT BURST', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black text-[7px] shrink-0');
+        const burstBtn = btn('⚡ INJECT BURST', 'border-[#ec4899] text-[#f472b6] hover:bg-[#ec4899] hover:text-black text-[7px] shrink-0');
         burstBtn.addEventListener('click', () => {
             host.sfx('blip');
             for (let k = 0; k < 12; k++) this.spawnTopoPacket(true);
-            this.pushLog('NET', '#ff00a0', 'Stress-test packet burst injected across CORE-SW-10G (10G full-duplex)');
+            this.pushLog('NET', '#ec4899', 'Stress-test packet burst injected across CORE-SW-10G (10G full-duplex)');
             this.drawTopology();
         });
         topoHint.appendChild(burstBtn);
@@ -10687,7 +10722,7 @@ const ServerRackSOC = {
         paneThm.id = 'rackPaneThermal';
         const hmCv = document.createElement('canvas');
         hmCv.width = 560; hmCv.height = 196;
-        hmCv.className = 'w-full rounded-lg border-2 border-[#fb923c]/55 bg-[#050814] block';
+        hmCv.className = 'w-full rounded-lg border border-[#fb923c]/50 bg-[#050814] block';
         this.hmCv = hmCv; this.hmCtx = hmCv.getContext('2d');
         paneThm.appendChild(hmCv);
 
@@ -10697,19 +10732,19 @@ const ServerRackSOC = {
             ['TURBO',  '🌀 FAN TURBO'],
             ['LIQUID', '❄️ CRYO LOOP']
         ].forEach(([cm, clbl]) => {
-            const cb = btn(clbl, 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[7px] sm:text-[8px]');
+            const cb = btn(clbl, 'border-[#00e8ff] text-[#67e8f9] hover:bg-[#00e8ff] hover:text-black text-[7px] sm:text-[8px]');
             cb.setAttribute('data-cool', cm);
             cb.addEventListener('click', () => {
                 this.coolMode = cm;
                 host.sfx('click');
-                this.pushLog('COOL', '#00f3ff', 'HVAC Profile switched to ' + cm + ' (delta ' + this.coolDelta() + '°C)');
+                this.pushLog('COOL', '#00e8ff', 'HVAC Profile switched to ' + cm + ' (delta ' + this.coolDelta() + '°C)');
                 this.syncUI();
             });
             coolRow.appendChild(cb);
         });
         paneThm.appendChild(coolRow);
 
-        const pduBox = el('div', 'bg-[#060d1c] border border-slate-700 rounded-lg p-2 space-y-1.5');
+        const pduBox = el('div', 'cc-soc-panel space-y-1.5');
         pduBox.id = 'rackPduBox';
         paneThm.appendChild(pduBox);
         rightCol.appendChild(paneThm);
@@ -10717,44 +10752,45 @@ const ServerRackSOC = {
         // TAB 4: LIVE SIEM FIREWALL LOG + TELEMETRY AUDIT EXPORT
         const paneLog = el('div', 'space-y-2 hidden');
         paneLog.id = 'rackPaneSoclog';
-        const logBox = el('div', 'bg-[#020610] border border-[#39ff14]/50 rounded-lg p-2 font-mono text-[10px] leading-relaxed h-[242px] overflow-y-auto space-y-1');
+        const logBox = el('div', 'bg-[#020610] border border-[#34d399]/40 rounded-lg p-2.5 font-mono text-[10px] leading-relaxed h-[242px] overflow-y-auto space-y-1');
         logBox.id = 'rackSiemLog';
         paneLog.appendChild(logBox);
 
         const logBtns = el('div', 'grid grid-cols-3 gap-1.5');
-        const pingBtn = btn('📡 PING SWEEP', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[7px]');
+        const pingBtn = btn('📡 PING SWEEP', 'border-[#00e8ff] text-[#67e8f9] hover:bg-[#00e8ff] hover:text-black text-[7px]');
         pingBtn.addEventListener('click', () => {
             host.sfx('blip');
-            this.pushLog('PING', '#00f3ff', 'ICMP sweep 10.0.0.0/16: 7/7 rack hosts replied (avg 0.34ms)');
+            this.pushLog('PING', '#00e8ff', 'ICMP sweep 10.0.0.0/16: 7/7 rack hosts replied (avg 0.34ms)');
             this.renderLogs();
         });
-        const flushBtn = btn('🧹 SYNC IDS', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black text-[7px]');
+        const flushBtn = btn('🧹 SYNC IDS', 'border-[#ec4899] text-[#f472b6] hover:bg-[#ec4899] hover:text-black text-[7px]');
         flushBtn.addEventListener('click', () => {
             host.sfx('click');
-            this.pushLog('IDS', '#ff00a0', 'PAW-NGFW-01: Threat intel signatures refreshed (48,920 rules active)');
+            this.pushLog('IDS', '#ec4899', 'PAW-NGFW-01: Threat intel signatures refreshed (48,920 rules active)');
             this.renderLogs();
         });
-        const dumpBtn = btn('📄 SAVE AUDIT .TXT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7px]');
+        const dumpBtn = btn('📄 SAVE AUDIT .TXT', 'border-[#34d399] text-[#6ee7b7] hover:bg-[#34d399] hover:text-black text-[7px]');
         dumpBtn.addEventListener('click', () => this.runAuditAndExport('MANUAL TELEMETRY SNAPSHOT'));
         logBtns.appendChild(pingBtn); logBtns.appendChild(flushBtn); logBtns.appendChild(dumpBtn);
         paneLog.appendChild(logBtns);
         rightCol.appendChild(paneLog);
 
-        // Persistent Bottom Action Deck: Cooling Cycle | Deep Audit -> .txt | Live DDoS & Load Stress Drill!
+        // Persistent Bottom Action Deck
         const ctrls = el('div', 'grid grid-cols-3 gap-1.5 pt-1');
-        const fanBtn = btn('🌀 COOL: NORMAL', 'border-[#00f3ff] text-[#00f3ff] hover:bg-[#00f3ff] hover:text-black text-[7px] sm:text-[8px]');
-        fanBtn.id = 'rackFanBtn';
+        const fanBtn = el('button', 'cc-ui-cta cc-ui-cta--cyan text-[7px] sm:text-[7.5px]', '🌀 COOL: NORMAL');
+        fanBtn.type = 'button'; fanBtn.id = 'rackFanBtn';
         fanBtn.addEventListener('click', () => {
             const order = ['NORMAL', 'TURBO', 'LIQUID'];
             this.coolMode = order[(order.indexOf(this.coolMode) + 1) % order.length];
             host.sfx('click');
-            this.pushLog('COOL', '#00f3ff', 'Rack cooling cycled to ' + this.coolMode);
+            this.pushLog('COOL', '#00e8ff', 'Rack cooling cycled to ' + this.coolMode);
             this.syncUI();
         });
-        const auditBtn = btn('🔍 RUN AUDIT', 'border-[#39ff14] text-[#39ff14] hover:bg-[#39ff14] hover:text-black text-[7px] sm:text-[8px]');
+        const auditBtn = el('button', 'cc-ui-cta cc-ui-cta--lime text-[7px] sm:text-[7.5px]', '🔍 RUN AUDIT');
+        auditBtn.type = 'button';
         auditBtn.addEventListener('click', () => this.runAuditAndExport('ZERO-TRUST DEEP AUDIT'));
-        const drillBtn = btn('⚡ DDoS DRILL', 'border-[#ff00a0] text-[#ff00a0] hover:bg-[#ff00a0] hover:text-black text-[7px] sm:text-[8px]');
-        drillBtn.id = 'rackDrillBtn';
+        const drillBtn = el('button', 'cc-ui-cta cc-ui-cta--amber text-[7px] sm:text-[7.5px]', '⚡ DDoS DRILL');
+        drillBtn.type = 'button'; drillBtn.id = 'rackDrillBtn';
         drillBtn.addEventListener('click', () => this.triggerStressDrill());
         ctrls.appendChild(fanBtn); ctrls.appendChild(auditBtn); ctrls.appendChild(drillBtn);
         rightCol.appendChild(ctrls);
@@ -10762,7 +10798,7 @@ const ServerRackSOC = {
         split.appendChild(rightCol);
         b.appendChild(split);
 
-        const status = el('p', 'font-pixel text-[7px] sm:text-[8px] text-[#39ff14] min-h-[14px]',
+        const status = el('p', 'cc-ui-status',
                           'CRITTER-NET Rack 01 online — inspect 4-channel DSO oscilloscope, FFT spectrum, or launch a live DDoS mitigation drill.');
         status.id = 'rackSocStatus';
         b.appendChild(status);
@@ -10855,9 +10891,7 @@ const ServerRackSOC = {
         });
         document.querySelectorAll('[data-soctab]').forEach((btnEl) => {
             const on = btnEl.getAttribute('data-soctab') === tid;
-            btnEl.style.cssText = on
-                ? 'border-color:#00f3ff;background:#0a2540;color:#ffffff;box-shadow:0 0 10px rgba(0,243,255,0.45);'
-                : 'border-color:#1e293b;background:#070d1a;color:#94a3b8;';
+            btnEl.classList.toggle('is-active', on);
         });
         this.syncUI();
     },
@@ -10867,8 +10901,7 @@ const ServerRackSOC = {
         host.sfx('click');
         document.querySelectorAll('[data-blade]').forEach(el => {
             const on = el.getAttribute('data-blade') === this.sel.id;
-            el.style.borderColor = on ? this.sel.col : '#1e293b';
-            el.style.boxShadow = on ? ('0 0 12px ' + this.sel.col + '66') : '';
+            el.classList.toggle('is-active', on);
         });
         this.syncScopeToolbar();
         this.syncUI();
