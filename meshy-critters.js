@@ -9,7 +9,7 @@
 export const MESHY_MODELS = {
     iggybyte: 'models/critters/iggybyte-meshy.glb?v=68d4fa958ae7',
     kodavolt: 'models/critters/kodavolt-meshy.glb?v=1c9609d8526f',
-    bramcore: 'models/critters/bramcore-meshy.glb?v=34c349b1473d',
+    bramcore: 'models/critters/bramcore-meshy.glb?v=40a08f75389e',
     gettyspaghetti: 'models/critters/gettyspaghetti-meshy.glb?v=99de59c15b90',
     hamster: 'models/critters/hamster-meshy.glb?v=52c66934264b',
     spikenode: 'models/critters/spikenode-meshy.glb?v=60b81c1248a6'
@@ -37,9 +37,10 @@ const RIG = {
         walk: dogWalk, earRest: 0.22, dress: dressBolt, muzzleZ: 0.40, muzzleY: -0.02
     },
     bramcore: {
-        mesh: 'BramCore', height: 0.61, tall: 1.8, legL: 0.8, eyeR: 0.074, hipY: 0.62, tail: -0.40,
-        pick: [['body', 0, 0.72, -0.22, 0.56], ['head', 0, 0.24, 0.14, 0.52]],
-        rest: { front: [-1.26, 0.16, 1.02], back: [-1.24, 1.48, -0.26], pitch: 0.14, y: -0.26, neck: 0.34, head: 0.22, headYaw: 0.24, headRoll: 0.24, bodyRoll: 0.08, bodyYaw: 0.08, frontZ: -0.16 },
+        mesh: 'BramCore', height: 0.56, tall: 1.77, legL: 0.8, eyeR: 0.072, hipY: 0.68, tail: -0.40,
+        reach: 0.35,                         // roams and meets his toys as the first Bram did, though his body is longer
+        pick: [['body', 0, 0.90, -0.75, 0.60], ['body', 0, 0.90, -0.10, 0.56], ['head', 0, 0.14, 0.20, 0.50]],
+        rest: { front: [-1.26, 0.16, 1.02], back: [-1.42, 2.30, -0.88], pitch: 0.02, y: -0.38, neck: 0.34, head: 0.22, headYaw: 0.24, headRoll: 0.24, bodyRoll: 0.08, bodyYaw: 0.08, frontZ: -0.16 },
         sit: { front: [0.40, 0, -0.06], back: [-0.95, 0.35, 0.95], pitch: -0.42, y: -0.144, z: -0.1, neck: 0.22 },
         eat: { neck: 0.34, head: 0.16, pitch: 0.1 }, watch: 0.42, wag: [0.5, 0.35], jaw: 0.75,
         walk: (front, hip, knee) => [hip * 0.9, knee * 0.85, -(hip * 0.9 + knee * 0.68) * 0.85],
@@ -246,7 +247,7 @@ export function buildMeshyCritter(id, kit) {
 
     return { id, group: g, ...part, muz: bone.head, eyes, brows, legs, nose, fluff: [], spines: null,
              look, plan: { ...plan, legL: R.legL, eyeR: R.eyeR }, species: look.species,
-             hipY: R.hipY * scale, scale, rad: rad * scale, top: top * scale,
+             hipY: R.hipY * scale, scale, rad: R.reach || rad * scale, top: top * scale,
              sync, lowest, getPawWorld, getMuzzleWorld, settled: () => rest > 0.02 || sit > 0.02 };
 }
 
@@ -421,7 +422,8 @@ function dressBolt(kit) {
 function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
     // Use GLB's own clean silky directional fur + embossed cyber-circuit normal map (matches Iggy & Blizzard!)
     skin.material.normalScale = new THREE.Vector2(0.75, 0.75);
-    skin.material.roughness = 0.68;
+    skin.material.roughness = 0.88;
+    skin.material.color.setHex(0xd9cdc6);      // the dome lights wash the fur out otherwise
     skin.material.emissiveIntensity = 1.55;
     const ball = (r, seg = 18) => new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75));
     const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -438,7 +440,7 @@ function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
         polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
     });
 
-    // ---- face, in head-bone space (bone sits at 0, 1.058, 0.24) ----
+    // ---- face, in head-bone space (bone sits at 0, 1.24, 0.42) ----
     const head = bone.head, eyes = [], lids = [];
     const bramTex = makeSculptIrisTex(THREE, 0xc28a4f, 0.43, false, 0.41);
     const irisMat = new THREE.MeshStandardMaterial({
@@ -452,13 +454,13 @@ function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
     });
     [-1, 1].forEach(s => {
         const e = new THREE.Group();
-        e.position.set(0.195 * s, 0.255, 0.382);
+        e.position.set(0.135 * s, 0.130, 0.408);
         e.rotation.y = 0.20 * s;
         head.add(e);
         add(e, ball(eyeR, 24), irisMat, 0, 0, 0).rotation.y = -Math.PI / 2;
         add(e, ball(eyeR * 0.11, 10), white, eyeR * 0.20, eyeR * 0.22, eyeR * 0.93);
         // Cleanly separated eyelid shell radii eliminate zoom-out Z-fighting on mobile!
-        const uHoodGeo = new THREE.SphereGeometry(eyeR * 1.11, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.32);
+        const uHoodGeo = new THREE.SphereGeometry(eyeR * 1.11, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.25);
         const uLid = add(e, uHoodGeo, lidFurUp, 0, eyeR * 0.26, eyeR * 0.02);
         uLid.rotation.x = -0.18;
         const lHoodGeo = new THREE.SphereGeometry(eyeR * 1.055, 20, 10, 0, Math.PI * 2, Math.PI * 0.72, Math.PI * 0.28);
@@ -468,28 +470,28 @@ function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
         lash.rotation.z = Math.PI * 0.07;
         const lid = add(e, new THREE.SphereGeometry(eyeR * 1.16, 18, 12), lidFurBlink, 0, eyeR * 1.66, eyeR * 0.03);
         lid.scale.set(1.06, 0.92, 1.0);
+        lid.visible = false;                 // parked on the brow while open
         eyes.push(e); lids.push(lid);
     });
 
     // Broad sculpted wet-black grizzly nose leather + nostril slits + philtrum + subtle bear whiskers
     const noseMat = new THREE.MeshStandardMaterial({ color: 0x16110e, roughness: 0.28, metalness: 0.09 });
     const nostMat = new THREE.MeshStandardMaterial({ color: 0x050404, roughness: 0.92 });
-    const nose = add(head, ball(0.064, 22), noseMat, 0, 0.118, 0.726);
+    const nose = add(head, ball(0.050, 22), noseMat, 0, -0.030, 0.592);
     nose.scale.set(1.24, 0.86, 0.88);
     [-1, 1].forEach(s => {
-        const nSlit = add(nose, ball(0.013, 10), nostMat, s * 0.025, -0.008, 0.051);
+        const nSlit = add(nose, ball(0.013, 10), nostMat, s * 0.020, -0.008, 0.043);
         nSlit.scale.set(0.68, 1.15, 0.55);
         nSlit.rotation.z = -s * 0.38;
     });
-    const philtrum = add(head, new THREE.BoxGeometry(0.010, 0.052, 0.014), nostMat, 0, 0.064, 0.716);
-    philtrum.rotation.x = 0.22;
     addCurvedWhiskers(THREE, head, 0x261a12,
-        [[0.092, 0.082, 0.678], [0.096, 0.062, 0.682], [0.088, 0.044, 0.672]],
+        [[0.095, -0.060, 0.520], [0.100, -0.080, 0.512], [0.096, -0.098, 0.500]],
         0.16, 0.048, 0.072, 0.0019);
 
     // Signature neon-lime cyber-reticle monocle with curved temple arm hugging cheekbone (zero boxy stick!)
     const mono = new THREE.Group();
-    mono.position.set(0.205, 0.255, 0.548);
+    mono.position.set(0.140, 0.130, 0.505);
+    mono.scale.setScalar(0.80);
     mono.rotation.y = 0.20;
     head.add(mono);
     const monoBrass = new THREE.MeshStandardMaterial({ color: 0xd8a441, roughness: 0.22, metalness: 0.92 });
@@ -525,7 +527,7 @@ function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
     // Sleek cyber grizzly ear-tag notch clipped on his left outer ear edge (wiggles with ear0!)
     if (bone.ear0) {
         const earTag = new THREE.Group();
-        earTag.position.set(-0.118, 0.072, 0.048);
+        earTag.position.set(-0.128, 0.060, 0.010);
         earTag.rotation.set(0.06, -0.35, 0.42);
         bone.ear0.add(earTag);
         add(earTag, new THREE.BoxGeometry(0.062, 0.036, 0.042), gunmetal, 0, 0, 0);
@@ -533,7 +535,7 @@ function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
         add(earTag, new THREE.BoxGeometry(0.030, 0.010, 0.054), limeGlow, 0.006, 0, 0);
     }
 
-    // ---- anatomically tailored cyber collar (exact neck slice cy=1.120, cz=0.280, rotX=34°) ----
+    // ---- anatomically tailored cyber collar (neck slice cy=1.215, cz=0.292, rotX=63°) ----
     const bandMat = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.44, metalness: 0.48 });
     const brass = monoBrass;
     const limePipe = glow(0x39ff14, 1.85);
@@ -542,12 +544,12 @@ function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
 
     const collar = new THREE.Group();
     collar.name = 'bramCyberCollar';
-    // Measured directly from bramcore-meshy.glb: neck bone (0, 0.878, 0.200), fit error 0.021m across 360°!
-    collar.position.set(0, 0.242, 0.080);
-    collar.rotation.x = 0.593;
+    // Measured directly from bramcore-meshy.glb: neck bone (0, 1.10, 0.10).
+    collar.position.set(0, 0.115, 0.192);
+    collar.rotation.x = 1.10;
     bone.neck.add(collar);
 
-    const rx = 0.391, rz = 0.388;
+    const rx = 0.408, rz = 0.426;
     const makeEllipRing = (rOff, yOff, tube, radSeg = 10, tubSeg = 64) => {
         const g = new THREE.TorusGeometry(1, tube, radSeg, tubSeg);
         g.rotateX(Math.PI / 2);
@@ -582,7 +584,7 @@ function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
     // Gravity-aligned front bail & multi-layered honey-core hex reactor pendant hanging flush on chest
     const bail = new THREE.Group();
     bail.position.set(0, -0.036, rz + 0.032);
-    bail.rotation.x = -0.593; // counter collar tilt so pendant hangs naturally straight down by gravity!
+    bail.rotation.x = -1.10; // counter collar tilt so pendant hangs naturally straight down by gravity!
     collar.add(bail);
     add(bail, new THREE.TorusGeometry(0.020, 0.006, 8, 20), gunmetal, 0, 0.004, 0);
     add(bail, new THREE.BoxGeometry(0.028, 0.024, 0.016), brass, 0, -0.014, 0.004);
@@ -596,17 +598,17 @@ function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
     add(medal, new THREE.CylinderGeometry(0.052, 0.052, 0.030, 6), amber, 0, 0, 0.012).rotation.x = Math.PI / 2;
     add(medal, new THREE.CylinderGeometry(0.027, 0.027, 0.034, 6), amberCore, 0, 0, 0.018).rotation.x = Math.PI / 2;
 
-    // Sleek cyber forearm wrist-guards on front legs (verified FL/FR wrist radii rx=0.145, rz=0.151)
+    // Sleek cyber forearm wrist-guards on front legs (wrist radii rx=0.165, rz=0.180)
     ['knee0', 'knee1'].forEach((kn) => {
         const kb = bone[kn];
         if (!kb) return;
         const cuff = new THREE.Group();
-        cuff.position.set(0, -0.052, 0.006);
+        cuff.position.set(0.015 * (kn === 'knee0' ? -1 : 1), -0.10, 0.02);
         kb.add(cuff);
         const mkW = (ro, yo, tube) => {
             const tg = new THREE.TorusGeometry(1, tube, 8, 32);
             tg.rotateX(Math.PI / 2);
-            tg.scale(0.148 + ro, 1, 0.154 + ro);
+            tg.scale(0.166 + ro, 1, 0.182 + ro);
             tg.translate(0, yo, 0);
             return tg;
         };
@@ -614,11 +616,11 @@ function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
         add(cuff, mkW(0.008, 0.018, 0.006), brass, 0, 0, 0);
         add(cuff, mkW(0.010, -0.018, 0.006), gunmetal, 0, 0, 0);
         add(cuff, mkW(0.018, 0.0, 0.0042), limePipe, 0, 0, 0);
-        add(cuff, new THREE.BoxGeometry(0.044, 0.048, 0.020), gunmetal, 0, 0, 0.165);
-        add(cuff, new THREE.CylinderGeometry(0.011, 0.011, 0.024, 6), amber, 0, 0, 0.171).rotation.x = Math.PI / 2;
+        add(cuff, new THREE.BoxGeometry(0.044, 0.048, 0.020), gunmetal, 0, 0, 0.193);
+        add(cuff, new THREE.CylinderGeometry(0.011, 0.011, 0.024, 6), amber, 0, 0, 0.199).rotation.x = Math.PI / 2;
     });
 
-    return { nose, eyes, blink: (i, k) => { lids[i].position.y = eyeR * (1.66 - 1.64 * k); } };
+    return { nose, eyes, blink: (i, k) => { lids[i].position.y = eyeR * (1.66 - 1.64 * k); lids[i].visible = k > 0.04; } };
 }
 
 /* Self-contained radial iris CanvasTexture so custom sculpts match Iggy/Bolt/Bram eyes. */
