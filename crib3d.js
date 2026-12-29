@@ -4718,44 +4718,69 @@ function buildPinball() {
     field.rotation.x = 0.085;
     g.add(field);
 
-    const pfCv = document.createElement('canvas'); pfCv.width = 512; pfCv.height = 1024;
+    const pfCv = document.createElement('canvas'); pfCv.width = 1024; pfCv.height = 2048;
     const pfx = pfCv.getContext('2d');
-    const pfg = pfx.createLinearGradient(0, 0, 0, 1024);
-    pfg.addColorStop(0, '#07031c'); pfg.addColorStop(0.45, '#190a44'); pfg.addColorStop(1, '#080416');
-    pfx.fillStyle = pfg; pfx.fillRect(0, 0, 512, 1024);
-    pfx.strokeStyle = 'rgba(0,243,255,0.22)'; pfx.lineWidth = 2;
-    for (let gy = 0; gy < 1024; gy += 64) { pfx.beginPath(); pfx.moveTo(0, gy); pfx.lineTo(512, gy); pfx.stroke(); }
-    for (let gx2 = 0; gx2 < 512; gx2 += 64) { pfx.beginPath(); pfx.moveTo(gx2, 0); pfx.lineTo(gx2, 1024); pfx.stroke(); }
-    // Golden Cyber-Ring Sanctuary halo + Fellowship Ring Wheel + Squad Arc + Shot Lane Chevrons
-    pfx.strokeStyle = '#ffd54a'; pfx.lineWidth = 6;
-    pfx.beginPath(); pfx.arc(224, 300, 62, 0, Math.PI * 2); pfx.stroke();
-    pfx.strokeStyle = '#00f3ff'; pfx.lineWidth = 6;
-    pfx.beginPath(); pfx.arc(224, 575, 98, 0, Math.PI * 2); pfx.stroke();
-    pfx.strokeStyle = '#ff00a0'; pfx.lineWidth = 4.5;
-    pfx.beginPath(); pfx.arc(224, 575, 64, 0, Math.PI * 2); pfx.stroke();
-    pfx.fillStyle = '#00f3ff';
-    pfx.beginPath(); pfx.ellipse(224, 586, 20, 16, 0, 0, Math.PI * 2); pfx.fill();
-    [[-22, -12], [-8, -22], [8, -22], [22, -12]].forEach(([ox, oy]) => {
-        pfx.beginPath(); pfx.arc(224 + ox, 575 + oy, 8, 0, Math.PI * 2); pfx.fill();
+    const pfg = pfx.createLinearGradient(0, 0, 0, 2048);
+    pfg.addColorStop(0, '#050218'); pfg.addColorStop(0.45, '#17093e'); pfg.addColorStop(0.82, '#0c1030'); pfg.addColorStop(1, '#060312');
+    pfx.fillStyle = pfg; pfx.fillRect(0, 0, 1024, 2048);
+    // Perspective circuit trace conduits + micro grid
+    pfx.strokeStyle = 'rgba(0,243,255,0.16)'; pfx.lineWidth = 2;
+    for (let gy = 0; gy < 2048; gy += 96) { pfx.beginPath(); pfx.moveTo(0, gy); pfx.lineTo(1024, gy); pfx.stroke(); }
+    for (let gx2 = 0; gx2 < 1024; gx2 += 96) { pfx.beginPath(); pfx.moveTo(gx2, 0); pfx.lineTo(gx2, 2048); pfx.stroke(); }
+    pfx.strokeStyle = 'rgba(255,0,160,0.22)'; pfx.lineWidth = 5;
+    [[180, 1650, 180, 960, 290, 740], [720, 1650, 720, 980, 620, 760]].forEach((p) => {
+        pfx.beginPath(); pfx.moveTo(p[0], p[1]); pfx.lineTo(p[2], p[3]); pfx.lineTo(p[4], p[5]); pfx.stroke();
     });
-    pfx.strokeStyle = '#39ff14'; pfx.lineWidth = 4;
-    pfx.beginPath(); pfx.arc(224, 775, 118, Math.PI * 1.18, Math.PI * 1.82); pfx.stroke();
-    pfx.strokeStyle = '#ff00a0'; pfx.lineWidth = 4; pfx.strokeRect(438, 90, 56, 860);
+    // Stacked triangular/chevron illuminated lane inserts
+    [
+        [240, 820, -0.18, '#00f3ff'],
+        [448, 760,  0.00, '#ffd54a'],
+        [690, 810,  0.14, '#39ff14']
+    ].forEach(([ix, iy, ang, col]) => {
+        pfx.save(); pfx.translate(ix, iy); pfx.rotate(ang);
+        for (let k = 0; k < 3; k++) {
+            const yy = k * 42;
+            pfx.fillStyle = col; pfx.globalAlpha = 0.85 - k * 0.18;
+            pfx.beginPath(); pfx.moveTo(0, yy - 22); pfx.lineTo(22, yy + 14); pfx.lineTo(-22, yy + 14); pfx.closePath(); pfx.fill();
+            pfx.strokeStyle = '#ffffff'; pfx.lineWidth = 3; pfx.stroke();
+        }
+        pfx.restore();
+    });
+    pfx.globalAlpha = 1;
+    // Golden Cyber-Ring Sanctuary halo + Fellowship Ring Wheel + Squad Arc + Shooter Lane ticks
+    pfx.strokeStyle = '#ffd54a'; pfx.lineWidth = 10;
+    pfx.beginPath(); pfx.arc(448, 600, 124, 0, Math.PI * 2); pfx.stroke();
+    pfx.strokeStyle = '#00f3ff'; pfx.lineWidth = 10;
+    pfx.beginPath(); pfx.arc(448, 1150, 196, 0, Math.PI * 2); pfx.stroke();
+    pfx.strokeStyle = '#ff00a0'; pfx.lineWidth = 8;
+    pfx.beginPath(); pfx.arc(448, 1150, 128, 0, Math.PI * 2); pfx.stroke();
+    pfx.fillStyle = '#00f3ff';
+    pfx.beginPath(); pfx.ellipse(448, 1172, 40, 32, 0, 0, Math.PI * 2); pfx.fill();
+    [[-44, -24], [-16, -44], [16, -44], [44, -24]].forEach(([ox, oy]) => {
+        pfx.beginPath(); pfx.arc(448 + ox, 1150 + oy, 16, 0, Math.PI * 2); pfx.fill();
+    });
+    pfx.strokeStyle = '#39ff14'; pfx.lineWidth = 8;
+    pfx.beginPath(); pfx.arc(448, 1550, 236, Math.PI * 1.18, Math.PI * 1.82); pfx.stroke();
+    pfx.strokeStyle = '#ff00a0'; pfx.lineWidth = 7; pfx.strokeRect(876, 180, 112, 1720);
+    for (let si = 0; si < 5; si++) {
+        pfx.fillStyle = si === 2 ? '#39ff14' : 'rgba(0,243,255,0.68)';
+        pfx.fillRect(894, 1160 + si * 90, 76, 10);
+    }
     const pfTex = new THREE.CanvasTexture(pfCv); pfTex.colorSpace = THREE.SRGBColorSpace;
     const miniPfPaw = new Image();
     miniPfPaw.onload = () => {
         pfx.fillStyle = '#0d0622';
-        pfx.beginPath(); pfx.arc(224, 575, 62, 0, Math.PI * 2); pfx.fill();
-        pfx.strokeStyle = '#ff00a0'; pfx.lineWidth = 4;
-        pfx.beginPath(); pfx.arc(224, 575, 63, 0, Math.PI * 2); pfx.stroke();
-        pfx.drawImage(miniPfPaw, 186, 520, 76, 76);
+        pfx.beginPath(); pfx.arc(448, 1150, 124, 0, Math.PI * 2); pfx.fill();
+        pfx.strokeStyle = '#ff00a0'; pfx.lineWidth = 8;
+        pfx.beginPath(); pfx.arc(448, 1150, 126, 0, Math.PI * 2); pfx.stroke();
+        pfx.drawImage(miniPfPaw, 372, 1040, 152, 152);
         pfx.textAlign = 'center';
-        pfx.fillStyle = '#fde047'; pfx.font = 'bold 12px monospace'; pfx.fillText('CYBERCRITTERS', 224, 608);
-        pfx.fillStyle = '#ff66cc'; pfx.font = 'bold 7.5px monospace'; pfx.fillText('FELLOWSHIP OF THE PAW', 224, 621);
+        pfx.fillStyle = '#fde047'; pfx.font = 'bold 24px monospace'; pfx.fillText('CYBERCRITTERS', 448, 1216);
+        pfx.fillStyle = '#ff66cc'; pfx.font = 'bold 14px monospace'; pfx.fillText('FELLOWSHIP OF THE PAW', 448, 1242);
         pfTex.needsUpdate = true;
     };
     miniPfPaw.src = 'images/cyber-paw-logo.png';
-    box(0.60, 0.022, 1.00, new THREE.MeshStandardMaterial({ map: pfTex, emissiveMap: pfTex, emissive: 0xffffff, emissiveIntensity: 0.62, roughness: 0.22 }), 0, 0, 0, field).castShadow = false;
+    box(0.60, 0.022, 1.00, new THREE.MeshStandardMaterial({ map: pfTex, emissiveMap: pfTex, emissive: 0xffffff, emissiveIntensity: 0.65, roughness: 0.18, metalness: 0.14 }), 0, 0, 0, field).castShadow = false;
 
     // 3A. Widened & Raised Centerpiece Golden Cyber-Ring Arch (ZERO clipping with ring or crossbar!)
     for (const s of [-1, 1]) {
@@ -4853,42 +4878,48 @@ function buildPinball() {
         ie.position.set(s * 0.012, 0.091, 0.005); ie.rotation.z = -s * 0.22; miniIggy.add(ie);
     }
 
-    // 3E. 3 Vivid Machined Cyber-Paw Pop Bumpers (chrome outer rings + domed glowing caps!)
+    // 3E. 3 Vivid Machined Cyber-Paw Pop Bumpers (chrome outer rings + rubber skirt cuffs + domed glowing caps!)
     const bumperCaps = [];
     [[0.075, -0.28, NEON.pink], [0.155, -0.20, NEON.cyan], [0.045, -0.16, NEON.lime]].forEach(([bx, bz, col]) => {
-        ring(0.045, 0.003, 20, mat.emissive(col, 2.2), bx, 0.013, bz, field).rotation.x = Math.PI / 2;
-        cyl(0.038, 0.042, 0.012, 18, chrome, bx, 0.017, bz, field).castShadow = false;
-        const cap = cyl(0.035, 0.038, 0.028, 18, mat.emissive(col, 2.2), bx, 0.036, bz, field);
+        ring(0.046, 0.0032, 22, mat.emissive(col, 2.3), bx, 0.013, bz, field).rotation.x = Math.PI / 2;
+        cyl(0.039, 0.044, 0.012, 20, chrome, bx, 0.017, bz, field).castShadow = false;
+        ring(0.038, 0.0045, 20, mat.rubber(0xf8fafc), bx, 0.024, bz, field).rotation.x = Math.PI / 2;
+        const cap = cyl(0.035, 0.038, 0.028, 20, mat.emissive(col, 2.2), bx, 0.036, bz, field);
         cap.castShadow = false; cap.material.userData.dynEm = true; bumperCaps.push(cap);
-        ring(0.037, 0.0025, 18, chrome, bx, 0.050, bz, field).rotation.x = Math.PI / 2;
-        cyl(0.024, 0.028, 0.010, 16, mat.plastic(0xffffff, 0.18), bx, 0.056, bz, field).castShadow = false;
+        ring(0.037, 0.0028, 20, chrome, bx, 0.050, bz, field).rotation.x = Math.PI / 2;
+        cyl(0.024, 0.028, 0.010, 18, mat.plastic(0xffffff, 0.16), bx, 0.056, bz, field).castShadow = false;
     });
 
-    // 3F. Squad Medallions + Slingshots + Drop Targets + P-A-W Rollovers + Flasher Domes
+    // 3F. Squad Medallions + Slingshots (with rubber cuffs & corner chrome posts) + Drop Targets + P-A-W Rollovers + Flasher Domes
     for (let si = 0; si < 6; si++) {
         const ang = Math.PI * 1.18 + (si / 5) * Math.PI * 0.64;
-        cyl(0.010, 0.010, 0.005, 10, mat.emissive([NEON.pink, NEON.cyan, 0xfb923c, NEON.lime, NEON.yellow, 0xa855f7][si], 2.2),
+        cyl(0.011, 0.011, 0.005, 12, mat.emissive([NEON.pink, NEON.cyan, 0xfb923c, NEON.lime, NEON.yellow, 0xa855f7][si], 2.2),
             -0.035 + Math.cos(ang) * 0.135, 0.014, 0.27 + Math.sin(ang) * 0.115, field).castShadow = false;
     }
     [[-0.195, 0.19, 1], [0.145, 0.19, -1]].forEach(([sx, sz, sdir]) => {
-        const sl = box(0.095, 0.026, 0.018, mat.emissive(sdir > 0 ? NEON.pink : NEON.cyan, 2.1), sx, 0.024, sz, field);
+        const sl = box(0.098, 0.026, 0.018, mat.emissive(sdir > 0 ? NEON.pink : NEON.cyan, 2.15), sx, 0.024, sz, field);
         sl.rotation.y = sdir * 0.62; sl.castShadow = false;
-        const cap = box(0.082, 0.005, 0.042, sdir > 0 ? acrylicPink : acrylicCyan, sx - sdir * 0.016, 0.040, sz + 0.004, field);
+        const slRub = box(0.102, 0.010, 0.022, mat.rubber(0xf8fafc), sx, 0.024, sz, field);
+        slRub.rotation.y = sdir * 0.62; slRub.castShadow = false;
+        const cap = box(0.084, 0.005, 0.044, sdir > 0 ? acrylicPink : acrylicCyan, sx - sdir * 0.016, 0.040, sz + 0.004, field);
         cap.rotation.y = sdir * 0.62; cap.castShadow = false;
+        cyl(0.007, 0.009, 0.032, 10, chrome, sx + sdir * 0.040, 0.024, sz - 0.028, field).castShadow = false;
+        cyl(0.007, 0.009, 0.032, 10, chrome, sx - sdir * 0.040, 0.024, sz + 0.028, field).castShadow = false;
     });
     [-0.04, 0.03, 0.10].forEach((tz, idx) => {
-        box(0.012, 0.028, 0.036, mat.emissive([NEON.lime, NEON.yellow, NEON.pink][idx], 2.1), -0.255, 0.025, tz, field).castShadow = false;
+        box(0.014, 0.030, 0.038, mat.emissive([NEON.lime, NEON.yellow, NEON.pink][idx], 2.1), -0.255, 0.026, tz, field).castShadow = false;
     });
     [-0.14, -0.07, 0.00, 0.07].forEach((rx) => box(0.008, 0.024, 0.088, chrome, rx, 0.024, -0.41, field).castShadow = false);
-    [-0.105, -0.035, 0.035].forEach((rx, ri) => cyl(0.014, 0.014, 0.005, 12, mat.emissive([NEON.cyan, NEON.yellow, NEON.pink][ri], 2.1), rx, 0.014, -0.41, field).castShadow = false);
+    [-0.105, -0.035, 0.035].forEach((rx, ri) => cyl(0.015, 0.015, 0.006, 14, mat.emissive([NEON.cyan, NEON.yellow, NEON.pink][ri], 2.15), rx, 0.014, -0.41, field).castShadow = false);
 
     const miniFlashers = [];
     [[-0.25, -0.30, 0xffd54a], [0.19, -0.30, NEON.pink], [-0.25, 0.12, NEON.cyan], [0.18, 0.12, NEON.lime]].forEach(([fx, fz, fc]) => {
-        const fd = sph(0.013, 10, mat.emissive(fc, 2.0), fx, 0.034, fz, field);
+        cyl(0.016, 0.018, 0.010, 12, chrome, fx, 0.019, fz, field).castShadow = false;
+        const fd = sph(0.014, 12, mat.emissive(fc, 2.0), fx, 0.034, fz, field);
         fd.castShadow = false; fd.material.userData.dynEm = true; miniFlashers.push(fd);
     });
 
-    // 3G. Clean Inlane Return Guides, Flippers (strictly aligned & properly spaced!), & Dark Apron with Rule Cards!
+    // 3G. Clean Inlane Return Guides, Flippers (with elastomer rubber bands!), & Dark Apron with Rule Cards!
     const guideL = box(0.11, 0.022, 0.014, chrome, -0.20, 0.022, 0.29, field);
     guideL.rotation.y = -0.45; guideL.castShadow = false;
     const guideR = box(0.11, 0.022, 0.014, chrome, 0.15, 0.022, 0.29, field);
@@ -4899,6 +4930,7 @@ function buildPinball() {
     flipL.position.set(-0.145, 0.024, 0.335);
     field.add(flipL);
     box(0.105, 0.022, 0.022, mat.plastic(0xf8fafc, 0.26), 0.052, 0, 0, flipL).castShadow = false;
+    box(0.108, 0.014, 0.026, mat.rubber(0xff00a0), 0.052, 0, 0, flipL).castShadow = false;
     box(0.096, 0.006, 0.010, mat.emissive(NEON.pink, 2.2), 0.052, 0.013, 0, flipL).castShadow = false;
     cyl(0.014, 0.014, 0.024, 12, mat.plastic(0xf8fafc, 0.26), 0, 0, 0, flipL).castShadow = false;
     cyl(0.007, 0.007, 0.028, 10, goldMat, 0, 0.001, 0, flipL).castShadow = false;
@@ -4908,6 +4940,7 @@ function buildPinball() {
     flipR.position.set(0.095, 0.024, 0.335);
     field.add(flipR);
     box(0.105, 0.022, 0.022, mat.plastic(0xf8fafc, 0.26), -0.052, 0, 0, flipR).castShadow = false;
+    box(0.108, 0.014, 0.026, mat.rubber(0x00f3ff), -0.052, 0, 0, flipR).castShadow = false;
     box(0.096, 0.006, 0.010, mat.emissive(NEON.cyan, 2.2), -0.052, 0.013, 0, flipR).castShadow = false;
     cyl(0.014, 0.014, 0.024, 12, mat.plastic(0xf8fafc, 0.26), 0, 0, 0, flipR).castShadow = false;
     cyl(0.007, 0.007, 0.028, 10, goldMat, 0, 0.001, 0, flipR).castShadow = false;
@@ -4915,7 +4948,11 @@ function buildPinball() {
     // Metal Playfield Apron sitting cleanly along the front bottom edge with twin rule cards
     box(0.52, 0.022, 0.11, darkMetal, -0.035, 0.022, 0.445, field).castShadow = false;
     box(0.52, 0.006, 0.010, mat.emissive(NEON.cyan, 1.8), -0.035, 0.034, 0.392, field).castShadow = false;
-    [-0.16, 0.09].forEach((ax) => box(0.125, 0.003, 0.072, mat.plastic(0x132238, 0.5), ax, 0.034, 0.445, field).castShadow = false);
+    [[-0.16, '#00f3ff', 'CYBER-RING'], [0.09, '#ff00a0', 'MULTIBALL']].forEach(([ax, ac, albl]) => {
+        const acTex = labelTexture(albl, '#0c162b', ac, ac, 256, 128);
+        const ap = new THREE.Mesh(new THREE.PlaneGeometry(0.125, 0.072), new THREE.MeshBasicMaterial({ map: acTex }));
+        ap.rotation.x = -Math.PI / 2; ap.position.set(ax, 0.035, 0.445); field.add(ap);
+    });
 
     // Shooter lane divider rail + cleanly routed stainless wireform ramps (terminating into inlanes BEHIND slingshots!)
     box(0.009, 0.036, 0.80, chrome, 0.215, 0.029, 0.08, field).castShadow = false;
@@ -4986,24 +5023,29 @@ function buildPinball() {
 
 
 
-    // Speaker Panel & Live Animated DMD cleanly positioned ABOVE the glass back edge (y = 1.21)!
+    // Speaker Panel & Sculpted Chrome DMD Bezel cleanly positioned ABOVE the glass back edge (y = 1.21)!
     box(0.74, 0.16, 0.04, mat.plastic(0x090b12, 0.45), 0, 1.21, -0.415, g);
+    box(0.37, 0.114, 0.012, chrome, 0, 1.21, -0.395, g).castShadow = false;
+    box(0.356, 0.100, 0.010, darkMetal, 0, 1.21, -0.392, g).castShadow = false;
     for (const s of [-1, 1]) {
-        cyl(0.056, 0.056, 0.014, 22, mat.metal(0x2a2f3c, 0.38), s * 0.258, 1.21, -0.394, g).rotation.x = Math.PI / 2;
+        cyl(0.056, 0.056, 0.014, 24, mat.metal(0x2a2f3c, 0.38), s * 0.258, 1.21, -0.394, g).rotation.x = Math.PI / 2;
         cyl(0.032, 0.032, 0.016, 16, darkMetal, s * 0.258, 1.21, -0.392, g).rotation.x = Math.PI / 2;
-        ring(0.055, 0.0045, 22, mat.emissive(s > 0 ? NEON.cyan : NEON.pink, 1.8), s * 0.258, 1.21, -0.388, g).castShadow = false;
+        ring(0.055, 0.0045, 24, mat.emissive(s > 0 ? NEON.cyan : NEON.pink, 1.85), s * 0.258, 1.21, -0.388, g).castShadow = false;
+        for (let sl = -2; sl <= 2; sl++) {
+            box(0.072, 0.0035, 0.004, darkMetal, s * 0.258, 1.21 + sl * 0.016, -0.389, g).castShadow = false;
+        }
     }
 
-    const dmdCv = document.createElement('canvas'); dmdCv.width = 512; dmdCv.height = 128;
+    const dmdCv = document.createElement('canvas'); dmdCv.width = 1024; dmdCv.height = 256;
     const dmx = dmdCv.getContext('2d');
     const dmdTex = new THREE.CanvasTexture(dmdCv); dmdTex.colorSpace = THREE.SRGBColorSpace;
-    const dmdMaskCv = document.createElement('canvas'); dmdMaskCv.width = 512; dmdMaskCv.height = 128;
+    const dmdMaskCv = document.createElement('canvas'); dmdMaskCv.width = 1024; dmdMaskCv.height = 256;
     const dmk = dmdMaskCv.getContext('2d');
-    dmk.fillStyle = 'rgba(0,0,0,0.42)'; dmk.fillRect(0, 0, 512, 128);
+    dmk.fillStyle = 'rgba(4,2,8,0.44)'; dmk.fillRect(0, 0, 1024, 256);
     dmk.globalCompositeOperation = 'destination-out';
-    for (let my = 2; my < 128; my += 4) {
-        for (let mx = 2; mx < 512; mx += 4) {
-            dmk.beginPath(); dmk.arc(mx, my, 1.55, 0, Math.PI * 2); dmk.fill();
+    for (let my = 4; my < 256; my += 8) {
+        for (let mx = 4; mx < 1024; mx += 8) {
+            dmk.beginPath(); dmk.arc(mx, my, 3.05, 0, Math.PI * 2); dmk.fill();
         }
     }
     const DMD_FRAMES = [
@@ -5018,25 +5060,25 @@ function buildPinball() {
     function drawDmdMiniIggy(c, cx, cy, blink) {
         c.save(); c.translate(cx, cy);
         c.fillStyle = '#0f172a';
-        c.beginPath(); c.moveTo(-14, -6); c.lineTo(-20, -26); c.lineTo(-4, -14); c.closePath(); c.fill();
-        c.beginPath(); c.moveTo( 14, -6); c.lineTo( 20, -26); c.lineTo( 4, -14); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(-28, -12); c.lineTo(-40, -52); c.lineTo(-8, -28); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo( 28, -12); c.lineTo( 40, -52); c.lineTo( 8, -28); c.closePath(); c.fill();
         c.fillStyle = '#f28db2';
-        c.beginPath(); c.moveTo(-13, -8); c.lineTo(-17, -21); c.lineTo(-7, -13); c.closePath(); c.fill();
-        c.beginPath(); c.moveTo( 13, -8); c.lineTo( 17, -21); c.lineTo( 7, -13); c.closePath(); c.fill();
-        c.fillStyle = '#182032'; c.beginPath(); c.arc(0, 0, 17, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#f8fafc'; c.fillRect(-3, -15, 6, 17);
-        c.beginPath(); c.ellipse(0, 8, 11, 7, 0, 0, Math.PI * 2); c.fill();
-        [-7, 7].forEach((ex) => {
+        c.beginPath(); c.moveTo(-26, -16); c.lineTo(-34, -42); c.lineTo(-14, -26); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo( 26, -16); c.lineTo( 34, -42); c.lineTo( 14, -26); c.closePath(); c.fill();
+        c.fillStyle = '#182032'; c.beginPath(); c.arc(0, 0, 34, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#f8fafc'; c.fillRect(-6, -30, 12, 34);
+        c.beginPath(); c.ellipse(0, 16, 22, 14, 0, 0, Math.PI * 2); c.fill();
+        [-14, 14].forEach((ex) => {
             if (blink) {
-                c.strokeStyle = '#ffffff'; c.lineWidth = 2;
-                c.beginPath(); c.moveTo(ex - 3, -2); c.lineTo(ex + 3, -2); c.stroke();
+                c.strokeStyle = '#ffffff'; c.lineWidth = 4;
+                c.beginPath(); c.moveTo(ex - 6, -4); c.lineTo(ex + 6, -4); c.stroke();
             } else {
-                c.fillStyle = '#00f3ff'; c.beginPath(); c.arc(ex, -2, 3.8, 0, Math.PI * 2); c.fill();
-                c.fillStyle = '#050810'; c.beginPath(); c.arc(ex, -2, 2.0, 0, Math.PI * 2); c.fill();
-                c.fillStyle = '#ffffff'; c.fillRect(ex, -4, 1.8, 1.8);
+                c.fillStyle = '#00f3ff'; c.beginPath(); c.arc(ex, -4, 7.6, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#050810'; c.beginPath(); c.arc(ex, -4, 4.0, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#ffffff'; c.fillRect(ex, -8, 3.6, 3.6);
             }
         });
-        c.fillStyle = '#050810'; c.beginPath(); c.ellipse(0, 4.5, 3.8, 2.5, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#050810'; c.beginPath(); c.ellipse(0, 9, 7.6, 5.0, 0, 0, Math.PI * 2); c.fill();
         c.restore();
     }
     function paint3dDmd(t) {
@@ -5049,84 +5091,83 @@ function buildPinball() {
         const f = DMD_FRAMES[idx];
         const col = f[2], kind = f[3];
         const pulse = 0.65 + 0.35 * Math.sin(t * 8.5);
-        dmx.fillStyle = '#07030b'; dmx.fillRect(0, 0, 512, 128);
-        // Subtle phosphor ambient glow matching current slide color
-        const bgG = dmx.createRadialGradient(256, 64, 12, 256, 64, 240);
-        bgG.addColorStop(0, col + '30'); bgG.addColorStop(1, 'rgba(0,0,0,0)');
-        dmx.fillStyle = bgG; dmx.fillRect(0, 0, 512, 128);
-        // Chasing LED dot marquee frame
-        for (let bx = 6; bx <= 506; bx += 16) {
-            const lit = ((Math.floor(bx / 16) + Math.floor(t * 12)) % 4 === 0);
+        dmx.fillStyle = '#06020a'; dmx.fillRect(0, 0, 1024, 256);
+        const bgG = dmx.createRadialGradient(512, 128, 24, 512, 128, 520);
+        bgG.addColorStop(0, col + '34'); bgG.addColorStop(1, 'rgba(0,0,0,0)');
+        dmx.fillStyle = bgG; dmx.fillRect(0, 0, 1024, 256);
+        // Perimeter dot chase + equalizer corner bars
+        for (let bx = 12; bx <= 1012; bx += 32) {
+            const lit = ((Math.floor(bx / 32) + Math.floor(t * 12)) % 4 === 0);
             dmx.fillStyle = lit ? '#ffffff' : col + '70';
-            dmx.fillRect(bx - 3, 4, 6, 4);
-            dmx.fillRect(bx - 3, 120, 6, 4);
+            dmx.fillRect(bx - 6, 8, 12, 8);
+            dmx.fillRect(bx - 6, 240, 12, 8);
         }
         // Flanking themed pixel-art motifs
         if (kind === 'iggy') {
-            drawDmdMiniIggy(dmx, 48, 66 + Math.sin(t * 5) * 3, (t % 3.1) > 2.9);
-            drawDmdMiniIggy(dmx, 464, 66 + Math.cos(t * 5) * 3, (t % 3.1) > 2.9);
+            drawDmdMiniIggy(dmx, 96, 132 + Math.sin(t * 5) * 6, (t % 3.1) > 2.9);
+            drawDmdMiniIggy(dmx, 928, 132 + Math.cos(t * 5) * 6, (t % 3.1) > 2.9);
         } else if (kind === 'ring') {
-            [48, 464].forEach((cx) => {
-                const rx = Math.max(6, Math.abs(Math.cos(t * 4.5)) * 22);
-                dmx.strokeStyle = '#ffd54a'; dmx.lineWidth = 5;
-                dmx.beginPath(); dmx.ellipse(cx, 64, rx, 24, 0, 0, Math.PI * 2); dmx.stroke();
+            [96, 928].forEach((cx) => {
+                const rx = Math.max(12, Math.abs(Math.cos(t * 4.5)) * 44);
+                dmx.strokeStyle = '#ffd54a'; dmx.lineWidth = 10;
+                dmx.beginPath(); dmx.ellipse(cx, 128, rx, 48, 0, 0, Math.PI * 2); dmx.stroke();
             });
         } else if (kind === 'boss') {
-            const fl = Math.sin(t * 14) * 8;
-            [48, 464].forEach((cx) => {
-                dmx.strokeStyle = '#ff3b5c'; dmx.lineWidth = 4;
-                dmx.beginPath(); dmx.moveTo(cx - 20, 52 + fl); dmx.lineTo(cx, 64); dmx.lineTo(cx + 20, 52 + fl); dmx.stroke();
-                dmx.fillStyle = '#fde047'; dmx.fillRect(cx - 10, 56, 6, 6); dmx.fillRect(cx + 4, 56, 6, 6);
+            const fl = Math.sin(t * 14) * 16;
+            [96, 928].forEach((cx) => {
+                dmx.strokeStyle = '#ff3b5c'; dmx.lineWidth = 8;
+                dmx.beginPath(); dmx.moveTo(cx - 40, 104 + fl); dmx.lineTo(cx, 128); dmx.lineTo(cx + 40, 104 + fl); dmx.stroke();
+                dmx.fillStyle = '#fde047'; dmx.fillRect(cx - 20, 112, 12, 12); dmx.fillRect(cx + 8, 112, 12, 12);
             });
         } else if (kind === 'vault') {
             const wc = ['#ff2da6', '#00f3ff', '#fde047', '#39ff14', '#8b5cf6', '#ff9f1c'];
-            [48, 464].forEach((cx) => {
-                dmx.save(); dmx.translate(cx, 64); dmx.rotate(t * 4);
+            [96, 928].forEach((cx) => {
+                dmx.save(); dmx.translate(cx, 128); dmx.rotate(t * 4);
                 for (let s = 0; s < 6; s++) {
                     dmx.fillStyle = wc[s];
-                    dmx.beginPath(); dmx.moveTo(0, 0); dmx.arc(0, 0, 22, s * Math.PI / 3, (s + 1) * Math.PI / 3); dmx.closePath(); dmx.fill();
+                    dmx.beginPath(); dmx.moveTo(0, 0); dmx.arc(0, 0, 44, s * Math.PI / 3, (s + 1) * Math.PI / 3); dmx.closePath(); dmx.fill();
                 }
                 dmx.restore();
             });
         } else if (kind === 'blade') {
             for (let li = 0; li < 3; li++) {
                 dmx.fillStyle = ((Math.floor(t * 5) + li) % 2 === 0) ? '#39ff14' : '#0f3d1a';
-                dmx.beginPath(); dmx.arc(32 + li * 16, 64, 5, 0, Math.PI * 2); dmx.fill();
-                dmx.beginPath(); dmx.arc(448 + li * 16, 64, 5, 0, Math.PI * 2); dmx.fill();
+                dmx.beginPath(); dmx.arc(64 + li * 32, 128, 10, 0, Math.PI * 2); dmx.fill();
+                dmx.beginPath(); dmx.arc(896 + li * 32, 128, 10, 0, Math.PI * 2); dmx.fill();
             }
         } else {
-            [46, 466].forEach((cx) => {
+            [92, 932].forEach((cx) => {
                 dmx.fillStyle = '#fde047';
                 dmx.beginPath();
-                dmx.moveTo(cx - 16, 82); dmx.lineTo(cx - 18, 52); dmx.lineTo(cx - 6, 66);
-                dmx.lineTo(cx, 44); dmx.lineTo(cx + 6, 66); dmx.lineTo(cx + 18, 52);
-                dmx.lineTo(cx + 16, 82); dmx.closePath(); dmx.fill();
+                dmx.moveTo(cx - 32, 164); dmx.lineTo(cx - 36, 104); dmx.lineTo(cx - 12, 132);
+                dmx.lineTo(cx, 88); dmx.lineTo(cx + 12, 132); dmx.lineTo(cx + 36, 104);
+                dmx.lineTo(cx + 32, 164); dmx.closePath(); dmx.fill();
             });
         }
-        // Bright phosphor headline & subtitle (or live high score!)
+        // Bright phosphor gradient headline & subtitle (or live high score!)
         const hiVal = (window.CyberArcade && window.CyberArcade.Store)
             ? (window.CyberArcade.Store.high('pinball') || 0) : 0;
         const subText = kind === 'hi' ? String(hiVal).padStart(7, '0') + ' PTS' : f[1];
-        const popY = localT < 0.25 ? Math.sin((localT / 0.25) * Math.PI) * -6 : 0;
+        const popY = localT < 0.25 ? Math.sin((localT / 0.25) * Math.PI) * -12 : 0;
         dmx.textAlign = 'center';
-        dmx.shadowColor = col; dmx.shadowBlur = 10 * pulse;
-        dmx.fillStyle = col; dmx.font = 'bold 34px monospace';
-        dmx.fillText(f[0], 256, 56 + popY);
-        dmx.shadowColor = '#fde047'; dmx.shadowBlur = 6;
-        dmx.font = 'bold 24px monospace'; dmx.fillStyle = '#fef9c3';
-        dmx.fillText(subText, 256, 98);
+        const hg = dmx.createLinearGradient(0, 62 + popY, 0, 122 + popY);
+        hg.addColorStop(0, '#ffffff'); hg.addColorStop(0.55, col); hg.addColorStop(1, col);
+        dmx.shadowColor = col; dmx.shadowBlur = 18 * pulse;
+        dmx.fillStyle = hg; dmx.font = 'bold 68px monospace';
+        dmx.fillText(f[0], 512, 112 + popY);
+        dmx.shadowColor = '#fde047'; dmx.shadowBlur = 10;
+        dmx.font = 'bold 46px monospace'; dmx.fillStyle = '#fef08a';
+        dmx.fillText(subText, 512, 196);
         dmx.shadowBlur = 0;
-        // Horizontal phosphor wipe transition on first 0.28s of each slide
         if (localT < 0.28) {
             const wp = 1 - (localT / 0.28);
-            const wx = 512 * (1 - wp);
-            dmx.fillStyle = col; dmx.globalAlpha = wp * 0.65;
-            dmx.fillRect(wx - 22, 0, 26, 128);
-            dmx.fillStyle = '#07030b'; dmx.globalAlpha = wp * 0.45;
-            dmx.fillRect(wx, 0, 512 - wx, 128);
+            const wx = 1024 * (1 - wp);
+            dmx.fillStyle = col; dmx.globalAlpha = wp * 0.68;
+            dmx.fillRect(wx - 44, 0, 52, 256);
+            dmx.fillStyle = '#06020a'; dmx.globalAlpha = wp * 0.45;
+            dmx.fillRect(wx, 0, 1024 - wx, 256);
             dmx.globalAlpha = 1;
         }
-        // Authentic circular LED dot-matrix grille overlay
         dmx.drawImage(dmdMaskCv, 0, 0);
         dmdTex.needsUpdate = true;
     }
@@ -5135,7 +5176,7 @@ function buildPinball() {
         new THREE.PlaneGeometry(0.35, 0.094),
         new THREE.MeshBasicMaterial({ map: dmdTex })
     );
-    dmdMesh.position.set(0, 1.21, -0.391); g.add(dmdMesh);
+    dmdMesh.position.set(0, 1.21, -0.386); g.add(dmdMesh);
 
     // Illustrated High-Res CyberCritters Backglass directly above speaker panel (y 1.31..1.89)
     pinballScoreCv = document.createElement('canvas');
@@ -10277,32 +10318,68 @@ function buildClawMachine() {
     const deckLbl = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.076), new THREE.MeshBasicMaterial({ map: deckLblTex }));
     deckLbl.rotation.x = -Math.PI / 2; deckLbl.position.set(0, 0.056, 0.062); deck.add(deckLbl);
 
-    // --- Upper Glass Showcase Frame + Deep-Space Mirrored Rear Backdrop + Ceiling Diffuser ---
+    // --- Upper Glass Showcase Frame + Mirrored Multi-Layer Interior + Ceiling Diffuser ---
     for (const sx of [-0.39, 0.39]) {
         for (const sz of [-0.36, 0.36]) {
             box(0.062, 0.88, 0.062, cabM, sx, 1.22, sz, g);
             box(0.018, 0.86, 0.018, aluExtM, sx + (sx < 0 ? 0.026 : -0.026), 1.22, sz + (sz < 0 ? 0.026 : -0.026), g).castShadow = false;
             box(0.012, 0.82, 0.012, mat.emissive(sx < 0 ? NEON.cyan : NEON.pink, 2.0),
                 sx + (sx < 0 ? 0.016 : -0.016), 1.22, sz + (sz < 0 ? 0.029 : -0.029), g).castShadow = false;
+            // Interior corner aluminum liner + crisp recessed diffuser LED channel
+            box(0.010, 0.80, 0.010, mat.emissive(sz < 0 ? NEON.cyan : 0x8b5cf6, 1.45),
+                sx + (sx < 0 ? 0.032 : -0.032), 1.22, sz + (sz < 0 ? 0.032 : -0.032), g).castShadow = false;
         }
     }
-    // Deep-space rear graphic interior wall (adds awesome arcade depth!)
-    const backArtTex = makeGamingCanvasTex(256, 256, (c, w, h) => {
+    // Deep-space cyber-vault mirrored interior back wall (512x512 crisp canvas + live Paw watermark)
+    const backArtCv = document.createElement('canvas'); backArtCv.width = 512; backArtCv.height = 512;
+    const backArtCtx = backArtCv.getContext('2d');
+    const drawClawBackWall = (logoImg) => {
+        const c = backArtCtx, w = 512, h = 512;
         const bg = c.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, '#071329'); bg.addColorStop(0.6, '#14082b'); bg.addColorStop(1, '#081a24');
+        bg.addColorStop(0, '#061124'); bg.addColorStop(0.45, '#12082a'); bg.addColorStop(0.85, '#09182c'); bg.addColorStop(1, '#07141f');
         c.fillStyle = bg; c.fillRect(0, 0, w, h);
-        c.strokeStyle = 'rgba(0,232,255,0.16)'; c.lineWidth = 1.5;
-        for (let i = 0; i < w; i += 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); }
-        for (let j = 0; j < h; j += 32) { c.beginPath(); c.moveTo(0, j); c.lineTo(w, j); c.stroke(); }
-        c.fillStyle = 'rgba(139,92,246,0.22)'; c.beginPath(); c.arc(128, 128, 58, 0, Math.PI * 2); c.fill();
-        c.fillStyle = 'rgba(255,255,255,0.65)';
-        for (let s = 0; s < 32; s++) {
-            c.fillRect((s * 73) % w, (s * 41) % (h - 40), (s % 3 === 0 ? 3 : 1.5), (s % 3 === 0 ? 3 : 1.5));
+        // Side mirrored flute slats
+        for (let fx = 0; fx < w; fx += 24) {
+            c.fillStyle = fx % 48 === 0 ? 'rgba(148,163,184,0.06)' : 'rgba(0,0,0,0.16)';
+            c.fillRect(fx, 0, 12, h);
         }
-    });
+        // Perspective cyber-arena horizon grid + neon portal rings
+        c.strokeStyle = 'rgba(0,232,255,0.16)'; c.lineWidth = 1.5;
+        for (let i = 0; i <= w; i += 48) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); }
+        for (let j = 0; j <= h; j += 48) { c.beginPath(); c.moveTo(0, j); c.lineTo(w, j); c.stroke(); }
+        const orbG = c.createRadialGradient(256, 224, 18, 256, 224, 168);
+        orbG.addColorStop(0, 'rgba(0,243,255,0.24)'); orbG.addColorStop(0.48, 'rgba(139,92,246,0.18)'); orbG.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = orbG; c.beginPath(); c.arc(256, 224, 168, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(0,243,255,0.38)'; c.lineWidth = 3;
+        c.beginPath(); c.arc(256, 224, 126, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = 'rgba(255,0,160,0.32)'; c.lineWidth = 2;
+        c.beginPath(); c.arc(256, 224, 146, 0, Math.PI * 2); c.stroke();
+        if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+            const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
+            const lh = 136, lw = lh * aspect;
+            c.save(); c.globalAlpha = 0.28;
+            c.drawImage(logoImg, (w - lw) / 2, 224 - lh / 2, lw, lh);
+            c.restore();
+        }
+        c.fillStyle = 'rgba(255,255,255,0.75)';
+        for (let s = 0; s < 56; s++) {
+            const sz = (s % 4 === 0 ? 3 : 1.5);
+            c.fillRect((s * 97) % w, (s * 53) % (h - 60), sz, sz);
+        }
+        c.fillStyle = '#00e8ff'; c.font = 'bold 20px monospace'; c.textAlign = 'center';
+        c.fillText('UFO CATCHER 3000 // PRIZE VAULT', 256, 46);
+    };
+    drawClawBackWall(null);
+    const backArtTex = new THREE.CanvasTexture(backArtCv); backArtTex.colorSpace = THREE.SRGBColorSpace;
     const backWall = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.84),
-        new THREE.MeshStandardMaterial({ map: backArtTex, emissiveMap: backArtTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.28 }));
-    backWall.position.set(0, 1.22, -0.355); g.add(backWall);
+        new THREE.MeshStandardMaterial({ map: backArtTex, emissiveMap: backArtTex, emissive: 0xffffff, emissiveIntensity: 0.56, roughness: 0.22, metalness: 0.18 }));
+    backWall.position.set(0, 1.22, -0.354); g.add(backWall);
+
+    // Interior lower metallic side trim panels & side showcase mirror bezels
+    for (const s of [-1, 1]) {
+        box(0.014, 0.12, 0.68, trimM, s * 0.365, 0.84, 0, g).castShadow = false;
+        box(0.008, 0.012, 0.64, mat.emissive(s < 0 ? NEON.cyan : NEON.pink, 1.55), s * 0.358, 0.898, 0, g).castShadow = false;
+    }
 
     // Finished rear exterior service panel with brushed charcoal cladding & cooling louver vents (looks crisp from 360°!)
     const rearCladM = mat.plastic(0x1e293b, 0.56);
@@ -10327,8 +10404,13 @@ function buildClawMachine() {
     box(0.014, 0.78, 0.012, mat.emissive(0x8b5cf6, 1.45), -0.37, 1.22, -0.384, g).castShadow = false;
     box(0.014, 0.78, 0.012, mat.emissive(0x00e8ff, 1.45),  0.37, 1.22, -0.384, g).castShadow = false;
 
-    // Overhead recessed LED ceiling diffuser inside the showcase
-    box(0.64, 0.016, 0.58, mat.emissive(0xcffafe, 1.25), 0, 1.652, 0, g).castShadow = false;
+    // Overhead recessed LED ceiling diffuser frame + spotlight reflector pods inside showcase
+    box(0.66, 0.022, 0.60, trimM, 0, 1.658, 0, g).castShadow = false;
+    box(0.60, 0.014, 0.54, mat.emissive(0xdff8ff, 1.35), 0, 1.646, 0, g).castShadow = false;
+    for (const [lx, lz] of [[-0.24, 0.22], [0.24, 0.22], [-0.24, -0.22], [0.24, -0.22]]) {
+        cyl(0.026, 0.032, 0.018, 12, chromeM, lx, 1.635, lz, g).castShadow = false;
+        cyl(0.018, 0.018, 0.008, 12, mat.emissive(0xffffff, 2.0), lx, 1.624, lz, g).castShadow = false;
+    }
 
     // Crystal-clear front & side showcase panes
     const paneM = mat.glass(0xd8f4ff, 0.13);
@@ -10336,90 +10418,126 @@ function buildClawMachine() {
     box(0.010, 0.82, 0.69, paneM, -0.40, 1.22, 0, g).castShadow = false;
     box(0.010, 0.82, 0.69, paneM,  0.40, 1.22, 0, g).castShadow = false;
 
-    // Internal corner prize-chute acrylic wall divider inside the glass pit
-    box(0.010, 0.22, 0.28, mat.glass(0xff8ee0, 0.30), -0.14, 0.91, 0.20, g).castShadow = false;
-    box(0.24, 0.22, 0.010, mat.glass(0xff8ee0, 0.30), -0.26, 0.91, 0.06, g).castShadow = false;
-    box(0.24, 0.012, 0.016, mat.emissive(NEON.pink, 1.6), -0.26, 1.02, 0.06, g).castShadow = false;
+    // Tiered illuminated turquoise/graphite prize pit floor + rear display riser shelf
+    box(0.72, 0.028, 0.68, trimM, 0, 0.794, 0, g).castShadow = false;
+    box(0.68, 0.010, 0.64, mat.plastic(0x0b1628, 0.45), 0, 0.808, 0, g).castShadow = false;
+    box(0.50, 0.006, 0.56, mat.emissive(NEON.cyan, 1.15), 0.09, 0.812, -0.02, g).castShadow = false;
+    box(0.46, 0.008, 0.52, mat.fabric(0x132033), 0.09, 0.816, -0.02, g).castShadow = false;
+    // Elevated rear collector shelf riser & illuminated rim for featured trophy plushies!
+    box(0.66, 0.068, 0.18, trimM, 0, 0.844, -0.24, g);
+    box(0.66, 0.008, 0.012, mat.emissive(NEON.pink, 1.75), 0, 0.878, -0.148, g).castShadow = false;
 
-    // --- Rich Pile of 16 Character Plushies + Two-Tone Gachapon Capsules ---
-    const PRIZE_COLS = [0x00f3ff, 0xff00a0, 0x39ff14, 0xfff01f, 0x9b5cff, 0xf97316, 0xe0f2fe, 0x8b5cf6];
-    for (let i = 0; i < 16; i++) {
-        const px = -0.22 + (i % 4) * 0.165 + ((i * 19) % 5 - 2) * 0.014;
-        const pz = -0.22 + Math.floor(i / 4) * 0.145 + ((i * 13) % 5 - 2) * 0.012;
-        if (px < -0.13 && pz > 0.05) continue; // keep prize chute opening clean!
-        const py = 0.855 + (i > 10 ? 0.105 : 0);
-        const col = PRIZE_COLS[i % PRIZE_COLS.length];
-        const isCapsule = i % 3 === 1;
-        const plush = new THREE.Group(); plush.position.set(px, py, pz); plush.rotation.y = i * 0.8; g.add(plush);
-        if (isCapsule) {
-            sph(0.058, 12, mat.plastic(col, 0.20), 0, 0, 0, plush);
-            const seam = ring(0.0585, 0.005, 16, mat.plastic(0xf8fafc, 0.3), 0, 0, 0, plush);
-            seam.rotation.x = Math.PI / 2; seam.castShadow = false;
-            sph(0.022, 8, mat.emissive(col, 1.2), 0, 0.012, 0, plush).castShadow = false;
+    // Internal corner prize-chute acrylic box divider + sensor rim inside the glass pit
+    box(0.010, 0.24, 0.28, mat.glass(0xff8ee0, 0.28), -0.14, 0.92, 0.20, g).castShadow = false;
+    box(0.24, 0.24, 0.010, mat.glass(0xff8ee0, 0.28), -0.26, 0.92, 0.06, g).castShadow = false;
+    box(0.014, 0.014, 0.28, mat.emissive(NEON.pink, 1.65), -0.14, 1.04, 0.20, g).castShadow = false;
+    box(0.24, 0.014, 0.014, mat.emissive(NEON.pink, 1.65), -0.26, 1.04, 0.06, g).castShadow = false;
+    box(0.21, 0.012, 0.25, mat.plastic(0x05080f, 0.3), -0.255, 0.815, 0.20, g).castShadow = false;
+    const chuteRing = ring(0.072, 0.007, 20, mat.emissive(NEON.green, 1.65), -0.255, 0.822, 0.20, g);
+    chuteRing.rotation.x = Math.PI / 2; chuteRing.castShadow = false;
+
+    // --- Rich Pile of 18 Character Plushies + Two-Tone Gachapon Capsules + Featured Trophy Riser ---
+    const PRIZE_COLS = [0x00f3ff, 0xff00a0, 0x39ff14, 0xfff01f, 0x9b5cf6, 0xf97316, 0xe0f2fe, 0x8b5cf6];
+    for (let i = 0; i < 18; i++) {
+        let px, py, pz;
+        if (i < 3) {
+            // Top featured shelf collectibles along rear riser
+            px = -0.21 + i * 0.21;
+            pz = -0.235;
+            py = 0.935;
         } else {
-            sph(0.064, 14, mat.fabric(col), 0, 0, 0, plush);
-            // Cute ears (bat/round/cat variety)
-            const earY = (i % 2 === 0) ? 0.054 : 0.050;
-            const earS = (i % 2 === 0) ? 0.022 : 0.020;
-            sph(earS, 8, mat.fabric(col), -0.042, earY, 0, plush);
-            sph(earS, 8, mat.fabric(col),  0.042, earY, 0, plush);
-            sph(earS * 0.55, 6, mat.plastic(0xf472b6, 0.5), -0.042, earY, 0.014, plush).castShadow = false;
-            sph(earS * 0.55, 6, mat.plastic(0xf472b6, 0.5),  0.042, earY, 0.014, plush).castShadow = false;
-            // Muzzle + glossy eyes + glowing cyber collar
-            sph(0.024, 10, mat.fabric(0xf8fafc), 0, -0.012, 0.052, plush).castShadow = false;
-            sph(0.009, 6, mat.plastic(0x0b0f18, 0.15), -0.020, 0.016, 0.058, plush).castShadow = false;
-            sph(0.009, 6, mat.plastic(0x0b0f18, 0.15),  0.020, 0.016, 0.058, plush).castShadow = false;
-            const colBand = ring(0.042, 0.005, 12, mat.emissive(NEON.cyan, 1.3), 0, -0.040, 0.012, plush);
+            const gi = i - 3;
+            px = -0.21 + (gi % 4) * 0.160 + ((gi * 19) % 5 - 2) * 0.012;
+            pz = -0.07 + Math.floor(gi / 4) * 0.125 + ((gi * 13) % 5 - 2) * 0.010;
+            if (px < -0.12 && pz > 0.04) px += 0.26; // deflect cleanly out of prize chute well
+            py = 0.865 + (gi > 9 ? 0.095 : 0);
+        }
+        const col = PRIZE_COLS[i % PRIZE_COLS.length];
+        const isCapsule = i >= 3 && (i % 3 === 1);
+        const plush = new THREE.Group(); plush.position.set(px, py, pz); plush.rotation.y = (i < 3 ? (i - 1) * -0.22 : i * 0.78); g.add(plush);
+        if (isCapsule) {
+            // Glossy translucent dome top + saturated anodized lower shell + metallic lock equator + glowing inner prize gem
+            const lowHalf = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 10, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), mat.plastic(col, 0.22));
+            lowHalf.castShadow = true; plush.add(lowHalf);
+            const topDome = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), mat.glass(0xe0f2fe, 0.28));
+            topDome.castShadow = false; plush.add(topDome);
+            const seam = ring(0.057, 0.005, 18, chromeM, 0, 0, 0, plush);
+            seam.rotation.x = Math.PI / 2; seam.castShadow = false;
+            sph(0.022, 8, mat.emissive(col, 1.45), 0, 0.014, 0, plush).castShadow = false;
+        } else {
+            // Sculpted collectible CyberCritter plushie with round body, tufted ears, snout, starry eyes & LED collar!
+            const plushScale = i < 3 ? 1.15 : 1.0;
+            plush.scale.setScalar(plushScale);
+            sph(0.058, 14, mat.fabric(col), 0, -0.008, 0, plush);
+            sph(0.044, 12, mat.fabric(col), 0, 0.044, 0.006, plush);
+            const earY = (i % 2 === 0) ? 0.078 : 0.074;
+            const earS = (i % 2 === 0) ? 0.018 : 0.016;
+            sph(earS, 8, mat.fabric(col), -0.032, earY, 0.004, plush);
+            sph(earS, 8, mat.fabric(col),  0.032, earY, 0.004, plush);
+            sph(earS * 0.55, 6, mat.plastic(0xf472b6, 0.5), -0.032, earY, 0.015, plush).castShadow = false;
+            sph(earS * 0.55, 6, mat.plastic(0xf472b6, 0.5),  0.032, earY, 0.015, plush).castShadow = false;
+            sph(0.020, 10, mat.fabric(0xf8fafc), 0, 0.034, 0.040, plush).castShadow = false;
+            sph(0.007, 6, mat.plastic(0x0b0f18, 0.15), -0.015, 0.050, 0.043, plush).castShadow = false;
+            sph(0.007, 6, mat.plastic(0x0b0f18, 0.15),  0.015, 0.050, 0.043, plush).castShadow = false;
+            const colBand = ring(0.036, 0.0045, 14, mat.emissive(i < 3 ? NEON.yellow : NEON.cyan, 1.45), 0, 0.016, 0.006, plush);
             colBand.rotation.x = Math.PI / 2; colBand.castShadow = false;
         }
     }
 
-    // --- Real Dual-Rail X/Y Aluminum Gantry + Articulated 3-Prong Opening/Closing Claw ---
+    // --- Real Dual-Rail X/Y Aluminum Gantry + Belt Pulleys + Coiled Cord + Articulated 3-Prong Claw ---
     for (const rx of [-0.33, 0.33]) {
-        box(0.022, 0.022, 0.66, aluExtM, rx, 1.585, 0, g).castShadow = false;
+        box(0.024, 0.024, 0.66, aluExtM, rx, 1.585, 0, g).castShadow = false;
+        for (const pz of [-0.31, 0.31]) {
+            cyl(0.018, 0.018, 0.028, 12, trimM, rx, 1.585, pz, g).castShadow = false;
+        }
     }
     const gantry = new THREE.Group();
     gantry.userData.noBatch = true;
     gantry.position.set(0, 1.585, 0);
     g.add(gantry);
-    box(0.68, 0.026, 0.032, chromeM, 0, 0, 0, gantry);
+    box(0.68, 0.026, 0.034, chromeM, 0, 0, 0, gantry);
+    box(0.66, 0.006, 0.010, cabDkM, 0, 0.016, 0, gantry).castShadow = false; // drive belt track
     box(0.68, 0.008, 0.008, mat.emissive(NEON.cyan, 1.5), 0, -0.015, 0.016, gantry).castShadow = false;
+    for (const sx of [-0.32, 0.32]) {
+        box(0.032, 0.042, 0.056, trimM, sx, 0, 0, gantry).castShadow = false;
+    }
 
     const clawHead = new THREE.Group();
     clawHead.userData.noBatch = true;
     gantry.add(clawHead);
-    // Motorized sliding carriage housing
-    box(0.095, 0.048, 0.072, trimM, 0, -0.01, 0, clawHead);
-    cyl(0.022, 0.022, 0.052, 12, chromeM, 0, -0.045, 0, clawHead).rotation.z = Math.PI / 2;
+    // Motorized sliding carriage housing + cooling fins + belt pulley wheel + live aim spot ring
+    box(0.105, 0.054, 0.080, trimM, 0, -0.008, 0, clawHead);
+    box(0.112, 0.010, 0.064, aluExtM, 0, 0.020, 0, clawHead).castShadow = false;
+    cyl(0.024, 0.024, 0.058, 14, chromeM, 0, -0.046, 0, clawHead).rotation.z = Math.PI / 2;
+    const targetRing = ring(0.055, 0.0055, 22, mat.emissive(NEON.lime, 1.75), 0, -0.764, 0, clawHead);
+    targetRing.rotation.x = Math.PI / 2; targetRing.castShadow = false;
 
     const clawDrop = new THREE.Group();
     clawDrop.userData.noBatch = true;
     clawHead.add(clawDrop);
-    // Telescoping / winch drop cable (stretches cleanly relative to clawDrop y)
-    const cable = cyl(0.0055, 0.0055, 0.24, 8, chromeM, 0, -0.14, 0, clawDrop);
+    // Dynamically stretching winch cable anchored directly to overhead carriage drum
+    const cable = cyl(0.0055, 0.0055, 1.0, 8, chromeM, 0, 0, 0, clawDrop);
     cable.castShadow = false;
-    // Glowing hub collar + chrome knuckle ring
-    cyl(0.036, 0.028, 0.048, 14, trimM, 0, -0.25, 0, clawDrop).castShadow = false;
-    const hubGlow = ring(0.036, 0.006, 16, mat.emissive(NEON.yellow, 1.85), 0, -0.275, 0, clawDrop);
+    // Actuator housing + cooling fins + glowing hub collar + chrome knuckle ring
+    cyl(0.034, 0.024, 0.056, 14, aluExtM, 0, -0.228, 0, clawDrop).castShadow = false;
+    cyl(0.038, 0.030, 0.046, 14, trimM, 0, -0.256, 0, clawDrop).castShadow = false;
+    const hubGlow = ring(0.039, 0.0065, 18, mat.emissive(NEON.yellow, 1.95), 0, -0.278, 0, clawDrop);
     hubGlow.rotation.x = Math.PI / 2; hubGlow.castShadow = false;
 
-    // 3 Articulated two-segment curved prongs that actually open & close!
+    // 3 Articulated two-segment curved prongs with ribbed grip tips that smoothly open & close!
     const prongPivots = [];
     for (let p = 0; p < 3; p++) {
         const a = (p / 3) * Math.PI * 2;
         const piv = new THREE.Group();
-        piv.position.set(Math.cos(a) * 0.024, -0.272, Math.sin(a) * 0.024);
+        piv.position.set(Math.cos(a) * 0.025, -0.275, Math.sin(a) * 0.025);
         piv.rotation.y = -a;
         clawDrop.add(piv);
-        // Upper arm swinging outward
-        const upArm = cyl(0.006, 0.005, 0.075, 8, chromeM, 0.028, -0.030, 0, piv);
+        const upArm = cyl(0.006, 0.005, 0.078, 8, chromeM, 0.029, -0.031, 0, piv);
         upArm.rotation.z = -0.78;
-        // Knuckle pin joint
-        sph(0.009, 8, trimM, 0.052, -0.056, 0, piv).castShadow = false;
-        // Lower curved inward grabbing finger + rubberized neon grip tip
-        const lowArm = cyl(0.0055, 0.0045, 0.078, 8, chromeM, 0.040, -0.095, 0, piv);
+        sph(0.0095, 8, trimM, 0.054, -0.058, 0, piv).castShadow = false;
+        const lowArm = cyl(0.0055, 0.0045, 0.080, 8, chromeM, 0.041, -0.097, 0, piv);
         lowArm.rotation.z = 0.28;
-        sph(0.009, 8, mat.rubber(0xff00a0), 0.028, -0.130, 0, piv).castShadow = false;
+        sph(0.0095, 8, mat.rubber(0xff00a0), 0.029, -0.133, 0, piv).castShadow = false;
         prongPivots.push(piv);
     }
 
@@ -10439,7 +10557,6 @@ function buildClawMachine() {
         if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
             const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
             const lh = 94, lw = lh * aspect;
-            // Clean glowing emblem framing on left & crisp title centered right
             c.drawImage(logoImg, 24, (h - lh) / 2, lw, lh);
             c.fillStyle = '#fde047'; c.font = 'bold 17px monospace'; c.textAlign = 'center';
             c.fillText('CYBERCRITTERS ARCADE', w * 0.60, 42);
@@ -10464,12 +10581,13 @@ function buildClawMachine() {
     );
     marq.position.set(0, 1.79, 0.415); g.add(marq);
 
-    // Load official CyberCritter Paw Logo once and apply to Marquee, Control Panel, and Side Art
+    // Load official CyberCritter Paw Logo once and apply to Marquee, Control Panel, Side Art & Interior Wall
     const clawPawImg = new Image();
     clawPawImg.onload = function () {
         drawClawMarquee(clawPawImg); marqTex.needsUpdate = true;
         drawClawDeck(clawPawImg); deckLblTex.needsUpdate = true;
         drawClawSideArt(clawArtCtx, 256, 256, clawPawImg); clawArtTex.needsUpdate = true;
+        drawClawBackWall(clawPawImg); backArtTex.needsUpdate = true;
     };
     clawPawImg.src = 'images/cyber-paw-logo.png';
 
@@ -10491,6 +10609,11 @@ function buildClawMachine() {
         const cycle = (Math.sin(t * 0.55 - 1.2) + 1) * 0.5;
         const dip = Math.max(0, Math.sin(t * 0.55 - 1.2));
         clawDrop.position.y = -dip * 0.28;
+        // Extend winch cable tautly from fixed carriage drum (y=-0.04) to claw actuator top (y=-0.20 + dipY)
+        const cabLen = Math.max(0.16, 0.17 + dip * 0.28);
+        cable.scale.y = cabLen;
+        cable.position.y = (-0.20) + cabLen * 0.5;
+        targetRing.scale.setScalar(0.92 + Math.sin(t * 6.5) * 0.12);
         // Open fingers wide on descent, pinch shut near bottom!
         const openAng = dip > 0.72 ? -0.18 : 0.28 * (1 - cycle * 0.35);
         for (let i = 0; i < prongPivots.length; i++) {
@@ -18215,7 +18338,7 @@ const BED_SLEEP_SPOT = {
     husky:    { x: 0.00, z: -0.515, y: 0.074, obsR: 0.39, yawOff: 0.52 },
     bear:     { x: 0.00, z: -0.525, y: 0.102, obsR: 0.46, yawOff: 0.34 },
     cat:      { x: 0.00, z: -0.52,  y: 0.146, obsR: 0.32, yawOff: 0.62 },
-    hamster:  { x: 0.00, z: -0.45,  y: 0.053, obsR: 0.28, yawOff: 0.12 },
+    hamster:  { x: 0.00, z: -0.44,  y: 0.068, obsR: 0.34, yawOff: 0.0, fixedYaw: 0.02 },
     hedgehog: { x: 0.00, z: -0.46,  y: 0.060, obsR: 0.30, yawOff: 0.18 }
 };
 const _floorClampBox = new THREE.Box3();
@@ -18378,23 +18501,111 @@ function buildSpeciesBeds(parent) {
     cTrim.rotation.x = Math.PI / 2; cTrim.scale.set(1.20, 0.90, 1); cTrim.castShadow = false;
     beds.cat = ct;
 
-    // 5. HAMSTER-PLUMBER (hamster): Cozy Tunnel Hideaway Igloo (roomy natural tan/denim dome + sherpa doorway + lime glow)
+    // 5. HAMSTER-PLUMBER (hamster): True Open-Front Cutaway Tunnel Igloo (quilted denim dome + dark chamber liner + plush sherpa arch collar + lime glow)
     const hm = makeBedRoot('bedHamster');
-    const hmDenim = mat.fabric(0x28354d), hmFleece = mat.fabric(0xe9d4b6), hmLime = mat.emissive(NEON.lime, 1.55);
-    cyl(0.25, 0.26, 0.040, 24, hmDenim, 0, 0.020, 0, hm);
-    cyl(0.22, 0.22, 0.022, 22, hmFleece, 0, 0.042, 0.01, hm);
-    // Cozy rounded igloo shell open in front
-    const hood = new THREE.Mesh(
-        new THREE.SphereGeometry(0.24, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
-        hmDenim
+    const hmQuiltTex = makeGamingCanvasTex(256, 256, (c, w, h) => {
+        c.fillStyle = '#243149'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(130, 180, 235, 0.16)'; c.lineWidth = 2;
+        for (let i = -h; i < w + h; i += 24) {
+            c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke();
+            c.beginPath(); c.moveTo(i + h, 0); c.lineTo(i, h); c.stroke();
+        }
+        c.strokeStyle = 'rgba(10, 14, 24, 0.36)'; c.lineWidth = 1.5;
+        for (let y = 12; y < h; y += 24) {
+            c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+        }
+    });
+    hmQuiltTex.wrapS = hmQuiltTex.wrapT = THREE.RepeatWrapping; hmQuiltTex.repeat.set(3, 2);
+    const hmDenim = new THREE.MeshStandardMaterial({ map: hmQuiltTex, roughness: 0.86, metalness: 0.04 });
+    const hmChamber = mat.fabric(0x101522);
+    const hmFleece = mat.fabric(0xf0dec2);
+    const hmLime = mat.emissive(NEON.lime, 1.55);
+    // Molded pedestal base + plush recessed inner bed + soft entryway threshold tongue
+    cyl(0.305, 0.318, 0.042, 32, hmDenim, 0, 0.021, -0.045, hm);
+    cyl(0.268, 0.274, 0.026, 28, hmFleece, 0, 0.051, -0.020, hm);
+    const hmPad = sph(0.115, 18, hmFleece, 0, 0.044, 0.165, hm);
+    hmPad.scale.set(1.25, 0.30, 0.82); hmPad.castShadow = false;
+    ring(0.312, 0.0085, 32, hmLime, 0, 0.020, -0.045, hm).rotation.x = Math.PI / 2;
+
+    // Parametric open-front arched burrow vault helper (0 deg = back -Z, +-180 deg = front doorway +Z)
+    const buildCutawayIglooGeo = (rx, ry, rz, zCtr, yBase, latArchTop, doorHalfW, invertWinding) => {
+        const RINGS = 22, SEGS = 34;
+        const pos = [], uvs = [], idx = [];
+        const evalPt = (lat, uNorm) => {
+            const s = Math.sin(lat), c = Math.cos(lat);
+            const openW = lat < latArchTop
+                ? doorHalfW * Math.sqrt(Math.max(0, 1 - Math.pow(lat / latArchTop, 2.0)))
+                : 0;
+            const sinCut = openW > 0.002 ? Math.min(0.985, openW / Math.max(0.045, rx * c)) : 0;
+            const openAng = openW > 0.002 ? Math.asin(sinCut) : 0;
+            const phiMax = Math.PI - openAng;
+            const phi = uNorm * phiMax; // -phiMax .. +phiMax around the rear (-Z)
+            const frontFlare = Math.max(0, -Math.cos(phi)) * 0.055 * (1 - Math.pow(lat / (Math.PI * 0.5), 1.6));
+            const px = rx * c * Math.sin(phi);
+            const py = yBase + ry * s;
+            const pz = zCtr - rz * c * Math.cos(phi) + frontFlare;
+            return [px, py, pz, uNorm * 0.5 + 0.5, lat / (Math.PI * 0.5)];
+        };
+        for (let i = 0; i <= RINGS; i++) {
+            const lat = (i / RINGS) * (Math.PI * 0.5);
+            for (let j = 0; j <= SEGS; j++) {
+                const uNorm = -1 + (j / SEGS) * 2;
+                const pt = evalPt(lat, uNorm);
+                pos.push(pt[0], pt[1], pt[2]);
+                uvs.push(pt[3], pt[4]);
+            }
+        }
+        const stride = SEGS + 1;
+        for (let i = 0; i < RINGS; i++) {
+            for (let j = 0; j < SEGS; j++) {
+                const a = i * stride + j, b = a + 1, c = a + stride, d = c + 1;
+                if (invertWinding) { idx.push(a, b, c, b, d, c); }
+                else { idx.push(a, c, b, b, c, d); }
+            }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        return geo;
+    };
+    const hmDomeGeo = buildCutawayIglooGeo(0.315, 0.435, 0.305, -0.055, 0.036, 1.30, 0.175, false);
+    const hmDome = new THREE.Mesh(hmDomeGeo, hmDenim);
+    hmDome.castShadow = true; hmDome.receiveShadow = true; hm.add(hmDome);
+    const hmInnerGeo = buildCutawayIglooGeo(0.289, 0.409, 0.279, -0.055, 0.036, 1.30, 0.172, true);
+    const hmInner = new THREE.Mesh(hmInnerGeo, hmChamber);
+    hmInner.receiveShadow = true; hmInner.castShadow = false; hm.add(hmInner);
+
+    // Rolled cream sherpa fleece arch bolster along the exact doorway opening + overhead keystone emblem
+    const archCurvePts = [];
+    for (let ai = 0; ai <= 28; ai++) {
+        const s = ai / 28; // 0 = right doorpost (+X) -> 0.5 = top keystone -> 1.0 = left doorpost (-X)
+        const lat = s <= 0.5 ? (s * 2) * 1.30 : ((1 - s) * 2) * 1.30;
+        const side = s <= 0.5 ? 1 : -1;
+        const sn = Math.sin(lat), cs = Math.cos(lat);
+        const oW = 0.174 * Math.sqrt(Math.max(0, 1 - Math.pow(lat / 1.30, 2.0)));
+        const sinCut = oW > 0.002 ? Math.min(0.985, oW / Math.max(0.045, 0.302 * cs)) : 0;
+        const phi = side * (Math.PI - (oW > 0.002 ? Math.asin(sinCut) : 0));
+        const frontFlare = Math.max(0, -Math.cos(phi)) * 0.055 * (1 - Math.pow(lat / (Math.PI * 0.5), 1.6));
+        archCurvePts.push(new THREE.Vector3(
+            0.302 * cs * Math.sin(phi),
+            0.038 + 0.422 * sn,
+            -0.055 - 0.292 * cs * Math.cos(phi) + frontFlare
+        ));
+    }
+    const hmArchTube = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archCurvePts), 40, 0.024, 12, false),
+        hmFleece
     );
-    hood.position.set(0, 0.032, -0.025); hood.scale.set(1.04, 0.96, 1.08); hm.add(hood);
-    // Dark recessed arched entry + fluffy cream doorway collar
-    const door = new THREE.Mesh(new THREE.CircleGeometry(0.115, 20, 0, Math.PI), mat.plastic(0x0c0f16, 0.95));
-    door.position.set(0, 0.042, 0.225); door.castShadow = false; hm.add(door);
-    const dRim = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.022, 10, 22, Math.PI), hmFleece);
-    dRim.position.set(0, 0.042, 0.222); dRim.castShadow = false; hm.add(dRim);
-    ring(0.255, 0.009, 28, hmLime, 0, 0.020, 0, hm).rotation.x = Math.PI / 2;
+    hmArchTube.castShadow = false; hmArchTube.receiveShadow = true; hm.add(hmArchTube);
+    // Subtle lime vent ports & rear quilt badge so every viewing angle looks finely crafted
+    for (const s of [-1, 1]) {
+        const vent = cyl(0.028, 0.028, 0.014, 16, hmChamber, s * 0.285, 0.195, -0.105, hm);
+        vent.rotation.z = s * Math.PI / 2; vent.castShadow = false;
+        const vRim = ring(0.030, 0.0045, 18, hmLime, s * 0.292, 0.195, -0.105, hm);
+        vRim.rotation.y = s * Math.PI / 2; vRim.castShadow = false;
+    }
     beds.hamster = hm;
 
     // 6. SPIKE-NODE (hedgehog): Soft Snuggle-Sack Nest Bed (plum velvet pocket + cream fleece + lime/pink stitches)
@@ -20207,7 +20418,9 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         const entryX = activeBedSpot.x;
         const entryZ = activeBedSpot.z + 0.24;
         const dEntry = Math.hypot(entryX - clx, entryZ - clz);
-        const restHeading = wrapAngle(visitorHeading() + (activeBedSpot.yawOff || 0));
+        const restHeading = activeBedSpot.fixedYaw != null
+            ? activeBedSpot.fixedYaw
+            : wrapAngle(visitorHeading() + (activeBedSpot.yawOff || 0));
 
         if (critterState.sleepPhase === 'bed_approach') {
             if (dBed <= 0.26 || dEntry <= 0.13) {
@@ -20227,7 +20440,8 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             const easeC = cp * (2 - cp);
             critterGroup.position.x += ((HAB.CX + activeBedSpot.x) - critterGroup.position.x) * damp(9.0);
             critterGroup.position.z += ((HAB.CZ + activeBedSpot.z) - critterGroup.position.z) * damp(9.0);
-            const climbHeading = wrapAngle(restHeading - 0.52 * (1 - easeC));
+            const climbSpan = activeBedSpot.fixedYaw != null ? 0.18 : 0.52;
+            const climbHeading = wrapAngle(restHeading - climbSpan * (1 - easeC));
             critterState.heading = wrapAngle(critterState.heading + wrapAngle(climbHeading - critterState.heading) * damp(7.5));
             const hopArc = Math.sin(cp * Math.PI) * 0.018;
             bedLiftTarget = activeBedSpot.y * easeC + hopArc;
@@ -20252,7 +20466,8 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             bedLiftTarget = activeBedSpot.y;
             critterGroup.position.x += ((HAB.CX + activeBedSpot.x) - critterGroup.position.x) * damp(10.0);
             critterGroup.position.z += ((HAB.CZ + activeBedSpot.z) - critterGroup.position.z) * damp(10.0);
-            const nestleHeading = wrapAngle(restHeading + Math.sin(np * Math.PI) * 0.42);
+            const nestleAmp = activeBedSpot.fixedYaw != null ? 0.14 : 0.42;
+            const nestleHeading = wrapAngle(restHeading + Math.sin(np * Math.PI) * nestleAmp);
             critterState.heading = wrapAngle(critterState.heading + wrapAngle(nestleHeading - critterState.heading) * damp(8.0));
             const knead = Math.sin(np * Math.PI * 3.0);
             if (np < 0.72) {
@@ -20265,7 +20480,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             bodyPitch = 0.06 * (1 - easeN);
             bodyRoll = Math.sin(np * Math.PI * 2) * 0.06 * (1 - easeN);
             headPitch = 0.22 * (1 - easeN);
-            headYaw = Math.sin(np * Math.PI) * 0.22;
+            headYaw = Math.sin(np * Math.PI) * (activeBedSpot.fixedYaw != null ? 0.10 : 0.22);
             critterState.sleepBlend = 0.36 + easeN * 0.64;
             if (np >= 1) {
                 critterState.sleepPhase = 'bed_sleep';
@@ -20312,9 +20527,12 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             p.torso.scale.x = bsx * (1 + deepBreath * 0.025);
             bodyY = activeBedSpot.y;
             bodyPitch = 0;
-            bodyRoll = deepBreath * 0.015 + shiftAmt * 0.055;
-            headPitch = deepBreath * 0.025 + Math.abs(shiftAmt) * 0.04;
-            headYaw = (sp === 'hamster' ? Math.sin(t * 0.9) * 0.08 : 0.0) + shiftAmt * 0.14;
+            bodyRoll = deepBreath * 0.015 + shiftAmt * (sp === 'hamster' ? 0.022 : 0.055);
+            headPitch = (sp === 'hamster' ? 0.07 : 0.0) + deepBreath * 0.025 + Math.abs(shiftAmt) * 0.04;
+            const burrowPeek = sp === 'hamster'
+                ? Math.max(-0.20, Math.min(0.20, wrapAngle(visitorHeading() - restHeading) * 0.45))
+                : 0.0;
+            headYaw = burrowPeek + (sp === 'hamster' ? Math.sin(t * 0.9) * 0.06 : 0.0) + shiftAmt * (sp === 'hamster' ? 0.06 : 0.14);
             headRoll = dreamAmt * 0.03;
             jawOpen = Math.abs(shiftAmt) * 0.12;
             earFlick = Math.abs(dreamAmt) * 0.36;
@@ -20487,7 +20705,9 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 const clx = critterGroup.position.x - HAB.CX;
                 const clz = critterGroup.position.z - HAB.CZ;
                 const entryX = activeBedSpot.x, entryZ = activeBedSpot.z + 0.24;
-                const restHeading = wrapAngle(visitorHeading() + (activeBedSpot.yawOff || 0));
+                const restHeading = activeBedSpot.fixedYaw != null
+                    ? activeBedSpot.fixedYaw
+                    : wrapAngle(visitorHeading() + (activeBedSpot.yawOff || 0));
                 if (critterState.sleepPhase === 'bed_approach') {
                     const dE = Math.hypot(entryX - clx, entryZ - clz);
                     if (dE <= 0.14) {
@@ -20513,6 +20733,10 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                     critterGroup.position.x += ((HAB.CX + activeBedSpot.x) - critterGroup.position.x) * damp(6.0);
                     critterGroup.position.z += ((HAB.CZ + activeBedSpot.z) - critterGroup.position.z) * damp(6.0);
                     critterState.heading = wrapAngle(critterState.heading + wrapAngle(restHeading - critterState.heading) * damp(4.0));
+                    if (sp === 'hamster') {
+                        headPitch = 0.07;
+                        headYaw = Math.max(-0.20, Math.min(0.20, wrapAngle(visitorHeading() - restHeading) * 0.45)) + Math.sin(t * 0.9) * 0.05;
+                    }
                     if (t > (critterState.idleUntil - 0.72)) {
                         critterState.exitBedUntil = t + 0.68;
                         critterState.wakeUntil = t + 1.80;

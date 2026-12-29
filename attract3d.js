@@ -3954,9 +3954,16 @@ class Pinball3D extends Attraction {
             x.fillStyle = '#ff66cc'; x.font = 'bold 11.5px monospace';
             x.fillText('FELLOWSHIP OF THE PAW', wx, wy + 68);
 
-            // Shot lane directional chevron arrows positioned cleanly in open space (ZERO overlap with posts/hood!)
+            // Stacked illuminated shot insert chevron ladders + crisp directional arrows
             const drawArrow = (ax, ay, ang, col, lbl, lyOff) => {
                 x.save(); x.translate(ax, ay); x.rotate(ang);
+                for (let ci = 1; ci <= 2; ci++) {
+                    const cy = ci * 36;
+                    x.fillStyle = col; x.globalAlpha = 0.55 - ci * 0.14;
+                    x.beginPath(); x.moveTo(0, cy - 18); x.lineTo(15, cy + 10); x.lineTo(0, cy + 3); x.lineTo(-15, cy + 10); x.closePath(); x.fill();
+                    x.strokeStyle = 'rgba(255,255,255,0.65)'; x.lineWidth = 2; x.stroke();
+                }
+                x.globalAlpha = 1;
                 x.fillStyle = col;
                 x.beginPath(); x.moveTo(0, -30); x.lineTo(22, 16); x.lineTo(0, 5); x.lineTo(-22, 16); x.closePath(); x.fill();
                 x.strokeStyle = '#ffffff'; x.lineWidth = 3; x.stroke();
@@ -3981,6 +3988,10 @@ class Pinball3D extends Attraction {
             for (let si = 0; si < 5; si++) {
                 x.fillStyle = si === 2 ? '#39ff14' : 'rgba(0,243,255,0.65)';
                 x.fillRect(900, 1180 + si * 90, 94, 12);
+            }
+            for (let gi = 0; gi < 26; gi++) {
+                x.fillStyle = 'rgba(226,232,240,0.28)';
+                x.fillRect(892, 1130 + gi * 22, gi % 2 ? 12 : 22, 3);
             }
             drawPill(947, 1142, 'MAX', '#ff5fa2', '#ff5fa2', 16);
             drawPill(947, 1345, '★ SKILL', '#39ff14', '#39ff14', 15);
@@ -4019,10 +4030,11 @@ class Pinball3D extends Attraction {
         };
         pfPawImg.src = 'images/cyber-paw-logo.png';
 
-        // Inner reflective stainless mirror blades lining both interior cabinet walls!
+        // Inner reflective stainless mirror blades + recessed GI neon diffuser rails lining both interior cabinet walls!
         const mirrorBladeMat = new THREE.MeshStandardMaterial({ color: 0x8fb8dc, roughness: 0.08, metalness: 0.96 });
         for (const s of [-1, 1]) {
             boxM(0.012, 0.16, PB.L + 0.02, mirrorBladeMat, s * (PB.HW - 0.002), 0.082, 0, cab);
+            boxM(0.006, 0.008, PB.L - 0.08, M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 1.55), s * (PB.HW - 0.010), 0.148, 0, cab);
         }
         // Dynamic strobing Flasher PointLight for big hits, scoops, and multiball!
         this.flasherLight = new THREE.PointLight(0xff00a0, 0.0, 3.8);
@@ -4499,10 +4511,11 @@ class Pinball3D extends Attraction {
                 cx.fillStyle = '#fde047'; cx.font = 'bold 18px monospace';
                 cx.fillText(b.tag.split(' ')[0], w / 2, h / 2 + 22);
             });
-            // Glowing base halo ring on playfield + machined outer chrome trim ring!
+            // Glowing base halo ring on playfield + machined outer chrome trim ring + white elastomer skirt cuff!
             const baseHalo = mesh(new THREE.TorusGeometry(b.r * 1.12, 0.007, 8, 28), M.glow(b.col, 2.1), 0, 0.006, 0, grp);
             baseHalo.rotation.x = Math.PI / 2;
             cylM(b.r * 0.90, b.r * 1.02, 0.022, 24, chrome, 0, 0.011, 0, grp);
+            mesh(new THREE.TorusGeometry(b.r * 0.97, 0.0075, 8, 26), M.std(0xf8fafc, 0.55, 0.05), 0, 0.026, 0, grp).rotation.x = Math.PI / 2;
             const glowMat = M.glow(b.col, 1.9);
             cylM(b.r * 0.96, b.r * 0.92, 0.044, 24, glowMat, 0, 0.044, 0, grp);
             mesh(new THREE.TorusGeometry(b.r * 0.98, 0.005, 8, 26), chrome, 0, 0.066, 0, grp).rotation.x = Math.PI / 2;
@@ -4525,12 +4538,16 @@ class Pinball3D extends Attraction {
             const len = Math.hypot(sl.x2 - sl.x1, sl.z2 - sl.z1);
             const bar = boxM(len, 0.052, 0.028, gm, midX, 0.028, midZ, cab);
             bar.rotation.y = -Math.atan2(sl.z2 - sl.z1, sl.x2 - sl.x1);
+            const slRub = boxM(len + 0.014, 0.018, 0.036, M.std(0xf8fafc, 0.62, 0.04), midX, 0.026, midZ, cab);
+            slRub.rotation.y = bar.rotation.y;
             // Acrylic decorative cap plate above slingshot triangle
             const plate = boxM(len * 0.85, 0.008, 0.085, sl.x1 < 0 ? acrylicPink : acrylicCyan, midX + (sl.x1 < 0 ? -0.032 : 0.032), 0.062, midZ + 0.01, cab);
             plate.rotation.y = bar.rotation.y;
             cylM(0.024, 0.024, 0.072, 12, chrome, sl.x1, 0.036, sl.z1, cab);
             cylM(0.024, 0.024, 0.072, 12, chrome, sl.x2, 0.036, sl.z2, cab);
             cylM(0.024, 0.024, 0.072, 12, chrome, sl.x1, 0.036, sl.z2 + 0.04, cab);
+            cylM(0.026, 0.026, 0.016, 12, M.std(sl.col, 0.45, 0.12), sl.x1, 0.026, sl.z1, cab);
+            cylM(0.026, 0.026, 0.016, 12, M.std(sl.col, 0.45, 0.12), sl.x2, 0.026, sl.z2, cab);
             return gm;
         });
 
@@ -4552,7 +4569,7 @@ class Pinball3D extends Attraction {
         boxM(0.092, 0.056, 0.010, M.glow(0xfacc15, 2.2), 0, 0, 0, this.spinnerPivot);
         for (const s of [-1, 1]) cylM(0.007, 0.007, 0.11, 8, chrome, -0.48 + s * 0.056, 0.058, -0.50, cab);
 
-        // ---- 10. TWIN SCULPTED 3D FLIPPER BATS (gold pivot bolts, rubber bands, recessed neon stripes) ----
+        // ---- 10. TWIN SCULPTED 3D FLIPPER BATS (gold pivot bolts, grooved rubber bands, recessed neon stripes) ----
         const makeFlipper = (piv, col, dir) => {
             const g = new THREE.Group();
             g.position.set(piv.x, 0.030, piv.z);
@@ -4560,6 +4577,7 @@ class Pinball3D extends Attraction {
             cylM(0.032, 0.032, 0.054, 18, M.std(0xf8fafc, 0.20, 0.16), 0, 0, 0, g);
             cylM(0.014, 0.014, 0.062, 14, goldMat, 0, 0.002, 0, g);
             boxM(PB.FLIP_LEN, 0.048, 0.046, M.std(0xf8fafc, 0.22, 0.14), dir * PB.FLIP_LEN * 0.5, 0, 0, g);
+            boxM(PB.FLIP_LEN * 1.02, 0.030, 0.054, M.std(col, 0.55, 0.08), dir * PB.FLIP_LEN * 0.5, -0.002, 0, g);
             boxM(PB.FLIP_LEN * 0.96, 0.052, 0.018, M.glow(col, 2.0), dir * PB.FLIP_LEN * 0.5, 0, -0.020, g);
             boxM(PB.FLIP_LEN * 0.88, 0.008, 0.014, M.glow(col, 2.2), dir * PB.FLIP_LEN * 0.5, 0.026, 0, g);
             cylM(0.019, 0.019, 0.056, 16, M.std(col, 0.22, 0.28), dir * PB.FLIP_LEN, 0, 0, g);
@@ -4665,8 +4683,13 @@ class Pinball3D extends Attraction {
             0, 0.16, 0.008, bb
         );
 
-        // Twin Illuminated Acoustic Speaker Grilles flanking recessed Live Animated DMD Screen!
+        // Twin Illuminated Acoustic Speaker Grilles flanking recessed Chrome-Bezeled Live DMD Screen!
         boxM(PB.W + 0.14, 0.30, 0.04, M.std(0x07080e, 0.40, 0.55), 0, -0.30, 0.002, bb);
+        boxM(0.80, 0.256, 0.020, chrome, 0, -0.30, 0.015, bb);
+        boxM(0.774, 0.232, 0.018, darkMetal, 0, -0.30, 0.019, bb);
+        [[-0.386, -0.194], [0.386, -0.194], [-0.386, -0.406], [0.386, -0.406]].forEach(([bx, by]) => {
+            cylM(0.007, 0.007, 0.012, 8, chrome, bx, by, 0.028, bb).rotation.x = Math.PI / 2;
+        });
         this.spkRingMats = [];
         for (const s of [-1, 1]) {
             const spkCol = s < 0 ? 0xff00a0 : 0x00f3ff;
@@ -4679,6 +4702,9 @@ class Pinball3D extends Attraction {
             const outerRingMat = M.glow(spkCol, 2.2);
             mesh(new THREE.TorusGeometry(0.096, 0.009, 8, 28), outerRingMat, s * 0.48, -0.30, 0.028, bb);
             mesh(new THREE.TorusGeometry(0.072, 0.004, 6, 24), M.glow(0xffffff, 1.1), s * 0.48, -0.30, 0.030, bb);
+            for (let sl = -3; sl <= 3; sl++) {
+                boxM(0.142, 0.0045, 0.006, darkMetal, s * 0.48, -0.30 + sl * 0.022, 0.031, bb);
+            }
             this.spkRingMats.push(outerRingMat);
         }
         // Floating glowing cosmic energy motes drifting gently above the playfield under the glass!
@@ -4716,7 +4742,7 @@ class Pinball3D extends Attraction {
         this.dmdMesh = mesh(
             new THREE.PlaneGeometry(0.76, 0.22),
             new THREE.MeshBasicMaterial({ map: this.dmd.tex }),
-            0, -0.30, 0.028, bb
+            0, -0.30, 0.032, bb
         );
         this.paintDMD();
     }
@@ -4780,24 +4806,27 @@ class Pinball3D extends Attraction {
         const mcv = document.createElement('canvas');
         mcv.width = 1024; mcv.height = 256;
         const mc = mcv.getContext('2d');
-        // Authentic 128x32 RGB LED cavity grille (dark mask with crisp circular phosphor apertures)
-        mc.fillStyle = 'rgba(4,2,8,0.44)';
+        // Authentic 128x32 RGB LED cavity grille (crisp circular phosphor apertures + sleek bezel trim)
+        mc.fillStyle = 'rgba(3,2,8,0.40)';
         mc.fillRect(0, 0, 1024, 256);
         mc.globalCompositeOperation = 'destination-out';
         for (let py = 4; py < 256; py += 8) {
             for (let px = 4; px < 1024; px += 8) {
                 mc.beginPath();
-                mc.arc(px, py, 3.05, 0, Math.PI * 2);
+                mc.arc(px, py, 3.22, 0, Math.PI * 2);
                 mc.fill();
             }
         }
         mc.globalCompositeOperation = 'source-over';
-        // Subtle recessed anti-glare glass top-sheen diagonal
-        const sheen = mc.createLinearGradient(0, 0, 0, 96);
-        sheen.addColorStop(0, 'rgba(255,255,255,0.065)');
-        sheen.addColorStop(1, 'rgba(255,255,255,0)');
-        mc.fillStyle = sheen;
-        mc.fillRect(0, 0, 1024, 96);
+        const topSheen = mc.createLinearGradient(0, 0, 0, 106);
+        topSheen.addColorStop(0, 'rgba(255,255,255,0.08)');
+        topSheen.addColorStop(0.6, 'rgba(0,243,255,0.02)');
+        topSheen.addColorStop(1, 'rgba(255,255,255,0)');
+        mc.fillStyle = topSheen;
+        mc.fillRect(0, 0, 1024, 106);
+        mc.strokeStyle = 'rgba(255,255,255,0.12)';
+        mc.lineWidth = 4;
+        mc.strokeRect(2, 2, 1020, 252);
         this._dmdDotMask = mcv;
         return mcv;
     }
@@ -4812,11 +4841,11 @@ class Pinball3D extends Attraction {
         const scorePulse = Math.max(0, Math.min(1, this._dmdScoreFlash || 0));
 
         x.save();
-        // Rich obsidian phosphor cavity with subtle ambient back-glow
-        x.fillStyle = '#06020b'; x.fillRect(0, 0, W, H);
+        // Deep obsidian phosphor chamber with vibrant radial color bloom
+        x.fillStyle = '#05020a'; x.fillRect(0, 0, W, H);
         const amb = x.createRadialGradient(W / 2, H / 2, 24, W / 2, H / 2, 540);
-        amb.addColorStop(0, (a.color || '#00f3ff') + '26');
-        amb.addColorStop(0.65, 'rgba(20,8,44,0.14)');
+        amb.addColorStop(0, (a.color || '#00f3ff') + '32');
+        amb.addColorStop(0.62, 'rgba(24,8,52,0.18)');
         amb.addColorStop(1, 'rgba(0,0,0,0)');
         x.fillStyle = amb; x.fillRect(0, 0, W, H);
 
@@ -5032,17 +5061,21 @@ class Pinball3D extends Attraction {
             }
             // Segmented LED plunger power bar at bottom whenever holding launch!
             if (charge > 0.02) {
-                const segs = 24, bw = W - 380, sw = bw / segs;
-                x.fillStyle = 'rgba(8,10,20,0.88)'; x.fillRect(184, H - 44, bw + 12, 22);
+                const segs = 24, bw = W - 430, sw = bw / segs;
+                x.fillStyle = 'rgba(8,10,20,0.92)'; x.fillRect(184, H - 46, bw + 122, 24);
                 const lit = Math.ceil(charge * segs);
                 for (let si = 0; si < segs; si++) {
                     const col = si < 11 ? '#39ff14' : (si < 18 ? '#fde047' : '#ff2255');
                     x.fillStyle = si < lit ? col : 'rgba(255,255,255,0.08)';
                     x.shadowColor = si < lit ? col : 'transparent'; x.shadowBlur = si < lit ? 8 : 0;
-                    x.fillRect(190 + si * sw + 2, H - 40, sw - 5, 14);
+                    x.fillRect(190 + si * sw + 2, H - 41, sw - 5, 14);
                 }
                 x.shadowBlur = 0;
-                x.strokeStyle = '#00f3ff'; x.lineWidth = 2.5; x.strokeRect(184, H - 44, bw + 12, 22);
+                x.strokeStyle = charge > 0.82 ? '#fde047' : '#00f3ff'; x.lineWidth = 2.5;
+                x.strokeRect(184, H - 46, bw + 122, 24);
+                x.font = 'bold 17px monospace'; x.textAlign = 'right';
+                x.fillStyle = charge > 0.82 ? '#fde047' : '#67e8f9';
+                x.fillText(`PWR ${Math.round(charge * 100)}%`, 184 + bw + 114, H - 28);
             }
         } else if (dMode === 'ring') {
             const grad = x.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 520);
@@ -5295,16 +5328,30 @@ class Pinball3D extends Attraction {
         } else if (dMode === 'score' || dMode === 'attract') {
             const blink = (T % 3.4) > 3.22;
             drawDmdIggy(116, 128, 2.25, blink);
-            const sqDone = this.squadLit.filter(Boolean).length;
+            // Stereo multi-band phosphor equalizer + 6 Squad progress pips on right flank!
+            const eqLeft = W - 182;
             for (let b = 0; b < 6; b++) {
-                const bh = 24 + Math.abs(Math.sin(T * 5.0 + b * 0.9)) * 84;
-                x.fillStyle = b < sqDone ? '#39ff14' : 'rgba(0,243,255,0.42)';
-                x.fillRect(W - 168 + b * 22, H - 30 - bh, 14, bh);
+                const bh = 22 + Math.abs(Math.sin(T * 5.2 + b * 0.9)) * 78;
+                const litSquad = !!this.squadLit[b];
+                const eqCol = litSquad ? '#39ff14' : (b % 2 ? '#00f3ff' : '#ff2da6');
+                x.fillStyle = eqCol + (litSquad ? 'ee' : '66');
+                x.fillRect(eqLeft + b * 24, H - 56 - bh, 16, bh);
+                // Top peak cap pixel
+                x.fillStyle = litSquad ? '#fef08a' : '#7dd3fc';
+                x.fillRect(eqLeft + b * 24, H - 62 - bh, 16, 4);
+                // Individual Squad medallion dot underneath
+                x.fillStyle = litSquad ? '#' + PB_SQUAD[b].col.toString(16).padStart(6, '0') : 'rgba(148,163,184,0.22)';
+                x.beginPath(); x.arc(eqLeft + b * 24 + 8, H - 34, 6.5, 0, Math.PI * 2); x.fill();
+                x.strokeStyle = litSquad ? '#ffffff' : 'rgba(148,163,184,0.35)'; x.lineWidth = 1.5; x.stroke();
             }
             if (this.ballSaveT > 0) {
-                x.fillStyle = Math.sin(T * 18) > 0 ? '#39ff14' : '#0f3d1a';
-                x.font = 'bold 24px monospace'; x.textAlign = 'center';
-                x.fillText('SHIELD', W - 100, 48);
+                const shOn = Math.sin(T * 18) > 0;
+                x.fillStyle = shOn ? 'rgba(57,255,20,0.24)' : 'rgba(15,61,26,0.5)';
+                x.fillRect(W - 178, 22, 140, 30);
+                x.strokeStyle = shOn ? '#39ff14' : '#166534'; x.lineWidth = 2; x.strokeRect(W - 178, 22, 140, 30);
+                x.fillStyle = shOn ? '#86efac' : '#4ade80';
+                x.font = 'bold 20px monospace'; x.textAlign = 'center';
+                x.fillText('🛡 SHIELD', W - 108, 43);
             }
         } else {
             for (let ch = 0; ch < 6; ch++) {
@@ -5343,12 +5390,12 @@ class Pinball3D extends Attraction {
         if (a.mode === 'score') {
             const shown = Math.round(this._dmdShownScore !== undefined ? this._dmdShownScore : this.score);
             const scoreStr = String(shown).padStart(7, '0');
-            // Subtle mode banner at top center
-            const modeTag = this.balls.length > 1 ? `MULTIBALL ×${this.balls.length}` : PB_MODES[this.modeIdx].slice(0, 16);
-            x.fillStyle = 'rgba(0,243,255,0.14)'; x.fillRect(312, 22, 420, 28);
-            x.strokeStyle = 'rgba(0,243,255,0.55)'; x.lineWidth = 2; x.strokeRect(312, 22, 420, 28);
-            x.font = 'bold 20px monospace'; x.fillStyle = '#67e8f9';
-            x.fillText(`● ${modeTag} ●`, 522, 42);
+            // Mode ribbon at top center
+            const modeTag = this.balls.length > 1 ? `MULTIBALL ×${this.balls.length}` : PB_MODES[this.modeIdx].slice(0, 18);
+            x.fillStyle = 'rgba(0,243,255,0.16)'; x.fillRect(298, 22, 448, 30);
+            x.strokeStyle = this.balls.length > 1 ? '#ff2da6' : 'rgba(0,243,255,0.68)'; x.lineWidth = 2; x.strokeRect(298, 22, 448, 30);
+            x.font = 'bold 20px monospace'; x.fillStyle = this.balls.length > 1 ? '#f472b6' : '#67e8f9';
+            x.fillText(`● ${modeTag} ●`, 522, 43);
             // Rolling amber->gold->white phosphor score numeral with pop glow!
             const scScale = 1 + scorePulse * 0.055;
             x.save();
@@ -5375,8 +5422,8 @@ class Pinball3D extends Attraction {
             ];
             pills.forEach((pl, pi) => {
                 const px = 278 + pi * 166;
-                x.fillStyle = 'rgba(10,16,30,0.88)'; x.fillRect(px, pillY, 152, 32);
-                x.strokeStyle = pl[1] + '99'; x.lineWidth = 2; x.strokeRect(px, pillY, 152, 32);
+                x.fillStyle = 'rgba(10,16,30,0.92)'; x.fillRect(px, pillY, 152, 32);
+                x.strokeStyle = pl[1] + 'aa'; x.lineWidth = 2; x.strokeRect(px, pillY, 152, 32);
                 x.fillStyle = pl[1]; x.font = 'bold 20px monospace';
                 x.fillText(pl[0], px + 76, pillY + 23);
             });
@@ -5385,11 +5432,15 @@ class Pinball3D extends Attraction {
                 drawDmdIggy(116, 128 - scorePulse * 6, 2.25, false, true);
             }
         } else {
-            // Compact top telemetry chip during gameplay alerts
+            // Framed corner telemetry pills during gameplay alerts
             if (this.score > 0 || this.ballsLeft < 3) {
-                x.font = 'bold 17px monospace'; x.fillStyle = 'rgba(203,213,225,0.80)';
-                x.textAlign = 'left'; x.fillText(`B${4 - this.ballsLeft}/3 · ${this.mult}X`, 24, 34);
-                x.textAlign = 'right'; x.fillText(`${String(Math.round(this.score)).padStart(7, '0')}`, W - 24, 34);
+                x.fillStyle = 'rgba(8,14,28,0.88)';
+                x.fillRect(18, 16, 152, 26); x.fillRect(W - 170, 16, 152, 26);
+                x.strokeStyle = 'rgba(0,243,255,0.45)'; x.lineWidth = 1.5;
+                x.strokeRect(18, 16, 152, 26); x.strokeRect(W - 170, 16, 152, 26);
+                x.font = 'bold 16px monospace'; x.fillStyle = '#e2f6ff';
+                x.textAlign = 'left'; x.fillText(`B${4 - this.ballsLeft}/3 · ${this.mult}X`, 28, 34);
+                x.textAlign = 'right'; x.fillStyle = '#fde047'; x.fillText(`${String(Math.round(this.score)).padStart(7, '0')}`, W - 28, 34);
                 x.textAlign = 'center';
             }
             const sz = a.text.length > 15 ? 58 : 82;
@@ -5405,7 +5456,7 @@ class Pinball3D extends Attraction {
             x.font = 'bold 36px monospace'; x.lineWidth = 7; x.strokeStyle = '#090314';
             const sub = a.sub || `SCORE ${Math.round(this.score)}`;
             x.strokeText(sub, W / 2, 190);
-            x.shadowColor = '#fde047'; x.shadowBlur = 10;
+            x.shadowColor = '#fde047'; x.shadowBlur = 12;
             x.fillStyle = '#fef08a'; x.fillText(sub, W / 2, 190);
             x.shadowBlur = 0;
         }
