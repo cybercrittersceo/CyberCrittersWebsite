@@ -16,9 +16,55 @@ export const MESHY_MODELS = {
 };
 
 /* Leg poses are [hip, knee, paw] turns. `pitch`, `y` and `z` place the body in
-   a sit; `legL` sets how far animateRig() lowers it to rest. */
-// A dog folds its elbow forward and lets the paw hang; its hind leg bends back
-const dogWalk = (front, hip, knee) => front ? [hip, -0.45 * knee, 0.9 * knee] : [hip * 0.85, knee * 0.8, -knee * 0.5];
+   a sit; `legL` sets how far animateRig() lowers it to rest.
+   Each species walk solver receives (front, hip, knee, paw, swing) where
+   swing in [0..1] is the foot-lift phase so planted paws stay flat on the deck
+   and lifted paws tuck gracefully with realistic wrist/ankle roll. */
+const dogWalk = (front, hip, knee, paw = 0, swing = 0) => {
+    if (front) {
+        const h = hip * 0.96;
+        const k = -0.46 * knee;
+        // Keep paw flat during stance; softly flex wrist backward during peak swing
+        const p = -(h + k) * (1 - swing * 0.45) + 0.52 * knee * swing;
+        return [h, k, p];
+    }
+    const h = hip * 0.86;
+    const k = knee * 0.78;
+    const p = -(h + k) * (1 - swing * 0.55) - 0.36 * knee * swing;
+    return [h, k, p];
+};
+const catWalk = (front, hip, knee, paw = 0, swing = 0) => {
+    if (front) {
+        // Graceful feline reach: delicate wrist tuck on lift revealing pink toe beans
+        const h = hip * 1.02;
+        const k = -0.58 * knee;
+        const p = -(h + k) * (1 - swing * 0.65) + 0.76 * knee * swing;
+        return [h, k, p];
+    }
+    const h = hip * 0.90;
+    const k = knee * 0.84;
+    const p = -(h + k) * (1 - swing * 0.60) - 0.48 * knee * swing;
+    return [h, k, p];
+};
+const bearWalk = (front, hip, knee, paw = 0, swing = 0) => {
+    // Plantigrade bear amble: heavy sole stays level through stance, rolling heel-to-toe on swing
+    if (front) {
+        const h = hip * 0.88;
+        const k = -0.44 * knee;
+        const p = -(h + k) * (1 - swing * 0.38) + 0.38 * knee * swing;
+        return [h, k, p];
+    }
+    const h = hip * 0.84;
+    const k = knee * 0.72;
+    const p = -(h + k) * (1 - swing * 0.42) - 0.28 * knee * swing;
+    return [h, k, p];
+};
+const smallWalk = (mul, kneeMul, backCurl) => (front, hip, knee, paw = 0, swing = 0) => {
+    const h = hip * mul;
+    const k = (front ? -0.42 : 1.0) * knee * kneeMul;
+    const p = -(h + k) * (1 - swing * 0.45) + (front ? 1 : -1) * knee * backCurl * swing;
+    return [h, k, p];
+};
 const RIG = {
     iggybyte: {
         mesh: 'IggyByte', height: 0.62, tall: 1.735, legL: 1.12, eyeR: 0.055, hipY: 0.79, tail: -0.55,
@@ -40,18 +86,18 @@ const RIG = {
         mesh: 'BramCore', height: 0.61, tall: 1.8, legL: 0.8, eyeR: 0.074, hipY: 0.62, tail: -0.40,
         pick: [['body', 0, 0.72, -0.22, 0.56], ['head', 0, 0.24, 0.14, 0.52]],
         rest: { front: [-1.26, 0.16, 1.02], back: [-1.24, 1.48, -0.26], pitch: 0.14, y: -0.26, neck: 0.34, head: 0.22, headYaw: 0.24, headRoll: 0.24, bodyRoll: 0.08, bodyYaw: 0.08, frontZ: -0.16 },
-        sit: { front: [0.40, 0, -0.06], back: [-0.95, 0.35, 0.95], pitch: -0.42, y: -0.144, z: -0.1, neck: 0.22 },
+        sit: { front: [0.34, 0, -0.02], back: [-1.08, 1.32, 0.08], pitch: -0.34, y: -0.144, z: -0.06, neck: 0.24 },
         eat: { neck: 0.34, head: 0.16, pitch: 0.1 }, watch: 0.42, wag: [0.5, 0.35], jaw: 0.75,
-        walk: (front, hip, knee) => [hip * 0.9, knee * 0.85, -(hip * 0.9 + knee * 0.68) * 0.85],
+        walk: bearWalk,
         dress: dressBram
     },
     gettyspaghetti: {
         mesh: 'GettySpaghetti', height: 0.42, tall: 1.72, legL: 0.82, eyeR: 0.048, hipY: 0.72, tail: 0.0,
         pick: [['body', 0, 0.80, 0.0, 0.40], ['head', 0, 0.14, 0.10, 0.30], ['tail', 0, 0.30, -0.18, 0.20]],
         rest: { front: [1.44, -2.58, 1.06], back: [-2.18, 2.94, -0.72], pitch: 0.08, y: -0.34, neck: 0.78, head: 0.24, headYaw: -0.34, headRoll: 0.22, bodyRoll: 0.04, bodyYaw: 0.12, earDroop: 0.26, tail: 0.42, tailYaw: -1.10, tailRoll: -1.66, frontZ: -0.10, backZ: -0.22 },
-        sit: { front: [0.58, 0, 0.04], back: [-1.04, 1.82, -0.68], pitch: -0.58, y: -0.08, z: 0.30, neck: 0.42, tail: 0.0 },
+        sit: { front: [0.46, 0, 0], back: [-1.15, 2.15, -0.54], pitch: -0.46, y: -0.08, z: 0.26, neck: 0.42, tail: 0.0 },
         eat: { neck: 0.56, head: 0.14, pitch: 0.14 }, watch: 0.38, wag: [0.34, 0.10], jaw: 0.55,
-        walk: dogWalk, earRest: 0.06, dress: dressCat
+        walk: catWalk, earRest: 0.06, dress: dressCat
     },
     hamster: {
         mesh: 'HamsterEmily', height: 0.22, tall: 1.122, legL: 0.42, eyeR: 0.048, hipY: 0.35, tail: -0.10,
@@ -59,7 +105,7 @@ const RIG = {
         rest: { front: [-1.12, 0.28, 0.84], back: [-1.08, 0.85, 0.24], pitch: 0.08, y: -0.10, neck: 0.16, head: 0.12, headYaw: 0.08, headRoll: 0.08, bodyRoll: 0.03 },
         sit: { front: [0.22, 0, 0.0], back: [-0.65, 0.30, 0.55], pitch: -0.22, y: -0.06, z: 0.06, neck: 0.14 },
         eat: { neck: 0.28, head: 0.12, pitch: 0.08 }, watch: 0.30, wag: [0.35, 0.10], jaw: 0.65,
-        walk: (front, hip, knee) => [hip * 1.15, knee * 0.95, -knee * 0.55],
+        walk: smallWalk(1.08, 0.90, 0.45),
         dress: dressHamster
     },
     spikenode: {
@@ -68,7 +114,7 @@ const RIG = {
         rest: { front: [-1.08, 0.24, 0.82], back: [-1.05, 0.78, 0.26], pitch: 0.14, y: -0.10, neck: 0.28, head: 0.22, headYaw: 0.10, headRoll: 0.10, bodyRoll: 0.05 },
         sit: { front: [0.18, 0, 0.0], back: [-0.55, 0.25, 0.45], pitch: -0.18, y: -0.04, z: 0.04, neck: 0.10 },
         eat: { neck: 0.24, head: 0.10, pitch: 0.06 }, watch: 0.28, wag: [0.25, 0.08], jaw: 0.50,
-        walk: (front, hip, knee) => [hip * 1.15, knee * 0.92, -knee * 0.52],
+        walk: smallWalk(1.08, 0.88, 0.42),
         dress: dressSpike
     }
 };
@@ -114,7 +160,7 @@ export function buildMeshyCritter(id, kit) {
         return m;
     };
     const at = skin.geometry.attributes.position;
-    const { nose, eyes, blink, onJaw } = R.dress({ ...kit, bone, skin, add, at, eyeR: R.eyeR });
+    const { nose, eyes, blink, onJaw, pawContacts } = R.dress({ ...kit, bone, skin, add, at, eyeR: R.eyeR });
 
     // Anti-flicker mipmapped anisotropy & balanced PBR sheen across all critter sculpts.
     const aniso = Math.max(1, kit.maxAniso || 4);
@@ -141,7 +187,9 @@ export function buildMeshyCritter(id, kit) {
     const scale = R.height / R.tall;
     g.scale.setScalar(scale);
 
-    /* Paw and belly points the floor clamp watches, posed exactly as drawn. */
+    /* Paw and belly points the floor clamp watches, posed exactly as drawn.
+       When sculpted anatomical paw assemblies are attached, their exact sole-pad
+       contact points drive lowest() down to sub-millimeter precision. */
     const feet = [], v = new THREE.Vector3();
     let rad = 0, top = 0;
     for (let i = 0; i < at.count; i++) {
@@ -151,9 +199,17 @@ export function buildMeshyCritter(id, kit) {
     }
     const lowest = () => {
         let y = Infinity;
+        if (pawContacts && pawContacts.length) {
+            for (let k = 0; k < pawContacts.length; k++) {
+                const pc = pawContacts[k];
+                v.copy(pc.local).applyMatrix4(pc.bone.matrixWorld);
+                if (v.y < y) y = v.y;
+            }
+        }
         for (const i of feet) {
             v.fromBufferAttribute(at, i);
-            y = Math.min(y, skin.applyBoneTransform(i, v).applyMatrix4(skin.matrixWorld).y);
+            const vy = skin.applyBoneTransform(i, v).applyMatrix4(skin.matrixWorld).y;
+            if (vy < y) y = vy;
         }
         return y;
     };
@@ -184,7 +240,8 @@ export function buildMeshyCritter(id, kit) {
     };
     const sync = (state, dt, guiding) => {
         const a = state.action;
-        const k = 1 - Math.exp(-6 * dt);
+        const calm = state.reducedMotion ? 0.35 : 1.0;
+        const k = 1 - Math.exp(-6.2 * dt);
         const kRest = 1 - Math.exp(-6.5 * dt);
         const eating = a === 'feed' && state.treat && !state.treat.eaten && (state.gaitSmooth || 0) < 0.3;
         const sitting = guiding ? state.sit && !state.quiet
@@ -200,12 +257,14 @@ export function buildMeshyCritter(id, kit) {
         const breath = rest * (state.sleepBreath || 0);
         const dream = rest * (state.sleepDream || 0);
         const shift = rest * (state.sleepShift || 0);
+        const liveBreath = (state.liveBreath || 0) * (1 - rest) * calm;
+        const gSmooth = state.gaitSmooth || 0;
 
         const b = bone.body, p = part.body;
         const ryBase = mix(p.position.y, R.sit.y, sit);
-        b.position.set(0, ryBase + (R.rest.y || 0) * rest + breath * 0.008, R.sit.z * sit);
+        b.position.set(0, ryBase + (R.rest.y || 0) * rest + breath * 0.008 + liveBreath * 0.004, R.sit.z * sit);
         b.rotation.copy(p.rotation);
-        b.rotation.x = mix(p.rotation.x + R.eat.pitch * eat + R.rest.pitch * rest, R.sit.pitch, sit);
+        b.rotation.x = mix(p.rotation.x + R.eat.pitch * eat + R.rest.pitch * rest, R.sit.pitch, sit) + liveBreath * 0.012;
         b.rotation.y += (R.rest.bodyYaw || 0) * rest;
         b.rotation.z += ((R.rest.bodyRoll || 0) + shift * 0.09) * rest;
         b.scale.set(
@@ -213,30 +272,38 @@ export function buildMeshyCritter(id, kit) {
             part.torso.scale.y * (1 + breath * 0.026),
             part.torso.scale.z
         );
+        // Breathing gently couples up through neck & head for living organic posture
         bone.neck.rotation.copy(part.neck.rotation);
-        bone.neck.rotation.x += R.eat.neck * eat + R.rest.neck * rest + R.sit.neck * sit + breath * 0.035;
+        bone.neck.rotation.x += R.eat.neck * eat + R.rest.neck * rest + R.sit.neck * sit + breath * 0.035 - liveBreath * 0.024;
         bone.head.rotation.copy(part.head.rotation);
-        bone.head.rotation.x += R.eat.head * eat + (R.rest.head || 0) * rest - breath * 0.025 + Math.abs(dream) * 0.035;
+        bone.head.rotation.x += R.eat.head * eat + (R.rest.head || 0) * rest - breath * 0.025 + Math.abs(dream) * 0.035 + liveBreath * 0.018;
         bone.head.rotation.y += ((R.rest.headYaw || 0) + shift * 0.16) * rest;
         bone.head.rotation.z += ((R.rest.headRoll || 0) + dream * 0.04) * rest;
         bone.jaw.rotation.x = part.jaw.rotation.x * R.jaw;
         if (onJaw) onJaw(bone.jaw.rotation.x);
         const earDrp = (R.rest.earDroop || 0) * rest;
+        const gaitEarBob = gSmooth * 0.055 * Math.sin((state.walkT || 0) * 2.0) * calm;
         part.ears.forEach((e, i) => {
             const earFlutter = dream * (i === 0 ? 0.18 : -0.09);
+            const asymPhase = i === 0 ? 0.0 : 0.7;
+            const earLag = gSmooth * 0.035 * Math.sin((state.walkT || 0) + asymPhase) * calm;
             bone['ear' + i].rotation.set(
-                e.rotation.x + earDrp * 0.4 + Math.abs(earFlutter) * 0.45,
+                e.rotation.x + earDrp * 0.4 + Math.abs(earFlutter) * 0.45 + gaitEarBob,
                 0,
-                e.rotation.z + ((R.earRest || 0) + earDrp) * (i ? -1 : 1) + earFlutter
+                e.rotation.z + ((R.earRest || 0) + earDrp) * (i ? -1 : 1) + earFlutter + earLag * (i ? -1 : 1)
             );
         });
         const wag = part.tailBase.rotation.y;
+        const wagMid = part.tailMid ? part.tailMid.rotation.y : wag;
+        const catSway = R.mesh === 'GettySpaghetti'
+            ? (Math.sin((state.simTime || 0) * 1.65) * 0.06 * calm * (1 - rest * 0.6))
+            : 0;
         bone.tail.rotation.set(
             R.mesh === 'GettySpaghetti'
-                ? (part.tailBase.rotation.x * 0.12 + (R.rest.tail || 0) * rest)
+                ? (part.tailBase.rotation.x * 0.16 + catSway + (R.rest.tail || 0) * rest)
                 : (part.tailBase.rotation.x - R.tail + (R.sit.tail || 0) * sit + (R.rest.tail || 0) * rest),
-            wag * R.wag[0] + ((R.rest.tailYaw || 0) + dream * 0.24) * rest,
-            wag * R.wag[1] + (R.rest.tailRoll || 0) * rest
+            (wag * 0.7 + wagMid * 0.3) * R.wag[0] + ((R.rest.tailYaw || 0) + dream * 0.24) * rest,
+            (wagMid * R.wag[1]) + (R.rest.tailRoll || 0) * rest
         );
         // animateRig() slides a brow between 1.15 (open) and -0.16 (shut) eye radii
         brows.forEach((brow, i) => blink(i, Math.max(0, Math.min(1, (1.15 - brow.position.y / R.eyeR) / 1.31))));
@@ -245,7 +312,8 @@ export function buildMeshyCritter(id, kit) {
         const kp = 1 - Math.exp(-16 * dt);
         const kpb = 1 - Math.exp(-12 * dt);
         legs.forEach((L, i) => {
-            const step = R.walk(L.front, L.hip.rotation.x, L.knee.rotation.x);
+            const sw = (L.hip.userData && typeof L.hip.userData.swing === 'number') ? L.hip.userData.swing : 0;
+            const step = R.walk(L.front, L.hip.rotation.x, L.knee.rotation.x, L.paw.rotation.x, sw);
             const r = L.front ? R.rest.front : R.rest.back, s = L.front ? R.sit.front : R.sit.back;
             const tgt = (ovr && i < 2 && ovr[i]) ? ovr[i] : null;
             if (i < 2) {
@@ -709,7 +777,703 @@ function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
         add(cuff, new THREE.CylinderGeometry(0.011, 0.011, 0.024, 6), amber, 0, 0, 0.171).rotation.x = Math.PI / 2;
     });
 
-    return { nose, eyes, blink: (i, k) => { blinkLids[i].rotation.x = OPEN_LID_X + (SHUT_LID_X - OPEN_LID_X) * k; } };
+    const pawContacts = buildBearPaws({ THREE, bone, skin, add });
+    return { nose, eyes, blink: (i, k) => { blinkLids[i].rotation.x = OPEN_LID_X + (SHUT_LID_X - OPEN_LID_X) * k; }, pawContacts };
+}
+
+/* Soft pebbled matte leather / plush velvet bump texture for paw pads. */
+function makePadBumpTex(THREE, strength = 1) {
+    if (typeof document === 'undefined') return null;
+    const S = 128, cv = document.createElement('canvas');
+    cv.width = S; cv.height = S;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, S, S);
+    let seed = 0x45D9F3B;
+    const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967295; };
+    const n = strength > 0.8 ? 420 : 260;
+    for (let i = 0; i < n; i++) {
+        const x = rnd() * S, y = rnd() * S, r = 1.8 + rnd() * 3.4;
+        const v = Math.round(92 + rnd() * 120);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+}
+
+/* Decode normalized / integer quantized GLB attribute values to plain floats. */
+function denormAttrVal(arr, idx, normalized) {
+    const v = arr[idx];
+    if (!normalized) return v;
+    if (arr instanceof Int8Array) return Math.max(-1, v / 127);
+    if (arr instanceof Uint8Array) return v / 255;
+    if (arr instanceof Int16Array) return Math.max(-1, v / 32767);
+    if (arr instanceof Uint16Array) return v / 65535;
+    return v;
+}
+
+/* Convert quantized Int8/Uint8/Uint16 BufferAttribute to Float32BufferAttribute before editing.
+   Required for KHR_mesh_quantization GLBs (e.g. bramcore-meshy.glb has Int8 normals,
+   Uint16 UVs, and Uint8 skinWeights) so computeVertexNormals() and weight edits never truncate to 0! */
+function ensureFloatAttr(THREE, geom, name) {
+    const attr = geom.attributes[name];
+    if (!attr) return null;
+    if (!attr.normalized && attr.array instanceof Float32Array) return attr;
+    const itemSize = attr.itemSize;
+    const out = new Float32Array(attr.count * itemSize);
+    const src = attr.array;
+    const norm = !!attr.normalized;
+    for (let i = 0; i < attr.count; i++) {
+        const base = i * itemSize;
+        for (let k = 0; k < itemSize; k++) {
+            out[base + k] = denormAttrVal(src, base + k, norm);
+        }
+    }
+    const fa = new THREE.Float32BufferAttribute(out, itemSize);
+    geom.setAttribute(name, fa);
+    return fa;
+}
+
+/* Watertight 1-to-4 edge-midpoint subdivision strictly for triangles touching the paw region.
+   Boundary triangles with 1 or 2 split edges are cleanly fanned with zero T-junctions.
+   UV seams split identical XYZ midpoints independently so zero cracks open. */
+function subdividePawRegion(THREE, geom, isPawVert) {
+    const index = geom.index;
+    if (!index) return;
+    ensureFloatAttr(THREE, geom, 'position');
+    ensureFloatAttr(THREE, geom, 'normal');
+    ensureFloatAttr(THREE, geom, 'uv');
+    ensureFloatAttr(THREE, geom, 'skinWeight');
+
+    const pos = geom.attributes.position;
+    const nrm = geom.attributes.normal;
+    const uv = geom.attributes.uv;
+    const si = geom.attributes.skinIndex;
+    const sw = geom.attributes.skinWeight;
+
+    const oldCount = pos.count;
+    const edgeMid = new Map();
+    const pairList = [];
+    const getMid = (u, v) => {
+        const a = u < v ? u : v, b = u < v ? v : u;
+        const key = a * 131072 + b;
+        let mid = edgeMid.get(key);
+        if (mid !== undefined) return mid;
+        mid = oldCount + (pairList.length >> 1);
+        edgeMid.set(key, mid);
+        pairList.push(a, b);
+        return mid;
+    };
+
+    const idxArr = index.array;
+    const triCount = idxArr.length / 3;
+    const pawFlags = new Uint8Array(pos.count);
+    for (let i = 0; i < pos.count; i++) pawFlags[i] = isPawVert(pos.getX(i), pos.getY(i), pos.getZ(i)) ? 1 : 0;
+
+    for (let t = 0; t < triCount; t++) {
+        const a = idxArr[t * 3], b = idxArr[t * 3 + 1], c = idxArr[t * 3 + 2];
+        if (pawFlags[a] || pawFlags[b] || pawFlags[c]) {
+            getMid(a, b); getMid(b, c); getMid(c, a);
+        }
+    }
+    const added = pairList.length / 2;
+    if (!added) return;
+
+    const newCount = oldCount + added;
+    const newPos = new Float32Array(newCount * 3);
+    newPos.set(pos.array);
+    const newNrm = nrm ? new Float32Array(newCount * 3) : null;
+    if (newNrm) newNrm.set(nrm.array);
+    const newUv = uv ? new Float32Array(newCount * 2) : null;
+    if (newUv) newUv.set(uv.array);
+    const siCtor = si ? si.array.constructor : null;
+    const newSi = si ? new siCtor(newCount * 4) : null;
+    if (newSi) newSi.set(si.array);
+    const newSw = sw ? new Float32Array(newCount * 4) : null;
+    if (newSw) newSw.set(sw.array);
+
+    for (let m = 0; m < added; m++) {
+        const a = pairList[m * 2], b = pairList[m * 2 + 1];
+        const v = oldCount + m;
+        newPos[v * 3]     = (pos.array[a * 3]     + pos.array[b * 3])     * 0.5;
+        newPos[v * 3 + 1] = (pos.array[a * 3 + 1] + pos.array[b * 3 + 1]) * 0.5;
+        newPos[v * 3 + 2] = (pos.array[a * 3 + 2] + pos.array[b * 3 + 2]) * 0.5;
+        if (newNrm) {
+            const nx = nrm.array[a * 3]     + nrm.array[b * 3];
+            const ny = nrm.array[a * 3 + 1] + nrm.array[b * 3 + 1];
+            const nz = nrm.array[a * 3 + 2] + nrm.array[b * 3 + 2];
+            const l = Math.hypot(nx, ny, nz) || 1;
+            newNrm[v * 3] = nx / l; newNrm[v * 3 + 1] = ny / l; newNrm[v * 3 + 2] = nz / l;
+        }
+        if (newUv) {
+            newUv[v * 2]     = (uv.array[a * 2]     + uv.array[b * 2])     * 0.5;
+            newUv[v * 2 + 1] = (uv.array[a * 2 + 1] + uv.array[b * 2 + 1]) * 0.5;
+        }
+        if (newSi && newSw) {
+            const pick = pos.array[a * 3 + 1] >= pos.array[b * 3 + 1] ? a : b;
+            for (let k = 0; k < 4; k++) {
+                newSi[v * 4 + k] = si.array[pick * 4 + k];
+                newSw[v * 4 + k] = sw.array[pick * 4 + k];
+            }
+        }
+    }
+
+    const outIdx = [];
+    const lookup = (u, v) => {
+        const a = u < v ? u : v, b = u < v ? v : u;
+        return edgeMid.get(a * 131072 + b);
+    };
+    for (let t = 0; t < triCount; t++) {
+        const a = idxArr[t * 3], b = idxArr[t * 3 + 1], c = idxArr[t * 3 + 2];
+        const m0 = lookup(a, b), m1 = lookup(b, c), m2 = lookup(c, a);
+        const s0 = m0 !== undefined, s1 = m1 !== undefined, s2 = m2 !== undefined;
+        const n = (s0 ? 1 : 0) + (s1 ? 1 : 0) + (s2 ? 1 : 0);
+        if (n === 0) {
+            outIdx.push(a, b, c);
+        } else if (n === 3) {
+            outIdx.push(a, m0, m2, m0, b, m1, m2, m1, c, m0, m1, m2);
+        } else if (n === 1) {
+            if (s0) outIdx.push(a, m0, c, m0, b, c);
+            else if (s1) outIdx.push(b, m1, a, m1, c, a);
+            else outIdx.push(c, m2, b, m2, a, b);
+        } else {
+            if (!s2) outIdx.push(m0, b, m1, a, m0, m1, a, m1, c);
+            else if (!s0) outIdx.push(m1, c, m2, b, m1, m2, b, m2, a);
+            else outIdx.push(m2, a, m0, c, m2, m0, c, m0, b);
+        }
+    }
+
+    geom.setAttribute('position', new THREE.Float32BufferAttribute(newPos, 3));
+    if (newNrm) geom.setAttribute('normal', new THREE.Float32BufferAttribute(newNrm, 3));
+    if (newUv) geom.setAttribute('uv', new THREE.Float32BufferAttribute(newUv, 2));
+    if (newSi) geom.setAttribute('skinIndex', new THREE.BufferAttribute(newSi, 4, false));
+    if (newSw) geom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(newSw, 4));
+    geom.setIndex(new THREE.BufferAttribute(new Uint32Array(outIdx), 1));
+}
+
+/* Smooth vertex normals across coinciding UV-seam positions inside the sculpted paw band
+   so carved toe ridges and clefts shade continuously with zero seam lines. */
+function weldRegionNormals(geom, yLimit) {
+    const pos = geom.attributes.position;
+    const nrm = geom.attributes.normal;
+    if (!pos || !nrm) return;
+    const buckets = new Map();
+    for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        if (y >= yLimit) continue;
+        const key = `${Math.round(pos.getX(i) * 4000)},${Math.round(y * 4000)},${Math.round(pos.getZ(i) * 4000)}`;
+        let b = buckets.get(key);
+        if (!b) { b = [0, 0, 0, []]; buckets.set(key, b); }
+        b[0] += nrm.getX(i); b[1] += nrm.getY(i); b[2] += nrm.getZ(i);
+        b[3].push(i);
+    }
+    for (const b of buckets.values()) {
+        if (b[3].length < 2) continue;
+        const l = Math.hypot(b[0], b[1], b[2]);
+        if (l < 1e-5) continue;
+        const nx = b[0] / l, ny = b[1] / l, nz = b[2] / l;
+        for (const i of b[3]) nrm.setXYZ(i, nx, ny, nz);
+    }
+    nrm.needsUpdate = true;
+}
+
+/* Eliminate lower-leg body/cross-leg weight bleed strictly into each leg's hip->knee->paw chain. */
+function cleanLowerLegWeights(skin, ankles, cfg) {
+    const geom = skin.geometry;
+    const pos = geom.attributes.position;
+    const si = geom.attributes.skinIndex;
+    const sw = geom.attributes.skinWeight;
+    const bones = skin.skeleton && skin.skeleton.bones;
+    if (!si || !sw || !bones) return;
+    const bIdx = (n) => bones.findIndex(b => b && b.name === n);
+    const hipIdx = [0, 1, 2, 3].map(k => bIdx('hip' + k));
+    const kneeIdx = [0, 1, 2, 3].map(k => bIdx('knee' + k));
+    const pawIdx = [0, 1, 2, 3].map(k => bIdx('paw' + k));
+    const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+    for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        if (y >= cfg.weightCleanY) continue;
+        const x = pos.getX(i), z = pos.getZ(i);
+        let leg = 0, bestD = Infinity;
+        for (let k = 0; k < 4; k++) {
+            const ak = ankles[k];
+            const d = Math.hypot(x - ak.cx, z - ak.cz);
+            if (d < bestD) { bestD = d; leg = k; }
+        }
+        const pw = ss(cfg.pawBlendHi, cfg.pawBlendLo, y);
+        const kw = ss(cfg.kneeBlendHi, cfg.kneeBlendLo, y) * (1 - pw);
+        const hw = Math.max(0, 1 - pw - kw);
+        if (hipIdx[leg] >= 0 && kneeIdx[leg] >= 0 && pawIdx[leg] >= 0) {
+            si.setXYZW(i, hipIdx[leg], kneeIdx[leg], pawIdx[leg], 0);
+            sw.setXYZW(i, hw, kw, pw, 0);
+        }
+    }
+    si.needsUpdate = true;
+    sw.needsUpdate = true;
+}
+
+/* Helper to build a short curved tapered horn claw (bear cub digging claw). */
+function makeCurvedClawGeo(THREE, len, rBase, drop) {
+    const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.004, -0.012),
+        new THREE.Vector3(0, 0.006 - drop * 0.14, len * 0.36),
+        new THREE.Vector3(0, -drop * 0.56, len * 0.78),
+        new THREE.Vector3(0, -drop, len)
+    ]);
+    const geo = new THREE.TubeGeometry(curve, 8, rBase, 8, false);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+        const z = p.getZ(i);
+        const t = Math.max(0, Math.min(1, (z + 0.012) / Math.max(0.001, len + 0.012)));
+        const taper = Math.pow(1 - t * 0.90, 0.72);
+        const center = curve.getPoint(t);
+        p.setXYZ(i,
+            center.x + (p.getX(i) - center.x) * taper * 0.80,
+            center.y + (p.getY(i) - center.y) * taper * 1.15,
+            p.getZ(i)
+        );
+    }
+    geo.computeVertexNormals();
+    return geo;
+}
+
+/* Bram-Core continuous-mesh anatomically accurate plantigrade bear cub paws:
+   - Converts quantized Int8 normals / Uint16 UVs / Uint8 skinWeights to Float32 first (critical!)
+   - Watertight 1-to-4 subdivision strictly on the paws for crisp silky toe curvature
+   - Pulls back oversized hind-foot overhang so front/hind proportions match a real bear cub
+   - Sculpts 5 arched, cleanly separated bear toes + deep clefts directly into the furry GLB mesh
+   - Adds vertex-color interdigital AO + sole contact darkening (seamless fur texture preserved!)
+   - Seats 5 short curved dark-keratin digging claws straight into the actual deformed toe tips
+   - Adds thin flush dark-leather underside pads (bean main pad, 5 toe pads, hind heel / front carpal pad) */
+function buildBearPaws(kit) {
+    const { THREE, bone, skin, add } = kit;
+    const geom = skin.geometry;
+    if (!geom || !skin.skeleton || geom.userData._bearPawsSculpted) return [];
+    geom.userData._bearPawsSculpted = true;
+
+    const ankles = [
+        { cx: -0.278, cz:  0.262, fx: -0.278, fz:  0.345, hw: 0.133, zToeStart:  0.375, zMax:  0.520, front: true,  inner:  1 },
+        { cx:  0.272, cz:  0.261, fx:  0.272, fz:  0.345, hw: 0.133, zToeStart:  0.375, zMax:  0.520, front: true,  inner: -1 },
+        { cx: -0.315, cz: -0.338, fx: -0.311, fz: -0.240, hw: 0.136, zToeStart: -0.220, zMax: -0.095, front: false, inner:  1 },
+        { cx:  0.312, cz: -0.336, fx:  0.311, fz: -0.240, hw: 0.136, zToeStart: -0.220, zMax: -0.095, front: false, inner: -1 }
+    ];
+
+    // 1. Subdivide paw triangles + decode quantized normals/UVs/weights to Float32
+    subdividePawRegion(THREE, geom, (_x, y) => y < 0.155);
+    ensureFloatAttr(THREE, geom, 'normal');
+    ensureFloatAttr(THREE, geom, 'skinWeight');
+    cleanLowerLegWeights(skin, ankles, {
+        weightCleanY: 0.25,
+        pawBlendHi: 0.22,
+        pawBlendLo: 0.14,
+        kneeBlendHi: 0.42,
+        kneeBlendLo: 0.25
+    });
+
+    const pos = geom.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count * 3; i++) colors[i] = 1.0;
+
+    const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    // 5 naturally fanned bear toes (digit 1 inner thumb slightly shorter, digit 3 center longest)
+    const toeUs = [0.76, 0.39, 0.00, -0.39, -0.76];
+    const toeLens = [0.78, 0.96, 1.05, 0.97, 0.82];
+    const cleftUs = [0.575, 0.195, -0.195, -0.575];
+
+    // Track actual deformed toe tips, flat sole bounds & wrist back surface per leg
+    const tipStats = ankles.map(() => toeUs.map(() => ({ maxZ: -9, sumX: 0, sumY: 0, cnt: 0, tipX: 0, tipY: 0.036 })));
+    const soleStats = ankles.map(() => ({ minX: 9, maxX: -9, minZ: 9, maxZ: -9, wristBackZ: 9 }));
+
+    for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        if (y >= 0.165) continue;
+
+        let leg = 0, bestD = Infinity;
+        for (let k = 0; k < 4; k++) {
+            const d = Math.hypot(x - ankles[k].cx, z - ankles[k].cz);
+            if (d < bestD) { bestD = d; leg = k; }
+        }
+        const ak = ankles[leg];
+        const yFade = ss(0.155, 0.095, y);
+
+        // Trim oversized forward overhang on rear paws (keeps sturdy plantigrade bear silhouette)
+        if (!ak.front && z > ak.cz + 0.11) {
+            const over = z - (ak.cz + 0.11);
+            z = ak.cz + 0.11 + over * (1.0 - 0.28 * yFade);
+        }
+
+        // Broaden toe arc slightly so 5 arched digits fan out cleanly instead of looking pinched
+        const uRaw = (x - ak.fx) / ak.hw;
+        const arcMask = ss(ak.zToeStart - 0.08, ak.zToeStart + 0.06, z) * ss(0.135, 0.025, y);
+        const widen = 1.0 + 0.09 * arcMask;
+        x = ak.fx + uRaw * ak.hw * widen;
+
+        // Evaluate 5 toe lobes & 4 interdigital clefts along normalized width u
+        const u = (x - ak.fx) / (ak.hw * widen);
+        const frontW = ss(ak.zToeStart - 0.055, ak.zToeStart + 0.055, z) * ss(0.125, 0.020, y);
+        const dorsalW = ss(ak.zToeStart - 0.075, ak.zToeStart + 0.025, z) * ss(0.125, 0.045, y) * ss(0.002, 0.018, y);
+
+        let maxLobe = 0, lobeLen = 1, bestToe = 0, minToeD = 9;
+        for (let t = 0; t < 5; t++) {
+            const tu = ak.inner * toeUs[t];
+            const d = Math.abs(u - tu);
+            if (d < minToeD) { minToeD = d; bestToe = t; }
+            const g = Math.exp(-(d * d) / (0.114 * 0.114));
+            if (g > maxLobe) { maxLobe = g; lobeLen = toeLens[t]; }
+        }
+        let maxCleft = 0;
+        for (let c = 0; c < 4; c++) {
+            const cu = ak.inner * cleftUs[c];
+            const d = Math.abs(u - cu);
+            const g = Math.exp(-(d * d) / (0.072 * 0.072));
+            if (g > maxCleft) maxCleft = g;
+        }
+
+        // Displace continuous mesh: forward arched toes + smooth carved interdigital valleys
+        if (frontW > 0.001) {
+            const targetTu = ak.inner * toeUs[bestToe];
+            const dz = (0.044 * lobeLen * maxLobe - 0.058 * maxCleft) * frontW;
+            const dy = (0.016 * maxLobe - 0.016 * maxCleft) * dorsalW;
+            const dxPinch = (targetTu - u) * ak.hw * 0.18 * maxLobe * frontW * (1 - maxCleft);
+            x += dxPinch;
+            z += dz;
+            y += dy;
+        }
+
+        // Crisp flat plantigrade sole resting solidly at model y = 0.000
+        if (y < 0.016) {
+            const sf = ss(0.016, 0.000, y);
+            y = y * (1 - 0.72 * sf);
+        }
+        y = Math.max(0.0, y);
+        pos.setXYZ(i, x, y, z);
+
+        // Vertex-color AO: warm chocolate shadow in carved toe clefts + subtle grounded sole AO
+        const cleftAO = maxCleft * ss(ak.zToeStart - 0.045, ak.zToeStart + 0.045, z) * ss(0.115, 0.018, y);
+        const soleAO = ss(0.022, 0.000, y) * 0.34;
+        const ao = Math.max(0.34, 1.0 - 0.62 * cleftAO - soleAO);
+        colors[i * 3]     = ao;
+        colors[i * 3 + 1] = ao * (1.0 - 0.08 * cleftAO);
+        colors[i * 3 + 2] = ao * (1.0 - 0.12 * cleftAO);
+
+        // Measure actual flat sole footprint & wrist back surface for flush pad placement
+        if (y < 0.011) {
+            const ss0 = soleStats[leg];
+            if (x < ss0.minX) ss0.minX = x;
+            if (x > ss0.maxX) ss0.maxX = x;
+            if (z < ss0.minZ) ss0.minZ = z;
+            if (z > ss0.maxZ) ss0.maxZ = z;
+        }
+        if (y >= 0.042 && y <= 0.068 && Math.abs(x - ak.cx) < 0.075 && z < soleStats[leg].wristBackZ) {
+            soleStats[leg].wristBackZ = z;
+        }
+        // Measure actual deformed tip location per toe for sub-millimeter claw alignment
+        if (y >= 0.016 && y <= 0.072 && z > ak.zToeStart + 0.03) {
+            const ts = tipStats[leg][bestToe];
+            if (z > ts.maxZ - 0.016) {
+                if (z > ts.maxZ) ts.maxZ = z;
+                ts.sumX += x; ts.sumY += y; ts.cnt++;
+                ts.tipX = ts.sumX / ts.cnt;
+                ts.tipY = Math.max(0.028, Math.min(0.048, ts.sumY / ts.cnt));
+            }
+        }
+    }
+
+    pos.needsUpdate = true;
+    geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geom.computeVertexNormals();
+    weldRegionNormals(geom, 0.175);
+    skin.material.vertexColors = true;
+    skin.material.needsUpdate = true;
+
+    const padBump = makePadBumpTex(THREE, 1.0);
+    const padMat = new THREE.MeshStandardMaterial({
+        color: 0x221713,
+        bumpMap: padBump || null,
+        bumpScale: 0.006,
+        roughness: 0.68,
+        metalness: 0.02
+    });
+    // Matte weathered horn keratin (zero metallic ring glare!)
+    const clawMat = new THREE.MeshStandardMaterial({ color: 0x1a130f, roughness: 0.60, metalness: 0.02 });
+    const ball = (r, s = 12) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
+    const pawContacts = [];
+    const tmp = new THREE.Vector3();
+
+    ankles.forEach((ak, i) => {
+        const pb = bone['paw' + i];
+        if (!pb) return;
+        pb.updateWorldMatrix(true, false);
+        tmp.setFromMatrixPosition(pb.matrixWorld);
+
+        const pawGrp = new THREE.Group();
+        pawGrp.name = 'bramAnatomicalPaw' + i;
+        pawGrp.position.set(ak.fx - tmp.x, -tmp.y, ak.fz - tmp.z);
+        pb.add(pawGrp);
+
+        const sB = soleStats[i];
+        const hasSole = sB.maxX > sB.minX;
+        const soleCX = hasSole ? (sB.minX + sB.maxX) * 0.5 - ak.fx : 0;
+        const soleHW = hasSole ? (sB.maxX - sB.minX) * 0.5 : 0.082;
+        const soleMinZ = hasSole ? (sB.minZ - ak.fz) : -0.11;
+        const soleMaxZ = hasSole ? (sB.maxZ - ak.fz) : 0.08;
+        const soleLen = Math.max(0.10, soleMaxZ - soleMinZ);
+
+        // 5 short blunt curved matte-keratin digging claws seated deep inside toe knuckles + flush toe pads
+        toeUs.forEach((tu, ti) => {
+            const ts = tipStats[i][ti];
+            const tx = ts.cnt ? (ts.tipX - ak.fx) : (ak.inner * tu * ak.hw);
+            const tz = ts.cnt ? (ts.maxZ - ak.fz) : (ak.zMax - ak.fz);
+            const yaw = ak.inner * (-tu * 0.22);
+            const cLen = (ak.front ? 0.036 : 0.030) * toeLens[ti];
+            const cDrop = Math.min(Math.max(0.008, ts.tipY - 0.024), 0.012);
+
+            const claw = add(pawGrp, makeCurvedClawGeo(THREE, cLen, 0.0128, cDrop), clawMat, tx, ts.tipY + 0.004, tz - 0.020);
+            claw.rotation.y = yaw;
+            claw.castShadow = true;
+
+            // Thin digital toe pad strictly tucked INSIDE the measured flat sole footprint (never peeking past toes!)
+            const pX = soleCX + (ak.inner * tu) * soleHW * 0.62;
+            const pZ = soleMaxZ - 0.036 - (1 - Math.min(1, toeLens[ti])) * 0.018;
+            const tPad = add(pawGrp, ball(1, 10), padMat, pX, 0.0018, pZ);
+            tPad.scale.set(0.0135, 0.0022, 0.0160);
+            tPad.rotation.y = yaw;
+
+            if (ti === 0 || ti === 2 || ti === 4) {
+                pawContacts.push({
+                    bone: pb,
+                    local: new THREE.Vector3(pawGrp.position.x + pX, pawGrp.position.y - 0.0004, pawGrp.position.z + pZ)
+                });
+            }
+        });
+
+        // Broad curved bean/kidney main metacarpal/metatarsal pad fitted cleanly inside sole bounds
+        const mZ = soleMinZ + soleLen * (ak.front ? 0.44 : 0.56);
+        const mCenter = add(pawGrp, ball(1, 14), padMat, soleCX, 0.0020, mZ);
+        mCenter.scale.set(soleHW * 0.58, 0.0024, soleLen * 0.22);
+        [-1, 1].forEach(s => {
+            const lobe = add(pawGrp, ball(1, 10), padMat, soleCX + s * soleHW * 0.36, 0.0020, mZ - 0.012);
+            lobe.scale.set(soleHW * 0.28, 0.0024, soleLen * 0.16);
+        });
+        if (ak.front) {
+            // Subtle front wrist carpal stopper pad embedded flush into the actual back of the wrist
+            if (sB.wristBackZ < 5) {
+                const carpal = add(pawGrp, ball(1, 10), padMat, soleCX, 0.052, (sB.wristBackZ - ak.fz) + 0.012);
+                carpal.scale.set(0.024, 0.018, 0.014);
+            }
+        } else {
+            // Elongated plantigrade bear heel pad inside the hind sole
+            const heelPad = add(pawGrp, ball(1, 12), padMat, soleCX, 0.0020, soleMinZ + 0.044);
+            heelPad.scale.set(soleHW * 0.48, 0.0024, soleLen * 0.18);
+            pawContacts.push({
+                bone: pb,
+                local: new THREE.Vector3(pawGrp.position.x + soleCX, pawGrp.position.y - 0.0004, pawGrp.position.z + soleMinZ + 0.036)
+            });
+        }
+        pawContacts.push({
+            bone: pb,
+            local: new THREE.Vector3(pawGrp.position.x + soleCX, pawGrp.position.y - 0.0004, pawGrp.position.z + mZ)
+        });
+    });
+
+    return pawContacts;
+}
+
+/* Geddy-Spaghetti continuous-mesh anatomically accurate digitigrade feline paws:
+   - Eliminates ALL 213 body-weight bleed vertices on lower legs
+   - Watertight 1-to-4 paw subdivision for plush rounded feline toes with zero faceting
+   - Sculpts 4 symmetrical pillowy arched "cat biscuit" toes directly into the tabby GLB mesh
+   - Retracted claws (zero protruding dog/bear spikes!)
+   - Subtle vertex-color cleft AO + soft creamy-apricot feline toe-tip brightening
+   - Plush rosy-pink trilobed heart central pad + 4 oval toe beans tucked strictly inside the flat sole */
+function buildCatPaws(kit) {
+    const { THREE, bone, skin, add } = kit;
+    const geom = skin.geometry;
+    if (!geom || !skin.skeleton || geom.userData._catPawsSculpted) return [];
+    geom.userData._catPawsSculpted = true;
+
+    const ankles = [
+        { cx: -0.147, cz:  0.372, fx: -0.145, fz:  0.429, hw: 0.064, zToeStart:  0.435, zMax:  0.515, front: true,  inner:  1 },
+        { cx:  0.145, cz:  0.372, fx:  0.145, fz:  0.429, hw: 0.064, zToeStart:  0.435, zMax:  0.515, front: true,  inner: -1 },
+        { cx: -0.155, cz: -0.389, fx: -0.155, fz: -0.312, hw: 0.064, zToeStart: -0.305, zMax: -0.223, front: false, inner:  1 },
+        { cx:  0.155, cz: -0.386, fx:  0.155, fz: -0.312, hw: 0.064, zToeStart: -0.305, zMax: -0.223, front: false, inner: -1 }
+    ];
+
+    subdividePawRegion(THREE, geom, (_x, y) => y < 0.125);
+    ensureFloatAttr(THREE, geom, 'normal');
+    ensureFloatAttr(THREE, geom, 'skinWeight');
+    cleanLowerLegWeights(skin, ankles, {
+        weightCleanY: 0.25,
+        pawBlendHi: 0.18,
+        pawBlendLo: 0.11,
+        kneeBlendHi: 0.38,
+        kneeBlendLo: 0.20
+    });
+
+    const pos = geom.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count * 3; i++) colors[i] = 1.0;
+
+    const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    // 4 gracefully arched symmetrical feline toes (middle two slightly longer & fuller)
+    const toeUs = [-0.66, -0.22, 0.22, 0.66];
+    const toeLens = [0.82, 1.06, 1.06, 0.82];
+    const cleftUs = [-0.44, 0.0, 0.44];
+
+    const soleStats = ankles.map(() => ({ minX: 9, maxX: -9, minZ: 9, maxZ: -9, wristBackZ: 9 }));
+
+    for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        if (y >= 0.122) continue;
+
+        let leg = 0, bestD = Infinity;
+        for (let k = 0; k < 4; k++) {
+            const d = Math.hypot(x - ankles[k].cx, z - ankles[k].cz);
+            if (d < bestD) { bestD = d; leg = k; }
+        }
+        const ak = ankles[leg];
+
+        // Gentle feline fan width near the toes + sleek wrist contour
+        const uRaw = (x - ak.fx) / ak.hw;
+        const arcMask = ss(ak.zToeStart - 0.04, ak.zToeStart + 0.04, z) * ss(0.095, 0.015, y);
+        const widen = 1.0 + 0.08 * arcMask;
+        x = ak.fx + uRaw * ak.hw * widen;
+
+        const u = (x - ak.fx) / (ak.hw * widen);
+        const frontW = ss(ak.zToeStart - 0.032, ak.zToeStart + 0.038, z) * ss(0.096, 0.014, y);
+        const dorsalW = ss(ak.zToeStart - 0.045, ak.zToeStart + 0.020, z) * ss(0.094, 0.030, y) * ss(0.002, 0.014, y);
+
+        let maxLobe = 0, lobeLen = 1, bestToe = 0, minToeD = 9;
+        for (let t = 0; t < 4; t++) {
+            const d = Math.abs(u - toeUs[t]);
+            if (d < minToeD) { minToeD = d; bestToe = t; }
+            const g = Math.exp(-(d * d) / (0.148 * 0.148));
+            if (g > maxLobe) { maxLobe = g; lobeLen = toeLens[t]; }
+        }
+        let maxCleft = 0;
+        for (let c = 0; c < 3; c++) {
+            const d = Math.abs(u - cleftUs[c]);
+            const g = Math.exp(-(d * d) / (0.098 * 0.098));
+            if (g > maxCleft) maxCleft = g;
+        }
+
+        // Displace continuous tabby mesh into 4 velvety pillowy feline digits (retracted claws!)
+        if (frontW > 0.001) {
+            const dz = (0.028 * lobeLen * maxLobe - 0.026 * maxCleft) * frontW;
+            const dy = (0.011 * maxLobe - 0.008 * maxCleft) * dorsalW;
+            const dxPinch = (toeUs[bestToe] - u) * ak.hw * 0.18 * maxLobe * frontW * (1 - maxCleft);
+            x += dxPinch;
+            z += dz;
+            y += dy;
+        }
+
+        // Flat plush sole contact at model y = 0.000
+        if (y < 0.012) {
+            const sf = ss(0.012, 0.000, y);
+            y = y * (1 - 0.72 * sf);
+        }
+        y = Math.max(0.0, y);
+        pos.setXYZ(i, x, y, z);
+
+        // Soft warm chestnut cleft AO + delicate cream toe-tip highlight
+        const cleftAO = maxCleft * ss(ak.zToeStart - 0.030, ak.zToeStart + 0.030, z) * ss(0.086, 0.014, y);
+        const creamTip = maxLobe * ss(ak.zToeStart + 0.018, ak.zToeStart + 0.068, z) * ss(0.072, 0.018, y);
+        const soleAO = ss(0.015, 0.000, y) * 0.22;
+        const base = Math.max(0.50, 1.0 - 0.40 * cleftAO - soleAO);
+        colors[i * 3]     = Math.min(1.08, base + 0.06 * creamTip);
+        colors[i * 3 + 1] = Math.min(1.06, base * (1.0 - 0.13 * cleftAO) + 0.05 * creamTip);
+        colors[i * 3 + 2] = Math.min(1.03, base * (1.0 - 0.20 * cleftAO) + 0.04 * creamTip);
+
+        // Measure actual flat sole footprint & wrist back surface for flush toe beans
+        if (y < 0.011) {
+            const sB = soleStats[leg];
+            if (x < sB.minX) sB.minX = x;
+            if (x > sB.maxX) sB.maxX = x;
+            if (z < sB.minZ) sB.minZ = z;
+            if (z > sB.maxZ) sB.maxZ = z;
+        }
+        if (y >= 0.056 && y <= 0.082 && Math.abs(x - ak.cx) < 0.040 && z < soleStats[leg].wristBackZ) {
+            soleStats[leg].wristBackZ = z;
+        }
+    }
+
+    pos.needsUpdate = true;
+    geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geom.computeVertexNormals();
+    weldRegionNormals(geom, 0.130);
+    skin.material.vertexColors = true;
+    skin.material.needsUpdate = true;
+
+    const padBump = makePadBumpTex(THREE, 0.45);
+    const beanMat = new THREE.MeshStandardMaterial({
+        color: 0xdf878b,
+        bumpMap: padBump || null,
+        bumpScale: 0.002,
+        roughness: 0.56,
+        metalness: 0.02
+    });
+    const ball = (r, s = 12) => new THREE.SphereGeometry(r, s, Math.round(s * 0.72));
+    const pawContacts = [];
+    const tmp = new THREE.Vector3();
+
+    ankles.forEach((ak, i) => {
+        const pb = bone['paw' + i];
+        if (!pb) return;
+        pb.updateWorldMatrix(true, false);
+        tmp.setFromMatrixPosition(pb.matrixWorld);
+
+        const pawGrp = new THREE.Group();
+        pawGrp.name = 'gettyAnatomicalPaw' + i;
+        pawGrp.position.set(ak.fx - tmp.x, -tmp.y, ak.fz - tmp.z);
+        pb.add(pawGrp);
+
+        const sB = soleStats[i];
+        const hasSole = sB.maxX > sB.minX;
+        const soleCX = hasSole ? (sB.minX + sB.maxX) * 0.5 - ak.fx : 0;
+        const soleHW = hasSole ? (sB.maxX - sB.minX) * 0.5 : 0.032;
+        const soleMinZ = hasSole ? (sB.minZ - ak.fz) : -0.055;
+        const soleMaxZ = hasSole ? (sB.maxZ - ak.fz) : 0.042;
+        const soleLen = Math.max(0.06, soleMaxZ - soleMinZ);
+
+        // 4 plush rosy-pink digital toe beans strictly tucked INSIDE the measured flat sole footprint
+        toeUs.forEach((tu, ti) => {
+            const pX = soleCX + tu * soleHW * 0.56;
+            const pZ = soleMaxZ - 0.023 - (1 - Math.min(1, toeLens[ti])) * 0.014;
+            const bean = add(pawGrp, ball(1, 10), beanMat, pX, 0.0016, pZ);
+            bean.scale.set(0.0072, 0.0020, 0.0088);
+            bean.rotation.y = tu * 0.22;
+
+            pawContacts.push({
+                bone: pb,
+                local: new THREE.Vector3(pawGrp.position.x + pX, pawGrp.position.y - 0.0004, pawGrp.position.z + pZ)
+            });
+        });
+
+        // Iconic soft rosy-pink trilobed heart central metacarpal/metatarsal pad inside flat sole
+        const cZ = soleMinZ + soleLen * 0.42;
+        const pPeak = add(pawGrp, ball(1, 12), beanMat, soleCX, 0.0018, cZ + 0.009);
+        pPeak.scale.set(soleHW * 0.46, 0.0022, soleLen * 0.16);
+        [-1, 1].forEach(s => {
+            const pLobe = add(pawGrp, ball(1, 10), beanMat, soleCX + s * soleHW * 0.30, 0.0018, cZ - 0.004);
+            pLobe.scale.set(soleHW * 0.32, 0.0022, soleLen * 0.15);
+        });
+        // Delicate tiny pink carpal stopper pad embedded flush into the actual back of front wrists
+        if (ak.front && sB.wristBackZ < 5) {
+            const carpal = add(pawGrp, ball(1, 8), beanMat, soleCX, 0.068, (sB.wristBackZ - ak.fz) + 0.008);
+            carpal.scale.set(0.010, 0.009, 0.006);
+        }
+        pawContacts.push({
+            bone: pb,
+            local: new THREE.Vector3(pawGrp.position.x + soleCX, pawGrp.position.y - 0.0004, pawGrp.position.z + cZ)
+        });
+    });
+
+    return pawContacts;
 }
 
 /* Self-contained radial iris CanvasTexture so custom sculpts match Iggy/Bolt/Bram eyes. */
@@ -980,31 +1744,7 @@ function dressCat(kit) {
     skin.material.normalScale = new THREE.Vector2(0.82, 0.82);
     skin.material.emissiveIntensity = 1.55;
     skin.material.roughness = 0.64;
-    if (skin.geometry && skin.skeleton && !skin.geometry.userData._pawBleedFixed) {
-        skin.geometry.userData._pawBleedFixed = true;
-        const bodyIdx = skin.skeleton.bones.findIndex(b => b && b.name === 'body');
-        const si = skin.geometry.attributes.skinIndex;
-        const sw = skin.geometry.attributes.skinWeight;
-        if (bodyIdx >= 0 && si && sw) {
-            for (let i = 0; i < at.count; i++) {
-                if (at.getY(i) >= 0.22) continue;
-                const jArr = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)];
-                const wArr = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)];
-                let nonBodyW = 0, hasBody = false;
-                for (let k = 0; k < 4; k++) {
-                    if (jArr[k] === bodyIdx && wArr[k] > 0) hasBody = true;
-                    else nonBodyW += wArr[k];
-                }
-                if (hasBody && nonBodyW > 0.45) {
-                    for (let k = 0; k < 4; k++) {
-                        wArr[k] = (jArr[k] === bodyIdx) ? 0 : (wArr[k] / nonBodyW);
-                    }
-                    sw.setXYZW(i, wArr[0], wArr[1], wArr[2], wArr[3]);
-                }
-            }
-            sw.needsUpdate = true;
-        }
-    }
+    const pawContacts = buildCatPaws(kit);
     const { eyes, blink } = makeSculptEyes(kit, eyeR, [0.104, 0.106, 0.194], 0.24, 0xc8dc68, 0xd98e26, true, 0.43,
         { lidTilt: 0.20, upperDrop: 0.22, lowerRise: 0.21 });
     // Small accurate triangular pink cat nose (satin-matte nose leather)
@@ -1100,7 +1840,7 @@ function dressCat(kit) {
     stud2.rotation.z = Math.PI / 2;
     const stud2Core = add(bone.head, new THREE.CylinderGeometry(0.007, 0.007, 0.014, 12), glow(0xffb830, 2.2), -0.256, 0.368, 0.030);
     stud2Core.rotation.z = Math.PI / 2;
-    return { nose, eyes, blink };
+    return { nose, eyes, blink, pawContacts };
 }
 
 /* Hamster-Emily: glossy amber-hazel eyes, cyber glasses, black "Meat" trucker hat, neon-lime collar. */

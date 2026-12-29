@@ -14,7 +14,7 @@ import { GLTFLoader }   from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader }   from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=1210f860d484';
+import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=5c8d17350875';
 
 // ---------------------------------------------------------------
 // Single balanced render profile — crisp, smooth & interactive
@@ -67,6 +67,15 @@ let spaceDiamondStars = null;
 let spaceNebulaClouds = [];
 let camMoving = false;
 let hearthIntensity = 1.0;
+const _rmQuery = (typeof window !== 'undefined' && typeof window.matchMedia === 'function')
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+let reducedMotion = !!(_rmQuery && _rmQuery.matches);
+if (_rmQuery) {
+    const _onRm = (ev) => { reducedMotion = !!ev.matches; };
+    if (_rmQuery.addEventListener) _rmQuery.addEventListener('change', _onRm);
+    else if (_rmQuery.addListener) _rmQuery.addListener(_onRm);
+}
 let roverMode = 'patrol';
 let droneMode = 'patrol';
 let ledTickerText = 'CYBERCRITTERS SECURE YOUR PAW!';
@@ -16499,10 +16508,13 @@ function buildLimb(coatMat, pawMat, P, front, L) {
     const knee = new THREE.Group(); knee.position.y = -L * 0.46; hip.add(knee);
     const shin = new THREE.Mesh(new THREE.CapsuleGeometry(r * 0.80, L * 0.40, 5, 12), coatMat);
     shin.position.y = -L * 0.20; shin.castShadow = true; knee.add(shin);
-    // paw: rounded pad plus toes
-    const paw = blob(pawMat, r * 1.18, 1.05, 0.70, 1.45, 0, -L * 0.44, 0.012, knee, 14);
+    // articulated paw pivot: pad + toes stay bound together under ankle rotation
+    const paw = new THREE.Group();
+    paw.position.set(0, -L * 0.44, 0.012);
+    knee.add(paw);
+    blob(pawMat, r * 1.12, 1.02, 0.66, 1.36, 0, 0, 0, paw, 14);
     for (let i = -1; i <= 1; i++) {
-        blob(pawMat, r * 0.40, 1, 0.8, 1, i * r * 0.62, -L * 0.47, r * 1.35, knee, 10);
+        blob(pawMat, r * 0.36, 1, 0.78, 1.05, i * r * 0.58, -r * 0.16, r * 1.24, paw, 10);
     }
     return { hip: hip, knee: knee, front: !!front, paw: paw };
 }
@@ -17549,13 +17561,13 @@ function buildCritter(id) {
             const legCoat = ((sp === 'husky' || sp === 'terrier') && q[2]) ? markMat : coatMat;
             const L = buildLimb(legCoat, pawMat, P, q[2], P.legL);
             L.hip.position.set(q[0], hipY, q[1]);
-            // Little dark claws for bear cub & hedgehog
+            // Little dark claws for bear cub & hedgehog attached to the articulated paw pivot
             if (sp === 'bear' || sp === 'hedgehog') {
                 for (let c = -1; c <= 1; c++) {
                     const claw = new THREE.Mesh(new THREE.ConeGeometry(P.legR * 0.14, P.legR * 0.42, 6), techDarkM);
                     claw.rotation.x = Math.PI / 2.2;
-                    claw.position.set(c * P.legR * 0.52, -P.legL * 0.47, P.legR * 1.65);
-                    L.knee.add(claw);
+                    claw.position.set(c * P.legR * 0.52, -P.legR * 0.18, P.legR * 1.48);
+                    L.paw.add(claw);
                 }
             }
             body.add(L.hip); legs.push(L);
@@ -18405,6 +18417,13 @@ export function setCritter3D(id) {
     critterGroup.name = 'critter';
     scene.add(critterGroup);
     critterState.heading = visitorHeading(); critterState.walkT = 0; critterState.target = null;
+    critterState.action = 'idle'; critterState.until = 0;
+    critterState.idleMode = 'stand'; critterState.idleUntil = 0;
+    critterState.bedHeightOff = 0; critterState.sleepBlend = undefined; critterState.sleepPhase = undefined;
+    critterState.sleepBreath = 0; critterState.sleepDream = 0; critterState.sleepShift = 0;
+    critterState.frontPawOverride = null; critterState.inMouthGrip = false;
+    critterState.walkingToBed = false; critterState.exitBedUntil = 0; critterState.wakeUntil = 0;
+    critterState.gaitSmooth = 0; critterState.react = 0;
     critterGroup.rotation.y = critterState.heading;
     interactive(critterGroup, '🐾 YOUR CRITTER // SAY HELLO',
                 function () { window.interactCritter && window.interactCritter('pet'); }, NEON.cyan);
@@ -19347,11 +19366,12 @@ export function playCritterAction(action, focus) {
    rocks all differ. Paws are driven from hip + knee so they plant under the
    body instead of sliding, and forward travel is tied to the step cycle. */
 const GAIT = {
-    terrier:  { freq: 10.5, hip: 0.52, knee: 0.70, speed: 0.80, rock: 0.045, bob: 0.016, sway: 0.10 },
-    husky:    { freq:  8.4, hip: 0.58, knee: 0.74, speed: 0.86, rock: 0.055, bob: 0.020, sway: 0.12 },
-    hamster:  { freq: 15.5, hip: 0.44, knee: 0.62, speed: 1.15, rock: 0.026, bob: 0.011, sway: 0.06 },
-    bear:     { freq:  5.4, hip: 0.44, knee: 0.52, speed: 0.46, rock: 0.105, bob: 0.026, sway: 0.18 },
-    hedgehog: { freq: 13.0, hip: 0.40, knee: 0.56, speed: 0.52, rock: 0.030, bob: 0.010, sway: 0.06 }
+    terrier:  { freq: 10.5, hip: 0.52, knee: 0.70, speed: 0.80, rock: 0.045, bob: 0.016, sway: 0.10, duty: 0.56, headBob: 0.048, phaseOff: [0, Math.PI, Math.PI, 0] },
+    husky:    { freq:  8.4, hip: 0.58, knee: 0.74, speed: 0.86, rock: 0.052, bob: 0.018, sway: 0.12, duty: 0.58, headBob: 0.040, phaseOff: [0, Math.PI, Math.PI * 0.90, Math.PI * 1.90] },
+    cat:      { freq:  7.4, hip: 0.46, knee: 0.64, speed: 0.56, rock: 0.032, bob: 0.009, sway: 0.14, duty: 0.60, headBob: 0.014, phaseOff: [0, Math.PI, Math.PI * 0.55, Math.PI * 1.55] },
+    hamster:  { freq: 15.5, hip: 0.44, knee: 0.62, speed: 1.15, rock: 0.026, bob: 0.011, sway: 0.06, duty: 0.52, headBob: 0.028, phaseOff: [0, Math.PI, Math.PI * 0.84, Math.PI * 1.84] },
+    bear:     { freq:  5.4, hip: 0.44, knee: 0.52, speed: 0.46, rock: 0.105, bob: 0.024, sway: 0.18, duty: 0.64, headBob: 0.052, phaseOff: [0, Math.PI, Math.PI * 0.72, Math.PI * 1.72] },
+    hedgehog: { freq: 13.0, hip: 0.40, knee: 0.56, speed: 0.52, rock: 0.030, bob: 0.010, sway: 0.06, duty: 0.62, headBob: 0.022, phaseOff: [0, Math.PI, Math.PI * 0.80, Math.PI * 1.80] }
 };
 
 /* ---------------------------------------------------------------
@@ -19732,6 +19752,9 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         ? (sp === 'bear' ? 1.05 : sp === 'hamster' ? 2.6 : sp === 'hedgehog' ? 2.1 : 1.32)
         : (sp === 'hamster' ? 3.2 : sp === 'hedgehog' ? 2.6 : sp === 'bear' ? 1.55 : 2.1 * L.pace);
     const breath = Math.sin(t * breathHz);
+    critterState.liveBreath = breath;
+    critterState.simTime = t;
+    critterState.reducedMotion = reducedMotion;
     const bsx = p.torso.userData.baseSX || 1.0;
     const bsy = p.torso.userData.baseSY || 0.95;
     p.torso.scale.y = bsy * (1 + breath * 0.024);
@@ -20938,24 +20961,30 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     const lift = Math.max(0, Math.min(bodyY, headroom - 0.04 - tall));
     critterGroup.position.y += (Math.max(HAB.FLOOR - 0.015, HAB.FLOOR + lift) - critterGroup.position.y) * kBody;
 
-    /* ---- fluid diagonal gait: body rocks, bobs, and flexes naturally ---- */
+    /* ---- fluid species-specific gait: body rocks, bobs, and flexes naturally ---- */
+    const animCalm = reducedMotion ? 0.35 : 1.0;
     if (gait > 0.02) {
         const strideBob = Math.abs(Math.sin(phase));
-        bodyY += strideBob * G.bob * gait;
-        bodyRoll += Math.sin(phase) * G.rock * gait;
-        bodyYaw += Math.sin(phase * 0.5) * G.sway * gait * 0.55;
-        bodyPitch += Math.cos(phase * 2) * 0.028 * gait;
-        headPitch -= strideBob * 0.045 * gait;
-        earFlick = Math.max(earFlick, strideBob * 0.22 * gait);
+        const hBob = (G.headBob != null ? G.headBob : 0.042);
+        bodyY += strideBob * G.bob * gait * animCalm;
+        bodyRoll += Math.sin(phase) * G.rock * gait * animCalm;
+        bodyYaw += Math.sin(phase * 0.5) * G.sway * gait * 0.55 * animCalm;
+        bodyPitch += Math.cos(phase * 2) * (sp === 'cat' ? 0.016 : 0.026) * gait * animCalm;
+        headPitch -= strideBob * hBob * gait * animCalm;
+        headRoll += Math.sin(phase) * (sp === 'cat' ? 0.014 : 0.030) * gait * animCalm;
+        earFlick = Math.max(earFlick, strideBob * (sp === 'cat' ? 0.14 : 0.22) * gait);
     }
+    const twoPi = Math.PI * 2;
+    const duty = G.duty || 0.58;
+    const phaseOffs = G.phaseOff || [0, Math.PI, Math.PI, 0];
     p.legs.forEach(function (Lg, i) {
-        const off = (i === 0 || i === 3) ? 0 : Math.PI;   // diagonal pairs
-        let hipA = 0, kneeA = 0;
+        let hipA = 0, kneeA = 0, swingAmt = 0;
         if (catScratching) {
             if (Lg.front) {
                 const swipe = Math.sin(t * 9.5 + i * Math.PI);
                 hipA = -0.82 + swipe * 0.48;
                 kneeA = 0.65 + Math.max(0, swipe) * 0.55;
+                swingAmt = 0.85;
             } else {
                 hipA = -0.18; kneeA = 0.32;
             }
@@ -20964,6 +20993,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 const hook = Math.sin(t * 7.2 + i * Math.PI);
                 hipA = -0.95 + hook * 0.56;
                 kneeA = 0.52 + Math.max(0, hook) * 0.52;
+                swingAmt = 0.85;
             } else {
                 hipA = -0.26; kneeA = 0.42;
             }
@@ -20972,6 +21002,7 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 const rake = Math.sin(t * 8.2 + i * Math.PI);
                 hipA = -0.58 + rake * 0.36;
                 kneeA = 0.48 + Math.max(0, rake) * 0.34;
+                swingAmt = 0.65;
             } else {
                 hipA = -0.06; kneeA = 0.14;
             }
@@ -20982,9 +21013,22 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
                 hipA = 0.14; kneeA = 0.18;
             }
         } else if (gait > 0.02) {
-            const s = Math.sin(phase + off);
-            hipA = s * G.hip * gait;
-            kneeA = Math.max(0, Math.sin(phase + off + 0.95)) * G.knee * gait;
+            const rawU = (phase + phaseOffs[i]) % twoPi;
+            const u = (rawU < 0 ? rawU + twoPi : rawU) / twoPi;
+            if (u < duty) {
+                // Stance phase: planted paw sweeps steadily backward (-hip -> +hip), zero knee bend
+                const st = u / duty;
+                hipA = (-1 + 2 * st) * G.hip * gait;
+                kneeA = 0;
+                swingAmt = 0;
+            } else {
+                // Swing phase: smooth S-curve forward reach (+hip -> -hip) with bell-shaped knee lift
+                const sw = (u - duty) / (1 - duty);
+                const ease = 0.5 - 0.5 * Math.cos(Math.PI * sw);
+                swingAmt = Math.sin(Math.PI * sw);
+                hipA = (1 - 2 * ease) * G.hip * gait;
+                kneeA = Math.pow(swingAmt, 0.85) * G.knee * gait;
+            }
         } else if (inBedSleep || (critterState.sleepBlend || 0) > 0.45 || a === 'rest' || a === 'sleep') {
             // Smooth sphinx/tucked-paw rest blend + delicate dream paw twitch on procedural rigs
             const sb = typeof critterState.sleepBlend === 'number' ? critterState.sleepBlend : 1.0;
@@ -21000,10 +21044,16 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             const lift = critterState.excitement > 0 ? .8 : critterState.signal ? .46 : 0;
             hipA -= lift;
             kneeA += lift * .75;
+            swingAmt = lift > 0 ? 0.75 : 0;
         }
+        Lg.hip.userData.swing = swingAmt * gait;
         Lg.hip.rotation.x += (hipA - Lg.hip.rotation.x) * kLeg;
         Lg.knee.rotation.x += (kneeA - Lg.knee.rotation.x) * kLeg;
-        if (Lg.paw) Lg.paw.rotation.x += ((-hipA - kneeA) * 0.55 - Lg.paw.rotation.x) * kLeg;
+        if (Lg.paw) {
+            // Flat-plant compensation during stance, soft ankle flexion during swing
+            const targetPaw = -(hipA + kneeA) * (1 - swingAmt * 0.45) + kneeA * 0.35 * swingAmt;
+            Lg.paw.rotation.x += (targetPaw - Lg.paw.rotation.x) * kLeg;
+        }
     });
 
     // ---- drive the rig with shortest-angle yaw & smooth exponential damping ----
@@ -21029,16 +21079,19 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
     p.ears.forEach(function (e, i) {
         const side = i ? -1 : 1;
         const base = sp === 'bear' || sp === 'hedgehog' ? 0 : -0.22 * side;
-        const flick = earFlick * (0.20 + Math.sin(t * 7.8 + i * 2.1) * 0.18);
+        const perk = Math.max(0, Math.sin(t * 0.82 + i * 2.45)) > 0.86 ? 0.14 : 0;
+        const flick = (earFlick * (0.20 + Math.sin(t * 7.8 + i * 2.1) * 0.18) + perk) * animCalm;
         e.rotation.z += (base - flick * side - e.rotation.z) * kHead;
         e.rotation.x += (-browLift * 0.10 - e.rotation.x) * kHead;
     });
 
-    const wagHz = sp === 'bear' ? 4.8 : sp === 'hedgehog' ? 5.5 : 8.5;
-    p.tailBase.rotation.y += (Math.sin(t * wagHz * L.wag) * tailWag - p.tailBase.rotation.y) * kTail;
-    const tBase = sp === 'husky' ? -0.68 : sp === 'bear' ? -0.40 : -0.55;
+    const wagHz = sp === 'bear' ? 4.8 : sp === 'hedgehog' ? 5.5 : sp === 'cat' ? 3.2 : 8.5;
+    const wave1 = Math.sin(t * wagHz * L.wag) * tailWag * animCalm;
+    const wave2 = Math.sin(t * wagHz * L.wag - (sp === 'cat' ? 1.1 : 0.65)) * tailWag * (sp === 'cat' ? 1.08 : 0.85) * animCalm;
+    p.tailBase.rotation.y += (wave1 - p.tailBase.rotation.y) * kTail;
+    const tBase = sp === 'husky' ? -0.68 : sp === 'bear' ? -0.40 : sp === 'cat' ? -0.25 : -0.55;
     p.tailBase.rotation.x += (tBase - tailLift - p.tailBase.rotation.x) * kBody;
-    p.tailMid.rotation.y += (Math.sin(t * wagHz * L.wag - 0.65) * tailWag * 0.85 - p.tailMid.rotation.y) * kTail;
+    p.tailMid.rotation.y += (wave2 - p.tailMid.rotation.y) * kTail;
 
     if (p.fluff && p.fluff.length) {
         const lag = 1 + Math.sin(t * 2.2) * 0.007;
@@ -21048,17 +21101,29 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         for (let i = 0; i < p.fluff.length; i++) p.fluff[i].scale.multiplyScalar(lag);
     }
 
-    // ---- BULLETPROOF FLOOR / BED CUSHION CLAMP: smooth vertical bed climb/exit without snapping! ----
+    // ---- BULLETPROOF FLOOR / BED CUSHION CLAMP: eliminate ALL floating or sinking paws! ----
     if (p.sync) p.sync(critterState, dts, guiding);
     critterGroup.updateMatrixWorld(true);
-    // A skinned animal's box does not follow its pose, so it reports its own lowest point
+    // A skinned animal's box does not follow its pose, so it reports its own lowest paw contact
     if (p.lowest) _floorClampBox.min.y = p.lowest();
     else _floorClampBox.setFromObject(critterGroup);
     critterState.bedHeightOff = (critterState.bedHeightOff || 0) + (bedLiftTarget - (critterState.bedHeightOff || 0)) * damp(12.5);
     const bedSurface = inBedSleep ? activeBedSpot.y : critterState.bedHeightOff;
-    const onBedNow = inBedSleep || critterState.bedHeightOff > 0.005;
-    const minSurfaceY = HAB.FLOOR + Math.max(0.004, bedSurface);
-    if (isFinite(_floorClampBox.min.y) && (guiding || onBedNow || (p.settled && p.settled()) || _floorClampBox.min.y < minSurfaceY)) {
+    const isAirbornePlay = !guiding && (
+        (a === 'play' && (
+            critterState.catPhase === 'pounce_leap' ||
+            critterState.fetchPhase === 'paw_launch' ||
+            critterState.hamPhase === 'sprint' ||
+            critterState.hogPhase === 'nose_nudge' ||
+            bearPunching
+        )) ||
+        (a === 'pet' && bodyY > 0.008) ||
+        (a === 'feed' && critterState.treat && critterState.treat.eaten && bodyY > 0.008)
+    );
+    const airOffset = isAirbornePlay ? Math.max(0, Math.min(0.085, bodyY)) * animCalm : 0;
+    const minSurfaceY = HAB.FLOOR + Math.max(0.002, bedSurface) + airOffset;
+    if (isFinite(_floorClampBox.min.y)) {
+        // Always ground lowest supporting paw cleanly (both up AND down) so paws never float!
         critterGroup.position.y += (minSurfaceY - _floorClampBox.min.y);
     }
 
@@ -21461,80 +21526,596 @@ function animateTeleport(t) {
    --------------------------------------------------------------- */
 let fireplaceFX = null;
 let fireplaceOn = true;
+let fireplacePower = 1.0;
+
+function makeHearthTextures() {
+    const mk = (w, h) => {
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        return { cv, ctx: cv.getContext('2d') };
+    };
+    const seedRand = (s) => {
+        let x = s >>> 0;
+        return () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967295; };
+    };
+    const rng = seedRand(0xF18E2026);
+
+    // 1. Dark soot-stained refractory firebrick (running bond with warm lower glow bake)
+    const br = mk(256, 384), brB = mk(256, 384);
+    br.ctx.fillStyle = '#181312'; br.ctx.fillRect(0, 0, 256, 384);
+    brB.ctx.fillStyle = '#303030'; brB.ctx.fillRect(0, 0, 256, 384);
+    const rows = 14, cols = 4, bh = 384 / rows, bw = 256 / cols;
+    for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (bw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+            const x = c * bw + off + 2, y = r * bh + 2, w = bw - 4, h = bh - 4;
+            const soot = Math.pow(1 - r / rows, 1.35) * 0.65;
+            const v = 0.72 + rng() * 0.42;
+            const rr = Math.round((78 * v) * (1 - soot * 0.68));
+            const gg = Math.round((46 * v) * (1 - soot * 0.74));
+            const bb = Math.round((34 * v) * (1 - soot * 0.72));
+            br.ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
+            br.ctx.fillRect(x, y, w, h);
+            // subtle brick mottling
+            for (let m = 0; m < 6; m++) {
+                br.ctx.fillStyle = rng() > 0.5 ? 'rgba(20,12,8,0.28)' : 'rgba(130,82,52,0.16)';
+                br.ctx.fillRect(x + rng() * (w - 8), y + rng() * (h - 5), 6 + rng() * 14, 3 + rng() * 6);
+            }
+            const bv = Math.round(145 + rng() * 85);
+            brB.ctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+            brB.ctx.fillRect(x, y, w, h);
+        }
+    }
+    // Center soot plume rising up the flue
+    const plume = br.ctx.createRadialGradient(128, 86, 12, 128, 128, 148);
+    plume.addColorStop(0, 'rgba(6,5,5,0.82)');
+    plume.addColorStop(0.55, 'rgba(12,8,7,0.42)');
+    plume.addColorStop(1, 'rgba(12,8,7,0)');
+    br.ctx.fillStyle = plume; br.ctx.fillRect(0, 0, 256, 384);
+    const brickTex = new THREE.CanvasTexture(br.cv);
+    brickTex.colorSpace = THREE.SRGBColorSpace;
+    const brickBump = new THREE.CanvasTexture(brB.cv);
+
+    // 2. Split charred oak firewood bark + glowing orange ember fissures (UV y runs lengthwise along CylinderGeometry!)
+    const lg = mk(256, 256), lgE = mk(256, 256);
+    lg.ctx.fillStyle = '#241812'; lg.ctx.fillRect(0, 0, 256, 256);
+    lgE.ctx.fillStyle = '#000000'; lgE.ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 84; i++) {
+        const x = rng() * 256, w = 2 + rng() * 6;
+        const tone = rng();
+        lg.ctx.fillStyle = tone < 0.38 ? '#110c09' : tone < 0.74 ? '#322016' : '#4a3122';
+        lg.ctx.fillRect(x, 0, w, 256);
+    }
+    // Fine lengthwise wood grain striations & ash dusting
+    for (let i = 0; i < 42; i++) {
+        const x = rng() * 256;
+        lg.ctx.strokeStyle = rng() > 0.5 ? 'rgba(18,10,6,0.45)' : 'rgba(110,82,60,0.18)';
+        lg.ctx.lineWidth = 1 + rng() * 1.8;
+        lg.ctx.beginPath(); lg.ctx.moveTo(x, 0);
+        lg.ctx.bezierCurveTo(x + (rng() - 0.5) * 14, 85, x + (rng() - 0.5) * 14, 170, x + (rng() - 0.5) * 10, 256);
+        lg.ctx.stroke();
+    }
+    for (let i = 0; i < 22; i++) {
+        const ax = rng() * 256, ay = rng() * 256;
+        const ag = lg.ctx.createRadialGradient(ax, ay, 2, ax, ay, 14 + rng() * 18);
+        ag.addColorStop(0, 'rgba(118,106,96,0.20)');
+        ag.addColorStop(1, 'rgba(36,26,20,0)');
+        lg.ctx.fillStyle = ag; lg.ctx.fillRect(ax - 32, ay - 32, 64, 64);
+    }
+    // Glowing lengthwise ember cracks mostly along lower/inner face
+    for (let c = 0; c < 14; c++) {
+        let x = 20 + rng() * 216, y = rng() * 220;
+        const len = 48 + rng() * 110;
+        lg.ctx.strokeStyle = '#0c0604'; lg.ctx.lineWidth = 3.0;
+        lg.ctx.beginPath(); lg.ctx.moveTo(x, y);
+        lgE.ctx.strokeStyle = c % 3 === 0 ? '#ffcf64' : '#ff520e';
+        lgE.ctx.lineWidth = c % 3 === 0 ? 2.1 : 2.8;
+        lgE.ctx.shadowColor = '#ff3606'; lgE.ctx.shadowBlur = 7;
+        lgE.ctx.beginPath(); lgE.ctx.moveTo(x, y);
+        for (let s = 0; s < 5; s++) {
+            x += (rng() - 0.5) * 10; y += len / 5;
+            lg.ctx.lineTo(x, y); lgE.ctx.lineTo(x, y);
+        }
+        lg.ctx.stroke(); lgE.ctx.stroke();
+    }
+    lgE.ctx.shadowBlur = 0;
+    const logTex = new THREE.CanvasTexture(lg.cv); logTex.colorSpace = THREE.SRGBColorSpace;
+    const logEmi = new THREE.CanvasTexture(lgE.cv); logEmi.colorSpace = THREE.SRGBColorSpace;
+
+    // 3. Crushed incandescent ember/ash bed texture
+    const co = mk(256, 256), coE = mk(256, 256);
+    co.ctx.fillStyle = '#18100c'; co.ctx.fillRect(0, 0, 256, 256);
+    coE.ctx.fillStyle = '#1e0400'; coE.ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 190; i++) {
+        const cx = rng() * 256, cy = rng() * 256, rad = 5 + rng() * 16;
+        const centerDist = Math.hypot((cx - 128) / 128, (cy - 128) / 128);
+        const heat = Math.max(0, Math.min(1, 1.12 - centerDist * 0.80 + (rng() - 0.30) * 0.55));
+        const g = coE.ctx.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad);
+        if (heat > 0.68) {
+            g.addColorStop(0, 'rgba(255,222,120,0.98)');
+            g.addColorStop(0.5, 'rgba(255,96,14,0.92)');
+            g.addColorStop(1, 'rgba(105,14,2,0)');
+        } else if (heat > 0.34) {
+            g.addColorStop(0, 'rgba(255,86,12,0.92)');
+            g.addColorStop(0.65, 'rgba(165,24,4,0.62)');
+            g.addColorStop(1, 'rgba(40,4,0,0)');
+        } else {
+            g.addColorStop(0, 'rgba(105,20,4,0.58)');
+            g.addColorStop(1, 'rgba(16,2,0,0)');
+        }
+        coE.ctx.fillStyle = g; coE.ctx.beginPath(); coE.ctx.arc(cx, cy, rad, 0, Math.PI * 2); coE.ctx.fill();
+        if (rng() > 0.48) {
+            co.ctx.fillStyle = rng() > 0.5 ? '#1c1412' : '#352b27';
+            co.ctx.beginPath(); co.ctx.arc(cx + (rng() - 0.5) * 5, cy + (rng() - 0.5) * 5, rad * 0.58, 0, Math.PI * 2); co.ctx.fill();
+        }
+    }
+    const coalTex = new THREE.CanvasTexture(co.cv); coalTex.colorSpace = THREE.SRGBColorSpace;
+    const coalEmi = new THREE.CanvasTexture(coE.cv); coalEmi.colorSpace = THREE.SRGBColorSpace;
+
+    // 4. Soft radial warm hearth floor-light bounce decal
+    const gl = mk(256, 256);
+    const gg = gl.ctx.createRadialGradient(128, 80, 6, 128, 128, 128);
+    gg.addColorStop(0.0, 'rgba(255,172,84,0.90)');
+    gg.addColorStop(0.32, 'rgba(255,104,26,0.48)');
+    gg.addColorStop(0.68, 'rgba(196,46,8,0.16)');
+    gg.addColorStop(1.0, 'rgba(120,24,0,0.0)');
+    gl.ctx.fillStyle = gg; gl.ctx.fillRect(0, 0, 256, 256);
+    const glowSpillTex = new THREE.CanvasTexture(gl.cv); glowSpillTex.colorSpace = THREE.SRGBColorSpace;
+
+    // 5. Soft feathered vertical grazing warm wash for inner jambs (zero hard outer edge!)
+    const jw = mk(128, 192);
+    const jg = jw.ctx.createRadialGradient(48, 152, 8, 56, 132, 118);
+    jg.addColorStop(0.0, 'rgba(255,152,58,0.78)');
+    jg.addColorStop(0.35, 'rgba(255,86,18,0.38)');
+    jg.addColorStop(0.72, 'rgba(165,36,8,0.12)');
+    jg.addColorStop(1.0, 'rgba(90,14,2,0.0)');
+    jw.ctx.fillStyle = jg; jw.ctx.fillRect(0, 0, 128, 192);
+    const jambWashTex = new THREE.CanvasTexture(jw.cv); jambWashTex.colorSpace = THREE.SRGBColorSpace;
+
+    return { brickTex, brickBump, logTex, logEmi, coalTex, coalEmi, glowSpillTex, jambWashTex };
+}
+
+function makeFlameShaderMat(seed, intensityScale, speedScale) {
+    return new THREE.ShaderMaterial({
+        uniforms: {
+            uTime: { value: 0 },
+            uIntensity: { value: 1.0 * intensityScale },
+            uPower: { value: 1.0 },
+            uSeed: { value: seed },
+            uSpeed: { value: speedScale },
+            uCalm: { value: 1.0 }
+        },
+        vertexShader: `
+            varying vec2 vUv;
+            uniform float uTime;
+            uniform float uSeed;
+            uniform float uIntensity;
+            uniform float uCalm;
+            void main() {
+                vUv = uv;
+                vec3 p = position;
+                float h = clamp(uv.y, 0.0, 1.0);
+                // Gentle upper tongue sway & volumetric billow along depth
+                float sway = sin(uTime * (2.6 + uSeed * 0.35) + h * 4.2 + uSeed * 6.28) * 0.024 * h * h * uCalm;
+                float flutter = cos(uTime * (6.1 + uSeed * 0.7) - h * 8.5 + p.x * 9.0) * 0.009 * h * uCalm;
+                p.x += sway * (0.75 + 0.35 * uIntensity);
+                p.z += flutter;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+            }
+        `,
+        fragmentShader: `
+            varying vec2 vUv;
+            uniform float uTime;
+            uniform float uIntensity;
+            uniform float uPower;
+            uniform float uSeed;
+            uniform float uSpeed;
+            uniform float uCalm;
+
+            float hash(vec2 p) {
+                return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+            }
+            float noise(vec2 p) {
+                vec2 i = floor(p);
+                vec2 f = fract(p);
+                vec2 u = f * f * (3.0 - 2.0 * f);
+                return mix(
+                    mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+                    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+                    u.y
+                );
+            }
+            float fbm(vec2 p) {
+                float v = 0.0;
+                float a = 0.52;
+                mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+                for (int i = 0; i < 4; i++) {
+                    v += a * noise(p);
+                    p = rot * p * 2.08 + vec2(1.7, 9.2);
+                    a *= 0.50;
+                }
+                return v;
+            }
+
+            void main() {
+                vec2 uv = vUv;
+                float t = uTime * uSpeed * mix(0.28, 1.0, uCalm);
+                float cx = (uv.x - 0.5) * 2.0;
+                float h = uv.y;
+                float baseEnv = pow(max(0.0, 1.0 - cx * cx * mix(1.12, 2.55, h)), 1.32);
+                float botFade = smoothstep(0.0, 0.12, h);
+                float topFade = pow(max(0.0, 1.0 - h), 0.78);
+                float curl = sin(t * 2.1 + h * 5.6 + uSeed * 4.3) * 0.14 * h * uCalm;
+                vec2 q = vec2((cx + curl) * 2.85 + uSeed * 5.1, h * 3.4 - t * 1.55);
+                float n1 = fbm(q);
+                float n2 = fbm(q * 2.15 + vec2(n1 * 1.5 - t * 0.35, -t * 2.05));
+                float turb = mix(n1, n2, 0.58);
+                // Crisp distinct licking flame ribbons wrapping between logs
+                float tongues = 0.68 + 0.52 * sin(cx * 5.6 + uSeed * 3.1 + n1 * 4.2);
+                float heightScale = clamp(0.72 + 0.36 * uIntensity, 0.58, 1.32);
+                float heat = baseEnv * tongues * botFade * topFade * (1.26 * heightScale - h * (1.02 / heightScale));
+                heat += (turb - 0.45) * (0.72 + 0.32 * h) * baseEnv * botFade;
+                float alpha = smoothstep(0.18, 0.64, heat) * smoothstep(0.99, 0.68, h) * uPower;
+                if (alpha < 0.01) discard;
+
+                // Rich jewel-like wood-fire ramp avoiding additive white-out across stacked sheets
+                vec3 colCrimson = vec3(0.68, 0.07, 0.005);
+                vec3 colOrange  = vec3(0.98, 0.25, 0.018);
+                vec3 colGold    = vec3(1.00, 0.62, 0.08);
+                vec3 colWhite   = vec3(1.00, 0.90, 0.54);
+                vec3 colBlue    = vec3(0.14, 0.32, 0.92);
+
+                float temp = clamp(heat * (0.86 + 0.28 * uIntensity), 0.0, 1.30);
+                vec3 col = mix(colCrimson, colOrange, smoothstep(0.16, 0.44, temp));
+                col = mix(col, colGold, smoothstep(0.46, 0.80, temp));
+                col = mix(col, colWhite, smoothstep(0.84, 1.24, temp));
+                float blueBand = (1.0 - smoothstep(0.02, 0.14, h)) * (1.0 - smoothstep(0.26, 0.68, temp)) * 0.48;
+                col = mix(col, colBlue, blueBand);
+
+                float boost = (0.38 + 0.26 * uIntensity) * uPower;
+                gl_FragColor = vec4(col * boost, alpha * 0.68);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+            }
+        `,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending
+    });
+}
 
 function buildFireplace() {
     /* Left wall, in the gap between the 3D printer (ends z -0.12) and the
-       mini-fridge (starts z 0.84). The back-wall alcove was tried first and
-       measured only 16% visible from the fixed camera -- the teleporter pod
-       stands directly in front of it. This spot measures 84%, and the hearth
-       reads as the cosy corner it is meant to be.
-       Rotated a quarter turn so the firebox faces into the room. */
+       mini-fridge (starts z 0.84). Rotated a quarter turn so the firebox faces into the room. */
     const g = group('fireplace', -3.45, 0, 0.65);
     g.rotation.y = Math.PI / 2;
-    /* The gap is 0.96m, so the widest part (the mantel, W + 0.30) is held to
-       0.84m, leaving ~6cm either side. */
+    /* Gap is 0.96m, so mantel width (W + 0.30) is held to 0.84m. */
     const W = 0.54, H = 1.05, D = 0.40;
+    const hTex = makeHearthTextures();
 
-    const slate  = mat.plastic(0x2b2b31, 0.82);
-    const steel  = mat.metal(0x1c1c22, 0.44);
+    const slate  = mat.plastic(0x28282f, 0.84);
+    const iron   = mat.metal(0x16161b, 0.52);
+    const brass  = mat.metal(0xb88f46, 0.30);
     const mantelMat = pbr('dark_wood', { repeat: [1.2, 0.3], rough: 0.7 });
 
     // slate hearth + surround (the noncombustible shell)
-    box(W + 0.20, 0.09, D + 0.26, slate, 0, 0.045, 0.07, g);          // hearth pad
+    box(W + 0.20, 0.09, D + 0.26, slate, 0, 0.045, 0.07, g);          // hearth pad (top y = 0.09)
     box(W, H, 0.10, slate, 0, H / 2 + 0.09, -D / 2, g);               // back slab
     [-1, 1].forEach(function (s) {
-        box(0.09, H, D, slate, (W / 2 - 0.045) * s, H / 2 + 0.09, 0, g);  // jambs
+        box(0.09, H, D, slate, (W / 2 - 0.045) * s, H / 2 + 0.09, 0, g);  // jambs (inner face x = ±0.18)
     });
-    box(W, 0.16, D, slate, 0, H + 0.01, 0, g);                        // lintel
+    box(W, 0.16, D, slate, 0, H + 0.01, 0, g);                        // lintel (bottom y = 0.93)
 
-    // steel firebox recessed behind the slate
-    box(W - 0.18, H - 0.42, 0.04, steel, 0, 0.62, -D / 2 + 0.07, g);
+    // seated cast-iron base plinth + recessed louvered vent fascia (eliminates floating firebox gap!)
+    box(W - 0.175, 0.115, D - 0.10, iron, 0, 0.1475, 0.02, g);        // solid plinth (y = 0.09..0.205)
+    for (let li = 0; li < 3; li++) {
+        box(W - 0.23, 0.010, 0.012, brass, 0, 0.122 + li * 0.026, D / 2 - 0.032, g).castShadow = false;
+    }
+    const pilotMat = new THREE.MeshBasicMaterial({ color: 0xff9b40 });
+    const pilotLed = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 6), pilotMat);
+    pilotLed.position.set((W - 0.22) * 0.45, 0.148, D / 2 - 0.024);
+    pilotLed.castShadow = false;
+    g.add(pilotLed);
+
+    // refractory firebrick back wall & soot-stained side firebox liners seated flush on y = 0.19
+    const brickMat = new THREE.MeshStandardMaterial({
+        map: hTex.brickTex, bumpMap: hTex.brickBump, bumpScale: 0.010,
+        roughness: 0.92, metalness: 0.04,
+        emissive: 0xff5a18, emissiveIntensity: 0.16
+    });
+    const innerH = 0.745; // y = 0.19 -> 0.935 (sealed tight top to bottom!)
+    box(W - 0.18, innerH, 0.03, brickMat, 0, 0.19 + innerH / 2, -D / 2 + 0.065, g);
     [-1, 1].forEach(function (s) {
-        box(0.04, H - 0.42, D - 0.14, steel, (W / 2 - 0.11) * s, 0.62, -0.02, g);
+        box(0.032, innerH, D - 0.12, brickMat, (W / 2 - 0.106) * s, 0.19 + innerH / 2, -0.01, g);
     });
-    box(W - 0.18, 0.04, D - 0.14, steel, 0, 0.21, -0.02, g);          // firebox floor
+    box(W - 0.18, 0.028, D - 0.12, iron, 0, 0.204, -0.01, g);         // firebox floor tucked cleanly behind bezel
+    box(W - 0.18, 0.024, D - 0.12, iron, 0, 0.925, -0.01, g);         // inner top damper hood
 
-    // wooden mantel, held 0.22 clear of the opening
+    // slim brushed-brass & wrought-iron bezel frame around the viewing glass opening
+    const bezelY = 0.57, bezelH = 0.73, bezelW = W - 0.18, bezelZ = D / 2 - 0.042;
+    box(bezelW + 0.02, 0.016, 0.018, iron, 0, bezelY + bezelH / 2, bezelZ, g).castShadow = false;
+    box(bezelW + 0.02, 0.016, 0.018, iron, 0, bezelY - bezelH / 2, bezelZ, g).castShadow = false;
+    [-1, 1].forEach(function (s) {
+        box(0.016, bezelH + 0.016, 0.018, iron, s * (bezelW / 2 + 0.002), bezelY, bezelZ, g).castShadow = false;
+        box(0.005, bezelH - 0.008, 0.020, brass, s * (bezelW / 2 - 0.004), bezelY, bezelZ + 0.002, g).castShadow = false;
+    });
+    box(bezelW - 0.01, 0.005, 0.020, brass, 0, bezelY - bezelH / 2 + 0.008, bezelZ + 0.002, g).castShadow = false;
+
+    // wooden mantel, held clear of the opening
     const mantel = box(W + 0.30, 0.10, D + 0.20, mantelMat, 0, H + 0.14, 0.04, g);
     mantel.castShadow = true;
     box(W + 0.24, 0.05, D + 0.14, mantelMat, 0, H + 0.07, 0.02, g);   // mantel shelf lip
 
-    // ember bed
-    const embers = [];
-    for (let i = 0; i < 12; i++) {
-        const e = new THREE.Mesh(new THREE.SphereGeometry(0.018 + Math.random() * 0.016, 8, 6),
-                   new THREE.MeshStandardMaterial({ color: 0x1a0d06, emissive: 0xff5a14,
-                                                    emissiveIntensity: 1.6, roughness: 0.9 }));
-        e.position.set((Math.random() - 0.5) * (W - 0.26), 0.245,
-                       -0.06 + (Math.random() - 0.5) * 0.16);
-        e.castShadow = false; g.add(e); embers.push(e);
+    // wrought-iron log grate basket seated squarely on firebox floor (y = 0.218)
+    const grate = new THREE.Group();
+    [-0.12, -0.04, 0.04, 0.12].forEach(function (gx) {
+        box(0.010, 0.010, 0.16, iron, gx, 0.242, -0.03, grate).castShadow = false;
+        // front upturned grate tine
+        const tine = box(0.010, 0.068, 0.010, iron, gx, 0.270, 0.046, grate);
+        tine.rotation.x = 0.22; tine.castShadow = false;
+        // rear riser
+        const back = box(0.010, 0.088, 0.010, iron, gx, 0.282, -0.105, grate);
+        back.rotation.x = -0.14; back.castShadow = false;
+        // feet resting on floor
+        box(0.012, 0.024, 0.016, iron, gx, 0.230, 0.035, grate).castShadow = false;
+        box(0.012, 0.024, 0.016, iron, gx, 0.230, -0.095, grate).castShadow = false;
+    });
+    box(0.28, 0.009, 0.009, iron, 0, 0.268, 0.045, grate).castShadow = false;
+    box(0.28, 0.009, 0.009, iron, 0, 0.285, -0.106, grate).castShadow = false;
+    g.add(grate);
+
+    // sculpted undulating glowing ash & coal mound bed
+    const bedGeo = new THREE.PlaneGeometry(0.32, 0.25, 18, 14);
+    bedGeo.rotateX(-Math.PI / 2);
+    const bp = bedGeo.attributes.position;
+    for (let i = 0; i < bp.count; i++) {
+        const bx = bp.getX(i), bz = bp.getZ(i);
+        const edge = Math.max(0, 1 - Math.pow(bx / 0.168, 2)) * Math.max(0, 1 - Math.pow(bz / 0.132, 2));
+        const mound = edge * (0.056 + 0.016 * Math.sin(bx * 38) * Math.cos(bz * 32));
+        bp.setY(i, mound);
     }
-    // ceramic log set
-    [[-0.17, 0.30, 0.42], [0.14, 0.28, -0.3], [0.0, 0.33, 0.1]].forEach(function (l) {
-        const log = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.30, 5, 9),
-                     new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.95 }));
-        log.rotation.z = Math.PI / 2; log.rotation.y = l[2];
-        log.position.set(l[0], l[1], -0.04); log.castShadow = false; g.add(log);
+    bedGeo.computeVertexNormals();
+    const coalBedMat = new THREE.MeshStandardMaterial({
+        map: hTex.coalTex, emissiveMap: hTex.coalEmi, emissive: 0xffffff,
+        emissiveIntensity: 2.35, roughness: 0.94, metalness: 0.02
+    });
+    const coalBed = new THREE.Mesh(bedGeo, coalBedMat);
+    coalBed.position.set(0, 0.222, -0.018);
+    coalBed.castShadow = false;
+    g.add(coalBed);
+
+    // 26 faceted irregular glowing ember & charcoal chunks nestled in the ash bed
+    const embers = [];
+    const emberGeo = new THREE.DodecahedronGeometry(0.017, 0);
+    for (let i = 0; i < 26; i++) {
+        const a = i * 2.39996;
+        const r = 0.018 + Math.sqrt(i / 26) * 0.115;
+        const ex = Math.cos(a) * r * 1.12;
+        const ez = -0.024 + Math.sin(a) * r * 0.72;
+        const hot = Math.max(0.28, 1.0 - r / 0.15 + (Math.sin(i * 5.7) * 0.25));
+        const eCol = hot > 0.70 ? 0xffb848 : hot > 0.44 ? 0xff5a12 : 0xc42204;
+        const eMat = new THREE.MeshStandardMaterial({
+            color: hot > 0.6 ? 0x24130a : 0x160e0c,
+            emissive: eCol, emissiveIntensity: 1.45 * hot + 0.45,
+            roughness: 0.88, metalness: 0.04
+        });
+        const e = new THREE.Mesh(emberGeo, eMat);
+        e.position.set(ex, 0.246 + (1 - r / 0.14) * 0.026 + (i % 3) * 0.005, ez);
+        e.rotation.set(i * 1.1, i * 2.3, i * 0.7);
+        const sx = 0.82 + (i % 5) * 0.16, sy = 0.50 + (i % 3) * 0.16, sz = 0.74 + ((i + 2) % 4) * 0.18;
+        e.scale.set(sx, sy, sz);
+        e.userData.baseHeat = 0.82 + hot * 1.55;
+        e.userData.phase = i * 1.37;
+        e.castShadow = false;
+        g.add(e);
+        embers.push(e);
+    }
+
+    // 5 organically split charred oak logs strictly INSIDE the firebox (|x| <= 0.148!)
+    const logMat = new THREE.MeshStandardMaterial({
+        map: hTex.logTex, emissiveMap: hTex.logEmi, emissive: 0xffffff,
+        emissiveIntensity: 1.45, roughness: 0.94, metalness: 0.02
+    });
+    const makeSplitLog = (r1, r2, len) => {
+        const geo = new THREE.CylinderGeometry(r1, r2, len, 10, 4);
+        const lp = geo.attributes.position;
+        for (let i = 0; i < lp.count; i++) {
+            const x = lp.getX(i), y = lp.getY(i), z = lp.getZ(i);
+            const gnarl = 1.0 + 0.11 * Math.sin(y * 28 + x * 40) + 0.08 * Math.cos(z * 48 - y * 19);
+            lp.setX(i, x * gnarl);
+            lp.setZ(i, z * gnarl * (z < 0 ? 0.82 : 1.04)); // subtle split flat back
+        }
+        geo.computeVertexNormals();
+        return geo;
+    };
+    const logSpecs = [
+        // [r1, r2, len, x, y, z, rx, ry, rz] — carefully nestled & strictly inside |x| <= 0.148!
+        [0.030, 0.034, 0.255,  0.00, 0.278, -0.056,  0.08,  0.08,  1.52], // rear base log
+        [0.024, 0.028, 0.230, -0.02, 0.268,  0.014, -0.10, -0.12,  1.61], // front low log
+        [0.024, 0.027, 0.215, -0.068, 0.306, -0.024, 0.16,  0.48,  1.08], // left diagonal leaning in
+        [0.023, 0.027, 0.210,  0.072, 0.304, -0.020, 0.10, -0.52, -1.06], // right diagonal leaning in
+        [0.021, 0.024, 0.195,  0.004, 0.326, -0.054, -0.18, 0.20,  1.42]  // upper bridge log cradling flames
+    ];
+    logSpecs.forEach(function (s) {
+        const lg = new THREE.Mesh(makeSplitLog(s[0], s[1], s[2]), logMat);
+        lg.position.set(s[3], s[4], s[5]);
+        lg.rotation.set(s[6], s[7], s[8]);
+        lg.castShadow = false;
+        g.add(lg);
     });
 
-    // flame: layered additive sheets that rise and flicker
+    // layered volumetric GLSL FBM flame curtains nestled naturally behind, between & above the logs
     const flames = [];
-    for (let i = 0; i < 5; i++) {
-        const f = new THREE.Mesh(new THREE.ConeGeometry(0.068 - i * 0.006, 0.26 + i * 0.038, 8, 1, true),
-                   new THREE.MeshBasicMaterial({ color: i < 2 ? 0xffd27a : 0xff7a1e,
-                                                 transparent: true, opacity: 0.42,
-                                                 depthWrite: false, side: THREE.DoubleSide,
-                                                 blending: THREE.AdditiveBlending }));
-        f.position.set((i - 2) * 0.072, 0.37 + i * 0.013, -0.05);
-        f.castShadow = false; f.renderOrder = 3; g.add(f); flames.push(f);
-    }
-    // glazed front (sealed unit)
-    const glassF = box(W - 0.14, H - 0.46, 0.012, mat.tintGlass(0x11131a), 0, 0.62, D / 2 - 0.05, g);
-    glassF.castShadow = false;
+    const flameSpecs = [
+        // [w, h, x, y, z, ry, seed, intScale, spdScale]
+        [0.29, 0.42,  0.000, 0.448, -0.072,  0.00, 0.13, 0.92, 0.95], // wide back hearth sheet
+        [0.26, 0.44,  0.000, 0.462, -0.046,  0.06, 1.27, 1.12, 1.08], // tall core curtain
+        [0.19, 0.37, -0.056, 0.432, -0.022,  0.24, 2.51, 1.00, 1.22], // left angled tongue
+        [0.19, 0.36,  0.058, 0.426, -0.018, -0.24, 3.84, 0.98, 1.16], // right angled tongue
+        [0.21, 0.31,  0.004, 0.398,  0.008,  0.04, 5.19, 0.88, 1.32], // foreground flickering tips
+        [0.14, 0.28,  0.000, 0.495, -0.036,  0.52, 6.42, 0.72, 1.40]  // diagonal depth cross-wisp
+    ];
+    flameSpecs.forEach(function (fs) {
+        const fGeo = new THREE.PlaneGeometry(fs[0], fs[1], 6, 14);
+        const fMat = makeFlameShaderMat(fs[6], fs[7], fs[8]);
+        const fm = new THREE.Mesh(fGeo, fMat);
+        fm.position.set(fs[2], fs[3], fs[4]);
+        fm.rotation.y = fs[5];
+        fm.castShadow = false;
+        fm.renderOrder = 4;
+        g.add(fm);
+        flames.push(fm);
+    });
 
-    // the single warm light
-    const fireLight = new THREE.PointLight(0xff8a3c, 2.2, 4.2, 2.0);
-    fireLight.position.set(0, 0.55, 0.26); g.add(fireLight);
+    // rising glowing ember sparks (custom GLSL Points drifting with curl turbulence)
+    const SPARK_COUNT = 38;
+    const spPos = new Float32Array(SPARK_COUNT * 3);
+    const spSeed = new Float32Array(SPARK_COUNT);
+    const spSize = new Float32Array(SPARK_COUNT);
+    for (let i = 0; i < SPARK_COUNT; i++) {
+        spPos[i * 3]     = ((i * 73) % 100 / 100 - 0.5) * 0.24;
+        spPos[i * 3 + 1] = 0.25 + ((i * 37) % 100 / 100) * 0.04;
+        spPos[i * 3 + 2] = -0.065 + ((i * 53) % 100 / 100) * 0.095;
+        spSeed[i] = i * 0.731 + 0.19;
+        spSize[i] = 2.6 + (i % 5) * 0.9;
+    }
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+    sparkGeo.setAttribute('aSeed', new THREE.BufferAttribute(spSeed, 1));
+    sparkGeo.setAttribute('aSize', new THREE.BufferAttribute(spSize, 1));
+    const sparkMat = new THREE.ShaderMaterial({
+        uniforms: {
+            uTime: { value: 0 },
+            uIntensity: { value: 1.0 },
+            uPower: { value: 1.0 },
+            uCalm: { value: 1.0 }
+        },
+        vertexShader: `
+            attribute float aSeed;
+            attribute float aSize;
+            varying float vLife;
+            varying float vTwinkle;
+            uniform float uTime;
+            uniform float uIntensity;
+            uniform float uCalm;
+            void main() {
+                float speed = (0.34 + fract(aSeed * 3.17) * 0.36) * (0.72 + 0.35 * uIntensity) * mix(0.32, 1.0, uCalm);
+                float life = fract(uTime * speed + aSeed * 1.93);
+                vLife = life;
+                vec3 p = position;
+                p.y += life * (0.48 + 0.14 * uIntensity);
+                p.x += sin(life * 8.5 + aSeed * 11.0 + uTime * 1.8 * uCalm) * (0.022 + life * 0.032) * uCalm;
+                p.z += cos(life * 6.5 + aSeed * 7.0) * 0.014 * uCalm;
+                vTwinkle = 0.55 + 0.45 * sin(uTime * 15.0 + aSeed * 29.0);
+                vec4 mv = modelViewMatrix * vec4(p, 1.0);
+                gl_PointSize = aSize * (1.0 - life * 0.55) * (0.8 + 0.35 * uIntensity) * clamp(2.6 / max(0.6, -mv.z), 0.7, 3.0);
+                gl_Position = projectionMatrix * mv;
+            }
+        `,
+        fragmentShader: `
+            varying float vLife;
+            varying float vTwinkle;
+            uniform float uPower;
+            void main() {
+                float d = length(gl_PointCoord - vec2(0.5));
+                float core = smoothstep(0.5, 0.04, d);
+                if (core < 0.02) discard;
+                float fade = smoothstep(0.0, 0.10, vLife) * smoothstep(1.0, 0.55, vLife);
+                vec3 cHot = vec3(1.0, 0.90, 0.46);
+                vec3 cMid = vec3(1.0, 0.44, 0.08);
+                vec3 cDie = vec3(0.75, 0.12, 0.02);
+                vec3 col = mix(cHot, cMid, smoothstep(0.05, 0.48, vLife));
+                col = mix(col, cDie, smoothstep(0.45, 0.92, vLife));
+                gl_FragColor = vec4(col * 1.45 * uPower, core * fade * vTwinkle * uPower);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+            }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+    });
+    const sparks = new THREE.Points(sparkGeo, sparkMat);
+    sparks.castShadow = false;
+    sparks.renderOrder = 5;
+    sparks.frustumCulled = false;
+    g.add(sparks);
+
+    // subtle convective heat-shimmer & warm rising flue haze behind glass
+    const hazeMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uIntensity: { value: 1.0 }, uPower: { value: 1.0 }, uCalm: { value: 1.0 } },
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+            varying vec2 vUv;
+            uniform float uTime;
+            uniform float uIntensity;
+            uniform float uPower;
+            uniform float uCalm;
+            void main() {
+                float t = uTime * mix(0.25, 1.0, uCalm);
+                float h = vUv.y;
+                float cx = abs(vUv.x - 0.5) * 2.0;
+                float wave1 = sin(vUv.x * 19.0 + h * 11.0 - t * 3.8 + sin(h * 7.0 + t * 2.1));
+                float wave2 = cos(vUv.x * 27.0 - h * 16.0 + t * 4.9);
+                float shimmer = (0.5 + 0.5 * (wave1 * 0.6 + wave2 * 0.4));
+                float env = smoothstep(0.0, 0.25, h) * smoothstep(1.0, 0.20, h) * (1.0 - cx * cx);
+                vec3 warm = mix(vec3(1.0, 0.44, 0.12), vec3(1.0, 0.72, 0.34), shimmer * 0.5);
+                float a = env * (0.045 + 0.065 * shimmer) * (0.55 + 0.45 * uIntensity) * uPower;
+                gl_FragColor = vec4(warm, a);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+            }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+    });
+    const haze = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.54), hazeMat);
+    haze.position.set(0, 0.61, 0.088);
+    haze.renderOrder = 6;
+    haze.castShadow = false;
+    g.add(haze);
+
+    // inner slate jamb & soffit warm grazing glow planes (makes surround feel warmly lit!)
+    const jambGlows = [];
+    const jambGlowMat = new THREE.MeshBasicMaterial({
+        map: hTex.jambWashTex, color: 0xffa452, transparent: true, opacity: 0.34,
+        depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    [-1, 1].forEach(function (s) {
+        const jg = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.68), jambGlowMat);
+        jg.rotation.y = Math.PI / 2;
+        jg.position.set(s * 0.161, 0.56, 0.02);
+        jg.renderOrder = 3;
+        g.add(jg);
+        jambGlows.push(jg);
+    });
+    // hearth pad warm additive light bounce spill on the slate apron in front of the glass
+    const spillMat = new THREE.MeshBasicMaterial({
+        map: hTex.glowSpillTex, color: 0xff8a30, transparent: true, opacity: 0.44,
+        depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    const spill = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.44), spillMat);
+    spill.rotation.x = -Math.PI / 2;
+    spill.position.set(0, 0.094, 0.25);
+    spill.renderOrder = 2;
+    g.add(spill);
+
+    // sealed ceramic viewing glass (matte-low specular so there is no harsh round white bulb dot)
+    const glassMat = new THREE.MeshStandardMaterial({
+        color: 0x0d1016, transparent: true, opacity: 0.22,
+        roughness: 0.36, metalness: 0.25, envMapIntensity: 0.55,
+        depthWrite: false
+    });
+    const glassF = box(W - 0.175, innerH - 0.02, 0.008, glassMat, 0, bezelY, D / 2 - 0.046, g);
+    glassF.castShadow = false;
+    glassF.renderOrder = 7;
+
+    // the single warm dynamic PointLight (kept at 1 light for scene shader budget!)
+    const fireLight = new THREE.PointLight(0xff8a36, 2.5, 4.8, 1.85);
+    fireLight.position.set(0, 0.48, 0.28);
+    g.add(fireLight);
 
     g.name = 'fireplace';
     interactive(g, '🔥 ELECTRIC HEARTH // SWITCH ON OR OFF',
@@ -21721,38 +22302,135 @@ function buildFireplace() {
                     }
                 }, 0xff5a36);
 
-    fireplaceFX = { flames: flames, embers: embers, light: fireLight, glass: glassF };
+    fireplaceFX = {
+        group: g,
+        flames: flames,
+        embers: embers,
+        light: fireLight,
+        glass: glassF,
+        sparks: sparks,
+        haze: haze,
+        coalBedMat: coalBedMat,
+        logMat: logMat,
+        brickMat: brickMat,
+        pilotMat: pilotMat,
+        spill: spill,
+        jambGlows: jambGlows,
+        jambGlowMat: jambGlowMat,
+        baseLightPos: fireLight.position.clone()
+    };
 }
 
 export function setFireplace(on) {
     fireplaceOn = !!on;
-    if (!fireplaceFX) return;
-    fireplaceFX.flames.forEach(function (f) { f.visible = fireplaceOn; });
-    if (!fireplaceOn) {
-        fireplaceFX.light.intensity = 0;
-        fireplaceFX.embers.forEach(function (e) { e.material.emissiveIntensity = 0.04; });
+    if (!fireplaceFX) return fireplaceOn;
+    const F = fireplaceFX;
+    if (fireplaceOn) {
+        fireplacePower = Math.max(fireplacePower, 0.40);
+        F.flames.forEach(function (f) { f.visible = true; });
+        if (F.sparks) F.sparks.visible = true;
+        if (F.haze) F.haze.visible = true;
+        if (F.spill) F.spill.visible = true;
+        if (F.jambGlows) F.jambGlows.forEach(function (j) { j.visible = true; });
+        if (F.pilotMat) F.pilotMat.color.setHex(0xff9b40);
+    } else {
+        fireplacePower = 0.0;
+        F.flames.forEach(function (f) { f.visible = false; });
+        if (F.sparks) F.sparks.visible = false;
+        if (F.haze) F.haze.visible = false;
+        if (F.spill) { F.spill.visible = false; F.spill.material.opacity = 0; }
+        if (F.jambGlows) F.jambGlows.forEach(function (j) { j.visible = false; });
+        if (F.jambGlowMat) F.jambGlowMat.opacity = 0;
+        if (F.coalBedMat) F.coalBedMat.emissiveIntensity = 0.04;
+        if (F.logMat) F.logMat.emissiveIntensity = 0.02;
+        if (F.brickMat) F.brickMat.emissiveIntensity = 0.01;
+        if (F.pilotMat) F.pilotMat.color.setHex(0x2a1a12);
+        F.light.intensity = 0;
+        F.embers.forEach(function (e) { e.material.emissiveIntensity = 0.04; });
     }
     return fireplaceOn;
 }
 
 export function toggleFireplace3D() { return setFireplace(!fireplaceOn); }
 
-function animateFireplace(t) {
+const _fireColWarm = new THREE.Color(0xff6b1e);
+const _fireColBright = new THREE.Color(0xffb454);
+
+function animateFireplace(t, dt) {
     if (!fireplaceFX || !fireplaceOn) return;
     const F = fireplaceFX;
+    const stepDt = Math.min(dt || 0.016, 0.08);
+    // Smooth warm ignition swell up to 1.0
+    fireplacePower += (1.0 - fireplacePower) * (1 - Math.exp(-3.4 * stepDt));
+    const pwr = fireplacePower;
     const mul = hearthIntensity;
+    const calm = reducedMotion ? 0.24 : 1.0;
+
+    // Multi-harmonic organic crackle flicker (never periodic/robotic)
+    const wave =
+        Math.sin(t * 6.3) * 0.14 +
+        Math.sin(t * 11.7 + 1.3) * 0.09 +
+        Math.sin(t * 19.1 + 2.9) * 0.055 +
+        Math.sin(t * 3.1 + 0.7) * 0.08;
+    const crackle = Math.max(0.72, Math.min(1.26, 1.0 + wave * calm));
+    const slowDraft = Math.sin(t * 1.45) * 0.08 * calm;
+
     for (let i = 0; i < F.flames.length; i++) {
-        const f = F.flames[i], ph = i * 1.7;
-        f.scale.y = (0.82 + Math.sin(t * 7.3 + ph) * 0.20 + Math.sin(t * 17 + ph) * 0.07) * (0.65 + mul * 0.38);
-        f.scale.x = (0.92 + Math.sin(t * 9.1 + ph) * 0.12) * (0.78 + mul * 0.22);
-        f.position.x = (i - 2) * 0.072 + Math.sin(t * 3.1 + ph) * 0.014;
-        f.material.opacity = Math.min(0.95, (0.42 + Math.abs(Math.sin(t * 6.1 + ph)) * 0.26) * (0.65 + mul * 0.35));
+        const u = F.flames[i].material.uniforms;
+        if (!u) continue;
+        u.uTime.value = t;
+        u.uIntensity.value = mul * (i === 1 ? 1.12 : i === 0 ? 0.92 : 0.96) * (0.94 + 0.12 * crackle);
+        u.uPower.value = pwr;
+        u.uCalm.value = calm;
     }
+    if (F.sparks && F.sparks.material.uniforms) {
+        const su = F.sparks.material.uniforms;
+        su.uTime.value = t;
+        su.uIntensity.value = mul;
+        su.uPower.value = pwr;
+        su.uCalm.value = calm;
+    }
+    if (F.haze && F.haze.material.uniforms) {
+        const hu = F.haze.material.uniforms;
+        hu.uTime.value = t;
+        hu.uIntensity.value = mul;
+        hu.uPower.value = pwr;
+        hu.uCalm.value = calm;
+    }
+    // Travelling convection glow waves across individual faceted coals
     for (let i = 0; i < F.embers.length; i++) {
-        F.embers[i].material.emissiveIntensity = (1.1 + Math.sin(t * 2.4 + i * 1.3) * 0.75) * mul;
+        const em = F.embers[i];
+        const ph = em.userData.phase || (i * 1.3);
+        const bh = em.userData.baseHeat || 1.2;
+        const pulse = 0.74 + Math.sin(t * (1.85 + (i % 4) * 0.25) * calm + ph) * 0.26 + Math.sin(t * 5.2 * calm + ph * 2.1) * 0.10;
+        em.material.emissiveIntensity = bh * pulse * mul * pwr;
     }
-    // light flickers with the flames, cheaply
-    F.light.intensity = (2.0 + Math.sin(t * 8.2) * 0.28 + Math.sin(t * 19.3) * 0.12) * mul;
+    if (F.coalBedMat) {
+        F.coalBedMat.emissiveIntensity = (1.55 + Math.sin(t * 2.1 * calm) * 0.28 + slowDraft * 0.4) * mul * pwr;
+    }
+    if (F.logMat) {
+        F.logMat.emissiveIntensity = (1.02 + Math.sin(t * 2.6 * calm + 0.8) * 0.24) * mul * pwr;
+    }
+    if (F.brickMat) {
+        F.brickMat.emissiveIntensity = (0.14 + 0.06 * crackle) * mul * pwr;
+    }
+    if (F.spill) {
+        F.spill.material.opacity = Math.min(0.68, (0.34 + 0.12 * crackle) * (0.65 + 0.35 * mul) * pwr);
+        F.spill.scale.set(0.96 + 0.06 * crackle, 0.96 + 0.05 * crackle, 1.0);
+    }
+    if (F.jambGlowMat) {
+        F.jambGlowMat.opacity = Math.min(0.58, (0.28 + 0.10 * crackle) * (0.65 + 0.35 * mul) * pwr);
+    }
+    // Single dynamic light drifts & shifts warm color temperature naturally with the flame core
+    F.light.intensity = (2.35 * crackle) * mul * pwr;
+    F.light.color.copy(_fireColWarm).lerp(_fireColBright, Math.max(0, Math.min(1, (crackle - 0.78) * 2.1)));
+    if (F.baseLightPos) {
+        F.light.position.set(
+            F.baseLightPos.x + Math.sin(t * 3.7 * calm) * 0.025 * calm,
+            F.baseLightPos.y + Math.sin(t * 5.1 * calm + 0.9) * 0.020 * calm,
+            F.baseLightPos.z
+        );
+    }
 }
 
 // ---------------------------------------------------------------
@@ -23022,7 +23700,7 @@ function animate() {
         }
         if (!guiding) animateCritter(t, dt);
         animateTeleport(t);
-        animateFireplace(t);
+        animateFireplace(t, dt);
 
         // Throttled shadow refresh (~1Hz) strictly paused during ANY camera spin, damping glide, drag or walk!
         if (renderer.shadowMap.enabled && !camMoving && (now - lastShadowTs >= 1000)) {
@@ -23117,8 +23795,14 @@ function batchStaticMeshes() {
     if (skylineFX && skylineFX.stars) skylineFX.stars.forEach(s => markDynMat(s && s.mat));
     podRings.forEach(r => { markSub(r); markDynMat(r); });
     if (fireplaceFX) {
+        if (fireplaceFX.group) markSub(fireplaceFX.group);
         (fireplaceFX.flames || []).forEach(markSub);
         (fireplaceFX.embers || []).forEach(e => { markSub(e); markDynMat(e); });
+        if (fireplaceFX.sparks) markSub(fireplaceFX.sparks);
+        if (fireplaceFX.haze) markSub(fireplaceFX.haze);
+        if (fireplaceFX.spill) { markSub(fireplaceFX.spill); markDynMat(fireplaceFX.spill); }
+        if (fireplaceFX.jambGlows) fireplaceFX.jambGlows.forEach(j => { markSub(j); markDynMat(j); });
+        [fireplaceFX.coalBedMat, fireplaceFX.logMat, fireplaceFX.brickMat, fireplaceFX.pilotMat, fireplaceFX.jambGlowMat].forEach(markDynMat);
     }
     if (floorGlowRingMesh) markDynMat(floorGlowRingMesh);
     if (roverHeadlight) markDynMat(roverHeadlight);
