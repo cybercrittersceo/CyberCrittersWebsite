@@ -25,16 +25,16 @@ const RIG = {
         pick: [['body', 0, 0.85, 0.02, 0.42], ['head', 0, 0.15, 0.1, 0.36]],
         rest: { front: [0.76, -2.26, 1.50], back: [-1.52, 2.34, -0.82], pitch: 0.04, y: -0.34, neck: 0.36, head: 0.22, headYaw: -0.28, headRoll: 0.32, bodyRoll: 0.08, bodyYaw: 0.06, earDroop: 0.24, tail: 0.12, muzzleZ: 0.34, muzzleY: -0.02 },
         sit: { front: [0.68, 0, 0.02], back: [-1.10, 2.05, -0.75], pitch: -0.70, y: -0.10, z: 0.42, neck: 0.52 },
-        eat: { neck: 0.62, head: 0.12, pitch: 0.16 }, watch: 0.4, wag: [0.7, 0.3], jaw: 0.6,
-        walk: dogWalk, earRest: 0.22, dress: dressIggy, muzzleZ: 0.34, muzzleY: -0.02
+        eat: { neck: 0.62, head: 0.12, pitch: 0.16 }, watch: 0.4, wag: [0.7, 0.3], jaw: 0.92,
+        walk: dogWalk, earRest: 0.22, dress: dressIggy, muzzleZ: 0.365, muzzleY: -0.162
     },
     kodavolt: {
         mesh: 'BlizzardBolt', height: 0.66, tall: 1.73, legL: 1.10, eyeR: 0.055, hipY: 0.79, tail: -0.68,
         pick: [['body', 0, 0.82, 0, 0.44], ['head', 0, 0.12, 0.08, 0.34], ['tail', 0, 0.18, -0.4, 0.24]],
         rest: { front: [0.72, -2.20, 1.48], back: [-1.46, 2.18, -0.72], pitch: 0.06, y: -0.32, neck: 0.42, head: 0.26, headYaw: -0.58, headRoll: 0.26, bodyRoll: 0.16, bodyYaw: 0.28, earDroop: 0.26, tail: 1.18, tailYaw: 1.05, frontZ: 0.12 },
         sit: { front: [0.68, 0, 0.02], back: [-1.10, 1.86, -0.60], pitch: -0.70, y: -0.10, z: 0.42, neck: 0.52, tail: 0.75 },
-        eat: { neck: 0.62, head: 0.12, pitch: 0.16 }, watch: 0.4, wag: [0.55, 0.12], jaw: 0.6,
-        walk: dogWalk, earRest: 0.22, dress: dressBolt, muzzleZ: 0.40, muzzleY: -0.02
+        eat: { neck: 0.62, head: 0.12, pitch: 0.16 }, watch: 0.4, wag: [0.55, 0.12], jaw: 0.96,
+        walk: dogWalk, earRest: 0.22, dress: dressBolt, muzzleZ: 0.345, muzzleY: -0.104
     },
     bramcore: {
         mesh: 'BramCore', height: 0.61, tall: 1.8, legL: 0.8, eyeR: 0.074, hipY: 0.62, tail: -0.40,
@@ -48,7 +48,7 @@ const RIG = {
     gettyspaghetti: {
         mesh: 'GettySpaghetti', height: 0.42, tall: 1.72, legL: 0.82, eyeR: 0.048, hipY: 0.72, tail: 0.0,
         pick: [['body', 0, 0.80, 0.0, 0.40], ['head', 0, 0.14, 0.10, 0.30], ['tail', 0, 0.30, -0.18, 0.20]],
-        rest: { front: [0.76, -2.24, 1.48], back: [-1.42, 2.22, -0.82], pitch: 0.06, y: -0.26, neck: 0.44, head: 0.28, headYaw: -0.54, headRoll: 0.26, bodyRoll: 0.14, bodyYaw: 0.30, earDroop: 0.18, tail: 0.25, tailYaw: 0.85 },
+        rest: { front: [1.44, -2.58, 1.06], back: [-2.18, 2.94, -0.72], pitch: 0.08, y: -0.34, neck: 0.78, head: 0.24, headYaw: -0.34, headRoll: 0.22, bodyRoll: 0.04, bodyYaw: 0.12, earDroop: 0.26, tail: 0.42, tailYaw: -1.10, tailRoll: -1.66, frontZ: -0.10, backZ: -0.22 },
         sit: { front: [0.58, 0, 0.04], back: [-1.04, 1.82, -0.68], pitch: -0.58, y: -0.08, z: 0.30, neck: 0.42, tail: 0.0 },
         eat: { neck: 0.56, head: 0.14, pitch: 0.14 }, watch: 0.38, wag: [0.34, 0.10], jaw: 0.55,
         walk: dogWalk, earRest: 0.06, dress: dressCat
@@ -114,7 +114,7 @@ export function buildMeshyCritter(id, kit) {
         return m;
     };
     const at = skin.geometry.attributes.position;
-    const { nose, eyes, blink } = R.dress({ ...kit, bone, skin, add, at, eyeR: R.eyeR });
+    const { nose, eyes, blink, onJaw } = R.dress({ ...kit, bone, skin, add, at, eyeR: R.eyeR });
 
     // Anti-flicker mipmapped anisotropy & balanced PBR sheen across all critter sculpts.
     const aniso = Math.max(1, kit.maxAniso || 4);
@@ -165,7 +165,9 @@ export function buildMeshyCritter(id, kit) {
     const pawPose = [[0, 0, 0, 0], [0, 0, 0, 0]];
     const inwardSign = [
         (bone.hip0 && bone.hip0.position.x >= 0) ? -1 : 1,
-        (bone.hip1 && bone.hip1.position.x >= 0) ? -1 : 1
+        (bone.hip1 && bone.hip1.position.x >= 0) ? -1 : 1,
+        (bone.hip2 && bone.hip2.position.x >= 0) ? -1 : 1,
+        (bone.hip3 && bone.hip3.position.x >= 0) ? -1 : 1
     ];
     const getPawWorld = (idx, out) => {
         const pb = bone['paw' + idx] || bone['knee' + idx] || bone['hip' + idx];
@@ -174,9 +176,10 @@ export function buildMeshyCritter(id, kit) {
         return pb.getWorldPosition(target);
     };
     const _muzLocal = new THREE.Vector3(0, R.muzzleY || -0.02, R.muzzleZ || 0.34);
-    const getMuzzleWorld = (out) => {
+    const getMuzzleWorld = (out, quatOut) => {
         const target = out || new THREE.Vector3();
         if (!bone.head) return target.set(0, 0, 0);
+        if (quatOut) bone.head.getWorldQuaternion(quatOut);
         return target.copy(_muzLocal).applyMatrix4(bone.head.matrixWorld);
     };
     const sync = (state, dt, guiding) => {
@@ -217,6 +220,7 @@ export function buildMeshyCritter(id, kit) {
         bone.head.rotation.y += ((R.rest.headYaw || 0) + shift * 0.16) * rest;
         bone.head.rotation.z += ((R.rest.headRoll || 0) + dream * 0.04) * rest;
         bone.jaw.rotation.x = part.jaw.rotation.x * R.jaw;
+        if (onJaw) onJaw(bone.jaw.rotation.x);
         const earDrp = (R.rest.earDroop || 0) * rest;
         part.ears.forEach((e, i) => {
             const earFlutter = dream * (i === 0 ? 0.18 : -0.09);
@@ -232,7 +236,7 @@ export function buildMeshyCritter(id, kit) {
                 ? (part.tailBase.rotation.x * 0.12 + (R.rest.tail || 0) * rest)
                 : (part.tailBase.rotation.x - R.tail + (R.sit.tail || 0) * sit + (R.rest.tail || 0) * rest),
             wag * R.wag[0] + ((R.rest.tailYaw || 0) + dream * 0.24) * rest,
-            wag * R.wag[1]
+            wag * R.wag[1] + (R.rest.tailRoll || 0) * rest
         );
         // animateRig() slides a brow between 1.15 (open) and -0.16 (shut) eye radii
         brows.forEach((brow, i) => blink(i, Math.max(0, Math.min(1, (1.15 - brow.position.y / R.eyeR) / 1.31))));
@@ -256,9 +260,13 @@ export function buildMeshyCritter(id, kit) {
                 const base = step[j] * free + r[j] * rest + s[j] * sit + dreamKick;
                 bone[n + i].rotation.x = pb > 0.001 ? mix(base, pawPose[i][j], pb) : base;
             });
-            if (i < 2 && bone['hip' + i]) {
-                const restZ = (R.rest.frontZ || 0) * rest * inwardSign[i];
-                bone['hip' + i].rotation.z = pb > 0.001 ? (inwardSign[i] * pawPose[i][3] * pb) : restZ;
+            if (bone['hip' + i]) {
+                if (i < 2) {
+                    const restZ = (R.rest.frontZ || 0) * rest * inwardSign[i];
+                    bone['hip' + i].rotation.z = pb > 0.001 ? (inwardSign[i] * pawPose[i][3] * pb) : restZ;
+                } else {
+                    bone['hip' + i].rotation.z = (R.rest.backZ || 0) * rest * inwardSign[i];
+                }
             }
         });
     };
@@ -332,11 +340,69 @@ function snugCollar({ THREE, bone, add, at, metal }, mid, up, trim, snug = 0.008
     return { collar, reach: rz };
 }
 
+/* Sculpted ivory canines, incisors & inner tongue tucked cleanly inside the muzzle when closed,
+   and revealed naturally whenever the dog opens its jaw to pant, eat, or grip a tennis ball. */
+function addDogMouthDetails({ THREE, bone, add }, cfg) {
+    if (!bone.head || !bone.jaw) return () => {};
+    const enamel = new THREE.MeshStandardMaterial({ color: 0xf7f2e4, roughness: 0.28, metalness: 0.04 });
+    const gumMat = new THREE.MeshStandardMaterial({ color: 0x9b3e4c, roughness: 0.72 });
+    const tongueMat = new THREE.MeshStandardMaterial({ color: 0xe26d7a, roughness: 0.68 });
+    const upGrp = new THREE.Group();
+    const loGrp = new THREE.Group();
+    upGrp.visible = false;
+    loGrp.visible = false;
+    bone.head.add(upGrp);
+    bone.jaw.add(loGrp);
+
+    const sc = cfg.toothScale || 1.0;
+    const gSc = cfg.gumScale || 1.0;
+    const canineGeo = new THREE.ConeGeometry(0.0105 * sc, 0.028 * sc, 8);
+    const incGeo = new THREE.BoxGeometry(0.010 * sc, 0.014 * sc, 0.0085 * sc);
+    const loCanineGeo = new THREE.ConeGeometry(0.009 * sc, 0.024 * sc, 8);
+    const loIncGeo = new THREE.BoxGeometry(0.009 * sc, 0.012 * sc, 0.008 * sc);
+
+    // Subtle upper gumline (recessed strictly inside mouth arch) + canines + 4 front incisors anchored to palate
+    const uGum = add(upGrp, new THREE.SphereGeometry(0.036 * gSc, 12, 8), gumMat, 0, cfg.upY + 0.012, cfg.canineZ - 0.018);
+    uGum.scale.set(1.08, 0.24, 1.12);
+    [-1, 1].forEach(s => {
+        const c = add(upGrp, canineGeo, enamel, s * cfg.canineX, cfg.upY - 0.010 * sc, cfg.canineZ);
+        c.rotation.x = Math.PI;
+        c.rotation.z = s * 0.12;
+    });
+    const incStep = cfg.incStep || 0.012;
+    [-1.5, -0.5, 0.5, 1.5].forEach(i => {
+        add(upGrp, incGeo, enamel, i * incStep, cfg.upY - 0.004 * sc, cfg.incZ);
+    });
+
+    // Lower jaw canines + incisors + curved pink tongue anchored to bone.jaw
+    [-1, 1].forEach(s => {
+        const c = add(loGrp, loCanineGeo, enamel, s * (cfg.canineX * 0.82), cfg.loY + 0.009 * sc, cfg.loCanineZ);
+        c.rotation.z = -s * 0.10;
+    });
+    [-1.5, -0.5, 0.5, 1.5].forEach(i => {
+        add(loGrp, loIncGeo, enamel, i * (incStep * 0.82), cfg.loY + 0.004 * sc, cfg.loIncZ);
+    });
+    const tongue = add(loGrp, new THREE.SphereGeometry(0.034 * gSc, 14, 10), tongueMat, 0, cfg.loY - 0.003, cfg.tongueZ);
+    tongue.scale.set(0.90, 0.26, 1.28);
+    tongue.rotation.x = 0.08;
+
+    return (jawRad) => {
+        const open = jawRad > 0.09;
+        upGrp.visible = open;
+        loGrp.visible = open;
+    };
+}
+
 /* Iggy keeps Meshy's face and gains the logo's collar with its X medallion. */
 function dressIggy(kit) {
     const { THREE, skin, add, metal, glow, tag } = kit;
     skin.material.emissiveIntensity = 1.55;
     const { eyes, blink } = paintedLids(kit, new THREE.Vector3(0, 1.15, 0.52), [0.016, 0.015, 0.018], [0.34, 0.24, 0.24]);
+    const onJaw = addDogMouthDetails(kit, {
+        upY: -0.094, canineX: 0.040, canineZ: 0.312, incZ: 0.336, incStep: 0.0115,
+        toothScale: 0.92, gumScale: 0.78,
+        loY: -0.064, loCanineZ: 0.204, loIncZ: 0.224, tongueZ: 0.152
+    });
     const { collar, reach } = snugCollar(kit, new THREE.Vector3(0, 1.035, 0.405), new THREE.Vector3(0, 0.92, 0.39), glow(0x62f2e4, 1.8));
     const medal = new THREE.Group();
     medal.position.set(0, -0.045, reach + 0.012);
@@ -346,7 +412,7 @@ function dressIggy(kit) {
     add(medal, new THREE.CircleGeometry(0.054, 28), new THREE.MeshBasicMaterial({
         map: tag(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
     }), 0, 0, 0.015);
-    return { nose: new THREE.Object3D(), eyes, blink };
+    return { nose: new THREE.Object3D(), eyes, blink, onJaw };
 }
 
 /* Blizzard-Bolt: white lids, and a high-craft cyber husky collar with glowing lightning-bolt hex tag. */
@@ -354,6 +420,11 @@ function dressBolt(kit) {
     const { THREE, bone, skin, add, glow } = kit;
     skin.material.emissiveIntensity = 1.5;
     const { eyes, blink } = paintedLids(kit, new THREE.Vector3(0, 1.2, 0.5), [0.80, 0.80, 0.82], [0.05, 0.05, 0.07], 3);
+    const onJaw = addDogMouthDetails(kit, {
+        upY: -0.020, canineX: 0.026, canineZ: 0.288, incZ: 0.308, incStep: 0.0085,
+        toothScale: 0.80, gumScale: 0.62,
+        loY: -0.012, loCanineZ: 0.108, loIncZ: 0.126, tongueZ: 0.078
+    });
 
     const obsidian = new THREE.MeshStandardMaterial({ color: 0x11161e, roughness: 0.40, metalness: 0.52 });
     const silver = new THREE.MeshStandardMaterial({ color: 0xa8b6c8, roughness: 0.22, metalness: 0.92 });
@@ -434,7 +505,7 @@ function dressBolt(kit) {
     const boltGeo = new THREE.ExtrudeGeometry(boltShape, { depth: 0.006, bevelEnabled: false });
     boltGeo.center();
     add(tag, boltGeo, boltCore, 0, 0, 0.021);
-    return { nose: new THREE.Object3D(), eyes, blink };
+    return { nose: new THREE.Object3D(), eyes, blink, onJaw };
 }
 
 function dressBram({ THREE, bone, skin, add, look, iris, metal, glow, eyeR }) {
@@ -904,10 +975,35 @@ function addCurvedWhiskers(THREE, parent, colorHex, origins, reach, droop, backZ
 
 /* Getty-Spaghetti: detailed emerald-gold slit eyes, pink nose, whiskers, snug amber/cyan cyber collar. */
 function dressCat(kit) {
-    const { THREE, bone, skin, add, look, metal, glow, eyeR } = kit;
-    skin.material.normalScale = new THREE.Vector2(0.70, 0.70);
+    const { THREE, bone, skin, add, at, look, metal, glow, eyeR } = kit;
+    skin.material.normalScale = new THREE.Vector2(0.82, 0.82);
     skin.material.emissiveIntensity = 1.55;
-    skin.material.roughness = 0.56;
+    skin.material.roughness = 0.64;
+    if (skin.geometry && skin.skeleton && !skin.geometry.userData._pawBleedFixed) {
+        skin.geometry.userData._pawBleedFixed = true;
+        const bodyIdx = skin.skeleton.bones.findIndex(b => b && b.name === 'body');
+        const si = skin.geometry.attributes.skinIndex;
+        const sw = skin.geometry.attributes.skinWeight;
+        if (bodyIdx >= 0 && si && sw) {
+            for (let i = 0; i < at.count; i++) {
+                if (at.getY(i) >= 0.22) continue;
+                const jArr = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)];
+                const wArr = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)];
+                let nonBodyW = 0, hasBody = false;
+                for (let k = 0; k < 4; k++) {
+                    if (jArr[k] === bodyIdx && wArr[k] > 0) hasBody = true;
+                    else nonBodyW += wArr[k];
+                }
+                if (hasBody && nonBodyW > 0.45) {
+                    for (let k = 0; k < 4; k++) {
+                        wArr[k] = (jArr[k] === bodyIdx) ? 0 : (wArr[k] / nonBodyW);
+                    }
+                    sw.setXYZW(i, wArr[0], wArr[1], wArr[2], wArr[3]);
+                }
+            }
+            sw.needsUpdate = true;
+        }
+    }
     const { eyes, blink } = makeSculptEyes(kit, eyeR, [0.104, 0.106, 0.194], 0.24, 0xc8dc68, 0xd98e26, true, 0.43,
         { lidTilt: 0.20, upperDrop: 0.22, lowerRise: 0.21 });
     // Small accurate triangular pink cat nose (satin-matte nose leather)
