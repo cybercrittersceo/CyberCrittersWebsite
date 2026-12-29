@@ -14,7 +14,7 @@ import { GLTFLoader }   from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader }   from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=f0913f9b91b5';
+import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=1210f860d484';
 
 // ---------------------------------------------------------------
 // Single balanced render profile — crisp, smooth & interactive
@@ -621,8 +621,6 @@ const _WEBP_TEX = new Set([
     'textures/dark_wood/nor_gl.jpg',
     'textures/dark_wood/Rough.jpg',
     'textures/fabric_pattern_07/nor_gl.jpg',
-    'textures/metal_plate/Diffuse.jpg',
-    'textures/metal_plate/nor_gl.jpg',
     'textures/polar_fleece/nor_gl.jpg',
     'textures/wood_floor_deck/AO.jpg',
     'textures/wood_floor_deck/Diffuse.jpg',
@@ -9347,104 +9345,173 @@ function agilityAction() {
 
 function buildAgilityArea() {
     const made = [];
-    const aluMat = mat.alu(0xc2cfde);
-    const darkFrame = mat.metal(0x181f2c, 0.36);
-    const whitePvc = mat.plastic(0xf1f5f9, 0.34);
+    const aluMat = mat.alu(0xc4d0df);
+    const darkFrame = mat.metal(0x161d29, 0.34);
+    const rubberTrim = mat.rubber(0x0d131d);
+    const whitePvc = mat.plastic(0xf1f5f9, 0.32);
 
-    // --- 1. CLEAN LOW-PROFILE AGILITY TURF MAT (petMat) ---
+    // --- 1. PRECISION AGILITY TURF MAT (petMat at 1.35, 0, 5.20; 1.68m x 1.34m) ---
     const mat0 = group('petMat', 1.35, 0, 5.20);
     const agCv = document.createElement('canvas'); agCv.width = 1024; agCv.height = 820;
     const ax = agCv.getContext('2d');
     ax.fillStyle = '#14492a'; ax.fillRect(0, 0, 1024, 820);
     for (let s = 0; s < 10; s++) {
-        ax.fillStyle = s % 2 ? 'rgba(163, 230, 53, 0.055)' : 'rgba(5, 22, 12, 0.08)';
+        ax.fillStyle = s % 2 ? 'rgba(163, 230, 53, 0.055)' : 'rgba(5, 22, 12, 0.09)';
         ax.fillRect(s * (1024 / 10), 0, 1024 / 10, 820);
     }
-    ax.strokeStyle = '#a3e635'; ax.lineWidth = 8; ax.strokeRect(24, 24, 976, 772);
+    // Fine artificial turf grain
+    for (let i = 0; i < 3600; i++) {
+        ax.fillStyle = i % 3 === 0 ? 'rgba(134, 239, 172, 0.07)' : 'rgba(5, 30, 16, 0.14)';
+        ax.fillRect((i * 79) % 1024, (i * 151) % 820, 2, 3);
+    }
+    ax.strokeStyle = '#a3e635'; ax.lineWidth = 7; ax.strokeRect(24, 24, 976, 772);
     ax.strokeStyle = 'rgba(241, 245, 249, 0.65)'; ax.lineWidth = 3; ax.strokeRect(42, 42, 940, 736);
-    ax.strokeStyle = 'rgba(241, 245, 249, 0.40)'; ax.lineWidth = 4; ax.setLineDash([22, 18]);
+    ax.strokeStyle = 'rgba(241, 245, 249, 0.38)'; ax.lineWidth = 4; ax.setLineDash([22, 18]);
     ax.beginPath(); ax.moveTo(512, 54); ax.lineTo(512, 766); ax.stroke(); ax.setLineDash([]);
 
-    // Simple center Cyber-Paw crest
+    // Center Cyber-Paw crest
     ax.strokeStyle = 'rgba(0, 232, 255, 0.72)'; ax.lineWidth = 5;
-    ax.beginPath(); ax.arc(512, 410, 104, 0, Math.PI * 2); ax.stroke();
-    ax.fillStyle = 'rgba(0, 232, 255, 0.25)';
-    ax.beginPath(); ax.ellipse(512, 424, 28, 22, 0, 0, Math.PI * 2); ax.fill();
-    [[-30, -18], [-11, -34], [11, -34], [30, -18]].forEach(([ox, oy]) => {
-        ax.beginPath(); ax.arc(512 + ox, 414 + oy, 10, 0, Math.PI * 2); ax.fill();
+    ax.beginPath(); ax.arc(512, 410, 96, 0, Math.PI * 2); ax.stroke();
+    ax.fillStyle = 'rgba(0, 232, 255, 0.24)';
+    ax.beginPath(); ax.ellipse(512, 424, 26, 20, 0, 0, Math.PI * 2); ax.fill();
+    [[-28, -16], [-10, -32], [10, -32], [28, -16]].forEach(([ox, oy]) => {
+        ax.beginPath(); ax.arc(512 + ox, 414 + oy, 9, 0, Math.PI * 2); ax.fill();
     });
-    // Crisp START & FINISH badges
     ax.font = 'bold 26px monospace'; ax.textAlign = 'center';
-    ax.fillStyle = '#67e8f9'; ax.fillText('START', 120, 96);
+    ax.fillStyle = '#67e8f9'; ax.fillText('START', 120, 94);
     ax.fillStyle = '#bef264'; ax.fillText('FINISH', 904, 742);
 
     const agTex = new THREE.CanvasTexture(agCv);
     agTex.colorSpace = THREE.SRGBColorSpace;
     agTex.anisotropy = 4;
-    const pad = box(1.68, 0.024, 1.34, mat.rubber(0x0f1622), 0, 0.012, 0, mat0);
+
+    // Contoured rubber sub-base (y=0..0.022) + framed curb rails (y=0..0.028) surrounding recessed turf slab (top=0.025, zero Z-fight)
+    const pad = box(1.68, 0.022, 1.34, rubberTrim, 0, 0.011, 0, mat0);
     pad.castShadow = false; pad.receiveShadow = true;
-    const padTop = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.62, 1.28),
-        new THREE.MeshStandardMaterial({
-            map: agTex, roughness: 0.90, metalness: 0.02,
-            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
-        })
-    );
-    padTop.rotation.x = -Math.PI / 2; padTop.position.set(0, 0.025, 0); padTop.receiveShadow = true;
+    box(1.68, 0.028, 0.036, darkFrame, 0, 0.014, -0.652, mat0).castShadow = false;
+    box(1.68, 0.028, 0.036, darkFrame, 0, 0.014, 0.652, mat0).castShadow = false;
+    box(0.036, 0.028, 1.268, darkFrame, -0.822, 0.014, 0, mat0).castShadow = false;
+    box(0.036, 0.028, 1.268, darkFrame, 0.822, 0.014, 0, mat0).castShadow = false;
+    const cornerGeo = new THREE.BoxGeometry(0.068, 0.031, 0.068);
+    const ledLime = mat.emissive(NEON.lime, 1.25);
+    const ledCyan = mat.emissive(NEON.cyan, 1.25);
+    const ledGeo = new THREE.BoxGeometry(0.032, 0.0025, 0.008);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+        const cb = new THREE.Mesh(cornerGeo, aluMat);
+        cb.position.set(sx * 0.812, 0.0155, sz * 0.642);
+        cb.receiveShadow = true;
+        mat0.add(cb);
+        const ld = new THREE.Mesh(ledGeo, (sx * sz > 0) ? ledLime : ledCyan);
+        ld.position.set(sx * 0.812, 0.032, sz * 0.642);
+        mat0.add(ld);
+    });
+    const turfMat = new THREE.MeshStandardMaterial({ map: agTex, roughness: 0.90, metalness: 0.02 });
+    const padTop = new THREE.Mesh(new THREE.BoxGeometry(1.608, 0.004, 1.268), turfMat);
+    padTop.position.set(0, 0.023, 0);
+    padTop.receiveShadow = true;
     mat0.add(padTop);
 
-    // Clean single-piece jump hurdle (2 uprights, T-feet, crisp striped crossbar)
+    // Clear-lane single jump hurdle resting flush at y=0.025 in center-right corridor (world 1.63, 0.025, 5.26)
     const hurdle = new THREE.Group();
-    hurdle.position.set(0.32, 0.025, 0.30);
-    hurdle.rotation.y = 0.20;
+    hurdle.position.set(0.28, 0.025, 0.06);
+    hurdle.rotation.y = 0.18;
     mat0.add(hurdle);
+    const hFootGeo = new THREE.BoxGeometry(0.038, 0.016, 0.12);
+    const hPostGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.28, 10);
+    const hCollarGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.024, 10);
     for (const s of [-1, 1]) {
-        box(0.036, 0.016, 0.16, darkFrame, s * 0.21, 0.008, 0, hurdle).castShadow = false;
-        cyl(0.012, 0.012, 0.32, 10, whitePvc, s * 0.21, 0.16, 0, hurdle).castShadow = true;
+        const hf = new THREE.Mesh(hFootGeo, darkFrame); hf.position.set(s * 0.18, 0.008, 0); hf.receiveShadow = true; hurdle.add(hf);
+        const hp = new THREE.Mesh(hPostGeo, whitePvc); hp.position.set(s * 0.18, 0.152, 0); hp.castShadow = true; hurdle.add(hp);
+        const hc = new THREE.Mesh(hCollarGeo, darkFrame); hc.position.set(s * 0.18, 0.19, 0); hurdle.add(hc);
+        sph(0.012, 8, mat.plastic(0x84cc16, 0.35), s * 0.18, 0.295, 0, hurdle);
     }
-    const bar = cyl(0.011, 0.011, 0.44, 10, mat.plastic(0xfacc15, 0.32), 0, 0.19, 0.014, hurdle);
-    bar.rotation.z = Math.PI / 2; bar.castShadow = true;
-    const barBand = cyl(0.012, 0.012, 0.14, 10, mat.plastic(0x0284c7, 0.32), 0, 0.19, 0.014, hurdle);
-    barBand.rotation.z = Math.PI / 2; barBand.castShadow = false;
+    // Non-overlapping butt-joined striped crossbar (no coplanar cylinder Z-fight!)
+    const barYellow = mat.plastic(0xfacc15, 0.32);
+    const barBlue = mat.plastic(0x0284c7, 0.32);
+    [[-0.12, 0.12, barYellow], [0.0, 0.12, barBlue], [0.12, 0.12, barYellow]].forEach(([bx, bw, bm]) => {
+        const seg = cyl(0.0105, 0.0105, bw, 10, bm, bx, 0.19, 0, hurdle);
+        seg.rotation.z = Math.PI / 2;
+        seg.castShadow = true;
+    });
 
-    // Single iconic optic-yellow tennis ball on open turf lane
-    sph(0.042, 12, mat.rubber(0xc8ff1a), 0.56, 0.066, -0.08, mat0);
-
+    // Spare optic-lime tennis ball resting flush on open center turf
+    sph(0.038, 12, mat.rubber(0xc8ff1a), 0.00, 0.025 + 0.038, 0.04, mat0);
     made.push(interactive(mat0, '\u{1F43E} AGILITY MAT // OPEN THE AGILITY CENTRE', agilityAction, NEON.lime));
 
-    // --- 2. CLEAN A-FRAME RAMP (agilityAFrame) ---
-    const af = group('agilityAFrame', 0.90, 0, 4.82);
-    const boardM = mat.plastic(0x1b589c, 0.48);
+    // --- 2. GROUNDED A-FRAME RAMP (agilityAFrame — back-left quadrant, minY=0.025 flush on turf) ---
+    const af = group('agilityAFrame', 0.90, 0, 4.92);
+    const boardM = mat.plastic(0x1b589c, 0.46);
     const contactM = mat.plastic(0x84cc16, 0.40);
     const slatM = mat.rubber(0xfacc15);
+    const boardGeo = new THREE.BoxGeometry(0.48, 0.022, 0.425);
+    const trimRailGeo = new THREE.BoxGeometry(0.014, 0.026, 0.425);
+    const footShoeGeo = new THREE.BoxGeometry(0.50, 0.016, 0.072);
+    const rampAng = 0.72; // ~41 deg slope
+    const cz = 0.16, cy = 0.175;
     for (const s of [-1, 1]) {
-        const rampPiv = new THREE.Group();
-        rampPiv.position.set(0, 0.44, 0);
-        rampPiv.rotation.x = s * 0.72;
-        af.add(rampPiv);
-        box(0.60, 0.030, 0.54, boardM, 0, -0.015, s * 0.27, rampPiv);
-        box(0.58, 0.008, 0.14, contactM, 0, 0.004, s * 0.46, rampPiv).castShadow = false;
-        for (let i = 0; i < 3; i++) {
-            box(0.56, 0.010, 0.020, slatM, 0, 0.005, s * (0.12 + i * 0.13), rampPiv).castShadow = false;
-        }
+        // Horizontal rubber base shoe resting flush on turf y=0.025..0.041
+        const fs = new THREE.Mesh(footShoeGeo, darkFrame);
+        fs.position.set(0, 0.033, s * 0.305);
+        fs.receiveShadow = true;
+        af.add(fs);
+
+        const rp = new THREE.Group();
+        rp.position.set(0, cy, s * cz);
+        rp.rotation.x = s * rampAng;
+        af.add(rp);
+        const bm = new THREE.Mesh(boardGeo, boardM); bm.castShadow = true; bm.receiveShadow = true; rp.add(bm);
+        [-1, 1].forEach((sx) => {
+            const tr = new THREE.Mesh(trimRailGeo, aluMat);
+            tr.position.set(sx * 0.247, 0.002, 0);
+            rp.add(tr);
+        });
+        // Contact zone cleanly proud of board top (+0.014) & slats cleanly above that
+        const czBand = box(0.468, 0.006, 0.12, contactM, 0, 0.014, s * 0.135, rp);
+        czBand.castShadow = false;
+        [-0.12, 0.0, 0.12].forEach((sz) => {
+            box(0.45, 0.008, 0.020, slatM, 0, 0.018, sz, rp).castShadow = false;
+        });
     }
-    const apexCyl = cyl(0.024, 0.024, 0.62, 12, mat.plastic(0xec4899, 0.38), 0, 0.442, 0, af);
+    // Cross-tie struts & flush aluminum/pink apex roller cap
+    [-0.247, 0.247].forEach((tx) => {
+        const tie = cyl(0.008, 0.008, 0.34, 10, aluMat, tx, 0.15, 0, af);
+        tie.rotation.x = Math.PI / 2;
+    });
+    const apexCyl = cyl(0.022, 0.022, 0.514, 14, mat.plastic(0xec4899, 0.38), 0, 0.316, 0, af);
     apexCyl.rotation.z = Math.PI / 2;
     made.push(interactive(af, '\u{1F415} A-FRAME RAMP // OPEN THE AGILITY CENTRE', agilityAction, NEON.lime));
 
-    // --- 3. SIMPLE WEAVE POLES (agilityWeave) ---
-    const wv = group('agilityWeave', 1.78, 0, 4.86);
-    box(0.74, 0.022, 0.075, darkFrame, 0, 0.011, 0, wv);
+    // --- 3. ABOVE-TURF WEAVE POLES (agilityWeave — back-right quadrant, minY=0.025) ---
+    const wv = group('agilityWeave', 1.66, 0, 4.86);
+    wv.rotation.y = -0.14;
+    // Steel base spine rail & stabilizer feet sitting strictly ON TOP of y=0.025 turf
+    box(0.68, 0.016, 0.058, darkFrame, 0, 0.033, 0, wv).receiveShadow = true;
+    const outriggerGeo = new THREE.BoxGeometry(0.044, 0.014, 0.18);
+    [-0.30, 0, 0.30].forEach((ox) => {
+        const ft = new THREE.Mesh(outriggerGeo, rubberTrim);
+        ft.position.set(ox, 0.032, 0);
+        ft.receiveShadow = true;
+        wv.add(ft);
+    });
     const weaveBandMat = mat.plastic(0x00e8ff, 0.30);
+    const poleCollarGeo = new THREE.CylinderGeometry(0.016, 0.019, 0.026, 12);
+    const poleLowGeo = new THREE.CylinderGeometry(0.013, 0.013, 0.24, 10);
+    const poleBandGeo = new THREE.CylinderGeometry(0.0135, 0.0135, 0.10, 10);
+    const poleTopGeo = new THREE.CylinderGeometry(0.013, 0.013, 0.18, 10);
+    const capSphGeo = new THREE.SphereGeometry(0.013, 10, 8);
     for (let i = 0; i < 5; i++) {
-        const px = -0.30 + i * 0.15;
-        cyl(0.016, 0.016, 0.62, 10, whitePvc, px, 0.32, 0, wv);
-        cyl(0.018, 0.018, 0.09, 10, weaveBandMat, px, 0.42, 0, wv).castShadow = false;
+        const px = -0.28 + i * 0.14;
+        const pc = new THREE.Mesh(poleCollarGeo, aluMat); pc.position.set(px, 0.054, 0); wv.add(pc);
+        const pl = new THREE.Mesh(poleLowGeo, whitePvc); pl.position.set(px, 0.187, 0); pl.castShadow = true; wv.add(pl);
+        const pb = new THREE.Mesh(poleBandGeo, weaveBandMat); pb.position.set(px, 0.357, 0); pb.castShadow = true; wv.add(pb);
+        const pt = new THREE.Mesh(poleTopGeo, whitePvc); pt.position.set(px, 0.497, 0); pt.castShadow = true; wv.add(pt);
+        const cp = new THREE.Mesh(capSphGeo, i % 2 === 0 ? whitePvc : weaveBandMat); cp.position.set(px, 0.587, 0); wv.add(cp);
     }
     made.push(interactive(wv, '\u{1FA9D} WEAVE POLES // OPEN THE AGILITY CENTRE', agilityAction, NEON.cyan));
 
-    // --- 4. CLEAN CRAWL TUNNEL (agilityTunnel) ---
-    const tn = group('agilityTunnel', 1.36, 0, 5.56);
+    // --- 4. CRADLED CRAWL TUNNEL (agilityTunnel — front-left quadrant, minY=0.025, zero floor poke) ---
+    const tn = group('agilityTunnel', 0.98, 0, 5.56);
+    tn.rotation.y = 0.04;
     const tnCv = document.createElement('canvas'); tnCv.width = 256; tnCv.height = 128;
     const tnx = tnCv.getContext('2d');
     for (let s = 0; s < 8; s++) {
@@ -9453,29 +9520,52 @@ function buildAgilityArea() {
     }
     tnx.fillStyle = '#a3e635'; tnx.fillRect(0, 26, 256, 8); tnx.fillRect(0, 94, 256, 8);
     const tnTex = new THREE.CanvasTexture(tnCv); tnTex.colorSpace = THREE.SRGBColorSpace;
-    const tubeM = new THREE.MeshStandardMaterial({ map: tnTex, roughness: 0.52, metalness: 0.05, side: THREE.DoubleSide });
-    tube(0.232, 0.78, 22, tubeM, 0, 0.234, 0, tn);
+    const tubeOutMat = new THREE.MeshStandardMaterial({ map: tnTex, roughness: 0.52, metalness: 0.05 });
+    const tubeInMat = new THREE.MeshStandardMaterial({ color: 0x0b2545, roughness: 0.85, side: THREE.BackSide });
+    const tunY = 0.214; // Lowest ring bottom = 0.214 - (0.174 + 0.014) = 0.026 > 0.025 turf!
+    tube(0.174, 0.58, 24, tubeOutMat, 0, tunY, 0, tn);
+    const tInner = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.168, 0.578, 24, 1, true), tubeInMat);
+    tInner.position.set(0, tunY, 0);
+    tInner.rotation.z = Math.PI / 2;
+    tn.add(tInner);
     for (const s of [-1, 1]) {
-        const mouth = ring(0.234, 0.018, 20, darkFrame, s * 0.39, 0.234, 0, tn);
+        const mouth = ring(0.174, 0.014, 24, darkFrame, s * 0.29, tunY, 0, tn);
         mouth.rotation.y = Math.PI / 2; mouth.castShadow = true;
     }
-    // 2 clean stabilizer base weights
-    [-0.22, 0.22].forEach(sx => {
-        box(0.16, 0.05, 0.48, darkFrame, sx, 0.025, 0, tn).castShadow = false;
+    [-0.10, 0.10].forEach((rx) => {
+        const rib = ring(0.176, 0.008, 24, mat.plastic(0xa3e635, 0.42), rx, tunY, 0, tn);
+        rib.rotation.y = Math.PI / 2;
+    });
+    // Contoured stabilizer cradle saddles sitting cleanly on y=0.025 turf
+    [-0.18, 0.18].forEach((sx) => {
+        box(0.085, 0.030, 0.34, darkFrame, sx, 0.040, 0, tn).receiveShadow = true;
+        [-1, 1].forEach((sz) => {
+            const wedge = box(0.078, 0.044, 0.046, rubberTrim, sx, 0.056, sz * 0.145, tn);
+            wedge.rotation.x = sz * 0.40;
+        });
     });
     made.push(interactive(tn, '\u{1F573}\u{FE0F} CRAWL TUNNEL // OPEN THE AGILITY CENTRE', agilityAction, NEON.yellow));
 
-    // --- 5. COMPACT BALL LAUNCHER (agilityLauncher) ---
-    const bl = group('agilityLauncher', 2.06, 0, 5.44);
-    cyl(0.135, 0.155, 0.028, 16, darkFrame, 0, 0.014, 0, bl);
-    cyl(0.032, 0.036, 0.48, 12, aluMat, 0, 0.26, 0, bl);
-    box(0.22, 0.15, 0.19, mat.plastic(0x1b2232, 0.38), 0, 0.57, 0, bl);
-    box(0.16, 0.014, 0.008, mat.emissive(0x84cc16, 1.5), 0, 0.585, 0.098, bl).castShadow = false;
-    cyl(0.10, 0.062, 0.11, 14, mat.glass(0xc8e8ff, 0.28), 0, 0.695, 0, bl).castShadow = false;
-    sph(0.032, 10, mat.rubber(0xc8ff1a), -0.026, 0.675, 0, bl);
-    sph(0.032, 10, mat.rubber(0xc8ff1a),  0.028, 0.685, 0.02, bl);
-    const chute = cyl(0.044, 0.048, 0.14, 12, darkFrame, -0.095, 0.54, 0.015, bl);
+    // --- 5. GROUNDED BALL LAUNCHER (agilityLauncher — front-right inside mat, minY=0.025) ---
+    const bl = group('agilityLauncher', 1.98, 0, 5.62);
+    bl.rotation.y = -0.35;
+    cyl(0.105, 0.120, 0.026, 18, darkFrame, 0, 0.038, 0, bl).receiveShadow = true;
+    cyl(0.028, 0.032, 0.44, 12, aluMat, 0, 0.27, 0, bl);
+    box(0.20, 0.14, 0.17, mat.plastic(0x1b2232, 0.38), 0, 0.55, 0, bl);
+    box(0.14, 0.012, 0.006, ledLime, 0, 0.565, 0.087, bl).castShadow = false;
+    cyl(0.092, 0.056, 0.10, 14, mat.glass(0xc8e8ff, 0.28), 0, 0.668, 0, bl).castShadow = false;
+    const hBallGeo = new THREE.SphereGeometry(0.030, 10, 8);
+    const hBallMat = mat.rubber(0xc8ff1a);
+    [[-0.024, 0.648, 0], [0.026, 0.658, 0.018], [0, 0.688, -0.015]].forEach(([bx, by, bz]) => {
+        const hb = new THREE.Mesh(hBallGeo, hBallMat); hb.position.set(bx, by, bz); bl.add(hb);
+    });
+    const chute = cyl(0.040, 0.044, 0.14, 12, darkFrame, -0.088, 0.525, 0.014, bl);
     chute.rotation.z = 1.05;
+    const muzzleRing = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.006, 10, 16), ledCyan);
+    muzzleRing.position.set(-0.148, 0.555, 0.014);
+    muzzleRing.rotation.y = Math.PI / 2;
+    muzzleRing.rotation.x = 0.52;
+    bl.add(muzzleRing);
     made.push(interactive(bl, '\u{1F3BE} BALL LAUNCHER // OPEN THE AGILITY CENTRE', agilityAction, NEON.lime));
 
     return made;
@@ -22554,9 +22644,9 @@ export function focusCameraView(preset) {
         agility:       { target: new THREE.Vector3(1.36, 0.28, 5.18),  radius: 2.38, phi: 1.02, theta: 0.34 },
         agilitySide:   { target: new THREE.Vector3(1.36, 0.28, 5.18),  radius: 2.48, phi: 1.24, theta: 1.48 },
         agilityTop:    { target: new THREE.Vector3(1.36, 0.16, 5.18),  radius: 2.45, phi: 0.26, theta: 0.0 },
-        agilityJump:   { target: new THREE.Vector3(1.66, 0.24, 5.48),  radius: 1.45, phi: 1.18, theta: 0.62 },
-        agilityWeave:  { target: new THREE.Vector3(1.78, 0.34, 4.86),  radius: 1.48, phi: 1.14, theta: -0.58 },
-        agilityTunnel: { target: new THREE.Vector3(1.36, 0.26, 5.56),  radius: 1.50, phi: 1.20, theta: 1.38 },
+        agilityJump:   { target: new THREE.Vector3(1.63, 0.20, 5.26),  radius: 1.45, phi: 1.18, theta: 0.62 },
+        agilityWeave:  { target: new THREE.Vector3(1.66, 0.30, 4.86),  radius: 1.48, phi: 1.14, theta: -0.58 },
+        agilityTunnel: { target: new THREE.Vector3(0.98, 0.22, 5.56),  radius: 1.48, phi: 1.20, theta: 1.38 },
         lounge:        { target: new THREE.Vector3(5.60, 1.05, 0.55),  radius: 6.4,  phi: 1.10, theta: heroAzimuth + 0.16 },
         isometric:  { target: ROOM_FOCUS.clone(),                   radius: Math.max(15.0, fittedDistance * 1.12), phi: 0.92, theta: Math.PI / 4 },
         top:        { target: ROOM_FOCUS.clone(),                   radius: Math.max(12.2, fittedDistance * 0.96), phi: 0.22, theta: heroAzimuth }

@@ -3752,51 +3752,84 @@ class OrbRunner {
     constructor() {
         this.id = 'classic';
         this.music = 'classic';
+        this.usesPointer = true;
         this.score = 0;
         this.lives = 3;
+        this.maxLives = 3;
         this.level = 1;
+        this.prevLevel = 1;
         this.over = false;
         this.won = false;
         this.t = 0;
+        this._stepDt = 0;
         this.achName = null;
-        this.fx = new Particles(200);
-        this.stars = mkStars(64);
+        this.fx = new Particles(240);
+        this.stars = mkStars(72);
         this.flash = 0;
         this.combo = 0;
         this.comboT = 0;
+        this.comboMaxT = 3.2;
         this.shield = 0;
+        this.magnet = 0;
         this.inv = 0;
-        this.spawnT = 0.25;
+        this.dashT = 0;
+        this.dashCd = 0;
+        this.dashMaxCd = 1.5;
+        this.dashDirX = 0;
+        this.dashDirY = -1;
+        this.spawnT = 0.22;
+        this.waveIdx = 0;
+        this.safeX = W / 2;
+        this.grazes = 0;
         this.items = [];
         this.trail = [];
         this.badgeDone = false;
         this.px = W / 2;
         this.py = H - 62;
+        this.vx = 0;
+        this.vy = 0;
         this.dragActive = false;
         this.dragX = this.px;
         this.dragY = this.py;
+        this._lastTapT = 0;
+        this._lastTapX = 0;
+        this._lastTapY = 0;
         this._bindPointer();
     }
     _bindPointer() {
-        const cv = A.Shell && A.Shell.canvas;
+        const sh = (typeof Shell !== 'undefined' && Shell) || A.Shell;
+        const cv = sh && sh.canvas;
         if (!cv) return;
         this._cv = cv;
         const map = (e) => {
             const rc = cv.getBoundingClientRect();
-            this.dragX = ((e.clientX - rc.left) / Math.max(1, rc.width)) * W;
-            this.dragY = ((e.clientY - rc.top) / Math.max(1, rc.height)) * H;
+            this.dragX = Math.max(20, Math.min(W - 20, ((e.clientX - rc.left) / Math.max(1, rc.width)) * W));
+            this.dragY = Math.max(34, Math.min(H - 20, ((e.clientY - rc.top) / Math.max(1, rc.height)) * H));
         };
         this._pd = (e) => {
-            if (A.Shell.state !== 'PLAYING' || A.Shell.gameId !== 'classic') return;
+            const curSh = (typeof Shell !== 'undefined' && Shell) || A.Shell;
+            if (!curSh || curSh.state !== 'PLAYING' || curSh.gameId !== 'classic') return;
             this.dragActive = true;
             map(e);
+            const now = performance.now();
+            if (now - this._lastTapT < 280 && Math.hypot(this.dragX - this._lastTapX, this.dragY - this._lastTapY) < 28) {
+                this.triggerDash();
+                this._lastTapT = 0;
+            } else {
+                this._lastTapT = now;
+                this._lastTapX = this.dragX;
+                this._lastTapY = this.dragY;
+            }
             try { cv.setPointerCapture && cv.setPointerCapture(e.pointerId); } catch (_) {}
         };
         this._pm = (e) => {
             if (!this.dragActive) return;
             map(e);
         };
-        this._pu = () => { this.dragActive = false; };
+        this._pu = (e) => {
+            this.dragActive = false;
+            try { e && cv.releasePointerCapture && cv.releasePointerCapture(e.pointerId); } catch (_) {}
+        };
         cv.addEventListener('pointerdown', this._pd);
         cv.addEventListener('pointermove', this._pm);
         cv.addEventListener('pointerup', this._pu);
@@ -3824,32 +3857,133 @@ class OrbRunner {
         };
         return fallback[id] || '🐶';
     }
-    spawnItem() {
-        const r = Math.random();
-        const glitchChance = Math.min(0.46, 0.28 + (this.level - 1) * 0.035);
-        let type = 'orb';
-        if (r < glitchChance) type = 'glitch';
-        else if (r > 0.94 && this.shield <= 0) type = 'shield';
-        else if (r > 0.72) type = 'bone';
+    multiplier() {
+        if (this.combo >= 12) return 4;
+        if (this.combo >= 7) return 3;
+        if (this.combo >= 3) return 2;
+        return 1;
+    }
+    triggerDash(mx, my) {
+        if (this.dashCd > 0 || this.dashT > 0) return false;
+        let dx = mx || 0, dy = my || 0;
+        if (!dx && !dy) {
+            if (this.dragActive) {
+                const pdx = this.dragX - this.px, pdy = this.dragY - this.py;
+                const pd = Math.hypot(pdx, pdy);
+                if (pd > 4) { dx = pdx / pd; dy = pdy / pd; }
+            }
+            if (!dx && !dy) {
+                const vd = Math.hypot(this.vx, this.vy);
+                if (vd > 18) { dx = this.vx / vd; dy = this.vy / vd; }
+                else { dx = 0; dy = -1; }
+            }
+        }
+        this.dashDirX = dx;
+        this.dashDirY = dy;
+        this.dashT = 0.22;
+        this.dashCd = this.dashMaxCd;
+        this.inv = Math.max(this.inv, 0.26);
+        this.fx.burst(this.px, this.py, 16, '#00f3ff', 190, 0.36);
+        this.fx.ring(this.px, this.py, 30, '#ff5fa2', 0.30);
+        Audio.sfx('boost');
+        return true;
+    }
+    _pushItem(x, y, type, opts = {}) {
         const spdBase = 92 + (this.level - 1) * 14;
+        const speed = opts.speed || (spdBase + Math.random() * 44);
         this.items.push({
-            x: 24 + Math.random() * (W - 48),
-            y: -16,
-            vx: type === 'glitch' ? (Math.random() - 0.5) * 32 : 0,
-            speed: spdBase + Math.random() * 68,
+            x: Math.max(22, Math.min(W - 22, x)),
+            y,
+            vx: opts.vx !== undefined ? opts.vx : (type === 'glitch' ? (Math.random() - 0.5) * 28 : 0),
+            speed,
             type,
-            phase: Math.random() * Math.PI * 2,
-            sz: type === 'glitch' ? 12 : (type === 'bone' ? 11 : 10)
+            phase: opts.phase !== undefined ? opts.phase : Math.random() * Math.PI * 2,
+            sway: opts.sway !== undefined ? opts.sway : (type === 'glitch' ? 5 : (type === 'seeker' ? 3 : 2)),
+            sz: type === 'glitch' ? 11 : (type === 'seeker' ? 10 : (type === 'bone' ? 11 : 10)),
+            grazed: false
         });
     }
+    _pickPowerType() {
+        const r = Math.random();
+        if (this.lives < this.maxLives && r < 0.28) return 'heart';
+        if (this.shield <= 0 && r < 0.65) return 'shield';
+        if (this.magnet <= 0) return 'magnet';
+        return 'bone';
+    }
+    spawnWave() {
+        this.waveIdx++;
+        // Drift safe corridor cleanly across arena so no two waves lock edges
+        const step = (Math.random() - 0.5) * 165;
+        this.safeX = Math.max(66, Math.min(W - 66, this.safeX + step));
+        const sx = this.safeX;
+        const spd = 92 + (this.level - 1) * 14;
+        const roll = this.waveIdx % 5;
+
+        if (roll === 1) {
+            // Curved ribbon of 3 Data Orbs + flanking Glitch opposite side
+            const dir = sx > W / 2 ? -1 : 1;
+            for (let k = 0; k < 3; k++) {
+                this._pushItem(sx + dir * k * 24, -18 - k * 28, 'orb', { speed: spd + 12, vx: 0, sway: 1.5 });
+            }
+            const gx = sx > W / 2 ? Math.max(36, sx - 135 - Math.random() * 60) : Math.min(W - 36, sx + 135 + Math.random() * 60);
+            this._pushItem(gx, -22, 'glitch', { speed: spd + 20 });
+            if (Math.random() < 0.34) {
+                this._pushItem(sx + dir * 56, -108, 'bone', { speed: spd + 14, vx: 0 });
+            }
+        } else if (roll === 2) {
+            // Clean pass gate: two Glitches leaving a wide safe lane with prize inside
+            const gapHalf = Math.max(48, 68 - (this.level - 1) * 3);
+            const leftG = sx - gapHalf - 16;
+            const rightG = sx + gapHalf + 16;
+            if (leftG >= 24) this._pushItem(leftG, -20, 'glitch', { speed: spd + 16, vx: 0, sway: 2 });
+            if (rightG <= W - 24) this._pushItem(rightG, -20, 'glitch', { speed: spd + 16, vx: 0, sway: 2 });
+            this._pushItem(sx, -24, Math.random() < 0.38 ? 'bone' : 'orb', { speed: spd + 10, vx: 0 });
+        } else if (roll === 3) {
+            // Seeker Bug on Level 2+ OR Drifting Glitch + Golden Treat reward
+            if (this.level >= 2) {
+                const startX = sx > W / 2 ? 64 : W - 64;
+                this._pushItem(startX, -20, 'seeker', { speed: spd + 24, vx: 0 });
+            } else {
+                this._pushItem(sx > W / 2 ? sx - 120 : sx + 120, -20, 'glitch', { speed: spd + 14 });
+            }
+            this._pushItem(sx, -26, 'orb', { speed: spd + 8, vx: 0 });
+            this._pushItem(Math.max(36, Math.min(W - 36, sx + (Math.random() - 0.5) * 90)), -76, 'bone', { speed: spd + 18, vx: 0 });
+        } else if (roll === 4) {
+            // Alternating staggered obstacles + occasional utility pickup (Shield/Magnet/Heart)
+            const utilX = Math.max(42, Math.min(W - 42, sx + (Math.random() - 0.5) * 55));
+            const utilType = (this.waveIdx % 10 === 4 || this.lives < this.maxLives) ? this._pickPowerType() : 'bone';
+            this._pushItem(utilX, -22, utilType, { speed: spd + 8, vx: 0 });
+            const g1x = utilX > W / 2 ? 48 + Math.random() * 80 : W - 48 - Math.random() * 80;
+            this._pushItem(g1x, -16, 'glitch', { speed: spd + 22 });
+            if (this.level >= 3) {
+                this._pushItem(sx, -64, 'glitch', { speed: spd + 28, vx: (Math.random() < 0.5 ? -1 : 1) * 44 });
+            }
+        } else {
+            // Crisp diagonal sprint collectibles
+            const dir = Math.random() < 0.5 ? 1 : -1;
+            const start = dir > 0 ? 96 : W - 96;
+            for (let k = 0; k < 4; k++) {
+                this._pushItem(start + dir * k * 42, -16 - k * 24, k === 3 ? 'bone' : 'orb', { speed: spd + 18, vx: 0 });
+            }
+            if (this.level >= 2) {
+                const hx = start + dir * -56;
+                this._pushItem(Math.max(30, Math.min(W - 30, hx)), -30, 'glitch', { speed: spd + 14 });
+            }
+        }
+    }
     update(dt) {
+        if (this.over) return;
+        this._stepDt = dt;
         this.t += dt;
         if (this.flash > 0) this.flash = Math.max(0, this.flash - dt);
         if (this.inv > 0) this.inv = Math.max(0, this.inv - dt);
         if (this.shield > 0) this.shield = Math.max(0, this.shield - dt);
+        if (this.magnet > 0) this.magnet = Math.max(0, this.magnet - dt);
+        if (this.dashCd > 0) this.dashCd = Math.max(0, this.dashCd - dt);
+        if (this.dashT > 0) this.dashT = Math.max(0, this.dashT - dt);
         if (this.comboT > 0) {
             this.comboT -= dt;
-            if (this.comboT <= 0) this.combo = 0;
+            if (this.comboT <= 0) { this.combo = 0; this.comboT = 0; }
         }
 
         // 4-way Arrow / WASD / virtual thumbstick / D-pad movement
@@ -3857,85 +3991,165 @@ class OrbRunner {
         let my = (Input.isDown('down') ? 1 : 0) - (Input.isDown('up') ? 1 : 0);
         if (mx && my) { const inv = 0.7071; mx *= inv; my *= inv; }
 
-        if (mx || my) {
-            this.dragActive = false;
-            this.px += mx * 248 * dt;
-            this.py += my * 224 * dt;
-        } else if (this.dragActive) {
-            const dx = this.dragX - this.px;
-            const dy = this.dragY - this.py;
-            const d = Math.hypot(dx, dy);
-            if (d > 6) {
-                const step = Math.min(d, 265 * dt);
-                this.px += (dx / d) * step;
-                this.py += (dy / d) * step;
+        if (Input.hit('fire')) this.triggerDash(mx, my);
+
+        let tvx = 0, tvy = 0;
+        if (this.dashT > 0) {
+            const dashSpd = 560;
+            this.vx = this.dashDirX * dashSpd;
+            this.vy = this.dashDirY * dashSpd;
+            this.px += this.vx * dt;
+            this.py += this.vy * dt;
+        } else {
+            if (mx || my) {
+                this.dragActive = false;
+                tvx = mx * 265;
+                tvy = my * 240;
+            } else if (this.dragActive) {
+                const dx = this.dragX - this.px;
+                const dy = this.dragY - this.py;
+                const d = Math.hypot(dx, dy);
+                if (d > 1.2) {
+                    const spd = Math.min(340, d * 14);
+                    tvx = (dx / d) * spd;
+                    tvy = (dy / d) * spd;
+                }
             }
+            const blend = 1 - Math.exp(-18 * dt);
+            this.vx += (tvx - this.vx) * blend;
+            this.vy += (tvy - this.vy) * blend;
+            this.px += this.vx * dt;
+            this.py += this.vy * dt;
         }
-        this.px = Math.max(22, Math.min(W - 22, this.px));
-        this.py = Math.max(36, Math.min(H - 22, this.py));
+        this.px = Math.max(20, Math.min(W - 20, this.px));
+        this.py = Math.max(34, Math.min(H - 20, this.py));
 
-        this.trail.push({ x: this.px, y: this.py });
-        if (this.trail.length > 8) this.trail.shift();
+        // Time-decayed trail particles (identical across 30/60/120Hz)
+        this.trail.push({ x: this.px, y: this.py, life: 0.19, max: 0.19, dash: this.dashT > 0 });
+        for (let i = this.trail.length - 1; i >= 0; i--) {
+            this.trail[i].life -= dt;
+            if (this.trail[i].life <= 0) this.trail.splice(i, 1);
+        }
 
-        // Progressive level & spawn pacing
-        this.level = 1 + Math.floor(this.score / 180);
+        // Smooth balanced level progression
+        this.level = 1 + Math.floor(Math.sqrt(Math.max(0, this.score) / 140));
+        if (this.level > this.prevLevel) {
+            this.prevLevel = this.level;
+            this.fx.popup(W / 2, 58, 'LEVEL ' + this.level + (this.level === 2 ? ' // SEEKERS!' : '!'), '#ffe14d', 1.15);
+            this.fx.ring(this.px, this.py, 48, '#ffe14d', 0.45);
+            Audio.sfx('level');
+        }
+
         this.spawnT -= dt;
         if (this.spawnT <= 0) {
-            this.spawnItem();
-            this.spawnT = Math.max(0.24, 0.56 - (this.level - 1) * 0.045) * (0.75 + Math.random() * 0.5);
+            this.spawnWave();
+            this.spawnT = Math.max(0.46, 0.92 - (this.level - 1) * 0.065);
         }
 
+        const isHazard = (t) => t === 'glitch' || t === 'seeker';
         for (let i = this.items.length - 1; i >= 0; i--) {
             const it = this.items[i];
             it.y += it.speed * dt;
+            if (it.type === 'seeker' && it.y < 155) {
+                // Softly home during upper drop, then commit trajectory for fair dodge
+                const diff = this.px - it.x;
+                const steer = Math.max(-72, Math.min(72, diff * 1.1));
+                it.vx += (steer - it.vx) * Math.min(1, 3.2 * dt);
+            }
             it.x += it.vx * dt;
-            if (it.x < 18 || it.x > W - 18) it.vx *= -1;
-            const hitX = it.x + Math.sin(this.t * 4 + it.phase) * (it.type === 'glitch' ? 6 : 2);
+            if (it.x < 18) { it.x = 18; it.vx = Math.abs(it.vx); }
+            else if (it.x > W - 18) { it.x = W - 18; it.vx = -Math.abs(it.vx); }
+
+            // Magnet vacuum attraction & subtle pickup assist on collectibles
+            if (!isHazard(it.type)) {
+                const dxp = this.px - it.x, dyp = this.py - it.y;
+                const dp = Math.hypot(dxp, dyp);
+                const pullR = this.magnet > 0 ? 130 : (this.dashT > 0 ? 78 : 34);
+                const pullSpd = this.magnet > 0 ? 290 : (this.dashT > 0 ? 260 : 95);
+                if (dp > 1 && dp < pullR) {
+                    it.x += (dxp / dp) * pullSpd * dt;
+                    it.y += (dyp / dp) * pullSpd * dt;
+                }
+            }
+
+            const hitX = it.x + Math.sin(this.t * 4 + it.phase) * it.sway;
             const dist = Math.hypot(hitX - this.px, it.y - this.py);
 
-            if (dist < 24) {
-                if (it.type === 'glitch') {
-                    if (this.inv <= 0) {
-                        if (this.shield > 0) {
-                            this.shield = 0;
-                            this.inv = 0.85;
-                            this.fx.burst(this.px, this.py, 20, '#7df9ff', 150, 0.45);
-                            this.fx.ring(this.px, this.py, 34, '#7df9ff', 0.4);
-                            this.fx.popup(this.px, this.py - 16, 'BLOCKED!', '#7df9ff', 0.7);
-                            Audio.sfx('shield');
-                        } else {
-                            this.lives--;
-                            this.combo = 0;
-                            this.comboT = 0;
-                            this.inv = 1.4;
-                            this.flash = 0.45;
-                            this.fx.burst(this.px, this.py, 24, '#ff5fa2', 170, 0.6);
-                            this.fx.ring(this.px, this.py, 36, '#ff5fa2', 0.42);
-                            this.fx.popup(this.px, this.py - 16, 'GLITCH!', '#ff5fa2', 0.75);
-                            Audio.sfx('hurt');
-                            if (this.lives <= 0) {
-                                this.over = true;
-                                Audio.sfx('gameover');
-                            }
+            // Near-miss Graze bonus on Hazards
+            if (isHazard(it.type) && !it.grazed && dist < 34 && dist >= 20 && this.inv <= 0 && it.y > this.py - 12) {
+                it.grazed = true;
+                this.grazes++;
+                this.score += 8;
+                this.comboT = Math.max(this.comboT, 2.4);
+                this.fx.burst(hitX, it.y, 7, '#00f3ff', 95, 0.25);
+                this.fx.popup(this.px, this.py - 22, '+8 GRAZE', '#7df9ff', 0.55);
+                Audio.sfx('blip');
+            }
+
+            const hitRadius = isHazard(it.type) ? (this.shield > 0 ? 22 : 19) : (26 + (this.shield > 0 ? 3 : 0));
+            if (dist < hitRadius) {
+                if (isHazard(it.type)) {
+                    if (this.inv > 0 || this.dashT > 0) {
+                        // Safely phase through while dashing or blinking!
+                        continue;
+                    }
+                    if (this.shield > 0) {
+                        this.shield = 0;
+                        this.inv = 0.90;
+                        this.score += 25;
+                        this.fx.burst(hitX, it.y, 24, '#7df9ff', 175, 0.50);
+                        this.fx.ring(this.px, this.py, 38, '#7df9ff', 0.42);
+                        this.fx.popup(this.px, this.py - 18, 'SHATTER +25!', '#7df9ff', 0.78);
+                        Audio.sfx('shield');
+                    } else {
+                        this.lives--;
+                        this.combo = 0;
+                        this.comboT = 0;
+                        this.inv = 1.4;
+                        this.flash = 0.45;
+                        this.fx.burst(this.px, this.py, 26, '#ff5fa2', 175, 0.6);
+                        this.fx.ring(this.px, this.py, 38, '#ff5fa2', 0.42);
+                        this.fx.popup(this.px, this.py - 16, it.type === 'seeker' ? 'SEEKER HIT!' : 'GLITCH!', '#ff5fa2', 0.75);
+                        Audio.sfx('hurt');
+                        if (this.lives <= 0) {
+                            this.over = true;
+                            Audio.sfx('gameover');
                         }
                     }
+                    this.items.splice(i, 1);
+                    continue;
                 } else if (it.type === 'shield') {
-                    this.shield = 9;
+                    this.shield = 10;
                     this.score += 30;
-                    this.fx.burst(hitX, it.y, 16, '#7df9ff', 140, 0.45);
-                    this.fx.ring(this.px, this.py, 32, '#7df9ff', 0.45);
-                    this.fx.popup(hitX, it.y - 10, 'SHIELD +30', '#7df9ff', 0.8);
+                    this.fx.burst(hitX, it.y, 16, '#7df9ff', 145, 0.45);
+                    this.fx.ring(this.px, this.py, 34, '#7df9ff', 0.45);
+                    this.fx.popup(hitX, it.y - 10, 'AEGIS +30', '#7df9ff', 0.85);
                     Audio.sfx('shield');
+                } else if (it.type === 'magnet') {
+                    this.magnet = 8.5;
+                    this.score += 20;
+                    this.fx.burst(hitX, it.y, 16, '#ff5fa2', 140, 0.45);
+                    this.fx.ring(this.px, this.py, 36, '#ff5fa2', 0.45);
+                    this.fx.popup(hitX, it.y - 10, 'MAGNET +20', '#ff5fa2', 0.85);
+                    Audio.sfx('power');
+                } else if (it.type === 'heart') {
+                    this.lives = Math.min(this.maxLives, this.lives + 1);
+                    this.score += 25;
+                    this.fx.burst(hitX, it.y, 18, '#39ff14', 145, 0.45);
+                    this.fx.ring(this.px, this.py, 32, '#39ff14', 0.45);
+                    this.fx.popup(hitX, it.y - 10, '+1 LIFE!', '#39ff14', 0.90);
+                    Audio.sfx('power');
                 } else {
-                    this.combo = Math.min(4, this.combo + 1);
-                    this.comboT = 3.0;
-                    const base = it.type === 'orb' ? 15 : 25;
-                    const pts = base * (this.combo >= 3 ? 2 : 1);
+                    this.combo = Math.min(20, this.combo + 1);
+                    this.comboT = this.comboMaxT;
+                    const base = it.type === 'orb' ? 15 : 30;
+                    const mult = this.multiplier();
+                    const pts = base * mult;
                     this.score += pts;
                     const col = it.type === 'orb' ? '#00f3ff' : '#ffe14d';
                     this.fx.burst(hitX, it.y, it.type === 'bone' ? 14 : 10, col, 130, 0.4);
                     this.fx.ring(hitX, it.y, 22, col, 0.32);
-                    this.fx.popup(hitX, it.y - 10, '+' + pts + (this.combo >= 3 ? ' x2' : ''), col, 0.6);
+                    this.fx.popup(hitX, it.y - 10, '+' + pts + (mult > 1 ? ' x' + mult : ''), col, 0.62);
                     Audio.sfx(it.type === 'bone' ? 'special' : 'coin');
                 }
                 this.items.splice(i, 1);
@@ -3968,7 +4182,9 @@ class OrbRunner {
         bg.addColorStop(0.68, '#1e0b36');
         bg.addColorStop(1, '#080414');
         ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-        starfield(ctx, this.stars, 1 / 60, 26 + this.level * 5);
+        const dtStar = this._stepDt;
+        this._stepDt = 0;
+        starfield(ctx, this.stars, dtStar, 26 + this.level * 5);
 
         // Glowing horizon synth sun orb
         const sunY = 122;
@@ -3984,23 +4200,37 @@ class OrbRunner {
         px(ctx, 0, sunY, W, 2, 'rgba(0,243,255,0.40)');
         drawHorizonGrid(ctx, this.t * (1.2 + this.level * 0.14), sunY, 'rgba(0,243,255,0.20)');
 
-        // Motion trail behind player orb
-        for (let i = 0; i < this.trail.length; i++) {
-            const tp = this.trail[i], f = (i + 1) / this.trail.length;
-            ctx.fillStyle = this.shield > 0 ? 'rgba(125,249,255,' + (f * 0.24) + ')' : 'rgba(255,0,160,' + (f * 0.18) + ')';
-            ctx.beginPath(); ctx.arc(tp.x, tp.y, 10 * f + 3, 0, Math.PI * 2); ctx.fill();
+        // Active Magnet Field aura & tether lines
+        if (this.magnet > 0) {
+            const mr = 28 + Math.sin(this.t * 8) * 4;
+            ctx.strokeStyle = 'rgba(255,95,162,0.38)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.arc(this.px, this.py, mr, 0, Math.PI * 2); ctx.stroke();
         }
 
-        // Falling Data Orbs, Golden Treats, Shield Cores, and Malware Glitches
+        // Time-smoothed motion & dash afterimage trail
+        for (let i = 0; i < this.trail.length; i++) {
+            const tp = this.trail[i], f = Math.max(0, tp.life / tp.max);
+            ctx.fillStyle = tp.dash ? 'rgba(0,243,255,' + (f * 0.42) + ')'
+                : (this.shield > 0 ? 'rgba(125,249,255,' + (f * 0.25) + ')' : 'rgba(255,0,160,' + (f * 0.18) + ')');
+            ctx.beginPath(); ctx.arc(tp.x, tp.y, (tp.dash ? 13 : 9) * f + 3, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Falling Collectibles & Cyber Hazards
         for (const it of this.items) {
-            const ix = it.x + Math.sin(this.t * 4 + it.phase) * (it.type === 'glitch' ? 6 : 2);
+            const ix = it.x + Math.sin(this.t * 4 + it.phase) * it.sway;
             const iy = it.y;
+            if (this.magnet > 0 && (it.type === 'orb' || it.type === 'bone') && Math.hypot(ix - this.px, iy - this.py) < 130) {
+                ctx.strokeStyle = 'rgba(255,95,162,0.25)';
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(this.px, this.py); ctx.lineTo(ix, iy); ctx.stroke();
+            }
             if (it.type === 'orb') {
-                const og = ctx.createRadialGradient(ix, iy, 1, ix, iy, 15);
+                const og = ctx.createRadialGradient(ix, iy, 1, ix, iy, 14);
                 og.addColorStop(0, '#ffffff'); og.addColorStop(0.35, '#00f3ff'); og.addColorStop(1, 'rgba(0,243,255,0)');
-                ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ix, iy, 15, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ix, iy, 14, 0, Math.PI * 2); ctx.fill();
                 ctx.strokeStyle = 'rgba(224,242,254,0.85)'; ctx.lineWidth = 1.5;
-                ctx.beginPath(); ctx.arc(ix, iy, 7, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.arc(ix, iy, 6.5, 0, Math.PI * 2); ctx.stroke();
                 px(ctx, ix - 2, iy - 3, 3, 2, '#ffffff');
             } else if (it.type === 'bone') {
                 ctx.save(); ctx.translate(ix, iy); ctx.rotate(Math.sin(this.t * 5 + it.phase) * 0.35);
@@ -4021,11 +4251,38 @@ class OrbRunner {
                 ctx.strokeRect(-7, -7, 14, 14);
                 ctx.fillStyle = '#ecfeff'; ctx.fillRect(-3, -3, 6, 6);
                 ctx.restore();
+            } else if (it.type === 'magnet') {
+                ctx.save(); ctx.translate(ix, iy); ctx.rotate(Math.sin(this.t * 4) * 0.25);
+                ctx.fillStyle = 'rgba(255,95,162,0.32)';
+                ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#ff5fa2'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(0, -1, 6, Math.PI, 0, false); ctx.stroke();
+                px(ctx, -7, -1, 3, 7, '#00f3ff'); px(ctx, 4, -1, 3, 7, '#00f3ff');
+                ctx.restore();
+            } else if (it.type === 'heart') {
+                const p = 1 + Math.sin(this.t * 7) * 0.1;
+                ctx.save(); ctx.translate(ix, iy); ctx.scale(p, p);
+                ctx.fillStyle = 'rgba(57,255,20,0.28)';
+                ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#39ff14';
+                ctx.beginPath(); ctx.arc(-3.5, -2, 4, 0, Math.PI * 2); ctx.arc(3.5, -2, 4, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(-7.2, -1); ctx.lineTo(0, 7); ctx.lineTo(7.2, -1); ctx.closePath(); ctx.fill();
+                ctx.restore();
+            } else if (it.type === 'seeker') {
+                // Telegraphing neon magenta Seeker drone
+                ctx.save(); ctx.translate(ix, iy);
+                ctx.fillStyle = 'rgba(255,0,160,0.30)';
+                ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+                ctx.rotate(this.t * 5);
+                ctx.fillStyle = '#ff00a0';
+                ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(9, 0); ctx.lineTo(0, 10); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#ffe14d'; ctx.fillRect(-3, -3, 6, 6);
+                ctx.restore();
             } else {
                 // Spiky animated Malware Glitch drone
                 const jx = (Math.sin(this.t * 32 + it.phase) > 0.65) ? 2 : 0;
-                ctx.fillStyle = 'rgba(255,0,85,0.30)';
-                ctx.beginPath(); ctx.arc(ix, iy, 16, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = 'rgba(255,0,85,0.26)';
+                ctx.beginPath(); ctx.arc(ix, iy, 15, 0, Math.PI * 2); ctx.fill();
                 px(ctx, ix - 9 + jx, iy - 7, 18, 12, '#be123c');
                 px(ctx, ix - 8, iy - 8, 16, 11, '#ff2e63');
                 px(ctx, ix - 11, iy - 3, 3, 5, '#ff00a0'); px(ctx, ix + 8, iy - 3, 3, 5, '#ff00a0');
@@ -4035,20 +4292,29 @@ class OrbRunner {
             }
         }
 
-        // Player Cyber-Critter inside glowing orb shield
-        if (!(this.inv > 0 && Math.floor(this.t * 14) % 2)) {
-            const auraC = this.shield > 0 ? 'rgba(125,249,255,0.38)' : 'rgba(0,243,255,0.22)';
+        // Player Cyber-Critter inside glowing orb shield + Dash ready ring
+        if (!(this.inv > 0 && this.dashT <= 0 && Math.floor(this.t * 14) % 2)) {
+            const rCore = this.shield > 0 ? 20 : 16;
+            const auraC = this.dashT > 0 ? 'rgba(0,243,255,0.48)' : (this.shield > 0 ? 'rgba(125,249,255,0.36)' : 'rgba(0,243,255,0.20)');
             ctx.fillStyle = auraC;
-            ctx.beginPath(); ctx.arc(this.px, this.py, this.shield > 0 ? 25 : 21, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = 'rgba(6,12,28,0.90)';
-            ctx.beginPath(); ctx.arc(this.px, this.py, this.shield > 0 ? 21 : 17, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = this.shield > 0 ? '#7df9ff' : '#00f3ff';
-            ctx.lineWidth = this.shield > 0 ? 2.5 : 1.8;
-            ctx.beginPath(); ctx.arc(this.px, this.py, this.shield > 0 ? 22 : 18, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(this.px, this.py, rCore + 5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(6,12,28,0.92)';
+            ctx.beginPath(); ctx.arc(this.px, this.py, rCore, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = this.dashT > 0 ? '#ffe14d' : (this.shield > 0 ? '#7df9ff' : '#00f3ff');
+            ctx.lineWidth = this.shield > 0 || this.dashT > 0 ? 2.5 : 1.8;
+            ctx.beginPath(); ctx.arc(this.px, this.py, rCore + 1, 0, Math.PI * 2); ctx.stroke();
+            if (this.dashCd > 0) {
+                const pct = 1 - Math.min(1, this.dashCd / this.dashMaxCd);
+                ctx.strokeStyle = 'rgba(255,225,77,0.65)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(this.px, this.py, rCore + 4, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
+                ctx.stroke();
+            }
             ctx.save();
             ctx.globalAlpha = 1;
             ctx.fillStyle = '#ffffff';
-            ctx.font = '21px serif';
+            ctx.font = '20px serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(this.critterIcon(), this.px, this.py + 1);
@@ -4061,21 +4327,32 @@ class OrbRunner {
             ctx.fillRect(0, 0, W, H);
         }
         drawVignette(ctx);
-        // Sleek matching neon HUD bar
-        const g = ctx.createLinearGradient(0, 0, 0, 17);
-        g.addColorStop(0, 'rgba(10,16,34,0.95)'); g.addColorStop(1, 'rgba(4,8,20,0.88)');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, 17);
-        px(ctx, 0, 16, W, 1, 'rgba(0,243,255,0.45)');
-        text(ctx, 'SCORE ' + this.score, 7, 5, 7, '#7df9ff');
-        const mid = this.shield > 0 ? 'SHIELD ON' : (this.combo >= 3 ? 'ORB x2 COMBO!' : 'ORB RUNNER');
-        text(ctx, mid, W / 2, 5, 7, this.shield > 0 ? '#7df9ff' : '#ffe14d', 'center');
+
+        // Crisp unclipped neon top HUD bar
+        const g = ctx.createLinearGradient(0, 0, 0, 19);
+        g.addColorStop(0, 'rgba(8,14,32,0.96)'); g.addColorStop(1, 'rgba(4,8,20,0.88)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, 19);
+        px(ctx, 0, 18, W, 1, 'rgba(0,243,255,0.45)');
+        const mult = this.multiplier();
+        text(ctx, 'SCORE ' + this.score + (mult > 1 ? ' x' + mult : ''), 7, 5, 7, mult >= 3 ? '#ffe14d' : '#7df9ff');
+        if (this.comboT > 0) {
+            const cw = Math.round(42 * Math.max(0, Math.min(1, this.comboT / this.comboMaxT)));
+            px(ctx, 118, 7, 42, 4, 'rgba(255,255,255,0.12)');
+            px(ctx, 118, 7, cw, 4, '#ffe14d');
+        }
+        let midTxt = 'DASH READY';
+        let midCol = '#39ff14';
+        if (this.shield > 0) { midTxt = 'AEGIS ' + Math.ceil(this.shield) + 'S'; midCol = '#7df9ff'; }
+        else if (this.magnet > 0) { midTxt = 'MAGNET ' + Math.ceil(this.magnet) + 'S'; midCol = '#ff5fa2'; }
+        else if (this.dashCd > 0) { midTxt = 'DASH ' + Math.round((1 - this.dashCd / this.dashMaxCd) * 100) + '%'; midCol = '#93c5fd'; }
+        text(ctx, midTxt, W / 2, 5, 7, midCol, 'center');
         text(ctx, 'LV' + this.level + '  ' + '♥'.repeat(Math.max(0, this.lives)), W - 7, 5, 7, '#ff5fa2', 'right');
     }
 }
 
 A.games.classic = { cls: OrbRunner, title: 'ORB RUNNER', icon: '\u25CE',
-    desc: 'Catch Data Orbs & Treats, dodge Glitches!',
-    diff: 'CLASSIC', keys: '← ↑ ↓ → / WASD / drag  ·  P pause' };
+    desc: 'Catch Data Orbs & Treats, Dash (SPACE) past Glitches!',
+    diff: 'CLASSIC', keys: '← ↑ ↓ → / WASD / drag  ·  SPACE dash  ·  P pause' };
 
 const Shell = {
     open: false, root: null, canvas: null, ctx: null,
@@ -4259,10 +4536,13 @@ const Shell = {
         this.canvas.style.touchAction = 'none';
         this.canvas.addEventListener('pointerdown', (e) => {
             if (e.pointerType !== 'touch') return;
-            Audio.resume(); cvSwX = e.clientX; cvSwY = e.clientY; cvMoved = false;
+            Audio.resume();
+            if (this.state === 'PLAYING' && this.game && this.game.usesPointer) { cvSwX = 0; cvSwY = 0; return; }
+            cvSwX = e.clientX; cvSwY = e.clientY; cvMoved = false;
         });
         this.canvas.addEventListener('pointermove', (e) => {
             if (e.pointerType !== 'touch' || !cvSwX) return;
+            if (this.state === 'PLAYING' && this.game && this.game.usesPointer) return;
             const dx = e.clientX - cvSwX, dy = e.clientY - cvSwY;
             if (Math.hypot(dx, dy) < 22) return;
             cvMoved = true;
@@ -4273,6 +4553,7 @@ const Shell = {
         });
         const endCvTouch = (e) => {
             if (e.pointerType !== 'touch') return;
+            if (this.state === 'PLAYING' && this.game && this.game.usesPointer) { cvSwX = 0; cvSwY = 0; return; }
             if (!cvMoved) {
                 Input.setVirtual('fire', true);
                 setTimeout(() => Input.setVirtual('fire', false), 90);
