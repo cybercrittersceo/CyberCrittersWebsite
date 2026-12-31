@@ -199,7 +199,7 @@ function createAdminAuthHandler(dependencies) {
 
   return async function adminAuthHandler(req, res) {
     const env = getEnv() || {};
-    const configured = Boolean(String(env.ADMIN_PASSWORD_HASH || env.ADMIN_PASSWORD || "").trim());
+    const configured = Boolean(String(env.ADMIN_PASSWORD_HASH || "").trim());
     const secure = isSecureRequest(req);
 
     if (req.method === "GET") {

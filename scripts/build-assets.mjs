@@ -124,3 +124,15 @@ for (const h of htmls) {
   });
   if (updated !== s) fs.writeFileSync(fp, updated, 'utf8');
 }
+
+// 4. Keep versioned asset tokens in sw.js PRECACHE_URLS synced with built bundles
+const swPath = path.join(ROOT, 'sw.js');
+if (fs.existsSync(swPath)) {
+  const swOrig = fs.readFileSync(swPath, 'utf8');
+  const swNext = swOrig.replace(/("\/([A-Za-z0-9_./-]+\.(?:js|css)))\?v=([0-9a-f]{12})"/g, (m, pre, clean) => {
+    if (builtTokens.has(clean)) return `"/${builtTokens.get(clean).out}?v=${builtTokens.get(clean).tok}"`;
+    if (!fs.existsSync(path.join(ROOT, clean))) return m;
+    return `${pre}?v=${md5LF(clean)}"`;
+  });
+  if (swNext !== swOrig) fs.writeFileSync(swPath, swNext, 'utf8');
+}

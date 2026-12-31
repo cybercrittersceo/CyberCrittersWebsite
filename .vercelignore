@@ -42,3 +42,17 @@ CyberCrittersWebsite-*/
 /docs/
 /scripts/
 /.github/
+
+# Unminified source bundles (live HTML exclusively loads *.min.{js,css})
+/crib3d.js
+/attract3d.js
+/sorry-mr-cody.js
+/site.js
+/crib.js
+/lounge.js
+/pcos.js
+/arcade.js
+/crib.css
+/pcos.css
+/styles.css
+/inline-styles.css

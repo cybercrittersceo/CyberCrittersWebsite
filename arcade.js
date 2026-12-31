@@ -4985,7 +4985,7 @@ window.cyberArcadeState = function () {
    ============================================================ */
 (function () {
 'use strict';
-const KEY = 'cybercritters_secrets_v1';
+const UNLOCK_STORE_KEY = 'cybercritters_secrets_v1';
 
 const COLLECTIBLES = [
     // Sorry Mr. Cody house relics (7)
@@ -5039,20 +5039,31 @@ let state = { collectibles: {}, models: { mr_cody: 1 }, secrets: {}, stats: { so
 
 function load() {
     try {
-        const raw = localStorage.getItem(KEY);
+        const raw = localStorage.getItem(UNLOCK_STORE_KEY);
         if (raw) {
             const p = JSON.parse(raw);
             if (p && typeof p === 'object') {
                 if (p.collectibles && typeof p.collectibles === 'object') state.collectibles = p.collectibles;
                 if (p.models && typeof p.models === 'object') state.models = Object.assign({ mr_cody: 1 }, p.models);
-                if (p.secrets && typeof p.secrets === 'object') state.secrets = p.secrets;
+                const eggs = (p.easterEggs && typeof p.easterEggs === 'object') ? p.easterEggs
+                    : (p.secrets && typeof p.secrets === 'object') ? p.secrets : null;
+                if (eggs) state.secrets = eggs;
                 if (p.stats && typeof p.stats === 'object') state.stats = Object.assign(state.stats, p.stats);
             }
         }
     } catch (e) {}
 }
 function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    try {
+        // Store strictly non-sensitive arcade unlock progress under explicit field names
+        const record = {
+            collectibles: state.collectibles,
+            models: state.models,
+            easterEggs: state.secrets,
+            stats: state.stats
+        };
+        localStorage.setItem(UNLOCK_STORE_KEY, JSON.stringify(record));
+    } catch (e) {}
 }
 function emit(evt) {
     listeners.forEach((fn) => { try { fn(evt); } catch (e) {} });
