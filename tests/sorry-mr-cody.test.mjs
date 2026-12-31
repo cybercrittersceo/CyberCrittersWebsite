@@ -48,7 +48,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
     { timeout: 120000, label: 'arcade + pinball + sorry-mr-cody' });
 
   describe('shared vault & menu invariants');
-  await it('CyberArcade keeps its exact 6-cabinet menu order and exposes hidden sorrycody route', async () => {
+  await it('CyberArcade lists Sorry Mr. Cody right alongside the rest of the arcade games', async () => {
     const r = await page.eval(() => ({
       menu: window.CyberArcade.menuOrder(),
       hasSorry: !!window.CyberArcade.games.sorrycody,
@@ -58,9 +58,9 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       relics: window.CyberSecrets.COLLECTIBLES.length,
       secrets: window.CyberSecrets.SECRETS.length
     }));
-    eq(r.menu.join(','), 'invaders,breaker,snake,pong,maze,classic', 'menu order');
+    eq(r.menu.join(','), 'invaders,breaker,snake,pong,maze,classic,sorrycody', 'menu order');
     eq(r.hasSorry, true, 'sorrycody registered');
-    eq(r.hidden, true, 'sorrycody hidden from cabinet menu');
+    eq(r.hidden, false, 'sorrycody visible in arcade menu with the rest');
     eq(r.models, 10, '10 unlockable 3D models');
     eq(r.relics, 14, '14 hidden collectibles');
     eq(r.secrets, 12, '12 discoverable secrets');

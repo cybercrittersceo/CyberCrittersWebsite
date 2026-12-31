@@ -74,11 +74,11 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       hidden: Object.keys(window.CyberArcade.games).filter(k => window.CyberArcade.games[k].hidden).sort(),
       menu: window.CyberArcade.menuOrder()
     }));
-    for (const id of ['invaders', 'breaker', 'snake', 'pong', 'maze', 'classic']) {
+    for (const id of ['invaders', 'breaker', 'snake', 'pong', 'maze', 'classic', 'sorrycody']) {
       ok(r.registered.indexOf(id) !== -1, 'missing on the live site: ' + id);
       ok(r.menu.indexOf(id) !== -1, 'dropped out of the menu: ' + id);
     }
-    eq(r.menu.length, 6, 'six cabinets in the menu, got ' + r.menu.join(','));
+    eq(r.menu.length, 7, 'seven games in the menu, got ' + r.menu.join(','));
     for (const id of ['pool', 'hoops', 'darts']) {
       ok(r.registered.indexOf(id) === -1, id + ' is still a registered cabinet game');
       ok(r.menu.indexOf(id) === -1, id + ' is still in the arcade menu');

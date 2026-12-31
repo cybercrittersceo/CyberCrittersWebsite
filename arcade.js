@@ -139,10 +139,10 @@ const Audio = {
                     lead: [12,null,16,null,19,16,null,12,14,null,17,null,19,null,null,null], root: 116 },
         classic:  { bpm: 136, wave: 'sawtooth', bass: [0,0,7,7,3,3,5,5,0,0,7,7,8,8,5,5],
                     lead: [12,15,19,15,17,15,12,null,12,15,19,22,19,17,15,null], root: 131 },
-        sorrycody:{ bpm: 152, wave: 'triangle', bass: [0,7,4,7,5,9,7,5,0,7,4,7,2,7,5,4],
-                    lead: [12,16,19,16,21,19,16,12,14,17,21,19,16,14,12,null], root: 196 },
-        sorrydisco:{ bpm: 168, wave: 'square', bass: [0,0,12,0,3,3,15,3,5,5,17,5,7,7,19,7],
-                    lead: [12,15,19,22,19,15,17,20,24,20,17,15,19,22,24,null], root: 147 },
+        sorrycody:{ bpm: 146, wave: 'sine', leadWave: 'triangle', leadVol: 0.11, bass: [0,null,7,null,5,null,7,null,4,null,7,null,2,null,7,null],
+                    lead: [12,16,19,24,21,19,16,null,14,17,21,23,24,21,19,null], root: 262 },
+        sorrydisco:{ bpm: 164, wave: 'triangle', leadWave: 'triangle', leadVol: 0.10, bass: [0,0,12,0,5,5,17,5,7,7,19,7,4,4,16,4],
+                    lead: [12,16,19,24,23,21,19,16,17,21,24,26,24,21,19,null], root: 262 },
         menu:     { bpm: 100, wave: 'triangle', bass: [0,null,5,null,7,null,5,null,3,null,7,null,10,null,7,null],
                     lead: [null,19,null,17,null,15,null,17,null,19,null,22,null,19,null,null], root: 110 }
     },
@@ -163,7 +163,7 @@ const Audio = {
                 const k = s.i % 16;
                 const bn = tr.bass[k], ln = tr.lead[k];
                 if (bn !== null && bn !== undefined) this.mnote(semi(bn) / 2, s.step * 0.92, tr.wave, 0.16, s.next);
-                if (ln !== null && ln !== undefined) this.mnote(semi(ln), s.step * 0.7, 'square', 0.085, s.next);
+                if (ln !== null && ln !== undefined) this.mnote(semi(ln), s.step * 0.7, tr.leadWave || 'square', tr.leadVol || 0.085, s.next);
                 if (k % 4 === 0) this.mnoise(s.next, 0.05);      // soft kick
                 s.i++; s.next += s.step;
             }
@@ -3762,7 +3762,7 @@ const W = A.W, H = A.H, Audio = A.Audio, Input = A.Input, Store = A.Store, Rewar
    Nothing was deleted from the player's record: the score store keys are
    unchanged, so a high score set on any of them still reads back.
    ------------------------------------------------------------------ */
-const ORDER = ['invaders', 'breaker', 'snake', 'pong', 'maze', 'classic'];
+const ORDER = ['invaders', 'breaker', 'snake', 'pong', 'maze', 'classic', 'sorrycody'];
 
 /* ============================================================
    ORB RUNNER  (integrated directly inside #cyber-arcade!)
@@ -4390,7 +4390,6 @@ const Shell = {
             '<div class="ca-bar">' +
               '<span class="ca-logo"><img class="ca-paw" src="/images/cyber-paw-logo.png" alt="CyberCritters Paw"><span class="ca-logo-txt">CYBERCRITTERS ARCADE</span></span>' +
               '<div class="ca-aud">' +
-                '<button class="ca-ab ca-cody-jump" data-a="cody" title="Play Sorry Mr. Cody! 3D Arcade">🐶 MR. CODY</button>' +
                 '<button class="ca-ab" data-a="mute" title="Mute">♪</button>' +
                 '<label>MUS<input type="range" min="0" max="100" data-a="music"></label>' +
                 '<label>SFX<input type="range" min="0" max="100" data-a="sfx"></label>' +
@@ -4471,11 +4470,6 @@ const Shell = {
         this.ctx.imageSmoothingEnabled = false;
 
         r.querySelector('[data-a="close"]').addEventListener('click', () => this.close());
-        const codyBtn = r.querySelector('[data-a="cody"]');
-        if (codyBtn) codyBtn.addEventListener('click', () => {
-            this.close();
-            if (typeof window.openSorryMrCody === 'function') window.openSorryMrCody();
-        });
         r.querySelector('[data-a="mute"]').addEventListener('click', (e) => {
             Audio.cfg.muted = !Audio.cfg.muted; Audio.applyVolumes(); Store.save();
             e.target.classList.toggle('off', Audio.cfg.muted);
@@ -4559,6 +4553,30 @@ const Shell = {
         }
         // Direct canvas touch swipe / tap-to-fire support for touchscreen play
         let cvSwX = 0, cvSwY = 0, cvMoved = false;
+        this.canvas.addEventListener('click', (e) => {
+            if (this.state !== 'MENU' && this.state !== 'INFO') return;
+            const rc = this.canvas.getBoundingClientRect();
+            const my = ((e.clientY - rc.top) / Math.max(1, rc.height)) * H;
+            if (this.state === 'MENU') {
+                const top = 54, rowH = 34, VIS = 7;
+                const k = Math.floor((my - top) / rowH);
+                if (k >= 0 && k < VIS && (this.menuScroll + k) < ORDER.length) {
+                    const idx = this.menuScroll + k;
+                    Audio.resume();
+                    Audio.sfx('select');
+                    if (this.sel === idx) {
+                        const id = ORDER[idx];
+                        if (A.games[id] && A.games[id].external) this.startGame(id);
+                        else this.state = 'INFO';
+                    } else {
+                        this.sel = idx;
+                    }
+                }
+            } else if (this.state === 'INFO') {
+                Audio.resume(); Audio.sfx('select');
+                this.startGame(ORDER[this.sel]);
+            }
+        });
         this.canvas.style.touchAction = 'none';
         this.canvas.addEventListener('pointerdown', (e) => {
             if (e.pointerType !== 'touch') return;
@@ -4630,6 +4648,11 @@ const Shell = {
         this.stopGame();
         const def = A.games[id];
         if (!def) return;
+        if (def.external) {
+            this.close();
+            if (id === 'sorrycody' && typeof window.openSorryMrCody === 'function') window.openSorryMrCody();
+            return;
+        }
         this.gameId = id;
         this.game = new def.cls(def.levels ? this.diff : undefined);
         this.state = 'PLAYING';
@@ -4793,7 +4816,7 @@ const Shell = {
         /* The list scrolls: the cabinet count has outgrown one screen, so only
            a window of rows is drawn and the selection is always kept inside
            it. Nothing is dropped from ORDER to make room. */
-        const top = 56, rowH = 38, VIS = 6;
+        const top = 54, rowH = 34, VIS = 7;
         const maxScroll = Math.max(0, ORDER.length - VIS);
         if (this.sel < this.menuScroll) this.menuScroll = this.sel;
         if (this.sel > this.menuScroll + VIS - 1) this.menuScroll = this.sel - VIS + 1;
@@ -4802,19 +4825,20 @@ const Shell = {
             const i = this.menuScroll + k;
             const id = ORDER[i], d = A.games[id], on = i === this.sel;
             const y = top + k * rowH;
-            px(ctx, 20, y, W - 40, rowH - 6, on ? 'rgba(0,243,255,0.16)' : 'rgba(8,16,32,0.78)');
-            ctx.strokeStyle = on ? 'rgba(0,243,255,0.72)' : 'rgba(56,189,248,0.18)';
+            const isCody = id === 'sorrycody';
+            px(ctx, 20, y, W - 40, rowH - 5, on ? (isCody ? 'rgba(250,204,21,0.22)' : 'rgba(0,243,255,0.16)') : 'rgba(8,16,32,0.78)');
+            ctx.strokeStyle = on ? (isCody ? 'rgba(250,204,21,0.92)' : 'rgba(0,243,255,0.72)') : (isCody ? 'rgba(250,204,21,0.34)' : 'rgba(56,189,248,0.18)');
             ctx.lineWidth = on ? 1.5 : 1;
-            ctx.strokeRect(20.5, y + 0.5, W - 41, rowH - 7);
-            px(ctx, 20, y, 4, rowH - 6, on ? '#ffe14d' : '#1e3a5f');
-            text(ctx, d.icon, 36, y + 10, 12, on ? '#ffe14d' : '#5f87a6');
-            text(ctx, d.title, 60, y + 7, 8.5, on ? '#ffffff' : '#9fc4dd');
-            ctx.save(); ctx.beginPath(); ctx.rect(58, y, 290, rowH - 7); ctx.clip();
-            text(ctx, d.desc, 60, y + 20, 6, on ? '#aef7ff' : '#648aa6');
+            ctx.strokeRect(20.5, y + 0.5, W - 41, rowH - 6);
+            px(ctx, 20, y, 4, rowH - 5, on ? '#ffe14d' : (isCody ? '#f59e0b' : '#1e3a5f'));
+            text(ctx, d.icon, 36, y + 9, 11, on || isCody ? '#ffe14d' : '#5f87a6');
+            text(ctx, d.title, 60, y + 6, 8.2, on ? '#ffffff' : (isCody ? '#fde047' : '#9fc4dd'));
+            ctx.save(); ctx.beginPath(); ctx.rect(58, y, 290, rowH - 6); ctx.clip();
+            text(ctx, d.desc, 60, y + 18, 5.8, on ? '#aef7ff' : '#648aa6');
             ctx.restore();
             const hs = Store.high(id);
-            text(ctx, hs ? 'BEST ' + hs : 'BEST --', W - 30, y + 7, 6.5, '#ffe14d', 'right');
-            text(ctx, d.levels ? ['EASY','NORMAL','HARD'][this.diff] : d.diff, W - 30, y + 20, 6.5, on ? '#ff5fa2' : '#fb923c', 'right');
+            text(ctx, hs ? 'BEST ' + hs : 'BEST --', W - 30, y + 6, 6.2, '#ffe14d', 'right');
+            text(ctx, d.levels ? ['EASY','NORMAL','HARD'][this.diff] : d.diff, W - 30, y + 18, 6.2, on ? '#ff5fa2' : '#fb923c', 'right');
         }
         if (maxScroll > 0) {
             const tH = VIS * rowH - 6;
@@ -4868,7 +4892,7 @@ const Shell = {
             text(ctx, String(Store.high(id)), 250, y, 7, '#ffe14d', 'right');
             text(ctx, 'LV' + (Store.data.best[id] || 0), 300, y, 7, '#b4ff5a', 'right');
             text(ctx, (Store.data.plays[id] || 0) + 'x', 348, y, 7, '#7fa8c4', 'right');
-            y += 14;
+            y += 13;
         }
         text(ctx, 'SCORE   LV   PLAYS', 348, 36, 6, '#5f87a6', 'right');
         px(ctx, 360, 44, 1, 96, '#2a4a66');
@@ -4926,9 +4950,9 @@ const MOVED_TO_ROOM = { pool: true, hoops: true, darts: true };
 A.movedToRoom = function (id) { return !!MOVED_TO_ROOM[id]; };
 
 A.games.sorrycody = {
-    cls: null, title: 'SORRY MR. CODY!', icon: '🐶', hidden: true, external: true,
-    desc: '3D Boston Terrier house chase! Jump the couch and shout "Sorry Mr. Cody!"',
-    diff: '3D ARCADE', keys: 'WASD/Arrows move · SPACE jump · SHIFT dash · T toss toy · TAB switch'
+    cls: null, title: 'SORRY MR. CODY!', icon: '★', external: true,
+    desc: 'Jump the couch & yell "Sorry Mr. Cody!"',
+    diff: '3D ARCADE', keys: 'WASD/Arrows move · SPACE jump · SHIFT dash · T decoy · Q switch'
 };
 
 /* Opens the arcade straight into one cabinet. The Cyberball machine in the

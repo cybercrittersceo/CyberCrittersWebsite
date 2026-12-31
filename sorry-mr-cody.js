@@ -109,12 +109,42 @@ function disposeTree(obj) {
 }
 
 /* ---------------------------------------------------------------------
-   VOICE & SOUND ENGINE (Real MP3 bark + Formant Kid Voice + Speech API)
+   VOICE & SOUND ENGINE (Real MP3 bark + Expressive Child Voice + Speech API)
    --------------------------------------------------------------------- */
 const Voice = {
     enabled: true,
     barkBuf: null,
     barkLoading: false,
+    cachedVoices: [],
+    _voiceInit: false,
+
+    initVoices() {
+        if (this._voiceInit || typeof window.speechSynthesis === 'undefined') return;
+        this._voiceInit = true;
+        const refresh = () => {
+            try { this.cachedVoices = window.speechSynthesis.getVoices() || []; } catch (e) {}
+        };
+        refresh();
+        try { window.speechSynthesis.addEventListener('voiceschanged', refresh); } catch (e) {}
+    },
+
+    pickKidVoice(isLeo) {
+        this.initVoices();
+        const vs = this.cachedVoices;
+        if (!vs || !vs.length) return null;
+        const en = vs.filter((v) => /^en/i.test(v.lang || ''));
+        const pool = en.length ? en : vs;
+        // Prefer actual natural/child-sounding voices (e.g., Microsoft Ana on Windows/Edge!)
+        const preferred = isLeo
+            ? [/ana/i, /child|kid|boy|junior/i, /emma|aria|jenny|samantha|ava|zoe|clover|bella/i, /zira|natural|google us english/i]
+            : [/ana/i, /justin|kevin|junior|child|kid/i, /jenny|aria|samantha|aria|guy|natural/i, /zira|google us english/i];
+        for (const rx of preferred) {
+            const hit = pool.find((v) => rx.test(v.name || ''));
+            if (hit) return hit;
+        }
+        // Skip deep adult male voices so our child formant synth plays instead of weird pitch-shifted audio
+        return pool.find((v) => !/david|mark|george|richard|james|daniel|fred/i.test(v.name || '')) || null;
+    },
 
     loadBark() {
         if (this.barkBuf || this.barkLoading) return;
@@ -129,7 +159,7 @@ const Voice = {
             .finally(() => { this.barkLoading = false; });
     },
 
-    bark(pitch = 1.12, vol = 0.42) {
+    bark(pitch = 1.15, vol = 0.42) {
         const a = arc();
         if (!a || !a.Audio || !a.Audio.ctx || a.Audio.cfg.muted) return;
         if (this.barkBuf) {
@@ -147,36 +177,88 @@ const Voice = {
         sfx('bark');
     },
 
-    // Funny formant-filtered synthesized "Sor-ry Mis-ter Co-dy!" cadence (always works offline & zero network!)
+    // Multi-formant child vocal-tract synth ("Sor-ry Mis-ter Co-dy!" + cute giggle!)
     sorrySynth(isLeo = false) {
         const a = arc();
         if (!a || !a.Audio || !a.Audio.ctx || a.Audio.cfg.muted) return;
         const ctx = a.Audio.ctx;
-        const base = isLeo ? 410 : 300;
+        const now = ctx.currentTime;
+        const base = isLeo ? 515 : 410; // Bright natural child fundamental range!
+        const fScale = isLeo ? 1.44 : 1.29; // Shorter child vocal-tract formant lift!
+
+        const noiseBurst = (tStart, dur, freq, vol) => {
+            const len = Math.max(128, Math.floor(ctx.sampleRate * dur));
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+            const src = ctx.createBufferSource(); src.buffer = buf;
+            const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = freq; flt.Q.value = 2.0;
+            const g = ctx.createGain(); g.gain.value = vol;
+            src.connect(flt); flt.connect(g); g.connect(a.Audio.sfxBus);
+            src.start(tStart);
+        };
+
+        // Sing-song bouncy kid syllable melody: "Sor-ry Mis-ter Co-dy!"
         const sylls = [
-            { t: 0.00, d: 0.12, f: base * 1.25, f2: base * 1.00, form: 780 },  // Sor-
-            { t: 0.13, d: 0.10, f: base * 1.48, f2: base * 1.32, form: 2100 }, // -ry
-            { t: 0.27, d: 0.09, f: base * 1.10, f2: base * 1.05, form: 1850 }, // Mis-
-            { t: 0.37, d: 0.09, f: base * 1.00, f2: base * 0.92, form: 1400 }, // -ter
-            { t: 0.49, d: 0.14, f: base * 1.56, f2: base * 1.28, form: 650 },  // Co-
-            { t: 0.64, d: 0.20, f: base * 1.15, f2: base * 1.42, form: 2300 }  // -dy!
+            { t: 0.04, d: 0.125, f0: base * 1.18, f1: base * 1.04, F: [560, 1180, 2900], sibil: 5200 }, // Sor-
+            { t: 0.17, d: 0.105, f0: base * 1.38, f1: base * 1.24, F: [370, 2380, 3250] },               // -ry
+            { t: 0.30, d: 0.088, f0: base * 1.10, f1: base * 1.04, F: [410, 2050, 2950] },               // Mis-
+            { t: 0.40, d: 0.092, f0: base * 1.02, f1: base * 0.96, F: [520, 1520, 2780], sibil: 4200 }, // -ter
+            { t: 0.52, d: 0.140, f0: base * 1.48, f1: base * 1.32, F: [460,  940, 2750], sibil: 3100 }, // Co-
+            { t: 0.67, d: 0.210, f0: base * 1.24, f1: base * 1.44, F: [340, 2440, 3320] }                // -DY!!
         ];
+        // Leading cheerful "S" consonant puff
+        noiseBurst(now, 0.055, 5800, 0.08);
         sylls.forEach((s) => {
-            const t0 = ctx.currentTime + s.t;
+            const t0 = now + s.t;
+            if (s.sibil) noiseBurst(t0 - 0.015, 0.032, s.sibil, 0.055);
             const osc = ctx.createOscillator();
-            const flt = ctx.createBiquadFilter();
-            const g = ctx.createGain();
+            const sub = ctx.createOscillator();
+            const lfo = ctx.createOscillator();
+            const lfoG = ctx.createGain();
             osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(s.f, t0);
-            osc.frequency.exponentialRampToValueAtTime(Math.max(80, s.f2), t0 + s.d);
-            flt.type = 'bandpass';
-            flt.frequency.setValueAtTime(s.form, t0);
-            flt.Q.value = 3.2;
+            sub.type = 'triangle';
+            osc.frequency.setValueAtTime(s.f0, t0);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(120, s.f1), t0 + s.d);
+            sub.frequency.setValueAtTime(s.f0, t0);
+            sub.frequency.exponentialRampToValueAtTime(Math.max(120, s.f1), t0 + s.d);
+            lfo.frequency.value = 6.5; lfoG.gain.value = 9.0;
+            lfo.connect(lfoG); lfoG.connect(osc.frequency);
+            const env = ctx.createGain();
+            env.gain.setValueAtTime(0.0001, t0);
+            env.gain.exponentialRampToValueAtTime(0.11, t0 + 0.018);
+            env.gain.exponentialRampToValueAtTime(0.085, t0 + s.d * 0.68);
+            env.gain.exponentialRampToValueAtTime(0.0001, t0 + s.d + 0.02);
+            osc.connect(env);
+            const subG = ctx.createGain(); subG.gain.value = 0.25;
+            sub.connect(subG); subG.connect(env);
+
+            // 3 parallel resonant child formants (F1 warm vowel, F2 clarity, F3 bright kid ring)
+            [0.62, 0.44, 0.22].forEach((wt, fi) => {
+                const bp = ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(Math.min(6000, s.F[fi] * fScale), t0);
+                bp.Q.value = fi === 0 ? 4.5 : (fi === 1 ? 6.0 : 7.5);
+                const fg = ctx.createGain(); fg.gain.value = wt;
+                env.connect(bp); bp.connect(fg); fg.connect(a.Audio.sfxBus);
+            });
+            osc.start(t0); sub.start(t0); lfo.start(t0);
+            osc.stop(t0 + s.d + 0.04); sub.stop(t0 + s.d + 0.04); lfo.stop(t0 + s.d + 0.04);
+        });
+
+        // Cute bubbly kid giggle tail ("tee-hee-hee!")
+        const gigBase = isLeo ? 860 : 690;
+        [0.92, 1.03, 1.14].forEach((gt, gi) => {
+            const t0 = now + gt;
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(gigBase + gi * 75, t0);
+            o.frequency.exponentialRampToValueAtTime(gigBase + gi * 75 + 170, t0 + 0.075);
             g.gain.setValueAtTime(0.0001, t0);
-            g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.015);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + s.d);
-            osc.connect(flt); flt.connect(g); g.connect(a.Audio.sfxBus);
-            osc.start(t0); osc.stop(t0 + s.d + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.095, t0 + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.085);
+            o.connect(g); g.connect(a.Audio.sfxBus);
+            o.start(t0); o.stop(t0 + 0.095);
         });
     },
 
@@ -184,24 +266,79 @@ const Voice = {
         const isLeo = who === 'leo';
         const a = arc();
         if (a && a.Audio && a.Audio.cfg.muted) return;
-        this.sorrySynth(isLeo);
-        if (!this.enabled) return;
-        try {
-            if (typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance === 'function') {
-                window.speechSynthesis.cancel();
-                const u = new window.SpeechSynthesisUtterance(line);
-                u.rate = isLeo ? 1.18 : 1.06;
-                u.pitch = isLeo ? 1.48 : 1.18;
-                u.volume = 0.85;
-                window.speechSynthesis.speak(u);
-            }
-        } catch (e) {}
+        const canSpeak = this.enabled && typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance === 'function';
+        let spokeNative = false;
+        if (canSpeak) {
+            try {
+                const voice = this.pickKidVoice(isLeo);
+                if (voice) {
+                    window.speechSynthesis.cancel();
+                    const quip = isLeo
+                        ? pick(['Sorry, Mr. Cody! Tee hee!', 'Oopsie, sorry Mr. Cody!', 'Sorry Mr. Cody!'])
+                        : pick(['Sorry, Mr. Cody!', 'Haha, sorry Mr. Cody!', 'Sorry Mr. Cody, no dogs on the couch!']);
+                    const u = new window.SpeechSynthesisUtterance(line && /sorry/i.test(line) ? quip : line);
+                    const isNativeKid = /ana|child|kid|junior/i.test(voice.name || '');
+                    u.voice = voice;
+                    // Keep genuine child voices (like Microsoft Ana) natural & playful; lift female adult voices higher
+                    u.pitch = isNativeKid ? (isLeo ? 1.20 : 1.06) : (isLeo ? 1.56 : 1.38);
+                    u.rate = isNativeKid ? (isLeo ? 1.12 : 1.04) : (isLeo ? 1.16 : 1.08);
+                    u.volume = 0.92;
+                    window.speechSynthesis.speak(u);
+                    spokeNative = true;
+                }
+            } catch (e) {}
+        }
+        // Always layer subtle playful giggle chime when native kid voice speaks, or full kid formant synth otherwise
+        if (!spokeNative) {
+            this.sorrySynth(isLeo);
+        } else {
+            setTimeout(() => sfx('giggle'), 520);
+        }
     }
 };
 
+/* Shared soft radial ground contact shadow helper */
+let _shadowTexCache = null;
+function makeShadowDisc(rx, rz, opacity = 0.34) {
+    if (!_shadowTexCache) {
+        _shadowTexCache = canvasTex(128, 128, (c, w, h) => {
+            const g = c.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
+            g.addColorStop(0, 'rgba(18,12,8,0.85)');
+            g.addColorStop(0.55, 'rgba(18,12,8,0.38)');
+            g.addColorStop(1, 'rgba(18,12,8,0)');
+            c.fillStyle = g; c.fillRect(0, 0, w, h);
+        }).tex;
+    }
+    const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(rx * 2, rz * 2),
+        new THREE.MeshBasicMaterial({ map: _shadowTexCache, transparent: true, opacity, depthWrite: false })
+    );
+    m.rotation.x = -Math.PI / 2;
+    return m;
+}
+
+/* Subtle glossy fur-grain canvas texture for Boston Terrier coat */
+let _furTexCache = null;
+function getFurTex(baseHex, streakHex) {
+    const key = baseHex + '|' + streakHex;
+    if (!_furTexCache) _furTexCache = {};
+    if (_furTexCache[key]) return _furTexCache[key];
+    const t = canvasTex(256, 256, (c, w, h) => {
+        c.fillStyle = baseHex; c.fillRect(0, 0, w, h);
+        c.strokeStyle = streakHex; c.lineWidth = 1.4;
+        for (let i = 0; i < 620; i++) {
+            const x = (i * 47) % w, y = (i * 83) % h;
+            c.beginPath(); c.moveTo(x, y); c.lineTo(x + ((i % 3) - 1) * 1.5, y + 6 + (i % 5)); c.stroke();
+        }
+    }).tex;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    _furTexCache[key] = t;
+    return t;
+}
+
 /* ---------------------------------------------------------------------
-   SCULPTED 3D CHARACTER & COLLECTIBLE MODEL FACTORY
-   Shared between Sorry Mr. Cody AND Pinball3D pop-ups AND Trophy Viewer!
+   SCULPTED ULTRA-DETAILED 3D BOSTON TERRIER & TROPHY MODELS
+   Shared between Sorry Mr. Cody, Pinball3D Pop-Ups & Trophy Viewer!
    --------------------------------------------------------------------- */
 function buildMrCody(opts = {}) {
     const variant = opts.variant || 'normal'; // 'normal' | 'golden' | 'grandpa'
@@ -212,146 +349,263 @@ function buildMrCody(opts = {}) {
     const body = new THREE.Group();
     root.add(body);
 
+    const blackFur = isGold ? null : getFurTex(isGrandpa ? '#242733' : '#151822', isGrandpa ? '#363b4c' : '#262b3b');
+    const whiteFur = isGold ? null : getFurTex('#f8fafc', '#e2e8f0');
+
     const blackM = isGold
-        ? mkMat(0xfde047, 0.24, 0.52, { emissive: 0xf59e0b, emissiveIntensity: 0.48 })
-        : mkMat(isGrandpa ? 0x262936 : 0x161922, 0.36, 0.12);
+        ? mkMat(0xfde047, 0.22, 0.54, { emissive: 0xf59e0b, emissiveIntensity: 0.48 })
+        : mkMat(0xffffff, 0.42, 0.08, { map: blackFur });
+    const sealM = isGold
+        ? mkMat(0xf59e0b, 0.26, 0.52, { emissive: 0xd97706, emissiveIntensity: 0.35 })
+        : mkMat(0x201a1e, 0.46, 0.08);
     const whiteM = isGold
-        ? mkMat(0xfffbeb, 0.22, 0.38, { emissive: 0xfef08a, emissiveIntensity: 0.42 })
-        : mkMat(0xf8fafc, 0.48, 0.04);
-    const pinkM = mkMat(isGold ? 0xfde68a : 0xf28db2, 0.50, 0.05);
-    const eyeDark = mkMat(0x110c0a, 0.12, 0.25);
-    const noseM = mkMat(0x0b0d12, 0.18, 0.30);
-    const collarM = isGold ? mkEm(0x00f3ff, 1.3) : mkMat(isGrandpa ? 0x991b1b : 0xef4444, 0.38, 0.22);
-    const tagM = mkMat(0xfbbf24, 0.20, 0.88, { emissive: 0xb45309, emissiveIntensity: 0.28 });
+        ? mkMat(0xfffbeb, 0.20, 0.38, { emissive: 0xfef08a, emissiveIntensity: 0.42 })
+        : mkMat(0xffffff, 0.58, 0.02, { map: whiteFur });
+    const pinkM = mkMat(isGold ? 0xfde68a : 0xf28db2, 0.48, 0.04);
+    const innerEarM = mkMat(isGold ? 0xfef08a : 0xf5a3be, 0.60, 0.02);
+    const darkMouthM = mkMat(0x450a18, 0.72, 0.02);
+    const irisM = mkMat(0x522a14, 0.16, 0.12);
+    const pupilM = mkMat(0x09080a, 0.08, 0.30);
+    const noseM = mkMat(0x0a0c12, 0.14, 0.35);
+    const pawPadM = mkMat(isGold ? 0xd97706 : 0x3b2c32, 0.78, 0.02);
+    const collarM = isGold ? mkEm(0x00f3ff, 1.3) : mkMat(isGrandpa ? 0x991b1b : 0xdc2626, 0.42, 0.12);
+    const silverM = mkMat(0xe2e8f0, 0.16, 0.90);
+    const tagM = mkMat(0xfbbf24, 0.18, 0.88, { emissive: 0xb45309, emissiveIntensity: 0.30 });
 
-    // Torso (barrel-chested Boston Terrier silhouette) + crisp white tuxedo chest!
-    const torso = sphM(0.22, blackM, 0, 0.36, 0, body, 18);
-    torso.scale.set(0.95, 0.90, 1.32);
-    const chest = sphM(0.175, whiteM, 0, 0.34, 0.13, body, 16);
-    chest.scale.set(0.84, 0.92, 0.72);
-    const belly = sphM(0.13, whiteM, 0, 0.24, 0.02, body, 12);
-    belly.scale.set(0.85, 0.55, 1.25);
+    // Soft grounded shadow under Mr. Cody
+    const gShad = makeShadowDisc(0.32, 0.40, 0.34);
+    gShad.position.y = 0.012;
+    root.add(gShad);
 
-    // Collar + dangling bone tag
-    const collar = addM(new THREE.TorusGeometry(0.155, 0.024, 10, 24), collarM, 0, 0.45, 0.19, body);
-    collar.rotation.x = Math.PI / 2 - 0.38;
-    const tag = sphM(0.032, tagM, 0, 0.37, 0.33, body, 10);
-    tag.scale.set(1.3, 0.72, 0.35);
+    // Sculpted Muscular Barrel-Chested Torso (broad shoulders, tapered waist, rounded haunches!)
+    const chestMain = sphM(0.215, blackM, 0, 0.38, 0.10, body, 22);
+    chestMain.scale.set(0.98, 0.96, 1.05);
+    const loin = sphM(0.185, blackM, 0, 0.36, -0.07, body, 20);
+    loin.scale.set(0.88, 0.82, 1.15);
+    const rump = sphM(0.19, blackM, 0, 0.365, -0.20, body, 20);
+    rump.scale.set(0.94, 0.92, 0.96);
+    // Subtle shoulder muscles
+    for (const s of [-1, 1]) {
+        const sh = sphM(0.105, sealM, s * 0.145, 0.39, 0.14, body, 12);
+        sh.scale.set(0.75, 1.0, 1.1);
+    }
+    // Classic Boston Terrier White Tuxedo Chest Bib + Neck Collar Ruff + Belly Stripe!
+    const chestBib = sphM(0.175, whiteM, 0, 0.36, 0.185, body, 20);
+    chestBib.scale.set(0.78, 0.96, 0.56);
+    const chestScallop = sphM(0.11, whiteM, 0, 0.255, 0.18, body, 14);
+    chestScallop.scale.set(0.95, 0.65, 0.65);
+    const belly = sphM(0.125, whiteM, 0, 0.235, 0.01, body, 14);
+    belly.scale.set(0.78, 0.45, 1.38);
+    // Smooth muscular neck bridge
+    const neck = cylM(0.135, 0.165, 0.17, 18, blackM, 0, 0.49, 0.18, body);
+    neck.rotation.x = 0.28;
+    const throatWhite = sphM(0.118, whiteM, 0, 0.48, 0.265, body, 14);
+    throatWhite.scale.set(0.84, 1.05, 0.42);
 
-    // Grandpa bow tie!
+    // Wide Stitched Leather Collar + Buckle + D-Ring + Engraved "CODY" Bone Tag!
+    const collarGrp = new THREE.Group();
+    collarGrp.position.set(0, 0.485, 0.185);
+    collarGrp.rotation.x = 0.32;
+    body.add(collarGrp);
+    const colBand = addM(new THREE.TorusGeometry(0.148, 0.024, 12, 28), collarM, 0, 0, 0, collarGrp);
+    colBand.rotation.x = Math.PI / 2;
+    // White contrast stitching pips around collar
+    for (let si = 0; si < 12; si++) {
+        const sa = (si / 12) * Math.PI * 2;
+        boxM(0.008, 0.006, 0.018, whiteM, Math.cos(sa) * 0.162, 0.009, Math.sin(sa) * 0.162, collarGrp).rotation.y = -sa;
+    }
+    // Silver buckle & D-ring + bone tag
+    boxM(0.044, 0.036, 0.016, silverM, 0, -0.01, 0.168, collarGrp);
+    addM(new THREE.TorusGeometry(0.018, 0.004, 8, 14), silverM, 0, -0.038, 0.168, collarGrp);
+    const tagGrp = new THREE.Group();
+    tagGrp.position.set(0, -0.068, 0.172);
+    collarGrp.add(tagGrp);
+    boxM(0.072, 0.026, 0.010, tagM, 0, 0, 0, tagGrp);
+    [[-0.036, 0.010], [-0.036, -0.010], [0.036, 0.010], [0.036, -0.010]].forEach(([tx, ty]) => sphM(0.014, tagM, tx, ty, 0, tagGrp, 8));
+
+    // Grandpa Bow Tie!
     if (isGrandpa) {
-        const bowM = mkMat(0xdc2626, 0.36, 0.15);
-        boxM(0.05, 0.04, 0.03, bowM, 0, 0.41, 0.33, body);
-        const bwL = addM(new THREE.ConeGeometry(0.038, 0.08, 6), bowM, -0.05, 0.41, 0.33, body);
-        bwL.rotation.z = -Math.PI / 2;
-        const bwR = addM(new THREE.ConeGeometry(0.038, 0.08, 6), bowM, 0.05, 0.41, 0.33, body);
-        bwR.rotation.z = Math.PI / 2;
+        const bowM = mkMat(0xdc2626, 0.36, 0.12);
+        boxM(0.05, 0.04, 0.03, bowM, 0, 0.43, 0.34, body);
+        addM(new THREE.ConeGeometry(0.038, 0.08, 6), bowM, -0.05, 0.43, 0.34, body).rotation.z = -Math.PI / 2;
+        addM(new THREE.ConeGeometry(0.038, 0.08, 6), bowM, 0.05, 0.43, 0.34, body).rotation.z = Math.PI / 2;
     }
 
-    // Golden halo for Golden Mr. Cody!
+    // Golden Halo for Golden Mr. Cody!
     let halo = null;
     if (isGold) {
-        halo = addM(new THREE.TorusGeometry(0.17, 0.018, 10, 28), mkEm(0xfef08a, 2.2), 0, 0.98, 0.22, body);
+        halo = addM(new THREE.TorusGeometry(0.18, 0.018, 12, 32), mkEm(0xfef08a, 2.3), 0, 1.04, 0.25, body);
         halo.rotation.x = Math.PI / 2;
     }
 
-    // Stubby wiggly Boston Terrier tail
+    // Corkscrew Stubby Boston Terrier Tail (3 articulated segments!)
     const tail = new THREE.Group();
-    tail.position.set(0, 0.41, -0.27);
+    tail.position.set(0, 0.43, -0.34);
     body.add(tail);
-    const tailTip = sphM(0.052, blackM, 0, 0.04, -0.04, tail, 10);
-    tailTip.scale.set(0.85, 1.15, 0.85);
+    sphM(0.042, blackM, 0, 0.02, -0.02, tail, 10);
+    sphM(0.034, blackM, 0.015, 0.06, -0.045, tail, 10);
+    sphM(0.024, sealM, -0.008, 0.088, -0.06, tail, 8);
 
-    // Articulated Head Group
+    // ---- ULTRA-SCULPTED BOSTON TERRIER HEAD ----
     const head = new THREE.Group();
-    head.position.set(0, 0.56, 0.25);
+    head.position.set(0, 0.60, 0.27);
     body.add(head);
 
-    const skull = sphM(0.20, blackM, 0, 0.06, 0.02, head, 20);
-    skull.scale.set(1.04, 0.96, 0.96);
-    // Classic white Boston Terrier blaze up forehead
-    boxM(0.055, 0.21, 0.05, whiteM, 0, 0.13, 0.175, head);
-    // White neck ruff
-    const ruff = sphM(0.11, whiteM, 0, -0.07, -0.03, head, 12);
-    ruff.scale.set(1.25, 0.72, 1.0);
-    // Wide boxy Boston Terrier muzzle & rosy cheeks
-    const muzzle = sphM(0.115, whiteM, 0, -0.01, 0.175, head, 16);
-    muzzle.scale.set(1.16, 0.78, 0.82);
-    const nose = sphM(0.042, noseM, 0, 0.035, 0.26, head, 12);
-    nose.scale.set(1.25, 0.80, 0.82);
-    // Whisker pads
+    // Square-domed broad skull + rounded cheek puffs + slight occipital crest
+    const skull = sphM(0.205, blackM, 0, 0.065, 0.015, head, 24);
+    skull.scale.set(1.06, 0.96, 0.94);
     for (const s of [-1, 1]) {
-        const jowl = sphM(0.062, whiteM, s * 0.068, -0.035, 0.195, head, 10);
-        jowl.scale.set(1.0, 0.82, 0.78);
+        const cheek = sphM(0.11, blackM, s * 0.125, 0.005, 0.065, head, 14);
+        cheek.scale.set(0.95, 0.88, 0.98);
     }
+    // Iconic tapered white Boston Terrier forehead blaze + nose-bridge saddle!
+    const blazeTop = sphM(0.038, whiteM, 0, 0.225, 0.115, head, 10);
+    blazeTop.scale.set(0.82, 0.65, 0.85);
+    const blazeMid = boxM(0.048, 0.175, 0.044, whiteM, 0, 0.145, 0.182, head);
+    blazeMid.rotation.x = -0.22;
+    // White neck shawl continuation behind cheeks
+    const shaw = sphM(0.125, whiteM, 0, -0.075, -0.035, head, 14);
+    shaw.scale.set(1.22, 0.66, 0.92);
 
-    // Hinged lower jaw + flopping pink tongue!
-    const jaw = new THREE.Group();
-    jaw.position.set(0, -0.055, 0.14);
-    head.add(jaw);
-    boxM(0.11, 0.032, 0.11, whiteM, 0, -0.01, 0.03, jaw);
-    const tongue = sphM(0.042, pinkM, 0, 0.004, 0.085, jaw, 10);
-    tongue.scale.set(0.95, 0.38, 1.65);
-
-    // Expressive oversized glossy dark eyes + catchlights + eyebrows!
-    const brows = [];
+    // Short square Boston Terrier muzzle + split lip + plump whisker pads!
+    const muzzle = sphM(0.112, whiteM, 0, -0.012, 0.175, head, 18);
+    muzzle.scale.set(1.22, 0.78, 0.82);
+    const upperBridge = boxM(0.092, 0.048, 0.068, whiteM, 0, 0.045, 0.195, head);
+    upperBridge.rotation.x = 0.2;
     for (const s of [-1, 1]) {
-        sphM(0.056, whiteM, s * 0.098, 0.082, 0.158, head, 14);
-        sphM(0.044, eyeDark, s * 0.102, 0.084, 0.184, head, 14);
-        sphM(0.016, mkEm(0xffffff, 1.5), s * 0.116, 0.100, 0.222, head, 8);
-        const brow = boxM(0.082, 0.018, 0.022, isGold ? tagM : mkMat(0x0b0d12, 0.5), s * 0.10, 0.152, 0.186, head);
-        brow.rotation.z = s * 0.22;
+        const jowl = sphM(0.068, whiteM, s * 0.072, -0.036, 0.198, head, 14);
+        jowl.scale.set(1.06, 0.82, 0.76);
+        // Dark charming whisker-pad spots + crisp fine whiskers!
+        for (let wi = 0; wi < 3; wi++) {
+            sphM(0.006, noseM, s * (0.068 + wi * 0.018), -0.030 - wi * 0.010, 0.244 - wi * 0.008, head, 6);
+            const wh = boxM(0.058, 0.0028, 0.0028, silverM, s * 0.135, -0.028 - wi * 0.012, 0.225 - wi * 0.010, head);
+            wh.rotation.y = -s * 0.28;
+            wh.rotation.z = s * (wi - 1) * 0.08;
+        }
+    }
+    // Glossy textured wet black button nose with recessed nostrils & shine!
+    const nose = sphM(0.046, noseM, 0, 0.036, 0.258, head, 16);
+    nose.scale.set(1.32, 0.82, 0.84);
+    for (const s of [-1, 1]) {
+        sphM(0.011, mkMat(0x020305, 0.9), s * 0.024, 0.032, 0.292, head, 8);
+    }
+    sphM(0.011, mkEm(0xffffff, 0.85), -0.020, 0.052, 0.286, head, 6); // wet nose glint
+    boxM(0.008, 0.044, 0.012, noseM, 0, -0.002, 0.256, head); // philtrum crease
+
+    // Hinged Lower Jaw + Dark Mouth + Puppy Teeth + Curled Ribbed Pink Tongue!
+    const jaw = new THREE.Group();
+    jaw.position.set(0, -0.056, 0.138);
+    head.add(jaw);
+    boxM(0.118, 0.034, 0.115, whiteM, 0, -0.014, 0.032, jaw);
+    boxM(0.095, 0.022, 0.09, darkMouthM, 0, 0.002, 0.028, jaw);
+    // Cute tiny white puppy teeth hints
+    for (const s of [-1, 1]) {
+        addM(new THREE.ConeGeometry(0.009, 0.022, 5), whiteM, s * 0.034, 0.014, 0.072, jaw);
+    }
+    const tongueGrp = new THREE.Group();
+    tongueGrp.position.set(0, 0.004, 0.068);
+    tongueGrp.rotation.x = 0.28;
+    jaw.add(tongueGrp);
+    const tongue = sphM(0.044, pinkM, 0, 0, 0.040, tongueGrp, 14);
+    tongue.scale.set(0.96, 0.34, 1.55);
+    boxM(0.006, 0.008, 0.072, mkMat(0xdb6592, 0.5), 0, 0.012, 0.036, tongueGrp); // central tongue groove
+
+    // Expressive Multi-Layer Eyes (Sclera + Warm Chestnut Iris + Pupil + Dual Catchlights + Blinking Eyelids!)
+    const brows = [];
+    const eyelids = [];
+    for (const s of [-1, 1]) {
+        const eyeGrp = new THREE.Group();
+        eyeGrp.position.set(s * 0.102, 0.082, 0.160);
+        head.add(eyeGrp);
+        // Dark eyeliner rim
+        sphM(0.061, noseM, 0, 0, -0.006, eyeGrp, 14);
+        sphM(0.056, whiteM, 0, 0, 0.002, eyeGrp, 16);
+        sphM(0.044, irisM, s * 0.004, 0.002, 0.024, eyeGrp, 16);
+        sphM(0.029, pupilM, s * 0.004, 0.002, 0.040, eyeGrp, 14);
+        sphM(0.014, mkEm(0xffffff, 1.8), s * 0.016, 0.018, 0.060, eyeGrp, 8);
+        sphM(0.007, mkEm(0xffffff, 1.2), -s * 0.012, -0.012, 0.062, eyeGrp, 6);
+        // Animated upper eyelid (scales down over eye to blink!)
+        const lid = sphM(0.059, blackM, 0, 0.018, 0.010, eyeGrp, 14);
+        lid.scale.set(1.04, 0.14, 1.04);
+        eyelids.push(lid);
+
+        const brow = boxM(0.082, 0.018, 0.022, isGold ? tagM : sealM, s * 0.102, 0.156, 0.186, head);
+        brow.rotation.z = s * 0.20;
         brows.push(brow);
         if (isGrandpa) {
-            // Bushy white grandpa eyebrows!
-            const wb = boxM(0.088, 0.026, 0.028, mkMat(0xf1f5f9, 0.7), s * 0.10, 0.160, 0.194, head);
+            const wb = boxM(0.090, 0.028, 0.030, mkMat(0xf1f5f9, 0.7), s * 0.102, 0.164, 0.194, head);
             wb.rotation.z = s * 0.16;
         }
     }
     if (isGrandpa) {
-        // Brass monocle on right eye + sleek black top hat!
-        const mono = addM(new THREE.TorusGeometry(0.064, 0.008, 8, 20), tagM, 0.102, 0.084, 0.214, head);
-        mono.rotation.x = 0.08;
-        cylM(0.165, 0.165, 0.024, 22, mkMat(0x11131a, 0.35), 0, 0.235, 0.01, head);
-        cylM(0.115, 0.105, 0.21, 20, mkMat(0x151822, 0.42), 0, 0.34, 0.01, head);
-        cylM(0.116, 0.114, 0.036, 20, mkMat(0xdc2626, 0.4), 0, 0.265, 0.01, head);
+        const mono = addM(new THREE.TorusGeometry(0.068, 0.009, 10, 22), tagM, 0.102, 0.082, 0.220, head);
+        mono.rotation.x = 0.06;
+        const chain = cylM(0.003, 0.003, 0.15, 6, tagM, 0.158, 0.01, 0.215, head);
+        chain.rotation.z = 0.2;
+        cylM(0.172, 0.172, 0.026, 24, mkMat(0x11131a, 0.35), 0, 0.242, 0.01, head);
+        cylM(0.118, 0.108, 0.22, 22, mkMat(0x151822, 0.42), 0, 0.35, 0.01, head);
+        cylM(0.119, 0.117, 0.038, 22, mkMat(0xdc2626, 0.4), 0, 0.272, 0.01, head);
     }
 
-    // Tall pointed pink-lined Boston Terrier bat ears (swivel pivots!)
+    // Authentic Rounded-Tip Boston Terrier Bat Ears (curved sculpted shell + ridged pink inner cartilage!)
     const ears = [];
     for (const s of [-1, 1]) {
         const ep = new THREE.Group();
-        ep.position.set(s * 0.13, 0.19, -0.01);
+        ep.position.set(s * 0.132, 0.192, -0.012);
         head.add(ep);
-        const outer = addM(new THREE.ConeGeometry(0.072, 0.24, 10), blackM, 0, 0.10, 0, ep);
-        outer.scale.set(0.95, 1.0, 0.46);
-        const inner = addM(new THREE.ConeGeometry(0.048, 0.18, 8), pinkM, 0, 0.09, 0.022, ep);
-        inner.scale.set(0.88, 1.0, 0.32);
-        ep.rotation.z = -s * 0.24;
-        ep.rotation.x = 0.14;
+        // Wide sculpted base + smoothly rounded ear leaf
+        const outerBase = sphM(0.072, blackM, 0, 0.04, 0, ep, 14);
+        outerBase.scale.set(0.95, 1.35, 0.42);
+        const outerMid = addM(new THREE.CylinderGeometry(0.038, 0.068, 0.16, 12), blackM, 0, 0.13, 0, ep);
+        outerMid.scale.set(1.0, 1.0, 0.36);
+        const earTip = sphM(0.038, blackM, 0, 0.21, 0, ep, 12);
+        earTip.scale.set(1.0, 1.05, 0.38);
+        // Recessed pink inner ear shell + cartilage ridges
+        const inner = addM(new THREE.CylinderGeometry(0.025, 0.048, 0.15, 10), innerEarM, 0, 0.125, 0.022, ep);
+        inner.scale.set(0.98, 1.0, 0.24);
+        sphM(0.026, innerEarM, 0, 0.198, 0.020, ep, 10).scale.set(1.0, 1.0, 0.26);
+        boxM(0.008, 0.085, 0.010, pinkM, -s * 0.012, 0.10, 0.028, ep);
+        // Tiny fur tuft at inner base
+        sphM(0.022, sealM, -s * 0.025, 0.015, 0.025, ep, 8);
+        ep.rotation.z = -s * 0.22;
+        ep.rotation.x = 0.12;
         ears.push(ep);
     }
 
-    // 4 Articulated Legs with crisp white socks & paw pads
+    // 4 Double-Jointed Articulated Legs + Sculpted 4-Toe White Sock Paws!
     const legs = [];
     const legSpecs = [
-        [-0.125, 0.24,  0.17, 'fl'],
-        [ 0.125, 0.24,  0.17, 'fr'],
-        [-0.135, 0.25, -0.18, 'bl'],
-        [ 0.135, 0.25, -0.18, 'br']
+        [-0.132, 0.255,  0.175, true],
+        [ 0.132, 0.255,  0.175, true],
+        [-0.142, 0.265, -0.185, false],
+        [ 0.142, 0.265, -0.185, false]
     ];
-    legSpecs.forEach(([lx, ly, lz]) => {
-        const lp = new THREE.Group();
-        lp.position.set(lx, ly, lz);
-        body.add(lp);
-        cylM(0.056, 0.044, 0.18, 12, blackM, 0, -0.09, 0, lp);
-        cylM(0.044, 0.046, 0.07, 12, whiteM, 0, -0.18, 0, lp);
-        const paw = sphM(0.052, whiteM, 0, -0.22, 0.032, lp, 12);
-        paw.scale.set(0.96, 0.62, 1.28);
-        legs.push(lp);
+    legSpecs.forEach(([lx, ly, lz, isFront]) => {
+        const hip = new THREE.Group();
+        hip.position.set(lx, ly, lz);
+        body.add(hip);
+        // Muscular thigh/shoulder
+        const upper = sphM(isFront ? 0.062 : 0.078, blackM, 0, -0.045, isFront ? 0 : -0.01, hip, 12);
+        upper.scale.set(0.86, 1.35, isFront ? 0.96 : 1.18);
+        // Lower knee / hock pivot
+        const knee = new THREE.Group();
+        knee.position.set(0, -0.115, isFront ? 0.005 : -0.012);
+        hip.add(knee);
+        cylM(0.042, 0.036, 0.11, 12, whiteM, 0, -0.055, 0, knee);
+        // Sculpted 4-toe white paw + underside paw pads!
+        const paw = new THREE.Group();
+        paw.position.set(0, -0.118, 0.024);
+        knee.add(paw);
+        sphM(0.046, whiteM, 0, 0, 0, paw, 12).scale.set(1.04, 0.56, 1.24);
+        [-0.024, -0.008, 0.008, 0.024].forEach((tx, ti) => {
+            sphM(0.015, whiteM, tx, -0.004, 0.044 - Math.abs(ti - 1.5) * 0.006, paw, 8);
+        });
+        sphM(0.024, pawPadM, 0, -0.020, 0.006, paw, 8).scale.set(1.1, 0.35, 1.0);
+        hip.userData.knee = knee;
+        legs.push(hip);
     });
 
-    root.userData.rig = { body, head, jaw, tongue, ears, brows, tail, legs, halo };
+    root.userData.rig = { body, head, jaw, tongue, ears, brows, eyelids, tail, legs, halo };
     return root;
 }
 
@@ -632,7 +886,7 @@ const OBSTACLES = [
     { name: 'armchair',    x0: -4.20, x1: -2.95, z0: -0.30, z1: 0.95 },
     { name: 'ottoman',     x0:  2.70, x1:  3.75, z0:  0.15, z1: 1.15 },
     { name: 'tvStand',     x0:  4.10, x1:  4.95, z0: -1.25, z1: 0.90 },
-    { name: 'toyChest',    x0:  2.85, x1:  4.10, z0: -3.15, z1: -2.15 },
+    { name: 'toyChest',    x0:  2.56, x1:  3.68, z0: -3.15, z1: -2.15 },
     { name: 'fortBox',     x0: -4.45, x1: -3.10, z0: -3.12, z1: -1.95 }
 ];
 
@@ -659,7 +913,7 @@ const JUMP_OFF_LINES = [
 
 const HOUSE_RELICS = [
     { id: 'cody_tennis_ball',    x:  0.00, y: 0.08, z:  0.02, secret: false }, // tucked under coffee table
-    { id: 'cody_slipper',        x:  2.42, y: 0.08, z: -2.72, secret: false }, // beside potted ficus
+    { id: 'cody_slipper',        x:  2.18, y: 0.08, z: -2.72, secret: false }, // beside potted ficus
     { id: 'cody_squeaky_duck',   x:  3.48, y: 0.56, z: -2.65, secret: true },  // toy chest bash
     { id: 'cody_lost_remote',    x:  0.00, y: 0.72, z: -2.35, secret: true },  // couch stomp 3x
     { id: 'cody_secret_cart',    x: -3.75, y: 0.14, z: -2.52, secret: true },  // fort box sneak
@@ -747,96 +1001,194 @@ class SorryMrCodyGame {
 
         if (!this.headless) {
             this.scene = new THREE.Scene();
-            this.scene.background = new THREE.Color(0x9bd6ff);
-            this.scene.fog = new THREE.Fog(0xffe9cf, 14, 32);
-            this.camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 60);
-            this.camera.position.set(0, 4.9, 7.6);
-            this.camera.lookAt(0, 0.65, -0.8);
+            this.scene.background = new THREE.Color(0x2a2130);
+            this.scene.fog = new THREE.Fog(0xffe9cf, 19, 44);
+            this.camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 60);
+            this.camera.position.set(0, 4.7, 7.5);
+            this.camera.lookAt(0, 0.72, -0.8);
             this.buildScene();
         }
     }
 
     buildScene() {
         const s = this.scene;
-        // Warm sunny nostalgic house lighting rig!
-        const hemi = new THREE.HemisphereLight(0xfff5e4, 0x7c5c43, 1.05);
+        // Warm nostalgic golden-hour house lighting rig
+        const hemi = new THREE.HemisphereLight(0xfff7e6, 0x7c5c43, 1.12);
         s.add(hemi);
         this.hemiLight = hemi;
 
-        const sun = new THREE.DirectionalLight(0xfff1d6, 1.35);
-        sun.position.set(5.5, 9.0, 5.2);
+        const sun = new THREE.DirectionalLight(0xfff1d2, 1.40);
+        sun.position.set(4.8, 9.2, 5.4);
         s.add(sun);
         this.sunLight = sun;
 
-        const warmLamp = new THREE.PointLight(0xffd089, 1.5, 9.5);
-        warmLamp.position.set(-2.35, 1.9, -2.55);
+        const fill = new THREE.DirectionalLight(0xc7e8ff, 0.42);
+        fill.position.set(-5.0, 4.2, 4.0);
+        s.add(fill);
+
+        const warmLamp = new THREE.PointLight(0xffcf7d, 1.9, 10.5);
+        warmLamp.position.set(-2.35, 1.92, -2.55);
         s.add(warmLamp);
         this.lampLight = warmLamp;
+
+        const hearthGlow = new THREE.PointLight(0xff8c33, 1.35, 6.2);
+        hearthGlow.position.set(-4.35, 0.55, -0.92);
+        s.add(hearthGlow);
+        this.hearthLight = hearthGlow;
 
         const discoL = new THREE.PointLight(0xff00a0, 0.0, 14);
         discoL.position.set(0, 3.3, 0);
         s.add(discoL);
         this.discoLight = discoL;
 
-        // Honey-oak hardwood floor texture
+        // ---- HONEY-OAK HARDWOOD FLOOR (detailed wood grain, board seams, knots!) ----
         const floorTex = canvasTex(512, 512, (c, w, h) => {
-            c.fillStyle = '#b47c4a'; c.fillRect(0, 0, w, h);
+            c.fillStyle = '#b47b47'; c.fillRect(0, 0, w, h);
             for (let row = 0; row < 8; row++) {
                 const y = row * 64;
-                c.fillStyle = row % 2 ? '#a9703e' : '#bc8452';
+                const shades = ['#b87e48', '#a96f3c', '#c1874f', '#ad7442'];
+                c.fillStyle = shades[row % 4];
                 c.fillRect(0, y, w, 62);
-                c.fillStyle = '#7c4c24';
-                c.fillRect(0, y + 62, w, 2);
-                const off = (row % 2) * 128;
+                // Fine wood grain streaks
+                c.strokeStyle = 'rgba(92,52,22,0.16)'; c.lineWidth = 1.5;
+                for (let g = 0; g < 6; g++) {
+                    c.beginPath(); c.moveTo(0, y + 8 + g * 9);
+                    c.bezierCurveTo(160, y + 4 + g * 9 + (row % 2 ? 4 : -4), 340, y + 12 + g * 9, w, y + 7 + g * 9);
+                    c.stroke();
+                }
+                c.fillStyle = '#6f421d'; c.fillRect(0, y + 62, w, 2);
+                const off = (row % 2) * 160 + (row % 3) * 44;
                 c.fillRect((off + 256) % w, y, 2, 64);
-                c.fillStyle = 'rgba(255,230,190,0.08)';
-                c.fillRect(0, y + 10, w, 6);
+                c.fillStyle = 'rgba(255,236,204,0.11)'; c.fillRect(0, y + 2, w, 3);
+                // Subtle knot
+                if (row % 3 === 1) {
+                    c.fillStyle = 'rgba(84,46,18,0.28)';
+                    c.beginPath(); c.ellipse((off + 110) % w, y + 32, 12, 5, 0.1, 0, Math.PI * 2); c.fill();
+                }
             }
         }).tex;
         floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
         floorTex.repeat.set(4, 3);
-        const floor = addM(new THREE.PlaneGeometry(11.4, 8.2), mkMat(0xffffff, 0.65, 0.05, { map: floorTex }), 0, 0, 0.2, s);
+        const floor = addM(new THREE.PlaneGeometry(11.6, 8.6), mkMat(0xffffff, 0.56, 0.06, { map: floorTex }), 0, 0, 0.2, s);
         floor.rotation.x = -Math.PI / 2;
 
-        // Cozy geometric living-room area rug
+        // ---- PLUSH WOVEN GEOMETRIC LIVING-ROOM RUG (with cream fringe borders!) ----
         const rugTex = canvasTex(512, 320, (c, w, h) => {
-            c.fillStyle = '#1d4f6e'; c.fillRect(0, 0, w, h);
+            c.fillStyle = '#1b4a68'; c.fillRect(0, 0, w, h);
             c.strokeStyle = '#fbbf24'; c.lineWidth = 18; c.strokeRect(18, 18, w - 36, h - 36);
-            c.strokeStyle = '#f87171'; c.lineWidth = 6; c.strokeRect(42, 42, w - 84, h - 84);
-            c.fillStyle = '#fef3c7';
+            c.strokeStyle = '#ef4444'; c.lineWidth = 6; c.strokeRect(42, 42, w - 84, h - 84);
+            c.strokeStyle = '#93c5fd'; c.lineWidth = 3; c.strokeRect(54, 54, w - 108, h - 108);
+            // Woven diamonds & center medallion
             for (let i = 0; i < 4; i++) {
-                c.beginPath();
-                const cx = 100 + i * 105, cy = h / 2;
-                c.moveTo(cx, cy - 52); c.lineTo(cx + 38, cy); c.lineTo(cx, cy + 52); c.lineTo(cx - 38, cy);
-                c.closePath(); c.fill();
+                const cx = 100 + i * 104, cy = h / 2;
+                c.fillStyle = '#fef3c7';
+                c.beginPath(); c.moveTo(cx, cy - 54); c.lineTo(cx + 40, cy); c.lineTo(cx, cy + 54); c.lineTo(cx - 40, cy); c.closePath(); c.fill();
+                c.fillStyle = i % 2 ? '#ef4444' : '#f59e0b';
+                c.beginPath(); c.moveTo(cx, cy - 28); c.lineTo(cx + 21, cy); c.lineTo(cx, cy + 28); c.lineTo(cx - 21, cy); c.closePath(); c.fill();
             }
+            // Subtle weave crosshatch
+            c.fillStyle = 'rgba(255,255,255,0.04)';
+            for (let y = 0; y < h; y += 6) c.fillRect(0, y, w, 2);
         }).tex;
-        const rug = addM(new THREE.PlaneGeometry(5.6, 3.6), mkMat(0xffffff, 0.92, 0, { map: rugTex }), 0, 0.008, 0.15, s);
+        const rug = addM(new THREE.PlaneGeometry(5.8, 3.7), mkMat(0xffffff, 0.94, 0, { map: rugTex }), 0, 0.009, 0.16, s);
         rug.rotation.x = -Math.PI / 2;
+        const fringeM = mkMat(0xfef3c7, 0.95);
+        for (let fi = -10; fi <= 10; fi++) {
+            boxM(0.18, 0.012, 0.06, fringeM, -2.93, 0.007, 0.16 + fi * 0.17, s);
+            boxM(0.18, 0.012, 0.06, fringeM,  2.93, 0.007, 0.16 + fi * 0.17, s);
+        }
 
-        // Back wall + left/right walls with wainscoting & baseboard
-        const wallM = mkMat(0xfef3dc, 0.85, 0.02);
-        const wainM = mkMat(0xe7d3b4, 0.78, 0.04);
-        const trimM = mkMat(0xf8fafc, 0.55, 0.04);
-        boxM(11.4, 3.8, 0.2, wallM, 0, 1.9, -3.45, s);
-        boxM(11.4, 0.92, 0.23, wainM, 0, 0.46, -3.44, s);
-        boxM(11.4, 0.10, 0.26, trimM, 0, 0.94, -3.43, s);
-        boxM(0.2, 3.8, 8.2, wallM, -5.2, 1.9, 0.2, s);
-        boxM(0.24, 0.92, 8.2, wainM, -5.19, 0.46, 0.2, s);
-        boxM(0.2, 3.8, 8.2, wallM, 5.2, 1.9, 0.2, s);
-        boxM(0.24, 0.92, 8.2, wainM, 5.19, 0.46, 0.2, s);
+        // ---- WALLPAPER, RECESSED WAINSCOTING, CHAIR RAIL, BASEBOARDS & CROWN MOLDING ----
+        const wpTex = canvasTex(256, 256, (c, w, h) => {
+            c.fillStyle = '#fcf2de'; c.fillRect(0, 0, w, h);
+            c.fillStyle = '#ede0c6';
+            for (let x = 0; x < w; x += 32) c.fillRect(x, 0, 14, h);
+            c.fillStyle = 'rgba(120,140,110,0.09)';
+            for (let x = 7; x < w; x += 32) c.fillRect(x, 0, 2, h);
+        }).tex;
+        wpTex.wrapS = wpTex.wrapT = THREE.RepeatWrapping;
+        wpTex.repeat.set(6, 2);
+        const wallM = mkMat(0xffffff, 0.88, 0.01, { map: wpTex });
+        const wainM = mkMat(0xefe4ce, 0.72, 0.03);
+        const trimM = mkMat(0xfaf8f2, 0.48, 0.04);
+        const oakM = mkMat(0x7c4a24, 0.44, 0.06);
+        const oakDkM = mkMat(0x543118, 0.50, 0.06);
+        const brassM = mkMat(0xd4a948, 0.24, 0.88);
+        const ironM = mkMat(0x1f2430, 0.46, 0.72);
 
-        // Big Sunny Picture Window with backyard sky + drifting clouds + MAILMAN silhouette Easter egg!
+        boxM(11.4, 3.85, 0.2, wallM, 0, 1.92, -3.45, s);
+        boxM(11.4, 0.94, 0.23, wainM, 0, 0.47, -3.44, s);
+        boxM(11.4, 0.10, 0.28, trimM, 0, 0.96, -3.43, s); // Chair rail
+        boxM(11.4, 0.16, 0.27, trimM, 0, 0.08, -3.43, s); // Baseboard
+        boxM(11.4, 0.18, 0.30, trimM, 0, 3.74, -3.42, s); // Crown molding
+        // Recessed wainscoting panels along back wall!
+        for (let pi = -5; pi <= 5; pi++) {
+            boxM(0.76, 0.54, 0.03, trimM, pi * 0.96, 0.52, -3.31, s);
+            boxM(0.66, 0.44, 0.035, wainM, pi * 0.96, 0.52, -3.30, s);
+        }
+        // Left & right walls + molding
+        [-1, 1].forEach((side) => {
+            boxM(0.2, 3.85, 8.2, wallM, side * 5.2, 1.92, 0.2, s);
+            boxM(0.24, 0.94, 8.2, wainM, side * 5.19, 0.47, 0.2, s);
+            boxM(0.28, 0.10, 8.2, trimM, side * 5.18, 0.96, 0.2, s);
+            boxM(0.27, 0.16, 8.2, trimM, side * 5.18, 0.08, 0.2, s);
+            boxM(0.30, 0.18, 8.2, trimM, side * 5.17, 3.74, 0.2, s);
+        });
+        // Baseboard electrical outlet & floor air vent register (authentic house realism!)
+        boxM(0.11, 0.16, 0.02, trimM, -2.15, 0.28, -3.30, s);
+        boxM(0.03, 0.035, 0.025, ironM, -2.15, 0.31, -3.29, s);
+        boxM(0.03, 0.035, 0.025, ironM, -2.15, 0.25, -3.29, s);
+        const vent = boxM(0.54, 0.014, 0.24, brassM, 1.95, 0.008, -1.60, s);
+        for (let vi = -3; vi <= 3; vi++) boxM(0.016, 0.018, 0.18, ironM, 1.95 + vi * 0.068, 0.01, -1.60, s);
+        vent.castShadow = false;
+
+        // ---- TWO-STORY OAK STAIRCASE (back-right recess, clear of toy chest!) ----
+        const stairG = new THREE.Group();
+        stairG.position.set(4.46, 0, -2.35);
+        s.add(stairG);
+        for (let st = 0; st < 6; st++) {
+            const sy = 0.22 * st + 0.11;
+            const sz = 0.65 - st * 0.26;
+            boxM(0.86, 0.22, 0.26, trimM, 0, sy - 0.02, sz, stairG); // White riser
+            boxM(0.88, 0.045, 0.30, oakM, 0, sy + 0.095, sz + 0.02, stairG); // Oak tread
+            cylM(0.020, 0.020, 0.86, 8, trimM, -0.40, sy + 0.54, sz + 0.02, stairG); // Baluster
+        }
+        // Newel post with brass cap + sloped handrail
+        boxM(0.11, 1.04, 0.11, oakDkM, -0.40, 0.52, 0.72, stairG);
+        sphM(0.062, brassM, -0.40, 1.08, 0.72, stairG, 12);
+        const rail = boxM(0.08, 0.06, 1.95, oakDkM, -0.40, 1.48, -0.05, stairG);
+        rail.rotation.x = 0.72;
+
+        // ---- PICTURE WINDOW, WOOD TRIM, PLEATED CURTAINS & BRASS ROD ----
         const winCv = canvasTex(512, 256, () => {});
         this.winCv = winCv;
         this.paintWindow();
-        const winFrame = boxM(3.15, 1.55, 0.12, trimM, 0, 2.15, -3.32, s);
-        this.winPane = addM(new THREE.PlaneGeometry(2.85, 1.28), new THREE.MeshBasicMaterial({ map: winCv.tex }), 0, 2.15, -3.24, s);
-        boxM(0.08, 1.32, 0.16, trimM, 0, 2.15, -3.26, s);
-        boxM(2.90, 0.08, 0.16, trimM, 0, 2.15, -3.26, s);
+        const winFrame = boxM(3.22, 1.62, 0.14, trimM, 0, 2.18, -3.32, s);
+        boxM(3.40, 0.09, 0.26, trimM, 0, 1.38, -3.26, s); // Deep window sill
+        this.winPane = addM(new THREE.PlaneGeometry(2.86, 1.30), new THREE.MeshBasicMaterial({ map: winCv.tex }), 0, 2.18, -3.23, s);
+        // 6-pane colonial mullions
+        boxM(0.07, 1.34, 0.12, trimM, -0.48, 2.18, -3.24, s);
+        boxM(0.07, 1.34, 0.12, trimM,  0.48, 2.18, -3.24, s);
+        boxM(2.90, 0.07, 0.12, trimM, 0, 2.18, -3.24, s);
+        // Brass curtain rod + finials + flowing pleated teal drapes!
+        cylM(0.024, 0.024, 3.82, 12, brassM, 0, 3.06, -3.14, s).rotation.z = Math.PI / 2;
+        [-1.94, 1.94].forEach((fx) => sphM(0.055, brassM, fx, 3.06, -3.14, s, 10));
+        const drapeM = mkMat(0x256368, 0.88, 0.02);
+        [-1, 1].forEach((side) => {
+            for (let pl = 0; pl < 3; pl++) {
+                cylM(0.085, 0.105, 1.82, 10, drapeM, side * (1.58 + pl * 0.10), 2.14, -3.12 + (pl % 2) * 0.03, s);
+            }
+            // Gold tieback ribbon
+            addM(new THREE.TorusGeometry(0.16, 0.022, 8, 16), brassM, side * 1.66, 1.85, -3.12, s).rotation.x = Math.PI / 2;
+        });
         winFrame.castShadow = false;
 
-        // Flanking Framed Family Posters + Real "NO DOGS ON COUCH" Sign!
+        // ---- FRAMED FAMILY GALLERY & FLOATING WALL SHELVES ----
+        const addFramed = (tex, x, y, z, w, h, frameMat = oakDkM) => {
+            boxM(w + 0.12, h + 0.12, 0.05, frameMat, x, y, z, s);
+            boxM(w + 0.06, h + 0.06, 0.052, trimM, x, y, z + 0.004, s); // Mat board
+            addM(new THREE.PlaneGeometry(w, h), mkMat(0xffffff, 0.42, 0, { map: tex }), x, y, z + 0.032, s);
+        };
         const signTex = canvasTex(256, 160, (c, w, h) => {
             c.fillStyle = '#fffbeb'; c.fillRect(0, 0, w, h);
             c.strokeStyle = '#dc2626'; c.lineWidth = 10; c.strokeRect(8, 8, w - 16, h - 16);
@@ -846,7 +1198,7 @@ class SorryMrCodyGame {
             c.fillText('NO DOGS ON', w / 2, 92);
             c.fillText('THE COUCH!', w / 2, 128);
         }).tex;
-        addM(new THREE.PlaneGeometry(1.15, 0.72), mkMat(0xffffff, 0.5, 0, { map: signTex }), -2.95, 2.15, -3.30, s);
+        addFramed(signTex, -2.95, 2.24, -3.32, 1.05, 0.66);
 
         const codyArtTex = canvasTex(256, 256, (c, w, h) => {
             c.fillStyle = '#fde68a'; c.fillRect(0, 0, w, h);
@@ -864,112 +1216,255 @@ class SorryMrCodyGame {
             c.fillStyle = '#dc2626'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center';
             c.fillText('MR. CODY', w / 2, 234);
         }).tex;
-        addM(new THREE.PlaneGeometry(0.95, 0.95), mkMat(0xffffff, 0.45, 0, { map: codyArtTex }), 2.95, 2.18, -3.30, s);
+        addFramed(codyArtTex, 2.95, 2.28, -3.32, 0.88, 0.88, brassM);
 
-        // ---- HERO PLUSH SECTIONAL COUCH (with 3 individually bouncing cushions!) ----
+        // Kids' doodle art & floating oak shelf with books & succulent!
+        const kidArt = canvasTex(192, 160, (c, w, h) => {
+            c.fillStyle = '#fefce8'; c.fillRect(0, 0, w, h);
+            c.fillStyle = '#38bdf8'; c.fillRect(0, 0, w, 58);
+            c.fillStyle = '#22c55e'; c.fillRect(0, 110, w, 50);
+            c.fillStyle = '#fde047'; c.beginPath(); c.arc(150, 32, 18, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#ef4444'; c.fillRect(58, 72, 62, 42);
+            c.fillStyle = '#7c2d12'; c.beginPath(); c.moveTo(48, 72); c.lineTo(89, 36); c.lineTo(130, 72); c.closePath(); c.fill();
+            c.fillStyle = '#0f172a'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.fillText('MAX + LEO', 96, 142);
+        }).tex;
+        addFramed(kidArt, -2.95, 1.38, -3.32, 0.66, 0.50);
+        // Floating wall shelf above toy chest side
+        boxM(1.05, 0.06, 0.24, oakM, 2.95, 1.48, -3.23, s);
+        [[2.62, 0xef4444], [2.72, 0x3b82f6], [2.82, 0x22c55e]].forEach(([bx, bc], bi) => boxM(0.08, 0.26 + bi * 0.02, 0.16, mkMat(bc, 0.65), bx, 1.64, -3.23, s));
+        cylM(0.08, 0.06, 0.12, 10, mkMat(0xb45309, 0.7), 3.24, 1.57, -3.22, s);
+        sphM(0.08, mkMat(0x16a34a, 0.75), 3.24, 1.66, -3.22, s, 10);
+
+        // ---- HERO PLUSH SECTIONAL COUCH (piped cushions, tufts, bun feet, fringe blanket, shadows!) ----
         const couchG = new THREE.Group();
         couchG.name = 'heroCouch';
         s.add(couchG);
-        const fabricM = mkMat(0x2d6b66, 0.88, 0.02);
-        const cushionM = mkMat(0x3a847e, 0.86, 0.02);
-        const goldCushM = mkMat(0x40948c, 0.78, 0.06, { emissive: 0x0f766e, emissiveIntensity: 0.14 });
-        const woodLeg = mkMat(0x5c3a21, 0.55, 0.05);
-        // Legs + base frame
-        [[-1.65, -2.8], [1.65, -2.8], [-1.65, -1.92], [1.65, -1.92]].forEach(([lx, lz]) => cylM(0.055, 0.04, 0.14, 10, woodLeg, lx, 0.07, lz, couchG));
-        boxM(3.72, 0.26, 1.18, fabricM, 0, 0.26, -2.37, couchG);
-        // Backrest + rolled armrests
-        boxM(3.72, 0.88, 0.28, fabricM, 0, 0.78, -2.84, couchG);
+        const couchShad = makeShadowDisc(2.05, 0.85, 0.36);
+        couchShad.position.set(0, 0.011, -2.35);
+        couchG.add(couchShad);
+
+        const fabricM = mkMat(0x28635e, 0.86, 0.02);
+        const cushionM = mkMat(0x367d77, 0.84, 0.02);
+        const pipeM = mkMat(0x88d4cc, 0.72, 0.04);
+        const goldCushM = mkMat(0x3e918a, 0.78, 0.05, { emissive: 0x0f766e, emissiveIntensity: 0.14 });
+        // Turned oak bun feet
+        [[-1.68, -2.82], [1.68, -2.82], [-1.68, -1.90], [1.68, -1.90]].forEach(([lx, lz]) => {
+            cylM(0.062, 0.042, 0.14, 14, oakDkM, lx, 0.07, lz, couchG);
+            cylM(0.068, 0.068, 0.02, 14, brassM, lx, 0.135, lz, couchG);
+        });
+        // Base frame + front welt piping
+        boxM(3.76, 0.27, 1.22, fabricM, 0, 0.26, -2.37, couchG);
+        boxM(3.78, 0.025, 0.03, pipeM, 0, 0.385, -1.76, couchG);
+        // Backrest frame + curved rolled armrests with pleated front faces
+        boxM(3.76, 0.90, 0.30, fabricM, 0, 0.80, -2.84, couchG);
         for (const side of [-1, 1]) {
-            boxM(0.28, 0.54, 1.16, fabricM, side * 1.72, 0.56, -2.37, couchG);
-            const roll = cylM(0.145, 0.145, 1.16, 14, fabricM, side * 1.72, 0.82, -2.37, couchG);
+            boxM(0.30, 0.56, 1.20, fabricM, side * 1.73, 0.57, -2.37, couchG);
+            const roll = cylM(0.155, 0.155, 1.20, 18, fabricM, side * 1.73, 0.84, -2.37, couchG);
             roll.rotation.x = Math.PI / 2;
+            const faceCap = cylM(0.148, 0.148, 0.04, 18, pipeM, side * 1.73, 0.84, -1.76, couchG);
+            faceCap.rotation.x = Math.PI / 2;
+            cylM(0.026, 0.026, 0.05, 10, fabricM, side * 1.73, 0.84, -1.75, couchG).rotation.x = Math.PI / 2;
         }
-        // Knitted cozy plaid throw blanket over right arm
-        boxM(0.32, 0.34, 0.62, mkMat(0xd97706, 0.92, 0.01), 1.72, 0.72, -2.26, couchG);
-        // 3 Individual bouncy seat cushions (center is secret loose cushion!)
+        // Woven plaid throw blanket draped naturally with dangling fringe tassels!
+        const plaidTex = canvasTex(128, 128, (c, w, h) => {
+            c.fillStyle = '#c2410c'; c.fillRect(0, 0, w, h);
+            c.fillStyle = '#fbbf24'; c.fillRect(0, 28, w, 14); c.fillRect(0, 84, w, 14);
+            c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(28, 0, 14, h); c.fillRect(84, 0, 14, h);
+            c.fillStyle = '#7c2d12'; c.fillRect(0, 56, w, 8); c.fillRect(56, 0, 8, h);
+        }).tex;
+        const plaidM = mkMat(0xffffff, 0.92, 0, { map: plaidTex });
+        boxM(0.35, 0.18, 0.64, plaidM, 1.73, 0.93, -2.26, couchG);
+        boxM(0.06, 0.44, 0.62, plaidM, 1.90, 0.66, -2.26, couchG);
+        for (let ti = -3; ti <= 3; ti++) {
+            boxM(0.02, 0.10, 0.04, mkMat(0xfef3c7, 0.95), 1.90, 0.40, -2.26 + ti * 0.082, couchG);
+        }
+
+        // 3 Individually Bouncing Cushions with bullnose fronts, white welt piping & tufted backrests!
         this.cushions = [];
         for (let ci = 0; ci < 3; ci++) {
             const cx = (ci - 1) * 1.05;
-            const cm = boxM(1.01, 0.22, 0.88, ci === 1 ? goldCushM : cushionM, cx, 0.49, -2.28, couchG);
+            const cGrp = new THREE.Group();
+            cGrp.position.set(cx, 0.49, -2.28);
+            couchG.add(cGrp);
+            const cm = boxM(1.01, 0.21, 0.86, ci === 1 ? goldCushM : cushionM, 0, 0, 0, cGrp);
             cm.userData.interact = 'couch';
-            this.cushions.push(cm);
-            // Tufted back cushion
-            const bc = boxM(0.98, 0.50, 0.22, cushionM, cx, 0.83, -2.66, couchG);
-            bc.rotation.x = -0.14;
+            const bull = cylM(0.105, 0.105, 1.00, 14, ci === 1 ? goldCushM : cushionM, 0, 0, 0.43, cGrp);
+            bull.rotation.z = Math.PI / 2; bull.userData.interact = 'couch';
+            // Crisp contrast piping seams
+            const pip = ci === 1 ? brassM : pipeM;
+            boxM(1.015, 0.018, 0.022, pip, 0, 0.105, 0.43, cGrp);
+            boxM(1.015, 0.018, 0.022, pip, 0, -0.10, 0.43, cGrp);
+            this.cushions.push(cGrp);
+
+            // Tufted back cushion with 2 inset button dimples!
+            const bcGrp = new THREE.Group();
+            bcGrp.position.set(cx, 0.84, -2.66);
+            bcGrp.rotation.x = -0.14;
+            couchG.add(bcGrp);
+            boxM(0.99, 0.52, 0.22, cushionM, 0, 0, 0, bcGrp);
+            boxM(1.00, 0.02, 0.23, pipeM, 0, 0.26, 0, bcGrp);
+            [-0.22, 0.22].forEach((bx) => sphM(0.026, fabricM, bx, 0.02, 0.105, bcGrp, 10));
         }
-        // Colorful throw pillows!
+        // Plump throw pillows with center buttons!
         const pCols = [0xf59e0b, 0xef4444, 0x38bdf8];
-        [[-1.32, 0.76, -2.52, 0.3], [1.32, 0.76, -2.52, -0.3], [-0.45, 0.74, -2.56, 0.12]].forEach(([px, py, pz, rz], pi) => {
-            const pil = boxM(0.36, 0.34, 0.14, mkMat(pCols[pi], 0.85), px, py, pz, couchG);
-            pil.rotation.z = rz;
+        [[-1.32, 0.78, -2.50, 0.30], [1.32, 0.78, -2.50, -0.30], [-0.46, 0.76, -2.54, 0.12]].forEach(([px, py, pz, rz], pi) => {
+            const pil = new THREE.Group();
+            pil.position.set(px, py, pz); pil.rotation.z = rz;
+            couchG.add(pil);
+            sphM(0.22, mkMat(pCols[pi], 0.86), 0, 0, 0, pil, 14).scale.set(0.95, 0.92, 0.42);
+            sphM(0.032, trimM, 0, 0, 0.09, pil, 8);
         });
 
-        // ---- COFFEE TABLE + BISCUIT BOWL ----
-        const oakM = mkMat(0x7c4c27, 0.48, 0.06);
-        boxM(1.88, 0.08, 0.88, oakM, 0, 0.42, -0.02, s);
-        [[-0.82, -0.36], [0.82, -0.36], [-0.82, 0.32], [0.82, 0.32]].forEach(([lx, lz]) => boxM(0.08, 0.42, 0.08, oakM, lx, 0.21, lz, s));
-        // Biscuit bowl
-        cylM(0.18, 0.13, 0.12, 16, mkMat(0xef4444, 0.3), -0.35, 0.52, -0.04, s).userData.interact = 'biscuits';
-        for (let bi = 0; bi < 4; bi++) {
-            boxM(0.09, 0.03, 0.045, mkMat(0xf59e0b, 0.6), -0.35 + Math.cos(bi * 1.6) * 0.06, 0.59, -0.04 + Math.sin(bi * 1.6) * 0.05, s).rotation.y = bi;
+        // ---- DETAILED COFFEE TABLE (slatted lower shelf, biscuit jar, mugs w/ handles, remote!) ----
+        const ctShad = makeShadowDisc(1.12, 0.58, 0.32);
+        ctShad.position.set(0, 0.012, -0.02);
+        s.add(ctShad);
+        boxM(1.94, 0.065, 0.92, oakM, 0, 0.43, -0.02, s);
+        boxM(1.98, 0.022, 0.96, oakDkM, 0, 0.395, -0.02, s); // Chamfer apron
+        // Slatted lower magazine shelf + colorful books
+        for (let si = -2; si <= 2; si++) boxM(1.66, 0.024, 0.10, oakM, 0, 0.17, -0.02 + si * 0.15, s);
+        boxM(0.32, 0.06, 0.24, mkMat(0x2563eb, 0.65), -0.45, 0.21, -0.04, s).rotation.y = 0.2;
+        boxM(0.28, 0.04, 0.22, mkMat(0xef4444, 0.65), -0.44, 0.26, -0.02, s).rotation.y = -0.15;
+        [[-0.84, -0.38], [0.84, -0.38], [-0.84, 0.34], [0.84, 0.34]].forEach(([lx, lz]) => {
+            cylM(0.046, 0.032, 0.42, 12, oakDkM, lx, 0.21, lz, s);
+        });
+        // Ceramic Dog Biscuit Bowl + bones pile
+        const bBowl = cylM(0.185, 0.145, 0.13, 18, mkMat(0xdc2626, 0.28), -0.36, 0.525, -0.05, s);
+        bBowl.userData.interact = 'biscuits';
+        addM(new THREE.TorusGeometry(0.18, 0.014, 8, 22), trimM, -0.36, 0.585, -0.05, s).rotation.x = Math.PI / 2;
+        for (let bi = 0; bi < 5; bi++) {
+            boxM(0.09, 0.032, 0.042, mkMat(0xf59e0b, 0.62), -0.36 + Math.cos(bi * 1.25) * 0.065, 0.59, -0.05 + Math.sin(bi * 1.25) * 0.055, s).rotation.y = bi;
         }
-        // Mug + magazine stack
-        cylM(0.065, 0.06, 0.11, 12, mkMat(0x38bdf8, 0.25), 0.42, 0.515, 0.08, s);
-        boxM(0.34, 0.04, 0.24, mkMat(0xfacc15, 0.5), 0.44, 0.48, -0.18, s).rotation.y = 0.22;
+        // Coaster + Coffee mug with C-handle!
+        cylM(0.088, 0.088, 0.012, 16, oakDkM, 0.42, 0.468, 0.08, s);
+        cylM(0.064, 0.058, 0.115, 16, mkMat(0x0ea5e9, 0.22), 0.42, 0.53, 0.08, s);
+        addM(new THREE.TorusGeometry(0.036, 0.010, 8, 12, Math.PI), mkMat(0x0ea5e9, 0.22), 0.48, 0.53, 0.08, s).rotation.z = -Math.PI / 2;
+        boxM(0.32, 0.038, 0.24, mkMat(0xfacc15, 0.5), 0.44, 0.48, -0.20, s).rotation.y = 0.26;
+        boxM(0.08, 0.025, 0.22, ironM, 0.08, 0.478, 0.18, s).rotation.y = -0.35; // TV remote!
 
-        // ---- ARMCHAIR & OTTOMAN ----
-        const armM = mkMat(0xb45309, 0.85, 0.02);
-        boxM(1.16, 0.44, 1.05, armM, -3.56, 0.28, 0.32, s);
-        boxM(1.16, 0.62, 0.24, armM, -3.56, 0.72, -0.12, s);
-        for (const sd of [-1, 1]) boxM(0.18, 0.46, 1.0, armM, -3.56 + sd * 0.52, 0.54, 0.32, s);
-        // Ottoman
-        cylM(0.46, 0.48, 0.38, 18, mkMat(0x4f46e5, 0.82), 3.22, 0.21, 0.65, s);
-        cylM(0.42, 0.44, 0.08, 18, mkMat(0x6366f1, 0.8), 3.22, 0.42, 0.65, s);
+        // ---- WINGBACK ARMCHAIR & TUFTED LEATHER OTTOMAN ----
+        const armShad = makeShadowDisc(0.76, 0.72, 0.34); armShad.position.set(-3.56, 0.012, 0.32); s.add(armShad);
+        const armM = mkMat(0xa84b0a, 0.80, 0.04);
+        const armDk = mkMat(0x7c3405, 0.84, 0.02);
+        boxM(1.18, 0.44, 1.04, armM, -3.56, 0.28, 0.32, s);
+        boxM(1.18, 0.72, 0.26, armM, -3.56, 0.74, -0.12, s);
+        // Tufted back buttons + wing sides
+        [[-3.82, 0.86], [-3.30, 0.86], [-3.56, 0.70]].forEach(([bx, by]) => sphM(0.026, armDk, bx, by, 0.02, s, 8));
+        for (const sd of [-1, 1]) {
+            boxM(0.18, 0.48, 1.02, armM, -3.56 + sd * 0.52, 0.54, 0.32, s);
+            cylM(0.09, 0.09, 1.02, 12, armM, -3.56 + sd * 0.52, 0.78, 0.32, s).rotation.x = Math.PI / 2;
+        }
+        [[-4.02, -0.06], [-3.10, -0.06], [-4.02, 0.70], [-3.10, 0.70]].forEach(([lx, lz]) => cylM(0.04, 0.03, 0.14, 10, oakDkM, lx, 0.07, lz, s));
 
-        // ---- BRICK FIREPLACE & INTERACTIVE MANTEL CLOCK (left wall) ----
-        const brickM = mkMat(0x9a3412, 0.90, 0.02);
-        boxM(0.55, 1.55, 1.85, brickM, -4.92, 0.78, -0.92, s);
-        boxM(0.68, 0.14, 2.08, oakM, -4.86, 1.62, -0.92, s);
-        boxM(0.32, 0.78, 0.95, mkMat(0x11131a, 0.9), -4.76, 0.42, -0.92, s);
-        this.fireMesh = addM(new THREE.ConeGeometry(0.26, 0.52, 8), mkEm(0xf97316, 2.2), -4.64, 0.36, -0.92, s);
-        const clock = boxM(0.24, 0.34, 0.32, mkMat(0x78350f, 0.4), -4.78, 1.86, -0.92, s);
+        const ottShad = makeShadowDisc(0.60, 0.60, 0.32); ottShad.position.set(3.22, 0.012, 0.65); s.add(ottShad);
+        cylM(0.47, 0.49, 0.38, 22, mkMat(0x3730a3, 0.68, 0.08), 3.22, 0.21, 0.65, s);
+        cylM(0.43, 0.45, 0.09, 22, mkMat(0x4f46e5, 0.65, 0.08), 3.22, 0.42, 0.65, s);
+        sphM(0.032, mkMat(0x1e1b4b, 0.7), 3.22, 0.465, 0.65, s, 10);
+        for (let ni = 0; ni < 12; ni++) {
+            const na = (ni / 12) * Math.PI * 2;
+            sphM(0.014, brassM, 3.22 + Math.cos(na) * 0.475, 0.36, 0.65 + Math.sin(na) * 0.475, s, 6);
+        }
+
+        // ---- TEXTURED BRICK FIREPLACE, HEARTH SLAB, LOGS, TOOLS & MANTEL CLOCK ----
+        const brickTex = canvasTex(256, 256, (c, w, h) => {
+            c.fillStyle = '#d6c8b8'; c.fillRect(0, 0, w, h); // mortar
+            const cols = ['#9a3412', '#b45309', '#7c2d12', '#a83b18', '#8c3016'];
+            for (let r = 0; r < 10; r++) {
+                const off = (r % 2) * 32;
+                for (let x = -32; x < w + 32; x += 64) {
+                    c.fillStyle = cols[(r * 7 + x) % cols.length];
+                    c.fillRect(x + off + 2, r * 26 + 2, 60, 22);
+                }
+            }
+        }).tex;
+        const brickM = mkMat(0xffffff, 0.90, 0.02, { map: brickTex });
+        boxM(0.62, 1.62, 1.92, brickM, -4.92, 0.81, -0.92, s);
+        boxM(0.95, 0.12, 2.24, mkMat(0x78716c, 0.78, 0.06), -4.74, 0.06, -0.92, s); // Raised stone hearth
+        boxM(0.76, 0.14, 2.18, oakDkM, -4.84, 1.66, -0.92, s); // Mantel beam
+        boxM(0.36, 0.82, 1.00, mkMat(0x0c0e14, 0.92), -4.72, 0.49, -0.92, s);
+        // Iron grate + stacked glowing logs + multi-layered flames!
+        cylM(0.065, 0.065, 0.64, 10, oakDkM, -4.64, 0.20, -0.92, s).rotation.x = Math.PI / 2;
+        cylM(0.055, 0.055, 0.56, 10, oakDkM, -4.58, 0.26, -0.88, s).rotation.x = Math.PI / 2 + 0.35;
+        this.fireMesh = addM(new THREE.ConeGeometry(0.24, 0.52, 8), mkEm(0xf97316, 2.3), -4.60, 0.42, -0.92, s);
+        this.fireCore = addM(new THREE.ConeGeometry(0.12, 0.34, 8), mkEm(0xfef08a, 2.8), -4.56, 0.38, -0.92, s);
+        // Brass fireplace tool stand
+        cylM(0.09, 0.10, 0.03, 12, brassM, -4.48, 0.135, -1.78, s);
+        cylM(0.014, 0.014, 0.62, 8, brassM, -4.48, 0.45, -1.78, s);
+        // Mantel clock with brass bezel & rotating hands!
+        const clock = boxM(0.26, 0.38, 0.34, oakDkM, -4.76, 1.92, -0.92, s);
         clock.userData.interact = 'clock';
-        this.clockFace = addM(new THREE.CircleGeometry(0.11, 16), mkEm(0xfef3c7, 0.8), -4.65, 1.88, -0.92, s);
+        addM(new THREE.TorusGeometry(0.12, 0.014, 8, 22), brassM, -4.62, 1.93, -0.92, s).rotation.y = Math.PI / 2;
+        this.clockFace = addM(new THREE.CircleGeometry(0.11, 20), mkEm(0xfef3c7, 0.85), -4.63, 1.93, -0.92, s);
         this.clockFace.rotation.y = Math.PI / 2;
         this.clockFace.userData.interact = 'clock';
-        // Stockings!
-        [-1.32, -0.92, -0.52].forEach((sz, idx) => boxM(0.08, 0.28, 0.16, mkMat([0xef4444, 0x22c55e, 0x38bdf8][idx], 0.85), -4.62, 1.38, sz, s));
+        this.clockHand = boxM(0.01, 0.08, 0.012, ironM, -4.615, 1.96, -0.92, s);
+        // Detailed knit stockings with white fuzzy cuffs!
+        [-1.36, -0.92, -0.48].forEach((sz, idx) => {
+            const stCol = [0xdc2626, 0x16a34a, 0x0284c7][idx];
+            boxM(0.08, 0.28, 0.15, mkMat(stCol, 0.88), -4.58, 1.40, sz, s);
+            boxM(0.09, 0.07, 0.17, trimM, -4.58, 1.54, sz, s); // white cuff
+            boxM(0.08, 0.09, 0.19, mkMat(stCol, 0.88), -4.58, 1.28, sz + 0.05, s); // foot
+        });
 
-        // ---- RETRO CRT TV STAND (right wall — switch channels for Secret Ch. 9!) ----
-        boxM(0.75, 0.62, 1.95, oakM, 4.62, 0.31, -0.18, s);
-        boxM(0.64, 0.88, 1.18, mkMat(0x1f2937, 0.45), 4.60, 1.05, -0.18, s).userData.interact = 'tv';
+        // ---- DETAILED RETRO CRT ENTERTAINMENT CONSOLE (VCR, VHS, Game Console!) ----
+        boxM(0.78, 0.62, 2.02, oakM, 4.60, 0.31, -0.18, s);
+        [-0.64, 0.28].forEach((cz) => {
+            boxM(0.04, 0.44, 0.72, oakDkM, 4.20, 0.30, cz, s);
+            sphM(0.024, brassM, 4.16, 0.34, cz > 0 ? cz - 0.24 : cz + 0.24, s, 8);
+        });
+        // Glowing VCR deck + stacked VHS tapes + retro game console!
+        boxM(0.32, 0.10, 0.56, ironM, 4.46, 0.67, 0.50, s);
+        boxM(0.01, 0.03, 0.16, mkEm(0x39ff14, 1.8), 4.29, 0.67, 0.64, s);
+        boxM(0.24, 0.06, 0.18, mkMat(0xdc2626, 0.6), 4.44, 0.65, -0.92, s);
+        boxM(0.24, 0.06, 0.18, mkMat(0x2563eb, 0.6), 4.44, 0.71, -0.90, s);
+        // Sculpted CRT Television
+        boxM(0.68, 0.90, 1.20, mkMat(0x1f2430, 0.42), 4.58, 1.07, -0.18, s).userData.interact = 'tv';
+        boxM(0.06, 0.76, 1.04, mkMat(0x0f1219, 0.35), 4.24, 1.07, -0.18, s).userData.interact = 'tv';
         this.tvCv = canvasTex(256, 192, () => {});
         this.paintTv();
-        const tvScr = addM(new THREE.PlaneGeometry(0.96, 0.68), new THREE.MeshBasicMaterial({ map: this.tvCv.tex }), 4.26, 1.06, -0.18, s);
+        const tvScr = addM(new THREE.PlaneGeometry(0.86, 0.64), new THREE.MeshBasicMaterial({ map: this.tvCv.tex }), 4.205, 1.08, -0.22, s);
         tvScr.rotation.y = -Math.PI / 2;
         tvScr.userData.interact = 'tv';
-        // Rabbit-ear antennas!
+        // Chrome dials & speaker louver beside CRT screen
+        cylM(0.03, 0.03, 0.03, 12, brassM, 4.21, 1.24, 0.30, s).rotation.z = Math.PI / 2;
+        cylM(0.03, 0.03, 0.03, 12, brassM, 4.21, 1.12, 0.30, s).rotation.z = Math.PI / 2;
         for (const sd of [-1, 1]) {
-            const ant = cylM(0.01, 0.01, 0.62, 6, mkMat(0xcbd5e1, 0.2, 0.9), 4.58, 1.72, -0.18 + sd * 0.18, s);
+            const ant = cylM(0.009, 0.009, 0.64, 6, mkMat(0xdbeafe, 0.18, 0.92), 4.56, 1.76, -0.18 + sd * 0.18, s);
             ant.rotation.x = sd * 0.45;
         }
 
-        // ---- INTERACTIVE TOY CHEST (back-right corner) ----
+        // ---- HEIRLOOM TOY CHEST WITH TOYS PEEKING OUT ----
+        const chShad = makeShadowDisc(0.70, 0.48, 0.30); chShad.position.set(3.12, 0.012, -2.62); s.add(chShad);
         const chestG = new THREE.Group();
-        chestG.position.set(3.45, 0, -2.62);
+        chestG.position.set(3.12, 0, -2.62);
         s.add(chestG);
-        const cb = boxM(1.18, 0.56, 0.72, mkMat(0xea580c, 0.52), 0, 0.28, 0, chestG);
+        const cb = boxM(1.06, 0.56, 0.72, mkMat(0xd97706, 0.48), 0, 0.28, 0, chestG);
         cb.userData.interact = 'chest';
+        // Brass corner brackets + keyhole latch
+        [-0.52, 0.52].forEach((bx) => boxM(0.05, 0.58, 0.74, brassM, bx, 0.28, 0, chestG));
+        boxM(0.12, 0.10, 0.04, brassM, 0, 0.44, 0.37, chestG);
         this.chestLid = new THREE.Group();
         this.chestLid.position.set(0, 0.56, -0.36);
         chestG.add(this.chestLid);
-        const lidMesh = boxM(1.22, 0.12, 0.76, mkMat(0xfacc15, 0.45), 0, 0.06, 0.36, this.chestLid);
+        const lidMesh = boxM(1.10, 0.12, 0.76, mkMat(0xf59e0b, 0.42), 0, 0.06, 0.36, this.chestLid);
         lidMesh.userData.interact = 'chest';
+        // Peeking soccer ball & plush bear ears on top/edge!
+        sphM(0.13, trimM, -0.24, 0.58, 0.06, chestG, 12);
+        sphM(0.10, mkMat(0x92400e, 0.8), 0.28, 0.58, 0.02, chestG, 12);
 
-        // ---- CARDBOARD FORT BOX ("NO DOGS!") (back-left corner) ----
-        const boxM2 = mkMat(0xc29362, 0.92, 0.01);
-        boxM(1.18, 0.92, 0.95, boxM2, -3.75, 0.46, -2.52, s).userData.interact = 'fort';
-        boxM(0.56, 0.56, 0.05, mkMat(0x27190e, 0.95), -3.75, 0.29, -2.04, s).userData.interact = 'fort';
+        // ---- CARDBOARD FORT BOX WITH DUCT TAPE, FAIRY LIGHTS & DOORWAY ----
+        const ftShad = makeShadowDisc(0.76, 0.62, 0.32); ftShad.position.set(-3.75, 0.012, -2.52); s.add(ftShad);
+        const boxM2 = mkMat(0xc49560, 0.90, 0.01);
+        boxM(1.20, 0.94, 0.96, boxM2, -3.75, 0.47, -2.52, s).userData.interact = 'fort';
+        // Open top cardboard flaps + grey duct tape strip!
+        const flL = boxM(0.42, 0.03, 0.94, boxM2, -4.38, 0.98, -2.52, s); flL.rotation.z = 0.55;
+        const flR = boxM(0.36, 0.03, 0.94, boxM2, -3.14, 0.98, -2.52, s); flR.rotation.z = -0.30;
+        boxM(1.22, 0.05, 0.08, mkMat(0x94a3b8, 0.52), -3.75, 0.92, -2.04, s); // duct tape
+        boxM(0.56, 0.58, 0.05, mkMat(0x1f140c, 0.95), -3.75, 0.30, -2.04, s).userData.interact = 'fort';
+        // Warm fairy string lights along fort roof rim!
+        for (let li = 0; li < 6; li++) {
+            sphM(0.028, mkEm(li % 2 ? 0xfef08a : 0x38bdf8, 2.2), -4.25 + li * 0.20, 0.96, -2.02, s, 8);
+        }
         const fortSign = canvasTex(256, 96, (c, w, h) => {
             c.fillStyle = '#d4a373'; c.fillRect(0, 0, w, h);
             c.fillStyle = '#1e293b'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center';
@@ -977,33 +1472,57 @@ class SorryMrCodyGame {
             c.fillStyle = '#dc2626'; c.font = 'bold 26px sans-serif';
             c.fillText('NO DOGS!', w / 2, 78);
         }).tex;
-        addM(new THREE.PlaneGeometry(0.92, 0.34), mkMat(0xffffff, 0.85, 0, { map: fortSign }), -3.75, 0.76, -2.03, s);
+        addM(new THREE.PlaneGeometry(0.92, 0.34), mkMat(0xffffff, 0.85, 0, { map: fortSign }), -3.75, 0.76, -2.025, s);
 
-        // ---- INTERACTIVE FLOOR LAMP (3 toggles = DISCO ZOOMIES!) ----
-        cylM(0.24, 0.28, 0.06, 14, mkMat(0x334155, 0.4, 0.6), -2.35, 0.03, -2.65, s);
-        cylM(0.04, 0.04, 1.72, 10, mkMat(0xcbd5e1, 0.25, 0.8), -2.35, 0.88, -2.65, s).userData.interact = 'lamp';
-        this.lampShade = addM(new THREE.CylinderGeometry(0.22, 0.38, 0.42, 16), mkEm(0xfef08a, 0.9), -2.35, 1.72, -2.65, s);
+        // ---- BRASS FLUTED FLOOR LAMP (with pull chain & warm pleated shade!) ----
+        cylM(0.24, 0.28, 0.06, 18, brassM, -2.35, 0.03, -2.65, s);
+        cylM(0.036, 0.044, 1.72, 12, brassM, -2.35, 0.89, -2.65, s).userData.interact = 'lamp';
+        this.lampShade = addM(new THREE.CylinderGeometry(0.20, 0.38, 0.44, 20), mkEm(0xfef08a, 1.0), -2.35, 1.74, -2.65, s);
         this.lampShade.userData.interact = 'lamp';
+        cylM(0.005, 0.005, 0.22, 6, brassM, -2.26, 1.44, -2.62, s);
+        sphM(0.018, brassM, -2.26, 1.32, -2.62, s, 8);
 
-        // ---- POTTED FICUS PLANT (wobbles when bumped!) ----
+        // ---- DETAILED POTTED FICUS PLANT (fluted terracotta pot, branches, 16 leaf clusters!) ----
+        const plShad = makeShadowDisc(0.38, 0.38, 0.28); plShad.position.set(2.18, 0.012, -2.72); s.add(plShad);
         this.plantG = new THREE.Group();
-        this.plantG.position.set(2.42, 0, -2.72);
+        this.plantG.position.set(2.18, 0, -2.72);
         s.add(this.plantG);
-        cylM(0.24, 0.18, 0.38, 12, mkMat(0xb45309, 0.7), 0, 0.19, 0, this.plantG);
-        cylM(0.045, 0.06, 0.95, 8, woodLeg, 0, 0.78, 0, this.plantG);
-        [[0, 1.25, 0, 0.36], [-0.22, 1.12, 0.12, 0.25], [0.22, 1.16, -0.08, 0.26]].forEach(([x, y, z, r]) => {
-            sphM(r, mkMat(0x16a34a, 0.75), x, y, z, this.plantG, 12);
-        });
+        cylM(0.25, 0.18, 0.38, 16, mkMat(0xb45309, 0.68), 0, 0.19, 0, this.plantG);
+        addM(new THREE.TorusGeometry(0.25, 0.025, 8, 18), mkMat(0x9a3412, 0.7), 0, 0.37, 0, this.plantG).rotation.x = Math.PI / 2;
+        cylM(0.22, 0.22, 0.03, 14, mkMat(0x3f2e1f, 0.95), 0, 0.36, 0, this.plantG);
+        cylM(0.038, 0.058, 0.96, 10, oakDkM, 0, 0.80, 0, this.plantG);
+        const leafCols = [0x15803d, 0x16a34a, 0x22c55e, 0x14532d];
+        for (let li = 0; li < 14; li++) {
+            const ang = (li / 14) * Math.PI * 2;
+            const rr = 0.08 + (li % 3) * 0.11;
+            const ly = 1.05 + (li % 4) * 0.11;
+            const lf = sphM(0.16 + (li % 2) * 0.04, mkMat(leafCols[li % 4], 0.72), Math.cos(ang) * rr, ly, Math.sin(ang) * rr, this.plantG, 10);
+            lf.scale.set(1.15, 0.85, 0.95);
+        }
 
-        // ---- CEILING FAN (spins faster during Zoomies!) ----
+        // ---- CEILING MEDALLION + 4-BLADE WOODEN CEILING FAN WITH LIGHT GLOBE ----
         this.fanG = new THREE.Group();
         this.fanG.position.set(0, 3.62, -0.2);
         s.add(this.fanG);
-        cylM(0.16, 0.16, 0.14, 14, mkMat(0x78350f, 0.5), 0, 0, 0, this.fanG);
+        cylM(0.32, 0.32, 0.04, 22, trimM, 0, 0.12, 0, this.fanG);
+        cylM(0.16, 0.16, 0.14, 16, brassM, 0, 0, 0, this.fanG);
+        sphM(0.12, mkEm(0xfff7d6, 1.3), 0, -0.11, 0, this.fanG, 14);
         for (let fi = 0; fi < 4; fi++) {
-            const b = boxM(1.35, 0.03, 0.22, oakM, 0, -0.03, 0, this.fanG);
+            const b = boxM(1.42, 0.028, 0.22, oakM, 0, -0.02, 0, this.fanG);
             b.rotation.y = (fi * Math.PI) / 2;
         }
+
+        // ---- COZY PET FEEDING MAT (stainless water & kibble bowls!) ----
+        boxM(0.95, 0.016, 0.50, mkMat(0x0ea5e9, 0.72), -2.25, 0.01, -1.78, s);
+        [-2.48, -2.02].forEach((fx, fi) => {
+            cylM(0.14, 0.16, 0.08, 16, mkMat(0xcbd5e1, 0.18, 0.92), fx, 0.05, -1.78, s);
+            cylM(0.125, 0.125, 0.02, 16, fi === 0 ? mkMat(0x38bdf8, 0.12, 0.2) : mkMat(0x78350f, 0.85), fx, 0.085, -1.78, s);
+        });
+
+        // ---- PLAYFUL SCATTERED KIDS' ALPHABET BLOCKS ----
+        [[2.15, 1.85, 0xef4444], [2.36, 1.98, 0x3b82f6], [2.25, 2.18, 0xfacc15]].forEach(([bx, bz, bc], bi) => {
+            boxM(0.15, 0.15, 0.15, mkMat(bc, 0.55), bx, 0.075, bz, s).rotation.y = bi * 0.6;
+        });
 
         // ---- SLIPPERY SOCK TRAP ----
         const sockG = new THREE.Group();
@@ -1910,11 +2429,26 @@ class SorryMrCodyGame {
             rig.tail.rotation.y = Math.sin(this.t * 22) * 0.72;
             rig.ears[0].rotation.x = 0.14 + Math.sin(this.t * 7) * 0.14;
             rig.ears[1].rotation.x = 0.14 - Math.sin(this.t * 7) * 0.14;
-            const fl = Math.sin(c.anim) * 0.95 * run;
-            const bl = Math.sin(c.anim + Math.PI * 0.85) * 0.95 * run;
+            const fl = Math.sin(c.anim) * 0.92 * run;
+            const bl = Math.sin(c.anim + Math.PI * 0.85) * 0.92 * run;
             rig.legs[0].rotation.x = fl; rig.legs[1].rotation.x = -fl;
             rig.legs[2].rotation.x = -bl; rig.legs[3].rotation.x = bl;
+            // Lower-leg knee/hock articulation for lifelike gallop!
+            rig.legs.forEach((lg, li) => {
+                if (lg.userData && lg.userData.knee) {
+                    lg.userData.knee.rotation.x = Math.max(0, Math.sin(c.anim + li * 1.4)) * 0.65 * run;
+                }
+            });
+            // Natural blinking eyelids every few seconds!
+            if (rig.eyelids) {
+                const blink = (this.t % 3.6) > 3.44 ? 1.05 : 0.14;
+                rig.eyelids.forEach((el) => { el.scale.y = blink; });
+            }
         }
+        // Flickering hearth glow + mantel clock rotating hands!
+        if (this.fireCore) this.fireCore.scale.set(1 + Math.cos(this.t * 19) * 0.16, 1 + Math.sin(this.t * 21) * 0.22, 1);
+        if (this.hearthLight) this.hearthLight.intensity = 1.2 + Math.sin(this.t * 13) * 0.25;
+        if (this.clockHand) this.clockHand.rotation.x = -this.t * 0.6;
 
         // Bouncy couch cushions
         this.cushions.forEach((cm, i) => { cm.position.y = 0.49 + this.cushionDip[i]; });
