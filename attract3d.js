@@ -171,14 +171,18 @@ function disposeScene(root) {
     if (!root) return;
     const seenGeo = new Set(), seenMat = new Set(), seenTex = new Set();
     root.traverse((o) => {
-        if (o.geometry && !seenGeo.has(o.geometry)) { seenGeo.add(o.geometry); o.geometry.dispose(); }
+        if (o.geometry && !seenGeo.has(o.geometry) && !(o.geometry.userData && o.geometry.userData._cached)) {
+            seenGeo.add(o.geometry); o.geometry.dispose();
+        }
         const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
         for (const m of mats) {
-            if (seenMat.has(m)) continue;
+            if (seenMat.has(m) || (m.userData && m.userData._cached)) continue;
             seenMat.add(m);
             for (const key in m) {
                 const v = m[key];
-                if (v && v.isTexture && !seenTex.has(v)) { seenTex.add(v); v.dispose(); }
+                if (v && v.isTexture && !seenTex.has(v) && !(v.userData && v.userData._cached)) {
+                    seenTex.add(v); v.dispose();
+                }
             }
             m.dispose();
         }
@@ -187,38 +191,66 @@ function disposeScene(root) {
 }
 
 /* ------------------------------------------------------------------
-   Shared materials / small builders. Deliberately local to this module
-   so nothing here can mutate the room's material cache in crib3d.js.
+   Shared cached materials / geometries. Cuts hundreds of duplicate
+   GPU buffer uploads & WebGL shader-state switches on every open!
+   `M.glow` stays uncached because pulsing lamps mutate emissiveIntensity.
    ------------------------------------------------------------------ */
+const _matCache = new Map();
+const _geoCache = new Map();
+function _cachedMat(key, factory) {
+    let m = _matCache.get(key);
+    if (!m) {
+        m = factory();
+        if (!m.userData) m.userData = {};
+        m.userData._cached = true;
+        _matCache.set(key, m);
+    }
+    return m;
+}
+function _cachedGeo(key, factory) {
+    let g = _geoCache.get(key);
+    if (!g) {
+        g = factory();
+        if (!g.userData) g.userData = {};
+        g.userData._cached = true;
+        _geoCache.set(key, g);
+    }
+    return g;
+}
 const M = {
     std(color, rough, metal) {
-        return new THREE.MeshStandardMaterial({
-            color, roughness: rough === undefined ? 0.6 : rough,
-            metalness: metal === undefined ? 0.05 : metal
-        });
+        const r = rough === undefined ? 0.6 : rough;
+        const mt = metal === undefined ? 0.05 : metal;
+        return _cachedMat(`std|${color}|${r}|${mt}`, () => new THREE.MeshStandardMaterial({
+            color, roughness: r, metalness: mt
+        }));
     },
     phys(color, rough, metal, clearcoat, ccRough, envInt) {
-        if (THREE.MeshPhysicalMaterial) {
-            return new THREE.MeshPhysicalMaterial({
-                color,
-                roughness: rough === undefined ? 0.14 : rough,
-                metalness: metal === undefined ? 0.05 : metal,
-                clearcoat: clearcoat === undefined ? 0.85 : clearcoat,
-                clearcoatRoughness: ccRough === undefined ? 0.06 : ccRough,
-                envMapIntensity: envInt === undefined ? 1.25 : envInt
-            });
-        }
-        return new THREE.MeshStandardMaterial({
-            color, roughness: rough === undefined ? 0.14 : rough,
-            metalness: metal === undefined ? 0.05 : metal
+        const r = rough === undefined ? 0.14 : rough;
+        const mt = metal === undefined ? 0.05 : metal;
+        const cc = clearcoat === undefined ? 0.85 : clearcoat;
+        const cr = ccRough === undefined ? 0.06 : ccRough;
+        const ei = envInt === undefined ? 1.25 : envInt;
+        return _cachedMat(`phys|${color}|${r}|${mt}|${cc}|${cr}|${ei}`, () => {
+            if (THREE.MeshPhysicalMaterial) {
+                return new THREE.MeshPhysicalMaterial({
+                    color, roughness: r, metalness: mt,
+                    clearcoat: cc, clearcoatRoughness: cr, envMapIntensity: ei
+                });
+            }
+            return new THREE.MeshStandardMaterial({ color, roughness: r, metalness: mt });
         });
     },
-    felt(color) { return new THREE.MeshStandardMaterial({ color: color || 0x0f6b39, roughness: 0.96, metalness: 0 }); },
+    felt(color) {
+        const c = color || 0x0f6b39;
+        return _cachedMat(`felt|${c}`, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.96, metalness: 0 }));
+    },
     metal(color, rough) {
-        return new THREE.MeshStandardMaterial({
-            color: color || 0xb9c4d2, roughness: rough === undefined ? 0.24 : rough, metalness: 0.90,
-            envMapIntensity: 1.35
-        });
+        const c = color || 0xb9c4d2;
+        const r = rough === undefined ? 0.24 : rough;
+        return _cachedMat(`metal|${c}|${r}`, () => new THREE.MeshStandardMaterial({
+            color: c, roughness: r, metalness: 0.90, envMapIntensity: 1.35
+        }));
     },
     glow(color, i) {
         return new THREE.MeshStandardMaterial({
@@ -226,7 +258,9 @@ const M = {
             roughness: 0.35, metalness: 0.05
         });
     },
-    flat(color) { return new THREE.MeshBasicMaterial({ color }); }
+    flat(color) {
+        return _cachedMat(`flat|${color}`, () => new THREE.MeshBasicMaterial({ color }));
+    }
 };
 
 function makeContactShadowTex() {
@@ -360,13 +394,19 @@ function mesh(geo, material, x, y, z, parent) {
     return m;
 }
 function boxM(w, h, d, material, x, y, z, parent) {
-    return mesh(new THREE.BoxGeometry(w, h, d), material, x, y, z, parent);
+    const geo = _cachedGeo(`box|${w.toFixed(4)}|${h.toFixed(4)}|${d.toFixed(4)}`, () => new THREE.BoxGeometry(w, h, d));
+    return mesh(geo, material, x, y, z, parent);
 }
 function cylM(rt, rb, h, seg, material, x, y, z, parent) {
-    return mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 16), material, x, y, z, parent);
+    const s = seg || 16;
+    const geo = _cachedGeo(`cyl|${rt.toFixed(4)}|${rb.toFixed(4)}|${h.toFixed(4)}|${s}`, () => new THREE.CylinderGeometry(rt, rb, h, s));
+    return mesh(geo, material, x, y, z, parent);
 }
 function sphM(r, material, x, y, z, parent, seg) {
-    return mesh(new THREE.SphereGeometry(r, seg || 20, (seg || 20) / 2 | 0), material, x, y, z, parent);
+    const s = seg || 20;
+    const hSeg = (s / 2) | 0;
+    const geo = _cachedGeo(`sph|${r.toFixed(4)}|${s}|${hSeg}`, () => new THREE.SphereGeometry(r, s, hSeg));
+    return mesh(geo, material, x, y, z, parent);
 }
 
 /* A canvas-backed emissive texture, used for the equipment's own screens
@@ -900,7 +940,14 @@ const Stage = {
         if (this.engine) this.teardown();
 
         this.engineId = id;
-        this.engine = new def.cls();
+        if (id === 'pinball' && this._warmPinball) {
+            this.engine = this._warmPinball;
+            this._warmPinball = null;
+            this._warmedRender = true;
+        } else {
+            this.engine = new def.cls();
+            this._warmedRender = false;
+        }
         this.titleEl.textContent = (def.icon ? def.icon + '  ' : '') + def.title;
         this.hintEl.textContent = def.keys || '';
         this.refreshBest();
@@ -917,13 +964,46 @@ const Stage = {
         document.body.classList.add('a3d-open');
         this.ensureRenderer();
         this.layout();
+        if (!this._warmedRender && this.renderer && this.engine && this.engine.scene && this.engine.camera) {
+            try { this.renderer.compile(this.engine.scene, this.engine.camera); } catch (e) {}
+        }
         this.bindKeys();
         resumeAudio();
         startMusic(id);
         sfx('select');
         this._last = 0;
+        this._lastHudHtml = '';
+        this._lastPipStamp = -1;
+        this._lastPlungePct = -1;
+        this._lastPlungeTxt = '';
+        this._lastTiltPct = -1;
+        this._lastTiltCol = '';
+        this._lastMagnaTxt = '';
+        this._lastCamVm = -1;
+        this._lastZoomTxt = '';
+        this._lastTopFlash = '';
         this.loop();
         return true;
+    },
+
+    prewarm() {
+        if (this._prewarmed || this.open) return;
+        this._prewarmed = true;
+        this.build();
+        const rd = this.ensureRenderer();
+        if (!rd || !ATTRACTIONS.pinball) return;
+        try {
+            // Build and compile the real Pinball3D scene once while idle so clicking opens instantly (no rAF loop runs!).
+            const pb = new ATTRACTIONS.pinball.cls();
+            if (this._envTex) pb.scene.environment = this._envTex;
+            rd.setSize(640, 360, false);
+            pb.resize(640, 360);
+            rd.compile(pb.scene, pb.camera);
+            rd.render(pb.scene, pb.camera);
+            this._warmPinball = pb;
+        } catch (e) {
+            this._warmPinball = null;
+        }
     },
 
     ensureRenderer() {
@@ -1072,44 +1152,74 @@ const Stage = {
         }
         let html = '<div class="a3-rows">' + bits.join('') + '</div>';
         if (eng.msgT > 0 && eng.msg) html += '<div class="a3-flash">' + esc(eng.msg) + '</div>';
-        this.hudEl.innerHTML = html;
+        if (this._lastHudHtml !== html) {
+            this._lastHudHtml = html;
+            this.hudEl.innerHTML = html;
+        }
         if (this.engineId === 'pinball' && eng) {
             if (this.pbPlungeFill) {
                 const p = Math.round((eng.plunge || 0) * 100);
-                this.pbPlungeFill.style.width = p + '%';
+                if (this._lastPlungePct !== p) {
+                    this._lastPlungePct = p;
+                    this.pbPlungeFill.style.width = p + '%';
+                }
             }
             if (this.pbPlungeTxt) {
                 const waiting = eng.balls && eng.balls.some((b) => b.inLane && Math.abs(b.vz) < 0.15 && b.z > 0.65);
-                this.pbPlungeTxt.textContent = waiting
+                const pt = waiting
                     ? (eng.plungeHeld ? '⚡ RELEASE TO LAUNCH!' : '🚀 HOLD TO PLUNGE')
                     : (eng.ballSaveT > 0 ? '🛡️ BALL SAVE ' + Math.ceil(eng.ballSaveT) + 's' : '⚡ DUAL FLIP / SKILL');
+                if (this._lastPlungeTxt !== pt) {
+                    this._lastPlungeTxt = pt;
+                    this.pbPlungeTxt.textContent = pt;
+                }
             }
             if (this.pbTiltFill) {
-                const th = clamp(((eng.tiltHeat || 0) / 3.2) * 100, 0, 100);
-                this.pbTiltFill.style.width = th + '%';
-                this.pbTiltFill.style.background = th > 72 ? '#ff3366' : (th > 42 ? '#facc15' : '#39ff14');
+                const th = Math.round(clamp(((eng.tiltHeat || 0) / 3.2) * 100, 0, 100));
+                const tc = th > 72 ? '#ff3366' : (th > 42 ? '#facc15' : '#39ff14');
+                if (this._lastTiltPct !== th) {
+                    this._lastTiltPct = th;
+                    this.pbTiltFill.style.width = th + '%';
+                }
+                if (this._lastTiltCol !== tc) {
+                    this._lastTiltCol = tc;
+                    this.pbTiltFill.style.background = tc;
+                }
             }
             if (this.pbMagnaLbl) {
                 const mcd = eng.magnaCD || 0;
-                this.pbMagnaLbl.textContent = mcd > 0 ? Math.ceil(mcd) + 's' : 'SAVE!';
+                const mt = mcd > 0 ? Math.ceil(mcd) + 's' : 'SAVE!';
+                if (this._lastMagnaTxt !== mt) {
+                    this._lastMagnaTxt = mt;
+                    this.pbMagnaLbl.textContent = mt;
+                }
             }
             const cams = ['PRO PLAY', 'LOW ARCADE', 'TOURNAMENT', 'ACTION CAM', 'TOYS HERO', 'DMD & GLASS'];
             const vm = (eng.viewMode || 0) % cams.length;
-            if (this.pbCamLbl) this.pbCamLbl.textContent = cams[vm];
-            if (this.pbZoomVal) this.pbZoomVal.textContent = Math.round((1 / (eng.camZoom || 1)) * 100) + '%';
-            if (this.pbCamBar) {
-                this.pbCamBar.querySelectorAll('[data-cam]').forEach((pill) => {
-                    pill.classList.toggle('active', Number(pill.getAttribute('data-cam')) === vm);
-                });
+            if (this._lastCamVm !== vm) {
+                this._lastCamVm = vm;
+                if (this.pbCamLbl) this.pbCamLbl.textContent = cams[vm];
+                if (this.pbCamBar) {
+                    this.pbCamBar.querySelectorAll('[data-cam]').forEach((pill) => {
+                        pill.classList.toggle('active', Number(pill.getAttribute('data-cam')) === vm);
+                    });
+                }
+            }
+            const zt = Math.round((1 / (eng.camZoom || 1)) * 100) + '%';
+            if (this.pbZoomVal && this._lastZoomTxt !== zt) {
+                this._lastZoomTxt = zt;
+                this.pbZoomVal.textContent = zt;
             }
             if (eng.dmdToggleReq) {
                 eng.dmdToggleReq = false;
                 if (this.cycleDmdOverlay) this.cycleDmdOverlay();
             }
             if (this.pbDmdCtx && this.pbDmdMode !== 0 && eng.dmd && eng.dmd.cv) {
-                this.pbDmdCtx.imageSmoothingEnabled = true;
-                this.pbDmdCtx.imageSmoothingQuality = 'high';
-                this.pbDmdCtx.drawImage(eng.dmd.cv, 0, 0, this.pbDmdCv.width, this.pbDmdCv.height);
+                const stamp = eng._dmdStamp || 0;
+                if (this._lastPipStamp !== stamp) {
+                    this._lastPipStamp = stamp;
+                    this.pbDmdCtx.drawImage(eng.dmd.cv, 0, 0, this.pbDmdCv.width, this.pbDmdCv.height);
+                }
                 const dCol = (eng.dmdAnim && eng.dmdAnim.color) || '#ff9f1c';
                 if (this.pbDmdPip && this._lastPipCol !== dCol) {
                     this._lastPipCol = dCol;
@@ -1118,9 +1228,12 @@ const Stage = {
             }
         }
         if (this.topFlash) {
-            const showF = eng && eng.msgT > 0 && eng.msg;
-            this.topFlash.textContent = showF ? eng.msg : '';
-            this.topFlash.classList.toggle('on', !!showF);
+            const showF = (eng && eng.msgT > 0 && eng.msg) ? eng.msg : '';
+            if (this._lastTopFlash !== showF) {
+                this._lastTopFlash = showF;
+                this.topFlash.textContent = showF;
+                this.topFlash.classList.toggle('on', !!showF);
+            }
         }
         if (this.pickCard) {
             const isPick = !!(eng && eng.picking && eng.diffs && eng.diffs.length);
@@ -1249,6 +1362,7 @@ const Stage = {
 
     close() {
         if (!this.open) return;
+        const wasPinball = this.engineId === 'pinball';
         this.open = false;
         if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; }
         this.unbindKeys();
@@ -1264,6 +1378,13 @@ const Stage = {
         this.overEl.textContent = '';
         this.overEl.classList.remove('on');
         sfx('blip');
+        // Gently re-prime Pinball3D after closing so repeat opens stay instantaneous too
+        if (wasPinball && !this._warmPinball) {
+            this._prewarmed = false;
+            const rearm = () => { if (!this.open && !this._warmPinball) this.prewarm(); };
+            if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(rearm, { timeout: 2500 });
+            else setTimeout(rearm, 1500);
+        }
     }
 };
 
@@ -3862,10 +3983,15 @@ class Pinball3D extends Attraction {
         this.ringLight = ringLight;
 
         // Sleek dark obsidian arcade showroom dome (high contrast so antique gold & emerald inserts POP!)
-        const pbSpaceTex = new THREE.TextureLoader().load('images/space-void.webp?v=1ff099280cdd');
-        pbSpaceTex.colorSpace = THREE.SRGBColorSpace;
-        pbSpaceTex.wrapS = THREE.RepeatWrapping;
-        pbSpaceTex.wrapT = THREE.ClampToEdgeWrapping;
+        if (!Pinball3D._pbSpaceTex) {
+            const st = new THREE.TextureLoader().load('images/space-void.webp?v=1ff099280cdd');
+            st.colorSpace = THREE.SRGBColorSpace;
+            st.wrapS = THREE.RepeatWrapping;
+            st.wrapT = THREE.ClampToEdgeWrapping;
+            st.userData = { _cached: true };
+            Pinball3D._pbSpaceTex = st;
+        }
+        const pbSpaceTex = Pinball3D._pbSpaceTex;
         this.pbSpaceDome = mesh(
             new THREE.SphereGeometry(18, 48, 28),
             new THREE.MeshBasicMaterial({ map: pbSpaceTex, color: 0x2c2838, transparent: true, opacity: 0.22, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false }),
@@ -5827,6 +5953,7 @@ class Pinball3D extends Attraction {
         x.restore();
         this.dmd.tex.needsUpdate = true;
         this.dmdDirty = false;
+        this._dmdStamp = (this._dmdStamp || 0) + 1;
     }
 
     spawnBallInLane(autoLaunch) {
@@ -6956,7 +7083,7 @@ class Pinball3D extends Attraction {
         }
         this._dmdPaintT += dt;
         const counting = this.dmdAnim.mode === 'score' && this._dmdShownScore < curSc;
-        const dmdInterval = counting ? 0.045 : (this.dmdAnim.mode === 'score' ? 0.095 : 0.055);
+        const dmdInterval = counting ? 0.055 : (this.dmdAnim.mode === 'score' ? 0.14 : 0.075);
         if (this.dmdDirty || this._dmdPaintT >= dmdInterval) {
             this._dmdPaintT = 0;
             this.paintDMD();
@@ -7834,6 +7961,7 @@ window.CyberAttract3D = {
     /* A detached input map with the same shape the Stage feeds the engines. */
     testInput: makeInputCore,
     open(id) { return window.openAttraction3D(id); },
+    prewarm() { try { Stage.prewarm(); } catch (e) {} },
     close() { Stage.close(); }
 };
 

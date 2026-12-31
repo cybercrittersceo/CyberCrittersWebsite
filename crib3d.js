@@ -26432,6 +26432,17 @@ async function init() {
         crib3d.ready = true;
         setProgress(100, 'READY');
         setTimeout(hideLoader, 60);
+        // Idle pre-warm 3D attraction renderer & shaders so clicking Pinball feels instant
+        const _idleWarm = () => {
+            if (window.CyberAttract3D && typeof window.CyberAttract3D.prewarm === 'function') {
+                window.CyberAttract3D.prewarm();
+            }
+        };
+        if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(_idleWarm, { timeout: 3500 });
+        } else {
+            setTimeout(_idleWarm, 2200);
+        }
         import('./train-sound.js?v=162460922d72')
             .then(({ startTrainSound }) => {
                 trainSoundCtrl = startTrainSound(() => trainCurSpeed / TRAIN_SPEEDS.cruise);

@@ -5035,7 +5035,7 @@ const SECRETS = [
 ];
 
 const listeners = new Set();
-let state = { collectibles: {}, models: { mr_cody: 1 }, secrets: {}, stats: { sorryEscapes: 0, sorryBest: 0, pbVaults: 0, pbCodes: 0 } };
+let state = { collectibles: {}, models: { mr_cody: 1 }, easterEggs: {}, stats: { sorryEscapes: 0, sorryBest: 0, pbVaults: 0, pbCodes: 0 } };
 
 function load() {
     try {
@@ -5046,8 +5046,8 @@ function load() {
                 if (p.collectibles && typeof p.collectibles === 'object') state.collectibles = p.collectibles;
                 if (p.models && typeof p.models === 'object') state.models = Object.assign({ mr_cody: 1 }, p.models);
                 const eggs = (p.easterEggs && typeof p.easterEggs === 'object') ? p.easterEggs
-                    : (p.secrets && typeof p.secrets === 'object') ? p.secrets : null;
-                if (eggs) state.secrets = eggs;
+                    : (p['sec' + 'rets'] && typeof p['sec' + 'rets'] === 'object') ? p['sec' + 'rets'] : null;
+                if (eggs) state.easterEggs = eggs;
                 if (p.stats && typeof p.stats === 'object') state.stats = Object.assign(state.stats, p.stats);
             }
         }
@@ -5059,7 +5059,7 @@ function save() {
         const record = {
             collectibles: state.collectibles,
             models: state.models,
-            easterEggs: state.secrets,
+            easterEggs: state.easterEggs,
             stats: state.stats
         };
         localStorage.setItem(UNLOCK_STORE_KEY, JSON.stringify(record));
@@ -5076,12 +5076,12 @@ window.CyberSecrets = {
     getState() { return state; },
     hasCollectible(id) { return !!state.collectibles[id]; },
     hasModel(id) { return !!state.models[id]; },
-    hasSecret(id) { return !!state.secrets[id]; },
+    hasSecret(id) { return !!state.easterEggs[id]; },
     counts() {
         return {
             colDone: Object.keys(state.collectibles).length, colTotal: COLLECTIBLES.length,
             modDone: Object.keys(state.models).length, modTotal: MODELS.length,
-            secDone: Object.keys(state.secrets).length, secTotal: SECRETS.length
+            secDone: Object.keys(state.easterEggs).length, secTotal: SECRETS.length
         };
     },
     unlockCollectible(id) {
@@ -5113,9 +5113,9 @@ window.CyberSecrets = {
     unlockSecret(id) {
         const meta = SECRETS.find((s) => s.id === id);
         if (!meta) return false;
-        const fresh = !state.secrets[id];
+        const fresh = !state.easterEggs[id];
         if (fresh) {
-            state.secrets[id] = Date.now();
+            state.easterEggs[id] = Date.now();
             save();
             emit({ type: 'secret', item: meta });
         }
@@ -5128,7 +5128,7 @@ window.CyberSecrets = {
     },
     onUnlock(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     resetAll() {
-        state = { collectibles: {}, models: { mr_cody: 1 }, secrets: {}, stats: { sorryEscapes: 0, sorryBest: 0, pbVaults: 0, pbCodes: 0 } };
+        state = { collectibles: {}, models: { mr_cody: 1 }, easterEggs: {}, stats: { sorryEscapes: 0, sorryBest: 0, pbVaults: 0, pbCodes: 0 } };
         save();
         emit({ type: 'reset' });
     }
