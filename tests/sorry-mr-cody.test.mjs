@@ -267,38 +267,12 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
     if (errs.length) throw new Error('console errors: ' + errs.slice(0, 4).join(' | '));
   });
 
-  await it('3D room registers sorryCodyCabinet cleanly clear of clawMachine, poolTable, train, drone & rover', async () => {
+  await it('3D room removes sorryCodyCabinet while preserving clawMachine and Boston-O\'s shelf', async () => {
     await page.waitFor(() => window.crib3d && window.crib3d.ready, { timeout: 240000, label: 'crib3d ready' });
     const r = await page.eval(() => {
       const objs = window.crib3d.objects;
-      const boxOf = (name) => {
-        const o = objs.get(name);
-        if (!o) return null;
-        o.updateWorldMatrix(true, true);
-        let b = null;
-        o.traverse((c) => {
-          if (!c.isMesh || !c.geometry) return;
-          if (!c.geometry.boundingBox) c.geometry.computeBoundingBox();
-          const w = c.geometry.boundingBox.clone().applyMatrix4(c.matrixWorld);
-          if (!b) b = { x0: w.min.x, y0: w.min.y, z0: w.min.z, x1: w.max.x, y1: w.max.y, z1: w.max.z };
-          else {
-            b.x0 = Math.min(b.x0, w.min.x); b.y0 = Math.min(b.y0, w.min.y); b.z0 = Math.min(b.z0, w.min.z);
-            b.x1 = Math.max(b.x1, w.max.x); b.y1 = Math.max(b.y1, w.max.y); b.z1 = Math.max(b.z1, w.max.z);
-          }
-        });
-        return b;
-      };
-      const ov = (a, b) => {
-        if (!a || !b) return 0;
-        const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
-        const oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
-        const oz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0);
-        return (ox > 0 && oy > 0 && oz > 0) ? Math.min(ox, oy, oz) : 0;
-      };
-      const cab = boxOf('sorryCodyCabinet');
-      const claw = boxOf('clawMachine');
-      const pool = boxOf('poolTable');
-      const merch = boxOf('merchRack');
+      const cab = objs.get('sorryCodyCabinet');
+      const claw = objs.get('clawMachine');
       const shelf = objs.get('holoDisplay');
       const hasBostonOs = !!(shelf && shelf.getObjectByName('BostonOs_Centerpiece_Scene'));
       const hasOldBox = !!(shelf && shelf.getObjectByName('Cereal_Box_BostonOs'));
@@ -311,25 +285,19 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       g2.dispose();
       const noPlay2 = !document.querySelector('#sorry-cody [data-a="play2"]');
       const noSwitch = !document.querySelector('#sorry-cody [data-k="switch"]');
-      const tip = objs.get('sorryCodyCabinet')?.userData?.tooltip || '';
       return {
-        exists: !!cab, tip, cab,
+        cabRemoved: !cab,
+        clawExists: !!claw,
         hasBostonOs, hasOldBox, hasDog,
-        loveOpened, loveText, broNames, noPlay2, noSwitch,
-        ovClaw: ov(cab, claw),
-        ovPool: ov(cab, pool),
-        ovMerch: ov(cab, merch)
+        loveOpened, loveText, broNames, noPlay2, noSwitch
       };
     });
-    eq(r.exists, true, 'sorryCodyCabinet built in room');
+    eq(r.cabRemoved, true, 'sorryCodyCabinet removed from 3D room');
+    eq(r.clawExists, true, 'clawMachine preserved in 3D room');
     eq(r.hasBostonOs && r.hasOldBox && r.hasDog, true, "Boston-O's centerpiece, box & pup mounted on shelf");
     eq(r.loveOpened && /Cody Will Always Love You/i.test(r.loveText), true, '2D Cody love modal opens cleanly');
     eq(r.broNames, 'JACOB,MICHAEL', 'brothers renamed to Jacob and Michael');
     eq(r.noPlay2 && r.noSwitch, true, 'Player 2 and switch buttons removed');
-    ok(/SORRY MR\. CODY/i.test(r.tip), 'tooltip set: ' + r.tip);
-    eq(r.ovClaw, 0, 'overlaps clawMachine by ' + r.ovClaw);
-    eq(r.ovPool, 0, 'overlaps poolTable by ' + r.ovPool);
-    eq(r.ovMerch, 0, 'overlaps merchRack by ' + r.ovMerch);
   });
 
   try { await page.close(); } catch {}

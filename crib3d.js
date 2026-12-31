@@ -14573,129 +14573,6 @@ function buildAdoptSpotlightStand() {
     return g;
 }
 
-function buildSorryCodyCabinet() {
-    // Stands cleanly beside the clawMachine at the front-right arcade row (0.14m clear gap, well clear of poolTable/train/drone/rover).
-    const g = group('sorryCodyCabinet', 6.32, 0, 4.95);
-    g.rotation.y = 0;
-
-    const woodM = mat.plastic(0x6b2135, 0.42);
-    const darkM = mat.plastic(0x160f24, 0.48);
-    const tealM = mat.emissive(0x00f3ff, 1.5);
-    const goldM = mat.plastic(0xfacc15, 0.28);
-    const whiteM = mat.plastic(0xf8fafc, 0.36);
-    const blackM = mat.plastic(0x141720, 0.34);
-    const couchM = mat.plastic(0x2d7d76, 0.72);
-
-    // Base plinth + upright cabinet body (0.72w x 0.74d x 1.72h)
-    box(0.74, 0.08, 0.76, darkM, 0, 0.04, 0, g);
-    box(0.72, 0.84, 0.70, woodM, 0, 0.48, -0.01, g);
-    box(0.70, 0.66, 0.56, woodM, 0, 1.22, -0.08, g);
-    // Glowing neon T-molding side rails
-    [-0.365, 0.365].forEach((sx) => {
-        box(0.018, 1.58, 0.022, sx < 0 ? tealM : mat.emissive(0xffd54a, 1.4), sx, 0.86, 0.26, g).castShadow = false;
-    });
-
-    // Illuminated Marquee: SORRY MR. CODY!
-    const mqCv = document.createElement('canvas'); mqCv.width = 512; mqCv.height = 144;
-    const mqc = mqCv.getContext('2d');
-    const mqg = mqc.createLinearGradient(0, 0, 512, 144);
-    mqg.addColorStop(0, '#0f172a'); mqg.addColorStop(0.5, '#7e1237'); mqg.addColorStop(1, '#0c4a6e');
-    mqc.fillStyle = mqg; mqc.fillRect(0, 0, 512, 144);
-    mqc.strokeStyle = '#fde047'; mqc.lineWidth = 8; mqc.strokeRect(6, 6, 500, 132);
-    mqc.textAlign = 'center';
-    mqc.fillStyle = '#fde047'; mqc.font = 'bold 46px monospace';
-    mqc.fillText('SORRY MR. CODY!', 256, 74);
-    mqc.fillStyle = '#38bdf8'; mqc.font = 'bold 21px monospace';
-    mqc.fillText('🐶 3D COUCH CHASE ARCADE 🛋️', 256, 114);
-    const mqTex = new THREE.CanvasTexture(mqCv); mqTex.colorSpace = THREE.SRGBColorSpace;
-    box(0.74, 0.24, 0.14, darkM, 0, 1.62, 0.19, g);
-    const mqFace = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.18), new THREE.MeshBasicMaterial({ map: mqTex }));
-    mqFace.position.set(0, 1.62, 0.264); g.add(mqFace);
-
-    // Animated Attract CRT Screen!
-    const scCv = document.createElement('canvas'); scCv.width = 256; scCv.height = 192;
-    const scc = scCv.getContext('2d');
-    const scTex = new THREE.CanvasTexture(scCv); scTex.colorSpace = THREE.SRGBColorSpace;
-    box(0.64, 0.48, 0.04, darkM, 0, 1.24, 0.20, g);
-    const scMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.40), new THREE.MeshBasicMaterial({ map: scTex }));
-    scMesh.position.set(0, 1.24, 0.224); g.add(scMesh);
-    let lastPaint = -1;
-    function paintCabinetScreen(t) {
-        const slot = Math.floor(t * 8);
-        if (slot === lastPaint) return;
-        lastPaint = slot;
-        scc.fillStyle = '#fde68a'; scc.fillRect(0, 0, 256, 192);
-        scc.fillStyle = '#b47c4a'; scc.fillRect(0, 126, 256, 66);
-        // Couch
-        scc.fillStyle = '#2d7d76'; scc.fillRect(58, 72, 140, 56);
-        scc.fillStyle = '#3ea199'; scc.fillRect(68, 92, 120, 28);
-        // Bouncing brothers on couch!
-        const hop = Math.abs(Math.sin(t * 5)) * 14;
-        scc.fillStyle = '#2563eb'; scc.fillRect(92, 68 - hop, 20, 28);
-        scc.fillStyle = '#dc2626'; scc.fillRect(90, 56 - hop, 24, 14);
-        scc.fillStyle = '#22c55e'; scc.fillRect(142, 72 - Math.abs(Math.cos(t * 5)) * 14, 18, 24);
-        scc.fillStyle = '#facc15'; scc.fillRect(144, 62 - Math.abs(Math.cos(t * 5)) * 14, 14, 12);
-        // Running Mr. Cody!
-        const cx = 128 + Math.sin(t * 2.5) * 76;
-        scc.fillStyle = '#111827'; scc.fillRect(cx - 18, 134, 36, 22);
-        scc.fillStyle = '#f8fafc'; scc.fillRect(cx - 4, 134, 10, 18);
-        scc.fillStyle = '#111827'; scc.beginPath(); scc.arc(cx + (Math.cos(t * 2.5) >= 0 ? 14 : -14), 130, 12, 0, Math.PI * 2); scc.fill();
-        // Comic speech bubble!
-        scc.fillStyle = '#ffffff'; scc.fillRect(34, 14, 188, 34);
-        scc.strokeStyle = '#ef4444'; scc.lineWidth = 3; scc.strokeRect(34, 14, 188, 34);
-        scc.fillStyle = '#0f172a'; scc.font = 'bold 16px monospace'; scc.textAlign = 'center';
-        scc.fillText('SORRY MR. CODY!', 128, 36);
-        scTex.needsUpdate = true;
-    }
-    paintCabinetScreen(0);
-
-    // Molded Control Deck with Dual Joysticks & Colorful Candy Buttons
-    box(0.72, 0.06, 0.24, darkM, 0, 0.90, 0.28, g);
-    [-0.22, 0.08].forEach((jx, idx) => {
-        cyl(0.010, 0.010, 0.07, 10, whiteM, jx, 0.96, 0.29, g).castShadow = false;
-        sph(0.022, 12, mat.emissive(idx === 0 ? 0xef4444 : 0x22c55e, 1.4), jx, 1.00, 0.29, g).castShadow = false;
-    });
-    [0x38bdf8, 0xfacc15, 0xff2bb5].forEach((bc, bi) => {
-        cyl(0.018, 0.018, 0.020, 12, mat.emissive(bc, 1.8), -0.09 + bi * 0.055, 0.94, 0.31, g).castShadow = false;
-        cyl(0.018, 0.018, 0.020, 12, mat.emissive(bc, 1.8), 0.19 + bi * 0.055, 0.94, 0.31, g).castShadow = false;
-    });
-    // Coin door
-    box(0.28, 0.26, 0.024, darkM, 0, 0.50, 0.352, g);
-    [-0.06, 0.06].forEach((cx) => box(0.044, 0.052, 0.014, mat.emissive(0xf97316, 1.7), cx, 0.56, 0.366, g).castShadow = false);
-
-    // Sculpted 3D Mini Boston Terrier (Mr. Cody) on a Miniature Velvet Couch Topper!
-    const topper = new THREE.Group();
-    topper.position.set(0, 1.74, 0.16);
-    g.add(topper);
-    box(0.38, 0.08, 0.22, couchM, 0, 0.04, 0, topper);
-    box(0.38, 0.14, 0.06, couchM, 0, 0.11, -0.08, topper);
-    const pup = new THREE.Group();
-    pup.userData.noBatch = true;
-    pup.position.set(0, 0.10, 0.02);
-    topper.add(pup);
-    sph(0.075, 12, blackM, 0, 0.06, 0, pup).scale.set(0.95, 0.85, 1.25);
-    sph(0.055, 10, whiteM, 0, 0.06, 0.045, pup);
-    sph(0.068, 12, blackM, 0, 0.15, 0.05, pup);
-    box(0.020, 0.07, 0.02, whiteM, 0, 0.17, 0.105, pup);
-    sph(0.036, 10, whiteM, 0, 0.13, 0.10, pup);
-    for (const s of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.085, 6), blackM);
-        ear.position.set(s * 0.048, 0.22, 0.04); ear.rotation.z = -s * 0.25; pup.add(ear);
-    }
-    sph(0.016, 8, goldM, 0, 0.095, 0.115, pup);
-
-    crib3d.ticks.push(function (t) {
-        if (!camMoving) paintCabinetScreen(t);
-        pup.rotation.y = Math.sin(t * 2.1) * 0.35;
-        pup.position.y = 0.10 + Math.abs(Math.sin(t * 4.2)) * 0.028;
-    });
-
-    interactive(g, '🐶 SORRY MR. CODY! // 3D HOUSE CHASE ARCADE & SECRETS', function () {
-        if (window.openSorryMrCody) window.openSorryMrCody();
-    }, NEON.yellow);
-    return g;
-}
-
 /* ---- the one entry point, called from boot ----------------------------- */
 function buildLoungeAttractions() {
     buildPoolTable();
@@ -14710,7 +14587,6 @@ function buildLoungeAttractions() {
     buildMerchRack();
     buildHoloPedestal();
     buildClawMachine();
-    buildSorryCodyCabinet();
     buildGameCubeStation();
     try { buildCyberCrtTv(); } catch (err) { console.error('[crib3d] buildCyberCrtTv failed:', err); }
     buildKingOfRedLions();
