@@ -102,6 +102,22 @@ const Audio = {
             case 'alert':     this.tone(300, 0.18, 'sawtooth', 0.2, 520); break;
             case 'level':     [659, 784, 988, 1319].forEach((f, i) => this.tone(f, 0.18, 'square', 0.18, null, i * 0.09)); break;
             case 'highscore': [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.18, 'square', 0.2, null, i * 0.11)); break;
+            case 'bark':      this.tone(420, 0.08, 'sawtooth', 0.2, 220); this.noise(0.06, 0.12, 1600, 0.01); this.tone(540, 0.09, 'sawtooth', 0.16, 260, 0.11); break;
+            case 'snort':     this.noise(0.11, 0.16, 480); this.tone(150, 0.09, 'sawtooth', 0.12, 95, 0.02); break;
+            case 'squeak':    this.tone(1550, 0.09, 'sine', 0.18, 2200); this.tone(1900, 0.08, 'sine', 0.14, 1350, 0.08); break;
+            case 'boing':     this.tone(180, 0.24, 'triangle', 0.22, 520); this.tone(480, 0.18, 'sine', 0.16, 240, 0.1); break;
+            case 'couch':     this.noise(0.16, 0.2, 0); this.tone(140, 0.16, 'triangle', 0.22, 340); this.tone(360, 0.14, 'sine', 0.14, 260, 0.08); break;
+            case 'slip':      this.tone(980, 0.34, 'sine', 0.18, 240); this.tone(240, 0.18, 'triangle', 0.14, 620, 0.3); break;
+            case 'giggle':    [880, 1175, 988, 1319, 1046].forEach((f, i) => this.tone(f, 0.055, 'triangle', 0.15, f * 1.12, i * 0.065)); break;
+            case 'sorry':     [660, 587, 523, 622, 740, 660].forEach((f, i) => this.tone(f, 0.085, 'triangle', 0.17, f * 1.04, i * 0.08)); break;
+            case 'chime':     [1046, 1319, 1568].forEach((f, i) => this.tone(f, 0.16, 'sine', 0.16, null, i * 0.05)); break;
+            case 'bumper':    this.tone(280, 0.08, 'square', 0.18, 90); this.tone(920, 0.05, 'triangle', 0.1, null, 0.01); break;
+            case 'flipper':   this.tone(260, 0.04, 'triangle', 0.14, 110); this.noise(0.03, 0.07, 1900); break;
+            case 'trapdoor':  this.noise(0.24, 0.18, 700); this.tone(320, 0.25, 'sawtooth', 0.14, 90); break;
+            case 'quack':     this.tone(520, 0.11, 'sawtooth', 0.18, 340); this.tone(480, 0.09, 'sawtooth', 0.14, 300, 0.11); break;
+            case 'ufo':       for (let i = 0; i < 6; i++) this.tone(i % 2 ? 780 : 1120, 0.08, 'sine', 0.14, i % 2 ? 1120 : 780, i * 0.08); break;
+            case 'disco':     [523, 659, 784, 988, 1175, 1319].forEach((f, i) => this.tone(f, 0.09, 'square', 0.12, null, i * 0.06)); break;
+            case 'secret':    [523, 659, 784, 1046, 1319, 1568, 2093].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.2, null, i * 0.075)); break;
         }
     },
 
@@ -123,6 +139,10 @@ const Audio = {
                     lead: [12,null,16,null,19,16,null,12,14,null,17,null,19,null,null,null], root: 116 },
         classic:  { bpm: 136, wave: 'sawtooth', bass: [0,0,7,7,3,3,5,5,0,0,7,7,8,8,5,5],
                     lead: [12,15,19,15,17,15,12,null,12,15,19,22,19,17,15,null], root: 131 },
+        sorrycody:{ bpm: 152, wave: 'triangle', bass: [0,7,4,7,5,9,7,5,0,7,4,7,2,7,5,4],
+                    lead: [12,16,19,16,21,19,16,12,14,17,21,19,16,14,12,null], root: 196 },
+        sorrydisco:{ bpm: 168, wave: 'square', bass: [0,0,12,0,3,3,15,3,5,5,17,5,7,7,19,7],
+                    lead: [12,15,19,22,19,15,17,20,24,20,17,15,19,22,24,null], root: 147 },
         menu:     { bpm: 100, wave: 'triangle', bass: [0,null,5,null,7,null,5,null,3,null,7,null,10,null,7,null],
                     lead: [null,19,null,17,null,15,null,17,null,19,null,22,null,19,null,null], root: 110 }
     },
@@ -4370,6 +4390,7 @@ const Shell = {
             '<div class="ca-bar">' +
               '<span class="ca-logo"><img class="ca-paw" src="/images/cyber-paw-logo.png" alt="CyberCritters Paw"><span class="ca-logo-txt">CYBERCRITTERS ARCADE</span></span>' +
               '<div class="ca-aud">' +
+                '<button class="ca-ab ca-cody-jump" data-a="cody" title="Play Sorry Mr. Cody! 3D Arcade">🐶 MR. CODY</button>' +
                 '<button class="ca-ab" data-a="mute" title="Mute">♪</button>' +
                 '<label>MUS<input type="range" min="0" max="100" data-a="music"></label>' +
                 '<label>SFX<input type="range" min="0" max="100" data-a="sfx"></label>' +
@@ -4450,6 +4471,11 @@ const Shell = {
         this.ctx.imageSmoothingEnabled = false;
 
         r.querySelector('[data-a="close"]').addEventListener('click', () => this.close());
+        const codyBtn = r.querySelector('[data-a="cody"]');
+        if (codyBtn) codyBtn.addEventListener('click', () => {
+            this.close();
+            if (typeof window.openSorryMrCody === 'function') window.openSorryMrCody();
+        });
         r.querySelector('[data-a="mute"]').addEventListener('click', (e) => {
             Audio.cfg.muted = !Audio.cfg.muted; Audio.applyVolumes(); Store.save();
             e.target.classList.toggle('off', Audio.cfg.muted);
@@ -4899,9 +4925,19 @@ A.menuOrder = function () { return ORDER.slice(); };
 const MOVED_TO_ROOM = { pool: true, hoops: true, darts: true };
 A.movedToRoom = function (id) { return !!MOVED_TO_ROOM[id]; };
 
+A.games.sorrycody = {
+    cls: null, title: 'SORRY MR. CODY!', icon: '🐶', hidden: true, external: true,
+    desc: '3D Boston Terrier house chase! Jump the couch and shout "Sorry Mr. Cody!"',
+    diff: '3D ARCADE', keys: 'WASD/Arrows move · SPACE jump · SHIFT dash · T toss toy · TAB switch'
+};
+
 /* Opens the arcade straight into one cabinet. The Cyberball machine in the
    room uses this so clicking it drops you onto the table, not the menu. */
 window.openCyberArcadeGame = function (id) {
+    if (id === 'sorrycody') {
+        if (typeof window.openSorryMrCody === 'function') return !!window.openSorryMrCody();
+        return false;
+    }
     if (MOVED_TO_ROOM[id]) {
         /* Not an arcade cabinet any more. Hand it to the equipment's own 3D
            experience; never open the arcade menu as a consolation prize. */
@@ -4915,5 +4951,151 @@ window.openCyberArcadeGame = function (id) {
 /* So a test (and the 3D cabinet) can tell the two entry points apart. */
 window.cyberArcadeState = function () {
     return { open: Shell.open, state: Shell.state, gameId: Shell.gameId };
+};
+})();
+
+/* ============================================================
+   SHARED SECRETS, COLLECTIBLES & UNLOCKABLE 3D TROPHY VAULT
+   Persisted under localStorage key 'cybercritters_secrets_v1'
+   and shared seamlessly by Sorry Mr. Cody AND 3D Pinball!
+   ============================================================ */
+(function () {
+'use strict';
+const KEY = 'cybercritters_secrets_v1';
+
+const COLLECTIBLES = [
+    // Sorry Mr. Cody house relics (7)
+    { id: 'cody_golden_biscuit', game: 'sorrycody', icon: '🦴', name: 'Golden Biscuit',    rarity: 'RARE',      hint: 'Stomp the couch 3× or catch the bonus drop!' },
+    { id: 'cody_squeaky_duck',   game: 'sorrycody', icon: '🦆', name: 'Squeaky Duck',      rarity: 'UNCOMMON',  hint: 'Bash open the living-room toy chest.' },
+    { id: 'cody_tennis_ball',    game: 'sorrycody', icon: '🎾', name: 'Fuzzy Tennis Ball', rarity: 'COMMON',    hint: 'Hidden beneath the coffee table.' },
+    { id: 'cody_lost_remote',    game: 'sorrycody', icon: '📺', name: 'Lost TV Remote',    rarity: 'UNCOMMON',  hint: 'Bounce the secret loose couch cushion!' },
+    { id: 'cody_slipper',        game: 'sorrycody', icon: '🥿', name: "Grandpa's Slipper", rarity: 'RARE',      hint: 'Tucked beside the potted ficus & coat rack.' },
+    { id: 'cody_secret_cart',    game: 'sorrycody', icon: '💾', name: 'Secret Cartridge',  rarity: 'EPIC',      hint: 'Sneak inside the cardboard fort box!' },
+    { id: 'cody_couch_crown',    game: 'sorrycody', icon: '👑', name: 'Couch King Crown',  rarity: 'LEGENDARY', hint: 'Bank a 5× Dare Streak + switch TV channel!' },
+    // Pinball 3D board relics (7)
+    { id: 'pb_mini_couch',       game: 'pinball',   icon: '🛋️', name: 'Mini Couch Toy',    rarity: 'RARE',      hint: 'Unlock the flipper code L-L-R-R-L-R in Pinball!' },
+    { id: 'pb_collar_tag',       game: 'pinball',   icon: '🏷️', name: "Cody's Collar Tag", rarity: 'COMMON',    hint: 'Hidden in the left orbit spinner lane.' },
+    { id: 'pb_pixel_bone',       game: 'pinball',   icon: '🦴', name: 'Pixel Bone',        rarity: 'UNCOMMON',  hint: 'Behind the secret C-O-D-Y wall targets.' },
+    { id: 'pb_secret_quarter',   game: 'pinball',   icon: '🪙', name: 'Secret Quarter',    rarity: 'UNCOMMON',  hint: 'Hit a Skill Shot right after nudging!' },
+    { id: 'pb_mystery_key',      game: 'pinball',   icon: '🗝️', name: 'Mystery Attic Key', rarity: 'RARE',      hint: 'Drop into the Bonus Trapdoor hatch.' },
+    { id: 'pb_neon_star',        game: 'pinball',   icon: '⭐', name: 'Neon UFO Star',     rarity: 'EPIC',      hint: 'Witness the rare UFO saucer cameo!' },
+    { id: 'pb_golden_cup',       game: 'pinball',   icon: '🏆', name: 'Golden Paw Cup',    rarity: 'LEGENDARY', hint: 'Complete the Hyper Trifecta ramp combo!' }
+];
+
+const MODELS = [
+    { id: 'mr_cody',      icon: '🐶', name: 'Mr. Cody',             rarity: 'STARTER',   color: '#ff2bb5', desc: 'Tuxedo Boston Terrier zoomies champion!', hint: 'Play Sorry Mr. Cody or trip Pinball C-O-D-Y!' },
+    { id: 'brother_max',  icon: '🧢', name: 'Max (Big Bro)',        rarity: 'COMMON',    color: '#38bdf8', desc: 'Backwards red cap, fast vaulting tactician.', hint: 'Bank 3 couch escapes as Max!' },
+    { id: 'brother_leo',  icon: '🦖', name: 'Leo (Little Bro)',     rarity: 'COMMON',    color: '#4ade80', desc: 'Dino-hoodie giggle gremlin & cannonball king.', hint: 'Bank 3 couch escapes as Leo!' },
+    { id: 'geddy_cat',    icon: '🐱', name: 'Geddy-Spaghetti',      rarity: 'UNCOMMON',  color: '#fb923c', desc: 'Sneaky orange tabby lurking near the vault.', hint: 'Open the Pinball Cyber-Vault or TV secret!' },
+    { id: 'sir_quacks',   icon: '🦆', name: 'Sir Quacks-a-Lot',     rarity: 'RARE',      color: '#facc15', desc: 'Pirate rubber ducky squeaking at full volume.', hint: 'Trigger Pinball Disco code (R-L-R-L-R-R) or Toy Chest!' },
+    { id: 'iggy_hero',    icon: '🛡️', name: 'Iggy-Byte Hero',       rarity: 'RARE',      color: '#2dd4bf', desc: 'Cloaked CyberCritters guardian Boston Terrier.', hint: 'Score 5,000+ in Pinball or 1,500+ in Sorry Mr. Cody!' },
+    { id: 'couch_goblin', icon: '👾', name: 'Couch Goblin',         rarity: 'EPIC',      color: '#a855f7', desc: 'Lives under the cushions guarding lost remotes!', hint: 'Stomp the couch 3× or visit the Bonus Trapdoor 3×!' },
+    { id: 'ufo_saucer',   icon: '🛸', name: 'Biscuit UFO',          rarity: 'EPIC',      color: '#22d3ee', desc: 'Mini saucer that abducts floating dog biscuits.', hint: 'Type B-O-N-E or C-O-D-Y in Sorry Mr. Cody, or rare scoop!' },
+    { id: 'golden_cody',  icon: '✨', name: 'Golden Mr. Cody',      rarity: 'LEGENDARY', color: '#fde047', desc: 'Shimmering solid-gold Boston Terrier with halo!', hint: 'Hyper Trifecta + C-O-D-Y in Pinball OR Round 6!' },
+    { id: 'grandpa_cody', icon: '🎩', name: 'Tuxedo Grandpa Cody',  rarity: 'MYTHIC',    color: '#f472b6', desc: 'Top hat, monocle & bow-tie elder pup legend!', hint: 'Unlock 6+ collectibles OR ring Midnight Zoomies!' }
+];
+
+const SECRETS = [
+    { id: 'sec_couch_stomp',    icon: '🛋️', name: 'Cushion Stomp!',        hint: 'Jump 3× on the couch in Sorry Mr. Cody' },
+    { id: 'sec_disco_lamp',     icon: '🪩', name: 'Disco Zoomies!',        hint: 'Toggle the living-room lamp 3×' },
+    { id: 'sec_midnight_clock', icon: '🕛', name: 'Midnight Zoomies!',     hint: 'Ring the fireplace mantel clock' },
+    { id: 'sec_tv_channel',     icon: '📡', name: 'Secret Cartoon Ch.9!',  hint: 'Switch channels on the retro CRT TV' },
+    { id: 'sec_mailman',        icon: '📬', name: 'Mailman Panic!',        hint: 'Spot the Mailman shadow at the window' },
+    { id: 'sec_code_cody',      icon: '⌨️', name: 'Mega Biscuit Rain!',    hint: 'Type B-O-N-E or C-O-D-Y in Sorry Mr. Cody' },
+    { id: 'sec_pb_sorry',       icon: '🐶', name: 'Sorry Mr. Cody Mode!',  hint: 'Pinball flipper code: L-L-R-R-L-R' },
+    { id: 'sec_pb_disco',       icon: '🌈', name: 'Pinball Disco Mode!',   hint: 'Pinball flipper code: R-L-R-L-R-R' },
+    { id: 'sec_pb_cody_bank',   icon: '🎯', name: 'C-O-D-Y Secret Bank!',  hint: 'Reveal & clear hidden Pinball targets' },
+    { id: 'sec_pb_trifecta',    icon: '⚡', name: 'Hyper Trifecta!',       hint: 'Left Ramp → Blade → Cyber-Ring in 12s' },
+    { id: 'sec_pb_trapdoor',    icon: '🕳️', name: 'Bonus Attic Chamber!',  hint: 'Drop ball into the secret Trapdoor Hatch' },
+    { id: 'sec_pb_ufo',         icon: '🛸', name: 'Pinball UFO Flyover!',  hint: 'Rare cameo from the Mystery Scoop or code' }
+];
+
+const listeners = new Set();
+let state = { collectibles: {}, models: { mr_cody: 1 }, secrets: {}, stats: { sorryEscapes: 0, sorryBest: 0, pbVaults: 0, pbCodes: 0 } };
+
+function load() {
+    try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') {
+                if (p.collectibles && typeof p.collectibles === 'object') state.collectibles = p.collectibles;
+                if (p.models && typeof p.models === 'object') state.models = Object.assign({ mr_cody: 1 }, p.models);
+                if (p.secrets && typeof p.secrets === 'object') state.secrets = p.secrets;
+                if (p.stats && typeof p.stats === 'object') state.stats = Object.assign(state.stats, p.stats);
+            }
+        }
+    } catch (e) {}
+}
+function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+function emit(evt) {
+    listeners.forEach((fn) => { try { fn(evt); } catch (e) {} });
+}
+
+load();
+
+window.CyberSecrets = {
+    COLLECTIBLES, MODELS, SECRETS,
+    getState() { return state; },
+    hasCollectible(id) { return !!state.collectibles[id]; },
+    hasModel(id) { return !!state.models[id]; },
+    hasSecret(id) { return !!state.secrets[id]; },
+    counts() {
+        return {
+            colDone: Object.keys(state.collectibles).length, colTotal: COLLECTIBLES.length,
+            modDone: Object.keys(state.models).length, modTotal: MODELS.length,
+            secDone: Object.keys(state.secrets).length, secTotal: SECRETS.length
+        };
+    },
+    unlockCollectible(id) {
+        const meta = COLLECTIBLES.find((c) => c.id === id);
+        if (!meta) return false;
+        const fresh = !state.collectibles[id];
+        if (fresh) {
+            state.collectibles[id] = Date.now();
+            // Auto-check Grandpa Cody milestone (6+ collectibles)
+            if (Object.keys(state.collectibles).length >= 6 && !state.models.grandpa_cody) {
+                this.unlockModel('grandpa_cody');
+            }
+            save();
+            emit({ type: 'collectible', item: meta });
+        }
+        return fresh;
+    },
+    unlockModel(id) {
+        const meta = MODELS.find((m) => m.id === id);
+        if (!meta) return false;
+        const fresh = !state.models[id];
+        if (fresh) {
+            state.models[id] = Date.now();
+            save();
+            emit({ type: 'model', item: meta });
+        }
+        return fresh;
+    },
+    unlockSecret(id) {
+        const meta = SECRETS.find((s) => s.id === id);
+        if (!meta) return false;
+        const fresh = !state.secrets[id];
+        if (fresh) {
+            state.secrets[id] = Date.now();
+            save();
+            emit({ type: 'secret', item: meta });
+        }
+        return fresh;
+    },
+    bumpStat(k, by) {
+        state.stats[k] = (state.stats[k] || 0) + (by === undefined ? 1 : by);
+        save();
+        return state.stats[k];
+    },
+    onUnlock(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    resetAll() {
+        state = { collectibles: {}, models: { mr_cody: 1 }, secrets: {}, stats: { sorryEscapes: 0, sorryBest: 0, pbVaults: 0, pbCodes: 0 } };
+        save();
+        emit({ type: 'reset' });
+    }
 };
 })();

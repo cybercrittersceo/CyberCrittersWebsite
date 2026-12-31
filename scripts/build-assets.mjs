@@ -42,6 +42,7 @@ refreshRefs('crib3d.js');
 const JS_TARGETS = [
   { src: 'crib3d.js', out: 'crib3d.min.js', format: 'esm' },
   { src: 'attract3d.js', out: 'attract3d.min.js', format: 'esm' },
+  { src: 'sorry-mr-cody.js', out: 'sorry-mr-cody.min.js', format: 'esm' },
   { src: 'site.js', out: 'site.min.js', format: 'esm' },
   { src: 'crib.js', out: 'crib.min.js', format: undefined },
   { src: 'lounge.js', out: 'lounge.min.js', format: undefined },
