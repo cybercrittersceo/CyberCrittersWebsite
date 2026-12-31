@@ -3167,32 +3167,123 @@ function buildBattlestation() {
             const ctx = new AC();
             tractorCtx = ctx;
             const now = ctx.currentTime;
+
+            // Gentle soft-clipper waveshaper for warm analog exhaust saturation
+            const shaper = ctx.createWaveShaper();
+            const curve = new Float32Array(256);
+            for (let i = 0; i < 256; i++) {
+                const x = (i * 2) / 255 - 1;
+                curve[i] = Math.tanh(x * 1.9);
+            }
+            shaper.curve = curve;
+            shaper.oversample = '2x';
+
+            const masterLp = ctx.createBiquadFilter();
+            masterLp.type = 'lowpass';
+            masterLp.frequency.setValueAtTime(920, now);
+            masterLp.Q.setValueAtTime(1.1, now);
+
             const master = ctx.createGain();
             master.gain.setValueAtTime(0.001, now);
-            master.gain.exponentialRampToValueAtTime(0.24, now + 0.14);
-            master.gain.setValueAtTime(0.22, now + 2.8);
-            master.gain.exponentialRampToValueAtTime(0.001, now + 3.5);
-            const lp = ctx.createBiquadFilter();
-            lp.type = 'lowpass'; lp.frequency.setValueAtTime(290, now); lp.Q.setValueAtTime(2.6, now);
-            lp.connect(master).connect(ctx.destination);
-            const dur = 3.4;
-            let t = 0.04, step = 0;
-            while (t < dur) {
-                const osc = ctx.createOscillator();
-                const gPulse = ctx.createGain();
-                const fBase = t < 0.55 ? 50 + (t / 0.55) * 18 : 66 + ((step % 2) ? 6 : -3);
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(fBase, now + t);
-                osc.frequency.exponentialRampToValueAtTime(fBase * 0.62, now + t + 0.12);
-                gPulse.gain.setValueAtTime(0.001, now + t);
-                gPulse.gain.linearRampToValueAtTime(step % 2 === 0 ? 0.85 : 0.55, now + t + 0.015);
-                gPulse.gain.exponentialRampToValueAtTime(0.001, now + t + 0.13);
-                osc.connect(gPulse).connect(lp);
-                osc.start(now + t); osc.stop(now + t + 0.14);
-                t += t < 0.55 ? 0.24 : (step % 2 === 0 ? 0.14 : 0.21);
-                step++;
+            master.gain.exponentialRampToValueAtTime(0.32, now + 0.10);
+            master.gain.setValueAtTime(0.30, now + 3.85);
+            master.gain.exponentialRampToValueAtTime(0.001, now + 4.45);
+
+            shaper.connect(masterLp).connect(master).connect(ctx.destination);
+
+            // Reusable short white-noise buffer for exhaust puff bursts
+            const noiseLen = Math.floor(ctx.sampleRate * 0.22);
+            const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+            const nData = noiseBuf.getChannelData(0);
+            for (let i = 0; i < noiseLen; i++) nData[i] = Math.random() * 2 - 1;
+
+            // Phase 1: Mechanical cranking starter whirr/turnover (~0.45s)
+            const crankOsc = ctx.createOscillator();
+            const crankLfo = ctx.createOscillator();
+            const crankLfoGain = ctx.createGain();
+            const crankGain = ctx.createGain();
+            crankOsc.type = 'triangle';
+            crankOsc.frequency.setValueAtTime(135, now);
+            crankOsc.frequency.linearRampToValueAtTime(215, now + 0.42);
+            crankLfo.type = 'sine';
+            crankLfo.frequency.setValueAtTime(9.5, now);
+            crankLfoGain.gain.setValueAtTime(26, now);
+            crankLfo.connect(crankLfoGain).connect(crankOsc.frequency);
+            crankGain.gain.setValueAtTime(0.001, now);
+            crankGain.gain.linearRampToValueAtTime(0.24, now + 0.06);
+            crankGain.gain.setValueAtTime(0.20, now + 0.34);
+            crankGain.gain.exponentialRampToValueAtTime(0.001, now + 0.47);
+            const crankBp = ctx.createBiquadFilter();
+            crankBp.type = 'bandpass';
+            crankBp.frequency.setValueAtTime(260, now);
+            crankBp.Q.setValueAtTime(2.0, now);
+            crankOsc.connect(crankBp).connect(crankGain).connect(shaper);
+            crankOsc.start(now); crankOsc.stop(now + 0.49);
+            crankLfo.start(now); crankLfo.stop(now + 0.49);
+
+            // Helper: fire one vintage horizontal cylinder pop (3 layered components)
+            function firePop(tOff, isFirstOfPair) {
+                const ts = now + tOff;
+                const amp = isFirstOfPair ? 1.0 : 0.78;
+                const jitter = 0.96 + Math.random() * 0.08;
+
+                // (a) Deep low-end cylinder compression thump (55-95 Hz pitched drop)
+                const thump = ctx.createOscillator();
+                const thumpG = ctx.createGain();
+                const startHz = (isFirstOfPair ? 92 : 84) * jitter;
+                const endHz = (isFirstOfPair ? 55 : 58) * jitter;
+                thump.type = isFirstOfPair ? 'triangle' : 'sine';
+                thump.frequency.setValueAtTime(startHz, ts);
+                thump.frequency.exponentialRampToValueAtTime(endHz, ts + 0.115);
+                thumpG.gain.setValueAtTime(0.001, ts);
+                thumpG.gain.linearRampToValueAtTime(0.95 * amp, ts + 0.010);
+                thumpG.gain.exponentialRampToValueAtTime(0.001, ts + 0.135);
+                thump.connect(thumpG).connect(shaper);
+                thump.start(ts); thump.stop(ts + 0.15);
+
+                // (b) Warm band-pass filtered exhaust puff burst (180-420 Hz)
+                const puff = ctx.createBufferSource();
+                puff.buffer = noiseBuf;
+                const puffBp = ctx.createBiquadFilter();
+                puffBp.type = 'bandpass';
+                const puffFreq = (isFirstOfPair ? 255 : 320) * jitter;
+                puffBp.frequency.setValueAtTime(puffFreq + 90, ts);
+                puffBp.frequency.exponentialRampToValueAtTime(Math.max(180, puffFreq - 75), ts + 0.095);
+                puffBp.Q.setValueAtTime(1.6, ts);
+                const puffG = ctx.createGain();
+                puffG.gain.setValueAtTime(0.001, ts);
+                puffG.gain.linearRampToValueAtTime(0.62 * amp, ts + 0.008);
+                puffG.gain.exponentialRampToValueAtTime(0.001, ts + 0.110);
+                puff.connect(puffBp).connect(puffG).connect(shaper);
+                puff.start(ts); puff.stop(ts + 0.125);
+
+                // (c) Subtle high-frequency metallic valve/tappet tick (1400-2400 Hz)
+                const tick = ctx.createOscillator();
+                const tickBp = ctx.createBiquadFilter();
+                const tickG = ctx.createGain();
+                const tickHz = (1650 + Math.random() * 680);
+                tick.type = 'square';
+                tick.frequency.setValueAtTime(tickHz, ts);
+                tickBp.type = 'bandpass';
+                tickBp.frequency.setValueAtTime(tickHz, ts);
+                tickBp.Q.setValueAtTime(3.2, ts);
+                tickG.gain.setValueAtTime(0.001, ts);
+                tickG.gain.linearRampToValueAtTime(0.042 * amp, ts + 0.002);
+                tickG.gain.exponentialRampToValueAtTime(0.001, ts + 0.018);
+                tick.connect(tickBp).connect(tickG).connect(shaper);
+                tick.start(ts); tick.stop(ts + 0.022);
             }
-            tractorStopTimer = setTimeout(stopTractorPutt, 3700);
+
+            // Phase 2: Iconic uneven 180°-540° "Johnny Popper" twin-cylinder cadence
+            // Pair fires at 0ms & ~190ms, pause ~380ms -> chug-chug ... chug-chug ... (~4s)
+            let t = 0.45;
+            while (t < 4.15) {
+                firePop(t, true);
+                if (t + 0.19 < 4.25) firePop(t + 0.19, false);
+                t += 0.57; // 190ms + 380ms pause
+            }
+
+            tractorStopTimer = setTimeout(stopTractorPutt, 4650);
         } catch (_) {}
     }
     function playTractorPutt() {
@@ -14897,11 +14988,9 @@ function buildTrophyDisplays() {
     cyl(0.012, 0.012, 0.009, 20, pokeWht, 0, 0, 0.049, orbG).rotation.x = Math.PI / 2;
     sph(0.0082, 16, pokeWht, 0, 0, 0.053, orbG);
 
-    // Center (0.00): Kirby Trophy atop beveled golden Warp Star plinth!
+    // Center (0.00): Kirby Trophy atop clean dark plinth & beveled golden Warp Star (no text plaque)
     box(0.094, 0.018, 0.088, darkBase, 0, yMid + 0.009, 0, g);
     box(0.078, 0.014, 0.072, mat.metal(0x1e293b, 0.32), 0, yMid + 0.025, 0, g);
-    const kbPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.014), new THREE.MeshBasicMaterial({ map: makePlaqueTex('KIRBY', 'DREAM LAND', '#ff9ec4', '#1a0a14') }));
-    kbPlaque.position.set(0, yMid + 0.012, 0.045); g.add(kbPlaque);
     addKirbyTrophy(g, 0, yMid + 0.032, 0, 1.02);
 
     // Right (+0.15): Super Mario 64 N64 Cartridge (cleanly above/behind arcade fightstick!)
@@ -14937,42 +15026,142 @@ function buildTrophyDisplays() {
     shackle.position.set(-0.15, yBot + 0.090, 0.01); g.add(shackle);
     [-0.024, 0.024].forEach(sx => cyl(0.010, 0.010, 0.008, 12, goldM, -0.15 + sx, yBot + 0.091, 0.01, g));
 
-    // Center (0.00): Doom Slayer Helmet (Praetor Suit: scowling brow, wide amber T-visor, breather canisters!)
-    cyl(0.038, 0.050, 0.016, 18, darkBase, 0, yBot + 0.008, 0, g);
-    cyl(0.018, 0.026, 0.038, 14, alu, 0, yBot + 0.034, 0, g);
+    // Center (0.00): Sculpted Doom Slayer Helmet (Praetor Suit: olive metallic armor, contoured brow, recessed bronze-amber T-visor, breather canisters & 5-slit chin grille)
+    cyl(0.040, 0.052, 0.016, 22, darkBase, 0, yBot + 0.008, 0, g);
+    cyl(0.041, 0.044, 0.004, 22, mat.metal(0x525a60, 0.32), 0, yBot + 0.016, 0, g);
+    cyl(0.018, 0.025, 0.036, 16, alu, 0, yBot + 0.034, 0, g);
     const helmG = new THREE.Group();
     helmG.position.set(0, yBot + 0.098, 0);
     g.add(helmG);
-    const dsOlive = mat.metal(0x4a5d3f, 0.38);
-    const dsDark  = mat.metal(0x272e26, 0.44);
-    const dsSteel = mat.metal(0x525a60, 0.32);
-    const helmShell = new THREE.Mesh(new THREE.SphereGeometry(0.055, 24, 18), dsOlive);
-    helmShell.scale.set(1.02, 1.06, 1.10); helmG.add(helmShell);
-    // Angry scowling olive brow hood + Slayer red crest mark + twin forehead louvers
-    const browL = box(0.048, 0.014, 0.030, dsDark, -0.022, 0.024, 0.044, helmG); browL.rotation.z = -0.22; browL.rotation.x = 0.18;
-    const browR = box(0.048, 0.014, 0.030, dsDark,  0.022, 0.024, 0.044, helmG); browR.rotation.z =  0.22; browR.rotation.x = 0.18;
-    box(0.020, 0.016, 0.078, dsDark, 0, 0.056, -0.002, helmG);
-    box(0.009, 0.004, 0.024, mat.emissive(0xdc2626, 1.2), 0, 0.064, 0.022, helmG).castShadow = false; // subtle Slayer crest
-    // Curved dark amber-gold/bronze wide angled T-visor recessed cleanly beneath brow
-    const visorMat = new THREE.MeshStandardMaterial({ color: 0xc27d18, emissive: 0x7c4a00, emissiveIntensity: 0.45, metalness: 0.90, roughness: 0.14 });
-    const visorGeo = new THREE.SphereGeometry(0.0565, 24, 14, Math.PI * 0.20, Math.PI * 0.60, Math.PI * 0.36, Math.PI * 0.20);
-    const visorMesh = new THREE.Mesh(visorGeo, visorMat);
-    visorMesh.scale.set(1.02, 1.04, 1.11); visorMesh.position.set(0, 0.002, 0.002); helmG.add(visorMesh);
-    // Heavy angular jaw armor, twin cylindrical front-side breather canisters & dark chin grille slits
-    box(0.064, 0.028, 0.044, dsOlive, 0, -0.028, 0.034, helmG);
-    box(0.028, 0.016, 0.014, darkBase, 0, -0.030, 0.056, helmG);
-    for (let gi = -1; gi <= 1; gi++) box(0.003, 0.012, 0.016, dsSteel, gi * 0.008, -0.030, 0.057, helmG).castShadow = false;
+    const dsOlive     = new THREE.MeshStandardMaterial({ color: 0x4f6440, roughness: 0.40, metalness: 0.35 });
+    const dsOliveDark = new THREE.MeshStandardMaterial({ color: 0x36442c, roughness: 0.46, metalness: 0.32 });
+    const dsGunmetal  = new THREE.MeshStandardMaterial({ color: 0x222926, roughness: 0.42, metalness: 0.60 });
+    const dsSteel     = new THREE.MeshStandardMaterial({ color: 0x768086, roughness: 0.28, metalness: 0.78 });
+    const dsWhite     = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.48, metalness: 0.22 });
+    const dsRed       = new THREE.MeshStandardMaterial({ color: 0xc22020, emissive: 0x8c1616, emissiveIntensity: 0.58, roughness: 0.40, metalness: 0.22 });
+    const dsVisorMat  = new THREE.MeshStandardMaterial({ color: 0xc9841a, emissive: 0x854c00, emissiveIntensity: 0.50, metalness: 0.92, roughness: 0.12 });
+    const dsAmberGlow = mat.emissive(0xff9900, 1.9);
+
+    // Sculpted primary cranium shell + armored rear neck shroud
+    const helmShell = new THREE.Mesh(new THREE.SphereGeometry(0.055, 28, 22), dsOlive);
+    helmShell.scale.set(1.03, 1.05, 1.12);
+    helmG.add(helmShell);
+    const rearGuard = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.056, 0.036, 20, 1, false, Math.PI * 0.62, Math.PI * 0.76), dsOliveDark);
+    rearGuard.position.set(0, -0.022, -0.008);
+    helmG.add(rearGuard);
+
+    // Crown center spine ridge + brushed steel side rails + Mark of the Doom Slayer crest
+    const crestShape = new THREE.Shape();
+    crestShape.moveTo(-0.014, 0); crestShape.lineTo(0.014, 0);
+    crestShape.lineTo(0.011, 0.016); crestShape.lineTo(-0.011, 0.016); crestShape.closePath();
+    const crestGeo = new THREE.ExtrudeGeometry(crestShape, { depth: 0.082, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 2 });
+    crestGeo.center();
+    const crestMesh = new THREE.Mesh(crestGeo, dsOliveDark);
+    crestMesh.position.set(0, 0.052, -0.002);
+    crestMesh.rotation.x = 0.08;
+    helmG.add(crestMesh);
+    [-1, 1].forEach(function (rs) {
+        const rail = box(0.0032, 0.005, 0.080, dsSteel, rs * 0.014, 0.054, -0.002, helmG);
+        rail.rotation.x = 0.08;
+        // White chevron ridge accents flanking the front crest
+        const chev = box(0.014, 0.0032, 0.004, dsWhite, rs * 0.009, 0.044, 0.040, helmG);
+        chev.rotation.z = rs * 0.48; chev.rotation.x = -0.35;
+        chev.castShadow = false;
+        // Twin recessed forehead vent louvers
+        const vRec = box(0.014, 0.007, 0.006, dsGunmetal, rs * 0.024, 0.038, 0.044, helmG);
+        vRec.rotation.y = rs * 0.34; vRec.rotation.x = -0.28;
+        for (let lv = 0; lv < 2; lv++) {
+            const slat = box(0.011, 0.0014, 0.007, dsSteel, rs * 0.024, 0.0365 + lv * 0.003, 0.045, helmG);
+            slat.rotation.y = rs * 0.34; slat.rotation.x = -0.28; slat.castShadow = false;
+        }
+    });
+    // Crisp red Mark of the Doom Slayer emblem atop forehead
+    box(0.0042, 0.016, 0.004, dsRed, 0, 0.056, 0.041, helmG).castShadow = false;
+    box(0.014, 0.0034, 0.004, dsRed, 0, 0.053, 0.042, helmG).castShadow = false;
+    box(0.010, 0.0028, 0.004, dsRed, 0, 0.060, 0.040, helmG).castShadow = false;
+
+    // Deep-set wide angled metallic bronze-amber T-visor inside recessed gunmetal bezel
+    const visorFrameGeo = new THREE.SphereGeometry(0.0568, 28, 16, Math.PI * 0.17, Math.PI * 0.66, Math.PI * 0.33, Math.PI * 0.25);
+    const visorFrame = new THREE.Mesh(visorFrameGeo, dsGunmetal);
+    visorFrame.scale.set(1.02, 1.03, 1.11); visorFrame.position.set(0, 0.001, 0.001);
+    helmG.add(visorFrame);
+    const visorGeo = new THREE.SphereGeometry(0.0574, 28, 16, Math.PI * 0.20, Math.PI * 0.60, Math.PI * 0.36, Math.PI * 0.19);
+    const visorMesh = new THREE.Mesh(visorGeo, dsVisorMat);
+    visorMesh.scale.set(1.015, 1.025, 1.105); visorMesh.position.set(0, 0.001, 0.0022);
+    helmG.add(visorMesh);
+
+    // Sleeker contoured scowling brow hood curving over the visor
+    [-1, 1].forEach(function (bs) {
+        const bShape = new THREE.Shape();
+        bShape.moveTo(0, 0); bShape.lineTo(0.044, 0.009);
+        bShape.lineTo(0.040, 0.022); bShape.lineTo(-0.004, 0.011); bShape.closePath();
+        const bGeo = new THREE.ExtrudeGeometry(bShape, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.002, bevelSegments: 2 });
+        const bMesh = new THREE.Mesh(bGeo, dsOliveDark);
+        if (bs < 0) bMesh.scale.x = -1;
+        bMesh.position.set(bs * 0.002, 0.014, 0.041);
+        bMesh.rotation.y = bs * -0.26;
+        bMesh.rotation.x = 0.22;
+        helmG.add(bMesh);
+        // Subtle brushed steel brow lip
+        const lip = box(0.036, 0.0024, 0.004, dsSteel, bs * 0.022, 0.017, 0.057, helmG);
+        lip.rotation.z = bs * 0.22; lip.rotation.y = bs * -0.26; lip.castShadow = false;
+    });
+    // Center armored brow keystone bridging the eyes
+    const bridge = box(0.016, 0.016, 0.018, dsGunmetal, 0, 0.017, 0.052, helmG);
+    bridge.rotation.x = 0.24;
+
+    // Sculpted angled mandible / cheek armor plates wrapping inward around the chin
+    const chinCore = box(0.058, 0.026, 0.044, dsOliveDark, 0, -0.027, 0.032, helmG);
+    chinCore.rotation.x = 0.08;
+    const jawFront = box(0.044, 0.022, 0.018, dsOlive, 0, -0.028, 0.048, helmG);
+    jawFront.rotation.x = 0.14;
+    // Recessed dark chin vent bay + 5 crisp vertical chin grille slits
+    box(0.030, 0.015, 0.010, dsGunmetal, 0, -0.029, 0.056, helmG).rotation.x = 0.14;
+    for (let gi = -2; gi <= 2; gi++) {
+        const bar = box(0.0022, 0.0125, 0.011, dsSteel, gi * 0.0056, -0.029, 0.0572, helmG);
+        bar.rotation.x = 0.14; bar.castShadow = false;
+    }
     [-1, 1].forEach(function (cs) {
-        const ck = box(0.018, 0.034, 0.042, dsDark, cs * 0.044, -0.020, 0.026, helmG);
-        ck.rotation.y = cs * 0.36;
-        // Twin front-side cylindrical respirator canisters
-        const can = cyl(0.0095, 0.0095, 0.018, 12, dsSteel, cs * 0.032, -0.028, 0.054, helmG);
-        can.rotation.x = Math.PI / 2;
-        const cap = cyl(0.006, 0.006, 0.020, 10, darkBase, cs * 0.032, -0.028, 0.055, helmG);
-        cap.rotation.x = Math.PI / 2;
-        // Swept ear-pod armor plates + tiny amber indicator dot
-        box(0.012, 0.028, 0.026, dsSteel, cs * 0.056, 0.004, 0.002, helmG);
-        sph(0.0028, 8, mat.emissive(0xff9900, 1.8), cs * 0.062, 0.008, 0.008, helmG).castShadow = false;
+        // Angled mandible cheek guard wrapping toward the chin
+        const ckShape = new THREE.Shape();
+        ckShape.moveTo(0, -0.016); ckShape.lineTo(0.038, -0.012);
+        ckShape.lineTo(0.044, 0.016); ckShape.lineTo(0.006, 0.012); ckShape.closePath();
+        const ckGeo = new THREE.ExtrudeGeometry(ckShape, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.002, bevelSegments: 2 });
+        const ckMesh = new THREE.Mesh(ckGeo, dsOlive);
+        if (cs < 0) ckMesh.scale.x = -1;
+        ckMesh.position.set(cs * 0.018, -0.022, 0.044);
+        ckMesh.rotation.y = cs * -0.95;
+        helmG.add(ckMesh);
+
+        // Prominent twin front-side circular respirator/breather canisters with concentric filter rings
+        const canG = new THREE.Group();
+        canG.position.set(cs * 0.032, -0.027, 0.053);
+        canG.rotation.y = cs * 0.34;
+        canG.rotation.x = 0.12;
+        helmG.add(canG);
+        const cHouse = cyl(0.0125, 0.0135, 0.018, 18, dsGunmetal, 0, 0, 0, canG);
+        cHouse.rotation.x = Math.PI / 2;
+        const cRim = cyl(0.0112, 0.0112, 0.020, 18, dsSteel, 0, 0, 0.001, canG);
+        cRim.rotation.x = Math.PI / 2;
+        const cMesh = cyl(0.0086, 0.0086, 0.0215, 16, dsGunmetal, 0, 0, 0.0015, canG);
+        cMesh.rotation.x = Math.PI / 2;
+        const cRing = ring(0.0062, 0.0011, 14, dsSteel, 0, 0, 0.0126, canG);
+        cRing.castShadow = false;
+        box(0.014, 0.0016, 0.002, dsSteel, 0, 0, 0.0125, canG).castShadow = false;
+        box(0.0016, 0.014, 0.002, dsSteel, 0, 0, 0.0125, canG).castShadow = false;
+
+        // Detailed side ear-pod assemblies with brushed ring & glowing amber indicator pip
+        const earG = new THREE.Group();
+        earG.position.set(cs * 0.057, 0.003, 0.001);
+        helmG.add(earG);
+        const eShroud = cyl(0.019, 0.022, 0.014, 8, dsOliveDark, 0, 0, 0, earG);
+        eShroud.rotation.z = Math.PI / 2;
+        const eBevel = cyl(0.014, 0.0155, 0.017, 14, dsSteel, cs * 0.002, 0, 0, earG);
+        eBevel.rotation.z = Math.PI / 2;
+        const eCap = cyl(0.009, 0.009, 0.019, 12, dsGunmetal, cs * 0.003, 0, 0, earG);
+        eCap.rotation.z = Math.PI / 2;
+        sph(0.0030, 8, dsAmberGlow, cs * 0.012, 0.004, 0.008, earG).castShadow = false;
+        box(0.006, 0.008, 0.024, dsGunmetal, cs * 0.002, -0.004, -0.020, earG);
     });
 
     // Right (+0.15): Rounded Authentic Flipper Zero with orange bezel, D-pad, Back button & GPIO strip!
@@ -15330,12 +15519,36 @@ function buildTrophyDisplays() {
         sph(0.0032, 6, mat.plastic(0x1d4ed8, 0.2), gh[0] + 0.005, sy + 0.064, gh[1] + 0.022, sh);
     });
 
-    // 7. (+0.74): Kirby Trophy on Stepped Marble Plinth with Engraved Plaque!
-    box(0.114, 0.018, 0.106, darkBase, 0.74, sy + 0.009, 0.12, sh);
-    box(0.094, 0.016, 0.088, mat.metal(0x1f2937, 0.30), 0.74, sy + 0.026, 0.12, sh);
-    const shPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.084, 0.015), new THREE.MeshBasicMaterial({ map: makePlaqueTex('KIRBY', 'DREAM LAND', '#ff9ec4', '#1a0a14') }));
-    shPlaque.position.set(0.74, sy + 0.013, 0.174); sh.add(shPlaque);
-    addKirbyTrophy(sh, 0.74, sy + 0.034, 0.12, 1.16);
+    // 7. (+0.74): Grand Cyber Championship Lathe Gold Cup on Stepped Marble Plinth with Engraved Plaque
+    box(0.110, 0.018, 0.110, darkBase, 0.74, sy + 0.009, 0.12, sh);
+    box(0.090, 0.018, 0.090, mat.metal(0x1f2937, 0.30), 0.74, sy + 0.026, 0.12, sh);
+    const shPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.014), new THREE.MeshBasicMaterial({ map: makePlaqueTex('#1 CHAMPION', 'CYBERCRITTERS', '#facc15', '#0f172a') }));
+    shPlaque.position.set(0.74, sy + 0.014, 0.176); sh.add(shPlaque);
+    const shCupProf = [
+        new THREE.Vector2(0.001, 0.0), new THREE.Vector2(0.036, 0.0), new THREE.Vector2(0.028, 0.014),
+        new THREE.Vector2(0.013, 0.028), new THREE.Vector2(0.020, 0.042), new THREE.Vector2(0.014, 0.056),
+        new THREE.Vector2(0.044, 0.078), new THREE.Vector2(0.058, 0.116), new THREE.Vector2(0.062, 0.136),
+        new THREE.Vector2(0.056, 0.136), new THREE.Vector2(0.042, 0.086), new THREE.Vector2(0.001, 0.074)
+    ];
+    const shCup = new THREE.Mesh(new THREE.LatheGeometry(shCupProf, 28), goldM);
+    shCup.position.set(0.74, sy + 0.034, 0.12); sh.add(shCup);
+    for (const s of [-1, 1]) {
+        const sCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0.74 + s * 0.056, sy + 0.152, 0.12),
+            new THREE.Vector3(0.74 + s * 0.086, sy + 0.146, 0.12),
+            new THREE.Vector3(0.74 + s * 0.082, sy + 0.112, 0.12),
+            new THREE.Vector3(0.74 + s * 0.046, sy + 0.104, 0.12)
+        ]);
+        sh.add(new THREE.Mesh(new THREE.TubeGeometry(sCurve, 18, 0.0056, 8, false), goldM));
+    }
+    const shelfCupGem = new THREE.Group();
+    shelfCupGem.position.set(0.74, sy + 0.194, 0.12);
+    shelfCupGem.userData.noBatch = true;
+    const sGemCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.020, 0), mat.emissive(NEON.lime, 2.3));
+    sGemCore.castShadow = false; shelfCupGem.add(sGemCore);
+    const sGemHalo = ring(0.030, 0.0026, 20, goldM, 0, 0, 0, shelfCupGem);
+    sGemHalo.rotation.x = 0.72; sGemHalo.castShadow = false;
+    sh.add(shelfCupGem); spinningRelics.push(shelfCupGem);
 
     crib3d.ticks.push(function (t) {
         back.material.emissiveIntensity = 0.7 + Math.sin(t * 0.7) * 0.3;
