@@ -3784,7 +3784,14 @@ class Pinball3D extends Attraction {
         this.bossLunge = 0;
         this.impactLightT = 0;
         this.lightshowT = 0;
-        this.dmdAnim = { text: 'CYBERCRITTERS', sub: 'FELLOWSHIP OF THE PAW', color: '#00f3ff', mode: 'attract', t: 0, dur: 4.5, prevColor: '#ff9f1c' };
+        this.overdriveT = 0;
+        this.novaLit = false;
+        this.sideLedMats = [];
+        this.rareCornerMats = [];
+        this.underglowMat = null;
+        this.overheadBarMat = null;
+        this.saveLaserMat = null;
+        this.dmdAnim = { text: 'HYPERNOVA', sub: 'FELLOWSHIP OF THE PAW', color: '#00f3ff', mode: 'attract', t: 0, dur: 4.5, prevColor: '#ff9f1c' };
         this.dmdDirty = true;
         this._dmdPaintT = 0;
         this._dmdShownScore = 0;
@@ -3903,38 +3910,67 @@ class Pinball3D extends Attraction {
         const acrylicCyan = new THREE.MeshStandardMaterial({ color: 0x38e8ff, emissive: 0x00a8cc, emissiveIntensity: 0.42, transparent: true, opacity: 0.44, roughness: 0.12, metalness: 0.1 });
         const acrylicPink = new THREE.MeshStandardMaterial({ color: 0xff40b0, emissive: 0xd9007e, emissiveIntensity: 0.45, transparent: true, opacity: 0.46, roughness: 0.15, metalness: 0.1 });
 
-        // ---- CABINET EXTERIOR & SIDE ART ----
-        boxM(PB.W + 0.16, 0.28, PB.L + 0.18, bodyMat, 0, -0.15, 0, cab);
-        const sideArt = canvasPanel(512, 128, (x, w, h) => {
-            const g = x.createLinearGradient(0, 0, w, h);
-            g.addColorStop(0, '#09041d'); g.addColorStop(0.5, '#240b44'); g.addColorStop(1, '#081833');
-            x.fillStyle = g; x.fillRect(0, 0, w, h);
-            x.strokeStyle = '#ff1ea8'; x.lineWidth = 4;
-            x.beginPath(); x.moveTo(0, 94); x.lineTo(140, 28); x.lineTo(310, 82); x.lineTo(512, 20); x.stroke();
-            x.strokeStyle = '#00f3ff'; x.lineWidth = 3;
-            x.beginPath(); x.moveTo(0, 110); x.lineTo(200, 56); x.lineTo(380, 98); x.lineTo(512, 46); x.stroke();
-            x.fillStyle = '#fde047'; x.font = 'bold 34px monospace'; x.textAlign = 'center';
-            x.fillText('CYBERCRITTERS PINBALL', 256, 76);
+        // ---- HYPERNOVA FUTURISTIC CABINET EXTERIOR, ARMOR RAILS & UNDERGLOW ----
+        const hullMat = M.std(0x0b0e1d, 0.24, 0.72);
+        boxM(PB.W + 0.16, 0.28, PB.L + 0.18, hullMat, 0, -0.15, 0, cab);
+        // Illuminated floor underglow halo pool beneath the cabinet!
+        this.underglowMat = new THREE.MeshBasicMaterial({
+            color: 0x00f3ff, transparent: true, opacity: 0.28,
+            blending: THREE.AdditiveBlending, depthWrite: false
         });
-        const sideArtMat = new THREE.MeshStandardMaterial({ map: sideArt.tex, emissiveMap: sideArt.tex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.35 });
+        const ugPool = mesh(new THREE.PlaneGeometry(PB.W + 1.05, PB.L + 1.15), this.underglowMat, 0, -1.10, 0, cab);
+        ugPool.rotation.x = -Math.PI / 2;
+        // Chassis perimeter LED underglow frame tubes
+        for (const s of [-1, 1]) {
+            boxM(0.016, 0.016, PB.L + 0.20, s < 0 ? trimPink : trimCyan, s * (PB.HW + 0.090), -0.295, 0, cab);
+        }
+        boxM(PB.W + 0.18, 0.016, 0.016, trimCyan, 0, -0.295, PB.HL + 0.095, cab);
+
+        const sideArt = canvasPanel(768, 192, (x, w, h) => {
+            const g = x.createLinearGradient(0, 0, w, h);
+            g.addColorStop(0, '#040614'); g.addColorStop(0.5, '#1b0738'); g.addColorStop(1, '#041d34');
+            x.fillStyle = g; x.fillRect(0, 0, w, h);
+            // Precision hex-tech grid pattern across armor panel
+            x.strokeStyle = 'rgba(0,243,255,0.14)'; x.lineWidth = 2;
+            for (let gx = -24; gx < w + 48; gx += 48) {
+                x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx + 34, h); x.stroke();
+            }
+            // Swept futuristic neon speed vectors
+            x.strokeStyle = '#ff1ea8'; x.lineWidth = 8;
+            x.beginPath(); x.moveTo(0, 148); x.lineTo(200, 40); x.lineTo(490, 128); x.lineTo(w, 22); x.stroke();
+            x.strokeStyle = '#00f3ff'; x.lineWidth = 5;
+            x.beginPath(); x.moveTo(0, 166); x.lineTo(280, 74); x.lineTo(540, 152); x.lineTo(w, 60); x.stroke();
+            x.strokeStyle = '#fde047'; x.lineWidth = 3;
+            x.beginPath(); x.moveTo(90, 26); x.lineTo(w - 90, 26); x.stroke();
+            x.fillStyle = '#ffffff'; x.font = 'bold 46px monospace'; x.textAlign = 'center';
+            x.fillText('CYBERCRITTERS', w * 0.5, 92);
+            x.fillStyle = '#00f3ff'; x.font = 'bold 26px monospace';
+            x.fillText('★ HYPERNOVA EDITION ★', w * 0.5, 134);
+        });
+        const sideArtMat = new THREE.MeshStandardMaterial({ map: sideArt.tex, emissiveMap: sideArt.tex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.22, metalness: 0.35 });
         this.sideBtnL = null; this.sideBtnR = null;
         for (const s of [-1, 1]) {
-            boxM(0.08, 0.20, PB.L + 0.20, bodyMat, s * (PB.HW + 0.044), 0.06, 0, cab);
-            const dec = mesh(new THREE.PlaneGeometry(PB.L + 0.10, 0.22), sideArtMat, s * (PB.HW + 0.086), -0.08, 0, cab);
+            boxM(0.08, 0.20, PB.L + 0.20, hullMat, s * (PB.HW + 0.044), 0.06, 0, cab);
+            const dec = mesh(new THREE.PlaneGeometry(PB.L + 0.12, 0.24), sideArtMat, s * (PB.HW + 0.086), -0.075, 0, cab);
             dec.rotation.y = s * Math.PI / 2;
-            // Brushed chrome siderails + flipper ear armor guards + inner mirror blades
-            boxM(0.026, 0.028, PB.L + 0.22, chrome, s * (PB.HW + 0.052), 0.165, 0, cab);
-            boxM(0.020, 0.135, 0.20, chrome, s * (PB.HW + 0.090), 0.045, 0.78, cab);
-            boxM(0.014, 0.014, PB.L + 0.16, s < 0 ? trimPink : trimCyan, s * (PB.HW + 0.088), -0.02, 0, cab);
-            // Physical side flipper button that depresses when triggered!
-            const btn = cylM(0.026, 0.026, 0.028, 16, M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 2.2), s * (PB.HW + 0.098), 0.04, 0.78, cab);
+            // Sculpted bevel titanium-chrome armor siderails + angled cyber-ribs + flipper guards!
+            boxM(0.032, 0.030, PB.L + 0.24, chrome, s * (PB.HW + 0.054), 0.168, 0, cab);
+            boxM(0.012, 0.012, PB.L + 0.20, s < 0 ? trimPink : trimCyan, s * (PB.HW + 0.072), 0.166, 0, cab);
+            [-0.65, 0.0, 0.65].forEach((rz) => {
+                boxM(0.022, 0.18, 0.042, chrome, s * (PB.HW + 0.090), -0.08, rz, cab).rotation.x = 0.22;
+            });
+            boxM(0.022, 0.140, 0.22, chrome, s * (PB.HW + 0.092), 0.045, 0.78, cab);
+            boxM(0.014, 0.014, PB.L + 0.16, s < 0 ? trimPink : trimCyan, s * (PB.HW + 0.090), -0.02, 0, cab);
+            // Physical side flipper button + neon bezel ring!
+            const btn = cylM(0.028, 0.028, 0.030, 18, M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 2.5), s * (PB.HW + 0.100), 0.04, 0.78, cab);
             btn.rotation.z = Math.PI / 2;
             if (s < 0) this.sideBtnL = btn; else this.sideBtnR = btn;
         }
-        // Back wall, front lockdown bar (with glowing badge), & detailed coin door
-        boxM(PB.W + 0.18, 0.20, 0.08, bodyMat, 0, 0.06, -(PB.HL + 0.06), cab);
-        boxM(PB.W + 0.18, 0.085, 0.11, chrome, 0, 0.115, PB.HL + 0.07, cab);
-        boxM(0.32, 0.028, 0.014, M.glow(0x00f3ff, 1.8), 0, 0.132, PB.HL + 0.126, cab);
+        // Back wall, angled brushed-titanium lockdown bar with backlit badge, & futuristic coin vault
+        boxM(PB.W + 0.18, 0.20, 0.08, hullMat, 0, 0.06, -(PB.HL + 0.06), cab);
+        boxM(PB.W + 0.20, 0.090, 0.12, chrome, 0, 0.118, PB.HL + 0.072, cab);
+        boxM(0.38, 0.026, 0.016, M.glow(0x00f3ff, 2.3), 0, 0.132, PB.HL + 0.134, cab);
+        boxM(0.14, 0.018, 0.018, M.glow(0xff00a0, 2.5), 0.34, 0.132, PB.HL + 0.134, cab);
         boxM(PB.W + 0.18, 0.16, 0.06, darkMetal, 0, -0.08, PB.HL + 0.065, cab);
         // Coin door + twin orange coin-reject buttons + green START button
         boxM(0.32, 0.26, 0.04, M.std(0x0f1219, 0.4, 0.65), -0.06, -0.27, PB.HL + 0.085, cab);
@@ -3951,17 +3987,32 @@ class Pinball3D extends Attraction {
             cylM(0.036, 0.040, 0.022, 12, darkMetal, lx, -1.11, lz, cab);
         }
 
-        // ---- ULTRA-DETAILED CYBERCRITTERS PLAYFIELD ART (1024x1920) ----
+        // ---- ULTRA-DETAILED HYPERNOVA PLAYFIELD ART (1024x1920) ----
         const pf = canvasPanel(1024, 1920, (x, w, h) => {
             const bg = x.createLinearGradient(0, 0, 0, h);
-            bg.addColorStop(0, '#070319');
-            bg.addColorStop(0.28, '#16093a');
-            bg.addColorStop(0.58, '#0c1636');
-            bg.addColorStop(1, '#070414');
+            bg.addColorStop(0, '#040214');
+            bg.addColorStop(0.24, '#14063c');
+            bg.addColorStop(0.55, '#071b40');
+            bg.addColorStop(0.84, '#0c0829');
+            bg.addColorStop(1, '#04020e');
             x.fillStyle = bg; x.fillRect(0, 0, w, h);
 
+            // Radiant Hypernova starburst radiating from center medallion!
+            const nova = x.createRadialGradient(446, 1130, 30, 446, 1130, 680);
+            nova.addColorStop(0, 'rgba(0,243,255,0.22)');
+            nova.addColorStop(0.45, 'rgba(255,0,160,0.12)');
+            nova.addColorStop(1, 'rgba(0,0,0,0)');
+            x.fillStyle = nova; x.fillRect(0, 0, w, h);
+            x.save(); x.translate(446, 1130);
+            for (let ri = 0; ri < 16; ri++) {
+                x.rotate(Math.PI / 8);
+                x.fillStyle = ri % 2 ? 'rgba(0,243,255,0.035)' : 'rgba(255,30,168,0.03)';
+                x.beginPath(); x.moveTo(0, 0); x.lineTo(-42, -900); x.lineTo(42, -900); x.closePath(); x.fill();
+            }
+            x.restore();
+
             // Cyber circuit board filigree background traces
-            x.strokeStyle = 'rgba(0,243,255,0.14)'; x.lineWidth = 3;
+            x.strokeStyle = 'rgba(0,243,255,0.18)'; x.lineWidth = 3;
             for (let i = 0; i <= 16; i++) { x.beginPath(); x.moveTo(0, i * 120); x.lineTo(w, i * 120); x.stroke(); }
             for (let i = 0; i <= 10; i++) { x.beginPath(); x.moveTo(i * 102, 0); x.lineTo(i * 102, h); x.stroke(); }
             // Diagonal neon circuit veins
@@ -4110,12 +4161,21 @@ class Pinball3D extends Attraction {
         };
         pfPawImg.src = 'images/cyber-paw-logo.png';
 
-        // Inner reflective stainless mirror blades + recessed GI neon diffuser rails lining both interior cabinet walls!
-        const mirrorBladeMat = new THREE.MeshStandardMaterial({ color: 0x8fb8dc, roughness: 0.08, metalness: 0.96 });
+        // Inner reflective stainless mirror blades + 16 addressable chasing LED segments lining both walls!
+        const mirrorBladeMat = new THREE.MeshStandardMaterial({ color: 0x9ac6ee, roughness: 0.06, metalness: 0.96 });
+        this.sideLedMats = [];
         for (const s of [-1, 1]) {
             boxM(0.012, 0.16, PB.L + 0.02, mirrorBladeMat, s * (PB.HW - 0.002), 0.082, 0, cab);
-            boxM(0.006, 0.008, PB.L - 0.08, M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 1.55), s * (PB.HW - 0.010), 0.148, 0, cab);
+            for (let li = 0; li < 8; li++) {
+                const lz = -0.78 + li * 0.22;
+                const lm = M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 1.8);
+                boxM(0.008, 0.016, 0.16, lm, s * (PB.HW - 0.010), 0.148, lz, cab);
+                this.sideLedMats.push({ mat: lm, side: s, idx: li });
+            }
         }
+        // Overhead glowing cabinet lightbar under backbox brow
+        this.overheadBarMat = M.glow(0x00f3ff, 2.2);
+        boxM(PB.W - 0.06, 0.018, 0.032, this.overheadBarMat, 0, 0.22, -(PB.HL + 0.01), cab);
         // Dynamic strobing Flasher PointLight for big hits, scoops, and multiball!
         this.flasherLight = new THREE.PointLight(0xff00a0, 0.0, 3.8);
         this.flasherLight.position.set(-0.08, 0.55, 0.02);
@@ -4561,6 +4621,12 @@ class Pinball3D extends Attraction {
         this.ballSaveMat = M.glow(0x39ff14, 2.2);
         const bsRing = mesh(new THREE.RingGeometry(0.036, 0.058, 24), this.ballSaveMat, -0.075, 0.006, 0.94, cab);
         bsRing.rotation.x = -Math.PI / 2;
+        // Glowing Laser Shield Barrier spanning the flipper drain gap while Ball Save is active!
+        this.saveLaserMat = new THREE.MeshBasicMaterial({
+            color: 0x39ff14, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false
+        });
+        const laserBar = boxM(0.24, 0.012, 0.016, this.saveLaserMat, -0.075, 0.024, 0.88, cab);
+        laserBar.castShadow = false;
         const bsLbl = mkTopBadge('SAVE', 'rgba(8,24,14,0.92)', '#39ff14', 32);
         const bsPlane = mesh(new THREE.PlaneGeometry(0.062, 0.062), new THREE.MeshBasicMaterial({ map: bsLbl.tex, transparent: true }), -0.075, 0.008, 0.94, cab);
         bsPlane.rotation.x = -Math.PI / 2;
@@ -4702,11 +4768,19 @@ class Pinball3D extends Attraction {
         boxM(PB.W + 0.26, 1.02, 0.30, bodyMat, 0, 0, -0.15, bb);
         boxM(PB.W + 0.28, 0.028, 0.32, chrome, 0, 0.515, -0.15, bb);
         boxM(PB.W + 0.26, 0.022, 0.30, darkMetal, 0, -0.512, -0.15, bb);
-        // Sculpted 3D Golden Cyber-Ring + Cyber-Paw Topper Crest + 9 chasing marquee crown bulbs!
-        boxM(0.54, 0.13, 0.06, darkMetal, 0, 0.59, -0.10, bb);
-        boxM(0.50, 0.085, 0.022, M.glow(0xff00a0, 2.2), 0, 0.59, -0.068, bb);
-        this.bbTopperRing = mesh(new THREE.TorusGeometry(0.115, 0.018, 12, 28), goldMat, 0, 0.72, -0.08, bb);
-        mesh(new THREE.TorusGeometry(0.082, 0.007, 8, 24), M.glow(0x00f3ff, 2.4), 0, 0.72, -0.08, bb);
+        // Sculpted 3D Golden Cyber-Ring + Swept Hypernova Wing Fins + 9 chasing marquee crown bulbs!
+        boxM(0.58, 0.135, 0.064, darkMetal, 0, 0.59, -0.10, bb);
+        boxM(0.54, 0.088, 0.024, M.glow(0xff00a0, 2.4), 0, 0.59, -0.068, bb);
+        for (const s of [-1, 1]) {
+            const wing = boxM(0.26, 0.070, 0.024, chrome, s * 0.42, 0.57, -0.11, bb);
+            wing.rotation.z = s * 0.28;
+            const wNeon = boxM(0.24, 0.016, 0.028, M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 2.4), s * 0.42, 0.595, -0.105, bb);
+            wNeon.rotation.z = s * 0.28;
+            const fin = mesh(new THREE.ConeGeometry(0.036, 0.15, 4), M.glow(s < 0 ? 0xff2bb5 : 0x00f3ff, 2.1), s * 0.57, 0.65, -0.11, bb);
+            fin.rotation.z = -s * 0.92;
+        }
+        this.bbTopperRing = mesh(new THREE.TorusGeometry(0.118, 0.019, 14, 32), goldMat, 0, 0.72, -0.08, bb);
+        mesh(new THREE.TorusGeometry(0.084, 0.008, 8, 26), M.glow(0x00f3ff, 2.6), 0, 0.72, -0.08, bb);
         this.crownBulbs = [];
         for (let i = 0; i < 9; i++) {
             const bm = M.glow([0x00f3ff, 0xff00a0, 0xfacc15][i % 3], 1.1);
@@ -4913,6 +4987,13 @@ class Pinball3D extends Attraction {
         const hatchDoorR = boxM(0.116, 0.012, 0.212, doorMat,  0.058, 0.005, 0, hatchGrp);
         boxM(0.010, 0.014, 0.16, M.glow(0x00f3ff, 1.8),  0.052, 0.007, 0, hatchDoorL);
         boxM(0.010, 0.014, 0.16, M.glow(0xff2bb5, 1.8), -0.052, 0.007, 0, hatchDoorR);
+        // 4 Corner Warning Strobe Beacons framing the secret floor vault!
+        this.rareCornerMats = [];
+        [[-0.125, -0.112], [0.125, -0.112], [-0.125, 0.112], [0.125, 0.112]].forEach(([bx, bz]) => {
+            const bm = M.glow(0xfde047, 0.35);
+            sphM(0.011, bm, bx, 0.016, bz, hatchGrp, 8);
+            this.rareCornerMats.push(bm);
+        });
         this.rareHatch = { x: RX, z: RZ, doorL: hatchDoorL, doorR: hatchDoorR };
 
         // Dramatic rising spotlight beam cone from the open floor vault
@@ -6373,6 +6454,7 @@ class Pinball3D extends Attraction {
         if (this.iggyCheerT > 0) this.iggyCheerT = Math.max(0, this.iggyCheerT - dt);
         if (this.discoT > 0) this.discoT = Math.max(0, this.discoT - dt);
         if (this.sorryModeT > 0) this.sorryModeT = Math.max(0, this.sorryModeT - dt);
+        if (this.overdriveT > 0) this.overdriveT = Math.max(0, this.overdriveT - dt);
         if (this.rareCd > 0) this.rareCd = Math.max(0, this.rareCd - dt);
         if (this.kickbackCD > 0) this.kickbackCD = Math.max(0, this.kickbackCD - dt);
         if (this.trapdoor.cd > 0) this.trapdoor.cd -= dt;
@@ -6534,6 +6616,44 @@ class Pinball3D extends Attraction {
         this.jackpotMat.emissiveIntensity = this.jackpotLit ? (1.7 + Math.sin(this.t * 14) * 1.2) : 0.12;
         this.ballSaveMat.emissiveIntensity = this.ballSaveT > 0
             ? (this.ballSaveT < 3.0 ? (Math.sin(this.t * 24) > 0 ? 3.0 : 0.2) : 2.6) : 0.15;
+        if (this.saveLaserMat) {
+            this.saveLaserMat.opacity = this.ballSaveT > 0
+                ? (this.ballSaveT < 3.0 ? (Math.sin(this.t * 24) > 0 ? 0.92 : 0.08) : 0.65 + Math.sin(this.t * 14) * 0.22)
+                : 0.0;
+        }
+        // Hypernova Addressable Side-Wall Chasing LEDs, Cabinet Underglow & Vault Beacons!
+        if (this.sideLedMats && this.sideLedMats.length) {
+            const turbo = this.multiballActive || this.overdriveT > 0 || this.discoT > 0 || this.lightshowT > 0;
+            this.sideLedMats.forEach((sl) => {
+                const wave = Math.sin(this.t * (turbo ? 16 : 6.5) + sl.idx * 0.85);
+                if (this.discoT > 0 || this.multiballActive) {
+                    sl.mat.emissive.setHSL((this.t * 0.9 + sl.idx * 0.12 + (sl.side > 0 ? 0.5 : 0)) % 1, 1, 0.55);
+                } else if (this.sorryModeT > 0) {
+                    sl.mat.emissive.setHex(sl.idx % 2 ? 0xfde047 : 0xff2bb5);
+                } else if (this.overdriveT > 0) {
+                    sl.mat.emissive.setHex(0x39ff14);
+                } else {
+                    sl.mat.emissive.setHex(sl.side < 0 ? 0xff00a0 : 0x00f3ff);
+                }
+                sl.mat.emissiveIntensity = 0.75 + Math.max(0, wave) * (turbo ? 3.1 : 1.9);
+            });
+        }
+        if (this.underglowMat) {
+            if (this.discoT > 0 || this.multiballActive) this.underglowMat.color.setHSL((this.t * 0.65) % 1, 1, 0.55);
+            else if (this.sorryModeT > 0) this.underglowMat.color.setHex(0xff2bb5);
+            else if (this.overdriveT > 0) this.underglowMat.color.setHex(0x39ff14);
+            else this.underglowMat.color.setHex(0x00f3ff);
+            this.underglowMat.opacity = 0.22 + (this.flasherBurst * 0.20) + Math.sin(this.t * 3.8) * 0.05;
+        }
+        if (this.overheadBarMat) {
+            this.overheadBarMat.emissiveIntensity = 1.6 + this.flasherBurst * 2.2 + Math.sin(this.t * 6) * 0.35;
+        }
+        if (this.rareCornerMats && this.rareCornerMats.length) {
+            this.rareCornerMats.forEach((bm, bi) => {
+                bm.emissiveIntensity = this.rareActive
+                    ? (1.2 + Math.max(0, Math.sin(this.t * 16 + bi * 1.5)) * 3.2) : 0.25;
+            });
+        }
 
         // Cyber-Ring Gyroscopic Precession, Capture Plasma Beam, Swirling Vortex Floor & Cloak Flutter!
         this.ringFlash = Math.max(0, this.ringFlash - dt * 3.0);
@@ -6895,6 +7015,14 @@ class Pinball3D extends Attraction {
                         this.jackpotLit = false;
                         this.addScore(6000, 'RING JACKPOT!!', '#ffd54a', 'ring');
                         sfx('victory');
+                    } else if (this.novaLit) {
+                        this.novaLit = false;
+                        this.overdriveT = Math.max(this.overdriveT, 12.0);
+                        this.lightshowT = 4.5;
+                        this.spawnShockwave(-0.04, -0.46, 0xff2bb5, 7.5);
+                        this.addScore(12000, 'HYPERNOVA SUPER JP!!', '#ff2bb5', 'jackpot');
+                        if (this.rareCd <= 0) this.triggerRarePopup(null, 'HYPERNOVA VAULT!!', 'RARE');
+                        sfx('victory');
                     } else if (this.ringProgress === 0) {
                         this.triggerMultiball('CYBER-RING MULTIBALL!');
                     } else {
@@ -7191,9 +7319,10 @@ class Pinball3D extends Attraction {
                             if (this.lanes.every((l) => l.lit)) {
                                 this.lanes.forEach((l) => { l.lit = false; });
                                 this.mult = Math.min(10, this.mult + 1);
+                                this.novaLit = true;
                                 this.advanceWheel();
                                 this.unlockCodyBank();
-                                this.addScore(2000, `P-A-W BONUS ${this.mult}X!`, '#facc15', 'jackpot');
+                                this.addScore(2000, `P-A-W NOVA LIT ${this.mult}X!`, '#facc15', 'jackpot');
                                 sfx('victory');
                             } else {
                                 this.addScore(300, `LANE ${ln.ch}`, '#00f3ff', 'hit');
@@ -7210,7 +7339,13 @@ class Pinball3D extends Attraction {
                     this.spinnerHits = (this.spinnerHits || 0) + 1;
                     if (this.spinnerHits === 1) this.revealPinballRelic('pb_collar_tag');
                     if (this.spinnerHits >= 2) this.trapdoor.open = true;
-                    this.addScore(350, 'TURBINE SPIN!', '#facc15', 'hit');
+                    if (this.spinnerHits % 3 === 0) {
+                        this.overdriveT = Math.max(this.overdriveT, 10.0);
+                        this.lightshowT = Math.max(this.lightshowT, 2.2);
+                        this.addScore(750, 'TURBINE OVERDRIVE 2X!', '#39ff14', 'combo');
+                    } else {
+                        this.addScore(this.overdriveT > 0 ? 700 : 350, this.overdriveT > 0 ? 'OVERDRIVE SPIN!' : 'TURBINE SPIN!', '#facc15', 'hit');
+                    }
                     sfx('coin');
                 }
 

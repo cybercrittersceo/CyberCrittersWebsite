@@ -249,6 +249,61 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
     ok(r.score >= 15000, 'combo + secret scoring works: ' + r.score);
   });
 
+  await it('supports 4 difficulties, countdown timer, independent Jacob/Michael survival & continuous day/night unaffected by couch jumps', async () => {
+    const r = await page.eval(() => {
+      const api = window.SorryMrCodyAPI;
+      const diffs = api.DIFF_ORDER.map((id) => ({
+        id, base: api.DIFFICULTIES[id].codyBase, goal: api.DIFFICULTIES[id].goalSec, lives: api.DIFFICULTIES[id].lives, react: api.DIFFICULTIES[id].reaction
+      }));
+      const g = new api.Game({ attract: false, difficulty: 'hard' });
+      const jacob = g.brothers[0], mike = g.brothers[1];
+      const t0 = g.dayTime;
+      const startLeft = g.timeLeft;
+      const startJacobLives = jacob.lives;
+      // Couch jump MUST advance round without altering dayTime!
+      jacob.x = 0; jacob.z = -1.65; jacob.y = 0.7; jacob.jumping = true; jacob.vy = -1.5;
+      g.onLandOnCouch(jacob);
+      const afterCouchDayTime = g.dayTime;
+      // Tag Michael repeatedly down to 0 lives -> Michael caught, Jacob COMPLETELY unaffected!
+      for (let k = 0; k < 5; k++) { mike.invT = 0; g.tagBrother(mike); }
+      const mikeCaught = mike.caught;
+      const jacobSafe = jacob.lives === startJacobLives && g.over === false && g.lives === startJacobLives;
+      // Rescue Michael with high-five!
+      jacob.onCouch = false; jacob.jumping = false; jacob.caught = false;
+      jacob.x = mike.x + 0.1; jacob.z = mike.z + 0.1;
+      for (let i = 0; i < 60; i++) g.step(1 / 60, null);
+      const afterStepDayTime = g.dayTime;
+      const timerMoved = g.elapsed > 0.8 && g.timeLeft < startLeft;
+      const rescued = !mike.caught && g.rescues >= 1;
+      // Verify Hypernova Pinball3D redesign features
+      const pb = new window.CyberAttract3D.classes.Pinball3D();
+      const pbInfo = {
+        sideLeds: pb.sideLedMats.length,
+        rareCorners: pb.rareCornerMats.length,
+        hasUnderglow: !!pb.underglowMat,
+        hasLaserShield: !!pb.saveLaserMat,
+        hasOverheadBar: !!pb.overheadBarMat
+      };
+      pb.dispose();
+      g.dispose();
+      return {
+        diffs, t0, afterCouchDayTime, afterStepDayTime,
+        mikeCaught, jacobSafe, rescued, timerMoved, pbInfo
+      };
+    });
+    eq(r.diffs.length, 4, '4 difficulty settings');
+    ok(r.diffs[0].base < r.diffs[1].base && r.diffs[1].base < r.diffs[2].base && r.diffs[2].base < r.diffs[3].base, 'Cody speed scales across Easy/Normal/Hard/Extreme');
+    ok(Math.abs(r.afterCouchDayTime - r.t0) < 0.0001, 'couch jump NEVER shifts day/night time');
+    ok(r.afterStepDayTime !== r.afterCouchDayTime, 'day/night time advances continuously');
+    eq(r.mikeCaught, true, 'Michael enters caught/rescue state when out of lives');
+    eq(r.jacobSafe, true, 'Jacob is unaffected and keeps playing when Michael is caught');
+    eq(r.rescued, true, 'high-five revives Michael');
+    eq(r.timerMoved, true, 'elapsed and countdown timer advance smoothly');
+    eq(r.pbInfo.sideLeds, 16, '16 Hypernova addressable side LEDs');
+    eq(r.pbInfo.rareCorners, 4, '4 rare vault hatch corner strobe beacons');
+    eq(r.pbInfo.hasUnderglow && r.pbInfo.hasLaserShield && r.pbInfo.hasOverheadBar, true, 'Hypernova underglow, laser save shield & overhead LED bar built');
+  });
+
   await it('live UI shell opens Sorry Mr. Cody and Trophy Viewer cleanly with zero console errors', async () => {
     const r = await page.eval(() => {
       const opened = window.openSorryMrCody();

@@ -937,27 +937,80 @@ const HOUSE_RELICS = [
     { id: 'cody_couch_crown',    x:  0.00, y: 1.35, z: -1.72, secret: true }   // 5x dare + TV secret
 ];
 
+const DAY_CYCLE_SEC = 120; // Full smooth 24h day/night cycle (completely independent of couch jumps!)
+const DIFFICULTIES = {
+    easy: {
+        id: 'easy', label: 'EASY', color: '#4ade80', goalSec: 90, lives: 4,
+        codyBase: 2.05, codyCap: 3.10, codyStep: 0.14, reaction: 5.5,
+        leadScale: 0.45, zoomCd: [14, 18], zoomMult: 1.18, lungeSpd: 0, lungeCd: 99,
+        scoreMult: 0.85, aiCaution: 0.72, desc: 'Relaxed pup · 4 hearts · 1:30'
+    },
+    normal: {
+        id: 'normal', label: 'NORMAL', color: '#38bdf8', goalSec: 120, lives: 3,
+        codyBase: 2.55, codyCap: 3.95, codyStep: 0.20, reaction: 8.5,
+        leadScale: 1.00, zoomCd: [9, 13], zoomMult: 1.30, lungeSpd: 3.9, lungeCd: 7.5,
+        scoreMult: 1.00, aiCaution: 0.88, desc: 'Classic chase · 3 hearts · 2:00'
+    },
+    hard: {
+        id: 'hard', label: 'HARD', color: '#fb923c', goalSec: 150, lives: 3,
+        codyBase: 3.00, codyCap: 4.55, codyStep: 0.24, reaction: 12.2,
+        leadScale: 1.35, zoomCd: [6, 9], zoomMult: 1.38, lungeSpd: 4.7, lungeCd: 5.2,
+        scoreMult: 1.50, aiCaution: 1.00, desc: 'Fast & smart · 3 hearts · 2:30'
+    },
+    extreme: {
+        id: 'extreme', label: 'EXTREME', color: '#ff2bb5', goalSec: 180, lives: 2,
+        codyBase: 3.45, codyCap: 5.10, codyStep: 0.28, reaction: 16.0,
+        leadScale: 1.65, zoomCd: [4, 7], zoomMult: 1.48, lungeSpd: 5.6, lungeCd: 3.8,
+        scoreMult: 2.20, aiCaution: 1.12, desc: 'Turbo zoomies · 2 hearts · 3:00'
+    }
+};
+const DIFF_ORDER = ['easy', 'normal', 'hard', 'extreme'];
+function formatClock(secVal) {
+    const s = Math.max(0, Math.floor(secVal || 0));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+}
+function lerpColorHex(a, b, t) {
+    const k = clamp(t, 0, 1);
+    const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+    const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+    const rr = Math.round(ar + (br - ar) * k);
+    const rg = Math.round(ag + (bg - ag) * k);
+    const rb = Math.round(ab + (bb - ab) * k);
+    return (rr << 16) | (rg << 8) | rb;
+}
+function cssHex(c) { return '#' + (c & 0xffffff).toString(16).padStart(6, '0'); }
+
 /* ---------------------------------------------------------------------
    MAIN GAME ENGINE (Headless-steppable for automated testing!)
    --------------------------------------------------------------------- */
 class SorryMrCodyGame {
     constructor(opts = {}) {
-        this.twoPlayer = !!opts.twoPlayer;
+        this.twoPlayer = false;
         this.headless = !!opts.headless;
+        this.difficulty = DIFFICULTIES[opts.difficulty] ? opts.difficulty : 'normal';
+        this.diff = DIFFICULTIES[this.difficulty];
         this.mode = opts.attract ? 'ATTRACT' : 'PLAY';
         this.paused = false;
         this.over = false;
         this.won = false;
+        this.overtime = false;
 
         this.score = 0;
         this.bankedScore = 0;
         this.darePts = 0;
-        this.lives = 3;
+        this.lives = this.diff.lives; // Always mirrors Jacob's independent lives!
         this.round = 1;
         this.mult = 1;
         this.bestMult = 1;
         this.escapes = 0;
-        this.activeIdx = 0; // 0 = Jacob (single-player), 1 = Michael (AI brother)
+        this.rescues = 0;
+        this.elapsed = 0;
+        this.timeLeft = this.diff.goalSec;
+        this.dayTime = typeof opts.dayTime === 'number' ? ((opts.dayTime % 1) + 1) % 1 : 0.30; // Continuous natural cycle (start ~7:12 AM? shifted so 0.30 = bright midday!)
+        this._winPaintT = 0;
+        this.activeIdx = 0; // 0 = Jacob (playable), 1 = Michael (autonomous AI brother)
         this.t = 0;
         this.camMode = 0; // 0 Living Room, 1 Action Follow, 2 Couch Hero, 3 Top-Down
         this.discoT = 0;
@@ -979,8 +1032,10 @@ class SorryMrCodyGame {
         this.fortHideT = 0;
         this.popupQueue = [];
         this.activePopup = null;
-        this.bubbles = []; // { target, text, t, dur, col }
+        this.bubbles = []; // { who, text, t, dur, col }
         this.particles = [];
+        this.dustMotes = [];
+        this.embers = [];
         this.toast = null; // { title, sub, icon, t }
         this.collectedLocal = new Set();
         this.cushions = [];
@@ -989,41 +1044,83 @@ class SorryMrCodyGame {
         this.shakeT = 0;
         this.flashMsg = '';
         this.flashT = 0;
+        this.powerup = { active: false, kind: 'sneaker', x: 0, z: 1.9, timer: 9.0, mesh: null };
+        this.rescueSpot = { x: -3.28, z: 0.72 };
 
-        // Brothers: Jacob (playable) & Michael (autonomous AI younger brother!)
+        // Independent survival brothers: Jacob (playable) & Michael (autonomous AI younger brother!)
         this.brothers = [
             {
                 id: 'max', name: 'JACOB', x: -1.45, y: 0, z: 1.55, vx: 0, vy: 0, vz: 0, yaw: Math.PI,
                 onCouch: false, jumping: false, vaultT: 0, dashT: 0, dashCd: 0, invT: 0,
-                speed: 4.10, jumpV: 6.55, couchTime: 0, anim: 0, tauntT: 0, stompArmed: false,
-                wasOnCouch: false, escapes: 0, mesh: null
+                speed: 4.18, jumpV: 6.60, couchTime: 0, anim: 0, tauntT: 0, stompArmed: false,
+                wasOnCouch: false, escapes: 0, lives: this.diff.lives, caught: false,
+                boostT: 0, squash: 1.0, squashVel: 0, jumpBufT: 0, dustT: 0, mesh: null
             },
             {
                 id: 'leo', name: 'MICHAEL', x: 1.45, y: 0, z: 1.75, vx: 0, vy: 0, vz: 0, yaw: Math.PI,
                 onCouch: false, jumping: false, vaultT: 0, dashT: 0, dashCd: 0, invT: 0,
-                speed: 3.70, jumpV: 6.80, couchTime: 0, anim: 0, tauntT: 0, stompArmed: false,
-                wasOnCouch: false, escapes: 0, mesh: null
+                speed: 3.78, jumpV: 6.82, couchTime: 0, anim: 0, tauntT: 0, stompArmed: false,
+                wasOnCouch: false, escapes: 0, lives: this.diff.lives, caught: false,
+                boostT: 0, squash: 1.0, squashVel: 0, jumpBufT: 0, dustT: 0, mesh: null
             }
         ];
 
-        // Mr. Cody the Boston Terrier
+        // Mr. Cody the Boston Terrier (AI scales dramatically with difficulty!)
         this.cody = {
             x: 0.0, y: 0, z: 2.35, vx: 0, vy: 0, vz: 0, yaw: Math.PI,
-            state: 'LOCKED_ON', // LOCKED_ON | ZOOMIES | COUCH_WAIT | DISTRACTED | SLIPPED | SPLOOT | BEG
-            stateT: 0, targetIdx: 0, speed: 2.55, barkCd: 1.2, anim: 0,
-            lastWaypoint: null, slipT: 0, zoomCd: 9.0, alertIcon: '', alertT: 0,
-            mesh: null
+            state: 'LOCKED_ON', // LOCKED_ON | ZOOMIES | LUNGE_WARN | LUNGE | COUCH_WAIT | DISTRACTED | SLIPPED
+            stateT: 0, targetIdx: 0, speed: this.diff.codyBase, barkCd: 1.2, anim: 0,
+            lastWaypoint: null, slipT: 0, zoomCd: rand(this.diff.zoomCd[0], this.diff.zoomCd[1]),
+            lungeCd: this.diff.lungeCd, lungeDirX: 0, lungeDirZ: 0,
+            alertIcon: '', alertT: 0, squash: 1.0, squashVel: 0, dustT: 0, mesh: null
         };
 
         if (!this.headless) {
             this.scene = new THREE.Scene();
             this.scene.background = new THREE.Color(0x2a2130);
-            this.scene.fog = new THREE.Fog(0xffe9cf, 19, 44);
+            this.scene.fog = new THREE.Fog(0xffe9cf, 18, 42);
             this.camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 60);
             this.camera.position.set(0, 4.7, 7.5);
             this.camera.lookAt(0, 0.72, -0.8);
             this.buildScene();
+            this.applyDayLighting();
         }
+    }
+
+    getTimeOfDay() {
+        // dayTime 0..1: 0.00 midnight | 0.25 sunrise | 0.50 noon | 0.75 sunset | 1.00 midnight
+        const dt = this.midnightT > 0 ? 0.02 : this.dayTime;
+        const hrs24 = dt * 24;
+        const hr = Math.floor(hrs24) % 24;
+        const mn = Math.floor((hrs24 - Math.floor(hrs24)) * 60);
+        const ampm = hr >= 12 ? 'PM' : 'AM';
+        const hr12 = hr % 12 === 0 ? 12 : hr % 12;
+        const clockStr = hr12 + ':' + String(mn).padStart(2, '0') + ' ' + ampm;
+        const elev = -Math.cos(dt * Math.PI * 2); // -1 midnight, 0 dawn/dusk, +1 noon
+        const daylight = clamp((elev + 0.18) / 1.18, 0, 1);
+        const sunsetAmt = clamp(1 - Math.abs(elev) / 0.36, 0, 1) * (dt >= 0.5 ? 1 : 0.82);
+        const nightAmt = clamp((-elev + 0.06) / 0.72, 0, 1);
+        let phase = 'DAY', icon = '☀️';
+        if (this.midnightT > 0) { phase = 'MIDNIGHT'; icon = '🕛'; }
+        else if (nightAmt > 0.52) { phase = 'NIGHT'; icon = '🌙'; }
+        else if (sunsetAmt > 0.42) { phase = dt < 0.5 ? 'DAWN' : 'SUNSET'; icon = '🌅'; }
+        return { dt, elev, daylight, sunsetAmt, nightAmt, phase, icon, clockStr };
+    }
+
+    setDifficulty(diffId) {
+        const d = DIFFICULTIES[diffId];
+        if (!d) return false;
+        this.difficulty = d.id;
+        this.diff = d;
+        if (this.mode !== 'PLAY' || this.elapsed < 0.2) {
+            this.timeLeft = d.goalSec;
+            this.lives = d.lives;
+            this.brothers.forEach((b) => { b.lives = d.lives; b.caught = false; });
+            this.cody.speed = d.codyBase;
+            this.cody.zoomCd = rand(d.zoomCd[0], d.zoomCd[1]);
+            this.cody.lungeCd = d.lungeCd;
+        }
+        return true;
     }
 
     buildScene() {
@@ -1038,9 +1135,26 @@ class SorryMrCodyGame {
         s.add(sun);
         this.sunLight = sun;
 
-        const fill = new THREE.DirectionalLight(0xc7e8ff, 0.42);
+        const fill = new THREE.DirectionalLight(0xc7e8ff, 0.50);
         fill.position.set(-5.0, 4.2, 4.0);
         s.add(fill);
+        this.fillLight = fill;
+
+        // Window sky bounce light (shifts smoothly across dawn/day/sunset/night!)
+        const winLight = new THREE.PointLight(0x93d5ff, 0.95, 9.5);
+        winLight.position.set(0, 2.25, -2.55);
+        s.add(winLight);
+        this.winLight = winLight;
+
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(1024, 1024);
+        sun.shadow.camera.near = 1;
+        sun.shadow.camera.far = 22;
+        sun.shadow.camera.left = -6.5;
+        sun.shadow.camera.right = 6.5;
+        sun.shadow.camera.top = 5.5;
+        sun.shadow.camera.bottom = -4.5;
+        sun.shadow.bias = -0.0005;
 
         const warmLamp = new THREE.PointLight(0xffcf7d, 1.9, 10.5);
         warmLamp.position.set(-2.35, 1.92, -2.55);
@@ -1085,8 +1199,74 @@ class SorryMrCodyGame {
         }).tex;
         floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
         floorTex.repeat.set(4, 3);
-        const floor = addM(new THREE.PlaneGeometry(11.6, 8.6), mkMat(0xffffff, 0.56, 0.06, { map: floorTex }), 0, 0, 0.2, s);
+        const floor = addM(new THREE.PlaneGeometry(11.6, 8.6), mkMat(0xffffff, 0.40, 0.08, { map: floorTex }), 0, 0, 0.2, s);
         floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+
+        // Warm projected sunlight window patch + soft feathered volumetric sunbeam shaft!
+        const patchTex = canvasTex(256, 256, (c, w, h) => {
+            c.clearRect(0, 0, w, h);
+            const g = c.createRadialGradient(w / 2, h / 2, 18, w / 2, h / 2, 120);
+            g.addColorStop(0, 'rgba(255,244,196,0.95)');
+            g.addColorStop(0.55, 'rgba(255,235,170,0.45)');
+            g.addColorStop(1, 'rgba(255,235,170,0)');
+            c.fillStyle = g; c.fillRect(0, 0, w, h);
+        }).tex;
+        this.floorPatchMat = new THREE.MeshBasicMaterial({
+            map: patchTex, color: 0xfff3c4, transparent: true, opacity: 0.24,
+            blending: THREE.AdditiveBlending, depthWrite: false
+        });
+        this.floorLightPatch = addM(new THREE.PlaneGeometry(3.2, 2.2), this.floorPatchMat, 0.1, 0.013, -0.25, s);
+        this.floorLightPatch.rotation.x = -Math.PI / 2;
+
+        const beamTex = canvasTex(256, 256, (c, w, h) => {
+            c.clearRect(0, 0, w, h);
+            const vg = c.createLinearGradient(0, 0, 0, h);
+            vg.addColorStop(0, 'rgba(255,240,180,0.85)');
+            vg.addColorStop(0.55, 'rgba(255,236,165,0.28)');
+            vg.addColorStop(1, 'rgba(255,236,165,0)');
+            c.fillStyle = vg; c.fillRect(0, 0, w, h);
+            c.globalCompositeOperation = 'destination-in';
+            const hg = c.createLinearGradient(0, 0, w, 0);
+            hg.addColorStop(0, 'rgba(0,0,0,0)');
+            hg.addColorStop(0.22, 'rgba(0,0,0,1)');
+            hg.addColorStop(0.78, 'rgba(0,0,0,1)');
+            hg.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = hg; c.fillRect(0, 0, w, h);
+        }).tex;
+        this.sunBeamMat = new THREE.MeshBasicMaterial({
+            map: beamTex, color: 0xffe8a3, transparent: true, opacity: 0.14,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+        });
+        this.sunBeam = addM(new THREE.PlaneGeometry(3.2, 3.6), this.sunBeamMat, 0, 1.55, -1.75, s);
+        this.sunBeam.rotation.x = 0.62;
+
+        // Soft floating sunlit dust motes drifting across the living room!
+        const moteGeo = new THREE.SphereGeometry(0.018, 6, 4);
+        const moteMat = new THREE.MeshBasicMaterial({ color: 0xfff8d6, transparent: true, opacity: 0.48, depthWrite: false });
+        for (let mi = 0; mi < 22; mi++) {
+            const m = addM(moteGeo, moteMat, rand(-3.8, 3.8), rand(0.55, 2.85), rand(-2.4, 2.4), s);
+            this.dustMotes.push({ mesh: m, bx: m.position.x, by: m.position.y, bz: m.position.z, ph: mi * 0.7, sp: rand(0.45, 0.95) });
+        }
+        // Subtle rising fireplace embers inside the hearth grate!
+        const embGeo = new THREE.SphereGeometry(0.020, 6, 4);
+        for (let ei = 0; ei < 10; ei++) {
+            const em = addM(embGeo, mkEm(ei % 2 ? 0xf97316 : 0xfef08a, 2.4), -4.58 + rand(-0.08, 0.08), rand(0.28, 0.72), -0.92 + rand(-0.24, 0.24), s);
+            this.embers.push({ mesh: em, ph: ei * 0.62, sp: rand(0.55, 1.05) });
+        }
+        // Michael's high-five rescue pad (glows when Michael is resting on timeout!)
+        this.rescueRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false });
+        this.rescueRing = addM(new THREE.RingGeometry(0.42, 0.56, 28), this.rescueRingMat, this.rescueSpot.x, 0.016, this.rescueSpot.z, s);
+        this.rescueRing.rotation.x = -Math.PI / 2;
+        // Speed-sneaker pickup powerup mesh (spawns periodically during chase!)
+        const pwG = new THREE.Group();
+        pwG.visible = false;
+        boxM(0.28, 0.14, 0.15, mkEm(0x38bdf8, 1.5), 0, 0.08, 0, pwG);
+        boxM(0.30, 0.05, 0.17, mkEm(0xfde047, 1.9), 0, 0.025, 0, pwG);
+        const pwRing = addM(new THREE.TorusGeometry(0.24, 0.016, 8, 24), mkEm(0xfde047, 2.2), 0, 0.02, 0, pwG);
+        pwRing.rotation.x = Math.PI / 2;
+        s.add(pwG);
+        this.powerup.mesh = pwG;
 
         // ---- PLUSH WOVEN GEOMETRIC LIVING-ROOM RUG (with cream fringe borders!) ----
         const rugTex = canvasTex(512, 320, (c, w, h) => {
@@ -1576,42 +1756,138 @@ class SorryMrCodyGame {
         // ---- CHARACTERS ----
         this.brothers[0].mesh = buildBrother('max');
         this.brothers[1].mesh = buildBrother('leo');
-        this.brothers.forEach((b) => { b.mesh.position.set(b.x, b.y, b.z); s.add(b.mesh); });
+        this.brothers.forEach((b) => {
+            b.mesh.position.set(b.x, b.y, b.z);
+            b.mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+            s.add(b.mesh);
+        });
         this.cody.mesh = buildMrCody({ variant: 'normal' });
         this.cody.mesh.position.set(this.cody.x, this.cody.y, this.cody.z);
+        this.cody.mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         s.add(this.cody.mesh);
+        if (this.cushions.length) {
+            this.cushions.forEach((cGrp) => cGrp.traverse((o) => { if (o.isMesh) o.receiveShadow = true; }));
+        }
+    }
+
+    applyDayLighting() {
+        if (this.headless || !this.hemiLight || !this.sunLight) return;
+        const tod = this.getTimeOfDay();
+        const dl = tod.daylight, ss = tod.sunsetAmt, nt = tod.nightAmt;
+        if (this.discoT <= 0) {
+            const skyBg = lerpColorHex(lerpColorHex(0x0b122b, 0x3f2440, ss), 0x403344, dl * (1 - ss * 0.6));
+            const fogCol = lerpColorHex(lerpColorHex(0x162044, 0xfb923c, ss), 0xffe9cf, dl * (1 - ss * 0.5));
+            const hemiSky = lerpColorHex(lerpColorHex(0x3a549c, 0xffc090, ss), 0xfff7e6, dl);
+            const sunCol = lerpColorHex(lerpColorHex(0x88b4ff, 0xff9452, ss), 0xfff1d2, dl);
+            if (this.scene) {
+                this.scene.background.setHex(skyBg);
+                if (this.scene.fog) this.scene.fog.color.setHex(fogCol);
+            }
+            this.hemiLight.color.setHex(hemiSky);
+            this.hemiLight.intensity = 0.42 + dl * 0.72 + ss * 0.14;
+            this.sunLight.color.setHex(sunCol);
+            this.sunLight.intensity = 0.34 + dl * 1.18;
+            // Smooth solar arc across the room!
+            const arcAng = (tod.dt - 0.5) * Math.PI * 1.65;
+            this.sunLight.position.set(Math.sin(arcAng) * 6.2, 3.2 + Math.max(0.2, tod.elev) * 6.2, 4.6);
+            if (this.fillLight) this.fillLight.intensity = 0.28 + dl * 0.24;
+            if (this.winLight) {
+                this.winLight.color.setHex(lerpColorHex(lerpColorHex(0x6366f1, 0xfb7185, ss), 0x93d5ff, dl));
+                this.winLight.intensity = 0.48 + dl * 0.65 + ss * 0.35;
+            }
+            if (this.lampLight) this.lampLight.intensity = 1.25 + nt * 1.65 + ss * 0.55;
+            if (this.floorPatchMat) {
+                this.floorPatchMat.color.setHex(lerpColorHex(lerpColorHex(0x60a5fa, 0xfdba74, ss), 0xfff3c4, dl));
+                this.floorPatchMat.opacity = 0.05 + dl * 0.24 + ss * 0.14;
+            }
+            if (this.sunBeamMat) {
+                this.sunBeamMat.color.setHex(lerpColorHex(lerpColorHex(0x60a5fa, 0xfb923c, ss), 0xffe8a3, dl));
+                this.sunBeamMat.opacity = dl * 0.15 + ss * 0.09;
+            }
+            if (this.sunBeam) this.sunBeam.rotation.y = Math.sin(arcAng) * 0.18;
+        }
     }
 
     paintWindow() {
         if (!this.winCv) return;
         const { ctx: c, cv, tex } = this.winCv;
         const w = cv.width, h = cv.height;
-        const phase = (this.round - 1) % 3; // 0 Sunny Day -> 1 Golden Sunset -> 2 Starry Night
+        const tod = this.getTimeOfDay();
+        const dl = tod.daylight, ss = tod.sunsetAmt, nt = tod.nightAmt;
+        const topCol = cssHex(lerpColorHex(lerpColorHex(0x060b1d, 0x5b21b6, ss), 0x2ca8f0, dl));
+        const midCol = cssHex(lerpColorHex(lerpColorHex(0x111a3b, 0xfb7185, ss), 0x67d0ff, dl));
+        const botCol = cssHex(lerpColorHex(lerpColorHex(0x1e2959, 0xfde047, ss), 0xc7eeff, dl));
         const sky = c.createLinearGradient(0, 0, 0, h);
-        if (phase === 0) { sky.addColorStop(0, '#38bdf8'); sky.addColorStop(1, '#bae6fd'); }
-        else if (phase === 1) { sky.addColorStop(0, '#7c3aed'); sky.addColorStop(0.55, '#fb7185'); sky.addColorStop(1, '#fde047'); }
-        else { sky.addColorStop(0, '#090f24'); sky.addColorStop(1, '#1e2959'); }
+        sky.addColorStop(0, topCol); sky.addColorStop(0.58, midCol); sky.addColorStop(1, botCol);
         c.fillStyle = sky; c.fillRect(0, 0, w, h);
 
-        if (phase === 2 || this.midnightT > 0) {
-            c.fillStyle = '#fef08a';
-            c.beginPath(); c.arc(390, 56, 26, 0, Math.PI * 2); c.fill();
-            for (let i = 0; i < 18; i++) {
-                c.fillRect((i * 53 + 17) % w, (i * 29 + 11) % 130, 3, 3);
+        // Twinkling stars smoothly fade in during dusk/night!
+        if (nt > 0.08) {
+            for (let i = 0; i < 28; i++) {
+                const tw = 0.45 + 0.55 * Math.sin(this.t * 2.6 + i * 1.9);
+                c.fillStyle = `rgba(255,250,210,${(nt * tw).toFixed(2)})`;
+                const sx = (i * 53 + 17) % w, sy = (i * 29 + 11) % 136;
+                const sz = i % 5 === 0 ? 3.5 : 2.2;
+                c.fillRect(sx, sy, sz, sz);
             }
-        } else {
-            c.fillStyle = '#fde047';
-            c.beginPath(); c.arc(phase === 1 ? 180 : 410, phase === 1 ? 132 : 54, 30, 0, Math.PI * 2); c.fill();
-            c.fillStyle = 'rgba(255,255,255,0.85)';
-            const cx = ((this.t * 16) % (w + 160)) - 80;
-            c.beginPath(); c.arc(cx, 66, 26, 0, Math.PI * 2); c.arc(cx + 28, 60, 32, 0, Math.PI * 2); c.arc(cx + 60, 68, 22, 0, Math.PI * 2); c.fill();
         }
-        // Green lawn & picket fence!
-        c.fillStyle = phase === 2 ? '#14532d' : '#22c55e';
-        c.fillRect(0, h - 54, w, 54);
-        c.fillStyle = phase === 2 ? '#94a3b8' : '#f8fafc';
-        for (let px = 0; px < w; px += 28) c.fillRect(px, h - 82, 16, 46);
-        c.fillRect(0, h - 68, w, 8);
+        // Continuous Sun Arc across the sky!
+        const sunFrac = (tod.dt - 0.20) / 0.60;
+        if (sunFrac > -0.15 && sunFrac < 1.15 && this.midnightT <= 0) {
+            const sx = sunFrac * w;
+            const sy = h - 56 - Math.sin(clamp(sunFrac, 0, 1) * Math.PI) * 145;
+            const halo = c.createRadialGradient(sx, sy, 8, sx, sy, 68);
+            halo.addColorStop(0, ss > 0.35 ? 'rgba(255,190,90,0.92)' : 'rgba(255,248,190,0.85)');
+            halo.addColorStop(1, 'rgba(255,200,90,0)');
+            c.fillStyle = halo; c.beginPath(); c.arc(sx, sy, 68, 0, Math.PI * 2); c.fill();
+            c.fillStyle = ss > 0.45 ? '#fb923c' : '#fef08a';
+            c.beginPath(); c.arc(sx, sy, 26, 0, Math.PI * 2); c.fill();
+        }
+        // Continuous Moon Arc across the night sky!
+        const moonDt = (tod.dt + 0.5) % 1;
+        const moonFrac = (moonDt - 0.20) / 0.60;
+        if ((moonFrac > -0.15 && moonFrac < 1.15 && nt > 0.12) || this.midnightT > 0) {
+            const mx = this.midnightT > 0 ? 388 : moonFrac * w;
+            const my = this.midnightT > 0 ? 54 : (h - 60 - Math.sin(clamp(moonFrac, 0, 1) * Math.PI) * 138);
+            c.globalAlpha = this.midnightT > 0 ? 1 : clamp(nt * 1.35, 0, 1);
+            c.fillStyle = '#fef9c3'; c.beginPath(); c.arc(mx, my, 24, 0, Math.PI * 2); c.fill();
+            c.fillStyle = topCol; c.beginPath(); c.arc(mx + 9, my - 5, 20, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = 1;
+        }
+        // Layered drifting soft clouds tinted by sun/sunset/night!
+        const cloudCol = cssHex(lerpColorHex(lerpColorHex(0x2a3558, 0xffd2b8, ss), 0xffffff, dl));
+        c.fillStyle = cloudCol;
+        c.globalAlpha = 0.28 + dl * 0.55;
+        for (let ci = 0; ci < 3; ci++) {
+            const cx = ((this.t * (10 + ci * 4) + ci * 190) % (w + 180)) - 90;
+            const cy = 54 + ci * 28;
+            c.beginPath(); c.arc(cx, cy, 24, 0, Math.PI * 2); c.arc(cx + 26, cy - 8, 30, 0, Math.PI * 2); c.arc(cx + 56, cy, 20, 0, Math.PI * 2); c.fill();
+        }
+        c.globalAlpha = 1;
+
+        // Rolling distant hills + oak tree silhouettes + neighbor house with glowing dusk windows!
+        c.fillStyle = cssHex(lerpColorHex(lerpColorHex(0x0c2420, 0x3b4d38, ss), 0x16a34a, dl * 0.72));
+        c.beginPath(); c.moveTo(0, h - 52); c.quadraticCurveTo(130, h - 118, 280, h - 68); c.quadraticCurveTo(410, h - 122, w, h - 56); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
+        // Neighbor house silhouette
+        c.fillStyle = cssHex(lerpColorHex(0x111827, 0x475569, dl));
+        c.fillRect(366, h - 112, 74, 48);
+        c.beginPath(); c.moveTo(356, h - 112); c.lineTo(403, h - 140); c.lineTo(450, h - 112); c.closePath(); c.fill();
+        const winGlow = nt > 0.28 || ss > 0.4;
+        c.fillStyle = winGlow ? '#fde047' : '#93c5fd';
+        c.fillRect(380, h - 98, 16, 16); c.fillRect(410, h - 98, 16, 16);
+        // Oak trees
+        [68, 128, 472].forEach((tx, ti) => {
+            c.fillStyle = cssHex(lerpColorHex(0x1e130c, 0x5c3818, dl));
+            c.fillRect(tx - 5, h - 92, 10, 38);
+            c.fillStyle = cssHex(lerpColorHex(0x0d281a, 0x15803d, dl));
+            c.beginPath(); c.arc(tx, h - 108 - (ti % 2) * 8, 26, 0, Math.PI * 2); c.fill();
+        });
+        // Foreground lawn & crisp picket fence!
+        c.fillStyle = cssHex(lerpColorHex(0x0f2e1e, 0x22c55e, dl * 0.85));
+        c.fillRect(0, h - 52, w, 52);
+        c.fillStyle = cssHex(lerpColorHex(0x64748b, 0xf8fafc, dl));
+        for (let px = 0; px < w; px += 28) c.fillRect(px, h - 78, 14, 44);
+        c.fillRect(0, h - 66, w, 7);
 
         // RARE MAILMAN SILHOUETTE!
         if (this.mailmanActive) {
@@ -1622,7 +1898,7 @@ class SorryMrCodyGame {
             c.fillStyle = '#60a5fa';
             c.fillRect(mx - 14, h - 154, 34, 9);
             c.fillStyle = '#fef3c7';
-            c.fillRect(mx + 14, h - 110, 26, 18); // envelope stack!
+            c.fillRect(mx + 14, h - 110, 26, 18);
         }
         tex.needsUpdate = true;
     }
@@ -1906,6 +2182,7 @@ class SorryMrCodyGame {
         b.jumping = false;
         b.onCouch = true;
         b.y = COUCH.seatY;
+        b.squash = 0.68; b.squashVel = 4.2;
         // Seat squarely on the front seat cushions — NEVER against or clipping the backrest/wall!
         b.z = clamp(b.z, COUCH.z0 + 0.54, COUCH.z1 - 0.26);
         b.x = clamp(b.x, COUCH.x0 + 0.34, COUCH.x1 - 0.34);
@@ -1916,21 +2193,22 @@ class SorryMrCodyGame {
         const cIdx = clamp(Math.floor((b.x + 1.55) / 1.05), 0, 2);
         this.cushionVel[cIdx] -= 4.2;
         sfx('couch');
-        this.spawnBurst(b.x, COUCH.seatY + 0.1, b.z, 0xfef08a, 8);
+        this.spawnBurst(b.x, COUCH.seatY + 0.1, b.z, 0xfef08a, 10);
 
         if (!b.wasOnCouch) {
             // Brand-new escape onto couch -> SORRY MR. CODY!!
+            // NOTE: NEVER alters dayTime, exterior window, or room lighting!
             b.wasOnCouch = true;
             b.escapes++;
             this.escapes++;
-            const bank = Math.round(Math.max(150, this.darePts) * this.mult);
+            const bank = Math.round(Math.max(150, this.darePts) * this.mult * this.diff.scoreMult);
             this.darePts = 0;
             this.score += bank;
             this.bankedScore += bank;
             this.round++;
             this.mult = Math.min(10, this.mult + 1);
             if (this.mult > this.bestMult) this.bestMult = this.mult;
-            this.cody.speed = Math.min(4.05, 2.45 + (this.round - 1) * 0.20);
+            this.cody.speed = Math.min(this.diff.codyCap, this.diff.codyBase + (this.round - 1) * this.diff.codyStep);
             const line = this.escapes === 1 ? 'SORRY MR. CODY!' : pick(SORRY_LINES);
             this.pushBubble(b.id, line, '#fde047', 2.8);
             Voice.say('Sorry Mr. Cody!', b.id);
@@ -1951,19 +2229,16 @@ class SorryMrCodyGame {
             if (this.mult >= 5 && this.tvChannel === 2) {
                 this.spawnSecretRelic('cody_couch_crown', 0, 1.25, -1.72);
             }
-            if (!this.headless) this.paintWindow();
-            // Other AI brother joins in cheering on the couch occasionally
-            if (!this.twoPlayer && !this.brothers[1 - this.activeIdx].onCouch) {
-                const ally = this.brothers[1 - this.activeIdx];
-                if (dist2(ally.x, ally.z, 0, COUCH.z1) < 2.2) {
-                    ally.z = Math.max(ally.z, COUCH.z1 + 0.25);
-                }
+            // Other AI brother nudges clear if right at front edge of couch
+            const ally = this.brothers[1 - this.activeIdx];
+            if (ally && !ally.onCouch && !ally.caught && dist2(ally.x, ally.z, 0, COUCH.z1) < 2.2) {
+                ally.z = Math.max(ally.z, COUCH.z1 + 0.25);
             }
         } else {
             // Re-jumping / stomping ON the couch!
             this.couchStomps++;
             this.tauntCount++;
-            this.score += 50 * this.mult;
+            this.score += Math.round(50 * this.mult * this.diff.scoreMult);
             if (this.couchStomps >= 3) {
                 this.interactProp('couch');
             } else {
@@ -1990,6 +2265,13 @@ class SorryMrCodyGame {
     }
 
     stepBrotherAI(b, dt, isAttract) {
+        if (b.caught) {
+            // Caught brother rests safely on rescue spot waving for a high-five!
+            b.x = lerp(b.x, this.rescueSpot.x, clamp(dt * 6, 0, 1));
+            b.z = lerp(b.z, this.rescueSpot.z, clamp(dt * 6, 0, 1));
+            b.y = 0; b.vx = 0; b.vz = 0; b.yaw = Math.atan2(this.brothers[0].x - b.x, this.brothers[0].z - b.z);
+            return;
+        }
         // AI companion (or attract demo): runs playfully away from Mr. Cody and jumps onto couch!
         const dCody = dist2(b.x, b.z, this.cody.x, this.cody.z);
         if (b.onCouch) {
@@ -2013,13 +2295,35 @@ class SorryMrCodyGame {
         }
         const dx = tx - b.x, dz = tz - b.z;
         const d = Math.hypot(dx, dz) || 1;
-        const sp = b.speed * 0.84;
+        const sp = b.speed * this.diff.aiCaution;
         b.vx = (dx / d) * sp; b.vz = (dz / d) * sp;
     }
 
     step(dt, input) {
         if (this.paused || this.over) return;
         this.t += dt;
+        // Continuous natural day/night cycle (NEVER touched by jumping on/off the couch!)
+        this.dayTime = (this.dayTime + dt / DAY_CYCLE_SEC) % 1;
+        if (this.mode === 'PLAY') {
+            this.elapsed += dt;
+            if (!this.overtime) {
+                this.timeLeft = Math.max(0, this.timeLeft - dt);
+                if (this.timeLeft <= 0) {
+                    this.overtime = true;
+                    this.won = true;
+                    const bonus = Math.round(2000 * this.diff.scoreMult);
+                    this.score += bonus;
+                    this.flash('⏱ SURVIVED ' + this.diff.label + '! +' + bonus + ' OVERTIME!', 3.2);
+                    this.spawnBurst(this.brothers[0].x, 0.9, this.brothers[0].z, 0xfde047, 18);
+                    sfx('victory');
+                    const sv = sec();
+                    if (sv) {
+                        const prev = sv.getState().stats.sorryBestSec || 0;
+                        if (this.elapsed > prev) sv.getState().stats.sorryBestSec = Math.round(this.elapsed);
+                    }
+                }
+            }
+        }
         if (this.flashT > 0) this.flashT = Math.max(0, this.flashT - dt);
         if (this.shakeT > 0) this.shakeT = Math.max(0, this.shakeT - dt);
         if (this.discoT > 0) {
@@ -2031,7 +2335,34 @@ class SorryMrCodyGame {
         }
         if (this.midnightT > 0) {
             this.midnightT = Math.max(0, this.midnightT - dt);
-            if (this.midnightT <= 0 && !this.headless) this.paintWindow();
+            if (this.midnightT <= 0 && !this.headless) { this.paintWindow(); this.applyDayLighting(); }
+        }
+        // Smooth window sky updates ~12 Hz in browser without taxing FPS
+        if (!this.headless) {
+            this._winPaintT += dt;
+            if (this._winPaintT >= 0.085) {
+                this._winPaintT = 0;
+                this.paintWindow();
+            }
+            this.applyDayLighting();
+        }
+        // Periodic Speed-Sneaker Boost pickup!
+        if (this.mode === 'PLAY') {
+            if (!this.powerup.active) {
+                this.powerup.timer -= dt;
+                if (this.powerup.timer <= 0) {
+                    this.powerup.active = true;
+                    this.powerup.x = pick([-2.6, -1.3, 1.4, 2.3]);
+                    this.powerup.z = rand(1.1, 2.4);
+                    this.powerup.timer = 14.0;
+                    if (this.powerup.mesh) { this.powerup.mesh.visible = true; this.powerup.mesh.position.set(this.powerup.x, 0.14, this.powerup.z); }
+                    this.flash('⚡ SPEED SNEAKERS SPAWNED!', 1.8);
+                    sfx('blip');
+                }
+            } else if (this.powerup.mesh) {
+                this.powerup.mesh.rotation.y += dt * 2.8;
+                this.powerup.mesh.position.y = 0.14 + Math.sin(this.t * 4.5) * 0.05;
+            }
         }
         if (this.fortHideT > 0) this.fortHideT = Math.max(0, this.fortHideT - dt);
         if (this.ufoT > 0) {
@@ -2086,18 +2417,24 @@ class SorryMrCodyGame {
             if (b.dashT > 0) b.dashT -= dt;
             if (b.invT > 0) b.invT -= dt;
             if (b.vaultT > 0) b.vaultT -= dt;
-            const isP1 = this.mode === 'PLAY' && idx === 0;
+            if (b.boostT > 0) b.boostT = Math.max(0, b.boostT - dt);
+            // Squash-and-stretch spring recovery
+            const sAcc = -110 * (b.squash - 1.0) - 11.5 * b.squashVel;
+            b.squashVel += sAcc * dt;
+            b.squash = clamp(b.squash + b.squashVel * dt, 0.58, 1.38);
+
+            const isP1 = this.mode === 'PLAY' && idx === 0 && !b.caught;
 
             if (isP1 && input) {
                 const mx = (input.down('right') ? 1 : 0) - (input.down('left') ? 1 : 0);
                 const mz = (input.down('down') ? 1 : 0) - (input.down('up') ? 1 : 0);
                 const len = Math.hypot(mx, mz);
-                const multSp = b.dashT > 0 ? 1.88 : 1.0;
+                const multSp = (b.dashT > 0 ? 1.88 : 1.0) * (b.boostT > 0 ? 1.28 : 1.0);
                 if (len > 0) {
                     const tx = (mx / len) * b.speed * multSp;
                     const tz = (mz / len) * b.speed * multSp;
-                    b.vx = lerp(b.vx, tx, clamp(dt * 16, 0, 1));
-                    b.vz = lerp(b.vz, tz, clamp(dt * 16, 0, 1));
+                    b.vx = lerp(b.vx, tx, clamp(dt * 17, 0, 1));
+                    b.vz = lerp(b.vz, tz, clamp(dt * 17, 0, 1));
                 } else {
                     b.vx *= Math.pow(0.015, dt);
                     b.vz *= Math.pow(0.015, dt);
@@ -2105,17 +2442,52 @@ class SorryMrCodyGame {
                 if (input.hit('jump')) b.jumpBufT = 0.16;
                 if (b.jumpBufT > 0) {
                     b.jumpBufT = Math.max(0, b.jumpBufT - dt);
-                    if (!b.jumping && this.brotherJump(b)) b.jumpBufT = 0;
+                    if (!b.jumping && this.brotherJump(b)) { b.jumpBufT = 0; b.squash = 1.26; b.squashVel = -1.5; }
                 }
                 if (input.hit('dash') && b.dashCd <= 0) {
-                    b.dashT = 0.28; b.dashCd = 0.9; b.invT = Math.max(b.invT, 0.26);
-                    this.spawnBurst(b.x, 0.2, b.z, 0x38bdf8, 6);
+                    b.dashT = 0.28; b.dashCd = 0.85; b.invT = Math.max(b.invT, 0.26);
+                    b.squash = 1.18; b.squashVel = -2.2;
+                    this.spawnBurst(b.x, 0.2, b.z, 0x38bdf8, 8);
                     sfx('boost');
                 }
                 if (input.hit('interact')) this.tryInteractNear(b);
                 if (input.hit('decoy')) this.tossDecoy(b);
             } else {
                 this.stepBrotherAI(b, dt, this.mode === 'ATTRACT');
+            }
+
+            // High-five rescue! If Jacob reaches Michael while Michael is caught, revive Michael for a huge bonus!
+            if (idx === 0 && !b.caught && this.brothers[1].caught && dist2(b.x, b.z, this.brothers[1].x, this.brothers[1].z) < 0.85) {
+                const mike = this.brothers[1];
+                mike.caught = false;
+                mike.lives = Math.min(this.diff.lives, 2);
+                mike.invT = 2.8;
+                this.rescues++;
+                const rb = Math.round(450 * this.mult * this.diff.scoreMult);
+                this.score += rb;
+                this.spawnBurst(mike.x, 0.7, mike.z, 0x4ade80, 14);
+                this.pushBubble('leo', 'THANKS JACOB!!', '#4ade80', 2.4);
+                this.flash('🙌 BROTHER RESCUE! +' + rb, 2.2);
+                sfx('victory');
+            }
+            // Speed-sneaker pickup check!
+            if (this.mode === 'PLAY' && this.powerup.active && !b.caught && dist2(b.x, b.z, this.powerup.x, this.powerup.z) < 0.65) {
+                this.powerup.active = false;
+                if (this.powerup.mesh) this.powerup.mesh.visible = false;
+                b.boostT = 6.5;
+                this.score += Math.round(200 * this.mult * this.diff.scoreMult);
+                this.spawnBurst(this.powerup.x, 0.28, this.powerup.z, 0xfde047, 12);
+                this.flash('⚡ ' + b.name + ' TURBO SNEAKERS!', 1.8);
+                sfx('chime');
+            }
+            // Subtle footstep dust puff when dashing or running fast!
+            const fSp = Math.hypot(b.vx, b.vz);
+            if (!this.headless && !b.jumping && !b.onCouch && fSp > 3.2) {
+                b.dustT -= dt;
+                if (b.dustT <= 0) {
+                    b.dustT = b.dashT > 0 ? 0.06 : 0.16;
+                    this.spawnBurst(b.x, 0.06, b.z, b.boostT > 0 ? 0xfde047 : 0xe2e8f0, 1);
+                }
             }
 
             // Apply horizontal motion + couch bounds
@@ -2271,6 +2643,10 @@ class SorryMrCodyGame {
         if (c.barkCd > 0) c.barkCd -= dt;
         if (c.alertT > 0) c.alertT -= dt;
         if (c.zoomCd > 0) c.zoomCd -= dt;
+        if (c.lungeCd > 0) c.lungeCd -= dt;
+        const cAcc = -110 * (c.squash - 1.0) - 12 * c.squashVel;
+        c.squashVel += cAcc * dt;
+        c.squash = clamp(c.squash + c.squashVel * dt, 0.65, 1.35);
 
         // Check slip on sock trap!
         if (c.state !== 'SLIPPED' && dist2(c.x, c.z, this.sockTrap.x, this.sockTrap.z) < 0.48 && (this.sockTrap.kicked || Math.hypot(c.vx, c.vz) > 2.2)) {
@@ -2279,8 +2655,8 @@ class SorryMrCodyGame {
             c.alertIcon = 'WHOA!!';
             c.alertT = 1.6;
             sfx('slip');
-            this.score += 180 * this.mult;
-            this.flash('🧦 MR. CODY SLIPPED! +'+ (180 * this.mult), 1.6);
+            this.score += Math.round(180 * this.mult * this.diff.scoreMult);
+            this.flash('🧦 MR. CODY SLIPPED! +' + Math.round(180 * this.mult * this.diff.scoreMult), 1.6);
             this.sockTrap.kicked = false;
             this.sockTrap.x = rand(-2.8, 2.8);
             this.sockTrap.z = rand(0.9, 2.2);
@@ -2296,9 +2672,38 @@ class SorryMrCodyGame {
             return;
         }
 
-        // Choose target (decoy > floor brothers > couch wait!)
+        // Lunge telegraph & burst on Normal / Hard / Extreme!
+        if (c.state === 'LUNGE_WARN') {
+            c.vx *= Math.pow(0.05, dt); c.vz *= Math.pow(0.05, dt);
+            c.squash = 0.78;
+            if (c.stateT <= 0) {
+                c.state = 'LUNGE'; c.stateT = 0.46;
+                c.vx = c.lungeDirX * this.diff.lungeSpd;
+                c.vz = c.lungeDirZ * this.diff.lungeSpd;
+                c.squash = 1.28; c.squashVel = -1.6;
+                Voice.bark(1.30, 0.4);
+                this.spawnBurst(c.x, 0.12, c.z, 0xfef08a, 6);
+            }
+            c.anim += dt * 12;
+            return;
+        }
+        if (c.state === 'LUNGE') {
+            c.x += c.vx * dt; c.z += c.vz * dt;
+            if (this.inCouchXZ(c.x, c.z, 0.22)) c.z = COUCH.z1 + 0.26;
+            this.resolveObstacles(c, 0.30);
+            for (const b of this.brothers) {
+                if (this.mode === 'PLAY' && !b.caught && !b.onCouch && b.invT <= 0 && b.y < 0.36 && dist2(c.x, c.z, b.x, b.z) < 0.65) {
+                    this.tagBrother(b);
+                }
+            }
+            if (c.stateT <= 0) { c.state = 'LOCKED_ON'; c.lungeCd = this.diff.lungeCd; }
+            c.anim += dt * 20;
+            return;
+        }
+
+        // Choose target (decoy > active uncaught floor brothers > couch wait!)
         let tx = 0, tz = 0, wantSpeed = c.speed;
-        const floorBros = this.brothers.filter((b) => !b.onCouch && b.invT <= 0 && !(this.fortHideT > 0 && b === this.brothers[this.activeIdx]));
+        const floorBros = this.brothers.filter((b) => !b.caught && !b.onCouch && b.invT <= 0 && !(this.fortHideT > 0 && b === this.brothers[this.activeIdx]));
 
         if (c.state === 'DISTRACTED' && (this.decoy || this.biscuitRain.some((br) => !br.taken))) {
             const tgt = this.decoy || this.biscuitRain.find((br) => !br.taken);
@@ -2310,7 +2715,7 @@ class SorryMrCodyGame {
             }
             if (c.stateT <= 0) c.state = 'LOCKED_ON';
         } else if (floorBros.length === 0) {
-            // Everyone safe on the couch! Circle, tilt head, bark & hop impatiently!
+            // Everyone safe (on couch or resting)! Circle, tilt head, bark & hop impatiently!
             if (c.state !== 'COUCH_WAIT') {
                 c.state = 'COUCH_WAIT';
                 c.stateT = 3.0;
@@ -2323,36 +2728,49 @@ class SorryMrCodyGame {
             if (c.barkCd <= 0) { Voice.bark(1.06 + Math.random() * 0.14, 0.25); c.barkCd = 2.2; }
             c.y = Math.max(0, Math.sin(this.t * 9) * 0.14);
         } else {
-            // Smart intercept target: lead moving brother slightly!
+            // Difficulty-scaled intercept target prediction!
             let best = floorBros[0], bd = Infinity;
             for (const b of floorBros) {
                 const d = dist2(c.x, c.z, b.x, b.z);
                 if (d < bd) { bd = d; best = b; }
             }
-            const lead = clamp(0.18 + this.round * 0.04, 0.18, 0.46);
+            const lead = clamp((0.18 + this.round * 0.04) * this.diff.leadScale, 0.06, 0.62);
             tx = best.x + best.vx * lead;
             tz = best.z + best.vz * lead;
-            if (c.zoomCd <= 0 && this.round >= 2) {
-                c.state = 'ZOOMIES'; c.stateT = 3.8; c.zoomCd = rand(9, 13);
+            // Start a telegraphed pounce lunge on Normal/Hard/Extreme when mid-range!
+            if (this.mode === 'PLAY' && this.diff.lungeSpd > 0 && c.lungeCd <= 0 && bd > 1.3 && bd < 3.1 && c.state !== 'ZOOMIES') {
+                const ldx = tx - c.x, ldz = tz - c.z, ll = Math.hypot(ldx, ldz) || 1;
+                c.state = 'LUNGE_WARN'; c.stateT = 0.42;
+                c.lungeDirX = ldx / ll; c.lungeDirZ = ldz / ll;
+                c.yaw = Math.atan2(c.lungeDirX, c.lungeDirZ);
+                c.alertIcon = 'POUNCE!'; c.alertT = 0.9;
+                return;
+            }
+            if (c.zoomCd <= 0 && (this.round >= 2 || this.difficulty === 'hard' || this.difficulty === 'extreme')) {
+                c.state = 'ZOOMIES'; c.stateT = 3.8; c.zoomCd = rand(this.diff.zoomCd[0], this.diff.zoomCd[1]);
                 c.alertIcon = 'ZOOMIES!'; c.alertT = 1.6;
                 Voice.bark(1.25, 0.36);
             }
             if (c.state === 'ZOOMIES') {
-                wantSpeed = c.speed * 1.30;
+                wantSpeed = c.speed * this.diff.zoomMult;
                 if (c.stateT <= 0) c.state = 'LOCKED_ON';
+                if (!this.headless) {
+                    c.dustT -= dt;
+                    if (c.dustT <= 0) { c.dustT = 0.09; this.spawnBurst(c.x, 0.08, c.z, 0xfbbf24, 1); }
+                }
             } else {
                 c.state = 'LOCKED_ON';
             }
             if (c.barkCd <= 0 && bd < 2.1) { Voice.bark(1.12, 0.28); c.barkCd = 2.6; }
             c.y = 0;
 
-            // TAG CHECK!
-            if (this.mode === 'PLAY' && bd < 0.62 && best.y < 0.36 && !best.onCouch && best.invT <= 0) {
+            // TAG CHECK! (Independent per brother!)
+            if (this.mode === 'PLAY' && bd < 0.62 && best.y < 0.36 && !best.onCouch && !best.caught && best.invT <= 0) {
                 this.tagBrother(best);
             }
         }
 
-        // Steering + smart tangent flanking so Mr. Cody curves smoothly around the coffee table instead of stalling!
+        // Steering + smart tangent flanking scaled by difficulty reaction!
         let dx = tx - c.x, dz = tz - c.z;
         const d = Math.hypot(dx, dz) || 1;
         dx /= d; dz /= d;
@@ -2365,7 +2783,6 @@ class SorryMrCodyGame {
                 const w = (0.92 - od) * 2.4;
                 dx += nx * w;
                 dz += nz * w;
-                // Add lateral tangent bias when pushing straight into obstacle center
                 const dot = dx * (-nx) + dz * (-nz);
                 if (dot > 0.35) {
                     const side = (c.x < (ob.x0 + ob.x1) * 0.5 ? -1 : 1);
@@ -2376,34 +2793,56 @@ class SorryMrCodyGame {
         }
         const nlen = Math.hypot(dx, dz) || 1;
         dx /= nlen; dz /= nlen;
-        c.vx = lerp(c.vx, dx * wantSpeed, clamp(dt * 8.5, 0, 1));
-        c.vz = lerp(c.vz, dz * wantSpeed, clamp(dt * 8.5, 0, 1));
+        c.vx = lerp(c.vx, dx * wantSpeed, clamp(dt * this.diff.reaction, 0, 1));
+        c.vz = lerp(c.vz, dz * wantSpeed, clamp(dt * this.diff.reaction, 0, 1));
         c.x += c.vx * dt;
         c.z += c.vz * dt;
         if (this.inCouchXZ(c.x, c.z, 0.22)) c.z = COUCH.z1 + 0.26;
         this.resolveObstacles(c, 0.30);
 
         const sp = Math.hypot(c.vx, c.vz);
-        if (sp > 0.15) c.yaw = lerp(c.yaw, c.yaw + wrapAngle(Math.atan2(c.vx, c.vz) - c.yaw), clamp(dt * 11, 0, 1));
+        if (sp > 0.15) c.yaw = lerp(c.yaw, c.yaw + wrapAngle(Math.atan2(c.vx, c.vz) - c.yaw), clamp(dt * (this.diff.reaction + 2.5), 0, 1));
         c.anim += dt * (4.5 + sp * 4.4);
     }
 
     tagBrother(b) {
-        this.lives--;
-        this.darePts = 0;
-        this.mult = 1;
-        this.shakeT = 0.36;
+        if (!b || b.caught || b.invT > 0) return;
+        b.lives = Math.max(0, b.lives - 1);
         b.invT = 2.6;
+        b.squash = 0.62; b.squashVel = 4.6;
         b.vx = (b.x - this.cody.x) * 4.2;
         b.vz = (b.z - this.cody.z) * 4.2;
+        this.shakeT = 0.36;
         Voice.bark(1.22, 0.5);
         sfx('hurt');
-        this.pushBubble(b.id, 'ACK! SLOBBER ATTACK!', '#ff5fa2', 2.0);
         this.spawnBurst(b.x, 0.5, b.z, 0xff5fa2, 14);
-        this.flash('GOTCHA! ' + Math.max(0, this.lives) + ' LEFT!', 1.8);
-        if (this.lives <= 0) {
+
+        const isJacob = b === this.brothers[0];
+        if (!isJacob) {
+            // INDEPENDENT SURVIVAL: Michael getting caught NEVER hurts Jacob or ends Jacob's game!
+            if (b.lives <= 0) {
+                b.caught = true;
+                b.onCouch = false;
+                b.jumping = false;
+                this.pushBubble('leo', 'WHOA! HIGH-FIVE TO RESCUE!', '#38bdf8', 3.0);
+                this.flash('MICHAEL NEEDS A HIGH-FIVE! JACOB KEEP RUNNING!', 2.5);
+            } else {
+                this.pushBubble('leo', 'ACK! ' + b.lives + ' LEFT!', '#ff5fa2', 1.8);
+                this.flash('MICHAEL TAGGED! (' + b.lives + ' LEFT) · JACOB SAFE!', 1.8);
+            }
+            this.lives = this.brothers[0].lives;
+            return;
+        }
+
+        // Jacob was tagged -> only affects Jacob!
+        this.lives = b.lives;
+        this.darePts = 0;
+        this.mult = 1;
+        this.pushBubble(b.id, 'ACK! SLOBBER ATTACK!', '#ff5fa2', 2.0);
+        this.flash('GOTCHA JACOB! ' + Math.max(0, b.lives) + ' LEFT!', 1.8);
+        if (b.lives <= 0) {
             this.over = true;
-            this.won = this.escapes >= 3 || this.score >= 800;
+            this.won = this.won || this.escapes >= 3 || this.score >= 800;
             stopMusic();
             sfx(this.won ? 'victory' : 'gameover');
             const a = arc();
@@ -2414,23 +2853,38 @@ class SorryMrCodyGame {
             const sv = sec();
             if (sv) {
                 if (this.score > (sv.getState().stats.sorryBest || 0)) { sv.getState().stats.sorryBest = Math.round(this.score); }
+                const prevSec = sv.getState().stats.sorryBestSec || 0;
+                if (this.elapsed > prevSec) sv.getState().stats.sorryBestSec = Math.round(this.elapsed);
                 if (this.score >= 1500 && sv.unlockModel('iggy_hero')) this.queuePopup('iggy_hero');
             }
         }
     }
 
     syncVisuals(dt) {
-        // Animate brothers
+        // Animate brothers (with squash-and-stretch, caught waving & close-call expressions!)
         this.brothers.forEach((b) => {
             const m = b.mesh; if (!m) return;
             const rig = m.userData.rig;
             const sp = Math.hypot(b.vx, b.vz);
+            const dCody = dist2(b.x, b.z, this.cody.x, this.cody.z);
+            const sy = b.squash || 1.0, sxz = 1 / Math.sqrt(Math.max(0.45, sy));
             m.position.set(b.x, b.y, b.z);
             m.rotation.y = b.yaw;
-            m.visible = !(b.invT > 0 && Math.floor(this.t * 16) % 2 === 0);
+            m.visible = b.caught || !(b.invT > 0 && Math.floor(this.t * 16) % 2 === 0);
+            rig.body.scale.set(sxz, sy, sxz);
+            if (rig.mouth) {
+                rig.mouth.scale.set(b.onCouch ? 1.4 : (dCody < 1.8 && !b.caught ? 0.88 : 1.22),
+                    b.onCouch ? 0.72 : (dCody < 1.8 && !b.caught ? 1.08 : 0.52), 0.5);
+            }
 
-            if (b.onCouch) {
-                // Happy upright bouncy couch dance + waving arms (ZERO clipping or sideways flip!)
+            if (b.caught) {
+                // Safely resting & waving for a high-five rescue!
+                rig.body.position.y = Math.abs(Math.sin(this.t * 4.5)) * 0.04;
+                rig.body.rotation.x = 0; rig.body.rotation.z = 0;
+                rig.arms[0].rotation.x = -2.6 + Math.sin(this.t * 10) * 0.45;
+                rig.arms[1].rotation.x = -0.35;
+                rig.legs[0].rotation.x = 0.05; rig.legs[1].rotation.x = -0.05;
+            } else if (b.onCouch) {
                 const bounce = Math.abs(Math.sin(b.anim)) * 0.075;
                 rig.body.position.y = bounce;
                 rig.body.rotation.x = 0;
@@ -2440,7 +2894,6 @@ class SorryMrCodyGame {
                 rig.legs[0].rotation.x = Math.sin(b.anim) * 0.30;
                 rig.legs[1].rotation.x = -Math.sin(b.anim) * 0.30;
             } else if (b.jumping) {
-                // Crisp upright joyful jump tuck (fixes sideways glitch on couch landing!)
                 rig.body.position.y = 0;
                 rig.body.rotation.x = 0.20;
                 rig.body.rotation.z = 0;
@@ -2459,6 +2912,11 @@ class SorryMrCodyGame {
                 rig.arms[1].rotation.x = Math.sin(b.anim) * 0.9 * sw;
             }
         });
+        if (this.rescueRingMat && this.rescueRing) {
+            const needRescue = this.brothers[1].caught;
+            this.rescueRingMat.opacity = needRescue ? (0.48 + Math.sin(this.t * 8) * 0.3) : 0;
+            this.rescueRing.scale.setScalar(1 + Math.sin(this.t * 8) * 0.14);
+        }
 
         // Animate Mr. Cody (galloping Boston Terrier + twitching ears + wagging tail + tongue!)
         const c = this.cody, cm = c.mesh;
@@ -2468,8 +2926,10 @@ class SorryMrCodyGame {
             const run = Math.min(1, sp / 2.4);
             cm.position.set(c.x, c.y, c.z);
             cm.rotation.y = c.yaw;
+            const csy = c.squash || 1.0, csxz = 1 / Math.sqrt(Math.max(0.5, csy));
+            rig.body.scale.set(csxz, csy, csxz);
             rig.body.position.y = Math.abs(Math.sin(c.anim)) * 0.065 * run;
-            rig.body.rotation.x = c.state === 'COUCH_WAIT' ? -0.32 : Math.sin(c.anim) * 0.10 * run;
+            rig.body.rotation.x = c.state === 'COUCH_WAIT' ? -0.32 : (c.state === 'LUNGE_WARN' ? 0.24 : Math.sin(c.anim) * 0.10 * run);
             rig.head.rotation.z = c.state === 'COUCH_WAIT' ? Math.sin(this.t * 4) * 0.34 : 0;
             rig.head.rotation.x = c.state === 'ZOOMIES' ? -0.18 : 0;
             rig.jaw.rotation.x = 0.22 + Math.abs(Math.sin(this.t * 14)) * 0.26;
@@ -2492,10 +2952,23 @@ class SorryMrCodyGame {
                 rig.eyelids.forEach((el) => { el.scale.y = blink; });
             }
         }
-        // Flickering hearth glow + mantel clock rotating hands!
+        // Flickering hearth glow + rising embers + floating dust motes + real dayTime mantel clock hands!
         if (this.fireCore) this.fireCore.scale.set(1 + Math.cos(this.t * 19) * 0.16, 1 + Math.sin(this.t * 21) * 0.22, 1);
         if (this.hearthLight) this.hearthLight.intensity = 1.2 + Math.sin(this.t * 13) * 0.25;
-        if (this.clockHand) this.clockHand.rotation.x = -this.t * 0.6;
+        if (this.clockHand) this.clockHand.rotation.x = -this.dayTime * Math.PI * 2 * 2;
+        if (this.dustMotes && this.dustMotes.length) {
+            this.dustMotes.forEach((dm) => {
+                dm.mesh.position.y = dm.by + Math.sin(this.t * dm.sp + dm.ph) * 0.22;
+                dm.mesh.position.x = dm.bx + Math.cos(this.t * dm.sp * 0.6 + dm.ph) * 0.18;
+            });
+        }
+        if (this.embers && this.embers.length) {
+            this.embers.forEach((em) => {
+                const p = (this.t * em.sp + em.ph) % 1;
+                em.mesh.position.y = 0.26 + p * 0.62;
+                em.mesh.scale.setScalar((1 - p * 0.7) * 0.9);
+            });
+        }
 
         // Bouncy couch cushions + pulsing green Couch Vault Ready ring!
         this.cushions.forEach((cm, i) => { cm.position.y = 0.49 + this.cushionDip[i]; });
@@ -2530,9 +3003,6 @@ class SorryMrCodyGame {
                 this.sunLight.intensity = 0.35;
             } else {
                 this.discoLight.intensity = 0;
-                const night = this.midnightT > 0 || ((this.round - 1) % 3 === 2);
-                this.hemiLight.intensity = night ? 0.55 : 1.05;
-                this.sunLight.intensity = night ? 0.42 : 1.35;
             }
         }
         // Update particles
@@ -2795,10 +3265,14 @@ const Shell = {
               '<div class="smc-bar">' +
                 '<span class="smc-logo">🐶 SORRY MR. CODY! <small>3D ARCADE</small></span>' +
                 '<div class="smc-stats">' +
+                  '<span class="smc-pill smc-pill-time">TIME <b data-s="time">02:00</b></span>' +
+                  '<span class="smc-pill smc-pill-tod" data-s="tod">☀️ 7:12 AM</span>' +
+                  '<span class="smc-pill smc-pill-diff" data-s="diff">NORMAL</span>' +
                   '<span class="smc-pill">SCORE <b data-s="score">0</b></span>' +
-                  '<span class="smc-pill smc-pill-lime">ROUND <b data-s="round">1</b></span>' +
-                  '<span class="smc-pill smc-pill-gold">MULT <b data-s="mult">x1</b></span>' +
-                  '<span class="smc-pill smc-pill-pink">LIVES <b data-s="lives">♥♥♥</b></span>' +
+                  '<span class="smc-pill smc-pill-lime">RD <b data-s="round">1</b></span>' +
+                  '<span class="smc-pill smc-pill-gold">x<b data-s="mult">1</b></span>' +
+                  '<span class="smc-pill smc-pill-pink">JACOB <b data-s="lives">♥♥♥</b></span>' +
+                  '<span class="smc-pill smc-pill-mike">MIKE <b data-s="mlives">♥♥♥</b></span>' +
                 '</div>' +
                 '<div class="smc-btns">' +
                   '<button type="button" class="smc-b" data-a="voice" title="Toggle Spoken Voice">🗣️</button>' +
@@ -2822,9 +3296,15 @@ const Shell = {
                 '</div>' +
                 '<div class="smc-popup" data-el="popup"></div>' +
                 '<div class="smc-title-card" data-el="title">' +
-                  '<div class="smc-tc-kicker">RETRO LIVING ROOM CHASE</div>' +
+                  '<div class="smc-tc-kicker">RETRO LIVING ROOM CHASE · V2.0</div>' +
                   '<div class="smc-tc-h1">SORRY MR. CODY!</div>' +
-                  '<p class="smc-tc-p">Play as <b>Jacob</b> alongside little brother <b>Michael</b>! Outrun Mr. Cody the Boston Terrier, explore hidden house secrets &amp; leap onto the couch to shout <b>"Sorry Mr. Cody!"</b></p>' +
+                  '<p class="smc-tc-p">Play as <b>Jacob</b> alongside little brother <b>Michael</b>! Outrun Mr. Cody with independent lives, high-five to rescue Michael, watch the continuous day/night cycle &amp; leap onto the couch to shout <b>"Sorry Mr. Cody!"</b></p>' +
+                  '<div class="smc-diff-row" role="group" aria-label="Difficulty">' +
+                    DIFF_ORDER.map((id) => {
+                        const d = DIFFICULTIES[id];
+                        return '<button type="button" class="smc-diff-btn' + (id === 'normal' ? ' active' : '') + '" data-diff="' + id + '">' + d.label + '<small>' + formatClock(d.goalSec) + ' · ' + d.scoreMult.toFixed(1) + 'x</small></button>';
+                    }).join('') +
+                  '</div>' +
                   '<div class="smc-tc-btns">' +
                     '<button type="button" class="smc-go" data-a="play1">▶ PLAY NOW</button>' +
                     '<button type="button" class="smc-go smc-go-gold" data-a="secrets">🏆 TROPHIES</button>' +
@@ -2888,7 +3368,17 @@ const Shell = {
             e.currentTarget.style.opacity = Voice.enabled ? '1' : '0.45';
         });
         r.querySelectorAll('[data-a="secrets"]').forEach((b) => b.addEventListener('click', () => TrophyViewer.open()));
-        r.querySelector('[data-a="play1"]').addEventListener('click', () => this.startPlay(false));
+        r.querySelector('[data-a="play1"]').addEventListener('click', () => this.startPlay(this.selectedDiff || 'normal'));
+        this.selectedDiff = 'normal';
+        r.querySelectorAll('[data-diff]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-diff');
+                this.selectedDiff = id;
+                r.querySelectorAll('[data-diff]').forEach((b) => b.classList.toggle('active', b === btn));
+                if (this.game) this.game.setDifficulty(id);
+                sfx('blip');
+            });
+        });
 
         // Direct click raycast onto interactive room props (Lamp, Clock, TV, Toy Chest, Couch!)
         this.stage.addEventListener('pointerdown', (e) => {
@@ -2961,6 +3451,7 @@ const Shell = {
             const rd = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
             rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             if ('outputColorSpace' in rd) rd.outputColorSpace = THREE.SRGBColorSpace;
+            if (rd.shadowMap) { rd.shadowMap.enabled = true; rd.shadowMap.type = THREE.PCFSoftShadowMap; }
             rd.domElement.className = 'smc-canvas';
             this.stage.insertBefore(rd.domElement, this.stage.firstChild);
             this.renderer = rd;
@@ -2982,7 +3473,7 @@ const Shell = {
         resumeAudio();
         Voice.loadBark();
         if (this.game) { this.game.dispose(); this.game = null; }
-        this.game = new SorryMrCodyGame({ attract: true });
+        this.game = new SorryMrCodyGame({ attract: true, difficulty: this.selectedDiff || 'normal' });
         this.root.classList.add('on');
         this.titleEl.style.display = 'flex';
         this.overEl.classList.remove('on');
@@ -2997,17 +3488,20 @@ const Shell = {
         return true;
     },
 
-    startPlay(twoPlayer) {
+    startPlay(diffOrFlag) {
         resumeAudio();
         Voice.loadBark();
+        const chosenDiff = (typeof diffOrFlag === 'string' && DIFFICULTIES[diffOrFlag])
+            ? diffOrFlag : (this.selectedDiff || 'normal');
+        this.selectedDiff = chosenDiff;
         if (this.game) this.game.dispose();
-        this.game = new SorryMrCodyGame({ twoPlayer: !!twoPlayer, attract: false });
+        this.game = new SorryMrCodyGame({ attract: false, difficulty: chosenDiff });
         this.titleEl.style.display = 'none';
         this.overEl.classList.remove('on');
         this.layout();
         playMusic('sorrycody');
         Voice.bark(1.15, 0.35);
-        this.game.flash('RUN FROM MR. CODY! JUMP THE COUCH!', 2.2);
+        this.game.flash(this.game.diff.label + ' CHASE! JUMP THE COUCH!', 2.2);
     },
 
     togglePause() {
@@ -3034,8 +3528,14 @@ const Shell = {
         const set = (k, v) => { const el = this.root.querySelector('[data-s="' + k + '"]'); if (el) el.textContent = v; };
         set('score', String(Math.round(g.score)));
         set('round', String(g.round));
-        set('mult', 'x' + g.mult);
-        set('lives', '♥'.repeat(Math.max(0, g.lives)) || '0');
+        set('mult', String(g.mult));
+        set('lives', '♥'.repeat(Math.max(0, g.brothers[0].lives)) || '0');
+        set('mlives', g.brothers[1].caught ? 'RESCUE!' : ('♥'.repeat(Math.max(0, g.brothers[1].lives)) || '0'));
+        set('time', g.overtime ? ('OT+' + formatClock(g.elapsed - g.diff.goalSec)) : formatClock(g.timeLeft));
+        const tod = g.getTimeOfDay();
+        set('tod', tod.icon + ' ' + tod.clockStr);
+        const diffEl = this.root.querySelector('[data-s="diff"]');
+        if (diffEl) { diffEl.textContent = g.diff.label; diffEl.style.borderColor = g.diff.color; diffEl.style.color = g.diff.color; }
         set('who', g.brothers[g.activeIdx].name);
         set('dare', String(Math.round(g.darePts)));
         set('decoy', String(g.decoyAmmo));
@@ -3044,8 +3544,9 @@ const Shell = {
         if (sv) { const cnt = sv.counts(); set('vault', cnt.modDone + '/' + cnt.modTotal); }
 
         if (this.flashEl) {
-            this.flashEl.textContent = g.flashT > 0 ? g.flashMsg : '';
-            this.flashEl.classList.toggle('on', g.flashT > 0);
+            const showFlash = g.mode === 'PLAY' && g.flashT > 0;
+            this.flashEl.textContent = showFlash ? g.flashMsg : '';
+            this.flashEl.classList.toggle('on', showFlash);
         }
         if (this.toastEl) {
             this.toastEl.classList.toggle('on', !!g.toast);
@@ -3095,12 +3596,22 @@ const Shell = {
         if (g.over && !this.overEl.classList.contains('on')) {
             this.overEl.textContent = '';
             const h = document.createElement('div'); h.className = 'smc-over-h'; h.textContent = g.won ? 'YOU SURVIVED MR. CODY!' : 'SLOBBERED!';
-            const p = document.createElement('div'); p.className = 'smc-over-p'; p.textContent = 'Score ' + Math.round(g.score) + ' · Round ' + g.round + ' · Escapes ' + g.escapes + ' · Best x' + g.bestMult;
+            const p = document.createElement('div'); p.className = 'smc-over-p';
+            p.textContent = g.diff.label + ' · Score ' + Math.round(g.score) + ' · Time ' + formatClock(g.elapsed) + ' · Rd ' + g.round + ' · Escapes ' + g.escapes + ' · Rescues ' + g.rescues;
+            const dRow = document.createElement('div'); dRow.className = 'smc-diff-row';
+            DIFF_ORDER.forEach((id) => {
+                const d = DIFFICULTIES[id];
+                const db = document.createElement('button');
+                db.type = 'button'; db.className = 'smc-diff-btn' + (id === g.difficulty ? ' active' : '');
+                db.textContent = d.label;
+                db.addEventListener('click', () => { this.selectedDiff = id; this.startPlay(id); });
+                dRow.appendChild(db);
+            });
             const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'smc-go'; b1.textContent = '↻ PLAY AGAIN';
-            b1.addEventListener('click', () => this.startPlay(g.twoPlayer));
+            b1.addEventListener('click', () => this.startPlay(g.difficulty));
             const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'smc-go smc-go-gold'; b2.textContent = '🏆 TROPHIES';
             b2.addEventListener('click', () => TrophyViewer.open());
-            this.overEl.appendChild(h); this.overEl.appendChild(p); this.overEl.appendChild(b1); this.overEl.appendChild(b2);
+            this.overEl.appendChild(h); this.overEl.appendChild(p); this.overEl.appendChild(dRow); this.overEl.appendChild(b1); this.overEl.appendChild(b2);
             this.overEl.classList.add('on');
         }
     },
@@ -3134,11 +3645,18 @@ window.sorryMrCodyState = function () {
     return {
         open: Shell.open,
         mode: g ? g.mode : null,
+        difficulty: g ? g.difficulty : 'normal',
         score: g ? Math.round(g.score) : 0,
         round: g ? g.round : 0,
         lives: g ? g.lives : 0,
+        jacobLives: g ? g.brothers[0].lives : 0,
+        michaelLives: g ? g.brothers[1].lives : 0,
+        michaelCaught: g ? g.brothers[1].caught : false,
         escapes: g ? g.escapes : 0,
+        elapsed: g ? Number(g.elapsed.toFixed(2)) : 0,
+        timeLeft: g ? Number(g.timeLeft.toFixed(2)) : 0,
+        dayTime: g ? Number(g.dayTime.toFixed(4)) : 0,
         mult: g ? g.mult : 1
     };
 };
-window.SorryMrCodyAPI = { Game: SorryMrCodyGame, Shell, Voice, TrophyViewer, HOUSE_RELICS, OBSTACLES, COUCH };
+window.SorryMrCodyAPI = { Game: SorryMrCodyGame, Shell, Voice, TrophyViewer, HOUSE_RELICS, OBSTACLES, COUCH, DIFFICULTIES, DIFF_ORDER };
