@@ -551,9 +551,6 @@ const Stage = {
               '<button type="button" class="a3-cam-pill a3-cam-z" data-zoom="0" title="Reset Zoom"><span class="a3-zoom-val">100%</span></button>' +
               '<button type="button" class="a3-cam-pill a3-cam-z" data-zoom="1" title="Zoom In (+)">+</button>' +
               '<button type="button" class="a3-cam-pill a3-cam-dmd" data-dmd-toggle="1" title="Toggle Floating DMD Animation Screen (M)">📺 DMD: <b class="a3-dmd-lbl">ON</b></button>' +
-              '<span class="a3-cam-sep"></span>' +
-              '<button type="button" class="a3-cam-pill a3-cam-sec" data-pb-secrets="1" title="Open Shared Secrets & 3D Trophy Shelf">🏆 <b class="a3-sec-lbl">0/10</b></button>' +
-              '<button type="button" class="a3-cam-pill a3-cam-cody" data-pb-cody="1" title="Jump to Sorry Mr. Cody! 3D Arcade">🐶 MR. CODY</button>' +
             '</div>' +
             '<div class="a3-pb-dmd-pip" title="Click to resize live DMD animation screen (M)">' +
               '<canvas class="a3-pb-dmd-cv" width="512" height="128"></canvas>' +
@@ -768,10 +765,6 @@ const Stage = {
             this.pbDmdPip.classList.toggle('off', this.pbDmdMode === 0);
             this.pbDmdPip.classList.toggle('zoomed', this.pbDmdMode === 2);
             if (this.pbDmdLbl) this.pbDmdLbl.textContent = ['OFF', 'ON', 'ZOOM'][this.pbDmdMode];
-            if (this.pbSecLbl && window.CyberSecrets) {
-                const cnt = window.CyberSecrets.counts();
-                this.pbSecLbl.textContent = cnt.modDone + '/' + cnt.modTotal;
-            }
         };
         this.syncDmdOverlay();
 
@@ -804,24 +797,6 @@ const Stage = {
             dmdToggleBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
             dmdToggleBtn.addEventListener('click', (e) => { e.stopPropagation(); cycleDmdOverlay(); });
         }
-        const pbSecBtn = r.querySelector('[data-pb-secrets]');
-        if (pbSecBtn) {
-            pbSecBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
-            pbSecBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (typeof window.openCyberSecretsVault === 'function') window.openCyberSecretsVault();
-            });
-        }
-        const pbCodyBtn = r.querySelector('[data-pb-cody]');
-        if (pbCodyBtn) {
-            pbCodyBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
-            pbCodyBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.close();
-                if (typeof window.openSorryMrCody === 'function') window.openSorryMrCody();
-            });
-        }
-        this.pbSecLbl = r.querySelector('.a3-sec-lbl');
         if (this.pbDmdPip) {
             this.pbDmdPip.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
             this.pbDmdPip.addEventListener('click', (e) => { e.stopPropagation(); cycleDmdOverlay(); });
@@ -1122,10 +1097,6 @@ const Stage = {
             const vm = (eng.viewMode || 0) % cams.length;
             if (this.pbCamLbl) this.pbCamLbl.textContent = cams[vm];
             if (this.pbZoomVal) this.pbZoomVal.textContent = Math.round((1 / (eng.camZoom || 1)) * 100) + '%';
-            if (this.pbSecLbl && window.CyberSecrets) {
-                const cnt = window.CyberSecrets.counts();
-                this.pbSecLbl.textContent = cnt.modDone + '/' + cnt.modTotal;
-            }
             if (this.pbCamBar) {
                 this.pbCamBar.querySelectorAll('[data-cam]').forEach((pill) => {
                     pill.classList.toggle('active', Number(pill.getAttribute('data-cam')) === vm);

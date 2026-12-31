@@ -8370,16 +8370,13 @@ a:focus-visible,
     .cc-net-pill, .cc-net-acl-card, .cc-net-shield-btn, .cc-soc-blade, .cc-soc-tab, .pc-swatch-btn, .pc-effect-btn, .pc-cta, .cc-lib-card, .cc-lib-cat, .cc-lib-dl, .cc-merch-card, .cc-merch-swatch, .cc-merch-cat { transition: none; }
 }
 
-/* ---- Arcade & Pinball Quick-Link Pills for Sorry Mr. Cody & Shared Secrets ---- */
-.ca-cody-jump, .a3-cam-cody, .a3-cam-sec {
+/* ---- Arcade Quick-Link Pill for Sorry Mr. Cody ---- */
+.ca-cody-jump {
     background: linear-gradient(135deg, #b91c1c, #ea580c) !important;
     color: #fef08a !important;
     border-color: #fde047 !important;
     font-weight: 700 !important;
     white-space: nowrap;
-}
-.a3-cam-sec {
-    background: linear-gradient(135deg, #4c1d95, #0e7490) !important;
 }
 
 /* ====================================================================

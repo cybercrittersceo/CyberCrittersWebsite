@@ -6331,11 +6331,11 @@ function buildPinball() {
     const g = group('pinball', -2.90, 0, 4.65);
     g.rotation.y = 1.891;   // 108.4 deg - identical heading to the arcade
 
-    const cab = mat.plastic(0x110824, 0.34);
+    const cab = mat.plastic(0x1b0f0a, 0.30);
     const chrome = mat.metal(0xe6effc, 0.14);
-    const darkMetal = mat.metal(0x1a1f2d, 0.34);
+    const darkMetal = mat.metal(0x1a1716, 0.34);
     const rubberMat = mat.rubber(0x111218);
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffcc44, roughness: 0.22, metalness: 0.90, emissive: 0xff8800, emissiveIntensity: 0.34 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b54c, roughness: 0.20, metalness: 0.92, emissive: 0x5c3800, emissiveIntensity: 0.28 });
     const acrylicCyan = new THREE.MeshStandardMaterial({ color: 0x38e8ff, emissive: 0x00a8cc, emissiveIntensity: 0.45, transparent: true, opacity: 0.52, roughness: 0.14 });
     const acrylicPink = new THREE.MeshStandardMaterial({ color: 0xff40b0, emissive: 0xd9007e, emissiveIntensity: 0.45, transparent: true, opacity: 0.52, roughness: 0.14 });
     const mirrorMat = new THREE.MeshStandardMaterial({ color: 0x8fb4d8, roughness: 0.10, metalness: 0.92 });
@@ -6353,64 +6353,55 @@ function buildPinball() {
         });
     });
 
-    // ---- 2. HYPERNOVA HOLLOW RECESSED CABINET TROUGH + UNDERGLOW HALO ----
+    // ---- 2. STERN 2003 COLLECTOR EDITION RECESSED CABINET TROUGH (no harsh square floor box!) ----
     // Lower base hull (y 0.72..0.90) + left/right side walls (y 0.72..1.055) + front/rear walls
     box(0.70, 0.18, 1.32, cab, 0, 0.81, 0, g);
     box(0.70, 0.15, 0.24, cab, 0, 0.975, -0.54, g);  // rear deck supporting backbox
     box(0.70, 0.14, 0.055, cab, 0, 0.97, 0.635, g);  // front wall beneath lockbar
-    // Floor neon underglow reflection pool beneath the Hypernova pinball machine!
-    const pbGlowFloor = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.18, 1.72),
-        new THREE.MeshBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false })
-    );
-    pbGlowFloor.rotation.x = -Math.PI / 2; pbGlowFloor.position.set(0, 0.008, 0.04); g.add(pbGlowFloor);
     for (const s of [-1, 1]) {
         box(0.042, 0.175, 1.32, cab, s * 0.329, 0.975, 0, g);
-        // Reflective inner stainless mirror blades + recessed LED light rails lining interior walls!
+        // Reflective inner mirror-gold blades + recessed amber/teal LED light rails
         box(0.006, 0.145, 1.04, mirrorMat, s * 0.305, 0.985, 0.10, g).castShadow = false;
-        box(0.006, 0.010, 1.00, mat.emissive(s < 0 ? NEON.pink : NEON.cyan, 2.0), s * 0.300, 1.035, 0.10, g).castShadow = false;
-        // Angled brushed chrome armor side ribs
+        box(0.006, 0.010, 1.00, mat.emissive(s < 0 ? 0xffae34 : 0x20e5d8, 1.45), s * 0.300, 1.035, 0.10, g).castShadow = false;
+        // Angled antique-brass armor side ribs
         [-0.36, 0.0, 0.36].forEach((rz) => {
-            box(0.016, 0.16, 0.032, chrome, s * 0.354, 0.89, rz, g).rotation.x = 0.22;
+            box(0.016, 0.16, 0.032, goldMat, s * 0.354, 0.89, rz, g).rotation.x = 0.22;
         });
     }
 
-    // Side cabinet CyberCritters art decals + sloped brushed chrome siderails + flipper buttons!
+    // Side cabinet Collector's Edition espresso-walnut, emerald & antique-gold decals!
     const sideCv = document.createElement('canvas'); sideCv.width = 768; sideCv.height = 192;
     const psx = sideCv.getContext('2d');
     const sg = psx.createLinearGradient(0, 0, 768, 192);
-    sg.addColorStop(0, '#09031d'); sg.addColorStop(0.5, '#270a4a'); sg.addColorStop(1, '#071a38');
+    sg.addColorStop(0, '#140c08'); sg.addColorStop(0.5, '#0b221e'); sg.addColorStop(1, '#1a0f07');
     psx.fillStyle = sg; psx.fillRect(0, 0, 768, 192);
-    psx.strokeStyle = '#ff1ea8'; psx.lineWidth = 7;
-    psx.beginPath(); psx.moveTo(0, 144); psx.lineTo(220, 48); psx.lineTo(480, 122); psx.lineTo(768, 32); psx.stroke();
-    psx.strokeStyle = '#00f3ff'; psx.lineWidth = 4.5;
-    psx.beginPath(); psx.moveTo(0, 164); psx.lineTo(300, 84); psx.lineTo(560, 148); psx.lineTo(768, 72); psx.stroke();
-    psx.strokeStyle = '#ffd54a'; psx.lineWidth = 6;
+    psx.strokeStyle = '#d9a441'; psx.lineWidth = 8; psx.strokeRect(8, 8, 752, 176);
+    psx.strokeStyle = 'rgba(255,196,74,0.34)'; psx.lineWidth = 8;
     psx.beginPath(); psx.arc(108, 96, 44, 0, Math.PI * 2); psx.stroke();
-    psx.fillStyle = '#00f3ff'; psx.font = 'bold 46px monospace'; psx.textAlign = 'center';
+    psx.fillStyle = '#f6d88b'; psx.font = 'bold 46px Georgia, serif'; psx.textAlign = 'center';
     psx.fillText('CYBERCRITTERS', 432, 94);
-    psx.fillStyle = '#fde047'; psx.font = 'bold 23px monospace';
-    psx.fillText('HYPERNOVA · FELLOWSHIP PAW', 432, 134);
+    psx.fillStyle = '#4be9dc'; psx.font = 'bold 20px monospace';
+    psx.fillText('FELLOWSHIP OF THE PAW · COLLECTOR ED.', 432, 134);
     const sideTex = new THREE.CanvasTexture(sideCv); sideTex.colorSpace = THREE.SRGBColorSpace;
-    const sideArtMat = new THREE.MeshStandardMaterial({ map: sideTex, emissiveMap: sideTex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.30 });
+    const sideArtMat = new THREE.MeshStandardMaterial({ map: sideTex, emissiveMap: sideTex, emissive: 0xffd27a, emissiveIntensity: 0.24, roughness: 0.26 });
 
     for (const s of [-1, 1]) {
         const sDec = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.30), sideArtMat);
         sDec.rotation.y = s * Math.PI / 2; sDec.position.set(s * 0.352, 0.89, 0); g.add(sDec);
-        // Brushed chrome siderail flush along top of cabinet wall + flipper ear guard
-        box(0.026, 0.022, 1.08, chrome, s * 0.344, 1.066, 0.11, g).castShadow = false;
-        box(0.018, 0.125, 0.15, chrome, s * 0.352, 0.96, 0.44, g).castShadow = false;
-        box(0.012, 0.012, 1.28, mat.emissive(s > 0 ? NEON.cyan : NEON.pink, 1.6), s * 0.356, 0.73, 0, g).castShadow = false;
+        // Antique-gold siderail flush along top of cabinet wall + flipper ear guard
+        box(0.026, 0.022, 1.08, goldMat, s * 0.344, 1.066, 0.11, g).castShadow = false;
+        box(0.018, 0.125, 0.15, goldMat, s * 0.352, 0.96, 0.44, g).castShadow = false;
+        box(0.012, 0.012, 1.28, goldMat, s * 0.356, 0.73, 0, g).castShadow = false;
         // Side flipper button + Magnasave button
-        const fb = cyl(0.021, 0.021, 0.024, 16, mat.emissive(s > 0 ? NEON.cyan : NEON.pink, 2.2), s * 0.362, 0.92, 0.44, g);
+        const fb = cyl(0.021, 0.021, 0.024, 16, mat.emissive(s > 0 ? 0x20e5d8 : 0xffaa28, 2.0), s * 0.362, 0.92, 0.44, g);
         fb.rotation.z = Math.PI / 2; fb.castShadow = false;
-        const mb = cyl(0.011, 0.011, 0.018, 12, mat.emissive(NEON.yellow, 1.9), s * 0.362, 0.96, 0.38, g);
+        const mb = cyl(0.011, 0.011, 0.018, 12, mat.emissive(NEON.yellow, 1.8), s * 0.362, 0.96, 0.38, g);
         mb.rotation.z = Math.PI / 2; mb.castShadow = false;
     }
 
-    // Front brushed-chrome lockdown bar flush over front glass edge + recessed coin door + Start button
-    box(0.74, 0.036, 0.074, chrome, 0, 1.062, 0.648, g);
-    box(0.22, 0.014, 0.008, mat.emissive(NEON.cyan, 1.9), 0, 1.064, 0.688, g).castShadow = false;
+    // Front antique-gold lockdown bar flush over front glass edge + recessed coin door + Start button
+    box(0.74, 0.036, 0.074, goldMat, 0, 1.062, 0.648, g);
+    box(0.22, 0.014, 0.008, mat.emissive(0xffbe3b, 1.7), 0, 1.064, 0.688, g).castShadow = false;
     box(0.35, 0.25, 0.018, chrome, -0.05, 0.865, 0.662, g);
     box(0.32, 0.225, 0.022, darkMetal, -0.05, 0.865, 0.666, g);
     [-0.12, 0.01].forEach(function (cx) {
@@ -6913,7 +6904,7 @@ function buildPinball() {
     for (let sp = 0; sp < 6; sp++) {
         ring(0.015, 0.0025, 12, chrome, 0.245, 0.905, 0.672 + sp * 0.014, g).castShadow = false;
     }
-    sph(0.023, 14, mat.plastic(0xff00a0, 0.26), 0.245, 0.905, 0.772, g).castShadow = false;
+    sph(0.023, 14, mat.plastic(0xb45309, 0.22), 0.245, 0.905, 0.772, g).castShadow = false;
 
     crib3d.ticks.push(function (t) {
         if (!camMoving) {
@@ -6962,9 +6953,9 @@ function drawPinballBackglass() {
     pinballShownScore = hi;
     const x = pinballScoreCv.getContext('2d');
     const g = x.createLinearGradient(0, 0, 0, 512);
-    g.addColorStop(0, '#08031c'); g.addColorStop(0.55, '#220846'); g.addColorStop(1, '#08152c');
+    g.addColorStop(0, '#090d14'); g.addColorStop(0.55, '#2b180c'); g.addColorStop(1, '#091a1c');
     x.fillStyle = g; x.fillRect(0, 0, 512, 512);
-    x.strokeStyle = '#ff00a0'; x.lineWidth = 10; x.strokeRect(8, 8, 496, 496);
+    x.strokeStyle = '#e6b54c'; x.lineWidth = 10; x.strokeRect(8, 8, 496, 496);
     // Double mint-aqua & gold CyberCritters Emblem Ring behind Iggy-Byte
     x.fillStyle = '#090e1c';
     x.beginPath(); x.arc(256, 206, 114, 0, Math.PI * 2); x.fill();
