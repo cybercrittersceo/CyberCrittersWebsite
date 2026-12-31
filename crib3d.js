@@ -2184,187 +2184,253 @@ function buildBattlestation() {
                     window.showToast && window.showToast('🕰️ Nixie Tube Clock: Live Local Time ' + ts);
                 }, 0xff7722);
 
-    // --- Authentic Fallout 3 / New Vegas RobCo Pip-Boy 3000 on Angled Desk Display Stand (between Nixie Clock & SOC Monitor!)
+    // --- Authentic Fallout Pip-Boy 3000 MK V Overseer's Edition Replica (brushed champagne-gold armor on silver stand!)
     const pip = new THREE.Group();
     pip.position.set(-0.68, 0.80, -0.24);
     pip.rotation.y = 0.24;
     g.add(pip);
 
-    const pbBody   = mat.metal(0x4b5349, 0.48);   // Authentic weathered RobCo olive-gunmetal cast alloy
-    const pbCast   = mat.metal(0x3a403a, 0.54);   // Deeper gunmetal cast side bumper & hood
-    const pbSteel  = mat.metal(0x88918a, 0.28);   // Brushed steel bolts, dials, clamp & radio bezel
-    const pbBrass  = mat.metal(0xb89642, 0.30);   // Vintage brass latch & tube socket
-    const pbDark   = mat.metal(0x1b1f1e, 0.52);   // Deep recessed CRT frame & dark hardware
-    const pbRubber = mat.rubber(0x151817);        // Ribbed cuff padding & thick braided left conduit hose
-    const pbAmber  = mat.emissive(0xffaa22, 2.3); // Warm glowing left Geiger / vacuum tube bulb
-    const pbRedLed = mat.emissive(0xff2a2a, 1.8); // RAD warning LED
-    const pbPwrLed = mat.emissive(0x28ff4c, 2.2); // Phosphor power status LED
+    // Subtle brushed anodized-gold micro-grain canvas texture matching Overseer's Edition armor!
+    const pbGoldCv = document.createElement('canvas'); pbGoldCv.width = 128; pbGoldCv.height = 128;
+    const pbg = pbGoldCv.getContext('2d');
+    pbg.fillStyle = '#b99c5e'; pbg.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 2) {
+        const a = 0.03 + ((y * 37) % 13) / 260;
+        pbg.fillStyle = y % 4 === 0 ? `rgba(255,242,196,${a})` : `rgba(82,62,28,${a})`;
+        pbg.fillRect(0, y, 128, 1);
+    }
+    const pbGoldTex = new THREE.CanvasTexture(pbGoldCv); pbGoldTex.colorSpace = THREE.SRGBColorSpace;
+    pbGoldTex.wrapS = pbGoldTex.wrapT = THREE.RepeatWrapping;
+
+    const pbGold     = new THREE.MeshStandardMaterial({ map: pbGoldTex, color: 0xccb06f, roughness: 0.34, metalness: 0.72 });
+    const pbGoldDark = new THREE.MeshStandardMaterial({ map: pbGoldTex, color: 0x9c8146, roughness: 0.42, metalness: 0.68 });
+    const pbSilver   = mat.metal(0xc7cdd4, 0.24);   // Brushed aluminum flat rounded display stand base
+    const pbBlack    = mat.plastic(0x16181c, 0.48); // Matte black cradle pedestal, knobs, cable & dial rings
+    const pbCushion  = mat.rubber(0x1a1c20);        // Segmented quilted black foam cuff interior padding
+    const pbDark     = mat.metal(0x121518, 0.56);   // Recessed CRT housing pocket
+    const pbAmber    = mat.emissive(0xffb627, 2.0);
+    const pbRedLed   = mat.emissive(0xff2a2a, 1.6);
+    const pbPwrLed   = mat.emissive(0x28ff4c, 2.2);
     pbPwrLed.userData.dynEm = true;
 
-    // Heavy matte-black RobCo Industries display stand with Vault-Tec yellow/blue trim plaque
-    box(0.194, 0.014, 0.138, pbDark, 0, 0.007, 0, pip);
-    box(0.196, 0.004, 0.010, mat.plastic(0xfacc15, 0.36), 0, 0.015, 0.065, pip).castShadow = false;
-    box(0.064, 0.004, 0.010, mat.plastic(0x1d4ed8, 0.38), 0, 0.0155, 0.0655, pip).castShadow = false;
-    box(0.156, 0.056, 0.054, pbDark, 0, 0.036, -0.024, pip);
+    // Sleek rounded brushed-aluminum display stand base (matches Overseer's Edition replica!)
+    const standShape = new THREE.Shape();
+    const stW = 0.072, stD = 0.056, stR = 0.014;
+    standShape.moveTo(-stW + stR, -stD);
+    standShape.lineTo(stW - stR, -stD); standShape.quadraticCurveTo(stW, -stD, stW, -stD + stR);
+    standShape.lineTo(stW, stD - stR); standShape.quadraticCurveTo(stW, stD, stW - stR, stD);
+    standShape.lineTo(-stW + stR, stD); standShape.quadraticCurveTo(-stW, stD, -stW, stD - stR);
+    standShape.lineTo(-stW, -stD + stR); standShape.quadraticCurveTo(-stW, -stD, -stW + stR, -stD);
+    const standBase = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(standShape, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 }),
+        pbSilver
+    );
+    standBase.rotation.x = Math.PI / 2; standBase.position.set(0, 0.008, 0);
+    standBase.castShadow = true; standBase.receiveShadow = true;
+    pip.add(standBase);
+    // Matte-black angled mounting pedestal supporting the gauntlet
+    box(0.068, 0.026, 0.044, pbBlack, 0, 0.021, -0.004, pip);
+    const pedArm = box(0.060, 0.036, 0.034, pbBlack, 0, 0.044, -0.006, pip);
+    pedArm.rotation.x = 0.24;
 
-    // Main Pip-Boy 3000 Gauntlet tilted ~34 deg toward the viewer on the cradle!
+    // Main Pip-Boy 3000 MK V Gauntlet (upright display tilt matching reference photo!)
     const pbUnit = new THREE.Group();
-    pbUnit.position.set(0, 0.090, 0.004);
-    pbUnit.rotation.x = 0.58;
+    pbUnit.position.set(0, 0.092, 0.004);
+    pbUnit.rotation.x = 0.22;
     pip.add(pbUnit);
 
-    // Contoured asymmetrical wrist-cuff gauntlet barrel (tapers slightly wrist-to-forearm like the real Pip-Boy 3000!)
-    const cuffOuter = cyl(0.052, 0.062, 0.184, 24, pbBody, 0, -0.014, 0, pbUnit);
-    cuffOuter.rotation.z = Math.PI / 2;
-    const cuffPad = cyl(0.041, 0.049, 0.190, 20, pbRubber, 0, -0.014, 0, pbUnit);
-    cuffPad.rotation.z = Math.PI / 2; cuffPad.castShadow = false;
-    // Left & right thick contoured cuff collars + heavy brass/steel biometric hinge clasp on right!
-    [-0.082, 0.082].forEach(function (cx, idx) {
-        const r = idx === 0 ? 0.058 : 0.052;
-        const collar = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0075, 8, 22), pbCast);
-        collar.rotation.y = Math.PI / 2; collar.position.set(cx, -0.014, 0);
-        pbUnit.add(collar);
+    // 1. Hollow champagne-gold forearm cuff tunnel + rolled end collars + segmented dark foam padding inside!
+    const cuffShell = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.060, 0.146, 28, 1, true), pbGold);
+    cuffShell.rotation.z = Math.PI / 2; cuffShell.position.set(0.012, -0.004, -0.014);
+    cuffShell.material.side = THREE.DoubleSide; cuffShell.castShadow = true;
+    pbUnit.add(cuffShell);
+    // Left & right thick rolled gold rim collars framing the hollow wrist opening
+    [-0.061, 0.085].forEach(function (cx, idx) {
+        const rr = idx === 0 ? 0.060 : 0.056;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.0065, 10, 28), pbGold);
+        rim.rotation.y = Math.PI / 2; rim.position.set(cx, -0.004, -0.014); pbUnit.add(rim);
     });
-    // Iconic right-side biometric latch clasp & bolts
-    box(0.018, 0.028, 0.044, pbSteel, 0.086, 0.012, 0.022, pbUnit);
-    box(0.012, 0.012, 0.026, pbBrass, 0.092, 0.014, 0.022, pbUnit).castShadow = false;
+    // Segmented quilted black foam liner cushions visible inside the right opening!
+    for (let si = 0; si < 10; si++) {
+        const ang = (si / 10) * Math.PI * 2;
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.014, 0.128, 8), pbCushion);
+        pad.rotation.z = Math.PI / 2;
+        pad.position.set(0.012, -0.004 + Math.sin(ang) * 0.044, -0.014 + Math.cos(ang) * 0.044);
+        pbUnit.add(pad);
+    }
 
-    // Iconic asymmetrical Pip-Boy 3000 upper deck: chunky LEFT control turret + CENTER-RIGHT curved CRT hood!
-    box(0.168, 0.036, 0.112, pbBody, 0, 0.036, 0, pbUnit);
-    // Heavy cast-alloy left protective bumper guard rail (iconic Pip-Boy 3000 silhouette!)
-    box(0.024, 0.048, 0.118, pbCast, -0.078, 0.040, 0, pbUnit);
-    // Raised heavy beveled CRT screen hood framing the glowing curved phosphor display
-    box(0.110, 0.018, 0.082, pbCast, 0.020, 0.056, -0.008, pbUnit);
-    box(0.100, 0.010, 0.074, pbDark, 0.020, 0.061, -0.008, pbUnit);
+    // 2. Sculpted gold top spine barrel + full-length cylindrical hinge pin along rear crown!
+    box(0.148, 0.022, 0.064, pbGold, 0.004, 0.052, -0.022, pbUnit);
+    const hingeBar = cyl(0.010, 0.010, 0.092, 14, pbGoldDark, -0.008, 0.064, -0.046, pbUnit);
+    hingeBar.rotation.z = Math.PI / 2;
+    [-0.036, 0.020].forEach(function (hx) {
+        const knuckle = cyl(0.012, 0.012, 0.014, 14, pbGold, hx, 0.064, -0.046, pbUnit);
+        knuckle.rotation.z = Math.PI / 2;
+    });
+    // Small top brass latch button & recessed rectangular access hatch
+    box(0.042, 0.005, 0.026, pbGoldDark, -0.024, 0.064, -0.016, pbUnit);
+    cyl(0.005, 0.005, 0.008, 10, pbGoldDark, 0.022, 0.065, -0.006, pbUnit);
 
-    // Live-Synced Phosphor CRT Screen on the 3D Pip-Boy 3000 (syncs tab & phosphor color with the interactive UI!)
+    // 3. Forward-facing champagne-gold armored CRT housing + sculpted brow hood!
+    box(0.126, 0.104, 0.056, pbGold, -0.024, 0.004, 0.024, pbUnit);
+    // Raised brow arch over the top center of the screen ("Pip-Boy" badge brow!)
+    box(0.056, 0.014, 0.022, pbGold, -0.024, 0.055, 0.046, pbUnit);
+    // Sculpted lower chin grille with 4 gold cooling louver fins under the bezel!
+    for (let li = 0; li < 4; li++) {
+        box(0.006, 0.012, 0.018, pbGoldDark, -0.042 + li * 0.012, -0.048, 0.044, pbUnit);
+    }
+    // Thick contoured chamfered gold outer bezel frame around the CRT display
+    const bz = new THREE.Shape();
+    const bw = 0.056, bh = 0.046, br = 0.012;
+    bz.moveTo(-bw + br, -bh); bz.lineTo(bw - br, -bh); bz.quadraticCurveTo(bw, -bh, bw, -bh + br);
+    bz.lineTo(bw, bh - br); bz.quadraticCurveTo(bw, bh, bw - br, bh);
+    bz.lineTo(-bw + br, bh); bz.quadraticCurveTo(-bw, bh, -bw, bh - br);
+    bz.lineTo(-bw, -bh + br); bz.quadraticCurveTo(-bw, -bh, -bw + br, -bh);
+    const hole = new THREE.Path();
+    const hw = 0.044, hh = 0.036, hr = 0.007;
+    hole.moveTo(-hw + hr, -hh); hole.lineTo(hw - hr, -hh); hole.quadraticCurveTo(hw, -hh, hw, -hh + hr);
+    hole.lineTo(hw, hh - hr); hole.quadraticCurveTo(hw, hh, hw - hr, hh);
+    hole.lineTo(-hw + hr, hh); hole.quadraticCurveTo(-hw, hh, -hw, hh - hr);
+    hole.lineTo(-hw, -hh + hr); hole.quadraticCurveTo(-hw, -hh, -hw + hr, -hh);
+    bz.holes.push(hole);
+    const bezelMesh = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(bz, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2 }),
+        pbGold
+    );
+    bezelMesh.position.set(-0.024, 0.004, 0.049); bezelMesh.castShadow = true;
+    pbUnit.add(bezelMesh);
+    // Dark recessed screen backing pocket
+    box(0.092, 0.074, 0.006, pbDark, -0.024, 0.004, 0.052, pbUnit);
+
+    // Live-Synced Phosphor CRT Screen on the 3D Pip-Boy 3000 MK V
     const pbCanvas = document.createElement('canvas');
-    pbCanvas.width = 256; pbCanvas.height = 180;
+    pbCanvas.width = 256; pbCanvas.height = 192;
     const pbTex = new THREE.CanvasTexture(pbCanvas);
     pbTex.colorSpace = THREE.SRGBColorSpace;
-    let pb3DState = { mode: 'STATS', color: '#28ff4c', bg: '#031908' };
+    let pb3DState = { mode: 'STATS', color: '#28ff4c', bg: '#041a08' };
 
     function drawPipBoy3DScreen() {
         const ctx = pbCanvas.getContext('2d');
         const col = pb3DState.color || '#28ff4c';
-        const bg  = pb3DState.bg    || '#031908';
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, 256, 180);
-        // Subtle CRT phosphor scanlines + corner vignette
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-        for (let y = 0; y < 180; y += 4) ctx.fillRect(0, y, 256, 1.4);
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 3;
-        ctx.strokeRect(7, 7, 242, 166);
-        // Authentic Fallout 3 Pip-Boy header bar
-        ctx.fillStyle = col;
-        ctx.font = 'bold 17px monospace';
-        ctx.textAlign = 'left';
+        const bg  = pb3DState.bg    || '#041a08';
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 256, 192);
+        // Subtle CRT phosphor scanlines + outer radial vignette
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        for (let y = 0; y < 192; y += 4) ctx.fillRect(0, y, 256, 1.3);
+        ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+        ctx.strokeRect(8, 8, 240, 176);
+        // Header bar
+        ctx.fillStyle = col; ctx.font = 'bold 17px monospace'; ctx.textAlign = 'left';
         ctx.fillText('PIP-IGGY ' + pb3DState.mode, 16, 28);
-        ctx.font = 'bold 12px monospace';
-        ctx.textAlign = 'right';
-        ctx.fillText('HP 100/100  AP 95', 240, 27);
-        ctx.fillRect(12, 34, 232, 2);
-        // Iconic Pip-Boy Vault-Iggy (Boston Terrier!) status silhouette
+        ctx.font = 'bold 12px monospace'; ctx.textAlign = 'right';
+        ctx.fillText('HP 100/100', 238, 27);
+        ctx.fillRect(14, 34, 228, 2);
+        // Vault-Iggy Boston Terrier silhouette!
         ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.8;
-        // Tall pointed Boston Terrier bat ears
         ctx.beginPath();
-        ctx.moveTo(116, 56); ctx.lineTo(110, 38); ctx.lineTo(123, 50);
-        ctx.moveTo(140, 56); ctx.lineTo(146, 38); ctx.lineTo(133, 50);
+        ctx.moveTo(116, 56); ctx.lineTo(108, 38); ctx.lineTo(123, 50);
+        ctx.moveTo(140, 56); ctx.lineTo(148, 38); ctx.lineTo(133, 50);
         ctx.stroke();
-        // Round head, expressive eyes, button nose & happy tongue
-        ctx.beginPath(); ctx.ellipse(128, 63, 15, 13, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillRect(121, 59, 3.5, 3.5); ctx.fillRect(132, 59, 3.5, 3.5);
-        ctx.fillRect(126, 65, 4, 3);
-        ctx.beginPath(); ctx.arc(128, 70, 4, 0, Math.PI); ctx.stroke();
-        // Vault-Iggy body, waving paw & legs
-        ctx.strokeRect(115, 78, 26, 30);
-        ctx.beginPath(); ctx.moveTo(115, 83); ctx.lineTo(97, 98); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(141, 83); ctx.lineTo(160, 72); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(121, 108); ctx.lineTo(115, 132); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(135, 108); ctx.lineTo(141, 132); ctx.stroke();
-        // Classic 6 limb condition bars
-        [[116, 36], [72, 86], [164, 86], [76, 122], [160, 122], [116, 114]].forEach(function (b) {
-            ctx.fillRect(b[0], b[1], 24, 5);
-        });
-        // Bottom classic Pip-Boy sub-tab bar
-        ctx.fillRect(12, 145, 232, 2);
-        ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
-        ctx.fillText('STATUS   S.P.E.C.I.A.L.   SKILLS   PERKS', 128, 165);
+        ctx.beginPath(); ctx.ellipse(128, 66, 16, 13, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillRect(120, 61, 4, 4); ctx.fillRect(132, 61, 4, 4); ctx.fillRect(126, 68, 4, 3);
+        ctx.beginPath(); ctx.arc(128, 72, 4, 0, Math.PI); ctx.stroke();
+        ctx.strokeRect(114, 80, 28, 30);
+        ctx.beginPath(); ctx.moveTo(114, 85); ctx.lineTo(95, 100); ctx.moveTo(142, 85); ctx.lineTo(161, 74); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(120, 110); ctx.lineTo(114, 132); ctx.moveTo(136, 110); ctx.lineTo(142, 132); ctx.stroke();
+        // Green illuminated ACTIVATE / STATUS bar matching Overseer's Edition screen look
+        ctx.fillStyle = col; ctx.fillRect(46, 138, 164, 22);
+        ctx.fillStyle = bg; ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center';
+        ctx.fillText(pb3DState.mode === 'STATS' ? 'SECURE PAW' : pb3DState.mode, 128, 154);
+        ctx.fillStyle = col; ctx.font = 'bold 11px monospace';
+        ctx.fillText('STAT  INV  DATA  MAP  RADIO', 128, 177);
         pbTex.needsUpdate = true;
     }
     drawPipBoy3DScreen();
 
     const pbScreen = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.094, 0.068),
+        new THREE.PlaneGeometry(0.086, 0.068),
         new THREE.MeshStandardMaterial({
             map: pbTex, emissiveMap: pbTex,
-            emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.08,
-            roughness: 0.12, metalness: 0.08
+            emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.05,
+            roughness: 0.14, metalness: 0.08
         })
     );
-    pbScreen.rotation.x = -Math.PI / 2;
-    pbScreen.position.set(0.020, 0.0666, -0.008);
+    pbScreen.position.set(-0.024, 0.004, 0.056);
     pbUnit.add(pbScreen);
 
-    // === LEFT ICONIC PIP-BOY 3000 CONTROL CLUSTER ===
-    // 1. Chunky top-left cylindrical vacuum-tube / sensor turret + brass collar + warm amber bulb
-    cyl(0.012, 0.013, 0.022, 14, pbCast, -0.056, 0.056, -0.036, pbUnit);
-    cyl(0.009, 0.010, 0.006, 12, pbBrass, -0.056, 0.068, -0.036, pbUnit);
-    sph(0.0075, 10, pbAmber, -0.056, 0.075, -0.036, pbUnit).castShadow = false;
-    // 2. Iconic Analog Semi-Circular RAD / Geiger Gauge Dial right below the turret (warm cream dial + red needle!)
-    box(0.030, 0.012, 0.026, pbDark, -0.054, 0.056, -0.002, pbUnit);
-    const radCanvas = document.createElement('canvas');
-    radCanvas.width = 64; radCanvas.height = 64;
-    const rx = radCanvas.getContext('2d');
-    rx.fillStyle = '#d7cfa8'; rx.fillRect(0, 0, 64, 64);
-    rx.strokeStyle = '#1f2422'; rx.lineWidth = 4;
-    rx.beginPath(); rx.arc(32, 48, 24, Math.PI * 1.1, Math.PI * 1.9); rx.stroke();
-    rx.strokeStyle = '#dc2626'; rx.lineWidth = 4;
-    rx.beginPath(); rx.moveTo(32, 48); rx.lineTo(18, 22); rx.stroke();
-    rx.fillStyle = '#111'; rx.font = 'bold 12px monospace'; rx.textAlign = 'center';
-    rx.fillText('RAD', 32, 58);
-    const radTex = new THREE.CanvasTexture(radCanvas);
-    radTex.colorSpace = THREE.SRGBColorSpace;
-    const radDial = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.024, 0.020),
-        new THREE.MeshBasicMaterial({ map: radTex })
-    );
-    radDial.rotation.x = -Math.PI / 2;
-    radDial.position.set(-0.054, 0.0626, -0.002);
-    pbUnit.add(radDial);
-    // 3. Signature protruding horizontal ribbed thumb-scroll wheel on the far-left flank!
-    const thumbRoller = cyl(0.016, 0.016, 0.028, 16, pbSteel, -0.094, 0.034, 0.008, pbUnit);
-    thumbRoller.rotation.x = Math.PI / 2;
-    // 4. Lower-left status indicator bulbs (PWR green, RAD red, LIGHT amber)
-    sph(0.0036, 8, pbPwrLed, -0.062, 0.058, 0.026, pbUnit).castShadow = false;
-    sph(0.0036, 8, pbRedLed, -0.050, 0.058, 0.026, pbUnit).castShadow = false;
-    sph(0.0036, 8, pbAmber,  -0.038, 0.058, 0.026, pbUnit).castShadow = false;
-    // 5. Thick ribbed dark-rubber conduit tube looping around the left forearm cuff!
+    // 4. Right-Side Control Cluster (EXACT Overseer's Edition layout!)
+    // Shoulder housing block joining the bezel to the wrist cuff
+    box(0.044, 0.098, 0.052, pbGold, 0.056, 0.006, 0.018, pbUnit);
+    // Printed STAT / INV / DATA / MAP / RADIO vertical label strip shifted clear of the mode dial!
+    const lblCv = document.createElement('canvas'); lblCv.width = 64; lblCv.height = 128;
+    const lx = lblCv.getContext('2d');
+    lx.fillStyle = '#c4a866'; lx.fillRect(0, 0, 64, 128);
+    lx.fillStyle = '#18181b'; lx.font = 'bold 16px monospace'; lx.textAlign = 'right';
+    ['STAT', 'INV', 'DATA', 'MAP', 'RADIO'].forEach(function (w, i) { lx.fillText(w, 60, 22 + i * 24); });
+    const lblTex = new THREE.CanvasTexture(lblCv); lblTex.colorSpace = THREE.SRGBColorSpace;
+    const lblPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.019, 0.036), new THREE.MeshBasicMaterial({ map: lblTex }));
+    lblPlane.position.set(0.043, 0.032, 0.045); pbUnit.add(lblPlane);
+    // Big ribbed matte-black knurled mode selector dial right next to the labels!
+    const modeDial = cyl(0.016, 0.016, 0.020, 20, pbBlack, 0.072, 0.032, 0.038, pbUnit);
+    modeDial.rotation.x = Math.PI / 2;
+    for (let gi = 0; gi < 12; gi++) {
+        const ga = (gi / 12) * Math.PI * 2;
+        const rib = box(0.0028, 0.0028, 0.018, pbDark, 0.072 + Math.cos(ga) * 0.016, 0.032 + Math.sin(ga) * 0.016, 0.038, pbUnit);
+        rib.rotation.z = ga; rib.castShadow = false;
+    }
+    // Iconic vertical teardrop cream-yellow analog RAD / Geiger meter sitting proudly clear of bezel!
+    const radCv = document.createElement('canvas'); radCv.width = 48; radCv.height = 64;
+    const rx = radCv.getContext('2d');
+    rx.fillStyle = '#e7d589'; rx.fillRect(0, 0, 48, 64);
+    rx.strokeStyle = '#18181b'; rx.lineWidth = 3;
+    rx.beginPath(); rx.arc(24, 46, 18, Math.PI * 1.15, Math.PI * 1.85); rx.stroke();
+    rx.strokeStyle = '#18181b'; rx.lineWidth = 3.5;
+    rx.beginPath(); rx.moveTo(24, 48); rx.lineTo(31, 18); rx.stroke();
+    const radTex = new THREE.CanvasTexture(radCv); radTex.colorSpace = THREE.SRGBColorSpace;
+    const radBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.007, 0.008, 14), pbGoldDark);
+    radBezel.rotation.x = Math.PI / 2; radBezel.position.set(0.038, -0.004, 0.056); pbUnit.add(radBezel);
+    const radDial = new THREE.Mesh(new THREE.CircleGeometry(0.0075, 14), new THREE.MeshBasicMaterial({ map: radTex }));
+    radDial.position.set(0.038, -0.004, 0.0608); pbUnit.add(radDial);
+
+    // Lower-right scalloped black star knob + curved calibration slot!
+    const starArc = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.003, 6, 16, Math.PI * 0.65), pbBlack);
+    starArc.position.set(0.058, -0.026, 0.045); starArc.rotation.z = Math.PI * 0.7; pbUnit.add(starArc);
+    const starKnob = cyl(0.012, 0.012, 0.012, 16, pbBlack, 0.058, -0.026, 0.048, pbUnit);
+    starKnob.rotation.x = Math.PI / 2;
+    for (let si = 0; si < 8; si++) {
+        const sa = (si / 8) * Math.PI * 2;
+        box(0.005, 0.005, 0.010, pbBlack, 0.058 + Math.cos(sa) * 0.012, -0.026 + Math.sin(sa) * 0.012, 0.048, pbUnit).castShadow = false;
+    }
+    // Small cylindrical lower rotary knob tucked underneath right side
+    const lowKnob = cyl(0.006, 0.006, 0.014, 12, pbBlack, 0.036, -0.052, 0.044, pbUnit);
+    lowKnob.rotation.x = Math.PI / 2;
+    // Top-right broad horizontal thumb scroll wheel inside the arched shoulder ridge!
+    const topWheel = cyl(0.018, 0.018, 0.022, 18, pbBlack, 0.058, 0.056, -0.016, pbUnit);
+    topWheel.rotation.x = Math.PI / 2;
+    // Left-flank dark knurled knob peeking out beside screen bezel
+    const leftKnob = cyl(0.013, 0.013, 0.016, 16, pbBlack, -0.090, 0.016, 0.012, pbUnit);
+    leftKnob.rotation.z = Math.PI / 2;
+    // Subtle status LEDs along lower chin bar (live-synced with UI mode!)
+    const pbBtnLedMats = [];
+    [-0.042, -0.024, -0.006].forEach(function (bx, idx) {
+        const lm = mat.emissive(0x28ff4c, idx === 0 ? 2.4 : 0.45);
+        pbBtnLedMats.push(lm);
+        box(0.011, 0.003, 0.004, lm, bx, -0.040, 0.056, pbUnit).castShadow = false;
+    });
+    // Rear-right black cable plug + curved power cord anchoring snugly into the cuff collar!
+    cyl(0.010, 0.011, 0.024, 12, pbBlack, 0.072, 0.050, -0.044, pbUnit).rotation.x = Math.PI / 2;
     const pbHose = new THREE.Mesh(
         new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-            new THREE.Vector3(-0.064, 0.044, 0.044),
-            new THREE.Vector3(-0.096, 0.016, 0.050),
-            new THREE.Vector3(-0.094, -0.018, 0.022),
-            new THREE.Vector3(-0.072, -0.030, -0.018)
-        ]), 14, 0.0056, 8, false),
-        pbRubber
+            new THREE.Vector3(0.072, 0.050, -0.054),
+            new THREE.Vector3(0.104, 0.042, -0.066),
+            new THREE.Vector3(0.110, 0.012, -0.048),
+            new THREE.Vector3(0.088, -0.006, -0.016)
+        ]), 18, 0.0038, 8, false),
+        pbBlack
     );
     pbUnit.add(pbHose);
 
-    // === BOTTOM 3 ILLUMINATED PIP-BOY 3000 MODE BUTTONS (STATS / ITEMS / DATA) ===
-    const pbBtnLedMats = [];
-    [-0.014, 0.020, 0.054].forEach(function (bx, idx) {
-        box(0.026, 0.010, 0.014, pbSteel, bx, 0.057, 0.044, pbUnit).castShadow = false;
-        const lm = mat.emissive(0x28ff4c, idx === 0 ? 2.4 : 0.45);
-        pbBtnLedMats.push(lm);
-        box(0.018, 0.0025, 0.004, lm, bx, 0.0628, 0.044, pbUnit).castShadow = false;
-    });
-    // Right-side tactile rotary radio/page tuning dial
-    const rightKnob = cyl(0.013, 0.013, 0.012, 16, pbSteel, 0.088, 0.036, -0.016, pbUnit);
-    rightKnob.rotation.z = Math.PI / 2;
-
-    // Allow the interactive Pip-Boy 3000 modal to live-sync the 3D desk Pip-Boy screen & button LEDs!
+    // Keep live-sync with the interactive Pip-Boy 3000 modal!
     window.setPipBoy3DState = function (mode, colorHex, bgHex) {
         if (mode) pb3DState.mode = mode;
         if (colorHex) {
@@ -2382,7 +2448,7 @@ function buildBattlestation() {
     };
 
     pip.name = 'critterCoPipIggy';
-    interactive(pip, '📟 CRITTERCO INDUSTRIES // PIP-IGGY 3000',
+    interactive(pip, '📟 PIP-BOY 3000 MK V // OVERSEER EDITION',
                 function () {
                     window.playSfx && window.playSfx('click');
                     if (window.openPipBoy3000) window.openPipBoy3000();
@@ -2671,87 +2737,174 @@ function buildBattlestation() {
     interactive(hs, '🎧 LOGITECH G435 COTTON CANDY // SYNTHWAVE BOOMBOX',
                 function () { window.openWindow && window.openWindow('win-boombox'); }, 0xff4da6);
 
-    // --- Joby Wavo POD Studio USB Condenser Microphone (desktop yoke + pop filter)
+    // --- JOBY Wavo POD USB Condenser Microphone (exact match to reference!)
     const wavo = new THREE.Group();
     wavo.position.set(-0.62, 0.80, 0.14);
     wavo.rotation.y = 0.36;
     g.add(wavo);
 
-    const wavoBlack = mat.plastic(0x16181f, 0.42);
-    const wavoMetal = mat.metal(0x232630, 0.32);
-    const wavoRed   = mat.plastic(0xe11d48, 0.30);
-    // Weighted matte-black circular desktop base + signature Joby red trim ring
-    cyl(0.068, 0.074, 0.014, 28, wavoMetal, 0, 0.007, 0, wavo);
-    cyl(0.062, 0.068, 0.006, 28, wavoBlack, 0, 0.017, 0, wavo);
-    const baseRedRing = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.0032, 8, 32), wavoRed);
-    baseRedRing.rotation.x = Math.PI / 2;
-    baseRedRing.position.y = 0.015;
-    wavo.add(baseRedRing);
-    // Short desktop riser stem
-    cyl(0.012, 0.014, 0.048, 16, wavoMetal, 0, 0.042, 0, wavo);
-    // U-shaped black aluminum yoke cradle + Joby red side thumbscrews
-    box(0.112, 0.012, 0.020, wavoMetal, 0, 0.068, 0, wavo);
-    [-0.052, 0.052].forEach(function (sx) {
-        box(0.010, 0.118, 0.018, wavoMetal, sx, 0.126, 0, wavo);
-        // Signature red side thumbscrew knob
-        const knob = cyl(0.012, 0.012, 0.016, 16, wavoRed, sx + (sx < 0 ? -0.011 : 0.011), 0.172, 0, wavo);
-        knob.rotation.z = Math.PI / 2;
-        const cap = cyl(0.007, 0.007, 0.004, 12, wavoBlack, sx + (sx < 0 ? -0.019 : 0.019), 0.172, 0, wavo);
-        cap.rotation.z = Math.PI / 2;
+    const wavoCharcoal = mat.plastic(0x1f2228, 0.50);
+    const wavoDark     = mat.plastic(0x121418, 0.56);
+    const wavoRed      = mat.plastic(0xee242c, 0.36);
+    const wavoWhite    = mat.plastic(0xf8fafc, 0.40);
+
+    // Helper: draw signature JOBY dotted-O ring emblem on canvas!
+    const drawJobyDots = function (ctx, cx, cy, r, dotR, col) {
+        ctx.fillStyle = col || '#ffffff';
+        for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, dotR, 0, Math.PI * 2); ctx.fill();
+        }
+    };
+
+    // 1. Weighted beveled saucer circular desktop stand base (matte charcoal, clean curves!)
+    const baseProf = [
+        new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.068, 0.0), new THREE.Vector2(0.070, 0.008),
+        new THREE.Vector2(0.064, 0.015), new THREE.Vector2(0.022, 0.022), new THREE.Vector2(0.0, 0.022)
+    ];
+    const wBase = new THREE.Mesh(new THREE.LatheGeometry(baseProf, 32), wavoCharcoal);
+    wBase.castShadow = true; wBase.receiveShadow = true; wavo.add(wBase);
+    cyl(0.016, 0.018, 0.014, 20, wavoDark, 0, 0.026, 0, wavo);
+
+    // 2. Sculpted rounded U-shaped matte-charcoal yoke cradle with inner JOBY dotted-O emblem!
+    box(0.094, 0.010, 0.032, wavoCharcoal, 0, 0.035, 0, wavo);
+    const yokeLogoCv = document.createElement('canvas'); yokeLogoCv.width = 64; yokeLogoCv.height = 64;
+    const ylx = yokeLogoCv.getContext('2d');
+    ylx.fillStyle = '#1f2228'; ylx.fillRect(0, 0, 64, 64);
+    drawJobyDots(ylx, 32, 32, 16, 4.5, '#f8fafc');
+    const yokeLogoTex = new THREE.CanvasTexture(yokeLogoCv); yokeLogoTex.colorSpace = THREE.SRGBColorSpace;
+    const yokeLogo = new THREE.Mesh(new THREE.PlaneGeometry(0.026, 0.026), new THREE.MeshBasicMaterial({ map: yokeLogoTex }));
+    yokeLogo.rotation.x = -Math.PI / 2; yokeLogo.position.set(0, 0.0406, 0); wavo.add(yokeLogo);
+
+    // Side yoke arms + rounded corners + headphone jack + vertical branding + BIG ribbed knurled black knobs!
+    const knobFaceCv = document.createElement('canvas'); knobFaceCv.width = 64; knobFaceCv.height = 64;
+    const kfx = knobFaceCv.getContext('2d');
+    kfx.fillStyle = '#121418'; kfx.fillRect(0, 0, 64, 64);
+    drawJobyDots(kfx, 32, 32, 17, 4.2, '#ffffff');
+    const knobFaceTex = new THREE.CanvasTexture(knobFaceCv); knobFaceTex.colorSpace = THREE.SRGBColorSpace;
+
+    [-1, 1].forEach(function (side) {
+        const sx = side * 0.048;
+        // Curved shoulder transition block
+        const corner = cyl(0.011, 0.011, 0.032, 12, wavoCharcoal, sx * 0.96, 0.041, 0, wavo);
+        corner.rotation.x = Math.PI / 2;
+        box(0.010, 0.118, 0.032, wavoCharcoal, sx, 0.100, 0, wavo);
+        const topRnd = cyl(0.016, 0.016, 0.010, 16, wavoCharcoal, sx, 0.158, 0, wavo);
+        topRnd.rotation.z = Math.PI / 2;
+        // Side 3.5mm headphone jack bezel + recessed port on right arm
+        if (side === 1) {
+            const jRing = cyl(0.006, 0.006, 0.002, 14, wavoWhite, sx + 0.0052, 0.128, 0, wavo);
+            jRing.rotation.z = Math.PI / 2; jRing.castShadow = false;
+            const jHole = cyl(0.0038, 0.0038, 0.0026, 12, wavoDark, sx + 0.0055, 0.128, 0, wavo);
+            jHole.rotation.z = Math.PI / 2; jHole.castShadow = false;
+        }
+        // Oversized matte-black ribbed tension knob + white dotted-O ring emblem on outer face!
+        const kx = sx + side * 0.012;
+        const kn = cyl(0.0155, 0.0155, 0.018, 18, wavoDark, kx, 0.158, 0, wavo);
+        kn.rotation.z = Math.PI / 2;
+        for (let ki = 0; ki < 10; ki++) {
+            const ka = (ki / 10) * Math.PI * 2;
+            const rib = box(0.016, 0.003, 0.003, wavoCharcoal, kx, 0.158 + Math.sin(ka) * 0.015, Math.cos(ka) * 0.015, wavo);
+            rib.rotation.x = ka; rib.castShadow = false;
+        }
+        const kFace = new THREE.Mesh(new THREE.CircleGeometry(0.012, 16), new THREE.MeshBasicMaterial({ map: knobFaceTex }));
+        kFace.rotation.y = side * Math.PI / 2; kFace.position.set(kx + side * 0.0094, 0.158, 0); wavo.add(kFace);
     });
-    // Tilted cylindrical Joby Wavo POD capsule assembly
+
+    // 3. Capsule body tilted slightly back inside the yoke
     const podBody = new THREE.Group();
-    podBody.position.set(0, 0.172, 0);
-    podBody.rotation.x = -0.14;
+    podBody.position.set(0, 0.158, 0);
+    podBody.rotation.x = -0.10;
     wavo.add(podBody);
-    // Perforated acoustic grille canvas texture for the upper capsule
-    const grilleCanvas = document.createElement('canvas');
-    grilleCanvas.width = 128; grilleCanvas.height = 128;
-    const gctx = grilleCanvas.getContext('2d');
-    gctx.fillStyle = '#252934';
-    gctx.fillRect(0, 0, 128, 128);
-    gctx.fillStyle = '#0c0e13';
-    for (let gy = 4; gy < 128; gy += 8) {
-        for (let gx = 4; gx < 128; gx += 8) {
-            gctx.beginPath();
-            gctx.arc(gx + ((gy / 8) % 2) * 4, gy, 2.2, 0, Math.PI * 2);
-            gctx.fill();
+
+    // Lower satin charcoal pill-shaped microphone body + smooth domed bottom cap
+    cyl(0.036, 0.036, 0.106, 28, wavoCharcoal, 0, -0.022, 0, podBody);
+    const botCap = new THREE.Mesh(new THREE.SphereGeometry(0.036, 24, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), wavoCharcoal);
+    botCap.scale.set(1, 0.48, 1); botCap.position.y = -0.075; podBody.add(botCap);
+
+    // Perforated black acoustic mesh upper capsule + domed top crown
+    const grilleCv = document.createElement('canvas'); grilleCv.width = 128; grilleCv.height = 128;
+    const gctx = grilleCv.getContext('2d');
+    gctx.fillStyle = '#202226'; gctx.fillRect(0, 0, 128, 128);
+    gctx.fillStyle = '#07080a';
+    for (let gy = 3; gy < 128; gy += 6) {
+        for (let gx = 3; gx < 128; gx += 6) {
+            gctx.beginPath(); gctx.arc(gx + ((gy / 6) % 2) * 3, gy, 1.9, 0, Math.PI * 2); gctx.fill();
         }
     }
-    const grilleTex = new THREE.CanvasTexture(grilleCanvas);
-    grilleTex.wrapS = grilleTex.wrapT = THREE.RepeatWrapping;
-    grilleTex.repeat.set(3, 2);
-    const grilleMat = new THREE.MeshStandardMaterial({
-        map: grilleTex, color: 0xb8c2d4, roughness: 0.42, metalness: 0.58
+    const grilleTex = new THREE.CanvasTexture(grilleCv);
+    grilleTex.wrapS = grilleTex.wrapT = THREE.RepeatWrapping; grilleTex.repeat.set(3, 2);
+    const grilleMat = new THREE.MeshStandardMaterial({ map: grilleTex, color: 0x808794, roughness: 0.46, metalness: 0.62 });
+    cyl(0.035, 0.035, 0.088, 28, grilleMat, 0, 0.074, 0, podBody);
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.035, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), grilleMat);
+    crown.scale.set(1, 0.62, 1); crown.position.y = 0.118; podBody.add(crown);
+
+    // 4. Signature bright JOBY RED molded U-shaped cowling & collar wrapping the mesh capsule!
+    cyl(0.0385, 0.0385, 0.012, 28, wavoRed, 0, 0.036, 0, podBody);
+    [-1, 1].forEach(function (side) {
+        box(0.008, 0.082, 0.022, wavoRed, side * 0.036, 0.078, 0, podBody);
     });
-    // Lower satin-black housing + red Joby collar band
-    cyl(0.034, 0.032, 0.088, 24, wavoBlack, 0, -0.022, 0, podBody);
-    cyl(0.0355, 0.0355, 0.008, 24, wavoRed, 0, 0.024, 0, podBody);
-    // Upper perforated gunmetal mesh capsule + domed crown
-    cyl(0.034, 0.034, 0.084, 24, grilleMat, 0, 0.068, 0, podBody);
-    const crown = new THREE.Mesh(
-        new THREE.SphereGeometry(0.034, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-        grilleMat
-    );
-    crown.position.y = 0.109; crown.castShadow = true; podBody.add(crown);
-    // Front knurled gain/mute dial with glowing LED status ring
-    const dial = cyl(0.011, 0.011, 0.012, 16, mat.metal(0x4b5563, 0.25), 0, -0.018, 0.034, podBody);
+    const redArch = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.007, 10, 24, Math.PI), wavoRed);
+    redArch.position.set(0, 0.116, 0); redArch.castShadow = true; podBody.add(redArch);
+    // Clip-on red mounting cradle band flaring forward holding the pop filter!
+    box(0.082, 0.016, 0.036, wavoRed, 0, 0.044, 0.034, podBody);
+
+    // 5. Front Microphone Control Faceplate (gain knob w/ white arc, round pattern button, 4 LEDs, Wavo Pod print!)
+    const fpCv = document.createElement('canvas'); fpCv.width = 96; fpCv.height = 192;
+    const fpx = fpCv.getContext('2d');
+    fpx.fillStyle = '#1f2228'; fpx.fillRect(0, 0, 96, 192);
+    // White gain scale arc around top knob
+    fpx.strokeStyle = '#e5e7eb'; fpx.lineWidth = 4;
+    fpx.beginPath(); fpx.arc(48, 44, 24, Math.PI * 0.85, Math.PI * 2.15); fpx.stroke();
+    // 4 tiny vertical white LED dots beside pattern button
+    for (let li = 0; li < 4; li++) {
+        fpx.fillStyle = li === 1 ? '#38bdf8' : '#e5e7eb';
+        fpx.beginPath(); fpx.arc(70, 96 + li * 10, 2.8, 0, Math.PI * 2); fpx.fill();
+    }
+    fpx.fillStyle = '#f8fafc'; fpx.font = 'bold 13px sans-serif'; fpx.textAlign = 'center';
+    fpx.fillText('Wavo Pod', 48, 168);
+    const fpTex = new THREE.CanvasTexture(fpCv); fpTex.colorSpace = THREE.SRGBColorSpace;
+    const fpMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.038, 0.076), new THREE.MeshBasicMaterial({ map: fpTex }));
+    fpMesh.position.set(0, -0.012, 0.0368); podBody.add(fpMesh);
+    // Upper front gain rotary knob + glowing LED ring (kept alive for existing tick!)
+    const dial = cyl(0.0095, 0.0095, 0.012, 16, wavoDark, 0, 0.006, 0.041, podBody);
     dial.rotation.x = Math.PI / 2;
-    const dialLed = new THREE.Mesh(
-        new THREE.TorusGeometry(0.0125, 0.0022, 8, 20),
-        mat.emissive(NEON.cyan, 2.0)
-    );
+    const dialLed = new THREE.Mesh(new THREE.TorusGeometry(0.0112, 0.0018, 8, 20), mat.emissive(NEON.cyan, 1.4));
     dialLed.material.userData.dynEm = true;
-    dialLed.position.set(0, -0.018, 0.035);
-    dialLed.castShadow = false;
-    podBody.add(dialLed);
-    // Signature curved black foam Joby Wavo POD pop filter mounted out front
-    const popArm = cyl(0.0032, 0.0032, 0.072, 8, wavoMetal, 0.044, 0.012, 0.030, podBody);
-    popArm.rotation.x = 0.72; popArm.rotation.z = 0.52;
-    const popFrame = box(0.076, 0.094, 0.010, mat.plastic(0x111218, 0.82), 0, 0.066, 0.056, podBody);
-    popFrame.castShadow = true;
-    const popAccent = box(0.079, 0.005, 0.012, wavoRed, 0, 0.020, 0.056, podBody);
-    popAccent.castShadow = false;
+    dialLed.position.set(0, 0.006, 0.038); dialLed.castShadow = false; podBody.add(dialLed);
+    // Lower round pattern push-button
+    cyl(0.0065, 0.0065, 0.006, 14, wavoDark, 0, -0.018, 0.039, podBody).rotation.x = Math.PI / 2;
+
+    // 6. Signature Oversized Bright JOBY RED Curved Rounded-Rectangle POP FILTER w/ fine mesh & white JOBY logo!
+    const pfCv = document.createElement('canvas'); pfCv.width = 256; pfCv.height = 320;
+    const pfc = pfCv.getContext('2d');
+    pfc.fillStyle = '#e52229'; pfc.fillRect(0, 0, 256, 320);
+    // Fine woven acoustic mesh crosshatch!
+    pfc.strokeStyle = 'rgba(90, 6, 10, 0.28)'; pfc.lineWidth = 1.5;
+    for (let x = 0; x < 256; x += 6) { pfc.beginPath(); pfc.moveTo(x, 0); pfc.lineTo(x, 320); pfc.stroke(); }
+    for (let y = 0; y < 320; y += 6) { pfc.beginPath(); pfc.moveTo(0, y); pfc.lineTo(256, y); pfc.stroke(); }
+    // Bold crisp white JOBY logo with signature dotted-circle O!
+    pfc.fillStyle = '#ffffff'; pfc.font = '900 58px sans-serif'; pfc.textAlign = 'center'; pfc.textBaseline = 'middle';
+    pfc.fillText('J', 48, 162);
+    drawJobyDots(pfc, 104, 160, 20, 6.2, '#ffffff');
+    pfc.fillText('B', 159, 162);
+    pfc.fillText('Y', 208, 162);
+    const pfTex = new THREE.CanvasTexture(pfCv); pfTex.colorSpace = THREE.SRGBColorSpace;
+    // Smooth rounded-rectangle extruded pop filter shield!
+    const pfSh = new THREE.Shape();
+    const fw = 0.044, fh = 0.056, fr = 0.011;
+    pfSh.moveTo(-fw + fr, -fh); pfSh.lineTo(fw - fr, -fh); pfSh.quadraticCurveTo(fw, -fh, fw, -fh + fr);
+    pfSh.lineTo(fw, fh - fr); pfSh.quadraticCurveTo(fw, fh, fw - fr, fh);
+    pfSh.lineTo(-fw + fr, fh); pfSh.quadraticCurveTo(-fw, fh, -fw, fh - fr);
+    pfSh.lineTo(-fw, -fh + fr); pfSh.quadraticCurveTo(-fw, -fh, -fw + fr, -fh);
+    const pfFrame = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(pfSh, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 }),
+        wavoRed
+    );
+    pfFrame.position.set(0, 0.092, 0.050); pfFrame.castShadow = true; podBody.add(pfFrame);
+    const pfFace = new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.104), new THREE.MeshStandardMaterial({ map: pfTex, roughness: 0.65, metalness: 0.05 }));
+    pfFace.position.set(0, 0.092, 0.0585); podBody.add(pfFace);
+
     wavo.name = 'jobyWavoPod';
     interactive(wavo, '🎙️ JOBY WAVO POD // STUDIO USB MIC & AUDIO DECK',
                 function () {
@@ -2760,89 +2913,252 @@ function buildBattlestation() {
                     window.openWindow && window.openWindow('win-boombox');
                 }, NEON.pink);
 
-    // --- John Deere Tractor Desk Lamp (right beside the Iggy-Byte figurine!)
+    // --- John Deere "Model A" Animated Tractor Desk Lamp (accurate to ALL 3 reference photos!)
     const jdLamp = new THREE.Group();
     jdLamp.position.set(1.30, 0.80, -0.32);
     jdLamp.rotation.y = -0.62;
     g.add(jdLamp);
 
-    const jdGreen  = mat.plastic(0x367c2b, 0.30);
-    const jdYellow = mat.plastic(0xffde00, 0.32);
-    const jdTire   = mat.rubber(0x14161a);
+    const jdGreen  = mat.plastic(0x1f6e27, 0.34);
+    const jdYellow = mat.plastic(0xf7d117, 0.32);
+    const jdTire   = mat.rubber(0x141618);
     const jdDark   = mat.metal(0x20242a, 0.42);
-    const jdBrass  = mat.metal(0xd4af37, 0.28);
-    // Wooden oval display plinth under the tractor lamp
-    cyl(0.155, 0.168, 0.016, 24, mat.plastic(0x24170f, 0.65), 0, 0.008, 0, jdLamp);
-    // Tractor chassis + iconic John Deere green engine hood + yellow racing stripes
-    box(0.11, 0.058, 0.17, jdGreen, 0, 0.088, 0.025, jdLamp);           // engine hood
-    box(0.114, 0.013, 0.168, jdYellow, 0, 0.094, 0.025, jdLamp).castShadow = false; // yellow side stripes
-    box(0.092, 0.044, 0.016, jdDark, 0, 0.086, 0.112, jdLamp);          // front radiator grille
-    // Twin warm glowing tractor headlights
-    [-0.036, 0.036].forEach(function (hx) {
-        sph(0.011, 10, mat.emissive(0xfff0a0, 2.0), hx, 0.094, 0.118, jdLamp).castShadow = false;
+    const jdChrome = mat.metal(0xdbe2ea, 0.14);
+    const jdSoil   = mat.plastic(0xa97c44, 0.90);
+    const jdSoilDk = mat.plastic(0x8a5f2f, 0.92);
+    const jdFence  = mat.plastic(0xa39f98, 0.86);
+
+    // Helper: draw leaping John Deere deer silhouette on canvas
+    const drawDeerLogo = function (ctx, cx, cy, sc, col) {
+        ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.fillStyle = col; ctx.strokeStyle = col;
+        ctx.beginPath(); ctx.ellipse(0, 0, 22, 10, -0.38, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(18, -14, 9, 6, -0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-16, 4); ctx.lineTo(-28, 22); ctx.moveTo(-10, 6); ctx.lineTo(-18, 26);
+        ctx.moveTo(10, 0); ctx.lineTo(28, 12); ctx.moveTo(14, -4); ctx.lineTo(32, 4); ctx.stroke();
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(18, -19); ctx.lineTo(14, -32); ctx.moveTo(16, -26); ctx.lineTo(9, -30);
+        ctx.moveTo(22, -19); ctx.lineTo(27, -30); ctx.stroke();
+        ctx.restore();
+    };
+
+    // 1. Conical John Deere green base drum with bright yellow bottom rim + emblem canvas!
+    const jdBaseCv = document.createElement('canvas'); jdBaseCv.width = 512; jdBaseCv.height = 96;
+    const jbc = jdBaseCv.getContext('2d');
+    jbc.fillStyle = '#1f6e27'; jbc.fillRect(0, 0, 512, 96);
+    // Subtle molded louver ridges
+    jbc.fillStyle = 'rgba(0,0,0,0.16)';
+    for (let i = 0; i < 3; i++) { jbc.fillRect(10, 22 + i * 20, 90, 6); jbc.fillRect(412, 22 + i * 20, 90, 6); }
+    // Front rounded green/yellow John Deere shield + bold yellow JOHN DEERE text!
+    jbc.strokeStyle = '#f7d117'; jbc.lineWidth = 5;
+    jbc.fillStyle = '#16521d';
+    jbc.beginPath(); jbc.roundRect(148, 12, 66, 70, 14); jbc.fill(); jbc.stroke();
+    drawDeerLogo(jbc, 181, 48, 0.72, '#f7d117');
+    jbc.fillStyle = '#f7d117'; jbc.font = 'bold 30px Georgia, serif'; jbc.textAlign = 'left';
+    jbc.fillText('JOHN DEERE', 228, 59);
+    const jdBaseTex = new THREE.CanvasTexture(jdBaseCv); jdBaseTex.colorSpace = THREE.SRGBColorSpace;
+    const jdBaseDrum = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.148, 0.166, 0.052, 32),
+        new THREE.MeshStandardMaterial({ map: jdBaseTex, roughness: 0.36, metalness: 0.08 })
+    );
+    jdBaseDrum.position.y = 0.026; jdBaseDrum.rotation.y = 1.68;
+    jdBaseDrum.castShadow = true; jdBaseDrum.receiveShadow = true; jdLamp.add(jdBaseDrum);
+    // Iconic bright yellow bottom base lip ring
+    const jdBotRim = new THREE.Mesh(new THREE.TorusGeometry(0.166, 0.006, 8, 36), jdYellow);
+    jdBotRim.rotation.x = Math.PI / 2; jdBotRim.position.y = 0.005; jdLamp.add(jdBotRim);
+
+    // 2. Sculpted plowed dirt/earth mound with textured furrows + chunky soil clods ringing the rim!
+    const soilCv = document.createElement('canvas'); soilCv.width = 256; soilCv.height = 256;
+    const slx = soilCv.getContext('2d');
+    slx.fillStyle = '#a47238'; slx.fillRect(0, 0, 256, 256);
+    for (let fy = 0; fy < 256; fy += 10) {
+        slx.fillStyle = fy % 20 === 0 ? 'rgba(65,40,14,0.34)' : 'rgba(222,182,118,0.28)';
+        slx.fillRect(0, fy, 256, 5);
+    }
+    for (let i = 0; i < 650; i++) {
+        slx.fillStyle = i % 2 === 0 ? 'rgba(58,36,12,0.35)' : 'rgba(235,198,136,0.32)';
+        slx.beginPath(); slx.arc((i * 73) % 256, (i * 137) % 256, 1.5 + (i % 3), 0, Math.PI * 2); slx.fill();
+    }
+    const soilTex = new THREE.CanvasTexture(soilCv); soilTex.colorSpace = THREE.SRGBColorSpace;
+    const mound = new THREE.Mesh(
+        new THREE.SphereGeometry(0.148, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.94, metalness: 0.02 })
+    );
+    mound.scale.set(1.0, 0.18, 1.0); mound.position.y = 0.050; mound.receiveShadow = true; jdLamp.add(mound);
+    for (let ci = 0; ci < 22; ci++) {
+        const ca = (ci / 22) * Math.PI * 2;
+        const clod = sph(0.015 + (ci % 3) * 0.004, 8, ci % 2 === 0 ? jdSoil : jdSoilDk,
+            Math.cos(ca) * 0.138, 0.053, Math.sin(ca) * 0.138, jdLamp);
+        clod.scale.set(1.2, 0.72, 1.1);
+    }
+
+    // 3. Weathered grey-brown split-rail farm fence posts behind/beside the tractor!
+    [-0.072, 0.058].forEach(function (fx) {
+        cyl(0.007, 0.008, 0.132, 7, jdFence, fx, 0.118, -0.076, jdLamp);
     });
-    // Vertical black exhaust smokestack on hood
-    cyl(0.006, 0.007, 0.075, 10, jdDark, 0.036, 0.145, 0.055, jdLamp);
-    // Open rear cab fenders, yellow operator seat & steering wheel
-    box(0.13, 0.035, 0.085, jdGreen, 0, 0.078, -0.068, jdLamp);
-    box(0.056, 0.032, 0.046, jdYellow, 0, 0.112, -0.072, jdLamp);       // yellow seat
-    box(0.056, 0.046, 0.012, jdYellow, 0, 0.132, -0.092, jdLamp);       // seat backrest
-    const sWheel = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 14), jdDark);
-    sWheel.position.set(0, 0.132, -0.032); sWheel.rotation.x = 0.6; jdLamp.add(sWheel);
-    // Chunky rear tractor tires with signature John Deere yellow wheel rims
-    [-0.082, 0.082].forEach(function (wx) {
-        const rTire = cyl(0.056, 0.056, 0.042, 18, jdTire, wx, 0.072, -0.062, jdLamp);
-        rTire.rotation.z = Math.PI / 2;
-        const rRim = cyl(0.031, 0.031, 0.046, 16, jdYellow, wx, 0.072, -0.062, jdLamp);
-        rRim.rotation.z = Math.PI / 2; rRim.castShadow = false;
-        // Smaller front steering tires with yellow hubs
-        const fTire = cyl(0.033, 0.033, 0.026, 16, jdTire, wx * 0.88, 0.049, 0.078, jdLamp);
-        fTire.rotation.z = Math.PI / 2;
-        const fRim = cyl(0.018, 0.018, 0.030, 14, jdYellow, wx * 0.88, 0.049, 0.078, jdLamp);
-        fRim.rotation.z = Math.PI / 2; fRim.castShadow = false;
+    [0.098, 0.136].forEach(function (fy) {
+        box(0.162, 0.009, 0.006, jdFence, -0.006, fy, -0.072, jdLamp);
     });
-    // Lamp post rising cleanly from behind the tractor seat + green & yellow shade!
-    cyl(0.010, 0.012, 0.25, 12, jdBrass, 0, 0.23, -0.048, jdLamp);
+
+    // 4. Detailed Vintage John Deere "Model A" Tractor (oriented sideways left-to-right just like reference!)
+    const tr = new THREE.Group();
+    tr.position.set(0, 0.068, 0.004);
+    tr.rotation.y = Math.PI / 2;
+    jdLamp.add(tr);
+    // Cast-iron engine chassis & exposed 2-cylinder block
+    box(0.044, 0.036, 0.146, jdGreen, 0, 0.050, 0.006, tr);
+    box(0.056, 0.022, 0.050, jdDark, 0, 0.046, 0.012, tr);
+    // Classic narrow horizontal green engine hood with yellow "JOHN DEERE MODEL A" decal shifted clear of rear tire!
+    const hoodCv = document.createElement('canvas'); hoodCv.width = 256; hoodCv.height = 64;
+    const hc = hoodCv.getContext('2d');
+    hc.fillStyle = '#1f6e27'; hc.fillRect(0, 0, 256, 64);
+    hc.fillStyle = '#f7d117'; hc.font = 'bold 21px Georgia, serif'; hc.textAlign = 'right';
+    hc.fillText('JOHN DEERE', 242, 29);
+    hc.font = 'bold 15px sans-serif'; hc.fillText('MODEL A', 228, 49);
+    const hoodTex = new THREE.CanvasTexture(hoodCv); hoodTex.colorSpace = THREE.SRGBColorSpace;
+    const hoodMat = new THREE.MeshStandardMaterial({ map: hoodTex, roughness: 0.32, metalness: 0.10 });
+    const hoodSideMats = [hoodMat, hoodMat, jdGreen, jdGreen, jdGreen, jdGreen];
+    const hoodMesh = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.038, 0.156), hoodSideMats);
+    hoodMesh.position.set(0, 0.082, 0.008); hoodMesh.castShadow = true; tr.add(hoodMesh);
+    // Vertical slatted black front radiator grille
+    box(0.046, 0.056, 0.014, jdGreen, 0, 0.072, 0.086, tr);
+    box(0.036, 0.044, 0.016, jdDark, 0, 0.072, 0.087, tr);
+    // Tall black vertical exhaust smokestack + shorter air-intake stack!
+    cyl(0.0045, 0.0055, 0.058, 10, jdDark, -0.010, 0.126, 0.060, tr);
+    cyl(0.005, 0.005, 0.036, 10, jdDark, 0.010, 0.114, 0.068, tr);
+    cyl(0.008, 0.007, 0.008, 10, jdDark, 0.010, 0.132, 0.068, tr);
+    // Steering column, tilted steering wheel & curved green operator seat pan
+    const sCol = cyl(0.004, 0.004, 0.076, 8, jdGreen, 0, 0.104, -0.048, tr); sCol.rotation.x = -0.58;
+    const sWheel = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.003, 6, 14), jdDark);
+    sWheel.position.set(0, 0.128, -0.070); sWheel.rotation.x = 0.72; tr.add(sWheel);
+    const seatPan = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), jdGreen);
+    seatPan.position.set(0, 0.102, -0.098); seatPan.scale.set(1.05, 0.55, 0.92); tr.add(seatPan);
+    // Twin huge rear spoked yellow wheels + chunky black lugged rubber tractor tires!
+    [-0.062, 0.062].forEach(function (wx) {
+        const rTire = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.016, 10, 24), jdTire);
+        rTire.rotation.y = Math.PI / 2; rTire.position.set(wx, 0.056, -0.052); rTire.castShadow = true; tr.add(rTire);
+        // Sculpted radial tread lugs around the tire!
+        for (let li = 0; li < 12; li++) {
+            const la = (li / 12) * Math.PI * 2;
+            const lug = box(0.028, 0.007, 0.008, jdTire, wx, 0.056 + Math.sin(la) * 0.057, -0.052 + Math.cos(la) * 0.057, tr);
+            lug.rotation.x = la; lug.castShadow = false;
+        }
+        const rRim = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.005, 8, 20), jdYellow);
+        rRim.rotation.y = Math.PI / 2; rRim.position.set(wx, 0.056, -0.052); tr.add(rRim);
+        const rHub = cyl(0.012, 0.012, 0.028, 12, jdYellow, wx, 0.056, -0.052, tr); rHub.rotation.z = Math.PI / 2;
+        for (let sp = 0; sp < 8; sp++) {
+            const sa = (sp / 8) * Math.PI * 2;
+            const spk = box(0.005, 0.060, 0.004, jdYellow, wx, 0.056, -0.052, tr);
+            spk.rotation.x = sa; spk.castShadow = false;
+        }
+    });
+    // Classic narrow-front twin tricycle wheels with yellow hubs!
+    cyl(0.010, 0.010, 0.036, 10, jdGreen, 0, 0.044, 0.076, tr);
+    [-0.018, 0.018].forEach(function (fx) {
+        const ft = cyl(0.024, 0.024, 0.016, 18, jdTire, fx, 0.026, 0.076, tr); ft.rotation.z = Math.PI / 2;
+        const fr = cyl(0.013, 0.013, 0.018, 14, jdYellow, fx, 0.026, 0.076, tr); fr.rotation.z = Math.PI / 2;
+    });
+
+    // 5. Iconic S-curved polished chrome lamp stem rising behind tractor hood into shade!
+    const stemCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.012, 0.068, -0.040),
+        new THREE.Vector3(-0.012, 0.195, -0.042),
+        new THREE.Vector3(0.012, 0.250, -0.022),
+        new THREE.Vector3(0, 0.305, 0)
+    ]);
+    const jdStem = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 20, 0.0068, 10, false), jdChrome);
+    jdStem.castShadow = true; jdLamp.add(jdStem);
+
+    // 6. Authentic Printed Conical John Deere Lampshade (sky, clouds, fence, field, vintage tractor & banner!)
+    const shCv = document.createElement('canvas'); shCv.width = 1024; shCv.height = 384;
+    const sc = shCv.getContext('2d');
+    // Soft powder-blue sky gradient + fluffy painted white clouds
+    const skyG = sc.createLinearGradient(0, 0, 0, 260);
+    skyG.addColorStop(0, '#c8e3ed'); skyG.addColorStop(0.55, '#eef6f8'); skyG.addColorStop(1, '#f4ebd0');
+    sc.fillStyle = skyG; sc.fillRect(0, 0, 1024, 260);
+    sc.fillStyle = 'rgba(255,255,255,0.85)';
+    [[140, 120, 62], [200, 130, 44], [520, 105, 70], [600, 118, 48], [840, 125, 60]].forEach(function ([cx, cy, cr]) {
+        sc.beginPath(); sc.ellipse(cx, cy, cr, cr * 0.42, 0, 0, Math.PI * 2); sc.fill();
+    });
+    // Golden wheat meadow foreground
+    const fldG = sc.createLinearGradient(0, 240, 0, 354);
+    fldG.addColorStop(0, '#d39f42'); fldG.addColorStop(0.45, '#b8762c'); fldG.addColorStop(1, '#7c4e1f');
+    sc.fillStyle = fldG; sc.fillRect(0, 240, 1024, 144);
+    // Split-rail wooden fence stretching around the horizon
+    sc.fillStyle = '#5f4326';
+    for (let x = 0; x < 1024; x += 92) sc.fillRect(x, 224, 8, 52);
+    sc.fillRect(0, 232, 1024, 5); sc.fillRect(0, 248, 1024, 5);
+    // Paint two crisp green/yellow John Deere Model A tractors on opposite sides of the shade!
+    [256, 768].forEach(function (tx) {
+        sc.save(); sc.translate(tx, 250);
+        sc.fillStyle = '#1f6e27'; sc.fillRect(-74, -46, 106, 36);
+        sc.fillRect(-74, -46, 18, 58); sc.fillStyle = '#181b1e'; sc.fillRect(-52, -74, 7, 30); sc.fillRect(-38, -66, 6, 22);
+        sc.strokeStyle = '#181b1e'; sc.lineWidth = 14; sc.beginPath(); sc.arc(44, -6, 36, 0, Math.PI * 2); sc.stroke();
+        sc.fillStyle = '#f7d117'; sc.beginPath(); sc.arc(44, -6, 28, 0, Math.PI * 2); sc.fill();
+        sc.strokeStyle = '#181b1e'; sc.lineWidth = 9; sc.beginPath(); sc.arc(-62, 12, 19, 0, Math.PI * 2); sc.stroke();
+        sc.fillStyle = '#f7d117'; sc.beginPath(); sc.arc(-62, 12, 13, 0, Math.PI * 2); sc.fill();
+        sc.fillStyle = '#f7d117'; sc.font = 'bold 12px Georgia, serif'; sc.textAlign = 'center'; sc.fillText('JOHN DEERE', -20, -24);
+        sc.restore();
+        // Green rounded banner plaque with crisp gold JOHN DEERE text + leaping deer crest!
+        sc.fillStyle = '#1f6e27'; sc.strokeStyle = '#f7d117'; sc.lineWidth = 5;
+        sc.beginPath(); sc.roundRect(tx - 118, 54, 236, 56, 18); sc.fill(); sc.stroke();
+        sc.fillStyle = '#f7d117'; sc.font = 'bold 31px Georgia, serif'; sc.textAlign = 'center';
+        sc.fillText('JOHN DEERE', tx, 93);
+    });
+    // Signature top & bottom yellow-green-yellow double trim bands!
+    [[0, 12, '#f7d117'], [12, 12, '#1f6e27'], [24, 6, '#f7d117'], [348, 8, '#f7d117'], [356, 14, '#1f6e27'], [370, 14, '#f7d117']].forEach(function ([y, h, c]) {
+        sc.fillStyle = c; sc.fillRect(0, y, 1024, h);
+    });
+    const jdShadeTex = new THREE.CanvasTexture(shCv); jdShadeTex.colorSpace = THREE.SRGBColorSpace;
     const jdShadeMat = new THREE.MeshStandardMaterial({
-        color: 0x367c2b, emissive: 0x4ca638, emissiveIntensity: 0.45,
-        roughness: 0.65, metalness: 0.05, side: THREE.DoubleSide
+        map: jdShadeTex, emissiveMap: jdShadeTex, emissive: new THREE.Color(0xfff1c9), emissiveIntensity: 0.42,
+        roughness: 0.66, metalness: 0.04, side: THREE.DoubleSide
     });
-    const jdShade = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.145, 0.145, 24, 1, true), jdShadeMat);
-    jdShade.position.set(0, 0.37, -0.048); jdShade.castShadow = true; jdLamp.add(jdShade);
-    // Signature John Deere yellow top & bottom shade trim bands + yellow leaping-deer crest badge
-    const topBand = new THREE.Mesh(new THREE.TorusGeometry(0.096, 0.006, 8, 24), jdYellow);
-    topBand.rotation.x = Math.PI / 2; topBand.position.set(0, 0.44, -0.048); jdLamp.add(topBand);
-    const botBand = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.007, 8, 24), jdYellow);
-    botBand.rotation.x = Math.PI / 2; botBand.position.set(0, 0.30, -0.048); jdLamp.add(botBand);
-    box(0.058, 0.038, 0.008, jdYellow, 0, 0.37, 0.078, jdLamp).castShadow = false;
-    // Glowing warm lamp bulb + cozy desk pool light
+    const jdShade = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.148, 0.148, 32, 1, true), jdShadeMat);
+    jdShade.position.set(0, 0.372, 0); jdShade.rotation.y = Math.PI * 0.52; jdShade.castShadow = true; jdLamp.add(jdShade);
     const jdBulbMat = mat.emissive(0xffe599, 2.4);
     jdBulbMat.userData.dynEm = true;
-    sph(0.030, 12, jdBulbMat, 0, 0.34, -0.048, jdLamp).castShadow = false;
-    // Emissive bulb & shade glow replace a dedicated PointLight to keep fragment shader fast
+    sph(0.028, 12, jdBulbMat, 0, 0.342, 0, jdLamp).castShadow = false;
+
     let jdLampOn = true;
     jdLamp.name = 'johnDeereLamp';
-    interactive(jdLamp, '🚜 JOHN DEERE TRACTOR LAMP // TOGGLE DESK LIGHT',
+    interactive(jdLamp, '🚜 JOHN DEERE MODEL A LAMP // TOGGLE DESK LIGHT',
                 function () {
                     jdLampOn = !jdLampOn;
                     jdBulbMat.emissiveIntensity = jdLampOn ? 2.4 : 0.15;
-                    jdShadeMat.emissiveIntensity = jdLampOn ? 0.45 : 0.04;
+                    jdShadeMat.emissiveIntensity = jdLampOn ? 0.42 : 0.03;
                     window.playSfx && window.playSfx('click');
                     window.cribFeedback && window.cribFeedback(jdLampOn ? '🚜 John Deere Tractor Lamp: ON!' : '🚜 John Deere Tractor Lamp: Dimmed.');
                 }, 0xffde00);
 
-    // --- Collectible Iggy-Byte Desk Figurine right beside the John Deere tractor lamp
+    // --- Redesigned Museum-Grade Iggy-Byte Desk Figurine (faithfully modeled after real-iggy.jpg!)
     const iggyFig = new THREE.Group();
     iggyFig.position.set(1.44, 0.80, 0.06);
     iggyFig.rotation.y = -0.52;
     g.add(iggyFig);
 
-    const figBlack = mat.plastic(0x151822, 0.34);
-    const figWhite = mat.plastic(0xf4f7fb, 0.36);
-    const figPink  = mat.plastic(0xf472b6, 0.45);
-    const figEye   = mat.plastic(0x3a2010, 0.14);
-    // Glowing collectible display plinth with printed gold "IGGY-BYTE" nameplate
-    cyl(0.088, 0.098, 0.020, 16, mat.metal(0x1b172c, 0.34), 0, 0.010, 0, iggyFig);
+    // Subtle soft short-coat fur grain canvas textures for both tuxedo black & snowy white fur!
+    const mkCoat = function (base, stroke) {
+        const c = document.createElement('canvas'); c.width = 96; c.height = 96;
+        const x = c.getContext('2d'); x.fillStyle = base; x.fillRect(0, 0, 96, 96);
+        x.strokeStyle = stroke; x.lineWidth = 1.0;
+        for (let i = 0; i < 280; i++) {
+            const px = (i * 41) % 96, py = (i * 67) % 96;
+            x.beginPath(); x.moveTo(px, py); x.lineTo(px + ((i % 3) - 1), py + 6); x.stroke();
+        }
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+    };
+    const figBlack  = new THREE.MeshStandardMaterial({ map: mkCoat('#14161b', 'rgba(255,255,255,0.08)'), color: 0x1a1c22, roughness: 0.48, metalness: 0.06 });
+    const figWhite  = new THREE.MeshStandardMaterial({ map: mkCoat('#f4f1ea', 'rgba(180,170,155,0.16)'), color: 0xfbf9f4, roughness: 0.56, metalness: 0.02 });
+    const figPink   = mat.plastic(0xf09db2, 0.48);
+    const figTongue = mat.plastic(0xee859f, 0.30);
+    const figEyeRim = mat.plastic(0xd99b96, 0.58); // Soft warm rosy inner-lid halo matching real-iggy.jpg!
+    const figIris   = mat.plastic(0x3a2011, 0.14);
+    const figNose   = mat.plastic(0x0b0c10, 0.16);
+
+    // Glowing collectible display plinth with crisp printed "IGGY-BYTE" nameplate
+    cyl(0.088, 0.098, 0.020, 28, mat.metal(0x1b172c, 0.34), 0, 0.010, 0, iggyFig);
     const igPlateCv = document.createElement('canvas'); igPlateCv.width = 160; igPlateCv.height = 40;
     const ipx = igPlateCv.getContext('2d');
     ipx.fillStyle = '#0f172a'; ipx.fillRect(0, 0, 160, 40);
@@ -2850,103 +3166,120 @@ function buildBattlestation() {
     ipx.fillStyle = '#facc15'; ipx.font = 'bold 20px monospace'; ipx.textAlign = 'center';
     ipx.fillText('IGGY-BYTE', 80, 27);
     const igPlateTex = new THREE.CanvasTexture(igPlateCv); igPlateTex.colorSpace = THREE.SRGBColorSpace;
-    const igPlate = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.072, 0.018),
-        new THREE.MeshBasicMaterial({ map: igPlateTex })
-    );
+    const igPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.018), new THREE.MeshBasicMaterial({ map: igPlateTex }));
     igPlate.position.set(0, 0.010, 0.096); iggyFig.add(igPlate);
-    const figRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.086, 0.0045, 8, 24),
-        mat.emissive(NEON.cyan, 2.2)
-    );
-    figRing.rotation.x = Math.PI / 2; figRing.position.y = 0.021; figRing.castShadow = false;
-    iggyFig.add(figRing);
-    // Sitting Boston Terrier body + white tuxedo chest blaze
-    const figTorso = new THREE.Mesh(new THREE.SphereGeometry(0.048, 16, 14), figBlack);
-    figTorso.scale.set(0.92, 1.18, 1.06); figTorso.position.set(0, 0.072, -0.005); figTorso.castShadow = true;
-    iggyFig.add(figTorso);
+    const figRing = new THREE.Mesh(new THREE.TorusGeometry(0.086, 0.004, 8, 28), mat.emissive(NEON.cyan, 2.0));
+    figRing.rotation.x = Math.PI / 2; figRing.position.y = 0.021; figRing.castShadow = false; iggyFig.add(figRing);
+
+    // Sculpted athletic seated Boston Terrier torso (white chest/front matching real-iggy.jpg splash coat + black saddle!)
+    const figTorso = new THREE.Mesh(new THREE.SphereGeometry(0.048, 24, 20), figBlack);
+    figTorso.scale.set(0.95, 1.12, 1.04); figTorso.position.set(0, 0.068, -0.008); figTorso.castShadow = true; iggyFig.add(figTorso);
+    const figChestBroad = new THREE.Mesh(new THREE.SphereGeometry(0.042, 22, 18), figWhite);
+    figChestBroad.scale.set(0.98, 1.08, 0.72); figChestBroad.position.set(0, 0.072, 0.020); iggyFig.add(figChestBroad);
+    // Seamless circular cyber-circuit medallion blended onto Iggy's crisp white chest (no square sticker!)
     const figPcb = makeBostonChestCircuitTex();
-    const figChestMat = new THREE.MeshStandardMaterial({
-        map: figPcb.map, emissiveMap: figPcb.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.4,
-        roughness: 0.34, metalness: 0.22
+    const figChestBadge = new THREE.Mesh(
+        new THREE.CircleGeometry(0.022, 24),
+        new THREE.MeshStandardMaterial({ map: figPcb.map, emissiveMap: figPcb.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.0, roughness: 0.32 })
+    );
+    figChestBadge.position.set(0, 0.068, 0.051); iggyFig.add(figChestBadge);
+    const figBadgeRim = new THREE.Mesh(new THREE.TorusGeometry(0.0225, 0.0018, 8, 24), mat.emissive(0x62f2e4, 1.5));
+    figBadgeRim.position.set(0, 0.068, 0.051); figBadgeRim.castShadow = false; iggyFig.add(figBadgeRim);
+    // Smooth tapered neck bridge (white front, dark back)
+    const figNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.032, 20), figWhite);
+    figNeck.position.set(0, 0.114, 0.012); figNeck.rotation.x = 0.14; iggyFig.add(figNeck);
+
+    // Sleek sculpted front legs & 4-toe white paws resting flush on the plinth + pied hind haunches!
+    [-0.024, 0.024].forEach(function (lx) {
+        const sh = new THREE.Mesh(new THREE.SphereGeometry(0.015, 14, 12), figWhite);
+        sh.position.set(lx, 0.072, 0.028); iggyFig.add(sh);
+        cyl(0.011, 0.0095, 0.050, 14, figWhite, lx, 0.047, 0.034, iggyFig);
+        const paw = new THREE.Mesh(new THREE.SphereGeometry(0.013, 14, 10), figWhite);
+        paw.scale.set(1.0, 0.56, 1.32); paw.position.set(lx, 0.025, 0.044); iggyFig.add(paw);
+        for (let ti = -1; ti <= 1; ti++) {
+            sph(0.0046, 8, figWhite, lx + ti * 0.0052, 0.024, 0.056, iggyFig);
+        }
+        // Seated muscular haunches (black saddle outer flank + snowy white inner leg like real-iggy.jpg!)
+        const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.026, 18, 14), lx < 0 ? figBlack : figWhite);
+        haunch.scale.set(0.86, 0.96, 1.18); haunch.position.set(lx * 1.48, 0.042, -0.022); iggyFig.add(haunch);
+        const hPaw = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 10), figWhite);
+        hPaw.scale.set(0.95, 0.56, 1.25); hPaw.position.set(lx * 1.45, 0.025, -0.002); iggyFig.add(hPaw);
     });
-    const figChest = new THREE.Mesh(
-        new THREE.SphereGeometry(0.044, 18, 14, Math.PI * 0.08, Math.PI * 0.84, Math.PI * 0.18, Math.PI * 0.64),
-        figChestMat
-    );
-    figChest.scale.set(0.94, 1.14, 0.85); figChest.position.set(0, 0.072, 0.014);
-    iggyFig.add(figChest);
-    // Glowing cyan + pink cyber flank circuit traces
-    [-1, 1].forEach(function (s) {
-        box(0.004, 0.026, 0.042, mat.emissive(NEON.cyan, 2.0), s * 0.044, 0.072, -0.008, iggyFig).castShadow = false;
-        box(0.004, 0.012, 0.028, mat.emissive(NEON.pink, 2.0), s * 0.045, 0.080, -0.005, iggyFig).castShadow = false;
-    });
-    // Planted white front legs & cute haunches
-    [-0.022, 0.022].forEach(function (lx) {
-        cyl(0.011, 0.010, 0.056, 10, figWhite, lx, 0.048, 0.032, iggyFig);
-        sph(0.012, 10, figWhite, lx, 0.025, 0.040, iggyFig);
-        const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), figBlack);
-        haunch.scale.set(0.85, 0.95, 1.25); haunch.position.set(lx * 1.45, 0.042, -0.024);
-        iggyFig.add(haunch);
-        sph(0.011, 10, figWhite, lx * 1.4, 0.025, -0.005, iggyFig);
-    });
-    // Stubby Boston Terrier tail
-    sph(0.010, 8, figBlack, 0, 0.052, -0.056, iggyFig);
-    // Logo-matched dark cyber collar with mint-aqua rim + circular 'X' tag
-    const figCollar = new THREE.Mesh(
-        new THREE.TorusGeometry(0.034, 0.007, 8, 22),
-        mat.metal(0x141a24, 0.34)
-    );
-    figCollar.rotation.x = Math.PI / 2; figCollar.position.set(0, 0.116, 0.008); figCollar.castShadow = false;
-    iggyFig.add(figCollar);
-    const figColRim = new THREE.Mesh(
-        new THREE.TorusGeometry(0.035, 0.0022, 6, 22),
-        mat.emissive(0x62f2e4, 1.8)
-    );
-    figColRim.rotation.x = Math.PI / 2; figColRim.position.set(0, 0.121, 0.008); figColRim.castShadow = false;
-    iggyFig.add(figColRim);
-    const figXTag = new THREE.Mesh(
-        new THREE.CircleGeometry(0.010, 16),
-        new THREE.MeshBasicMaterial({ map: makeCollarXTagTex() })
-    );
-    figXTag.position.set(0, 0.115, 0.045); iggyFig.add(figXTag);
-    // Expressive Boston Terrier head group (gently bobs!)
+
+    // Logo-matched dark cyber collar with mint-aqua rim + circular 'X' emblem tag
+    const figCollar = new THREE.Mesh(new THREE.TorusGeometry(0.033, 0.0058, 10, 26), mat.metal(0x141a24, 0.34));
+    figCollar.rotation.x = Math.PI * 0.54; figCollar.position.set(0, 0.112, 0.014); figCollar.castShadow = false; iggyFig.add(figCollar);
+    const figColRim = new THREE.Mesh(new THREE.TorusGeometry(0.0345, 0.002, 8, 26), mat.emissive(0x62f2e4, 1.6));
+    figColRim.rotation.x = Math.PI * 0.54; figColRim.position.set(0, 0.116, 0.014); figColRim.castShadow = false; iggyFig.add(figColRim);
+    const figXTag = new THREE.Mesh(new THREE.CircleGeometry(0.0095, 16), new THREE.MeshBasicMaterial({ map: makeCollarXTagTex() }));
+    figXTag.position.set(0, 0.104, 0.049); iggyFig.add(figXTag);
+
+    // Expressive Sculpted Real-Iggy Head (wide white face, black outer crown/temple caps, rosy eye rims, happy pink tongue!)
     const figHead = new THREE.Group();
     figHead.userData.noBatch = true;
-    figHead.position.set(0, 0.152, 0.014);
+    figHead.position.set(0, 0.148, 0.016);
     iggyFig.add(figHead);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.046, 18, 16), figBlack);
-    skull.scale.set(1.06, 0.98, 0.96); skull.castShadow = true; figHead.add(skull);
-    // White forehead blaze + short white muzzle
-    box(0.014, 0.046, 0.012, figWhite, 0, 0.014, 0.040, figHead).castShadow = false;
-    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 12), figWhite);
-    muzzle.scale.set(1.18, 0.78, 0.85); muzzle.position.set(0, -0.014, 0.038); figHead.add(muzzle);
-    // Glossy black button nose
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), mat.plastic(0x0b0c10, 0.15));
-    nose.scale.set(1.3, 0.85, 0.9); nose.position.set(0, -0.006, 0.058); figHead.add(nose);
-    // Big round eyes + white catchlights + cute pink cheeks + tall bat ears
-    [-1, 1].forEach(function (s) {
-        sph(0.013, 12, figWhite, s * 0.021, 0.008, 0.036, figHead);
-        sph(0.010, 10, figEye,   s * 0.022, 0.008, 0.042, figHead);
-        sph(0.0035, 8, figWhite, s * 0.024, 0.012, 0.050, figHead).castShadow = false;
-        // Rosy blush cheek
-        sph(0.007, 8, figPink, s * 0.034, -0.010, 0.030, figHead).castShadow = false;
-        // Pointed upright bat ear with pink inner triangle
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.017, 0.054, 4), figBlack);
-        ear.position.set(s * 0.028, 0.056, 0.002);
-        ear.rotation.z = -s * 0.22; ear.rotation.y = Math.PI / 4;
-        ear.scale.set(1.0, 1.0, 0.55); ear.castShadow = true;
-        figHead.add(ear);
-        const innerEar = new THREE.Mesh(new THREE.ConeGeometry(0.010, 0.036, 4), figPink);
-        innerEar.position.set(s * 0.028, 0.053, 0.009);
-        innerEar.rotation.z = -s * 0.22; innerEar.rotation.y = Math.PI / 4;
-        innerEar.scale.set(1.0, 1.0, 0.35);
-        figHead.add(innerEar);
+    // Broad snowy-white face base matching real-iggy.jpg!
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.046, 26, 22), figWhite);
+    skull.scale.set(1.08, 0.96, 0.98); skull.castShadow = true; figHead.add(skull);
+    // Dark black rear crown & smooth tucked temple patches framing Iggy's wide white forehead!
+    const backCap = new THREE.Mesh(new THREE.SphereGeometry(0.0465, 22, 18, 0, Math.PI * 2, 0, Math.PI * 0.48), figBlack);
+    backCap.rotation.x = -0.78; backCap.scale.set(1.07, 0.96, 0.98); backCap.position.set(0, 0.004, -0.005); figHead.add(backCap);
+    [-1, 1].forEach(function (side) {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.019, 16, 12), figBlack);
+        cap.scale.set(0.58, 0.86, 0.92); cap.position.set(side * 0.029, 0.026, -0.012); figHead.add(cap);
     });
+    // Plush wide short white muzzle & whisker pads!
+    const muz = new THREE.Mesh(new THREE.SphereGeometry(0.026, 18, 14), figWhite);
+    muz.scale.set(1.20, 0.78, 0.88); muz.position.set(0, -0.010, 0.034); figHead.add(muz);
+    [-0.014, 0.014].forEach(function (wx) {
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.015, 14, 12), figWhite);
+        pad.scale.set(1.08, 0.78, 0.90); pad.position.set(wx, -0.010, 0.042); figHead.add(pad);
+    });
+    // Wide sculpted shiny black button nose + subtle highlight glint
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.0115, 16, 12), figNose);
+    nose.scale.set(1.36, 0.86, 0.80); nose.position.set(0, -0.001, 0.056); figHead.add(nose);
+    sph(0.0024, 6, figWhite, -0.0045, 0.0025, 0.064, figHead).castShadow = false;
+    // Happy wide Boston smile cavity + broad soft pink tongue (signature real-iggy.jpg smile!)
+    const mouthC = new THREE.Mesh(new THREE.SphereGeometry(0.018, 14, 10), mat.plastic(0x280d14, 0.72));
+    mouthC.scale.set(1.28, 0.48, 0.65); mouthC.position.set(0, -0.022, 0.042); figHead.add(mouthC);
+    const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.0115, 14, 10), figTongue);
+    tongue.scale.set(1.05, 0.28, 1.55); tongue.position.set(-0.001, -0.025, 0.054); tongue.rotation.set(0.42, 0.0, 0.08); figHead.add(tongue);
+    // Warm soulful dark-espresso eyes with subtle rosy lower-lid rims (matches real-iggy.jpg!)
+    [-1, 1].forEach(function (side) {
+        const eh = new THREE.Group();
+        eh.position.set(side * 0.023, 0.009, 0.036); eh.rotation.y = side * 0.24;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.0112, 0.0020, 8, 18), figEyeRim);
+        rim.position.z = 0.001; eh.add(rim);
+        const scl = new THREE.Mesh(new THREE.SphereGeometry(0.0108, 16, 12), figWhite);
+        scl.scale.set(1.0, 0.96, 0.62); eh.add(scl);
+        const iri = new THREE.Mesh(new THREE.SphereGeometry(0.0080, 14, 12), figIris);
+        iri.scale.set(1.0, 0.96, 0.56); iri.position.set(-side * 0.001, 0, 0.0038); eh.add(iri);
+        const pup = new THREE.Mesh(new THREE.SphereGeometry(0.0046, 10, 10), figNose);
+        pup.scale.set(1.0, 1.0, 0.45); pup.position.set(-side * 0.001, 0, 0.0068); eh.add(pup);
+        sph(0.0024, 6, figWhite, -side * 0.0032, 0.0028, 0.009, eh).castShadow = false;
+        figHead.add(eh);
+    });
+    // Expressive rounded-tip upright ears matching real-iggy.jpg (left ear slightly perked outward!)
+    [-1, 1].forEach(function (side) {
+        const ep = new THREE.Group();
+        ep.position.set(side * 0.030, 0.034, -0.004);
+        ep.rotation.z = -side * (side === 1 ? 0.30 : 0.16); ep.rotation.x = 0.08;
+        const earO = new THREE.Mesh(new THREE.SphereGeometry(0.019, 16, 12), figBlack);
+        earO.scale.set(0.78, 1.56, 0.32); earO.position.set(0, 0.020, 0); earO.castShadow = true; ep.add(earO);
+        const earI = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 10), figPink);
+        earI.scale.set(0.68, 1.32, 0.18); earI.position.set(0, 0.018, 0.004); ep.add(earI);
+        // Subtle curled tip character matching real Iggy's adorable ear silhouette
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), figBlack);
+        tip.scale.set(1.2, 0.72, 0.42); tip.position.set(side * 0.005, 0.044, -0.002); tip.rotation.z = -side * 0.52; ep.add(tip);
+        figHead.add(ep);
+    });
+
     crib3d.ticks.push(function (t) {
-        figHead.rotation.z = Math.sin(t * 1.9) * 0.07;
-        figHead.rotation.y = Math.sin(t * 1.1) * 0.12;
-        dialLed.material.emissiveIntensity = 1.6 + Math.sin(t * 3.0) * 0.4;
+        figHead.rotation.z = Math.sin(t * 1.9) * 0.06;
+        figHead.rotation.y = Math.sin(t * 1.1) * 0.11;
+        tongue.rotation.x = 0.42 + Math.sin(t * 7.2) * 0.06;
+        dialLed.material.emissiveIntensity = 1.2 + Math.sin(t * 3.0) * 0.4;
     });
     iggyFig.name = 'iggyDeskFigurine';
     interactive(iggyFig, '🐶 IGGY-BYTE DESK FIGURINE // SECURE YOUR PAW!',
