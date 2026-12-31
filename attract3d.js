@@ -6207,8 +6207,22 @@ class Pinball3D extends Attraction {
     hitRarePopup(ball) {
         if (!this.popupModel || this.popupModel.hit) return;
         const p = this.popupModel;
-        p.hit = true; p.hitT = 0.001;
-        p.dur = Math.max(p.dur, p.t + 1.5);
+        p.hit = true;
+        // Disappear the popped-up 3D item, spotlight beam, ramp & hatch IMMEDIATELY on impact!
+        if (this.popupStage && p.mesh) this.popupStage.remove(p.mesh);
+        this.popupModel = null;
+        this.rareActive = false;
+        this.rareRampY = -0.18;
+        this.rareHatchOpen = 0;
+        if (this.rareRamp) { this.rareRamp.position.y = -0.18; this.rareRamp.visible = false; }
+        if (this.rareHatch) {
+            this.rareHatch.doorL.position.x = -0.058;
+            this.rareHatch.doorR.position.x =  0.058;
+        }
+        if (this.popupStage) this.popupStage.position.y = -0.44;
+        if (this.popupSpot) this.popupSpot.intensity = 0;
+        if (this.rareBeamMat) this.rareBeamMat.opacity = 0;
+        if (this.rareRingMat) this.rareRingMat.emissiveIntensity = 0.12;
         this.rareHits++;
         this.mult = Math.min(10, this.mult + p.mult);
         const hex = '#' + p.col.toString(16).padStart(6, '0');
@@ -6907,7 +6921,7 @@ class Pinball3D extends Attraction {
             // Elevated 3D Wireform Habitrail or Rare Vault Interactive Launch Ramp Ride!
             if (b.rail === 'rare' && this.rareRampCurve) {
                 b.railT += dt * 2.25;
-                if (b.railT >= 0.94) {
+                if (b.railT >= 0.88) {
                     this.hitRarePopup(b);
                     continue;
                 }
