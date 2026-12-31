@@ -2926,7 +2926,7 @@ function buildBattlestation() {
     const jdChrome = mat.metal(0xdbe2ea, 0.14);
     const jdSoil   = mat.plastic(0xa97c44, 0.90);
     const jdSoilDk = mat.plastic(0x8a5f2f, 0.92);
-    const jdFence  = mat.plastic(0xa39f98, 0.86);
+    const jdFence  = mat.plastic(0xb58d58, 0.88);
 
     // Helper: draw leaping John Deere deer silhouette on canvas
     const drawDeerLogo = function (ctx, cx, cy, sc, col) {
@@ -2963,9 +2963,11 @@ function buildBattlestation() {
     );
     jdBaseDrum.position.y = 0.026; jdBaseDrum.rotation.y = 1.68;
     jdBaseDrum.castShadow = true; jdBaseDrum.receiveShadow = true; jdLamp.add(jdBaseDrum);
-    // Iconic bright yellow bottom base lip ring
+    // Gold top & bottom base skirt trim rings matching vintage John Deere Model A lamp!
     const jdBotRim = new THREE.Mesh(new THREE.TorusGeometry(0.166, 0.006, 8, 36), jdYellow);
     jdBotRim.rotation.x = Math.PI / 2; jdBotRim.position.y = 0.005; jdLamp.add(jdBotRim);
+    const jdTopRim = new THREE.Mesh(new THREE.TorusGeometry(0.149, 0.0042, 8, 36), jdYellow);
+    jdTopRim.rotation.x = Math.PI / 2; jdTopRim.position.y = 0.050; jdLamp.add(jdTopRim);
 
     // 2. Sculpted plowed dirt/earth mound with textured furrows + chunky soil clods ringing the rim!
     const soilCv = document.createElement('canvas'); soilCv.width = 256; soilCv.height = 256;
@@ -3048,13 +3050,16 @@ function buildBattlestation() {
             const lug = box(0.028, 0.007, 0.008, jdTire, 0, Math.sin(la) * 0.057, Math.cos(la) * 0.057, rw);
             lug.rotation.x = la; lug.castShadow = false;
         }
-        const rRim = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.005, 8, 20), jdYellow);
+        // Solid deep-dish yellow steel wheel disc + outer rim + center lug bolts (matching photo!)
+        const rDisc = cyl(0.033, 0.033, 0.014, 24, jdYellow, 0, 0, 0, rw);
+        rDisc.rotation.z = Math.PI / 2;
+        const rRim = new THREE.Mesh(new THREE.TorusGeometry(0.033, 0.0055, 8, 24), jdYellow);
         rRim.rotation.y = Math.PI / 2; rw.add(rRim);
-        const rHub = cyl(0.012, 0.012, 0.028, 12, jdYellow, 0, 0, 0, rw); rHub.rotation.z = Math.PI / 2;
-        for (let sp = 0; sp < 8; sp++) {
-            const sa = (sp / 8) * Math.PI * 2;
-            const spk = box(0.005, 0.060, 0.004, jdYellow, 0, 0, 0, rw);
-            spk.rotation.x = sa; spk.castShadow = false;
+        const rHub = cyl(0.010, 0.012, 0.024, 14, jdYellow, 0, 0, 0, rw); rHub.rotation.z = Math.PI / 2;
+        for (let lb = 0; lb < 6; lb++) {
+            const la2 = (lb / 6) * Math.PI * 2;
+            const bolt = cyl(0.0022, 0.0022, 0.022, 6, jdDark, 0, Math.sin(la2) * 0.017, Math.cos(la2) * 0.017, rw);
+            bolt.rotation.z = Math.PI / 2; bolt.castShadow = false;
         }
         jdRearWheels.push(rw);
     });
@@ -3081,53 +3086,53 @@ function buildBattlestation() {
     const jdStem = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 20, 0.0068, 10, false), jdChrome);
     jdStem.castShadow = true; jdLamp.add(jdStem);
 
-    // 6. Authentic Printed Conical John Deere Lampshade (sky, clouds, fence, field, vintage tractor & banner!)
-    const shCv = document.createElement('canvas'); shCv.width = 1024; shCv.height = 384;
+    // 6. Taller Tapered Empire John Deere Lampshade (matching vintage photo: sky, clouds, green horizon, fence, tractor & MOLINE, ILL.!)
+    const shCv = document.createElement('canvas'); shCv.width = 1024; shCv.height = 448;
     const sc = shCv.getContext('2d');
-    // Soft powder-blue sky gradient + fluffy painted white clouds
-    const skyG = sc.createLinearGradient(0, 0, 0, 260);
-    skyG.addColorStop(0, '#c8e3ed'); skyG.addColorStop(0.55, '#eef6f8'); skyG.addColorStop(1, '#f4ebd0');
-    sc.fillStyle = skyG; sc.fillRect(0, 0, 1024, 260);
-    sc.fillStyle = 'rgba(255,255,255,0.85)';
-    [[140, 120, 62], [200, 130, 44], [520, 105, 70], [600, 118, 48], [840, 125, 60]].forEach(function ([cx, cy, cr]) {
+    const skyG = sc.createLinearGradient(0, 0, 0, 290);
+    skyG.addColorStop(0, '#eef7fb'); skyG.addColorStop(0.55, '#c6e2ee'); skyG.addColorStop(1, '#e6edd8');
+    sc.fillStyle = skyG; sc.fillRect(0, 0, 1024, 290);
+    sc.fillStyle = 'rgba(255,255,255,0.88)';
+    [[140, 118, 72], [210, 132, 48], [520, 110, 76], [610, 124, 52], [860, 126, 68]].forEach(function ([cx, cy, cr]) {
         sc.beginPath(); sc.ellipse(cx, cy, cr, cr * 0.42, 0, 0, Math.PI * 2); sc.fill();
     });
-    // Golden wheat meadow foreground
-    const fldG = sc.createLinearGradient(0, 240, 0, 354);
-    fldG.addColorStop(0, '#d39f42'); fldG.addColorStop(0.45, '#b8762c'); fldG.addColorStop(1, '#7c4e1f');
-    sc.fillStyle = fldG; sc.fillRect(0, 240, 1024, 144);
-    // Split-rail wooden fence stretching around the horizon
-    sc.fillStyle = '#5f4326';
-    for (let x = 0; x < 1024; x += 92) sc.fillRect(x, 224, 8, 52);
-    sc.fillRect(0, 232, 1024, 5); sc.fillRect(0, 248, 1024, 5);
-    // Paint two crisp green/yellow John Deere Model A tractors on opposite sides of the shade!
+    // Green distant treeline horizon + golden-green meadow foreground
+    sc.fillStyle = '#4e7c44'; sc.fillRect(0, 250, 1024, 18);
+    const fldG = sc.createLinearGradient(0, 268, 0, 424);
+    fldG.addColorStop(0, '#9db173'); fldG.addColorStop(0.45, '#b6a870'); fldG.addColorStop(1, '#8c7a48');
+    sc.fillStyle = fldG; sc.fillRect(0, 268, 1024, 180);
+    // Split-rail wooden fence stretching across the horizon
+    sc.fillStyle = '#5f462c';
+    for (let x = 0; x < 1024; x += 88) sc.fillRect(x, 256, 8, 56);
+    sc.fillRect(0, 268, 1024, 5); sc.fillRect(0, 286, 1024, 5);
+    // Vintage green John Deere tractors + leaping deer "JOHN DEERE / MOLINE, ILL." emblem!
     [256, 768].forEach(function (tx) {
-        sc.save(); sc.translate(tx, 250);
-        sc.fillStyle = '#1f6e27'; sc.fillRect(-74, -46, 106, 36);
-        sc.fillRect(-74, -46, 18, 58); sc.fillStyle = '#181b1e'; sc.fillRect(-52, -74, 7, 30); sc.fillRect(-38, -66, 6, 22);
-        sc.strokeStyle = '#181b1e'; sc.lineWidth = 14; sc.beginPath(); sc.arc(44, -6, 36, 0, Math.PI * 2); sc.stroke();
-        sc.fillStyle = '#f7d117'; sc.beginPath(); sc.arc(44, -6, 28, 0, Math.PI * 2); sc.fill();
-        sc.strokeStyle = '#181b1e'; sc.lineWidth = 9; sc.beginPath(); sc.arc(-62, 12, 19, 0, Math.PI * 2); sc.stroke();
-        sc.fillStyle = '#f7d117'; sc.beginPath(); sc.arc(-62, 12, 13, 0, Math.PI * 2); sc.fill();
-        sc.fillStyle = '#f7d117'; sc.font = 'bold 12px Georgia, serif'; sc.textAlign = 'center'; sc.fillText('JOHN DEERE', -20, -24);
+        sc.save(); sc.translate(tx + 72, 296);
+        sc.fillStyle = '#1f6e27'; sc.fillRect(-76, -48, 108, 36);
+        sc.fillRect(-76, -48, 18, 58); sc.fillStyle = '#181b1e'; sc.fillRect(-54, -80, 7, 34); sc.fillRect(-40, -72, 6, 26);
+        sc.strokeStyle = '#181b1e'; sc.lineWidth = 14; sc.beginPath(); sc.arc(44, -4, 38, 0, Math.PI * 2); sc.stroke();
+        sc.fillStyle = '#f7d117'; sc.beginPath(); sc.arc(44, -4, 29, 0, Math.PI * 2); sc.fill();
+        sc.strokeStyle = '#181b1e'; sc.lineWidth = 9; sc.beginPath(); sc.arc(-62, 16, 20, 0, Math.PI * 2); sc.stroke();
+        sc.fillStyle = '#f7d117'; sc.beginPath(); sc.arc(-62, 16, 13, 0, Math.PI * 2); sc.fill();
+        sc.fillStyle = '#f7d117'; sc.font = 'bold 12px Georgia, serif'; sc.textAlign = 'center'; sc.fillText('JOHN DEERE', -22, -26);
         sc.restore();
-        // Green rounded banner plaque with crisp gold JOHN DEERE text + leaping deer crest!
-        sc.fillStyle = '#1f6e27'; sc.strokeStyle = '#f7d117'; sc.lineWidth = 5;
-        sc.beginPath(); sc.roundRect(tx - 118, 54, 236, 56, 18); sc.fill(); sc.stroke();
-        sc.fillStyle = '#f7d117'; sc.font = 'bold 31px Georgia, serif'; sc.textAlign = 'center';
-        sc.fillText('JOHN DEERE', tx, 93);
+        // Vintage leaping deer crest + MOLINE, ILL. header text
+        drawDeerLogo(sc, tx - 68, 108, 0.92, '#2d5a2e');
+        sc.fillStyle = '#2d5a2e'; sc.textAlign = 'center';
+        sc.font = 'bold 34px Georgia, serif'; sc.fillText('JOHN DEERE', tx - 68, 72);
+        sc.font = 'bold 20px Georgia, serif'; sc.fillText('MOLINE, ILL.', tx - 68, 152);
     });
-    // Signature top & bottom yellow-green-yellow double trim bands!
-    [[0, 12, '#f7d117'], [12, 12, '#1f6e27'], [24, 6, '#f7d117'], [348, 8, '#f7d117'], [356, 14, '#1f6e27'], [370, 14, '#f7d117']].forEach(function ([y, h, c]) {
+    // Signature warm golden-brown top & bottom trim bands!
+    [[0, 14, '#8a5614'], [14, 6, '#e2b13c'], [424, 6, '#e2b13c'], [430, 18, '#7a4910']].forEach(function ([y, h, c]) {
         sc.fillStyle = c; sc.fillRect(0, y, 1024, h);
     });
     const jdShadeTex = new THREE.CanvasTexture(shCv); jdShadeTex.colorSpace = THREE.SRGBColorSpace;
     const jdShadeMat = new THREE.MeshStandardMaterial({
         map: jdShadeTex, emissiveMap: jdShadeTex, emissive: new THREE.Color(0xfff1c9), emissiveIntensity: 0.95,
-        roughness: 0.58, metalness: 0.04, side: THREE.DoubleSide
+        roughness: 0.60, metalness: 0.04, side: THREE.DoubleSide
     });
-    const jdShade = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.148, 0.148, 32, 1, true), jdShadeMat);
-    jdShade.position.set(0, 0.372, 0); jdShade.rotation.y = Math.PI * 0.52; jdShade.castShadow = true; jdLamp.add(jdShade);
+    const jdShade = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.156, 0.174, 34, 1, true), jdShadeMat);
+    jdShade.position.set(0, 0.382, 0); jdShade.rotation.y = Math.PI * 0.52; jdShade.castShadow = true; jdLamp.add(jdShade);
     const jdBulbMat = mat.emissive(0xfff0b3, 5.2);
     jdBulbMat.userData.dynEm = true;
     sph(0.030, 14, jdBulbMat, 0, 0.342, 0, jdLamp).castShadow = false;
@@ -3149,14 +3154,13 @@ function buildBattlestation() {
     }
     window.isTractorSoundEnabled = isTractorSfxOn;
     window.setTractorSoundEnabled = setTractorSfxOn;
+    let tractorAudioEl = null;
     function stopTractorPutt() {
         if (tractorStopTimer) { clearTimeout(tractorStopTimer); tractorStopTimer = null; }
+        if (tractorAudioEl) { try { tractorAudioEl.pause(); tractorAudioEl.currentTime = 0; } catch (_) {} tractorAudioEl = null; }
         if (tractorCtx) { try { tractorCtx.close(); } catch (_) {} tractorCtx = null; }
     }
-    function playTractorPutt() {
-        stopTractorPutt();
-        const slider = document.getElementById('musicVolume');
-        if (!isTractorSfxOn() || (slider && slider.value === '0')) return;
+    function playTractorSynth() {
         try {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return;
@@ -3171,7 +3175,6 @@ function buildBattlestation() {
             const lp = ctx.createBiquadFilter();
             lp.type = 'lowpass'; lp.frequency.setValueAtTime(290, now); lp.Q.setValueAtTime(2.6, now);
             lp.connect(master).connect(ctx.destination);
-            // Low uneven twin-cylinder exhaust chug pulses ("pop-johnny" rhythm!)
             const dur = 3.4;
             let t = 0.04, step = 0;
             while (t < dur) {
@@ -3192,17 +3195,39 @@ function buildBattlestation() {
             tractorStopTimer = setTimeout(stopTractorPutt, 3700);
         } catch (_) {}
     }
+    function playTractorPutt() {
+        stopTractorPutt();
+        const slider = document.getElementById('musicVolume');
+        if (!isTractorSfxOn() || (slider && slider.value === '0')) return;
+        // Prefer user-supplied audio/tractor-lamp.mp3 (mirrors train-sound.js); fallback cleanly to Web Audio synth
+        try {
+            const a = new Audio('audio/tractor-lamp.mp3');
+            a.volume = Math.min(0.65, slider ? parseFloat(slider.value || '0.5') * 0.7 : 0.45);
+            tractorAudioEl = a;
+            const p = a.play();
+            if (p && p.catch) {
+                p.catch(function () {
+                    if (tractorAudioEl === a) tractorAudioEl = null;
+                    playTractorSynth();
+                });
+            }
+            tractorStopTimer = setTimeout(stopTractorPutt, 4500);
+        } catch (_) {
+            playTractorSynth();
+        }
+    }
 
     let jdLampOn = true;
-    let jdWheelVel = 1.0, jdLastT = null;
+    let jdWheelBurst = 0.0, jdWheelVel = 0.0, jdLastT = null;
     crib3d.ticks.push(function (t) {
         const dt = jdLastT === null ? 0.016 : Math.min(0.05, Math.max(0, t - jdLastT));
         jdLastT = t;
-        const targetVel = jdLampOn ? 1.0 : 0.0;
-        jdWheelVel += (targetVel - jdWheelVel) * Math.min(1, dt * 3.8);
+        if (jdWheelBurst > 0) jdWheelBurst = Math.max(0, jdWheelBurst - dt);
+        const targetVel = jdWheelBurst > 0.7 ? 1.0 : (jdWheelBurst > 0 ? jdWheelBurst / 0.7 : 0.0);
+        jdWheelVel += (targetVel - jdWheelVel) * Math.min(1, dt * 4.2);
         if (jdWheelVel > 0.002) {
-            jdRearWheels.forEach(function (w) { w.rotation.x += dt * 3.2 * jdWheelVel; });
-            jdFrontWheels.forEach(function (w) { w.rotation.x += dt * 8.0 * jdWheelVel; });
+            jdRearWheels.forEach(function (w) { w.rotation.x += dt * 3.4 * jdWheelVel; });
+            jdFrontWheels.forEach(function (w) { w.rotation.x += dt * 8.5 * jdWheelVel; });
         }
     });
 
@@ -3213,10 +3238,12 @@ function buildBattlestation() {
         jdLight.intensity = jdLampOn ? 11.5 : 0.0;
         window.playSfx && window.playSfx('click');
         if (jdLampOn) {
+            jdWheelBurst = 3.0; // ~3-second spin burst with smooth ease-out back to stop!
             setTractorSfxOn(!!withNoise);
             if (withNoise) playTractorPutt(); else stopTractorPutt();
             window.cribFeedback && window.cribFeedback(withNoise ? '🚜 John Deere Lamp: ON (with Tractor SFX!)' : '🚜 John Deere Lamp: ON (Quiet mode)');
         } else {
+            jdWheelBurst = 0.0;
             stopTractorPutt();
             window.cribFeedback && window.cribFeedback('🚜 John Deere Lamp: OFF');
         }
@@ -14650,6 +14677,91 @@ function buildTrophyDisplays() {
         return shG;
     }
 
+    // Helper: glossy metallic gold The Legend of Zelda: Ocarina of Time N64 Cartridge!
+    function makeZeldaOoTLabelTex() {
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 176;
+        const c = cv.getContext('2d');
+        const bg = c.createLinearGradient(0, 0, 256, 176);
+        bg.addColorStop(0, '#fef08a'); bg.addColorStop(0.5, '#d97706'); bg.addColorStop(1, '#78350f');
+        c.fillStyle = bg; c.fillRect(0, 0, 256, 176);
+        c.fillStyle = '#450a0a'; c.fillRect(14, 14, 228, 148);
+        c.strokeStyle = '#fde047'; c.lineWidth = 6; c.strokeRect(14, 14, 228, 148);
+        // Golden Triforce crest
+        c.fillStyle = '#facc15';
+        c.beginPath(); c.moveTo(128, 28); c.lineTo(100, 74); c.lineTo(156, 74); c.closePath(); c.fill();
+        c.fillStyle = '#450a0a';
+        c.beginPath(); c.moveTo(128, 52); c.lineTo(114, 74); c.lineTo(142, 74); c.closePath(); c.fill();
+        c.textAlign = 'center';
+        c.fillStyle = '#fef08a'; c.font = 'bold 14px serif'; c.fillText('THE LEGEND OF', 128, 96);
+        c.fillStyle = '#fde047'; c.font = 'bold 34px serif'; c.fillText('ZELDA', 128, 126);
+        c.fillStyle = '#fef9c3'; c.font = 'bold 13px sans-serif'; c.fillText('OCARINA OF TIME', 128, 148);
+        c.fillStyle = '#dc2626'; c.fillRect(20, 134, 34, 22);
+        c.fillStyle = '#facc15'; c.font = 'bold 10px sans-serif'; c.fillText('N64', 37, 149);
+        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    }
+    function addZeldaOoTCart(parent, cx, cy, cz, sc, rotX) {
+        const cg = new THREE.Group();
+        cg.position.set(cx, cy, cz); cg.rotation.x = rotX || -0.06; cg.scale.setScalar(sc || 1);
+        const ootGold = new THREE.MeshStandardMaterial({ color: 0xdfb026, metalness: 0.78, roughness: 0.22 });
+        const ootDark = new THREE.MeshStandardMaterial({ color: 0xa17612, metalness: 0.72, roughness: 0.30 });
+        const cShape = new THREE.Shape();
+        cShape.moveTo(-0.048, -0.042); cShape.lineTo(0.048, -0.042); cShape.lineTo(0.048, 0.030);
+        cShape.quadraticCurveTo(0.048, 0.046, 0.032, 0.048); cShape.lineTo(-0.032, 0.048);
+        cShape.quadraticCurveTo(-0.048, 0.046, -0.048, 0.030); cShape.closePath();
+        const cGeo = new THREE.ExtrudeGeometry(cShape, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 });
+        cGeo.center();
+        cg.add(new THREE.Mesh(cGeo, ootGold));
+        [-0.044, 0.044].forEach(sx => box(0.008, 0.016, 0.022, ootDark, sx, -0.032, 0, cg).castShadow = false);
+        const lbl = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.072, 0.050),
+            new THREE.MeshStandardMaterial({ map: makeZeldaOoTLabelTex(), roughness: 0.20, metalness: 0.35 })
+        );
+        lbl.position.set(0, 0.004, 0.0118); cg.add(lbl);
+        parent.add(cg); return cg;
+    }
+
+    // Helper: adorable glossy Kirby Trophy atop a golden Warp Star!
+    function addKirbyTrophy(parent, cx, baseY, cz, sc) {
+        const kb = new THREE.Group();
+        kb.position.set(cx, baseY, cz);
+        kb.scale.setScalar(sc || 1);
+        const pinkM = new THREE.MeshStandardMaterial({ color: 0xff9ec4, roughness: 0.26, metalness: 0.06 });
+        const blushM = mat.plastic(0xf45d8c, 0.36);
+        const footM = new THREE.MeshStandardMaterial({ color: 0xd92662, roughness: 0.24, metalness: 0.12 });
+        const eyeBlk = mat.plastic(0x0b0b12, 0.12);
+        const eyeBlu = mat.plastic(0x2563eb, 0.18);
+        // Oversized glossy magenta-red oval feet
+        [-0.022, 0.022].forEach((fx, i) => {
+            const ft = new THREE.Mesh(new THREE.SphereGeometry(0.022, 18, 14), footM);
+            ft.scale.set(0.86, 0.56, 1.32); ft.position.set(fx, 0.012, 0.012); ft.rotation.y = i === 0 ? 0.22 : -0.22; kb.add(ft);
+        });
+        // Plump pastel-pink sphere body
+        sph(0.044, 26, pinkM, 0, 0.052, 0, kb);
+        // Stubby lifted playful pink arms
+        [-1, 1].forEach(side => {
+            const arm = new THREE.Mesh(new THREE.SphereGeometry(0.016, 14, 12), pinkM);
+            arm.scale.set(1.25, 0.78, 0.82); arm.position.set(side * 0.046, 0.062, 0.004); arm.rotation.z = side * 0.55; kb.add(arm);
+        });
+        // Tall glossy oval eyes with white highlight + blue lower iris crescent
+        [-0.013, 0.013].forEach(ex => {
+            const e = new THREE.Mesh(new THREE.SphereGeometry(0.0068, 12, 12), eyeBlk);
+            e.scale.set(0.72, 1.72, 0.45); e.position.set(ex, 0.062, 0.041); kb.add(e);
+            const hl = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 8, 8), whiteM);
+            hl.scale.set(0.72, 1.10, 0.40); hl.position.set(ex, 0.068, 0.0436); kb.add(hl);
+            const ir = new THREE.Mesh(new THREE.SphereGeometry(0.0036, 8, 8), eyeBlu);
+            ir.scale.set(0.75, 0.82, 0.35); ir.position.set(ex, 0.055, 0.0434); kb.add(ir);
+        });
+        // Rosy blush cheeks + happy curved smile mouth
+        [-0.024, 0.024].forEach(bx => {
+            const bl = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 10, 10), blushM);
+            bl.scale.set(1.15, 0.56, 0.35); bl.position.set(bx, 0.048, 0.036); kb.add(bl);
+        });
+        const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 10), mat.plastic(0x9f1239, 0.32));
+        mouth.scale.set(0.95, 1.05, 0.42); mouth.position.set(0, 0.043, 0.0415); kb.add(mouth);
+        parent.add(kb); return kb;
+    }
+
     // Helper: build a Super Mario 64 N64 gray cartridge (curved top + molded notches + high-res label!)
     function addSM64Cart(parent, cx, cy, cz, sc, rotX) {
         const cg = new THREE.Group();
@@ -14785,12 +14897,12 @@ function buildTrophyDisplays() {
     cyl(0.012, 0.012, 0.009, 20, pokeWht, 0, 0, 0.049, orbG).rotation.x = Math.PI / 2;
     sph(0.0082, 16, pokeWht, 0, 0, 0.053, orbG);
 
-    // Center (0.00): Mario Kart Spiny Shell (Blue Shell) Trophy + Engraved Plaque!
+    // Center (0.00): Kirby Trophy atop beveled golden Warp Star plinth!
     box(0.094, 0.018, 0.088, darkBase, 0, yMid + 0.009, 0, g);
     box(0.078, 0.014, 0.072, mat.metal(0x1e293b, 0.32), 0, yMid + 0.025, 0, g);
-    const mkPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.070, 0.014), new THREE.MeshBasicMaterial({ map: makePlaqueTex('MARIO KART', 'FIRST PLACE', '#38bdf8', '#081526') }));
-    mkPlaque.position.set(0, yMid + 0.012, 0.045); g.add(mkPlaque);
-    addSpinyShell(g, 0, yMid + 0.056, 0, 1.0);
+    const kbPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.014), new THREE.MeshBasicMaterial({ map: makePlaqueTex('KIRBY', 'DREAM LAND', '#ff9ec4', '#1a0a14') }));
+    kbPlaque.position.set(0, yMid + 0.012, 0.045); g.add(kbPlaque);
+    addKirbyTrophy(g, 0, yMid + 0.032, 0, 1.02);
 
     // Right (+0.15): Super Mario 64 N64 Cartridge (cleanly above/behind arcade fightstick!)
     addSM64Cart(g, 0.146, yMid + 0.092, -0.042, 1.08, -0.10);
@@ -14825,31 +14937,42 @@ function buildTrophyDisplays() {
     shackle.position.set(-0.15, yBot + 0.090, 0.01); g.add(shackle);
     [-0.024, 0.024].forEach(sx => cyl(0.010, 0.010, 0.008, 12, goldM, -0.15 + sx, yBot + 0.091, 0.01, g));
 
-    // Center (0.00): Sculpted Spartan Cyber-Visor Helmet with curved bronze-gold wrap-around visor!
+    // Center (0.00): Doom Slayer Helmet (Praetor Suit: scowling brow, wide amber T-visor, breather canisters!)
     cyl(0.038, 0.050, 0.016, 18, darkBase, 0, yBot + 0.008, 0, g);
     cyl(0.018, 0.026, 0.038, 14, alu, 0, yBot + 0.034, 0, g);
     const helmG = new THREE.Group();
-    helmG.position.set(0, yBot + 0.096, 0);
+    helmG.position.set(0, yBot + 0.098, 0);
     g.add(helmG);
-    const spGreen = mat.metal(0x3a5a40, 0.28);
-    const spDark  = mat.metal(0x263d2b, 0.34);
-    const helmShell = new THREE.Mesh(new THREE.SphereGeometry(0.056, 26, 20), spGreen);
-    helmShell.scale.set(0.96, 1.04, 1.06); helmG.add(helmShell);
-    // Curved metallic bronze-gold visor tucked tightly around the front face of the helmet!
-    const visorMat = new THREE.MeshStandardMaterial({ color: 0xd99b26, emissive: 0x8a5a00, emissiveIntensity: 0.38, metalness: 0.90, roughness: 0.14 });
-    const visorGeo = new THREE.SphereGeometry(0.0575, 24, 16, Math.PI * 0.22, Math.PI * 0.56, Math.PI * 0.35, Math.PI * 0.24);
+    const dsOlive = mat.metal(0x4a5d3f, 0.38);
+    const dsDark  = mat.metal(0x272e26, 0.44);
+    const dsSteel = mat.metal(0x525a60, 0.32);
+    const helmShell = new THREE.Mesh(new THREE.SphereGeometry(0.055, 24, 18), dsOlive);
+    helmShell.scale.set(1.02, 1.06, 1.10); helmG.add(helmShell);
+    // Angry scowling olive brow hood + Slayer red crest mark + twin forehead louvers
+    const browL = box(0.048, 0.014, 0.030, dsDark, -0.022, 0.024, 0.044, helmG); browL.rotation.z = -0.22; browL.rotation.x = 0.18;
+    const browR = box(0.048, 0.014, 0.030, dsDark,  0.022, 0.024, 0.044, helmG); browR.rotation.z =  0.22; browR.rotation.x = 0.18;
+    box(0.020, 0.016, 0.078, dsDark, 0, 0.056, -0.002, helmG);
+    box(0.009, 0.004, 0.024, mat.emissive(0xdc2626, 1.2), 0, 0.064, 0.022, helmG).castShadow = false; // subtle Slayer crest
+    // Curved dark amber-gold/bronze wide angled T-visor recessed cleanly beneath brow
+    const visorMat = new THREE.MeshStandardMaterial({ color: 0xc27d18, emissive: 0x7c4a00, emissiveIntensity: 0.45, metalness: 0.90, roughness: 0.14 });
+    const visorGeo = new THREE.SphereGeometry(0.0565, 24, 14, Math.PI * 0.20, Math.PI * 0.60, Math.PI * 0.36, Math.PI * 0.20);
     const visorMesh = new THREE.Mesh(visorGeo, visorMat);
-    visorMesh.scale.set(0.96, 1.02, 1.07); visorMesh.position.set(0, 0.002, 0.002); helmG.add(visorMesh);
-    // Angled brow hood, top ridge, cheek mandibles & chin breather grille
-    const brow = box(0.088, 0.012, 0.028, spDark, 0, 0.028, 0.042, helmG); brow.rotation.x = 0.22;
-    box(0.020, 0.014, 0.072, spDark, 0, 0.054, 0.002, helmG);
-    const jaw = box(0.072, 0.026, 0.046, spGreen, 0, -0.028, 0.030, helmG); jaw.rotation.x = 0.18;
-    box(0.028, 0.014, 0.014, darkBase, 0, -0.030, 0.052, helmG);
-    for (let gi = -1; gi <= 1; gi++) box(0.003, 0.010, 0.016, alu, gi * 0.008, -0.030, 0.053, helmG).castShadow = false;
+    visorMesh.scale.set(1.02, 1.04, 1.11); visorMesh.position.set(0, 0.002, 0.002); helmG.add(visorMesh);
+    // Heavy angular jaw armor, twin cylindrical front-side breather canisters & dark chin grille slits
+    box(0.064, 0.028, 0.044, dsOlive, 0, -0.028, 0.034, helmG);
+    box(0.028, 0.016, 0.014, darkBase, 0, -0.030, 0.056, helmG);
+    for (let gi = -1; gi <= 1; gi++) box(0.003, 0.012, 0.016, dsSteel, gi * 0.008, -0.030, 0.057, helmG).castShadow = false;
     [-1, 1].forEach(function (cs) {
-        const ck = box(0.016, 0.028, 0.036, spDark, cs * 0.042, -0.020, 0.028, helmG);
-        ck.rotation.y = cs * 0.42;
-        cyl(0.011, 0.011, 0.010, 12, goldM, cs * 0.054, 0.002, 0.004, helmG).rotation.z = Math.PI / 2;
+        const ck = box(0.018, 0.034, 0.042, dsDark, cs * 0.044, -0.020, 0.026, helmG);
+        ck.rotation.y = cs * 0.36;
+        // Twin front-side cylindrical respirator canisters
+        const can = cyl(0.0095, 0.0095, 0.018, 12, dsSteel, cs * 0.032, -0.028, 0.054, helmG);
+        can.rotation.x = Math.PI / 2;
+        const cap = cyl(0.006, 0.006, 0.020, 10, darkBase, cs * 0.032, -0.028, 0.055, helmG);
+        cap.rotation.x = Math.PI / 2;
+        // Swept ear-pod armor plates + tiny amber indicator dot
+        box(0.012, 0.028, 0.026, dsSteel, cs * 0.056, 0.004, 0.002, helmG);
+        sph(0.0028, 8, mat.emissive(0xff9900, 1.8), cs * 0.062, 0.008, 0.008, helmG).castShadow = false;
     });
 
     // Right (+0.15): Rounded Authentic Flipper Zero with orange bezel, D-pad, Back button & GPIO strip!
@@ -15077,10 +15200,21 @@ function buildTrophyDisplays() {
     const igGlassMat = new THREE.MeshStandardMaterial({ color: 0xdff8ff, transparent: true, opacity: 0.14, roughness: 0.08, metalness: 0.12 });
     const igWin = box(0.152, 0.178, 0.004, igGlassMat, 0, 0.105, 0.070, igBox); igWin.castShadow = false;
 
-    // 2. (-0.46): Large Rotating Super Mario Super Star on stepped royal-blue & gold pedestal
-    cyl(0.068, 0.076, 0.016, 22, mat.metal(0x1e3a8a, 0.34), -0.46, sy + 0.008, 0.12, sh);
-    ring(0.068, 0.0042, 24, goldM, -0.46, sy + 0.016, 0.12, sh).rotation.x = Math.PI / 2;
-    addSuperStar(sh, -0.46, sy + 0.092, 0.12, 1.32);
+    // 2. (-0.46): Large Beveled Golden Triforce on stepped dark & gold pedestal
+    cyl(0.068, 0.076, 0.016, 8, darkBase, -0.46, sy + 0.008, 0.12, sh);
+    cyl(0.052, 0.060, 0.014, 8, mat.metal(0x334155, 0.36), -0.46, sy + 0.022, 0.12, sh);
+    ring(0.062, 0.0038, 24, mat.emissive(NEON.yellow, 1.9), -0.46, sy + 0.030, 0.12, sh).rotation.x = Math.PI / 2;
+    const shTriGrp = new THREE.Group(); shTriGrp.position.set(-0.46, sy + 0.036, 0.12);
+    const shTriShape = new THREE.Shape();
+    shTriShape.moveTo(-0.032, 0); shTriShape.lineTo(0.032, 0); shTriShape.lineTo(0, 0.056); shTriShape.closePath();
+    const shTriGeo = new THREE.ExtrudeGeometry(shTriShape, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0024, bevelSegments: 2 });
+    shTriGeo.center();
+    const shTriMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffae00, emissiveIntensity: 0.36, metalness: 0.90, roughness: 0.16 });
+    [[-0.034, 0.030], [0.034, 0.030], [0, 0.090]].forEach(function ([tx, ty]) {
+        const tp = new THREE.Mesh(shTriGeo, shTriMat); tp.position.set(tx, ty, 0); shTriGrp.add(tp);
+    });
+    shTriGrp.userData.noBatch = true;
+    sh.add(shTriGrp); spinningRelics.push(shTriGrp);
 
     // 3. (-0.22): Detailed Mini NES Retro Console (with crisp front door print!) + Standing Gold Zelda Cartridge
     box(0.174, 0.030, 0.130, mat.plastic(0x6b7280, 0.46), -0.22, sy + 0.015, 0.122, sh);
@@ -15105,8 +15239,8 @@ function buildTrophyDisplays() {
     box(0.017, 0.009, 0.006, mat.plastic(0x374151, 0.38), -0.275, sy + 0.020, 0.188, sh).castShadow = false;
     box(0.017, 0.009, 0.006, mat.plastic(0x374151, 0.38), -0.252, sy + 0.020, 0.188, sh).castShadow = false;
     sph(0.0046, 8, mat.emissive(0xff2040, 2.5), -0.292, sy + 0.020, 0.189, sh);
-    // Standing Super Mario 64 N64 Cartridge right on top of the mini NES console!
-    addSM64Cart(sh, -0.22, sy + 0.122, 0.09, 1.12, -0.06);
+    // Standing Gold Legend of Zelda: Ocarina of Time N64 Cartridge right on top of the mini NES console!
+    addZeldaOoTCart(sh, -0.22, sy + 0.122, 0.09, 1.12, -0.06);
 
     // 4. (+0.02): Detailed Crimson Cyber Bounty-Hunter Helmet (Metroid-Inspired) with plaque & vents
     cyl(0.060, 0.070, 0.016, 22, darkBase, 0.02, sy + 0.008, 0.12, sh);
@@ -15196,12 +15330,12 @@ function buildTrophyDisplays() {
         sph(0.0032, 6, mat.plastic(0x1d4ed8, 0.2), gh[0] + 0.005, sy + 0.064, gh[1] + 0.022, sh);
     });
 
-    // 7. (+0.74): Mario Kart Spiny Shell (Blue Shell) Trophy on Stepped Marble Plinth!
+    // 7. (+0.74): Kirby Trophy on Stepped Marble Plinth with Engraved Plaque!
     box(0.114, 0.018, 0.106, darkBase, 0.74, sy + 0.009, 0.12, sh);
     box(0.094, 0.016, 0.088, mat.metal(0x1f2937, 0.30), 0.74, sy + 0.026, 0.12, sh);
-    const shPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.015), new THREE.MeshBasicMaterial({ map: makePlaqueTex('MARIO KART', 'FIRST PLACE', '#38bdf8', '#081526') }));
+    const shPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.084, 0.015), new THREE.MeshBasicMaterial({ map: makePlaqueTex('KIRBY', 'DREAM LAND', '#ff9ec4', '#1a0a14') }));
     shPlaque.position.set(0.74, sy + 0.013, 0.174); sh.add(shPlaque);
-    addSpinyShell(sh, 0.74, sy + 0.060, 0.12, 1.18);
+    addKirbyTrophy(sh, 0.74, sy + 0.034, 0.12, 1.16);
 
     crib3d.ticks.push(function (t) {
         back.material.emissiveIntensity = 0.7 + Math.sin(t * 0.7) * 0.3;
