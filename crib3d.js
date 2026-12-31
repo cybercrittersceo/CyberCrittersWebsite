@@ -2231,12 +2231,12 @@ function buildBattlestation() {
     // Matte-black angled mounting pedestal supporting the gauntlet
     box(0.068, 0.026, 0.044, pbBlack, 0, 0.021, -0.004, pip);
     const pedArm = box(0.060, 0.036, 0.034, pbBlack, 0, 0.044, -0.006, pip);
-    pedArm.rotation.x = 0.24;
+    pedArm.rotation.x = -0.24;
 
-    // Main Pip-Boy 3000 MK V Gauntlet (upright display tilt matching reference photo!)
+    // Main Pip-Boy 3000 MK V Gauntlet (angled upward toward the viewer for clear CRT readability!)
     const pbUnit = new THREE.Group();
-    pbUnit.position.set(0, 0.092, 0.004);
-    pbUnit.rotation.x = 0.22;
+    pbUnit.position.set(0, 0.096, 0.004);
+    pbUnit.rotation.x = -0.44;
     pip.add(pbUnit);
 
     // 1. Hollow champagne-gold forearm cuff tunnel + rolled end collars + segmented dark foam padding inside!
@@ -3174,20 +3174,31 @@ function buildBattlestation() {
     // Sculpted athletic seated Boston Terrier torso (white chest/front matching real-iggy.jpg splash coat + black saddle!)
     const figTorso = new THREE.Mesh(new THREE.SphereGeometry(0.048, 24, 20), figBlack);
     figTorso.scale.set(0.95, 1.12, 1.04); figTorso.position.set(0, 0.068, -0.008); figTorso.castShadow = true; iggyFig.add(figTorso);
-    const figChestBroad = new THREE.Mesh(new THREE.SphereGeometry(0.042, 22, 18), figWhite);
+    const figChestBaseMat = mat.plastic(0x11161e, 0.42);
+    const figChestBroad = new THREE.Mesh(new THREE.SphereGeometry(0.042, 24, 20), figChestBaseMat);
     figChestBroad.scale.set(0.98, 1.08, 0.72); figChestBroad.position.set(0, 0.072, 0.020); iggyFig.add(figChestBroad);
-    // Seamless circular cyber-circuit medallion blended onto Iggy's crisp white chest (no square sticker!)
+    // Full logo-matched dark cyber PCB chest shell wrapping cleanly across the front chest (3 ICs, vias & SMD pads!)
     const figPcb = makeBostonChestCircuitTex();
-    const figChestBadge = new THREE.Mesh(
-        new THREE.CircleGeometry(0.022, 24),
-        new THREE.MeshStandardMaterial({ map: figPcb.map, emissiveMap: figPcb.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.0, roughness: 0.32 })
+    const figChestPcb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.0428, 28, 22, Math.PI * 0.08, Math.PI * 0.84, Math.PI * 0.18, Math.PI * 0.66),
+        new THREE.MeshStandardMaterial({
+            map: figPcb.map, emissiveMap: figPcb.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.45,
+            roughness: 0.32, metalness: 0.20,
+            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        })
     );
-    figChestBadge.position.set(0, 0.068, 0.051); iggyFig.add(figChestBadge);
-    const figBadgeRim = new THREE.Mesh(new THREE.TorusGeometry(0.0225, 0.0018, 8, 24), mat.emissive(0x62f2e4, 1.5));
-    figBadgeRim.position.set(0, 0.068, 0.051); figBadgeRim.castShadow = false; iggyFig.add(figBadgeRim);
-    // Smooth tapered neck bridge (white front, dark back)
-    const figNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.032, 20), figWhite);
-    figNeck.position.set(0, 0.114, 0.012); figNeck.rotation.x = 0.14; iggyFig.add(figNeck);
+    figChestPcb.scale.set(0.98, 1.08, 0.74); figChestPcb.position.set(0, 0.072, 0.020); figChestPcb.castShadow = false;
+    iggyFig.add(figChestPcb);
+    // Logo-matched dark cyber-circuit neck wrapping from chin down into the collar
+    const figNeckTex = makeBostonLogoNeckTex();
+    const figNeck = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.028, 0.036, 0.034, 24),
+        new THREE.MeshStandardMaterial({
+            map: figNeckTex.map, emissiveMap: figNeckTex.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.35,
+            roughness: 0.36, metalness: 0.16
+        })
+    );
+    figNeck.position.set(0, 0.114, 0.012); figNeck.rotation.x = 0.14; figNeck.rotation.y = Math.PI; iggyFig.add(figNeck);
 
     // Sleek sculpted front legs & 4-toe white paws resting flush on the plinth + pied hind haunches!
     [-0.024, 0.024].forEach(function (lx) {
@@ -3209,10 +3220,12 @@ function buildBattlestation() {
     // Logo-matched dark cyber collar with mint-aqua rim + circular 'X' emblem tag
     const figCollar = new THREE.Mesh(new THREE.TorusGeometry(0.033, 0.0058, 10, 26), mat.metal(0x141a24, 0.34));
     figCollar.rotation.x = Math.PI * 0.54; figCollar.position.set(0, 0.112, 0.014); figCollar.castShadow = false; iggyFig.add(figCollar);
-    const figColRim = new THREE.Mesh(new THREE.TorusGeometry(0.0345, 0.002, 8, 26), mat.emissive(0x62f2e4, 1.6));
+    const figColRim = new THREE.Mesh(new THREE.TorusGeometry(0.0345, 0.0018, 8, 26), mat.emissive(0x62f2e4, 1.6));
     figColRim.rotation.x = Math.PI * 0.54; figColRim.position.set(0, 0.116, 0.014); figColRim.castShadow = false; iggyFig.add(figColRim);
-    const figXTag = new THREE.Mesh(new THREE.CircleGeometry(0.0095, 16), new THREE.MeshBasicMaterial({ map: makeCollarXTagTex() }));
-    figXTag.position.set(0, 0.104, 0.049); iggyFig.add(figXTag);
+    const figColRimBot = new THREE.Mesh(new THREE.TorusGeometry(0.0352, 0.0016, 8, 26), mat.emissive(0x62f2e4, 1.5));
+    figColRimBot.rotation.x = Math.PI * 0.54; figColRimBot.position.set(0, 0.107, 0.015); figColRimBot.castShadow = false; iggyFig.add(figColRimBot);
+    const figXTag = new THREE.Mesh(new THREE.CircleGeometry(0.0098, 18), new THREE.MeshBasicMaterial({ map: makeCollarXTagTex() }));
+    figXTag.position.set(0, 0.104, 0.050); iggyFig.add(figXTag);
 
     // Expressive Sculpted Real-Iggy Head (wide white face, black outer crown/temple caps, rosy eye rims, happy pink tongue!)
     const figHead = new THREE.Group();
@@ -14593,17 +14606,31 @@ function buildTrophyDisplays() {
     // Athletic seated torso + crisp white front chest + seamless circular glowing cyber emblem!
     const mdTorso = new THREE.Mesh(new THREE.SphereGeometry(0.036, 20, 16), mdBlk);
     mdTorso.scale.set(0.95, 1.12, 1.02); mdTorso.position.set(0, 0.044, -0.006); miniDog.add(mdTorso);
-    const mdChest = new THREE.Mesh(new THREE.SphereGeometry(0.032, 18, 14), mdWht);
+    const mdChestBaseMat = mat.plastic(0x11161e, 0.42);
+    const mdChest = new THREE.Mesh(new THREE.SphereGeometry(0.032, 20, 16), mdChestBaseMat);
     mdChest.scale.set(0.96, 1.08, 0.72); mdChest.position.set(0, 0.046, 0.016); miniDog.add(mdChest);
+    // Full logo-matched dark cyber PCB chest shell wrapping cleanly across the front chest (3 ICs, vias & SMD pads!)
     const mdPcb = makeBostonChestCircuitTex();
-    const mdBadge = new THREE.Mesh(
-        new THREE.CircleGeometry(0.0155, 20),
-        new THREE.MeshStandardMaterial({ map: mdPcb.map, emissiveMap: mdPcb.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.05, roughness: 0.32 })
+    const mdChestPcb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.0328, 24, 18, Math.PI * 0.08, Math.PI * 0.84, Math.PI * 0.18, Math.PI * 0.66),
+        new THREE.MeshStandardMaterial({
+            map: mdPcb.map, emissiveMap: mdPcb.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.45,
+            roughness: 0.32, metalness: 0.20,
+            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        })
     );
-    mdBadge.position.set(0, 0.044, 0.039); miniDog.add(mdBadge);
-    // Smooth neck bridge
-    const mdNeck = cyl(0.022, 0.028, 0.022, 16, mdWht, 0, 0.078, 0.008, miniDog);
-    mdNeck.rotation.x = 0.12;
+    mdChestPcb.scale.set(0.96, 1.08, 0.74); mdChestPcb.position.set(0, 0.046, 0.016); mdChestPcb.castShadow = false;
+    miniDog.add(mdChestPcb);
+    // Logo-matched dark cyber-circuit neck wrapping from chin down into the collar
+    const mdNeckTex = makeBostonLogoNeckTex();
+    const mdNeck = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.022, 0.028, 0.024, 20),
+        new THREE.MeshStandardMaterial({
+            map: mdNeckTex.map, emissiveMap: mdNeckTex.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.35,
+            roughness: 0.36, metalness: 0.16
+        })
+    );
+    mdNeck.position.set(0, 0.078, 0.008); mdNeck.rotation.x = 0.12; mdNeck.rotation.y = Math.PI; miniDog.add(mdNeck);
     // Sculpted white front legs, 3-toe paws & pied hind haunches
     for (const s of [-1, 1]) {
         const shld = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 10), mdWht);
@@ -14618,10 +14645,12 @@ function buildTrophyDisplays() {
     // Fitted dark cyber collar with mint-aqua rim + circular 'X' emblem tag!
     const dogCol = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0048, 10, 22), mat.metal(0x141a24, 0.34));
     dogCol.rotation.x = Math.PI * 0.54; dogCol.position.set(0, 0.078, 0.010); miniDog.add(dogCol);
-    const dogColRim = new THREE.Mesh(new THREE.TorusGeometry(0.0272, 0.0018, 6, 22), mat.emissive(0x62f2e4, 1.7));
+    const dogColRim = new THREE.Mesh(new THREE.TorusGeometry(0.0272, 0.0016, 6, 22), mat.emissive(0x62f2e4, 1.7));
     dogColRim.rotation.x = Math.PI * 0.54; dogColRim.position.set(0, 0.081, 0.010); dogColRim.castShadow = false; miniDog.add(dogColRim);
-    const dogTag = new THREE.Mesh(new THREE.CircleGeometry(0.0078, 14), new THREE.MeshBasicMaterial({ map: makeCollarXTagTex() }));
-    dogTag.position.set(0, 0.072, 0.038); miniDog.add(dogTag);
+    const dogColRimBot = new THREE.Mesh(new THREE.TorusGeometry(0.0278, 0.0014, 6, 22), mat.emissive(0x62f2e4, 1.5));
+    dogColRimBot.rotation.x = Math.PI * 0.54; dogColRimBot.position.set(0, 0.074, 0.011); dogColRimBot.castShadow = false; miniDog.add(dogColRimBot);
+    const dogTag = new THREE.Mesh(new THREE.CircleGeometry(0.0080, 16), new THREE.MeshBasicMaterial({ map: makeCollarXTagTex() }));
+    dogTag.position.set(0, 0.072, 0.039); miniDog.add(dogTag);
 
     // Expressive sculpted Real-Iggy head (wide snowy-white face, smooth black crown, rosy eye rims, happy smile!)
     const mdHead = new THREE.Group(); mdHead.position.set(0, 0.110, 0.012); miniDog.add(mdHead);
