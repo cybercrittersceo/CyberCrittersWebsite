@@ -131,6 +131,7 @@ const KEYMAP = {
     ShiftLeft: 'left', ShiftRight: 'right', KeyZ: 'left', Slash: 'right',
     Space: 'fire', Enter: 'start', KeyP: 'pause', Escape: 'back',
     KeyQ: 'prev', KeyE: 'next', KeyV: 'view',
+    KeyG: 'magna', KeyX: 'magna',
     Digit1: 'cam0', Digit2: 'cam1', Digit3: 'cam2', Digit4: 'cam3', Digit5: 'cam4', Digit6: 'cam5',
     Equal: 'zoomIn', NumpadAdd: 'zoomIn', BracketRight: 'zoomIn',
     Minus: 'zoomOut', NumpadSubtract: 'zoomOut', BracketLeft: 'zoomOut',
@@ -637,6 +638,7 @@ const Stage = {
                     '<button type="button" class="a3-pbtn a3-pbtn-sm" data-k="prev" title="Nudge Left (Q)">⇠ <kbd class="a3-kbd">Q</kbd></button>' +
                     '<button type="button" class="a3-pbtn a3-pbtn-sm" data-k="up" title="Bump Up (W / ↑)">▲ NUDGE <kbd class="a3-kbd">W</kbd></button>' +
                     '<button type="button" class="a3-pbtn a3-pbtn-sm" data-k="next" title="Nudge Right (E)">⇢ <kbd class="a3-kbd">E</kbd></button>' +
+                    '<button type="button" class="a3-pbtn a3-pbtn-sm a3-pbtn-magna" data-k="magna" title="Magna-Save Pulse (G)">🧲 <span class="a3-magna-lbl">SAVE!</span> <kbd class="a3-kbd">G</kbd></button>' +
                     '<button type="button" class="a3-pbtn a3-pbtn-cam" data-k="view" title="Switch Camera (V)">🎥 <span class="a3-cam-lbl">PLAYER</span> <kbd class="a3-kbd">V</kbd></button>' +
                   '</div>' +
                   '<div class="a3-pb-launch-row">' +
@@ -719,6 +721,7 @@ const Stage = {
         this.pbPlungeFill = r.querySelector('.a3-plunge-fill');
         this.pbPlungeTxt = r.querySelector('.a3-plunge-txt');
         this.pbTiltFill = r.querySelector('.a3-tilt-fill');
+        this.pbMagnaLbl = r.querySelector('.a3-magna-lbl');
         this.pbCamLbl = r.querySelector('.a3-cam-lbl');
         this.pbZoomVal = r.querySelector('.a3-zoom-val');
         this.pbDmdLbl = r.querySelector('.a3-dmd-lbl');
@@ -1110,6 +1113,10 @@ const Stage = {
                 const th = clamp(((eng.tiltHeat || 0) / 3.2) * 100, 0, 100);
                 this.pbTiltFill.style.width = th + '%';
                 this.pbTiltFill.style.background = th > 72 ? '#ff3366' : (th > 42 ? '#facc15' : '#39ff14');
+            }
+            if (this.pbMagnaLbl) {
+                const mcd = eng.magnaCD || 0;
+                this.pbMagnaLbl.textContent = mcd > 0 ? Math.ceil(mcd) + 's' : 'SAVE!';
             }
             const cams = ['PRO PLAY', 'LOW ARCADE', 'TOURNAMENT', 'ACTION CAM', 'TOYS HERO', 'DMD & GLASS'];
             const vm = (eng.viewMode || 0) % cams.length;
@@ -3786,6 +3793,8 @@ class Pinball3D extends Attraction {
         this.lightshowT = 0;
         this.overdriveT = 0;
         this.novaLit = false;
+        this.magnaCD = 0;
+        this.magnaPulseT = 0;
         this.sideLedMats = [];
         this.rareCornerMats = [];
         this.underglowMat = null;
@@ -5868,12 +5877,13 @@ class Pinball3D extends Attraction {
     }
 
     addScore(pts, label, col, mode) {
-        const gain = Math.round(pts * this.mult);
-        this.score += gain;
-        this._dmdScoreFlash = Math.min(1, (this._dmdScoreFlash || 0) + 0.85);
         if (this.comboT > 0) this.combo = Math.min(20, this.combo + 1);
         else this.combo = 1;
-        this.comboT = 3.2;
+        this.comboT = 3.4;
+        const comboBoost = this.combo >= 10 ? 3.0 : (this.combo >= 6 ? 2.0 : (this.combo >= 3 ? 1.5 : 1.0));
+        const gain = Math.round(pts * this.mult * comboBoost);
+        this.score += gain;
+        this._dmdScoreFlash = Math.min(1, (this._dmdScoreFlash || 0) + 0.85);
         // Rare lucky floor-vault surge ONLY on very high combos when 90s cooldown is clear (genuinely rare!)
         if (!this.rareActive && this.rareCd <= 0 && this.combo >= 10 && Math.random() < 0.012) {
             this.triggerRarePopup(null, 'LUCKY VAULT SURGE!');
@@ -6332,6 +6342,28 @@ class Pinball3D extends Attraction {
         }
     }
 
+    triggerMagnaSave() {
+        if (this.tilted || this.magnaCD > 0) return false;
+        this.magnaCD = 10.0;
+        this.magnaPulseT = 0.85;
+        let saved = 0;
+        this.balls.forEach((b) => {
+            if (!b.inLane && !b.rail && b.z > 0.35 && b.vz > -0.2) {
+                const dx = -0.075 - b.x;
+                b.vx = clamp(dx * 2.4, -1.65, 1.65);
+                b.vz = -2.25;
+                saved++;
+            }
+        });
+        this.spawnShockwave(-0.34, 0.72, 0x00f3ff, 5.4);
+        this.spawnShockwave(0.19, 0.72, 0x00f3ff, 5.4);
+        this.spawnSparks(-0.075, 0.74, 0x00f3ff, 12);
+        this.flash(saved > 0 ? '🧲 MAGNA-SAVE!!' : '🧲 MAGNA PULSE!', 1.5);
+        this.setDMD('MAGNA-SAVE', saved > 0 ? 'BALL RESCUED!' : 'FIELD CHARGED!', '#00f3ff', 'save', 1.4);
+        sfx('victory');
+        return true;
+    }
+
     doNudge(dx, dz) {
         if (this.nudgeCD > 0 || this.tilted) return;
         this.nudgeCD = 0.48;
@@ -6400,7 +6432,7 @@ class Pinball3D extends Attraction {
         if (this.sideBtnR) this.sideBtnR.position.x =  (PB.HW + (rWant ? 0.082 : 0.092));
 
         const prevL = this.leftFlip.ang, prevR = this.rightFlip.ang;
-        const speedUp = 18.5, speedDn = 11.2;
+        const speedUp = 24.5, speedDn = 14.5;
         this.leftFlip.ang = clamp(this.leftFlip.ang + (lWant ? -speedUp : speedDn) * dt, this.leftFlip.up, this.leftFlip.rest);
         this.rightFlip.ang = clamp(this.rightFlip.ang + (rWant ? speedUp : -speedDn) * dt, this.rightFlip.rest, this.rightFlip.up);
         this.leftFlip.vel = (this.leftFlip.ang - prevL) / Math.max(0.001, dt);
@@ -6444,10 +6476,13 @@ class Pinball3D extends Attraction {
             }
         }
 
-        // Directional Table Nudges
+        // Directional Table Nudges + Magna-Save panic magnet (G / X / HUD button!)
         if (input && input.hit('up')) this.doNudge((Math.random() - 0.5) * 0.4, -1.0);
         if (input && input.hit('prev')) this.doNudge(1.0, -0.45);
         if (input && input.hit('next')) this.doNudge(-1.0, -0.45);
+        if (input && input.hit('magna')) this.triggerMagnaSave();
+        if (this.magnaCD > 0) this.magnaCD = Math.max(0, this.magnaCD - dt);
+        if (this.magnaPulseT > 0) this.magnaPulseT = Math.max(0, this.magnaPulseT - dt);
 
         if (this.vaultCD > 0) this.vaultCD -= dt;
         if (this.flasherBurst > 0) this.flasherBurst = Math.max(0, this.flasherBurst - dt * 2.2);
@@ -6586,8 +6621,8 @@ class Pinball3D extends Attraction {
             }
         }
 
-        // Physics substeps
-        const SUB = 4, sdt = dt / SUB;
+        // High-precision 6x physics substeps (eliminates flipper tunneling & improves live-catch feel!)
+        const SUB = 6, sdt = dt / SUB;
         for (let s = 0; s < SUB; s++) this.substep(sdt);
 
         // Visual feedback animations
@@ -7365,14 +7400,21 @@ class Pinball3D extends Attraction {
                         b.x = px + nx * minD; b.z = pz + nz * minD;
                         const activeSwing = (dir > 0 ? flip.vel < -0.5 : flip.vel > 0.5);
                         if (activeSwing) {
-                            const boost = 2.1 + t * 1.48;
-                            const aimSpread = (t - 0.52) * 1.95 * dir;
-                            b.vx = nx * boost * 0.65 + aimSpread + (Math.random() - 0.5) * 0.10;
-                            b.vz = -Math.abs(boost * 1.24);
+                            const boost = 2.25 + t * 1.62;
+                            const aimSpread = (t - 0.50) * 2.15 * dir;
+                            b.vx = nx * boost * 0.62 + aimSpread + (Math.random() - 0.5) * 0.08;
+                            b.vz = -Math.abs(boost * 1.28);
+                            this.spawnSparks(px, pz, dir > 0 ? 0xff00a0 : 0x00f3ff, 4);
                             sfx('blip');
                         } else {
+                            // Live-catch cradle damping when flipper is held steady up!
+                            const heldUp = (dir > 0 ? flip.ang < -0.35 : flip.ang > 0.35);
                             const dot = b.vx * nx + b.vz * nz;
-                            if (dot < 0) { b.vx -= 1.38 * dot * nx; b.vz -= 1.38 * dot * nz; }
+                            if (dot < 0) {
+                                const bounce = heldUp ? 1.12 : 1.38;
+                                b.vx -= bounce * dot * nx; b.vz -= bounce * dot * nz;
+                                if (heldUp) { b.vx *= 0.82; b.vz *= 0.82; }
+                            }
                         }
                     }
                 };
@@ -7465,6 +7507,19 @@ class Pinball3D extends Attraction {
                     }
                 }
 
+                // 11B. Active Green Laser Shield Bounce across drain gap while Ball Save is active!
+                if (this.ballSaveT > 0 && !this.tilted && b.vz > 0 && b.z >= 0.86 && b.z <= 0.94 && Math.abs(b.x + 0.075) < 0.14) {
+                    b.z = 0.84;
+                    b.vx = (Math.random() - 0.5) * 0.85;
+                    b.vz = -2.45;
+                    this.spawnShockwave(-0.075, 0.88, 0x39ff14, 5.2);
+                    this.spawnSparks(b.x, 0.88, 0x39ff14, 9);
+                    this.setDMD('LASER SAVED!', 'SHIELD BOUNCE!', '#39ff14', 'save', 1.6);
+                    this.flash('LASER SHIELD BOUNCE!', 1.3);
+                    sfx('boing');
+                    continue;
+                }
+
                 // 12. Drain check
                 if (b.z > PB.HL + 0.05) {
                     this.removeBall(i);
@@ -7525,9 +7580,13 @@ class Pinball3D extends Attraction {
                     const rvx = c.vx - a.vx, rvz = c.vz - a.vz;
                     const velN = rvx * nx + rvz * nz;
                     if (velN < 0) {
-                        const imp = -velN * 0.92;
+                        const imp = -velN * 0.94;
                         a.vx -= imp * nx; a.vz -= imp * nz;
                         c.vx += imp * nx; c.vz += imp * nz;
+                        if (Math.abs(velN) > 0.45) {
+                            this.spawnSparks((a.x + c.x) * 0.5, (a.z + c.z) * 0.5, 0xffffff, 4);
+                            sfx('coin');
+                        }
                     }
                 }
             }

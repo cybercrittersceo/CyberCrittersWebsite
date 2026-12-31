@@ -8399,6 +8399,16 @@ header #crtBtn {
 .smc-diff-btn:hover { transform: translateY(-1px); border-color: #fde047; color: #fef08a; }
 .smc-diff-btn.active { background: linear-gradient(135deg, #0c4a6e, #3b0764); border-color: #fde047; color: #fde047; box-shadow: 0 0 16px rgba(250, 204, 21, 0.35); }
 .smc-diff-btn.active small { color: #bae6fd; }
+
+/* Authentic Fallout Pip-Boy 3000 MK V horizontal hardware frame, sub-tabs & telemetry bar */
+.pb-shell-frame { display: grid; grid-template-columns: 98px minmax(0, 1fr); gap: 10px; align-items: stretch; }
+@media (max-width: 620px) { .pb-shell-frame { grid-template-columns: 1fr; } }
+.pb-left-hw { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; border-radius: 8px; padding: 8px; border: 2px solid #8d784b; background: linear-gradient(180deg, #252822, #141714); box-shadow: inset 0 3px 8px rgba(0,0,0,0.75); }
+.pb-subbar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 4px 8px; margin-bottom: 8px; font-size: 11px; font-weight: 700; }
+.pb-telemetry { display: grid; grid-template-columns: auto minmax(120px, 1fr) auto auto; gap: 6px; padding-top: 6px; margin-top: 6px; font-size: 11px; font-weight: 700; align-items: stretch; }
+.pb-crt { min-height: 288px; }
+.pb-content { max-height: 215px; overflow-y: auto; }
+@media (max-width: 560px) { .pb-telemetry { grid-template-columns: 1fr 1fr; } }
 .smc-btns { display: flex; gap: 5px; }
 .smc-b {
     background: #0f172a; color: #fef08a; border: 1px solid #facc15;

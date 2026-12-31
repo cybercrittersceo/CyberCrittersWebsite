@@ -134,16 +134,16 @@ const Voice = {
         if (!vs || !vs.length) return null;
         const en = vs.filter((v) => /^en/i.test(v.lang || ''));
         const pool = en.length ? en : vs;
-        // Prefer actual natural/child-sounding voices (e.g., Microsoft Ana on Windows/Edge!)
+        // Distinct youthful preferences: Michael (5-6 yr old) favors Ana/Maisie/bright child voices; Jacob (8-9 yr old) favors lively youth voices!
         const preferred = isLeo
-            ? [/ana/i, /child|kid|boy|junior/i, /emma|aria|jenny|samantha|ava|zoe|clover|bella/i, /zira|natural|google us english/i]
-            : [/ana/i, /justin|kevin|junior|child|kid/i, /jenny|aria|samantha|aria|guy|natural/i, /zira|google us english/i];
+            ? [/ana/i, /maisie|mia|child|kid|toddler/i, /ava|zoe|clover|emma|bella|aria/i, /jenny|samantha|natural|google us english/i]
+            : [/justin|kevin|junior|child|kid|boy/i, /ana/i, /jenny|aria|samantha|emma|tessa|natural|google us english/i];
         for (const rx of preferred) {
             const hit = pool.find((v) => rx.test(v.name || ''));
             if (hit) return hit;
         }
-        // Skip deep adult male voices so our child formant synth plays instead of weird pitch-shifted audio
-        return pool.find((v) => !/david|mark|george|richard|james|daniel|fred/i.test(v.name || '')) || null;
+        // Skip deep adult male voices so our bubbly child formant synth plays instead!
+        return pool.find((v) => !/david|mark|george|richard|james|daniel|fred|guy/i.test(v.name || '')) || null;
     },
 
     loadBark() {
@@ -177,14 +177,16 @@ const Voice = {
         sfx('bark');
     },
 
-    // Multi-formant child vocal-tract synth ("Sor-ry Mis-ter Co-dy!" + cute giggle!)
+    // Multi-formant young-kid vocal-tract synth ("Sor-ry Mis-ter Co-dy!" + distinct Jacob/Michael laugh!)
     sorrySynth(isLeo = false) {
         const a = arc();
         if (!a || !a.Audio || !a.Audio.ctx || a.Audio.cfg.muted) return;
         const ctx = a.Audio.ctx;
         const now = ctx.currentTime;
-        const base = isLeo ? 515 : 410; // Bright natural child fundamental range!
-        const fScale = isLeo ? 1.44 : 1.29; // Shorter child vocal-tract formant lift!
+        // Michael (younger ~5-6): higher, squeakier, bouncier! Jacob (older ~8-9): cheeky bright kid!
+        const base = isLeo ? 555 : 435;
+        const fScale = isLeo ? 1.50 : 1.32;
+        const tempo = isLeo ? 0.92 : 1.0;
 
         const noiseBurst = (tStart, dur, freq, vol) => {
             const len = Math.max(128, Math.floor(ctx.sampleRate * dur));
@@ -192,26 +194,26 @@ const Voice = {
             const d = buf.getChannelData(0);
             for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
             const src = ctx.createBufferSource(); src.buffer = buf;
-            const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = freq; flt.Q.value = 2.0;
+            const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = freq; flt.Q.value = 2.2;
             const g = ctx.createGain(); g.gain.value = vol;
             src.connect(flt); flt.connect(g); g.connect(a.Audio.sfxBus);
             src.start(tStart);
         };
 
-        // Sing-song bouncy kid syllable melody: "Sor-ry Mis-ter Co-dy!"
+        // Extra-playful sing-song kid melody: "SOR-ry MIS-ter CO-DYYY!"
         const sylls = [
-            { t: 0.04, d: 0.125, f0: base * 1.18, f1: base * 1.04, F: [560, 1180, 2900], sibil: 5200 }, // Sor-
-            { t: 0.17, d: 0.105, f0: base * 1.38, f1: base * 1.24, F: [370, 2380, 3250] },               // -ry
-            { t: 0.30, d: 0.088, f0: base * 1.10, f1: base * 1.04, F: [410, 2050, 2950] },               // Mis-
-            { t: 0.40, d: 0.092, f0: base * 1.02, f1: base * 0.96, F: [520, 1520, 2780], sibil: 4200 }, // -ter
-            { t: 0.52, d: 0.140, f0: base * 1.48, f1: base * 1.32, F: [460,  940, 2750], sibil: 3100 }, // Co-
-            { t: 0.67, d: 0.210, f0: base * 1.24, f1: base * 1.44, F: [340, 2440, 3320] }                // -DY!!
+            { t: 0.04, d: 0.130, f0: base * 1.24, f1: base * 1.06, F: [580, 1220, 3050], sibil: 5400 }, // SOR-
+            { t: 0.17, d: 0.105, f0: base * 1.46, f1: base * 1.32, F: [370, 2460, 3380] },               // -ry
+            { t: 0.29, d: 0.088, f0: base * 1.14, f1: base * 1.06, F: [410, 2100, 3050] },               // MIS-
+            { t: 0.39, d: 0.090, f0: base * 1.04, f1: base * 1.00, F: [520, 1560, 2860], sibil: 4400 }, // -ter
+            { t: 0.50, d: 0.145, f0: base * 1.56, f1: base * 1.38, F: [470,  980, 2850], sibil: 3300 }, // CO-
+            { t: 0.65, d: 0.235, f0: base * 1.28, f1: base * 1.62, F: [340, 2520, 3440] }                // -DYYY!!
         ];
-        // Leading cheerful "S" consonant puff
-        noiseBurst(now, 0.055, 5800, 0.08);
+        noiseBurst(now, 0.055, 6000, 0.085);
         sylls.forEach((s) => {
-            const t0 = now + s.t;
-            if (s.sibil) noiseBurst(t0 - 0.015, 0.032, s.sibil, 0.055);
+            const t0 = now + s.t * tempo;
+            const d = s.d * tempo;
+            if (s.sibil) noiseBurst(t0 - 0.015, 0.032, s.sibil, 0.06);
             const osc = ctx.createOscillator();
             const sub = ctx.createOscillator();
             const lfo = ctx.createOscillator();
@@ -219,46 +221,72 @@ const Voice = {
             osc.type = 'sawtooth';
             sub.type = 'triangle';
             osc.frequency.setValueAtTime(s.f0, t0);
-            osc.frequency.exponentialRampToValueAtTime(Math.max(120, s.f1), t0 + s.d);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(140, s.f1), t0 + d);
             sub.frequency.setValueAtTime(s.f0, t0);
-            sub.frequency.exponentialRampToValueAtTime(Math.max(120, s.f1), t0 + s.d);
-            lfo.frequency.value = 6.5; lfoG.gain.value = 9.0;
+            sub.frequency.exponentialRampToValueAtTime(Math.max(140, s.f1), t0 + d);
+            lfo.frequency.value = isLeo ? 8.2 : 6.8; lfoG.gain.value = isLeo ? 13.0 : 9.5;
             lfo.connect(lfoG); lfoG.connect(osc.frequency);
             const env = ctx.createGain();
             env.gain.setValueAtTime(0.0001, t0);
-            env.gain.exponentialRampToValueAtTime(0.11, t0 + 0.018);
-            env.gain.exponentialRampToValueAtTime(0.085, t0 + s.d * 0.68);
-            env.gain.exponentialRampToValueAtTime(0.0001, t0 + s.d + 0.02);
+            env.gain.exponentialRampToValueAtTime(0.115, t0 + 0.016);
+            env.gain.exponentialRampToValueAtTime(0.090, t0 + d * 0.66);
+            env.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.02);
             osc.connect(env);
-            const subG = ctx.createGain(); subG.gain.value = 0.25;
+            const subG = ctx.createGain(); subG.gain.value = 0.28;
             sub.connect(subG); subG.connect(env);
 
-            // 3 parallel resonant child formants (F1 warm vowel, F2 clarity, F3 bright kid ring)
-            [0.62, 0.44, 0.22].forEach((wt, fi) => {
+            [0.64, 0.48, 0.26].forEach((wt, fi) => {
                 const bp = ctx.createBiquadFilter();
                 bp.type = 'bandpass';
-                bp.frequency.setValueAtTime(Math.min(6000, s.F[fi] * fScale), t0);
-                bp.Q.value = fi === 0 ? 4.5 : (fi === 1 ? 6.0 : 7.5);
+                bp.frequency.setValueAtTime(Math.min(6200, s.F[fi] * fScale), t0);
+                bp.Q.value = fi === 0 ? 4.4 : (fi === 1 ? 6.0 : 7.5);
                 const fg = ctx.createGain(); fg.gain.value = wt;
                 env.connect(bp); bp.connect(fg); fg.connect(a.Audio.sfxBus);
             });
             osc.start(t0); sub.start(t0); lfo.start(t0);
-            osc.stop(t0 + s.d + 0.04); sub.stop(t0 + s.d + 0.04); lfo.stop(t0 + s.d + 0.04);
+            osc.stop(t0 + d + 0.04); sub.stop(t0 + d + 0.04); lfo.stop(t0 + d + 0.04);
         });
 
-        // Cute bubbly kid giggle tail ("tee-hee-hee!")
-        const gigBase = isLeo ? 860 : 690;
-        [0.92, 1.03, 1.14].forEach((gt, gi) => {
-            const t0 = now + gt;
+        // Distinct playful kid giggle tail (Michael: bubbly high "hee-hee-hee!" / Jacob: cheeky "ha-ha!")
+        const gigBase = isLeo ? 940 : 720;
+        const notes = isLeo ? [0.90, 0.99, 1.08, 1.17] : [0.92, 1.04, 1.16];
+        notes.forEach((gt, gi) => {
+            const t0 = now + gt * tempo;
             const o = ctx.createOscillator(), g = ctx.createGain();
             o.type = 'triangle';
-            o.frequency.setValueAtTime(gigBase + gi * 75, t0);
-            o.frequency.exponentialRampToValueAtTime(gigBase + gi * 75 + 170, t0 + 0.075);
+            o.frequency.setValueAtTime(gigBase + gi * (isLeo ? 85 : 65), t0);
+            o.frequency.exponentialRampToValueAtTime(gigBase + gi * (isLeo ? 85 : 65) + 190, t0 + 0.070);
             g.gain.setValueAtTime(0.0001, t0);
-            g.gain.exponentialRampToValueAtTime(0.095, t0 + 0.015);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.085);
+            g.gain.exponentialRampToValueAtTime(0.10, t0 + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.082);
             o.connect(g); g.connect(a.Audio.sfxBus);
-            o.start(t0); o.stop(t0 + 0.095);
+            o.start(t0); o.stop(t0 + 0.09);
+        });
+    },
+
+    // Short bouncy kid chirp/reaction for jump-off, rescue, taunt, and slobber tag!
+    kidExclaim(kind, who = 'max') {
+        const isLeo = who === 'leo';
+        const a = arc();
+        if (!a || !a.Audio || !a.Audio.ctx || a.Audio.cfg.muted) return;
+        const ctx = a.Audio.ctx;
+        const now = ctx.currentTime;
+        const base = isLeo ? 620 : 480;
+        const seq = kind === 'rescue' ? [1.0, 1.28, 1.56]
+                  : kind === 'tagged' ? [1.35, 0.92, 0.72]
+                  : kind === 'taunt'  ? [1.22, 1.04, 1.38]
+                  : [0.96, 1.32];
+        seq.forEach((mult, idx) => {
+            const t0 = now + idx * 0.085;
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(base * mult, t0);
+            o.frequency.exponentialRampToValueAtTime(base * mult * (kind === 'tagged' ? 0.78 : 1.18), t0 + 0.072);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(0.09, t0 + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.082);
+            o.connect(g); g.connect(a.Audio.sfxBus);
+            o.start(t0); o.stop(t0 + 0.09);
         });
     },
 
@@ -274,25 +302,25 @@ const Voice = {
                 if (voice) {
                     window.speechSynthesis.cancel();
                     const quip = isLeo
-                        ? pick(['Sorry, Mr. Cody! Tee hee!', 'Oopsie, sorry Mr. Cody!', 'Sorry Mr. Cody!'])
-                        : pick(['Sorry, Mr. Cody!', 'Haha, sorry Mr. Cody!', 'Sorry Mr. Cody, no dogs on the couch!']);
+                        ? pick(['Oopsie! Sorry Mr. Cody! Tee hee!', 'Sorry Mr. Cody! Don\'t get me!', 'Haha, sorry Mr. Cody!'])
+                        : pick(['Whoa, sorry Mr. Cody!', 'Haha, sorry Mr. Cody!', 'Sorry Mr. Cody, no dogs on the couch!']);
                     const u = new window.SpeechSynthesisUtterance(line && /sorry/i.test(line) ? quip : line);
-                    const isNativeKid = /ana|child|kid|junior/i.test(voice.name || '');
+                    const isNativeKid = /ana|maisie|child|kid|junior/i.test(voice.name || '');
                     u.voice = voice;
-                    // Keep genuine child voices (like Microsoft Ana) natural & playful; lift female adult voices higher
-                    u.pitch = isNativeKid ? (isLeo ? 1.20 : 1.06) : (isLeo ? 1.56 : 1.38);
-                    u.rate = isNativeKid ? (isLeo ? 1.12 : 1.04) : (isLeo ? 1.16 : 1.08);
-                    u.volume = 0.92;
+                    // Distinct childlike tuning: Michael sounds younger/squeakier, Jacob energetic & playful!
+                    u.pitch = isNativeKid ? (isLeo ? 1.28 : 1.12) : (isLeo ? 1.72 : 1.48);
+                    u.rate = isNativeKid ? (isLeo ? 1.16 : 1.08) : (isLeo ? 1.22 : 1.12);
+                    u.volume = 0.94;
                     window.speechSynthesis.speak(u);
                     spokeNative = true;
                 }
             } catch (e) {}
         }
-        // Always layer subtle playful giggle chime when native kid voice speaks, or full kid formant synth otherwise
+        // Layer crisp playful kid synth giggle so timing always feels lively and funny!
         if (!spokeNative) {
             this.sorrySynth(isLeo);
         } else {
-            setTimeout(() => sfx('giggle'), 520);
+            setTimeout(() => this.kidExclaim('taunt', who), 560);
         }
     }
 };
@@ -2161,6 +2189,8 @@ class SorryMrCodyGame {
             b.z = Math.max(b.z, COUCH.z1 + 0.14);
             b.couchTime = 0;
             sfx('boing');
+            b.talkT = 0.72;
+            Voice.kidExclaim('jump_off', b.id);
             this.pushBubble(b.id, pick(JUMP_OFF_LINES).replace('{R}', String(this.round)), '#4ade80', 1.8);
             this.cody.state = 'LOCKED_ON';
             this.cody.alertIcon = '!';
@@ -2210,6 +2240,7 @@ class SorryMrCodyGame {
             if (this.mult > this.bestMult) this.bestMult = this.mult;
             this.cody.speed = Math.min(this.diff.codyCap, this.diff.codyBase + (this.round - 1) * this.diff.codyStep);
             const line = this.escapes === 1 ? 'SORRY MR. CODY!' : pick(SORRY_LINES);
+            b.talkT = 1.15;
             this.pushBubble(b.id, line, '#fde047', 2.8);
             Voice.say('Sorry Mr. Cody!', b.id);
             this.flash('"' + line + '"  +' + bank, 2.4);
@@ -2418,6 +2449,7 @@ class SorryMrCodyGame {
             if (b.invT > 0) b.invT -= dt;
             if (b.vaultT > 0) b.vaultT -= dt;
             if (b.boostT > 0) b.boostT = Math.max(0, b.boostT - dt);
+            if (b.talkT > 0) b.talkT = Math.max(0, b.talkT - dt);
             // Squash-and-stretch spring recovery
             const sAcc = -110 * (b.squash - 1.0) - 11.5 * b.squashVel;
             b.squashVel += sAcc * dt;
@@ -2466,6 +2498,8 @@ class SorryMrCodyGame {
                 const rb = Math.round(450 * this.mult * this.diff.scoreMult);
                 this.score += rb;
                 this.spawnBurst(mike.x, 0.7, mike.z, 0x4ade80, 14);
+                mike.talkT = 0.85;
+                Voice.kidExclaim('rescue', 'leo');
                 this.pushBubble('leo', 'THANKS JACOB!!', '#4ade80', 2.4);
                 this.flash('🙌 BROTHER RESCUE! +' + rb, 2.2);
                 sfx('victory');
@@ -2824,9 +2858,13 @@ class SorryMrCodyGame {
                 b.caught = true;
                 b.onCouch = false;
                 b.jumping = false;
+                b.talkT = 0.8;
+                Voice.kidExclaim('tagged', 'leo');
                 this.pushBubble('leo', 'WHOA! HIGH-FIVE TO RESCUE!', '#38bdf8', 3.0);
                 this.flash('MICHAEL NEEDS A HIGH-FIVE! JACOB KEEP RUNNING!', 2.5);
             } else {
+                b.talkT = 0.55;
+                Voice.kidExclaim('tagged', 'leo');
                 this.pushBubble('leo', 'ACK! ' + b.lives + ' LEFT!', '#ff5fa2', 1.8);
                 this.flash('MICHAEL TAGGED! (' + b.lives + ' LEFT) · JACOB SAFE!', 1.8);
             }
@@ -2873,8 +2911,16 @@ class SorryMrCodyGame {
             m.visible = b.caught || !(b.invT > 0 && Math.floor(this.t * 16) % 2 === 0);
             rig.body.scale.set(sxz, sy, sxz);
             if (rig.mouth) {
-                rig.mouth.scale.set(b.onCouch ? 1.4 : (dCody < 1.8 && !b.caught ? 0.88 : 1.22),
-                    b.onCouch ? 0.72 : (dCody < 1.8 && !b.caught ? 1.08 : 0.52), 0.5);
+                const talking = b.talkT > 0;
+                const chatter = talking ? (0.45 + Math.abs(Math.sin(this.t * 24)) * 0.88) : 0;
+                rig.mouth.scale.set(
+                    talking ? 1.32 : (b.onCouch ? 1.4 : (dCody < 1.8 && !b.caught ? 0.88 : 1.22)),
+                    talking ? chatter : (b.onCouch ? 0.72 : (dCody < 1.8 && !b.caught ? 1.08 : 0.52)),
+                    0.5
+                );
+            }
+            if (rig.head) {
+                rig.head.rotation.z = b.talkT > 0 ? Math.sin(this.t * 16) * 0.14 : 0;
             }
 
             if (b.caught) {

@@ -12229,56 +12229,58 @@ const PipBoy3000 = {
         this.root.innerHTML = '';
         this.sync3D();
 
-        // === OUTER WEATHERED METALLIC PIP-BOY 3000 CHASSIS SHELL ===
+        // === OUTER OVERSEER'S EDITION PIP-BOY 3000 MK V CHASSIS (brushed champagne-gold + olive-steel!) ===
         const shell = el('div', 'rounded-xl border-2 p-2.5 sm:p-3 transition-all');
-        shell.style.cssText = `background:linear-gradient(155deg,#3e463d,#272d28 55%,#1b201d);border-color:#687368;box-shadow:inset 0 2px 6px rgba(255,255,255,0.14),0 0 ${this.lightOn ? '36px ' + th.col : '14px rgba(0,0,0,0.75)'};`;
+        shell.style.cssText = `background:linear-gradient(155deg,#7c6a43,#4f452d 42%,#2a271d 88%);border-color:#c6ad72;box-shadow:inset 0 2px 6px rgba(255,244,210,0.28),0 0 ${this.lightOn ? '40px ' + th.col : '18px rgba(0,0,0,0.82)'};`;
 
-        // Main horizontal frame: Left Hardware Bezel + Center CRT Display
-        const frame = el('div', 'grid grid-cols-1 sm:grid-cols-[88px_1fr] gap-2.5 items-stretch');
+        // Main horizontal frame: Left Bezel Hardware + Recessed Curved Phosphor CRT Display
+        const frame = el('div', 'pb-shell-frame');
 
-        // --- LEFT HARDWARE CONTROL HOUSING (Geiger RAD dial, Color Dial, Flashlight!) ---
-        const leftHw = el('div', 'flex sm:flex-col items-center justify-between gap-2 rounded-lg p-2 border');
-        leftHw.style.cssText = 'background:linear-gradient(180deg,#2d332e,#1e2320);border-color:#535d54;box-shadow:inset 0 2px 6px rgba(0,0,0,0.65);';
+        // --- LEFT HARDWARE CONTROL HOUSING (Analog RAD Geiger dial, Status Bulbs, Theme Dial, Flashlight) ---
+        const leftHw = el('div', 'pb-left-hw');
 
-        // Analog RAD Geiger Gauge (needle angle reflects live RAD value!)
+        // Analog RAD Geiger Gauge (curved cream face + red sweep needle!)
         const radWrap = el('div', 'flex flex-col items-center');
-        const radDial = el('div', 'w-14 h-9 rounded-t-full border-2 relative overflow-hidden');
-        radDial.style.cssText = 'background:#d7cfa8;border-color:#646e66;box-shadow:inset 0 2px 5px rgba(0,0,0,0.5);';
+        const radDial = el('div', 'w-16 h-10 rounded-t-full border-2 relative overflow-hidden');
+        radDial.style.cssText = 'background:radial-gradient(circle at 50% 95%,#e9ddb0,#bfa96e);border-color:#8c7b51;box-shadow:inset 0 2px 6px rgba(0,0,0,0.55);';
+        const ticks = el('div', 'absolute inset-0 flex items-start justify-around px-1 pt-0.5 text-[7px] font-mono font-bold text-[#3f3116]');
+        ticks.textContent = '0  50  100';
+        radDial.appendChild(ticks);
         const needle = el('div', '');
         const deg = -68 + Math.min(100, this.rad) * 1.36;
-        needle.style.cssText = `position:absolute;bottom:0;left:50%;width:2px;height:26px;background:#dc2626;transform-origin:bottom center;transform:translateX(-50%) rotate(${deg}deg);transition:transform .25s;`;
+        needle.style.cssText = `position:absolute;bottom:0;left:50%;width:2px;height:28px;background:#b91c1c;transform-origin:bottom center;transform:translateX(-50%) rotate(${deg}deg);transition:transform .28s cubic-bezier(.2,.8,.3,1);box-shadow:0 0 4px rgba(185,28,28,0.6);`;
         radDial.appendChild(needle);
         radWrap.appendChild(radDial);
-        radWrap.appendChild(el('div', 'font-mono text-[9px] text-[#d7cfa8] font-bold mt-0.5', `RAD ${this.rad}`));
+        radWrap.appendChild(el('div', 'font-mono text-[9px] text-[#e7d589] font-bold tracking-wider mt-0.5', `RADS ${this.rad}`));
         leftHw.appendChild(radWrap);
 
-        // Status Bulbs Row (PWR, RAD, LGT)
-        const bulbs = el('div', 'flex items-center gap-1.5');
+        // Status Bulbs Row (PWR / RAD / LGT)
+        const bulbs = el('div', 'flex items-center gap-1.5 px-1.5 py-1 rounded border border-[#4a422c] bg-black/50');
         [
             { col: th.col, on: true, tip: 'PWR' },
             { col: '#ff2e2e', on: this.rad > 20, tip: 'RAD' },
             { col: '#ffb000', on: this.lightOn, tip: 'LGT' }
         ].forEach(b => {
-            const d = el('span', 'w-2.5 h-2.5 rounded-full inline-block border border-black/70');
+            const d = el('span', 'w-2.5 h-2.5 rounded-full inline-block border border-black/80');
             d.title = b.tip;
-            d.style.cssText = `background:${b.on ? b.col : '#2a2e2b'};box-shadow:${b.on ? '0 0 8px ' + b.col : 'none'};`;
+            d.style.cssText = `background:${b.on ? b.col : '#2a2e2b'};box-shadow:${b.on ? '0 0 9px ' + b.col : 'none'};`;
             bulbs.appendChild(d);
         });
         leftHw.appendChild(bulbs);
 
         // Phosphor Color Rotary Switch + Flashlight Toggle
-        const hwBtns = el('div', 'flex sm:flex-col gap-1.5 w-full');
-        const colBtn = el('button', 'w-full px-1.5 py-1 rounded font-mono text-[9px] font-bold border transition', `🎨 ${th.name}`);
+        const hwBtns = el('div', 'flex flex-col gap-1.5 w-full');
+        const colBtn = el('button', 'w-full px-1.5 py-1 rounded font-mono text-[9px] font-bold border transition', `◐ ${th.name}`);
         colBtn.type = 'button';
-        colBtn.style.cssText = `background:#141816;border-color:${th.col};color:${th.col};`;
+        colBtn.style.cssText = `background:#111511;border-color:${th.col};color:${th.col};`;
         colBtn.onclick = () => {
             this.themeIdx = (this.themeIdx + 1) % PIP_THEMES.length;
             this.sfx('click');
             this.render();
         };
-        const lgtBtn = el('button', 'w-full px-1.5 py-1 rounded font-mono text-[9px] font-bold border transition', this.lightOn ? '🔦 LIGHT:ON' : '🔦 LIGHT');
+        const lgtBtn = el('button', 'w-full px-1.5 py-1 rounded font-mono text-[9px] font-bold border transition', this.lightOn ? '◉ LGT:ON' : '○ LIGHT');
         lgtBtn.type = 'button';
-        lgtBtn.style.cssText = `background:${this.lightOn ? th.col : '#141816'};border-color:${th.col};color:${this.lightOn ? '#051008' : th.col};`;
+        lgtBtn.style.cssText = `background:${this.lightOn ? th.col : '#111511'};border-color:${th.col};color:${this.lightOn ? '#051008' : th.col};`;
         lgtBtn.onclick = () => {
             this.lightOn = !this.lightOn;
             this.sfx('click');
@@ -12288,27 +12290,58 @@ const PipBoy3000 = {
         leftHw.appendChild(hwBtns);
         frame.appendChild(leftHw);
 
-        // --- CENTER RECESSED CURVED PHOSPHOR CRT DISPLAY ---
-        const crt = el('div', 'rounded-lg border-[3px] p-3 font-mono relative overflow-hidden flex flex-col justify-between min-h-[340px]');
-        crt.style.cssText = `background:${th.bg};border-color:#0b0e0d;color:${th.col};box-shadow:inset 0 0 28px rgba(0,0,0,0.88),inset 0 0 12px ${th.dim};text-shadow:0 0 6px ${th.glow};`;
-        // Scanline overlay inside CRT
+        // --- CENTER RECESSED CURVED FALLOUT PHOSPHOR CRT DISPLAY ---
+        const crt = el('div', 'pb-crt rounded-xl border-[4px] p-3 font-mono relative overflow-hidden flex flex-col justify-between');
+        crt.style.cssText = `background:radial-gradient(ellipse at 50% 45%,${th.bg} 0%,#010a03 100%);border-color:#0b0e0b;color:${th.col};box-shadow:inset 0 0 38px rgba(0,0,0,0.92),inset 0 0 18px ${th.dim},0 0 10px ${th.dim};text-shadow:0 0 7px ${th.glow};`;
+        // Scanline & subtle glass sheen overlay inside CRT
         const scan = el('div', 'pointer-events-none absolute inset-0');
-        scan.style.cssText = 'background:repeating-linear-gradient(0deg,rgba(0,0,0,0.22) 0 1px,transparent 1px 3px);opacity:0.55;';
+        scan.style.cssText = 'background:repeating-linear-gradient(0deg,rgba(0,0,0,0.28) 0 1px,transparent 1px 3px),linear-gradient(135deg,rgba(255,255,255,0.06) 0%,transparent 36%);opacity:0.65;';
         crt.appendChild(scan);
 
-        // TOP CLASSIC PIP-BOY HEADER STRIP
+        // AUTHENTIC FALLOUT TOP CATEGORY NOTCH TABS: STAT | INV | DATA | MAP | RADIO
         const curSub = this.sub[this.mode];
-        const hdr = el('div', 'relative z-10 flex flex-wrap items-center justify-between gap-2 pb-1.5 mb-2 border-b-2');
-        hdr.style.borderColor = th.col;
-        hdr.appendChild(el('div', 'text-sm font-bold tracking-wider', `${this.mode} // ${curSub}`));
-        const bitz = (window.state && window.state.bitz != null) ? window.state.bitz : 250;
-        const lv   = (window.state && window.state.level != null) ? window.state.level : 5;
-        hdr.appendChild(el('div', 'text-[11px] font-bold flex flex-wrap gap-2.5',
-            `LVL ${lv}  │  HP ${this.hp}/${this.maxHp}  │  AP ${this.ap}/${this.maxAp}  │  BITZ ${bitz}`));
-        crt.appendChild(hdr);
+        const activeTop = (this.mode === 'DATA' && curSub === 'LOCAL MAP') ? 'MAP'
+                        : (this.mode === 'DATA' && curSub === 'RADIO') ? 'RADIO'
+                        : (this.mode === 'STATS' ? 'STAT' : (this.mode === 'ITEMS' ? 'INV' : 'DATA'));
+        const topTabBar = el('div', 'relative z-10 flex items-end justify-between gap-1 mb-1');
+        [
+            { key: 'STAT',  go: () => { this.mode = 'STATS'; } },
+            { key: 'INV',   go: () => { this.mode = 'ITEMS'; } },
+            { key: 'DATA',  go: () => { this.mode = 'DATA'; if (this.sub.DATA === 'LOCAL MAP' || this.sub.DATA === 'RADIO') this.sub.DATA = 'QUESTS'; } },
+            { key: 'MAP',   go: () => { this.mode = 'DATA'; this.sub.DATA = 'LOCAL MAP'; } },
+            { key: 'RADIO', go: () => { this.mode = 'DATA'; this.sub.DATA = 'RADIO'; } }
+        ].forEach((tb) => {
+            const on = activeTop === tb.key;
+            const b = el('button', 'flex-1 py-1 px-1 font-mono text-xs sm:text-sm font-bold tracking-widest transition whitespace-nowrap', tb.key);
+            b.type = 'button';
+            b.style.cssText = on
+                ? `color:${th.col};border:2px solid ${th.col};border-bottom:2px solid transparent;border-radius:4px 4px 0 0;background:${th.dim};text-shadow:0 0 10px ${th.col};margin-bottom:-2px;z-index:2;`
+                : `color:${th.col};opacity:0.55;border:none;border-bottom:2px solid ${th.col};background:transparent;`;
+            b.onclick = () => { tb.go(); this.sfx('tab'); this.render(); };
+            topTabBar.appendChild(b);
+        });
+        crt.appendChild(topTabBar);
+
+        // AUTHENTIC SUB-TAB STRIP DIRECTLY UNDER ACTIVE NOTCH!
+        const subMap = {
+            STATS: ['STATUS', 'S.P.E.C.I.A.L.', 'SKILLS', 'PERKS'],
+            ITEMS: ['WEAPONS', 'APPAREL', 'AID', 'MISC'],
+            DATA:  ['QUESTS', 'NOTES', 'LOCAL MAP', 'RADIO']
+        };
+        const subBarTop = el('div', 'pb-subbar relative z-10 border-b');
+        subBarTop.style.borderColor = th.dim;
+        subMap[this.mode].forEach((s) => {
+            const on = curSub === s;
+            const b = el('button', 'tracking-wider transition', on ? `[ ${s} ]` : s);
+            b.type = 'button';
+            b.style.cssText = on ? `color:${th.col};opacity:1;text-shadow:0 0 10px ${th.col};` : `color:${th.col};opacity:0.48;`;
+            b.onclick = () => { this.sub[this.mode] = s; this.sfx('click'); this.render(); };
+            subBarTop.appendChild(b);
+        });
+        crt.appendChild(subBarTop);
 
         // MAIN SCREEN BODY
-        const content = el('div', 'relative z-10 flex-1 overflow-y-auto max-h-[250px] pr-1');
+        const content = el('div', 'pb-content relative z-10 flex-1 pr-1');
         this.vbCanvas = null;
         this.radioCanvas = null;
 
@@ -12572,23 +12605,25 @@ const PipBoy3000 = {
         }
         crt.appendChild(content);
 
-        // BOTTOM CRT SUB-TAB SELECTOR BAR
-        const subMap = {
-            STATS: ['STATUS', 'S.P.E.C.I.A.L.', 'SKILLS', 'PERKS'],
-            ITEMS: ['WEAPONS', 'APPAREL', 'AID', 'MISC'],
-            DATA:  ['LOCAL MAP', 'QUESTS', 'NOTES', 'RADIO']
-        };
-        const subBar = el('div', 'relative z-10 flex flex-wrap items-center justify-around gap-1 pt-2 mt-2 border-t-2');
-        subBar.style.borderColor = th.col;
-        subMap[this.mode].forEach(s => {
-            const on = curSub === s;
-            const b = el('button', 'px-2 py-0.5 rounded text-[11px] font-bold transition', on ? `[ ${s} ]` : s);
-            b.type = 'button';
-            b.style.cssText = on ? `background:${th.col};color:${th.bg};text-shadow:none;` : `color:${th.col};`;
-            b.onclick = () => { this.sub[this.mode] = s; this.sfx('click'); this.render(); };
-            subBar.appendChild(b);
-        });
-        crt.appendChild(subBar);
+        // AUTHENTIC FALLOUT BOTTOM TELEMETRY BAR (HP | LEVEL + XP BAR | AP | CAPS/BITZ | DATE)
+        const bitz = (window.state && window.state.bitz != null) ? window.state.bitz : 250;
+        const lv   = (window.state && window.state.level != null) ? window.state.level : 5;
+        const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const foot = el('div', 'pb-telemetry relative z-10');
+        const hpBox = el('div', 'px-2 py-1 rounded-sm whitespace-nowrap', `HP ${this.hp}/${this.maxHp}`);
+        hpBox.style.cssText = `background:${th.dim};border-top:2px solid ${th.col};`;
+        const lvBox = el('div', 'px-2 py-1 rounded-sm flex items-center gap-2');
+        lvBox.style.cssText = `background:${th.dim};border-top:2px solid ${th.col};`;
+        lvBox.appendChild(el('span', 'whitespace-nowrap', `LEVEL ${lv}`));
+        const xpTrk = el('div', 'flex-1 h-2 border'); xpTrk.style.borderColor = th.col;
+        const xpFill = el('div', 'h-full'); xpFill.style.cssText = `width:${Math.min(100, 38 + (bitz % 62))}%;background:${th.col};`;
+        xpTrk.appendChild(xpFill); lvBox.appendChild(xpTrk);
+        const apBox = el('div', 'px-2 py-1 rounded-sm whitespace-nowrap', `AP ${this.ap}/${this.maxAp}`);
+        apBox.style.cssText = `background:${th.dim};border-top:2px solid ${th.col};`;
+        const dtBox = el('div', 'px-2 py-1 rounded-sm whitespace-nowrap hidden sm:block', `BITZ ${bitz} · ${nowStr}`);
+        dtBox.style.cssText = `background:${th.dim};border-top:2px solid ${th.col};`;
+        foot.appendChild(hpBox); foot.appendChild(lvBox); foot.appendChild(apBox); foot.appendChild(dtBox);
+        crt.appendChild(foot);
         frame.appendChild(crt);
         shell.appendChild(frame);
 

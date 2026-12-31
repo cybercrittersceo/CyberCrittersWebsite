@@ -2314,35 +2314,62 @@ function buildBattlestation() {
         const col = pb3DState.color || '#28ff4c';
         const bg  = pb3DState.bg    || '#041a08';
         ctx.fillStyle = bg; ctx.fillRect(0, 0, 256, 192);
-        // Subtle CRT phosphor scanlines + outer radial vignette
-        ctx.fillStyle = 'rgba(255,255,255,0.05)';
-        for (let y = 0; y < 192; y += 4) ctx.fillRect(0, y, 256, 1.3);
-        ctx.strokeStyle = col; ctx.lineWidth = 2.5;
-        ctx.strokeRect(8, 8, 240, 176);
-        // Header bar
-        ctx.fillStyle = col; ctx.font = 'bold 17px monospace'; ctx.textAlign = 'left';
-        ctx.fillText('PIP-IGGY ' + pb3DState.mode, 16, 28);
-        ctx.font = 'bold 12px monospace'; ctx.textAlign = 'right';
-        ctx.fillText('HP 100/100', 238, 27);
-        ctx.fillRect(14, 34, 228, 2);
-        // Vault-Iggy Boston Terrier silhouette!
-        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.8;
+        // Phosphor radial CRT glow + crisp horizontal scanlines
+        const rad = ctx.createRadialGradient(128, 96, 16, 128, 96, 148);
+        rad.addColorStop(0, col + '22'); rad.addColorStop(1, 'rgba(0,0,0,0.45)');
+        ctx.fillStyle = rad; ctx.fillRect(0, 0, 256, 192);
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        for (let y = 0; y < 192; y += 3) ctx.fillRect(0, y, 256, 1);
+
+        // Authentic Fallout Top Category Notch Bar (STAT INV DATA MAP RADIO)
+        const tabs = ['STAT', 'INV', 'DATA', 'MAP', 'RADIO'];
+        const actTab = pb3DState.mode === 'ITEMS' ? 1 : (pb3DState.mode === 'DATA' ? 2 : 0);
+        ctx.strokeStyle = col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(8, 28); ctx.lineTo(18 + actTab * 46, 28);
+        ctx.lineTo(18 + actTab * 46, 14); ctx.lineTo(60 + actTab * 46, 14);
+        ctx.lineTo(60 + actTab * 46, 28); ctx.lineTo(248, 28); ctx.stroke();
+        ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+        tabs.forEach((tb, idx) => {
+            ctx.fillStyle = col;
+            ctx.globalAlpha = idx === actTab ? 1 : 0.6;
+            ctx.fillText(tb, 39 + idx * 46, 24);
+        });
+        ctx.globalAlpha = 1;
+
+        // Detailed monochrome Vault-Iggy Boston Terrier phosphor illustration + side limb bars!
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.moveTo(116, 56); ctx.lineTo(108, 38); ctx.lineTo(123, 50);
-        ctx.moveTo(140, 56); ctx.lineTo(148, 38); ctx.lineTo(133, 50);
+        ctx.moveTo(114, 58); ctx.lineTo(106, 36); ctx.lineTo(123, 50);
+        ctx.moveTo(142, 58); ctx.lineTo(150, 36); ctx.lineTo(133, 50);
         ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(128, 66, 16, 13, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillRect(120, 61, 4, 4); ctx.fillRect(132, 61, 4, 4); ctx.fillRect(126, 68, 4, 3);
-        ctx.beginPath(); ctx.arc(128, 72, 4, 0, Math.PI); ctx.stroke();
-        ctx.strokeRect(114, 80, 28, 30);
-        ctx.beginPath(); ctx.moveTo(114, 85); ctx.lineTo(95, 100); ctx.moveTo(142, 85); ctx.lineTo(161, 74); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(120, 110); ctx.lineTo(114, 132); ctx.moveTo(136, 110); ctx.lineTo(142, 132); ctx.stroke();
-        // Green illuminated ACTIVATE / STATUS bar matching Overseer's Edition screen look
-        ctx.fillStyle = col; ctx.fillRect(46, 138, 164, 22);
-        ctx.fillStyle = bg; ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center';
-        ctx.fillText(pb3DState.mode === 'STATS' ? 'SECURE PAW' : pb3DState.mode, 128, 154);
-        ctx.fillStyle = col; ctx.font = 'bold 11px monospace';
-        ctx.fillText('STAT  INV  DATA  MAP  RADIO', 128, 177);
+        ctx.beginPath(); ctx.ellipse(128, 69, 17, 14, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillRect(119, 63, 4, 4); ctx.fillRect(133, 63, 4, 4);
+        ctx.fillRect(125, 70, 6, 4);
+        ctx.beginPath(); ctx.arc(128, 75, 5, 0, Math.PI); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(113, 84, 30, 32, 5) : ctx.strokeRect(113, 84, 30, 32); ctx.stroke();
+        ctx.strokeRect(124, 87, 8, 24);
+        ctx.beginPath(); ctx.moveTo(113, 90); ctx.lineTo(92, 106); ctx.moveTo(143, 90); ctx.lineTo(164, 78); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(120, 116); ctx.lineTo(114, 138); ctx.moveTo(136, 116); ctx.lineTo(142, 138); ctx.stroke();
+        // Limb condition ticks around Vault-Iggy
+        [[72, 62], [160, 62], [72, 120], [160, 120]].forEach(([bx, by]) => {
+            ctx.strokeRect(bx, by, 24, 6);
+            ctx.fillRect(bx + 2, by + 2, 18, 2);
+        });
+
+        // Illuminated status banner
+        ctx.fillStyle = col + '2b'; ctx.fillRect(54, 144, 148, 16);
+        ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.strokeRect(54, 144, 148, 16);
+        ctx.fillStyle = col; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('PIP-BOY 3000 MK V · IGGY', 128, 155);
+
+        // Authentic Fallout Bottom Telemetry Bar (HP | LEVEL bar | AP)
+        ctx.fillStyle = col + '28';
+        ctx.fillRect(10, 166, 62, 18); ctx.fillRect(76, 166, 104, 18); ctx.fillRect(184, 166, 62, 18);
+        ctx.fillStyle = col; ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'left'; ctx.fillText('HP 92/100', 14, 178);
+        ctx.fillText('LVL 5', 82, 178);
+        ctx.strokeRect(118, 172, 54, 7); ctx.fillRect(120, 174, 38, 3);
+        ctx.textAlign = 'right'; ctx.fillText('AP 95/95', 242, 178);
         pbTex.needsUpdate = true;
     }
     drawPipBoy3DScreen();
@@ -3532,6 +3559,14 @@ function buildBattlestation() {
         const hPaw = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 10), figWhite);
         hPaw.scale.set(0.95, 0.56, 1.25); hPaw.position.set(lx * 1.15, 0.025, -0.002); iggyFig.add(hPaw);
     });
+    // Cute sculpted short curved Boston Terrier stub tail seated cleanly at Iggy's rear rump!
+    const figTailGrp = new THREE.Group();
+    figTailGrp.position.set(0, 0.056, -0.056);
+    const figTailBase = new THREE.Mesh(new THREE.SphereGeometry(0.0115, 12, 10), figBlack);
+    figTailBase.scale.set(0.92, 0.96, 1.25); figTailBase.castShadow = true; figTailGrp.add(figTailBase);
+    const figTailTip = new THREE.Mesh(new THREE.SphereGeometry(0.0082, 10, 8), figBlack);
+    figTailTip.position.set(0.003, 0.009, -0.010); figTailTip.scale.set(0.88, 1.15, 0.92); figTailTip.castShadow = true; figTailGrp.add(figTailTip);
+    iggyFig.add(figTailGrp);
 
     // Logo-matched dark cyber collar with mint-aqua rim + unobstructed circular 'X' emblem tag
     const figCollar = new THREE.Mesh(new THREE.TorusGeometry(0.033, 0.0058, 10, 26), mat.metal(0x141a24, 0.34));
