@@ -3111,35 +3111,99 @@ function buildBattlestation() {
     });
     const jdShadeTex = new THREE.CanvasTexture(shCv); jdShadeTex.colorSpace = THREE.SRGBColorSpace;
     const jdShadeMat = new THREE.MeshStandardMaterial({
-        map: jdShadeTex, emissiveMap: jdShadeTex, emissive: new THREE.Color(0xfff1c9), emissiveIntensity: 0.78,
-        roughness: 0.62, metalness: 0.04, side: THREE.DoubleSide
+        map: jdShadeTex, emissiveMap: jdShadeTex, emissive: new THREE.Color(0xfff1c9), emissiveIntensity: 0.95,
+        roughness: 0.58, metalness: 0.04, side: THREE.DoubleSide
     });
     const jdShade = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.148, 0.148, 32, 1, true), jdShadeMat);
     jdShade.position.set(0, 0.372, 0); jdShade.rotation.y = Math.PI * 0.52; jdShade.castShadow = true; jdLamp.add(jdShade);
-    const jdBulbMat = mat.emissive(0xfff0b3, 4.0);
+    const jdBulbMat = mat.emissive(0xfff0b3, 5.2);
     jdBulbMat.userData.dynEm = true;
     sph(0.030, 14, jdBulbMat, 0, 0.342, 0, jdLamp).castShadow = false;
-    // Warm local PointLight illuminating Iggy, thermos, mug & right side of desk
-    const jdLight = new THREE.PointLight(0xffebb0, 4.2, 2.8, 1.35);
-    jdLight.position.set(0, 0.32, 0.04);
+    // Warm downward-clear PointLight placed below the shade rim so shade/tractor never self-occlude
+    const jdLight = new THREE.PointLight(0xffebb0, 11.5, 4.6, 1.15);
+    jdLight.position.set(0, 0.25, 0.05);
     jdLight.castShadow = false;
     jdLamp.add(jdLight);
 
+    // Synthesized vintage John Deere Model A two-cylinder "putt-putt" engine SFX (matches train-sound.js pattern)
+    const TRACTOR_SFX_KEY = 'cc_tractor_sound';
+    let tractorCtx = null, tractorStopTimer = null;
+    function isTractorSfxOn() {
+        try { return localStorage.getItem(TRACTOR_SFX_KEY) !== '0'; } catch (_) { return true; }
+    }
+    function setTractorSfxOn(on) {
+        try { localStorage.setItem(TRACTOR_SFX_KEY, on ? '1' : '0'); } catch (_) {}
+        return !!on;
+    }
+    window.isTractorSoundEnabled = isTractorSfxOn;
+    window.setTractorSoundEnabled = setTractorSfxOn;
+    function stopTractorPutt() {
+        if (tractorStopTimer) { clearTimeout(tractorStopTimer); tractorStopTimer = null; }
+        if (tractorCtx) { try { tractorCtx.close(); } catch (_) {} tractorCtx = null; }
+    }
+    function playTractorPutt() {
+        stopTractorPutt();
+        const slider = document.getElementById('musicVolume');
+        if (!isTractorSfxOn() || (slider && slider.value === '0')) return;
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            const ctx = new AC();
+            tractorCtx = ctx;
+            const now = ctx.currentTime;
+            const master = ctx.createGain();
+            master.gain.setValueAtTime(0.001, now);
+            master.gain.exponentialRampToValueAtTime(0.24, now + 0.14);
+            master.gain.setValueAtTime(0.22, now + 2.8);
+            master.gain.exponentialRampToValueAtTime(0.001, now + 3.5);
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass'; lp.frequency.setValueAtTime(290, now); lp.Q.setValueAtTime(2.6, now);
+            lp.connect(master).connect(ctx.destination);
+            // Low uneven twin-cylinder exhaust chug pulses ("pop-johnny" rhythm!)
+            const dur = 3.4;
+            let t = 0.04, step = 0;
+            while (t < dur) {
+                const osc = ctx.createOscillator();
+                const gPulse = ctx.createGain();
+                const fBase = t < 0.55 ? 50 + (t / 0.55) * 18 : 66 + ((step % 2) ? 6 : -3);
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(fBase, now + t);
+                osc.frequency.exponentialRampToValueAtTime(fBase * 0.62, now + t + 0.12);
+                gPulse.gain.setValueAtTime(0.001, now + t);
+                gPulse.gain.linearRampToValueAtTime(step % 2 === 0 ? 0.85 : 0.55, now + t + 0.015);
+                gPulse.gain.exponentialRampToValueAtTime(0.001, now + t + 0.13);
+                osc.connect(gPulse).connect(lp);
+                osc.start(now + t); osc.stop(now + t + 0.14);
+                t += t < 0.55 ? 0.24 : (step % 2 === 0 ? 0.14 : 0.21);
+                step++;
+            }
+            tractorStopTimer = setTimeout(stopTractorPutt, 3700);
+        } catch (_) {}
+    }
+
     let jdLampOn = true;
     jdLamp.name = 'johnDeereLamp';
-    interactive(jdLamp, '🚜 JOHN DEERE MODEL A LAMP // TOGGLE DESK LIGHT',
-                function () {
+    interactive(jdLamp, '🚜 JOHN DEERE MODEL A LAMP // CLICK: LIGHT · SHIFT-CLICK: TRACTOR SFX',
+                function (ev) {
+                    if (ev && ev.shiftKey) {
+                        const nextSfx = setTractorSfxOn(!isTractorSfxOn());
+                        window.playSfx && window.playSfx('click');
+                        if (nextSfx && jdLampOn) playTractorPutt(); else stopTractorPutt();
+                        window.cribFeedback && window.cribFeedback(nextSfx ? '🚜 Tractor SFX: ON (putt-putt!)' : '🚜 Tractor SFX: MUTED');
+                        return;
+                    }
                     jdLampOn = !jdLampOn;
-                    jdBulbMat.emissiveIntensity = jdLampOn ? 4.0 : 0.15;
-                    jdShadeMat.emissiveIntensity = jdLampOn ? 0.78 : 0.03;
-                    jdLight.intensity = jdLampOn ? 4.2 : 0.0;
+                    jdBulbMat.emissiveIntensity = jdLampOn ? 5.2 : 0.15;
+                    jdShadeMat.emissiveIntensity = jdLampOn ? 0.95 : 0.03;
+                    jdLight.intensity = jdLampOn ? 11.5 : 0.0;
                     window.playSfx && window.playSfx('click');
-                    window.cribFeedback && window.cribFeedback(jdLampOn ? '🚜 John Deere Tractor Lamp: ON!' : '🚜 John Deere Tractor Lamp: Dimmed.');
+                    if (jdLampOn) playTractorPutt(); else stopTractorPutt();
+                    window.cribFeedback && window.cribFeedback(jdLampOn ? (isTractorSfxOn() ? '🚜 John Deere Lamp: ON! (Shift-click to mute SFX)' : '🚜 John Deere Lamp: ON!') : '🚜 John Deere Lamp: Dimmed.');
                 }, 0xffde00);
 
     // --- Redesigned Museum-Grade Iggy-Byte Desk Figurine (faithfully modeled after real-iggy.jpg!)
     const iggyFig = new THREE.Group();
-    iggyFig.position.set(1.44, 0.80, 0.06);
+    iggyFig.position.set(1.58, 0.80, 0.14);
     iggyFig.rotation.y = -0.52;
     g.add(iggyFig);
 
@@ -14379,79 +14443,102 @@ function buildTrophyDisplays() {
         return tex;
     }
 
+    // Helper: rounded rectangle THREE.Shape centered at (0,0)
+    function makeRoundRectShape(w, h, r) {
+        const s = new THREE.Shape(), hw = w / 2, hh = h / 2;
+        s.moveTo(-hw + r, -hh);
+        s.lineTo(hw - r, -hh); s.quadraticCurveTo(hw, -hh, hw, -hh + r);
+        s.lineTo(hw, hh - r);  s.quadraticCurveTo(hw, hh, hw - r, hh);
+        s.lineTo(-hw + r, hh); s.quadraticCurveTo(-hw, hh, -hw, hh - r);
+        s.lineTo(-hw, -hh + r); s.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+        return s;
+    }
+
     // === TOP SHELF (y = 1.28 -> surface 1.291): SUPER-DETAILED RETRO GAMING LEGENDS ===
     const yTop = 1.291;
-    // Left (-0.15): Master Sword & Heraldic Hylian Shield on stepped stone pedestal
+    // Left (-0.15): Royal Blue Hylian Shield + Angled Master Sword (fits completely below shelf ceiling!)
     box(0.114, 0.014, 0.098, darkBase, -0.15, yTop + 0.007, 0.01, g);
     box(0.096, 0.012, 0.080, mat.metal(0x273042, 0.44), -0.15, yTop + 0.020, 0.01, g);
-    const msPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.070, 0.012), new THREE.MeshBasicMaterial({ map: makePlaqueTex('HYRULE RELIC', '', '#facc15', '#101828') }));
+    const msPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.012), new THREE.MeshBasicMaterial({ map: makePlaqueTex('HYRULE RELIC', '', '#facc15', '#101828') }));
     msPlaque.position.set(-0.15, yTop + 0.008, 0.060); g.add(msPlaque);
+    // Master Sword angled diagonally behind the shield so ENTIRE blade, guard, grip & pommel clear the 1.440 ceiling!
+    const msGrp = new THREE.Group();
+    msGrp.position.set(-0.168, yTop + 0.028, -0.012);
+    msGrp.rotation.z = -0.52;
+    msGrp.scale.setScalar(0.68);
+    g.add(msGrp);
+    const tcBladeShape = new THREE.Shape();
+    tcBladeShape.moveTo(-0.006, 0); tcBladeShape.lineTo(0.006, 0); tcBladeShape.lineTo(0.010, 0.112); tcBladeShape.lineTo(0, 0.136); tcBladeShape.lineTo(-0.010, 0.112); tcBladeShape.closePath();
+    const tcBlade = new THREE.Mesh(new THREE.ExtrudeGeometry(tcBladeShape, { depth: 0.0045, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 1 }), mat.metal(0xe2e8f0, 0.16));
+    msGrp.add(tcBlade);
+    box(0.0032, 0.100, 0.0075, mat.emissive(0x7beeff, 1.6), 0, 0.056, 0.0022, msGrp).castShadow = false;
+    box(0.044, 0.013, 0.015, mat.metal(0x4338ca, 0.24), 0, 0.012, 0.002, msGrp).castShadow = false;
+    [-1, 1].forEach(function (gs) {
+        const gw = box(0.026, 0.009, 0.012, mat.metal(0x4f46e5, 0.24), gs * 0.028, 0.004, 0.002, msGrp);
+        gw.rotation.z = -gs * 0.52; gw.castShadow = false;
+    });
+    cyl(0.0062, 0.0062, 0.036, 12, mat.plastic(0x166534, 0.48), 0, -0.014, 0.002, msGrp);
+    for (let gi = 0; gi < 3; gi++) ring(0.0068, 0.0012, 12, goldM, 0, -0.026 + gi * 0.011, 0.002, msGrp).rotation.x = Math.PI / 2;
+    sph(0.010, 12, goldM, 0, -0.034, 0.002, msGrp);
+    // Royal Blue Hylian Shield (inner face pushed cleanly past silver bevel at z = 0.0115!)
     const tcShShape = new THREE.Shape();
-    tcShShape.moveTo(0, -0.050);
+    tcShShape.moveTo(0, -0.048);
     tcShShape.quadraticCurveTo(0.034, -0.022, 0.036, 0.022);
-    tcShShape.lineTo(0.031, 0.042);
-    tcShShape.quadraticCurveTo(0.014, 0.035, 0, 0.046);
-    tcShShape.quadraticCurveTo(-0.014, 0.035, -0.031, 0.042);
+    tcShShape.lineTo(0.031, 0.040);
+    tcShShape.quadraticCurveTo(0.014, 0.034, 0, 0.044);
+    tcShShape.quadraticCurveTo(-0.014, 0.034, -0.031, 0.040);
     tcShShape.lineTo(-0.036, 0.022);
-    tcShShape.quadraticCurveTo(-0.034, -0.022, 0, -0.050);
-    const tcShGeo = new THREE.ExtrudeGeometry(tcShShape, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.0022, bevelSize: 0.0022, bevelSegments: 2 });
+    tcShShape.quadraticCurveTo(-0.034, -0.022, 0, -0.048);
+    const tcShGeo = new THREE.ExtrudeGeometry(tcShShape, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.0020, bevelSize: 0.0020, bevelSegments: 2 });
     const shld = new THREE.Group();
-    shld.position.set(-0.15, yTop + 0.074, 0.032);
-    shld.rotation.x = -0.18;
+    shld.position.set(-0.15, yTop + 0.072, 0.028);
+    shld.rotation.x = -0.16;
     g.add(shld);
     shld.add(new THREE.Mesh(tcShGeo, alu));
-    const tcFaceGeo = new THREE.ShapeGeometry(tcShShape, 20);
-    const tcInner = new THREE.Mesh(tcFaceGeo, royalBlue);
-    tcInner.scale.set(0.86, 0.86, 1); tcInner.position.z = 0.010; shld.add(tcInner);
-    // Corner silver shield rivets
-    [[-0.024, 0.028], [0.024, 0.028], [-0.026, -0.006], [0.026, -0.006], [0, -0.038]].forEach(function ([rx, ry]) {
-        sph(0.0022, 8, alu, rx, ry, 0.012, shld).castShadow = false;
+    const shieldRoyalMat = new THREE.MeshStandardMaterial({ color: 0x1e45a0, roughness: 0.28, metalness: 0.45 });
+    const tcInner = new THREE.Mesh(new THREE.ShapeGeometry(tcShShape, 20), shieldRoyalMat);
+    tcInner.scale.set(0.84, 0.84, 1); tcInner.position.z = 0.0112; shld.add(tcInner);
+    [[-0.024, 0.026], [0.024, 0.026], [-0.026, -0.006], [0.026, -0.006], [0, -0.036]].forEach(function ([rx, ry]) {
+        sph(0.0022, 8, alu, rx, ry, 0.0124, shld).castShadow = false;
     });
-    // Detailed golden Triforce crest + crimson Loftwing emblem on shield face
-    const triMiniGeo = new THREE.ConeGeometry(0.0065, 0.010, 3);
-    [[-0.0055, 0.015], [0.0055, 0.015], [0, 0.025]].forEach(function ([tx, ty]) {
-        const tm = new THREE.Mesh(triMiniGeo, goldM); tm.position.set(tx, ty, 0.0125); tm.castShadow = false; shld.add(tm);
+    const triMiniGeo = new THREE.ConeGeometry(0.0062, 0.0095, 3);
+    [[-0.0052, 0.015], [0.0052, 0.015], [0, 0.024]].forEach(function ([tx, ty]) {
+        const tm = new THREE.Mesh(triMiniGeo, goldM); tm.position.set(tx, ty, 0.0132); tm.castShadow = false; shld.add(tm);
     });
-    box(0.012, 0.020, 0.0035, crimsonM, 0, -0.010, 0.012, shld).castShadow = false;
+    box(0.012, 0.020, 0.0032, crimsonM, 0, -0.009, 0.0128, shld).castShadow = false;
     [-1, 1].forEach(function (ws) {
-        const wing = box(0.018, 0.007, 0.0032, crimsonM, ws * 0.014, -0.002, 0.012, shld);
+        const wing = box(0.018, 0.007, 0.0030, crimsonM, ws * 0.014, -0.002, 0.0128, shld);
         wing.rotation.z = ws * 0.42; wing.castShadow = false;
     });
-    // Sculpted Master Sword with fuller glow, swept winged crossguard, leather grip & gold pommel
-    const tcBladeShape = new THREE.Shape();
-    tcBladeShape.moveTo(-0.006, 0); tcBladeShape.lineTo(0.006, 0); tcBladeShape.lineTo(0.010, 0.118); tcBladeShape.lineTo(0, 0.142); tcBladeShape.lineTo(-0.010, 0.118); tcBladeShape.closePath();
-    const tcBlade = new THREE.Mesh(new THREE.ExtrudeGeometry(tcBladeShape, { depth: 0.0045, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 1 }), mat.metal(0xdbeafe, 0.18));
-    tcBlade.position.set(-0.15, yTop + 0.024, -0.008); g.add(tcBlade);
-    box(0.003, 0.106, 0.007, mat.emissive(0x7beeff, 1.5), -0.15, yTop + 0.080, -0.006, g).castShadow = false;
-    const tcGuard = box(0.044, 0.013, 0.015, mat.metal(0x4338ca, 0.24), -0.15, yTop + 0.146, -0.006, g);
-    tcGuard.castShadow = false;
-    [-1, 1].forEach(function (gs) {
-        const gw = box(0.024, 0.009, 0.012, mat.metal(0x4f46e5, 0.24), -0.15 + gs * 0.028, yTop + 0.154, -0.006, g);
-        gw.rotation.z = gs * 0.55; gw.castShadow = false;
-    });
-    cyl(0.0062, 0.0062, 0.038, 12, mat.plastic(0x166534, 0.48), -0.15, yTop + 0.171, -0.006, g);
-    for (let gi = 0; gi < 3; gi++) {
-        ring(0.0068, 0.0012, 12, goldM, -0.15, yTop + 0.159 + gi * 0.012, -0.006, g).rotation.x = Math.PI / 2;
-    }
-    sph(0.010, 12, goldM, -0.15, yTop + 0.194, -0.006, g);
 
-    // Center (0.00): Rotating Golden Triforce Relic on stepped octagonal rune plinth
+    // Center (0.00): Beveled Sculpted Golden Triforce Relic on stepped octagonal rune plinth
     cyl(0.050, 0.058, 0.016, 8, darkBase, 0, yTop + 0.008, 0, g);
     cyl(0.040, 0.046, 0.012, 8, mat.metal(0x334155, 0.36), 0, yTop + 0.022, 0, g);
     const triRing = ring(0.046, 0.0038, 24, mat.emissive(NEON.yellow, 2.0), 0, yTop + 0.029, 0, g);
     triRing.rotation.x = Math.PI / 2;
     const triRing2 = ring(0.034, 0.0028, 20, mat.emissive(NEON.cyan, 1.8), 0, yTop + 0.030, 0, g);
     triRing2.rotation.x = Math.PI / 2;
-    addTriforce(g, 0, yTop + 0.018, 0, 1.08);
+    const triGrp = new THREE.Group();
+    triGrp.position.set(0, yTop + 0.034, 0);
+    const triShape = new THREE.Shape();
+    triShape.moveTo(-0.024, 0); triShape.lineTo(0.024, 0); triShape.lineTo(0, 0.042); triShape.closePath();
+    const triPrismGeo = new THREE.ExtrudeGeometry(triShape, { depth: 0.010, bevelEnabled: true, bevelThickness: 0.0026, bevelSize: 0.0022, bevelSegments: 2 });
+    triPrismGeo.center();
+    const triGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffae00, emissiveIntensity: 0.35, metalness: 0.90, roughness: 0.16 });
+    [[-0.026, 0.022], [0.026, 0.022], [0, 0.068]].forEach(function ([tx, ty]) {
+        const tp = new THREE.Mesh(triPrismGeo, triGoldMat);
+        tp.position.set(tx, ty, 0); triGrp.add(tp);
+    });
+    triGrp.userData.noBatch = true;
+    g.add(triGrp); spinningRelics.push(triGrp);
 
-    // Right (+0.15): Classic Game Boy DMG-01 with crisp Tetris screen & speaker grille!
+    // Right (+0.15): Classic Game Boy DMG-01 with crisp Tetris screen, SELECT/START & speaker grille!
     const gb = new THREE.Group();
     gb.position.set(0.15, yTop + 0.070, 0.01);
     gb.rotation.set(-0.22, -0.18, 0);
     g.add(gb);
     box(0.080, 0.128, 0.025, mat.plastic(0xd5d7d0, 0.38), 0, 0, 0, gb);
     box(0.068, 0.056, 0.007, mat.plastic(0x4a4f5c, 0.42), 0, 0.028, 0.011, gb);
-    // Thin magenta & navy retro accent stripes along top of bezel
     box(0.062, 0.0025, 0.002, mat.plastic(0x9b1854, 0.3), 0, 0.052, 0.0152, gb).castShadow = false;
     box(0.062, 0.0025, 0.002, mat.plastic(0x1d4ed8, 0.3), 0, 0.048, 0.0152, gb).castShadow = false;
     const gbCv = document.createElement('canvas'); gbCv.width = 128; gbCv.height = 112;
@@ -14459,7 +14546,6 @@ function buildTrophyDisplays() {
     gbx2.fillStyle = '#9bbc0f'; gbx2.fillRect(0, 0, 128, 112);
     gbx2.fillStyle = '#306230'; gbx2.fillRect(4, 4, 72, 104);
     gbx2.fillStyle = '#8bac0f'; gbx2.fillRect(8, 8, 64, 96);
-    // Authentic falling tetromino blocks & stacked row
     gbx2.fillStyle = '#0f380f';
     [[12, 90, 52, 10], [12, 78, 30, 10], [46, 78, 18, 10], [30, 40, 10, 10], [40, 40, 10, 10], [40, 50, 10, 10], [50, 40, 10, 10]].forEach(([x, y, w, h]) => gbx2.fillRect(x, y, w, h));
     gbx2.fillStyle = '#0f380f'; gbx2.font = 'bold 12px monospace'; gbx2.textAlign = 'left';
@@ -14468,24 +14554,30 @@ function buildTrophyDisplays() {
     const gbTex = new THREE.CanvasTexture(gbCv); gbTex.colorSpace = THREE.SRGBColorSpace;
     const gbScr = new THREE.Mesh(new THREE.PlaneGeometry(0.052, 0.042), new THREE.MeshStandardMaterial({ map: gbTex, emissiveMap: gbTex, emissive: 0x8bac0f, emissiveIntensity: 0.48 }));
     gbScr.position.set(0.002, 0.026, 0.0155); gb.add(gbScr);
-    box(0.024, 0.0075, 0.006, darkBase, -0.020, -0.022, 0.0125, gb);
-    box(0.0075, 0.024, 0.006, darkBase, -0.020, -0.022, 0.0125, gb);
-    cyl(0.0065, 0.0065, 0.007, 14, mat.plastic(0x9b1854, 0.28), 0.015, -0.026, 0.014, gb).rotation.x = Math.PI / 2;
-    cyl(0.0065, 0.0065, 0.007, 14, mat.plastic(0x9b1854, 0.28), 0.028, -0.015, 0.014, gb).rotation.x = Math.PI / 2;
+    const gbLblCv = document.createElement('canvas'); gbLblCv.width = 128; gbLblCv.height = 24;
+    const gbl = gbLblCv.getContext('2d');
+    gbl.fillStyle = '#d5d7d0'; gbl.fillRect(0, 0, 128, 24);
+    gbl.fillStyle = '#1e3a8a'; gbl.font = 'italic bold 16px sans-serif'; gbl.fillText('GAME BOY', 16, 18);
+    const gbLbl = new THREE.Mesh(new THREE.PlaneGeometry(0.050, 0.009), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gbLblCv) }));
+    gbLbl.position.set(-0.008, -0.004, 0.0132); gb.add(gbLbl);
+    box(0.024, 0.0075, 0.006, darkBase, -0.020, -0.024, 0.0128, gb);
+    box(0.0075, 0.024, 0.006, darkBase, -0.020, -0.024, 0.0128, gb);
+    cyl(0.0065, 0.0065, 0.007, 14, mat.plastic(0x9b1854, 0.28), 0.015, -0.028, 0.014, gb).rotation.x = Math.PI / 2;
+    cyl(0.0065, 0.0065, 0.007, 14, mat.plastic(0x9b1854, 0.28), 0.028, -0.017, 0.014, gb).rotation.x = Math.PI / 2;
+    // Angled rubber SELECT / START pill buttons clearly protruding forward
     for (let si = 0; si < 2; si++) {
-        const sb = box(0.012, 0.004, 0.005, mat.plastic(0x475569, 0.4), -0.008 + si * 0.016, -0.045, 0.013, gb);
+        const sb = box(0.012, 0.0042, 0.006, mat.plastic(0x3f3f46, 0.5), -0.010 + si * 0.016, -0.048, 0.0145, gb);
         sb.rotation.z = 0.45; sb.castShadow = false;
     }
-    // Diagonal DMG speaker grille slots bottom-right
     for (let sp = 0; sp < 5; sp++) {
-        const sl = box(0.0022, 0.018, 0.002, mat.plastic(0x52525b, 0.6), 0.016 + sp * 0.0048, -0.046, 0.0132, gb);
+        const sl = box(0.0022, 0.018, 0.002, mat.plastic(0x52525b, 0.6), 0.016 + sp * 0.0048, -0.046, 0.0135, gb);
         sl.rotation.z = -0.45; sl.castShadow = false;
     }
     sph(0.0032, 8, mat.emissive(0xff2040, 2.4), -0.027, 0.032, 0.015, gb);
 
     // === MIDDLE SHELF (y = 0.94 -> surface 0.951): CYBERCRITTERS & CONSOLE ICONS ===
     const yMid = 0.951;
-    // Left (-0.15): Cyber Poké-Orb on illuminated 3-prong cradle pedestal
+    // Left (-0.15): Glossy Poké Ball on illuminated 3-prong cradle pedestal
     cyl(0.038, 0.046, 0.014, 18, darkBase, -0.15, yMid + 0.007, 0.01, g);
     ring(0.036, 0.0028, 20, mat.emissive(NEON.cyan, 1.8), -0.15, yMid + 0.015, 0.01, g).rotation.x = Math.PI / 2;
     for (let pi = 0; pi < 3; pi++) {
@@ -14496,28 +14588,27 @@ function buildTrophyDisplays() {
     const orbG = new THREE.Group();
     orbG.position.set(-0.15, yMid + 0.070, 0.01);
     g.add(orbG);
-    const topHemi = new THREE.Mesh(new THREE.SphereGeometry(0.050, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), crimsonM);
-    const botHemi = new THREE.Mesh(new THREE.SphereGeometry(0.050, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), whiteM);
-    orbG.add(topHemi, botHemi);
-    const eqBand = ring(0.0495, 0.0068, 24, darkBase, 0, 0, 0, orbG);
-    eqBand.rotation.x = Math.PI / 2;
-    cyl(0.016, 0.016, 0.008, 18, darkBase, 0, 0, 0.046, orbG).rotation.x = Math.PI / 2;
-    cyl(0.012, 0.012, 0.009, 18, whiteM, 0, 0, 0.049, orbG).rotation.x = Math.PI / 2;
-    const orbBtn = cyl(0.0075, 0.0075, 0.011, 16, mat.emissive(NEON.cyan, 2.3), 0, 0, 0.050, orbG);
-    orbBtn.rotation.x = Math.PI / 2;
+    const pokeRed = new THREE.MeshStandardMaterial({ color: 0xdc143c, roughness: 0.14, metalness: 0.32 });
+    const pokeWht = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.12 });
+    orbG.add(new THREE.Mesh(new THREE.SphereGeometry(0.050, 26, 16, 0, Math.PI * 2, 0, Math.PI / 2), pokeRed));
+    orbG.add(new THREE.Mesh(new THREE.SphereGeometry(0.050, 26, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), pokeWht));
+    ring(0.0495, 0.0072, 26, mat.plastic(0x0a0a0f, 0.55), 0, 0, 0, orbG).rotation.x = Math.PI / 2;
+    cyl(0.017, 0.017, 0.008, 20, mat.plastic(0x0a0a0f, 0.45), 0, 0, 0.046, orbG).rotation.x = Math.PI / 2;
+    cyl(0.012, 0.012, 0.009, 20, pokeWht, 0, 0, 0.049, orbG).rotation.x = Math.PI / 2;
+    sph(0.0082, 16, pokeWht, 0, 0, 0.053, orbG);
 
-    // Center (0.00): Grand Cyber Championship Lathe Chalice + Engraved Plaque + Hologram Core
+    // Center (0.00): Grand Cyber Championship Lathe Chalice + Faceted Cyan Crystal Gem
     box(0.080, 0.018, 0.080, darkBase, 0, yMid + 0.009, 0, g);
     box(0.068, 0.016, 0.068, mat.metal(0x273042, 0.34), 0, yMid + 0.025, 0, g);
     const midPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.058, 0.013), new THREE.MeshBasicMaterial({ map: makePlaqueTex('CHAMPION', 'CYBERCRITTERS', '#facc15', '#0f172a') }));
     midPlaque.position.set(0, yMid + 0.012, 0.041); g.add(midPlaque);
     const cupProf = [
         new THREE.Vector2(0.001, 0.0), new THREE.Vector2(0.028, 0.0), new THREE.Vector2(0.022, 0.012),
-        new THREE.Vector2(0.010, 0.024), new THREE.Vector2(0.015, 0.036), new THREE.Vector2(0.010, 0.048),
+        new THREE.Vector2(0.010, 0.024), new THREE.Vector2(0.016, 0.036), new THREE.Vector2(0.010, 0.048),
         new THREE.Vector2(0.036, 0.064), new THREE.Vector2(0.048, 0.098), new THREE.Vector2(0.052, 0.118),
         new THREE.Vector2(0.047, 0.118), new THREE.Vector2(0.034, 0.072), new THREE.Vector2(0.001, 0.062)
     ];
-    const midCup = new THREE.Mesh(new THREE.LatheGeometry(cupProf, 24), goldM);
+    const midCup = new THREE.Mesh(new THREE.LatheGeometry(cupProf, 26), goldM);
     midCup.position.set(0, yMid + 0.033, 0); g.add(midCup);
     for (const s of [-1, 1]) {
         const chCurve = new THREE.CatmullRomCurve3([
@@ -14529,105 +14620,129 @@ function buildTrophyDisplays() {
         g.add(new THREE.Mesh(new THREE.TubeGeometry(chCurve, 16, 0.0048, 8, false), goldM));
     }
     const cupGem = new THREE.Group();
-    cupGem.position.set(0, yMid + 0.172, 0);
+    cupGem.position.set(0, yMid + 0.174, 0);
     cupGem.userData.noBatch = true;
-    const gemCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), mat.emissive(NEON.cyan, 2.2));
+    const gemCore = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.020, 0),
+        new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00a8c6, emissiveIntensity: 0.72, metalness: 0.28, roughness: 0.12, flatShading: true })
+    );
     gemCore.castShadow = false; cupGem.add(gemCore);
-    const gemHalo = ring(0.032, 0.0028, 20, goldM, 0, 0, 0, cupGem);
+    const gemHalo = ring(0.031, 0.0028, 24, goldM, 0, 0, 0, cupGem);
     gemHalo.rotation.x = 0.72; gemHalo.castShadow = false;
     g.add(cupGem); spinningRelics.push(cupGem);
 
-    // Right (+0.15): Gold Zelda 8-Bit Cartridge (with grip ribs & screws!) + Detailed Arcade Fightstick
+    // Right (+0.15): Gold Zelda Cartridge (pushed back/up) & Mini Fightstick (clear in front/below label!)
     const cart = new THREE.Group();
-    cart.position.set(0.15, yMid + 0.068, -0.02);
-    cart.rotation.x = -0.14;
+    cart.position.set(0.142, yMid + 0.092, -0.042);
+    cart.rotation.x = -0.10;
     g.add(cart);
     const tcCartCv = document.createElement('canvas'); tcCartCv.width = 160; tcCartCv.height = 192;
     const tcx = tcCartCv.getContext('2d');
     const tcg = tcx.createLinearGradient(0, 0, 160, 192); tcg.addColorStop(0, '#fde68a'); tcg.addColorStop(0.5, '#eab308'); tcg.addColorStop(1, '#92400e');
     tcx.fillStyle = tcg; tcx.fillRect(0, 0, 160, 192);
-    tcx.fillStyle = '#7f1d1d'; tcx.fillRect(24, 24, 112, 124);
-    tcx.strokeStyle = '#fef08a'; tcx.lineWidth = 5; tcx.strokeRect(24, 24, 112, 124);
+    tcx.fillStyle = '#7f1d1d'; tcx.fillRect(22, 22, 116, 132);
+    tcx.strokeStyle = '#fef08a'; tcx.lineWidth = 5; tcx.strokeRect(22, 22, 116, 132);
     tcx.fillStyle = '#fde047';
-    tcx.beginPath(); tcx.moveTo(80, 42); tcx.lineTo(54, 86); tcx.lineTo(106, 86); tcx.closePath(); tcx.fill();
-    tcx.fillStyle = '#7f1d1d'; tcx.beginPath(); tcx.moveTo(80, 64); tcx.lineTo(68, 86); tcx.lineTo(92, 86); tcx.closePath(); tcx.fill();
-    tcx.fillStyle = '#fef08a'; tcx.font = 'bold 22px serif'; tcx.textAlign = 'center'; tcx.fillText('ZELDA', 80, 122);
-    tcx.font = 'bold 10px sans-serif'; tcx.fillText('HYRULE EDITION', 80, 138);
+    tcx.beginPath(); tcx.moveTo(80, 38); tcx.lineTo(54, 78); tcx.lineTo(106, 78); tcx.closePath(); tcx.fill();
+    tcx.fillStyle = '#7f1d1d'; tcx.beginPath(); tcx.moveTo(80, 58); tcx.lineTo(68, 78); tcx.lineTo(92, 78); tcx.closePath(); tcx.fill();
+    tcx.fillStyle = '#fef08a'; tcx.font = 'bold 10px sans-serif'; tcx.textAlign = 'center'; tcx.fillText('THE LEGEND OF', 80, 102);
+    tcx.font = 'bold 26px serif'; tcx.fillText('ZELDA', 80, 130);
+    tcx.font = 'bold 9px sans-serif'; tcx.fillText('HYRULE EDITION', 80, 146);
     const tcCartTex = new THREE.CanvasTexture(tcCartCv); tcCartTex.colorSpace = THREE.SRGBColorSpace;
-    box(0.094, 0.124, 0.019, goldM, 0, 0, 0, cart);
-    // Horizontal molded grip ribs along left side
-    for (let r = 0; r < 6; r++) box(0.018, 0.005, 0.022, goldDk, -0.029, -0.044 + r * 0.017, 0.001, cart).castShadow = false;
-    const tcCFace = new THREE.Mesh(new THREE.PlaneGeometry(0.084, 0.112), new THREE.MeshStandardMaterial({ map: tcCartTex, roughness: 0.22, metalness: 0.56 }));
-    tcCFace.position.set(0.004, 0, 0.0102); cart.add(tcCFace);
-    // Mini 6-button arc arcade fightstick resting right in front
-    box(0.104, 0.022, 0.060, darkBase, 0.15, yMid + 0.011, 0.066, g);
-    box(0.098, 0.004, 0.054, mat.metal(0x1e293b, 0.3), 0.15, yMid + 0.023, 0.066, g).castShadow = false;
-    cyl(0.012, 0.014, 0.004, 14, darkBase, 0.120, yMid + 0.025, 0.066, g);
-    cyl(0.0038, 0.0038, 0.032, 10, alu, 0.120, yMid + 0.039, 0.066, g);
-    sph(0.012, 14, mat.emissive(NEON.pink, 1.9), 0.120, yMid + 0.057, 0.066, g);
-    [[0.148, 0.056, NEON.cyan], [0.165, 0.052, NEON.lime], [0.182, 0.055, NEON.yellow],
-     [0.148, 0.074, NEON.pink], [0.165, 0.070, NEON.cyan], [0.182, 0.073, NEON.lime]].forEach(function ([bx, bz, col]) {
-        cyl(0.0062, 0.0062, 0.006, 12, mat.emissive(col, 1.9), bx, yMid + 0.026, bz, g).castShadow = false;
+    box(0.092, 0.120, 0.018, goldM, 0, 0, 0, cart);
+    for (let r = 0; r < 6; r++) box(0.016, 0.005, 0.021, goldDk, -0.029, -0.042 + r * 0.016, 0.001, cart).castShadow = false;
+    const tcCFace = new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.108), new THREE.MeshStandardMaterial({ map: tcCartTex, roughness: 0.22, metalness: 0.56 }));
+    tcCFace.position.set(0.004, 0, 0.0098); cart.add(tcCFace);
+    // Compact mini fightstick sitting cleanly in front-right so the entire ZELDA title is 100% unobstructed!
+    box(0.102, 0.018, 0.052, darkBase, 0.152, yMid + 0.009, 0.082, g);
+    box(0.096, 0.004, 0.046, mat.metal(0x1e293b, 0.3), 0.152, yMid + 0.019, 0.082, g).castShadow = false;
+    cyl(0.010, 0.012, 0.003, 14, darkBase, 0.124, yMid + 0.021, 0.082, g);
+    cyl(0.0032, 0.0032, 0.022, 10, alu, 0.124, yMid + 0.031, 0.082, g);
+    sph(0.0095, 14, mat.emissive(NEON.pink, 1.9), 0.124, yMid + 0.044, 0.082, g);
+    [[0.150, 0.074, NEON.cyan], [0.166, 0.070, NEON.lime], [0.182, 0.073, NEON.yellow],
+     [0.150, 0.090, NEON.pink], [0.166, 0.086, NEON.cyan], [0.182, 0.089, NEON.lime]].forEach(function ([bx, bz, col]) {
+        cyl(0.0056, 0.0056, 0.005, 12, mat.emissive(col, 1.9), bx, yMid + 0.022, bz, g).castShadow = false;
     });
 
     // === BOTTOM SHELF (y = 0.60 -> surface 0.611): CYBERSECURITY & HACKER GEAR ===
     const yBot = 0.611;
-    // Left (-0.15): Zero-Trust Glowing Padlock Vault Core with badge & corner bolts
+    // Left (-0.15): Rounded/Beveled Zero-Trust AES-256 Padlock Vault
     cyl(0.046, 0.052, 0.016, 18, darkBase, -0.15, yBot + 0.008, 0.01, g);
-    box(0.076, 0.074, 0.038, mat.metal(0x132b20, 0.34), -0.15, yBot + 0.054, 0.01, g);
-    box(0.080, 0.010, 0.042, mat.emissive(NEON.lime, 2.0), -0.15, yBot + 0.087, 0.01, g);
-    box(0.080, 0.006, 0.042, mat.emissive(NEON.lime, 1.6), -0.15, yBot + 0.022, 0.01, g);
-    const lockBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.058, 0.018), new THREE.MeshBasicMaterial({ map: makePlaqueTex('AES-256', 'ZERO TRUST', '#39ff14', '#081b12') }));
-    lockBadge.position.set(-0.15, yBot + 0.070, 0.030); g.add(lockBadge);
-    cyl(0.011, 0.011, 0.006, 16, alu, -0.15, yBot + 0.045, 0.029, g).rotation.x = Math.PI / 2;
-    box(0.007, 0.015, 0.007, mat.emissive(NEON.cyan, 2.4), -0.15, yBot + 0.042, 0.031, g).castShadow = false;
-    [[-0.030, 0.030], [0.030, 0.030], [-0.030, -0.028], [0.030, -0.028]].forEach(function ([bx, by]) {
-        sph(0.0028, 8, alu, -0.15 + bx, yBot + 0.054 + by, 0.029, g).castShadow = false;
+    const lockGeo = new THREE.ExtrudeGeometry(makeRoundRectShape(0.076, 0.072, 0.012), { depth: 0.032, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 3 });
+    lockGeo.center();
+    const lockBody = new THREE.Mesh(lockGeo, mat.metal(0x1f2a2c, 0.30));
+    lockBody.position.set(-0.15, yBot + 0.052, 0.01); g.add(lockBody);
+    box(0.070, 0.005, 0.038, mat.emissive(NEON.lime, 1.9), -0.15, yBot + 0.086, 0.01, g).castShadow = false;
+    const lockBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.056, 0.018), new THREE.MeshBasicMaterial({ map: makePlaqueTex('AES-256', 'ZERO TRUST', '#39ff14', '#081b12') }));
+    lockBadge.position.set(-0.15, yBot + 0.068, 0.031); g.add(lockBadge);
+    cyl(0.011, 0.011, 0.006, 16, alu, -0.15, yBot + 0.042, 0.029, g).rotation.x = Math.PI / 2;
+    box(0.006, 0.014, 0.007, mat.emissive(NEON.cyan, 2.3), -0.15, yBot + 0.040, 0.0315, g).castShadow = false;
+    [[-0.028, 0.026], [0.028, 0.026], [-0.028, -0.026], [0.028, -0.026]].forEach(function ([bx, by]) {
+        sph(0.0026, 8, alu, -0.15 + bx, yBot + 0.052 + by, 0.030, g).castShadow = false;
     });
-    const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0068, 10, 20, Math.PI), alu);
-    shackle.position.set(-0.15, yBot + 0.092, 0.01); g.add(shackle);
-    [-0.024, 0.024].forEach(sx => cyl(0.009, 0.009, 0.008, 12, goldM, -0.15 + sx, yBot + 0.093, 0.01, g));
+    const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0072, 12, 24, Math.PI), alu);
+    shackle.position.set(-0.15, yBot + 0.090, 0.01); g.add(shackle);
+    [-0.024, 0.024].forEach(sx => cyl(0.010, 0.010, 0.008, 12, goldM, -0.15 + sx, yBot + 0.091, 0.01, g));
 
-    // Center (0.00): Armored Cyber-Visor Helmet Bust (Spartan-style emerald + reflective gold visor!)
+    // Center (0.00): Sculpted Spartan Cyber-Visor Helmet with curved bronze-gold wrap-around visor!
     cyl(0.038, 0.050, 0.016, 18, darkBase, 0, yBot + 0.008, 0, g);
     cyl(0.018, 0.026, 0.038, 14, alu, 0, yBot + 0.034, 0, g);
     const helmG = new THREE.Group();
     helmG.position.set(0, yBot + 0.096, 0);
     g.add(helmG);
-    const spGreen = mat.metal(0x2d6a4f, 0.26);
-    const spDark  = mat.metal(0x1b4332, 0.34);
-    sph(0.056, 22, spGreen, 0, 0.008, 0, helmG);
-    box(0.024, 0.018, 0.072, spDark, 0, 0.052, 0.002, helmG);                // crown crest fin
-    box(0.088, 0.034, 0.068, spGreen, 0, -0.026, 0.012, helmG);              // armored jaw guard
-    box(0.034, 0.014, 0.016, darkBase, 0, -0.030, 0.044, helmG);             // chin respirator
+    const spGreen = mat.metal(0x3a5a40, 0.28);
+    const spDark  = mat.metal(0x263d2b, 0.34);
+    const helmShell = new THREE.Mesh(new THREE.SphereGeometry(0.056, 26, 20), spGreen);
+    helmShell.scale.set(0.96, 1.04, 1.06); helmG.add(helmShell);
+    // Curved metallic bronze-gold visor tucked tightly around the front face of the helmet!
+    const visorMat = new THREE.MeshStandardMaterial({ color: 0xd99b26, emissive: 0x8a5a00, emissiveIntensity: 0.38, metalness: 0.90, roughness: 0.14 });
+    const visorGeo = new THREE.SphereGeometry(0.0575, 24, 16, Math.PI * 0.22, Math.PI * 0.56, Math.PI * 0.35, Math.PI * 0.24);
+    const visorMesh = new THREE.Mesh(visorGeo, visorMat);
+    visorMesh.scale.set(0.96, 1.02, 1.07); visorMesh.position.set(0, 0.002, 0.002); helmG.add(visorMesh);
+    // Angled brow hood, top ridge, cheek mandibles & chin breather grille
+    const brow = box(0.088, 0.012, 0.028, spDark, 0, 0.028, 0.042, helmG); brow.rotation.x = 0.22;
+    box(0.020, 0.014, 0.072, spDark, 0, 0.054, 0.002, helmG);
+    const jaw = box(0.072, 0.026, 0.046, spGreen, 0, -0.028, 0.030, helmG); jaw.rotation.x = 0.18;
+    box(0.028, 0.014, 0.014, darkBase, 0, -0.030, 0.052, helmG);
+    for (let gi = -1; gi <= 1; gi++) box(0.003, 0.010, 0.016, alu, gi * 0.008, -0.030, 0.053, helmG).castShadow = false;
     [-1, 1].forEach(function (cs) {
-        const ck = box(0.016, 0.032, 0.034, spDark, cs * 0.046, -0.018, 0.026, helmG);
-        ck.rotation.y = cs * 0.35;
-        cyl(0.012, 0.012, 0.012, 12, goldM, cs * 0.054, 0.004, 0.002, helmG).rotation.z = Math.PI / 2;
+        const ck = box(0.016, 0.028, 0.036, spDark, cs * 0.042, -0.020, 0.028, helmG);
+        ck.rotation.y = cs * 0.42;
+        cyl(0.011, 0.011, 0.010, 12, goldM, cs * 0.054, 0.002, 0.004, helmG).rotation.z = Math.PI / 2;
     });
-    box(0.078, 0.030, 0.020, mat.emissive(0xffbe2e, 1.8), 0, 0.006, 0.047, helmG); // golden visor
-    box(0.096, 0.014, 0.024, spDark, 0, 0.026, 0.041, helmG);                      // brow brim
 
-    // Right (+0.15): Miniature Pocket Cyber Multi-Tool (Flipper-Style Deck) with crisp OLED canvas!
+    // Right (+0.15): Rounded Authentic Flipper Zero with orange bezel, D-pad, Back button & GPIO strip!
     const deck = new THREE.Group();
     deck.position.set(0.15, yBot + 0.056, 0.02);
     deck.rotation.set(-0.34, -0.22, 0);
     g.add(deck);
-    box(0.120, 0.054, 0.026, whiteM, 0, 0, 0, deck);
-    const flCv = document.createElement('canvas'); flCv.width = 128; flCv.height = 80;
+    const fzGeo = new THREE.ExtrudeGeometry(makeRoundRectShape(0.118, 0.054, 0.010), { depth: 0.022, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.002, bevelSegments: 2 });
+    fzGeo.center();
+    deck.add(new THREE.Mesh(fzGeo, whiteM));
+    // Orange corner trim + top GPIO pin header strip
+    box(0.042, 0.004, 0.008, mat.metal(0x334155, 0.4), -0.020, 0.029, 0, deck).castShadow = false;
+    for (let gp = 0; gp < 7; gp++) sph(0.0018, 6, goldM, -0.038 + gp * 0.006, 0.031, 0, deck).castShadow = false;
+    box(0.010, 0.038, 0.022, mat.plastic(0x1c0808, 0.22), -0.058, 0, 0, deck);
+    // Recessed dark frame + bright orange LCD with dolphin icon & signal bars
+    box(0.058, 0.038, 0.003, mat.plastic(0x27272a, 0.5), -0.021, 0.002, 0.0128, deck).castShadow = false;
+    const flCv = document.createElement('canvas'); flCv.width = 160; flCv.height = 96;
     const fc = flCv.getContext('2d');
-    fc.fillStyle = '#ff8400'; fc.fillRect(0, 0, 128, 80);
-    fc.fillStyle = '#1f1000'; fc.font = 'bold 16px monospace'; fc.textAlign = 'left';
+    fc.fillStyle = '#ff8800'; fc.fillRect(0, 0, 160, 96);
+    fc.fillStyle = '#1f1000'; fc.font = 'bold 18px monospace'; fc.textAlign = 'left';
     fc.fillText('SUB-GHZ', 8, 22); fc.font = 'bold 14px monospace'; fc.fillText('433.92 MHz', 8, 42);
-    fc.fillRect(8, 54, 88, 12); fc.fillStyle = '#ff8400'; fc.fillRect(10, 56, 56, 8);
+    // Signal strength bars
+    for (let b = 0; b < 4; b++) fc.fillRect(122 + b * 8, 24 - b * 4, 5, 8 + b * 4);
+    fc.fillRect(8, 56, 108, 14); fc.fillStyle = '#ff8800'; fc.fillRect(11, 59, 68, 8);
+    fc.fillStyle = '#1f1000'; fc.font = 'bold 12px monospace'; fc.fillText('>_ FLIPPER', 8, 86);
     const flTex = new THREE.CanvasTexture(flCv); flTex.colorSpace = THREE.SRGBColorSpace;
-    const flScr = new THREE.Mesh(new THREE.PlaneGeometry(0.054, 0.034), new THREE.MeshStandardMaterial({ map: flTex, emissiveMap: flTex, emissive: 0xff8400, emissiveIntensity: 1.0 }));
-    flScr.position.set(-0.022, 0.002, 0.0135); deck.add(flScr);
-    cyl(0.018, 0.018, 0.006, 18, mat.plastic(0xff7700, 0.34), 0.032, 0.002, 0.013, deck).rotation.x = Math.PI / 2;
-    cyl(0.008, 0.008, 0.008, 14, whiteM, 0.032, 0.002, 0.014, deck).rotation.x = Math.PI / 2;
-    cyl(0.005, 0.005, 0.006, 12, mat.plastic(0xff7700, 0.35), 0.050, -0.014, 0.014, deck).rotation.x = Math.PI / 2;
-    box(0.012, 0.040, 0.024, mat.plastic(0x1c0808, 0.22), -0.059, 0, 0, deck);
-    sph(0.0038, 8, mat.emissive(NEON.lime, 2.3), 0.048, 0.018, 0.014, deck);
+    const flScr = new THREE.Mesh(new THREE.PlaneGeometry(0.052, 0.032), new THREE.MeshStandardMaterial({ map: flTex, emissiveMap: flTex, emissive: 0xff8400, emissiveIntensity: 0.95 }));
+    flScr.position.set(-0.021, 0.002, 0.0148); deck.add(flScr);
+    // White-rimmed orange circular D-pad + OK button + Back button
+    cyl(0.018, 0.018, 0.005, 20, mat.plastic(0xff7700, 0.34), 0.032, 0.003, 0.0132, deck).rotation.x = Math.PI / 2;
+    ring(0.0185, 0.0018, 20, whiteM, 0.032, 0.003, 0.0155, deck).castShadow = false;
+    cyl(0.0072, 0.0072, 0.007, 14, whiteM, 0.032, 0.003, 0.0145, deck).rotation.x = Math.PI / 2;
+    cyl(0.0056, 0.0056, 0.006, 14, mat.plastic(0xff7700, 0.35), 0.049, -0.014, 0.014, deck).rotation.x = Math.PI / 2;
+    sph(0.0036, 8, mat.emissive(NEON.lime, 2.2), 0.048, 0.018, 0.014, deck);
 
     box(0.52, 0.09, 0.42, mat.plastic(0x1a1226, 0.55), 0, 1.50, 0, g);
     const crown = box(0.44, 0.03, 0.34, mat.emissive(NEON.yellow, 1.6), 0, 1.455, 0, g);
