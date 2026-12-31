@@ -4112,7 +4112,7 @@ function buildBostonOsCenterpiece() {
     const tag = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.016, 12, 20), goldMat);
     tag.position.set(0, 0.29, 0.362); bodyPivot.add(tag);
 
-    // Seated hind haunches & 4-toe white sock paws resting flush on wood
+    // Seated hind haunches & 4-toe white sock paws resting flush on wood (no tail!)
     [-0.27, 0.27].forEach(function (sx) {
         const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 22, 18), blackFurMat);
         thigh.scale.set(0.82, 0.96, 1.08); thigh.position.set(sx, -0.22, -0.18); bodyPivot.add(thigh);
@@ -4123,10 +4123,6 @@ function buildBostonOsCenterpiece() {
             toe.position.set(sx * 1.04 + ti * 0.042, -0.425, 0.08); bodyPivot.add(toe);
         }
     });
-    // Tiny cute stubby screw tail
-    const tailPivot = new THREE.Group(); tailPivot.position.set(0, -0.16, -0.42); bodyPivot.add(tailPivot);
-    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), blackFurMat);
-    tail.scale.set(0.82, 0.82, 1.35); tail.position.set(0, 0.02, -0.03); tailPivot.add(tail);
 
     // Sturdy double-segmented front legs + 4-toe white sock paws resting flush on wood!
     [-0.19, 0.19].forEach(function (sx) {
@@ -4228,7 +4224,6 @@ function buildBostonOsCenterpiece() {
             headPivot.rotation.x = 0.06 + Math.sin(t * 3.8) * 0.042;
             headPivot.rotation.z = Math.sin(t * 2.5) * 0.045;
             tongue.rotation.x = 0.32 + Math.sin(t * 9.5) * 0.09;
-            tailPivot.rotation.y = Math.sin(t * 12.0) * 0.38;
             for (let i = 0; i < earPivots.length; i++) {
                 const e = earPivots[i];
                 e.pivot.rotation.z = e.baseZ + Math.sin(t * 6.5 + e.side * 1.4) * 0.065;
@@ -4298,31 +4293,14 @@ function buildPetLoveModal(opts) {
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-label', opts.ariaLabel);
         const card = document.createElement('div'); card.className = 'clm-card';
-        // Matching CyberCritters window control strip (_, □, ⛶, X)!
+        // Cody & Smokey messages use ONLY the top-right × button to close!
         const wbar = document.createElement('div'); wbar.className = 'cc-win-bar';
-        const mkWB = function (txt, title, cls, fn) {
-            const b = document.createElement('button');
-            b.type = 'button'; b.className = 'cc-wbtn' + (cls ? ' ' + cls : '');
-            b.title = title; b.setAttribute('aria-label', title); b.textContent = txt;
-            b.addEventListener('click', fn);
-            return b;
-        };
-        const dock = document.createElement('button');
-        dock.type = 'button'; dock.className = 'cc-dock-pill'; dock.textContent = opts.title;
-        const restore = function () { el.classList.remove('is-min'); dock.classList.remove('on'); };
-        dock.addEventListener('click', restore);
-        document.body.appendChild(dock);
-        const hide = function () {
-            el.classList.remove('on', 'is-min', 'is-max');
-            dock.classList.remove('on');
-            if (document.fullscreenElement === card) { try { document.exitFullscreen(); } catch (e) {} }
-        };
-        wbar.appendChild(mkWB('_', 'Minimize', '', function () { el.classList.add('is-min'); dock.classList.add('on'); }));
-        wbar.appendChild(mkWB('□', 'Maximize', '', function () { el.classList.toggle('is-max'); }));
-        wbar.appendChild(mkWB('⛶', 'Fullscreen', '', function () {
-            try { if (document.fullscreenElement) document.exitFullscreen(); else if (card.requestFullscreen) card.requestFullscreen(); } catch (e) {}
-        }));
-        wbar.appendChild(mkWB('×', 'Close', 'cc-wbtn-x', hide));
+        const hide = function () { el.classList.remove('on'); };
+        const xBtn = document.createElement('button');
+        xBtn.type = 'button'; xBtn.className = 'cc-wbtn cc-wbtn-x';
+        xBtn.title = 'Close'; xBtn.setAttribute('aria-label', 'Close'); xBtn.textContent = '×';
+        xBtn.addEventListener('click', hide);
+        wbar.appendChild(xBtn);
         card.appendChild(wbar);
 
         ['clm-o1', 'clm-o2', 'clm-o3', 'clm-o4'].forEach(function (cls) {
@@ -4339,7 +4317,6 @@ function buildPetLoveModal(opts) {
         const q = document.createElement('div'); q.className = 'clm-quote'; q.textContent = opts.quote;
         const btns = document.createElement('div'); btns.className = 'clm-btns';
         const petBtn = document.createElement('button'); petBtn.type = 'button'; petBtn.className = 'clm-btn clm-pet'; petBtn.textContent = opts.petLabel;
-        const closeBtn = document.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'clm-btn clm-close'; closeBtn.textContent = 'Close';
         const petMsg = document.createElement('div'); petMsg.className = 'clm-pet-msg';
         let pets = 0;
         petBtn.addEventListener('click', function () {
@@ -4351,20 +4328,84 @@ function buildPetLoveModal(opts) {
                 try { window.CyberArcade.Audio.sfx('chime'); } catch (e) {}
             }
         });
-        closeBtn.addEventListener('click', hide);
         el.addEventListener('click', function (ev) { if (ev.target === el) hide(); });
         window.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && el.classList.contains('on')) hide(); });
-        btns.appendChild(petBtn); btns.appendChild(closeBtn);
+        btns.appendChild(petBtn);
         card.appendChild(kicker); card.appendChild(badge); card.appendChild(h1); card.appendChild(p); card.appendChild(q); card.appendChild(btns); card.appendChild(petMsg);
         el.appendChild(card);
         document.body.appendChild(el);
     }
-    el.classList.remove('is-min');
     el.classList.add('on');
     if (window.CyberArcade && window.CyberArcade.Audio && window.CyberArcade.Audio.sfx) {
         try { window.CyberArcade.Audio.sfx('chime'); } catch (e) {}
     }
     return true;
+}
+
+/* Equip every CyberCritters pop-up window (Soda Machine / Mini-Bar, Merch Store, Habitat, etc.)
+   with Minimize (_) and Maximize (□) controls beside its X close button — NO fullscreen button! */
+function enhancePopupWindowControls() {
+    const toggleMin = function (win) {
+        win.classList.toggle('cc-win-minimized');
+        const isMin = win.classList.contains('cc-win-minimized');
+        const b = win.querySelector('[data-cc-min]');
+        if (b) { b.textContent = isMin ? '▢' : '_'; b.title = isMin ? 'Restore' : 'Minimize'; }
+    };
+    const toggleMax = function (win) {
+        win.classList.toggle('cc-win-maximized');
+        const isMax = win.classList.contains('cc-win-maximized');
+        const b = win.querySelector('[data-cc-max]');
+        if (b) { b.textContent = isMax ? '❐' : '□'; b.title = isMax ? 'Restore' : 'Maximize'; }
+    };
+    // Remove fullscreen button from #win-blog if present
+    document.querySelectorAll('[data-blog-window-fullscreen]').forEach(function (el) { el.remove(); });
+    // Add _ and □ to every .y2k-window titlebar that doesn't already have min/max controls
+    document.querySelectorAll('.y2k-window').forEach(function (win) {
+        const bar = win.querySelector('.y2k-titlebar');
+        if (!bar || bar.dataset.ccWinReady) return;
+        if (win.id === 'win-blog' || bar.querySelector('[data-blog-window-minimize]')) {
+            bar.dataset.ccWinReady = '1';
+            return;
+        }
+        bar.dataset.ccWinReady = '1';
+        // Wrap existing close button (and siblings after title div) into a tight right-side group
+        const closeBtn = bar.querySelector('button:last-of-type');
+        const grp = document.createElement('div');
+        grp.className = 'cc-y2k-ctrls';
+        const mk = function (txt, title, attr, fn) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'cc-wbtn'; b.textContent = txt;
+            b.title = title; b.setAttribute('aria-label', title); b.setAttribute(attr, '1');
+            b.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
+            b.addEventListener('touchstart', function (ev) { ev.stopPropagation(); }, { passive: true });
+            b.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); });
+            return b;
+        };
+        grp.appendChild(mk('_', 'Minimize', 'data-cc-min', function () { toggleMin(win); }));
+        grp.appendChild(mk('□', 'Maximize', 'data-cc-max', function () { toggleMax(win); }));
+        if (closeBtn && closeBtn.parentElement === bar) {
+            bar.insertBefore(grp, closeBtn);
+            grp.appendChild(closeBtn);
+        } else if (closeBtn) {
+            closeBtn.parentElement.insertBefore(grp, closeBtn);
+            grp.appendChild(closeBtn);
+        } else {
+            bar.appendChild(grp);
+        }
+    });
+}
+if (typeof document !== 'undefined') {
+    window.enhancePopupWindowControls = enhancePopupWindowControls;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enhancePopupWindowControls);
+    else enhancePopupWindowControls();
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+        new MutationObserver(function (muts) {
+            for (let i = 0; i < muts.length; i++) {
+                if (muts[i].addedNodes && muts[i].addedNodes.length) { enhancePopupWindowControls(); return; }
+            }
+        }).observe(document.body, { childList: true });
+    }
+    setTimeout(enhancePopupWindowControls, 1500);
 }
 
 /* Heartwarming 2D Tribute Modal opened when clicking the Boston O's / Cheerios shelf */

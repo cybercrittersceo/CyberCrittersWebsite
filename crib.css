@@ -8584,3 +8584,8 @@ header #crtBtn {
 #smokeyTinModal.is-min{display:none !important}
 #smokeyTinModal.is-max .cc-smokey-dialog{width:min(96vw,940px);max-width:none;height:90vh;display:flex;flex-direction:column}
 #smokeyTinModal.is-max .cc-smokey-body{flex:1;overflow-y:auto}
+.cc-y2k-ctrls{display:inline-flex;gap:4px;align-items:center;margin-left:auto}
+.y2k-window.cc-win-minimized > :not(.y2k-titlebar){display:none !important}
+.y2k-window.cc-win-minimized{width:auto !important;min-width:220px !important;height:auto !important;min-height:0 !important}
+.y2k-window.cc-win-maximized{position:fixed !important;top:46px !important;left:1vw !important;right:1vw !important;bottom:48px !important;width:98vw !important;max-width:none !important;height:auto !important;max-height:calc(100vh - 96px) !important;transform:none !important;display:flex;flex-direction:column;z-index:80 !important}
+.y2k-window.cc-win-maximized > :not(.y2k-titlebar){overflow-y:auto}

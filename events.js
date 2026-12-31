@@ -285,10 +285,6 @@
       d.classList.add('on');
     },
     e271: function (event) { var m = document.getElementById('smokeyTinModal'); if (m) m.classList.toggle('is-max'); },
-    e272: function (event) {
-      var dlg = document.querySelector('#smokeyTinModal .cc-smokey-dialog');
-      try { if (document.fullscreenElement) document.exitFullscreen(); else if (dlg && dlg.requestFullscreen) dlg.requestFullscreen(); } catch (e) {}
-    },
   };
   var BUBBLE_TYPES = ["change", "click", "input", "mousedown", "pointercancel", "pointerdown", "pointerleave", "pointerup", "submit", "touchstart"];
   BUBBLE_TYPES.forEach(function (type) {

@@ -2617,7 +2617,6 @@ const TrophyViewer = {
                   '<button type="button" class="cs-btn cs-btn-cody" data-cs="playcody">🐶 PLAY MR. CODY</button>' +
                   '<button type="button" class="cc-wbtn" data-cs="min" title="Minimize" aria-label="Minimize">_</button>' +
                   '<button type="button" class="cc-wbtn" data-cs="max" title="Maximize" aria-label="Maximize">□</button>' +
-                  '<button type="button" class="cc-wbtn" data-cs="fs" title="Fullscreen" aria-label="Fullscreen">⛶</button>' +
                   '<button type="button" class="cc-wbtn cc-wbtn-x" data-cs="close" title="Close" aria-label="Close">×</button>' +
                 '</div>' +
               '</div>' +
@@ -2650,9 +2649,6 @@ const TrophyViewer = {
         document.body.appendChild(csDock);
         r.querySelector('[data-cs="min"]').addEventListener('click', () => { r.classList.add('is-min'); csDock.classList.add('on'); });
         r.querySelector('[data-cs="max"]').addEventListener('click', () => { r.classList.toggle('is-max'); });
-        r.querySelector('[data-cs="fs"]').addEventListener('click', () => {
-            try { if (document.fullscreenElement) document.exitFullscreen(); else if (csCard && csCard.requestFullscreen) csCard.requestFullscreen(); } catch (e) {}
-        });
         r.querySelector('[data-cs="close"]').addEventListener('click', () => { r.classList.remove('is-min', 'is-max'); csDock.classList.remove('on'); this.close(); });
         r.querySelector('[data-cs="playcody"]').addEventListener('click', () => {
             this.close();
@@ -2811,7 +2807,6 @@ const Shell = {
                   '<button type="button" class="smc-b" data-a="pause" title="Pause (P)">⏸</button>' +
                   '<button type="button" class="cc-wbtn" data-a="min" title="Minimize" aria-label="Minimize">_</button>' +
                   '<button type="button" class="cc-wbtn" data-a="max" title="Maximize" aria-label="Maximize">□</button>' +
-                  '<button type="button" class="cc-wbtn" data-a="fs" title="Fullscreen" aria-label="Fullscreen">⛶</button>' +
                   '<button type="button" class="cc-wbtn cc-wbtn-x" data-a="close" title="Close (ESC)" aria-label="Close">×</button>' +
                 '</div>' +
               '</div>' +
@@ -2882,13 +2877,8 @@ const Shell = {
             r.classList.toggle('is-max');
             setTimeout(() => this.layout(), 60);
         });
-        r.querySelector('[data-a="fs"]').addEventListener('click', () => {
-            try { if (document.fullscreenElement) document.exitFullscreen(); else if (frameEl && frameEl.requestFullscreen) frameEl.requestFullscreen(); } catch (e) {}
-            setTimeout(() => this.layout(), 120);
-        });
         r.querySelector('[data-a="close"]').addEventListener('click', () => {
             r.classList.remove('is-min', 'is-max'); dockEl.classList.remove('on');
-            if (document.fullscreenElement === frameEl) { try { document.exitFullscreen(); } catch (e) {} }
             this.close();
         });
         r.querySelector('[data-a="pause"]').addEventListener('click', () => this.togglePause());
