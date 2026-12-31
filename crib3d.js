@@ -3937,12 +3937,12 @@ function buildBostonOsCenterpiece() {
     root.name = 'BostonOs_Centerpiece_Scene';
     root.userData.noBatch = true;
 
-    // Placemat coaster under bowl
+    // Snug placemat coaster seated completely inside the wooden shelf footprint
     const placemat = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.52, 1.54, 0.025, 48),
+        new THREE.CylinderGeometry(1.02, 1.04, 0.025, 48),
         new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.85, metalness: 0.0 })
     );
-    placemat.position.set(1.25, 0.012, 0.72);
+    placemat.position.set(0.98, 0.012, 0.38);
     placemat.receiveShadow = true;
     root.add(placemat);
 
@@ -3965,13 +3965,13 @@ function buildBostonOsCenterpiece() {
     cerealBoxMesh.receiveShadow = true;
     boxGroup.add(cerealBoxMesh);
     boxGroup.position.set(-1.12, boxH / 2, -0.32);
-    boxGroup.rotation.y = 0.26;
+    boxGroup.rotation.y = 0.16;
     root.add(boxGroup);
 
-    // 3D Cherry-Red LatheGeometry Cereal Bowl + Creamy Milk
+    // 3D Cherry-Red LatheGeometry Cereal Bowl + Creamy Milk (centered squarely on shelf)
     const bowlGroup = new THREE.Group();
     bowlGroup.name = 'Cereal_Bowl';
-    bowlGroup.position.set(1.18, 0.025, 0.78);
+    bowlGroup.position.set(0.98, 0.025, 0.38);
     root.add(bowlGroup);
     const bowlProfile = [
         new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.48, 0.0), new THREE.Vector2(0.56, 0.08),
@@ -4018,20 +4018,20 @@ function buildBostonOsCenterpiece() {
         piece.scale.setScalar(0.9 + rngCereal() * 0.25);
         cerealGroup.add(piece);
     }
-    [[0.12, 0.95], [0.35, 1.48], [0.76, 1.72], [1.95, 1.55], [2.25, 0.92],
-     [1.82, -0.35], [0.55, 0.18], [-0.08, 0.45], [-0.45, 1.25], [2.15, 0.15],
-     [1.35, 1.85], [0.22, 0.62], [1.55, -0.18], [-0.85, 1.15]].forEach(function ([tx, tz], i) {
+    [[0.12, 0.72], [0.35, 1.05], [0.76, 1.15], [1.62, 1.02], [1.84, 0.62],
+     [1.72, -0.25], [0.45, 0.05], [0.02, 0.35], [-0.15, 0.88], [1.85, 0.15],
+     [1.22, 1.12], [0.22, 0.42], [1.45, -0.18], [-0.08, 0.62]].forEach(function ([tx, tz], i) {
         const piece = new THREE.Mesh(baseCheerioGeo, oatMaterials[(i + 1) % oatMaterials.length]);
-        const onMat = Math.hypot(tx - 1.25, tz - 0.72) < 1.52;
+        const onMat = Math.hypot(tx - 0.98, tz - 0.38) < 1.02;
         piece.position.set(tx, onMat ? 0.062 : 0.036, tz);
         piece.rotation.set(Math.PI / 2, rngCereal() * Math.PI, 0);
         piece.scale.setScalar(0.88 + rngCereal() * 0.26);
         cerealGroup.add(piece);
     });
     const flyingPieces = [];
-    [[0.22, 1.52, 0.85], [0.45, 2.02, 0.55], [0.78, 2.48, 0.18], [1.45, 2.55, -0.15],
-     [2.28, 2.12, -0.05], [2.42, 1.55, 0.45], [0.58, 1.18, 1.25], [1.85, 1.15, 1.18],
-     [0.12, 2.38, 0.15], [2.05, 2.48, -0.35], [1.18, 2.72, 0.25], [2.48, 1.05, 0.85]].forEach(function ([ax, ay, az], i) {
+    [[0.18, 1.48, 0.42], [0.42, 1.98, 0.28], [0.72, 2.42, 0.05], [1.35, 2.48, -0.18],
+     [2.05, 2.08, -0.05], [2.15, 1.55, 0.28], [0.55, 1.18, 0.78], [1.62, 1.15, 0.72],
+     [0.12, 2.32, 0.05], [1.85, 2.42, -0.28], [1.05, 2.68, 0.12], [2.25, 1.12, 0.45]].forEach(function ([ax, ay, az], i) {
         const piece = new THREE.Mesh(baseCheerioGeo, oatMaterials[(i + 2) % oatMaterials.length]);
         piece.position.set(ax, ay, az);
         piece.rotation.set(rngCereal() * Math.PI, rngCereal() * Math.PI, rngCereal() * Math.PI);
@@ -4044,11 +4044,11 @@ function buildBostonOsCenterpiece() {
         });
     });
 
-    // Hero 3D Cartoon Boston Terrier Sculpture (leaning eagerly into bowl!)
+    // Hero 3D Cartoon Boston Terrier Sculpture — sitting proud & UPRIGHT right beside the bowl!
     const dogGroup = new THREE.Group();
     dogGroup.name = 'Cartoon_Boston_Terrier';
-    dogGroup.position.set(1.48, 0.025, -0.38);
-    dogGroup.rotation.y = -0.38;
+    dogGroup.position.set(2.46, 0.025, 0.04);
+    dogGroup.rotation.y = -0.24;
     root.add(dogGroup);
 
     const blackFurMat = new THREE.MeshStandardMaterial({ color: 0x0c0c10, roughness: 0.62, metalness: 0.04 });
@@ -4063,7 +4063,7 @@ function buildBostonOsCenterpiece() {
 
     const bodyPivot = new THREE.Group(); bodyPivot.position.set(0, 0.48, 0); dogGroup.add(bodyPivot);
     const torso = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 18), blackFurMat);
-    torso.scale.set(0.95, 0.92, 1.18); torso.position.set(0, 0.06, -0.05); torso.rotation.x = 0.24;
+    torso.scale.set(0.95, 0.96, 1.08); torso.position.set(0, 0.06, -0.04); torso.rotation.x = 0.04;
     bodyPivot.add(torso);
     const chestBib = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), whiteFurMat);
     chestBib.scale.set(0.9, 1.05, 0.65); chestBib.position.set(0, 0.04, 0.34);
@@ -4084,11 +4084,11 @@ function buildBostonOsCenterpiece() {
     tail.scale.set(0.85, 0.85, 1.45); tail.position.set(0, 0.04, -0.05); tailPivot.add(tail);
     [-0.24, 0.24].forEach(function (sx) {
         const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.088, 0.42, 14), blackFurMat);
-        arm.position.set(sx, -0.16, 0.38); arm.rotation.x = 0.52; bodyPivot.add(arm);
+        arm.position.set(sx, -0.18, 0.28); arm.rotation.x = 0.10; bodyPivot.add(arm);
         const paw = new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 12), whiteFurMat);
-        paw.scale.set(1.05, 0.68, 1.28); paw.position.set(sx, -0.34, 0.54); bodyPivot.add(paw);
+        paw.scale.set(1.05, 0.68, 1.24); paw.position.set(sx, -0.40, 0.34); bodyPivot.add(paw);
     });
-    const headPivot = new THREE.Group(); headPivot.position.set(0, 0.52, 0.35); headPivot.rotation.x = 0.34; bodyPivot.add(headPivot);
+    const headPivot = new THREE.Group(); headPivot.position.set(0, 0.56, 0.20); headPivot.rotation.x = 0.06; bodyPivot.add(headPivot);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), blackFurMat);
     head.scale.set(1.08, 0.96, 0.95); head.position.set(0, 0.22, 0.12); headPivot.add(head);
     const blaze = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), whiteFurMat);
@@ -4133,9 +4133,9 @@ function buildBostonOsCenterpiece() {
                 fp.mesh.rotation.x = fp.baseRotX + t * fp.spinX;
                 fp.mesh.rotation.y = fp.baseRotY + t * fp.spinY;
             }
-            bodyPivot.position.y = 0.48 + Math.abs(Math.sin(t * 4.2)) * 0.028;
-            headPivot.rotation.x = 0.34 + Math.sin(t * 6.5) * 0.085;
-            headPivot.rotation.z = Math.sin(t * 3.1) * 0.055;
+            bodyPivot.position.y = 0.48 + Math.abs(Math.sin(t * 4.2)) * 0.024;
+            headPivot.rotation.x = 0.06 + Math.sin(t * 4.2) * 0.045;
+            headPivot.rotation.z = Math.sin(t * 2.8) * 0.045;
             tongue.rotation.x = 0.48 + Math.sin(t * 11.0) * 0.14;
             tailPivot.rotation.y = Math.sin(t * 16.0) * 0.48;
             for (let i = 0; i < earPivots.length; i++) {
@@ -4147,6 +4147,63 @@ function buildBostonOsCenterpiece() {
     };
 }
 
+/* Heartwarming 2D Tribute Modal opened when clicking the Boston-O's / Cheerios shelf
+   (styled via crib.css for full CSP compliance — zero inline <style> tags!). */
+window.openCodyLoveModal = function () {
+    let el = document.getElementById('cody-love-modal');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'cody-love-modal';
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-label', 'A note from Mr. Cody');
+        const card = document.createElement('div'); card.className = 'clm-card';
+        ['clm-o1', 'clm-o2', 'clm-o3', 'clm-o4'].forEach(function (cls) {
+            const o = document.createElement('div'); o.className = 'clm-o ' + cls;
+            card.appendChild(o);
+        });
+        const kicker = document.createElement('div'); kicker.className = 'clm-kicker'; kicker.textContent = "BOSTON-O'S  •  FOREVER A GOOD BOY";
+        const badge = document.createElement('div'); badge.className = 'clm-badge'; badge.textContent = '🐶';
+        const h1 = document.createElement('h2'); h1.className = 'clm-h1'; h1.textContent = 'Cody Will Always Love You';
+        const p = document.createElement('p'); p.className = 'clm-p';
+        p.textContent = "Every silly snort, every zoomie across the living room rug, every tuxedo paw, and every crunch of Boston-O's — Mr. Cody's love never fades. He's always right here with you.";
+        const q = document.createElement('div'); q.className = 'clm-quote';
+        q.textContent = '"No dogs on the couch... except in our hearts forever. ♥"';
+        const btns = document.createElement('div'); btns.className = 'clm-btns';
+        const petBtn = document.createElement('button'); petBtn.type = 'button'; petBtn.className = 'clm-btn clm-pet'; petBtn.textContent = 'Give Cody a Pet ♥';
+        const closeBtn = document.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'clm-btn clm-close'; closeBtn.textContent = 'Close';
+        const petMsg = document.createElement('div'); petMsg.className = 'clm-pet-msg';
+        const notes = [
+            '♥ *Happy snort & tail wag!* Cody loves you so much!',
+            '♥ *Bat ears perk up!* Extra crunchy hugs sent!',
+            '♥ *Soft puppy kiss!* Forever your best buddy!',
+            '♥ *Zoomie circle!* Always watching over Jacob & Michael!'
+        ];
+        let pets = 0;
+        petBtn.addEventListener('click', function () {
+            petMsg.textContent = notes[pets % notes.length];
+            pets++;
+            badge.classList.add('clm-petted');
+            setTimeout(function () { badge.classList.remove('clm-petted'); }, 220);
+            if (window.CyberArcade && window.CyberArcade.Audio && window.CyberArcade.Audio.sfx) {
+                try { window.CyberArcade.Audio.sfx('chime'); } catch (e) {}
+            }
+        });
+        const hide = function () { el.classList.remove('on'); };
+        closeBtn.addEventListener('click', hide);
+        el.addEventListener('click', function (ev) { if (ev.target === el) hide(); });
+        window.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && el.classList.contains('on')) hide(); });
+        btns.appendChild(petBtn); btns.appendChild(closeBtn);
+        card.appendChild(kicker); card.appendChild(badge); card.appendChild(h1); card.appendChild(p); card.appendChild(q); card.appendChild(btns); card.appendChild(petMsg);
+        el.appendChild(card);
+        document.body.appendChild(el);
+    }
+    el.classList.add('on');
+    if (window.CyberArcade && window.CyberArcade.Audio && window.CyberArcade.Audio.sfx) {
+        try { window.CyberArcade.Audio.sfx('chime'); } catch (e) {}
+    }
+    return true;
+};
+
 function buildHoloDisplay() {
     const g = group('holoDisplay', -0.30, 2.18, BACK_Z - 0.02);
 
@@ -4156,17 +4213,17 @@ function buildHoloDisplay() {
     underglow.castShadow = false;
 
     const bostonOs = buildBostonOsCenterpiece();
-    bostonOs.root.scale.setScalar(0.118);
-    // Seated flush on shelf top (y = 0.0225), centered X, snug Z between wall & front lip
-    bostonOs.root.position.set(0.015, 0.0225, 0.145);
+    bostonOs.root.scale.setScalar(0.115);
+    // Seated flush on shelf top (y = 0.0225), centered cleanly X & Z with ZERO overhang or wall clipping!
+    bostonOs.root.position.set(-0.02, 0.0225, 0.125);
     g.add(bostonOs.root);
 
     crib3d.ticks.push(function (t) {
         bostonOs.tick(t);
     });
 
-    interactive(g, "🥣 BOSTON-O'S 3D BOX & PUP // INSPECT THE SHELF",
-                function () { window.inspectGamerGear && window.inspectGamerGear('shelf'); }, NEON.yellow);
+    interactive(g, "🥣 BOSTON-O'S // CODY WILL ALWAYS LOVE YOU",
+                function () { if (window.openCodyLoveModal) window.openCodyLoveModal(); }, NEON.yellow);
     return g;
 }
 

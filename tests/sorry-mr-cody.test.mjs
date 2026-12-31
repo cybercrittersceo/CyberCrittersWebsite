@@ -102,7 +102,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       const g = new window.SorryMrCodyAPI.Game({ attract: false });
       const max = g.brothers[0];
       // Land on couch!
-      max.x = 0; max.z = -2.2; max.y = 0.7; max.jumping = true; max.vy = -1.5;
+      max.x = 0; max.z = -1.65; max.y = 0.7; max.jumping = true; max.vy = -1.5;
       g.onLandOnCouch(max);
       const afterCouch = {
         onCouch: max.onCouch,
@@ -179,9 +179,13 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       const bumpersOpen = pb.secretBumpersOpen;
       const trapOpen = pb.trapdoor.open;
       const popupCody = pb.popupModel && pb.popupModel.id;
-      // Flipper code 2: R L R L R R -> DISCO DUCK MODE!
+      // Flipper code 2: R L R L R R -> DISCO DUCK MODE! (rareCd prevents immediate back-to-back ramp spam!)
       ['R', 'L', 'R', 'L', 'R', 'R'].forEach((s) => pb.recordFlip(s));
       const discoActive = pb.discoT > 0;
+      const rareCooldownHeld = pb.popupModel && pb.popupModel.id === 'boston_os_box';
+      // Reset rare cooldown explicitly to verify Royal Duckie emergence on the next rare trigger
+      pb.rareCd = 0;
+      ['R', 'L', 'R', 'L', 'R', 'R'].forEach((s) => pb.recordFlip(s));
       const popupDuck = pb.popupModel && pb.popupModel.id;
       // Hyper Trifecta combo
       pb.trifecta.leftRampT = pb.t;
@@ -206,7 +210,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       const sv = window.CyberSecrets;
       const out = {
         sorryActive, codyOpen, bumpersOpen, trapOpen, popupCody,
-        discoActive, popupDuck, trifectaDone, popupGolden, ufoVisible, hud,
+        discoActive, rareCooldownHeld, popupDuck, trifectaDone, popupGolden, ufoVisible, hud,
         rareHitTriggered, rareScoreGained,
         rareCatalogCount: pb._rareCatalog().length,
         hasHatch: !!pb.rareHatch, hasRamp: !!pb.rareRamp,
@@ -230,7 +234,8 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
     eq(r.trapOpen, true, 'bonus trapdoor opened');
     eq(r.popupCody, 'boston_os_box', "Rare Boston-O's object popup appeared");
     eq(r.discoActive, true, 'R-L-R-L-R-R triggered Disco mode');
-    eq(r.popupDuck, 'golden_duck', 'Rare Royal Duckie object popup appeared');
+    eq(r.rareCooldownHeld, true, '90s rare cooldown prevented immediate ramp spam');
+    eq(r.popupDuck, 'golden_duck', 'Rare Royal Duckie object popup appeared after cooldown');
     eq(r.trifectaDone, true, 'Hyper Trifecta completed');
     eq(r.popupGolden, 'prism_phoenix', 'Mythic Prism Phoenix popup appeared');
     eq(r.rareCatalogCount, 10, '10 varied rare 3D object/creature models');
@@ -298,10 +303,19 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       const hasBostonOs = !!(shelf && shelf.getObjectByName('BostonOs_Centerpiece_Scene'));
       const hasOldBox = !!(shelf && shelf.getObjectByName('Cereal_Box_BostonOs'));
       const hasDog = !!(shelf && shelf.getObjectByName('Cartoon_Boston_Terrier'));
+      const loveOpened = typeof window.openCodyLoveModal === 'function' ? window.openCodyLoveModal() : false;
+      const loveText = document.getElementById('cody-love-modal')?.textContent || '';
+      document.getElementById('cody-love-modal')?.classList.remove('on');
+      const g2 = new window.SorryMrCodyAPI.Game({ attract: false });
+      const broNames = g2.brothers.map((b) => b.name).join(',');
+      g2.dispose();
+      const noPlay2 = !document.querySelector('#sorry-cody [data-a="play2"]');
+      const noSwitch = !document.querySelector('#sorry-cody [data-k="switch"]');
       const tip = objs.get('sorryCodyCabinet')?.userData?.tooltip || '';
       return {
         exists: !!cab, tip, cab,
         hasBostonOs, hasOldBox, hasDog,
+        loveOpened, loveText, broNames, noPlay2, noSwitch,
         ovClaw: ov(cab, claw),
         ovPool: ov(cab, pool),
         ovMerch: ov(cab, merch)
@@ -309,6 +323,9 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
     });
     eq(r.exists, true, 'sorryCodyCabinet built in room');
     eq(r.hasBostonOs && r.hasOldBox && r.hasDog, true, "Boston-O's centerpiece, box & pup mounted on shelf");
+    eq(r.loveOpened && /Cody Will Always Love You/i.test(r.loveText), true, '2D Cody love modal opens cleanly');
+    eq(r.broNames, 'JACOB,MICHAEL', 'brothers renamed to Jacob and Michael');
+    eq(r.noPlay2 && r.noSwitch, true, 'Player 2 and switch buttons removed');
     ok(/SORRY MR\. CODY/i.test(r.tip), 'tooltip set: ' + r.tip);
     eq(r.ovClaw, 0, 'overlaps clawMachine by ' + r.ovClaw);
     eq(r.ovPool, 0, 'overlaps poolTable by ' + r.ovPool);

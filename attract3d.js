@@ -3659,7 +3659,7 @@ const PB = {
     FLIP_Y: 0.82,
     L_PIV: { x: -0.315, z: 0.82 },
     R_PIV: { x:  0.165, z: 0.82 },
-    FLIP_LEN: 0.188,
+    FLIP_LEN: 0.205,
     FLIP_R: 0.022,
     SLOPE: 0.148
 };
@@ -4565,12 +4565,18 @@ class Pinball3D extends Attraction {
         const bsPlane = mesh(new THREE.PlaneGeometry(0.062, 0.062), new THREE.MeshBasicMaterial({ map: bsLbl.tex, transparent: true }), -0.075, 0.008, 0.94, cab);
         bsPlane.rotation.x = -Math.PI / 2;
 
-        // Drain apron guides + glowing inlane dividers
+        // Drain apron guides + glowing inlane dividers + Left Outlane Kickback Bumper!
         for (const s of [-1, 1]) {
-            const gBar = boxM(0.28, 0.050, 0.028, chrome, s < 0 ? -0.45 : 0.31, 0.026, 0.75, cab);
-            gBar.rotation.y = s < 0 ? -0.44 : 0.44;
+            const gBar = boxM(0.32, 0.054, 0.032, chrome, s < 0 ? -0.445 : 0.298, 0.028, 0.72, cab);
+            gBar.rotation.y = s < 0 ? -0.62 : 0.62;
             boxM(0.012, 0.046, 0.34, s < 0 ? acrylicPink : acrylicCyan, s < 0 ? -0.49 : 0.34, 0.026, 0.56, cab);
         }
+        // Solid lower-left corner wedge & glowing automatic kickback post so balls never die in bottom-left!
+        this.kickbackMat = M.glow(0x39ff14, 2.2);
+        cylM(0.030, 0.034, 0.046, 14, this.kickbackMat, -0.505, 0.024, 0.575, cab);
+        boxM(0.24, 0.042, 0.08, M.std(0x1e1b4b, 0.4, 0.5), -0.47, 0.021, 0.86, cab).rotation.y = -0.48;
+        boxM(0.24, 0.042, 0.08, M.std(0x1e1b4b, 0.4, 0.5),  0.32, 0.021, 0.86, cab).rotation.y =  0.48;
+        this.kickbackCD = 0;
 
         // ---- 7. 3D ULTRA-DEFINED CYBER-PAW POP BUMPERS (concentric decals, chrome skirts, halo rings) ----
         this.bumperMeshes = PB_BUMPERS.map((b) => {
@@ -5787,8 +5793,8 @@ class Pinball3D extends Attraction {
         if (this.comboT > 0) this.combo = Math.min(20, this.combo + 1);
         else this.combo = 1;
         this.comboT = 3.2;
-        // Rare lucky floor-vault surge only on high combos when cooldown is clear (genuinely rare!)
-        if (!this.rareActive && this.rareCd <= 0 && this.combo >= 6 && Math.random() < 0.04) {
+        // Rare lucky floor-vault surge ONLY on very high combos when 90s cooldown is clear (genuinely rare!)
+        if (!this.rareActive && this.rareCd <= 0 && this.combo >= 10 && Math.random() < 0.012) {
             this.triggerRarePopup(null, 'LUCKY VAULT SURGE!');
         }
         const storedHi = (typeof Store !== 'undefined' && Store.high) ? (Store.high('pinball') || 0) : 0;
@@ -6070,14 +6076,14 @@ class Pinball3D extends Attraction {
         built.group.scale.setScalar(1.38);
         built.group.position.y = 0.018;
         this.popupStage.add(built.group);
-        const dur = spec.rarity === 'MYTHIC' ? 14.0 : (spec.rarity === 'LEGENDARY' ? 12.5 : 11.0);
+        const dur = spec.rarity === 'MYTHIC' ? 12.0 : (spec.rarity === 'LEGENDARY' ? 10.5 : 9.0);
         this.popupModel = {
             id: spec.id, name: spec.name, rarity: spec.rarity, col: spec.col,
             pts: spec.pts, mult: spec.mult, bonus: spec.bonus,
             mesh: built.group, anim: built.anim, t: 0, dur, hit: false, hitT: 0
         };
         this.rareActive = true;
-        this.rareCd = 28.0;
+        this.rareCd = 90.0;
         const hex = '#' + spec.col.toString(16).padStart(6, '0');
         if (this.rareBeamMat) this.rareBeamMat.color.setHex(spec.col);
         if (this.rareRingMat) this.rareRingMat.color.setHex(spec.col);
@@ -6168,8 +6174,7 @@ class Pinball3D extends Attraction {
             this.trapdoor.open = true;
             this.revealPinballRelic('pb_mini_couch');
             this.addScore(4500, 'SORRY MR. CODY!', '#ff2bb5', 'jackpot');
-            if (this.rareCd <= 0 || !this._codeFirstPop) {
-                this._codeFirstPop = true;
+            if (this.rareCd <= 0) {
                 this.triggerRarePopup('boston_os_box', "RARE BOSTON-O'S VAULT!!");
             }
             sfx('sorry');
@@ -6180,8 +6185,7 @@ class Pinball3D extends Attraction {
             this.discoT = 14.0;
             this.secretBumpersOpen = true;
             this.addScore(3500, 'DISCO FLIPPER CODE!', '#00f3ff', 'multiball');
-            if (this.rareCd <= 0 || !this._discoFirstPop) {
-                this._discoFirstPop = true;
+            if (this.rareCd <= 0) {
                 this.triggerRarePopup('golden_duck', 'RARE ROYAL DUCKIE!!');
             }
             sfx('disco'); sfx('quack');
@@ -6370,6 +6374,7 @@ class Pinball3D extends Attraction {
         if (this.discoT > 0) this.discoT = Math.max(0, this.discoT - dt);
         if (this.sorryModeT > 0) this.sorryModeT = Math.max(0, this.sorryModeT - dt);
         if (this.rareCd > 0) this.rareCd = Math.max(0, this.rareCd - dt);
+        if (this.kickbackCD > 0) this.kickbackCD = Math.max(0, this.kickbackCD - dt);
         if (this.trapdoor.cd > 0) this.trapdoor.cd -= dt;
 
         // Animate hidden C-O-D-Y targets, pop-up bumpers, trapdoor lid, star switches, relics, UFO & pop-up stage!
@@ -7061,9 +7066,7 @@ class Pinball3D extends Attraction {
                         sv.unlockSecret('sec_pb_trapdoor');
                         if (this.trapdoor.visits >= 3) {
                             sv.unlockModel('couch_goblin');
-                            this.triggerRarePopup('cyber_jellyfish', 'EPIC JELLYFISH VAULT!');
-                        } else if (this.rareCd <= 0) {
-                            this.triggerRarePopup('sunken_chest', 'RARE SUNKEN CHEST!');
+                            if (this.rareCd <= 0) this.triggerRarePopup('cyber_jellyfish', 'EPIC JELLYFISH VAULT!');
                         }
                     }
                     this.addScore(3500, 'BONUS COUCH-BOUNCE!', '#39ff14', 'bonus');
@@ -7118,23 +7121,44 @@ class Pinball3D extends Attraction {
                     }
                 });
 
-                // 7. Lower return guides funneling cleanly to flippers
+                // 7. Continuous corner apron funnel guides + Left Outlane Kickback Saver!
                 const guideHit = (x1, z1, x2, z2) => {
                     const lx = x2 - x1, lz = z2 - z1;
                     const t = clamp(((b.x - x1) * lx + (b.z - z1) * lz) / (lx * lx + lz * lz), 0, 1);
                     const px = x1 + lx * t, pz = z1 + lz * t;
                     const dx = b.x - px, dz = b.z - pz;
                     const dist = Math.hypot(dx, dz);
-                    if (dist < PB.BALL_R + 0.015 && dist > 0.0001) {
+                    if (dist < PB.BALL_R + 0.017 && dist > 0.0001) {
                         const nx = dx / dist, nz = dz / dist;
-                        b.x = px + nx * (PB.BALL_R + 0.015);
-                        b.z = pz + nz * (PB.BALL_R + 0.015);
+                        b.x = px + nx * (PB.BALL_R + 0.017);
+                        b.z = pz + nz * (PB.BALL_R + 0.017);
                         const dot = b.vx * nx + b.vz * nz;
-                        if (dot < 0) { b.vx -= 1.45 * dot * nx; b.vz -= 1.45 * dot * nz; }
+                        if (dot < 0) { b.vx -= 1.48 * dot * nx; b.vz -= 1.48 * dot * nz; }
+                        // Gentle inward feed so balls roll cleanly onto the flippers instead of trapping in corners!
+                        if (px < -0.32 && b.vx < 0.25) b.vx += 0.22;
+                        if (px >  0.17 && b.vx > -0.25) b.vx -= 0.22;
                     }
                 };
-                guideHit(-0.58, 0.70, -0.34, 0.82);
-                guideHit( 0.43, 0.70,  0.19, 0.82);
+                // Steeper main funnels right to the flipper pivot collars + solid backstops!
+                guideHit(-0.58, 0.62, -0.312, 0.82);
+                guideHit(-0.58, 0.78, -0.310, 0.92);
+                guideHit( 0.43, 0.62,  0.162, 0.82);
+                guideHit( 0.43, 0.78,  0.160, 0.92);
+                // Hard lower-left pocket safety deflection back toward playfield center!
+                if (b.x < -0.36 && b.z > 0.74) {
+                    b.vx = Math.max(b.vx, 0.75);
+                    b.vz = Math.min(b.vz, -0.85);
+                }
+                // Automatic Left Outlane Kickback Post!
+                if (this.kickbackCD <= 0 && Math.hypot(b.x + 0.505, b.z - 0.575) < 0.068 && b.vz > -0.2) {
+                    this.kickbackCD = 1.6;
+                    b.x = -0.42; b.z = 0.50;
+                    b.vx = 1.05; b.vz = -1.95;
+                    this.spawnSparks(-0.505, 0.575, 0x39ff14, 9);
+                    this.spawnShockwave(-0.505, 0.575, 0x39ff14, 4.2);
+                    this.addScore(350, 'LEFT KICKBACK!', '#39ff14', 'save');
+                    sfx('boing');
+                }
 
                 // 8. Drop targets on left bank (clean push-out + damped downward deflection)
                 this.targets.forEach((tg) => {

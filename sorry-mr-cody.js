@@ -1,7 +1,7 @@
 /* =====================================================================
    SORRY MR. CODY! — 3D Retro Family Arcade Chase Game
    ---------------------------------------------------------------------
-   Mr. Cody the Boston Terrier chases young brothers Max & Leo around
+   Mr. Cody the Boston Terrier chases young brothers Jacob & Michael around
    the family living room. Sprint, juke, toss squeaky decoys, kick
    slippery socks, discover hidden secrets & unlock 3D pop-up trophies,
    jump onto the couch and shout "SORRY MR. CODY!" — then leap off to
@@ -609,104 +609,120 @@ function buildMrCody(opts = {}) {
     return root;
 }
 
-function buildBrother(which = 'max') {
-    const isLeo = which === 'leo';
+function buildBrother(which = 'jacob') {
+    const isMichael = which === 'leo' || which === 'michael';
     const root = new THREE.Group();
+    const shad = makeShadowDisc(0.28, 0.24, 0.28);
+    shad.position.y = 0.012;
+    root.add(shad);
     const body = new THREE.Group();
     root.add(body);
 
-    const sc = isLeo ? 0.84 : 1.0;
-    const skinM = mkMat(isLeo ? 0xfbd3b3 : 0xf4c39f, 0.65, 0.02);
-    const shirtM = mkMat(isLeo ? 0x22c55e : 0x2563eb, 0.62, 0.04);
-    const accentM = mkMat(isLeo ? 0xfacc15 : 0xf8fafc, 0.58, 0.04);
-    const shortM = mkMat(isLeo ? 0xd97706 : 0x1e3a8a, 0.72, 0.03);
-    const shoeM = mkMat(isLeo ? 0xfacc15 : 0xef4444, 0.42, 0.08);
-    const soleM = mkMat(0xf8fafc, 0.58, 0.02);
-    const hairM = mkMat(isLeo ? 0x7c2d12 : 0x451a03, 0.78, 0.02);
-    const eyeM = mkMat(0x0f172a, 0.14, 0.2);
+    const sc = isMichael ? 0.86 : 1.0;
+    const skinM = mkMat(isMichael ? 0xf8cfa9 : 0xf2c29b, 0.62, 0.02);
+    const shirtM = mkMat(isMichael ? 0x0d9488 : 0x1d4ed8, 0.62, 0.03);
+    const accentM = mkMat(isMichael ? 0x5eead4 : 0xe0f2fe, 0.58, 0.03);
+    const shortM = mkMat(isMichael ? 0x334155 : 0xa16207, 0.72, 0.03);
+    const sockM = mkMat(0xf8fafc, 0.72, 0.02);
+    const shoeM = mkMat(isMichael ? 0xf97316 : 0xdc2626, 0.36, 0.12);
+    const soleM = mkMat(0xf8fafc, 0.55, 0.02);
+    // Warm chestnut/medium-brown short crew-cut hair!
+    const hairM = mkMat(isMichael ? 0x5c3a21 : 0x452815, 0.82, 0.02);
+    const hairFadeM = mkMat(isMichael ? 0x6f4a2e : 0x57351e, 0.85, 0.02);
+    const eyeM = mkMat(0x0f172a, 0.10, 0.24);
+    const irisM = mkMat(isMichael ? 0x3b82f6 : 0x6b4423, 0.20, 0.05);
 
-    // Torso
-    const torso = boxM(0.32 * sc, 0.38 * sc, 0.22 * sc, shirtM, 0, 0.50 * sc, 0, body);
-    if (!isLeo) {
-        // Max's crisp white ringer stripes!
-        boxM(0.33 * sc, 0.055 * sc, 0.23 * sc, accentM, 0, 0.54 * sc, 0, body);
-        boxM(0.33 * sc, 0.04 * sc, 0.23 * sc, accentM, 0, 0.44 * sc, 0, body);
+    // Sculpted Torso (collared ringer / raglan jersey tee + belt trim)
+    boxM(0.32 * sc, 0.37 * sc, 0.21 * sc, shirtM, 0, 0.50 * sc, 0, body);
+    cylM(0.088 * sc, 0.102 * sc, 0.04 * sc, 12, accentM, 0, 0.68 * sc, 0, body); // collar
+    if (!isMichael) {
+        // Jacob: crisp athletic twin chest stripes + khaki belt
+        boxM(0.33 * sc, 0.048 * sc, 0.22 * sc, accentM, 0, 0.55 * sc, 0, body);
+        boxM(0.33 * sc, 0.036 * sc, 0.22 * sc, accentM, 0, 0.46 * sc, 0, body);
+        boxM(0.31 * sc, 0.032 * sc, 0.22 * sc, mkMat(0x451a03, 0.5), 0, 0.345 * sc, 0, body);
     } else {
-        // Leo's yellow dino belly + back felt spikes!
-        sphM(0.12 * sc, accentM, 0, 0.48 * sc, 0.095 * sc, body, 12).scale.set(0.95, 1.15, 0.45);
-        for (let i = 0; i < 3; i++) {
-            const sp = addM(new THREE.ConeGeometry(0.04 * sc, 0.09 * sc, 5), accentM, 0, (0.58 - i * 0.1) * sc, -0.135 * sc, body);
-            sp.rotation.x = -Math.PI * 0.62;
-        }
+        // Michael: sporty chevron tee + small folded-down hood collar on back (hair fully visible!)
+        boxM(0.33 * sc, 0.065 * sc, 0.22 * sc, accentM, 0, 0.52 * sc, 0, body);
+        boxM(0.24 * sc, 0.085 * sc, 0.08 * sc, shirtM, 0, 0.64 * sc, -0.115 * sc, body);
     }
-    // Shorts hips
-    boxM(0.30 * sc, 0.15 * sc, 0.21 * sc, shortM, 0, 0.29 * sc, 0, body);
+    // Shorts hips with cuffed hems
+    boxM(0.30 * sc, 0.15 * sc, 0.205 * sc, shortM, 0, 0.28 * sc, 0, body);
 
-    // Legs & Chunky Arcade Sneakers
+    // Articulated Legs, Crew Socks & Laced Sneakers
     const legs = [];
     for (const s of [-1, 1]) {
         const lp = new THREE.Group();
-        lp.position.set(s * 0.09 * sc, 0.26 * sc, 0);
+        lp.position.set(s * 0.09 * sc, 0.25 * sc, 0);
         body.add(lp);
-        cylM(0.055 * sc, 0.048 * sc, 0.19 * sc, 10, skinM, 0, -0.10 * sc, 0, lp);
-        boxM(0.10 * sc, 0.075 * sc, 0.16 * sc, shoeM, 0, -0.21 * sc, 0.03 * sc, lp);
-        boxM(0.106 * sc, 0.025 * sc, 0.17 * sc, soleM, 0, -0.245 * sc, 0.032 * sc, lp);
+        cylM(0.062 * sc, 0.056 * sc, 0.085 * sc, 10, shortM, 0, -0.025 * sc, 0, lp);
+        cylM(0.050 * sc, 0.044 * sc, 0.115 * sc, 10, skinM, 0, -0.105 * sc, 0, lp);
+        cylM(0.046 * sc, 0.044 * sc, 0.065 * sc, 10, sockM, 0, -0.175 * sc, 0, lp);
+        boxM(0.104 * sc, 0.072 * sc, 0.175 * sc, shoeM, 0, -0.215 * sc, 0.032 * sc, lp);
+        boxM(0.078 * sc, 0.016 * sc, 0.055 * sc, soleM, 0, -0.176 * sc, 0.052 * sc, lp); // laces
+        boxM(0.110 * sc, 0.024 * sc, 0.185 * sc, soleM, 0, -0.250 * sc, 0.034 * sc, lp); // rubber sole
         legs.push(lp);
     }
 
-    // Swinging Arms
+    // Articulated Arms + Hands
     const arms = [];
     for (const s of [-1, 1]) {
         const ap = new THREE.Group();
-        ap.position.set(s * 0.20 * sc, 0.63 * sc, 0);
+        ap.position.set(s * 0.205 * sc, 0.63 * sc, 0);
         body.add(ap);
-        cylM(0.055 * sc, 0.048 * sc, 0.14 * sc, 10, shirtM, 0, -0.06 * sc, 0, ap);
-        cylM(0.040 * sc, 0.036 * sc, 0.16 * sc, 10, skinM, 0, -0.18 * sc, 0, ap);
-        sphM(0.048 * sc, skinM, 0, -0.27 * sc, 0, ap, 10);
+        cylM(0.056 * sc, 0.048 * sc, 0.145 * sc, 10, shirtM, 0, -0.06 * sc, 0, ap);
+        cylM(0.040 * sc, 0.035 * sc, 0.165 * sc, 10, skinM, 0, -0.18 * sc, 0, ap);
+        sphM(0.046 * sc, skinM, 0, -0.275 * sc, 0, ap, 10);
         arms.push(ap);
     }
 
-    // Head + Expressive Cartoon Face!
+    // Head + Short Brown Crew-Cut Hair + Expressive Kid Face!
     const head = new THREE.Group();
     head.position.set(0, 0.80 * sc, 0);
     body.add(head);
-    sphM(0.195 * sc, skinM, 0, 0.05 * sc, 0, head, 18);
-    // Cute nose & wide open laughing grin
-    sphM(0.032 * sc, mkMat(0xe5a27d, 0.6), 0, 0.03 * sc, 0.185 * sc, head, 10);
-    const mouth = sphM(0.056 * sc, mkMat(0x7f1d1d, 0.6), 0, -0.035 * sc, 0.168 * sc, head, 10);
-    mouth.scale.set(1.25, 0.55, 0.5);
-    const teeth = boxM(0.08 * sc, 0.018 * sc, 0.02 * sc, soleM, 0, -0.018 * sc, 0.186 * sc, head);
+    cylM(0.052 * sc, 0.058 * sc, 0.07 * sc, 10, skinM, 0, -0.11 * sc, 0, head); // neck
+    sphM(0.192 * sc, skinM, 0, 0.055 * sc, 0, head, 20);
+    // Visible cute sculpted ears on both sides of short crew cut!
     for (const s of [-1, 1]) {
-        sphM(0.042 * sc, soleM, s * 0.068 * sc, 0.078 * sc, 0.160 * sc, head, 12);
-        sphM(0.026 * sc, eyeM, s * 0.070 * sc, 0.078 * sc, 0.188 * sc, head, 12);
-        sphM(0.010 * sc, mkEm(0xffffff, 1.4), s * 0.078 * sc, 0.090 * sc, 0.210 * sc, head, 8);
-        sphM(0.032 * sc, mkMat(0xf472b6, 0.7), s * 0.122 * sc, 0.018 * sc, 0.145 * sc, head, 8).scale.set(1, 0.6, 0.35);
+        const ear = sphM(0.042 * sc, skinM, s * 0.192 * sc, 0.052 * sc, -0.01 * sc, head, 10);
+        ear.scale.set(0.55, 1.0, 0.72);
+    }
+    // Cute nose, rosy cheeks, wide happy grin + eyebrows!
+    sphM(0.030 * sc, mkMat(0xe5a27d, 0.6), 0, 0.032 * sc, 0.184 * sc, head, 10);
+    const mouth = sphM(0.054 * sc, mkMat(0x7f1d1d, 0.6), 0, -0.032 * sc, 0.168 * sc, head, 10);
+    mouth.scale.set(1.22, 0.52, 0.5);
+    const teeth = boxM(0.076 * sc, 0.018 * sc, 0.02 * sc, soleM, 0, -0.016 * sc, 0.185 * sc, head);
+    for (const s of [-1, 1]) {
+        sphM(0.042 * sc, soleM, s * 0.068 * sc, 0.078 * sc, 0.158 * sc, head, 12);
+        sphM(0.028 * sc, irisM, s * 0.068 * sc, 0.078 * sc, 0.184 * sc, head, 12);
+        sphM(0.016 * sc, eyeM, s * 0.068 * sc, 0.078 * sc, 0.198 * sc, head, 10);
+        sphM(0.009 * sc, mkEm(0xffffff, 1.5), s * 0.076 * sc, 0.090 * sc, 0.212 * sc, head, 8);
+        // Cute neat brown eyebrows
+        const brow = boxM(0.056 * sc, 0.014 * sc, 0.018 * sc, hairM, s * 0.068 * sc, 0.132 * sc, 0.174 * sc, head);
+        brow.rotation.z = s * -0.08;
+        sphM(0.030 * sc, mkMat(0xf472b6, 0.7), s * 0.120 * sc, 0.018 * sc, 0.145 * sc, head, 8).scale.set(1, 0.55, 0.35);
     }
 
-    // Distinct Hair & Hat!
-    if (!isLeo) {
-        // Max: spiky hair + bright RED BACKWARDS baseball cap!
-        const capM = mkMat(0xdc2626, 0.42, 0.06);
-        sphM(0.205 * sc, capM, 0, 0.105 * sc, -0.005 * sc, head, 18).scale.set(1.02, 0.85, 1.04);
-        boxM(0.20 * sc, 0.028 * sc, 0.18 * sc, capM, 0, 0.085 * sc, -0.20 * sc, head);
-        for (let i = -1; i <= 1; i++) {
-            const tuft = addM(new THREE.ConeGeometry(0.042 * sc, 0.09 * sc, 5), hairM, i * 0.06 * sc, 0.11 * sc, 0.175 * sc, head);
-            tuft.rotation.x = 0.75;
-        }
-    } else {
-        // Leo: green dino hood rim + cute yellow spikes + curly bangs!
-        const hood = addM(new THREE.TorusGeometry(0.18 * sc, 0.042 * sc, 10, 20), shirtM, 0, 0.06 * sc, -0.04 * sc, head);
-        hood.rotation.x = 0.35;
-        sphM(0.195 * sc, shirtM, 0, 0.09 * sc, -0.06 * sc, head, 16);
-        for (let i = 0; i < 3; i++) {
-            const hs = addM(new THREE.ConeGeometry(0.045 * sc, 0.11 * sc, 5), accentM, 0, (0.29 - i * 0.07) * sc, (-0.01 - i * 0.12) * sc, head);
-            hs.rotation.x = -0.35 - i * 0.35;
-        }
-        sphM(0.062 * sc, hairM, -0.04 * sc, 0.18 * sc, 0.13 * sc, head, 10);
-        sphM(0.052 * sc, hairM,  0.04 * sc, 0.17 * sc, 0.14 * sc, head, 10);
+    // Crisp Short Brown Crew-Cut Hair (tapered crown, close-cropped fade sides & neat front fringe!)
+    const crown = sphM(0.194 * sc, hairM, 0, 0.112 * sc, -0.012 * sc, head, 20);
+    crown.scale.set(0.98, 0.72, 1.00);
+    // Flat-trimmed crew-cut top cap
+    const topCap = cylM(0.125 * sc, 0.168 * sc, 0.056 * sc, 18, hairM, 0, 0.222 * sc, -0.010 * sc, head);
+    topCap.scale.set(1.0, 1.0, 0.96);
+    // Short tapered back & temple fade
+    const backFade = sphM(0.184 * sc, hairFadeM, 0, 0.068 * sc, -0.048 * sc, head, 16);
+    backFade.scale.set(0.96, 0.80, 0.86);
+    for (const s of [-1, 1]) {
+        const sideFade = boxM(0.030 * sc, 0.072 * sc, 0.065 * sc, hairFadeM, s * 0.176 * sc, 0.105 * sc, 0.040 * sc, head);
+        sideFade.rotation.y = s * -0.2;
+    }
+    // Neat short brushed-up crew-cut front fringe!
+    for (let i = -2; i <= 2; i++) {
+        const tuft = boxM(0.044 * sc, 0.038 * sc, 0.038 * sc, hairM, i * 0.036 * sc, 0.214 * sc, 0.115 * sc - Math.abs(i) * 0.012 * sc, head);
+        tuft.rotation.x = -0.32;
+        tuft.rotation.z = i * -0.06;
     }
 
-    root.userData.rig = { body, head, arms, legs, mouth, teeth, which };
+    root.userData.rig = { body, head, arms, legs, mouth, teeth, which: isMichael ? 'leo' : 'max' };
     return root;
 }
 
@@ -880,7 +896,7 @@ window.CyberTrophyModels = { buildMrCody, buildBrother, buildGeddyCat, buildSirQ
    WORLD CONSTANTS & OBSTACLES
    --------------------------------------------------------------------- */
 const ROOM = { x0: -4.9, x1: 4.9, z0: -3.2, z1: 3.3 };
-const COUCH = { x0: -1.85, x1: 1.85, z0: -2.95, z1: -1.78, seatY: 0.56 };
+const COUCH = { x0: -1.85, x1: 1.85, z0: -2.28, z1: -1.16, seatY: 0.56 };
 const OBSTACLES = [
     { name: 'coffeeTable', x0: -0.95, x1: 0.95, z0: -0.45, z1: 0.42 },
     { name: 'armchair',    x0: -4.20, x1: -2.95, z0: -0.30, z1: 0.95 },
@@ -918,7 +934,7 @@ const HOUSE_RELICS = [
     { id: 'cody_lost_remote',    x:  0.00, y: 0.72, z: -2.35, secret: true },  // couch stomp 3x
     { id: 'cody_secret_cart',    x: -3.75, y: 0.14, z: -2.52, secret: true },  // fort box sneak
     { id: 'cody_golden_biscuit', x: -1.85, y: 0.56, z:  1.85, secret: true },  // bonus spawn / biscuit rain
-    { id: 'cody_couch_crown',    x:  0.00, y: 1.35, z: -2.35, secret: true }   // 5x dare + TV secret
+    { id: 'cody_couch_crown',    x:  0.00, y: 1.35, z: -1.72, secret: true }   // 5x dare + TV secret
 ];
 
 /* ---------------------------------------------------------------------
@@ -941,7 +957,7 @@ class SorryMrCodyGame {
         this.mult = 1;
         this.bestMult = 1;
         this.escapes = 0;
-        this.activeIdx = 0; // 0 = Max, 1 = Leo
+        this.activeIdx = 0; // 0 = Jacob (single-player), 1 = Michael (AI brother)
         this.t = 0;
         this.camMode = 0; // 0 Living Room, 1 Action Follow, 2 Couch Hero, 3 Top-Down
         this.discoT = 0;
@@ -974,18 +990,18 @@ class SorryMrCodyGame {
         this.flashMsg = '';
         this.flashT = 0;
 
-        // Player Brothers
+        // Brothers: Jacob (playable) & Michael (autonomous AI younger brother!)
         this.brothers = [
             {
-                id: 'max', name: 'MAX', x: -1.45, y: 0, z: 1.55, vx: 0, vy: 0, vz: 0, yaw: Math.PI,
+                id: 'max', name: 'JACOB', x: -1.45, y: 0, z: 1.55, vx: 0, vy: 0, vz: 0, yaw: Math.PI,
                 onCouch: false, jumping: false, vaultT: 0, dashT: 0, dashCd: 0, invT: 0,
-                speed: 3.95, jumpV: 6.4, couchTime: 0, anim: 0, tauntT: 0, stompArmed: false,
+                speed: 4.10, jumpV: 6.55, couchTime: 0, anim: 0, tauntT: 0, stompArmed: false,
                 wasOnCouch: false, escapes: 0, mesh: null
             },
             {
-                id: 'leo', name: 'LEO', x: 1.45, y: 0, z: 1.75, vx: 0, vy: 0, vz: 0, yaw: Math.PI,
+                id: 'leo', name: 'MICHAEL', x: 1.45, y: 0, z: 1.75, vx: 0, vy: 0, vz: 0, yaw: Math.PI,
                 onCouch: false, jumping: false, vaultT: 0, dashT: 0, dashCd: 0, invT: 0,
-                speed: 3.60, jumpV: 6.75, couchTime: 0, anim: 0, tauntT: 0, stompArmed: false,
+                speed: 3.70, jumpV: 6.80, couchTime: 0, anim: 0, tauntT: 0, stompArmed: false,
                 wasOnCouch: false, escapes: 0, mesh: null
             }
         ];
@@ -1226,7 +1242,7 @@ class SorryMrCodyGame {
             c.fillStyle = '#fde047'; c.beginPath(); c.arc(150, 32, 18, 0, Math.PI * 2); c.fill();
             c.fillStyle = '#ef4444'; c.fillRect(58, 72, 62, 42);
             c.fillStyle = '#7c2d12'; c.beginPath(); c.moveTo(48, 72); c.lineTo(89, 36); c.lineTo(130, 72); c.closePath(); c.fill();
-            c.fillStyle = '#0f172a'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.fillText('MAX + LEO', 96, 142);
+            c.fillStyle = '#0f172a'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillText('JACOB + MICHAEL', 96, 142);
         }).tex;
         addFramed(kidArt, -2.95, 1.38, -3.32, 0.66, 0.50);
         // Floating wall shelf above toy chest side
@@ -1235,10 +1251,17 @@ class SorryMrCodyGame {
         cylM(0.08, 0.06, 0.12, 10, mkMat(0xb45309, 0.7), 3.24, 1.57, -3.22, s);
         sphM(0.08, mkMat(0x16a34a, 0.75), 3.24, 1.66, -3.22, s, 10);
 
-        // ---- HERO PLUSH SECTIONAL COUCH (piped cushions, tufts, bun feet, fringe blanket, shadows!) ----
+        // ---- HERO PLUSH SECTIONAL COUCH (pulled forward away from back wall for real 3D room depth!) ----
         const couchG = new THREE.Group();
         couchG.name = 'heroCouch';
+        couchG.position.z = 0.62;
         s.add(couchG);
+        // Subtle pulsing green Couch Jump Ready ring on the center seat!
+        this.couchRingMat = mkEm(0x4ade80, 0.0);
+        this.couchRing = addM(new THREE.RingGeometry(0.42, 0.50, 28), this.couchRingMat, 0, 0.62, -2.26, couchG);
+        this.couchRing.rotation.x = -Math.PI / 2;
+        this.couchRing.material.transparent = true;
+        this.couchRing.material.opacity = 0;
         const couchShad = makeShadowDisc(2.05, 0.85, 0.36);
         couchShad.position.set(0, 0.011, -2.35);
         couchG.add(couchShad);
@@ -1468,7 +1491,7 @@ class SorryMrCodyGame {
         const fortSign = canvasTex(256, 96, (c, w, h) => {
             c.fillStyle = '#d4a373'; c.fillRect(0, 0, w, h);
             c.fillStyle = '#1e293b'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center';
-            c.fillText('FORT MAX', w / 2, 42);
+            c.fillText('FORT JACOB', w / 2, 42);
             c.fillStyle = '#dc2626'; c.font = 'bold 26px sans-serif';
             c.fillText('NO DOGS!', w / 2, 78);
         }).tex;
@@ -1762,7 +1785,7 @@ class SorryMrCodyGame {
                     sv.unlockSecret('sec_tv_channel');
                     if (sv.unlockModel('geddy_cat')) this.queuePopup('geddy_cat');
                 }
-                if (this.mult >= 5) this.spawnSecretRelic('cody_couch_crown', 0, 1.25, -2.35);
+                if (this.mult >= 5) this.spawnSecretRelic('cody_couch_crown', 0, 1.25, -1.72);
             } else {
                 this.flash('TV CHANNEL ' + (this.tvChannel === 0 ? '1' : '4'), 1.0);
             }
@@ -1771,8 +1794,8 @@ class SorryMrCodyGame {
             if (this.chestLid) this.chestLid.rotation.x = -1.15;
             this.decoyAmmo = Math.min(4, this.decoyAmmo + 1);
             this.flash('🦆 +1 SQUEAKY DECOY! (Press T)', 1.8);
-            this.spawnSecretRelic('cody_squeaky_duck', 3.45, 0.85, -2.10);
-            this.spawnBurst(3.45, 0.8, -2.5, 0xfacc15, 12);
+            this.spawnSecretRelic('cody_squeaky_duck', 3.12, 0.85, -2.10);
+            this.spawnBurst(3.12, 0.8, -2.5, 0xfacc15, 12);
         } else if (kind === 'biscuits') {
             this.decoyAmmo = Math.min(5, this.decoyAmmo + 2);
             this.score += 100 * this.mult;
@@ -1868,11 +1891,11 @@ class SorryMrCodyGame {
             Voice.bark(1.18, 0.36);
             return true;
         }
-        // Near couch? Auto-vault boost toward the plush cushions!
-        if (dist2(b.x, b.z, clamp(b.x, COUCH.x0 + 0.2, COUCH.x1 - 0.2), COUCH.z1) < 1.18) {
-            b.vaultT = 0.38;
-            b.vy = 6.9;
-            b.vz = -3.8;
+        // Near couch? Generous auto-vault arc right onto the front seat cushion!
+        if (dist2(b.x, b.z, clamp(b.x, COUCH.x0 + 0.25, COUCH.x1 - 0.25), COUCH.z1) < 1.38) {
+            b.vaultT = 0.40;
+            b.vy = 7.1;
+            b.vz = -3.9;
         }
         sfx('boing');
         return true;
@@ -1882,8 +1905,13 @@ class SorryMrCodyGame {
         b.jumping = false;
         b.onCouch = true;
         b.y = COUCH.seatY;
+        // Seat squarely on the front seat cushions — NEVER against or clipping the backrest/wall!
+        b.z = clamp(b.z, COUCH.z0 + 0.54, COUCH.z1 - 0.26);
+        b.x = clamp(b.x, COUCH.x0 + 0.34, COUCH.x1 - 0.34);
         b.yaw = 0; // Turn toward Mr. Cody & camera with big grin while shouting!
         b.vy = 0;
+        b.vx = 0;
+        b.vz = 0;
         const cIdx = clamp(Math.floor((b.x + 1.55) / 1.05), 0, 2);
         this.cushionVel[cIdx] -= 4.2;
         sfx('couch');
@@ -1920,14 +1948,14 @@ class SorryMrCodyGame {
                 if (this.score >= 1500 && sv.unlockModel('iggy_hero')) this.queuePopup('iggy_hero');
             }
             if (this.mult >= 5 && this.tvChannel === 2) {
-                this.spawnSecretRelic('cody_couch_crown', 0, 1.25, -2.35);
+                this.spawnSecretRelic('cody_couch_crown', 0, 1.25, -1.72);
             }
             if (!this.headless) this.paintWindow();
             // Other AI brother joins in cheering on the couch occasionally
             if (!this.twoPlayer && !this.brothers[1 - this.activeIdx].onCouch) {
                 const ally = this.brothers[1 - this.activeIdx];
                 if (dist2(ally.x, ally.z, 0, COUCH.z1) < 2.2) {
-                    ally.z = Math.max(ally.z, COUCH.z1 - 0.15);
+                    ally.z = Math.max(ally.z, COUCH.z1 + 0.25);
                 }
             }
         } else {
@@ -2043,12 +2071,9 @@ class SorryMrCodyGame {
             if (this.mailmanX > 6.2) { this.mailmanActive = false; if (!this.headless) this.paintWindow(); }
         }
 
-        // Player switching
-        if (input && this.mode === 'PLAY' && !this.twoPlayer && input.hit('switch')) {
-            this.activeIdx = 1 - this.activeIdx;
-            sfx('select');
-            this.flash('CONTROLLING ' + this.brothers[this.activeIdx].name + '!', 1.1);
-        }
+        // Single-player only: always control Jacob; Michael runs autonomously!
+        this.twoPlayer = false;
+        this.activeIdx = 0;
         if (input && input.hit('cam')) {
             this.camMode = (this.camMode + 1) % 4;
             sfx('blip');
@@ -2060,26 +2085,26 @@ class SorryMrCodyGame {
             if (b.dashT > 0) b.dashT -= dt;
             if (b.invT > 0) b.invT -= dt;
             if (b.vaultT > 0) b.vaultT -= dt;
-            const isP1 = this.mode === 'PLAY' && ((!this.twoPlayer && idx === this.activeIdx) || (this.twoPlayer && idx === 0));
-            const isP2 = this.mode === 'PLAY' && this.twoPlayer && idx === 1;
+            const isP1 = this.mode === 'PLAY' && idx === 0;
 
-            if ((isP1 || isP2) && input) {
-                const mx = isP2 ? ((input.down('p2r') ? 1 : 0) - (input.down('p2l') ? 1 : 0)) : ((input.down('right') ? 1 : 0) - (input.down('left') ? 1 : 0));
-                const mz = isP2 ? ((input.down('p2d') ? 1 : 0) - (input.down('p2u') ? 1 : 0)) : ((input.down('down') ? 1 : 0) - (input.down('up') ? 1 : 0));
+            if (isP1 && input) {
+                const mx = (input.down('right') ? 1 : 0) - (input.down('left') ? 1 : 0);
+                const mz = (input.down('down') ? 1 : 0) - (input.down('up') ? 1 : 0);
                 const len = Math.hypot(mx, mz);
-                const multSp = b.dashT > 0 ? 1.85 : 1.0;
+                const multSp = b.dashT > 0 ? 1.88 : 1.0;
                 if (len > 0) {
                     const tx = (mx / len) * b.speed * multSp;
                     const tz = (mz / len) * b.speed * multSp;
-                    b.vx = lerp(b.vx, tx, clamp(dt * 14, 0, 1));
-                    b.vz = lerp(b.vz, tz, clamp(dt * 14, 0, 1));
+                    b.vx = lerp(b.vx, tx, clamp(dt * 16, 0, 1));
+                    b.vz = lerp(b.vz, tz, clamp(dt * 16, 0, 1));
                 } else {
-                    b.vx *= Math.pow(0.02, dt);
-                    b.vz *= Math.pow(0.02, dt);
+                    b.vx *= Math.pow(0.015, dt);
+                    b.vz *= Math.pow(0.015, dt);
                 }
-                if (input.hit(isP2 ? 'p2jump' : 'jump')) this.brotherJump(b);
-                if (input.hit(isP2 ? 'p2dash' : 'dash') && b.dashCd <= 0) {
-                    b.dashT = 0.28; b.dashCd = 1.0; b.invT = Math.max(b.invT, 0.24);
+                if (input.hit('jump')) this.brotherJump(b);
+                if (input.hit('dash') && b.dashCd <= 0) {
+                    b.dashT = 0.28; b.dashCd = 0.9; b.invT = Math.max(b.invT, 0.26);
+                    this.spawnBurst(b.x, 0.2, b.z, 0x38bdf8, 6);
                     sfx('boost');
                 }
                 if (input.hit('interact')) this.tryInteractNear(b);
@@ -2093,8 +2118,8 @@ class SorryMrCodyGame {
             b.x += b.vx * dt;
             b.z += b.vz * dt;
             if (b.onCouch) {
-                b.x = clamp(b.x, COUCH.x0 + 0.28, COUCH.x1 - 0.28);
-                b.z = clamp(b.z, COUCH.z0 + 0.35, COUCH.z1 - 0.14);
+                b.x = clamp(b.x, COUCH.x0 + 0.34, COUCH.x1 - 0.34);
+                b.z = clamp(b.z, COUCH.z0 + 0.54, COUCH.z1 - 0.24);
                 b.couchTime += dt;
                 // Antsy couch timer encourages restarting chase!
                 if (this.mode === 'PLAY' && b.couchTime > 9.5 && !b.jumping) {
@@ -2381,35 +2406,33 @@ class SorryMrCodyGame {
             m.visible = !(b.invT > 0 && Math.floor(this.t * 16) % 2 === 0);
 
             if (b.onCouch) {
-                // Happy bouncy couch dance + waving arms!
-                const bounce = Math.abs(Math.sin(b.anim)) * 0.08;
+                // Happy upright bouncy couch dance + waving arms (ZERO clipping or sideways flip!)
+                const bounce = Math.abs(Math.sin(b.anim)) * 0.075;
                 rig.body.position.y = bounce;
                 rig.body.rotation.x = 0;
-                rig.arms[0].rotation.x = -2.4 + Math.sin(b.anim * 1.4) * 0.5;
-                rig.arms[1].rotation.x = -2.4 - Math.sin(b.anim * 1.4) * 0.5;
-                rig.legs[0].rotation.x = Math.sin(b.anim) * 0.35;
-                rig.legs[1].rotation.x = -Math.sin(b.anim) * 0.35;
+                rig.body.rotation.z = 0;
+                rig.arms[0].rotation.x = -2.35 + Math.sin(b.anim * 1.4) * 0.45;
+                rig.arms[1].rotation.x = -2.35 - Math.sin(b.anim * 1.4) * 0.45;
+                rig.legs[0].rotation.x = Math.sin(b.anim) * 0.30;
+                rig.legs[1].rotation.x = -Math.sin(b.anim) * 0.30;
             } else if (b.jumping) {
+                // Crisp upright joyful jump tuck (fixes sideways glitch on couch landing!)
                 rig.body.position.y = 0;
-                rig.body.rotation.x = b.id === 'leo' ? -this.t * 5 : 0.25;
-                rig.arms[0].rotation.x = -2.1;
-                rig.arms[1].rotation.x = -2.1;
-                rig.legs[0].rotation.x = -0.6;
-                rig.legs[1].rotation.x = 0.5;
+                rig.body.rotation.x = 0.20;
+                rig.body.rotation.z = 0;
+                rig.arms[0].rotation.x = -2.0;
+                rig.arms[1].rotation.x = -2.0;
+                rig.legs[0].rotation.x = -0.55;
+                rig.legs[1].rotation.x = 0.45;
             } else {
                 const sw = Math.min(1, sp / 2.8);
                 rig.body.position.y = Math.abs(Math.sin(b.anim)) * 0.06 * sw;
-                rig.body.rotation.x = sw * (b.dashT > 0 ? 0.55 : 0.22);
+                rig.body.rotation.x = sw * (b.dashT > 0 ? 0.48 : 0.18);
+                rig.body.rotation.z = 0;
                 rig.legs[0].rotation.x = Math.sin(b.anim) * 0.85 * sw;
                 rig.legs[1].rotation.x = -Math.sin(b.anim) * 0.85 * sw;
-                // Leo windmill arms vs Max runner pump!
-                if (b.id === 'leo') {
-                    rig.arms[0].rotation.x = -1.6 + Math.sin(b.anim * 1.5) * 0.9 * sw;
-                    rig.arms[1].rotation.x = -1.6 - Math.sin(b.anim * 1.5) * 0.9 * sw;
-                } else {
-                    rig.arms[0].rotation.x = -Math.sin(b.anim) * 0.9 * sw;
-                    rig.arms[1].rotation.x = Math.sin(b.anim) * 0.9 * sw;
-                }
+                rig.arms[0].rotation.x = -Math.sin(b.anim) * 0.9 * sw;
+                rig.arms[1].rotation.x = Math.sin(b.anim) * 0.9 * sw;
             }
         });
 
@@ -2450,8 +2473,16 @@ class SorryMrCodyGame {
         if (this.hearthLight) this.hearthLight.intensity = 1.2 + Math.sin(this.t * 13) * 0.25;
         if (this.clockHand) this.clockHand.rotation.x = -this.t * 0.6;
 
-        // Bouncy couch cushions
+        // Bouncy couch cushions + pulsing green Couch Vault Ready ring!
         this.cushions.forEach((cm, i) => { cm.position.y = 0.49 + this.cushionDip[i]; });
+        if (this.couchRing && this.couchRingMat) {
+            const p0 = this.brothers[0];
+            const nearCouch = this.mode === 'PLAY' && !p0.onCouch && dist2(p0.x, p0.z, clamp(p0.x, COUCH.x0 + 0.25, COUCH.x1 - 0.25), COUCH.z1) < 1.38;
+            this.couchRing.position.x = clamp(p0.x, -1.05, 1.05);
+            this.couchRing.scale.setScalar(1 + Math.sin(this.t * 8) * 0.12);
+            this.couchRingMat.emissiveIntensity = nearCouch ? 2.4 : 0;
+            this.couchRing.material.opacity = nearCouch ? (0.45 + Math.sin(this.t * 8) * 0.25) : 0;
+        }
         if (this.sockTrap.mesh) {
             this.sockTrap.mesh.position.set(this.sockTrap.x, 0.01, this.sockTrap.z);
             this.sockTrap.mesh.rotation.y = this.sockTrap.spin;
@@ -2749,7 +2780,7 @@ const Shell = {
                 '<div class="smc-flash" data-el="flash"></div>' +
                 '<div class="smc-toast" data-el="toast"></div>' +
                 '<div class="smc-hud-sub">' +
-                  '<span>WHO: <b data-s="who">MAX</b></span>' +
+                  '<span>PLAYING: <b data-s="who">JACOB</b></span>' +
                   '<span>DARE: <b data-s="dare">0</b></span>' +
                   '<span>DECOYS: <b data-s="decoy">2</b></span>' +
                   '<span>DOG: <b data-s="dog">CHASE</b></span>' +
@@ -2758,13 +2789,12 @@ const Shell = {
                 '<div class="smc-title-card" data-el="title">' +
                   '<div class="smc-tc-kicker">RETRO LIVING ROOM CHASE</div>' +
                   '<div class="smc-tc-h1">SORRY MR. CODY!</div>' +
-                  '<p class="smc-tc-p">Outrun Mr. Cody the Boston Terrier, juke around the furniture, discover hidden house secrets &amp; jump onto the couch to shout <b>"Sorry Mr. Cody!"</b></p>' +
+                  '<p class="smc-tc-p">Play as <b>Jacob</b> alongside little brother <b>Michael</b>! Outrun Mr. Cody the Boston Terrier, explore hidden house secrets &amp; leap onto the couch to shout <b>"Sorry Mr. Cody!"</b></p>' +
                   '<div class="smc-tc-btns">' +
-                    '<button type="button" class="smc-go" data-a="play1">▶ 1-PLAYER</button>' +
-                    '<button type="button" class="smc-go smc-go-alt" data-a="play2">👥 2-PLAYER</button>' +
+                    '<button type="button" class="smc-go" data-a="play1">▶ PLAY NOW</button>' +
                     '<button type="button" class="smc-go smc-go-gold" data-a="secrets">🏆 TROPHIES</button>' +
                   '</div>' +
-                  '<div class="smc-tc-keys">WASD/Arrows Move · SPACE Jump/Couch · SHIFT Dash · T Toss Decoy · E Interact · Q Switch Bro · Type B-O-N-E?</div>' +
+                  '<div class="smc-tc-keys">WASD/Arrows Move · SPACE Jump/Couch · SHIFT Dash · T Toss Decoy · E Interact · Type B-O-N-E?</div>' +
                 '</div>' +
                 '<div class="smc-over" data-el="over"></div>' +
               '</div>' +
@@ -2780,7 +2810,6 @@ const Shell = {
                   '<button type="button" class="smc-pb smc-act-dash" data-k="dash">💨 DASH</button>' +
                   '<button type="button" class="smc-pb" data-k="decoy">🦆 TOSS</button>' +
                   '<button type="button" class="smc-pb" data-k="interact">✨ USE</button>' +
-                  '<button type="button" class="smc-pb" data-k="switch">🔁 BRO</button>' +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -2804,7 +2833,6 @@ const Shell = {
         });
         r.querySelectorAll('[data-a="secrets"]').forEach((b) => b.addEventListener('click', () => TrophyViewer.open()));
         r.querySelector('[data-a="play1"]').addEventListener('click', () => this.startPlay(false));
-        r.querySelector('[data-a="play2"]').addEventListener('click', () => this.startPlay(true));
 
         // Direct click raycast onto interactive room props (Lamp, Clock, TV, Toy Chest, Couch!)
         this.stage.addEventListener('pointerdown', (e) => {

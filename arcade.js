@@ -4952,7 +4952,7 @@ A.movedToRoom = function (id) { return !!MOVED_TO_ROOM[id]; };
 A.games.sorrycody = {
     cls: null, title: 'SORRY MR. CODY!', icon: '★', external: true,
     desc: 'Jump the couch & yell "Sorry Mr. Cody!"',
-    diff: '3D ARCADE', keys: 'WASD/Arrows move · SPACE jump · SHIFT dash · T decoy · Q switch'
+    diff: '3D ARCADE', keys: 'WASD/Arrows move · SPACE jump · SHIFT dash · T decoy · E interact'
 };
 
 /* Opens the arcade straight into one cabinet. The Cyberball machine in the
@@ -5008,8 +5008,8 @@ const COLLECTIBLES = [
 
 const MODELS = [
     { id: 'mr_cody',      icon: '🐶', name: 'Mr. Cody',             rarity: 'STARTER',   color: '#ff2bb5', desc: 'Tuxedo Boston Terrier zoomies champion!', hint: 'Play Sorry Mr. Cody or trip Pinball C-O-D-Y!' },
-    { id: 'brother_max',  icon: '🧢', name: 'Max (Big Bro)',        rarity: 'COMMON',    color: '#38bdf8', desc: 'Backwards red cap, fast vaulting tactician.', hint: 'Bank 3 couch escapes as Max!' },
-    { id: 'brother_leo',  icon: '🦖', name: 'Leo (Little Bro)',     rarity: 'COMMON',    color: '#4ade80', desc: 'Dino-hoodie giggle gremlin & cannonball king.', hint: 'Bank 3 couch escapes as Leo!' },
+    { id: 'brother_max',  icon: '👦', name: 'Jacob (Big Bro)',      rarity: 'COMMON',    color: '#38bdf8', desc: 'Short brown crew cut, fast vaulting big brother.', hint: 'Bank 3 couch escapes as Jacob!' },
+    { id: 'brother_leo',  icon: '👦', name: 'Michael (Little Bro)', rarity: 'COMMON',    color: '#4ade80', desc: 'Short brown crew cut, giggling speedster bro.', hint: 'Team up with Michael on 3 couch escapes!' },
     { id: 'geddy_cat',    icon: '🐱', name: 'Geddy-Spaghetti',      rarity: 'UNCOMMON',  color: '#fb923c', desc: 'Sneaky orange tabby lurking near the vault.', hint: 'Open the Pinball Cyber-Vault or TV secret!' },
     { id: 'sir_quacks',   icon: '🦆', name: 'Sir Quacks-a-Lot',     rarity: 'RARE',      color: '#facc15', desc: 'Pirate rubber ducky squeaking at full volume.', hint: 'Trigger Pinball Disco code (R-L-R-L-R-R) or Toy Chest!' },
     { id: 'iggy_hero',    icon: '🛡️', name: 'Iggy-Byte Hero',       rarity: 'RARE',      color: '#2dd4bf', desc: 'Cloaked CyberCritters guardian Boston Terrier.', hint: 'Score 5,000+ in Pinball or 1,500+ in Sorry Mr. Cody!' },
