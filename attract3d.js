@@ -550,6 +550,9 @@ const Stage = {
               '<button type="button" class="a3-cam-pill a3-cam-z" data-zoom="0" title="Reset Zoom"><span class="a3-zoom-val">100%</span></button>' +
               '<button type="button" class="a3-cam-pill a3-cam-z" data-zoom="1" title="Zoom In (+)">+</button>' +
               '<button type="button" class="a3-cam-pill a3-cam-dmd" data-dmd-toggle="1" title="Toggle Floating DMD Animation Screen (M)">📺 DMD: <b class="a3-dmd-lbl">ON</b></button>' +
+              '<span class="a3-cam-sep"></span>' +
+              '<button type="button" class="a3-cam-pill a3-cam-sec" data-pb-secrets="1" title="Open Shared Secrets & 3D Trophy Shelf">🏆 <b class="a3-sec-lbl">0/10</b></button>' +
+              '<button type="button" class="a3-cam-pill a3-cam-cody" data-pb-cody="1" title="Jump to Sorry Mr. Cody! 3D Arcade">🐶 MR. CODY</button>' +
             '</div>' +
             '<div class="a3-pb-dmd-pip" title="Click to resize live DMD animation screen (M)">' +
               '<canvas class="a3-pb-dmd-cv" width="512" height="128"></canvas>' +
@@ -762,6 +765,10 @@ const Stage = {
             this.pbDmdPip.classList.toggle('off', this.pbDmdMode === 0);
             this.pbDmdPip.classList.toggle('zoomed', this.pbDmdMode === 2);
             if (this.pbDmdLbl) this.pbDmdLbl.textContent = ['OFF', 'ON', 'ZOOM'][this.pbDmdMode];
+            if (this.pbSecLbl && window.CyberSecrets) {
+                const cnt = window.CyberSecrets.counts();
+                this.pbSecLbl.textContent = cnt.modDone + '/' + cnt.modTotal;
+            }
         };
         this.syncDmdOverlay();
 
@@ -794,6 +801,24 @@ const Stage = {
             dmdToggleBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
             dmdToggleBtn.addEventListener('click', (e) => { e.stopPropagation(); cycleDmdOverlay(); });
         }
+        const pbSecBtn = r.querySelector('[data-pb-secrets]');
+        if (pbSecBtn) {
+            pbSecBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+            pbSecBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (typeof window.openCyberSecretsVault === 'function') window.openCyberSecretsVault();
+            });
+        }
+        const pbCodyBtn = r.querySelector('[data-pb-cody]');
+        if (pbCodyBtn) {
+            pbCodyBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+            pbCodyBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.close();
+                if (typeof window.openSorryMrCody === 'function') window.openSorryMrCody();
+            });
+        }
+        this.pbSecLbl = r.querySelector('.a3-sec-lbl');
         if (this.pbDmdPip) {
             this.pbDmdPip.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
             this.pbDmdPip.addEventListener('click', (e) => { e.stopPropagation(); cycleDmdOverlay(); });
@@ -1090,6 +1115,10 @@ const Stage = {
             const vm = (eng.viewMode || 0) % cams.length;
             if (this.pbCamLbl) this.pbCamLbl.textContent = cams[vm];
             if (this.pbZoomVal) this.pbZoomVal.textContent = Math.round((1 / (eng.camZoom || 1)) * 100) + '%';
+            if (this.pbSecLbl && window.CyberSecrets) {
+                const cnt = window.CyberSecrets.counts();
+                this.pbSecLbl.textContent = cnt.modDone + '/' + cnt.modTotal;
+            }
             if (this.pbCamBar) {
                 this.pbCamBar.querySelectorAll('[data-cam]').forEach((pill) => {
                     pill.classList.toggle('active', Number(pill.getAttribute('data-cam')) === vm);
@@ -3763,6 +3792,46 @@ class Pinball3D extends Attraction {
         this._dmdLastScore = 0;
         this._dmdDotMask = null;
         this._dmdSeqIdx = 0;
+
+        // ---- HIDDEN TARGETS, SECRET BUMPERS, TRAPDOOR, SWITCHES, RELICS & POP-UP CHARACTERS ----
+        this.codyBankOpen = false;
+        this.codyBank = [
+            { ch: 'C', x: -0.45, z: -0.34, hit: false, cd: 0, mesh: null, mat: null },
+            { ch: 'O', x: -0.45, z: -0.22, hit: false, cd: 0, mesh: null, mat: null },
+            { ch: 'D', x:  0.35, z: -0.44, hit: false, cd: 0, mesh: null, mat: null },
+            { ch: 'Y', x:  0.35, z: -0.32, hit: false, cd: 0, mesh: null, mat: null }
+        ];
+        this.secretBumpersOpen = false;
+        this.secretBumpers = [
+            { tag: 'COUCH POP',   x: -0.22, z: -0.68, r: 0.044, col: 0xf472b6, flash: 0, grp: null, mat: null },
+            { tag: 'BISCUIT POP', x:  0.08, z: -0.66, r: 0.044, col: 0xfde047, flash: 0, grp: null, mat: null }
+        ];
+        this.starSwitches = [
+            { x: -0.32, z: -0.58, lit: false, cd: 0, dip: 0, mesh: null, mat: null },
+            { x:  0.02, z: -0.18, lit: false, cd: 0, dip: 0, mesh: null, mat: null },
+            { x: -0.22, z:  0.42, lit: false, cd: 0, dip: 0, mesh: null, mat: null },
+            { x:  0.14, z:  0.42, lit: false, cd: 0, dip: 0, mesh: null, mat: null },
+            { x: -0.05, z:  0.72, lit: false, cd: 0, dip: 0, mesh: null, mat: null }
+        ];
+        this.trapdoor = { x: -0.08, z: 0.34, open: false, cd: 0, ball: null, holdT: 0, visits: 0, lid: null, rimMat: null };
+        this.flipSeq = []; // tracks L / R codes
+        this.lastNudgeT = -99;
+        this.trifecta = { leftRampT: -99, bladeT: -99, done: false };
+        this.discoT = 0;
+        this.sorryModeT = 0;
+        this.ufoFlyT = 0;
+        this.popupModel = null; // { id, t, dur, mesh }
+        this.popupStage = null;
+        this.relicNodes = {};
+        this.pbRelics = [
+            { id: 'pb_collar_tag',     x: -0.44, z: -0.42, visible: false, got: false },
+            { id: 'pb_pixel_bone',     x: -0.32, z: -0.28, visible: false, got: false },
+            { id: 'pb_mini_couch',     x: -0.08, z:  0.18, visible: false, got: false },
+            { id: 'pb_secret_quarter', x:  0.24, z:  0.05, visible: false, got: false },
+            { id: 'pb_mystery_key',    x: -0.08, z:  0.34, visible: false, got: false },
+            { id: 'pb_neon_star',      x:  0.02, z: -0.48, visible: false, got: false },
+            { id: 'pb_golden_cup',     x: -0.04, z: -0.22, visible: false, got: false }
+        ];
         this._camInit = false;
         this._camLook = new THREE.Vector3(0, 0.14, -0.22);
         this.camera.fov = 44;
@@ -4744,6 +4813,83 @@ class Pinball3D extends Attraction {
             new THREE.MeshBasicMaterial({ map: this.dmd.tex }),
             0, -0.30, 0.032, bb
         );
+
+        // ---- HIDDEN C-O-D-Y TARGETS, SECRET BUMPERS, TRAPDOOR, SWITCHES, RELICS & POP-UP STAGE ----
+        this.codyBank.forEach((tg) => {
+            const m = M.glow(0xfde047, 2.2);
+            const bm = boxM(0.020, 0.068, 0.070, m, tg.x, -0.042, tg.z, cab);
+            tg.mesh = bm; tg.mat = m;
+        });
+        this.secretBumpers.forEach((sb) => {
+            const grp = new THREE.Group();
+            grp.position.set(sb.x, -0.08, sb.z);
+            cab.add(grp);
+            const sm = M.glow(sb.col, 2.4);
+            cylM(sb.r, sb.r * 1.05, 0.062, 18, sm, 0, 0.032, 0, grp);
+            cylM(sb.r * 0.72, sb.r * 0.85, 0.022, 16, chrome, 0, 0.068, 0, grp);
+            mesh(new THREE.TorusGeometry(sb.r * 1.12, 0.005, 8, 22), M.glow(0xffffff, 1.4), sb.x, 0.005, sb.z, cab).rotation.x = Math.PI / 2;
+            sb.grp = grp; sb.mat = sm;
+        });
+        this.starSwitches.forEach((sw) => {
+            const sm = M.glow(0x38bdf8, 0.45);
+            const m = cylM(0.024, 0.028, 0.012, 5, sm, sw.x, 0.008, sw.z, cab);
+            sw.mesh = m; sw.mat = sm;
+        });
+        // Secret Bonus Trapdoor Hatch (Couch-Bounce Mini-Chamber!)
+        const tdGrp = new THREE.Group();
+        tdGrp.position.set(this.trapdoor.x, 0, this.trapdoor.z);
+        cab.add(tdGrp);
+        const hole = mesh(new THREE.CircleGeometry(0.056, 20), M.flat(0x05020d), 0, 0.004, 0, tdGrp);
+        hole.rotation.x = -Math.PI / 2;
+        this.trapdoor.rimMat = M.glow(0xfacc15, 0.45);
+        mesh(new THREE.TorusGeometry(0.058, 0.008, 8, 24), this.trapdoor.rimMat, 0, 0.009, 0, tdGrp).rotation.x = Math.PI / 2;
+        const lidPiv = new THREE.Group();
+        lidPiv.position.set(0, 0.012, -0.052);
+        tdGrp.add(lidPiv);
+        boxM(0.106, 0.012, 0.104, M.std(0x312e81, 0.35, 0.6), 0, 0, 0.052, lidPiv);
+        boxM(0.082, 0.014, 0.018, M.glow(0x39ff14, 1.4), 0, 0.004, 0.052, lidPiv);
+        this.trapdoor.lid = lidPiv;
+
+        // Floating Mini UFO Saucer Flyover (rare Easter Egg!)
+        this.pbUfo = new THREE.Group();
+        this.pbUfo.visible = false;
+        this.pbUfo.position.set(-0.5, 0.46, -0.25);
+        cab.add(this.pbUfo);
+        if (window.CyberTrophyModels && window.CyberTrophyModels.buildUfoSaucer) {
+            const um = window.CyberTrophyModels.buildUfoSaucer(THREE);
+            um.scale.setScalar(0.32);
+            this.pbUfo.add(um);
+        } else {
+            sphM(0.09, chrome, 0, 0, 0, this.pbUfo, 14).scale.set(1, 0.28, 1);
+            sphM(0.045, M.glow(0x00f3ff, 2.0), 0, 0.03, 0, this.pbUfo, 12);
+        }
+
+        // Hidden 3D Collectibles perched right around the playfield!
+        this.pbRelics.forEach((rl) => {
+            let rm;
+            if (window.CyberTrophyModels && window.CyberTrophyModels.buildCollectibleMesh) {
+                rm = window.CyberTrophyModels.buildCollectibleMesh(rl.id);
+                rm.scale.setScalar(0.24);
+            } else {
+                rm = new THREE.Group();
+                mesh(new THREE.OctahedronGeometry(0.034), M.glow(0xfde047, 2.2), 0, 0.04, 0, rm);
+            }
+            rm.position.set(rl.x, 0.042, rl.z);
+            rm.visible = false;
+            cab.add(rm);
+            this.relicNodes[rl.id] = rm;
+        });
+
+        // Dedicated 3D Pop-Up Character Pedestal Stage (springs UP behind the arch when secrets fire!)
+        this.popupStage = new THREE.Group();
+        this.popupStage.position.set(-0.04, -0.45, -0.78);
+        cab.add(this.popupStage);
+        cylM(0.16, 0.19, 0.045, 22, darkMetal, 0, 0, 0, this.popupStage);
+        mesh(new THREE.TorusGeometry(0.175, 0.012, 8, 28), M.glow(0xfde047, 2.4), 0, 0.024, 0, this.popupStage).rotation.x = Math.PI / 2;
+        this.popupSpot = new THREE.PointLight(0xfde047, 0.0, 2.8);
+        this.popupSpot.position.set(-0.04, 0.65, -0.72);
+        cab.add(this.popupSpot);
+
         this.paintDMD();
     }
 
@@ -5541,7 +5687,7 @@ class Pinball3D extends Attraction {
         this.wheelLit[this.modeIdx] = true;
         if (this.wheelLit.every(Boolean)) {
             this.wheelLit = PB_MODES.map((_, i) => i === 0);
-            this.mult = Math.min(5, this.mult + 1);
+            this.mult = Math.min(10, this.mult + 1);
             this.addScore(5000, 'PAW VICTORY +5000!', '#fde047', 'jackpot');
         }
     }
@@ -5550,9 +5696,12 @@ class Pinball3D extends Attraction {
         const gain = Math.round(pts * this.mult);
         this.score += gain;
         this._dmdScoreFlash = Math.min(1, (this._dmdScoreFlash || 0) + 0.85);
-        if (this.comboT > 0) this.combo = Math.min(15, this.combo + 1);
+        if (this.comboT > 0) this.combo = Math.min(20, this.combo + 1);
         else this.combo = 1;
-        this.comboT = 2.8;
+        this.comboT = 3.2;
+        if (window.CyberSecrets && this.score >= 5000 && window.CyberSecrets.unlockModel('iggy_hero') && !this.popupModel) {
+            this.popCharacter('iggy_hero', 'IGGY-BYTE UNLOCKED!', '#2dd4bf', 3.6);
+        }
         const storedHi = (typeof Store !== 'undefined' && Store.high) ? (Store.high('pinball') || 0) : 0;
         if (storedHi > 0 && this.score > storedHi && !this._dmdBeatHighShown) {
             this._dmdBeatHighShown = true;
@@ -5565,6 +5714,123 @@ class Pinball3D extends Attraction {
             this.flash(`${label} +${gain}`, 1.2);
             this.setDMD(label, `+${gain} PTS (${this.mult}X · COMBO ${this.combo})`, col || '#00f3ff', effMode, 1.55);
         }
+    }
+
+    /* ---- SECRET HELPERS: Flipper Codes, Pop-Up Characters & Relics ---- */
+    popCharacter(id, label, color, dur = 3.8) {
+        if (!this.popupStage) return;
+        if (this.popupModel && this.popupModel.mesh) {
+            this.popupStage.remove(this.popupModel.mesh);
+        }
+        let m;
+        if (window.CyberTrophyModels && window.CyberTrophyModels.buildCharacterById) {
+            m = window.CyberTrophyModels.buildCharacterById(id);
+            m.scale.setScalar(0.36);
+            m.position.y = 0.03;
+        } else {
+            m = new THREE.Group();
+            sphM(0.08, M.glow(0xfde047, 2.0), 0, 0.14, 0, m, 14);
+        }
+        this.popupStage.add(m);
+        this.popupModel = { id, mesh: m, t: 0, dur };
+        if (label) { this.flash(label, 2.6); this.setDMD(label, '3D TROPHY POP-UP!', color || '#fde047', 'highscore', 2.8); }
+        this.lightshowT = Math.max(this.lightshowT, 3.0);
+        if (this.popupSpot) this.popupSpot.intensity = 3.5;
+        sfx('secret');
+    }
+
+    revealPinballRelic(id) {
+        const rl = this.pbRelics.find((r) => r.id === id);
+        if (!rl || rl.got) return;
+        rl.visible = true;
+        const m = this.relicNodes[id];
+        if (m) m.visible = true;
+        this.spawnSparks(rl.x, rl.z, 0xfde047, 9);
+        this.spawnShockwave(rl.x, rl.z, 0xfde047, 4.4);
+    }
+
+    collectPinballRelic(id) {
+        const rl = this.pbRelics.find((r) => r.id === id);
+        if (!rl || rl.got) return;
+        rl.got = true; rl.visible = false;
+        const m = this.relicNodes[id];
+        if (m) m.visible = false;
+        const sv = window.CyberSecrets;
+        if (sv) sv.unlockCollectible(id);
+        this.addScore(2000, 'SECRET RELIC!', '#fde047', 'highscore');
+        sfx('chime');
+    }
+
+    recordFlip(side) {
+        this.flipSeq.push(side);
+        if (this.flipSeq.length > 8) this.flipSeq.shift();
+        const s = this.flipSeq.join('');
+        if (s.endsWith('LLRRLR')) {
+            this.flipSeq = [];
+            this.sorryModeT = 10.0;
+            this.mult = Math.min(10, this.mult + 2);
+            this.codyBankOpen = true;
+            this.secretBumpersOpen = true;
+            this.trapdoor.open = true;
+            this.revealPinballRelic('pb_mini_couch');
+            this.addScore(4500, 'SORRY MR. CODY!', '#ff2bb5', 'jackpot');
+            this.popCharacter('mr_cody', 'SORRY MR. CODY!!', '#ff2bb5', 4.5);
+            sfx('sorry');
+            const sv = window.CyberSecrets;
+            if (sv) { sv.unlockSecret('sec_pb_sorry'); sv.unlockModel('mr_cody'); sv.bumpStat('pbCodes', 1); }
+        } else if (s.endsWith('RLRLRR')) {
+            this.flipSeq = [];
+            this.discoT = 14.0;
+            this.secretBumpersOpen = true;
+            this.addScore(3500, 'DISCO FLIPPER CODE!', '#00f3ff', 'multiball');
+            this.popCharacter('sir_quacks', 'DISCO DUCK MODE!', '#facc15', 4.2);
+            sfx('disco'); sfx('quack');
+            const sv = window.CyberSecrets;
+            if (sv) { sv.unlockSecret('sec_pb_disco'); sv.unlockModel('sir_quacks'); sv.bumpStat('pbCodes', 1); }
+        }
+    }
+
+    unlockCodyBank() {
+        if (this.codyBankOpen) return;
+        this.codyBankOpen = true;
+        this.secretBumpersOpen = true;
+        this.trapdoor.open = true;
+        this.revealPinballRelic('pb_pixel_bone');
+        this.revealPinballRelic('pb_collar_tag');
+        this.flash('SECRET C-O-D-Y TARGETS OPEN!!', 2.4);
+        this.setDMD('SECRET HATCH OPEN', 'HIT C-O-D-Y + BONUS BUMPERS!', '#fde047', 'ring', 2.4);
+        sfx('trapdoor');
+    }
+
+    checkTrifecta() {
+        if (this.trifecta.done) return;
+        if (this.t - this.trifecta.leftRampT <= 12 && this.t - this.trifecta.bladeT <= 12) {
+            this.trifecta.done = true;
+            this.mult = Math.min(10, this.mult + 3);
+            this.revealPinballRelic('pb_golden_cup');
+            this.addScore(10000, 'HYPER TRIFECTA!!', '#fde047', 'highscore');
+            const sv = window.CyberSecrets;
+            if (sv) {
+                sv.unlockSecret('sec_pb_trifecta');
+                if (this.codyBank.every((x) => x.hit) || this.sorryModeT > 0) {
+                    sv.unlockModel('golden_cody');
+                    this.popCharacter('golden_cody', 'GOLDEN MR. CODY!!', '#fde047', 5.0);
+                } else {
+                    this.popCharacter('mr_cody', 'HYPER TRIFECTA!!', '#fde047', 4.5);
+                }
+            }
+            this.triggerMultiball('TRIFECTA MULTIBALL!');
+        }
+    }
+
+    triggerUfoFlyover() {
+        this.ufoFlyT = 6.5;
+        if (this.pbUfo) this.pbUfo.visible = true;
+        this.revealPinballRelic('pb_neon_star');
+        this.popCharacter('ufo_saucer', 'UFO CAMEO!!', '#22d3ee', 4.2);
+        sfx('ufo');
+        const sv = window.CyberSecrets;
+        if (sv) { sv.unlockSecret('sec_pb_ufo'); sv.unlockModel('ufo_saucer'); }
     }
 
     triggerMultiball(title) {
@@ -5586,6 +5852,7 @@ class Pinball3D extends Attraction {
         this.nudgeCD = 0.48;
         this.tiltHeat += 1.05;
         this.shakeT = 0.18;
+        this.lastNudgeT = this.t;
         this.shakeX = dx * 0.032;
         this.shakeZ = dz * 0.022;
         if (this.tiltHeat >= 3.2) {
@@ -5640,8 +5907,8 @@ class Pinball3D extends Attraction {
         const laneBall = this.balls.some((b) => b.inLane && Math.abs(b.vz) < 0.15 && b.z > 0.68);
         const lWant = !this.tilted && input && (input.down('left') || (!laneBall && input.down('fire')));
         const rWant = !this.tilted && input && (input.down('right') || (!laneBall && input.down('fire')));
-        if (!this.tilted && input && input.hit('left')) this.shiftLanes(-1);
-        if (!this.tilted && input && input.hit('right')) this.shiftLanes(1);
+        if (!this.tilted && input && input.hit('left')) { this.shiftLanes(-1); this.recordFlip('L'); sfx('flipper'); }
+        if (!this.tilted && input && input.hit('right')) { this.shiftLanes(1); this.recordFlip('R'); sfx('flipper'); }
 
         // Animate physical cabinet side flipper buttons
         if (this.sideBtnL) this.sideBtnL.position.x = -(PB.HW + (lWant ? 0.082 : 0.092));
@@ -5673,6 +5940,10 @@ class Pinball3D extends Attraction {
             this.ballSaveT = Math.max(this.ballSaveT, 11.0);
             this.plungeHeld = false; this.plunge = 0;
             if (sweet) {
+                if (this.t - this.lastNudgeT <= 6.0) {
+                    this.revealPinballRelic('pb_secret_quarter');
+                    this.collectPinballRelic('pb_secret_quarter');
+                }
                 this.spawnShockwave(0.48, -0.55, 0x39ff14, 5.5); this.addScore(1500, 'SKILL SHOT!', '#39ff14', 'launch');
                 sfx('victory');
             } else {
@@ -5696,6 +5967,73 @@ class Pinball3D extends Attraction {
         if (this.vaultCD > 0) this.vaultCD -= dt;
         if (this.flasherBurst > 0) this.flasherBurst = Math.max(0, this.flasherBurst - dt * 2.2);
         if (this.iggyCheerT > 0) this.iggyCheerT = Math.max(0, this.iggyCheerT - dt);
+        if (this.discoT > 0) this.discoT = Math.max(0, this.discoT - dt);
+        if (this.sorryModeT > 0) this.sorryModeT = Math.max(0, this.sorryModeT - dt);
+        if (this.trapdoor.cd > 0) this.trapdoor.cd -= dt;
+
+        // Animate hidden C-O-D-Y targets, pop-up bumpers, trapdoor lid, star switches, relics, UFO & pop-up stage!
+        this.codyBank.forEach((tg) => {
+            if (tg.cd > 0) tg.cd -= dt;
+            if (tg.mesh) tg.mesh.position.y = lerp(tg.mesh.position.y, this.codyBankOpen && !tg.hit ? 0.036 : -0.046, clamp(dt * 10, 0, 1));
+            if (tg.mat) tg.mat.emissiveIntensity = tg.hit ? 0.25 : 2.5 + Math.sin(this.t * 8) * 0.5;
+        });
+        this.secretBumpers.forEach((sb) => {
+            sb.flash = Math.max(0, sb.flash - dt * 5);
+            if (sb.grp) sb.grp.position.y = lerp(sb.grp.position.y, this.secretBumpersOpen ? 0.0 : -0.08, clamp(dt * 8, 0, 1));
+            if (sb.mat) sb.mat.emissiveIntensity = 1.9 + sb.flash * 4.0;
+        });
+        this.starSwitches.forEach((sw) => {
+            if (sw.cd > 0) sw.cd -= dt;
+            sw.dip = Math.max(0, sw.dip - dt * 4);
+            if (sw.mesh) sw.mesh.position.y = 0.008 - sw.dip * 0.005;
+            if (sw.mat) sw.mat.emissiveIntensity = sw.lit ? 2.8 : 0.4;
+        });
+        if (this.trapdoor.lid) {
+            this.trapdoor.lid.rotation.x = lerp(this.trapdoor.lid.rotation.x, this.trapdoor.open ? -1.35 : 0, clamp(dt * 8, 0, 1));
+        }
+        if (this.trapdoor.rimMat) {
+            this.trapdoor.rimMat.emissiveIntensity = this.trapdoor.open ? (2.2 + Math.sin(this.t * 14) * 1.1) : 0.35;
+        }
+        this.pbRelics.forEach((rl, i) => {
+            const m = this.relicNodes[rl.id];
+            if (m && m.visible) { m.rotation.y += dt * 2.8; m.position.y = 0.048 + Math.sin(this.t * 4 + i) * 0.015; }
+        });
+        if (this.ufoFlyT > 0) {
+            this.ufoFlyT -= dt;
+            if (this.pbUfo) {
+                this.pbUfo.visible = this.ufoFlyT > 0;
+                this.pbUfo.position.set(Math.sin(this.t * 2.2) * 0.42, 0.44 + Math.sin(this.t * 5) * 0.03, -0.25 + Math.cos(this.t * 1.7) * 0.35);
+                this.pbUfo.rotation.y += dt * 3.5;
+            }
+        }
+        if (this.popupModel && this.popupStage) {
+            this.popupModel.t += dt;
+            const p = this.popupModel;
+            const out = p.t < 0.45 ? (1 - Math.pow(1 - p.t / 0.45, 3)) : (p.t > p.dur - 0.5 ? Math.max(0, (p.dur - p.t) / 0.5) : 1);
+            this.popupStage.position.y = lerp(-0.48, 0.14, out) + Math.sin(this.t * 5) * 0.014 * out;
+            this.popupModel.mesh.rotation.y += dt * 2.0;
+            if (p.t >= p.dur) {
+                this.popupStage.remove(p.mesh);
+                this.popupModel = null;
+                if (this.popupSpot) this.popupSpot.intensity = 0;
+            }
+        } else if (this.popupStage) {
+            this.popupStage.position.y = lerp(this.popupStage.position.y, -0.48, clamp(dt * 6, 0, 1));
+        }
+        if (this.trapdoor.ball) {
+            this.trapdoor.holdT -= dt;
+            const tb = this.trapdoor.ball;
+            tb.x = this.trapdoor.x; tb.z = this.trapdoor.z; tb.y = -0.02; tb.vx = 0; tb.vz = 0;
+            if (this.trapdoor.holdT <= 0) {
+                tb.y = PB.BALL_R;
+                tb.vx = (Math.random() > 0.5 ? 1 : -1) * 1.25;
+                tb.vz = -1.65;
+                this.trapdoor.ball = null;
+                this.trapdoor.cd = 3.2;
+                this.spawnSparks(this.trapdoor.x, this.trapdoor.z, 0x39ff14, 10);
+                sfx('boing');
+            }
+        }
 
         // Cyber-Vault Mystery Scoop Capture & Kick-Out!
         if (this.vaultBall) {
@@ -5893,12 +6231,16 @@ class Pinball3D extends Attraction {
             this.vaultRingMat.emissiveIntensity = 1.6 + Math.sin(this.t * 8) * 0.8 + (this.vaultBall ? 2.4 : 0);
         }
         if (this.flasherMats) {
-            const burst = this.flasherBurst + (this.multiballActive ? 0.55 : 0);
+            const burst = this.flasherBurst + (this.multiballActive ? 0.55 : 0) + (this.discoT > 0 ? 0.9 : 0);
             this.flasherMats.forEach((fm, idx) => {
                 fm.emissiveIntensity = 0.8 + Math.max(0, Math.sin(this.t * 9 + idx * 1.3)) * (1.2 + burst * 3.8);
+                if (this.discoT > 0) fm.emissive.setHSL((this.t * 1.5 + idx * 0.2) % 1, 1, 0.55);
+                else if (this.sorryModeT > 0) fm.emissive.setHex(idx % 2 ? 0xfde047 : 0xff2bb5);
             });
             if (this.flasherLight) {
                 this.flasherLight.intensity = burst > 0.05 ? (burst * 3.2 * (0.5 + 0.5 * Math.sin(this.t * 28))) : 0;
+                if (this.discoT > 0) this.flasherLight.color.setHSL((this.t * 1.8) % 1, 1, 0.55);
+                else if (this.sorryModeT > 0) this.flasherLight.color.setHex(0xffaa00);
             }
         }
 
@@ -6089,6 +6431,7 @@ class Pinball3D extends Attraction {
                     this.ringProgress = (this.ringProgress + 1) % 3;
                     this.spawnSparks(-0.04, -0.46, 0xffd54a, 9); this.spawnShockwave(-0.04, -0.46, 0xffd54a, 6.2); this.lightshowT = 2.4;
                     this.advanceWheel();
+                    this.checkTrifecta();
                     if (this.jackpotLit) {
                         this.jackpotLit = false;
                         this.addScore(6000, 'RING JACKPOT!!', '#ffd54a', 'ring');
@@ -6127,8 +6470,10 @@ class Pinball3D extends Attraction {
                 // 3. Upper-Left PACKET-PATH Elevated Ramp -> 3D Habitrail Return!
                 if (this.rampCD <= 0 && b.vz < -0.85 && Math.abs(b.x + 0.46) < 0.080 && b.z < -0.50 && b.z > -0.72) {
                     this.rampCD = 1.6;
+                    this.trifecta.leftRampT = this.t;
                     b.rail = 'left'; b.railT = 0;
                     this.advanceSquad();
+                    this.unlockCodyBank();
                     this.addScore(1400, 'PACKET RAMP!', '#00f3ff', 'hit');
                     this.spawnSparks(-0.46, -0.62, 0x00f3ff, 7);
                     sfx('victory');
@@ -6138,6 +6483,7 @@ class Pinball3D extends Attraction {
                 // 4. Right-Side CYBER-BLADE Lock Ramp -> Lock Orbs + Habitrail Return!
                 if (this.bladeCD <= 0 && b.vz < -0.75 && Math.abs(b.x - 0.34) < 0.080 && b.z < -0.18 && b.z > -0.40) {
                     this.bladeCD = 1.6;
+                    this.trifecta.bladeT = this.t;
                     b.rail = 'right'; b.railT = 0;
                     this.bladeLocks++;
                     this.spawnSparks(0.34, -0.26, 0x39ff14, 8);
@@ -6182,8 +6528,98 @@ class Pinball3D extends Attraction {
                             sfx('victory');
                         } else {
                             this.addScore(bp.pts, bp.tag, '#' + bp.col.toString(16).padStart(6, '0'), 'hit');
-                            sfx('coin');
+                            sfx('bumper');
                         }
+                    }
+                });
+
+                // 5B. Secret Pop-Up Mini Bumpers (COUCH POP & BISCUIT POP!)
+                if (this.secretBumpersOpen) {
+                    this.secretBumpers.forEach((sb) => {
+                        const dx = b.x - sb.x, dz = b.z - sb.z;
+                        const dist = Math.hypot(dx, dz), minD = sb.r + PB.BALL_R;
+                        if (dist < minD && dist > 0.0001) {
+                            const nx = dx / dist, nz = dz / dist;
+                            b.x = sb.x + nx * minD; b.z = sb.z + nz * minD;
+                            b.vx = nx * 1.95; b.vz = nz * 1.95;
+                            sb.flash = 1.0;
+                            this.spawnSparks(sb.x, sb.z, sb.col, 6);
+                            this.addScore(600, sb.tag + '!', '#fde047', 'combo');
+                            sfx('boing');
+                        }
+                    });
+                }
+
+                // 5C. Hidden C-O-D-Y Retractable Wall Targets!
+                if (this.codyBankOpen) {
+                    this.codyBank.forEach((tg) => {
+                        if (!tg.hit && tg.cd <= 0 && Math.abs(b.x - tg.x) < PB.BALL_R + 0.025 && Math.abs(b.z - tg.z) < 0.048) {
+                            tg.hit = true; tg.cd = 0.5;
+                            b.vx = -Math.sign(tg.x) * 1.15; b.vz = Math.max(b.vz, 0.55);
+                            this.spawnSparks(tg.x, tg.z, 0xfde047, 8);
+                            if (this.codyBank.every((x) => x.hit)) {
+                                this.codyBank.forEach((x) => { x.hit = false; });
+                                this.mult = Math.min(10, this.mult + 2);
+                                this.revealPinballRelic('pb_pixel_bone');
+                                this.collectPinballRelic('pb_pixel_bone');
+                                this.popCharacter('mr_cody', 'C-O-D-Y FRENZY!', '#fde047', 4.4);
+                                this.addScore(4000, 'C-O-D-Y BANK CLEARED!', '#fde047', 'jackpot');
+                                const sv = window.CyberSecrets;
+                                if (sv) { sv.unlockSecret('sec_pb_cody_bank'); sv.unlockModel('mr_cody'); }
+                                sfx('sorry');
+                            } else {
+                                this.addScore(650, 'SECRET ' + tg.ch + '!', '#fde047', 'ring');
+                                sfx('chime');
+                            }
+                        }
+                    });
+                }
+
+                // 5D. 5 Mechanical Star Rollover Switches!
+                this.starSwitches.forEach((sw) => {
+                    if (sw.cd <= 0 && Math.hypot(b.x - sw.x, b.z - sw.z) < 0.045) {
+                        sw.cd = 0.65; sw.dip = 1.0;
+                        if (!sw.lit) {
+                            sw.lit = true;
+                            if (this.starSwitches.every((x) => x.lit)) {
+                                this.starSwitches.forEach((x) => { x.lit = false; });
+                                this.mult = Math.min(10, this.mult + 1);
+                                this.unlockCodyBank();
+                                this.addScore(1800, 'ALL 5 STARS! ' + this.mult + 'X!', '#38bdf8', 'bonus');
+                                sfx('chime');
+                            } else {
+                                this.addScore(225, 'STAR SWITCH!', '#38bdf8', 'hit');
+                                sfx('blip');
+                            }
+                        }
+                    }
+                });
+
+                // 5E. Hidden Bonus Trapdoor Hatch (Couch-Bounce Mini-Chamber!)
+                if (this.trapdoor.open && this.trapdoor.cd <= 0 && !this.trapdoor.ball && Math.hypot(b.x - this.trapdoor.x, b.z - this.trapdoor.z) < 0.062) {
+                    this.trapdoor.ball = b;
+                    this.trapdoor.holdT = 1.25;
+                    this.trapdoor.visits++;
+                    this.revealPinballRelic('pb_mystery_key');
+                    this.collectPinballRelic('pb_mystery_key');
+                    const sv = window.CyberSecrets;
+                    if (sv) {
+                        sv.unlockSecret('sec_pb_trapdoor');
+                        if (this.trapdoor.visits >= 3 && sv.unlockModel('couch_goblin')) {
+                            this.popCharacter('couch_goblin', 'COUCH GOBLIN!', '#a855f7', 4.6);
+                        } else {
+                            this.popCharacter(this.trapdoor.visits % 2 ? 'brother_max' : 'brother_leo', 'BONUS ATTIC!', '#39ff14', 3.8);
+                        }
+                    }
+                    this.addScore(3500, 'BONUS COUCH-BOUNCE!', '#39ff14', 'bonus');
+                    sfx('trapdoor');
+                    continue;
+                }
+
+                // 5F. Physical Hidden Collectible Pickup!
+                this.pbRelics.forEach((rl) => {
+                    if (rl.visible && !rl.got && Math.hypot(b.x - rl.x, b.z - rl.z) < 0.075) {
+                        this.collectPinballRelic(rl.id);
                     }
                 });
 
@@ -6275,8 +6711,9 @@ class Pinball3D extends Attraction {
                             ln.lit = true;
                             if (this.lanes.every((l) => l.lit)) {
                                 this.lanes.forEach((l) => { l.lit = false; });
-                                this.mult = Math.min(5, this.mult + 1);
+                                this.mult = Math.min(10, this.mult + 1);
                                 this.advanceWheel();
+                                this.unlockCodyBank();
                                 this.addScore(2000, `P-A-W BONUS ${this.mult}X!`, '#facc15', 'jackpot');
                                 sfx('victory');
                             } else {
@@ -6291,6 +6728,9 @@ class Pinball3D extends Attraction {
                 if (this.spinnerCD <= 0 && Math.abs(b.x + 0.48) < 0.068 && Math.abs(b.z + 0.50) < 0.052) {
                     this.spinnerCD = 0.35;
                     this.spinnerVel = 30.0 + Math.abs(b.vz) * 14.0;
+                    this.spinnerHits = (this.spinnerHits || 0) + 1;
+                    if (this.spinnerHits === 1) this.revealPinballRelic('pb_collar_tag');
+                    if (this.spinnerHits >= 2) this.trapdoor.open = true;
                     this.addScore(350, 'TURBINE SPIN!', '#facc15', 'hit');
                     sfx('coin');
                 }
@@ -6329,6 +6769,13 @@ class Pinball3D extends Attraction {
                     this.vaultAwards++;
                     this.iggyCheerT = 2.2;
                     this.flasherBurst = 1.0;
+                    const sv = window.CyberSecrets;
+                    if (sv) {
+                        const v = sv.bumpStat('pbVaults', 1);
+                        if (v === 1 && sv.unlockModel('geddy_cat')) this.popCharacter('geddy_cat', 'GEDDY PEEKED OUT!', '#fb923c', 3.8);
+                        if (v >= 3 && sv.unlockModel('couch_goblin')) this.popCharacter('couch_goblin', 'COUCH GOBLIN!', '#a855f7', 4.2);
+                    }
+                    if (Math.random() < 0.22 || this.vaultAwards === 2) this.triggerUfoFlyover();
                     const awardIdx = this.vaultAwards % 4;
                     if (awardIdx === 1) {
                         this.spawnShockwave(PB_VAULT.x, PB_VAULT.z, 0x00f3ff, 5.5); this.addScore(3000, 'CYBER-VAULT +3000!', '#00f3ff', 'vault');
@@ -6358,6 +6805,7 @@ class Pinball3D extends Attraction {
                             if (this.standups.every((x) => x.lit)) {
                                 this.standups.forEach((x) => { x.lit = false; });
                                 this.jackpotLit = true;
+                                this.unlockCodyBank();
                                 this.flasherBurst = 1.0;
                                 this.iggyCheerT = 2.4;
                                 this.addScore(3500, 'C-R-I-T JACKPOT LIT!', '#fde047', 'jackpot');
@@ -6535,13 +6983,17 @@ class Pinball3D extends Attraction {
 
     hud() {
         const sqDone = this.squadLit.filter(Boolean).length;
+        const codyDone = this.codyBank.filter((x) => x.hit).length;
+        const relDone = window.CyberSecrets ? window.CyberSecrets.counts().colDone : 0;
         return {
             SCORE: Math.round(this.score),
             BALL: (4 - this.ballsLeft) + '/3',
             MULT: this.mult + 'X',
             LOCK: this.bladeLocks + '/3',
             SQUAD: sqDone + '/6',
-            MODE: this.balls.length > 1 ? 'MULTIBALL ×' + this.balls.length : (this.jackpotLit ? 'RING JACKPOT!' : PB_MODES[this.modeIdx])
+            CODY: this.codyBankOpen ? (codyDone + '/4') : 'LOCK',
+            RELICS: relDone + '/14',
+            MODE: this.sorryModeT > 0 ? 'SORRY MR. CODY!' : (this.discoT > 0 ? 'DISCO MODE!' : (this.balls.length > 1 ? 'MULTIBALL ×' + this.balls.length : (this.jackpotLit ? 'RING JACKPOT!' : PB_MODES[this.modeIdx])))
         };
     }
 

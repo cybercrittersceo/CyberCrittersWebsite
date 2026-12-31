@@ -5227,6 +5227,11 @@
             cribFeedback('\u25C9 CYBERBALL 2099 booting' + (paid ? ' (+' + paid + ' BITZ)' : ''));
         };
 
+        window.claimSorryCodyVisit = function () {
+            const paid = claimOnce('sorrycody:firstplay', 20);
+            cribFeedback('\u{1F436} SORRY MR. CODY! booting' + (paid ? ' (+' + paid + ' BITZ)' : ''));
+        };
+
         window.claimTrainWhistle = function () {
             const paid = claimOnce('train:firstwhistle', 15);
             cribFeedback('\u{1F682} PACKET EXPRESS \u2014 whistle sounded' + (paid ? ' (+' + paid + ' BITZ)' : ''));

@@ -11752,6 +11752,7 @@ window.openNetworkRackGame = function () { NetworkRackGame.open(); };
    LOUNGE HUB - one launcher for everything above
    ===================================================================== */
 const ENTRIES = [
+    ['🐶', 'SORRY MR. CODY!',         '3D Boston Terrier couch chase + secrets & trophies!', () => window.openSorryMrCody && window.openSorryMrCody()],
     ['🔌', 'NETWORK RACK CONFIG',     'Configure racked firewalls, VLANs & switches!', () => NetworkRackGame.open()],
     ['❤️', 'ADOPTABLE PET SPOTLIGHT', "This Month's Real-Life Adoptable Dog + Link Preview", () => AdoptSpotlight.open()],
     ['📚', 'CYBERSECURITY PDF LIBRARY', 'Free open-source cybersecurity & hacking PDF books', () => CyberLibrary.open()],
