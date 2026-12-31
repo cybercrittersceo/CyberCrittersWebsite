@@ -14541,44 +14541,140 @@ function buildTrophyDisplays() {
     });
     const sy = 3.315;
 
-    // 1. (-0.70): Windowed Collector Box with detailed miniature IGGY-BYTE Boston Terrier inside!
+    // 1. (-0.70): Upgraded Windowed Collector Box with sculpted miniature IGGY-BYTE Boston Terrier inside!
     const igBox = new THREE.Group();
     igBox.position.set(-0.70, sy, 0.12);
     sh.add(igBox);
     box(0.185, 0.018, 0.145, mat.plastic(0x0b162c, 0.42), 0, 0.009, 0, igBox);
     box(0.185, 0.042, 0.145, mat.plastic(0x0b162c, 0.42), 0, 0.214, 0, igBox);
-    // Printed collector box header label ("CYBER POP #01")
-    const popCv = document.createElement('canvas'); popCv.width = 160; popCv.height = 40;
+    // Crisp printed collector box header label ("CYBER POP // #01 IGGY-BYTE")
+    const popCv = document.createElement('canvas'); popCv.width = 256; popCv.height = 64;
     const pcx = popCv.getContext('2d');
-    pcx.fillStyle = '#0b162c'; pcx.fillRect(0, 0, 160, 40);
-    pcx.fillStyle = '#00f3ff'; pcx.fillRect(0, 34, 160, 6);
-    pcx.fillStyle = '#facc15'; pcx.font = 'bold 14px monospace'; pcx.textAlign = 'center';
-    pcx.fillText('#01 IGGY-BYTE', 80, 24);
+    const popBg = pcx.createLinearGradient(0, 0, 256, 0);
+    popBg.addColorStop(0, '#071226'); popBg.addColorStop(0.5, '#102446'); popBg.addColorStop(1, '#071226');
+    pcx.fillStyle = popBg; pcx.fillRect(0, 0, 256, 64);
+    pcx.fillStyle = '#00f3ff'; pcx.fillRect(0, 56, 256, 8);
+    pcx.fillStyle = '#7dd3fc'; pcx.font = 'bold 13px monospace'; pcx.textAlign = 'center';
+    pcx.fillText('CYBERCRITTERS COLLECTIBLE', 128, 19);
+    pcx.fillStyle = '#facc15'; pcx.font = 'bold 26px monospace';
+    pcx.fillText('#01 IGGY-BYTE', 128, 46);
     const popTex = new THREE.CanvasTexture(popCv); popTex.colorSpace = THREE.SRGBColorSpace;
-    const popHdr = new THREE.Mesh(new THREE.PlaneGeometry(0.175, 0.036), new THREE.MeshBasicMaterial({ map: popTex }));
+    const popHdr = new THREE.Mesh(new THREE.PlaneGeometry(0.175, 0.038), new THREE.MeshBasicMaterial({ map: popTex }));
     popHdr.position.set(0, 0.214, 0.074); igBox.add(popHdr);
     box(0.185, 0.225, 0.014, mat.plastic(0x132240, 0.5), 0, 0.115, -0.066, igBox);
-    // Bright subtle cyber backdrop inside the collector box
-    box(0.152, 0.176, 0.004, mat.emissive(0x0e2a4d, 0.65), 0, 0.106, -0.056, igBox).castShadow = false;
-    for (const s of [-1, 1]) box(0.016, 0.225, 0.145, mat.plastic(0x0f1c38, 0.45), s * 0.084, 0.115, 0, igBox);
-    // Mini Boston Terrier figure with eyes, nose, paws & glowing cyan collar
-    const miniDog = new THREE.Group(); miniDog.position.set(0, 0.018, 0); igBox.add(miniDog);
-    sph(0.036, 14, mat.plastic(0x181820, 0.45), 0, 0.044, 0, miniDog);     // dark body
-    sph(0.025, 12, whiteM, 0, 0.042, 0.019, miniDog);                      // white chest
-    for (const s of [-1, 1]) sph(0.011, 8, whiteM, s * 0.018, 0.012, 0.022, miniDog); // front paws
-    sph(0.038, 14, mat.plastic(0x181820, 0.45), 0, 0.106, 0.006, miniDog); // head
-    box(0.016, 0.042, 0.014, whiteM, 0, 0.110, 0.036, miniDog);            // white blaze
-    box(0.034, 0.024, 0.024, whiteM, 0, 0.090, 0.030, miniDog);            // white muzzle
-    sph(0.006, 8, darkBase, 0, 0.096, 0.044, miniDog);                     // button nose
+    // Bright backlit subtle cyber backdrop inside the collector box
+    const bBgCv = document.createElement('canvas'); bBgCv.width = 128; bBgCv.height = 160;
+    const bbx = bBgCv.getContext('2d');
+    const bGrad = bbx.createLinearGradient(0, 0, 0, 160);
+    bGrad.addColorStop(0, '#103566'); bGrad.addColorStop(0.65, '#0b2242'); bGrad.addColorStop(1, '#08182e');
+    bbx.fillStyle = bGrad; bbx.fillRect(0, 0, 128, 160);
+    bbx.strokeStyle = 'rgba(0,243,255,0.18)'; bbx.lineWidth = 1.5;
+    for (let y = 16; y < 160; y += 16) { bbx.beginPath(); bbx.moveTo(0, y); bbx.lineTo(128, y); bbx.stroke(); }
+    for (let x = 16; x < 128; x += 16) { bbx.beginPath(); bbx.moveTo(x, 0); bbx.lineTo(x, 160); bbx.stroke(); }
+    const bBgTex = new THREE.CanvasTexture(bBgCv); bBgTex.colorSpace = THREE.SRGBColorSpace;
+    const bBg = new THREE.Mesh(new THREE.PlaneGeometry(0.152, 0.176), new THREE.MeshBasicMaterial({ map: bBgTex }));
+    bBg.position.set(0, 0.106, -0.056); igBox.add(bBg);
     for (const s of [-1, 1]) {
-        sph(0.0065, 8, darkBase, s * 0.016, 0.112, 0.038, miniDog);        // glossy eyes
-        sph(0.0022, 6, whiteM, s * 0.014, 0.114, 0.044, miniDog);          // eye glint
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.040, 4), mat.plastic(0x181820, 0.45));
-        ear.position.set(s * 0.026, 0.148, 0.004); ear.rotation.z = -s * 0.22; miniDog.add(ear);
+        box(0.016, 0.225, 0.145, mat.plastic(0x0f1c38, 0.45), s * 0.084, 0.115, 0, igBox);
+        box(0.004, 0.178, 0.004, mat.emissive(NEON.cyan, 1.4), s * 0.075, 0.105, 0.072, igBox).castShadow = false;
     }
-    const dogCol = ring(0.030, 0.006, 16, mat.emissive(NEON.cyan, 2.2), 0, 0.072, 0.004, miniDog);
-    dogCol.rotation.x = Math.PI / 2;
-    const igWin = box(0.152, 0.178, 0.005, glassM, 0, 0.105, 0.070, igBox); igWin.castShadow = false;
+
+    // Redesigned sculpted miniature IGGY-BYTE Boston Terrier matching real-iggy.jpg & desk figurine!
+    const mdBlk  = mat.plastic(0x16181f, 0.42);
+    const mdWht  = mat.plastic(0xfbf9f4, 0.48);
+    const mdPnk  = mat.plastic(0xf09db2, 0.48);
+    const mdTng  = mat.plastic(0xee859f, 0.30);
+    const mdRim  = mat.plastic(0xd99b96, 0.56);
+    const mdIris = mat.plastic(0x3a2011, 0.14);
+    const mdNose = mat.plastic(0x0b0c10, 0.16);
+    const miniDog = new THREE.Group(); miniDog.position.set(0, 0.018, 0.004); igBox.add(miniDog);
+    // Low circular inner display stand pad
+    cyl(0.052, 0.056, 0.008, 20, mat.metal(0x182438, 0.38), 0, 0.004, 0, miniDog);
+    // Athletic seated torso + crisp white front chest + seamless circular glowing cyber emblem!
+    const mdTorso = new THREE.Mesh(new THREE.SphereGeometry(0.036, 20, 16), mdBlk);
+    mdTorso.scale.set(0.95, 1.12, 1.02); mdTorso.position.set(0, 0.044, -0.006); miniDog.add(mdTorso);
+    const mdChest = new THREE.Mesh(new THREE.SphereGeometry(0.032, 18, 14), mdWht);
+    mdChest.scale.set(0.96, 1.08, 0.72); mdChest.position.set(0, 0.046, 0.016); miniDog.add(mdChest);
+    const mdPcb = makeBostonChestCircuitTex();
+    const mdBadge = new THREE.Mesh(
+        new THREE.CircleGeometry(0.0155, 20),
+        new THREE.MeshStandardMaterial({ map: mdPcb.map, emissiveMap: mdPcb.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.05, roughness: 0.32 })
+    );
+    mdBadge.position.set(0, 0.044, 0.039); miniDog.add(mdBadge);
+    // Smooth neck bridge
+    const mdNeck = cyl(0.022, 0.028, 0.022, 16, mdWht, 0, 0.078, 0.008, miniDog);
+    mdNeck.rotation.x = 0.12;
+    // Sculpted white front legs, 3-toe paws & pied hind haunches
+    for (const s of [-1, 1]) {
+        const shld = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 10), mdWht);
+        shld.position.set(s * 0.019, 0.046, 0.022); miniDog.add(shld);
+        cyl(0.0085, 0.0075, 0.034, 12, mdWht, s * 0.019, 0.028, 0.026, miniDog);
+        const paw = new THREE.Mesh(new THREE.SphereGeometry(0.010, 12, 8), mdWht);
+        paw.scale.set(1.0, 0.56, 1.32); paw.position.set(s * 0.019, 0.012, 0.033); miniDog.add(paw);
+        for (let ti = -1; ti <= 1; ti++) sph(0.0036, 6, mdWht, s * 0.019 + ti * 0.004, 0.011, 0.042, miniDog);
+        const hnch = new THREE.Mesh(new THREE.SphereGeometry(0.020, 14, 12), s < 0 ? mdBlk : mdWht);
+        hnch.scale.set(0.86, 0.96, 1.16); hnch.position.set(s * 0.028, 0.026, -0.014); miniDog.add(hnch);
+    }
+    // Fitted dark cyber collar with mint-aqua rim + circular 'X' emblem tag!
+    const dogCol = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0048, 10, 22), mat.metal(0x141a24, 0.34));
+    dogCol.rotation.x = Math.PI * 0.54; dogCol.position.set(0, 0.078, 0.010); miniDog.add(dogCol);
+    const dogColRim = new THREE.Mesh(new THREE.TorusGeometry(0.0272, 0.0018, 6, 22), mat.emissive(0x62f2e4, 1.7));
+    dogColRim.rotation.x = Math.PI * 0.54; dogColRim.position.set(0, 0.081, 0.010); dogColRim.castShadow = false; miniDog.add(dogColRim);
+    const dogTag = new THREE.Mesh(new THREE.CircleGeometry(0.0078, 14), new THREE.MeshBasicMaterial({ map: makeCollarXTagTex() }));
+    dogTag.position.set(0, 0.072, 0.038); miniDog.add(dogTag);
+
+    // Expressive sculpted Real-Iggy head (wide snowy-white face, smooth black crown, rosy eye rims, happy smile!)
+    const mdHead = new THREE.Group(); mdHead.position.set(0, 0.110, 0.012); miniDog.add(mdHead);
+    const mdSkull = new THREE.Mesh(new THREE.SphereGeometry(0.038, 22, 18), mdWht);
+    mdSkull.scale.set(1.08, 0.96, 0.98); mdHead.add(mdSkull);
+    const mdBackCap = new THREE.Mesh(new THREE.SphereGeometry(0.0385, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.48), mdBlk);
+    mdBackCap.rotation.x = -0.78; mdBackCap.scale.set(1.07, 0.96, 0.98); mdBackCap.position.set(0, 0.003, -0.004); mdHead.add(mdBackCap);
+    for (const s of [-1, 1]) {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.016, 14, 10), mdBlk);
+        cap.scale.set(0.58, 0.86, 0.92); cap.position.set(s * 0.024, 0.022, -0.010); mdHead.add(cap);
+    }
+    // Plush white muzzle & whisker pads + shiny black nose + happy open smile & pink tongue!
+    const mdMuz = new THREE.Mesh(new THREE.SphereGeometry(0.021, 16, 12), mdWht);
+    mdMuz.scale.set(1.20, 0.78, 0.86); mdMuz.position.set(0, -0.008, 0.028); mdHead.add(mdMuz);
+    for (const s of [-1, 1]) {
+        const wp = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 10), mdWht);
+        wp.scale.set(1.08, 0.78, 0.90); wp.position.set(s * 0.011, -0.008, 0.035); mdHead.add(wp);
+    }
+    const mdN = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 14, 10), mdNose);
+    mdN.scale.set(1.36, 0.86, 0.80); mdN.position.set(0, -0.001, 0.046); mdHead.add(mdN);
+    sph(0.002, 6, mdWht, -0.0036, 0.002, 0.053, mdHead).castShadow = false;
+    const mdMouth = new THREE.Mesh(new THREE.SphereGeometry(0.015, 12, 8), mat.plastic(0x280d14, 0.72));
+    mdMouth.scale.set(1.28, 0.48, 0.64); mdMouth.position.set(0, -0.018, 0.034); mdHead.add(mdMouth);
+    const mdTong = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 12, 8), mdTng);
+    mdTong.scale.set(1.05, 0.28, 1.52); mdTong.position.set(-0.001, -0.021, 0.044); mdTong.rotation.set(0.42, 0, 0.08); mdHead.add(mdTong);
+    // Warm soulful dark-espresso eyes with rosy lower-lid rims & catchlights!
+    for (const s of [-1, 1]) {
+        const eh = new THREE.Group();
+        eh.position.set(s * 0.019, 0.008, 0.030); eh.rotation.y = s * 0.24;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.0092, 0.0016, 8, 16), mdRim);
+        rim.position.z = 0.001; eh.add(rim);
+        const scl = new THREE.Mesh(new THREE.SphereGeometry(0.0090, 14, 10), mdWht);
+        scl.scale.set(1.0, 0.96, 0.62); eh.add(scl);
+        const iri = new THREE.Mesh(new THREE.SphereGeometry(0.0066, 12, 10), mdIris);
+        iri.scale.set(1.0, 0.96, 0.56); iri.position.set(-s * 0.001, 0, 0.003); eh.add(iri);
+        const pup = new THREE.Mesh(new THREE.SphereGeometry(0.0038, 8, 8), mdNose);
+        pup.scale.set(1.0, 1.0, 0.45); pup.position.set(-s * 0.001, 0, 0.0056); eh.add(pup);
+        sph(0.0020, 6, mdWht, -s * 0.0026, 0.0024, 0.0075, eh).castShadow = false;
+        mdHead.add(eh);
+        // Rounded-tip upright ears with pink inner ear & cute curled tip character!
+        const ep = new THREE.Group();
+        ep.position.set(s * 0.024, 0.028, -0.003); ep.rotation.z = -s * (s === 1 ? 0.28 : 0.16); ep.rotation.x = 0.08;
+        const eo = new THREE.Mesh(new THREE.SphereGeometry(0.015, 14, 10), mdBlk);
+        eo.scale.set(0.78, 1.50, 0.32); eo.position.set(0, 0.016, 0); ep.add(eo);
+        const ei = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 10, 8), mdPnk);
+        ei.scale.set(0.68, 1.28, 0.18); ei.position.set(0, 0.014, 0.003); ep.add(ei);
+        const tp = new THREE.Mesh(new THREE.SphereGeometry(0.0064, 8, 8), mdBlk);
+        tp.scale.set(1.2, 0.72, 0.42); tp.position.set(s * 0.004, 0.036, -0.002); tp.rotation.z = -s * 0.48; ep.add(tp);
+        mdHead.add(ep);
+    }
+    // Crisp clear acrylic display window (low opacity so Iggy shines clearly!)
+    const igGlassMat = new THREE.MeshStandardMaterial({ color: 0xdff8ff, transparent: true, opacity: 0.14, roughness: 0.08, metalness: 0.12 });
+    const igWin = box(0.152, 0.178, 0.004, igGlassMat, 0, 0.105, 0.070, igBox); igWin.castShadow = false;
 
     // 2. (-0.46): Large Rotating Golden Triforce Relic on Stepped Runic Pedestal
     cyl(0.068, 0.074, 0.014, 16, darkBase, -0.46, sy + 0.007, 0.12, sh);
