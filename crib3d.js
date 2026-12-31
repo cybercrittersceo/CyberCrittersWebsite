@@ -2915,7 +2915,7 @@ function buildBattlestation() {
 
     // --- John Deere "Model A" Animated Tractor Desk Lamp (accurate to ALL 3 reference photos!)
     const jdLamp = new THREE.Group();
-    jdLamp.position.set(1.30, 0.80, -0.32);
+    jdLamp.position.set(1.50, 0.80, -0.30);
     jdLamp.rotation.y = -0.62;
     g.add(jdLamp);
 
@@ -3033,30 +3033,42 @@ function buildBattlestation() {
     sWheel.position.set(0, 0.128, -0.070); sWheel.rotation.x = 0.72; tr.add(sWheel);
     const seatPan = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), jdGreen);
     seatPan.position.set(0, 0.102, -0.098); seatPan.scale.set(1.05, 0.55, 0.92); tr.add(seatPan);
-    // Twin huge rear spoked yellow wheels + chunky black lugged rubber tractor tires!
+    // Twin huge rear spoked yellow wheels grouped around their true axle center for wobble-free spinning!
+    const jdRearWheels = [];
+    const jdFrontWheels = [];
     [-0.062, 0.062].forEach(function (wx) {
+        const rw = new THREE.Group();
+        rw.position.set(wx, 0.056, -0.052);
+        rw.userData.noBatch = true;
+        tr.add(rw);
         const rTire = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.016, 10, 24), jdTire);
-        rTire.rotation.y = Math.PI / 2; rTire.position.set(wx, 0.056, -0.052); rTire.castShadow = true; tr.add(rTire);
-        // Sculpted radial tread lugs around the tire!
+        rTire.rotation.y = Math.PI / 2; rTire.castShadow = true; rw.add(rTire);
         for (let li = 0; li < 12; li++) {
             const la = (li / 12) * Math.PI * 2;
-            const lug = box(0.028, 0.007, 0.008, jdTire, wx, 0.056 + Math.sin(la) * 0.057, -0.052 + Math.cos(la) * 0.057, tr);
+            const lug = box(0.028, 0.007, 0.008, jdTire, 0, Math.sin(la) * 0.057, Math.cos(la) * 0.057, rw);
             lug.rotation.x = la; lug.castShadow = false;
         }
         const rRim = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.005, 8, 20), jdYellow);
-        rRim.rotation.y = Math.PI / 2; rRim.position.set(wx, 0.056, -0.052); tr.add(rRim);
-        const rHub = cyl(0.012, 0.012, 0.028, 12, jdYellow, wx, 0.056, -0.052, tr); rHub.rotation.z = Math.PI / 2;
+        rRim.rotation.y = Math.PI / 2; rw.add(rRim);
+        const rHub = cyl(0.012, 0.012, 0.028, 12, jdYellow, 0, 0, 0, rw); rHub.rotation.z = Math.PI / 2;
         for (let sp = 0; sp < 8; sp++) {
             const sa = (sp / 8) * Math.PI * 2;
-            const spk = box(0.005, 0.060, 0.004, jdYellow, wx, 0.056, -0.052, tr);
+            const spk = box(0.005, 0.060, 0.004, jdYellow, 0, 0, 0, rw);
             spk.rotation.x = sa; spk.castShadow = false;
         }
+        jdRearWheels.push(rw);
     });
-    // Classic narrow-front twin tricycle wheels with yellow hubs!
+    // Classic narrow-front twin tricycle wheels grouped around their true axle center!
     cyl(0.010, 0.010, 0.036, 10, jdGreen, 0, 0.044, 0.076, tr);
     [-0.018, 0.018].forEach(function (fx) {
-        const ft = cyl(0.024, 0.024, 0.016, 18, jdTire, fx, 0.026, 0.076, tr); ft.rotation.z = Math.PI / 2;
-        const fr = cyl(0.013, 0.013, 0.018, 14, jdYellow, fx, 0.026, 0.076, tr); fr.rotation.z = Math.PI / 2;
+        const fw = new THREE.Group();
+        fw.position.set(fx, 0.026, 0.076);
+        fw.userData.noBatch = true;
+        tr.add(fw);
+        const ft = cyl(0.024, 0.024, 0.016, 18, jdTire, 0, 0, 0, fw); ft.rotation.z = Math.PI / 2;
+        const fr = cyl(0.013, 0.013, 0.018, 14, jdYellow, 0, 0, 0, fw); fr.rotation.z = Math.PI / 2;
+        box(0.020, 0.004, 0.020, jdGreen, 0, 0, 0, fw).castShadow = false; // subtle hub mark to read wheel spin
+        jdFrontWheels.push(fw);
     });
 
     // 5. Iconic S-curved polished chrome lamp stem rising behind tractor hood into shade!
@@ -3182,24 +3194,81 @@ function buildBattlestation() {
     }
 
     let jdLampOn = true;
+    let jdWheelVel = 1.0, jdLastT = null;
+    crib3d.ticks.push(function (t) {
+        const dt = jdLastT === null ? 0.016 : Math.min(0.05, Math.max(0, t - jdLastT));
+        jdLastT = t;
+        const targetVel = jdLampOn ? 1.0 : 0.0;
+        jdWheelVel += (targetVel - jdWheelVel) * Math.min(1, dt * 3.8);
+        if (jdWheelVel > 0.002) {
+            jdRearWheels.forEach(function (w) { w.rotation.x += dt * 3.2 * jdWheelVel; });
+            jdFrontWheels.forEach(function (w) { w.rotation.x += dt * 8.0 * jdWheelVel; });
+        }
+    });
+
+    function applyJdLamp(on, withNoise) {
+        jdLampOn = !!on;
+        jdBulbMat.emissiveIntensity = jdLampOn ? 5.2 : 0.15;
+        jdShadeMat.emissiveIntensity = jdLampOn ? 0.95 : 0.03;
+        jdLight.intensity = jdLampOn ? 11.5 : 0.0;
+        window.playSfx && window.playSfx('click');
+        if (jdLampOn) {
+            setTractorSfxOn(!!withNoise);
+            if (withNoise) playTractorPutt(); else stopTractorPutt();
+            window.cribFeedback && window.cribFeedback(withNoise ? '🚜 John Deere Lamp: ON (with Tractor SFX!)' : '🚜 John Deere Lamp: ON (Quiet mode)');
+        } else {
+            stopTractorPutt();
+            window.cribFeedback && window.cribFeedback('🚜 John Deere Lamp: OFF');
+        }
+    }
+
+    function openJdLampMenu() {
+        const old = document.getElementById('jd-lamp-menu');
+        if (old) { old.remove(); return; }
+        const menu = document.createElement('div');
+        menu.id = 'jd-lamp-menu';
+        menu.style.cssText = [
+            'position:fixed', 'left:50%', 'bottom:78px', 'transform:translateX(-50%)',
+            'z-index:9999', 'min-width:250px', 'padding:12px 14px', 'border-radius:10px',
+            'background:rgba(10,16,28,0.94)', 'border:1.5px solid #22c55e',
+            'box-shadow:0 0 18px rgba(0,243,255,0.28), 0 8px 28px rgba(0,0,0,0.6)',
+            'font-family:monospace', 'color:#e2e8f0', 'display:flex', 'flex-direction:column', 'gap:8px'
+        ].join(';');
+        const title = document.createElement('div');
+        title.textContent = '🚜 JOHN DEERE MODEL A LAMP';
+        title.style.cssText = 'font-size:11px;font-weight:bold;letter-spacing:0.06em;color:#facc15;text-align:center;margin-bottom:2px;';
+        menu.appendChild(title);
+        const mkBtn = function (label, border, bg, onClick) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = label;
+            b.style.cssText = [
+                'cursor:pointer', 'padding:8px 10px', 'border-radius:6px', 'font-family:monospace',
+                'font-size:12px', 'font-weight:bold', 'color:#f8fafc',
+                'border:1px solid ' + border, 'background:' + bg, 'text-align:left'
+            ].join(';');
+            b.addEventListener('click', function (ev) { ev.stopPropagation(); cleanup(); onClick(); });
+            return b;
+        };
+        menu.appendChild(mkBtn('🔊 Turn ON — With Tractor Noise', '#22c55e', 'rgba(22,101,52,0.55)', function () { applyJdLamp(true, true); }));
+        menu.appendChild(mkBtn('🔇 Turn ON — No Noise', '#00f3ff', 'rgba(14,116,144,0.45)', function () { applyJdLamp(true, false); }));
+        menu.appendChild(mkBtn('⏻ Turn OFF', '#64748b', 'rgba(30,41,59,0.75)', function () { applyJdLamp(false, false); }));
+        const onDoc = function (ev) { if (!menu.contains(ev.target)) cleanup(); };
+        const onKey = function (ev) { if (ev.key === 'Escape') cleanup(); };
+        function cleanup() {
+            menu.remove();
+            document.removeEventListener('mousedown', onDoc, true);
+            document.removeEventListener('keydown', onKey, true);
+        }
+        document.body.appendChild(menu);
+        setTimeout(function () {
+            document.addEventListener('mousedown', onDoc, true);
+            document.addEventListener('keydown', onKey, true);
+        }, 0);
+    }
+
     jdLamp.name = 'johnDeereLamp';
-    interactive(jdLamp, '🚜 JOHN DEERE MODEL A LAMP // CLICK: LIGHT · SHIFT-CLICK: TRACTOR SFX',
-                function (ev) {
-                    if (ev && ev.shiftKey) {
-                        const nextSfx = setTractorSfxOn(!isTractorSfxOn());
-                        window.playSfx && window.playSfx('click');
-                        if (nextSfx && jdLampOn) playTractorPutt(); else stopTractorPutt();
-                        window.cribFeedback && window.cribFeedback(nextSfx ? '🚜 Tractor SFX: ON (putt-putt!)' : '🚜 Tractor SFX: MUTED');
-                        return;
-                    }
-                    jdLampOn = !jdLampOn;
-                    jdBulbMat.emissiveIntensity = jdLampOn ? 5.2 : 0.15;
-                    jdShadeMat.emissiveIntensity = jdLampOn ? 0.95 : 0.03;
-                    jdLight.intensity = jdLampOn ? 11.5 : 0.0;
-                    window.playSfx && window.playSfx('click');
-                    if (jdLampOn) playTractorPutt(); else stopTractorPutt();
-                    window.cribFeedback && window.cribFeedback(jdLampOn ? (isTractorSfxOn() ? '🚜 John Deere Lamp: ON! (Shift-click to mute SFX)' : '🚜 John Deere Lamp: ON!') : '🚜 John Deere Lamp: Dimmed.');
-                }, 0xffde00);
+    interactive(jdLamp, '🚜 JOHN DEERE MODEL A LAMP // OPTIONS MENU', openJdLampMenu, 0xffde00);
 
     // --- Redesigned Museum-Grade Iggy-Byte Desk Figurine (faithfully modeled after real-iggy.jpg!)
     const iggyFig = new THREE.Group();
@@ -14443,6 +14512,174 @@ function buildTrophyDisplays() {
         return tex;
     }
 
+    // Helper: iconic Super Mario ? Block texture with corner rivets & bold shadowed ?
+    function makeQuestionBlockTex() {
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+        const c = cv.getContext('2d');
+        const bg = c.createLinearGradient(0, 0, 256, 256);
+        bg.addColorStop(0, '#ffd42a'); bg.addColorStop(1, '#d98a00');
+        c.fillStyle = bg; c.fillRect(0, 0, 256, 256);
+        c.strokeStyle = '#7c3f00'; c.lineWidth = 14; c.strokeRect(7, 7, 242, 242);
+        c.strokeStyle = '#fff0a0'; c.lineWidth = 5; c.strokeRect(18, 18, 220, 220);
+        // 4 dark recessed corner rivets
+        [[34, 34], [222, 34], [34, 222], [222, 222]].forEach(([rx, ry]) => {
+            c.fillStyle = '#6b3700'; c.beginPath(); c.arc(rx, ry, 10, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#ffdf6e'; c.beginPath(); c.arc(rx - 2, ry - 2, 4, 0, Math.PI * 2); c.fill();
+        });
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = 'bold 172px sans-serif';
+        c.fillStyle = '#4f2600'; c.fillText('?', 138, 140);
+        c.fillStyle = '#ffffff'; c.fillText('?', 126, 128);
+        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    }
+
+    // Helper: crisp Super Mario 64 N64 Cartridge label canvas
+    function makeSM64LabelTex() {
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 176;
+        const c = cv.getContext('2d');
+        const sky = c.createLinearGradient(0, 0, 0, 176);
+        sky.addColorStop(0, '#1d4ed8'); sky.addColorStop(0.65, '#38bdf8'); sky.addColorStop(1, '#16a34a');
+        c.fillStyle = sky; c.fillRect(0, 0, 256, 176);
+        // Gold frame + subtle stars
+        c.strokeStyle = '#facc15'; c.lineWidth = 8; c.strokeRect(4, 4, 248, 168);
+        c.fillStyle = '#fef08a';
+        [[32, 32], [220, 38], [202, 86], [42, 92]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 4, 0, Math.PI * 2); c.fill(); });
+        // Bold colorful SUPER MARIO 64 typography
+        c.textAlign = 'center';
+        c.font = 'bold 28px sans-serif'; c.fillStyle = '#0f172a'; c.fillText('SUPER', 130, 50);
+        c.fillStyle = '#facc15'; c.fillText('SUPER', 128, 48);
+        c.font = 'bold 46px sans-serif';
+        const letters = [['M', '#ef4444', 56], ['A', '#3b82f6', 92], ['R', '#facc15', 128], ['I', '#22c55e', 158], ['O', '#ef4444', 192]];
+        letters.forEach(([ch, col, lx]) => {
+            c.fillStyle = '#0f172a'; c.fillText(ch, lx + 3, 99);
+            c.fillStyle = col; c.fillText(ch, lx, 96);
+        });
+        c.font = 'bold 42px sans-serif'; c.fillStyle = '#0f172a'; c.fillText('64', 130, 144);
+        c.fillStyle = '#ffffff'; c.fillText('64', 128, 141);
+        // Tiny Nintendo 64 corner seal
+        c.fillStyle = '#ef4444'; c.fillRect(14, 134, 42, 26);
+        c.fillStyle = '#facc15'; c.font = 'bold 11px sans-serif'; c.fillText('N64', 35, 151);
+        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    }
+
+    // Helper: Mario Kart Blue Spiny Shell hexagonal dome texture
+    function makeSpinyShellTex() {
+        const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+        const c = cv.getContext('2d');
+        c.fillStyle = '#0b5ed7'; c.fillRect(0, 0, 256, 128);
+        c.strokeStyle = '#ffffff'; c.lineWidth = 4;
+        for (let row = 0; row < 4; row++) {
+            for (let col = 0; col < 8; col++) {
+                const cx = col * 36 + (row % 2 ? 18 : 0), cy = row * 32 + 16;
+                c.beginPath();
+                for (let k = 0; k < 6; k++) {
+                    const a = (k / 6) * Math.PI * 2 + Math.PI / 6;
+                    const px = cx + Math.cos(a) * 18, py = cy + Math.sin(a) * 18;
+                    if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+                }
+                c.closePath(); c.stroke();
+            }
+        }
+        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    }
+
+    // Helper: build a Super Mario Super Star (5-pointed plump beveled gold star + oval black eyes!)
+    function addSuperStar(parent, cx, baseY, cz, sc) {
+        const stG = new THREE.Group();
+        stG.position.set(cx, baseY, cz);
+        stG.scale.setScalar(sc || 1);
+        const starShape = new THREE.Shape();
+        for (let i = 0; i < 10; i++) {
+            const ang = (i / 10) * Math.PI * 2 + Math.PI / 2;
+            const r = i % 2 === 0 ? 0.052 : 0.023;
+            const x = Math.cos(ang) * r, y = Math.sin(ang) * r;
+            if (i === 0) starShape.moveTo(x, y); else starShape.lineTo(x, y);
+        }
+        starShape.closePath();
+        const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: 3 });
+        starGeo.center();
+        const starMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffb300, emissiveIntensity: 0.36, metalness: 0.85, roughness: 0.16 });
+        stG.add(new THREE.Mesh(starGeo, starMat));
+        const eyeMat = mat.plastic(0x0a0a0f, 0.15);
+        [-0.0085, 0.0085].forEach(ex => {
+            const e = new THREE.Mesh(new THREE.SphereGeometry(0.0046, 10, 10), eyeMat);
+            e.scale.set(0.75, 1.95, 0.45);
+            e.position.set(ex, 0.004, 0.014);
+            stG.add(e);
+            const eBack = e.clone(); eBack.position.z = -0.014; stG.add(eBack);
+        });
+        stG.userData.noBatch = true;
+        parent.add(stG);
+        spinningRelics.push(stG);
+        return stG;
+    }
+
+    // Helper: build a Mario Kart Spiny Shell (Blue Shell) trophy with spikes, rim & feathered wings!
+    function addSpinyShell(parent, cx, baseY, cz, sc) {
+        const shG = new THREE.Group();
+        shG.position.set(cx, baseY, cz);
+        shG.scale.setScalar(sc || 1);
+        const shellTex = makeSpinyShellTex();
+        const shellMat = new THREE.MeshStandardMaterial({ map: shellTex, color: 0x1d70ff, roughness: 0.16, metalness: 0.45 });
+        const creamM = mat.plastic(0xfef3c7, 0.32);
+        // Glossy metallic blue dome shell
+        shG.add(new THREE.Mesh(new THREE.SphereGeometry(0.052, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.54), shellMat));
+        // Cream lower rim & underside belly
+        const rim = ring(0.052, 0.0075, 24, creamM, 0, -0.002, 0, shG);
+        rim.rotation.x = Math.PI / 2;
+        const under = cyl(0.048, 0.036, 0.014, 20, creamM, 0, -0.010, 0, shG);
+        under.castShadow = false;
+        // 6 crisp white spiked cones arranged symmetrically over the dome
+        const spikeGeo = new THREE.ConeGeometry(0.0095, 0.024, 12);
+        [[0, 0.056, 0, 0, 0], [0, 0.036, 0.038, 0.78, 0], [0, 0.036, -0.038, -0.78, 0],
+         [0.036, 0.034, 0.016, 0.35, -0.72], [-0.036, 0.034, 0.016, 0.35, 0.72], [0, 0.012, 0.052, 1.25, 0]].forEach(([sx, sy, sz, rx, rz]) => {
+            const sp = new THREE.Mesh(spikeGeo, whiteM);
+            sp.position.set(sx, sy, sz); sp.rotation.set(rx, 0, rz); shG.add(sp);
+        });
+        // Small sculpted white feathered wings on left & right sides
+        [-1, 1].forEach(side => {
+            const wg = box(0.030, 0.018, 0.008, whiteM, side * 0.062, 0.018, -0.006, shG);
+            wg.rotation.z = side * 0.38; wg.rotation.y = -side * 0.25;
+            const wg2 = box(0.022, 0.011, 0.006, whiteM, side * 0.072, 0.004, -0.008, shG);
+            wg2.rotation.z = side * 0.24;
+        });
+        parent.add(shG);
+        return shG;
+    }
+
+    // Helper: build a Super Mario 64 N64 gray cartridge (curved top + molded notches + high-res label!)
+    function addSM64Cart(parent, cx, cy, cz, sc, rotX) {
+        const cg = new THREE.Group();
+        cg.position.set(cx, cy, cz);
+        cg.rotation.x = rotX || -0.10;
+        cg.scale.setScalar(sc || 1);
+        const n64Gray = mat.plastic(0x6b7280, 0.42);
+        const n64Dark = mat.plastic(0x4b5563, 0.50);
+        const cShape = new THREE.Shape();
+        cShape.moveTo(-0.048, -0.042);
+        cShape.lineTo(0.048, -0.042);
+        cShape.lineTo(0.048, 0.030);
+        cShape.quadraticCurveTo(0.048, 0.046, 0.032, 0.048);
+        cShape.lineTo(-0.032, 0.048);
+        cShape.quadraticCurveTo(-0.048, 0.046, -0.048, 0.030);
+        cShape.closePath();
+        const cGeo = new THREE.ExtrudeGeometry(cShape, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 });
+        cGeo.center();
+        cg.add(new THREE.Mesh(cGeo, n64Gray));
+        // Side molded notches + bottom connector strip
+        [-0.044, 0.044].forEach(sx => box(0.008, 0.016, 0.022, n64Dark, sx, -0.032, 0, cg).castShadow = false);
+        const lbl = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.072, 0.050),
+            new THREE.MeshStandardMaterial({ map: makeSM64LabelTex(), roughness: 0.24, metalness: 0.08 })
+        );
+        lbl.position.set(0, 0.004, 0.0118); cg.add(lbl);
+        parent.add(cg);
+        return cg;
+    }
+
     // Helper: rounded rectangle THREE.Shape centered at (0,0)
     function makeRoundRectShape(w, h, r) {
         const s = new THREE.Shape(), hw = w / 2, hh = h / 2;
@@ -14456,81 +14693,32 @@ function buildTrophyDisplays() {
 
     // === TOP SHELF (y = 1.28 -> surface 1.291): SUPER-DETAILED RETRO GAMING LEGENDS ===
     const yTop = 1.291;
-    // Left (-0.15): Royal Blue Hylian Shield + Angled Master Sword (fits completely below shelf ceiling!)
-    box(0.114, 0.014, 0.098, darkBase, -0.15, yTop + 0.007, 0.01, g);
-    box(0.096, 0.012, 0.080, mat.metal(0x273042, 0.44), -0.15, yTop + 0.020, 0.01, g);
-    const msPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.012), new THREE.MeshBasicMaterial({ map: makePlaqueTex('HYRULE RELIC', '', '#facc15', '#101828') }));
-    msPlaque.position.set(-0.15, yTop + 0.008, 0.060); g.add(msPlaque);
-    // Master Sword angled diagonally behind the shield so ENTIRE blade, guard, grip & pommel clear the 1.440 ceiling!
-    const msGrp = new THREE.Group();
-    msGrp.position.set(-0.168, yTop + 0.028, -0.012);
-    msGrp.rotation.z = -0.52;
-    msGrp.scale.setScalar(0.68);
-    g.add(msGrp);
-    const tcBladeShape = new THREE.Shape();
-    tcBladeShape.moveTo(-0.006, 0); tcBladeShape.lineTo(0.006, 0); tcBladeShape.lineTo(0.010, 0.112); tcBladeShape.lineTo(0, 0.136); tcBladeShape.lineTo(-0.010, 0.112); tcBladeShape.closePath();
-    const tcBlade = new THREE.Mesh(new THREE.ExtrudeGeometry(tcBladeShape, { depth: 0.0045, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 1 }), mat.metal(0xe2e8f0, 0.16));
-    msGrp.add(tcBlade);
-    box(0.0032, 0.100, 0.0075, mat.emissive(0x7beeff, 1.6), 0, 0.056, 0.0022, msGrp).castShadow = false;
-    box(0.044, 0.013, 0.015, mat.metal(0x4338ca, 0.24), 0, 0.012, 0.002, msGrp).castShadow = false;
-    [-1, 1].forEach(function (gs) {
-        const gw = box(0.026, 0.009, 0.012, mat.metal(0x4f46e5, 0.24), gs * 0.028, 0.004, 0.002, msGrp);
-        gw.rotation.z = -gs * 0.52; gw.castShadow = false;
+    // Left (-0.15): Super Mario ? Block with Glossy Super Mushroom peeking on top!
+    box(0.098, 0.014, 0.090, darkBase, -0.15, yTop + 0.007, 0.01, g);
+    const qbTex = makeQuestionBlockTex();
+    const qbFaceMat = new THREE.MeshStandardMaterial({ map: qbTex, roughness: 0.26, metalness: 0.16 });
+    const qbGoldTop = mat.metal(0xeab308, 0.28);
+    const qBlock = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.068, 0.068), [qbFaceMat, qbFaceMat, qbGoldTop, qbGoldTop, qbFaceMat, qbFaceMat]);
+    qBlock.position.set(-0.15, yTop + 0.048, 0.01); g.add(qBlock);
+    // Cute sculpted Super Mushroom resting cleanly atop the ? Block (red cap, white spots, cream stem & oval eyes)
+    const mushG = new THREE.Group();
+    mushG.position.set(-0.15, yTop + 0.082, 0.01);
+    g.add(mushG);
+    cyl(0.015, 0.018, 0.022, 16, mat.plastic(0xfef3c7, 0.35), 0, 0.011, 0, mushG);
+    [-0.0055, 0.0055].forEach(ex => {
+        const me = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 8, 8), mat.plastic(0x0a0a0f, 0.15));
+        me.scale.set(0.65, 1.55, 0.45); me.position.set(ex, 0.012, 0.0155); mushG.add(me);
     });
-    cyl(0.0062, 0.0062, 0.036, 12, mat.plastic(0x166534, 0.48), 0, -0.014, 0.002, msGrp);
-    for (let gi = 0; gi < 3; gi++) ring(0.0068, 0.0012, 12, goldM, 0, -0.026 + gi * 0.011, 0.002, msGrp).rotation.x = Math.PI / 2;
-    sph(0.010, 12, goldM, 0, -0.034, 0.002, msGrp);
-    // Royal Blue Hylian Shield (inner face pushed cleanly past silver bevel at z = 0.0115!)
-    const tcShShape = new THREE.Shape();
-    tcShShape.moveTo(0, -0.048);
-    tcShShape.quadraticCurveTo(0.034, -0.022, 0.036, 0.022);
-    tcShShape.lineTo(0.031, 0.040);
-    tcShShape.quadraticCurveTo(0.014, 0.034, 0, 0.044);
-    tcShShape.quadraticCurveTo(-0.014, 0.034, -0.031, 0.040);
-    tcShShape.lineTo(-0.036, 0.022);
-    tcShShape.quadraticCurveTo(-0.034, -0.022, 0, -0.048);
-    const tcShGeo = new THREE.ExtrudeGeometry(tcShShape, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.0020, bevelSize: 0.0020, bevelSegments: 2 });
-    const shld = new THREE.Group();
-    shld.position.set(-0.15, yTop + 0.072, 0.028);
-    shld.rotation.x = -0.16;
-    g.add(shld);
-    shld.add(new THREE.Mesh(tcShGeo, alu));
-    const shieldRoyalMat = new THREE.MeshStandardMaterial({ color: 0x1e45a0, roughness: 0.28, metalness: 0.45 });
-    const tcInner = new THREE.Mesh(new THREE.ShapeGeometry(tcShShape, 20), shieldRoyalMat);
-    tcInner.scale.set(0.84, 0.84, 1); tcInner.position.z = 0.0112; shld.add(tcInner);
-    [[-0.024, 0.026], [0.024, 0.026], [-0.026, -0.006], [0.026, -0.006], [0, -0.036]].forEach(function ([rx, ry]) {
-        sph(0.0022, 8, alu, rx, ry, 0.0124, shld).castShadow = false;
-    });
-    const triMiniGeo = new THREE.ConeGeometry(0.0062, 0.0095, 3);
-    [[-0.0052, 0.015], [0.0052, 0.015], [0, 0.024]].forEach(function ([tx, ty]) {
-        const tm = new THREE.Mesh(triMiniGeo, goldM); tm.position.set(tx, ty, 0.0132); tm.castShadow = false; shld.add(tm);
-    });
-    box(0.012, 0.020, 0.0032, crimsonM, 0, -0.009, 0.0128, shld).castShadow = false;
-    [-1, 1].forEach(function (ws) {
-        const wing = box(0.018, 0.007, 0.0030, crimsonM, ws * 0.014, -0.002, 0.0128, shld);
-        wing.rotation.z = ws * 0.42; wing.castShadow = false;
+    const mCap = new THREE.Mesh(new THREE.SphereGeometry(0.028, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.18, metalness: 0.12 }));
+    mCap.scale.set(1.06, 0.88, 1.06); mCap.position.y = 0.022; mushG.add(mCap);
+    [[0, 0.044, 0.004], [0.020, 0.032, 0.016], [-0.020, 0.032, 0.016], [0, 0.032, -0.024]].forEach(([sx, sy, sz]) => {
+        sph(0.0085, 12, whiteM, sx, sy, sz, mushG).castShadow = false;
     });
 
-    // Center (0.00): Beveled Sculpted Golden Triforce Relic on stepped octagonal rune plinth
-    cyl(0.050, 0.058, 0.016, 8, darkBase, 0, yTop + 0.008, 0, g);
-    cyl(0.040, 0.046, 0.012, 8, mat.metal(0x334155, 0.36), 0, yTop + 0.022, 0, g);
-    const triRing = ring(0.046, 0.0038, 24, mat.emissive(NEON.yellow, 2.0), 0, yTop + 0.029, 0, g);
-    triRing.rotation.x = Math.PI / 2;
-    const triRing2 = ring(0.034, 0.0028, 20, mat.emissive(NEON.cyan, 1.8), 0, yTop + 0.030, 0, g);
-    triRing2.rotation.x = Math.PI / 2;
-    const triGrp = new THREE.Group();
-    triGrp.position.set(0, yTop + 0.034, 0);
-    const triShape = new THREE.Shape();
-    triShape.moveTo(-0.024, 0); triShape.lineTo(0.024, 0); triShape.lineTo(0, 0.042); triShape.closePath();
-    const triPrismGeo = new THREE.ExtrudeGeometry(triShape, { depth: 0.010, bevelEnabled: true, bevelThickness: 0.0026, bevelSize: 0.0022, bevelSegments: 2 });
-    triPrismGeo.center();
-    const triGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffae00, emissiveIntensity: 0.35, metalness: 0.90, roughness: 0.16 });
-    [[-0.026, 0.022], [0.026, 0.022], [0, 0.068]].forEach(function ([tx, ty]) {
-        const tp = new THREE.Mesh(triPrismGeo, triGoldMat);
-        tp.position.set(tx, ty, 0); triGrp.add(tp);
-    });
-    triGrp.userData.noBatch = true;
-    g.add(triGrp); spinningRelics.push(triGrp);
+    // Center (0.00): Super Mario Super Star (Power Star) on royal-blue & gold coin pedestal!
+    cyl(0.046, 0.054, 0.016, 20, mat.metal(0x1e3a8a, 0.34), 0, yTop + 0.008, 0, g);
+    ring(0.046, 0.0038, 24, goldM, 0, yTop + 0.016, 0, g).rotation.x = Math.PI / 2;
+    addSuperStar(g, 0, yTop + 0.072, 0, 1.0);
 
     // Right (+0.15): Classic Game Boy DMG-01 with crisp Tetris screen, SELECT/START & speaker grille!
     const gb = new THREE.Group();
@@ -14597,62 +14785,15 @@ function buildTrophyDisplays() {
     cyl(0.012, 0.012, 0.009, 20, pokeWht, 0, 0, 0.049, orbG).rotation.x = Math.PI / 2;
     sph(0.0082, 16, pokeWht, 0, 0, 0.053, orbG);
 
-    // Center (0.00): Grand Cyber Championship Lathe Chalice + Faceted Cyan Crystal Gem
-    box(0.080, 0.018, 0.080, darkBase, 0, yMid + 0.009, 0, g);
-    box(0.068, 0.016, 0.068, mat.metal(0x273042, 0.34), 0, yMid + 0.025, 0, g);
-    const midPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.058, 0.013), new THREE.MeshBasicMaterial({ map: makePlaqueTex('CHAMPION', 'CYBERCRITTERS', '#facc15', '#0f172a') }));
-    midPlaque.position.set(0, yMid + 0.012, 0.041); g.add(midPlaque);
-    const cupProf = [
-        new THREE.Vector2(0.001, 0.0), new THREE.Vector2(0.028, 0.0), new THREE.Vector2(0.022, 0.012),
-        new THREE.Vector2(0.010, 0.024), new THREE.Vector2(0.016, 0.036), new THREE.Vector2(0.010, 0.048),
-        new THREE.Vector2(0.036, 0.064), new THREE.Vector2(0.048, 0.098), new THREE.Vector2(0.052, 0.118),
-        new THREE.Vector2(0.047, 0.118), new THREE.Vector2(0.034, 0.072), new THREE.Vector2(0.001, 0.062)
-    ];
-    const midCup = new THREE.Mesh(new THREE.LatheGeometry(cupProf, 26), goldM);
-    midCup.position.set(0, yMid + 0.033, 0); g.add(midCup);
-    for (const s of [-1, 1]) {
-        const chCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(s * 0.046, yMid + 0.132, 0),
-            new THREE.Vector3(s * 0.072, yMid + 0.128, 0),
-            new THREE.Vector3(s * 0.068, yMid + 0.098, 0),
-            new THREE.Vector3(s * 0.038, yMid + 0.092, 0)
-        ]);
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(chCurve, 16, 0.0048, 8, false), goldM));
-    }
-    const cupGem = new THREE.Group();
-    cupGem.position.set(0, yMid + 0.174, 0);
-    cupGem.userData.noBatch = true;
-    const gemCore = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.020, 0),
-        new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00a8c6, emissiveIntensity: 0.72, metalness: 0.28, roughness: 0.12, flatShading: true })
-    );
-    gemCore.castShadow = false; cupGem.add(gemCore);
-    const gemHalo = ring(0.031, 0.0028, 24, goldM, 0, 0, 0, cupGem);
-    gemHalo.rotation.x = 0.72; gemHalo.castShadow = false;
-    g.add(cupGem); spinningRelics.push(cupGem);
+    // Center (0.00): Mario Kart Spiny Shell (Blue Shell) Trophy + Engraved Plaque!
+    box(0.094, 0.018, 0.088, darkBase, 0, yMid + 0.009, 0, g);
+    box(0.078, 0.014, 0.072, mat.metal(0x1e293b, 0.32), 0, yMid + 0.025, 0, g);
+    const mkPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.070, 0.014), new THREE.MeshBasicMaterial({ map: makePlaqueTex('MARIO KART', 'FIRST PLACE', '#38bdf8', '#081526') }));
+    mkPlaque.position.set(0, yMid + 0.012, 0.045); g.add(mkPlaque);
+    addSpinyShell(g, 0, yMid + 0.056, 0, 1.0);
 
-    // Right (+0.15): Gold Zelda Cartridge (pushed back/up) & Mini Fightstick (clear in front/below label!)
-    const cart = new THREE.Group();
-    cart.position.set(0.142, yMid + 0.092, -0.042);
-    cart.rotation.x = -0.10;
-    g.add(cart);
-    const tcCartCv = document.createElement('canvas'); tcCartCv.width = 160; tcCartCv.height = 192;
-    const tcx = tcCartCv.getContext('2d');
-    const tcg = tcx.createLinearGradient(0, 0, 160, 192); tcg.addColorStop(0, '#fde68a'); tcg.addColorStop(0.5, '#eab308'); tcg.addColorStop(1, '#92400e');
-    tcx.fillStyle = tcg; tcx.fillRect(0, 0, 160, 192);
-    tcx.fillStyle = '#7f1d1d'; tcx.fillRect(22, 22, 116, 132);
-    tcx.strokeStyle = '#fef08a'; tcx.lineWidth = 5; tcx.strokeRect(22, 22, 116, 132);
-    tcx.fillStyle = '#fde047';
-    tcx.beginPath(); tcx.moveTo(80, 38); tcx.lineTo(54, 78); tcx.lineTo(106, 78); tcx.closePath(); tcx.fill();
-    tcx.fillStyle = '#7f1d1d'; tcx.beginPath(); tcx.moveTo(80, 58); tcx.lineTo(68, 78); tcx.lineTo(92, 78); tcx.closePath(); tcx.fill();
-    tcx.fillStyle = '#fef08a'; tcx.font = 'bold 10px sans-serif'; tcx.textAlign = 'center'; tcx.fillText('THE LEGEND OF', 80, 102);
-    tcx.font = 'bold 26px serif'; tcx.fillText('ZELDA', 80, 130);
-    tcx.font = 'bold 9px sans-serif'; tcx.fillText('HYRULE EDITION', 80, 146);
-    const tcCartTex = new THREE.CanvasTexture(tcCartCv); tcCartTex.colorSpace = THREE.SRGBColorSpace;
-    box(0.092, 0.120, 0.018, goldM, 0, 0, 0, cart);
-    for (let r = 0; r < 6; r++) box(0.016, 0.005, 0.021, goldDk, -0.029, -0.042 + r * 0.016, 0.001, cart).castShadow = false;
-    const tcCFace = new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.108), new THREE.MeshStandardMaterial({ map: tcCartTex, roughness: 0.22, metalness: 0.56 }));
-    tcCFace.position.set(0.004, 0, 0.0098); cart.add(tcCFace);
+    // Right (+0.15): Super Mario 64 N64 Cartridge (cleanly above/behind arcade fightstick!)
+    addSM64Cart(g, 0.146, yMid + 0.092, -0.042, 1.08, -0.10);
     // Compact mini fightstick sitting cleanly in front-right so the entire ZELDA title is 100% unobstructed!
     box(0.102, 0.018, 0.052, darkBase, 0.152, yMid + 0.009, 0.082, g);
     box(0.096, 0.004, 0.046, mat.metal(0x1e293b, 0.3), 0.152, yMid + 0.019, 0.082, g).castShadow = false;
@@ -14936,14 +15077,10 @@ function buildTrophyDisplays() {
     const igGlassMat = new THREE.MeshStandardMaterial({ color: 0xdff8ff, transparent: true, opacity: 0.14, roughness: 0.08, metalness: 0.12 });
     const igWin = box(0.152, 0.178, 0.004, igGlassMat, 0, 0.105, 0.070, igBox); igWin.castShadow = false;
 
-    // 2. (-0.46): Large Rotating Golden Triforce Relic on Octagonal Runic Pedestal
-    cyl(0.070, 0.078, 0.014, 8, darkBase, -0.46, sy + 0.007, 0.12, sh);
-    cyl(0.054, 0.062, 0.018, 8, mat.metal(0x2d3748, 0.36), -0.46, sy + 0.023, 0.12, sh);
-    const triRune = ring(0.062, 0.0034, 24, mat.emissive(NEON.cyan, 2.0), -0.46, sy + 0.015, 0.12, sh);
-    triRune.rotation.x = Math.PI / 2; triRune.castShadow = false;
-    const triRune2 = ring(0.048, 0.0028, 24, mat.emissive(NEON.yellow, 1.9), -0.46, sy + 0.032, 0.12, sh);
-    triRune2.rotation.x = Math.PI / 2; triRune2.castShadow = false;
-    addTriforce(sh, -0.46, sy + 0.026, 0.12, 1.48);
+    // 2. (-0.46): Large Rotating Super Mario Super Star on stepped royal-blue & gold pedestal
+    cyl(0.068, 0.076, 0.016, 22, mat.metal(0x1e3a8a, 0.34), -0.46, sy + 0.008, 0.12, sh);
+    ring(0.068, 0.0042, 24, goldM, -0.46, sy + 0.016, 0.12, sh).rotation.x = Math.PI / 2;
+    addSuperStar(sh, -0.46, sy + 0.092, 0.12, 1.32);
 
     // 3. (-0.22): Detailed Mini NES Retro Console (with crisp front door print!) + Standing Gold Zelda Cartridge
     box(0.174, 0.030, 0.130, mat.plastic(0x6b7280, 0.46), -0.22, sy + 0.015, 0.122, sh);
@@ -14968,27 +15105,8 @@ function buildTrophyDisplays() {
     box(0.017, 0.009, 0.006, mat.plastic(0x374151, 0.38), -0.275, sy + 0.020, 0.188, sh).castShadow = false;
     box(0.017, 0.009, 0.006, mat.plastic(0x374151, 0.38), -0.252, sy + 0.020, 0.188, sh).castShadow = false;
     sph(0.0046, 8, mat.emissive(0xff2040, 2.5), -0.292, sy + 0.020, 0.189, sh);
-    // Standing detailed gold Zelda cartridge right on top of the mini console (grip ribs + crisp foil label!)
-    const zCartCv = document.createElement('canvas'); zCartCv.width = 160; zCartCv.height = 192;
-    const zcx = zCartCv.getContext('2d');
-    const zcg = zcx.createLinearGradient(0, 0, 160, 192);
-    zcg.addColorStop(0, '#fde68a'); zcg.addColorStop(0.5, '#eab308'); zcg.addColorStop(1, '#92400e');
-    zcx.fillStyle = zcg; zcx.fillRect(0, 0, 160, 192);
-    zcx.fillStyle = '#7f1d1d'; zcx.fillRect(22, 22, 116, 128);
-    zcx.strokeStyle = '#fef08a'; zcx.lineWidth = 5; zcx.strokeRect(22, 22, 116, 128);
-    zcx.fillStyle = '#fef08a'; zcx.beginPath(); zcx.moveTo(80, 42); zcx.lineTo(54, 86); zcx.lineTo(106, 86); zcx.closePath(); zcx.fill();
-    zcx.fillStyle = '#7f1d1d'; zcx.beginPath(); zcx.moveTo(80, 64); zcx.lineTo(68, 86); zcx.lineTo(92, 86); zcx.closePath(); zcx.fill();
-    zcx.fillStyle = '#fde047'; zcx.font = 'bold 22px serif'; zcx.textAlign = 'center'; zcx.fillText('ZELDA', 80, 122);
-    zcx.fillStyle = '#fef9c3'; zcx.font = 'bold 10px sans-serif'; zcx.fillText('NINTENDO', 80, 140);
-    const zCartTex = new THREE.CanvasTexture(zCartCv); zCartTex.colorSpace = THREE.SRGBColorSpace;
-    box(0.098, 0.120, 0.020, goldM, -0.22, sy + 0.127, 0.09, sh);
-    for (let r = 0; r < 5; r++) box(0.016, 0.005, 0.023, goldDk, -0.252, sy + 0.088 + r * 0.016, 0.09, sh).castShadow = false;
-    box(0.076, 0.010, 0.016, darkBase, -0.22, sy + 0.070, 0.09, sh).castShadow = false;
-    const zCartFace = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.088, 0.110),
-        new THREE.MeshStandardMaterial({ map: zCartTex, roughness: 0.22, metalness: 0.56 })
-    );
-    zCartFace.position.set(-0.214, sy + 0.128, 0.101); sh.add(zCartFace);
+    // Standing Super Mario 64 N64 Cartridge right on top of the mini NES console!
+    addSM64Cart(sh, -0.22, sy + 0.122, 0.09, 1.12, -0.06);
 
     // 4. (+0.02): Detailed Crimson Cyber Bounty-Hunter Helmet (Metroid-Inspired) with plaque & vents
     cyl(0.060, 0.070, 0.016, 22, darkBase, 0.02, sy + 0.008, 0.12, sh);
@@ -15078,36 +15196,12 @@ function buildTrophyDisplays() {
         sph(0.0032, 6, mat.plastic(0x1d4ed8, 0.2), gh[0] + 0.005, sy + 0.064, gh[1] + 0.022, sh);
     });
 
-    // 7. (+0.74): Grand Cyber Championship Lathe Gold Cup on Stepped Marble Plinth with Engraved Plaque
-    box(0.110, 0.018, 0.110, darkBase, 0.74, sy + 0.009, 0.12, sh);
-    box(0.090, 0.018, 0.090, mat.metal(0x1f2937, 0.30), 0.74, sy + 0.026, 0.12, sh);
-    const shPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.014), new THREE.MeshBasicMaterial({ map: makePlaqueTex('#1 CHAMPION', 'CYBERCRITTERS', '#facc15', '#0f172a') }));
-    shPlaque.position.set(0.74, sy + 0.014, 0.176); sh.add(shPlaque);
-    const shCupProf = [
-        new THREE.Vector2(0.001, 0.0), new THREE.Vector2(0.036, 0.0), new THREE.Vector2(0.028, 0.014),
-        new THREE.Vector2(0.013, 0.028), new THREE.Vector2(0.020, 0.042), new THREE.Vector2(0.014, 0.056),
-        new THREE.Vector2(0.044, 0.078), new THREE.Vector2(0.058, 0.116), new THREE.Vector2(0.062, 0.136),
-        new THREE.Vector2(0.056, 0.136), new THREE.Vector2(0.042, 0.086), new THREE.Vector2(0.001, 0.074)
-    ];
-    const shCup = new THREE.Mesh(new THREE.LatheGeometry(shCupProf, 28), goldM);
-    shCup.position.set(0.74, sy + 0.034, 0.12); sh.add(shCup);
-    for (const s of [-1, 1]) {
-        const sCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(0.74 + s * 0.056, sy + 0.152, 0.12),
-            new THREE.Vector3(0.74 + s * 0.086, sy + 0.146, 0.12),
-            new THREE.Vector3(0.74 + s * 0.082, sy + 0.112, 0.12),
-            new THREE.Vector3(0.74 + s * 0.046, sy + 0.104, 0.12)
-        ]);
-        sh.add(new THREE.Mesh(new THREE.TubeGeometry(sCurve, 18, 0.0056, 8, false), goldM));
-    }
-    const shelfCupGem = new THREE.Group();
-    shelfCupGem.position.set(0.74, sy + 0.194, 0.12);
-    shelfCupGem.userData.noBatch = true;
-    const sGemCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.020, 0), mat.emissive(NEON.lime, 2.3));
-    sGemCore.castShadow = false; shelfCupGem.add(sGemCore);
-    const sGemHalo = ring(0.030, 0.0026, 20, goldM, 0, 0, 0, shelfCupGem);
-    sGemHalo.rotation.x = 0.72; sGemHalo.castShadow = false;
-    sh.add(shelfCupGem); spinningRelics.push(shelfCupGem);
+    // 7. (+0.74): Mario Kart Spiny Shell (Blue Shell) Trophy on Stepped Marble Plinth!
+    box(0.114, 0.018, 0.106, darkBase, 0.74, sy + 0.009, 0.12, sh);
+    box(0.094, 0.016, 0.088, mat.metal(0x1f2937, 0.30), 0.74, sy + 0.026, 0.12, sh);
+    const shPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.015), new THREE.MeshBasicMaterial({ map: makePlaqueTex('MARIO KART', 'FIRST PLACE', '#38bdf8', '#081526') }));
+    shPlaque.position.set(0.74, sy + 0.013, 0.174); sh.add(shPlaque);
+    addSpinyShell(sh, 0.74, sy + 0.060, 0.12, 1.18);
 
     crib3d.ticks.push(function (t) {
         back.material.emissiveIntensity = 0.7 + Math.sin(t * 0.7) * 0.3;
