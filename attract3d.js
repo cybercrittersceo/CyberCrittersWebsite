@@ -3820,7 +3820,18 @@ class Pinball3D extends Attraction {
         this.discoT = 0;
         this.sorryModeT = 0;
         this.ufoFlyT = 0;
-        this.popupModel = null; // { id, t, dur, mesh }
+        this.rareCd = 0;
+        this.rareHits = 0;
+        this.rareActive = false;
+        this.rareRampY = -0.18;
+        this.rareHatchOpen = 0;
+        this.rareHatch = null;
+        this.rareRamp = null;
+        this.rareRampChevrons = [];
+        this.rareRampCurve = null;
+        this.rareBeamMat = null;
+        this.rareRingMat = null;
+        this.popupModel = null; // { id, rarity, name, col, pts, multAdd, t, dur, hit, hitT, mesh, anim }
         this.popupStage = null;
         this.relicNodes = {};
         this.pbRelics = [
@@ -4880,15 +4891,92 @@ class Pinball3D extends Attraction {
             this.relicNodes[rl.id] = rm;
         });
 
-        // Dedicated 3D Pop-Up Character Pedestal Stage (springs UP behind the arch when secrets fire!)
+        // Dedicated Rare Vault Floor Hatch + Retractable Interactive Launch Ramp (center open playfield, clear of DMD!)
+        const RX = -0.02, RZ = -0.10;
+        const hatchGrp = new THREE.Group();
+        hatchGrp.position.set(RX, 0, RZ);
+        cab.add(hatchGrp);
+        // Dark shaft well
+        const well = mesh(new THREE.CylinderGeometry(0.112, 0.105, 0.24, 8), M.flat(0x04020a), 0, -0.118, 0, hatchGrp);
+        well.material.side = THREE.DoubleSide;
+        this.rareRingMat = M.glow(0xfde047, 0.35);
+        mesh(new THREE.TorusGeometry(0.116, 0.010, 8, 8), this.rareRingMat, 0, 0.008, 0, hatchGrp).rotation.x = Math.PI / 2;
+        // Split armored floor hatch doors that slide open sideways when a rare object emerges!
+        const doorMat = M.std(0x1f2338, 0.34, 0.78);
+        const hatchDoorL = boxM(0.116, 0.012, 0.212, doorMat, -0.058, 0.005, 0, hatchGrp);
+        const hatchDoorR = boxM(0.116, 0.012, 0.212, doorMat,  0.058, 0.005, 0, hatchGrp);
+        boxM(0.010, 0.014, 0.16, M.glow(0x00f3ff, 1.8),  0.052, 0.007, 0, hatchDoorL);
+        boxM(0.010, 0.014, 0.16, M.glow(0xff2bb5, 1.8), -0.052, 0.007, 0, hatchDoorR);
+        this.rareHatch = { x: RX, z: RZ, doorL: hatchDoorL, doorR: hatchDoorR };
+
+        // Dramatic rising spotlight beam cone from the open floor vault
+        this.rareBeamMat = new THREE.MeshBasicMaterial({
+            color: 0xfde047, transparent: true, opacity: 0.0,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+        });
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.105, 0.56, 16, 1, true), this.rareBeamMat);
+        beam.position.set(RX, 0.28, RZ);
+        cab.add(beam);
+
+        // Rising Pop-Up Pedestal Stage (emerges dramatically straight out of the floor hatch!)
         this.popupStage = new THREE.Group();
-        this.popupStage.position.set(-0.04, -0.45, -0.78);
+        this.popupStage.position.set(RX, -0.44, RZ);
         cab.add(this.popupStage);
-        cylM(0.16, 0.19, 0.045, 22, darkMetal, 0, 0, 0, this.popupStage);
-        mesh(new THREE.TorusGeometry(0.175, 0.012, 8, 28), M.glow(0xfde047, 2.4), 0, 0.024, 0, this.popupStage).rotation.x = Math.PI / 2;
-        this.popupSpot = new THREE.PointLight(0xfde047, 0.0, 2.8);
-        this.popupSpot.position.set(-0.04, 0.65, -0.72);
+        cylM(0.088, 0.102, 0.032, 16, darkMetal, 0, 0, 0, this.popupStage);
+        this.rareStageRingMat = M.glow(0xfde047, 2.2);
+        mesh(new THREE.TorusGeometry(0.098, 0.008, 8, 24), this.rareStageRingMat, 0, 0.016, 0, this.popupStage).rotation.x = Math.PI / 2;
+        this.popupSpot = new THREE.PointLight(0xfde047, 0.0, 2.2);
+        this.popupSpot.position.set(RX, 0.52, RZ + 0.08);
         cab.add(this.popupSpot);
+
+        // Retractable Interactive Launch Ramp aimed straight at the emerged 3D object!
+        this.rareRampCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(RX, 0.010, 0.26),
+            new THREE.Vector3(RX, 0.068, 0.14),
+            new THREE.Vector3(RX, 0.148, 0.03),
+            new THREE.Vector3(RX, 0.215, RZ + 0.04)
+        ]);
+        const rampGrp = new THREE.Group();
+        rampGrp.position.set(0, -0.18, 0);
+        cab.add(rampGrp);
+        const rampDeckMat = new THREE.MeshStandardMaterial({
+            color: 0x0f172a, emissive: 0x00f3ff, emissiveIntensity: 0.42,
+            roughness: 0.22, metalness: 0.72, transparent: true, opacity: 0.88
+        });
+        const rampRailMat = M.glow(0xfde047, 2.2);
+        const deckPts = 14;
+        for (let i = 0; i < deckPts; i++) {
+            const p0 = this.rareRampCurve.getPoint(i / deckPts);
+            const p1 = this.rareRampCurve.getPoint((i + 1) / deckPts);
+            const mid = p0.clone().add(p1).multiplyScalar(0.5);
+            const segLen = p0.distanceTo(p1);
+            const seg = boxM(0.118, 0.008, segLen + 0.006, rampDeckMat, mid.x, mid.y - 0.006, mid.z, rampGrp);
+            seg.lookAt(p1);
+        }
+        // Dual glowing neon side rails along the ramp
+        [-0.062, 0.062].forEach((ox) => {
+            const rCurve = new THREE.CatmullRomCurve3(
+                this.rareRampCurve.getPoints(10).map((p) => new THREE.Vector3(p.x + ox, p.y + 0.014, p.z))
+            );
+            const railMesh = new THREE.Mesh(new THREE.TubeGeometry(rCurve, 18, 0.006, 6, false), rampRailMat);
+            rampGrp.add(railMesh);
+        });
+        // Pulsing launch chevrons pointing straight up toward the rare model!
+        this.rareRampChevrons = [];
+        for (let ci = 0; ci < 4; ci++) {
+            const u = 0.14 + ci * 0.22;
+            const pt = this.rareRampCurve.getPoint(u);
+            const nxt = this.rareRampCurve.getPoint(Math.min(1, u + 0.06));
+            const cm = M.glow(0x00f3ff, 2.4);
+            const arrow = mesh(new THREE.ConeGeometry(0.028, 0.042, 3), cm, pt.x, pt.y + 0.006, pt.z, rampGrp);
+            arrow.lookAt(nxt.x, nxt.y + 0.006, nxt.z);
+            arrow.rotateX(Math.PI / 2);
+            arrow.scale.set(1.0, 1.0, 0.22);
+            this.rareRampChevrons.push(cm);
+        }
+        this.rareRampDeckMat = rampDeckMat;
+        this.rareRampRailMat = rampRailMat;
+        this.rareRamp = rampGrp;
 
         this.paintDMD();
     }
@@ -5699,8 +5787,9 @@ class Pinball3D extends Attraction {
         if (this.comboT > 0) this.combo = Math.min(20, this.combo + 1);
         else this.combo = 1;
         this.comboT = 3.2;
-        if (window.CyberSecrets && this.score >= 5000 && window.CyberSecrets.unlockModel('iggy_hero') && !this.popupModel) {
-            this.popCharacter('iggy_hero', 'IGGY-BYTE UNLOCKED!', '#2dd4bf', 3.6);
+        // Rare lucky floor-vault surge only on high combos when cooldown is clear (genuinely rare!)
+        if (!this.rareActive && this.rareCd <= 0 && this.combo >= 6 && Math.random() < 0.04) {
+            this.triggerRarePopup(null, 'LUCKY VAULT SURGE!');
         }
         const storedHi = (typeof Store !== 'undefined' && Store.high) ? (Store.high('pinball') || 0) : 0;
         if (storedHi > 0 && this.score > storedHi && !this._dmdBeatHighShown) {
@@ -5716,27 +5805,332 @@ class Pinball3D extends Attraction {
         }
     }
 
-    /* ---- SECRET HELPERS: Flipper Codes, Pop-Up Characters & Relics ---- */
-    popCharacter(id, label, color, dur = 3.8) {
-        if (!this.popupStage) return;
+    /* ---- RARE 3D OBJECT / CREATURE / COLLECTIBLE POP-UPS & INTERACTIVE LAUNCH RAMP ---- */
+    _rareCatalog() {
+        return [
+            { id: 'crystal_geode',   name: 'EMERALD GEODE',    rarity: 'UNCOMMON',  col: 0x38bdf8, pts: 3500,  mult: 1, weight: 32, bonus: 'SAVE' },
+            { id: 'boston_os_box',   name: "BOSTON-O'S MINI",  rarity: 'RARE',      col: 0xffca05, pts: 6000,  mult: 2, weight: 20, bonus: 'SAVE' },
+            { id: 'clockwork_owl',   name: 'CLOCKWORK OWL',    rarity: 'RARE',      col: 0xf59e0b, pts: 6500,  mult: 2, weight: 16, bonus: 'SAVE' },
+            { id: 'sunken_chest',    name: 'SUNKEN CHEST',     rarity: 'RARE',      col: 0xfb923c, pts: 7000,  mult: 2, weight: 14, bonus: 'RELIC' },
+            { id: 'cyber_jellyfish', name: 'NEON JELLYFISH',   rarity: 'EPIC',      col: 0xc084fc, pts: 10000, mult: 2, weight: 8,  bonus: 'RELIC' },
+            { id: 'golden_duck',     name: 'ROYAL DUCKIE',     rarity: 'EPIC',      col: 0xfde047, pts: 11000, mult: 2, weight: 7,  bonus: 'DISCO' },
+            { id: 'ufo_artifact',    name: 'ALIEN SAUCER',     rarity: 'EPIC',      col: 0x22d3ee, pts: 12000, mult: 2, weight: 6,  bonus: 'UFO' },
+            { id: 'dragon_egg',      name: 'OBSIDIAN EGG',     rarity: 'LEGENDARY', col: 0xf43f5e, pts: 18000, mult: 3, weight: 3,  bonus: 'MULTI' },
+            { id: 'star_compass',    name: 'ASTRAL ORRERY',    rarity: 'LEGENDARY', col: 0x34d399, pts: 20000, mult: 3, weight: 2,  bonus: 'MULTI' },
+            { id: 'prism_phoenix',   name: 'PRISM PHOENIX',    rarity: 'MYTHIC',    col: 0xff2bb5, pts: 30000, mult: 4, weight: 1,  bonus: 'EXTRA' }
+        ];
+    }
+
+    _buildRareModel(id) {
+        const g = new THREE.Group();
+        const std = (c, r = 0.35, m = 0.25, em = 0, ei = 0) =>
+            new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, emissive: em, emissiveIntensity: ei });
+        const glow = (c, ei = 2.0) => M.glow(c, ei);
+        let anim = (t, hitT) => { g.rotation.y = t * 1.4 + (hitT > 0 ? hitT * 9 : 0); };
+
+        if (id === 'boston_os_box') {
+            // Mini glowing yellow Boston-O's Cereal Box + cherry-red bowl + orbiting toasted O's!
+            const boxTex = canvasPanel(128, 176, (x, w, h) => {
+                x.fillStyle = '#ffca05'; x.fillRect(0, 0, w, h);
+                x.fillStyle = '#c81e1e'; x.fillRect(0, 0, w, 16);
+                x.fillStyle = '#18181d'; x.font = 'bold 20px sans-serif'; x.textAlign = 'center';
+                x.fillText("BOSTON-O'S", w / 2, 46);
+                x.fillStyle = '#dc2626'; x.beginPath(); x.arc(w / 2, 126, 34, 0, Math.PI); x.fill();
+                x.fillStyle = '#fffef5'; x.beginPath(); x.ellipse(w / 2, 124, 34, 10, 0, 0, Math.PI * 2); x.fill();
+                x.strokeStyle = '#d4963c'; x.lineWidth = 5;
+                [[-14, 122], [0, 118], [14, 122]].forEach(([ox, oy]) => {
+                    x.beginPath(); x.arc(w / 2 + ox, oy, 7, 0, Math.PI * 2); x.stroke();
+                });
+                x.fillStyle = '#18181d'; x.beginPath(); x.arc(w / 2, 86, 19, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#fffdf7'; x.beginPath(); x.ellipse(w / 2, 92, 11, 7, 0, 0, Math.PI * 2); x.fill();
+            }).tex;
+            const sideM = std(0xffca05, 0.35, 0.06, 0x000000, 0);
+            const frontM = std(0xffffff, 0.35, 0.05, 0x000000, 0);
+            frontM.map = boxTex;
+            const bm = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.122, 0.032), [sideM, sideM, sideM, sideM, frontM, frontM]);
+            bm.position.set(-0.015, 0.095, 0); bm.rotation.y = 0.22; g.add(bm);
+            // Tiny red bowl + milk
+            const bw = mesh(new THREE.CylinderGeometry(0.034, 0.022, 0.026, 16), std(0xdc2626, 0.2, 0.1), 0.038, 0.048, 0.025, g);
+            mesh(new THREE.CylinderGeometry(0.029, 0.028, 0.004, 14), std(0xfffdf5, 0.15, 0), 0.038, 0.060, 0.025, g);
+            // Orbiting toasted Cheerios halo!
+            const halo = new THREE.Group(); halo.position.y = 0.105; g.add(halo);
+            const oMat = std(0xe6b662, 0.8, 0.02, 0xd4963c, 0.22);
+            for (let i = 0; i < 6; i++) {
+                const a = (i / 6) * Math.PI * 2;
+                const o = mesh(new THREE.TorusGeometry(0.011, 0.0045, 8, 14), oMat, Math.cos(a) * 0.072, Math.sin(a * 2) * 0.012, Math.sin(a) * 0.072, halo);
+                o.rotation.set(a, a * 0.7, 0);
+            }
+            anim = (t, hitT) => {
+                g.rotation.y = t * 1.45 + (hitT > 0 ? hitT * 10 : 0);
+                halo.rotation.y = -t * 3.2;
+                halo.scale.setScalar(hitT > 0 ? 1.0 + Math.sin(hitT * 14) * 0.35 : 1.0);
+                bw.position.y = 0.048 + Math.sin(t * 4) * 0.003;
+            };
+        } else if (id === 'crystal_geode') {
+            // Cracked dark basalt shell revealing glowing cyan/emerald crystal spires!
+            const rock = mesh(new THREE.DodecahedronGeometry(0.068, 0), std(0x1e293b, 0.9, 0.1), 0, 0.076, 0, g);
+            rock.scale.set(1.08, 0.82, 0.92);
+            const shards = [];
+            for (let i = 0; i < 7; i++) {
+                const a = (i / 7) * Math.PI * 2;
+                const sh = mesh(new THREE.OctahedronGeometry(0.022 + (i % 2) * 0.009, 0), glow(i % 2 ? 0x38bdf8 : 0x34d399, 2.3),
+                    Math.cos(a) * 0.036, 0.11 + (i % 3) * 0.016, Math.sin(a) * 0.036, g);
+                sh.scale.set(0.65, 1.85, 0.65); sh.rotation.set(Math.sin(a) * 0.4, a, Math.cos(a) * 0.4);
+                shards.push(sh);
+            }
+            anim = (t, hitT) => {
+                g.rotation.y = t * 1.6 + (hitT > 0 ? hitT * 12 : 0);
+                shards.forEach((s, i) => { s.position.y = 0.11 + (i % 3) * 0.016 + Math.sin(t * 4 + i) * 0.008 + (hitT > 0 ? 0.035 * Math.sin(hitT * 8) : 0); });
+            };
+        } else if (id === 'clockwork_owl') {
+            // Mechanical brass owl with flapping gear-wings & glowing amber lens eyes!
+            const brass = std(0xd99b26, 0.28, 0.86);
+            const copper = std(0xb45309, 0.35, 0.72);
+            cylM(0.044, 0.052, 0.092, 12, brass, 0, 0.088, 0, g);
+            const head = new THREE.Group(); head.position.set(0, 0.146, 0); g.add(head);
+            sphM(0.038, brass, 0, 0, 0, head, 12);
+            [-0.016, 0.016].forEach((ex) => {
+                mesh(new THREE.TorusGeometry(0.012, 0.003, 6, 12), copper, ex, 0.006, 0.032, head);
+                sphM(0.008, glow(0xfde047, 2.8), ex, 0.006, 0.033, head, 8);
+                mesh(new THREE.ConeGeometry(0.010, 0.026, 6), copper, ex * 1.6, 0.036, 0, head).rotation.z = -ex * 12;
+            });
+            mesh(new THREE.ConeGeometry(0.009, 0.022, 6), std(0xf59e0b, 0.25, 0.8), 0, -0.006, 0.040, head).rotation.x = Math.PI / 2;
+            const wings = [];
+            [-1, 1].forEach((sd) => {
+                const wp = new THREE.Group(); wp.position.set(sd * 0.046, 0.105, 0); g.add(wp);
+                mesh(new THREE.TorusGeometry(0.026, 0.006, 6, 12), copper, sd * 0.022, 0, 0, wp).scale.set(1.2, 0.8, 0.4);
+                boxM(0.052, 0.012, 0.032, brass, sd * 0.026, 0.002, -0.008, wp);
+                wings.push({ wp, sd });
+            });
+            anim = (t, hitT) => {
+                const sp = hitT > 0 ? 22 : 6;
+                wings.forEach(({ wp, sd }) => { wp.rotation.z = sd * (0.25 + Math.sin(t * sp) * 0.55); });
+                head.rotation.y = Math.sin(t * 2.5) * 0.45;
+                g.rotation.y = Math.sin(t * 0.9) * 0.5 + (hitT > 0 ? hitT * 10 : 0);
+            };
+        } else if (id === 'sunken_chest') {
+            // Banded oak & brass treasure chest whose lid opens revealing pulsing gold coins!
+            const wood = std(0x7c3f1c, 0.72, 0.08), gold = std(0xfbbf24, 0.2, 0.9, 0xf59e0b, 0.35);
+            boxM(0.118, 0.058, 0.082, wood, 0, 0.058, 0, g);
+            [-0.042, 0.042].forEach((bx) => boxM(0.012, 0.062, 0.086, gold, bx, 0.058, 0, g));
+            const lid = new THREE.Group(); lid.position.set(0, 0.087, -0.041); g.add(lid);
+            const lidM = cylM(0.041, 0.041, 0.118, 12, wood, 0, 0, 0.041, lid);
+            lidM.rotation.z = Math.PI / 2;
+            const gems = [];
+            for (let i = 0; i < 6; i++) {
+                gems.push(sphM(0.014, glow(i % 2 ? 0xfde047 : 0xf43f5e, 2.6), (i - 2.5) * 0.017, 0.095, (i % 2 - 0.5) * 0.025, g, 8));
+            }
+            anim = (t, hitT) => {
+                lid.rotation.x = -0.65 - Math.abs(Math.sin(t * 2.2)) * 0.45 - (hitT > 0 ? 0.5 : 0);
+                gems.forEach((gm, i) => { gm.position.y = 0.098 + Math.sin(t * 5 + i) * 0.008 + (hitT > 0 ? 0.045 * Math.sin(hitT * 8) : 0); });
+                g.rotation.y = t * 1.1 + (hitT > 0 ? hitT * 8 : 0);
+            };
+        } else if (id === 'cyber_jellyfish') {
+            // Bioluminescent neon jellyfish with pulsing bell & 6 waving tentacles!
+            const bellMat = new THREE.MeshStandardMaterial({
+                color: 0xc084fc, emissive: 0xa855f7, emissiveIntensity: 1.4,
+                transparent: true, opacity: 0.78, roughness: 0.12
+            });
+            const bell = sphM(0.062, bellMat, 0, 0.125, 0, g, 16); bell.scale.set(1.0, 0.72, 1.0);
+            sphM(0.026, glow(0x22d3ee, 3.0), 0, 0.118, 0, g, 10);
+            const tents = [];
+            for (let i = 0; i < 6; i++) {
+                const a = (i / 6) * Math.PI * 2;
+                const tp = new THREE.Group(); tp.position.set(Math.cos(a) * 0.036, 0.105, Math.sin(a) * 0.036); g.add(tp);
+                cylM(0.005, 0.002, 0.075, 6, glow(i % 2 ? 0xe879f9 : 0x38bdf8, 2.2), 0, -0.038, 0, tp);
+                tents.push({ tp, a });
+            }
+            anim = (t, hitT) => {
+                const p = 1.0 + Math.sin(t * (hitT > 0 ? 14 : 4.2)) * 0.14;
+                bell.scale.set(p, 0.72 / p, p);
+                tents.forEach(({ tp, a }) => { tp.rotation.x = Math.sin(t * 5 + a) * 0.42; tp.rotation.z = Math.cos(t * 4 + a) * 0.35; });
+                g.rotation.y = t * 1.3;
+            };
+        } else if (id === 'golden_duck') {
+            // Royal Golden Rubber Duckie with jeweled crown & wing flap!
+            const gold = std(0xfde047, 0.18, 0.85, 0xf59e0b, 0.35);
+            const beak = std(0xf97316, 0.32, 0.1);
+            sphM(0.056, gold, 0, 0.068, -0.01, g, 14).scale.set(1.0, 0.82, 1.24);
+            sphM(0.038, gold, 0, 0.128, 0.028, g, 14);
+            mesh(new THREE.ConeGeometry(0.018, 0.038, 8), beak, 0, 0.122, 0.068, g).rotation.x = Math.PI / 2;
+            [-0.018, 0.018].forEach((ex) => sphM(0.007, std(0x09090b, 0.1, 0.2), ex, 0.140, 0.056, g, 8));
+            // Tiny golden crown
+            cylM(0.022, 0.016, 0.020, 6, glow(0xfde047, 1.4), 0, 0.168, 0.026, g);
+            sphM(0.007, glow(0xff2bb5, 3.0), 0, 0.180, 0.026, g, 8);
+            const dWings = [];
+            [-1, 1].forEach((sd) => {
+                const w = sphM(0.026, gold, sd * 0.055, 0.075, -0.01, g, 10); w.scale.set(0.35, 0.65, 1.15);
+                dWings.push({ w, sd });
+            });
+            anim = (t, hitT) => {
+                g.rotation.y = t * 1.9 + (hitT > 0 ? hitT * 14 : 0);
+                dWings.forEach(({ w, sd }) => { w.rotation.z = sd * (0.2 + Math.abs(Math.sin(t * (hitT > 0 ? 18 : 6))) * 0.45); });
+            };
+        } else if (id === 'ufo_artifact') {
+            // Brushed metallic UFO saucer with glowing dome, port lights & tractor beam!
+            const chrm = std(0xdbeafe, 0.16, 0.94);
+            sphM(0.088, chrm, 0, 0.105, 0, g, 18).scale.set(1.0, 0.26, 1.0);
+            sphM(0.042, glow(0x22d3ee, 2.2), 0, 0.128, 0, g, 14);
+            const lights = new THREE.Group(); lights.position.y = 0.102; g.add(lights);
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                sphM(0.009, glow(i % 2 ? 0x39ff14 : 0xff2bb5, 3.0), Math.cos(a) * 0.082, 0, Math.sin(a) * 0.082, lights, 6);
+            }
+            const tBeam = mesh(new THREE.CylinderGeometry(0.032, 0.076, 0.088, 14, 1, true),
+                new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), 0, 0.056, 0, g);
+            anim = (t, hitT) => {
+                lights.rotation.y = t * (hitT > 0 ? 14 : 4.2);
+                g.rotation.z = Math.sin(t * 2.5) * 0.16;
+                tBeam.material.opacity = 0.24 + Math.abs(Math.sin(t * 8)) * 0.22 + (hitT > 0 ? 0.35 : 0);
+            };
+        } else if (id === 'dragon_egg') {
+            // Volcanic obsidian dragon egg with pulsing magma seams & floating ember shards!
+            const egg = sphM(0.064, std(0x18181b, 0.36, 0.45), 0, 0.102, 0, g, 10);
+            egg.scale.set(0.86, 1.24, 0.86);
+            const magmaMat = glow(0xf43f5e, 2.8);
+            mesh(new THREE.TorusGeometry(0.054, 0.007, 6, 12), magmaMat, 0, 0.095, 0, g).rotation.set(0.8, 0.4, 0);
+            mesh(new THREE.TorusGeometry(0.050, 0.006, 6, 12), glow(0xfb923c, 2.6), 0, 0.118, 0, g).rotation.set(-0.7, 0.8, 0.2);
+            const embers = new THREE.Group(); embers.position.y = 0.105; g.add(embers);
+            for (let i = 0; i < 6; i++) {
+                const a = (i / 6) * Math.PI * 2;
+                mesh(new THREE.OctahedronGeometry(0.012, 0), glow(i % 2 ? 0xfb923c : 0xfde047, 3.0), Math.cos(a) * 0.082, Math.sin(a * 3) * 0.02, Math.sin(a) * 0.082, embers);
+            }
+            anim = (t, hitT) => {
+                egg.rotation.z = Math.sin(t * (hitT > 0 ? 28 : 9)) * (hitT > 0 ? 0.22 : 0.06);
+                embers.rotation.y = t * 2.8;
+                magmaMat.emissiveIntensity = 2.0 + Math.sin(t * 7) * 1.1;
+            };
+        } else if (id === 'star_compass') {
+            // Nested counter-rotating brass & emerald astral orrery rings around blazing star core!
+            const r1 = mesh(new THREE.TorusGeometry(0.074, 0.006, 8, 28), std(0xd4a948, 0.22, 0.92), 0, 0.108, 0, g);
+            const r2 = mesh(new THREE.TorusGeometry(0.054, 0.006, 8, 24), glow(0x34d399, 2.4), 0, 0.108, 0, g);
+            const r3 = mesh(new THREE.TorusGeometry(0.036, 0.005, 8, 20), glow(0xfde047, 2.8), 0, 0.108, 0, g);
+            const core = mesh(new THREE.OctahedronGeometry(0.022, 0), glow(0xffffff, 3.6), 0, 0.108, 0, g);
+            anim = (t, hitT) => {
+                const f = hitT > 0 ? 3.2 : 1.0;
+                r1.rotation.set(t * 1.1 * f, t * 0.7 * f, 0);
+                r2.rotation.set(-t * 1.6 * f, 0, t * 1.2 * f);
+                r3.rotation.set(0, t * 2.5 * f, -t * 1.8 * f);
+                core.rotation.y = -t * 3.0;
+                core.scale.setScalar(1.0 + Math.sin(t * 8) * 0.16 + (hitT > 0 ? 0.35 : 0));
+            };
+        } else {
+            // MYTHIC: Prism Crystal Phoenix — sweeping articulated wings & radiant halo crest!
+            const body = mesh(new THREE.OctahedronGeometry(0.042, 0), glow(0xff2bb5, 2.4), 0, 0.102, 0, g);
+            body.scale.set(0.75, 1.35, 0.75);
+            const crest = mesh(new THREE.TorusGeometry(0.056, 0.005, 8, 20), glow(0xfde047, 3.0), 0, 0.155, -0.015, g);
+            const head = sphM(0.022, glow(0x00f3ff, 2.8), 0, 0.155, 0.022, g, 10);
+            mesh(new THREE.ConeGeometry(0.008, 0.024, 5), glow(0xfde047, 2.8), 0, 0.152, 0.044, g).rotation.x = Math.PI / 2;
+            const pWings = [];
+            [-1, 1].forEach((sd) => {
+                const wp = new THREE.Group(); wp.position.set(sd * 0.025, 0.118, -0.005); g.add(wp);
+                const w1 = mesh(new THREE.ConeGeometry(0.036, 0.105, 4), glow(sd > 0 ? 0x00f3ff : 0xfde047, 2.4), sd * 0.048, 0.016, 0, wp);
+                w1.rotation.z = -sd * 1.15; w1.scale.set(0.9, 1.0, 0.25);
+                const w2 = mesh(new THREE.ConeGeometry(0.022, 0.072, 4), glow(0xff2bb5, 2.6), sd * 0.072, -0.018, -0.008, wp);
+                w2.rotation.z = -sd * 1.48; w2.scale.set(0.9, 1.0, 0.25);
+                pWings.push({ wp, sd });
+            });
+            anim = (t, hitT) => {
+                const sp = hitT > 0 ? 20 : 7.5;
+                pWings.forEach(({ wp, sd }) => { wp.rotation.y = sd * (Math.sin(t * sp) * 0.42); wp.rotation.z = sd * Math.sin(t * sp) * 0.28; });
+                crest.rotation.z = t * 2.5;
+                head.position.y = 0.155 + Math.sin(t * 5) * 0.005;
+                g.rotation.y = t * 1.6 + (hitT > 0 ? hitT * 10 : 0);
+            };
+        }
+
+        return { group: g, anim };
+    }
+
+    _pickRareSpec(minTier) {
+        const tiers = { UNCOMMON: 0, RARE: 1, EPIC: 2, LEGENDARY: 3, MYTHIC: 4 };
+        const minN = minTier ? (tiers[minTier] || 0) : 0;
+        const pool = this._rareCatalog().filter((it) => tiers[it.rarity] >= minN);
+        const total = pool.reduce((s, it) => s + it.weight, 0);
+        let r = Math.random() * total;
+        for (const it of pool) { r -= it.weight; if (r <= 0) return it; }
+        return pool[pool.length - 1];
+    }
+
+    triggerRarePopup(forcedId, bannerText, minTier) {
+        if (!this.popupStage) return null;
+        // Map any legacy character ID cleanly onto an object/creature collectible
+        const alias = {
+            mr_cody: 'boston_os_box', golden_cody: 'prism_phoenix', sir_quacks: 'golden_duck',
+            ufo_saucer: 'ufo_artifact', couch_goblin: 'sunken_chest', iggy_hero: 'clockwork_owl',
+            brother_max: 'crystal_geode', brother_leo: 'cyber_jellyfish'
+        };
+        const cat = this._rareCatalog();
+        const rawId = alias[forcedId] || forcedId;
+        const spec = (rawId && cat.find((x) => x.id === rawId)) || this._pickRareSpec(minTier);
         if (this.popupModel && this.popupModel.mesh) {
             this.popupStage.remove(this.popupModel.mesh);
         }
-        let m;
-        if (window.CyberTrophyModels && window.CyberTrophyModels.buildCharacterById) {
-            m = window.CyberTrophyModels.buildCharacterById(id);
-            m.scale.setScalar(0.36);
-            m.position.y = 0.03;
-        } else {
-            m = new THREE.Group();
-            sphM(0.08, M.glow(0xfde047, 2.0), 0, 0.14, 0, m, 14);
-        }
-        this.popupStage.add(m);
-        this.popupModel = { id, mesh: m, t: 0, dur };
-        if (label) { this.flash(label, 2.6); this.setDMD(label, '3D TROPHY POP-UP!', color || '#fde047', 'highscore', 2.8); }
-        this.lightshowT = Math.max(this.lightshowT, 3.0);
-        if (this.popupSpot) this.popupSpot.intensity = 3.5;
+        const built = this._buildRareModel(spec.id);
+        built.group.scale.setScalar(1.38);
+        built.group.position.y = 0.018;
+        this.popupStage.add(built.group);
+        const dur = spec.rarity === 'MYTHIC' ? 14.0 : (spec.rarity === 'LEGENDARY' ? 12.5 : 11.0);
+        this.popupModel = {
+            id: spec.id, name: spec.name, rarity: spec.rarity, col: spec.col,
+            pts: spec.pts, mult: spec.mult, bonus: spec.bonus,
+            mesh: built.group, anim: built.anim, t: 0, dur, hit: false, hitT: 0
+        };
+        this.rareActive = true;
+        this.rareCd = 28.0;
+        const hex = '#' + spec.col.toString(16).padStart(6, '0');
+        if (this.rareBeamMat) this.rareBeamMat.color.setHex(spec.col);
+        if (this.rareRingMat) this.rareRingMat.color.setHex(spec.col);
+        if (this.rareStageRingMat) this.rareStageRingMat.color.setHex(spec.col);
+        if (this.rareRampRailMat) this.rareRampRailMat.color.setHex(spec.col);
+        if (this.popupSpot) { this.popupSpot.color.setHex(spec.col); this.popupSpot.intensity = 2.2; }
+        this.flash(bannerText || `${spec.rarity} ${spec.name}! SHOOT RAMP!`, 3.4);
+        this.setDMD(spec.name, `${spec.rarity} · SHOOT CENTER RAMP!`, hex, 'highscore', 3.4);
+        this.spawnSparks(-0.02, -0.10, spec.col, 10);
+        this.spawnShockwave(-0.02, -0.10, spec.col, 6.2);
+        this.lightshowT = Math.max(this.lightshowT, 3.6);
+        sfx('trapdoor');
         sfx('secret');
+        return this.popupModel;
+    }
+
+    hitRarePopup(ball) {
+        if (!this.popupModel || this.popupModel.hit) return;
+        const p = this.popupModel;
+        p.hit = true; p.hitT = 0.001;
+        p.dur = Math.max(p.dur, p.t + 1.5);
+        this.rareHits++;
+        this.mult = Math.min(10, this.mult + p.mult);
+        const hex = '#' + p.col.toString(16).padStart(6, '0');
+        this.spawnSparks(-0.02, -0.10, p.col, 10);
+        this.spawnShockwave(-0.02, -0.10, p.col, 7.2);
+        this.spawnShockwave(-0.02, -0.10, 0xffffff, 5.2);
+        this.impactLightT = 0.24;
+        this.lightshowT = Math.max(this.lightshowT, 4.0);
+        this.shakeT = 0.22;
+        if (p.bonus === 'SAVE') this.ballSaveT = Math.max(this.ballSaveT, 12.0);
+        else if (p.bonus === 'RELIC') this.revealPinballRelic('pb_secret_quarter');
+        else if (p.bonus === 'DISCO') this.discoT = Math.max(this.discoT, 10.0);
+        else if (p.bonus === 'UFO') this.triggerUfoFlyover(true);
+        else if (p.bonus === 'MULTI') this.triggerMultiball(`${p.name} MULTIBALL!`);
+        else if (p.bonus === 'EXTRA') {
+            this.ballsLeft = Math.min(5, this.ballsLeft + 1);
+            this.triggerMultiball('MYTHIC EXTRA BALL!!');
+        }
+        this.addScore(p.pts, `${p.name} HIT!`, hex, 'jackpot');
+        const sv = window.CyberSecrets;
+        if (sv) sv.bumpStat('pbRareHits', 1);
+        sfx('victory'); sfx('chime');
+        if (ball) {
+            ball.rail = null; ball.railT = 0;
+            ball.x = -0.02; ball.y = PB.BALL_R; ball.z = 0.04;
+            ball.vx = (Math.random() > 0.5 ? 1 : -1) * 0.72;
+            ball.vz = 1.25;
+        }
+    }
+
+    popCharacter(id, label, color, dur = 3.8) {
+        return this.triggerRarePopup(id, label);
     }
 
     revealPinballRelic(id) {
@@ -5774,7 +6168,10 @@ class Pinball3D extends Attraction {
             this.trapdoor.open = true;
             this.revealPinballRelic('pb_mini_couch');
             this.addScore(4500, 'SORRY MR. CODY!', '#ff2bb5', 'jackpot');
-            this.popCharacter('mr_cody', 'SORRY MR. CODY!!', '#ff2bb5', 4.5);
+            if (this.rareCd <= 0 || !this._codeFirstPop) {
+                this._codeFirstPop = true;
+                this.triggerRarePopup('boston_os_box', "RARE BOSTON-O'S VAULT!!");
+            }
             sfx('sorry');
             const sv = window.CyberSecrets;
             if (sv) { sv.unlockSecret('sec_pb_sorry'); sv.unlockModel('mr_cody'); sv.bumpStat('pbCodes', 1); }
@@ -5783,7 +6180,10 @@ class Pinball3D extends Attraction {
             this.discoT = 14.0;
             this.secretBumpersOpen = true;
             this.addScore(3500, 'DISCO FLIPPER CODE!', '#00f3ff', 'multiball');
-            this.popCharacter('sir_quacks', 'DISCO DUCK MODE!', '#facc15', 4.2);
+            if (this.rareCd <= 0 || !this._discoFirstPop) {
+                this._discoFirstPop = true;
+                this.triggerRarePopup('golden_duck', 'RARE ROYAL DUCKIE!!');
+            }
             sfx('disco'); sfx('quack');
             const sv = window.CyberSecrets;
             if (sv) { sv.unlockSecret('sec_pb_disco'); sv.unlockModel('sir_quacks'); sv.bumpStat('pbCodes', 1); }
@@ -5814,20 +6214,20 @@ class Pinball3D extends Attraction {
                 sv.unlockSecret('sec_pb_trifecta');
                 if (this.codyBank.every((x) => x.hit) || this.sorryModeT > 0) {
                     sv.unlockModel('golden_cody');
-                    this.popCharacter('golden_cody', 'GOLDEN MR. CODY!!', '#fde047', 5.0);
+                    this.triggerRarePopup('prism_phoenix', 'MYTHIC PRISM PHOENIX!!');
                 } else {
-                    this.popCharacter('mr_cody', 'HYPER TRIFECTA!!', '#fde047', 4.5);
+                    this.triggerRarePopup(null, 'LEGENDARY VAULT!!', 'LEGENDARY');
                 }
             }
             this.triggerMultiball('TRIFECTA MULTIBALL!');
         }
     }
 
-    triggerUfoFlyover() {
+    triggerUfoFlyover(skipPopup) {
         this.ufoFlyT = 6.5;
         if (this.pbUfo) this.pbUfo.visible = true;
         this.revealPinballRelic('pb_neon_star');
-        this.popCharacter('ufo_saucer', 'UFO CAMEO!!', '#22d3ee', 4.2);
+        if (!skipPopup) this.triggerRarePopup('ufo_artifact', 'RARE ALIEN SAUCER!!');
         sfx('ufo');
         const sv = window.CyberSecrets;
         if (sv) { sv.unlockSecret('sec_pb_ufo'); sv.unlockModel('ufo_saucer'); }
@@ -5969,6 +6369,7 @@ class Pinball3D extends Attraction {
         if (this.iggyCheerT > 0) this.iggyCheerT = Math.max(0, this.iggyCheerT - dt);
         if (this.discoT > 0) this.discoT = Math.max(0, this.discoT - dt);
         if (this.sorryModeT > 0) this.sorryModeT = Math.max(0, this.sorryModeT - dt);
+        if (this.rareCd > 0) this.rareCd = Math.max(0, this.rareCd - dt);
         if (this.trapdoor.cd > 0) this.trapdoor.cd -= dt;
 
         // Animate hidden C-O-D-Y targets, pop-up bumpers, trapdoor lid, star switches, relics, UFO & pop-up stage!
@@ -6006,19 +6407,45 @@ class Pinball3D extends Attraction {
                 this.pbUfo.rotation.y += dt * 3.5;
             }
         }
+        // Animate split floor hatch, rising spotlight beam, rare 3D object/creature & retractable launch ramp!
         if (this.popupModel && this.popupStage) {
             this.popupModel.t += dt;
             const p = this.popupModel;
-            const out = p.t < 0.45 ? (1 - Math.pow(1 - p.t / 0.45, 3)) : (p.t > p.dur - 0.5 ? Math.max(0, (p.dur - p.t) / 0.5) : 1);
-            this.popupStage.position.y = lerp(-0.48, 0.14, out) + Math.sin(this.t * 5) * 0.014 * out;
-            this.popupModel.mesh.rotation.y += dt * 2.0;
+            if (p.hit) p.hitT += dt;
+            const rise = p.t < 0.65 ? (1 - Math.pow(1 - p.t / 0.65, 3)) : (p.t > p.dur - 0.6 ? Math.max(0, (p.dur - p.t) / 0.6) : 1);
+            this.rareHatchOpen = lerp(this.rareHatchOpen, rise > 0.02 ? 1 : 0, clamp(dt * 9, 0, 1));
+            this.rareRampY = lerp(this.rareRampY, rise > 0.25 && !p.hit ? 0.0 : -0.18, clamp(dt * 7, 0, 1));
+            const hop = p.hit ? Math.abs(Math.sin(p.hitT * 12)) * 0.065 : Math.sin(this.t * 4.2) * 0.014 * rise;
+            this.popupStage.position.y = lerp(-0.44, 0.20, rise) + hop;
+            if (p.anim) p.anim(this.t, p.hitT);
+            else p.mesh.rotation.y += dt * 1.8;
+            if (this.rareBeamMat) this.rareBeamMat.opacity = rise * (0.14 + Math.sin(this.t * 7) * 0.05 + (p.hit ? 0.16 : 0));
+            if (this.rareRingMat) this.rareRingMat.emissiveIntensity = 1.6 + Math.sin(this.t * 10) * 0.8 + (p.hit ? 1.8 : 0);
+            if (this.rareRampChevrons.length) {
+                this.rareRampChevrons.forEach((cm, ci) => {
+                    cm.emissiveIntensity = 0.5 + Math.max(0, Math.sin(this.t * 11 - ci * 1.1)) * 3.0;
+                });
+            }
             if (p.t >= p.dur) {
                 this.popupStage.remove(p.mesh);
                 this.popupModel = null;
+                this.rareActive = false;
                 if (this.popupSpot) this.popupSpot.intensity = 0;
             }
-        } else if (this.popupStage) {
-            this.popupStage.position.y = lerp(this.popupStage.position.y, -0.48, clamp(dt * 6, 0, 1));
+        } else {
+            this.rareHatchOpen = lerp(this.rareHatchOpen, 0, clamp(dt * 7, 0, 1));
+            this.rareRampY = lerp(this.rareRampY, -0.18, clamp(dt * 7, 0, 1));
+            if (this.popupStage) this.popupStage.position.y = lerp(this.popupStage.position.y, -0.44, clamp(dt * 6, 0, 1));
+            if (this.rareBeamMat) this.rareBeamMat.opacity = lerp(this.rareBeamMat.opacity, 0, clamp(dt * 8, 0, 1));
+            if (this.rareRingMat) this.rareRingMat.emissiveIntensity = lerp(this.rareRingMat.emissiveIntensity, 0.35, clamp(dt * 5, 0, 1));
+        }
+        if (this.rareHatch) {
+            this.rareHatch.doorL.position.x = -0.058 - this.rareHatchOpen * 0.115;
+            this.rareHatch.doorR.position.x =  0.058 + this.rareHatchOpen * 0.115;
+        }
+        if (this.rareRamp) {
+            this.rareRamp.position.y = this.rareRampY;
+            this.rareRamp.visible = this.rareRampY > -0.172;
         }
         if (this.trapdoor.ball) {
             this.trapdoor.holdT -= dt;
@@ -6304,7 +6731,19 @@ class Pinball3D extends Attraction {
                 b.sh.position.set(b.x, 0.004, b.z);
                 continue;
             }
-            // Elevated 3D Wireform Habitrail Ride!
+            // Elevated 3D Wireform Habitrail or Rare Vault Interactive Launch Ramp Ride!
+            if (b.rail === 'rare' && this.rareRampCurve) {
+                b.railT += dt * 2.25;
+                if (b.railT >= 0.94) {
+                    this.hitRarePopup(b);
+                    continue;
+                }
+                const pt = this.rareRampCurve.getPoint(b.railT);
+                b.x = pt.x; b.y = pt.y + PB.BALL_R * 0.7; b.z = pt.z;
+                b.mesh.position.set(b.x, b.y, b.z);
+                b.sh.position.set(b.x, 0.004, b.z);
+                continue;
+            }
             if (b.rail) {
                 const curve = b.rail === 'left' ? this.leftHabitrailCurve : this.rightHabitrailCurve;
                 b.railT += dt * 1.35;
@@ -6423,6 +6862,21 @@ class Pinball3D extends Attraction {
             if (b.inLane && b.z > 0.88) { b.z = 0.88; if (b.vz > 0) b.vz = -b.vz * 0.25; }
 
             if (!b.inLane) {
+                // 0. Interactive Rare-Vault Launch Ramp -> Shoot straight up into the emerged 3D object!
+                if (this.rareActive && this.popupModel && !this.popupModel.hit && this.rareRampY > -0.06 && b.vz < -0.50) {
+                    const hitMouth = Math.abs(b.x + 0.02) < 0.082 && b.z < 0.27 && b.z > 0.14;
+                    const hitHatch = Math.hypot(b.x + 0.02, b.z + 0.10) < 0.10;
+                    if (hitMouth) {
+                        b.rail = 'rare'; b.railT = 0;
+                        this.spawnSparks(-0.02, 0.24, this.popupModel.col, 6);
+                        sfx('select');
+                        continue;
+                    } else if (hitHatch) {
+                        this.hitRarePopup(b);
+                        continue;
+                    }
+                }
+
                 // 1. Centerpiece CYBER-RING Shot (Magnet Capture + Ring Mode!)
                 if (this.ringCD <= 0 && !this.ringHoldBall && b.vz < -0.55 && Math.hypot(b.x + 0.04, b.z + 0.46) < 0.085) {
                     this.ringHoldBall = b;
@@ -6562,7 +7016,7 @@ class Pinball3D extends Attraction {
                                 this.mult = Math.min(10, this.mult + 2);
                                 this.revealPinballRelic('pb_pixel_bone');
                                 this.collectPinballRelic('pb_pixel_bone');
-                                this.popCharacter('mr_cody', 'C-O-D-Y FRENZY!', '#fde047', 4.4);
+                                this.triggerRarePopup(null, 'C-O-D-Y RARE VAULT!', 'RARE');
                                 this.addScore(4000, 'C-O-D-Y BANK CLEARED!', '#fde047', 'jackpot');
                                 const sv = window.CyberSecrets;
                                 if (sv) { sv.unlockSecret('sec_pb_cody_bank'); sv.unlockModel('mr_cody'); }
@@ -6605,10 +7059,11 @@ class Pinball3D extends Attraction {
                     const sv = window.CyberSecrets;
                     if (sv) {
                         sv.unlockSecret('sec_pb_trapdoor');
-                        if (this.trapdoor.visits >= 3 && sv.unlockModel('couch_goblin')) {
-                            this.popCharacter('couch_goblin', 'COUCH GOBLIN!', '#a855f7', 4.6);
-                        } else {
-                            this.popCharacter(this.trapdoor.visits % 2 ? 'brother_max' : 'brother_leo', 'BONUS ATTIC!', '#39ff14', 3.8);
+                        if (this.trapdoor.visits >= 3) {
+                            sv.unlockModel('couch_goblin');
+                            this.triggerRarePopup('cyber_jellyfish', 'EPIC JELLYFISH VAULT!');
+                        } else if (this.rareCd <= 0) {
+                            this.triggerRarePopup('sunken_chest', 'RARE SUNKEN CHEST!');
                         }
                     }
                     this.addScore(3500, 'BONUS COUCH-BOUNCE!', '#39ff14', 'bonus');

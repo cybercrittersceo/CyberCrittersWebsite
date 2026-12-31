@@ -3428,50 +3428,745 @@ function buildVinylTrio() {
     return g;
 }
 
-/* 3. Floating display shelf with the holo-crystal and the cyber cube.
-   Wall-mounted between the desk and the LED ticker, so it costs no floor. */
+/* 3. Floating display shelf — BOSTON-O'S 3D Cereal Box, Bowl & Boston Terrier
+   (integrated directly from the attached Boston-O's 3D centerpiece model).
+   Wall-mounted between the desk and the LED ticker; old holo-crystal & cyber cube removed. */
+function buildBostonOsCenterpiece() {
+    // Deterministic pseudo-random for crisp consistent textures
+    const mulberry32 = function (a) {
+        return function () {
+            let t = (a += 0x6D2B79F5);
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    };
+    const roundRect = function (ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+    };
+    const drawCanvasCheerio = function (ctx, cx, cy, outerR, rot, alpha) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot || 0);
+        if (alpha !== undefined) ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(2, 3, outerR, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(110, 62, 8, 0.25)';
+        ctx.fill();
+        const grad = ctx.createRadialGradient(-outerR * 0.25, -outerR * 0.25, outerR * 0.25, 0, 0, outerR);
+        grad.addColorStop(0, '#f3cb74');
+        grad.addColorStop(0.6, '#d99e42');
+        grad.addColorStop(1, '#a96e1c');
+        ctx.beginPath();
+        ctx.arc(0, 0, outerR, 0, Math.PI * 2, false);
+        ctx.arc(0, 0, outerR * 0.42, 0, Math.PI * 2, true);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.5, outerR * 0.08);
+        ctx.strokeStyle = '#7c4c10';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, outerR * 0.72, -Math.PI * 0.85, -Math.PI * 0.2);
+        ctx.strokeStyle = 'rgba(255, 240, 195, 0.65)';
+        ctx.lineWidth = Math.max(1.5, outerR * 0.14);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.restore();
+    };
+    const drawPawPrint = function (ctx, cx, cy, scale, color, rot) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot || 0);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(0, 8, 13, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        [[-14, -7, 5.5, 7, -0.35], [-5, -14, 5.5, 7.5, -0.12], [5, -14, 5.5, 7.5, 0.12], [14, -7, 5.5, 7, 0.35]].forEach(function ([x, y, rx, ry, r]) {
+            ctx.beginPath();
+            ctx.ellipse(x, y, rx, ry, r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.restore();
+    };
+    const drawSunburst = function (ctx, cx, cy, rays, radius, colorA, colorB) {
+        ctx.save();
+        for (let i = 0; i < rays; i++) {
+            const a0 = (i / rays) * Math.PI * 2;
+            const a1 = ((i + 0.5) / rays) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, radius, a0, a1);
+            ctx.closePath();
+            ctx.fillStyle = i % 2 === 0 ? colorA : colorB;
+            ctx.fill();
+        }
+        ctx.restore();
+    };
+    const drawMiniBoston = function (ctx, cx, cy, r, mood) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        const drawEar = function (dir) {
+            ctx.save();
+            ctx.scale(dir, 1);
+            ctx.beginPath();
+            ctx.moveTo(r * 0.42, -r * 0.35);
+            ctx.quadraticCurveTo(r * 0.95, -r * 1.45, r * 1.05, -r * 1.12);
+            ctx.quadraticCurveTo(r * 1.08, -r * 0.45, r * 0.78, -r * 0.05);
+            ctx.closePath();
+            ctx.fillStyle = '#1d1d22'; ctx.fill();
+            ctx.lineWidth = r * 0.08; ctx.strokeStyle = '#111'; ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(r * 0.55, -r * 0.38);
+            ctx.quadraticCurveTo(r * 0.88, -r * 1.12, r * 0.94, -r * 0.9);
+            ctx.quadraticCurveTo(r * 0.94, -r * 0.48, r * 0.74, -r * 0.22);
+            ctx.closePath();
+            ctx.fillStyle = '#f5a5b2'; ctx.fill();
+            ctx.restore();
+        };
+        drawEar(-1); drawEar(1);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.92, r * 0.82, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#1d1d22'; ctx.fill();
+        ctx.lineWidth = r * 0.08; ctx.strokeStyle = '#111'; ctx.stroke();
+        ctx.fillStyle = '#fffdf7';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.17, -r * 0.76);
+        ctx.quadraticCurveTo(0, -r * 0.85, r * 0.17, -r * 0.76);
+        ctx.lineTo(r * 0.25, r * 0.1);
+        ctx.lineTo(-r * 0.25, r * 0.1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.33, r * 0.62, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const eyeY = -r * 0.12;
+        if (mood === 'sleep') {
+            ctx.strokeStyle = '#111'; ctx.lineWidth = r * 0.08;
+            ctx.beginPath(); ctx.arc(-r * 0.38, eyeY, r * 0.18, 0.15, Math.PI - 0.15); ctx.stroke();
+            ctx.beginPath(); ctx.arc(r * 0.38, eyeY, r * 0.18, 0.15, Math.PI - 0.15); ctx.stroke();
+        } else {
+            [-1, 1].forEach(function (dir) {
+                ctx.beginPath(); ctx.arc(dir * r * 0.38, eyeY, r * 0.23, 0, Math.PI * 2);
+                ctx.fillStyle = '#fff'; ctx.fill();
+                ctx.lineWidth = r * 0.06; ctx.strokeStyle = '#111'; ctx.stroke();
+                const pxOffset = mood === 'sideeye' ? r * 0.09 : dir * (mood === 'zoomies' ? -r * 0.04 : 0);
+                ctx.beginPath(); ctx.arc(dir * r * 0.38 + pxOffset, eyeY + (mood === 'beg' ? -r * 0.04 : 0), r * 0.12, 0, Math.PI * 2);
+                ctx.fillStyle = '#151212'; ctx.fill();
+                ctx.beginPath(); ctx.arc(dir * r * 0.38 + pxOffset - r * 0.04, eyeY - r * 0.05, r * 0.045, 0, Math.PI * 2);
+                ctx.fillStyle = '#fff'; ctx.fill();
+            });
+        }
+        ctx.beginPath(); ctx.ellipse(0, r * 0.22, r * 0.21, r * 0.13, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#111'; ctx.fill();
+        ctx.beginPath(); ctx.ellipse(-r * 0.06, r * 0.18, r * 0.055, r * 0.025, -0.3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fill();
+        ctx.strokeStyle = '#111'; ctx.lineWidth = r * 0.06;
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.35); ctx.quadraticCurveTo(-r * 0.18, r * 0.56, -r * 0.34, r * 0.44);
+        ctx.moveTo(0, r * 0.35); ctx.quadraticCurveTo(r * 0.18, r * 0.56, r * 0.34, r * 0.44);
+        ctx.stroke();
+        if (mood === 'zoomies') {
+            ctx.beginPath(); ctx.ellipse(r * 0.14, r * 0.56, r * 0.11, r * 0.16, 0.25, 0, Math.PI * 2);
+            ctx.fillStyle = '#f26d85'; ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+    };
+    const addCardboardFinish = function (ctx, w, h, topCrease) {
+        const rng = mulberry32(w * 7 + h);
+        ctx.save();
+        ctx.globalAlpha = 0.03;
+        for (let i = 0; i < 650; i++) {
+            ctx.fillStyle = rng() > 0.5 ? '#ffffff' : '#6e4700';
+            ctx.fillRect(rng() * w, rng() * h, 2, 2);
+        }
+        const edge = ctx.createLinearGradient(0, 0, w, 0);
+        edge.addColorStop(0, 'rgba(90, 58, 0, 0.12)');
+        edge.addColorStop(0.035, 'rgba(255, 255, 255, 0.08)');
+        edge.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+        edge.addColorStop(0.965, 'rgba(255, 255, 255, 0.08)');
+        edge.addColorStop(1, 'rgba(90, 58, 0, 0.14)');
+        ctx.globalAlpha = 1; ctx.fillStyle = edge; ctx.fillRect(0, 0, w, h);
+        if (topCrease) {
+            ctx.strokeStyle = 'rgba(130, 88, 0, 0.18)'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(w, 14); ctx.moveTo(0, h - 14); ctx.lineTo(w, h - 14); ctx.stroke();
+        }
+        ctx.restore();
+    };
+    const mkTex = function (c, aniso) {
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = Math.min(aniso || 4, 8);
+        return tex;
+    };
+
+    const createFrontTexture = function () {
+        const w = 1024, h = 1408, c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#ffdc17'); bg.addColorStop(0.52, '#ffca05'); bg.addColorStop(1, '#f3ae00');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        ctx.save(); ctx.globalAlpha = 0.34; drawSunburst(ctx, w / 2, 740, 28, 980, '#fff4a0', '#ffca05'); ctx.restore();
+        ctx.fillStyle = '#c81e1e'; ctx.fillRect(0, 0, w, 74);
+        ctx.fillStyle = '#8f0e0e'; ctx.fillRect(0, 70, w, 8);
+        ctx.fillStyle = '#fff9df'; ctx.font = 'bold 26px Fredoka, Inter, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('100% WHOLE GRAIN SNORTS & ZOOMIES  •  NATURALLY GOOFY!', w / 2, 37);
+        ctx.save(); ctx.translate(870, 200); ctx.rotate(0.14); ctx.beginPath();
+        for (let i = 0; i < 32; i++) {
+            const rad = i % 2 === 0 ? 112 : 88, ang = (i * Math.PI) / 16;
+            const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.fillStyle = '#d91f1f'; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#fff9dc'; ctx.stroke();
+        ctx.fillStyle = '#fff9dc'; ctx.font = 'bold 30px Fredoka, Inter, sans-serif';
+        ctx.fillText('EXTRA', 0, -24); ctx.fillText('CRUNCHY', 0, 10);
+        ctx.fillStyle = '#ffdf4d'; ctx.font = 'bold 20px Fredoka, Inter, sans-serif'; ctx.fillText('TOOT-FREE*', 0, 42);
+        ctx.restore();
+        ctx.save(); ctx.translate(115, 165); ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2);
+        ctx.fillStyle = '#1d1d22'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#fff7d4'; ctx.stroke();
+        drawPawPrint(ctx, 0, 3, 1.35, '#ffda24', -0.1); ctx.restore();
+        ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = 'bold 170px Fredoka, Georgia, serif'; ctx.lineJoin = 'round';
+        ctx.lineWidth = 28; ctx.strokeStyle = '#fff9e6'; ctx.strokeText("Boston-O's", w / 2, 345);
+        ctx.lineWidth = 14; ctx.strokeStyle = '#c81e1e'; ctx.strokeText("Boston-O's", w / 2, 345);
+        const textGrad = ctx.createLinearGradient(0, 260, 0, 430);
+        textGrad.addColorStop(0, '#3a3a44'); textGrad.addColorStop(0.5, '#111116'); textGrad.addColorStop(1, '#26262e');
+        ctx.fillStyle = textGrad; ctx.fillText("Boston-O's", w / 2, 345);
+        roundRect(ctx, 195, 440, 634, 62, 31); ctx.fillStyle = '#18181d'; ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = '#fff8dc'; ctx.stroke();
+        ctx.fillStyle = '#ffe14f'; ctx.font = 'bold 31px Fredoka, Inter, sans-serif';
+        ctx.fillText('TOASTED OAT & HAPPY-PUP CEREAL', w / 2, 472); ctx.restore();
+        [[145, 620, 38, 0.3], [215, 550, 28, -0.4], [875, 560, 42, 0.2], [820, 665, 31, 0.5],
+         [130, 860, 44, -0.2], [905, 845, 36, 0.4], [245, 760, 24, 0.6], [775, 760, 26, -0.5],
+         [190, 995, 32, 0.1], [855, 975, 29, 0.3]].forEach(function ([x, y, r, rot]) { drawCanvasCheerio(ctx, x, y, r, rot); });
+        ctx.save(); ctx.strokeStyle = '#c81e1e'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(170, 610, 82, 2.3, 3.0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(855, 635, 95, -0.4, 0.35); ctx.stroke();
+        ctx.strokeStyle = '#fff9df'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(118, 725); ctx.lineTo(185, 755); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(910, 715); ctx.lineTo(845, 750); ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.translate(w / 2, 820);
+        ctx.fillStyle = '#fffdf7'; ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(-290, 120);
+        ctx.quadraticCurveTo(-360, -10, -295, -40); ctx.quadraticCurveTo(-245, 20, -225, 40);
+        ctx.quadraticCurveTo(-235, -75, -170, -80); ctx.quadraticCurveTo(-125, -20, -110, 60);
+        ctx.lineTo(110, 60); ctx.quadraticCurveTo(130, -30, 195, -70);
+        ctx.quadraticCurveTo(240, -60, 225, 35); ctx.quadraticCurveTo(280, -35, 330, -15);
+        ctx.quadraticCurveTo(355, 40, 285, 130); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#1b1b21'; ctx.strokeStyle = '#0e0e12'; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.ellipse(0, -10, 205, 175, 0, Math.PI, Math.PI * 2);
+        ctx.lineTo(205, 95); ctx.lineTo(-205, 95); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fffdf7'; ctx.beginPath();
+        ctx.moveTo(-95, -35); ctx.quadraticCurveTo(0, -10, 95, -35);
+        ctx.lineTo(125, 120); ctx.lineTo(-125, 120); ctx.closePath(); ctx.fill();
+        const drawHeroEar = function (dir) {
+            ctx.save(); ctx.scale(dir, 1); ctx.beginPath(); ctx.moveTo(85, -195);
+            ctx.quadraticCurveTo(185, -370, 225, -320); ctx.quadraticCurveTo(255, -220, 170, -85);
+            ctx.closePath(); ctx.fillStyle = '#1b1b21'; ctx.fill(); ctx.lineWidth = 10; ctx.strokeStyle = '#0e0e12'; ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(108, -182); ctx.quadraticCurveTo(175, -310, 202, -278);
+            ctx.quadraticCurveTo(212, -205, 155, -110); ctx.closePath(); ctx.fillStyle = '#f89eb0'; ctx.fill();
+            ctx.restore();
+        };
+        drawHeroEar(-1); drawHeroEar(1);
+        ctx.beginPath(); ctx.ellipse(0, -115, 195, 158, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#1b1b21'; ctx.fill(); ctx.lineWidth = 11; ctx.strokeStyle = '#0e0e12'; ctx.stroke();
+        ctx.fillStyle = '#fffdf7'; ctx.beginPath();
+        ctx.moveTo(-36, -264); ctx.quadraticCurveTo(0, -276, 36, -264); ctx.lineTo(54, -90); ctx.lineTo(-54, -90);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, -35, 148, 92, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(-118, -32, 34, 24, -0.25, 0, Math.PI * 2);
+        ctx.ellipse(118, -32, 34, 24, 0.25, 0, Math.PI * 2); ctx.fill();
+        const drawGoofyEye = function (cx, cy, r, pupX, pupY) {
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+            ctx.lineWidth = 9; ctx.strokeStyle = '#0e0e12'; ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx + pupX, cy + pupY, r * 0.56, 0, Math.PI * 2); ctx.fillStyle = '#3b2416'; ctx.fill();
+            ctx.beginPath(); ctx.arc(cx + pupX, cy + pupY, r * 0.34, 0, Math.PI * 2); ctx.fillStyle = '#09090b'; ctx.fill();
+            ctx.beginPath(); ctx.arc(cx + pupX - r * 0.16, cy + pupY - r * 0.18, r * 0.17, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+            ctx.beginPath(); ctx.arc(cx + pupX + r * 0.14, cy + pupY + r * 0.16, r * 0.08, 0, Math.PI * 2); ctx.fill();
+        };
+        drawGoofyEye(-88, -135, 58, 12, 16); drawGoofyEye(88, -135, 56, -8, 18);
+        ctx.strokeStyle = '#fffdf7'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(-92, -198, 38, Math.PI * 1.15, Math.PI * 1.8); ctx.stroke();
+        ctx.beginPath(); ctx.arc(92, -198, 38, Math.PI * 1.2, Math.PI * 1.85); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, -68, 48, 31, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#141418'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(-14, -79, 15, 7, -0.35, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-88, -18); ctx.quadraticCurveTo(0, 82, 88, -18);
+        ctx.quadraticCurveTo(0, 8, -88, -18); ctx.closePath(); ctx.fillStyle = '#5c111d'; ctx.fill();
+        ctx.lineWidth = 8; ctx.strokeStyle = '#0e0e12'; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-18, 14); ctx.quadraticCurveTo(42, 12, 68, 52);
+        ctx.quadraticCurveTo(85, 86, 48, 96); ctx.quadraticCurveTo(8, 102, -12, 58); ctx.closePath();
+        ctx.fillStyle = '#f8718d'; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#0e0e12'; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(8, 28); ctx.quadraticCurveTo(32, 48, 46, 78); ctx.lineWidth = 4; ctx.strokeStyle = '#b93450'; ctx.stroke();
+        const drawPawOnBowl = function (x) {
+            ctx.save(); ctx.translate(x, 120); ctx.beginPath(); ctx.ellipse(0, 0, 56, 40, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#fffdf7'; ctx.fill(); ctx.lineWidth = 9; ctx.strokeStyle = '#0e0e12'; ctx.stroke();
+            ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-18, 12); ctx.lineTo(-18, 36); ctx.moveTo(18, 12); ctx.lineTo(18, 36); ctx.stroke();
+            ctx.restore();
+        };
+        ctx.beginPath(); ctx.ellipse(0, 122, 315, 76, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#fffef9'; ctx.fill(); ctx.lineWidth = 10; ctx.strokeStyle = '#7f1d1d'; ctx.stroke();
+        [[-210, 118, 34, 0.2], [-145, 98, 36, -0.3], [-80, 115, 34, 0.5], [-15, 96, 38, 0.1],
+         [65, 114, 35, -0.4], [140, 96, 37, 0.2], [210, 118, 34, -0.2], [-175, 138, 32, 0.4],
+         [-95, 146, 34, -0.1], [10, 142, 35, 0.3], [98, 144, 33, -0.5], [176, 138, 32, 0.1]].forEach(function ([x, y, r, rot]) { drawCanvasCheerio(ctx, x, y, r, rot); });
+        ctx.beginPath(); ctx.moveTo(-315, 122); ctx.quadraticCurveTo(-290, 345, 0, 355);
+        ctx.quadraticCurveTo(290, 345, 315, 122); ctx.quadraticCurveTo(0, 198, -315, 122); ctx.closePath();
+        const bowlGrad = ctx.createLinearGradient(-315, 120, 315, 340);
+        bowlGrad.addColorStop(0, '#ef4444'); bowlGrad.addColorStop(0.45, '#dc2626'); bowlGrad.addColorStop(1, '#991b1b');
+        ctx.fillStyle = bowlGrad; ctx.fill(); ctx.lineWidth = 10; ctx.strokeStyle = '#690f0f'; ctx.stroke();
+        ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 12;
+        ctx.beginPath(); ctx.moveTo(-278, 185); ctx.quadraticCurveTo(0, 250, 278, 185); ctx.stroke();
+        drawPawPrint(ctx, -165, 258, 1.15, '#fff5d6', -0.25); drawPawPrint(ctx, 165, 258, 1.15, '#fff5d6', 0.25);
+        ctx.fillStyle = '#fff9df'; ctx.font = 'bold 54px Fredoka, Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('CHOMP!', 0, 282);
+        drawPawOnBowl(-205); drawPawOnBowl(205);
+        ctx.restore();
+        ctx.save(); ctx.translate(185, 1208); ctx.beginPath(); ctx.arc(0, 0, 96, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff9df'; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = '#c81e1e'; ctx.stroke();
+        drawPawPrint(ctx, 0, -24, 1.1, '#c81e1e', 0);
+        ctx.fillStyle = '#18181d'; ctx.font = 'bold 21px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('APPROVED BY', 0, 22);
+        ctx.fillStyle = '#c81e1e'; ctx.font = 'bold 24px Fredoka, Inter, sans-serif'; ctx.fillText('GOOD BOYS', 0, 50); ctx.restore();
+        ctx.fillStyle = '#18181d'; ctx.fillRect(0, 1308, w, 100);
+        ctx.fillStyle = '#ffdf4d'; ctx.font = 'bold 42px Fredoka, Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('NET WT 12 OZ (340g)', 48, 1360);
+        ctx.textAlign = 'right'; ctx.fillStyle = '#fff9df'; ctx.font = '600 24px Inter, sans-serif'; ctx.fillText('ENLARGED TO SHOW DERP', w - 48, 1360);
+        ctx.save(); ctx.translate(825, 1185); ctx.rotate(-0.08);
+        roundRect(ctx, -155, -55, 310, 110, 28); ctx.fillStyle = '#fffef7'; ctx.fill();
+        ctx.lineWidth = 7; ctx.strokeStyle = '#18181d'; ctx.stroke();
+        ctx.fillStyle = '#c81e1e'; ctx.font = 'bold 40px Fredoka, Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('SNORT!', 0, -10);
+        ctx.fillStyle = '#18181d'; ctx.font = 'bold 34px Fredoka, Inter, sans-serif'; ctx.fillText('CRUNCH!', 0, 28); ctx.restore();
+        addCardboardFinish(ctx, w, h, true);
+        return mkTex(c, 8);
+    };
+
+    const createBackTexture = function () {
+        const w = 1024, h = 1408, c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#ffe028'); bg.addColorStop(1, '#f4b500');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#c81e1e'; ctx.fillRect(0, 0, w, 130);
+        ctx.fillStyle = '#fff9df'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = 'bold 58px Fredoka, Inter, sans-serif'; ctx.fillText('THE GREAT ZOOMIE MAZE!', w / 2, 54);
+        ctx.fillStyle = '#ffe564'; ctx.font = '600 28px Inter, sans-serif';
+        ctx.fillText("Help Barnaby reach the bowl of Boston-O's before the cat wakes up!", w / 2, 102);
+        roundRect(ctx, 64, 165, 896, 610, 30); ctx.fillStyle = '#fffef5'; ctx.fill();
+        ctx.lineWidth = 8; ctx.strokeStyle = '#18181d'; ctx.stroke();
+        const mx = 160, my = 225, cell = 72, cols = 10, rows = 7;
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+        ctx.strokeRect(mx, my, cols * cell, rows * cell);
+        ctx.strokeStyle = '#fffef5'; ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.moveTo(mx, my + 2); ctx.lineTo(mx, my + cell - 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(mx + cols * cell, my + (rows - 1) * cell + 2); ctx.lineTo(mx + cols * cell, my + rows * cell - 2); ctx.stroke();
+        ctx.strokeStyle = '#c81e1e'; ctx.lineWidth = 10;
+        [[1,0,1,3],[2,1,2,4],[3,0,3,2],[4,2,4,5],[5,0,5,3],[6,1,6,4],[7,2,7,6],[8,0,8,3],[9,2,9,5],
+         [0,4,3,4],[2,5,5,5],[3,3,6,3],[5,6,7,6],[6,4,8,4],[1,6,4,6],[4,1,5,1],[7,1,9,1]].forEach(function ([x1, y1, x2, y2]) {
+            ctx.beginPath(); ctx.moveTo(mx + x1 * cell, my + y1 * cell); ctx.lineTo(mx + x2 * cell, my + y2 * cell); ctx.stroke();
+        });
+        drawCanvasCheerio(ctx, mx + 1.5 * cell, my + 2.5 * cell, 18, 0.2);
+        drawCanvasCheerio(ctx, mx + 4.5 * cell, my + 1.5 * cell, 18, -0.3);
+        drawCanvasCheerio(ctx, mx + 6.5 * cell, my + 5.5 * cell, 18, 0.5);
+        drawMiniBoston(ctx, 112, my + 36, 36, 'zoomies');
+        ctx.fillStyle = '#18181d'; ctx.font = 'bold 20px Fredoka, Inter, sans-serif'; ctx.fillText('START', 112, my + 92);
+        ctx.save(); ctx.translate(mx + cols * cell + 46, my + (rows - 0.5) * cell);
+        ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI); ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = '#111'; ctx.stroke();
+        drawCanvasCheerio(ctx, -10, -4, 9, 0); drawCanvasCheerio(ctx, 9, -6, 9, 0.2);
+        ctx.fillStyle = '#18181d'; ctx.font = 'bold 20px Fredoka, Inter, sans-serif'; ctx.fillText('YUM!', 0, 48); ctx.restore();
+        ctx.fillStyle = '#18181d'; ctx.font = 'bold 38px Fredoka, Inter, sans-serif'; ctx.fillText('3 STEPS TO MORNING BLISS', w / 2, 825);
+        [{ title: '1. HEAR BOX RATTLE', caption: 'Ears reach orbit!', mood: 'beg' },
+         { title: '2. FULL ZOOMIES', caption: 'Zero brake pads!', mood: 'zoomies' },
+         { title: '3. FOOD COMA', caption: 'Snore level: 100', mood: 'sleep' }].forEach(function (p, idx) {
+            const px = 64 + idx * 308, py = 860;
+            roundRect(ctx, px, py, 280, 260, 22);
+            ctx.fillStyle = idx === 1 ? '#fee2e2' : '#fffef5'; ctx.fill();
+            ctx.lineWidth = 6; ctx.strokeStyle = '#18181d'; ctx.stroke();
+            ctx.fillStyle = '#c81e1e'; ctx.font = 'bold 22px Fredoka, Inter, sans-serif'; ctx.fillText(p.title, px + 140, py + 34);
+            drawMiniBoston(ctx, px + 140, py + 132, 62, p.mood);
+            ctx.fillStyle = '#18181d'; ctx.font = '600 22px Inter, sans-serif'; ctx.fillText(p.caption, px + 140, py + 230);
+        });
+        ctx.save(); roundRect(ctx, 64, 1158, 560, 195, 22); ctx.fillStyle = '#fff9df'; ctx.fill();
+        ctx.setLineDash([14, 10]); ctx.lineWidth = 5; ctx.strokeStyle = '#18181d'; ctx.stroke(); ctx.setLineDash([]);
+        drawPawPrint(ctx, 145, 1255, 2.0, '#c81e1e', -0.15);
+        ctx.textAlign = 'left'; ctx.fillStyle = '#18181d'; ctx.font = 'bold 34px Fredoka, Inter, sans-serif'; ctx.fillText('CUT OUT & WEAR!', 230, 1218);
+        ctx.fillStyle = '#c81e1e'; ctx.font = 'bold 26px Fredoka, Inter, sans-serif'; ctx.fillText('OFFICIAL GOOD BOY', 230, 1262);
+        ctx.fillStyle = '#44403c'; ctx.font = '600 20px Inter, sans-serif'; ctx.fillText('Certified Snorter • Tuxedo Class', 230, 1300); ctx.restore();
+        roundRect(ctx, 656, 1158, 304, 195, 18); ctx.fillStyle = '#ffffff'; ctx.fill();
+        ctx.lineWidth = 5; ctx.strokeStyle = '#18181d'; ctx.stroke();
+        const rng = mulberry32(4242); let bx = 688;
+        while (bx < 928) { const bw = rng() > 0.55 ? 6 : 3; ctx.fillStyle = '#111'; ctx.fillRect(bx, 1185, bw, 120); bx += bw + (rng() > 0.5 ? 5 : 4); }
+        ctx.textAlign = 'center'; ctx.fillStyle = '#111'; ctx.font = 'bold 22px monospace'; ctx.fillText('0 16000 600D B0Y', 808, 1332);
+        addCardboardFinish(ctx, w, h, true);
+        return mkTex(c, 8);
+    };
+
+    const createLeftTexture = function () {
+        const w = 512, h = 1408, c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffcf0c'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(28, 38, w - 56, 980);
+        ctx.strokeStyle = '#111111'; ctx.lineWidth = 6; ctx.strokeRect(28, 38, w - 56, 980);
+        ctx.fillStyle = '#111111'; ctx.textAlign = 'left';
+        ctx.font = '900 54px Inter, sans-serif'; ctx.fillText('Nutrition', 48, 98); ctx.fillText('Facts', 48, 152);
+        ctx.fillRect(48, 168, w - 96, 4); ctx.font = '500 24px Inter, sans-serif'; ctx.fillText('12 servings per zoomie box', 48, 200);
+        ctx.font = 'bold 26px Inter, sans-serif'; ctx.fillText('Serving size', 48, 236);
+        ctx.textAlign = 'right'; ctx.fillText('1 Big Bowl (39g)', w - 48, 236); ctx.textAlign = 'left';
+        ctx.fillRect(48, 252, w - 96, 18); ctx.font = 'bold 22px Inter, sans-serif'; ctx.fillText('Amount per serving', 48, 294);
+        ctx.font = '900 54px Inter, sans-serif'; ctx.fillText('Calories', 48, 352);
+        ctx.textAlign = 'right'; ctx.fillText('140', w - 48, 352); ctx.textAlign = 'left';
+        ctx.fillRect(48, 368, w - 96, 10); ctx.textAlign = 'right'; ctx.font = 'bold 21px Inter, sans-serif';
+        ctx.fillText('% Daily Zoomie*', w - 48, 400); ctx.textAlign = 'left';
+        let ry = 416;
+        [['Total Fat 2.5g','3%'],['Saturated Tail Wags 100%','200%'],['Snort Volume 88 dB','145%'],['Sodium 140mg','6%'],
+         ['Total Carb 29g','11%'],['Dietary Fiber 4g','14%'],['Total Sugars 1g',''],['Couch Hogging 99%','999%'],
+         ['Ear Perks 12/min','100%'],['Protein 5g','10%']].forEach(function ([label, pct], i) {
+            ctx.fillStyle = '#111'; ctx.fillRect(48, ry, w - 96, 2);
+            ctx.font = (i === 1 || i === 2 || i === 7) ? 'bold 23px Inter, sans-serif' : '600 23px Inter, sans-serif';
+            ctx.fillText(label, 52, ry + 34);
+            if (pct) { ctx.textAlign = 'right'; ctx.font = 'bold 23px Inter, sans-serif'; ctx.fillText(pct, w - 52, ry + 34); ctx.textAlign = 'left'; }
+            ry += 50;
+        });
+        ctx.fillRect(48, ry, w - 96, 12); ctx.font = '500 18px Inter, sans-serif';
+        ctx.fillText('*Percent Daily Zoomies based on', 48, ry + 34); ctx.fillText('a 2,000-snort nap schedule.', 48, ry + 58);
+        roundRect(ctx, 28, 1046, w - 56, 210, 16); ctx.fillStyle = '#fff9df'; ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = '#18181d'; ctx.stroke();
+        ctx.fillStyle = '#c81e1e'; ctx.font = 'bold 24px Fredoka, Inter, sans-serif'; ctx.fillText('INGREDIENTS:', 48, 1084);
+        ctx.fillStyle = '#18181d'; ctx.font = '500 20px Inter, sans-serif';
+        ['Whole Grain Oats, Imaginary Bacon','Vibes, Tuxedo Swagger, Bat-Ear','Sonar, Extra Crunchy O-Shapes,',
+         'and Pure Unfiltered Good-Boy','Energy. MAY CONTAIN DERP.'].forEach(function (l, i) { ctx.fillText(l, 48, 1118 + i * 27); });
+        ctx.textAlign = 'center'; ctx.fillStyle = '#18181d'; ctx.font = 'bold 34px Fredoka, Inter, sans-serif'; ctx.fillText("BOSTON-O'S", w / 2, 1318);
+        ctx.fillStyle = '#991b1b'; ctx.font = 'bold 22px Inter, sans-serif'; ctx.fillText('TUXEDO PUP MILLS', w / 2, 1354);
+        addCardboardFinish(ctx, w, h, true);
+        return mkTex(c, 8);
+    };
+
+    const createRightTexture = function () {
+        const w = 512, h = 1408, c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffcf0c'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#c81e1e'; ctx.fillRect(0, 0, w, 150);
+        ctx.fillStyle = '#fff9df'; ctx.textAlign = 'center'; ctx.font = 'bold 40px Fredoka, Inter, sans-serif'; ctx.fillText('COLLECT ALL 4', w / 2, 62);
+        ctx.fillStyle = '#ffe55c'; ctx.font = 'bold 34px Fredoka, Inter, sans-serif'; ctx.fillText('TUXEDO POSES!', w / 2, 110);
+        [{ name: 'THE BEG', mood: 'beg', bg: '#fffef5' }, { name: 'SIDE-EYE', mood: 'sideeye', bg: '#fef3c7' },
+         { name: 'ZOOMIES!', mood: 'zoomies', bg: '#fee2e2' }, { name: 'SNORE ZZZ', mood: 'sleep', bg: '#e0f2fe' }].forEach(function (p, idx) {
+            const py = 185 + idx * 195;
+            roundRect(ctx, 42, py, w - 84, 172, 24); ctx.fillStyle = p.bg; ctx.fill();
+            ctx.lineWidth = 6; ctx.strokeStyle = '#18181d'; ctx.stroke();
+            drawMiniBoston(ctx, 145, py + 88, 52, p.mood);
+            ctx.textAlign = 'left'; ctx.fillStyle = '#c81e1e'; ctx.font = 'bold 30px Fredoka, Inter, sans-serif'; ctx.fillText(p.name, 232, py + 76);
+            ctx.fillStyle = '#334155'; ctx.font = '600 20px Inter, sans-serif'; ctx.fillText('Limited Edition', 232, py + 112);
+            drawCanvasCheerio(ctx, 412, py + 86, 22, idx * 0.4);
+        });
+        roundRect(ctx, 42, 995, w - 84, 245, 22); ctx.fillStyle = '#18181d'; ctx.fill();
+        ctx.lineWidth = 5; ctx.strokeStyle = '#fff9df'; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillStyle = '#ffdf4d'; ctx.font = 'bold 30px Fredoka, Inter, sans-serif'; ctx.fillText('FUN PUP FACT!', w / 2, 1044);
+        ctx.fillStyle = '#fff9df'; ctx.font = '500 22px Inter, sans-serif';
+        ['Boston Terriers are called','"The American Gentleman"','because they always wear',
+         'a crisp black & white','tuxedo to breakfast!'].forEach(function (l, i) { ctx.fillText(l, w / 2, 1088 + i * 30); });
+        drawPawPrint(ctx, w / 2, 1315, 1.35, '#18181d', 0);
+        ctx.fillStyle = '#18181d'; ctx.font = 'bold 20px Inter, sans-serif'; ctx.fillText('100% RECYCLED BOX', w / 2, 1368);
+        addCardboardFinish(ctx, w, h, true);
+        return mkTex(c, 8);
+    };
+
+    const createTopTexture = function () {
+        const w = 1024, h = 512, c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffd512'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(130, 88, 0, 0.35)'; ctx.lineWidth = 6; ctx.setLineDash([18, 12]);
+        ctx.beginPath(); ctx.moveTo(40, h / 2); ctx.lineTo(w - 40, h / 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(w / 2, h / 2, 54, Math.PI, Math.PI * 2); ctx.fillStyle = '#c81e1e'; ctx.fill();
+        ctx.fillStyle = '#fff9df'; ctx.font = 'bold 22px Fredoka, Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('OPEN', w / 2, h / 2 - 14);
+        ctx.fillStyle = '#18181d'; ctx.font = 'bold 84px Fredoka, Georgia, serif'; ctx.fillText("Boston-O's", w / 2, 140);
+        ctx.fillStyle = '#c81e1e'; ctx.font = 'bold 34px Fredoka, Inter, sans-serif'; ctx.fillText('BEST IF SNIFFED BEFORE: ALWAYS', w / 2, 370);
+        ctx.fillStyle = '#4a3500'; ctx.font = '600 24px monospace'; ctx.fillText('BATCH #ZOOM-2026-BT  •  TOASTED OATS', w / 2, 425);
+        drawCanvasCheerio(ctx, 130, 140, 44, 0.2); drawCanvasCheerio(ctx, w - 130, 140, 44, -0.3);
+        addCardboardFinish(ctx, w, h, false);
+        return mkTex(c, 8);
+    };
+
+    const createBottomTexture = function () {
+        const w = 1024, h = 512, c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#e8b614'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#2d2104'; ctx.textAlign = 'center';
+        ctx.font = 'bold 36px Fredoka, Inter, sans-serif'; ctx.fillText('DISTRIBUTED BY TUXEDO PUP MILLS, INC.', w / 2, 175);
+        ctx.font = '600 28px Inter, sans-serif'; ctx.fillText('123 Zoomie Lane, Boston, MA • Printed with Soy Ink', w / 2, 232);
+        drawPawPrint(ctx, w / 2, 340, 1.8, '#2d2104', 0);
+        addCardboardFinish(ctx, w, h, false);
+        return mkTex(c, 4);
+    };
+
+    const createBowlTexture = function () {
+        const w = 1024, h = 256, c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#d62828'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#fff5d6'; ctx.fillRect(0, 12, w, 24);
+        ctx.fillStyle = '#f5b700'; ctx.fillRect(0, 36, w, 10);
+        for (let i = 0; i < 4; i++) {
+            const bx = i * 256 + 128;
+            drawPawPrint(ctx, bx, 132, 1.45, '#fff5d6', i % 2 === 0 ? -0.18 : 0.18);
+            ctx.fillStyle = '#ffd166'; ctx.font = 'bold 28px Fredoka, Inter, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(i % 2 === 0 ? "BOSTON-O'S" : 'GOOD BOY', bx, 212);
+        }
+        const tex = mkTex(c, 4); tex.wrapS = THREE.RepeatWrapping; return tex;
+    };
+
+    const createOatTexture = function () {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#dda64f'; ctx.fillRect(0, 0, 256, 256);
+        const rng = mulberry32(777);
+        for (let i = 0; i < 1600; i++) {
+            ctx.fillStyle = rng() > 0.45 ? 'rgba(255,235,180,0.4)' : 'rgba(130,80,18,0.35)';
+            ctx.beginPath(); ctx.arc(rng() * 256, rng() * 256, 1 + rng() * 2.8, 0, Math.PI * 2); ctx.fill();
+        }
+        const tex = mkTex(c, 4); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; return tex;
+    };
+
+    const root = new THREE.Group();
+    root.name = 'BostonOs_Centerpiece_Scene';
+    root.userData.noBatch = true;
+
+    // Placemat coaster under bowl
+    const placemat = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.52, 1.54, 0.025, 48),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.85, metalness: 0.0 })
+    );
+    placemat.position.set(1.25, 0.012, 0.72);
+    placemat.receiveShadow = true;
+    root.add(placemat);
+
+    // 3D Boston-O's Cereal Box (all 6 high-res canvas textures!)
+    const boxGroup = new THREE.Group();
+    boxGroup.name = 'Cereal_Box_BostonOs';
+    const boxW = 2.42, boxH = 3.36, boxD = 0.84;
+    const makeBoxMat = function (tex) { return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.28, metalness: 0.06 }); };
+    const boxMaterials = [
+        makeBoxMat(createRightTexture()),
+        makeBoxMat(createLeftTexture()),
+        makeBoxMat(createTopTexture()),
+        makeBoxMat(createBottomTexture()),
+        makeBoxMat(createFrontTexture()),
+        makeBoxMat(createBackTexture())
+    ];
+    const cerealBoxMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, boxD), boxMaterials);
+    cerealBoxMesh.name = 'Cereal_Box_Body';
+    cerealBoxMesh.castShadow = false;
+    cerealBoxMesh.receiveShadow = true;
+    boxGroup.add(cerealBoxMesh);
+    boxGroup.position.set(-1.12, boxH / 2, -0.32);
+    boxGroup.rotation.y = 0.26;
+    root.add(boxGroup);
+
+    // 3D Cherry-Red LatheGeometry Cereal Bowl + Creamy Milk
+    const bowlGroup = new THREE.Group();
+    bowlGroup.name = 'Cereal_Bowl';
+    bowlGroup.position.set(1.18, 0.025, 0.78);
+    root.add(bowlGroup);
+    const bowlProfile = [
+        new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.48, 0.0), new THREE.Vector2(0.56, 0.08),
+        new THREE.Vector2(0.76, 0.28), new THREE.Vector2(0.86, 0.56), new THREE.Vector2(0.89, 0.68),
+        new THREE.Vector2(0.83, 0.69), new THREE.Vector2(0.78, 0.55), new THREE.Vector2(0.68, 0.28),
+        new THREE.Vector2(0.48, 0.11), new THREE.Vector2(0.0, 0.09)
+    ];
+    const bowlMesh = new THREE.Mesh(
+        new THREE.LatheGeometry(bowlProfile, 48),
+        new THREE.MeshStandardMaterial({ map: createBowlTexture(), roughness: 0.18, metalness: 0.06 })
+    );
+    bowlMesh.castShadow = false; bowlMesh.receiveShadow = true;
+    bowlGroup.add(bowlMesh);
+    const innerRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.858, 0.032, 12, 48),
+        new THREE.MeshStandardMaterial({ color: 0xfff8e8, roughness: 0.22, metalness: 0.05 })
+    );
+    innerRim.rotation.x = Math.PI / 2; innerRim.position.y = 0.68;
+    bowlGroup.add(innerRim);
+    const milkMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.76, 0.74, 0.04, 40),
+        new THREE.MeshStandardMaterial({ color: 0xfffdf5, roughness: 0.14, metalness: 0.02 })
+    );
+    milkMesh.position.y = 0.52;
+    bowlGroup.add(milkMesh);
+
+    // 3D Toasted Cheerios O-Shapes (52 piled in bowl + 14 scattered + 12 bobbing mid-air)
+    const oatTex = createOatTexture();
+    const cerealGroup = new THREE.Group();
+    cerealGroup.name = 'Toasted_Cheerios_Pieces';
+    root.add(cerealGroup);
+    const baseCheerioGeo = new THREE.TorusGeometry(0.082, 0.036, 10, 18);
+    const oatMaterials = [0xdfa74f, 0xd4963c, 0xe6b662, 0xcf8e34].map(function (col) {
+        return new THREE.MeshStandardMaterial({ map: oatTex, color: col, roughness: 0.86, metalness: 0.02 });
+    });
+    const rngCereal = mulberry32(2026);
+    for (let i = 0; i < 52; i++) {
+        const angle = rngCereal() * Math.PI * 2;
+        const rad = Math.sqrt(rngCereal()) * 0.65;
+        const layerY = 0.54 + (1 - rad / 0.72) * 0.14 + rngCereal() * 0.08;
+        const piece = new THREE.Mesh(baseCheerioGeo, oatMaterials[i % oatMaterials.length]);
+        piece.position.set(bowlGroup.position.x + Math.cos(angle) * rad, layerY, bowlGroup.position.z + Math.sin(angle) * rad);
+        piece.rotation.set(Math.PI / 2 + (rngCereal() - 0.5) * 0.85, rngCereal() * Math.PI * 2, (rngCereal() - 0.5) * 0.85);
+        piece.scale.setScalar(0.9 + rngCereal() * 0.25);
+        cerealGroup.add(piece);
+    }
+    [[0.12, 0.95], [0.35, 1.48], [0.76, 1.72], [1.95, 1.55], [2.25, 0.92],
+     [1.82, -0.35], [0.55, 0.18], [-0.08, 0.45], [-0.45, 1.25], [2.15, 0.15],
+     [1.35, 1.85], [0.22, 0.62], [1.55, -0.18], [-0.85, 1.15]].forEach(function ([tx, tz], i) {
+        const piece = new THREE.Mesh(baseCheerioGeo, oatMaterials[(i + 1) % oatMaterials.length]);
+        const onMat = Math.hypot(tx - 1.25, tz - 0.72) < 1.52;
+        piece.position.set(tx, onMat ? 0.062 : 0.036, tz);
+        piece.rotation.set(Math.PI / 2, rngCereal() * Math.PI, 0);
+        piece.scale.setScalar(0.88 + rngCereal() * 0.26);
+        cerealGroup.add(piece);
+    });
+    const flyingPieces = [];
+    [[0.22, 1.52, 0.85], [0.45, 2.02, 0.55], [0.78, 2.48, 0.18], [1.45, 2.55, -0.15],
+     [2.28, 2.12, -0.05], [2.42, 1.55, 0.45], [0.58, 1.18, 1.25], [1.85, 1.15, 1.18],
+     [0.12, 2.38, 0.15], [2.05, 2.48, -0.35], [1.18, 2.72, 0.25], [2.48, 1.05, 0.85]].forEach(function ([ax, ay, az], i) {
+        const piece = new THREE.Mesh(baseCheerioGeo, oatMaterials[(i + 2) % oatMaterials.length]);
+        piece.position.set(ax, ay, az);
+        piece.rotation.set(rngCereal() * Math.PI, rngCereal() * Math.PI, rngCereal() * Math.PI);
+        piece.scale.setScalar(0.95 + rngCereal() * 0.3);
+        cerealGroup.add(piece);
+        flyingPieces.push({
+            mesh: piece, baseY: ay, phase: i * 0.75, speed: 1.6 + rngCereal() * 1.1,
+            spinX: (rngCereal() - 0.5) * 2.2, spinY: (rngCereal() - 0.5) * 2.4,
+            baseRotX: piece.rotation.x, baseRotY: piece.rotation.y
+        });
+    });
+
+    // Hero 3D Cartoon Boston Terrier Sculpture (leaning eagerly into bowl!)
+    const dogGroup = new THREE.Group();
+    dogGroup.name = 'Cartoon_Boston_Terrier';
+    dogGroup.position.set(1.48, 0.025, -0.38);
+    dogGroup.rotation.y = -0.38;
+    root.add(dogGroup);
+
+    const blackFurMat = new THREE.MeshStandardMaterial({ color: 0x0c0c10, roughness: 0.62, metalness: 0.04 });
+    const whiteFurMat = new THREE.MeshStandardMaterial({ color: 0xfbf7ee, roughness: 0.55, metalness: 0.02 });
+    const pinkInnerMat = new THREE.MeshStandardMaterial({ color: 0xf79eb0, roughness: 0.6, metalness: 0.02 });
+    const tongueMat = new THREE.MeshStandardMaterial({ color: 0xf46886, roughness: 0.28, metalness: 0.04 });
+    const noseMat = new THREE.MeshStandardMaterial({ color: 0x101014, roughness: 0.14, metalness: 0.22 });
+    const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15, metalness: 0.04 });
+    const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.08, metalness: 0.15 });
+    const collarMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.1 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b700, roughness: 0.22, metalness: 0.75 });
+
+    const bodyPivot = new THREE.Group(); bodyPivot.position.set(0, 0.48, 0); dogGroup.add(bodyPivot);
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 18), blackFurMat);
+    torso.scale.set(0.95, 0.92, 1.18); torso.position.set(0, 0.06, -0.05); torso.rotation.x = 0.24;
+    bodyPivot.add(torso);
+    const chestBib = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), whiteFurMat);
+    chestBib.scale.set(0.9, 1.05, 0.65); chestBib.position.set(0, 0.04, 0.34);
+    bodyPivot.add(chestBib);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.052, 12, 24), collarMat);
+    collar.position.set(0, 0.34, 0.24); collar.rotation.x = Math.PI * 0.62;
+    bodyPivot.add(collar);
+    const tag = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.022, 10, 18), goldMat);
+    tag.position.set(0, 0.2, 0.56); bodyPivot.add(tag);
+    [-0.31, 0.31].forEach(function (sx) {
+        const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), blackFurMat);
+        thigh.scale.set(0.88, 1.05, 1.1); thigh.position.set(sx, -0.2, -0.28); bodyPivot.add(thigh);
+        const hindPaw = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 10), whiteFurMat);
+        hindPaw.scale.set(1.0, 0.68, 1.35); hindPaw.position.set(sx, -0.4, -0.18); bodyPivot.add(hindPaw);
+    });
+    const tailPivot = new THREE.Group(); tailPivot.position.set(0, 0.16, -0.58); bodyPivot.add(tailPivot);
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), blackFurMat);
+    tail.scale.set(0.85, 0.85, 1.45); tail.position.set(0, 0.04, -0.05); tailPivot.add(tail);
+    [-0.24, 0.24].forEach(function (sx) {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.088, 0.42, 14), blackFurMat);
+        arm.position.set(sx, -0.16, 0.38); arm.rotation.x = 0.52; bodyPivot.add(arm);
+        const paw = new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 12), whiteFurMat);
+        paw.scale.set(1.05, 0.68, 1.28); paw.position.set(sx, -0.34, 0.54); bodyPivot.add(paw);
+    });
+    const headPivot = new THREE.Group(); headPivot.position.set(0, 0.52, 0.35); headPivot.rotation.x = 0.34; bodyPivot.add(headPivot);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), blackFurMat);
+    head.scale.set(1.08, 0.96, 0.95); head.position.set(0, 0.22, 0.12); headPivot.add(head);
+    const blaze = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), whiteFurMat);
+    blaze.scale.set(0.65, 2.25, 0.55); blaze.position.set(0, 0.34, 0.46); blaze.rotation.x = -0.32; headPivot.add(blaze);
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), whiteFurMat);
+    muzzle.scale.set(1.22, 0.78, 0.85); muzzle.position.set(0, 0.09, 0.42); headPivot.add(muzzle);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.092, 16, 12), noseMat);
+    nose.scale.set(1.3, 0.82, 0.9); nose.position.set(0, 0.16, 0.61); headPivot.add(nose);
+    const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 10), tongueMat);
+    tongue.scale.set(0.82, 0.35, 1.85); tongue.position.set(0.09, -0.04, 0.59); tongue.rotation.set(0.48, 0.28, -0.18); headPivot.add(tongue);
+    [-1, 1].forEach(function (side) {
+        const eyeHolder = new THREE.Group();
+        eyeHolder.position.set(side * 0.2, 0.28, 0.45); eyeHolder.rotation.y = side * 0.24;
+        eyeHolder.add(new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 12), eyeWhiteMat));
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), pupilMat);
+        pupil.position.set(-side * 0.028, -0.025, 0.115); eyeHolder.add(pupil);
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), eyeWhiteMat);
+        glint.position.set(-side * 0.045, 0.015, 0.162); eyeHolder.add(glint);
+        headPivot.add(eyeHolder);
+    });
+    const earPivots = [];
+    [-1, 1].forEach(function (side) {
+        const earPivot = new THREE.Group();
+        earPivot.position.set(side * 0.32, 0.52, 0.05); earPivot.rotation.z = -side * 0.24; earPivot.rotation.x = 0.08;
+        const earOuter = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.62, 14), blackFurMat);
+        earOuter.scale.set(0.95, 1.0, 0.38); earOuter.position.set(0, 0.25, 0); earPivot.add(earOuter);
+        const earInner = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.44, 12), pinkInnerMat);
+        earInner.scale.set(0.92, 1.0, 0.22); earInner.position.set(0, 0.21, 0.046); earPivot.add(earInner);
+        headPivot.add(earPivot);
+        earPivots.push({ pivot: earPivot, side: side, baseZ: -side * 0.24 });
+    });
+    const noseO = new THREE.Mesh(baseCheerioGeo, oatMaterials[0]);
+    noseO.scale.setScalar(0.68); noseO.position.set(-0.14, 0.15, 0.62); noseO.rotation.set(0.3, -0.4, 0.5);
+    headPivot.add(noseO);
+
+    return {
+        root: root,
+        tick: function (t) {
+            for (let i = 0; i < flyingPieces.length; i++) {
+                const fp = flyingPieces[i];
+                fp.mesh.position.y = fp.baseY + Math.sin(t * fp.speed + fp.phase) * 0.095;
+                fp.mesh.rotation.x = fp.baseRotX + t * fp.spinX;
+                fp.mesh.rotation.y = fp.baseRotY + t * fp.spinY;
+            }
+            bodyPivot.position.y = 0.48 + Math.abs(Math.sin(t * 4.2)) * 0.028;
+            headPivot.rotation.x = 0.34 + Math.sin(t * 6.5) * 0.085;
+            headPivot.rotation.z = Math.sin(t * 3.1) * 0.055;
+            tongue.rotation.x = 0.48 + Math.sin(t * 11.0) * 0.14;
+            tailPivot.rotation.y = Math.sin(t * 16.0) * 0.48;
+            for (let i = 0; i < earPivots.length; i++) {
+                const e = earPivots[i];
+                e.pivot.rotation.z = e.baseZ + Math.sin(t * 7.2 + e.side * 1.4) * 0.075;
+            }
+            milkMesh.position.y = 0.52 + Math.sin(t * 3.8) * 0.008;
+        }
+    };
+}
+
 function buildHoloDisplay() {
     const g = group('holoDisplay', -0.30, 2.18, BACK_Z - 0.02);
 
-    const shelf = box(0.86, 0.045, 0.22, pbr('dark_wood', { repeat: [1, 1], rough: 0.6 }), 0, 0, 0.11, g);
+    const shelf = box(0.86, 0.045, 0.34, pbr('dark_wood', { repeat: [1, 1], rough: 0.6 }), 0, 0, 0.17, g);
     shelf.castShadow = false;
-    const underglow = box(0.80, 0.012, 0.012, rgbMat(1.4), 0, -0.032, 0.20, g);
+    const underglow = box(0.80, 0.012, 0.012, rgbMat(1.4), 0, -0.032, 0.32, g);
     underglow.castShadow = false;
 
-    // Holo-crystal: a faceted bipyramid that turns and bobs.
-    const crystal = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.115, 0),
-        new THREE.MeshStandardMaterial({
-            color: 0x7fe9ff, emissive: NEON.cyan, emissiveIntensity: 0.95,
-            roughness: 0.08, metalness: 0.14,
-            transparent: true, opacity: 0.78, depthWrite: false
-        })
-    );
-    crystal.userData.noBatch = true;
-    crystal.position.set(-0.23, 0.155, 0.11);
-    crystal.castShadow = false;
-    g.add(crystal);
-
-    const pedestal = cyl(0.075, 0.09, 0.025, 20, mat.metal(0x2b2b36, 0.4), -0.23, 0.035, 0.11, g);
-    pedestal.castShadow = false;
-
-    // Cyber cube: a wireframe shell around a glowing core.
-    const cubeG = new THREE.Group(); cubeG.userData.noBatch = true; cubeG.position.set(0.24, 0.145, 0.11); g.add(cubeG);
-    const shell = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.17, 0.17),
-        new THREE.MeshBasicMaterial({ color: NEON.lime, wireframe: true, transparent: true, opacity: 0.85 }));
-    cubeG.add(shell);
-    const core = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.075), rgbMat(2.2));
-    cubeG.add(core);
+    const bostonOs = buildBostonOsCenterpiece();
+    bostonOs.root.scale.setScalar(0.118);
+    // Seated flush on shelf top (y = 0.0225), centered X, snug Z between wall & front lip
+    bostonOs.root.position.set(0.015, 0.0225, 0.145);
+    g.add(bostonOs.root);
 
     crib3d.ticks.push(function (t) {
-        crystal.rotation.y = t * 0.6;
-        crystal.position.y = 0.155 + Math.sin(t * 1.3) * 0.016;
-        cubeG.rotation.y = -t * 0.45;
-        cubeG.rotation.x = Math.sin(t * 0.5) * 0.3;
+        bostonOs.tick(t);
     });
 
-    interactive(g, '🔮 HOLO-CRYSTAL & CYBER CUBE // INSPECT THE SHELF',
-                function () { window.inspectGamerGear && window.inspectGamerGear('shelf'); }, NEON.cyan);
+    interactive(g, "🥣 BOSTON-O'S 3D BOX & PUP // INSPECT THE SHELF",
+                function () { window.inspectGamerGear && window.inspectGamerGear('shelf'); }, NEON.yellow);
     return g;
 }
 

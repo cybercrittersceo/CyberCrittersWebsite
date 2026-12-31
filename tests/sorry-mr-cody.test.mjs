@@ -193,14 +193,23 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       // UFO cameo
       pb.triggerUfoFlyover();
       const ufoVisible = pb.pbUfo && pb.pbUfo.visible;
-      // Step several frames smoothly
-      const inp = window.CyberAttract3D.testInput();
-      for (let i = 0; i < 20; i++) pb.step(1 / 60, inp);
+      // Test Interactive Launch Ramp + ball hit right into the rare emerged 3D object!
+      pb.rareRampY = 0.0;
+      const hitBefore = pb.rareHits;
+      const scoreBeforeHit = pb.score;
+      const b = pb.balls[0];
+      b.inLane = false; b.x = -0.02; b.z = 0.22; b.vx = 0; b.vz = -1.8; b.rail = null; b.railT = 0;
+      for (let i = 0; i < 45; i++) pb.step(1 / 60, window.CyberAttract3D.testInput());
+      const rareHitTriggered = pb.rareHits > hitBefore;
+      const rareScoreGained = pb.score > scoreBeforeHit;
       const hud = pb.hud();
       const sv = window.CyberSecrets;
       const out = {
         sorryActive, codyOpen, bumpersOpen, trapOpen, popupCody,
         discoActive, popupDuck, trifectaDone, popupGolden, ufoVisible, hud,
+        rareHitTriggered, rareScoreGained,
+        rareCatalogCount: pb._rareCatalog().length,
+        hasHatch: !!pb.rareHatch, hasRamp: !!pb.rareRamp,
         score: pb.score, mult: pb.mult,
         starCount: pb.starSwitches.length,
         relicCount: pb.pbRelics.length,
@@ -219,11 +228,14 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
     eq(r.codyOpen, true, 'C-O-D-Y targets opened');
     eq(r.bumpersOpen, true, 'secret pop-up bumpers opened');
     eq(r.trapOpen, true, 'bonus trapdoor opened');
-    eq(r.popupCody, 'mr_cody', 'Mr. Cody 3D popup appeared');
+    eq(r.popupCody, 'boston_os_box', "Rare Boston-O's object popup appeared");
     eq(r.discoActive, true, 'R-L-R-L-R-R triggered Disco mode');
-    eq(r.popupDuck, 'sir_quacks', 'Sir Quacks-a-Lot popup appeared');
+    eq(r.popupDuck, 'golden_duck', 'Rare Royal Duckie object popup appeared');
     eq(r.trifectaDone, true, 'Hyper Trifecta completed');
-    eq(r.popupGolden, 'golden_cody', 'Golden Mr. Cody popup appeared');
+    eq(r.popupGolden, 'prism_phoenix', 'Mythic Prism Phoenix popup appeared');
+    eq(r.rareCatalogCount, 10, '10 varied rare 3D object/creature models');
+    eq(r.hasHatch && r.hasRamp, true, 'split floor hatch and interactive ramp built');
+    eq(r.rareHitTriggered && r.rareScoreGained, true, 'ball rode interactive ramp into rare object and scored reward');
     eq(r.ufoVisible, true, 'UFO flyover appeared');
     eq(r.starCount, 5, '5 star rollover switches');
     eq(r.relicCount, 7, '7 hidden pinball relics');
@@ -282,15 +294,21 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       const claw = boxOf('clawMachine');
       const pool = boxOf('poolTable');
       const merch = boxOf('merchRack');
+      const shelf = objs.get('holoDisplay');
+      const hasBostonOs = !!(shelf && shelf.getObjectByName('BostonOs_Centerpiece_Scene'));
+      const hasOldBox = !!(shelf && shelf.getObjectByName('Cereal_Box_BostonOs'));
+      const hasDog = !!(shelf && shelf.getObjectByName('Cartoon_Boston_Terrier'));
       const tip = objs.get('sorryCodyCabinet')?.userData?.tooltip || '';
       return {
         exists: !!cab, tip, cab,
+        hasBostonOs, hasOldBox, hasDog,
         ovClaw: ov(cab, claw),
         ovPool: ov(cab, pool),
         ovMerch: ov(cab, merch)
       };
     });
     eq(r.exists, true, 'sorryCodyCabinet built in room');
+    eq(r.hasBostonOs && r.hasOldBox && r.hasDog, true, "Boston-O's centerpiece, box & pup mounted on shelf");
     ok(/SORRY MR\. CODY/i.test(r.tip), 'tooltip set: ' + r.tip);
     eq(r.ovClaw, 0, 'overlaps clawMachine by ' + r.ovClaw);
     eq(r.ovPool, 0, 'overlaps poolTable by ' + r.ovPool);
