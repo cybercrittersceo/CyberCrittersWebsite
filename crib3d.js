@@ -4044,85 +4044,176 @@ function buildBostonOsCenterpiece() {
         });
     });
 
-    // Hero 3D Cartoon Boston Terrier Sculpture — sitting proud & UPRIGHT right beside the bowl!
+    // ---- REDESIGNED HERO 3D BOSTON TERRIER SCULPTURE (anatomical, sleek fur-grain coat, upright & flush on shelf!) ----
     const dogGroup = new THREE.Group();
     dogGroup.name = 'Cartoon_Boston_Terrier';
-    dogGroup.position.set(2.46, 0.025, 0.04);
+    dogGroup.position.set(2.44, 0.025, 0.04);
     dogGroup.rotation.y = -0.24;
     root.add(dogGroup);
 
-    const blackFurMat = new THREE.MeshStandardMaterial({ color: 0x0c0c10, roughness: 0.62, metalness: 0.04 });
-    const whiteFurMat = new THREE.MeshStandardMaterial({ color: 0xfbf7ee, roughness: 0.55, metalness: 0.02 });
-    const pinkInnerMat = new THREE.MeshStandardMaterial({ color: 0xf79eb0, roughness: 0.6, metalness: 0.02 });
-    const tongueMat = new THREE.MeshStandardMaterial({ color: 0xf46886, roughness: 0.28, metalness: 0.04 });
-    const noseMat = new THREE.MeshStandardMaterial({ color: 0x101014, roughness: 0.14, metalness: 0.22 });
-    const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15, metalness: 0.04 });
-    const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.08, metalness: 0.15 });
-    const collarMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.1 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b700, roughness: 0.22, metalness: 0.75 });
+    // Subtle glossy tuxedo fur-grain canvas texture (no flat plastic blob look!)
+    const furCv = document.createElement('canvas'); furCv.width = 128; furCv.height = 128;
+    const fx = furCv.getContext('2d');
+    fx.fillStyle = '#121318'; fx.fillRect(0, 0, 128, 128);
+    fx.strokeStyle = 'rgba(255,255,255,0.09)'; fx.lineWidth = 1.2;
+    const frng = mulberry32(31415);
+    for (let i = 0; i < 420; i++) {
+        const px = frng() * 128, py = frng() * 128;
+        fx.beginPath(); fx.moveTo(px, py); fx.lineTo(px + (frng() - 0.5) * 4, py + 7 + frng() * 5); fx.stroke();
+    }
+    const furTex = mkTex(furCv, 4); furTex.wrapS = furTex.wrapT = THREE.RepeatWrapping;
+
+    const blackFurMat = new THREE.MeshStandardMaterial({ map: furTex, color: 0x16171d, roughness: 0.44, metalness: 0.08 });
+    const sealMat = new THREE.MeshStandardMaterial({ color: 0x222026, roughness: 0.48, metalness: 0.06 });
+    const whiteFurMat = new THREE.MeshStandardMaterial({ color: 0xfbf8f1, roughness: 0.52, metalness: 0.02 });
+    const pinkInnerMat = new THREE.MeshStandardMaterial({ color: 0xf4a0b2, roughness: 0.65, metalness: 0.02 });
+    const tongueMat = new THREE.MeshStandardMaterial({ color: 0xf26787, roughness: 0.25, metalness: 0.04 });
+    const noseMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.12, metalness: 0.28 });
+    const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xfefefe, roughness: 0.14, metalness: 0.02 });
+    const irisMat = new THREE.MeshStandardMaterial({ color: 0x4b2a14, roughness: 0.16, metalness: 0.08 });
+    const pupilMat = new THREE.MeshStandardMaterial({ color: 0x070709, roughness: 0.06, metalness: 0.20 });
+    const collarMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.42, metalness: 0.12 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b700, roughness: 0.22, metalness: 0.82 });
 
     const bodyPivot = new THREE.Group(); bodyPivot.position.set(0, 0.48, 0); dogGroup.add(bodyPivot);
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 18), blackFurMat);
-    torso.scale.set(0.95, 0.96, 1.08); torso.position.set(0, 0.06, -0.04); torso.rotation.x = 0.04;
+    // Athletic barrel-chested seated torso + broad shoulders + tapered waist + smooth neck bridge
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.40, 28, 22), blackFurMat);
+    torso.scale.set(0.92, 1.06, 0.96); torso.position.set(0, 0.04, -0.02); torso.rotation.x = 0.06;
     bodyPivot.add(torso);
-    const chestBib = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), whiteFurMat);
-    chestBib.scale.set(0.9, 1.05, 0.65); chestBib.position.set(0, 0.04, 0.34);
+    const chestRound = new THREE.Mesh(new THREE.SphereGeometry(0.30, 24, 18), blackFurMat);
+    chestRound.scale.set(1.06, 0.96, 0.82); chestRound.position.set(0, 0.18, 0.14);
+    bodyPivot.add(chestRound);
+    const rump = new THREE.Mesh(new THREE.SphereGeometry(0.30, 22, 18), blackFurMat);
+    rump.scale.set(1.04, 0.88, 0.98); rump.position.set(0, -0.18, -0.14);
+    bodyPivot.add(rump);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.27, 0.24, 22), blackFurMat);
+    neck.position.set(0, 0.40, 0.10); neck.rotation.x = 0.10;
+    bodyPivot.add(neck);
+    // Scalloped white tuxedo chest bib seamlessly hugging the chest & neck
+    const chestBib = new THREE.Mesh(new THREE.SphereGeometry(0.24, 22, 18), whiteFurMat);
+    chestBib.scale.set(0.84, 1.24, 0.50); chestBib.position.set(0, 0.12, 0.30);
     bodyPivot.add(chestBib);
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.052, 12, 24), collarMat);
-    collar.position.set(0, 0.34, 0.24); collar.rotation.x = Math.PI * 0.62;
+    const neckBib = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 14), whiteFurMat);
+    neckBib.scale.set(0.78, 1.15, 0.48); neckBib.position.set(0, 0.36, 0.27);
+    bodyPivot.add(neckBib);
+
+    // Fitted stitched leather collar hugging neck snugly + brass buckle + hanging golden O-tag!
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.036, 14, 28), collarMat);
+    collar.position.set(0, 0.39, 0.11); collar.rotation.x = Math.PI * 0.54;
     bodyPivot.add(collar);
-    const tag = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.022, 10, 18), goldMat);
-    tag.position.set(0, 0.2, 0.56); bodyPivot.add(tag);
-    [-0.31, 0.31].forEach(function (sx) {
-        const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), blackFurMat);
-        thigh.scale.set(0.88, 1.05, 1.1); thigh.position.set(sx, -0.2, -0.28); bodyPivot.add(thigh);
-        const hindPaw = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 10), whiteFurMat);
-        hindPaw.scale.set(1.0, 0.68, 1.35); hindPaw.position.set(sx, -0.4, -0.18); bodyPivot.add(hindPaw);
+    for (let si = 0; si < 8; si++) {
+        const sa = -0.9 + (si / 7) * 1.8;
+        const pip = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), goldMat);
+        pip.position.set(Math.sin(sa) * 0.258, 0.39 - Math.cos(sa) * 0.01, 0.11 + Math.cos(sa) * 0.258);
+        bodyPivot.add(pip);
+    }
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.056, 0.030), goldMat);
+    buckle.position.set(0, 0.38, 0.348); bodyPivot.add(buckle);
+    const tag = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.016, 12, 20), goldMat);
+    tag.position.set(0, 0.29, 0.362); bodyPivot.add(tag);
+
+    // Seated hind haunches & 4-toe white sock paws resting flush on wood
+    [-0.27, 0.27].forEach(function (sx) {
+        const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 22, 18), blackFurMat);
+        thigh.scale.set(0.82, 0.96, 1.08); thigh.position.set(sx, -0.22, -0.18); bodyPivot.add(thigh);
+        const hSock = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), whiteFurMat);
+        hSock.scale.set(0.95, 0.56, 1.32); hSock.position.set(sx * 1.04, -0.415, -0.05); bodyPivot.add(hSock);
+        for (let ti = -1; ti <= 1; ti++) {
+            const toe = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), whiteFurMat);
+            toe.position.set(sx * 1.04 + ti * 0.042, -0.425, 0.08); bodyPivot.add(toe);
+        }
     });
-    const tailPivot = new THREE.Group(); tailPivot.position.set(0, 0.16, -0.58); bodyPivot.add(tailPivot);
-    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), blackFurMat);
-    tail.scale.set(0.85, 0.85, 1.45); tail.position.set(0, 0.04, -0.05); tailPivot.add(tail);
-    [-0.24, 0.24].forEach(function (sx) {
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.088, 0.42, 14), blackFurMat);
-        arm.position.set(sx, -0.18, 0.28); arm.rotation.x = 0.10; bodyPivot.add(arm);
-        const paw = new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 12), whiteFurMat);
-        paw.scale.set(1.05, 0.68, 1.24); paw.position.set(sx, -0.40, 0.34); bodyPivot.add(paw);
+    // Tiny cute stubby screw tail
+    const tailPivot = new THREE.Group(); tailPivot.position.set(0, -0.16, -0.42); bodyPivot.add(tailPivot);
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), blackFurMat);
+    tail.scale.set(0.82, 0.82, 1.35); tail.position.set(0, 0.02, -0.03); tailPivot.add(tail);
+
+    // Sturdy double-segmented front legs + 4-toe white sock paws resting flush on wood!
+    [-0.19, 0.19].forEach(function (sx) {
+        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), blackFurMat);
+        shoulder.position.set(sx, 0.02, 0.24); bodyPivot.add(shoulder);
+        const legUp = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.068, 0.28, 16), blackFurMat);
+        legUp.position.set(sx, -0.12, 0.26); legUp.rotation.x = 0.06; bodyPivot.add(legUp);
+        const legLow = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.062, 0.18, 16), whiteFurMat);
+        legLow.position.set(sx, -0.31, 0.28); bodyPivot.add(legLow);
+        const paw = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), whiteFurMat);
+        paw.scale.set(0.95, 0.56, 1.24); paw.position.set(sx, -0.415, 0.32); bodyPivot.add(paw);
+        for (let ti = -1; ti <= 1; ti++) {
+            const toe = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), whiteFurMat);
+            toe.position.set(sx + ti * 0.038, -0.425, 0.42); bodyPivot.add(toe);
+        }
     });
-    const headPivot = new THREE.Group(); headPivot.position.set(0, 0.56, 0.20); headPivot.rotation.x = 0.06; bodyPivot.add(headPivot);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), blackFurMat);
-    head.scale.set(1.08, 0.96, 0.95); head.position.set(0, 0.22, 0.12); headPivot.add(head);
-    const blaze = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), whiteFurMat);
-    blaze.scale.set(0.65, 2.25, 0.55); blaze.position.set(0, 0.34, 0.46); blaze.rotation.x = -0.32; headPivot.add(blaze);
-    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), whiteFurMat);
-    muzzle.scale.set(1.22, 0.78, 0.85); muzzle.position.set(0, 0.09, 0.42); headPivot.add(muzzle);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.092, 16, 12), noseMat);
-    nose.scale.set(1.3, 0.82, 0.9); nose.position.set(0, 0.16, 0.61); headPivot.add(nose);
-    const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 10), tongueMat);
-    tongue.scale.set(0.82, 0.35, 1.85); tongue.position.set(0.09, -0.04, 0.59); tongue.rotation.set(0.48, 0.28, -0.18); headPivot.add(tongue);
+
+    // Sculpted Square-Domed Boston Terrier Head (recessed eyes, plush muzzle, rounded bat ears!)
+    const headPivot = new THREE.Group(); headPivot.position.set(0, 0.56, 0.14); headPivot.rotation.x = 0.06; bodyPivot.add(headPivot);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 28, 22), blackFurMat);
+    head.scale.set(1.06, 0.94, 0.96); head.position.set(0, 0.18, 0.04); headPivot.add(head);
+    // Soft cheek puffs giving true Boston silhouette
+    [-0.22, 0.22].forEach(function (cx) {
+        const ch = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), blackFurMat);
+        ch.scale.set(1.0, 0.85, 0.92); ch.position.set(cx, 0.08, 0.16); headPivot.add(ch);
+    });
+    // Tapered white forehead blaze flowing smoothly into muzzle
+    const blaze = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), whiteFurMat);
+    blaze.scale.set(0.68, 2.25, 0.42); blaze.position.set(0, 0.28, 0.355); blaze.rotation.x = -0.34; headPivot.add(blaze);
+    // Plush split white whisker pads + upper muzzle bridge
+    const muzBridge = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 16), whiteFurMat);
+    muzBridge.scale.set(1.18, 0.68, 0.72); muzBridge.position.set(0, 0.08, 0.32); headPivot.add(muzBridge);
+    [-0.10, 0.10].forEach(function (wx) {
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.108, 18, 14), whiteFurMat);
+        pad.scale.set(1.06, 0.78, 0.86); pad.position.set(wx, 0.04, 0.36); headPivot.add(pad);
+    });
+    // Shiny wet black button nose with highlight glint
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.072, 20, 16), noseMat);
+    nose.scale.set(1.32, 0.82, 0.76); nose.position.set(0, 0.11, 0.44); headPivot.add(nose);
+    const nGlint = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), eyeWhiteMat);
+    nGlint.position.set(-0.026, 0.132, 0.486); headPivot.add(nGlint);
+    // Sweet dark mouth cavity, tiny teeth & grooved pink curled tongue!
+    const mouthC = new THREE.Mesh(new THREE.SphereGeometry(0.078, 14, 12), new THREE.MeshStandardMaterial({ color: 0x3f0a17, roughness: 0.7 }));
+    mouthC.scale.set(1.15, 0.46, 0.62); mouthC.position.set(0, -0.025, 0.39); headPivot.add(mouthC);
+    const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 12), tongueMat);
+    tongue.scale.set(0.86, 0.28, 1.55); tongue.position.set(0.02, -0.048, 0.445); tongue.rotation.set(0.32, 0.12, -0.08); headPivot.add(tongue);
+
+    // Flush Multi-Layer Expressive Boston Eyes (NO floating protruding balls!)
     [-1, 1].forEach(function (side) {
         const eyeHolder = new THREE.Group();
-        eyeHolder.position.set(side * 0.2, 0.28, 0.45); eyeHolder.rotation.y = side * 0.24;
-        eyeHolder.add(new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 12), eyeWhiteMat));
-        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), pupilMat);
-        pupil.position.set(-side * 0.028, -0.025, 0.115); eyeHolder.add(pupil);
-        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), eyeWhiteMat);
-        glint.position.set(-side * 0.045, 0.015, 0.162); eyeHolder.add(glint);
+        eyeHolder.position.set(side * 0.162, 0.215, 0.312); eyeHolder.rotation.y = side * 0.26;
+        // Subtle dark eyeliner rim
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.015, 10, 22), sealMat);
+        rim.position.z = 0.008; eyeHolder.add(rim);
+        const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.094, 20, 16), eyeWhiteMat);
+        sclera.scale.set(1.0, 1.0, 0.56); eyeHolder.add(sclera);
+        const iris = new THREE.Mesh(new THREE.SphereGeometry(0.064, 18, 14), irisMat);
+        iris.scale.set(1.0, 1.0, 0.45); iris.position.set(-side * 0.010, -0.004, 0.036); eyeHolder.add(iris);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.038, 14, 12), pupilMat);
+        pupil.scale.set(1.0, 1.0, 0.40); pupil.position.set(-side * 0.010, -0.004, 0.056); eyeHolder.add(pupil);
+        const glint1 = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), eyeWhiteMat);
+        glint1.position.set(-side * 0.028, 0.020, 0.068); eyeHolder.add(glint1);
+        const glint2 = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), eyeWhiteMat);
+        glint2.position.set(side * 0.010, -0.020, 0.068); eyeHolder.add(glint2);
         headPivot.add(eyeHolder);
     });
+
+    // Sculpted Rounded-Tip Bat Ears (NOT sharp pointy cones!) with pink ridged inner cartilage
     const earPivots = [];
     [-1, 1].forEach(function (side) {
         const earPivot = new THREE.Group();
-        earPivot.position.set(side * 0.32, 0.52, 0.05); earPivot.rotation.z = -side * 0.24; earPivot.rotation.x = 0.08;
-        const earOuter = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.62, 14), blackFurMat);
-        earOuter.scale.set(0.95, 1.0, 0.38); earOuter.position.set(0, 0.25, 0); earPivot.add(earOuter);
-        const earInner = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.44, 12), pinkInnerMat);
-        earInner.scale.set(0.92, 1.0, 0.22); earInner.position.set(0, 0.21, 0.046); earPivot.add(earInner);
+        earPivot.position.set(side * 0.255, 0.42, 0.02); earPivot.rotation.z = -side * 0.22; earPivot.rotation.x = 0.06;
+        const earOuter = new THREE.Mesh(new THREE.SphereGeometry(0.145, 18, 14), blackFurMat);
+        earOuter.scale.set(0.76, 1.62, 0.28); earOuter.position.set(0, 0.16, 0); earPivot.add(earOuter);
+        const earInner = new THREE.Mesh(new THREE.SphereGeometry(0.102, 16, 12), pinkInnerMat);
+        earInner.scale.set(0.68, 1.44, 0.16); earInner.position.set(0, 0.14, 0.032); earPivot.add(earInner);
+        // Cute rounded tip ear tufts
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), blackFurMat);
+        tip.scale.set(0.95, 0.85, 0.42); tip.position.set(0, 0.365, -0.004); earPivot.add(tip);
         headPivot.add(earPivot);
-        earPivots.push({ pivot: earPivot, side: side, baseZ: -side * 0.24 });
+        earPivots.push({ pivot: earPivot, side: side, baseZ: -side * 0.22 });
     });
-    const noseO = new THREE.Mesh(baseCheerioGeo, oatMaterials[0]);
-    noseO.scale.setScalar(0.68); noseO.position.set(-0.14, 0.15, 0.62); noseO.rotation.set(0.3, -0.4, 0.5);
-    headPivot.add(noseO);
+
+    // Playful toasted Cheerio resting cleanly on the wood beside his front paw!
+    const pawO = new THREE.Mesh(baseCheerioGeo, oatMaterials[0]);
+    pawO.scale.setScalar(0.92); pawO.position.set(-0.34, 0.036, 0.44); pawO.rotation.set(Math.PI / 2, 0.2, 0);
+    dogGroup.add(pawO);
 
     return {
         root: root,
@@ -4133,14 +4224,14 @@ function buildBostonOsCenterpiece() {
                 fp.mesh.rotation.x = fp.baseRotX + t * fp.spinX;
                 fp.mesh.rotation.y = fp.baseRotY + t * fp.spinY;
             }
-            bodyPivot.position.y = 0.48 + Math.abs(Math.sin(t * 4.2)) * 0.024;
-            headPivot.rotation.x = 0.06 + Math.sin(t * 4.2) * 0.045;
-            headPivot.rotation.z = Math.sin(t * 2.8) * 0.045;
-            tongue.rotation.x = 0.48 + Math.sin(t * 11.0) * 0.14;
-            tailPivot.rotation.y = Math.sin(t * 16.0) * 0.48;
+            bodyPivot.position.y = 0.48 + Math.abs(Math.sin(t * 3.8)) * 0.018;
+            headPivot.rotation.x = 0.06 + Math.sin(t * 3.8) * 0.042;
+            headPivot.rotation.z = Math.sin(t * 2.5) * 0.045;
+            tongue.rotation.x = 0.32 + Math.sin(t * 9.5) * 0.09;
+            tailPivot.rotation.y = Math.sin(t * 12.0) * 0.38;
             for (let i = 0; i < earPivots.length; i++) {
                 const e = earPivots[i];
-                e.pivot.rotation.z = e.baseZ + Math.sin(t * 7.2 + e.side * 1.4) * 0.075;
+                e.pivot.rotation.z = e.baseZ + Math.sin(t * 6.5 + e.side * 1.4) * 0.065;
             }
             milkMesh.position.y = 0.52 + Math.sin(t * 3.8) * 0.008;
         }
@@ -4207,6 +4298,33 @@ function buildPetLoveModal(opts) {
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-label', opts.ariaLabel);
         const card = document.createElement('div'); card.className = 'clm-card';
+        // Matching CyberCritters window control strip (_, □, ⛶, X)!
+        const wbar = document.createElement('div'); wbar.className = 'cc-win-bar';
+        const mkWB = function (txt, title, cls, fn) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'cc-wbtn' + (cls ? ' ' + cls : '');
+            b.title = title; b.setAttribute('aria-label', title); b.textContent = txt;
+            b.addEventListener('click', fn);
+            return b;
+        };
+        const dock = document.createElement('button');
+        dock.type = 'button'; dock.className = 'cc-dock-pill'; dock.textContent = opts.title;
+        const restore = function () { el.classList.remove('is-min'); dock.classList.remove('on'); };
+        dock.addEventListener('click', restore);
+        document.body.appendChild(dock);
+        const hide = function () {
+            el.classList.remove('on', 'is-min', 'is-max');
+            dock.classList.remove('on');
+            if (document.fullscreenElement === card) { try { document.exitFullscreen(); } catch (e) {} }
+        };
+        wbar.appendChild(mkWB('_', 'Minimize', '', function () { el.classList.add('is-min'); dock.classList.add('on'); }));
+        wbar.appendChild(mkWB('□', 'Maximize', '', function () { el.classList.toggle('is-max'); }));
+        wbar.appendChild(mkWB('⛶', 'Fullscreen', '', function () {
+            try { if (document.fullscreenElement) document.exitFullscreen(); else if (card.requestFullscreen) card.requestFullscreen(); } catch (e) {}
+        }));
+        wbar.appendChild(mkWB('×', 'Close', 'cc-wbtn-x', hide));
+        card.appendChild(wbar);
+
         ['clm-o1', 'clm-o2', 'clm-o3', 'clm-o4'].forEach(function (cls) {
             const o = document.createElement('div'); o.className = 'clm-o ' + cls;
             card.appendChild(o);
@@ -4233,7 +4351,6 @@ function buildPetLoveModal(opts) {
                 try { window.CyberArcade.Audio.sfx('chime'); } catch (e) {}
             }
         });
-        const hide = function () { el.classList.remove('on'); };
         closeBtn.addEventListener('click', hide);
         el.addEventListener('click', function (ev) { if (ev.target === el) hide(); });
         window.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && el.classList.contains('on')) hide(); });
@@ -4242,6 +4359,7 @@ function buildPetLoveModal(opts) {
         el.appendChild(card);
         document.body.appendChild(el);
     }
+    el.classList.remove('is-min');
     el.classList.add('on');
     if (window.CyberArcade && window.CyberArcade.Audio && window.CyberArcade.Audio.sfx) {
         try { window.CyberArcade.Audio.sfx('chime'); } catch (e) {}
@@ -4257,14 +4375,14 @@ window.openCodyLoveModal = function () {
         kicker: "BOSTON O'S  •  FOREVER A GOOD BOY",
         collarHex: '#c81e1e',
         title: 'Cody Will Always Love You',
-        body: "Every silly snort, every zoomie across the living room rug, every tuxedo paw, and every crunch of Boston O's. Cody's love never fades, and he is always right here with you.",
-        quote: '"The coziest spot on the couch will always belong to you, sweet Cody. ♥"',
+        body: "Every silly snort, every zoomie across the living room rug, every tuxedo paw, and every crunch of Boston O's. Cody was always sweet, loyal, and endlessly loving, and he is always right here with you.",
+        quote: '"Sweet, loyal, and always loving. The coziest spot on the couch will always belong to you, Cody. ♥"',
         petLabel: 'Give Cody a Pet ♥',
         notes: [
-            '♥ *Happy snort and tail wag!* Cody loves you so much!',
-            '♥ *Bat ears perk up!* Extra crunchy hugs sent!',
-            '♥ *Soft puppy kiss!* Forever your best buddy!',
-            '♥ *Zoomie circle!* Always watching over Jacob and Michael!'
+            '♥ *Happy little snort!* Cody was always so sweet, loyal, and loving.',
+            '♥ *Bat ears perk up!* Sending endless warm hugs and love.',
+            '♥ *Soft puppy kiss!* Forever your loyal, loving best buddy.',
+            '♥ *Big heart squeeze!* Always watching over Jacob and Michael with love.'
         ]
     });
 };
@@ -4278,14 +4396,14 @@ window.openSmokeyLoveModal = function () {
         kicker: "SMOKEY'S TREATS  •  FOREVER A GOOD BOY",
         collarHex: '#b45309',
         title: 'Smokey Will Always Love You',
-        body: "Every cozy cuddle by the fireplace, every happy tail wag for a crunchy bone, and every gentle little snort. Smokey's love never fades, and he is always right here with you.",
-        quote: '"Forever our sweetest buddy by the hearth, always saving a warm spot for you. ♥"',
+        body: "Every cozy cuddle by the fireplace, every gentle little snort, and every warm moment by your side. Smokey was always sweet, loyal, and endlessly loving, and he is always right here with you.",
+        quote: '"Sweet, loyal, and always loving. Forever our buddy by the hearth. ♥"',
         petLabel: 'Give Smokey a Pet ♥',
         notes: [
-            '♥ *Happy snort and wiggly tail!* Smokey loves you so much!',
-            '♥ *Ears perk straight up!* Sending extra biscuit hugs!',
-            '♥ *Sweet puppy kiss!* Forever your loyal friend!',
-            '♥ *Cozy fireplace curl!* Always right beside you!'
+            '♥ *Sweet cuddle!* Smokey was always so loyal and loving.',
+            '♥ *Soft puppy kiss!* Forever gentle, sweet, and right beside you.',
+            '♥ *Cozy fireplace hug!* Always loving you with his whole heart.',
+            '♥ *Peaceful sigh!* Sweet, loyal, and cherished forever.'
         ]
     });
 };

@@ -1536,11 +1536,11 @@ class SorryMrCodyGame {
             b.rotation.y = (fi * Math.PI) / 2;
         }
 
-        // ---- COZY PET FEEDING MAT (stainless water & kibble bowls!) ----
-        boxM(0.95, 0.016, 0.50, mkMat(0x0ea5e9, 0.72), -2.25, 0.01, -1.78, s);
-        [-2.48, -2.02].forEach((fx, fi) => {
-            cylM(0.14, 0.16, 0.08, 16, mkMat(0xcbd5e1, 0.18, 0.92), fx, 0.05, -1.78, s);
-            cylM(0.125, 0.125, 0.02, 16, fi === 0 ? mkMat(0x38bdf8, 0.12, 0.2) : mkMat(0x78350f, 0.85), fx, 0.085, -1.78, s);
+        // ---- COZY PET FEEDING MAT (positioned clearly left of couch, fort & rug!) ----
+        boxM(0.95, 0.016, 0.50, mkMat(0x0ea5e9, 0.72), -2.85, 0.01, -1.42, s);
+        [-3.08, -2.62].forEach((fx, fi) => {
+            cylM(0.14, 0.16, 0.08, 16, mkMat(0xcbd5e1, 0.18, 0.92), fx, 0.05, -1.42, s);
+            cylM(0.125, 0.125, 0.02, 16, fi === 0 ? mkMat(0x38bdf8, 0.12, 0.2) : mkMat(0x78350f, 0.85), fx, 0.085, -1.42, s);
         });
 
         // ---- PLAYFUL SCATTERED KIDS' ALPHABET BLOCKS ----
@@ -2102,7 +2102,11 @@ class SorryMrCodyGame {
                     b.vx *= Math.pow(0.015, dt);
                     b.vz *= Math.pow(0.015, dt);
                 }
-                if (input.hit('jump')) this.brotherJump(b);
+                if (input.hit('jump')) b.jumpBufT = 0.16;
+                if (b.jumpBufT > 0) {
+                    b.jumpBufT = Math.max(0, b.jumpBufT - dt);
+                    if (!b.jumping && this.brotherJump(b)) b.jumpBufT = 0;
+                }
                 if (input.hit('dash') && b.dashCd <= 0) {
                     b.dashT = 0.28; b.dashCd = 0.9; b.invT = Math.max(b.invT, 0.26);
                     this.spawnBurst(b.x, 0.2, b.z, 0x38bdf8, 6);
@@ -2348,7 +2352,7 @@ class SorryMrCodyGame {
             }
         }
 
-        // Steering + obstacle repulsion so Mr. Cody intelligently flanks around the coffee table!
+        // Steering + smart tangent flanking so Mr. Cody curves smoothly around the coffee table instead of stalling!
         let dx = tx - c.x, dz = tz - c.z;
         const d = Math.hypot(dx, dz) || 1;
         dx /= d; dz /= d;
@@ -2356,10 +2360,18 @@ class SorryMrCodyGame {
             const cx = clamp(c.x, ob.x0, ob.x1), cz = clamp(c.z, ob.z0, ob.z1);
             const ox = c.x - cx, oz = c.z - cz;
             const od = Math.hypot(ox, oz);
-            if (od < 0.85 && od > 0.001) {
-                const w = (0.85 - od) * 2.1;
-                dx += (ox / od) * w;
-                dz += (oz / od) * w;
+            if (od < 0.92 && od > 0.001) {
+                const nx = ox / od, nz = oz / od;
+                const w = (0.92 - od) * 2.4;
+                dx += nx * w;
+                dz += nz * w;
+                // Add lateral tangent bias when pushing straight into obstacle center
+                const dot = dx * (-nx) + dz * (-nz);
+                if (dot > 0.35) {
+                    const side = (c.x < (ob.x0 + ob.x1) * 0.5 ? -1 : 1);
+                    dx += (-nz) * side * 0.95;
+                    dz += (nx) * side * 0.95;
+                }
             }
         }
         const nlen = Math.hypot(dx, dz) || 1;
@@ -2603,7 +2615,10 @@ const TrophyViewer = {
                 '<div class="cs-title">🏆 SECRETS &amp; 3D TROPHY SHELF</div></div>' +
                 '<div class="cs-hdr-acts">' +
                   '<button type="button" class="cs-btn cs-btn-cody" data-cs="playcody">🐶 PLAY MR. CODY</button>' +
-                  '<button type="button" class="cs-btn cs-btn-x" data-cs="close">✕</button>' +
+                  '<button type="button" class="cc-wbtn" data-cs="min" title="Minimize" aria-label="Minimize">_</button>' +
+                  '<button type="button" class="cc-wbtn" data-cs="max" title="Maximize" aria-label="Maximize">□</button>' +
+                  '<button type="button" class="cc-wbtn" data-cs="fs" title="Fullscreen" aria-label="Fullscreen">⛶</button>' +
+                  '<button type="button" class="cc-wbtn cc-wbtn-x" data-cs="close" title="Close" aria-label="Close">×</button>' +
                 '</div>' +
               '</div>' +
               '<div class="cs-body">' +
@@ -2628,7 +2643,17 @@ const TrophyViewer = {
         this.tab = 'models';
         this.stageEl = r.querySelector('[data-cs="stage"]');
         this.listEl = r.querySelector('[data-cs="list"]');
-        r.querySelector('[data-cs="close"]').addEventListener('click', () => this.close());
+        const csCard = r.querySelector('.cs-card');
+        const csDock = document.createElement('button');
+        csDock.type = 'button'; csDock.className = 'cc-dock-pill'; csDock.textContent = '🏆 TROPHIES & SECRETS';
+        csDock.addEventListener('click', () => { r.classList.remove('is-min'); csDock.classList.remove('on'); });
+        document.body.appendChild(csDock);
+        r.querySelector('[data-cs="min"]').addEventListener('click', () => { r.classList.add('is-min'); csDock.classList.add('on'); });
+        r.querySelector('[data-cs="max"]').addEventListener('click', () => { r.classList.toggle('is-max'); });
+        r.querySelector('[data-cs="fs"]').addEventListener('click', () => {
+            try { if (document.fullscreenElement) document.exitFullscreen(); else if (csCard && csCard.requestFullscreen) csCard.requestFullscreen(); } catch (e) {}
+        });
+        r.querySelector('[data-cs="close"]').addEventListener('click', () => { r.classList.remove('is-min', 'is-max'); csDock.classList.remove('on'); this.close(); });
         r.querySelector('[data-cs="playcody"]').addEventListener('click', () => {
             this.close();
             if (window.closeAttraction3D) window.closeAttraction3D();
@@ -2784,7 +2809,10 @@ const Shell = {
                   '<button type="button" class="smc-b" data-a="secrets" title="Secrets & 3D Trophies (V)">🏆 <b data-s="vault">0/10</b></button>' +
                   '<button type="button" class="smc-b" data-a="cam" title="Switch Camera (C)">🎥</button>' +
                   '<button type="button" class="smc-b" data-a="pause" title="Pause (P)">⏸</button>' +
-                  '<button type="button" class="smc-b smc-x" data-a="close" title="Close (ESC)">✕</button>' +
+                  '<button type="button" class="cc-wbtn" data-a="min" title="Minimize" aria-label="Minimize">_</button>' +
+                  '<button type="button" class="cc-wbtn" data-a="max" title="Maximize" aria-label="Maximize">□</button>' +
+                  '<button type="button" class="cc-wbtn" data-a="fs" title="Fullscreen" aria-label="Fullscreen">⛶</button>' +
+                  '<button type="button" class="cc-wbtn cc-wbtn-x" data-a="close" title="Close (ESC)" aria-label="Close">×</button>' +
                 '</div>' +
               '</div>' +
               '<div class="smc-stage" data-el="stage">' +
@@ -2835,8 +2863,34 @@ const Shell = {
         this.overEl = r.querySelector('[data-el="over"]');
         this.popupEl = r.querySelector('[data-el="popup"]');
 
-        // Wire buttons
-        r.querySelector('[data-a="close"]').addEventListener('click', () => this.close());
+        // Wire buttons + matching CyberCritters min / max / fullscreen / close window controls!
+        const frameEl = r.querySelector('.smc-frame');
+        const dockEl = document.createElement('button');
+        dockEl.type = 'button'; dockEl.className = 'cc-dock-pill'; dockEl.textContent = '🐶 SORRY MR. CODY! (Restore)';
+        dockEl.addEventListener('click', () => {
+            r.classList.remove('is-min'); dockEl.classList.remove('on');
+            if (this.game && this.game.paused && !this.game.over) this.togglePause();
+            this.layout();
+        });
+        document.body.appendChild(dockEl);
+        this.dockEl = dockEl;
+        r.querySelector('[data-a="min"]').addEventListener('click', () => {
+            r.classList.add('is-min'); dockEl.classList.add('on');
+            if (this.game && this.game.mode === 'PLAY' && !this.game.paused && !this.game.over) this.togglePause();
+        });
+        r.querySelector('[data-a="max"]').addEventListener('click', () => {
+            r.classList.toggle('is-max');
+            setTimeout(() => this.layout(), 60);
+        });
+        r.querySelector('[data-a="fs"]').addEventListener('click', () => {
+            try { if (document.fullscreenElement) document.exitFullscreen(); else if (frameEl && frameEl.requestFullscreen) frameEl.requestFullscreen(); } catch (e) {}
+            setTimeout(() => this.layout(), 120);
+        });
+        r.querySelector('[data-a="close"]').addEventListener('click', () => {
+            r.classList.remove('is-min', 'is-max'); dockEl.classList.remove('on');
+            if (document.fullscreenElement === frameEl) { try { document.exitFullscreen(); } catch (e) {} }
+            this.close();
+        });
         r.querySelector('[data-a="pause"]').addEventListener('click', () => this.togglePause());
         r.querySelector('[data-a="cam"]').addEventListener('click', () => { if (this.game) this.game.camMode = (this.game.camMode + 1) % 4; sfx('blip'); });
         r.querySelector('[data-a="voice"]').addEventListener('click', (e) => {

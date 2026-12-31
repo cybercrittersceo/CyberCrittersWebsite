@@ -8566,3 +8566,21 @@ header #crtBtn {
 .clm-smokey .clm-pet-msg{color:#7c2d12}
 .cc-smokey-love-btn{width:100%;margin-top:10px;border:1px solid #f59e0b;border-radius:10px;background:linear-gradient(135deg,#9a3412,#c2410c);color:#fff7ed;font-weight:800;font-size:12px;letter-spacing:0.06em;padding:9px 14px;cursor:pointer;transition:transform .12s ease,filter .12s ease}
 .cc-smokey-love-btn:hover{transform:translateY(-1px);filter:brightness(1.1)}
+
+/* Shared CyberCritters Minimize / Maximize / Fullscreen / Close window controls */
+.cc-wbtn{width:28px;height:26px;border-radius:6px;border:1px solid #64748b;background:#141226;color:#22d3ee;font-family:Inter,monospace,sans-serif;font-weight:900;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .1s ease,filter .12s ease}
+.cc-wbtn:hover{transform:translateY(-1px);filter:brightness(1.22);border-color:#22d3ee}
+.cc-wbtn-x{background:#e11d48;border-color:#fda4af;color:#ffffff}
+.cc-wbtn-x:hover{border-color:#ffffff;filter:brightness(1.16)}
+.cc-win-bar{position:absolute;top:10px;right:12px;display:flex;gap:5px;z-index:4}
+.clm-backdrop.is-min,#sorry-cody.is-min,#cc-secrets-modal.is-min{display:none !important}
+.clm-backdrop.is-max .clm-card{width:min(96vw,920px);min-height:78vh;display:flex;flex-direction:column;justify-content:center}
+#sorry-cody.is-max{padding:0}
+#sorry-cody.is-max .smc-frame{width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0}
+#cc-secrets-modal.is-max .cs-card{width:98vw;max-width:none;height:95vh;max-height:none}
+.cc-dock-pill{position:fixed;bottom:52px;left:16px;z-index:9999;display:none;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1.5px solid #22d3ee;background:#0f172a;color:#fde047;font-family:'VT323',monospace;font-size:17px;box-shadow:0 8px 24px rgba(0,0,0,0.65);cursor:pointer}
+.cc-dock-pill.on{display:inline-flex}
+.cc-smokey-winbtns{display:flex;gap:5px;align-items:center}
+#smokeyTinModal.is-min{display:none !important}
+#smokeyTinModal.is-max .cc-smokey-dialog{width:min(96vw,940px);max-width:none;height:90vh;display:flex;flex-direction:column}
+#smokeyTinModal.is-max .cc-smokey-body{flex:1;overflow-y:auto}

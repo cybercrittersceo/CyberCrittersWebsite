@@ -245,7 +245,7 @@
     e240: function (event) { if (window.openCyberArcade) window.openCyberArcade(); else if (window.openCyberArcadeGame) window.openCyberArcadeGame('classic'); },
     e241: function (event) { openWindow('win-decor'); },
     e242: function (event) { openSmokeyTinModal(); },
-    e243: function (event) { closeSmokeyTinModal(); },
+    e243: function (event) { var m = document.getElementById('smokeyTinModal'); if (m) m.classList.remove('is-min', 'is-max'); var d = document.getElementById('smokey-dock-pill'); if (d) d.classList.remove('on'); closeSmokeyTinModal(); },
     e244: function (event) { grabSmokeyTreat('bone'); },
     e245: function (event) { equipSmokeyTreat('bone'); },
     e246: function (event) { grabSmokeyTreat('trachea'); },
@@ -272,6 +272,23 @@
     e267: function (event) { resetPcSpecs(); },
     e268: function (event) { window.crib3dTrainControl && window.crib3dTrainControl('sound'); },
     e269: function (event) { window.openSmokeyLoveModal && window.openSmokeyLoveModal(); },
+    e270: function (event) {
+      var m = document.getElementById('smokeyTinModal'); if (!m) return;
+      m.classList.add('is-min');
+      var d = document.getElementById('smokey-dock-pill');
+      if (!d) {
+        d = document.createElement('button'); d.id = 'smokey-dock-pill'; d.type = 'button'; d.className = 'cc-dock-pill';
+        d.textContent = "🦴 SMOKEY'S TREAT TIN";
+        d.addEventListener('click', function () { m.classList.remove('is-min'); d.classList.remove('on'); });
+        document.body.appendChild(d);
+      }
+      d.classList.add('on');
+    },
+    e271: function (event) { var m = document.getElementById('smokeyTinModal'); if (m) m.classList.toggle('is-max'); },
+    e272: function (event) {
+      var dlg = document.querySelector('#smokeyTinModal .cc-smokey-dialog');
+      try { if (document.fullscreenElement) document.exitFullscreen(); else if (dlg && dlg.requestFullscreen) dlg.requestFullscreen(); } catch (e) {}
+    },
   };
   var BUBBLE_TYPES = ["change", "click", "input", "mousedown", "pointercancel", "pointerdown", "pointerleave", "pointerup", "submit", "touchstart"];
   BUBBLE_TYPES.forEach(function (type) {
