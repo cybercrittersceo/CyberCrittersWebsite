@@ -37,22 +37,30 @@
             font-family: 'Silkscreen', monospace;
         }
 
-        /* CRT Scanline & Flicker Overlay */
+        /* CRT Scanline & Flicker Overlay (subtle film grain; hidden automatically over 3D games for razor clarity) */
         .crt-overlay {
             pointer-events: none;
             position: fixed;
             inset: 0;
             z-index: 9999;
             background: linear-gradient(
-                rgba(18, 16, 16, 0) 50%, 
-                rgba(0, 0, 0, 0.28) 50%
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.085) 50%
             ), linear-gradient(
                 90deg,
-                rgba(255, 0, 0, 0.03),
-                rgba(0, 255, 0, 0.01),
-                rgba(0, 0, 255, 0.03)
+                rgba(255, 0, 0, 0.015),
+                rgba(0, 255, 0, 0.008),
+                rgba(0, 0, 255, 0.015)
             );
             background-size: 100% 3px, 6px 100%;
+            transition: opacity 0.16s ease;
+        }
+        body.a3d-open .crt-overlay,
+        body.smc-open .crt-overlay,
+        body:has(#attract3d.on) .crt-overlay,
+        body:has(#sorry-cody.on) .crt-overlay {
+            display: none !important;
+            opacity: 0 !important;
         }
 
         /* Retro Y2K OS Bevel Windows (contain: layout style & no heavy WebGL backdrop blur for silky 60fps!) */
@@ -680,6 +688,10 @@
 #attract3d.a3-darts .a3-bar,#attract3d.a3-darts .a3-stage{border-color:#eab308;box-shadow:0 0 24px rgba(234,179,8,.20);}
 #attract3d.a3-darts .a3-title{color:#fef08a;text-shadow:0 0 10px rgba(234,179,8,.72);}
 #attract3d.a3-pinball .a3-bar,#attract3d.a3-pinball .a3-stage{border-color:#ec4899;box-shadow:0 0 26px rgba(236,72,153,.24);}
+#attract3d.a3-pinball{background:#04060e;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;}
+#attract3d.a3-pinball .a3-bar{order:0;}
+#attract3d.a3-pinball .a3-stage{order:2;cursor:default;background:radial-gradient(circle at 50% 34%,#0d1024 0%,#050711 72%,#020308 100%);}
+#attract3d.a3-pinball .a3-foot{order:3;}
 #win-printer3d .y2k-body,#win-claw .y2k-body,#win-cybergp .y2k-body,#win-solder .y2k-body,#win-smash .y2k-body,#win-td .y2k-body,#win-cinema-td .y2k-body,#win-netrack .y2k-body,#win-racksoc .y2k-body,#win-agility .y2k-body{
     background:linear-gradient(180deg,rgba(9,16,30,.96),rgba(5,9,18,.98));
     backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
@@ -692,8 +704,10 @@
 /* readout over the scene */
 #attract3d .a3-hud{position:absolute;left:0;top:0;right:0;pointer-events:none;
     padding:9px 11px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
-#attract3d.a3-pinball .a3-hud{background:linear-gradient(180deg,rgba(4,9,22,.82) 0%,rgba(4,9,22,.52) 74%,transparent 100%);
-    padding:7px 12px 13px;}
+#attract3d.a3-pinball .a3-hud{background:rgba(4,9,22,.90);border-bottom:1px solid rgba(0,243,255,.22);
+    padding:4px 12px;justify-content:center;}
+#attract3d.a3-pinball .a3-rows{gap:4px 12px;align-items:baseline;}
+#attract3d.a3-pinball .a3-rows b{font-size:14.5px;text-shadow:0 1px 4px rgba(0,0,0,.95),0 0 8px rgba(0,243,255,.72);}
 #attract3d .a3-rows{display:flex;flex-wrap:wrap;gap:4px 14px;}
 #attract3d .a3-rows i{font-style:normal;font-size:10px;color:#9fc4dd;
     letter-spacing:1px;display:block;}
@@ -1204,14 +1218,19 @@ body.a3d-open #crib3d canvas{cursor:default;}
 #attract3d .a3-pb-dmd-pip{display:none;}
 
 #attract3d.a3-pinball .a3-pb-cambar{
+  order:1;
+  flex:0 0 auto;
   display:flex;
   flex-wrap:wrap;
   align-items:center;
-  gap:4px;
-  position:absolute;
-  top:42px;
-  left:8px;
-  right:8px;
+  justify-content:center;
+  gap:5px;
+  position:static;
+  padding:5px 8px;
+  border-radius:9px;
+  border:1px solid rgba(0,243,255,.26);
+  background:linear-gradient(180deg,rgba(9,14,28,.94),rgba(5,9,18,.94));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 14px rgba(0,0,0,.45);
   z-index:7;
   pointer-events:auto;
 }
@@ -1261,9 +1280,9 @@ body.a3d-open #crib3d canvas{cursor:default;}
 #attract3d.a3-pinball .a3-pb-dmd-pip{
   display:block;
   position:absolute;
-  top:76px;
-  right:10px;
-  width:min(316px, 36%);
+  top:42px;
+  right:12px;
+  width:min(252px, 26%);
   z-index:6;
   padding:6px;
   border-radius:11px;

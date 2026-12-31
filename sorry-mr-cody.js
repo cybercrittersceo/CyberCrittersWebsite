@@ -109,16 +109,83 @@ function disposeTree(obj) {
 }
 
 /* ---------------------------------------------------------------------
-   VOICE & SOUND ENGINE (Real MP3 bark + Expressive Child Voice + Speech API)
+   VOICE & SOUND ENGINE (Real MP3 bark + Real Child Voice MP3s + Synth fallback)
    --------------------------------------------------------------------- */
+const KID_CLIPS = {
+    mike_sorry:   ['audio/cody-mike-sorry1.mp3', 'audio/cody-mike-sorry2.mp3', 'audio/cody-mike-sorry3.mp3'],
+    mike_jump:    ['audio/cody-mike-jump.mp3'],
+    mike_rescue:  ['audio/cody-mike-rescue.mp3'],
+    mike_tagged:  ['audio/cody-mike-tagged.mp3'],
+    jacob_sorry:  ['audio/cody-jacob-sorry1.mp3', 'audio/cody-jacob-sorry2.mp3', 'audio/cody-jacob-sorry3.mp3'],
+    jacob_jump:   ['audio/cody-jacob-jump.mp3'],
+    jacob_tagged: ['audio/cody-jacob-tagged.mp3']
+};
+
 const Voice = {
     enabled: true,
     barkBuf: null,
     barkLoading: false,
+    clips: Object.create(null),
+    clipsLoading: false,
+    activeClipSrc: null,
     cachedVoices: [],
     _voiceInit: false,
     _speakToken: 0,
     _pendingTimer: null,
+
+    loadKidClips() {
+        if (this.clipsLoading) return;
+        const a = arc();
+        if (!a || !a.Audio || !a.Audio.ctx || typeof fetch !== 'function') return;
+        this.clipsLoading = true;
+        Object.keys(KID_CLIPS).forEach((key) => {
+            if (!this.clips[key]) this.clips[key] = [];
+            KID_CLIPS[key].forEach((url, idx) => {
+                if (this.clips[key][idx]) return;
+                fetch(url)
+                    .then((r) => (r.ok ? r.arrayBuffer() : null))
+                    .then((ab) => (ab && a.Audio.ctx ? a.Audio.ctx.decodeAudioData(ab) : null))
+                    .then((buf) => { if (buf) this.clips[key][idx] = buf; })
+                    .catch(() => {});
+            });
+        });
+    },
+
+    stopActiveClip() {
+        if (this.activeClipSrc) {
+            try { this.activeClipSrc.stop(); } catch (e) {}
+            this.activeClipSrc = null;
+        }
+    },
+
+    playClip(key, vol = 0.92, rate = 1.0) {
+        const a = arc();
+        if (!this.enabled || !a || !a.Audio || !a.Audio.ctx || a.Audio.cfg.muted) return false;
+        const pool = (this.clips[key] || []).filter(Boolean);
+        if (!pool.length) {
+            this.loadKidClips();
+            return false;
+        }
+        try {
+            if (a.Audio.ctx.state === 'suspended' && typeof a.Audio.ctx.resume === 'function') {
+                a.Audio.ctx.resume();
+            }
+            this.stopActiveClip();
+            const buf = pick(pool);
+            const src = a.Audio.ctx.createBufferSource();
+            src.buffer = buf;
+            src.playbackRate.value = rate;
+            const g = a.Audio.ctx.createGain();
+            g.gain.value = vol * Math.max(0.65, a.Audio.cfg.sfx || 0.85);
+            src.connect(g); g.connect(a.Audio.sfxBus);
+            this.activeClipSrc = src;
+            src.onended = () => { if (this.activeClipSrc === src) this.activeClipSrc = null; };
+            src.start();
+            return true;
+        } catch (e) {
+            return false;
+        }
+    },
 
     initVoices() {
         if (this._voiceInit || typeof window.speechSynthesis === 'undefined') return;
@@ -273,11 +340,15 @@ const Voice = {
         });
     },
 
-    // Short bouncy kid chirp/reaction for jump-off, rescue, taunt, and slobber tag!
+    // Short bouncy kid clip (real neural child voice MP3!) with synth chirp fallback
     kidExclaim(kind, who = 'max') {
         const isLeo = who === 'leo';
+        const clipKey = kind === 'rescue' ? 'mike_rescue'
+                      : kind === 'tagged' ? (isLeo ? 'mike_tagged' : 'jacob_tagged')
+                      : (isLeo ? 'mike_jump' : 'jacob_jump');
+        if (this.playClip(clipKey, 0.82)) return;
         const a = arc();
-        if (!a || !a.Audio || !a.Audio.ctx || a.Audio.cfg.muted) return;
+        if (!this.enabled || !a || !a.Audio || !a.Audio.ctx || a.Audio.cfg.muted) return;
         const ctx = a.Audio.ctx;
         const now = ctx.currentTime;
         const base = isLeo ? 620 : 480;
@@ -305,6 +376,11 @@ const Voice = {
         if (!this.enabled || (a && a.Audio && a.Audio.cfg.muted)) return;
         const tok = ++this._speakToken;
         if (this._pendingTimer) { clearTimeout(this._pendingTimer); this._pendingTimer = null; }
+        // Prefer genuine bundled neural children's voice MP3s so Jacob & Michael ALWAYS sound like real kids!
+        if (!line || /sorry/i.test(line)) {
+            const clipKey = isLeo ? 'mike_sorry' : 'jacob_sorry';
+            if (this.playClip(clipKey, 0.96, 1.0 + (Math.random() - 0.5) * 0.04)) return;
+        }
         const ss = typeof window.speechSynthesis !== 'undefined' ? window.speechSynthesis : null;
         const canSpeak = !!(ss && typeof window.SpeechSynthesisUtterance === 'function');
         const quip = isLeo
@@ -3446,9 +3522,11 @@ const Shell = {
             if (Voice.enabled) {
                 resumeAudio();
                 Voice.initVoices();
+                Voice.loadKidClips();
                 Voice.kidExclaim('rescue', 'leo');
             } else {
                 Voice._speakToken++;
+                Voice.stopActiveClip();
                 if (Voice._pendingTimer) { clearTimeout(Voice._pendingTimer); Voice._pendingTimer = null; }
                 try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (err) {}
             }
@@ -3559,9 +3637,11 @@ const Shell = {
         resumeAudio();
         Voice.initVoices();
         Voice.loadBark();
+        Voice.loadKidClips();
         if (this.game) { this.game.dispose(); this.game = null; }
         this.game = new SorryMrCodyGame({ attract: true, difficulty: this.selectedDiff || 'normal' });
         this.root.classList.add('on');
+        document.body.classList.add('smc-open');
         this.titleEl.style.display = 'flex';
         this.overEl.classList.remove('on');
         this.open = true;
@@ -3578,6 +3658,7 @@ const Shell = {
     startPlay(diffOrFlag) {
         resumeAudio();
         Voice.loadBark();
+        Voice.loadKidClips();
         const chosenDiff = (typeof diffOrFlag === 'string' && DIFFICULTIES[diffOrFlag])
             ? diffOrFlag : (this.selectedDiff || 'normal');
         this.selectedDiff = chosenDiff;
@@ -3605,10 +3686,12 @@ const Shell = {
         this.unbindKeys();
         stopMusic();
         Voice._speakToken++;
+        Voice.stopActiveClip();
         if (Voice._pendingTimer) { clearTimeout(Voice._pendingTimer); Voice._pendingTimer = null; }
         try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
         if (this.game) { this.game.dispose(); this.game = null; }
         if (this.root) this.root.classList.remove('on');
+        document.body.classList.remove('smc-open');
         sfx('blip');
     },
 

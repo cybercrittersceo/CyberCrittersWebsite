@@ -21,12 +21,12 @@ import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=5c8d17350
 // across desktop and mobile without a manual quality picker.
 // ---------------------------------------------------------------
 const RENDER_PROFILE = {
-    dpr: 1.5,
+    dpr: 2,
     antialias: true,
     shadows: true,
-    shadowMap: 1024,
-    aniso: 4,
-    motes: 48
+    shadowMap: 2048,
+    aniso: 8,
+    motes: 64
 };
 
 export const crib3d = {
@@ -155,7 +155,7 @@ function initRenderer() {
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.16;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.background = '#07040e';
@@ -564,14 +564,14 @@ const NEON = { cyan: 0x00f3ff, pink: 0xff00a0, lime: 0x39ff14, yellow: 0xfff01f,
 function initLights() {
     const q = RENDER_PROFILE;
 
-    roomAmbientLight = new THREE.AmbientLight(0x312648, 0.42);
+    roomAmbientLight = new THREE.AmbientLight(0x312648, 0.44);
     scene.add(roomAmbientLight);
 
     // Zero-shadow hemisphere sky/floor bounce for richer 3D volume & silhouette shading on mobile & desktop.
-    const hemi = new THREE.HemisphereLight(0xa8c8ff, 0x3b2848, 0.46);
+    const hemi = new THREE.HemisphereLight(0xb6d4ff, 0x3b2848, 0.54);
     scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xffd6a6, 1.04);
+    const key = new THREE.DirectionalLight(0xffdcb2, 1.14);
     key.position.set(5.5, 8.5, 4.5);
     key.castShadow = q.shadows;
     if (q.shadows) {
@@ -580,8 +580,8 @@ function initLights() {
         key.shadow.camera.far = 24;
         key.shadow.camera.left = -7.5; key.shadow.camera.right = 7.5;
         key.shadow.camera.top = 7.5;   key.shadow.camera.bottom = -7.5;
-        key.shadow.bias = -0.00045;
-        key.shadow.normalBias = 0.04;
+        key.shadow.bias = -0.00028;
+        key.shadow.normalBias = 0.028;
     }
     scene.add(key);
 
@@ -605,7 +605,7 @@ function loadEnvironment() {
             tex.mapping = THREE.EquirectangularReflectionMapping;
             envMap = pmrem.fromEquirectangular(tex).texture;
             scene.environment = envMap;
-            scene.environmentIntensity = 0.38;   // crisp specular sheen while keeping neon readable
+            scene.environmentIntensity = 0.52;   // crisp specular sheen while keeping neon readable
             tex.dispose(); pmrem.dispose();
             resolve();
         }, undefined, function () {
@@ -26663,11 +26663,11 @@ if (document.readyState === 'loading') {
    sunset/ice, while cozy/neon/noir are the original internal names and are
    still honoured so older saves keep working. */
 const THEME_TINT = {
-    cozy:   { wall: 0xffffff, floor: 0xffffff, bg: 0x07040e, fog: 0x07040e, ambient: 0x2a2140, ambInt: 0.42, accent: NEON.warm, exposure: 1.12 },
-    neon:   { wall: 0x7e96ff, floor: 0x9aa4e8, bg: 0x090418, fog: 0x090418, ambient: 0x2a1858, ambInt: 0.50, accent: NEON.cyan, exposure: 1.16 },
-    matrix: { wall: 0x8effa8, floor: 0x7ed498, bg: 0x030c06, fog: 0x030c06, ambient: 0x103318, ambInt: 0.44, accent: NEON.lime, exposure: 1.00 },
-    sunset: { wall: 0xffa880, floor: 0xe6b496, bg: 0x160712, fog: 0x160712, ambient: 0x451f2f, ambInt: 0.52, accent: NEON.pink, exposure: 1.12 },
-    noir:   { wall: 0x92a4c8, floor: 0x9ba6ba, bg: 0x060b14, fog: 0x060b14, ambient: 0x1a263a, ambInt: 0.46, accent: 0xc8e2ff, exposure: 0.94 }
+    cozy:   { wall: 0xffffff, floor: 0xffffff, bg: 0x07040e, fog: 0x07040e, ambient: 0x2a2140, ambInt: 0.44, accent: NEON.warm, exposure: 1.16 },
+    neon:   { wall: 0x7e96ff, floor: 0x9aa4e8, bg: 0x090418, fog: 0x090418, ambient: 0x2a1858, ambInt: 0.52, accent: NEON.cyan, exposure: 1.18 },
+    matrix: { wall: 0x8effa8, floor: 0x7ed498, bg: 0x030c06, fog: 0x030c06, ambient: 0x103318, ambInt: 0.46, accent: NEON.lime, exposure: 1.04 },
+    sunset: { wall: 0xffa880, floor: 0xe6b496, bg: 0x160712, fog: 0x160712, ambient: 0x451f2f, ambInt: 0.54, accent: NEON.pink, exposure: 1.16 },
+    noir:   { wall: 0x92a4c8, floor: 0x9ba6ba, bg: 0x060b14, fog: 0x060b14, ambient: 0x1a263a, ambInt: 0.48, accent: 0xc8e2ff, exposure: 0.98 }
 };
 
 /* Decor Studio ids -> THEME_TINT keys. */

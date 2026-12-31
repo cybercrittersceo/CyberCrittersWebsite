@@ -731,7 +731,7 @@ const Stage = {
         this.pbDmdCtx = this.pbDmdCv ? this.pbDmdCv.getContext('2d') : null;
         this.pbDmdMode = 1; // 0: OFF, 1: COMPACT, 2: ZOOMED
         this.pbZones = r.querySelector('.a3-pb-zones');
-        if (this.pbCamBar && this.holder) this.holder.appendChild(this.pbCamBar);
+        // Keep pbCamBar inside .a3-frame so flex order places it cleanly between title bar and 3D stage (ZERO overlap!)
         if (this.pbDmdPip && this.holder) this.holder.appendChild(this.pbDmdPip);
         this.gameTop = r.querySelector('.a3-game-top');
         this.pickCard = r.querySelector('.a3-pick-card');
@@ -3868,39 +3868,33 @@ class Pinball3D extends Attraction {
     }
 
     buildScene() {
-        this.scene.background = new THREE.Color(0x0b0520);
-        this.scene.fog = new THREE.Fog(0x0f0828, 12, 34);
-        lightRig(this.scene, { amb: 0.78, key: 1.42, kx: 1.1, ky: 4.6, kz: 2.7, rim: 2.5, rimD: 15 });
+        this.scene.background = new THREE.Color(0x050712);
+        this.scene.fog = new THREE.Fog(0x050712, 14, 38);
+        lightRig(this.scene, { amb: 0.72, key: 1.56, kx: 1.0, ky: 4.8, kz: 2.8, rim: 2.7, rimD: 15 });
 
-        const playSpot = new THREE.PointLight(0xb5f0ff, 1.9, 6.2);
-        playSpot.position.set(0, 1.50, 0.22);
+        const playSpot = new THREE.PointLight(0xb8f2ff, 2.15, 6.4);
+        playSpot.position.set(0, 1.55, 0.20);
         this.scene.add(playSpot);
-        const flipSpot = new THREE.PointLight(0xffb8e8, 1.0, 3.6);
-        flipSpot.position.set(0, 0.78, 1.12);
+        const flipSpot = new THREE.PointLight(0xffb8e8, 1.15, 3.8);
+        flipSpot.position.set(0, 0.80, 1.12);
         this.scene.add(flipSpot);
-        const ringLight = new THREE.PointLight(0xffbe2e, 2.3, 2.6);
-        ringLight.position.set(-0.04, 0.48, -0.46);
+        const ringLight = new THREE.PointLight(0xffc940, 2.3, 2.6);
+        ringLight.position.set(-0.04, 0.50, -0.46);
         this.scene.add(ringLight);
         this.ringLight = ringLight;
 
-        // Full 360° vibrant CyberCritters Nebula Space Dome (eliminates all black void behind the machine!)
+        // Sleek dark obsidian arcade nebula backdrop (clean high-contrast frame so cabinet LEDs POP!)
         const pbSpaceTex = new THREE.TextureLoader().load('images/space-void.webp?v=1ff099280cdd');
         pbSpaceTex.colorSpace = THREE.SRGBColorSpace;
         pbSpaceTex.wrapS = THREE.RepeatWrapping;
         pbSpaceTex.wrapT = THREE.ClampToEdgeWrapping;
         this.pbSpaceDome = mesh(
             new THREE.SphereGeometry(18, 48, 28),
-            new THREE.MeshBasicMaterial({ map: pbSpaceTex, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false }),
+            new THREE.MeshBasicMaterial({ map: pbSpaceTex, color: 0x3f4770, transparent: true, opacity: 0.30, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false }),
             0, 0, 0, this.scene
         );
         this.pbSpaceDome.renderOrder = -100;
-        this.pbSpaceVeil = mesh(
-            new THREE.SphereGeometry(15.5, 36, 20),
-            new THREE.MeshBasicMaterial({ map: pbSpaceTex, side: THREE.BackSide, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }),
-            0, 0, 0, this.scene
-        );
-        this.pbSpaceVeil.rotation.set(0.3, 1.2, 0.1);
-        this.pbSpaceVeil.renderOrder = -99;
+        this.pbSpaceVeil = null;
 
         // Open cosmic space behind & beneath the pinball cabinet (no pink slab under machine!)
 
@@ -3999,29 +3993,29 @@ class Pinball3D extends Attraction {
         // ---- ULTRA-DETAILED HYPERNOVA PLAYFIELD ART (1024x1920) ----
         const pf = canvasPanel(1024, 1920, (x, w, h) => {
             const bg = x.createLinearGradient(0, 0, 0, h);
-            bg.addColorStop(0, '#040214');
-            bg.addColorStop(0.24, '#14063c');
-            bg.addColorStop(0.55, '#071b40');
-            bg.addColorStop(0.84, '#0c0829');
-            bg.addColorStop(1, '#04020e');
+            bg.addColorStop(0, '#040614');
+            bg.addColorStop(0.24, '#0c0829');
+            bg.addColorStop(0.55, '#07142e');
+            bg.addColorStop(0.84, '#0a0822');
+            bg.addColorStop(1, '#04030c');
             x.fillStyle = bg; x.fillRect(0, 0, w, h);
 
-            // Radiant Hypernova starburst radiating from center medallion!
-            const nova = x.createRadialGradient(446, 1130, 30, 446, 1130, 680);
-            nova.addColorStop(0, 'rgba(0,243,255,0.22)');
-            nova.addColorStop(0.45, 'rgba(255,0,160,0.12)');
+            // Subtle lacquered Hypernova glow radiating from center medallion!
+            const nova = x.createRadialGradient(446, 1130, 30, 446, 1130, 620);
+            nova.addColorStop(0, 'rgba(0,243,255,0.16)');
+            nova.addColorStop(0.48, 'rgba(255,0,160,0.08)');
             nova.addColorStop(1, 'rgba(0,0,0,0)');
             x.fillStyle = nova; x.fillRect(0, 0, w, h);
             x.save(); x.translate(446, 1130);
-            for (let ri = 0; ri < 16; ri++) {
-                x.rotate(Math.PI / 8);
-                x.fillStyle = ri % 2 ? 'rgba(0,243,255,0.035)' : 'rgba(255,30,168,0.03)';
-                x.beginPath(); x.moveTo(0, 0); x.lineTo(-42, -900); x.lineTo(42, -900); x.closePath(); x.fill();
+            for (let ri = 0; ri < 12; ri++) {
+                x.rotate(Math.PI / 6);
+                x.fillStyle = ri % 2 ? 'rgba(0,243,255,0.018)' : 'rgba(255,30,168,0.015)';
+                x.beginPath(); x.moveTo(0, 0); x.lineTo(-36, -900); x.lineTo(36, -900); x.closePath(); x.fill();
             }
             x.restore();
 
-            // Cyber circuit board filigree background traces
-            x.strokeStyle = 'rgba(0,243,255,0.18)'; x.lineWidth = 3;
+            // Clean, crisp architectural circuit lines (low visual noise so toys & ball stand out!)
+            x.strokeStyle = 'rgba(0,243,255,0.085)'; x.lineWidth = 2;
             for (let i = 0; i <= 16; i++) { x.beginPath(); x.moveTo(0, i * 120); x.lineTo(w, i * 120); x.stroke(); }
             for (let i = 0; i <= 10; i++) { x.beginPath(); x.moveTo(i * 102, 0); x.lineTo(i * 102, h); x.stroke(); }
             // Diagonal neon circuit veins
@@ -4139,7 +4133,10 @@ class Pinball3D extends Attraction {
         });
         const pfMesh = mesh(
             new THREE.PlaneGeometry(PB.W, PB.L),
-            new THREE.MeshStandardMaterial({ map: pf.tex, emissiveMap: pf.tex, emissive: 0xffffff, emissiveIntensity: 0.56, roughness: 0.14, metalness: 0.22 }),
+            new THREE.MeshPhysicalMaterial({
+                map: pf.tex, emissiveMap: pf.tex, emissive: 0xffffff, emissiveIntensity: 0.48,
+                roughness: 0.14, metalness: 0.24, clearcoat: 1.0, clearcoatRoughness: 0.08
+            }),
             0, 0, 0, cab
         );
         pfMesh.rotation.x = -Math.PI / 2;
@@ -4547,7 +4544,8 @@ class Pinball3D extends Attraction {
             const sideWall = boxM(0.009, 0.034, 0.48, M.glow(0x00f3ff, 1.6), -0.46 + s * 0.056, 0.140, -0.42, cab);
             sideWall.rotation.x = -0.14;
         }
-        // Left stainless habitrail wireform returning balls smoothly from ramp top to left inlane (clear of Bastion & Hydra!)
+        // Left stainless habitrail wireform returning balls smoothly from ramp top to left inlane (polished twin-tube steel + cross-rungs!)
+        const steelRailMat = new THREE.MeshStandardMaterial({ color: 0xe6effa, roughness: 0.06, metalness: 0.98 });
         const leftHabitrail = new THREE.CatmullRomCurve3([
             new THREE.Vector3(-0.46, 0.160, -0.66),
             new THREE.Vector3(-0.525, 0.165, -0.48),
@@ -4556,8 +4554,12 @@ class Pinball3D extends Attraction {
             new THREE.Vector3(-0.46, 0.042,  0.62)
         ]);
         this.leftHabitrailCurve = leftHabitrail;
-        mesh(new THREE.TubeGeometry(leftHabitrail, 36, 0.007, 8, false), chrome, -0.014, 0, 0, cab);
-        mesh(new THREE.TubeGeometry(leftHabitrail, 36, 0.007, 8, false), chrome,  0.014, 0, 0, cab);
+        mesh(new THREE.TubeGeometry(leftHabitrail, 40, 0.0050, 10, false), steelRailMat, -0.013, 0, 0, cab);
+        mesh(new THREE.TubeGeometry(leftHabitrail, 40, 0.0050, 10, false), steelRailMat,  0.013, 0, 0, cab);
+        for (let ri = 0; ri < 7; ri++) {
+            const p = leftHabitrail.getPoint(0.08 + ri * 0.14);
+            cylM(0.0032, 0.0032, 0.028, 6, steelRailMat, p.x, p.y - 0.002, p.z, cab).rotation.z = Math.PI / 2;
+        }
         // Right wireform return rail tucked cleanly right of PACKET POP bumper!
         const rightHabitrail = new THREE.CatmullRomCurve3([
             new THREE.Vector3(0.38, 0.155, -0.32),
@@ -4566,8 +4568,12 @@ class Pinball3D extends Attraction {
             new THREE.Vector3(0.33, 0.042,  0.62)
         ]);
         this.rightHabitrailCurve = rightHabitrail;
-        mesh(new THREE.TubeGeometry(rightHabitrail, 30, 0.0075, 8, false), chrome, -0.015, 0, 0, cab);
-        mesh(new THREE.TubeGeometry(rightHabitrail, 30, 0.0075, 8, false), chrome,  0.015, 0, 0, cab);
+        mesh(new THREE.TubeGeometry(rightHabitrail, 34, 0.0050, 10, false), steelRailMat, -0.013, 0, 0, cab);
+        mesh(new THREE.TubeGeometry(rightHabitrail, 34, 0.0050, 10, false), steelRailMat,  0.013, 0, 0, cab);
+        for (let ri = 0; ri < 5; ri++) {
+            const p = rightHabitrail.getPoint(0.10 + ri * 0.20);
+            cylM(0.0032, 0.0032, 0.028, 6, steelRailMat, p.x, p.y - 0.002, p.z, cab).rotation.z = Math.PI / 2;
+        }
 
         // ---- 6. FELLOWSHIP RING WHEEL (9 LIT MODE INSERTS) + 6 SQUAD MEDALLIONS ----
         this.wheelMats = [];
@@ -4672,22 +4678,29 @@ class Pinball3D extends Attraction {
                 cx.fillStyle = '#fde047'; cx.font = 'bold 18px monospace';
                 cx.fillText(b.tag.split(' ')[0], w / 2, h / 2 + 22);
             });
-            // Glowing base halo ring on playfield + machined outer chrome trim ring + white elastomer skirt cuff!
-            const baseHalo = mesh(new THREE.TorusGeometry(b.r * 1.12, 0.007, 8, 28), M.glow(b.col, 2.1), 0, 0.006, 0, grp);
+            // Sculpted Stern-style Pop Bumper: mirror-chrome base skirt + bounce ring + glowing coil housing + curved acrylic mushroom dome!
+            const baseHalo = mesh(new THREE.TorusGeometry(b.r * 1.12, 0.0055, 8, 28), M.glow(b.col, 1.55), 0, 0.005, 0, grp);
             baseHalo.rotation.x = Math.PI / 2;
-            cylM(b.r * 0.90, b.r * 1.02, 0.022, 24, chrome, 0, 0.011, 0, grp);
-            mesh(new THREE.TorusGeometry(b.r * 0.97, 0.0075, 8, 26), M.std(0xf8fafc, 0.55, 0.05), 0, 0.026, 0, grp).rotation.x = Math.PI / 2;
-            const glowMat = M.glow(b.col, 1.9);
-            cylM(b.r * 0.96, b.r * 0.92, 0.044, 24, glowMat, 0, 0.044, 0, grp);
-            mesh(new THREE.TorusGeometry(b.r * 0.98, 0.005, 8, 26), chrome, 0, 0.066, 0, grp).rotation.x = Math.PI / 2;
+            cylM(b.r * 0.90, b.r * 1.02, 0.020, 28, chrome, 0, 0.010, 0, grp);
+            mesh(new THREE.TorusGeometry(b.r * 0.98, 0.0072, 10, 28), M.std(0xf1f5f9, 0.50, 0.05), 0, 0.024, 0, grp).rotation.x = Math.PI / 2;
+            const glowMat = M.glow(b.col, 1.75);
+            cylM(b.r * 0.78, b.r * 0.88, 0.036, 28, glowMat, 0, 0.042, 0, grp);
+            mesh(new THREE.TorusGeometry(b.r * 0.92, 0.005, 10, 28), goldMat, 0, 0.060, 0, grp).rotation.x = Math.PI / 2;
             const capGrp = new THREE.Group();
-            capGrp.position.y = 0.088;
+            capGrp.position.y = 0.064;
             grp.add(capGrp);
-            const cap = cylM(b.r * 0.94, b.r * 0.80, 0.032, 24,
-                new THREE.MeshStandardMaterial({ color: b.col, roughness: 0.16, metalness: 0.55 }), 0, 0, 0, capGrp);
-            const decal = mesh(new THREE.CircleGeometry(b.r * 0.90, 24),
-                new THREE.MeshStandardMaterial({ map: capTex.tex, emissiveMap: capTex.tex, emissive: 0xffffff, emissiveIntensity: 0.85, roughness: 0.18 }),
-                0, 0.018, 0, capGrp);
+            const domeGeo = new THREE.SphereGeometry(b.r * 0.98, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.52);
+            const domeMat = new THREE.MeshPhysicalMaterial({
+                color: b.col, emissive: b.col, emissiveIntensity: 0.42,
+                roughness: 0.10, metalness: 0.25, clearcoat: 1.0, clearcoatRoughness: 0.06,
+                transparent: true, opacity: 0.92
+            });
+            const capDome = mesh(domeGeo, domeMat, 0, 0.0, 0, capGrp);
+            capDome.scale.set(1, 0.54, 1);
+            mesh(new THREE.TorusGeometry(b.r * 0.97, 0.006, 8, 28), chrome, 0, 0.002, 0, capGrp).rotation.x = Math.PI / 2;
+            const decal = mesh(new THREE.CircleGeometry(b.r * 0.62, 24),
+                new THREE.MeshStandardMaterial({ map: capTex.tex, emissiveMap: capTex.tex, emissive: 0xffffff, emissiveIntensity: 0.92, roughness: 0.14 }),
+                0, b.r * 0.52 + 0.003, 0, capGrp);
             decal.rotation.x = -Math.PI / 2;
             return { grp, glowMat, cap: capGrp };
         });
@@ -4980,27 +4993,27 @@ class Pinball3D extends Attraction {
             this.relicNodes[rl.id] = rm;
         });
 
-        // Dedicated Rare Vault Floor Hatch + Retractable Interactive Launch Ramp (center open playfield, clear of DMD!)
+        // Dedicated Rare Vault Floor Hatch + Retractable Interactive Launch Ramp (stealthy flush when closed!)
         const RX = -0.02, RZ = -0.10;
         const hatchGrp = new THREE.Group();
-        hatchGrp.position.set(RX, 0, RZ);
+        hatchGrp.position.set(RX, -0.003, RZ);
         cab.add(hatchGrp);
         // Dark shaft well
         const well = mesh(new THREE.CylinderGeometry(0.112, 0.105, 0.24, 8), M.flat(0x04020a), 0, -0.118, 0, hatchGrp);
         well.material.side = THREE.DoubleSide;
-        this.rareRingMat = M.glow(0xfde047, 0.35);
-        mesh(new THREE.TorusGeometry(0.116, 0.010, 8, 8), this.rareRingMat, 0, 0.008, 0, hatchGrp).rotation.x = Math.PI / 2;
+        this.rareRingMat = M.glow(0x475569, 0.12);
+        mesh(new THREE.TorusGeometry(0.114, 0.006, 8, 8), this.rareRingMat, 0, 0.005, 0, hatchGrp).rotation.x = Math.PI / 2;
         // Split armored floor hatch doors that slide open sideways when a rare object emerges!
-        const doorMat = M.std(0x1f2338, 0.34, 0.78);
-        const hatchDoorL = boxM(0.116, 0.012, 0.212, doorMat, -0.058, 0.005, 0, hatchGrp);
-        const hatchDoorR = boxM(0.116, 0.012, 0.212, doorMat,  0.058, 0.005, 0, hatchGrp);
-        boxM(0.010, 0.014, 0.16, M.glow(0x00f3ff, 1.8),  0.052, 0.007, 0, hatchDoorL);
-        boxM(0.010, 0.014, 0.16, M.glow(0xff2bb5, 1.8), -0.052, 0.007, 0, hatchDoorR);
-        // 4 Corner Warning Strobe Beacons framing the secret floor vault!
+        const doorMat = M.std(0x0f1629, 0.24, 0.84);
+        const hatchDoorL = boxM(0.116, 0.008, 0.212, doorMat, -0.058, 0.004, 0, hatchGrp);
+        const hatchDoorR = boxM(0.116, 0.008, 0.212, doorMat,  0.058, 0.004, 0, hatchGrp);
+        boxM(0.006, 0.009, 0.16, M.glow(0x00f3ff, 0.55),  0.054, 0.005, 0, hatchDoorL);
+        boxM(0.006, 0.009, 0.16, M.glow(0xff2bb5, 0.55), -0.054, 0.005, 0, hatchDoorR);
+        // 4 Corner Warning Strobe Beacons framing the secret floor vault (dim flush until vault opens!)
         this.rareCornerMats = [];
-        [[-0.125, -0.112], [0.125, -0.112], [-0.125, 0.112], [0.125, 0.112]].forEach(([bx, bz]) => {
-            const bm = M.glow(0xfde047, 0.35);
-            sphM(0.011, bm, bx, 0.016, bz, hatchGrp, 8);
+        [[-0.122, -0.110], [0.122, -0.110], [-0.122, 0.110], [0.122, 0.110]].forEach(([bx, bz]) => {
+            const bm = M.glow(0xfde047, 0.10);
+            sphM(0.007, bm, bx, 0.008, bz, hatchGrp, 8);
             this.rareCornerMats.push(bm);
         });
         this.rareHatch = { x: RX, z: RZ, doorL: hatchDoorL, doorR: hatchDoorR };
@@ -6559,7 +6572,7 @@ class Pinball3D extends Attraction {
             this.rareRampY = lerp(this.rareRampY, -0.18, clamp(dt * 7, 0, 1));
             if (this.popupStage) this.popupStage.position.y = lerp(this.popupStage.position.y, -0.44, clamp(dt * 6, 0, 1));
             if (this.rareBeamMat) this.rareBeamMat.opacity = lerp(this.rareBeamMat.opacity, 0, clamp(dt * 8, 0, 1));
-            if (this.rareRingMat) this.rareRingMat.emissiveIntensity = lerp(this.rareRingMat.emissiveIntensity, 0.35, clamp(dt * 5, 0, 1));
+            if (this.rareRingMat) this.rareRingMat.emissiveIntensity = lerp(this.rareRingMat.emissiveIntensity, 0.12, clamp(dt * 5, 0, 1));
         }
         if (this.rareHatch) {
             this.rareHatch.doorL.position.x = -0.058 - this.rareHatchOpen * 0.115;
@@ -7612,9 +7625,9 @@ class Pinball3D extends Attraction {
         const want = this._camWant;
         const look = this._camLookTmp;
         if (this.viewMode === 0) {
-            // 1. PRO PLAY: Ideal tournament-pro framing — flippers crisp at bottom, entire playfield + backbox cleanly framed!
-            want.set(0.0, 1.98, 2.38);
-            look.set(0.0, 0.12, -0.14);
+            // 1. PRO PLAY: Ideal tournament-pro framing — flippers crisp at bottom, entire playfield + backbox cleanly framed below HUD!
+            want.set(0.0, 2.06, 2.74);
+            look.set(0.0, 0.28, -0.22);
         } else if (this.viewMode === 1) {
             // 2. LOW ARCADE: Standing right over the lockdown bar peering cleanly across the playfield into the live DMD!
             want.set(0.0, 1.06, 2.16);
