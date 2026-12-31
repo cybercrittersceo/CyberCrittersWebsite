@@ -899,7 +899,7 @@ const ROOM = { x0: -4.9, x1: 4.9, z0: -3.2, z1: 3.3 };
 const COUCH = { x0: -1.85, x1: 1.85, z0: -2.28, z1: -1.16, seatY: 0.56 };
 const OBSTACLES = [
     { name: 'coffeeTable', x0: -0.95, x1: 0.95, z0: -0.45, z1: 0.42 },
-    { name: 'armchair',    x0: -4.20, x1: -2.95, z0: -0.30, z1: 0.95 },
+    { name: 'armchair',    x0: -5.10, x1: -3.90, z0:  0.26, z1: 1.50 },
     { name: 'ottoman',     x0:  2.70, x1:  3.75, z0:  0.15, z1: 1.15 },
     { name: 'tvStand',     x0:  4.10, x1:  4.95, z0: -1.25, z1: 0.90 },
     { name: 'toyChest',    x0:  2.56, x1:  3.68, z0: -3.15, z1: -2.15 },
@@ -1230,7 +1230,7 @@ class SorryMrCodyGame {
             [102, 154].forEach((ex) => { c.fillStyle = '#0f172a'; c.beginPath(); c.arc(ex, 122, 11, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(ex + 3, 118, 4, 0, Math.PI * 2); c.fill(); });
             c.fillStyle = '#0f172a'; c.beginPath(); c.ellipse(128, 150, 14, 9, 0, 0, Math.PI * 2); c.fill();
             c.fillStyle = '#dc2626'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center';
-            c.fillText('MR. CODY', w / 2, 234);
+            c.fillText('CODY', w / 2, 234);
         }).tex;
         addFramed(codyArtTex, 2.95, 2.28, -3.32, 0.88, 0.88, brassM);
 
@@ -1365,19 +1365,22 @@ class SorryMrCodyGame {
         boxM(0.32, 0.038, 0.24, mkMat(0xfacc15, 0.5), 0.44, 0.48, -0.20, s).rotation.y = 0.26;
         boxM(0.08, 0.025, 0.22, ironM, 0.08, 0.478, 0.18, s).rotation.y = -0.35; // TV remote!
 
-        // ---- WINGBACK ARMCHAIR & TUFTED LEATHER OTTOMAN ----
-        const armShad = makeShadowDisc(0.76, 0.72, 0.34); armShad.position.set(-3.56, 0.012, 0.32); s.add(armShad);
+        // ---- WINGBACK ARMCHAIR (flush against the left wall beside the fireplace!) & OTTOMAN ----
+        const armShad = makeShadowDisc(0.72, 0.76, 0.34); armShad.position.set(-4.48, 0.012, 0.88); s.add(armShad);
         const armM = mkMat(0xa84b0a, 0.80, 0.04);
         const armDk = mkMat(0x7c3405, 0.84, 0.02);
-        boxM(1.18, 0.44, 1.04, armM, -3.56, 0.28, 0.32, s);
-        boxM(1.18, 0.72, 0.26, armM, -3.56, 0.74, -0.12, s);
-        // Tufted back buttons + wing sides
-        [[-3.82, 0.86], [-3.30, 0.86], [-3.56, 0.70]].forEach(([bx, by]) => sphM(0.026, armDk, bx, by, 0.02, s, 8));
+        const armG = new THREE.Group();
+        armG.position.set(-4.48, 0, 0.88);
+        armG.rotation.y = Math.PI / 2; // Back flush against the left wall, facing into the room!
+        s.add(armG);
+        boxM(1.18, 0.44, 1.04, armM, 0, 0.28, 0, armG);
+        boxM(1.18, 0.72, 0.26, armM, 0, 0.74, -0.44, armG);
+        [[-0.26, 0.86], [0.26, 0.86], [0, 0.70]].forEach(([bx, by]) => sphM(0.026, armDk, bx, by, -0.30, armG, 8));
         for (const sd of [-1, 1]) {
-            boxM(0.18, 0.48, 1.02, armM, -3.56 + sd * 0.52, 0.54, 0.32, s);
-            cylM(0.09, 0.09, 1.02, 12, armM, -3.56 + sd * 0.52, 0.78, 0.32, s).rotation.x = Math.PI / 2;
+            boxM(0.18, 0.48, 1.02, armM, sd * 0.52, 0.54, 0, armG);
+            cylM(0.09, 0.09, 1.02, 12, armM, sd * 0.52, 0.78, 0, armG).rotation.x = Math.PI / 2;
         }
-        [[-4.02, -0.06], [-3.10, -0.06], [-4.02, 0.70], [-3.10, 0.70]].forEach(([lx, lz]) => cylM(0.04, 0.03, 0.14, 10, oakDkM, lx, 0.07, lz, s));
+        [[-0.46, -0.38], [0.46, -0.38], [-0.46, 0.38], [0.46, 0.38]].forEach(([lx, lz]) => cylM(0.04, 0.03, 0.14, 10, oakDkM, lx, 0.07, lz, armG));
 
         const ottShad = makeShadowDisc(0.60, 0.60, 0.32); ottShad.position.set(3.22, 0.012, 0.65); s.add(ottShad);
         cylM(0.47, 0.49, 0.38, 22, mkMat(0x3730a3, 0.68, 0.08), 3.22, 0.21, 0.65, s);
@@ -1413,21 +1416,19 @@ class SorryMrCodyGame {
         // Brass fireplace tool stand
         cylM(0.09, 0.10, 0.03, 12, brassM, -4.48, 0.135, -1.78, s);
         cylM(0.014, 0.014, 0.62, 8, brassM, -4.48, 0.45, -1.78, s);
-        // Mantel clock with brass bezel & rotating hands!
+        // Mantel clock with brass bezel & non-flickering offset dial + pivoted rotating hand!
         const clock = boxM(0.26, 0.38, 0.34, oakDkM, -4.76, 1.92, -0.92, s);
         clock.userData.interact = 'clock';
-        addM(new THREE.TorusGeometry(0.12, 0.014, 8, 22), brassM, -4.62, 1.93, -0.92, s).rotation.y = Math.PI / 2;
-        this.clockFace = addM(new THREE.CircleGeometry(0.11, 20), mkEm(0xfef3c7, 0.85), -4.63, 1.93, -0.92, s);
+        addM(new THREE.TorusGeometry(0.12, 0.014, 8, 22), brassM, -4.614, 1.93, -0.92, s).rotation.y = Math.PI / 2;
+        this.clockFace = addM(new THREE.CircleGeometry(0.11, 20), mkEm(0xfef3c7, 0.85), -4.616, 1.93, -0.92, s);
         this.clockFace.rotation.y = Math.PI / 2;
         this.clockFace.userData.interact = 'clock';
-        this.clockHand = boxM(0.01, 0.08, 0.012, ironM, -4.615, 1.96, -0.92, s);
-        // Detailed knit stockings with white fuzzy cuffs!
-        [-1.36, -0.92, -0.48].forEach((sz, idx) => {
-            const stCol = [0xdc2626, 0x16a34a, 0x0284c7][idx];
-            boxM(0.08, 0.28, 0.15, mkMat(stCol, 0.88), -4.58, 1.40, sz, s);
-            boxM(0.09, 0.07, 0.17, trimM, -4.58, 1.54, sz, s); // white cuff
-            boxM(0.08, 0.09, 0.19, mkMat(stCol, 0.88), -4.58, 1.28, sz + 0.05, s); // foot
-        });
+        this.clockHand = new THREE.Group();
+        this.clockHand.position.set(-4.600, 1.93, -0.92);
+        s.add(this.clockHand);
+        boxM(0.008, 0.075, 0.012, ironM, 0, 0.030, 0, this.clockHand);
+        boxM(0.008, 0.012, 0.052, ironM, 0, 0, -0.020, this.clockHand);
+        sphM(0.012, brassM, 0.002, 0, 0, this.clockHand, 8);
 
         // ---- DETAILED RETRO CRT ENTERTAINMENT CONSOLE (VCR, VHS, Game Console!) ----
         boxM(0.78, 0.62, 2.02, oakM, 4.60, 0.31, -0.18, s);
@@ -2119,15 +2120,22 @@ class SorryMrCodyGame {
             b.z += b.vz * dt;
             if (b.onCouch) {
                 b.x = clamp(b.x, COUCH.x0 + 0.34, COUCH.x1 - 0.34);
-                b.z = clamp(b.z, COUCH.z0 + 0.54, COUCH.z1 - 0.24);
+                b.z = clamp(b.z, COUCH.z0 + 0.56, COUCH.z1 - 0.24);
                 b.couchTime += dt;
                 // Antsy couch timer encourages restarting chase!
                 if (this.mode === 'PLAY' && b.couchTime > 9.5 && !b.jumping) {
                     this.brotherJump(b);
                 }
             } else {
-                if (!b.jumping && this.inCouchXZ(b.x, b.z, 0.14)) {
-                    b.z = COUCH.z1 + 0.16;
+                // Hard block: players can NEVER walk or jump behind the couch!
+                if (Math.abs(b.x) < COUCH.x1 + 0.34) {
+                    if (!b.jumping && b.z < COUCH.z1 + 0.16) {
+                        b.z = COUCH.z1 + 0.16;
+                        b.vz = Math.max(0, b.vz);
+                    } else if (b.jumping && b.z < COUCH.z0 + 0.56) {
+                        b.z = COUCH.z0 + 0.56;
+                        b.vz = Math.max(0, b.vz);
+                    }
                 }
                 this.resolveObstacles(b, 0.28);
             }
@@ -2136,7 +2144,11 @@ class SorryMrCodyGame {
             if (b.jumping) {
                 b.vy -= 16.5 * dt;
                 b.y += b.vy * dt;
-                if (b.vaultT > 0) b.z -= 1.2 * dt;
+                if (b.vaultT > 0) b.z = Math.max(COUCH.z0 + 0.56, b.z - 1.2 * dt);
+                if (Math.abs(b.x) < COUCH.x1 + 0.34 && b.z < COUCH.z0 + 0.56) {
+                    b.z = COUCH.z0 + 0.56;
+                    b.vz = Math.max(0, b.vz);
+                }
                 if (b.vy < 0 && this.inCouchXZ(b.x, b.z, 0.18) && prevY >= COUCH.seatY - 0.14 && b.y <= COUCH.seatY) {
                     b.jumping = false;
                     this.onLandOnCouch(b);

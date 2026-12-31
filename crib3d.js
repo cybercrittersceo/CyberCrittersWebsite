@@ -4147,40 +4147,85 @@ function buildBostonOsCenterpiece() {
     };
 }
 
-/* Heartwarming 2D Tribute Modal opened when clicking the Boston-O's / Cheerios shelf
-   (styled via crib.css for full CSP compliance — zero inline <style> tags!). */
-window.openCodyLoveModal = function () {
-    let el = document.getElementById('cody-love-modal');
+/* Shared crisp custom Boston Terrier portrait icon drawn on a <canvas> (CSP-safe, zero emoji fallback!) */
+function drawBostonBadgeCanvas(cv, collarHex) {
+    cv.width = 128; cv.height = 128;
+    const x = cv.getContext('2d');
+    x.clearRect(0, 0, 128, 128);
+    // Tuxedo shoulders & collar
+    x.fillStyle = '#15151a';
+    x.beginPath(); x.ellipse(64, 118, 42, 24, 0, Math.PI, Math.PI * 2); x.fill();
+    x.fillStyle = '#fffdf7';
+    x.beginPath(); x.moveTo(48, 96); x.lineTo(80, 96); x.lineTo(86, 124); x.lineTo(42, 124); x.closePath(); x.fill();
+    x.fillStyle = collarHex || '#c81e1e';
+    x.fillRect(36, 92, 56, 10);
+    x.fillStyle = '#f5b700'; x.beginPath(); x.arc(64, 104, 6, 0, Math.PI * 2); x.fill();
+    // Upright rounded-tip bat ears with pink inner cartilage
+    [-1, 1].forEach(function (dir) {
+        x.save(); x.translate(64, 60); x.scale(dir, 1);
+        x.beginPath();
+        x.moveTo(18, -14); x.quadraticCurveTo(38, -56, 46, -42); x.quadraticCurveTo(50, -16, 34, 4);
+        x.closePath(); x.fillStyle = '#15151a'; x.fill();
+        x.beginPath();
+        x.moveTo(23, -15); x.quadraticCurveTo(36, -43, 41, -34); x.quadraticCurveTo(43, -17, 32, -4);
+        x.closePath(); x.fillStyle = '#f6a1b2'; x.fill();
+        x.restore();
+    });
+    // Broad tuxedo Boston Terrier head
+    x.fillStyle = '#15151a';
+    x.beginPath(); x.ellipse(64, 62, 36, 31, 0, 0, Math.PI * 2); x.fill();
+    // White forehead blaze & wide happy muzzle
+    x.fillStyle = '#fffdf7';
+    x.beginPath(); x.moveTo(57, 32); x.quadraticCurveTo(64, 29, 71, 32); x.lineTo(74, 64); x.lineTo(54, 64); x.closePath(); x.fill();
+    x.beginPath(); x.ellipse(64, 73, 24, 17, 0, 0, Math.PI * 2); x.fill();
+    // Sparkly expressive Boston Terrier eyes
+    [-1, 1].forEach(function (dir) {
+        x.fillStyle = '#ffffff'; x.beginPath(); x.arc(64 + dir * 16, 57, 9.5, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#3b2416'; x.beginPath(); x.arc(64 + dir * 16, 57, 6.2, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#09090b'; x.beginPath(); x.arc(64 + dir * 16, 57, 3.6, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#ffffff'; x.beginPath(); x.arc(64 + dir * 16 - 2.2, 54.6, 2.1, 0, Math.PI * 2); x.fill();
+    });
+    // Shiny wet black button nose
+    x.fillStyle = '#111114'; x.beginPath(); x.ellipse(64, 68, 8.5, 5.4, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(255,255,255,0.75)'; x.beginPath(); x.ellipse(61.2, 66.2, 2.6, 1.2, -0.3, 0, Math.PI * 2); x.fill();
+    // Sweet smile & happy little pink tongue
+    x.fillStyle = '#f46886'; x.beginPath(); x.ellipse(64, 83, 6, 7.5, 0, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#111114'; x.lineWidth = 2.4; x.lineCap = 'round';
+    x.beginPath();
+    x.moveTo(64, 73.5); x.quadraticCurveTo(56, 82, 50, 77);
+    x.moveTo(64, 73.5); x.quadraticCurveTo(72, 82, 78, 77);
+    x.stroke();
+}
+window.drawBostonBadgeCanvas = drawBostonBadgeCanvas;
+
+function buildPetLoveModal(opts) {
+    let el = document.getElementById(opts.id);
     if (!el) {
         el = document.createElement('div');
-        el.id = 'cody-love-modal';
+        el.id = opts.id;
+        el.className = 'clm-backdrop' + (opts.themeClass ? ' ' + opts.themeClass : '');
         el.setAttribute('role', 'dialog');
-        el.setAttribute('aria-label', 'A note from Mr. Cody');
+        el.setAttribute('aria-label', opts.ariaLabel);
         const card = document.createElement('div'); card.className = 'clm-card';
         ['clm-o1', 'clm-o2', 'clm-o3', 'clm-o4'].forEach(function (cls) {
             const o = document.createElement('div'); o.className = 'clm-o ' + cls;
             card.appendChild(o);
         });
-        const kicker = document.createElement('div'); kicker.className = 'clm-kicker'; kicker.textContent = "BOSTON-O'S  •  FOREVER A GOOD BOY";
-        const badge = document.createElement('div'); badge.className = 'clm-badge'; badge.textContent = '🐶';
-        const h1 = document.createElement('h2'); h1.className = 'clm-h1'; h1.textContent = 'Cody Will Always Love You';
-        const p = document.createElement('p'); p.className = 'clm-p';
-        p.textContent = "Every silly snort, every zoomie across the living room rug, every tuxedo paw, and every crunch of Boston-O's — Mr. Cody's love never fades. He's always right here with you.";
-        const q = document.createElement('div'); q.className = 'clm-quote';
-        q.textContent = '"No dogs on the couch... except in our hearts forever. ♥"';
+        const kicker = document.createElement('div'); kicker.className = 'clm-kicker'; kicker.textContent = opts.kicker;
+        const badge = document.createElement('div'); badge.className = 'clm-badge';
+        const iconCv = document.createElement('canvas'); iconCv.className = 'clm-boston-icon';
+        drawBostonBadgeCanvas(iconCv, opts.collarHex);
+        badge.appendChild(iconCv);
+        const h1 = document.createElement('h2'); h1.className = 'clm-h1'; h1.textContent = opts.title;
+        const p = document.createElement('p'); p.className = 'clm-p'; p.textContent = opts.body;
+        const q = document.createElement('div'); q.className = 'clm-quote'; q.textContent = opts.quote;
         const btns = document.createElement('div'); btns.className = 'clm-btns';
-        const petBtn = document.createElement('button'); petBtn.type = 'button'; petBtn.className = 'clm-btn clm-pet'; petBtn.textContent = 'Give Cody a Pet ♥';
+        const petBtn = document.createElement('button'); petBtn.type = 'button'; petBtn.className = 'clm-btn clm-pet'; petBtn.textContent = opts.petLabel;
         const closeBtn = document.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'clm-btn clm-close'; closeBtn.textContent = 'Close';
         const petMsg = document.createElement('div'); petMsg.className = 'clm-pet-msg';
-        const notes = [
-            '♥ *Happy snort & tail wag!* Cody loves you so much!',
-            '♥ *Bat ears perk up!* Extra crunchy hugs sent!',
-            '♥ *Soft puppy kiss!* Forever your best buddy!',
-            '♥ *Zoomie circle!* Always watching over Jacob & Michael!'
-        ];
         let pets = 0;
         petBtn.addEventListener('click', function () {
-            petMsg.textContent = notes[pets % notes.length];
+            petMsg.textContent = opts.notes[pets % opts.notes.length];
             pets++;
             badge.classList.add('clm-petted');
             setTimeout(function () { badge.classList.remove('clm-petted'); }, 220);
@@ -4202,6 +4247,47 @@ window.openCodyLoveModal = function () {
         try { window.CyberArcade.Audio.sfx('chime'); } catch (e) {}
     }
     return true;
+}
+
+/* Heartwarming 2D Tribute Modal opened when clicking the Boston O's / Cheerios shelf */
+window.openCodyLoveModal = function () {
+    return buildPetLoveModal({
+        id: 'cody-love-modal',
+        ariaLabel: 'A note from Cody',
+        kicker: "BOSTON O'S  •  FOREVER A GOOD BOY",
+        collarHex: '#c81e1e',
+        title: 'Cody Will Always Love You',
+        body: "Every silly snort, every zoomie across the living room rug, every tuxedo paw, and every crunch of Boston O's. Cody's love never fades, and he is always right here with you.",
+        quote: '"The coziest spot on the couch will always belong to you, sweet Cody. ♥"',
+        petLabel: 'Give Cody a Pet ♥',
+        notes: [
+            '♥ *Happy snort and tail wag!* Cody loves you so much!',
+            '♥ *Bat ears perk up!* Extra crunchy hugs sent!',
+            '♥ *Soft puppy kiss!* Forever your best buddy!',
+            '♥ *Zoomie circle!* Always watching over Jacob and Michael!'
+        ]
+    });
+};
+
+/* Matching heartwarming 2D Tribute Modal for Smokey (opened from Smokey's Treat Tin!) */
+window.openSmokeyLoveModal = function () {
+    return buildPetLoveModal({
+        id: 'smokey-love-modal',
+        themeClass: 'clm-smokey',
+        ariaLabel: 'A note from Smokey',
+        kicker: "SMOKEY'S TREATS  •  FOREVER A GOOD BOY",
+        collarHex: '#b45309',
+        title: 'Smokey Will Always Love You',
+        body: "Every cozy cuddle by the fireplace, every happy tail wag for a crunchy bone, and every gentle little snort. Smokey's love never fades, and he is always right here with you.",
+        quote: '"Forever our sweetest buddy by the hearth, always saving a warm spot for you. ♥"',
+        petLabel: 'Give Smokey a Pet ♥',
+        notes: [
+            '♥ *Happy snort and wiggly tail!* Smokey loves you so much!',
+            '♥ *Ears perk straight up!* Sending extra biscuit hugs!',
+            '♥ *Sweet puppy kiss!* Forever your loyal friend!',
+            '♥ *Cozy fireplace curl!* Always right beside you!'
+        ]
+    });
 };
 
 function buildHoloDisplay() {

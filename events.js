@@ -271,6 +271,7 @@
     e266: function (event) { updatePcSpecs(); },
     e267: function (event) { resetPcSpecs(); },
     e268: function (event) { window.crib3dTrainControl && window.crib3dTrainControl('sound'); },
+    e269: function (event) { window.openSmokeyLoveModal && window.openSmokeyLoveModal(); },
   };
   var BUBBLE_TYPES = ["change", "click", "input", "mousedown", "pointercancel", "pointerdown", "pointerleave", "pointerup", "submit", "touchstart"];
   BUBBLE_TYPES.forEach(function (type) {
