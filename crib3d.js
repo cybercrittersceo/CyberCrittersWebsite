@@ -3334,7 +3334,7 @@ function buildBattlestation() {
         if (!isTractorSfxOn() || (slider && slider.value === '0')) return;
         // Prefer user-supplied audio/tractor-lamp.mp3 (mirrors train-sound.js); fallback cleanly to Web Audio synth
         try {
-            const a = new Audio('audio/tractor-lamp.mp3');
+            const a = new Audio('audio/tractor-lamp.mp3?v=mixkit');
             a.volume = Math.min(0.65, slider ? parseFloat(slider.value || '0.5') * 0.7 : 0.45);
             tractorAudioEl = a;
             const syncDur = function () {
