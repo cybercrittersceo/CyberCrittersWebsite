@@ -3324,6 +3324,10 @@ function buildBattlestation() {
             tractorStopTimer = setTimeout(stopTractorPutt, 5350);
         } catch (_) {}
     }
+    const jdWheelSpinDur = 3.0;
+    let jdLampOn = true;
+    let jdWheelBurst = 0.0, jdWheelVel = 0.0, jdLastT = null;
+
     function playTractorPutt() {
         stopTractorPutt();
         const slider = document.getElementById('musicVolume');
@@ -3333,27 +3337,48 @@ function buildBattlestation() {
             const a = new Audio('audio/tractor-lamp.mp3');
             a.volume = Math.min(0.65, slider ? parseFloat(slider.value || '0.5') * 0.7 : 0.45);
             tractorAudioEl = a;
+            const syncDur = function () {
+                if (tractorAudioEl === a && isFinite(a.duration) && a.duration > 0.1) {
+                    const rem = Math.max(0, a.duration - (a.currentTime || 0));
+                    jdWheelBurst = rem;
+                    if (tractorStopTimer) clearTimeout(tractorStopTimer);
+                    tractorStopTimer = setTimeout(stopTractorPutt, Math.ceil((rem + 0.15) * 1000));
+                }
+            };
+            a.addEventListener('loadedmetadata', syncDur, { once: true });
+            a.addEventListener('playing', syncDur, { once: true });
+            a.addEventListener('ended', function () {
+                if (tractorAudioEl === a) {
+                    jdWheelBurst = 0.0;
+                    tractorAudioEl = null;
+                }
+            }, { once: true });
             const p = a.play();
             if (p && p.catch) {
                 p.catch(function () {
                     if (tractorAudioEl === a) tractorAudioEl = null;
+                    jdWheelBurst = jdWheelSpinDur;
                     playTractorSynth();
                 });
             }
-            tractorStopTimer = setTimeout(stopTractorPutt, 4500);
+            tractorStopTimer = setTimeout(stopTractorPutt, Math.ceil((jdWheelSpinDur + 0.6) * 1000));
         } catch (_) {
+            jdWheelBurst = jdWheelSpinDur;
             playTractorSynth();
         }
     }
 
-    let jdLampOn = true;
-    let jdWheelBurst = 0.0, jdWheelVel = 0.0, jdLastT = null;
     crib3d.ticks.push(function (t) {
         const dt = jdLastT === null ? 0.016 : Math.min(0.05, Math.max(0, t - jdLastT));
         jdLastT = t;
-        if (jdWheelBurst > 0) jdWheelBurst = Math.max(0, jdWheelBurst - dt);
-        const targetVel = jdWheelBurst > 0.7 ? 1.0 : (jdWheelBurst > 0 ? jdWheelBurst / 0.7 : 0.0);
-        jdWheelVel += (targetVel - jdWheelVel) * Math.min(1, dt * 4.2);
+        // When audio/tractor-lamp.mp3 is playing, sync remaining spin burst directly to audio playback
+        if (tractorAudioEl && !tractorAudioEl.paused && !tractorAudioEl.ended && isFinite(tractorAudioEl.duration) && tractorAudioEl.duration > 0.1) {
+            jdWheelBurst = Math.max(0, tractorAudioEl.duration - tractorAudioEl.currentTime);
+        } else if (jdWheelBurst > 0) {
+            jdWheelBurst = Math.max(0, jdWheelBurst - dt);
+        }
+        const targetVel = jdWheelBurst > 0.65 ? 1.0 : (jdWheelBurst > 0 ? jdWheelBurst / 0.65 : 0.0);
+        jdWheelVel += (targetVel - jdWheelVel) * Math.min(1, dt * 4.5);
         if (jdWheelVel > 0.002) {
             jdRearWheels.forEach(function (w) { w.rotation.x += dt * 3.4 * jdWheelVel; });
             jdFrontWheels.forEach(function (w) { w.rotation.x += dt * 8.5 * jdWheelVel; });
@@ -3367,7 +3392,7 @@ function buildBattlestation() {
         jdLight.intensity = jdLampOn ? 11.5 : 0.0;
         window.playSfx && window.playSfx('click');
         if (jdLampOn) {
-            jdWheelBurst = 3.0; // ~3-second spin burst with smooth ease-out back to stop!
+            jdWheelBurst = jdWheelSpinDur; // Exact 3.0s default spin burst (auto-synced to audio/tractor-lamp.mp3 duration when playing)
             setTractorSfxOn(!!withNoise);
             if (withNoise) playTractorPutt(); else stopTractorPutt();
             window.cribFeedback && window.cribFeedback(withNoise ? '🚜 John Deere Lamp: ON (with Tractor SFX!)' : '🚜 John Deere Lamp: ON (Quiet mode)');
