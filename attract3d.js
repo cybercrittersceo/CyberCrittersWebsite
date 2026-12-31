@@ -3868,35 +3868,40 @@ class Pinball3D extends Attraction {
     }
 
     buildScene() {
-        this.scene.background = new THREE.Color(0x050712);
-        this.scene.fog = new THREE.Fog(0x050712, 14, 38);
-        lightRig(this.scene, { amb: 0.72, key: 1.56, kx: 1.0, ky: 4.8, kz: 2.8, rim: 2.7, rimD: 15 });
+        this.scene.background = new THREE.Color(0x070609);
+        this.scene.fog = new THREE.Fog(0x070609, 14, 38);
+        lightRig(this.scene, { amb: 0.72, key: 1.62, kx: 0.9, ky: 4.9, kz: 2.9, rim: 2.5, rimD: 15 });
 
-        const playSpot = new THREE.PointLight(0xb8f2ff, 2.15, 6.4);
-        playSpot.position.set(0, 1.55, 0.20);
+        // Warm halogen showroom overhead lights + subtle cool rim so walnut, brass & clearcoat GLEAM!
+        const playSpot = new THREE.PointLight(0xffe6c0, 2.35, 6.8);
+        playSpot.position.set(0, 1.62, 0.16);
         this.scene.add(playSpot);
-        const flipSpot = new THREE.PointLight(0xffb8e8, 1.15, 3.8);
-        flipSpot.position.set(0, 0.80, 1.12);
+        const flipSpot = new THREE.PointLight(0xfff0d6, 1.35, 3.8);
+        flipSpot.position.set(0, 0.84, 1.10);
         this.scene.add(flipSpot);
-        const ringLight = new THREE.PointLight(0xffc940, 2.3, 2.6);
+        const giLeft = new THREE.PointLight(0xffb347, 0.85, 2.2);
+        giLeft.position.set(-0.40, 0.22, 0.56);
+        this.scene.add(giLeft);
+        const giRight = new THREE.PointLight(0x38e8ff, 0.65, 2.1);
+        giRight.position.set(0.32, 0.22, 0.56);
+        this.scene.add(giRight);
+        const ringLight = new THREE.PointLight(0xffbe38, 2.5, 2.8);
         ringLight.position.set(-0.04, 0.50, -0.46);
         this.scene.add(ringLight);
         this.ringLight = ringLight;
 
-        // Sleek dark obsidian arcade nebula backdrop (clean high-contrast frame so cabinet LEDs POP!)
+        // Sleek dark obsidian arcade showroom dome (high contrast so antique gold & emerald inserts POP!)
         const pbSpaceTex = new THREE.TextureLoader().load('images/space-void.webp?v=1ff099280cdd');
         pbSpaceTex.colorSpace = THREE.SRGBColorSpace;
         pbSpaceTex.wrapS = THREE.RepeatWrapping;
         pbSpaceTex.wrapT = THREE.ClampToEdgeWrapping;
         this.pbSpaceDome = mesh(
             new THREE.SphereGeometry(18, 48, 28),
-            new THREE.MeshBasicMaterial({ map: pbSpaceTex, color: 0x3f4770, transparent: true, opacity: 0.30, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false }),
+            new THREE.MeshBasicMaterial({ map: pbSpaceTex, color: 0x2c2838, transparent: true, opacity: 0.22, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false }),
             0, 0, 0, this.scene
         );
         this.pbSpaceDome.renderOrder = -100;
         this.pbSpaceVeil = null;
-
-        // Open cosmic space behind & beneath the pinball cabinet (no pink slab under machine!)
 
         // Sloped cabinet root group
         const cab = new THREE.Group();
@@ -3904,302 +3909,319 @@ class Pinball3D extends Attraction {
         this.scene.add(cab);
         this.cab = cab;
 
-        const bodyMat = M.std(0x130928, 0.36, 0.28);
-        const trimPink = M.glow(0xff00a0, 1.9);
-        const trimCyan = M.glow(0x00f3ff, 1.9);
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xffcc44, roughness: 0.22, metalness: 0.92, emissive: 0xff8800, emissiveIntensity: 0.35 });
-        const chrome = M.metal(0xe2ecfa);
-        const darkMetal = M.std(0x1b202e, 0.34, 0.78);
-        const acrylicCyan = new THREE.MeshStandardMaterial({ color: 0x38e8ff, emissive: 0x00a8cc, emissiveIntensity: 0.42, transparent: true, opacity: 0.44, roughness: 0.12, metalness: 0.1 });
-        const acrylicPink = new THREE.MeshStandardMaterial({ color: 0xff40b0, emissive: 0xd9007e, emissiveIntensity: 0.45, transparent: true, opacity: 0.46, roughness: 0.15, metalness: 0.1 });
+        // Stern 2003 Collector's Edition Material Palette: varnished espresso walnut, antique brass, forged steel, stained acrylic!
+        const walnutTex = canvasPanel(512, 256, (cx, w, h) => {
+            cx.fillStyle = '#1b0f0a'; cx.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 2) {
+                const wave = Math.sin(y * 0.11) * 10 + Math.sin(y * 0.037) * 6;
+                cx.fillStyle = (y % 6 === 0) ? 'rgba(66,34,18,0.42)' : 'rgba(12,6,4,0.34)';
+                cx.fillRect(0, y, w, 2);
+                if (y % 14 === 0) {
+                    cx.fillStyle = 'rgba(120,66,30,0.16)';
+                    cx.fillRect((wave + w) % w, y, w * 0.7, 1.5);
+                }
+            }
+        });
+        walnutTex.tex.wrapS = walnutTex.tex.wrapT = THREE.RepeatWrapping;
+        const bodyMat = new THREE.MeshStandardMaterial({ map: walnutTex.tex, roughness: 0.28, metalness: 0.14 });
+        const trimPink = M.glow(0xffa928, 1.55);   // warm amber left accent rail
+        const trimCyan = M.glow(0x1ee6c8, 1.55);   // cyber-emerald right accent rail
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b54c, roughness: 0.20, metalness: 0.94, emissive: 0x5c3800, emissiveIntensity: 0.28 });
+        const brassDark = new THREE.MeshStandardMaterial({ color: 0x9f752b, roughness: 0.28, metalness: 0.90 });
+        const chrome = new THREE.MeshStandardMaterial({ color: 0xeaf2fb, roughness: 0.08, metalness: 0.98 });
+        const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1d1a1a, roughness: 0.34, metalness: 0.80 });
+        const acrylicCyan = new THREE.MeshPhysicalMaterial({ color: 0x20e5d8, emissive: 0x008078, emissiveIntensity: 0.38, transparent: true, opacity: 0.50, roughness: 0.10, metalness: 0.08, clearcoat: 1.0 });
+        const acrylicPink = new THREE.MeshPhysicalMaterial({ color: 0xffa630, emissive: 0xa85200, emissiveIntensity: 0.42, transparent: true, opacity: 0.52, roughness: 0.10, metalness: 0.08, clearcoat: 1.0 });
 
-        // ---- HYPERNOVA FUTURISTIC CABINET EXTERIOR, ARMOR RAILS & UNDERGLOW ----
-        const hullMat = M.std(0x0b0e1d, 0.24, 0.72);
+        // ---- STERN 2003 LOTR-INSPIRED COLLECTOR'S EDITION CABINET EXTERIOR ----
+        const hullMat = new THREE.MeshStandardMaterial({ map: walnutTex.tex, color: 0xd8c3aa, roughness: 0.26, metalness: 0.16 });
         boxM(PB.W + 0.16, 0.28, PB.L + 0.18, hullMat, 0, -0.15, 0, cab);
-        // Illuminated floor underglow halo pool beneath the cabinet!
+        // Subtle warm amber floor underglow pool beneath the cabinet
         this.underglowMat = new THREE.MeshBasicMaterial({
-            color: 0x00f3ff, transparent: true, opacity: 0.28,
+            color: 0xffb347, transparent: true, opacity: 0.20,
             blending: THREE.AdditiveBlending, depthWrite: false
         });
         const ugPool = mesh(new THREE.PlaneGeometry(PB.W + 1.05, PB.L + 1.15), this.underglowMat, 0, -1.10, 0, cab);
         ugPool.rotation.x = -Math.PI / 2;
-        // Chassis perimeter LED underglow frame tubes
         for (const s of [-1, 1]) {
-            boxM(0.016, 0.016, PB.L + 0.20, s < 0 ? trimPink : trimCyan, s * (PB.HW + 0.090), -0.295, 0, cab);
+            boxM(0.014, 0.014, PB.L + 0.20, s < 0 ? trimPink : trimCyan, s * (PB.HW + 0.090), -0.295, 0, cab);
         }
-        boxM(PB.W + 0.18, 0.016, 0.016, trimCyan, 0, -0.295, PB.HL + 0.095, cab);
+        boxM(PB.W + 0.18, 0.014, 0.014, goldMat, 0, -0.295, PB.HL + 0.095, cab);
 
         const sideArt = canvasPanel(768, 192, (x, w, h) => {
             const g = x.createLinearGradient(0, 0, w, h);
-            g.addColorStop(0, '#040614'); g.addColorStop(0.5, '#1b0738'); g.addColorStop(1, '#041d34');
+            g.addColorStop(0, '#140c08'); g.addColorStop(0.5, '#0b221e'); g.addColorStop(1, '#1a0f07');
             x.fillStyle = g; x.fillRect(0, 0, w, h);
-            // Precision hex-tech grid pattern across armor panel
-            x.strokeStyle = 'rgba(0,243,255,0.14)'; x.lineWidth = 2;
-            for (let gx = -24; gx < w + 48; gx += 48) {
-                x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx + 34, h); x.stroke();
-            }
-            // Swept futuristic neon speed vectors
-            x.strokeStyle = '#ff1ea8'; x.lineWidth = 8;
-            x.beginPath(); x.moveTo(0, 148); x.lineTo(200, 40); x.lineTo(490, 128); x.lineTo(w, 22); x.stroke();
-            x.strokeStyle = '#00f3ff'; x.lineWidth = 5;
-            x.beginPath(); x.moveTo(0, 166); x.lineTo(280, 74); x.lineTo(540, 152); x.lineTo(w, 60); x.stroke();
-            x.strokeStyle = '#fde047'; x.lineWidth = 3;
-            x.beginPath(); x.moveTo(90, 26); x.lineTo(w - 90, 26); x.stroke();
-            x.fillStyle = '#ffffff'; x.font = 'bold 46px monospace'; x.textAlign = 'center';
+            // Ornate antique-gold border frame + filigree corner brackets
+            x.strokeStyle = '#d9a441'; x.lineWidth = 8; x.strokeRect(8, 8, w - 16, h - 16);
+            x.strokeStyle = 'rgba(230,181,76,0.45)'; x.lineWidth = 2; x.strokeRect(18, 18, w - 36, h - 36);
+            // Subtle spun-gold ring watermark behind typography
+            x.strokeStyle = 'rgba(255,196,74,0.25)'; x.lineWidth = 10;
+            x.beginPath(); x.arc(w * 0.5, h * 0.5, 68, 0, Math.PI * 2); x.stroke();
+            x.strokeStyle = '#20e5d8'; x.lineWidth = 3;
+            x.beginPath(); x.moveTo(42, h * 0.5); x.lineTo(185, h * 0.5); x.moveTo(w - 185, h * 0.5); x.lineTo(w - 42, h * 0.5); x.stroke();
+            x.fillStyle = '#f6d88b'; x.font = 'bold 48px Georgia, serif'; x.textAlign = 'center';
             x.fillText('CYBERCRITTERS', w * 0.5, 92);
-            x.fillStyle = '#00f3ff'; x.font = 'bold 26px monospace';
-            x.fillText('★ HYPERNOVA EDITION ★', w * 0.5, 134);
+            x.fillStyle = '#4be9dc'; x.font = 'bold 20px monospace';
+            x.fillText('★ FELLOWSHIP OF THE PAW · COLLECTOR EDITION ★', w * 0.5, 134);
         });
-        const sideArtMat = new THREE.MeshStandardMaterial({ map: sideArt.tex, emissiveMap: sideArt.tex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.22, metalness: 0.35 });
+        const sideArtMat = new THREE.MeshStandardMaterial({ map: sideArt.tex, emissiveMap: sideArt.tex, emissive: 0xffd27a, emissiveIntensity: 0.22, roughness: 0.20, metalness: 0.42 });
         this.sideBtnL = null; this.sideBtnR = null;
         for (const s of [-1, 1]) {
             boxM(0.08, 0.20, PB.L + 0.20, hullMat, s * (PB.HW + 0.044), 0.06, 0, cab);
             const dec = mesh(new THREE.PlaneGeometry(PB.L + 0.12, 0.24), sideArtMat, s * (PB.HW + 0.086), -0.075, 0, cab);
             dec.rotation.y = s * Math.PI / 2;
-            // Sculpted bevel titanium-chrome armor siderails + angled cyber-ribs + flipper guards!
-            boxM(0.032, 0.030, PB.L + 0.24, chrome, s * (PB.HW + 0.054), 0.168, 0, cab);
-            boxM(0.012, 0.012, PB.L + 0.20, s < 0 ? trimPink : trimCyan, s * (PB.HW + 0.072), 0.166, 0, cab);
+            // Antique-gold brushed brass siderails + riveted armor ribs + flipper ear guards!
+            boxM(0.032, 0.030, PB.L + 0.24, goldMat, s * (PB.HW + 0.054), 0.168, 0, cab);
+            boxM(0.010, 0.010, PB.L + 0.20, brassDark, s * (PB.HW + 0.072), 0.166, 0, cab);
             [-0.65, 0.0, 0.65].forEach((rz) => {
-                boxM(0.022, 0.18, 0.042, chrome, s * (PB.HW + 0.090), -0.08, rz, cab).rotation.x = 0.22;
+                boxM(0.020, 0.18, 0.038, brassDark, s * (PB.HW + 0.090), -0.08, rz, cab).rotation.x = 0.22;
             });
-            boxM(0.022, 0.140, 0.22, chrome, s * (PB.HW + 0.092), 0.045, 0.78, cab);
-            boxM(0.014, 0.014, PB.L + 0.16, s < 0 ? trimPink : trimCyan, s * (PB.HW + 0.090), -0.02, 0, cab);
-            // Physical side flipper button + neon bezel ring!
-            const btn = cylM(0.028, 0.028, 0.030, 18, M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 2.5), s * (PB.HW + 0.100), 0.04, 0.78, cab);
+            boxM(0.022, 0.140, 0.22, goldMat, s * (PB.HW + 0.092), 0.045, 0.78, cab);
+            // Physical arcade flipper button ringed in brass!
+            const btn = cylM(0.028, 0.028, 0.030, 18, M.glow(s < 0 ? 0xffaa28 : 0x20e5d8, 2.2), s * (PB.HW + 0.100), 0.04, 0.78, cab);
             btn.rotation.z = Math.PI / 2;
             if (s < 0) this.sideBtnL = btn; else this.sideBtnR = btn;
         }
-        // Back wall, angled brushed-titanium lockdown bar with backlit badge, & futuristic coin vault
+        // Back wall, brushed antique-brass lockdown bar with engraved crest, & bronze coin vault
         boxM(PB.W + 0.18, 0.20, 0.08, hullMat, 0, 0.06, -(PB.HL + 0.06), cab);
-        boxM(PB.W + 0.20, 0.090, 0.12, chrome, 0, 0.118, PB.HL + 0.072, cab);
-        boxM(0.38, 0.026, 0.016, M.glow(0x00f3ff, 2.3), 0, 0.132, PB.HL + 0.134, cab);
-        boxM(0.14, 0.018, 0.018, M.glow(0xff00a0, 2.5), 0.34, 0.132, PB.HL + 0.134, cab);
+        boxM(PB.W + 0.20, 0.090, 0.12, goldMat, 0, 0.118, PB.HL + 0.072, cab);
+        boxM(0.42, 0.022, 0.016, darkMetal, 0, 0.132, PB.HL + 0.134, cab);
+        boxM(0.36, 0.010, 0.018, M.glow(0xffbe3b, 1.9), 0, 0.132, PB.HL + 0.136, cab);
+        boxM(0.14, 0.018, 0.018, M.glow(0x22e58b, 2.1), 0.34, 0.132, PB.HL + 0.134, cab);
         boxM(PB.W + 0.18, 0.16, 0.06, darkMetal, 0, -0.08, PB.HL + 0.065, cab);
-        // Coin door + twin orange coin-reject buttons + green START button
-        boxM(0.32, 0.26, 0.04, M.std(0x0f1219, 0.4, 0.65), -0.06, -0.27, PB.HL + 0.085, cab);
+        // Classic bronze coin door + twin glowing amber coin-reject buttons + emerald START button
+        boxM(0.32, 0.26, 0.04, brassDark, -0.06, -0.27, PB.HL + 0.085, cab);
         for (const cx of [-0.13, 0.01]) {
-            boxM(0.046, 0.062, 0.016, M.glow(0xff6b1a, 1.9), cx, -0.24, PB.HL + 0.11, cab);
-            boxM(0.044, 0.036, 0.014, M.std(0x07080d, 0.5, 0.4), cx, -0.32, PB.HL + 0.11, cab);
+            boxM(0.046, 0.062, 0.016, M.glow(0xff9420, 1.85), cx, -0.24, PB.HL + 0.11, cab);
+            boxM(0.044, 0.036, 0.014, darkMetal, cx, -0.32, PB.HL + 0.11, cab);
         }
-        boxM(0.052, 0.034, 0.018, M.glow(0x39ff14, 2.1), -0.38, 0.02, PB.HL + 0.10, cab);
-        // Chrome legs + gold leg collars + hex bolts + leveling feet
+        boxM(0.052, 0.034, 0.018, M.glow(0x28e882, 2.0), -0.38, 0.02, PB.HL + 0.10, cab);
+        // Brushed-gold cabinet legs + ornate corner brackets + rubber leveling feet
         for (const [lx, lz] of [[-0.58, -0.96], [0.58, -0.96], [-0.58, 0.96], [0.58, 0.96]]) {
-            cylM(0.030, 0.023, 0.94, 14, chrome, lx, -0.64, lz, cab);
-            boxM(0.074, 0.13, 0.074, chrome, lx, -0.20, lz, cab);
-            boxM(0.078, 0.020, 0.078, goldMat, lx, -0.13, lz, cab);
+            cylM(0.030, 0.023, 0.94, 14, brassDark, lx, -0.64, lz, cab);
+            boxM(0.074, 0.13, 0.074, goldMat, lx, -0.20, lz, cab);
+            boxM(0.078, 0.020, 0.078, chrome, lx, -0.13, lz, cab);
             cylM(0.036, 0.040, 0.022, 12, darkMetal, lx, -1.11, lz, cab);
         }
 
-        // ---- ULTRA-DETAILED HYPERNOVA PLAYFIELD ART (1024x1920) ----
+        // ---- STERN 2003 LOTR COLLECTOR'S EDITION PLAYFIELD ART (1024x1920 Lacquered Maple!) ----
         const pf = canvasPanel(1024, 1920, (x, w, h) => {
+            // Deep midnight-forest & royal-sapphire painted maple playfield
             const bg = x.createLinearGradient(0, 0, 0, h);
-            bg.addColorStop(0, '#040614');
-            bg.addColorStop(0.24, '#0c0829');
-            bg.addColorStop(0.55, '#07142e');
-            bg.addColorStop(0.84, '#0a0822');
-            bg.addColorStop(1, '#04030c');
+            bg.addColorStop(0, '#091018');
+            bg.addColorStop(0.24, '#0c1f24');
+            bg.addColorStop(0.54, '#0b182e');
+            bg.addColorStop(0.84, '#141222');
+            bg.addColorStop(1, '#08070d');
             x.fillStyle = bg; x.fillRect(0, 0, w, h);
 
-            // Subtle lacquered Hypernova glow radiating from center medallion!
-            const nova = x.createRadialGradient(446, 1130, 30, 446, 1130, 620);
-            nova.addColorStop(0, 'rgba(0,243,255,0.16)');
-            nova.addColorStop(0.48, 'rgba(255,0,160,0.08)');
+            // Subtle real maple wood-grain undertone under clearcoat lacquer
+            x.strokeStyle = 'rgba(232,190,120,0.038)'; x.lineWidth = 2;
+            for (let gy = 0; gy < h; gy += 16) {
+                x.beginPath(); x.moveTo(0, gy);
+                x.bezierCurveTo(w * 0.33, gy + Math.sin(gy * 0.02) * 8, w * 0.66, gy - Math.cos(gy * 0.02) * 8, w, gy);
+                x.stroke();
+            }
+            // Ornate antique-gold outer border pinstriping & compass rings
+            x.strokeStyle = 'rgba(230,181,76,0.45)'; x.lineWidth = 4;
+            x.strokeRect(20, 20, w - 40, h - 40);
+            x.strokeStyle = 'rgba(230,181,76,0.18)'; x.lineWidth = 2;
+            x.strokeRect(32, 32, w - 64, h - 64);
+
+            // Warm golden illumination bloom radiating around the Fellowship Ring Wheel & Upper Cyber-Ring!
+            const nova = x.createRadialGradient(446, 1130, 36, 446, 1130, 560);
+            nova.addColorStop(0, 'rgba(255,196,74,0.16)');
+            nova.addColorStop(0.45, 'rgba(32,229,216,0.08)');
             nova.addColorStop(1, 'rgba(0,0,0,0)');
             x.fillStyle = nova; x.fillRect(0, 0, w, h);
+
+            // Subtle compass rose radial guide lines (refined heritage cartography — zero noisy grids!)
             x.save(); x.translate(446, 1130);
+            x.strokeStyle = 'rgba(230,181,76,0.075)'; x.lineWidth = 2;
             for (let ri = 0; ri < 12; ri++) {
                 x.rotate(Math.PI / 6);
-                x.fillStyle = ri % 2 ? 'rgba(0,243,255,0.018)' : 'rgba(255,30,168,0.015)';
-                x.beginPath(); x.moveTo(0, 0); x.lineTo(-36, -900); x.lineTo(36, -900); x.closePath(); x.fill();
+                x.beginPath(); x.moveTo(212, 0); x.lineTo(540, 0); x.stroke();
             }
             x.restore();
 
-            // Clean, crisp architectural circuit lines (low visual noise so toys & ball stand out!)
-            x.strokeStyle = 'rgba(0,243,255,0.085)'; x.lineWidth = 2;
-            for (let i = 0; i <= 16; i++) { x.beginPath(); x.moveTo(0, i * 120); x.lineTo(w, i * 120); x.stroke(); }
-            for (let i = 0; i <= 10; i++) { x.beginPath(); x.moveTo(i * 102, 0); x.lineTo(i * 102, h); x.stroke(); }
-            // Diagonal neon circuit veins
-            const veins = [
-                ['rgba(255,30,168,0.28)', [[90, 260], [220, 400], [220, 720], [110, 860]]],
-                ['rgba(0,243,255,0.28)', [[820, 220], [690, 380], [690, 760], [790, 920]]],
-                ['rgba(250,204,21,0.24)', [[440, 180], [440, 480], [290, 620]]]
-            ];
-            veins.forEach(([col, pts]) => {
-                x.strokeStyle = col; x.lineWidth = 7; x.lineCap = 'round'; x.lineJoin = 'round';
-                x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke();
-            });
-
-            // Upper-center Golden Cyber-Ring Sanctuary halo art
-            const rg = x.createRadialGradient(446, 576, 30, 446, 576, 175);
-            rg.addColorStop(0, 'rgba(255,204,51,0.42)');
-            rg.addColorStop(0.55, 'rgba(255,0,160,0.20)');
+            // Upper-center Golden Cyber-Ring Sanctum forge-ember halo
+            const rg = x.createRadialGradient(446, 576, 28, 446, 576, 175);
+            rg.addColorStop(0, 'rgba(255,192,48,0.45)');
+            rg.addColorStop(0.55, 'rgba(218,92,24,0.20)');
             rg.addColorStop(1, 'rgba(0,0,0,0)');
             x.fillStyle = rg; x.beginPath(); x.arc(446, 576, 175, 0, Math.PI * 2); x.fill();
-            // Crisp dark-pill label helper so every playfield callout pops clearly!
+            x.strokeStyle = '#e6b54c'; x.lineWidth = 6;
+            x.beginPath(); x.arc(446, 576, 108, 0, Math.PI * 2); x.stroke();
+            x.strokeStyle = 'rgba(32,229,216,0.55)'; x.lineWidth = 2.5;
+            x.beginPath(); x.arc(446, 576, 122, 0, Math.PI * 2); x.stroke();
+
+            // Crisp dark-espresso pill plaque helper framed in antique gold!
             const drawPill = (tx, ty, txt, fg, border, sz) => {
                 x.save();
-                x.font = `bold ${sz || 18}px monospace`;
+                x.font = `bold ${sz || 18}px Georgia, serif`;
                 x.textAlign = 'center'; x.textBaseline = 'middle';
-                const tw = x.measureText(txt).width + 22;
+                const tw = x.measureText(txt).width + 26;
                 const th = (sz || 18) + 12;
-                x.fillStyle = 'rgba(6,4,18,0.92)';
+                x.fillStyle = 'rgba(14,10,8,0.94)';
                 x.fillRect(tx - tw / 2, ty - th / 2, tw, th);
-                x.strokeStyle = border || fg; x.lineWidth = 3;
+                x.strokeStyle = border || '#e6b54c'; x.lineWidth = 3;
                 x.strokeRect(tx - tw / 2, ty - th / 2, tw, th);
                 x.fillStyle = fg;
                 x.fillText(txt, tx, ty + 1);
                 x.restore();
             };
 
-            x.strokeStyle = '#ffd54a'; x.lineWidth = 6;
-            x.beginPath(); x.arc(446, 576, 108, 0, Math.PI * 2); x.stroke();
-
-            // Upper-right Pop Bumper Nest rings (exact match to PB_BUMPERS coordinates)
-            [[688, 393, '#ff00a0'], [764, 567, '#00f3ff'], [649, 716, '#39ff14']].forEach(([bx, by, bc]) => {
-                x.strokeStyle = bc; x.lineWidth = 5;
-                x.beginPath(); x.arc(bx, by, 64, 0, Math.PI * 2); x.stroke();
+            // Upper-right Pop Bumper Nest rings (gold-rimmed recessed decals matching PB_BUMPERS!)
+            [[688, 393, '#ff9f28'], [764, 567, '#20e5d8'], [649, 716, '#39e66b']].forEach(([bx, by, bc]) => {
+                x.strokeStyle = '#e6b54c'; x.lineWidth = 7;
+                x.beginPath(); x.arc(bx, by, 66, 0, Math.PI * 2); x.stroke();
+                x.strokeStyle = bc; x.lineWidth = 3;
+                x.beginPath(); x.arc(bx, by, 58, 0, Math.PI * 2); x.stroke();
             });
 
-            // Iconic LOTR-style Lower-Center FELLOWSHIP RING WHEEL artwork!
+            // Iconic 2003 Stern LOTR Lower-Center FELLOWSHIP RING WHEEL!
             const wx = 446, wy = 1130;
-            const wg = x.createRadialGradient(wx, wy, 40, wx, wy, 225);
-            wg.addColorStop(0, 'rgba(0,243,255,0.28)');
-            wg.addColorStop(0.65, 'rgba(255,0,160,0.16)');
+            const wg = x.createRadialGradient(wx, wy, 40, wx, wy, 232);
+            wg.addColorStop(0, 'rgba(255,196,74,0.28)');
+            wg.addColorStop(0.65, 'rgba(20,164,132,0.16)');
             wg.addColorStop(1, 'rgba(0,0,0,0)');
-            x.fillStyle = wg; x.beginPath(); x.arc(wx, wy, 225, 0, Math.PI * 2); x.fill();
-            x.strokeStyle = '#00f3ff'; x.lineWidth = 7;
-            x.beginPath(); x.arc(wx, wy, 198, 0, Math.PI * 2); x.stroke();
-            x.strokeStyle = '#ff00a0'; x.lineWidth = 5;
+            x.fillStyle = wg; x.beginPath(); x.arc(wx, wy, 232, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = '#e6b54c'; x.lineWidth = 10;
+            x.beginPath(); x.arc(wx, wy, 200, 0, Math.PI * 2); x.stroke();
+            x.strokeStyle = '#20e5d8'; x.lineWidth = 3;
+            x.beginPath(); x.arc(wx, wy, 136, 0, Math.PI * 2); x.stroke();
+            x.strokeStyle = '#e6b54c'; x.lineWidth = 5;
             x.beginPath(); x.arc(wx, wy, 128, 0, Math.PI * 2); x.stroke();
 
-            // Center Boston Terrier Cyber-Paw emblem (properly fitted INSIDE r=122 so ZERO text ever pokes out!)
-            x.fillStyle = '#0d0622';
+            // Center dark-ebony medallion + golden filigree rim (CyberCritters Paw PNG drops cleanly inside!)
+            x.fillStyle = '#0c0a0e';
             x.beginPath(); x.arc(wx, wy, 122, 0, Math.PI * 2); x.fill();
-            x.strokeStyle = 'rgba(253,224,71,0.55)'; x.lineWidth = 2;
+            x.strokeStyle = 'rgba(230,181,76,0.70)'; x.lineWidth = 2.5;
             x.beginPath(); x.arc(wx, wy, 114, 0, Math.PI * 2); x.stroke();
-            x.fillStyle = '#00f3ff';
-            x.beginPath(); x.ellipse(wx, wy - 20, 26, 20, 0, 0, Math.PI * 2); x.fill();
-            [[-30, -52], [-10, -64], [10, -64], [30, -52]].forEach(([ox, oy]) => {
-                x.beginPath(); x.arc(wx + ox, wy + oy, 11, 0, Math.PI * 2); x.fill();
-            });
             x.textAlign = 'center';
-            x.fillStyle = '#fde047'; x.font = 'bold 21px monospace';
+            x.fillStyle = '#f6d88b'; x.font = 'bold 21px Georgia, serif';
             x.fillText('CYBERCRITTERS', wx, wy + 46);
-            x.fillStyle = '#ff66cc'; x.font = 'bold 11.5px monospace';
+            x.fillStyle = '#4be9dc'; x.font = 'bold 11px monospace';
             x.fillText('FELLOWSHIP OF THE PAW', wx, wy + 68);
 
-            // Stacked illuminated shot insert chevron ladders + crisp directional arrows
+            // Beveled Acrylic Shot Insert Chevron Ladders (classic dark-ink outlined Stern acrylic inserts!)
             const drawArrow = (ax, ay, ang, col, lbl, lyOff) => {
                 x.save(); x.translate(ax, ay); x.rotate(ang);
                 for (let ci = 1; ci <= 2; ci++) {
-                    const cy = ci * 36;
-                    x.fillStyle = col; x.globalAlpha = 0.55 - ci * 0.14;
-                    x.beginPath(); x.moveTo(0, cy - 18); x.lineTo(15, cy + 10); x.lineTo(0, cy + 3); x.lineTo(-15, cy + 10); x.closePath(); x.fill();
-                    x.strokeStyle = 'rgba(255,255,255,0.65)'; x.lineWidth = 2; x.stroke();
+                    const cy = ci * 38;
+                    x.fillStyle = '#090708';
+                    x.beginPath(); x.moveTo(0, cy - 22); x.lineTo(19, cy + 12); x.lineTo(0, cy + 5); x.lineTo(-19, cy + 12); x.closePath(); x.fill();
+                    x.fillStyle = col; x.globalAlpha = 0.72 - ci * 0.16;
+                    x.beginPath(); x.moveTo(0, cy - 17); x.lineTo(14, cy + 8); x.lineTo(0, cy + 2); x.lineTo(-14, cy + 8); x.closePath(); x.fill();
+                    x.strokeStyle = '#e6b54c'; x.lineWidth = 1.8; x.stroke();
                 }
                 x.globalAlpha = 1;
+                x.fillStyle = '#090708';
+                x.beginPath(); x.moveTo(0, -35); x.lineTo(26, 20); x.lineTo(0, 8); x.lineTo(-26, 20); x.closePath(); x.fill();
                 x.fillStyle = col;
-                x.beginPath(); x.moveTo(0, -30); x.lineTo(22, 16); x.lineTo(0, 5); x.lineTo(-22, 16); x.closePath(); x.fill();
-                x.strokeStyle = '#ffffff'; x.lineWidth = 3; x.stroke();
+                x.beginPath(); x.moveTo(0, -29); x.lineTo(20, 14); x.lineTo(0, 4); x.lineTo(-20, 14); x.closePath(); x.fill();
+                x.strokeStyle = '#fff8dc'; x.lineWidth = 2.6; x.stroke();
                 x.restore();
-                if (lbl) drawPill(ax, ay + (lyOff || -52), lbl, col, col, 16);
+                if (lbl) drawPill(ax, ay + (lyOff || -52), lbl, '#f6d88b', col, 15);
             };
-            drawArrow(110, 770, -0.18, '#00f3ff', 'PACKET RAMP', -48);
-            drawArrow(290, 895, -0.06, '#ff5544', 'HYDRA BOSS', 42);
-            drawArrow(476, 800,  0.00, '#ffd54a', 'RING SHOT', -46);
-            drawArrow(785, 815,  0.14, '#39ff14', 'BLADE LOCK', -48);
+            drawArrow(110, 770, -0.18, '#20e5d8', 'PACKET RAMP', -48);
+            drawArrow(290, 895, -0.06, '#e84a2a', 'HYDRA BOSS', 42);
+            drawArrow(476, 800,  0.00, '#f6b82e', 'RING SHOT', -46);
+            drawArrow(785, 815,  0.14, '#36e06a', 'BLADE LOCK', -48);
 
-            // Squad arc banner right above flippers
-            x.strokeStyle = 'rgba(0,243,255,0.62)'; x.lineWidth = 4;
+            // Critter Squad gold-trimmed semicircular arc
+            x.strokeStyle = 'rgba(230,181,76,0.72)'; x.lineWidth = 4;
             x.beginPath(); x.arc(446, 1615, 255, Math.PI * 1.15, Math.PI * 1.85); x.stroke();
-            drawPill(446, 1428, 'CRITTER SQUAD', '#e2f6ff', '#00f3ff', 17);
+            drawPill(446, 1428, 'CRITTER SQUAD', '#f6d88b', '#e6b54c', 16);
 
-            // Shooter lane neon stripes & crisp Skill Shot range markers
-            x.fillStyle = 'rgba(255,0,160,0.16)';
+            // Authentic Brushed-Steel Diamond-Plate Shooter Lane + Skill Shot Gauges!
+            x.fillStyle = '#181e28';
             x.fillRect(884, 240, 128, 1620);
-            x.strokeStyle = '#ff00a0'; x.lineWidth = 5;
+            x.fillStyle = 'rgba(220,232,248,0.16)';
+            for (let dy = 260; dy < 1850; dy += 28) {
+                for (let dx = 898; dx < 1002; dx += 26) {
+                    x.save(); x.translate(dx + ((dy / 28) % 2 ? 12 : 0), dy); x.rotate(Math.PI / 4);
+                    x.fillRect(-5, -2, 10, 4); x.restore();
+                }
+            }
+            x.strokeStyle = '#e6b54c'; x.lineWidth = 5;
             x.beginPath(); x.moveTo(882, 240); x.lineTo(882, 1860); x.stroke();
             for (let si = 0; si < 5; si++) {
-                x.fillStyle = si === 2 ? '#39ff14' : 'rgba(0,243,255,0.65)';
-                x.fillRect(900, 1180 + si * 90, 94, 12);
+                x.fillStyle = si === 2 ? '#36e06a' : 'rgba(230,181,76,0.78)';
+                x.fillRect(900, 1180 + si * 90, 94, 10);
             }
-            for (let gi = 0; gi < 26; gi++) {
-                x.fillStyle = 'rgba(226,232,240,0.28)';
-                x.fillRect(892, 1130 + gi * 22, gi % 2 ? 12 : 22, 3);
-            }
-            drawPill(947, 1142, 'MAX', '#ff5fa2', '#ff5fa2', 16);
-            drawPill(947, 1345, '★ SKILL', '#39ff14', '#39ff14', 15);
-            drawPill(947, 1590, 'LOW', '#7df9ff', '#00f3ff', 16);
+            drawPill(947, 1142, 'MAX', '#f5a623', '#e6b54c', 15);
+            drawPill(947, 1345, '★ SKILL', '#36e06a', '#36e06a', 14);
+            drawPill(947, 1590, 'LOW', '#4be9dc', '#20e5d8', 15);
         });
         const pfMesh = mesh(
             new THREE.PlaneGeometry(PB.W, PB.L),
             new THREE.MeshPhysicalMaterial({
-                map: pf.tex, emissiveMap: pf.tex, emissive: 0xffffff, emissiveIntensity: 0.48,
-                roughness: 0.14, metalness: 0.24, clearcoat: 1.0, clearcoatRoughness: 0.08
+                map: pf.tex, emissiveMap: pf.tex, emissive: 0xfff3dc, emissiveIntensity: 0.42,
+                roughness: 0.12, metalness: 0.22, clearcoat: 1.0, clearcoatRoughness: 0.06
             }),
             0, 0, 0, cab
         );
         pfMesh.rotation.x = -Math.PI / 2;
-        // Replace center ring wheel paw with the real CyberCritters paw logo PNG — cleanly sized & fitted inside the circle!
+        // Center Fellowship medallion paw crest framed in antique gold!
         const pfPawImg = new Image();
         pfPawImg.onload = () => {
             const x = pf.ctx, wx = 446, wy = 1130;
             x.save();
-            x.fillStyle = '#0d0622';
+            x.fillStyle = '#0c0a0e';
             x.beginPath(); x.arc(wx, wy, 122, 0, Math.PI * 2); x.fill();
-            x.strokeStyle = '#ff00a0'; x.lineWidth = 5;
+            x.strokeStyle = '#e6b54c'; x.lineWidth = 6;
             x.beginPath(); x.arc(wx, wy, 123, 0, Math.PI * 2); x.stroke();
-            x.strokeStyle = 'rgba(253,224,71,0.55)'; x.lineWidth = 2;
+            x.strokeStyle = 'rgba(32,229,216,0.55)'; x.lineWidth = 2;
             x.beginPath(); x.arc(wx, wy, 114, 0, Math.PI * 2); x.stroke();
             const g = x.createRadialGradient(wx, wy - 28, 6, wx, wy - 28, 66);
-            g.addColorStop(0, 'rgba(0,243,255,0.30)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+            g.addColorStop(0, 'rgba(255,196,74,0.34)'); g.addColorStop(1, 'rgba(0,0,0,0)');
             x.fillStyle = g; x.beginPath(); x.arc(wx, wy - 28, 66, 0, Math.PI * 2); x.fill();
-            // Centered paw neatly inside upper hemisphere (y: wy-92 .. wy+20)
             x.drawImage(pfPawImg, wx - 56, wy - 92, 112, 112);
-            // Typography sized to sit comfortably inside the circle chord with generous padding!
             x.textAlign = 'center';
-            x.fillStyle = '#fde047'; x.font = 'bold 21px monospace';
+            x.fillStyle = '#f6d88b'; x.font = 'bold 21px Georgia, serif';
             x.fillText('CYBERCRITTERS', wx, wy + 46);
-            x.fillStyle = '#ff66cc'; x.font = 'bold 11.5px monospace';
+            x.fillStyle = '#4be9dc'; x.font = 'bold 11px monospace';
             x.fillText('FELLOWSHIP OF THE PAW', wx, wy + 68);
             x.restore();
             pf.tex.needsUpdate = true;
         };
         pfPawImg.src = 'images/cyber-paw-logo.png';
 
-        // Inner reflective stainless mirror blades + 16 addressable chasing LED segments lining both walls!
-        const mirrorBladeMat = new THREE.MeshStandardMaterial({ color: 0x9ac6ee, roughness: 0.06, metalness: 0.96 });
+        // Inner warm mirror-gold side blades + 16 recessed jewel LED lenses lining both walls!
+        const mirrorBladeMat = new THREE.MeshStandardMaterial({ color: 0xbda272, roughness: 0.08, metalness: 0.94 });
         this.sideLedMats = [];
         for (const s of [-1, 1]) {
             boxM(0.012, 0.16, PB.L + 0.02, mirrorBladeMat, s * (PB.HW - 0.002), 0.082, 0, cab);
             for (let li = 0; li < 8; li++) {
                 const lz = -0.78 + li * 0.22;
-                const lm = M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 1.8);
-                boxM(0.008, 0.016, 0.16, lm, s * (PB.HW - 0.010), 0.148, lz, cab);
+                const lm = M.glow(s < 0 ? 0xffae34 : 0x20e5d8, 1.45);
+                boxM(0.008, 0.014, 0.15, lm, s * (PB.HW - 0.010), 0.148, lz, cab);
                 this.sideLedMats.push({ mat: lm, side: s, idx: li });
             }
         }
-        // Overhead glowing cabinet lightbar under backbox brow
-        this.overheadBarMat = M.glow(0x00f3ff, 2.2);
-        boxM(PB.W - 0.06, 0.018, 0.032, this.overheadBarMat, 0, 0.22, -(PB.HL + 0.01), cab);
-        // Dynamic strobing Flasher PointLight for big hits, scoops, and multiball!
-        this.flasherLight = new THREE.PointLight(0xff00a0, 0.0, 3.8);
+        // Overhead warm tungsten lightbar under backbox brow
+        this.overheadBarMat = M.glow(0xffd27a, 1.9);
+        boxM(PB.W - 0.06, 0.016, 0.030, this.overheadBarMat, 0, 0.22, -(PB.HL + 0.01), cab);
+        this.flasherLight = new THREE.PointLight(0xffb347, 0.0, 3.8);
         this.flasherLight.position.set(-0.08, 0.55, 0.02);
         cab.add(this.flasherLight);
 
-        // Detailed Metal Playfield Apron with 2 Printed CyberCritters Instruction & Rule Cards!
+        // Dark-Bronze Metal Apron with 2 Authentic Cream-Parchment Arcade Instruction Cards!
         boxM(PB.W - 0.14, 0.036, 0.20, darkMetal, -0.07, 0.020, PB.HL - 0.075, cab);
-        boxM(PB.W - 0.12, 0.008, 0.014, trimCyan, -0.07, 0.040, PB.HL - 0.172, cab);
-        const makeRuleCard = (title, l1, l2, l3, borderCol) => canvasPanel(256, 144, (x, w, h) => {
-            x.fillStyle = '#0a0f1e'; x.fillRect(0, 0, w, h);
-            x.strokeStyle = borderCol; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, h - 8);
+        boxM(PB.W - 0.12, 0.010, 0.014, goldMat, -0.07, 0.040, PB.HL - 0.172, cab);
+        const makeRuleCard = (title, l1, l2, l3, accent) => canvasPanel(256, 144, (x, w, h) => {
+            x.fillStyle = '#f2e4c2'; x.fillRect(0, 0, w, h);
+            x.strokeStyle = '#3b2410'; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, h - 8);
+            x.strokeStyle = accent; x.lineWidth = 2.5; x.strokeRect(10, 10, w - 20, h - 20);
             x.textAlign = 'center';
-            x.fillStyle = borderCol; x.font = 'bold 20px monospace'; x.fillText(title, w / 2, 32);
-            x.fillStyle = '#e2f6ff'; x.font = 'bold 14px monospace';
-            x.fillText(l1, w / 2, 66); x.fillText(l2, w / 2, 94); x.fillText(l3, w / 2, 122);
+            x.fillStyle = '#3b1d08'; x.font = 'bold 19px Georgia, serif'; x.fillText(title, w / 2, 34);
+            x.fillStyle = '#1e1610'; x.font = 'bold 13.5px monospace';
+            x.fillText(l1, w / 2, 68); x.fillText(l2, w / 2, 95); x.fillText(l3, w / 2, 122);
         });
-        const cardL = makeRuleCard('CYBERCRITTERS', 'SHOOT RING = LOCK', 'SMASH HYDRA = BOSS', 'SCOOP = MYSTERY', '#00f3ff');
-        const cardR = makeRuleCard('FELLOWSHIP PAW', '3 BLADE LOCKS = MB', 'CLEAR C-R-I-T = JP', 'UPPER FLIP = SCOOP', '#ff00a0');
+        const cardL = makeRuleCard('CYBERCRITTERS', 'SHOOT RING = LOCK', 'SMASH HYDRA = BOSS', 'SCOOP = MYSTERY', '#b45309');
+        const cardR = makeRuleCard('FELLOWSHIP PAW', '3 BLADE LOCKS = MB', 'CLEAR C-R-I-T = JP', 'UPPER FLIP = SCOOP', '#0f766e');
         const cLMesh = mesh(new THREE.PlaneGeometry(0.30, 0.155), new THREE.MeshBasicMaterial({ map: cardL.tex }), -0.34, 0.041, PB.HL - 0.072, cab);
         cLMesh.rotation.x = -Math.PI / 2;
         const cRMesh = mesh(new THREE.PlaneGeometry(0.30, 0.155), new THREE.MeshBasicMaterial({ map: cardR.tex }), 0.20, 0.041, PB.HL - 0.072, cab);
@@ -4212,23 +4234,23 @@ class Pinball3D extends Attraction {
         boxM(0.11, 0.008, 0.008, chrome, 0, 0, 0, gateGrp);
         for (let gi = -2; gi <= 2; gi++) boxM(0.004, 0.052, 0.004, chrome, gi * 0.020, -0.026, 0, gateGrp);
 
-        // Subtle glass reflection sheen over playfield
+        // Low-glare arcade tempered playfield glass reflection
         const glassMat = new THREE.MeshPhysicalMaterial({
-            color: 0xdff8ff, transparent: true, opacity: 0.055, roughness: 0.05, metalness: 0.1, depthWrite: false
+            color: 0xfff8eb, transparent: true, opacity: 0.045, roughness: 0.04, metalness: 0.12, depthWrite: false
         });
         const glassMesh = mesh(new THREE.PlaneGeometry(PB.W + 0.04, PB.L + 0.04), glassMat, 0, 0.23, 0, cab);
         glassMesh.rotation.x = -Math.PI / 2;
 
-        // Shooter lane divider rail + top curved arch
+        // Shooter lane polished steel divider rail + ornate top arch
         boxM(0.022, 0.058, 1.80, chrome, PB.LANE_X, 0.029, 0.18, cab);
         const topArch = mesh(
-            new THREE.TorusGeometry(0.575, 0.017, 10, 36, Math.PI),
-            M.glow(0x00f3ff, 1.5), 0, 0.032, -0.52, cab
+            new THREE.TorusGeometry(0.575, 0.014, 10, 40, Math.PI),
+            goldMat, 0, 0.032, -0.52, cab
         );
         topArch.rotation.x = Math.PI / 2;
         topArch.rotation.z = Math.PI;
         const topArchRail = mesh(
-            new THREE.TorusGeometry(0.575, 0.022, 10, 36, Math.PI),
+            new THREE.TorusGeometry(0.575, 0.020, 10, 40, Math.PI),
             chrome, 0, 0.016, -0.52, cab
         );
         topArchRail.rotation.x = Math.PI / 2;
@@ -4238,53 +4260,50 @@ class Pinball3D extends Attraction {
         const ringGrp = new THREE.Group();
         ringGrp.position.set(-0.04, 0, -0.46);
         cab.add(ringGrp);
-        // Sculpted beveled pillars widened to ±0.150 and raised to y=0.236 so the spinning ring has air gap on ALL 4 sides!
         for (const s of [-1, 1]) {
-            cylM(0.024, 0.032, 0.030, 8, darkMetal, s * 0.150, 0.015, -0.018, ringGrp);
-            mesh(new THREE.TorusGeometry(0.026, 0.004, 8, 16), goldMat, s * 0.150, 0.032, -0.018, ringGrp).rotation.x = Math.PI / 2;
-            boxM(0.026, 0.200, 0.044, darkMetal, s * 0.150, 0.132, -0.018, ringGrp);
-            boxM(0.034, 0.014, 0.050, chrome, s * 0.150, 0.232, -0.018, ringGrp);
-            boxM(0.009, 0.184, 0.010, M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 2.1), s * 0.150, 0.132, 0.008, ringGrp);
+            cylM(0.024, 0.034, 0.032, 8, brassDark, s * 0.150, 0.016, -0.018, ringGrp);
+            mesh(new THREE.TorusGeometry(0.027, 0.0045, 8, 16), goldMat, s * 0.150, 0.032, -0.018, ringGrp).rotation.x = Math.PI / 2;
+            cylM(0.014, 0.016, 0.200, 12, darkMetal, s * 0.150, 0.132, -0.018, ringGrp);
+            boxM(0.034, 0.014, 0.050, goldMat, s * 0.150, 0.232, -0.018, ringGrp);
+            // Warm glowing gothic lantern sconce on each arch pillar!
+            sphM(0.011, M.glow(0xffc940, 2.2), s * 0.150, 0.168, 0.014, ringGrp, 10);
         }
-        // Raised crown lintel (bottom at y=0.235 -> +0.035m clear above spinning ring!) + crisp CYBER-RING sign!
-        boxM(0.356, 0.034, 0.058, darkMetal, 0, 0.252, -0.018, ringGrp);
-        boxM(0.376, 0.012, 0.064, chrome, 0, 0.272, -0.018, ringGrp);
-        boxM(0.22, 0.016, 0.022, goldMat, 0, 0.284, -0.014, ringGrp);
+        boxM(0.356, 0.034, 0.058, brassDark, 0, 0.252, -0.018, ringGrp);
+        boxM(0.378, 0.012, 0.064, goldMat, 0, 0.272, -0.018, ringGrp);
+        boxM(0.22, 0.018, 0.024, goldMat, 0, 0.285, -0.014, ringGrp);
         const archSign = canvasPanel(512, 96, (cx, w, h) => {
-            cx.fillStyle = '#090418'; cx.fillRect(0, 0, w, h);
-            cx.strokeStyle = '#ffd54a'; cx.lineWidth = 8; cx.strokeRect(4, 4, w - 8, h - 8);
-            cx.strokeStyle = '#00f3ff'; cx.lineWidth = 3; cx.strokeRect(12, 12, w - 24, h - 24);
+            cx.fillStyle = '#140c06'; cx.fillRect(0, 0, w, h);
+            cx.strokeStyle = '#e6b54c'; cx.lineWidth = 8; cx.strokeRect(4, 4, w - 8, h - 8);
+            cx.strokeStyle = '#20e5d8'; cx.lineWidth = 2.5; cx.strokeRect(12, 12, w - 24, h - 24);
             cx.textAlign = 'center'; cx.textBaseline = 'middle';
-            cx.fillStyle = '#ffe680'; cx.font = 'bold 52px monospace'; cx.fillText('CYBER-RING', w / 2, h / 2 + 2);
+            cx.fillStyle = '#f6d88b'; cx.font = 'bold 48px Georgia, serif'; cx.fillText('CYBER-RING', w / 2, h / 2 + 2);
         });
         mesh(new THREE.PlaneGeometry(0.27, 0.040),
             new THREE.MeshBasicMaterial({ map: archSign.tex }), 0, 0.252, 0.013, ringGrp);
         for (const s of [-1, 1]) {
-            const fin = mesh(new THREE.ConeGeometry(0.015, 0.050, 6), goldMat, s * 0.166, 0.296, -0.016, ringGrp);
+            const fin = mesh(new THREE.ConeGeometry(0.015, 0.052, 6), goldMat, s * 0.166, 0.298, -0.016, ringGrp);
             fin.rotation.z = -s * 0.42;
         }
-        // Sleek floating Golden Cyber-Ring centered at y=0.128 (clear of BOTH posts, crossbar, & floor pad!)
+        // Suspended Spun-Gold One Ring with glowing cyan circuit rune inscription!
         this.cyberRingPivot = new THREE.Group();
         this.cyberRingPivot.position.set(0, 0.128, -0.008);
         ringGrp.add(this.cyberRingPivot);
         this.cyberRingMat = new THREE.MeshStandardMaterial({
-            color: 0xffd54a, emissive: 0xff9f00, emissiveIntensity: 1.6, roughness: 0.14, metalness: 0.94
+            color: 0xffd24d, emissive: 0xd98200, emissiveIntensity: 1.35, roughness: 0.12, metalness: 0.96
         });
         this.cyberRingMesh = mesh(new THREE.TorusGeometry(0.056, 0.0125, 18, 42), this.cyberRingMat, 0, 0, 0, this.cyberRingPivot);
-        this.cyberRingInner = mesh(new THREE.TorusGeometry(0.040, 0.0040, 10, 32), M.glow(0x00f3ff, 2.5), 0, 0, 0, this.cyberRingPivot);
-        this.cyberRingOuter = mesh(new THREE.TorusGeometry(0.070, 0.0030, 8, 36), M.glow(0xff2bb5, 2.0), 0, 0, 0, this.cyberRingPivot);
+        this.cyberRingInner = mesh(new THREE.TorusGeometry(0.040, 0.0038, 10, 32), M.glow(0x20e5d8, 2.3), 0, 0, 0, this.cyberRingPivot);
+        this.cyberRingOuter = mesh(new THREE.TorusGeometry(0.070, 0.0028, 8, 36), M.glow(0xffb830, 1.8), 0, 0, 0, this.cyberRingPivot);
         for (let ni = 0; ni < 6; ni++) {
             const na = (ni / 6) * Math.PI * 2;
-            sphM(0.0055, M.glow(ni % 2 ? 0x00f3ff : 0xffe066, 2.8), Math.cos(na) * 0.070, Math.sin(na) * 0.070, 0, this.cyberRingOuter, 10);
+            sphM(0.0052, M.glow(ni % 2 ? 0x20e5d8 : 0xffdf7a, 2.6), Math.cos(na) * 0.070, Math.sin(na) * 0.070, 0, this.cyberRingOuter, 10);
         }
-        // Vertical plasma capture beam (lights up when a ball is captured in the Cyber-Ring!)
-        this.ringBeamMat = new THREE.MeshBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide });
+        this.ringBeamMat = new THREE.MeshBasicMaterial({ color: 0xffcc44, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide });
         this.ringBeam = cylM(0.034, 0.056, 0.36, 16, this.ringBeamMat, 0, 0.18, -0.008, ringGrp);
-        // Compact concentric spinning vortex floor inserts (cleanly clear of bumpers & pillars!)
-        this.ringPadMat = M.glow(0xffcc22, 1.8);
+        this.ringPadMat = M.glow(0xffbe2e, 1.6);
         this.rPad = mesh(new THREE.RingGeometry(0.038, 0.058, 12), this.ringPadMat, 0, 0.006, 0.012, ringGrp);
         this.rPad.rotation.x = -Math.PI / 2;
-        this.rPadIn = mesh(new THREE.RingGeometry(0.016, 0.030, 8), M.glow(0x00f3ff, 2.2), 0, 0.007, 0.012, ringGrp);
+        this.rPadIn = mesh(new THREE.RingGeometry(0.016, 0.030, 8), M.glow(0x20e5d8, 2.0), 0, 0.007, 0.012, ringGrp);
         this.rPadIn.rotation.x = -Math.PI / 2;
 
         // ---- 2. MOTORIZED SWINGING CYBER-HYDRA BOSS TOY (faceted armored dragon-mech + membrane wings!) ----
@@ -4368,8 +4387,8 @@ class Pinball3D extends Attraction {
         const lhWhite = M.std(0xeef4ff, 0.34, 0.18);
         const lhRed = M.std(0xc81e3a, 0.36, 0.24);
         // Tiered octagonal armored plinth foundation
-        cylM(0.088, 0.104, 0.044, 8, darkMetal, 0, 0.022, 0, spire);
-        mesh(new THREE.TorusGeometry(0.092, 0.006, 8, 24), M.glow(0x00f3ff, 2.0), 0, 0.044, 0, spire).rotation.x = Math.PI / 2;
+        cylM(0.088, 0.104, 0.044, 8, brassDark, 0, 0.022, 0, spire);
+        mesh(new THREE.TorusGeometry(0.092, 0.006, 8, 24), M.glow(0xffbe3b, 1.8), 0, 0.044, 0, spire).rotation.x = Math.PI / 2;
         // Alternating striped lighthouse shaft (5 precision bands + recessed glowing portholes)
         cylM(0.068, 0.078, 0.056, 20, lhWhite, 0, 0.072, 0, spire);
         cylM(0.060, 0.068, 0.052, 20, lhRed,   0, 0.126, 0, spire);
@@ -4379,9 +4398,9 @@ class Pinball3D extends Attraction {
         for (let wy of [0.072, 0.126, 0.178, 0.230]) {
             boxM(0.014, 0.024, 0.012, M.glow(0xfff0aa, 2.2), 0, wy, 0.068 - (wy * 0.08), spire);
         }
-        // Cantilevered observation gallery deck + railing posts + neon handrail ring
+        // Cantilevered observation gallery deck + railing posts + antique-brass handrail ring
         cylM(0.074, 0.052, 0.020, 22, darkMetal, 0, 0.266, 0, spire);
-        mesh(new THREE.TorusGeometry(0.072, 0.0045, 8, 28), M.glow(0x00f3ff, 1.9), 0, 0.294, 0, spire).rotation.x = Math.PI / 2;
+        mesh(new THREE.TorusGeometry(0.072, 0.0045, 8, 28), goldMat, 0, 0.294, 0, spire).rotation.x = Math.PI / 2;
         for (let ri = 0; ri < 8; ri++) {
             const ra = (ri / 8) * Math.PI * 2;
             cylM(0.003, 0.003, 0.026, 6, chrome, Math.cos(ra) * 0.069, 0.281, Math.sin(ra) * 0.069, spire);
@@ -4409,10 +4428,10 @@ class Pinball3D extends Attraction {
         b1.rotation.x = -Math.PI / 2;
         const b2 = mesh(new THREE.ConeGeometry(0.11, 0.56, 16, 1, true), laserBeamMat, 0, 0, -0.28, this.eyeBeam);
         b2.rotation.x = Math.PI / 2;
-        // Conical copper cupola roof + lightning mast + blinking aviation tip!
+        // Conical copper cupola roof + brass lightning mast + warm amber beacon tip!
         cylM(0.006, 0.052, 0.058, 20, M.metal(0xc87544), 0, 0.372, 0, spire);
-        cylM(0.004, 0.004, 0.042, 8, chrome, 0, 0.418, 0, spire);
-        sphM(0.010, M.glow(0xff2bb5, 2.8), 0, 0.440, 0, spire, 10);
+        cylM(0.004, 0.004, 0.042, 8, goldMat, 0, 0.418, 0, spire);
+        sphM(0.010, M.glow(0xffa928, 2.5), 0, 0.440, 0, spire, 10);
 
         // Upper-Left: HEROIC CLOAKED IGGY-BYTE FIGURINE standing on a compact illuminated pedestal!
         const bastion = new THREE.Group();
@@ -4678,11 +4697,11 @@ class Pinball3D extends Attraction {
                 cx.fillStyle = '#fde047'; cx.font = 'bold 18px monospace';
                 cx.fillText(b.tag.split(' ')[0], w / 2, h / 2 + 22);
             });
-            // Sculpted Stern-style Pop Bumper: mirror-chrome base skirt + bounce ring + glowing coil housing + curved acrylic mushroom dome!
-            const baseHalo = mesh(new THREE.TorusGeometry(b.r * 1.12, 0.0055, 8, 28), M.glow(b.col, 1.55), 0, 0.005, 0, grp);
+            // Sculpted Stern 2003 Pop Bumper: mirror-brass skirt + ivory bounce cuff + incandescent LED coil ring + glossy dome!
+            const baseHalo = mesh(new THREE.TorusGeometry(b.r * 1.12, 0.0055, 8, 28), M.glow(b.col, 1.35), 0, 0.005, 0, grp);
             baseHalo.rotation.x = Math.PI / 2;
-            cylM(b.r * 0.90, b.r * 1.02, 0.020, 28, chrome, 0, 0.010, 0, grp);
-            mesh(new THREE.TorusGeometry(b.r * 0.98, 0.0072, 10, 28), M.std(0xf1f5f9, 0.50, 0.05), 0, 0.024, 0, grp).rotation.x = Math.PI / 2;
+            cylM(b.r * 0.90, b.r * 1.02, 0.020, 28, goldMat, 0, 0.010, 0, grp);
+            mesh(new THREE.TorusGeometry(b.r * 0.98, 0.0072, 10, 28), M.std(0xfdf8ee, 0.48, 0.05), 0, 0.024, 0, grp).rotation.x = Math.PI / 2;
             const glowMat = M.glow(b.col, 1.75);
             cylM(b.r * 0.78, b.r * 0.88, 0.036, 28, glowMat, 0, 0.042, 0, grp);
             mesh(new THREE.TorusGeometry(b.r * 0.92, 0.005, 10, 28), goldMat, 0, 0.060, 0, grp).rotation.x = Math.PI / 2;
@@ -4743,121 +4762,123 @@ class Pinball3D extends Attraction {
         boxM(0.092, 0.056, 0.010, M.glow(0xfacc15, 2.2), 0, 0, 0, this.spinnerPivot);
         for (const s of [-1, 1]) cylM(0.007, 0.007, 0.11, 8, chrome, -0.48 + s * 0.056, 0.058, -0.50, cab);
 
-        // ---- 10. TWIN SCULPTED 3D FLIPPER BATS (gold pivot bolts, grooved rubber bands, recessed neon stripes) ----
+        // ---- 10. CLASSIC 2003 STERN IVORY-WHITE RUBBER-RINGED FLIPPER BATS (brass pivot bolts + grooved rings!) ----
         const makeFlipper = (piv, col, dir) => {
             const g = new THREE.Group();
             g.position.set(piv.x, 0.030, piv.z);
             cab.add(g);
-            cylM(0.032, 0.032, 0.054, 18, M.std(0xf8fafc, 0.20, 0.16), 0, 0, 0, g);
+            cylM(0.032, 0.032, 0.054, 18, M.std(0xfdf8ee, 0.18, 0.10), 0, 0, 0, g);
             cylM(0.014, 0.014, 0.062, 14, goldMat, 0, 0.002, 0, g);
-            boxM(PB.FLIP_LEN, 0.048, 0.046, M.std(0xf8fafc, 0.22, 0.14), dir * PB.FLIP_LEN * 0.5, 0, 0, g);
-            boxM(PB.FLIP_LEN * 1.02, 0.030, 0.054, M.std(col, 0.55, 0.08), dir * PB.FLIP_LEN * 0.5, -0.002, 0, g);
-            boxM(PB.FLIP_LEN * 0.96, 0.052, 0.018, M.glow(col, 2.0), dir * PB.FLIP_LEN * 0.5, 0, -0.020, g);
-            boxM(PB.FLIP_LEN * 0.88, 0.008, 0.014, M.glow(col, 2.2), dir * PB.FLIP_LEN * 0.5, 0.026, 0, g);
-            cylM(0.019, 0.019, 0.056, 16, M.std(col, 0.22, 0.28), dir * PB.FLIP_LEN, 0, 0, g);
+            boxM(PB.FLIP_LEN, 0.048, 0.046, M.std(0xfdf8ee, 0.20, 0.08), dir * PB.FLIP_LEN * 0.5, 0, 0, g);
+            boxM(PB.FLIP_LEN * 1.02, 0.030, 0.054, M.std(col, 0.58, 0.04), dir * PB.FLIP_LEN * 0.5, -0.002, 0, g);
+            boxM(PB.FLIP_LEN * 0.90, 0.008, 0.014, goldMat, dir * PB.FLIP_LEN * 0.5, 0.026, 0, g);
+            cylM(0.019, 0.019, 0.056, 16, M.std(col, 0.28, 0.22), dir * PB.FLIP_LEN, 0, 0, g);
             return g;
         };
-        this.leftFlipMesh = makeFlipper(PB.L_PIV, 0xff00a0, 1);
-        this.rightFlipMesh = makeFlipper(PB.R_PIV, 0x00f3ff, -1);
+        this.leftFlipMesh = makeFlipper(PB.L_PIV, 0xd6362e, 1);
+        this.rightFlipMesh = makeFlipper(PB.R_PIV, 0x0ea5a4, -1);
         // 3rd Flipper: Upper-Right Mini-Flipper synced with Right Flipper for cross-table Cyber-Vault Scoop shots!
         const ug = new THREE.Group();
         ug.position.set(PB_UPPER_PIV.x, 0.030, PB_UPPER_PIV.z);
         cab.add(ug);
-        cylM(0.024, 0.024, 0.050, 14, M.std(0xf8fafc, 0.26, 0.12), 0, 0, 0, ug);
-        boxM(PB_UPPER_LEN, 0.044, 0.036, M.std(0xf8fafc, 0.26, 0.12), -PB_UPPER_LEN * 0.5, 0, 0, ug);
-        boxM(PB_UPPER_LEN * 0.92, 0.048, 0.014, M.glow(0xfacc15, 1.8), -PB_UPPER_LEN * 0.5, 0, -0.015, ug);
-        cylM(0.015, 0.015, 0.050, 12, M.std(0xfacc15, 0.28, 0.22), -PB_UPPER_LEN, 0, 0, ug);
+        cylM(0.024, 0.024, 0.050, 14, M.std(0xfdf8ee, 0.20, 0.10), 0, 0, 0, ug);
+        boxM(PB_UPPER_LEN, 0.044, 0.036, M.std(0xfdf8ee, 0.22, 0.08), -PB_UPPER_LEN * 0.5, 0, 0, ug);
+        boxM(PB_UPPER_LEN * 0.92, 0.048, 0.014, M.glow(0xf5b335, 1.6), -PB_UPPER_LEN * 0.5, 0, -0.015, ug);
+        cylM(0.015, 0.015, 0.050, 12, M.std(0xd97706, 0.28, 0.22), -PB_UPPER_LEN, 0, 0, ug);
         this.upperFlipMesh = ug;
 
-        // ---- 11. SPRING-LOADED CHROME PLUNGER ----
+        // ---- 11. SPRING-LOADED CHROME PLUNGER WITH TURNED WALNUT/AMBER KNOB & BRASS COILS ----
         this.plungerGrp = new THREE.Group();
         this.plungerGrp.position.set(0.505, 0.01, PB.HL + 0.09);
         cab.add(this.plungerGrp);
         const pShaft = cylM(0.013, 0.013, 0.19, 10, chrome, 0, 0, 0.02, this.plungerGrp);
         pShaft.rotation.x = Math.PI / 2;
-        sphM(0.030, M.std(0xff00a0, 0.28, 0.25), 0, 0, 0.118, this.plungerGrp, 16);
+        sphM(0.031, new THREE.MeshPhysicalMaterial({ color: 0xb45309, roughness: 0.16, metalness: 0.20, clearcoat: 1.0 }), 0, 0, 0.118, this.plungerGrp, 16);
         this.plungerCoils = [];
         for (let i = 0; i < 6; i++) {
-            const c = mesh(new THREE.TorusGeometry(0.019, 0.004, 6, 12), chrome, 0, 0, -0.045 + i * 0.019, this.plungerGrp);
+            const c = mesh(new THREE.TorusGeometry(0.019, 0.004, 6, 12), goldMat, 0, 0, -0.045 + i * 0.019, this.plungerGrp);
             this.plungerCoils.push(c);
         }
 
-        // ---- 12. GRAND STERN-STYLE BACKBOX WITH IGGY-BYTE BACKGLASS, SPEAKERS & LIVE DMD ----
+        // ---- 12. STERN 2003 COLLECTOR'S EDITION WALNUT & BRASS BACKBOX + AMBER DMD ----
         const bb = new THREE.Group();
         bb.position.set(0, 0.66, -(PB.HL + 0.07));
         bb.rotation.x = -PB.SLOPE * 0.72;
         cab.add(bb);
         boxM(PB.W + 0.26, 1.02, 0.30, bodyMat, 0, 0, -0.15, bb);
-        boxM(PB.W + 0.28, 0.028, 0.32, chrome, 0, 0.515, -0.15, bb);
-        boxM(PB.W + 0.26, 0.022, 0.30, darkMetal, 0, -0.512, -0.15, bb);
-        // Sculpted 3D Golden Cyber-Ring + Swept Hypernova Wing Fins + 9 chasing marquee crown bulbs!
+        boxM(PB.W + 0.28, 0.028, 0.32, goldMat, 0, 0.515, -0.15, bb);
+        boxM(PB.W + 0.26, 0.022, 0.30, brassDark, 0, -0.512, -0.15, bb);
+        // Ornate Antique-Gold Cyber-Ring Topper Crest + swept brass wing brackets + 9 warm tungsten bulbs!
         boxM(0.58, 0.135, 0.064, darkMetal, 0, 0.59, -0.10, bb);
-        boxM(0.54, 0.088, 0.024, M.glow(0xff00a0, 2.4), 0, 0.59, -0.068, bb);
+        boxM(0.54, 0.088, 0.024, M.glow(0xffa928, 1.85), 0, 0.59, -0.068, bb);
         for (const s of [-1, 1]) {
-            const wing = boxM(0.26, 0.070, 0.024, chrome, s * 0.42, 0.57, -0.11, bb);
+            const wing = boxM(0.26, 0.068, 0.022, brassDark, s * 0.42, 0.57, -0.11, bb);
             wing.rotation.z = s * 0.28;
-            const wNeon = boxM(0.24, 0.016, 0.028, M.glow(s < 0 ? 0xff00a0 : 0x00f3ff, 2.4), s * 0.42, 0.595, -0.105, bb);
+            const wNeon = boxM(0.24, 0.014, 0.026, goldMat, s * 0.42, 0.595, -0.105, bb);
             wNeon.rotation.z = s * 0.28;
-            const fin = mesh(new THREE.ConeGeometry(0.036, 0.15, 4), M.glow(s < 0 ? 0xff2bb5 : 0x00f3ff, 2.1), s * 0.57, 0.65, -0.11, bb);
+            const fin = mesh(new THREE.ConeGeometry(0.034, 0.15, 4), goldMat, s * 0.57, 0.65, -0.11, bb);
             fin.rotation.z = -s * 0.92;
         }
         this.bbTopperRing = mesh(new THREE.TorusGeometry(0.118, 0.019, 14, 32), goldMat, 0, 0.72, -0.08, bb);
-        mesh(new THREE.TorusGeometry(0.084, 0.008, 8, 26), M.glow(0x00f3ff, 2.6), 0, 0.72, -0.08, bb);
+        mesh(new THREE.TorusGeometry(0.084, 0.008, 8, 26), M.glow(0x20e5d8, 2.2), 0, 0.72, -0.08, bb);
         this.crownBulbs = [];
         for (let i = 0; i < 9; i++) {
-            const bm = M.glow([0x00f3ff, 0xff00a0, 0xfacc15][i % 3], 1.1);
-            sphM(0.021, bm, -0.48 + i * 0.12, 0.46, 0.02, bb, 10);
+            const bm = M.glow([0xffcb5c, 0x20e5d8, 0xff8c24][i % 3], 1.15);
+            sphM(0.020, bm, -0.48 + i * 0.12, 0.46, 0.02, bb, 10);
             this.crownBulbs.push(bm);
         }
 
-        // Illustrated CyberCritters Epic Backglass featuring Iggy-Byte Boston Terrier & Cyber-Ring!
-        const bgPanel = canvasPanel(640, 360, (x, w, h) => {
+        // Heritage Painted Collector's Edition Backglass: Emerald-Cloaked Iggy-Byte & Spun-Gold Cyber-Ring!
+        const bgPanel = canvasPanel(768, 432, (x, w, h) => {
             const g = x.createLinearGradient(0, 0, 0, h);
-            g.addColorStop(0, '#07031c'); g.addColorStop(0.50, '#230948'); g.addColorStop(1, '#0b1630');
+            g.addColorStop(0, '#090d14'); g.addColorStop(0.45, '#1d1424'); g.addColorStop(0.75, '#3b1d0f'); g.addColorStop(1, '#091418');
             x.fillStyle = g; x.fillRect(0, 0, w, h);
-            x.strokeStyle = '#ff00a0'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12);
-            // Glowing Golden Cyber-Ring Halo behind Iggy-Byte
-            const rg = x.createRadialGradient(320, 175, 40, 320, 175, 145);
-            rg.addColorStop(0, 'rgba(255,213,74,0.65)'); rg.addColorStop(0.6, 'rgba(0,243,255,0.22)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
-            x.fillStyle = rg; x.beginPath(); x.arc(320, 175, 145, 0, Math.PI * 2); x.fill();
-            x.strokeStyle = '#ffd54a'; x.lineWidth = 10;
-            x.beginPath(); x.arc(320, 175, 104, 0, Math.PI * 2); x.stroke();
-            // Twin Citadel silhouettes flanking the backglass
-            x.fillStyle = '#090616';
-            x.fillRect(36, 110, 56, 238); x.fillRect(548, 86, 56, 262);
-            x.fillStyle = '#ff2a00'; x.beginPath(); x.ellipse(576, 76, 24, 13, 0, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#00f3ff'; x.beginPath(); x.arc(64, 98, 16, 0, Math.PI * 2); x.fill();
-            // Stylized Iggy-Byte Boston Terrier Hero Portrait in Center!
+            x.strokeStyle = '#e6b54c'; x.lineWidth = 10; x.strokeRect(8, 8, w - 16, h - 16);
+            x.strokeStyle = '#20e5d8'; x.lineWidth = 3; x.strokeRect(18, 18, w - 36, h - 36);
+            // Warm glowing Golden Ring halo behind Iggy-Byte
+            const rg = x.createRadialGradient(384, 210, 48, 384, 210, 178);
+            rg.addColorStop(0, 'rgba(255,204,74,0.68)'); rg.addColorStop(0.55, 'rgba(218,92,24,0.28)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+            x.fillStyle = rg; x.beginPath(); x.arc(384, 210, 178, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = '#f6c858'; x.lineWidth = 12;
+            x.beginPath(); x.arc(384, 210, 124, 0, Math.PI * 2); x.stroke();
+            // Twin citadel towers flanking backglass (Helm's Deep / Orthanc nod)
+            x.fillStyle = '#0d090a';
+            x.fillRect(46, 130, 68, 286); x.fillRect(654, 102, 68, 314);
+            x.fillStyle = '#ff922b'; x.beginPath(); x.ellipse(688, 90, 30, 15, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#20e5d8'; x.beginPath(); x.arc(80, 118, 18, 0, Math.PI * 2); x.fill();
+            // Heroic Emerald-Cloaked Iggy-Byte Boston Terrier Portrait!
+            x.fillStyle = '#0e5a44';
+            x.beginPath(); x.moveTo(298, 250); x.quadraticCurveTo(384, 215, 470, 250); x.lineTo(486, 336); x.lineTo(282, 336); x.closePath(); x.fill();
+            x.strokeStyle = '#e6b54c'; x.lineWidth = 4; x.stroke();
             x.fillStyle = '#11141e';
-            // Pointed bat ears
-            x.beginPath(); x.moveTo(268, 152); x.lineTo(252, 82); x.lineTo(298, 128); x.closePath(); x.fill();
-            x.beginPath(); x.moveTo(372, 152); x.lineTo(388, 82); x.lineTo(342, 128); x.closePath(); x.fill();
+            x.beginPath(); x.moveTo(324, 184); x.lineTo(304, 100); x.lineTo(360, 154); x.closePath(); x.fill();
+            x.beginPath(); x.moveTo(444, 184); x.lineTo(464, 100); x.lineTo(408, 154); x.closePath(); x.fill();
             x.fillStyle = '#f29eb6';
-            x.beginPath(); x.moveTo(271, 144); x.lineTo(260, 98); x.lineTo(291, 130); x.closePath(); x.fill();
-            x.beginPath(); x.moveTo(369, 144); x.lineTo(380, 98); x.lineTo(349, 130); x.closePath(); x.fill();
-            // Head + white blaze + muzzle
-            x.fillStyle = '#11141e'; x.beginPath(); x.arc(320, 176, 54, 0, Math.PI * 2); x.fill();
+            x.beginPath(); x.moveTo(328, 174); x.lineTo(314, 120); x.lineTo(352, 156); x.closePath(); x.fill();
+            x.beginPath(); x.moveTo(440, 174); x.lineTo(454, 120); x.lineTo(416, 156); x.closePath(); x.fill();
+            x.fillStyle = '#11141e'; x.beginPath(); x.arc(384, 212, 64, 0, Math.PI * 2); x.fill();
             x.fillStyle = '#f8fafc';
-            x.fillRect(310, 124, 20, 52);
-            x.beginPath(); x.ellipse(320, 198, 36, 24, 0, 0, Math.PI * 2); x.fill();
-            // Expressive eyes
-            [295, 345].forEach((ex) => {
-                x.fillStyle = '#ffffff'; x.beginPath(); x.arc(ex, 166, 13, 0, Math.PI * 2); x.fill();
-                x.fillStyle = '#3b2110'; x.beginPath(); x.arc(ex, 166, 9, 0, Math.PI * 2); x.fill();
-                x.fillStyle = '#ffffff'; x.beginPath(); x.arc(ex + 3, 162, 3.5, 0, Math.PI * 2); x.fill();
+            x.fillRect(372, 150, 24, 62);
+            x.beginPath(); x.ellipse(384, 238, 42, 28, 0, 0, Math.PI * 2); x.fill();
+            [354, 414].forEach((ex) => {
+                x.fillStyle = '#ffffff'; x.beginPath(); x.arc(ex, 200, 15, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#472610'; x.beginPath(); x.arc(ex, 200, 10, 0, Math.PI * 2); x.fill();
+                x.fillStyle = '#ffffff'; x.beginPath(); x.arc(ex + 3.5, 195, 4, 0, Math.PI * 2); x.fill();
             });
-            // Nose + happy tongue + segmented cyan collar with pink tag
-            x.fillStyle = '#090b10'; x.beginPath(); x.ellipse(320, 189, 12, 8, 0, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#f472b6'; x.beginPath(); x.ellipse(320, 212, 10, 12, 0, 0, Math.PI * 2); x.fill();
-            x.fillStyle = '#22d3ee'; x.fillRect(284, 226, 72, 14);
-            x.fillStyle = '#ff2bb5'; x.fillRect(311, 224, 18, 18);
-            // Title logo
+            x.fillStyle = '#090b10'; x.beginPath(); x.ellipse(384, 228, 14, 9, 0, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#f472b6'; x.beginPath(); x.ellipse(384, 254, 11, 13, 0, 0, Math.PI * 2); x.fill();
+            // Gold-beveled embossed collar & leaf brooch
+            x.fillStyle = '#18d4c4'; x.fillRect(342, 272, 84, 16);
+            x.fillStyle = '#e6b54c'; x.beginPath(); x.arc(384, 280, 12, 0, Math.PI * 2); x.fill();
+            // Heritage gold-trimmed title crest!
             x.textAlign = 'center';
-            x.strokeStyle = '#090318'; x.lineWidth = 8;
-            x.font = 'bold 50px monospace'; x.strokeText('CYBERCRITTERS', 320, 290);
-            x.fillStyle = '#00f3ff'; x.fillText('CYBERCRITTERS', 320, 290);
-            x.fillStyle = '#fde047'; x.font = 'bold 24px monospace';
-            x.fillText('★ FELLOWSHIP OF THE PAW PINBALL ★', 320, 330);
+            x.strokeStyle = '#0f0804'; x.lineWidth = 10;
+            x.font = 'bold 58px Georgia, serif'; x.strokeText('CYBERCRITTERS', 384, 348);
+            const tg = x.createLinearGradient(0, 300, 0, 360);
+            tg.addColorStop(0, '#fff4cf'); tg.addColorStop(0.55, '#f4c052'); tg.addColorStop(1, '#c97a16');
+            x.fillStyle = tg; x.fillText('CYBERCRITTERS', 384, 348);
+            x.fillStyle = '#4be9dc'; x.font = 'bold 24px monospace';
+            x.fillText('★ FELLOWSHIP OF THE PAW · COLLECTOR EDITION ★', 384, 392);
         });
         mesh(
             new THREE.PlaneGeometry(PB.W + 0.12, 0.58),
@@ -4865,25 +4886,25 @@ class Pinball3D extends Attraction {
             0, 0.16, 0.008, bb
         );
 
-        // Twin Illuminated Acoustic Speaker Grilles flanking recessed Chrome-Bezeled Live DMD Screen!
-        boxM(PB.W + 0.14, 0.30, 0.04, M.std(0x07080e, 0.40, 0.55), 0, -0.30, 0.002, bb);
-        boxM(0.80, 0.256, 0.020, chrome, 0, -0.30, 0.015, bb);
-        boxM(0.774, 0.232, 0.018, darkMetal, 0, -0.30, 0.019, bb);
+        // Classic 2003 Stern Brushed Black-Steel Speaker Panel + Antique-Brass Woven Grilles + Bronze DMD Bezel!
+        boxM(PB.W + 0.14, 0.30, 0.04, darkMetal, 0, -0.30, 0.002, bb);
+        boxM(0.80, 0.256, 0.020, goldMat, 0, -0.30, 0.015, bb);
+        boxM(0.774, 0.232, 0.018, M.std(0x0b0807, 0.4, 0.5), 0, -0.30, 0.019, bb);
         [[-0.386, -0.194], [0.386, -0.194], [-0.386, -0.406], [0.386, -0.406]].forEach(([bx, by]) => {
-            cylM(0.007, 0.007, 0.012, 8, chrome, bx, by, 0.028, bb).rotation.x = Math.PI / 2;
+            cylM(0.007, 0.007, 0.012, 8, goldMat, bx, by, 0.028, bb).rotation.x = Math.PI / 2;
         });
         this.spkRingMats = [];
         for (const s of [-1, 1]) {
-            const spkCol = s < 0 ? 0xff00a0 : 0x00f3ff;
+            const spkCol = s < 0 ? 0xffae34 : 0x20e5d8;
             const spk = cylM(0.094, 0.094, 0.016, 26, darkMetal, s * 0.48, -0.30, 0.020, bb);
             spk.rotation.x = Math.PI / 2;
-            const cone = cylM(0.068, 0.032, 0.018, 22, M.std(0x181c28, 0.45, 0.35), s * 0.48, -0.30, 0.024, bb);
+            const cone = cylM(0.068, 0.032, 0.018, 22, M.std(0x161412, 0.55, 0.25), s * 0.48, -0.30, 0.024, bb);
             cone.rotation.x = Math.PI / 2;
-            const dust = sphM(0.022, M.metal(0x3a455a), s * 0.48, -0.30, 0.028, bb, 14);
+            const dust = sphM(0.022, brassDark, s * 0.48, -0.30, 0.028, bb, 14);
             dust.scale.z = 0.55;
-            const outerRingMat = M.glow(spkCol, 2.2);
-            mesh(new THREE.TorusGeometry(0.096, 0.009, 8, 28), outerRingMat, s * 0.48, -0.30, 0.028, bb);
-            mesh(new THREE.TorusGeometry(0.072, 0.004, 6, 24), M.glow(0xffffff, 1.1), s * 0.48, -0.30, 0.030, bb);
+            const outerRingMat = M.glow(spkCol, 1.35);
+            mesh(new THREE.TorusGeometry(0.096, 0.009, 8, 28), goldMat, s * 0.48, -0.30, 0.028, bb);
+            mesh(new THREE.TorusGeometry(0.080, 0.004, 6, 24), outerRingMat, s * 0.48, -0.30, 0.030, bb);
             for (let sl = -3; sl <= 3; sl++) {
                 boxM(0.142, 0.0045, 0.006, darkMetal, s * 0.48, -0.30 + sl * 0.022, 0.031, bb);
             }
@@ -5184,11 +5205,11 @@ class Pinball3D extends Attraction {
         const scorePulse = Math.max(0, Math.min(1, this._dmdScoreFlash || 0));
 
         x.save();
-        // Deep obsidian phosphor chamber with vibrant radial color bloom
-        x.fillStyle = '#05020a'; x.fillRect(0, 0, W, H);
+        // Authentic 2003 Stern warm-amber phosphor chamber with radial orange LED glow
+        x.fillStyle = '#090401'; x.fillRect(0, 0, W, H);
         const amb = x.createRadialGradient(W / 2, H / 2, 24, W / 2, H / 2, 540);
-        amb.addColorStop(0, (a.color || '#00f3ff') + '32');
-        amb.addColorStop(0.62, 'rgba(24,8,52,0.18)');
+        amb.addColorStop(0, 'rgba(255,148,28,0.28)');
+        amb.addColorStop(0.62, 'rgba(130,44,4,0.16)');
         amb.addColorStop(1, 'rgba(0,0,0,0)');
         x.fillStyle = amb; x.fillRect(0, 0, W, H);
 
@@ -5717,8 +5738,8 @@ class Pinball3D extends Attraction {
             }
         }
 
-        // Animated chasing LED marquee perimeter frame + corner accents
-        x.strokeStyle = a.color; x.lineWidth = 6; x.strokeRect(4, 4, W - 8, H - 8);
+        // Classic 2003 Stern amber LED marquee perimeter frame + brass rivet accents
+        x.strokeStyle = '#ff9f1c'; x.lineWidth = 6; x.strokeRect(4, 4, W - 8, H - 8);
         const dotStep = 32;
         const dotShift = Math.floor(T * 14);
         for (let dx = 16; dx < W; dx += dotStep) {
@@ -6414,6 +6435,42 @@ class Pinball3D extends Attraction {
         }
     }
 
+    /* Authentic electromechanical pinball foley (solenoids, bells, rubber, springs) */
+    mechSfx(kind) {
+        try {
+            const a = arc();
+            if (!a || !a.Audio || !a.Audio.ctx || a.Audio.cfg.muted) return;
+            const ctx = a.Audio.ctx;
+            if (ctx.state === 'suspended') return;
+            const now = ctx.currentTime;
+            const bus = a.Audio.sfxBus || ctx.destination;
+            const mk = (type, f0, f1, dur, vol, tOff = 0) => {
+                const o = ctx.createOscillator(), g = ctx.createGain();
+                o.type = type;
+                o.frequency.setValueAtTime(f0, now + tOff);
+                if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(40, f1), now + tOff + dur);
+                g.gain.setValueAtTime(0.0001, now + tOff);
+                g.gain.exponentialRampToValueAtTime(vol, now + tOff + 0.006);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + tOff + dur);
+                o.connect(g); g.connect(bus);
+                o.start(now + tOff); o.stop(now + tOff + dur + 0.01);
+            };
+            if (kind === 'flipper') {
+                mk('triangle', 220, 95, 0.055, 0.16);
+                mk('square', 1100, 320, 0.018, 0.06);
+            } else if (kind === 'bumper') {
+                mk('triangle', 340, 110, 0.085, 0.20);
+                mk('sine', 1320, 1280, 0.14, 0.09, 0.004);
+            } else if (kind === 'slingshot') {
+                mk('sawtooth', 260, 105, 0.065, 0.12);
+                mk('triangle', 680, 420, 0.04, 0.07, 0.006);
+            } else if (kind === 'plunger') {
+                mk('sawtooth', 140, 520, 0.11, 0.11);
+                mk('triangle', 280, 160, 0.16, 0.09, 0.03);
+            }
+        } catch (e) {}
+    }
+
     tick(dt, input) {
         if (input) {
             if (input.hit('view')) this.setCameraMode((this.viewMode + 1) % 6);
@@ -6451,8 +6508,8 @@ class Pinball3D extends Attraction {
         const laneBall = this.balls.some((b) => b.inLane && Math.abs(b.vz) < 0.15 && b.z > 0.68);
         const lWant = !this.tilted && input && (input.down('left') || (!laneBall && input.down('fire')));
         const rWant = !this.tilted && input && (input.down('right') || (!laneBall && input.down('fire')));
-        if (!this.tilted && input && input.hit('left')) { this.shiftLanes(-1); this.recordFlip('L'); sfx('flipper'); }
-        if (!this.tilted && input && input.hit('right')) { this.shiftLanes(1); this.recordFlip('R'); sfx('flipper'); }
+        if (!this.tilted && input && input.hit('left')) { this.shiftLanes(-1); this.recordFlip('L'); this.mechSfx('flipper'); sfx('flipper'); }
+        if (!this.tilted && input && input.hit('right')) { this.shiftLanes(1); this.recordFlip('R'); this.mechSfx('flipper'); sfx('flipper'); }
 
         // Animate physical cabinet side flipper buttons
         if (this.sideBtnL) this.sideBtnL.position.x = -(PB.HW + (lWant ? 0.082 : 0.092));
@@ -6489,10 +6546,10 @@ class Pinball3D extends Attraction {
                     this.collectPinballRelic('pb_secret_quarter');
                 }
                 this.spawnShockwave(0.48, -0.55, 0x39ff14, 5.5); this.addScore(1500, 'SKILL SHOT!', '#39ff14', 'launch');
-                sfx('victory');
+                this.mechSfx('plunger'); sfx('victory');
             } else {
-                this.setDMD('LAUNCHED!', 'SHOOT THE CYBER-RING!', '#39ff14', 'launch', 1.6);
-                sfx('select');
+                this.setDMD('LAUNCHED!', 'SHOOT THE CYBER-RING!', '#ffbe3b', 'launch', 1.6);
+                this.mechSfx('plunger'); sfx('select');
             }
         }
         this.plungerGrp.position.z = PB.HL + 0.09 + this.plunge * 0.15;
@@ -7177,7 +7234,7 @@ class Pinball3D extends Attraction {
                             sfx('victory');
                         } else {
                             this.addScore(bp.pts, bp.tag, '#' + bp.col.toString(16).padStart(6, '0'), 'hit');
-                            sfx('bumper');
+                            this.mechSfx('bumper'); sfx('bumper');
                         }
                     }
                 });
@@ -7298,6 +7355,7 @@ class Pinball3D extends Attraction {
                                 b.vz = sl.nz * 1.28;
                             }
                             this.slingFlash[idx] = 1.0;
+                            this.mechSfx('slingshot');
                             this.spawnSparks(px, pz, sl.col, 4);
                             this.addScore(125, 'SLINGSHOT!', '#' + sl.col.toString(16).padStart(6, '0'), 'hit');
                             sfx('blip');

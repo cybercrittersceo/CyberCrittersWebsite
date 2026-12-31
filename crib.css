@@ -687,11 +687,12 @@
 #attract3d.a3-hoops .a3-title{color:#fed7aa;text-shadow:0 0 10px rgba(249,115,22,.75);}
 #attract3d.a3-darts .a3-bar,#attract3d.a3-darts .a3-stage{border-color:#eab308;box-shadow:0 0 24px rgba(234,179,8,.20);}
 #attract3d.a3-darts .a3-title{color:#fef08a;text-shadow:0 0 10px rgba(234,179,8,.72);}
-#attract3d.a3-pinball .a3-bar,#attract3d.a3-pinball .a3-stage{border-color:#ec4899;box-shadow:0 0 26px rgba(236,72,153,.24);}
-#attract3d.a3-pinball{background:#04060e;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;}
-#attract3d.a3-pinball .a3-bar{order:0;}
-#attract3d.a3-pinball .a3-stage{order:2;cursor:default;background:radial-gradient(circle at 50% 34%,#0d1024 0%,#050711 72%,#020308 100%);}
-#attract3d.a3-pinball .a3-foot{order:3;}
+/* Stern 2003 Collector's Edition Espresso-Walnut, Antique-Gold & Amber DMD Chrome */
+#attract3d.a3-pinball{background:#060508;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;}
+#attract3d.a3-pinball .a3-bar{order:0;background:linear-gradient(90deg,#1b110b 0%,#241810 50%,#0e1d1c 100%);border-color:#d4a243;box-shadow:0 6px 24px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,222,150,.22);}
+#attract3d.a3-pinball .a3-title{color:#f6d88b;text-shadow:0 0 10px rgba(230,181,76,.55);}
+#attract3d.a3-pinball .a3-stage{order:2;border-color:#d4a243;cursor:default;background:radial-gradient(circle at 50% 34%,#140f0e 0%,#070609 72%,#030205 100%);box-shadow:0 0 36px rgba(230,181,76,.14) inset,0 14px 44px rgba(0,0,0,.78);}
+#attract3d.a3-pinball .a3-foot{order:3;background:linear-gradient(180deg,#18110c 0%,#0b0807 100%);border-top:2px solid #9f752b;}
 #win-printer3d .y2k-body,#win-claw .y2k-body,#win-cybergp .y2k-body,#win-solder .y2k-body,#win-smash .y2k-body,#win-td .y2k-body,#win-cinema-td .y2k-body,#win-netrack .y2k-body,#win-racksoc .y2k-body,#win-agility .y2k-body{
     background:linear-gradient(180deg,rgba(9,16,30,.96),rgba(5,9,18,.98));
     backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
@@ -704,10 +705,10 @@
 /* readout over the scene */
 #attract3d .a3-hud{position:absolute;left:0;top:0;right:0;pointer-events:none;
     padding:9px 11px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
-#attract3d.a3-pinball .a3-hud{background:rgba(4,9,22,.90);border-bottom:1px solid rgba(0,243,255,.22);
+#attract3d.a3-pinball .a3-hud{background:rgba(16,11,8,.92);border-bottom:1px solid rgba(212,162,67,.38);
     padding:4px 12px;justify-content:center;}
 #attract3d.a3-pinball .a3-rows{gap:4px 12px;align-items:baseline;}
-#attract3d.a3-pinball .a3-rows b{font-size:14.5px;text-shadow:0 1px 4px rgba(0,0,0,.95),0 0 8px rgba(0,243,255,.72);}
+#attract3d.a3-pinball .a3-rows b{font-size:14.5px;color:#ffe6a3;text-shadow:0 1px 4px rgba(0,0,0,.95),0 0 8px rgba(255,174,52,.55);}
 #attract3d .a3-rows{display:flex;flex-wrap:wrap;gap:4px 14px;}
 #attract3d .a3-rows i{font-style:normal;font-size:10px;color:#9fc4dd;
     letter-spacing:1px;display:block;}
@@ -1228,9 +1229,9 @@ body.a3d-open #crib3d canvas{cursor:default;}
   position:static;
   padding:5px 8px;
   border-radius:9px;
-  border:1px solid rgba(0,243,255,.26);
-  background:linear-gradient(180deg,rgba(9,14,28,.94),rgba(5,9,18,.94));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 14px rgba(0,0,0,.45);
+  border:1px solid rgba(212,162,67,.36);
+  background:linear-gradient(180deg,rgba(26,18,12,.95),rgba(12,9,7,.95));
+  box-shadow:inset 0 1px 0 rgba(255,222,150,.10),0 4px 14px rgba(0,0,0,.5);
   z-index:7;
   pointer-events:auto;
 }
