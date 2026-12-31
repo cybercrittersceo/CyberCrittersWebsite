@@ -12055,37 +12055,79 @@ const PipBoy3000 = {
         if (b.childElementCount) return win;
         b.style.padding = '8px';
         b.style.background = '#171c19';
-        this.root = el('div', 'space-y-2');
+        this.root = el('div', 'pb-root space-y-2');
         b.appendChild(this.root);
-        // Stop radio cleanly if user closes the window
+        // Stop radio & animation loop cleanly when window closes or minimizes
         const closeBtn = win.querySelector('button');
-        if (closeBtn) closeBtn.addEventListener('click', () => { this.stopRadio(); });
+        if (closeBtn) closeBtn.addEventListener('click', () => { this.stopRadio(); this.stopAnim(); });
+        if (!this._obs && typeof MutationObserver === 'function') {
+            this._obs = new MutationObserver(() => {
+                const hidden = win.classList.contains('hidden');
+                const min = win.classList.contains('cc-win-minimized');
+                if (hidden) this.stopRadio();
+                if (hidden || min) this.stopAnim();
+                else this.startAnim();
+            });
+            this._obs.observe(win, { attributes: true, attributeFilter: ['class'] });
+        }
         this.render();
         this.startAnim();
         return win;
     },
+    stopAnim() {
+        if (this.rafId) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
+        }
+    },
     startAnim() {
         if (this.rafId) return;
+        const win = document.getElementById(this.id);
+        if (!win || win.classList.contains('hidden') || win.classList.contains('cc-win-minimized')) return;
         const loop = (ts) => {
-            this.rafId = requestAnimationFrame(loop);
-            const win = document.getElementById(this.id);
-            if (!win || win.classList.contains('hidden')) return;
+            const w = document.getElementById(this.id);
+            if (!w || w.classList.contains('hidden') || w.classList.contains('cc-win-minimized')) {
+                this.rafId = null;
+                return;
+            }
             const t = ts * 0.001;
             const th = this.theme();
             if (this.vbCanvas && this.vbCanvas.isConnected) this.drawVaultBoy(this.vbCanvas, t, th);
             if (this.radioCanvas && this.radioCanvas.isConnected) this.drawRadioWave(this.radioCanvas, t, th);
+            this.rafId = requestAnimationFrame(loop);
         };
         this.rafId = requestAnimationFrame(loop);
     },
     drawVaultBoy(cv, t, th) {
         const ctx = cv.getContext('2d');
-        const W = cv.width, H = cv.height;
+        const W = 185, H = 195;
+        ctx.save();
+        ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
         ctx.clearRect(0, 0, W, H);
         ctx.strokeStyle = th.col; ctx.fillStyle = th.col;
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         const bob = Math.sin(t * 4.4) * 2.5;
         const wag = Math.sin(t * 10.0) * 4.5;
         const cx = W / 2, cy = 66 + bob;
+
+        // Subtle rotating tactical radar reticle behind Vault-Iggy
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cx, 100, 62, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, 100, 40, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath(); ctx.moveTo(cx - 72, 100); ctx.lineTo(cx + 72, 100); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, 26); ctx.lineTo(cx, 174); ctx.stroke();
+        ctx.setLineDash([]);
+        const sweepAng = (t * 0.85) % (Math.PI * 2);
+        ctx.globalAlpha = 0.14;
+        ctx.beginPath();
+        ctx.moveTo(cx, 100);
+        ctx.arc(cx, 100, 62, sweepAng - 0.48, sweepAng);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
 
         ctx.lineWidth = 2.5;
         // Tall upright pointed Boston Terrier bat ears (with inner triangles!)
@@ -12197,10 +12239,13 @@ const PipBoy3000 = {
             ctx.fillRect(b.x + 1, b.y + 1, Math.round((b.w - 2) * pct), 5);
             ctx.fillText(b.lbl + ' ' + Math.round(pct * 100) + '%', b.x + b.w / 2, b.y - 3);
         });
+        ctx.restore();
     },
     drawRadioWave(cv, t, th) {
         const ctx = cv.getContext('2d');
-        const W = cv.width, H = cv.height;
+        const W = 250, H = 148;
+        ctx.save();
+        ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
         ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H);
         // Retro oscilloscope grid
         ctx.strokeStyle = th.dim; ctx.lineWidth = 1;
@@ -12220,8 +12265,16 @@ const PipBoy3000 = {
             if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
+        // Signal strength meter bars (top-right corner)
+        for (let i = 0; i < 5; i++) {
+            const lit = active && i < (4 + (Math.sin(t * 3.7 + i) > -0.25 ? 1 : 0));
+            ctx.fillStyle = lit ? th.col : th.dim;
+            const bh = 4 + i * 2.6;
+            ctx.fillRect(W - 40 + i * 6, 22 - bh, 4, bh);
+        }
         ctx.fillStyle = th.col; ctx.font = 'bold 10px monospace';
         ctx.fillText(active ? 'SIGNAL LOCKED // ON AIR' : 'NO CARRIER // SELECT STATION', 10, H - 10);
+        ctx.restore();
     },
     render() {
         if (!this.root) return;
@@ -12230,7 +12283,7 @@ const PipBoy3000 = {
         this.sync3D();
 
         // === OUTER OVERSEER'S EDITION PIP-BOY 3000 MK V CHASSIS (brushed champagne-gold + olive-steel!) ===
-        const shell = el('div', 'rounded-xl border-2 p-2.5 sm:p-3 transition-all');
+        const shell = el('div', 'pb-shell rounded-xl border-2 p-2.5 sm:p-3 transition-all');
         shell.style.cssText = `background:linear-gradient(155deg,#7c6a43,#4f452d 42%,#2a271d 88%);border-color:#c6ad72;box-shadow:inset 0 2px 6px rgba(255,244,210,0.28),0 0 ${this.lightOn ? '40px ' + th.col : '18px rgba(0,0,0,0.82)'};`;
 
         // Main horizontal frame: Left Bezel Hardware + Recessed Curved Phosphor CRT Display
@@ -12347,10 +12400,10 @@ const PipBoy3000 = {
 
         if (this.mode === 'STATS') {
             if (curSub === 'STATUS') {
-                const grid = el('div', 'grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-3 items-center');
+                const grid = el('div', 'pb-status-grid grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-3 items-center');
                 const cv = document.createElement('canvas');
-                cv.width = 185; cv.height = 195;
-                cv.className = 'mx-auto block';
+                cv.width = 370; cv.height = 390;
+                cv.className = 'pb-vb-cv mx-auto block';
                 this.vbCanvas = cv;
                 grid.appendChild(cv);
 
@@ -12381,10 +12434,25 @@ const PipBoy3000 = {
                     this.render();
                 }));
                 right.appendChild(actRow);
+                // Compact Fallout-style system telemetry strip so expanded monitors look richly balanced
+                const specGrid = el('div', 'pb-stat-mini grid grid-cols-2 gap-1.5 pt-2');
+                [
+                    ['UNIT', 'PIP-IGGY 3000 MK V'],
+                    ['PHOSPHOR', th.name + (this.lightOn ? ' · LIGHT ON' : '')],
+                    ['FIREWALL', 'NGFW-01 ARMED'],
+                    ['OPSEC', 'ZERO TELEMETRY']
+                ].forEach(([k, v]) => {
+                    const card = el('div', 'px-2 py-1 rounded border text-[10px]');
+                    card.style.cssText = `border-color:${th.dim};background:${th.dim};`;
+                    card.appendChild(el('div', 'opacity-70 text-[9px]', k));
+                    card.appendChild(el('div', 'font-bold truncate', v));
+                    specGrid.appendChild(card);
+                });
+                right.appendChild(specGrid);
                 grid.appendChild(right);
                 content.appendChild(grid);
             } else if (curSub === 'S.P.E.C.I.A.L.') {
-                const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+                const grid = el('div', 'pb-split-grid grid grid-cols-1 sm:grid-cols-2 gap-3');
                 const list = el('div', 'space-y-1');
                 this.special.forEach((sp, i) => {
                     const active = this.selIdx.SPECIAL === i;
@@ -12417,7 +12485,7 @@ const PipBoy3000 = {
                 const isSkills = curSub === 'SKILLS';
                 const arr = isSkills ? this.skills : this.perks;
                 const key = isSkills ? 'SKILLS' : 'PERKS';
-                const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+                const grid = el('div', 'pb-split-grid grid grid-cols-1 sm:grid-cols-2 gap-3');
                 const list = el('div', 'space-y-1');
                 arr.forEach((it, i) => {
                     const active = this.selIdx[key] === i;
@@ -12441,7 +12509,7 @@ const PipBoy3000 = {
         } else if (this.mode === 'ITEMS') {
             const cat = curSub;
             const arr = this.items[cat] || [];
-            const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+            const grid = el('div', 'pb-split-grid grid grid-cols-1 sm:grid-cols-2 gap-3');
             const list = el('div', 'space-y-1');
             arr.forEach((it, i) => {
                 const active = (this.selIdx[cat] || 0) === i;
@@ -12500,21 +12568,43 @@ const PipBoy3000 = {
             content.appendChild(grid);
         } else if (this.mode === 'DATA') {
             if (curSub === 'LOCAL MAP') {
-                const wrap = el('div', 'space-y-2 text-xs');
+                const wrap = el('div', 'pb-map-wrap space-y-2 text-xs');
                 wrap.appendChild(el('div', 'font-bold text-[11px]', 'CRITTERCO LOCAL MAP // DIGITAL CRIB — CLICK ANY MARKER TO FAST TRAVEL'));
-                const mapBox = el('div', 'relative rounded border h-[185px] overflow-hidden');
+                const mapBox = el('div', 'pb-map-box relative rounded border h-[185px] overflow-hidden');
                 mapBox.style.cssText = `border-color:${th.col};background:repeating-linear-gradient(0deg,${th.dim} 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,${th.dim} 0 1px,transparent 1px 22px);`;
                 const nodes = [
                     { lbl: 'PC RIG & PIP-IGGY', x: 26, y: 20, preset: 'pc' },
-                    { lbl: '6U NET RACK',       x: 8,  y: 28, preset: 'netrack' },
+                    { lbl: '6U NET RACK',       x: 11, y: 34, preset: 'netrack' },
                     { lbl: 'CRITTER POD',       x: 50, y: 50, preset: 'critter' },
-                    { lbl: 'TV & RED LIONS',    x: 78, y: 52, preset: 'tv' },
+                    { lbl: 'TV & RED LIONS',    x: 80, y: 52, preset: 'tv' },
                     { lbl: 'MERCH RACK',        x: 42, y: 80, preset: 'merch' },
-                    { lbl: 'SOLDER & ARCADE',   x: 16, y: 74, preset: 'solder' },
+                    { lbl: 'SOLDER & ARCADE',   x: 18, y: 74, preset: 'solder' },
                     { lbl: 'TRAIN CAB POV',     x: 78, y: 20, preset: 'train' }
                 ];
+                // Phosphor corridor route lines connecting room landmarks
+                const ns = 'http://www.w3.org/2000/svg';
+                const svg = document.createElementNS(ns, 'svg');
+                svg.setAttribute('viewBox', '0 0 100 100');
+                svg.setAttribute('preserveAspectRatio', 'none');
+                svg.setAttribute('class', 'pointer-events-none absolute inset-0 w-full h-full');
+                const ring = document.createElementNS(ns, 'circle');
+                ring.setAttribute('cx', '50'); ring.setAttribute('cy', '50'); ring.setAttribute('r', '18');
+                ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', th.col);
+                ring.setAttribute('stroke-opacity', '0.28'); ring.setAttribute('stroke-width', '0.45');
+                ring.setAttribute('stroke-dasharray', '2 2');
+                svg.appendChild(ring);
+                const links = [[0,1],[0,2],[0,6],[1,5],[2,3],[2,4],[2,5],[2,6],[4,5],[3,6]];
+                links.forEach(([a, b]) => {
+                    const ln = document.createElementNS(ns, 'line');
+                    ln.setAttribute('x1', String(nodes[a].x)); ln.setAttribute('y1', String(nodes[a].y));
+                    ln.setAttribute('x2', String(nodes[b].x)); ln.setAttribute('y2', String(nodes[b].y));
+                    ln.setAttribute('stroke', th.col); ln.setAttribute('stroke-opacity', '0.35');
+                    ln.setAttribute('stroke-width', '0.45'); ln.setAttribute('stroke-dasharray', '1.8 1.4');
+                    svg.appendChild(ln);
+                });
+                mapBox.appendChild(svg);
                 nodes.forEach(n => {
-                    const m = el('button', 'absolute -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded border text-[9px] font-bold transition whitespace-nowrap', '◆ ' + n.lbl);
+                    const m = el('button', 'pb-map-node absolute -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded border text-[9px] font-bold transition whitespace-nowrap', '◆ ' + n.lbl);
                     m.type = 'button';
                     m.style.cssText = `left:${n.x}%;top:${n.y}%;background:${th.bg};border-color:${th.col};color:${th.col};`;
                     m.onclick = () => {
@@ -12528,7 +12618,7 @@ const PipBoy3000 = {
                 wrap.appendChild(mapBox);
                 content.appendChild(wrap);
             } else if (curSub === 'QUESTS') {
-                const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+                const grid = el('div', 'pb-split-grid grid grid-cols-1 sm:grid-cols-2 gap-3');
                 const list = el('div', 'space-y-1');
                 this.quests.forEach((q, i) => {
                     const active = this.selIdx.QUESTS === i;
@@ -12558,7 +12648,7 @@ const PipBoy3000 = {
                 grid.appendChild(list); grid.appendChild(det);
                 content.appendChild(grid);
             } else if (curSub === 'NOTES') {
-                const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+                const grid = el('div', 'pb-split-grid grid grid-cols-1 sm:grid-cols-2 gap-3');
                 const list = el('div', 'space-y-1');
                 this.notes.forEach((n, i) => {
                     const active = this.selIdx.NOTES === i;
@@ -12573,7 +12663,7 @@ const PipBoy3000 = {
                 grid.appendChild(list); grid.appendChild(det);
                 content.appendChild(grid);
             } else if (curSub === 'RADIO') {
-                const grid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3 items-center');
+                const grid = el('div', 'pb-split-grid grid grid-cols-1 sm:grid-cols-2 gap-3 items-center');
                 const list = el('div', 'space-y-1.5');
                 const stations = [
                     { name: 'CyberCritters Wasteland Radio', idx: 0 },
@@ -12595,8 +12685,8 @@ const PipBoy3000 = {
                 list.appendChild(bbBtn);
 
                 const cv = document.createElement('canvas');
-                cv.width = 250; cv.height = 148;
-                cv.className = 'w-full rounded border';
+                cv.width = 500; cv.height = 296;
+                cv.className = 'pb-radio-cv w-full rounded border';
                 cv.style.borderColor = th.col;
                 this.radioCanvas = cv;
                 grid.appendChild(list); grid.appendChild(cv);
@@ -12620,7 +12710,7 @@ const PipBoy3000 = {
         xpTrk.appendChild(xpFill); lvBox.appendChild(xpTrk);
         const apBox = el('div', 'px-2 py-1 rounded-sm whitespace-nowrap', `AP ${this.ap}/${this.maxAp}`);
         apBox.style.cssText = `background:${th.dim};border-top:2px solid ${th.col};`;
-        const dtBox = el('div', 'px-2 py-1 rounded-sm whitespace-nowrap hidden sm:block', `BITZ ${bitz} · ${nowStr}`);
+        const dtBox = el('div', 'pb-telemetry-dt px-2 py-1 rounded-sm whitespace-nowrap', `BITZ ${bitz} · ${nowStr}`);
         dtBox.style.cssText = `background:${th.dim};border-top:2px solid ${th.col};`;
         foot.appendChild(hpBox); foot.appendChild(lvBox); foot.appendChild(apBox); foot.appendChild(dtBox);
         crt.appendChild(foot);
@@ -12628,7 +12718,7 @@ const PipBoy3000 = {
         shell.appendChild(frame);
 
         // === BOTTOM 3 PHYSICAL PIP-BOY 3000 HARDWARE MODE BUTTONS (STATS / ITEMS / DATA) ===
-        const hwFooter = el('div', 'grid grid-cols-3 gap-2 pt-2.5 mt-2 border-t border-[#525c53]');
+        const hwFooter = el('div', 'pb-hw-footer grid grid-cols-3 gap-2 pt-2.5 mt-2 border-t border-[#525c53]');
         ['STATS', 'ITEMS', 'DATA'].forEach(m => {
             const on = this.mode === m;
             const b = el('button', 'rounded-md py-1.5 px-2 font-mono font-bold text-xs tracking-widest border-2 flex flex-col items-center gap-1 transition');
@@ -12670,7 +12760,7 @@ const PipBoy3000 = {
         }
         this.render();
     },
-    open() { this.build(); this.render(); host.open(this.id); this.sfx('tab'); }
+    open() { this.build(); this.render(); host.open(this.id); this.startAnim(); this.sfx('tab'); }
 };
 window.openPipBoy3000 = function () { PipBoy3000.open(); };
 

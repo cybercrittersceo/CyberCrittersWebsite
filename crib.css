@@ -7358,22 +7358,33 @@ header #crtBtn {
    Enterprise Network Lab · Server Rack SOC · Fridge Slider · Agility Lab
    ============================================================ */
 
-/* --- Global Window Chrome Refinement (cohesive obsidian glass + hairline border) --- */
+/* --- Global Window Chrome Refinement (cohesive obsidian glass + specular rim highlight) --- */
 .y2k-window:not(#win-boombox) {
-    border: 1px solid rgba(0, 232, 255, 0.34);
+    border: 1px solid rgba(0, 232, 255, 0.38);
     border-radius: 14px;
-    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(139, 92, 246, 0.16);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 22px 58px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(139, 92, 246, 0.18), 0 0 24px rgba(0, 232, 255, 0.09);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 .y2k-window:not(#win-boombox) > .y2k-titlebar {
     border-radius: 13px 13px 0 0;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-    background: linear-gradient(90deg, rgba(11, 18, 34, 0.96) 0%, rgba(16, 22, 40, 0.95) 60%, rgba(20, 16, 38, 0.96) 100%);
+    border-bottom: 1px solid rgba(0, 232, 255, 0.22);
+    background: linear-gradient(90deg, rgba(11, 20, 36, 0.97) 0%, rgba(16, 26, 46, 0.96) 55%, rgba(22, 18, 42, 0.97) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11);
 }
 .y2k-btn:not(#win-boombox .y2k-btn) {
     border-radius: 8px;
     transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+/* Accessible high-contrast keyboard focus rings across controls */
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+    outline: 2px solid #00f3ff;
+    outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .pb-map-node, .pb-left-hw button { transition: none !important; }
 }
 
 /* --- Mini Fridge Live Thermostat Slider --- */
@@ -8406,9 +8417,65 @@ header #crtBtn {
 .pb-left-hw { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; border-radius: 8px; padding: 8px; border: 2px solid #8d784b; background: linear-gradient(180deg, #252822, #141714); box-shadow: inset 0 3px 8px rgba(0,0,0,0.75); }
 .pb-subbar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 4px 8px; margin-bottom: 8px; font-size: 11px; font-weight: 700; }
 .pb-telemetry { display: grid; grid-template-columns: auto minmax(120px, 1fr) auto auto; gap: 6px; padding-top: 6px; margin-top: 6px; font-size: 11px; font-weight: 700; align-items: stretch; }
+.pb-telemetry-dt { display: block; }
+@media (max-width: 560px) { .pb-telemetry-dt { display: none; } }
+.pb-stat-mini { display: none; }
 .pb-crt { min-height: 288px; }
 .pb-content { max-height: 215px; overflow-y: auto; }
+.pb-vb-cv { width: 185px; height: 195px; }
+.pb-radio-cv { height: 148px; }
+.pb-map-node:hover { filter: brightness(1.22); box-shadow: 0 0 12px currentColor; z-index: 4; }
+.pb-left-hw button:hover { filter: brightness(1.18); transform: translateY(-1px); }
 @media (max-width: 560px) { .pb-telemetry { grid-template-columns: 1fr 1fr; } }
+
+/* Full-viewport responsive fill for expanded Pip-Boy 3000 MK V */
+#win-pipboy3000.cc-win-maximized > :not(.y2k-titlebar) { display: flex !important; flex-direction: column !important; padding: 10px 12px !important; overflow: hidden !important; }
+#win-pipboy3000.cc-win-maximized .pb-root { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0 !important; gap: 0 !important; }
+#win-pipboy3000.cc-win-maximized .pb-shell { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px !important; }
+#win-pipboy3000.cc-win-maximized .pb-shell-frame { flex: 1 1 auto; min-height: 0; grid-template-columns: 132px minmax(0, 1fr); gap: 14px; }
+#win-pipboy3000.cc-win-maximized .pb-left-hw { height: 100%; padding: 14px 10px; justify-content: space-around; }
+#win-pipboy3000.cc-win-maximized .pb-crt { flex: 1 1 auto; min-height: 0; height: 100%; padding: 14px 18px !important; display: flex; flex-direction: column; }
+#win-pipboy3000.cc-win-maximized .pb-subbar { gap: 18px; font-size: 12px; padding: 6px 10px; margin-bottom: 10px; flex: 0 0 auto; }
+#win-pipboy3000.cc-win-maximized .pb-content { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; display: flex; flex-direction: column; justify-content: stretch; padding-right: 4px; }
+#win-pipboy3000.cc-win-maximized .pb-status-grid { flex: 1 1 auto; min-height: 0; height: 100%; grid-template-columns: minmax(290px, 460px) minmax(0, 1fr) !important; gap: 32px !important; align-items: center; padding: 8px 20px; }
+#win-pipboy3000.cc-win-maximized .pb-vb-cv { width: auto !important; height: min(56vh, 450px) !important; max-width: 100%; aspect-ratio: 185 / 195; }
+#win-pipboy3000.cc-win-maximized .pb-stat-mini { display: grid; max-width: 560px; gap: 8px; margin-top: 10px; }
+#win-pipboy3000.cc-win-maximized .pb-stat-mini > div { padding: 8px 12px !important; font-size: 12px !important; }
+#win-pipboy3000.cc-win-maximized .pb-stat-mini > div > div:first-child { font-size: 10px !important; }
+#win-pipboy3000.cc-win-maximized .pb-status-grid > div:last-child { font-size: 14px; line-height: 1.55; }
+#win-pipboy3000.cc-win-maximized .pb-status-grid > div:last-child > div:first-child { font-size: clamp(18px, 2vw, 24px); margin-bottom: 6px; }
+#win-pipboy3000.cc-win-maximized .pb-status-grid button { padding: 8px 14px !important; font-size: 12.5px !important; }
+#win-pipboy3000.cc-win-maximized .pb-split-grid { flex: 1 1 auto; min-height: 0; height: 100%; grid-template-columns: minmax(260px, 420px) minmax(0, 1fr) !important; gap: 18px !important; align-items: stretch; }
+#win-pipboy3000.cc-win-maximized .pb-split-grid > * { min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; }
+#win-pipboy3000.cc-win-maximized .pb-split-grid > div:first-child { gap: 6px; overflow-y: auto; }
+#win-pipboy3000.cc-win-maximized .pb-split-grid > div:first-child > * { padding: 8px 12px !important; font-size: 13px !important; margin-top: 0 !important; }
+#win-pipboy3000.cc-win-maximized .pb-split-grid > div:last-child,
+#win-pipboy3000.cc-win-maximized .pb-split-grid > pre:last-child { padding: 14px 18px !important; font-size: 13.5px !important; line-height: 1.55 !important; overflow-y: auto; }
+#win-pipboy3000.cc-win-maximized .pb-map-wrap { flex: 1 1 auto; min-height: 0; height: 100%; display: flex; flex-direction: column; }
+#win-pipboy3000.cc-win-maximized .pb-map-box { flex: 1 1 auto; min-height: 280px; height: auto !important; }
+#win-pipboy3000.cc-win-maximized .pb-map-node { padding: 7px 12px !important; font-size: 12px !important; }
+#win-pipboy3000.cc-win-maximized .pb-radio-cv { width: 100% !important; height: min(52vh, 400px) !important; }
+#win-pipboy3000.cc-win-maximized .pb-split-grid:has(.pb-radio-cv) { align-items: center; }
+#win-pipboy3000.cc-win-maximized .pb-telemetry { flex: 0 0 auto; font-size: 12.5px; padding-top: 8px; margin-top: 8px; gap: 10px; }
+#win-pipboy3000.cc-win-maximized .pb-hw-footer { flex: 0 0 auto; margin-top: 10px !important; padding-top: 10px !important; gap: 12px !important; }
+#win-pipboy3000.cc-win-maximized .pb-hw-footer button { padding: 8px 14px !important; font-size: 13px !important; }
+@media (max-width: 720px) {
+  #win-pipboy3000.cc-win-maximized .pb-shell-frame { grid-template-columns: 1fr; }
+  #win-pipboy3000.cc-win-maximized .pb-left-hw { flex-direction: row; height: auto; padding: 6px 10px; }
+  #win-pipboy3000.cc-win-maximized .pb-status-grid,
+  #win-pipboy3000.cc-win-maximized .pb-split-grid { grid-template-columns: 1fr !important; }
+}
+@media (max-height: 780px) {
+  #win-pipboy3000.cc-win-maximized .pb-shell { padding: 8px 10px !important; }
+  #win-pipboy3000.cc-win-maximized .pb-crt { padding: 10px 14px !important; }
+  #win-pipboy3000.cc-win-maximized .pb-subbar { padding: 3px 8px; margin-bottom: 6px; font-size: 11px; }
+  #win-pipboy3000.cc-win-maximized .pb-vb-cv { height: min(48vh, 310px) !important; }
+  #win-pipboy3000.cc-win-maximized .pb-radio-cv { height: min(42vh, 250px) !important; }
+  #win-pipboy3000.cc-win-maximized .pb-split-grid > div:first-child > * { padding: 5px 10px !important; font-size: 12px !important; }
+  #win-pipboy3000.cc-win-maximized .pb-hw-footer { margin-top: 6px !important; padding-top: 6px !important; }
+  #win-pipboy3000.cc-win-maximized .pb-hw-footer button { padding: 5px 10px !important; font-size: 11.5px !important; }
+}
+.smc-b-voice { white-space: nowrap; font-size: 13.5px; letter-spacing: 0.03em; }
 .smc-btns { display: flex; gap: 5px; }
 .smc-b {
     background: #0f172a; color: #fef08a; border: 1px solid #facc15;
@@ -8624,7 +8691,8 @@ header #crtBtn {
 #win-racksoc.cc-win-maximized:not(.hidden),
 #win-agility.cc-win-maximized:not(.hidden),
 #win-boombox.wa-win.cc-win-maximized:not(.hidden),
-#win-decor.cc-win-maximized:not(.hidden){position:fixed !important;top:46px !important;left:1vw !important;right:1vw !important;bottom:48px !important;width:98vw !important;max-width:none !important;height:calc(100vh - 94px) !important;height:calc(100dvh - 94px) !important;max-height:none !important;transform:none !important;display:flex !important;flex-direction:column !important;overflow:hidden !important;z-index:80 !important}
+#win-decor.cc-win-maximized:not(.hidden),
+#win-pipboy3000.cc-win-maximized:not(.hidden){position:fixed !important;top:46px !important;left:1vw !important;right:1vw !important;bottom:48px !important;width:98vw !important;max-width:none !important;height:calc(100vh - 94px) !important;height:calc(100dvh - 94px) !important;max-height:none !important;transform:none !important;display:flex !important;flex-direction:column !important;overflow:hidden !important;z-index:80 !important}
 .y2k-window.cc-win-maximized > .y2k-titlebar{flex:0 0 auto !important}
 .y2k-window.cc-win-maximized > :not(.y2k-titlebar){flex:1 1 auto !important;min-height:0 !important;max-height:none !important;height:auto !important;width:100% !important;overflow-y:auto !important;box-sizing:border-box !important}
 #win-decor.cc-win-maximized > :not(.y2k-titlebar):not(.decor-scroll-body){flex:0 0 auto !important;overflow:visible !important}
@@ -8860,7 +8928,8 @@ header #crtBtn {
   #win-racksoc.cc-win-maximized:not(.hidden),
   #win-agility.cc-win-maximized:not(.hidden),
   #win-boombox.wa-win.cc-win-maximized:not(.hidden),
-  #win-decor.cc-win-maximized:not(.hidden){top:42px !important;bottom:42px !important;height:calc(100vh - 84px) !important;height:calc(100dvh - 84px) !important}
+  #win-decor.cc-win-maximized:not(.hidden),
+  #win-pipboy3000.cc-win-maximized:not(.hidden){top:42px !important;bottom:42px !important;height:calc(100vh - 84px) !important;height:calc(100dvh - 84px) !important}
   #win-socials.cc-win-maximized .text-xs{font-size:11px;line-height:1.25}
   #win-habitat.cc-win-maximized .cc-hab-stage{padding:8px !important}
   #win-habitat.cc-win-maximized #habitatWindowSvgContainer{transform:scale(0.95) !important;margin:0 !important}

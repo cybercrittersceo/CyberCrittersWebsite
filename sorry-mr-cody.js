@@ -117,6 +117,8 @@ const Voice = {
     barkLoading: false,
     cachedVoices: [],
     _voiceInit: false,
+    _speakToken: 0,
+    _pendingTimer: null,
 
     initVoices() {
         if (this._voiceInit || typeof window.speechSynthesis === 'undefined') return;
@@ -235,13 +237,20 @@ const Voice = {
             const subG = ctx.createGain(); subG.gain.value = 0.28;
             sub.connect(subG); subG.connect(env);
 
+            // Warm vocal-tract low-pass softener so fallback kid speech sounds bubbly, not buzzy!
+            const warm = ctx.createBiquadFilter();
+            warm.type = 'lowpass';
+            warm.frequency.value = 3100;
+            warm.Q.value = 0.7;
+            warm.connect(a.Audio.sfxBus);
+
             [0.64, 0.48, 0.26].forEach((wt, fi) => {
                 const bp = ctx.createBiquadFilter();
                 bp.type = 'bandpass';
-                bp.frequency.setValueAtTime(Math.min(6200, s.F[fi] * fScale), t0);
-                bp.Q.value = fi === 0 ? 4.4 : (fi === 1 ? 6.0 : 7.5);
+                bp.frequency.setValueAtTime(Math.min(5400, s.F[fi] * fScale), t0);
+                bp.Q.value = fi === 0 ? 4.2 : (fi === 1 ? 5.6 : 6.8);
                 const fg = ctx.createGain(); fg.gain.value = wt;
-                env.connect(bp); bp.connect(fg); fg.connect(a.Audio.sfxBus);
+                env.connect(bp); bp.connect(fg); fg.connect(warm);
             });
             osc.start(t0); sub.start(t0); lfo.start(t0);
             osc.stop(t0 + d + 0.04); sub.stop(t0 + d + 0.04); lfo.stop(t0 + d + 0.04);
@@ -293,34 +302,52 @@ const Voice = {
     say(line, who = 'max') {
         const isLeo = who === 'leo';
         const a = arc();
-        if (a && a.Audio && a.Audio.cfg.muted) return;
-        const canSpeak = this.enabled && typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance === 'function';
-        let spokeNative = false;
-        if (canSpeak) {
-            try {
-                const voice = this.pickKidVoice(isLeo);
-                if (voice) {
-                    window.speechSynthesis.cancel();
-                    const quip = isLeo
-                        ? pick(['Oopsie! Sorry Mr. Cody! Tee hee!', 'Sorry Mr. Cody! Don\'t get me!', 'Haha, sorry Mr. Cody!'])
-                        : pick(['Whoa, sorry Mr. Cody!', 'Haha, sorry Mr. Cody!', 'Sorry Mr. Cody, no dogs on the couch!']);
-                    const u = new window.SpeechSynthesisUtterance(line && /sorry/i.test(line) ? quip : line);
-                    const isNativeKid = /ana|maisie|child|kid|junior/i.test(voice.name || '');
-                    u.voice = voice;
-                    // Distinct childlike tuning: Michael sounds younger/squeakier, Jacob energetic & playful!
-                    u.pitch = isNativeKid ? (isLeo ? 1.28 : 1.12) : (isLeo ? 1.72 : 1.48);
-                    u.rate = isNativeKid ? (isLeo ? 1.16 : 1.08) : (isLeo ? 1.22 : 1.12);
-                    u.volume = 0.94;
-                    window.speechSynthesis.speak(u);
-                    spokeNative = true;
-                }
-            } catch (e) {}
-        }
-        // Layer crisp playful kid synth giggle so timing always feels lively and funny!
-        if (!spokeNative) {
+        if (!this.enabled || (a && a.Audio && a.Audio.cfg.muted)) return;
+        const tok = ++this._speakToken;
+        if (this._pendingTimer) { clearTimeout(this._pendingTimer); this._pendingTimer = null; }
+        const ss = typeof window.speechSynthesis !== 'undefined' ? window.speechSynthesis : null;
+        const canSpeak = !!(ss && typeof window.SpeechSynthesisUtterance === 'function');
+        const quip = isLeo
+            ? pick(['Oopsie! Sorry Mr. Cody! Tee hee!', 'Sorry Mr. Cody! Come catch me!', 'Haha, sorry Mr. Cody!'])
+            : pick(['Whoa, sorry Mr. Cody!', 'Haha, sorry Mr. Cody!', 'Sorry Mr. Cody, our turn on the couch!']);
+        const text = line && /sorry/i.test(line) ? quip : String(line || 'Sorry Mr. Cody!');
+        const voice = canSpeak ? this.pickKidVoice(isLeo) : null;
+        if (!canSpeak || !voice) {
             this.sorrySynth(isLeo);
-        } else {
-            setTimeout(() => this.kidExclaim('taunt', who), 560);
+            return;
+        }
+        const dispatch = () => {
+            if (tok !== this._speakToken) return;
+            try {
+                if (ss.paused && typeof ss.resume === 'function') ss.resume();
+                const u = new window.SpeechSynthesisUtterance(text);
+                const isNativeKid = /ana|maisie|child|kid|junior/i.test(voice.name || '');
+                u.voice = voice;
+                // Natural playful kid tuning: distinct brothers without harsh chipmunk distortion
+                u.pitch = isNativeKid ? (isLeo ? 1.22 : 1.06) : (isLeo ? 1.44 : 1.28);
+                u.rate = isNativeKid ? (isLeo ? 1.10 : 1.04) : (isLeo ? 1.14 : 1.08);
+                u.volume = 0.96;
+                u.onerror = () => {
+                    if (tok === this._speakToken) this.sorrySynth(isLeo);
+                };
+                ss.speak(u);
+            } catch (e) {
+                this.sorrySynth(isLeo);
+            }
+        };
+        try {
+            // Only cancel when actually speaking/pending, then wait ~50ms so Chrome/Edge won't swallow the new utterance
+            if (ss.speaking || ss.pending) {
+                ss.cancel();
+                this._pendingTimer = setTimeout(() => {
+                    this._pendingTimer = null;
+                    dispatch();
+                }, 50);
+            } else {
+                dispatch();
+            }
+        } catch (e) {
+            this.sorrySynth(isLeo);
         }
     }
 };
@@ -3321,7 +3348,7 @@ const Shell = {
                   '<span class="smc-pill smc-pill-mike">MIKE <b data-s="mlives">♥♥♥</b></span>' +
                 '</div>' +
                 '<div class="smc-btns">' +
-                  '<button type="button" class="smc-b" data-a="voice" title="Toggle Spoken Voice">🗣️</button>' +
+                  '<button type="button" class="smc-b smc-b-voice" data-a="voice" title="Toggle Spoken Kid Voices" aria-pressed="true">🔊 VOICE</button>' +
                   '<button type="button" class="smc-b" data-a="secrets" title="Secrets & 3D Trophies (V)">🏆 <b data-s="vault">0/10</b></button>' +
                   '<button type="button" class="smc-b" data-a="cam" title="Switch Camera (C)">🎥</button>' +
                   '<button type="button" class="smc-b" data-a="pause" title="Pause (P)">⏸</button>' +
@@ -3409,9 +3436,22 @@ const Shell = {
         });
         r.querySelector('[data-a="pause"]').addEventListener('click', () => this.togglePause());
         r.querySelector('[data-a="cam"]').addEventListener('click', () => { if (this.game) this.game.camMode = (this.game.camMode + 1) % 4; sfx('blip'); });
+        Voice.initVoices();
         r.querySelector('[data-a="voice"]').addEventListener('click', (e) => {
             Voice.enabled = !Voice.enabled;
-            e.currentTarget.style.opacity = Voice.enabled ? '1' : '0.45';
+            const btn = e.currentTarget;
+            btn.textContent = Voice.enabled ? '🔊 VOICE' : '🔇 MUTE';
+            btn.setAttribute('aria-pressed', String(Voice.enabled));
+            btn.style.opacity = Voice.enabled ? '1' : '0.6';
+            if (Voice.enabled) {
+                resumeAudio();
+                Voice.initVoices();
+                Voice.kidExclaim('rescue', 'leo');
+            } else {
+                Voice._speakToken++;
+                if (Voice._pendingTimer) { clearTimeout(Voice._pendingTimer); Voice._pendingTimer = null; }
+                try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (err) {}
+            }
         });
         r.querySelectorAll('[data-a="secrets"]').forEach((b) => b.addEventListener('click', () => TrophyViewer.open()));
         r.querySelector('[data-a="play1"]').addEventListener('click', () => this.startPlay(this.selectedDiff || 'normal'));
@@ -3517,6 +3557,7 @@ const Shell = {
     show() {
         this.build();
         resumeAudio();
+        Voice.initVoices();
         Voice.loadBark();
         if (this.game) { this.game.dispose(); this.game = null; }
         this.game = new SorryMrCodyGame({ attract: true, difficulty: this.selectedDiff || 'normal' });
@@ -3563,6 +3604,8 @@ const Shell = {
         if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
         this.unbindKeys();
         stopMusic();
+        Voice._speakToken++;
+        if (Voice._pendingTimer) { clearTimeout(Voice._pendingTimer); Voice._pendingTimer = null; }
         try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
         if (this.game) { this.game.dispose(); this.game = null; }
         if (this.root) this.root.classList.remove('on');
