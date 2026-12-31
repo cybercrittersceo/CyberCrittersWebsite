@@ -11636,8 +11636,9 @@ function buildMerchRack() {
     // --- Single Unified Walnut & Chrome Lower Display Shelf + Individual Collector Compartments ---
     box(SPAN - 0.04, 0.032, 0.46, shelfM, 0, 0.295, 0, g);
     box(SPAN - 0.02, 0.010, 0.47, chromeM, 0, 0.278, 0, g).castShadow = false;
-    // Recessed front shelf price-rail strip with subtle cyan LED edge diffuser & bay label plates
-    box(SPAN - 0.06, 0.020, 0.012, frameM, 0, 0.295, 0.234, g).castShadow = false;
+    // Recessed front shelf price-rail strip with brushed antique-gold trim, cyan LED edge diffuser & bay label plates
+    box(SPAN - 0.06, 0.026, 0.014, mat.metal(0xd4a243, 0.24), 0, 0.295, 0.233, g).castShadow = false;
+    box(SPAN - 0.068, 0.020, 0.012, frameM, 0, 0.295, 0.236, g).castShadow = false;
     const shelfLedMat = mat.emissive(0x00e8ff, 1.55);
     shelfLedMat.userData.dynEm = true;
     const shelfLed = box(SPAN - 0.10, 0.008, 0.008, shelfLedMat, 0, 0.274, 0.234, g);
@@ -11661,7 +11662,7 @@ function buildMerchRack() {
             new THREE.PlaneGeometry(0.145, 0.022),
             new THREE.MeshStandardMaterial({ map: bTex, emissiveMap: bTex, emissive: 0xffffff, emissiveIntensity: 0.65, roughness: 0.25 })
         );
-        badge.position.set(bt.x, 0.296, 0.242);
+        badge.position.set(bt.x, 0.296, 0.245);
         g.add(badge);
     });
 
@@ -11737,7 +11738,11 @@ function buildMerchRack() {
     mgx.fillStyle = '#38bdf8'; mgx.beginPath(); mgx.ellipse(174, 72, 16, 14, 0, 0, Math.PI * 2); mgx.fill();
     mgx.fillStyle = '#7c3aed'; [[158, 52], [170, 44], [184, 44], [194, 54]].forEach(p => { mgx.beginPath(); mgx.arc(p[0], p[1], 6, 0, Math.PI * 2); mgx.fill(); });
     const mgTex = new THREE.CanvasTexture(mgCv); mgTex.colorSpace = THREE.SRGBColorSpace;
-    const mugG = new THREE.Group(); mugG.position.set(0.14, 0.311, 0.06); mugG.rotation.y = -0.35; g.add(mugG);
+    // Clear beveled acrylic display riser sitting flush on the walnut shelf (shelf top y = 0.311)
+    const mugRiser = box(0.116, 0.022, 0.116, new THREE.MeshPhysicalMaterial({ color: 0xe6f8ff, transparent: true, opacity: 0.30, roughness: 0.06, metalness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.05 }), 0.14, 0.322, 0.06, g);
+    mugRiser.castShadow = false;
+    box(0.118, 0.004, 0.118, mat.metal(0xd4a243, 0.28), 0.14, 0.313, 0.06, g).castShadow = false;
+    const mugG = new THREE.Group(); mugG.position.set(0.14, 0.333, 0.06); mugG.rotation.y = -0.35; g.add(mugG);
     cyl(0.042, 0.042, 0.098, 20, new THREE.MeshStandardMaterial({ map: mgTex, roughness: 0.20 }), 0, 0.049, 0, mugG);
     cyl(0.037, 0.037, 0.092, 18, mat.plastic(0x0ea5e9, 0.20), 0, 0.054, 0, mugG);
     const mugH = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.006, 8, 16), mat.plastic(0x0ea5e9, 0.20));
@@ -12167,7 +12172,7 @@ function buildClawMachine() {
             c.fillRect((s * 97) % w, (s * 53) % (h - 60), sz, sz);
         }
         c.fillStyle = '#00e8ff'; c.font = 'bold 20px monospace'; c.textAlign = 'center';
-        c.fillText('UFO CATCHER 3000 // PRIZE VAULT', 256, 46);
+        c.fillText('UFO CATCHER 3000 // PRIZE VAULT', 256, 78);
     };
     drawClawBackWall(null);
     const backArtTex = new THREE.CanvasTexture(backArtCv); backArtTex.colorSpace = THREE.SRGBColorSpace;
@@ -12212,11 +12217,14 @@ function buildClawMachine() {
         cyl(0.018, 0.018, 0.008, 12, mat.emissive(0xffffff, 2.0), lx, 1.624, lz, g).castShadow = false;
     }
 
-    // Crystal-clear front & side showcase panes
-    const paneM = mat.glass(0xd8f4ff, 0.13);
+    // Crystal-clear low-glare showcase glass panes with sleek anodized edge trim (Physical Clearcoat!)
+    const paneM = new THREE.MeshPhysicalMaterial({ color: 0xe6f8ff, transparent: true, opacity: 0.12, roughness: 0.04, metalness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.04, depthWrite: false });
     box(0.73, 0.82, 0.010, paneM, 0, 1.22,  0.37, g).castShadow = false;
     box(0.010, 0.82, 0.69, paneM, -0.40, 1.22, 0, g).castShadow = false;
     box(0.010, 0.82, 0.69, paneM,  0.40, 1.22, 0, g).castShadow = false;
+    // Warm overhead interior prize-pit LED light bar so plushies pop brightly through glass
+    box(0.68, 0.012, 0.022, mat.emissive(0xfff1cc, 2.2), 0, 1.635, 0.24, g).castShadow = false;
+    box(0.68, 0.012, 0.022, mat.emissive(0x00f3ff, 1.6), 0, 1.635, -0.24, g).castShadow = false;
 
     // Tiered illuminated turquoise/graphite prize pit floor + rear display riser shelf
     box(0.72, 0.028, 0.68, trimM, 0, 0.794, 0, g).castShadow = false;
@@ -12236,25 +12244,25 @@ function buildClawMachine() {
     const chuteRing = ring(0.072, 0.007, 20, mat.emissive(NEON.green, 1.65), -0.255, 0.822, 0.20, g);
     chuteRing.rotation.x = Math.PI / 2; chuteRing.castShadow = false;
 
-    // --- Rich Pile of 18 Character Plushies + Two-Tone Gachapon Capsules + Featured Trophy Riser ---
+    // --- Curated Non-Overlapping Pile of 15 Character Plushies + Two-Tone Gachapon Capsules + Featured Trophy Riser ---
     const PRIZE_COLS = [0x00f3ff, 0xff00a0, 0x39ff14, 0xfff01f, 0x9b5cf6, 0xf97316, 0xe0f2fe, 0x8b5cf6];
-    for (let i = 0; i < 18; i++) {
-        let px, py, pz;
-        if (i < 3) {
-            // Top featured shelf collectibles along rear riser
-            px = -0.21 + i * 0.21;
-            pz = -0.235;
-            py = 0.935;
-        } else {
-            const gi = i - 3;
-            px = -0.21 + (gi % 4) * 0.160 + ((gi * 19) % 5 - 2) * 0.012;
-            pz = -0.07 + Math.floor(gi / 4) * 0.125 + ((gi * 13) % 5 - 2) * 0.010;
-            if (px < -0.12 && pz > 0.04) px += 0.26; // deflect cleanly out of prize chute well
-            py = 0.865 + (gi > 9 ? 0.095 : 0);
-        }
+    const PIT_SLOTS = [
+        // Rear shelf featured trophy trio
+        [-0.22, 0.942, -0.235], [0.00, 0.942, -0.235], [0.22, 0.942, -0.235],
+        // Back floor row (clear behind prize chute)
+        [-0.22, 0.870, -0.08], [-0.07, 0.870, -0.09], [0.08, 0.870, -0.08], [0.23, 0.870, -0.07],
+        // Mid floor row (clear right of prize chute divider x=-0.14)
+        [-0.04, 0.870, 0.08], [0.11, 0.870, 0.07], [0.25, 0.870, 0.09],
+        // Front floor row (clear right of prize chute)
+        [-0.03, 0.870, 0.23], [0.12, 0.870, 0.24], [0.26, 0.870, 0.22],
+        // Two neatly perched upper-tier accents inside the pile
+        [0.03, 0.978, -0.01], [0.18, 0.978, 0.14]
+    ];
+    for (let i = 0; i < PIT_SLOTS.length; i++) {
+        const [px, py, pz] = PIT_SLOTS[i];
         const col = PRIZE_COLS[i % PRIZE_COLS.length];
         const isCapsule = i >= 3 && (i % 3 === 1);
-        const plush = new THREE.Group(); plush.position.set(px, py, pz); plush.rotation.y = (i < 3 ? (i - 1) * -0.22 : i * 0.78); g.add(plush);
+        const plush = new THREE.Group(); plush.position.set(px, py, pz); plush.rotation.y = (i < 3 ? (i - 1) * -0.18 : ((i * 0.52) % 1.1) - 0.55); g.add(plush);
         if (isCapsule) {
             // Glossy translucent dome top + saturated anodized lower shell + metallic lock equator + glowing inner prize gem
             const lowHalf = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 10, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), mat.plastic(col, 0.22));
@@ -12324,7 +12332,8 @@ function buildClawMachine() {
     const hubGlow = ring(0.039, 0.0065, 18, mat.emissive(NEON.yellow, 1.95), 0, -0.278, 0, clawDrop);
     hubGlow.rotation.x = Math.PI / 2; hubGlow.castShadow = false;
 
-    // 3 Articulated two-segment curved prongs with ribbed grip tips that smoothly open & close!
+    // 3 Articulated two-segment curved prongs with brass pivot pins & high-grip tips!
+    const brassPinM = mat.metal(0xe6b54c, 0.22);
     const prongPivots = [];
     for (let p = 0; p < 3; p++) {
         const a = (p / 3) * Math.PI * 2;
@@ -12332,12 +12341,13 @@ function buildClawMachine() {
         piv.position.set(Math.cos(a) * 0.025, -0.275, Math.sin(a) * 0.025);
         piv.rotation.y = -a;
         clawDrop.add(piv);
-        const upArm = cyl(0.006, 0.005, 0.078, 8, chromeM, 0.029, -0.031, 0, piv);
-        upArm.rotation.z = -0.78;
-        sph(0.0095, 8, trimM, 0.054, -0.058, 0, piv).castShadow = false;
-        const lowArm = cyl(0.0055, 0.0045, 0.080, 8, chromeM, 0.041, -0.097, 0, piv);
-        lowArm.rotation.z = 0.28;
-        sph(0.0095, 8, mat.rubber(0xff00a0), 0.029, -0.133, 0, piv).castShadow = false;
+        cyl(0.008, 0.008, 0.016, 8, brassPinM, 0, 0, 0, piv).rotation.x = Math.PI / 2;
+        const upArm = cyl(0.006, 0.005, 0.079, 8, chromeM, 0.0275, -0.029, 0, piv);
+        upArm.rotation.z = 0.76;
+        sph(0.0098, 8, brassPinM, 0.054, -0.058, 0, piv).castShadow = false;
+        const lowArm = cyl(0.0055, 0.0045, 0.080, 8, chromeM, 0.0415, -0.0955, 0, piv);
+        lowArm.rotation.z = -0.32;
+        sph(0.010, 10, mat.rubber(0xff00a0), 0.029, -0.133, 0, piv).castShadow = false;
         prongPivots.push(piv);
     }
 

@@ -3978,14 +3978,30 @@ class Pinball3D extends Attraction {
 
         // ---- STERN 2003 LOTR COLLECTOR'S EDITION PLAYFIELD ART (1024x1920 Lacquered Maple!) ----
         const pf = canvasPanel(1024, 1920, (x, w, h) => {
-            // Deep midnight-forest & royal-sapphire painted maple playfield
+            // Deep forest-emerald, midnight-sapphire & warm parchment cartography playfield (Stern 2003 LOTR inspired!)
             const bg = x.createLinearGradient(0, 0, 0, h);
-            bg.addColorStop(0, '#091018');
-            bg.addColorStop(0.24, '#0c1f24');
-            bg.addColorStop(0.54, '#0b182e');
-            bg.addColorStop(0.84, '#141222');
-            bg.addColorStop(1, '#08070d');
+            bg.addColorStop(0, '#0a090d');
+            bg.addColorStop(0.22, '#0c231c');
+            bg.addColorStop(0.46, '#2b2419');
+            bg.addColorStop(0.70, '#102430');
+            bg.addColorStop(0.90, '#1c120d');
+            bg.addColorStop(1, '#090707');
             x.fillStyle = bg; x.fillRect(0, 0, w, h);
+
+            // Soft heritage parchment-map contour rings echoing Middle-earth cartography
+            x.save();
+            x.strokeStyle = 'rgba(222,184,116,0.11)'; x.lineWidth = 2.5;
+            [[446, 860, 290, 210], [446, 860, 390, 280], [210, 1280, 140, 100]].forEach(([mx, my, rx, ry]) => {
+                x.beginPath(); x.ellipse(mx, my, rx, ry, 0.14, 0, Math.PI * 2); x.stroke();
+            });
+            // Subtle crimson molten path ascending center toward the Cyber-Ring!
+            const lava = x.createLinearGradient(446, 1020, 446, 560);
+            lava.addColorStop(0, 'rgba(204,54,18,0.0)');
+            lava.addColorStop(0.45, 'rgba(232,78,24,0.22)');
+            lava.addColorStop(1, 'rgba(255,190,56,0.34)');
+            x.fillStyle = lava;
+            x.fillRect(386, 560, 120, 460);
+            x.restore();
 
             // Subtle real maple wood-grain undertone under clearcoat lacquer
             x.strokeStyle = 'rgba(232,190,120,0.038)'; x.lineWidth = 2;
@@ -4256,6 +4272,17 @@ class Pinball3D extends Attraction {
             fin.rotation.z = -s * 0.42;
         }
         // Suspended Spun-Gold One Ring with glowing cyan circuit rune inscription!
+        // Plus iconic 2003 Stern LOTR burnt-orange molten semicircular backing plate with 7 amber dome lights!
+        const ringHalo = mesh(
+            new THREE.CircleGeometry(0.118, 28, 0, Math.PI),
+            new THREE.MeshStandardMaterial({ color: 0x99340a, emissive: 0xd95810, emissiveIntensity: 0.72, roughness: 0.28, metalness: 0.45, side: THREE.DoubleSide }),
+            0, 0.105, -0.056, ringGrp
+        );
+        mesh(new THREE.TorusGeometry(0.118, 0.008, 8, 28, Math.PI), goldMat, 0, 0.105, -0.054, ringGrp);
+        for (let hi = 0; hi < 7; hi++) {
+            const ha = Math.PI * (0.12 + (hi / 6) * 0.76);
+            sphM(0.0085, M.glow(hi % 2 ? 0xffbe3b : 0xff5a18, 2.5), Math.cos(ha) * 0.098, 0.105 + Math.sin(ha) * 0.098, -0.048, ringGrp, 8);
+        }
         this.cyberRingPivot = new THREE.Group();
         this.cyberRingPivot.position.set(0, 0.128, -0.008);
         ringGrp.add(this.cyberRingPivot);
@@ -4285,14 +4312,14 @@ class Pinball3D extends Attraction {
         bossArm.position.set(0.09, 0, 0);
         this.bossArm = bossArm;
         this.bossPivot.add(bossArm);
-        this.bossGlowMat = M.glow(0xff3311, 2.3);
-        const bossArmor = M.std(0x2d1b46, 0.24, 0.78);
+        this.bossGlowMat = M.glow(0xff4a14, 2.5);
+        const bossArmor = new THREE.MeshStandardMaterial({ color: 0x5c180c, emissive: 0x7c1c08, emissiveIntensity: 0.45, roughness: 0.28, metalness: 0.56 });
         const wingMembrane = new THREE.MeshStandardMaterial({
-            color: 0xff2a55, emissive: 0xff1144, emissiveIntensity: 0.72, transparent: true, opacity: 0.78, roughness: 0.25, side: THREE.DoubleSide
+            color: 0xe64515, emissive: 0xff3b08, emissiveIntensity: 0.85, transparent: true, opacity: 0.82, roughness: 0.25, side: THREE.DoubleSide
         });
-        // Base pedestal ring under the Hydra boss
-        cylM(0.056, 0.064, 0.014, 16, darkMetal, 0, 0.007, 0, bossArm);
-        mesh(new THREE.TorusGeometry(0.058, 0.005, 8, 24), M.glow(0xff3311, 1.9), 0, 0.014, 0, bossArm).rotation.x = Math.PI / 2;
+        // Riveted antique-bronze foundry grate pedestal ring under the Hydra (Balrog) boss
+        cylM(0.056, 0.064, 0.014, 16, brassDark, 0, 0.007, 0, bossArm);
+        mesh(new THREE.TorusGeometry(0.058, 0.0055, 8, 24), M.glow(0xff6b1a, 2.1), 0, 0.014, 0, bossArm).rotation.x = Math.PI / 2;
         // Faceted armored torso, ribbed gold belt, beveled pauldrons, sculpted snout & brow visor!
         cylM(0.044, 0.036, 0.105, 6, bossArmor, 0, 0.068, 0, bossArm);
         boxM(0.096, 0.022, 0.072, goldMat, 0, 0.120, 0, bossArm);
@@ -4526,16 +4553,15 @@ class Pinball3D extends Attraction {
             sphM(0.011, M.glow(px < 0 ? 0xff00a0 : 0x00f3ff, 1.9), px, 0.058, pz, cab, 10);
         });
 
-        // ---- 5. UPPER-LEFT ELEVATED PACKET-PATH MINI-RAMP + 3D WIREFORM HABITRAILS (ZERO overlaps!) ----
-        // Sleek translucent cyan acrylic upper ramp running cleanly along the outer left lane
-        const rampDeck = boxM(0.112, 0.012, 0.48, acrylicCyan, -0.46, 0.125, -0.42, cab);
+        // ---- 5. UPPER-LEFT ELEVATED PACKET-PATH MINI-RAMP + GILDED BRASS/GOLD WIREFORM HABITRAILS (Stern 2003 LOTR!) ----
+        const rampDeck = boxM(0.112, 0.012, 0.48, acrylicPink, -0.46, 0.125, -0.42, cab);
         rampDeck.rotation.x = -0.14;
         for (const s of [-1, 1]) {
-            const sideWall = boxM(0.009, 0.034, 0.48, M.glow(0x00f3ff, 1.6), -0.46 + s * 0.056, 0.140, -0.42, cab);
+            const sideWall = boxM(0.009, 0.034, 0.48, goldMat, -0.46 + s * 0.056, 0.140, -0.42, cab);
             sideWall.rotation.x = -0.14;
         }
-        // Left stainless habitrail wireform returning balls smoothly from ramp top to left inlane (polished twin-tube steel + cross-rungs!)
-        const steelRailMat = new THREE.MeshStandardMaterial({ color: 0xe6effa, roughness: 0.06, metalness: 0.98 });
+        // Gleaming brushed-brass/gold twin-tube wireform habitrails returning smoothly to inlanes!
+        const goldWireMat = new THREE.MeshStandardMaterial({ color: 0xe8b948, roughness: 0.14, metalness: 0.96, emissive: 0x3b2400, emissiveIntensity: 0.14 });
         const leftHabitrail = new THREE.CatmullRomCurve3([
             new THREE.Vector3(-0.46, 0.160, -0.66),
             new THREE.Vector3(-0.525, 0.165, -0.48),
@@ -4544,13 +4570,13 @@ class Pinball3D extends Attraction {
             new THREE.Vector3(-0.46, 0.042,  0.62)
         ]);
         this.leftHabitrailCurve = leftHabitrail;
-        mesh(new THREE.TubeGeometry(leftHabitrail, 40, 0.0050, 10, false), steelRailMat, -0.013, 0, 0, cab);
-        mesh(new THREE.TubeGeometry(leftHabitrail, 40, 0.0050, 10, false), steelRailMat,  0.013, 0, 0, cab);
+        mesh(new THREE.TubeGeometry(leftHabitrail, 40, 0.0052, 10, false), goldWireMat, -0.013, 0, 0, cab);
+        mesh(new THREE.TubeGeometry(leftHabitrail, 40, 0.0052, 10, false), goldWireMat,  0.013, 0, 0, cab);
         for (let ri = 0; ri < 7; ri++) {
             const p = leftHabitrail.getPoint(0.08 + ri * 0.14);
-            cylM(0.0032, 0.0032, 0.028, 6, steelRailMat, p.x, p.y - 0.002, p.z, cab).rotation.z = Math.PI / 2;
+            cylM(0.0034, 0.0034, 0.028, 6, goldWireMat, p.x, p.y - 0.002, p.z, cab).rotation.z = Math.PI / 2;
         }
-        // Right wireform return rail tucked cleanly right of PACKET POP bumper!
+        // Right gilded wireform return rail tucked cleanly right of PACKET POP bumper!
         const rightHabitrail = new THREE.CatmullRomCurve3([
             new THREE.Vector3(0.38, 0.155, -0.32),
             new THREE.Vector3(0.395, 0.140, -0.04),
@@ -4558,11 +4584,11 @@ class Pinball3D extends Attraction {
             new THREE.Vector3(0.33, 0.042,  0.62)
         ]);
         this.rightHabitrailCurve = rightHabitrail;
-        mesh(new THREE.TubeGeometry(rightHabitrail, 34, 0.0050, 10, false), steelRailMat, -0.013, 0, 0, cab);
-        mesh(new THREE.TubeGeometry(rightHabitrail, 34, 0.0050, 10, false), steelRailMat,  0.013, 0, 0, cab);
+        mesh(new THREE.TubeGeometry(rightHabitrail, 34, 0.0052, 10, false), goldWireMat, -0.013, 0, 0, cab);
+        mesh(new THREE.TubeGeometry(rightHabitrail, 34, 0.0052, 10, false), goldWireMat,  0.013, 0, 0, cab);
         for (let ri = 0; ri < 5; ri++) {
             const p = rightHabitrail.getPoint(0.10 + ri * 0.20);
-            cylM(0.0032, 0.0032, 0.028, 6, steelRailMat, p.x, p.y - 0.002, p.z, cab).rotation.z = Math.PI / 2;
+            cylM(0.0034, 0.0034, 0.028, 6, goldWireMat, p.x, p.y - 0.002, p.z, cab).rotation.z = Math.PI / 2;
         }
 
         // ---- 6. FELLOWSHIP RING WHEEL (9 LIT MODE INSERTS) + 6 SQUAD MEDALLIONS ----
@@ -4733,21 +4759,21 @@ class Pinball3D extends Attraction {
         boxM(0.092, 0.056, 0.010, M.glow(0xfacc15, 2.2), 0, 0, 0, this.spinnerPivot);
         for (const s of [-1, 1]) cylM(0.007, 0.007, 0.11, 8, chrome, -0.48 + s * 0.056, 0.058, -0.50, cab);
 
-        // ---- 10. CLASSIC 2003 STERN IVORY-WHITE RUBBER-RINGED FLIPPER BATS (brass pivot bolts + grooved rings!) ----
+        // ---- 10. ICONIC 2003 STERN LOTR GOLDEN-YELLOW FLIPPER BATS + RUBY-RED RUBBER RINGS! ----
         const makeFlipper = (piv, col, dir) => {
             const g = new THREE.Group();
             g.position.set(piv.x, 0.030, piv.z);
             cab.add(g);
-            cylM(0.032, 0.032, 0.054, 18, M.std(0xfdf8ee, 0.18, 0.10), 0, 0, 0, g);
+            cylM(0.032, 0.032, 0.054, 18, M.std(0xf4c542, 0.18, 0.16), 0, 0, 0, g);
             cylM(0.014, 0.014, 0.062, 14, goldMat, 0, 0.002, 0, g);
-            boxM(PB.FLIP_LEN, 0.048, 0.046, M.std(0xfdf8ee, 0.20, 0.08), dir * PB.FLIP_LEN * 0.5, 0, 0, g);
-            boxM(PB.FLIP_LEN * 1.02, 0.030, 0.054, M.std(col, 0.58, 0.04), dir * PB.FLIP_LEN * 0.5, -0.002, 0, g);
-            boxM(PB.FLIP_LEN * 0.90, 0.008, 0.014, goldMat, dir * PB.FLIP_LEN * 0.5, 0.026, 0, g);
-            cylM(0.019, 0.019, 0.056, 16, M.std(col, 0.28, 0.22), dir * PB.FLIP_LEN, 0, 0, g);
+            boxM(PB.FLIP_LEN, 0.048, 0.046, M.std(0xf4c542, 0.20, 0.14), dir * PB.FLIP_LEN * 0.5, 0, 0, g);
+            boxM(PB.FLIP_LEN * 1.02, 0.030, 0.054, M.std(col, 0.55, 0.04), dir * PB.FLIP_LEN * 0.5, -0.002, 0, g);
+            boxM(PB.FLIP_LEN * 0.90, 0.008, 0.014, M.std(0xfff4c2, 0.22, 0.28), dir * PB.FLIP_LEN * 0.5, 0.026, 0, g);
+            cylM(0.019, 0.019, 0.056, 16, M.std(col, 0.28, 0.20), dir * PB.FLIP_LEN, 0, 0, g);
             return g;
         };
-        this.leftFlipMesh = makeFlipper(PB.L_PIV, 0xd6362e, 1);
-        this.rightFlipMesh = makeFlipper(PB.R_PIV, 0x0ea5a4, -1);
+        this.leftFlipMesh = makeFlipper(PB.L_PIV, 0xb91c1c, 1);
+        this.rightFlipMesh = makeFlipper(PB.R_PIV, 0xb91c1c, -1);
         // 3rd Flipper: Upper-Right Mini-Flipper synced with Right Flipper for cross-table Cyber-Vault Scoop shots!
         const ug = new THREE.Group();
         ug.position.set(PB_UPPER_PIV.x, 0.030, PB_UPPER_PIV.z);
@@ -6968,7 +6994,7 @@ class Pinball3D extends Attraction {
                     b.vx = b.rail === 'left' ? 0.25 : -0.25;
                     b.vz = 0.85;
                     b.rail = null; b.railT = 0;
-                    sfx('blip');
+                    this.mechSfx('slingshot'); sfx('blip');
                 } else {
                     const pt = curve.getPoint(b.railT);
                     b.x = pt.x; b.y = pt.y + PB.BALL_R * 0.65; b.z = pt.z;
