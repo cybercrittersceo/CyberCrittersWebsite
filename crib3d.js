@@ -4029,9 +4029,10 @@ function buildBostonOsCenterpiece() {
         cerealGroup.add(piece);
     });
     const flyingPieces = [];
-    [[0.18, 1.48, 0.42], [0.42, 1.98, 0.28], [0.72, 2.42, 0.05], [1.35, 2.48, -0.18],
-     [2.05, 2.08, -0.05], [2.15, 1.55, 0.28], [0.55, 1.18, 0.78], [1.62, 1.15, 0.72],
-     [0.12, 2.32, 0.05], [1.85, 2.42, -0.28], [1.05, 2.68, 0.12], [2.25, 1.12, 0.45]].forEach(function ([ax, ay, az], i) {
+    // Arc strictly from the box side over the cereal bowl — kept well clear of the Boston Terrier (x >= 2.04)!
+    [[0.26, 1.44, 0.44], [0.38, 1.92, 0.32], [0.58, 2.30, 0.22], [0.88, 2.50, 0.16],
+     [1.18, 2.38, 0.18], [1.40, 2.02, 0.26], [1.46, 1.56, 0.38], [1.34, 1.18, 0.50],
+     [0.54, 1.20, 0.60], [0.94, 1.48, 0.52], [0.78, 1.94, 0.32], [1.14, 1.74, 0.40]].forEach(function ([ax, ay, az], i) {
         const piece = new THREE.Mesh(baseCheerioGeo, oatMaterials[(i + 2) % oatMaterials.length]);
         piece.position.set(ax, ay, az);
         piece.rotation.set(rngCereal() * Math.PI, rngCereal() * Math.PI, rngCereal() * Math.PI);

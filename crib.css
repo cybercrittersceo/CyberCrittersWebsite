@@ -8587,5 +8587,62 @@ header #crtBtn {
 .cc-y2k-ctrls{display:inline-flex;gap:4px;align-items:center;margin-left:auto}
 .y2k-window.cc-win-minimized > :not(.y2k-titlebar){display:none !important}
 .y2k-window.cc-win-minimized{width:auto !important;min-width:220px !important;height:auto !important;min-height:0 !important}
-.y2k-window.cc-win-maximized{position:fixed !important;top:46px !important;left:1vw !important;right:1vw !important;bottom:48px !important;width:98vw !important;max-width:none !important;height:auto !important;max-height:calc(100vh - 96px) !important;transform:none !important;display:flex;flex-direction:column;z-index:80 !important}
-.y2k-window.cc-win-maximized > :not(.y2k-titlebar){overflow-y:auto}
+.y2k-window.cc-win-maximized.hidden{display:none !important}
+.y2k-window.cc-win-maximized:not(.hidden),
+#win-deck.cc-win-maximized:not(.hidden),
+#win-cybernews.cc-win-maximized:not(.hidden),
+#win-minibar.cc-win-maximized:not(.hidden),
+#win-fridge.cc-win-maximized:not(.hidden),
+#win-solder.cc-win-maximized:not(.hidden),
+#win-netrack.cc-win-maximized:not(.hidden),
+#win-racksoc.cc-win-maximized:not(.hidden),
+#win-agility.cc-win-maximized:not(.hidden),
+#win-boombox.wa-win.cc-win-maximized:not(.hidden),
+#win-decor.cc-win-maximized:not(.hidden){position:fixed !important;top:46px !important;left:1vw !important;right:1vw !important;bottom:48px !important;width:98vw !important;max-width:none !important;height:calc(100vh - 94px) !important;height:calc(100dvh - 94px) !important;max-height:none !important;transform:none !important;display:flex !important;flex-direction:column !important;overflow:hidden !important;z-index:80 !important}
+.y2k-window.cc-win-maximized > .y2k-titlebar{flex:0 0 auto !important}
+.y2k-window.cc-win-maximized > :not(.y2k-titlebar){flex:1 1 auto !important;min-height:0 !important;max-height:none !important;height:auto !important;width:100% !important;overflow-y:auto !important;box-sizing:border-box !important}
+#win-decor.cc-win-maximized > :not(.y2k-titlebar):not(.decor-scroll-body){flex:0 0 auto !important;overflow:visible !important}
+#win-decor.cc-win-maximized > .decor-scroll-body{flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important}
+
+/* Fill interior content seamlessly when maximized across CyberCritters pop-up windows */
+#win-deck.cc-win-maximized .cc-deck-body{display:flex !important;flex-direction:column !important;gap:16px !important;padding:18px 24px !important}
+#win-deck.cc-win-maximized .cc-deck-hdr{flex:0 0 auto}
+#win-deck.cc-win-maximized .cc-deck-layout{flex:1 1 auto;min-height:0;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:20px;align-items:stretch}
+#win-deck.cc-win-maximized .cc-deck-rail{height:100%;min-height:0;gap:12px}
+#win-deck.cc-win-maximized .cc-deck-kpi-grid{gap:10px}
+#win-deck.cc-win-maximized .cc-deck-kpi{padding:14px 12px}
+#win-deck.cc-win-maximized .cc-deck-sys-card{flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-start;gap:14px;padding:16px 18px}
+#win-deck.cc-win-maximized .cc-deck-bars{margin-top:auto;height:84px;gap:7px}
+#win-deck.cc-win-maximized .cc-deck-stage{height:100%;min-height:0;padding:20px 26px;gap:14px}
+#win-deck.cc-win-maximized .cc-deck-choices{flex:1 1 auto;justify-content:center;gap:14px}
+#win-deck.cc-win-maximized #deckChoices .deck-choice{padding:16px 20px !important;font-size:14.5px !important;line-height:1.45 !important}
+#win-deck.cc-win-maximized .cc-deck-foot{margin-top:auto;padding-top:8px}
+
+#win-merch.cc-win-maximized .cc-merch-body{display:flex !important;flex-direction:column !important;gap:14px !important;padding:16px 22px !important}
+#win-merch.cc-win-maximized .cc-merch-split{flex:1 1 auto;min-height:0;grid-template-columns:minmax(340px,450px) minmax(0,1fr);gap:20px;align-items:stretch}
+#win-merch.cc-win-maximized .cc-merch-stage{height:100%;justify-content:space-between}
+#win-merch.cc-win-maximized .cc-merch-catalog-col{min-height:0;height:100%}
+#win-merch.cc-win-maximized .cc-merch-grid{flex:1 1 auto;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));align-content:start;gap:12px}
+#win-merch.cc-win-maximized .cc-merch-card{padding:12px 14px}
+
+#win-editor.cc-win-maximized > :not(.y2k-titlebar){display:flex !important;flex-direction:column !important;overflow:hidden !important}
+#win-editor.cc-win-maximized #articleEditorFrame{flex:1 1 auto !important;height:100% !important;min-height:0 !important}
+
+#win-terminal.cc-win-maximized > :not(.y2k-titlebar){display:flex !important;flex-direction:column !important}
+#win-terminal.cc-win-maximized #terminalLog{flex:1 1 auto !important;height:auto !important;min-height:220px !important}
+
+#win-boombox.wa-win.cc-win-maximized .wa-body{display:flex !important;flex-direction:column !important;overflow:hidden !important}
+#win-boombox.wa-win.cc-win-maximized .wa-tracklist{flex:1 1 auto !important;max-height:none !important;min-height:140px !important}
+
+#win-cybernews.cc-win-maximized .cc-gn-body{display:flex !important;flex-direction:column !important;gap:12px !important;padding:16px 20px !important}
+#win-cybernews.cc-win-maximized .cc-gn-layout{flex:1 1 auto;min-height:0;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:16px;align-items:stretch}
+#win-cybernews.cc-win-maximized .cc-gn-right{height:100%;min-height:0}
+#win-cybernews.cc-win-maximized .cc-gn-list{flex:1 1 auto;max-height:none !important}
+
+#win-minibar.cc-win-maximized .cc-bar-body{display:flex !important;flex-direction:column !important;gap:12px !important;padding:16px 20px !important}
+#win-minibar.cc-win-maximized .cc-bar-layout{flex:1 1 auto;min-height:0;grid-template-columns:minmax(0,1fr) minmax(240px,320px);gap:16px;align-items:stretch}
+#win-minibar.cc-win-maximized .cc-bar-cooler{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
+#win-minibar.cc-win-maximized .cc-bar-shelf{gap:10px}
+
+#win-fridge.cc-win-maximized .cc-fr-body{display:flex !important;flex-direction:column !important;gap:12px !important;padding:16px 20px !important}
+#win-fridge.cc-win-maximized .cc-fr-cavity{flex:1 1 auto;justify-content:space-between}
