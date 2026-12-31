@@ -14717,7 +14717,7 @@ function buildTrophyDisplays() {
             if (i === 0) starShape.moveTo(x, y); else starShape.lineTo(x, y);
         }
         starShape.closePath();
-        const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: 3 });
+        const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.0068, bevelSize: 0.0045, bevelSegments: 6, curveSegments: 24 });
         starGeo.center();
         const starMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffb300, emissiveIntensity: 0.36, metalness: 0.85, roughness: 0.16 });
         stG.add(new THREE.Mesh(starGeo, starMat));
@@ -14800,7 +14800,7 @@ function buildTrophyDisplays() {
         cShape.moveTo(-0.048, -0.042); cShape.lineTo(0.048, -0.042); cShape.lineTo(0.048, 0.030);
         cShape.quadraticCurveTo(0.048, 0.046, 0.032, 0.048); cShape.lineTo(-0.032, 0.048);
         cShape.quadraticCurveTo(-0.048, 0.046, -0.048, 0.030); cShape.closePath();
-        const cGeo = new THREE.ExtrudeGeometry(cShape, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 });
+        const cGeo = new THREE.ExtrudeGeometry(cShape, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.0022, bevelSegments: 4, curveSegments: 20 });
         cGeo.center();
         cg.add(new THREE.Mesh(cGeo, ootGold));
         [-0.044, 0.044].forEach(sx => box(0.008, 0.016, 0.022, ootDark, sx, -0.032, 0, cg).castShadow = false);
@@ -14822,33 +14822,33 @@ function buildTrophyDisplays() {
         const footM = new THREE.MeshStandardMaterial({ color: 0xd92662, roughness: 0.24, metalness: 0.12 });
         const eyeBlk = mat.plastic(0x0b0b12, 0.12);
         const eyeBlu = mat.plastic(0x2563eb, 0.18);
-        // Oversized glossy magenta-red oval feet
+        // Oversized glossy magenta-red oval feet seated flush on plinth
         [-0.022, 0.022].forEach((fx, i) => {
-            const ft = new THREE.Mesh(new THREE.SphereGeometry(0.022, 18, 14), footM);
-            ft.scale.set(0.86, 0.56, 1.32); ft.position.set(fx, 0.012, 0.012); ft.rotation.y = i === 0 ? 0.22 : -0.22; kb.add(ft);
+            const ft = new THREE.Mesh(new THREE.SphereGeometry(0.022, 26, 20), footM);
+            ft.scale.set(0.88, 0.55, 1.32); ft.position.set(fx, 0.011, 0.012); ft.rotation.y = i === 0 ? 0.22 : -0.22; kb.add(ft);
         });
-        // Plump pastel-pink sphere body
-        sph(0.044, 26, pinkM, 0, 0.052, 0, kb);
-        // Stubby lifted playful pink arms
+        // Plump high-segment pastel-pink sphere body
+        sph(0.044, 40, pinkM, 0, 0.051, 0, kb);
+        // Smooth rounded lifted playful pink arms
         [-1, 1].forEach(side => {
-            const arm = new THREE.Mesh(new THREE.SphereGeometry(0.016, 14, 12), pinkM);
-            arm.scale.set(1.25, 0.78, 0.82); arm.position.set(side * 0.046, 0.062, 0.004); arm.rotation.z = side * 0.55; kb.add(arm);
+            const arm = new THREE.Mesh(new THREE.SphereGeometry(0.016, 22, 18), pinkM);
+            arm.scale.set(1.26, 0.80, 0.84); arm.position.set(side * 0.046, 0.061, 0.004); arm.rotation.z = side * 0.55; kb.add(arm);
         });
-        // Tall glossy oval eyes with white highlight + blue lower iris crescent
+        // Tall glossy oval eyes with crisp white highlight + blue lower iris crescent
         [-0.013, 0.013].forEach(ex => {
-            const e = new THREE.Mesh(new THREE.SphereGeometry(0.0068, 12, 12), eyeBlk);
-            e.scale.set(0.72, 1.72, 0.45); e.position.set(ex, 0.062, 0.041); kb.add(e);
-            const hl = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 8, 8), whiteM);
-            hl.scale.set(0.72, 1.10, 0.40); hl.position.set(ex, 0.068, 0.0436); kb.add(hl);
-            const ir = new THREE.Mesh(new THREE.SphereGeometry(0.0036, 8, 8), eyeBlu);
-            ir.scale.set(0.75, 0.82, 0.35); ir.position.set(ex, 0.055, 0.0434); kb.add(ir);
+            const e = new THREE.Mesh(new THREE.SphereGeometry(0.0068, 18, 16), eyeBlk);
+            e.scale.set(0.72, 1.72, 0.45); e.position.set(ex, 0.061, 0.041); kb.add(e);
+            const hl = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 14, 12), whiteM);
+            hl.scale.set(0.72, 1.10, 0.40); hl.position.set(ex, 0.067, 0.0436); kb.add(hl);
+            const ir = new THREE.Mesh(new THREE.SphereGeometry(0.0036, 14, 12), eyeBlu);
+            ir.scale.set(0.75, 0.82, 0.35); ir.position.set(ex, 0.054, 0.0434); kb.add(ir);
         });
         // Rosy blush cheeks + happy curved smile mouth
         [-0.024, 0.024].forEach(bx => {
-            const bl = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 10, 10), blushM);
-            bl.scale.set(1.15, 0.56, 0.35); bl.position.set(bx, 0.048, 0.036); kb.add(bl);
+            const bl = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 16, 14), blushM);
+            bl.scale.set(1.15, 0.56, 0.35); bl.position.set(bx, 0.047, 0.036); kb.add(bl);
         });
-        const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 10), mat.plastic(0x9f1239, 0.32));
+        const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.008, 18, 14), mat.plastic(0x9f1239, 0.32));
         mouth.scale.set(0.95, 1.05, 0.42); mouth.position.set(0, 0.043, 0.0415); kb.add(mouth);
         parent.add(kb); return kb;
     }
@@ -14896,39 +14896,48 @@ function buildTrophyDisplays() {
 
     // === TOP SHELF (y = 1.28 -> surface 1.291): SUPER-DETAILED RETRO GAMING LEGENDS ===
     const yTop = 1.291;
-    // Left (-0.15): Super Mario ? Block with Glossy Super Mushroom peeking on top!
+    // Left (-0.15): Super Mario ? Block with beveled trim + Glossy Super Mushroom grounded on top!
     box(0.098, 0.014, 0.090, darkBase, -0.15, yTop + 0.007, 0.01, g);
     const qbTex = makeQuestionBlockTex();
-    const qbFaceMat = new THREE.MeshStandardMaterial({ map: qbTex, roughness: 0.26, metalness: 0.16 });
+    const qbFaceMat = new THREE.MeshStandardMaterial({ map: qbTex, roughness: 0.24, metalness: 0.18 });
     const qbGoldTop = mat.metal(0xeab308, 0.28);
     const qBlock = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.068, 0.068), [qbFaceMat, qbFaceMat, qbGoldTop, qbGoldTop, qbFaceMat, qbFaceMat]);
     qBlock.position.set(-0.15, yTop + 0.048, 0.01); g.add(qBlock);
+    // Subtle corner rivets on ? block face edges
+    [[-0.029, 0.029], [0.029, 0.029], [-0.029, -0.029], [0.029, -0.029]].forEach(([rx, ry]) => {
+        sph(0.0020, 10, qbGoldTop, -0.15 + rx, yTop + 0.048 + ry, 0.0445, g).castShadow = false;
+    });
     // Cute sculpted Super Mushroom resting cleanly atop the ? Block (red cap, white spots, cream stem & oval eyes)
     const mushG = new THREE.Group();
     mushG.position.set(-0.15, yTop + 0.082, 0.01);
     g.add(mushG);
-    cyl(0.015, 0.018, 0.022, 16, mat.plastic(0xfef3c7, 0.35), 0, 0.011, 0, mushG);
+    cyl(0.0155, 0.0185, 0.022, 24, mat.plastic(0xfef3c7, 0.34), 0, 0.011, 0, mushG);
     [-0.0055, 0.0055].forEach(ex => {
-        const me = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 8, 8), mat.plastic(0x0a0a0f, 0.15));
-        me.scale.set(0.65, 1.55, 0.45); me.position.set(ex, 0.012, 0.0155); mushG.add(me);
+        const me = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 12, 12), mat.plastic(0x0a0a0f, 0.14));
+        me.scale.set(0.65, 1.55, 0.45); me.position.set(ex, 0.012, 0.0158); mushG.add(me);
     });
-    const mCap = new THREE.Mesh(new THREE.SphereGeometry(0.028, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.18, metalness: 0.12 }));
+    const mCap = new THREE.Mesh(new THREE.SphereGeometry(0.029, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.56), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.16, metalness: 0.12 }));
     mCap.scale.set(1.06, 0.88, 1.06); mCap.position.y = 0.022; mushG.add(mCap);
     [[0, 0.044, 0.004], [0.020, 0.032, 0.016], [-0.020, 0.032, 0.016], [0, 0.032, -0.024]].forEach(([sx, sy, sz]) => {
-        sph(0.0085, 12, whiteM, sx, sy, sz, mushG).castShadow = false;
+        sph(0.0086, 16, whiteM, sx, sy, sz, mushG).castShadow = false;
     });
 
-    // Center (0.00): Super Mario Super Star (Power Star) on royal-blue & gold coin pedestal!
-    cyl(0.046, 0.054, 0.016, 20, mat.metal(0x1e3a8a, 0.34), 0, yTop + 0.008, 0, g);
-    ring(0.046, 0.0038, 24, goldM, 0, yTop + 0.016, 0, g).rotation.x = Math.PI / 2;
+    // Center (0.00): Super Mario Super Star (Power Star) seated on royal-blue & gold coin pedestal!
+    cyl(0.046, 0.054, 0.016, 32, mat.metal(0x1e3a8a, 0.34), 0, yTop + 0.008, 0, g);
+    ring(0.046, 0.0040, 36, goldM, 0, yTop + 0.016, 0, g).rotation.x = Math.PI / 2;
+    cyl(0.0045, 0.0065, 0.022, 16, goldM, 0, yTop + 0.027, 0, g).castShadow = false;
     addSuperStar(g, 0, yTop + 0.072, 0, 1.0);
 
-    // Right (+0.15): Classic Game Boy DMG-01 with crisp Tetris screen, SELECT/START & speaker grille!
+    // Right (+0.15): Classic Game Boy DMG-01 rounded shell grounded in low-profile cradle!
+    box(0.088, 0.006, 0.048, darkBase, 0.15, yTop + 0.003, 0.012, g);
+    box(0.084, 0.010, 0.006, darkBase, 0.15, yTop + 0.008, 0.032, g).castShadow = false;
     const gb = new THREE.Group();
-    gb.position.set(0.15, yTop + 0.070, 0.01);
-    gb.rotation.set(-0.22, -0.18, 0);
+    gb.position.set(0.15, yTop + 0.068, 0.01);
+    gb.rotation.set(-0.20, -0.18, 0);
     g.add(gb);
-    box(0.080, 0.128, 0.025, mat.plastic(0xd5d7d0, 0.38), 0, 0, 0, gb);
+    const gbBodyGeo = new THREE.ExtrudeGeometry(makeRoundRectShape(0.080, 0.128, 0.007), { depth: 0.022, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.0018, bevelSegments: 4, curveSegments: 16 });
+    gbBodyGeo.center();
+    gb.add(new THREE.Mesh(gbBodyGeo, mat.plastic(0xd5d7d0, 0.38)));
     box(0.068, 0.056, 0.007, mat.plastic(0x4a4f5c, 0.42), 0, 0.028, 0.011, gb);
     box(0.062, 0.0025, 0.002, mat.plastic(0x9b1854, 0.3), 0, 0.052, 0.0152, gb).castShadow = false;
     box(0.062, 0.0025, 0.002, mat.plastic(0x1d4ed8, 0.3), 0, 0.048, 0.0152, gb).castShadow = false;
@@ -14968,63 +14977,79 @@ function buildTrophyDisplays() {
 
     // === MIDDLE SHELF (y = 0.94 -> surface 0.951): CYBERCRITTERS & CONSOLE ICONS ===
     const yMid = 0.951;
-    // Left (-0.15): Glossy Poké Ball on illuminated 3-prong cradle pedestal
-    cyl(0.038, 0.046, 0.014, 18, darkBase, -0.15, yMid + 0.007, 0.01, g);
-    ring(0.036, 0.0028, 20, mat.emissive(NEON.cyan, 1.8), -0.15, yMid + 0.015, 0.01, g).rotation.x = Math.PI / 2;
+    // Left (-0.15): Glossy high-segment Poké Ball seated snugly in illuminated 3-prong cradle
+    cyl(0.038, 0.046, 0.014, 32, darkBase, -0.15, yMid + 0.007, 0.01, g);
+    ring(0.036, 0.0028, 36, mat.emissive(NEON.cyan, 1.8), -0.15, yMid + 0.014, 0.01, g).rotation.x = Math.PI / 2;
     for (let pi = 0; pi < 3; pi++) {
         const pa = (pi / 3) * Math.PI * 2 + Math.PI / 6;
-        const pr = box(0.007, 0.024, 0.008, alu, -0.15 + Math.cos(pa) * 0.032, yMid + 0.024, 0.01 + Math.sin(pa) * 0.032, g);
-        pr.rotation.y = -pa; pr.rotation.z = 0.32; pr.castShadow = false;
+        const pr = box(0.007, 0.026, 0.008, alu, -0.15 + Math.cos(pa) * 0.031, yMid + 0.023, 0.01 + Math.sin(pa) * 0.031, g);
+        pr.rotation.y = -pa; pr.rotation.z = 0.28; pr.castShadow = false;
     }
     const orbG = new THREE.Group();
-    orbG.position.set(-0.15, yMid + 0.070, 0.01);
+    orbG.position.set(-0.15, yMid + 0.068, 0.01);
     g.add(orbG);
     const pokeRed = new THREE.MeshStandardMaterial({ color: 0xdc143c, roughness: 0.14, metalness: 0.32 });
-    const pokeWht = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.12 });
-    orbG.add(new THREE.Mesh(new THREE.SphereGeometry(0.050, 26, 16, 0, Math.PI * 2, 0, Math.PI / 2), pokeRed));
-    orbG.add(new THREE.Mesh(new THREE.SphereGeometry(0.050, 26, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), pokeWht));
-    ring(0.0495, 0.0072, 26, mat.plastic(0x0a0a0f, 0.55), 0, 0, 0, orbG).rotation.x = Math.PI / 2;
-    cyl(0.017, 0.017, 0.008, 20, mat.plastic(0x0a0a0f, 0.45), 0, 0, 0.046, orbG).rotation.x = Math.PI / 2;
-    cyl(0.012, 0.012, 0.009, 20, pokeWht, 0, 0, 0.049, orbG).rotation.x = Math.PI / 2;
-    sph(0.0082, 16, pokeWht, 0, 0, 0.053, orbG);
+    const pokeWht = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.16, metalness: 0.12 });
+    orbG.add(new THREE.Mesh(new THREE.SphereGeometry(0.050, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2), pokeRed));
+    orbG.add(new THREE.Mesh(new THREE.SphereGeometry(0.050, 40, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), pokeWht));
+    const pokeSeam = new THREE.Mesh(new THREE.TorusGeometry(0.0495, 0.0072, 18, 42), mat.plastic(0x0a0a0f, 0.50));
+    pokeSeam.rotation.x = Math.PI / 2; orbG.add(pokeSeam);
+    cyl(0.017, 0.017, 0.008, 28, mat.plastic(0x0a0a0f, 0.42), 0, 0, 0.046, orbG).rotation.x = Math.PI / 2;
+    cyl(0.012, 0.012, 0.009, 28, pokeWht, 0, 0, 0.049, orbG).rotation.x = Math.PI / 2;
+    sph(0.0082, 22, pokeWht, 0, 0, 0.053, orbG);
 
-    // Center (0.00): Kirby Trophy atop clean dark plinth & beveled golden Warp Star (no text plaque)
+    // Center (0.00): Kirby Trophy atop clean dark plinth (no text plaque!)
     box(0.094, 0.018, 0.088, darkBase, 0, yMid + 0.009, 0, g);
     box(0.078, 0.014, 0.072, mat.metal(0x1e293b, 0.32), 0, yMid + 0.025, 0, g);
     addKirbyTrophy(g, 0, yMid + 0.032, 0, 1.02);
 
-    // Right (+0.15): Super Mario 64 N64 Cartridge (cleanly above/behind arcade fightstick!)
-    addSM64Cart(g, 0.146, yMid + 0.092, -0.042, 1.08, -0.10);
-    // Compact mini fightstick sitting cleanly in front-right so the entire ZELDA title is 100% unobstructed!
-    box(0.102, 0.018, 0.052, darkBase, 0.152, yMid + 0.009, 0.082, g);
-    box(0.096, 0.004, 0.046, mat.metal(0x1e293b, 0.3), 0.152, yMid + 0.019, 0.082, g).castShadow = false;
-    cyl(0.010, 0.012, 0.003, 14, darkBase, 0.124, yMid + 0.021, 0.082, g);
-    cyl(0.0032, 0.0032, 0.022, 10, alu, 0.124, yMid + 0.031, 0.082, g);
-    sph(0.0095, 14, mat.emissive(NEON.pink, 1.9), 0.124, yMid + 0.044, 0.082, g);
-    [[0.150, 0.074, NEON.cyan], [0.166, 0.070, NEON.lime], [0.182, 0.073, NEON.yellow],
-     [0.150, 0.090, NEON.pink], [0.166, 0.086, NEON.cyan], [0.182, 0.089, NEON.lime]].forEach(function ([bx, bz, col]) {
-        cyl(0.0056, 0.0056, 0.005, 12, mat.emissive(col, 1.9), bx, yMid + 0.022, bz, g).castShadow = false;
+    // Right (+0.15): Super Mario 64 N64 Cartridge grounded flush on yMid in dark-charcoal acrylic easel stand!
+    const cartStand = new THREE.Group();
+    cartStand.position.set(0.144, yMid, -0.046);
+    g.add(cartStand);
+    const csMat = mat.metal(0x1c2128, 0.34);
+    box(0.104, 0.006, 0.056, csMat, 0, 0.003, 0, cartStand); // flush base resting directly on yMid
+    box(0.100, 0.012, 0.006, csMat, 0, 0.009, 0.024, cartStand).castShadow = false; // small front retaining lip
+    [-0.030, 0.030].forEach(fx => {
+        const fin = box(0.006, 0.044, 0.010, csMat, fx, 0.023, -0.018, cartStand);
+        fin.rotation.x = -0.22; fin.castShadow = false; // angled rear easel support fin
+    });
+    addSM64Cart(g, 0.144, yMid + 0.051, -0.042, 1.04, -0.14);
+
+    // Compact mini arcade fightstick resting flush on yMid in front-right (rubber feet + clear view of SM64 label!)
+    [[-0.040, -0.018], [0.040, -0.018], [-0.040, 0.018], [0.040, 0.018]].forEach(([fx, fz]) => {
+        cyl(0.005, 0.005, 0.003, 12, mat.plastic(0x0a0a0f, 0.7), 0.154 + fx, yMid + 0.0015, 0.088 + fz, g).castShadow = false;
+    });
+    box(0.100, 0.016, 0.050, darkBase, 0.154, yMid + 0.010, 0.088, g);
+    box(0.094, 0.0035, 0.044, mat.metal(0x1e293b, 0.3), 0.154, yMid + 0.0195, 0.088, g).castShadow = false;
+    cyl(0.010, 0.012, 0.003, 20, darkBase, 0.126, yMid + 0.022, 0.088, g);
+    cyl(0.0032, 0.0032, 0.017, 16, alu, 0.126, yMid + 0.030, 0.088, g);
+    sph(0.0092, 22, mat.emissive(NEON.pink, 1.9), 0.126, yMid + 0.040, 0.088, g);
+    [[0.152, 0.080, NEON.cyan], [0.168, 0.076, NEON.lime], [0.184, 0.079, NEON.yellow],
+     [0.152, 0.096, NEON.pink], [0.168, 0.092, NEON.cyan], [0.184, 0.095, NEON.lime]].forEach(function ([bx, bz, col]) {
+        cyl(0.0064, 0.0068, 0.003, 18, darkBase, bx, yMid + 0.022, bz, g).castShadow = false;
+        cyl(0.0054, 0.0054, 0.0045, 18, mat.emissive(col, 1.9), bx, yMid + 0.0235, bz, g).castShadow = false;
     });
 
     // === BOTTOM SHELF (y = 0.60 -> surface 0.611): CYBERSECURITY & HACKER GEAR ===
     const yBot = 0.611;
     // Left (-0.15): Rounded/Beveled Zero-Trust AES-256 Padlock Vault
-    cyl(0.046, 0.052, 0.016, 18, darkBase, -0.15, yBot + 0.008, 0.01, g);
-    const lockGeo = new THREE.ExtrudeGeometry(makeRoundRectShape(0.076, 0.072, 0.012), { depth: 0.032, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 3 });
+    cyl(0.046, 0.052, 0.016, 30, darkBase, -0.15, yBot + 0.008, 0.01, g);
+    const lockGeo = new THREE.ExtrudeGeometry(makeRoundRectShape(0.076, 0.072, 0.014), { depth: 0.032, bevelEnabled: true, bevelThickness: 0.0045, bevelSize: 0.0032, bevelSegments: 5, curveSegments: 22 });
     lockGeo.center();
-    const lockBody = new THREE.Mesh(lockGeo, mat.metal(0x1f2a2c, 0.30));
+    const lockBody = new THREE.Mesh(lockGeo, mat.metal(0x1f2a2c, 0.28));
     lockBody.position.set(-0.15, yBot + 0.052, 0.01); g.add(lockBody);
     box(0.070, 0.005, 0.038, mat.emissive(NEON.lime, 1.9), -0.15, yBot + 0.086, 0.01, g).castShadow = false;
     const lockBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.056, 0.018), new THREE.MeshBasicMaterial({ map: makePlaqueTex('AES-256', 'ZERO TRUST', '#39ff14', '#081b12') }));
     lockBadge.position.set(-0.15, yBot + 0.068, 0.031); g.add(lockBadge);
-    cyl(0.011, 0.011, 0.006, 16, alu, -0.15, yBot + 0.042, 0.029, g).rotation.x = Math.PI / 2;
+    cyl(0.011, 0.011, 0.006, 26, alu, -0.15, yBot + 0.042, 0.029, g).rotation.x = Math.PI / 2;
     box(0.006, 0.014, 0.007, mat.emissive(NEON.cyan, 2.3), -0.15, yBot + 0.040, 0.0315, g).castShadow = false;
     [[-0.028, 0.026], [0.028, 0.026], [-0.028, -0.026], [0.028, -0.026]].forEach(function ([bx, by]) {
-        sph(0.0026, 8, alu, -0.15 + bx, yBot + 0.052 + by, 0.030, g).castShadow = false;
+        sph(0.0026, 12, alu, -0.15 + bx, yBot + 0.052 + by, 0.030, g).castShadow = false;
     });
-    const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0072, 12, 24, Math.PI), alu);
+    const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0080, 18, 36, Math.PI), alu);
     shackle.position.set(-0.15, yBot + 0.090, 0.01); g.add(shackle);
-    [-0.024, 0.024].forEach(sx => cyl(0.010, 0.010, 0.008, 12, goldM, -0.15 + sx, yBot + 0.091, 0.01, g));
+    [-0.024, 0.024].forEach(sx => cyl(0.010, 0.010, 0.008, 20, goldM, -0.15 + sx, yBot + 0.091, 0.01, g));
 
     // Center (0.00): Sculpted Doom Slayer Helmet (Praetor Suit: olive metallic armor, contoured brow, recessed bronze-amber T-visor, breather canisters & 5-slit chin grille)
     cyl(0.040, 0.052, 0.016, 22, darkBase, 0, yBot + 0.008, 0, g);
@@ -15033,7 +15058,7 @@ function buildTrophyDisplays() {
     const helmG = new THREE.Group();
     helmG.position.set(0, yBot + 0.098, 0);
     g.add(helmG);
-    const dsOlive     = new THREE.MeshStandardMaterial({ color: 0x4f6440, roughness: 0.40, metalness: 0.35 });
+    const dsOlive     = new THREE.MeshStandardMaterial({ color: 0x4f6440, roughness: 0.36, metalness: 0.42 });
     const dsOliveDark = new THREE.MeshStandardMaterial({ color: 0x36442c, roughness: 0.46, metalness: 0.32 });
     const dsGunmetal  = new THREE.MeshStandardMaterial({ color: 0x222926, roughness: 0.42, metalness: 0.60 });
     const dsSteel     = new THREE.MeshStandardMaterial({ color: 0x768086, roughness: 0.28, metalness: 0.78 });
@@ -15043,10 +15068,10 @@ function buildTrophyDisplays() {
     const dsAmberGlow = mat.emissive(0xff9900, 1.9);
 
     // Sculpted primary cranium shell + armored rear neck shroud
-    const helmShell = new THREE.Mesh(new THREE.SphereGeometry(0.055, 28, 22), dsOlive);
+    const helmShell = new THREE.Mesh(new THREE.SphereGeometry(0.055, 38, 30), dsOlive);
     helmShell.scale.set(1.03, 1.05, 1.12);
     helmG.add(helmShell);
-    const rearGuard = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.056, 0.036, 20, 1, false, Math.PI * 0.62, Math.PI * 0.76), dsOliveDark);
+    const rearGuard = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.056, 0.036, 28, 1, false, Math.PI * 0.62, Math.PI * 0.76), dsOliveDark);
     rearGuard.position.set(0, -0.022, -0.008);
     helmG.add(rearGuard);
 
@@ -15054,7 +15079,7 @@ function buildTrophyDisplays() {
     const crestShape = new THREE.Shape();
     crestShape.moveTo(-0.014, 0); crestShape.lineTo(0.014, 0);
     crestShape.lineTo(0.011, 0.016); crestShape.lineTo(-0.011, 0.016); crestShape.closePath();
-    const crestGeo = new THREE.ExtrudeGeometry(crestShape, { depth: 0.082, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 2 });
+    const crestGeo = new THREE.ExtrudeGeometry(crestShape, { depth: 0.082, bevelEnabled: true, bevelThickness: 0.0035, bevelSize: 0.0024, bevelSegments: 4, curveSegments: 16 });
     crestGeo.center();
     const crestMesh = new THREE.Mesh(crestGeo, dsOliveDark);
     crestMesh.position.set(0, 0.052, -0.002);
@@ -15081,11 +15106,11 @@ function buildTrophyDisplays() {
     box(0.010, 0.0028, 0.004, dsRed, 0, 0.060, 0.040, helmG).castShadow = false;
 
     // Deep-set wide angled metallic bronze-amber T-visor inside recessed gunmetal bezel
-    const visorFrameGeo = new THREE.SphereGeometry(0.0568, 28, 16, Math.PI * 0.17, Math.PI * 0.66, Math.PI * 0.33, Math.PI * 0.25);
+    const visorFrameGeo = new THREE.SphereGeometry(0.0568, 38, 22, Math.PI * 0.17, Math.PI * 0.66, Math.PI * 0.33, Math.PI * 0.25);
     const visorFrame = new THREE.Mesh(visorFrameGeo, dsGunmetal);
     visorFrame.scale.set(1.02, 1.03, 1.11); visorFrame.position.set(0, 0.001, 0.001);
     helmG.add(visorFrame);
-    const visorGeo = new THREE.SphereGeometry(0.0574, 28, 16, Math.PI * 0.20, Math.PI * 0.60, Math.PI * 0.36, Math.PI * 0.19);
+    const visorGeo = new THREE.SphereGeometry(0.0574, 38, 22, Math.PI * 0.20, Math.PI * 0.60, Math.PI * 0.36, Math.PI * 0.19);
     const visorMesh = new THREE.Mesh(visorGeo, dsVisorMat);
     visorMesh.scale.set(1.015, 1.025, 1.105); visorMesh.position.set(0, 0.001, 0.0022);
     helmG.add(visorMesh);
@@ -15095,7 +15120,7 @@ function buildTrophyDisplays() {
         const bShape = new THREE.Shape();
         bShape.moveTo(0, 0); bShape.lineTo(0.044, 0.009);
         bShape.lineTo(0.040, 0.022); bShape.lineTo(-0.004, 0.011); bShape.closePath();
-        const bGeo = new THREE.ExtrudeGeometry(bShape, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.002, bevelSegments: 2 });
+        const bGeo = new THREE.ExtrudeGeometry(bShape, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.0030, bevelSize: 0.0022, bevelSegments: 4, curveSegments: 16 });
         const bMesh = new THREE.Mesh(bGeo, dsOliveDark);
         if (bs < 0) bMesh.scale.x = -1;
         bMesh.position.set(bs * 0.002, 0.014, 0.041);
@@ -15126,7 +15151,7 @@ function buildTrophyDisplays() {
         const ckShape = new THREE.Shape();
         ckShape.moveTo(0, -0.016); ckShape.lineTo(0.038, -0.012);
         ckShape.lineTo(0.044, 0.016); ckShape.lineTo(0.006, 0.012); ckShape.closePath();
-        const ckGeo = new THREE.ExtrudeGeometry(ckShape, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.002, bevelSegments: 2 });
+        const ckGeo = new THREE.ExtrudeGeometry(ckShape, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.0030, bevelSize: 0.0022, bevelSegments: 4, curveSegments: 16 });
         const ckMesh = new THREE.Mesh(ckGeo, dsOlive);
         if (cs < 0) ckMesh.scale.x = -1;
         ckMesh.position.set(cs * 0.018, -0.022, 0.044);
@@ -15139,13 +15164,13 @@ function buildTrophyDisplays() {
         canG.rotation.y = cs * 0.34;
         canG.rotation.x = 0.12;
         helmG.add(canG);
-        const cHouse = cyl(0.0125, 0.0135, 0.018, 18, dsGunmetal, 0, 0, 0, canG);
+        const cHouse = cyl(0.0125, 0.0135, 0.018, 26, dsGunmetal, 0, 0, 0, canG);
         cHouse.rotation.x = Math.PI / 2;
-        const cRim = cyl(0.0112, 0.0112, 0.020, 18, dsSteel, 0, 0, 0.001, canG);
+        const cRim = cyl(0.0112, 0.0112, 0.020, 26, dsSteel, 0, 0, 0.001, canG);
         cRim.rotation.x = Math.PI / 2;
-        const cMesh = cyl(0.0086, 0.0086, 0.0215, 16, dsGunmetal, 0, 0, 0.0015, canG);
+        const cMesh = cyl(0.0086, 0.0086, 0.0215, 24, dsGunmetal, 0, 0, 0.0015, canG);
         cMesh.rotation.x = Math.PI / 2;
-        const cRing = ring(0.0062, 0.0011, 14, dsSteel, 0, 0, 0.0126, canG);
+        const cRing = ring(0.0062, 0.0011, 22, dsSteel, 0, 0, 0.0126, canG);
         cRing.castShadow = false;
         box(0.014, 0.0016, 0.002, dsSteel, 0, 0, 0.0125, canG).castShadow = false;
         box(0.0016, 0.014, 0.002, dsSteel, 0, 0, 0.0125, canG).castShadow = false;
@@ -15164,12 +15189,14 @@ function buildTrophyDisplays() {
         box(0.006, 0.008, 0.024, dsGunmetal, cs * 0.002, -0.004, -0.020, earG);
     });
 
-    // Right (+0.15): Rounded Authentic Flipper Zero with orange bezel, D-pad, Back button & GPIO strip!
+    // Right (+0.15): Rounded Authentic Flipper Zero grounded flush on yBot inside sleek easel stand!
+    box(0.096, 0.005, 0.044, mat.metal(0x1c2128, 0.34), 0.15, yBot + 0.0025, 0.020, g);
+    box(0.092, 0.009, 0.005, mat.metal(0x1c2128, 0.34), 0.15, yBot + 0.007, 0.039, g).castShadow = false;
     const deck = new THREE.Group();
-    deck.position.set(0.15, yBot + 0.056, 0.02);
-    deck.rotation.set(-0.34, -0.22, 0);
+    deck.position.set(0.15, yBot + 0.036, 0.02);
+    deck.rotation.set(-0.28, -0.22, 0);
     g.add(deck);
-    const fzGeo = new THREE.ExtrudeGeometry(makeRoundRectShape(0.118, 0.054, 0.010), { depth: 0.022, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.002, bevelSegments: 2 });
+    const fzGeo = new THREE.ExtrudeGeometry(makeRoundRectShape(0.118, 0.054, 0.011), { depth: 0.022, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0022, bevelSegments: 5, curveSegments: 22 });
     fzGeo.center();
     deck.add(new THREE.Mesh(fzGeo, whiteM));
     // Orange corner trim + top GPIO pin header strip
