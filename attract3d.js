@@ -3940,17 +3940,17 @@ class Pinball3D extends Attraction {
         this.sideBtnL = null; this.sideBtnR = null;
         for (const s of [-1, 1]) {
             boxM(0.08, 0.20, PB.L + 0.20, hullMat, s * (PB.HW + 0.044), 0.06, 0, cab);
-            const dec = mesh(new THREE.PlaneGeometry(PB.L + 0.12, 0.24), sideArtMat, s * (PB.HW + 0.086), -0.075, 0, cab);
+            const dec = mesh(new THREE.PlaneGeometry(PB.L - 0.18, 0.23), sideArtMat, s * (PB.HW + 0.086), -0.075, -0.06, cab);
             dec.rotation.y = s * Math.PI / 2;
-            // Antique-gold brushed brass siderails + riveted armor ribs + flipper ear guards!
+            // Antique-gold brushed brass siderails + clean end corner trims (never obstructing side art lettering!)
             boxM(0.032, 0.030, PB.L + 0.24, goldMat, s * (PB.HW + 0.054), 0.168, 0, cab);
             boxM(0.010, 0.010, PB.L + 0.20, brassDark, s * (PB.HW + 0.072), 0.166, 0, cab);
-            [-0.65, 0.0, 0.65].forEach((rz) => {
-                boxM(0.020, 0.18, 0.038, brassDark, s * (PB.HW + 0.090), -0.08, rz, cab).rotation.x = 0.22;
+            [-(PB.HL + 0.075), PB.HL + 0.075].forEach((rz) => {
+                boxM(0.020, 0.26, 0.032, brassDark, s * (PB.HW + 0.090), -0.055, rz, cab);
             });
-            boxM(0.022, 0.140, 0.22, goldMat, s * (PB.HW + 0.092), 0.045, 0.78, cab);
-            // Physical arcade flipper button ringed in brass!
-            const btn = cylM(0.028, 0.028, 0.030, 18, M.glow(s < 0 ? 0xffaa28 : 0x20e5d8, 2.2), s * (PB.HW + 0.100), 0.04, 0.78, cab);
+            boxM(0.020, 0.110, 0.15, goldMat, s * (PB.HW + 0.092), 0.085, 0.90, cab);
+            // Physical arcade flipper button ringed in brass, tucked forward clear of text!
+            const btn = cylM(0.026, 0.026, 0.028, 18, M.glow(s < 0 ? 0xffaa28 : 0x20e5d8, 2.2), s * (PB.HW + 0.100), 0.085, 0.90, cab);
             btn.rotation.z = Math.PI / 2;
             if (s < 0) this.sideBtnL = btn; else this.sideBtnR = btn;
         }
