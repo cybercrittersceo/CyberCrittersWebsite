@@ -47,6 +47,8 @@ const JS_TARGETS = [
   { src: 'crib.js', out: 'crib.min.js', format: undefined },
   { src: 'lounge.js', out: 'lounge.min.js', format: undefined },
   { src: 'pcos.js', out: 'pcos.min.js', format: undefined },
+  { src: 'iggy-adventure.js', out: 'iggy-adventure.min.js', format: undefined },
+  { src: 'critter-academy.js', out: 'critter-academy.min.js', format: undefined },
   { src: 'arcade.js', out: 'arcade.min.js', format: undefined },
   { src: 'legend-of-iggy.js', out: 'legend-of-iggy.min.js', format: undefined }
 ];

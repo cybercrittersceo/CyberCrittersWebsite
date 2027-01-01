@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CritterOS application suite fixture</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../pcos.css">
+</head>
+<body>
+  <div id="cyber-pc">
+    <div class="pc-screen">
+      <div class="pc-desk"><div class="pc-winlayer"></div></div>
+      <div class="pc-bar"><div class="pc-tasks"></div></div>
+    </div>
+  </div>
+  <script src="../pcos.js"></script>
+  <script>
+    (() => {
+      const root = document.getElementById('cyber-pc');
+      const deskEl = root.querySelector('.pc-desk');
+      const winLayer = root.querySelector('.pc-winlayer');
+      const taskEl = root.querySelector('.pc-tasks');
+      window.CyberPC._setShell({ root, deskEl, winLayer, taskEl });
+      window.__pcosAppsReady = !!(window.CyberPC.apps && window.CyberPC.WM);
+    })();
+  </script>
+</body>
+</html>

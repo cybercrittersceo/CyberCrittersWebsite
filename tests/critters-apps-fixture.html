@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Critter apps test fixture</title>
+<link rel="stylesheet" href="../pcos.css">
+</head>
+<body>
+<main id="cyber-pc"><div class="pc-screen"><div class="pc-desk"><div class="pc-winlayer"></div></div></div></main>
+<script>
+(() => {
+  const winLayer = document.querySelector('.pc-winlayer');
+  const windows = new Map();
+  window.CyberPC = {
+    WM: {
+      open(opts) {
+        if (windows.has(opts.key)) return windows.get(opts.key);
+        const el = document.createElement('div');
+        el.className = 'pc-win on';
+        const body = document.createElement('div');
+        body.className = 'pc-body';
+        body.appendChild(opts.el);
+        el.appendChild(body);
+        winLayer.appendChild(el);
+        const rec = { id: opts.key, el, body, title: opts.title, onClose: opts.onClose };
+        windows.set(opts.key, rec);
+        return rec;
+      },
+      close(key) {
+        const rec = windows.get(key);
+        if (!rec) return;
+        if (rec.onClose) rec.onClose();
+        rec.el.remove();
+        windows.delete(key);
+      }
+    },
+    toast(message) { window.__lastToast = message; }
+  };
+})();
+</script>
+<script src="../iggy-adventure.js"></script>
+<script src="../critter-academy.js"></script>
+<script>
+window.__appsReady = !!(window.IggyAdventure && window.CritterAcademy);
+</script>
+</body>
+</html>

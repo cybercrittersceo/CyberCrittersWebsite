@@ -47,6 +47,8 @@ const BUILTIN = {
     'app-computer': { name: 'My Computer',         kind: 'app',    pid: 'desktop', fixed: true, app: 'computer' },
     'app-notepad':  { name: 'Notepad',             kind: 'app',    pid: 'desktop', fixed: true, app: 'notepad' },
     'app-articles': { name: 'Articles',            kind: 'app',    pid: 'desktop', fixed: true, app: 'articles' },
+    'app-iggy-adventure': { name: 'Legend of Iggy', kind: 'app',    pid: 'desktop', fixed: true, app: 'iggy-adventure' },
+    'app-academy':  { name: 'Critter Academy',      kind: 'app',    pid: 'desktop', fixed: true, app: 'academy' },
     'app-paint':    { name: 'Pixel Paint',         kind: 'app',    pid: 'desktop', fixed: true, app: 'paint' },
     'app-passforge':{ name: 'PassForge Lab',       kind: 'app',    pid: 'desktop', fixed: true, app: 'passforge' },
     'app-cipher':   { name: 'Cipher Lab',          kind: 'app',    pid: 'desktop', fixed: true, app: 'cipher' },
@@ -635,6 +637,41 @@ const { VFS, Prefs, Snd, esc, uid } = PC;
 let root = null, deskEl = null, taskEl = null, winLayer = null, clockEl = null;
 let zTop = 10, booted = false;
 const wins = new Map();
+const APP_IDENTITIES = {
+    explorer: { id: 'explorer', skin: 'classic', accent: '#55c7ea', category: 'FILESYSTEM', summary: 'Browse folders, saved notes and article shortcuts.' },
+    articles: { id: 'articles', skin: 'classic', accent: '#53b8dd', category: 'READING', summary: 'Explore the published CyberCritters article library.' },
+    reader: { id: 'reader', skin: 'classic', accent: '#7c87ed', category: 'ARTICLE READER', summary: 'Read an article in a focused, bounded workspace.' },
+    notepad: { id: 'notepad', skin: 'classic', accent: '#e5b84b', category: 'CREATIVE NOTES', summary: 'Write and save notes in this browser.' },
+    recycle: { id: 'recycle', skin: 'classic', accent: '#e27a83', category: 'RECOVERY', summary: 'Restore deleted notes or remove them permanently.' },
+    about: { id: 'about', skin: 'classic', accent: '#45b9bc', category: 'ABOUT THE PROJECT', summary: 'Learn about CyberCritters and its four content pillars.' },
+    settings: { id: 'settings', skin: 'classic', accent: '#7e92b6', category: 'PERSONALIZE', summary: 'Adjust desktop appearance, sound and accessibility.' },
+    paint: { id: 'paint', skin: 'cyber', accent: '#ff5ca8', category: 'CREATIVE STUDIO', summary: 'Draw a tiny sprite, experiment with symmetry and export it.' },
+    passforge: { id: 'passforge', skin: 'cyber', accent: '#76e29a', category: 'PASSWORD SAFETY', summary: 'Use sample text only; never paste a real account password.' },
+    cipher: { id: 'cipher', skin: 'cyber', accent: '#b59aff', category: 'CLASSIC CIPHERS', summary: 'Explore encode and decode patterns for learning.' },
+    synth: { id: 'synth', skin: 'cyber', accent: '#ffad62', category: 'MUSIC STUDIO', summary: 'Compose a short beat with the step sequencer.' },
+    sniffer: { id: 'sniffer', skin: 'cyber', accent: '#50d8e8', category: 'SIMULATION ONLY', summary: 'Uses canned packets; it does not capture live network traffic.' },
+    terminal: { id: 'terminal', skin: 'cyber', accent: '#70dfa0', category: 'SIMULATED SHELL', summary: 'Commands are pretend examples; nothing runs on your device.' },
+    logic: { id: 'logic', skin: 'cyber', accent: '#f5d365', category: 'PUZZLE LAB', summary: 'Build Boolean circuits and solve logic challenges.' },
+    netcalc: { id: 'netcalc', skin: 'cyber', accent: '#63c9f4', category: 'NETWORK BASICS', summary: 'Practice binary and subnet arithmetic with examples.' },
+    snake: { id: 'snake', skin: 'cyber', accent: '#9de36d', category: 'ARCADE GAME', summary: 'Play a quick round with keyboard or touch controls.' },
+    phish: { id: 'phish', skin: 'cyber', accent: '#ff7d91', category: 'SAFETY TRAINER', summary: 'Practice spotting clues in fictional messages.' },
+    ports: { id: 'ports', skin: 'cyber', accent: '#f2c65c', category: 'REFERENCE & QUIZ', summary: 'Learn common ports and protocols with guided examples.' },
+    chmod: { id: 'chmod', skin: 'cyber', accent: '#c19aff', category: 'PERMISSIONS DEMO', summary: 'Practice permission concepts; no device files are changed.' },
+    urlcheck: { id: 'urlcheck', skin: 'cyber', accent: '#62d8e8', category: 'LINK SAFETY', summary: 'Inspect URL structure without visiting the link.' },
+    dns: { id: 'dns', skin: 'cyber', accent: '#69d6af', category: 'NAME SERVICES', summary: 'Learn how DNS records and WHOIS fields fit together.' },
+    httpref: { id: 'httpref', skin: 'cyber', accent: '#76aef5', category: 'WEB FUNDAMENTALS', summary: 'Explore example HTTP and security headers.' },
+    regex: { id: 'regex', skin: 'cyber', accent: '#f28cc2', category: 'PATTERN PLAYGROUND', summary: 'Test text patterns against examples in this workspace.' },
+    jsonlab: { id: 'jsonlab', skin: 'cyber', accent: '#c49aff', category: 'DATA FORMATTING', summary: 'Format and validate JSON examples.' },
+    raid: { id: 'raid', skin: 'cyber', accent: '#f0ce62', category: 'STORAGE PLANNER', summary: 'Compare capacity and redundancy with a RAID calculator.' },
+    sysmon: { id: 'sysmon', skin: 'cyber', accent: '#70d7a1', category: 'SIMULATED METRICS', summary: 'Illustrative sample processes, not telemetry from this device.' }
+};
+function appIdentityFor(key) {
+    if (typeof key !== 'string') return null;
+    if (key.indexOf('exp-') === 0) return APP_IDENTITIES.explorer;
+    if (key.indexOf('pil-') === 0 || key === 'articles') return APP_IDENTITIES.articles;
+    if (key.indexOf('art-') === 0) return APP_IDENTITIES.reader;
+    return APP_IDENTITIES[key] || null;
+}
 
 /* ---------------- window manager ---------------- */
 const WM = {
@@ -644,20 +681,54 @@ const WM = {
         const id = opts.key || uid();
         const w = document.createElement('div');
         w.className = 'pc-win';
-        w.style.width = (opts.w || 560) + 'px';
-        w.style.height = (opts.h || 380) + 'px';
+        const deskW = deskEl.clientWidth, deskH = deskEl.clientHeight;
+        const width = Math.min(opts.w || 560, Math.max(260, deskW - 16));
+        const height = Math.min(opts.h || 380, Math.max(160, deskH - 16));
+        w.style.width = width + 'px';
+        w.style.height = height + 'px';
         const n = wins.size;
-        w.style.left = Math.max(8, Math.min((opts.x !== undefined ? opts.x : 40 + n * 26), deskEl.clientWidth - 200)) + 'px';
-        w.style.top  = Math.max(8, Math.min((opts.y !== undefined ? opts.y : 30 + n * 22), deskEl.clientHeight - 140)) + 'px';
+        w.style.left = Math.max(0, Math.min((opts.x !== undefined ? opts.x : 40 + n * 26), deskW - width)) + 'px';
+        w.style.top  = Math.max(0, Math.min((opts.y !== undefined ? opts.y : 30 + n * 22), deskH - height)) + 'px';
         w.innerHTML =
             '<div class="pc-tb"><span class="pc-ic">' + esc(opts.icon || '▣') + '</span>' +
             '<span class="pc-ti"></span>' +
-            '<span class="pc-btns"><button data-a="min">–</button>' +
-            '<button data-a="max">□</button><button data-a="close">✕</button></span></div>' +
+            '<span class="pc-btns"><button data-a="min" aria-label="Minimize window" title="Minimize">–</button>' +
+            '<button data-a="max" aria-label="Maximize window" title="Maximize">□</button>' +
+            '<button data-a="close" aria-label="Close window" title="Close">✕</button></span></div>' +
             '<div class="pc-body"></div><div class="pc-grip"></div>';
         w.querySelector('.pc-ti').textContent = opts.title || 'Window';
         const body = w.querySelector('.pc-body');
-        if (opts.el) body.appendChild(opts.el);
+        if (opts.el) {
+            const identity = appIdentityFor(id);
+            if (identity) {
+                opts.el.dataset.app = identity.id;
+                opts.el.dataset.skin = identity.skin;
+                opts.el.style.setProperty('--pc-app-accent', identity.accent);
+                opts.el.setAttribute('role', 'region');
+                opts.el.setAttribute('aria-label', (opts.title || 'Application') + ' workspace');
+
+                const intro = document.createElement('header');
+                intro.className = 'pc-app-intro';
+                intro.dataset.skin = identity.skin;
+                const mark = document.createElement('span');
+                mark.className = 'pc-app-intro-mark';
+                mark.setAttribute('aria-hidden', 'true');
+                mark.textContent = opts.icon || '▣';
+                const copy = document.createElement('span');
+                copy.className = 'pc-app-intro-copy';
+                const title = document.createElement('strong');
+                title.textContent = opts.title || 'Application';
+                const summary = document.createElement('span');
+                summary.textContent = identity.summary;
+                copy.append(title, summary);
+                const category = document.createElement('span');
+                category.className = 'pc-app-intro-category';
+                category.textContent = identity.category;
+                intro.append(mark, copy, category);
+                opts.el.prepend(intro);
+            }
+            body.appendChild(opts.el);
+        }
         winLayer.appendChild(w);
 
         const rec = { id, el: w, body, title: opts.title || 'Window', icon: opts.icon || '▣',
@@ -721,9 +792,31 @@ const WM = {
             w.style.width = deskEl.clientWidth + 'px'; w.style.height = deskEl.clientHeight + 'px';
             rec.max = true;
         } else {
-            Object.assign(w.style, { left: rec.prev.l, top: rec.prev.t, width: rec.prev.w, height: rec.prev.h });
+            const maxW = Math.min(Math.max(260, deskEl.clientWidth - 16), Math.max(260, parseFloat(rec.prev.w) || 560));
+            const maxH = Math.min(Math.max(160, deskEl.clientHeight - 16), Math.max(160, parseFloat(rec.prev.h) || 380));
+            Object.assign(w.style, {
+                left: Math.min(parseFloat(rec.prev.l) || 0, Math.max(0, deskEl.clientWidth - maxW)) + 'px',
+                top: Math.min(parseFloat(rec.prev.t) || 0, Math.max(0, deskEl.clientHeight - maxH)) + 'px',
+                width: maxW + 'px',
+                height: maxH + 'px'
+            });
             rec.max = false;
         }
+    },
+    resizeAll() {
+        const width = Math.max(260, deskEl.clientWidth), height = Math.max(160, deskEl.clientHeight);
+        wins.forEach((rec) => {
+            if (rec.max) {
+                rec.el.style.width = deskEl.clientWidth + 'px';
+                rec.el.style.height = deskEl.clientHeight + 'px';
+                return;
+            }
+            const w = Math.min(parseFloat(rec.el.style.width) || 560, width);
+            const h = Math.min(parseFloat(rec.el.style.height) || 380, height);
+            rec.el.style.width = w + 'px'; rec.el.style.height = h + 'px';
+            rec.el.style.left = Math.min(parseFloat(rec.el.style.left) || 0, Math.max(0, deskEl.clientWidth - w)) + 'px';
+            rec.el.style.top = Math.min(parseFloat(rec.el.style.top) || 0, Math.max(0, deskEl.clientHeight - h)) + 'px';
+        });
     },
     close(id) {
         const rec = wins.get(id); if (!rec) return;
@@ -858,6 +951,7 @@ const PILLARS = {
 };
 const ICON = { folder: '\u{1F4C1}', link: '\u{1F517}', note: '\u{1F4DD}',
                computer: '\u{1F5A5}', articles: '\u{1F4F0}', notepad: '\u{1F4DD}',
+               'iggy-adventure': '\u{1F9ED}', academy: '\u{1F393}',
                paint: '\u{1F3A8}', passforge: '\u{1F510}', cipher: '\u{1F9E9}',
                synth: '\u{1F3B9}', sniffer: '\u{1F4E1}',
                terminal: '\u{1F4BB}', logic: '\u{1F50C}', netcalc: '\u{1F9EE}', snake: '\u{1F40D}',
@@ -3017,6 +3111,14 @@ function launch(app) {
         case 'trash':     return openRecycleBin();
         case 'explorer':  return openExplorer('desktop', 'File Explorer');
         case 'articles':  return openArticles(null, 'CyberCritters Articles', 'articles');
+        case 'iggy-adventure':
+            return window.IggyAdventure
+                ? window.IggyAdventure.open(PC)
+                : PC.toast('Legend of Iggy is still loading. Please try again.', 'warn');
+        case 'academy':
+            return window.CritterAcademy
+                ? window.CritterAcademy.open(PC)
+                : PC.toast('Critter Academy is still loading. Please try again.', 'warn');
         case 'research':  return openArticles(PILLARS.research, 'Research & Blog', 'pil-research');
         case 'security':  return openArticles(PILLARS.security, 'Security Updates', 'pil-security');
         case 'guidance':  return openArticles(PILLARS.guidance, 'Practical Guidance', 'pil-guidance');
@@ -3549,6 +3651,7 @@ function tryTrash(n, quiet) {
 const MENU = [
     ['My Computer', 'computer'], ['File Explorer', 'explorer'],
     ['Notepad', 'notepad'], ['Pixel Paint', 'paint'],
+    ['Legend of Iggy', 'iggy-adventure'], ['Critter Academy', 'academy'],
     ['PassForge Lab', 'passforge'], ['Cipher Lab', 'cipher'],
     ['Beat Lab', 'synth'], ['Packet Sniffer', 'sniffer'],
     ['Critter Terminal', 'terminal'], ['Logic Gate Lab', 'logic'],
@@ -3823,7 +3926,7 @@ async function boot() {
     setTimeout(() => bootEl.remove(), 420);
     tickClock();
     clockTimer = setInterval(tickClock, 15000);
-    resizeHandler = () => { if (booted) refresh(); };
+    resizeHandler = () => { if (booted) { WM.resizeAll(); refresh(); } };
     window.addEventListener('resize', resizeHandler);
     refresh();
 }
