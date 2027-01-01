@@ -1713,14 +1713,86 @@
         }
 
         const MERCH_CATALOG = [
-            { id: 'hoodie', bay: 0, icon: '🧥', name: 'CYBERCRITTERS HOODIE', tag: 'FLAGSHIP', cat: 'APPAREL', price: '$54', accent: '#00f3ff', spec: 'Heavyweight 10oz cotton fleece · Woven Cyber-Paw emblem', colors: ['#11131a', '#152540', '#2b1046'], sizes: ['S', 'M', 'L', 'XL', '2X'] },
-            { id: 'tee',    bay: 1, icon: '👕', name: 'BOSTON CIRCUIT TEE',   tag: 'DROP 01',  cat: 'APPAREL', price: '$28', accent: '#38bdf8', spec: 'Combed ring-spun tee · Dual front & back Fourthwall print', colors: ['#152540', '#0f172a', '#d8e2ec'], sizes: ['S', 'M', 'L', 'XL', '2X'] },
-            { id: 'cap',    bay: 2, icon: '🧢', name: 'SECURE YOUR PAW CAP',  tag: 'LIMITED',  cat: 'GEAR',    price: '$29', accent: '#39ff14', spec: 'Structured mid-profile trucker mesh · Snapback fit', colors: ['#333842', '#0f172a', '#1d1330'], sizes: ['OSFA'] },
-            { id: 'bowl',   bay: 3, icon: '🥣', name: 'CRITTER STEEL BOWL',   tag: 'PET GEAR', cat: 'GEAR',    price: '$22', accent: '#a855f7', spec: 'Double-wall stainless core · Rubber anti-skid ring', colors: ['#f8fafc', '#cbd5e1'], sizes: ['32OZ'] },
-            { id: 'mug',    bay: 4, icon: '☕', name: 'BOT-SLAYER MUG',       tag: 'DESK',     cat: 'COLLECTIBLES', price: '$16', accent: '#0ea5e9', spec: '11oz high-gloss ceramic · Cyan accent interior & handle', colors: ['#f8fafc', '#0b1120'], sizes: ['11OZ'] },
-            { id: 'puzzle', bay: 1, icon: '🧩', name: 'CYBER 100PC PUZZLE',   tag: 'COLLECTOR',cat: 'COLLECTIBLES', price: '$24', accent: '#ff00a0', spec: 'Linen-finish interlocking board · Collectible tin box', colors: ['#070b18', '#172554'], sizes: ['100PC'] }
+            {
+                id: 'hoodie', bay: 0, icon: '🧥', name: 'CyberCritters Hoodie', tag: 'FLAGSHIP', cat: 'APPAREL',
+                price: '$60.69', accent: '#00f3ff',
+                url: 'https://cybercritters-shop.fourthwall.com/products/cybercritters-hoodie',
+                spec: 'Official streetwear hoodie featuring our cyber-enhanced Boston Terrier in glowing neon circuitry.',
+                colors: ['#0f172a', '#1e293b', '#311042'],
+                sizes: ['S', 'M', 'L', 'XL', '2X'],
+                images: [
+                    'https://imgproxy.fourthwall.dev/heNXJ99CJRMV8N3Yyjz_M5GcEP8g-KRt8VtXOhP7Uig/w:1920/sm:1/enc/uJjoKwyUSecfchtf/Gzs6z2Fai7IR6q9d/7DBtQ92LVDxUiJoc/azghu3r7mVLwvFvh/Hwdvv7Klk6CMvB0u/fiGTUhHJnz3hIyQH/S7uYYSOcxmE8U2ya/_iZkyp4U8brC82cV/0vVI8wzCB5MGu55t/ZaGHbG2-tviehSSs/m_n9bK7QjcaAL6_S/004PGy5wTyylk1DG/Se4-Myi_VP9h1zpW/ksXIY_E9URIicdZs/ttATV5BTs1g.jpg',
+                    'https://imgproxy.fourthwall.dev/ca7UBk_EVRwh4C87tEDMxYqmFpCGKGR0F3uHl3kAIsk/w:1920/sm:1/enc/SNYb2YLAN9K2a8tu/kacEwl8I8To721Wf/nnEdjhC6ydMPQngA/N5P4YYQ-Nsr8ZqpF/Bgi9Kwg2yYj0ngvH/5LefQmc5srXsC4MD/ClipoRlpOCAYtbaj/QqmRZ9xWeHEn4XAq/gvRUi_HFpWdTO-BA/lqJEpFzswVpryo83/sE3fUMh33rcOuoQl/8k215bhCmx6VP6QC/nM_7l8n_n5nV6PXI/RGiYyVNQxllC031o/WJMgGr5hge0.jpg',
+                    'https://imgproxy.fourthwall.dev/C_4LPuDUgp4pjiVxq225rpUTOf6bCoXOolJ_vHUIPSg/w:1920/sm:1/enc/IivnCuf5jT9DXjV8/RwEbm2NzYMyVy0tE/4rzkR-xcbLYIJ16Q/J9F6Ka4OXzTKIM4t/ry6Q1a-8791Vdb6q/bqPJqr4M1xeH0kyR/2TWdlPoou6JmlTRH/KFPPNpkzwVLGY9eE/VKip3dQEkBmVmzUE/pncBhc1O9U2gh_Wa/FxRKVCGPMaIoPubz/0M45dJN8ukqnPMZx/0OHVyzwePhZ7Df1V/MOO3Mp2ySzq8JXqG/-DSwtiQGqRs.jpg'
+                ]
+            },
+            {
+                id: 'tee', bay: 1, icon: '👕', name: 'CyberCritter Shirt', tag: 'APPAREL', cat: 'APPAREL',
+                price: '$48.45', accent: '#38bdf8',
+                url: 'https://cybercritters-shop.fourthwall.com/products/cybercritter-shirt',
+                spec: 'Deep navy shirt with bold cybernetic pup graphic and vibrant pixel-art sleeve accents.',
+                colors: ['#152540', '#0f172a', '#d8e2ec'],
+                sizes: ['S', 'M', 'L', 'XL', '2X'],
+                images: [
+                    'https://imgproxy.fourthwall.dev/7fFkCtPszulhFuM8QeTdYB_XemHS52QgOEXbQU9doBY/w:1920/sm:1/enc/AcpqiatYRyYhyeCf/bjlwj3mDR-G1bC8j/EimoUAQYfV3iOiCv/-WNY-j01FxJ8kl7P/H2_jDo1I7s6PvAGF/Ky7UJhOiMK90uLYV/Coy_b8hp_9kexF3h/bFBHRGJXMkNHG9kk/rFHre3vqg_IHgsnl/tzrkChLEfHvWklaM/DMWOZpgtHDnBPykH/YUDdUGcyN_1SciN1/zav1lDW0rY1nExkm/JgfQPNVrTN5nIVPf/RWuSCpeaoc4.jpg',
+                    'https://imgproxy.fourthwall.dev/kUmxv6Vaeb1K__QSsWUbVb0QxJA70vGnceLlBa5Gdew/w:1920/sm:1/enc/XtqlhSca_mw0v9mz/drGE_HW9K5pQZUTp/OTaNnIM1du_8mdVy/0aXWQXh8aTkR4vRT/iR34eJjVX3bXB5dw/Ij4IzXeuFGoLwwRH/7mQbfzCK69TuLarr/fN4x3B7YTnJBtbRn/mmngYjVV6ys3XCA7/XStDrnL73PjsV-s2/5_w8HffaTz2N0q69/i4zMIZGWIiAmUHJJ/2xSQ85um3XonCamt/XiMm2P6zqeH8W3VE/S4LxWSDJBWM.jpg',
+                    'https://imgproxy.fourthwall.dev/dXs9MYvjCbCMxYeO3QGuRIq6sJsIcJtWMtD9zlNJSrw/w:1920/sm:1/enc/q4UdWvbJa1hMJra2/P9Ycwl5e9aCJq0X_/ljnhK1FufaCtrJoF/A45J3WP6E9SE1BNf/4Vr2p8nSNPk2sNiO/dCrd0Nhc-EeJoZ1T/OkxNeZ3nje0BdbkL/hW15RGJh5_Wpaxf5/mv7e7zfhUrXSXWrc/ZlNtdN0nON_sSkd7/vKr49s9FChFPj-Ic/2DbFFyrqLYhbldtE/sTES8nGkK9hNx1Ch/Vu_ePV7b7rPPsrb3/Ov8fDoo2GkA.jpg'
+                ]
+            },
+            {
+                id: 'cap', bay: 2, icon: '🧢', name: 'CyberCritters Hat', tag: 'HEADWEAR', cat: 'GEAR',
+                price: '$20.50', accent: '#39ff14',
+                url: 'https://cybercritters-shop.fourthwall.com/products/cybercritters-hat',
+                spec: 'Bold cybernetic pup design front and center — built for gamers, defenders, and tech lovers.',
+                colors: ['#333842', '#0f172a', '#1d1330'],
+                sizes: ['OSFA'],
+                images: [
+                    'https://imgproxy.fourthwall.dev/URTmaN-VXjk8aVDoYmCwnJ2f52aDqk0-kqnUlzrN5Dc/w:1920/sm:1/enc/trnvIALt4GNFQNNl/BCt8hgniQksQS9zZ/8kXNSR5KWpEXS1Xg/lHzuTe5_qoNJc9Tx/p1TZDzMQW_W-R7mq/co98I69o9u9wD1N1/ueBupHmmB9VcxpNx/lIIRa53E6NfC-G8_/6ZrGyBELPVXpdTHK/FOMROsB9zQKG2FB9/ts91a3iGxcxb8-0a/1TQe_cBDAOjganpS/ATwsLeCSPnSzVHW8/Mini2liEBdRkDXYx/3TsEA2YiZVk.jpg',
+                    'https://imgproxy.fourthwall.dev/BgzZQmHqMEoTf0k8wd49a1FjIkc8LvIBolPhxR966cA/w:1920/sm:1/enc/R-K-mYX1orZy2xPG/MX-AuBL4whzCm2m4/ZV-RDcODHvzyvqHy/cBlLgjMw0WL-FKw-/E40jsS6IXlcIDZU-/tKsgY-VONLRx9dNO/pzUhwtKL2Tf9N7ns/w70oIg4iDLecCqSf/SvymvUH6ndK8NrSk/cTDoYv20u9U2cfjf/qcFVga-1FUPxHEmp/MBpf6ecxEx__4IUc/aHF745_Y_vxi247D/Duuj7hFV3Dc0rn6C/h5RTJGlQr14.jpg',
+                    'https://imgproxy.fourthwall.dev/OYBSTTVab8HXySXkQjWys5Nz2lVfXZxvJUwqr63xdUY/w:1920/sm:1/enc/IihZXdHn6ELzF2ZZ/wtfkxWnFdcfze911/OVk_FrlYZQRJuF9C/sXuDcuZWr6sG1sLU/UCSoAUrNShvgmNQB/OUaTMz7z_WhG0CZm/0M3lXbNY0GhtHQik/X6pAfdWoUUAvTWYM/o-v01-LV3GLognJw/kaIDw5RFGhdpW--b/O86e7IwEhUjDaGzX/OL6idtvQbmP6GPm3/VB78_8dFf-IQJgdw/AuuHiz7PohYcZwEW/YnJUfTvJIJ0.jpg'
+                ]
+            },
+            {
+                id: 'bowl', bay: 3, icon: '🥣', name: 'CyberCritters Bowl', tag: 'PET GEAR', cat: 'GEAR',
+                price: '$25.95', accent: '#a855f7',
+                url: 'https://cybercritters-shop.fourthwall.com/products/cybercritters-bowl',
+                spec: 'Upgrade mealtime for your favorite pup with the signature cybernetic pup pet bowl.',
+                colors: ['#f8fafc', '#cbd5e1'],
+                sizes: ['32OZ'],
+                images: [
+                    'https://imgproxy.fourthwall.dev/GFcfm-T4qrhc8Kv-RA4I2XvnCocBQiUY7T3OEvS9gdw/w:1920/sm:1/enc/rcGzqX6SCG_IL_yx/5Y6zK6YP20RGGHze/BgyiLkH40jmlIoGZ/PXerFznjObyghKEM/e660mnM2hrPRT1B1/Otot4rZ8gU53jNLF/IFDiR-BrUr3hYern/wftiARfPLRQBUpFq/x6ONJSa80MAI43qa/EVfZ6FWUNLz8Q6Qd/FwO6mlLvpMeXUt9O/_8TKVNZHA5JADePj/cz3kIkPejKC9ktJU/WZWlX1h-Uh4z012S/63hjx6wbEHs.jpg',
+                    'https://imgproxy.fourthwall.dev/V1tO_FrDQvp-AxN7t84ct30Blewdvt0c1iNYXaCJb18/w:1920/sm:1/enc/iH0cONCCqYndUWv6/548PNuJeoLdlHMRX/mqYjuIQbRldSsDDH/kqM3hSuokNaj1fJE/9vj6wbvCVADpTk_L/5k9BVT_Z3aTEy3HL/CTDbI5AaZomFIkI7/o387OKNM8yXzw6OX/UoydhuNJORrbZp9m/ywDOkDsJeIozoQeY/5E-aXOnv4IDP6OcR/n9F5DWTi18cVLli0/QuK2oJkyhBBV6eIZ/ifpk_7Ob_WVIw-NK/Q0V7XjLFWwo.jpg',
+                    'https://imgproxy.fourthwall.dev/xeKMnydjD5S2tuGE8K9CAfZykSFQ06rDVWFtB7IEvZg/w:1920/sm:1/enc/4Yp4J_npmIiz6Wlq/k-XIf2_7BRgEirA7/i3OA-zr_QyZ78ySh/F8jKYyCFguB83uGT/7Hbzwmrnh6_36QP9/tsejj4W1DCMislWu/g8y6b9p8_GVKPPez/ihNZl9VTmu4UdGo1/5LTX1KfvWVkWa2VW/TxBZPD-Q0mCZm5tq/83rk8fvp6A7yVNBy/IdRNACUXATwju1pr/puyCM07_qHojBkg7/A2vDUtxWvGLFTyz3/Emju4xyMqpc.jpg'
+                ]
+            },
+            {
+                id: 'mug', bay: 4, icon: '☕', name: 'CyberCritters Mug', tag: 'BEST VALUE', cat: 'COLLECTIBLES',
+                price: '$11.95', accent: '#0ea5e9',
+                url: 'https://cybercritters-shop.fourthwall.com/products/cybercritters-mug',
+                spec: 'Power up your morning desk setup with the bold cybernetic pup ceramic mug.',
+                colors: ['#f8fafc', '#0b1120'],
+                sizes: ['11OZ'],
+                images: [
+                    'https://imgproxy.fourthwall.dev/-DdLx0ACTFuWNdqrdE1TbFniIXaCDmU7JYgJ3S0wnb8/w:1920/sm:1/enc/W-3bkW2iRtjU8QBi/zkwGzDuKWDPSpfqS/RQf3dDAUPNMdWpdo/6CScGVqeuLwog585/l0BX4ns3pkZmQzdh/DlML26fPZ4Htmkv2/a5kvIGyCMrOpDa2Z/t1zr0WRy_NpfQNxJ/9wY1A8MzD6v7VbuB/q6JTVhWf7RlrR8Mu/rX9ulQKY3AF8W5ou/Q6iEk7568D0QGC2X/fXH_P02C_dlefMdf/93zkINF3QxM6IIKr/zw-z5Mxae1s.jpg',
+                    'https://imgproxy.fourthwall.dev/e3XQw7-36uKbbhHwwovJcJJ1RvFI93d000L2o0m1Zvo/w:1920/sm:1/enc/BD5A8-fPoeXZjL75/NEl8HcFWvLqx0lLC/NNIIOIUAE_r-a3Pl/IiBTg4LqXVzUt5GQ/X11GUyfyslxbj9GS/kM-AAourvicyxoMB/hEwb_-xshbxE9gCD/bjiEwaSZp2Zw8gPa/KhN-BLrVNRqnSclw/PWPLVEnjELTpcdDo/-z8ve7ymqFBDQrOv/6bGMSCqKbNfKbiDm/8d_2Z4W1-_U1MJrI/TNRUILcfrWK3PGhT/lXW1XRqxeKc.jpg',
+                    'https://imgproxy.fourthwall.dev/tkJffWGaZXcCQmymi66s1RvblHk6BC-1Hgg9vMDceoE/w:1920/sm:1/enc/hCEENrIoz5xBIVSw/cyY8ilk8vciyIE8d/9npVGQkeQ1k7eQVC/I-s4yI73yKWAb1ev/uaQ9RNzC6E-aAgOO/vKM4keG10ippKLKQ/GKwFDSf18t4WNO6w/hAuzFtnoxrAPJwGG/G0pSdcWK2zbfTuKu/sRnJ-lANXM9CBzxV/F3y9Drwwfghog11W/KYkqrqq_OhC8a_SB/uA8fBpmItircMqu9/vXhXWcTpBeoNTdOC/0TSsks9A04Q.jpg'
+                ]
+            },
+            {
+                id: 'puzzle', bay: 1, icon: '🧩', name: 'CyberCritter Puzzle', tag: 'COLLECTOR', cat: 'COLLECTIBLES',
+                price: '$27.45', accent: '#ff00a0',
+                url: 'https://cybercritters-shop.fourthwall.com/products/cybercritter-puzzle',
+                spec: 'Piece together cyberspace with our Boston Terrier leaping across a glowing neon circuit grid.',
+                colors: ['#070b18', '#172554'],
+                sizes: ['100PC'],
+                images: [
+                    'https://imgproxy.fourthwall.dev/enna8chvJP-oy6yLxz-bOkSRppj6oiLhC0FxGwta-MM/w:1920/sm:1/enc/30oZnkBnX8ciR0E7/pShq3P4kRwABNQ3B/UNFL8Da581lmtJjm/IUvEVb5Ph25JxUKC/PhX9kO7FCvzSu5Kv/5ruqtA6we71jAcND/2KXT15Ds18YjwUw7/nuvi9Ez8h0kzwJI8/uUNBMUgSXOqQFpm9/kP4d5WX392BjO4KP/xsYa7Th63Dd0CT0p/vspYue0v1coqGJbD/p65ZJzK6n4p6ajkw/Fec90YHlSySc3bz2/LtbJ8A5h-1w.jpg',
+                    'https://imgproxy.fourthwall.dev/KAlZYuebEUdshgn6rbQGDvfewj9i2-Zcbk6_q7dnJZY/w:1920/sm:1/enc/9bgLXicNRX7b1yWq/oSAxgooYL3Tqf8G_/KwCp93TWrRQR6J9v/wseWoFfHI6y937WN/X7_dSILZ9IL_2bf9/o7ZGSGmdoatL-peI/bYSId5g30xJX52ia/OvS16fGHSx5DrpTJ/2Fy6ZZ-jUXFIDQ5d/etCKpL8KhT5ZEmEr/14q2QH4ONkG4CXH-/eOmNxCxzxNE-R3oJ/XL5Di8ueDDCGgT__/ObMtRHJEkLh_Yywd/QsnTznM4KuU.jpg',
+                    'https://imgproxy.fourthwall.dev/9SDwhlhjoBbBju58Dbti5uPSwzKVHE-QDV50XwGpsMY/w:1920/sm:1/enc/eKeY94y06B8Ga4Fr/CBfexr4nfC9u77_g/plGJr4gIgmBkTxQv/rhuUhHZ29DJIz3XM/i9u12aYOKR8EneuQ/S-aMM0-sVV25bg80/1XIDwYl5RzPEg2iX/tVBwu3YEsuGweJ7b/TkpBKCgvEtxZTkaz/bSiJeeoplDdboPDY/OYqfgrtnoQ-iVBvo/cJkbI_xJVXJNkXgi/_yup3MGquOGjd5mi/I-34c9_ybMFSvf3M/LhFWoGE__ss.jpg'
+                ]
+            }
         ];
-        const merchState = { idx: 0, colorIdx: 0, sizeIdx: 0, cat: 'ALL', spin: true, bound: false, rafId: 0, phase: 0 };
+        const merchState = { idx: 0, colorIdx: 0, sizeIdx: 0, photoIdx: 0, cat: 'ALL', viewMode: 'photo', spin: true, bound: false, rafId: 0, phase: 0 };
 
         function paintMerchStage(item, angle) {
             const cv = document.getElementById('merchStageCanvas');
@@ -1828,16 +1900,67 @@
             const grid = document.getElementById('merchGrid');
             const swWrap = document.getElementById('merchSwatches');
             const szWrap = document.getElementById('merchSizes');
+            const thWrap = document.getElementById('merchThumbs');
             const item = MERCH_CATALOG[merchState.idx] || MERCH_CATALOG[0];
 
             const bayEl = document.getElementById('merchStageBay');
             const nmEl = document.getElementById('merchStageName');
             const prEl = document.getElementById('merchStagePrice');
             const spEl = document.getElementById('merchStageSpec');
+            const buyEl = document.getElementById('merchBuyItemBtn');
+            const imgEl = document.getElementById('merchStageImg');
+            const cvEl = document.getElementById('merchStageCanvas');
+            const rotBtn = document.getElementById('merchStageRotate');
+
             if (bayEl) { bayEl.textContent = `BAY 0${item.bay + 1} · ${item.tag}`; bayEl.style.color = item.accent; }
             if (nmEl) { nmEl.textContent = item.name; nmEl.style.color = item.accent; }
             if (prEl) prEl.textContent = item.price;
             if (spEl) spEl.textContent = item.spec;
+            if (buyEl && item.url) buyEl.href = item.url;
+
+            const showPhoto = merchState.viewMode !== 'canvas' && Array.isArray(item.images) && item.images.length > 0;
+            if (imgEl && cvEl) {
+                imgEl.classList.toggle('hidden', !showPhoto);
+                cvEl.classList.toggle('hidden', showPhoto);
+                if (showPhoto) {
+                    const src = item.images[merchState.photoIdx % item.images.length];
+                    if (imgEl.dataset.src !== src) {
+                        imgEl.dataset.src = src;
+                        imgEl.src = src;
+                    }
+                    imgEl.alt = item.name;
+                }
+            }
+            if (rotBtn) {
+                rotBtn.textContent = showPhoto ? '🧊 3D SKETCH' : '📷 STORE PHOTO';
+                rotBtn.setAttribute('aria-pressed', showPhoto ? 'false' : 'true');
+                rotBtn.classList.toggle('is-off', !showPhoto);
+            }
+
+            if (thWrap) {
+                thWrap.innerHTML = '';
+                const imgs = Array.isArray(item.images) ? item.images : [];
+                thWrap.classList.toggle('hidden', !imgs.length);
+                imgs.forEach((url, pi) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'cc-merch-thumb' + (showPhoto && pi === merchState.photoIdx ? ' is-active' : '');
+                    b.setAttribute('aria-label', `${item.name} view ${pi + 1}`);
+                    const ti = document.createElement('img');
+                    ti.src = url;
+                    ti.alt = `${item.name} angle ${pi + 1}`;
+                    ti.loading = 'lazy';
+                    ti.decoding = 'async';
+                    b.appendChild(ti);
+                    b.addEventListener('click', () => {
+                        merchState.photoIdx = pi;
+                        merchState.viewMode = 'photo';
+                        playSfx('click');
+                        renderMerchUI();
+                    });
+                    thWrap.appendChild(b);
+                });
+            }
 
             if (swWrap) {
                 swWrap.innerHTML = '';
@@ -1880,16 +2003,46 @@
                     card.type = 'button';
                     card.className = 'cc-merch-card' + (ii === merchState.idx ? ' is-selected' : '');
                     card.style.setProperty('--cc-merch-accent', it.accent);
-                    const ic = document.createElement('span'); ic.className = 'cc-merch-card-ico'; ic.textContent = it.icon;
-                    const tx = document.createElement('span'); tx.className = 'cc-merch-card-copy';
-                    const nm = document.createElement('span'); nm.className = 'cc-merch-card-nm font-pixel'; nm.textContent = it.name;
-                    const tg = document.createElement('span'); tg.className = 'cc-merch-card-tg font-silk'; tg.textContent = `${it.tag} · ${it.price}`;
-                    tx.appendChild(nm); tx.appendChild(tg);
-                    card.appendChild(ic); card.appendChild(tx);
+
+                    const thumbWrap = document.createElement('span');
+                    thumbWrap.className = 'cc-merch-card-thumb';
+                    if (it.images && it.images[0]) {
+                        const im = document.createElement('img');
+                        im.src = it.images[0];
+                        im.alt = it.name;
+                        im.loading = 'lazy';
+                        im.decoding = 'async';
+                        im.addEventListener('error', () => {
+                            thumbWrap.textContent = it.icon;
+                        }, { once: true });
+                        thumbWrap.appendChild(im);
+                    } else {
+                        thumbWrap.textContent = it.icon;
+                    }
+
+                    const tx = document.createElement('span');
+                    tx.className = 'cc-merch-card-copy';
+                    const nm = document.createElement('span');
+                    nm.className = 'cc-merch-card-nm font-pixel';
+                    nm.textContent = it.name;
+                    const tg = document.createElement('span');
+                    tg.className = 'cc-merch-card-tg font-silk';
+                    tg.textContent = `${it.tag} · ${it.price}`;
+                    const sub = document.createElement('span');
+                    sub.className = 'cc-merch-card-sub';
+                    sub.textContent = 'FOURTHWALL ↗';
+                    tx.appendChild(nm);
+                    tx.appendChild(tg);
+                    tx.appendChild(sub);
+
+                    card.appendChild(thumbWrap);
+                    card.appendChild(tx);
                     card.addEventListener('click', () => {
                         merchState.idx = ii;
                         merchState.colorIdx = 0;
                         merchState.sizeIdx = 0;
+                        merchState.photoIdx = 0;
+                        merchState.viewMode = 'photo';
                         playSfx('click');
                         window.triggerMerchRackFX && window.triggerMerchRackFX('select', it.bay, it.accent);
                         renderMerchUI();
@@ -1897,12 +2050,19 @@
                     grid.appendChild(card);
                 });
             }
-            paintMerchStage(item, merchState.phase);
+            if (!showPhoto) paintMerchStage(item, merchState.phase);
         }
 
         function ensureMerchController() {
             if (!merchState.bound) {
                 merchState.bound = true;
+                const imgEl = document.getElementById('merchStageImg');
+                if (imgEl) {
+                    imgEl.addEventListener('error', () => {
+                        merchState.viewMode = 'canvas';
+                        renderMerchUI();
+                    });
+                }
                 document.querySelectorAll('#merchCatBar [data-mcat]').forEach((btn) => {
                     btn.addEventListener('click', () => {
                         merchState.cat = btn.dataset.mcat || 'ALL';
@@ -1918,10 +2078,10 @@
                 const rotBtn = document.getElementById('merchStageRotate');
                 if (rotBtn) {
                     rotBtn.addEventListener('click', () => {
-                        merchState.spin = !merchState.spin;
-                        rotBtn.setAttribute('aria-pressed', merchState.spin ? 'true' : 'false');
-                        rotBtn.classList.toggle('is-off', !merchState.spin);
+                        merchState.viewMode = merchState.viewMode === 'canvas' ? 'photo' : 'canvas';
+                        merchState.spin = true;
                         playSfx('click');
+                        renderMerchUI();
                     });
                 }
                 const spotBtn = document.getElementById('merchHighlightBtn');
@@ -1951,9 +2111,11 @@
                     }
                     const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
                     lastTs = ts;
-                    if (merchState.spin) merchState.phase += dt * 1.45;
-                    const it = MERCH_CATALOG[merchState.idx] || MERCH_CATALOG[0];
-                    paintMerchStage(it, merchState.phase);
+                    if (merchState.viewMode === 'canvas') {
+                        if (merchState.spin) merchState.phase += dt * 1.45;
+                        const it = MERCH_CATALOG[merchState.idx] || MERCH_CATALOG[0];
+                        paintMerchStage(it, merchState.phase);
+                    }
                     merchState.rafId = requestAnimationFrame(step);
                 };
                 merchState.rafId = requestAnimationFrame(step);
@@ -3578,6 +3740,7 @@
                 syncBlogWindowControls(win);
             }
             if (winId === 'win-adopt') renderAdoptPodList();
+            if (winId === 'win-merch') { ensureMerchController(); renderMerchUI(); }
             if (winId === 'win-boombox') {
                 waBindDeckControls();
                 waSyncHeaderMeta(currentTrackIndex);

@@ -8967,6 +8967,33 @@ a:focus-visible,
   #win-library.cc-win-maximized .cc-lib-cats{display:flex;flex-wrap:wrap;gap:4px}
 }
 
+/* --- Upgraded Merch Stand Real-Product Storefront Styles --- */
+.cc-merch-photo-wrap{position:relative;width:100%;aspect-ratio:4 / 3;border-radius:9px;overflow:hidden;border:1px solid rgba(0,243,255,.32);background:radial-gradient(circle at 50% 45%,#10203a,#04070e)}
+.cc-merch-stage-img{width:100%;height:100%;object-fit:contain;display:block;background:#f8fafc;padding:6px;box-sizing:border-box}
+.cc-merch-thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cc-merch-thumb{height:40px;padding:2px;border-radius:6px;border:1.5px solid rgba(148,163,184,.3);background:#f8fafc;overflow:hidden;cursor:pointer;transition:border-color .14s ease,transform .12s ease}
+.cc-merch-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.cc-merch-thumb:hover{transform:translateY(-1px);border-color:#00f3ff}
+.cc-merch-thumb.is-active{border-color:#39ff14;box-shadow:0 0 10px rgba(57,255,20,.45)}
+.cc-merch-stage-actions{display:grid;grid-template-columns:1.45fr 1fr;gap:6px;margin-top:2px}
+.cc-merch-buy-btn{display:flex;align-items:center;justify-content:center;font-size:7.5px;padding:7px 8px;border-radius:6px;background:linear-gradient(135deg,#39ff14,#16a34a);color:#030712;border:1px solid #86efac;text-decoration:none;transition:filter .14s ease,transform .12s ease}
+.cc-merch-buy-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.cc-merch-card{flex-direction:column !important;align-items:stretch !important;padding:6px !important;gap:5px !important}
+.cc-merch-card-thumb{width:100%;aspect-ratio:16 / 10;border-radius:6px;overflow:hidden;background:#f8fafc;display:flex;align-items:center;justify-content:center;font-size:24px;border:1px solid rgba(148,163,184,.25)}
+.cc-merch-card-thumb img{width:100%;height:100%;object-fit:contain;display:block;padding:3px;box-sizing:border-box}
+.cc-merch-size-lbl{margin-left:4px !important}
+.cc-merch-card-sub{font-family:'Silkscreen',monospace;font-size:8.5px;color:#94a3b8;letter-spacing:.04em}
+.cc-merch-cta-btns{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cc-merch-visit-btn{width:auto !important;padding:7px 12px !important;font-size:8.5px !important;white-space:nowrap}
+.cc-merch-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important}
+@media (max-width:720px){.cc-merch-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
+@media (max-width:460px){.cc-merch-grid{grid-template-columns:minmax(0,1fr) !important}}
+#win-merch.cc-win-maximized .cc-merch-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;grid-auto-rows:minmax(0,1fr);overflow:hidden !important}
+#win-merch.cc-win-maximized .cc-merch-card{height:100%;justify-content:space-between}
+#win-merch.cc-win-maximized .cc-merch-card-thumb{flex:1 1 auto;min-height:0;aspect-ratio:auto}
+#win-merch.cc-win-maximized .cc-merch-photo-wrap{flex:1 1 auto;min-height:0;aspect-ratio:auto}
+#win-merch.cc-win-maximized .cc-merch-stage{display:flex;flex-direction:column;overflow:hidden !important}
+
 .hab-voice-btn{position:relative;transition:transform .15s ease,box-shadow .18s ease,border-color .18s ease}
 .hab-voice-icon{display:inline-flex;align-items:center;justify-content:center;width:30px;height:24px;line-height:0;flex-shrink:0}
 .hab-voice-icon svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 4px rgba(0,243,255,.38))}

@@ -45,7 +45,7 @@
     <link rel="stylesheet" href="tailwind.min.css?v=730850d2fac2" />
     <link rel="preload" as="style" data-async-font href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" />
     <noscript><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" /></noscript>
-    <link rel="stylesheet" href="crib.min.css?v=16ba89393484" />
+    <link rel="stylesheet" href="crib.min.css?v=2aa02e396bd9" />
     <link rel="stylesheet" href="pcos.min.css?v=4ec5a88f86b5" />
     <link rel="stylesheet" href="tour.css?v=08ca3ac8db6e">
 
@@ -1148,7 +1148,7 @@
         </div>
 
         <!-- 4B. OFFICIAL CYBERCRITTERS MERCH RACK & FOURTHWALL STORE WINDOW -->
-        <div id="win-merch" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[680px] rounded-md z-30" data-ev-mousedown="e125">
+        <div id="win-merch" class="y2k-window hidden fixed top-14 left-1/2 -translate-x-1/2 w-[95vw] sm:w-[920px] rounded-md z-30" data-ev-mousedown="e125">
             <div class="y2k-titlebar" data-ev-mousedown="e126" data-ev-touchstart="e127">
                 <div class="flex items-center gap-2">
                     <span>🛍️</span>
@@ -1161,45 +1161,52 @@
                 <!-- Storefront Launch Header -->
                 <div class="cc-merch-hero">
                     <div class="cc-merch-hero-badges">
-                        <span class="cc-merch-live-pill font-pixel">★ OFFICIAL DROP LIVE ★</span>
-                        <span class="cc-merch-fw-pill font-silk">POWERED BY FOURTHWALL</span>
+                        <span class="cc-merch-live-pill font-pixel">★ OFFICIAL DROP LIVE · 6 ITEMS ★</span>
+                        <span class="cc-merch-fw-pill font-silk">CYBERCRITTERS-SHOP.FOURTHWALL.COM</span>
                     </div>
                     <h3 class="cc-merch-hero-title font-pixel">REP THE SQUAD — SECURE YOUR PAW!</h3>
                     <p class="cc-merch-hero-sub">
-                        Preview every item on our 3D merch stand, swap colorways &amp; specs, then jump straight into Fourthwall checkout. Every order supports CyberCritters guides &amp; community outreach.
+                        Browse every item live from our official Fourthwall storefront with real product photos, alternate angles, live pricing, and direct checkout links.
                     </p>
                 </div>
 
-                <!-- Interactive Product Showcase Stage + Catalog -->
+                <!-- Interactive Product Showcase Stage + Full 6-Item Store Catalog -->
                 <div class="cc-merch-split">
                     <div class="cc-merch-stage">
                         <div class="cc-merch-stage-head">
-                            <span id="merchStageBay" class="cc-merch-bay font-pixel">BAY 01 · FLAGSHIP</span>
-                            <button id="merchStageRotate" type="button" class="cc-merch-spin-btn font-pixel" aria-pressed="true">⟳ 360° PREVIEW</button>
+                            <span id="merchStageBay" class="cc-merch-bay font-pixel">BAY 01 · APPAREL</span>
+                            <button id="merchStageRotate" type="button" class="cc-merch-spin-btn font-pixel" aria-pressed="false">🧊 3D SKETCH</button>
                         </div>
-                        <canvas id="merchStageCanvas" width="320" height="210" class="cc-merch-canvas"></canvas>
+                        <div class="cc-merch-photo-wrap">
+                            <img id="merchStageImg" class="cc-merch-stage-img" src="https://imgproxy.fourthwall.dev/heNXJ99CJRMV8N3Yyjz_M5GcEP8g-KRt8VtXOhP7Uig/w:1920/sm:1/enc/uJjoKwyUSecfchtf/Gzs6z2Fai7IR6q9d/7DBtQ92LVDxUiJoc/azghu3r7mVLwvFvh/Hwdvv7Klk6CMvB0u/fiGTUhHJnz3hIyQH/S7uYYSOcxmE8U2ya/_iZkyp4U8brC82cV/0vVI8wzCB5MGu55t/ZaGHbG2-tviehSSs/m_n9bK7QjcaAL6_S/004PGy5wTyylk1DG/Se4-Myi_VP9h1zpW/ksXIY_E9URIicdZs/ttATV5BTs1g.jpg" alt="CyberCritters Hoodie" loading="lazy" decoding="async">
+                            <canvas id="merchStageCanvas" width="360" height="240" class="cc-merch-canvas hidden"></canvas>
+                        </div>
+                        <div id="merchThumbs" class="cc-merch-thumbs" aria-label="Product photos"></div>
                         <div class="cc-merch-stage-meta">
                             <div class="cc-merch-stage-top">
-                                <span id="merchStageName" class="cc-merch-stage-name font-pixel">CYBERCRITTERS HOODIE</span>
-                                <span id="merchStagePrice" class="cc-merch-stage-price font-pixel">$54</span>
+                                <span id="merchStageName" class="cc-merch-stage-name font-pixel">CyberCritters Hoodie</span>
+                                <span id="merchStagePrice" class="cc-merch-stage-price font-pixel">$60.69</span>
                             </div>
-                            <div id="merchStageSpec" class="cc-merch-stage-spec font-silk">Heavyweight fleece · Woven Cyber-Paw crest</div>
+                            <div id="merchStageSpec" class="cc-merch-stage-spec font-silk">Signature cyber-enhanced Boston Terrier mascot in vibrant glowing neon circuitry style.</div>
                             <div class="cc-merch-var-row">
                                 <span class="cc-merch-var-lbl font-pixel">COLOR:</span>
                                 <div id="merchSwatches" class="cc-merch-swatches"></div>
                                 <span class="cc-merch-var-lbl font-pixel cc-merch-size-lbl">SIZE:</span>
                                 <div id="merchSizes" class="cc-merch-sizes"></div>
                             </div>
-                            <button id="merchHighlightBtn" type="button" class="cc-merch-rack-btn font-pixel">✨ SPOTLIGHT ON 3D RACK</button>
+                            <div class="cc-merch-stage-actions">
+                                <a id="merchBuyItemBtn" href="https://cybercritters-shop.fourthwall.com/products/cybercritters-hoodie" target="_blank" rel="noopener noreferrer" class="cc-merch-buy-btn font-pixel">BUY ITEM ↗</a>
+                                <button id="merchHighlightBtn" type="button" class="cc-merch-rack-btn font-pixel">✨ 3D RACK</button>
+                            </div>
                         </div>
                     </div>
 
                     <div class="cc-merch-catalog-col">
                         <div id="merchCatBar" class="cc-merch-cats">
                             <button type="button" data-mcat="ALL" class="cc-merch-cat is-active font-pixel" aria-pressed="true">ALL (6)</button>
-                            <button type="button" data-mcat="APPAREL" class="cc-merch-cat font-pixel" aria-pressed="false">APPAREL</button>
-                            <button type="button" data-mcat="GEAR" class="cc-merch-cat font-pixel" aria-pressed="false">HEADWEAR &amp; GEAR</button>
-                            <button type="button" data-mcat="COLLECTIBLES" class="cc-merch-cat font-pixel" aria-pressed="false">COLLECTIBLES</button>
+                            <button type="button" data-mcat="APPAREL" class="cc-merch-cat font-pixel" aria-pressed="false">APPAREL (2)</button>
+                            <button type="button" data-mcat="GEAR" class="cc-merch-cat font-pixel" aria-pressed="false">HEADWEAR &amp; PET (2)</button>
+                            <button type="button" data-mcat="COLLECTIBLES" class="cc-merch-cat font-pixel" aria-pressed="false">HOME &amp; GAMES (2)</button>
                         </div>
                         <div id="merchGrid" class="cc-merch-grid"></div>
                     </div>
@@ -1209,15 +1216,17 @@
                 <div class="cc-merch-cta-box">
                     <div class="cc-merch-url-row">
                         <div class="min-w-0">
-                            <div class="cc-merch-url-lbl font-pixel">OFFICIAL STORE URL:</div>
+                            <div class="cc-merch-url-lbl font-pixel">OFFICIAL STOREFRONT (ALL 6 ITEMS):</div>
                             <div class="cc-merch-url-val font-silk select-all">https://cybercritters-shop.fourthwall.com/</div>
                         </div>
-                        <button data-ev-click="e129" class="y2k-btn cc-merch-copy-btn font-pixel">📋 COPY LINK</button>
+                        <div class="cc-merch-cta-btns">
+                            <button data-ev-click="e129" class="y2k-btn cc-merch-copy-btn font-pixel">📋 COPY</button>
+                            <a id="linkMerchShopModal" href="https://cybercritters-shop.fourthwall.com/" target="_blank" rel="noopener noreferrer"
+                               class="y2k-btn cc-merch-visit-btn font-pixel">
+                                🛍️ OPEN FULL STORE ↗
+                            </a>
+                        </div>
                     </div>
-                    <a id="linkMerchShopModal" href="https://cybercritters-shop.fourthwall.com/" target="_blank" rel="noopener noreferrer"
-                       class="y2k-btn cc-merch-visit-btn font-pixel">
-                        🛍️ VISIT CYBERCRITTERS MERCH STORE ↗
-                    </a>
                 </div>
             </div>
         </div>
@@ -1824,6 +1833,10 @@
                 <blockquote class="border-l-2 border-[#39ff14] pl-3 text-[#39ff14] font-silk text-base">Technology should remain a reliable asset, not a vulnerability.</blockquote>
                 <p class="text-gray-300 leading-relaxed">What began as a focused effort to share timely security updates and technology news quickly evolved into a broader mission of delivering practical, easy to understand guidance that helps keep all critters and their devices safe, secure, and connected. Operating as a remote first organization, the initiative prioritizes flexibility, responsiveness, and respect for the customs and preferences of the communities it serves.</p>
                 <p class="text-gray-300 leading-relaxed">Today, the organization continues to provide awareness, resources, and actionable insights designed to strengthen digital resilience, protect critical systems, and ensure technology remains a reliable asset rather than a vulnerability.</p>
+                <div class="border border-cyan-500/40 bg-black/40 rounded p-2.5 text-xs text-gray-300 leading-relaxed">
+                    <span class="font-pixel text-[8px] text-[#00f3ff] block mb-1">AUDIO CREDITS</span>
+                    Bear growl sound (<a href="https://commons.wikimedia.org/wiki/File:Bear_growl.ogg" target="_blank" rel="noopener noreferrer" class="text-[#39ff14] underline">Wikimedia Commons: <code>File:Bear_growl.ogg</code></a>) licensed under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer" class="text-[#00f3ff] underline">CC BY 3.0</a> (trimmed for <code>audio/bram-growl.mp3</code>). Rodent &amp; hedgehog sounds via BigSoundBank (CC0); dog bark &amp; cat meow via Mixkit Free License.
+                </div>
                 <div class="win-history-dog-slot" aria-hidden="true">
         <div class="history-dog-wrap" aria-hidden="true">
           <div class="main">
@@ -2376,11 +2389,11 @@
 
     <script defer src="bootstrap.js?v=f18eb1949566"></script>
   <script defer src="events.js?v=34f5b677f6a2"></script>
-  <script defer src="crib.min.js?v=ef85a5bb735c"></script>
+  <script defer src="crib.min.js?v=17a7726c7dee"></script>
     <script defer src="arcade.min.js?v=ca1708ee927a"></script>
     <script defer src="pcos.min.js?v=d2fc6de8c6ff"></script>
     <script defer src="lounge.min.js?v=cf55846b2886"></script>
-    <script type="module" src="attract3d.min.js?v=49f3fdd6ae84"></script>
+    <script type="module" src="attract3d.min.js?v=b41296731f65"></script>
     <script type="module" src="sorry-mr-cody.min.js?v=5689086b2afa"></script>
     <script type="module" src="tour.js?v=7f464e05d173"></script>
     <script type="module" src="crib3d.min.js?v=adc1f2c7bd54"></script>

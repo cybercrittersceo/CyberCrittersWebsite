@@ -149,3 +149,13 @@ with PBR materials:
 |---|---|---|---|---|
 | curly_teddy_natural | textures/curly_teddy_natural/ | https://polyhaven.com/a/curly_teddy_natural | 1k | 2.42 MB |
 | polar_fleece | textures/polar_fleece/ | https://polyhaven.com/a/polar_fleece | 1k | 2.72 MB |
+
+## Audio credits (`audio/`)
+
+| Asset | Local path | Source | Licence |
+|---|---|---|---|
+| Bear growl (trimmed) | audio/bram-growl.mp3 | Wikimedia Commons `File:Bear_growl.ogg` | CC BY 3.0 |
+| Dog bark (Shepsky) | audio/blizzard-bark.mp3 | Mixkit (*Dog barking twice*) | Mixkit Free License |
+| Cat meow | audio/getty-meow.mp3 | Mixkit (*Sweet kitty meow*) | Mixkit Free License |
+| Garden dormouse squeak (trimmed) | audio/hamster-squeak.mp3 | BigSoundBank `#1073` | CC0 |
+| Hedgehog cry (trimmed) | audio/spike-hedgehog.mp3 | BigSoundBank `#941` | CC0 |

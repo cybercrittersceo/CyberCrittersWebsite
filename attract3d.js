@@ -4238,9 +4238,9 @@ class Pinball3D extends Attraction {
                 x.restore();
                 if (lbl) drawPill(ax, ay + (lyOff || -52), lbl, '#f6d88b', col, 15);
             };
-            drawArrow(168, 860, -0.18, '#20e5d8', 'PACKET RAMP', -44);
-            drawArrow(242, 818, -0.06, '#e84a2a', 'HYDRA BOSS', 32);
-            drawPill(476, 638, 'RING SHOT', '#f6d88b', '#f6b82e', 15);
+            drawArrow(116, 875, -0.14, '#20e5d8', 'PACKET RAMP', -48);
+            drawArrow(250, 828,  0.04, '#e84a2a', 'HYDRA BOSS', 38);
+            drawPill(476, 622, 'RING SHOT', '#f6d88b', '#f6b82e', 14);
             drawArrow(785, 815,  0.14, '#36e06a', 'BLADE LOCK', -48);
 
             // Critter Squad gold-trimmed semicircular arc
@@ -4673,7 +4673,7 @@ class Pinball3D extends Attraction {
         [[-0.52, -0.10, 0.135], [-0.51, 0.34, 0.088], [0.39, -0.04, 0.140], [0.37, 0.34, 0.095]].forEach(([sx, sz, sh]) => {
             cylM(0.007, 0.009, sh, 8, chrome, sx, sh * 0.5, sz, cab);
         });
-        [[-0.49, 0.36], [0.34, 0.36], [-0.215, -0.082], [0.065, -0.082]].forEach(([px, pz]) => {
+        [[-0.49, 0.36], [0.34, 0.36], [-0.200, -0.072], [0.050, -0.072]].forEach(([px, pz]) => {
             cylM(0.014, 0.016, 0.054, 10, chrome, px, 0.027, pz, cab);
             mesh(new THREE.TorusGeometry(0.017, 0.006, 8, 14), M.std(0xf8fafc, 0.65, 0.0), px, 0.026, pz, cab).rotation.x = Math.PI / 2;
             sphM(0.011, M.glow(px < 0 ? 0xff00a0 : 0x00f3ff, 1.9), px, 0.058, pz, cab, 10);
@@ -4761,7 +4761,7 @@ class Pinball3D extends Attraction {
             this.multMats.push(mm);
         });
         this.jackpotMat = M.glow(0xff00a0, 0.22);
-        boxM(0.215, 0.012, 0.048, goldMat, -0.075, 0.006, -0.082, cab);
+        boxM(0.215, 0.012, 0.048, goldMat, -0.075, 0.006, -0.072, cab);
         const jpSign = canvasPanel(512, 128, (cx, w, h) => {
             cx.fillStyle = '#120624'; cx.fillRect(0, 0, w, h);
             cx.strokeStyle = '#ff00a0'; cx.lineWidth = 10; cx.strokeRect(5, 5, w - 10, h - 10);
@@ -4769,12 +4769,12 @@ class Pinball3D extends Attraction {
             cx.textAlign = 'center'; cx.textBaseline = 'middle';
             cx.fillStyle = '#ffe66d'; cx.font = 'bold 58px monospace'; cx.fillText('★ JACKPOT ★', w / 2, h / 2 + 2);
         });
-        // Positioned cleanly between rareHatch (-0.310..-0.130) and the center wheel rim (-0.032)!
+        // Positioned cleanly between rareHatch (-0.289..-0.141) and the center wheel rim (-0.032)!
         const jpPlane = mesh(new THREE.PlaneGeometry(0.200, 0.042),
             new THREE.MeshBasicMaterial({ map: jpSign.tex }),
-            -0.075, 0.013, -0.082, cab);
+            -0.075, 0.013, -0.072, cab);
         jpPlane.rotation.x = -Math.PI / 2;
-        boxM(0.198, 0.008, 0.042, this.jackpotMat, -0.075, 0.004, -0.082, cab);
+        boxM(0.198, 0.008, 0.042, this.jackpotMat, -0.075, 0.004, -0.072, cab);
         this.ballSaveMat = M.glow(0x39ff14, 2.2);
         const bsRing = mesh(new THREE.RingGeometry(0.036, 0.058, 24), this.ballSaveMat, -0.075, 0.006, 0.94, cab);
         bsRing.rotation.x = -Math.PI / 2;
@@ -5149,24 +5149,24 @@ class Pinball3D extends Attraction {
         });
 
         // Dedicated Rare Vault Floor Hatch + Retractable Interactive Launch Ramp (clear between ring pad & JACKPOT!)
-        const RX = -0.04, RZ = -0.22;
+        const RX = -0.045, RZ = -0.215;
         const hatchGrp = new THREE.Group();
         hatchGrp.position.set(RX, -0.003, RZ);
         cab.add(hatchGrp);
         // Dark shaft well
-        const well = mesh(new THREE.CylinderGeometry(0.095, 0.090, 0.24, 8), M.flat(0x04020a), 0, -0.118, 0, hatchGrp);
+        const well = mesh(new THREE.CylinderGeometry(0.080, 0.076, 0.24, 8), M.flat(0x04020a), 0, -0.118, 0, hatchGrp);
         well.material.side = THREE.DoubleSide;
         this.rareRingMat = M.glow(0x475569, 0.12);
-        mesh(new THREE.TorusGeometry(0.098, 0.006, 8, 8), this.rareRingMat, 0, 0.005, 0, hatchGrp).rotation.x = Math.PI / 2;
+        mesh(new THREE.TorusGeometry(0.082, 0.0055, 8, 8), this.rareRingMat, 0, 0.005, 0, hatchGrp).rotation.x = Math.PI / 2;
         // Split armored floor hatch doors that slide open sideways when a rare object emerges!
         const doorMat = M.std(0x0f1629, 0.24, 0.84);
-        const hatchDoorL = boxM(0.104, 0.008, 0.160, doorMat, -0.052, 0.004, 0, hatchGrp);
-        const hatchDoorR = boxM(0.104, 0.008, 0.160, doorMat,  0.052, 0.004, 0, hatchGrp);
-        boxM(0.006, 0.009, 0.125, M.glow(0x00f3ff, 0.55),  0.048, 0.005, 0, hatchDoorL);
-        boxM(0.006, 0.009, 0.125, M.glow(0xff2bb5, 0.55), -0.048, 0.005, 0, hatchDoorR);
+        const hatchDoorL = boxM(0.090, 0.008, 0.132, doorMat, -0.045, 0.004, 0, hatchGrp);
+        const hatchDoorR = boxM(0.090, 0.008, 0.132, doorMat,  0.045, 0.004, 0, hatchGrp);
+        boxM(0.006, 0.009, 0.104, M.glow(0x00f3ff, 0.55),  0.041, 0.005, 0, hatchDoorL);
+        boxM(0.006, 0.009, 0.104, M.glow(0xff2bb5, 0.55), -0.041, 0.005, 0, hatchDoorR);
         // 4 Corner Warning Strobe Beacons framing the secret floor vault (dim flush until vault opens!)
         this.rareCornerMats = [];
-        [[-0.108, -0.086], [0.108, -0.086], [-0.108, 0.086], [0.108, 0.086]].forEach(([bx, bz]) => {
+        [[-0.094, -0.072], [0.094, -0.072], [-0.094, 0.072], [0.094, 0.072]].forEach(([bx, bz]) => {
             const bm = M.glow(0xfde047, 0.10);
             sphM(0.007, bm, bx, 0.008, bz, hatchGrp, 8);
             this.rareCornerMats.push(bm);
@@ -6372,8 +6372,8 @@ class Pinball3D extends Attraction {
         this.rareHatchOpen = 0;
         if (this.rareRamp) { this.rareRamp.position.y = -0.18; this.rareRamp.visible = false; }
         if (this.rareHatch) {
-            this.rareHatch.doorL.position.x = -0.052;
-            this.rareHatch.doorR.position.x =  0.052;
+            this.rareHatch.doorL.position.x = -0.045;
+            this.rareHatch.doorR.position.x =  0.045;
         }
         if (this.popupStage) this.popupStage.position.y = -0.44;
         if (this.popupSpot) this.popupSpot.intensity = 0;
@@ -6781,8 +6781,8 @@ class Pinball3D extends Attraction {
             if (this.rareRingMat) this.rareRingMat.emissiveIntensity = lerp(this.rareRingMat.emissiveIntensity, 0.12, clamp(dt * 5, 0, 1));
         }
         if (this.rareHatch) {
-            this.rareHatch.doorL.position.x = -0.052 - this.rareHatchOpen * 0.105;
-            this.rareHatch.doorR.position.x =  0.052 + this.rareHatchOpen * 0.105;
+            this.rareHatch.doorL.position.x = -0.045 - this.rareHatchOpen * 0.092;
+            this.rareHatch.doorR.position.x =  0.045 + this.rareHatchOpen * 0.092;
         }
         if (this.rareRamp) {
             this.rareRamp.position.y = this.rareRampY;
