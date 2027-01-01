@@ -666,6 +666,72 @@ body.pc-open{overflow:hidden;}
   border-color:#00f3ff;
 }
 
+/* ---------- application identity and accessible lab workspaces ---------- */
+#cyber-pc .pc-app-intro{
+  box-sizing:border-box;display:grid;grid-template-columns:34px minmax(0,1fr) auto;
+  align-items:center;gap:10px;min-height:54px;margin:4px 6px 10px;padding:8px 11px;
+  color:#243653;background:linear-gradient(110deg,#fff,#edf4fc);
+  border:1px solid #d5e0ed;border-left:4px solid var(--pc-app-accent,var(--pc-accent));
+  border-radius:11px;box-shadow:0 4px 14px rgba(32,53,83,.08);
+}
+#cyber-pc .pc-app-intro[data-skin="cyber"]{
+  color:#e7f2ff;background:linear-gradient(115deg,rgba(17,29,49,.98),rgba(9,17,31,.94));
+  border-color:#293a53;border-left-color:var(--pc-app-accent,var(--pc-accent));
+  box-shadow:0 6px 18px rgba(0,0,0,.2);
+}
+#cyber-pc .pc-app-intro-mark{
+  display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--pc-app-accent,var(--pc-accent));
+  border-radius:10px;color:var(--pc-app-accent,var(--pc-accent));background:rgba(255,255,255,.07);
+  font-size:19px;line-height:1;
+}
+#cyber-pc .pc-app-intro-copy{display:grid;min-width:0;gap:3px;}
+#cyber-pc .pc-app-intro-copy strong{
+  overflow:hidden;color:inherit;font:700 13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;
+  text-overflow:ellipsis;white-space:nowrap;
+}
+#cyber-pc .pc-app-intro-copy>span{
+  overflow:hidden;color:#697a92;font:12px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;
+  text-overflow:ellipsis;
+}
+#cyber-pc .pc-app-intro[data-skin="cyber"] .pc-app-intro-copy>span{color:#a5b4ca;}
+#cyber-pc .pc-app-intro-category{
+  padding:5px 8px;border:1px solid rgba(95,117,148,.24);border-radius:999px;
+  color:#526781;background:rgba(255,255,255,.68);
+  font:800 9px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.08em;text-align:center;
+}
+#cyber-pc .pc-app-intro[data-skin="cyber"] .pc-app-intro-category{
+  color:var(--pc-app-accent,var(--pc-accent));background:rgba(255,255,255,.04);
+  border-color:rgba(180,205,235,.22);
+}
+#cyber-pc .pc-cyber{
+  min-width:0;min-height:0;overflow-x:hidden;
+  background:
+    radial-gradient(ellipse at 92% 0%,rgba(75,115,180,.12),transparent 42%),
+    linear-gradient(145deg,#0d1628,#080e1a 72%);
+}
+#cyber-pc .pc-cyber .pc-b{
+  min-height:30px;border-radius:8px;
+  transition:transform .14s ease,filter .14s ease,border-color .14s ease;
+}
+#cyber-pc .pc-cyber .pc-b:hover:not(:disabled){filter:brightness(1.13);transform:translateY(-1px);}
+#cyber-pc .pc-cyber .pc-in{border-radius:8px;}
+#cyber-pc .pc-body :is(button,input,select,textarea,[tabindex]):focus-visible{
+  outline:3px solid var(--pc-app-accent,var(--pc-accent));outline-offset:2px;position:relative;z-index:1;
+}
+#cyber-pc .pc-cyber :is(button,input,select,textarea):disabled{cursor:not-allowed;opacity:.62;}
+@media (max-width:560px){
+  #cyber-pc .pc-app-intro{grid-template-columns:32px minmax(0,1fr);gap:8px;margin:3px 4px 8px;padding:7px 8px;}
+  #cyber-pc .pc-app-intro-mark{width:32px;height:32px;}
+  #cyber-pc .pc-app-intro-category{grid-column:2;justify-self:start;padding:4px 7px;font-size:8px;}
+  #cyber-pc .pc-app-intro-copy strong{font-size:12px;}
+  #cyber-pc .pc-app-intro-copy>span{font-size:11px;}
+  #cyber-pc .pc-cyber .pc-b{min-height:36px;}
+}
+@media (prefers-reduced-motion:reduce){
+  #cyber-pc .pc-cyber .pc-b{transition:none;}
+  #cyber-pc .pc-cyber .pc-b:hover:not(:disabled){transform:none;}
+}
+
 /* ---------- CyberCritters Paw Logo Desktop Wallpaper Emblem ---------- */
 #cyber-pc .pc-wall-brand{
   position:absolute;inset:0;z-index:0;pointer-events:none;

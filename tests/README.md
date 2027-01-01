@@ -12,11 +12,16 @@ Run the new adventure and learning hub checks on their own with:
 
     node tests/critters-apps.test.mjs
 
+Run the CritterOS workspace identity and mobile layout check on its own with:
+
+    node tests/pcos-app-suite.test.mjs
+
 ## Suites
 
 | file | what it covers | page |
 |---|---|---|
 | `critters-apps.test.mjs` | Legend of Iggy movement/combat, Critter Academy tracks, math rewards, memory cards, typing accuracy, and mobile layout | `critters-apps-fixture.html` |
+| `pcos-app-suite.test.mjs` | app identity, safety context, accessible names, window cleanup, and mobile bounds for built-in workspaces | `pcos-app-suite-fixture.html` |
 | `cabinet-games.test.mjs` | the two cabinet games that belong to furniture: the original pseudo-3D CYBER RACER behind the cockpit's ignition, and the 2D 11-a-side foosball table (formation, all eight rods, the opponent, stuck-ball recovery at four frame rates, first to five both ways) | `fixture.html` |
 | `lounge-games.test.mjs` | the three 3D lounge attractions (8-ball, twin-hoop, 301 darts), their difficulty gates, that each belongs to one piece of equipment and to no menu, and that they add no second economy | `attract3d-fixture.html` |
 | `lounge.test.mjs` | the lounge features: Cyber GP, mini-bar, agility centre, lounge table, cinema wall, floorplan, smart lighting, collectibles | `lounge-fixture.html` |

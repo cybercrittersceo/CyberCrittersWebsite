@@ -637,6 +637,41 @@ const { VFS, Prefs, Snd, esc, uid } = PC;
 let root = null, deskEl = null, taskEl = null, winLayer = null, clockEl = null;
 let zTop = 10, booted = false;
 const wins = new Map();
+const APP_IDENTITIES = {
+    explorer: { id: 'explorer', skin: 'classic', accent: '#55c7ea', category: 'FILESYSTEM', summary: 'Browse folders, saved notes and article shortcuts.' },
+    articles: { id: 'articles', skin: 'classic', accent: '#53b8dd', category: 'READING', summary: 'Explore the published CyberCritters article library.' },
+    reader: { id: 'reader', skin: 'classic', accent: '#7c87ed', category: 'ARTICLE READER', summary: 'Read an article in a focused, bounded workspace.' },
+    notepad: { id: 'notepad', skin: 'classic', accent: '#e5b84b', category: 'CREATIVE NOTES', summary: 'Write and save notes in this browser.' },
+    recycle: { id: 'recycle', skin: 'classic', accent: '#e27a83', category: 'RECOVERY', summary: 'Restore deleted notes or remove them permanently.' },
+    about: { id: 'about', skin: 'classic', accent: '#45b9bc', category: 'ABOUT THE PROJECT', summary: 'Learn about CyberCritters and its four content pillars.' },
+    settings: { id: 'settings', skin: 'classic', accent: '#7e92b6', category: 'PERSONALIZE', summary: 'Adjust desktop appearance, sound and accessibility.' },
+    paint: { id: 'paint', skin: 'cyber', accent: '#ff5ca8', category: 'CREATIVE STUDIO', summary: 'Draw a tiny sprite, experiment with symmetry and export it.' },
+    passforge: { id: 'passforge', skin: 'cyber', accent: '#76e29a', category: 'PASSWORD SAFETY', summary: 'Use sample text only; never paste a real account password.' },
+    cipher: { id: 'cipher', skin: 'cyber', accent: '#b59aff', category: 'CLASSIC CIPHERS', summary: 'Explore encode and decode patterns for learning.' },
+    synth: { id: 'synth', skin: 'cyber', accent: '#ffad62', category: 'MUSIC STUDIO', summary: 'Compose a short beat with the step sequencer.' },
+    sniffer: { id: 'sniffer', skin: 'cyber', accent: '#50d8e8', category: 'SIMULATION ONLY', summary: 'Uses canned packets; it does not capture live network traffic.' },
+    terminal: { id: 'terminal', skin: 'cyber', accent: '#70dfa0', category: 'SIMULATED SHELL', summary: 'Commands are pretend examples; nothing runs on your device.' },
+    logic: { id: 'logic', skin: 'cyber', accent: '#f5d365', category: 'PUZZLE LAB', summary: 'Build Boolean circuits and solve logic challenges.' },
+    netcalc: { id: 'netcalc', skin: 'cyber', accent: '#63c9f4', category: 'NETWORK BASICS', summary: 'Practice binary and subnet arithmetic with examples.' },
+    snake: { id: 'snake', skin: 'cyber', accent: '#9de36d', category: 'ARCADE GAME', summary: 'Play a quick round with keyboard or touch controls.' },
+    phish: { id: 'phish', skin: 'cyber', accent: '#ff7d91', category: 'SAFETY TRAINER', summary: 'Practice spotting clues in fictional messages.' },
+    ports: { id: 'ports', skin: 'cyber', accent: '#f2c65c', category: 'REFERENCE & QUIZ', summary: 'Learn common ports and protocols with guided examples.' },
+    chmod: { id: 'chmod', skin: 'cyber', accent: '#c19aff', category: 'PERMISSIONS DEMO', summary: 'Practice permission concepts; no device files are changed.' },
+    urlcheck: { id: 'urlcheck', skin: 'cyber', accent: '#62d8e8', category: 'LINK SAFETY', summary: 'Inspect URL structure without visiting the link.' },
+    dns: { id: 'dns', skin: 'cyber', accent: '#69d6af', category: 'NAME SERVICES', summary: 'Learn how DNS records and WHOIS fields fit together.' },
+    httpref: { id: 'httpref', skin: 'cyber', accent: '#76aef5', category: 'WEB FUNDAMENTALS', summary: 'Explore example HTTP and security headers.' },
+    regex: { id: 'regex', skin: 'cyber', accent: '#f28cc2', category: 'PATTERN PLAYGROUND', summary: 'Test text patterns against examples in this workspace.' },
+    jsonlab: { id: 'jsonlab', skin: 'cyber', accent: '#c49aff', category: 'DATA FORMATTING', summary: 'Format and validate JSON examples.' },
+    raid: { id: 'raid', skin: 'cyber', accent: '#f0ce62', category: 'STORAGE PLANNER', summary: 'Compare capacity and redundancy with a RAID calculator.' },
+    sysmon: { id: 'sysmon', skin: 'cyber', accent: '#70d7a1', category: 'SIMULATED METRICS', summary: 'Illustrative sample processes, not telemetry from this device.' }
+};
+function appIdentityFor(key) {
+    if (typeof key !== 'string') return null;
+    if (key.indexOf('exp-') === 0) return APP_IDENTITIES.explorer;
+    if (key.indexOf('pil-') === 0 || key === 'articles') return APP_IDENTITIES.articles;
+    if (key.indexOf('art-') === 0) return APP_IDENTITIES.reader;
+    return APP_IDENTITIES[key] || null;
+}
 
 /* ---------------- window manager ---------------- */
 const WM = {
@@ -663,7 +698,37 @@ const WM = {
             '<div class="pc-body"></div><div class="pc-grip"></div>';
         w.querySelector('.pc-ti').textContent = opts.title || 'Window';
         const body = w.querySelector('.pc-body');
-        if (opts.el) body.appendChild(opts.el);
+        if (opts.el) {
+            const identity = appIdentityFor(id);
+            if (identity) {
+                opts.el.dataset.app = identity.id;
+                opts.el.dataset.skin = identity.skin;
+                opts.el.style.setProperty('--pc-app-accent', identity.accent);
+                opts.el.setAttribute('role', 'region');
+                opts.el.setAttribute('aria-label', (opts.title || 'Application') + ' workspace');
+
+                const intro = document.createElement('header');
+                intro.className = 'pc-app-intro';
+                intro.dataset.skin = identity.skin;
+                const mark = document.createElement('span');
+                mark.className = 'pc-app-intro-mark';
+                mark.setAttribute('aria-hidden', 'true');
+                mark.textContent = opts.icon || '▣';
+                const copy = document.createElement('span');
+                copy.className = 'pc-app-intro-copy';
+                const title = document.createElement('strong');
+                title.textContent = opts.title || 'Application';
+                const summary = document.createElement('span');
+                summary.textContent = identity.summary;
+                copy.append(title, summary);
+                const category = document.createElement('span');
+                category.className = 'pc-app-intro-category';
+                category.textContent = identity.category;
+                intro.append(mark, copy, category);
+                opts.el.prepend(intro);
+            }
+            body.appendChild(opts.el);
+        }
         winLayer.appendChild(w);
 
         const rec = { id, el: w, body, title: opts.title || 'Window', icon: opts.icon || '▣',
