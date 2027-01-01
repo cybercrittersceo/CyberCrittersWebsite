@@ -1995,23 +1995,7 @@ function buildBattlestation() {
         box(0.009, 0.003, 0.004, mat.emissive(col, 2.0), 0.36 + i * 0.016, 0.0345, -0.158, kbDeck).castShadow = false;
     });
 
-    // Coiled cyan/black aviator USB-C keyboard cable exiting the back-left edge
-    const kbCablePts = [new THREE.Vector3(-0.34, 0.016, -0.17)];
-    for (let i = 0; i < 24; i++) {
-        const a = i * 1.15;
-        kbCablePts.push(new THREE.Vector3(-0.34 + i * 0.0075, 0.013 + Math.sin(a) * 0.007, -0.23 + Math.cos(a) * 0.007));
-    }
-    kbCablePts.push(new THREE.Vector3(-0.10, 0.010, -0.24), new THREE.Vector3(-0.08, 0.006, -0.38));
-    const kbCable = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kbCablePts), 44, 0.0032, 6, false),
-        mat.plastic(0x172536, 0.5)
-    );
-    kbCable.castShadow = false;
-    kb.add(kbCable);
-    // Silver GX16 metallic aviator connector barrel
-    const avConn = cyl(0.0075, 0.0075, 0.044, 12, mat.metal(0xb8c4d6, 0.22), -0.135, 0.012, -0.235, kb);
-    avConn.rotation.z = Math.PI / 2;
-
+    // Clean wireless tri-mode 75% mechanical keyboard (no loose trailing cable)
     kb.name = 'keyboard';
     interactive(kb, '⌨️ CUSTOM RGB MECHANICAL KEYBOARD // TYPE A COMMAND',
                 function () { window.openWindow && window.openWindow('win-terminal'); }, NEON.lime);
@@ -3668,22 +3652,9 @@ function buildBattlestation() {
     // Weighted non-slip desktop stand base + subtle RGB under-trim
     box(0.200, 0.010, 0.136, sdRubber, 0, 0.005, -0.004, sd);
     box(0.194, 0.004, 0.130, rgbMat(1.2), 0, 0.011, -0.004, sd).castShadow = false;
-    // Angled rear aluminum cradle wedge supporting the deck
+    // Angled rear aluminum cradle wedge supporting the wireless deck
     const sdCradle = box(0.172, 0.068, 0.068, sdMetal, 0, 0.044, -0.036, sd);
     sdCradle.rotation.x = 0.42;
-    // Recessed USB-C connector + braided cable routing cleanly toward desk rear
-    cyl(0.0055, 0.0055, 0.018, 10, sdMetal, 0, 0.026, -0.072, sd).rotation.x = Math.PI / 2;
-    const sdCable = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-            new THREE.Vector3(0, 0.025, -0.078),
-            new THREE.Vector3(0, 0.010, -0.14),
-            new THREE.Vector3(0.05, 0.005, -0.26),
-            new THREE.Vector3(0.02, 0.005, -0.42)
-        ]), 14, 0.0032, 6, false),
-        sdRubber
-    );
-    sdCable.castShadow = false;
-    sd.add(sdCable);
 
     // Tilted Stream Deck+ main faceplate (angled ~33 deg toward the desk chair)
     const sdFace = new THREE.Group();
@@ -3931,19 +3902,6 @@ function buildBattlestation() {
     [[0.075, -0.036], [0.075, -0.014], [0.063, -0.025], [0.087, -0.025]].forEach(function (cp) {
         cyl(0.0056, 0.0060, 0.008, 14, n64Yellow, cp[0], 0.033, cp[1], n64).castShadow = false;
     });
-    // Top strain-relief collar + authentic gray N64 cord exiting center top
-    cyl(0.006, 0.0075, 0.016, 10, n64Dark, 0, 0.017, -0.078, n64).rotation.x = Math.PI / 2;
-    const n64Cord = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-            new THREE.Vector3(0, 0.016, -0.084),
-            new THREE.Vector3(-0.01, 0.006, -0.15),
-            new THREE.Vector3(0.05, 0.005, -0.23),
-            new THREE.Vector3(0.01, 0.005, -0.34)
-        ]), 14, 0.0028, 6, false),
-        n64Dark
-    );
-    n64Cord.castShadow = false;
-    n64.add(n64Cord);
 
     n64.name = 'n64Controller';
     interactive(n64, '🎮 NINTENDO 64 CONTROLLER // LAUNCH CYBER GP RACING',

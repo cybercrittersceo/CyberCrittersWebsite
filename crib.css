@@ -9559,3 +9559,12 @@ a:focus-visible,
   .pb-serial-plate,.pb-grille,.pb-model-stamp{display:none}
   .pb-res-row{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.pb-compass{
+  flex:0 0 auto;text-align:center;font-family:ui-monospace,Menlo,monospace;font-size:9px;
+  line-height:1.4;font-weight:700;letter-spacing:.16em;opacity:.82;padding:2px 0 4px;
+  margin-bottom:4px;border-bottom:1px dashed;
+}
+.pb-vats-box{min-height:185px}
+.pb-vats-svg{display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 8px currentColor)}
+#win-pipboy3000.cc-win-maximized .pb-vats-box{min-height:300px}
+#win-pipboy3000.cc-win-maximized .pb-vats-svg svg{width:170px;height:170px}

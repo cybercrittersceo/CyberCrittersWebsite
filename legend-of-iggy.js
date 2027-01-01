@@ -509,129 +509,190 @@
             ctx.fill(); ctx.stroke();
         }
 
-        // Back legs (white paws, animated trot!)
-        const l1 = Math.sin(walk) * 11;
-        const l2 = -Math.sin(walk) * 11;
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#0f172a';
+        // Back legs (sleek cuffed brown Link boots when geared, crisp white Boston paws otherwise!)
+        const l1 = Math.sin(walk) * 9;
+        const l2 = -Math.sin(walk) * 9;
         const drawLeg = (lx, ly, colTop) => {
-            ctx.fillStyle = colTop;
-            ctx.beginPath();
-            ctx.roundRect(lx - 9, ly - 24, 18, 22, 8);
-            ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#f8fafc';
-            ctx.beginPath();
-            ctx.ellipse(lx + 4, ly - 2, 12, 7.5, 0, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
+            ctx.save();
+            ctx.lineWidth = 2.8;
+            ctx.strokeStyle = '#0f172a';
+            if (hasGear) {
+                // Upper dark leg + fitted brown Link boot + rolled leather cuff
+                ctx.fillStyle = colTop;
+                ctx.beginPath();
+                ctx.roundRect(lx - 7.5, ly - 24, 15, 13, 6);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#92400e';
+                ctx.beginPath();
+                ctx.roundRect(lx - 8, ly - 15, 16, 13, 5);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#b45309';
+                ctx.beginPath();
+                ctx.roundRect(lx - 9.5, ly - 16.5, 19, 5, 2.5);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#78350f';
+                ctx.beginPath();
+                ctx.ellipse(lx + 4, ly - 2.5, 10.5, 5.5, 0, 0, Math.PI * 2);
+                ctx.fill(); ctx.stroke();
+            } else {
+                ctx.fillStyle = colTop;
+                ctx.beginPath();
+                ctx.roundRect(lx - 8, ly - 23, 16, 20, 7);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.ellipse(lx + 3.5, ly - 2.5, 10.5, 6.2, 0, 0, Math.PI * 2);
+                ctx.fill(); ctx.stroke();
+            }
+            ctx.restore();
         };
-        drawLeg(-18 + l2, 2, '#1e293b');
+        drawLeg(-16 + l2, 2, '#1e293b');
         drawLeg(14 + l1, 2, '#1e293b');
 
-        // Body — Boston Terrier tuxedo OR iconic green Link tunic!
-        ctx.fillStyle = hasGear ? '#16a34a' : '#111827';
+        // Body — tailored tapered Link tunic hugging Iggy's exact torso (or sleek Boston tuxedo!)
+        ctx.save();
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.ellipse(0, -34, 34, 28, 0, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
-
-        // Crisp white Boston chest blaze peeking above/inside tunic collar
-        ctx.fillStyle = '#f8fafc';
-        ctx.beginPath();
-        ctx.moveTo(-10, -56);
-        ctx.quadraticCurveTo(0, -40, 10, -56);
-        ctx.quadraticCurveTo(16, -34, 0, -24);
-        ctx.quadraticCurveTo(-16, -34, -10, -56);
-        ctx.closePath();
-        ctx.fill();
-
+        ctx.lineWidth = 3.2;
         if (hasGear) {
-            // Tunic hem skirt
-            ctx.fillStyle = '#15803d';
+            // Cream undershirt collar peeks gently behind neck
+            ctx.fillStyle = '#fef3c7';
             ctx.beginPath();
-            ctx.moveTo(-31, -24);
+            ctx.ellipse(0, -54, 18, 9, 0, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            // Tailored green tunic curving smoothly down into a subtle flared hem
+            ctx.fillStyle = '#16a34a';
+            ctx.beginPath();
+            ctx.moveTo(-25, -52);
+            ctx.quadraticCurveTo(-31, -35, -31, -24);
+            ctx.lineTo(-34, -14);
+            ctx.quadraticCurveTo(0, -9, 34, -14);
             ctx.lineTo(31, -24);
-            ctx.lineTo(36, -11);
-            ctx.lineTo(-36, -11);
+            ctx.quadraticCurveTo(31, -35, 25, -52);
+            ctx.quadraticCurveTo(0, -58, -25, -52);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
-            // Leather adventurer belt + golden buckle
-            ctx.fillStyle = '#78350f';
-            ctx.fillRect(-31, -28, 62, 8);
-            ctx.strokeRect(-31, -28, 62, 8);
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(-8, -30, 16, 12);
-            ctx.strokeRect(-8, -30, 16, 12);
-            // Cross-chest sword strap
+            // Subtle sunlit left-shoulder highlight on tunic
+            ctx.fillStyle = 'rgba(134,239,172,0.22)';
+            ctx.beginPath();
+            ctx.ellipse(-10, -40, 11, 14, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+            // Rounded green tunic sleeves wrapping the shoulders
+            ctx.fillStyle = '#15803d';
+            ctx.beginPath(); ctx.ellipse(-25, -45, 9.5, 11, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(25, -45, 9.5, 11, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // Clean V-neck collar showing Iggy's crisp white Boston chest blaze inside!
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(-10, -54);
+            ctx.quadraticCurveTo(0, -42, 10, -54);
+            ctx.lineTo(6, -34);
+            ctx.quadraticCurveTo(0, -29, -6, -34);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#14532d';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(-11, -54); ctx.lineTo(0, -35); ctx.lineTo(11, -54);
+            ctx.stroke();
+            // Diagonal leather sword strap anchored tightly inside tunic silhouette
             ctx.strokeStyle = '#78350f';
             ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
             ctx.beginPath();
-            ctx.moveTo(-22, -55);
-            ctx.lineTo(18, -28);
+            ctx.moveTo(-19, -52);
+            ctx.lineTo(18, -26);
             ctx.stroke();
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-19, -52);
+            ctx.lineTo(18, -26);
+            ctx.stroke();
+            // Fitted curved leather adventurer belt following torso belly arc!
+            ctx.fillStyle = '#78350f';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.moveTo(-31, -28);
+            ctx.quadraticCurveTo(0, -22, 31, -28);
+            ctx.lineTo(31, -20);
+            ctx.quadraticCurveTo(0, -14, -31, -20);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            // Embossed golden buckle right at belly center
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.roundRect(-8, -26.5, 16, 11.5, 2.5);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#a16207';
+            ctx.fillRect(-3.5, -23.5, 7, 5.5);
+        } else {
+            ctx.fillStyle = '#111827';
+            ctx.beginPath();
+            ctx.ellipse(0, -34, 30, 26, 0, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            // Crisp white Boston chest blaze
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(-10, -56);
+            ctx.quadraticCurveTo(0, -40, 10, -56);
+            ctx.quadraticCurveTo(15, -34, 0, -22);
+            ctx.quadraticCurveTo(-15, -34, -10, -56);
+            ctx.closePath();
+            ctx.fill();
         }
+        ctx.restore();
 
-        // Front paws (compact cute white Boston paws!)
-        drawLeg(-12 + l1, 4, '#111827');
+        // Front paws (now cleanly styled without the leaked 6px brown strap stroke!)
+        drawLeg(-11 + l1, 4, '#111827');
         drawLeg(18 + l2, 4, '#111827');
 
-        // ---- HEAD: Unmistakable adorable Boston Terrier ----
+        // ---- HEAD: Unmistakable adorable Boston Terrier with properly fitted Link cap! ----
         ctx.save();
         ctx.translate(2, -78);
         const headBob = expr === 'shock' ? -4 : (o.headTilt || 0);
         ctx.rotate(headBob * 0.04);
 
-        // Pointed Boston Terrier bat-ears (pink inner!)
+        // Rear floppy drooping tail of Link's green cap (sits gracefully behind head & ears!)
+        if (hasGear) {
+            const hWave = Math.sin(t * 6.5) * 6;
+            ctx.fillStyle = '#15803d';
+            ctx.strokeStyle = '#052e16';
+            ctx.lineWidth = 3.0;
+            ctx.beginPath();
+            ctx.moveTo(-8, -26);
+            ctx.quadraticCurveTo(-36, -54 + hWave * 0.5, -70, -22 + hWave);
+            ctx.quadraticCurveTo(-48, -10 + hWave * 0.4, -20, -14);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+        }
+
+        // Pointed Boston Terrier bat-ears (peeking adorably past either side of the cap!)
         const earDroop = expr === 'shock' ? 0.35 : (expr === 'hurt' ? 0.5 : 0);
         const drawEar = (ex, ang) => {
             ctx.save();
-            ctx.translate(ex, -16);
+            ctx.translate(ex, -14);
             ctx.rotate(ang);
             ctx.fillStyle = '#111827';
             ctx.strokeStyle = '#0f172a';
             ctx.lineWidth = 3.2;
             ctx.beginPath();
-            ctx.moveTo(-12, 8);
-            ctx.quadraticCurveTo(-11, -30, 0, -34);
-            ctx.quadraticCurveTo(13, -26, 12, 8);
+            ctx.moveTo(-11, 8);
+            ctx.quadraticCurveTo(-10, -28, 0, -32);
+            ctx.quadraticCurveTo(12, -25, 11, 8);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#f48fb1';
             ctx.beginPath();
-            ctx.moveTo(-6, 4);
-            ctx.quadraticCurveTo(-5, -20, 0, -24);
-            ctx.quadraticCurveTo(6, -18, 6, 4);
+            ctx.moveTo(-5.5, 4);
+            ctx.quadraticCurveTo(-4.5, -18, 0, -22);
+            ctx.quadraticCurveTo(5.5, -16, 5.5, 4);
             ctx.closePath();
             ctx.fill();
             ctx.restore();
         };
-        drawEar(-20, -0.34 - earDroop);
-        drawEar(20, 0.34 + earDroop);
-
-        // Iconic Link green cap (soft rounded adventurer tail behind Iggy's head!)
-        if (hasGear) {
-            const hWave = Math.sin(t * 7.0) * 6;
-            ctx.fillStyle = '#15803d';
-            ctx.strokeStyle = '#052e16';
-            ctx.lineWidth = 3.2;
-            ctx.beginPath();
-            ctx.moveTo(-18, -22);
-            ctx.quadraticCurveTo(-48, -50 + hWave, -76, -14 + hWave);
-            ctx.quadraticCurveTo(-52, -14, -22, -6);
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
-            // Bright green front cap dome + folded brim between ears
-            ctx.fillStyle = '#22c55e';
-            ctx.beginPath();
-            ctx.ellipse(0, -17, 29, 13, 0, Math.PI, Math.PI * 2);
-            ctx.quadraticCurveTo(0, -23, -29, -17);
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#16a34a';
-            ctx.beginPath();
-            ctx.ellipse(0, -19, 26, 6, 0, Math.PI, Math.PI * 2);
-            ctx.fill();
-        }
+        drawEar(-23, -0.46 - earDroop);
+        drawEar(23, 0.46 + earDroop);
 
         // Rounded Boston head
         ctx.fillStyle = '#111827';
@@ -741,6 +802,37 @@
                 ctx.fillStyle = '#fb7185';
                 ctx.beginPath(); ctx.ellipse(0, 21, 4.5, 5, 0, 0, Math.PI); ctx.fill();
             }
+        }
+
+        // Front fitted green Link adventurer cap sitting snugly ON TOP of Iggy's forehead between ears!
+        if (hasGear) {
+            ctx.save();
+            // Soft bright cap crown peaking cleanly between ears
+            ctx.fillStyle = '#16a34a';
+            ctx.strokeStyle = '#052e16';
+            ctx.lineWidth = 3.0;
+            ctx.beginPath();
+            ctx.moveTo(-25, -18);
+            ctx.quadraticCurveTo(-20, -40, 2, -41);
+            ctx.quadraticCurveTo(22, -39, 25, -18);
+            ctx.quadraticCurveTo(0, -24, -25, -18);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            // Sunlit top crease highlight
+            ctx.fillStyle = 'rgba(134,239,172,0.34)';
+            ctx.beginPath();
+            ctx.ellipse(-6, -30, 10, 5.5, -0.35, 0, Math.PI * 2);
+            ctx.fill();
+            // Folded rolled brim hugging Iggy's forehead!
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.moveTo(-28, -16);
+            ctx.quadraticCurveTo(0, -26, 28, -16);
+            ctx.lineTo(26, -10);
+            ctx.quadraticCurveTo(0, -19, -26, -10);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.restore();
         }
         ctx.restore();
 

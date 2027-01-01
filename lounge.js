@@ -11880,6 +11880,11 @@ const PipBoy3000 = {
     sub: { STATS: 'STATUS', ITEMS: 'WEAPONS', DATA: 'LOCAL MAP' },
     themeIdx: 0,
     lightOn: false,
+    crtLines: true,
+    vatsIdx: 0,
+    vatsPart: 0,
+    vatsKills: 0,
+    vatsFlash: false,
     hp: 92, maxHp: 100, ap: 95, maxAp: 95, rad: 12,
     limbs: { head: 100, torso: 96, larm: 100, rarm: 88, lleg: 100, rleg: 94 },
     bonusSpecial: 3,
@@ -12210,41 +12215,138 @@ const PipBoy3000 = {
         ctx.stroke();
 
         // Vault-Tec Armored Cyber Collar + Paw Medallion
+        const app = this.items.APPAREL || [];
+        const isEq = (nm) => app.some((a) => a.eq && a.name.indexOf(nm) !== -1);
+        const hasArmor = isEq('Power Armor');
+        const hasHoodie = !hasArmor && isEq('Hoodie');
+        const hasVault = !hasArmor && !hasHoodie && isEq('Vault-27');
+        const hasHeadset = isEq('Headset');
+        const eqWep = (this.items.WEAPONS || []).find((w) => w.eq);
+
+        // Wireless Logitech G435 Headset drawn snugly over head & ears when equipped!
+        if (hasHeadset) {
+            ctx.save();
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.arc(cx, cy - 2, 26, Math.PI * 1.12, Math.PI * 1.88);
+            ctx.stroke();
+            ctx.lineWidth = 2.0;
+            ctx.fillRect(cx - 29, cy - 9, 8, 15);
+            ctx.strokeRect(cx - 29, cy - 9, 8, 15);
+            ctx.fillRect(cx + 21, cy - 9, 8, 15);
+            ctx.strokeRect(cx + 21, cy - 9, 8, 15);
+            ctx.restore();
+        }
+
+        // Collar & Medallion
         ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.moveTo(cx - 15, cy + 19.5); ctx.quadraticCurveTo(cx, cy + 24, cx + 15, cy + 19.5); ctx.stroke();
         ctx.beginPath(); ctx.arc(cx, cy + 24, 3.8, 0, Math.PI * 2); ctx.fill();
 
-        // Armored Vault-Tec Jumpsuit torso (shoulder pauldrons + chest circuit stripe + belt)
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.roundRect(cx - 19, cy + 23, 38, 41, 11); ctx.stroke();
-        // Shoulder pauldrons
-        ctx.beginPath(); ctx.arc(cx - 18, cy + 31, 6, Math.PI * 0.5, Math.PI * 1.65); ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx + 18, cy + 31, 6, Math.PI * 1.35, Math.PI * 0.5); ctx.stroke();
-        // Jumpsuit collar zipper + glowing utility belt + "101" chest tag
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(cx, cy + 27); ctx.lineTo(cx, cy + 52); ctx.stroke();
-        ctx.strokeRect(cx - 18, cy + 51, 36, 6);
-        ctx.fillRect(cx - 4, cy + 50, 8, 8);
-        ctx.font = 'bold 7.5px monospace'; ctx.textAlign = 'center';
-        ctx.fillText('MKV', cx, cy + 44);
+        // === LIVE EQUIPPED OUTFIT RENDERED DIRECTLY ON VAULT-IGGY! ===
+        if (hasArmor) {
+            // T-51b Iggy Power Armor (bulky chest plate + glowing fusion core + chunky pauldrons + ear vents!)
+            ctx.save();
+            ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.roundRect(cx - 24, cy + 22, 48, 44, 12); ctx.stroke();
+            // Heavy armored pauldrons
+            ctx.beginPath(); ctx.ellipse(cx - 26, cy + 31, 9, 11, 0.2, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(cx + 26, cy + 31, 9, 11, -0.2, 0, Math.PI * 2); ctx.stroke();
+            // Chest fusion reactor ring
+            ctx.beginPath(); ctx.arc(cx, cy + 39, 8.5, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx, cy + 39, 4.2, 0, Math.PI * 2); ctx.fill();
+            // Armored waist hydraulic plates & collar lip
+            ctx.lineWidth = 2.0;
+            ctx.strokeRect(cx - 19, cy + 52, 38, 8);
+            ctx.beginPath(); ctx.moveTo(cx - 14, cy + 22); ctx.lineTo(cx - 19, cy + 15); ctx.lineTo(cx + 19, cy + 15); ctx.lineTo(cx + 14, cy + 22); ctx.stroke();
+            // Power armor tactical visor bar over eyes
+            ctx.globalAlpha = 0.3; ctx.fillRect(cx - 15, cy - 8, 30, 8); ctx.globalAlpha = 1;
+            ctx.strokeRect(cx - 15, cy - 8, 30, 8);
+            ctx.font = 'bold 6.5px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('T51b', cx, cy + 59);
+            ctx.restore();
+        } else if (hasHoodie) {
+            // Official CyberCritters Hoodie (hood collar + drawstrings + kangaroo pocket + paw crest!)
+            ctx.save();
+            ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.roundRect(cx - 21, cy + 23, 42, 42, 14); ctx.stroke();
+            // Draped hoodie collar bunched softly behind neck
+            ctx.beginPath(); ctx.arc(cx, cy + 22, 18, Math.PI * 0.9, Math.PI * 2.1); ctx.stroke();
+            // Hanging drawstrings
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(cx - 6, cy + 25); ctx.lineTo(cx - 7, cy + 40);
+            ctx.moveTo(cx + 6, cy + 25); ctx.lineTo(cx + 7, cy + 39);
+            ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx - 7, cy + 41, 1.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(cx + 7, cy + 40, 1.5, 0, Math.PI * 2); ctx.fill();
+            // Front kangaroo pocket
+            ctx.strokeRect(cx - 13, cy + 48, 26, 12);
+            ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('CC', cx, cy + 42);
+            ctx.restore();
+        } else if (hasVault) {
+            // Vault-27 Critter Suit (collared jumpsuit + vertical zipper + utility belt + "27")
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.roundRect(cx - 19, cy + 23, 38, 41, 11); ctx.stroke();
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(cx, cy + 27); ctx.lineTo(cx, cy + 52); ctx.stroke();
+            ctx.strokeRect(cx - 18, cy + 51, 36, 6);
+            ctx.fillRect(cx - 4, cy + 50, 8, 8);
+            ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('27', cx, cy + 44);
+        } else {
+            // Classic tuxedo Boston chest fur (no outfit equipped!)
+            ctx.lineWidth = 2.4;
+            ctx.beginPath(); ctx.roundRect(cx - 17, cy + 23, 34, 40, 12); ctx.stroke();
+            ctx.save();
+            ctx.globalAlpha = 0.25;
+            ctx.beginPath(); ctx.ellipse(cx, cy + 42, 9, 14, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
         // Cute wagging nub tail peeking left hip
         ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.moveTo(cx - 19, cy + 55);
-        ctx.quadraticCurveTo(cx - 28, cy + 49 + wag * 0.45, cx - 26, cy + 42 + wag * 0.85);
+        ctx.moveTo(cx - (hasArmor ? 24 : 19), cy + 55);
+        ctx.quadraticCurveTo(cx - 30, cy + 49 + wag * 0.45, cx - 28, cy + 42 + wag * 0.85);
         ctx.stroke();
 
-        // Articulated arms — right paw proudly wears a glowing mini Pip-Boy!
+        // Articulated arms — right paw proudly wears a glowing mini Pip-Boy, left paw holds EQUIPPED WEAPON!
         ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.moveTo(cx - 20, cy + 32); ctx.quadraticCurveTo(cx - 31, cy + 40, cx - 35, cy + 49 + Math.sin(t * 3) * 2);
-        ctx.moveTo(cx + 20, cy + 32); ctx.quadraticCurveTo(cx + 32, cy + 33, cx + 41, cy + 22 - bob * 0.7);
+        ctx.moveTo(cx - (hasArmor ? 25 : 20), cy + 32); ctx.quadraticCurveTo(cx - 31, cy + 40, cx - 35, cy + 49 + Math.sin(t * 3) * 2);
+        ctx.moveTo(cx + (hasArmor ? 25 : 20), cy + 32); ctx.quadraticCurveTo(cx + 33, cy + 33, cx + 41, cy + 22 - bob * 0.7);
         ctx.stroke();
         // Mini Pip-Boy cuff on waving arm
         ctx.lineWidth = 1.8;
         ctx.fillRect(cx + 29, cy + 25 - bob * 0.4, 8, 6);
         ctx.beginPath(); ctx.arc(cx - 36, cy + 50 + Math.sin(t * 3) * 2, 4, 0, Math.PI * 2); ctx.stroke();
         ctx.beginPath(); ctx.arc(cx + 42, cy + 20 - bob * 0.7, 4.4, 0, Math.PI * 2); ctx.stroke();
+
+        // Draw equipped weapon right in Iggy's left paw!
+        if (eqWep) {
+            ctx.save();
+            ctx.translate(cx - 38, cy + 50 + Math.sin(t * 3) * 2);
+            ctx.lineWidth = 1.8;
+            if (eqWep.name.indexOf('Laser') !== -1) {
+                ctx.strokeRect(-18, -5, 18, 7);
+                ctx.beginPath(); ctx.moveTo(-18, -2); ctx.lineTo(-26, -2); ctx.stroke();
+                ctx.fillRect(-10, 2, 5, 6);
+            } else if (eqWep.name.indexOf('Tennis') !== -1) {
+                ctx.strokeRect(-18, -6, 18, 10);
+                ctx.beginPath(); ctx.arc(-21, -1, 4.5, 0, Math.PI * 2); ctx.fill();
+            } else if (eqWep.name.indexOf('Blaster') !== -1) {
+                ctx.strokeRect(-22, -4, 22, 5);
+                ctx.fillRect(-6, 1, 4, 6);
+            } else if (eqWep.name.indexOf('Soldering') !== -1) {
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-18, -14); ctx.stroke();
+                ctx.beginPath(); ctx.arc(-19, -15, 2.5, 0, Math.PI * 2); ctx.fill();
+            } else if (eqWep.name.indexOf('Grenade') !== -1) {
+                ctx.beginPath(); ctx.arc(-9, 1, 6, 0, Math.PI * 2); ctx.stroke();
+                ctx.fillRect(-11, -7, 4, 3);
+            }
+            ctx.restore();
+        }
 
         // Sculpted legs & rounded Boston boots
         ctx.lineWidth = 2.8;
@@ -12410,7 +12512,15 @@ const PipBoy3000 = {
             this.sfx('click');
             this.render();
         };
-        hwBtns.appendChild(colBtn); hwBtns.appendChild(lgtBtn);
+        const crtBtn = el('button', 'pb-hw-btn w-full', this.crtLines ? '▤ CRT:ON' : '▢ CRT:OFF');
+        crtBtn.type = 'button';
+        crtBtn.style.cssText = `border-color:${th.dim};color:${th.col};opacity:${this.crtLines ? '1' : '0.68'};`;
+        crtBtn.onclick = () => {
+            this.crtLines = !this.crtLines;
+            this.sfx('click');
+            this.render();
+        };
+        hwBtns.appendChild(colBtn); hwBtns.appendChild(lgtBtn); hwBtns.appendChild(crtBtn);
         leftHw.appendChild(hwBtns);
         leftHw.appendChild(el('div', 'pb-model-stamp', 'MK V · 3000'));
         frame.appendChild(leftHw);
@@ -12418,10 +12528,15 @@ const PipBoy3000 = {
         // --- CENTER RECESSED CURVED FALLOUT PHOSPHOR CRT DISPLAY ---
         const crt = el('div', 'pb-crt rounded-xl border-[4px] p-3 font-mono relative overflow-hidden flex flex-col justify-between');
         crt.style.cssText = `background:radial-gradient(ellipse at 50% 45%,${th.bg} 0%,#010a03 100%);border-color:#0b0e0b;color:${th.col};box-shadow:inset 0 0 38px rgba(0,0,0,0.92),inset 0 0 18px ${th.dim},0 0 10px ${th.dim};text-shadow:0 0 7px ${th.glow};`;
-        // Scanline & subtle glass sheen overlay inside CRT
+        // Scanline & subtle glass sheen overlay inside CRT (toggleable via ▤ CRT button!)
         const scan = el('div', 'pointer-events-none absolute inset-0');
-        scan.style.cssText = 'background:repeating-linear-gradient(0deg,rgba(0,0,0,0.28) 0 1px,transparent 1px 3px),linear-gradient(135deg,rgba(255,255,255,0.06) 0%,transparent 36%);opacity:0.65;';
+        scan.style.cssText = 'background:repeating-linear-gradient(0deg,rgba(0,0,0,0.28) 0 1px,transparent 1px 3px),linear-gradient(135deg,rgba(255,255,255,0.06) 0%,transparent 36%);opacity:' + (this.crtLines ? '0.65' : '0.08') + ';';
         crt.appendChild(scan);
+
+        // Live Compass Heading Strip across top bezel of CRT
+        const compass = el('div', 'pb-compass relative z-10', 'W · · NW · · [ N · CRIB ] · · NE · · E');
+        compass.style.borderColor = th.dim;
+        crt.appendChild(compass);
 
         // AUTHENTIC FALLOUT TOP CATEGORY NOTCH TABS: STAT | INV | DATA | MAP | RADIO
         const curSub = this.sub[this.mode];
@@ -12449,7 +12564,7 @@ const PipBoy3000 = {
 
         // AUTHENTIC SUB-TAB STRIP DIRECTLY UNDER ACTIVE NOTCH!
         const subMap = {
-            STATS: ['STATUS', 'S.P.E.C.I.A.L.', 'SKILLS', 'PERKS'],
+            STATS: ['STATUS', 'V.A.T.S.', 'S.P.E.C.I.A.L.', 'SKILLS', 'PERKS'],
             ITEMS: ['WEAPONS', 'APPAREL', 'AID', 'MISC'],
             DATA:  ['QUESTS', 'NOTES', 'LOCAL MAP', 'RADIO']
         };
@@ -12509,13 +12624,14 @@ const PipBoy3000 = {
                 });
                 right.appendChild(meters);
 
-                // Resistance & Status Chip Strip (DMG / EN / RAD / KARMA)
+                // Resistance & Status Chip Strip (live DR from equipped APPAREL!)
+                const totalDr = (this.items.APPAREL || []).reduce((s, a) => s + (a.eq ? (a.dr || 0) : 0), 0);
                 const resRow = el('div', 'pb-res-row');
                 [
-                    ['🛡 DMG', '42'],
-                    ['⚡ EN', '35'],
-                    ['☢ RES', '68'],
-                    ['★ PAW', 'GOOD']
+                    ['🛡 DR',  String(totalDr)],
+                    ['⚡ EN',  String(totalDr > 40 ? 48 : 35)],
+                    ['☢ RES',  String(totalDr > 40 ? 85 : 68)],
+                    ['★ PAW',  'GOOD']
                 ].forEach(([k, v]) => {
                     const c = el('div', 'pb-res-chip');
                     c.style.cssText = `border-color:${th.dim};background:${th.dim};`;
@@ -12524,6 +12640,31 @@ const PipBoy3000 = {
                     resRow.appendChild(c);
                 });
                 right.appendChild(resRow);
+
+                // Live Equipped Gear Quick-Swap Strip (shows worn clothes & weapon right on STATUS!)
+                const eqBody = (this.items.APPAREL || []).find(a => a.eq && a.name.indexOf('Headset') === -1);
+                const eqHead = (this.items.APPAREL || []).find(a => a.eq && a.name.indexOf('Headset') !== -1);
+                const eqWepObj = (this.items.WEAPONS || []).find(w => w.eq);
+                const gearRow = el('div', 'flex flex-wrap gap-1 text-[10px]');
+                const mkGearChip = (lbl, fn) => {
+                    const gc = el('button', 'px-1.5 py-0.5 rounded border font-bold transition', lbl);
+                    gc.type = 'button';
+                    gc.style.cssText = `border-color:${th.dim};background:rgba(0,0,0,.3);color:${th.col};`;
+                    gc.onclick = fn;
+                    return gc;
+                };
+                gearRow.appendChild(mkGearChip('👕 ' + (eqBody ? eqBody.name.replace('CyberCritters ', '') : 'NO OUTFIT'), () => {
+                    this.mode = 'ITEMS'; this.sub.ITEMS = 'APPAREL'; this.sfx('tab'); this.render();
+                }));
+                if (eqHead) {
+                    gearRow.appendChild(mkGearChip('🎧 G435', () => {
+                        this.mode = 'ITEMS'; this.sub.ITEMS = 'APPAREL'; this.sfx('tab'); this.render();
+                    }));
+                }
+                gearRow.appendChild(mkGearChip('🔫 ' + (eqWepObj ? eqWepObj.name.replace('Cyber ', '') : 'UNARMED'), () => {
+                    this.mode = 'ITEMS'; this.sub.ITEMS = 'WEAPONS'; this.sfx('tab'); this.render();
+                }));
+                right.appendChild(gearRow);
 
                 right.appendChild(el('div', 'opacity-85 leading-snug text-[11px]', 'CRITTERCO STATUS: ALL PAWS NOMINAL — FIREWALL ARMED'));
 
@@ -12564,6 +12705,62 @@ const PipBoy3000 = {
                 });
                 right.appendChild(specGrid);
                 grid.appendChild(right);
+                content.appendChild(grid);
+            } else if (curSub === 'V.A.T.S.') {
+                const threats = [
+                    { name: 'PHISH-BOT MK II', hp: 100, svg: '<svg viewBox="0 0 120 120" width="110" height="110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="60" r="50" stroke-dasharray="6 5" opacity=".45"/><line x1="60" y1="4" x2="60" y2="20"/><line x1="60" y1="100" x2="60" y2="116"/><line x1="4" y1="60" x2="20" y2="60"/><line x1="100" y1="60" x2="116" y2="60"/><path d="M60 22 V36"/><path d="M60 22 C74 16 80 28 70 36"/><rect x="34" y="38" width="52" height="44" rx="10" fill="currentColor" fill-opacity=".14"/><circle cx="48" cy="56" r="6" fill="currentColor"/><circle cx="72" cy="56" r="6" fill="currentColor"/><path d="M44 70 Q60 79 76 70"/><path d="M26 50 H34 M86 50 H94"/><path d="M48 82 V94 M72 82 V94"/></svg>', parts: [{ n: 'LURE ANTENNA', p: 95 }, { n: 'OPTIC CORE', p: 84 }, { n: 'SMTP PORT', p: 68 }] },
+                    { name: 'MALWARE-SLIME',   hp: 100, svg: '<svg viewBox="0 0 120 120" width="110" height="110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="60" r="50" stroke-dasharray="6 5" opacity=".45"/><path d="M24 72 C24 38 40 24 60 24 C80 24 96 38 96 72 C96 84 86 90 78 86 C70 82 68 92 60 92 C52 92 50 82 42 86 C34 90 24 84 24 72 Z" fill="currentColor" fill-opacity=".16"/><circle cx="48" cy="56" r="6" fill="currentColor"/><circle cx="72" cy="56" r="6" fill="currentColor"/><path d="M45 72 L52 67 L60 74 L68 67 L75 72"/><circle cx="38" cy="40" r="4"/><circle cx="84" cy="44" r="3"/><path d="M60 12 V24 M12 60 H24 M96 60 H108"/></svg>', parts: [{ n: 'PAYLOAD SAC', p: 90 }, { n: 'REGISTRY LINK', p: 76 }, { n: 'NUCLEUS', p: 62 }] },
+                    { name: 'WEAK-PW-IMP',     hp: 100, svg: '<svg viewBox="0 0 120 120" width="110" height="110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="60" r="50" stroke-dasharray="6 5" opacity=".45"/><path d="M36 48 L44 26 L56 40 L60 22 L64 40 L76 26 L84 48"/><rect x="34" y="48" width="52" height="40" rx="8" fill="currentColor" fill-opacity=".15"/><circle cx="60" cy="64" r="8" fill="currentColor"/><path d="M60 72 V81"/><text x="60" y="102" font-size="11" font-family="monospace" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">123456</text></svg>', parts: [{ n: 'HEADER CROWN', p: 92 }, { n: 'HASH SHIELD', p: 80 }, { n: 'PASSKEY', p: 58 }] }
+                ];
+                const tgt = threats[this.vatsIdx % threats.length];
+                const grid = el('div', 'pb-split-grid grid grid-cols-1 sm:grid-cols-2 gap-3 items-center');
+                const view = el('div', 'pb-vats-box rounded border p-3 flex flex-col items-center justify-center gap-2 relative');
+                view.style.cssText = `border-color:${th.col};background:${this.vatsFlash ? th.col : 'rgba(0,0,0,.35)'};color:${this.vatsFlash ? th.bg : th.col};transition:background .15s ease;`;
+                view.appendChild(el('div', 'text-[10px] tracking-widest opacity-85 font-bold', `V.A.T.S. LOCK // PATCHED: ${this.vatsKills}`));
+                const ico = el('div', 'pb-vats-svg');
+                ico.innerHTML = tgt.svg;
+                view.appendChild(ico);
+                view.appendChild(el('div', 'font-bold text-sm tracking-wider', tgt.name));
+                view.appendChild(el('div', 'text-[11px] opacity-90', `HIT PROB: ${tgt.parts[this.vatsPart].p}%  ·  COST: 10 AP`));
+                const rhs = el('div', 'space-y-1.5 text-xs');
+                tgt.parts.forEach((pt, pi) => {
+                    const on = pi === this.vatsPart;
+                    const row = el('button', 'w-full flex items-center justify-between px-2.5 py-1.5 rounded font-bold transition');
+                    row.type = 'button';
+                    row.style.cssText = on ? `background:${th.col};color:${th.bg};text-shadow:none;` : `border:1px solid ${th.dim};color:${th.col};`;
+                    row.appendChild(el('span', '', (on ? '▶ ' : '  ') + pt.n));
+                    row.appendChild(el('span', '', pt.p + '%'));
+                    row.onclick = () => { this.vatsPart = pi; this.sfx('click'); this.render(); };
+                    rhs.appendChild(row);
+                });
+                const fireBtn = el('button', 'w-full px-3 py-1.5 rounded border-2 font-bold tracking-wider transition mt-1', '[ ⚡ FIRE CYBER-PATCH ]');
+                fireBtn.type = 'button';
+                fireBtn.style.cssText = `border-color:${th.col};background:${th.dim};color:${th.col};`;
+                fireBtn.onclick = () => {
+                    if (this.ap < 10) {
+                        this.ap = this.maxAp;
+                        host.toast('⚡ Action Points recharged!');
+                    }
+                    this.ap = Math.max(0, this.ap - 10);
+                    this.vatsKills++;
+                    this.vatsFlash = true;
+                    this.sfx('heal');
+                    if (window.state && typeof window.state.bitz === 'number') {
+                        window.state.bitz += 10;
+                        if (window.updateStatsUI) window.updateStatsUI();
+                        if (window.saveCribProgress) window.saveCribProgress();
+                    }
+                    host.toast(`🎯 V.A.T.S. PATCHED ${tgt.name}! +10 BITZ`);
+                    this.render();
+                    setTimeout(() => {
+                        this.vatsFlash = false;
+                        this.vatsIdx = (this.vatsIdx + 1) % threats.length;
+                        this.vatsPart = 0;
+                        this.render();
+                    }, 220);
+                };
+                rhs.appendChild(fireBtn);
+                grid.appendChild(view); grid.appendChild(rhs);
                 content.appendChild(grid);
             } else if (curSub === 'S.P.E.C.I.A.L.') {
                 const grid = el('div', 'pb-split-grid grid grid-cols-1 sm:grid-cols-2 gap-3');
@@ -12664,6 +12861,9 @@ const PipBoy3000 = {
                     eqBtn.style.cssText = `border-color:${th.col};background:${th.dim};color:${th.col};`;
                     eqBtn.onclick = () => {
                         if (cat === 'WEAPONS') arr.forEach(w => { if (w !== cur) w.eq = false; });
+                        else if (cat === 'APPAREL' && cur.name.indexOf('Headset') === -1) {
+                            arr.forEach(a => { if (a !== cur && a.name.indexOf('Headset') === -1) a.eq = false; });
+                        }
                         cur.eq = !cur.eq;
                         this.sfx('equip');
                         host.toast(`📟 Pip-Iggy 3000: ${cur.eq ? 'Equipped' : 'Unequipped'} ${cur.name}`);
