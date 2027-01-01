@@ -207,8 +207,8 @@ process.on('uncaughtException', (e) => { console.error('uncaught:', e); teardown
     for (const id of ['pool', 'foos', 'hoops', 'darts', 'racer', 'pinball'])
       ok(!r.menu.includes(id), id + ' is in the arcade menu');
     /* and the arcade keeps its own six, in order */
-    eq(r.menu.join(','), 'invaders,breaker,snake,pong,maze,classic',
-       'the arcade menu is not its six intended games');
+    eq(r.menu.join(','), 'invaders,breaker,snake,pong,maze,classic,sorrycody',
+       'the arcade menu is not its seven intended games');
   });
 
   await it('pinball is registered but hidden, and still direct-launches', async () => {

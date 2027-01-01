@@ -2,9 +2,59 @@
 # Without this the Blender venv alone is ~736MB of upload.
 tools/
 tests/
+# Stray copies of server code and test suites at the root would otherwise be
+# served as public static files. The live comment function is api/comments.mjs.
+/comments.mjs
+/*.test.mjs
 node_modules/
 .DS_Store
 **/.DS_Store
 firebase-debug.log
 firestore-debug.log
 .firebase/
+# Stray root patch/guide artifacts should never be served publicly.
+/APPLY_STEPS.txt
+/DELETE_LIST.txt
+/adoptions.json
+/iggy-tips.json
+/iggy-tip-mfa.jpg
+/SECURITY_PERFORMANCE_AUDIT_REPORT.md
+/AGENTS.md
+/BLOG_PUBLISHING.md
+/FIREBASE_COMMENTS.md
+/README.md
+
+
+# Accidental GitHub web-upload subfolders
+cybercritters-*/
+CyberCrittersWebsite-*/
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Non-runtime repository metadata and build scripts
+/firestore.rules
+/firebase.json
+/CNAME
+/SECURITY.md
+/CREDITS-3D.md
+/models/critters/MANIFEST.md
+/docs/
+/scripts/
+/.github/
+
+# Unminified source bundles (live HTML exclusively loads *.min.{js,css})
+/crib3d.js
+/attract3d.js
+/sorry-mr-cody.js
+/site.js
+/crib.js
+/lounge.js
+/pcos.js
+/arcade.js
+/crib.css
+/pcos.css
+/styles.css
+/inline-styles.css

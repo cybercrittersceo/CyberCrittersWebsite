@@ -149,3 +149,34 @@ with PBR materials:
 |---|---|---|---|---|
 | curly_teddy_natural | textures/curly_teddy_natural/ | https://polyhaven.com/a/curly_teddy_natural | 1k | 2.42 MB |
 | polar_fleece | textures/polar_fleece/ | https://polyhaven.com/a/polar_fleece | 1k | 2.72 MB |
+
+## Audio credits (`audio/`)
+
+| Asset | Local path | Source | Licence |
+|---|---|---|---|
+| Bear growl (trimmed) | audio/bram-growl.mp3 | Wikimedia Commons `File:Bear_growl.ogg` | CC BY 3.0 |
+| Dog bark (Shepsky) | audio/blizzard-bark.mp3 | Mixkit (*Dog barking twice*) | Mixkit Free License |
+| Cat meow | audio/getty-meow.mp3 | Mixkit (*Sweet kitty meow*) | Mixkit Free License |
+| Garden dormouse squeak (trimmed) | audio/hamster-squeak.mp3 | BigSoundBank `#1073` | CC0 |
+| Hedgehog cry (trimmed) | audio/spike-hedgehog.mp3 | BigSoundBank `#941` | CC0 |
+| Dub Techno Groove | audio/music/dub-techno-groove.mp3 | Mixkit `#133` | Mixkit Free License |
+| Goa Trance Mantra | audio/music/goa-trance-mantra.mp3 | Mixkit `#137` | Mixkit Free License |
+| Digital Clouds | audio/music/digital-clouds.mp3 | Mixkit `#175` | Mixkit Free License |
+| Cyberpunk City | audio/music/cyberpunk-city.mp3 | Mixkit `#140` | Mixkit Free License |
+| Sweet September | audio/music/sweet-september.mp3 | Mixkit `#282` | Mixkit Free License |
+| Trap Electro Vibes | audio/music/trap-electro-vibes.mp3 | Mixkit `#126` | Mixkit Free License |
+| One More Dance | audio/music/one-more-dance.mp3 | Mixkit `#288` | Mixkit Free License |
+| Let's Move | audio/music/lets-move.mp3 | Mixkit `#836` | Mixkit Free License |
+| Infected Vibes | audio/music/infected-vibes.mp3 | Mixkit `#157` | Mixkit Free License |
+| Rising Forest | audio/music/rising-forest.mp3 | Mixkit `#471` | Mixkit Free License |
+| Aerobic Fashion | audio/music/aerobic-fashion.mp3 | Mixkit `#327` | Mixkit Free License |
+| Sci-Fi Score | audio/music/sci-fi-score.mp3 | Mixkit `#464` | Mixkit Free License |
+| Stylz | audio/music/stylz.mp3 | Mixkit `#102` | Mixkit Free License |
+| New York Lo-Fi | audio/music/new-york-lofi.mp3 | Mixkit `#427` | Mixkit Free License |
+| The Hamptons | audio/music/the-hamptons.mp3 | Mixkit `#331` | Mixkit Free License |
+| Need for Speed | audio/music/need-for-speed.mp3 | Mixkit `#369` | Mixkit Free License |
+| Golden Freezer | audio/music/golden-freezer.mp3 | Mixkit `#505` | Mixkit Free License |
+| Gimme that Groove! | audio/music/gimme-that-groove.mp3 | Mixkit `#872` | Mixkit Free License |
+| Dirty Thinkin' | audio/music/dirty-thinkin.mp3 | Mixkit `#989` | Mixkit Free License |
+| C.B.P.D | audio/music/cbpd.mp3 | Mixkit `#400` | Mixkit Free License |
+| Korobeiniki (1861 folk melody) | audio/music/korobeiniki-folk.mp3 | Wikimedia Commons `File:Nikolaj_Alekseevič_Nekrasov_-_Korobeiniki.ogg` | Public Domain |

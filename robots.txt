@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /article-editor.html
+Disallow: /api/
+
+Sitemap: https://www.cybercritters.net/sitemap.xml

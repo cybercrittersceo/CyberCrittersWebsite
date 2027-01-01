@@ -12,3 +12,15 @@ shots/
 tools/layout/*.json
 .vercel
 node_modules/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment variables and local secrets (never commit)
+.env
+.env.*
+!.env.example
+firebase-debug.log
+firestore-debug.log
+.firebase/

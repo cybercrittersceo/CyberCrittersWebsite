@@ -463,9 +463,8 @@ body.menu-open .nav-links {
 
 .history-page .site-header {
   position: sticky;
-  background: rgba(248, 252, 254, 0.84);
+  background: rgba(248, 252, 254, 0.96);
   border-bottom: 1px solid rgba(12, 44, 61, 0.08);
-  backdrop-filter: blur(18px);
 }
 
 .history-page .menu-toggle {

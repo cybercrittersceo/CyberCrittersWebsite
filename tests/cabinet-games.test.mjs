@@ -579,8 +579,8 @@ try {
       menu: window.CyberArcade.menuOrder(),
       registered: Object.keys(window.CyberArcade.games).sort()
     }));
-    eq(r.menu.join(','), 'invaders,breaker,snake,pong,maze,classic',
-       'the arcade menu is not its six intended games');
+    eq(r.menu.join(','), 'invaders,breaker,snake,pong,maze,classic,sorrycody',
+       'the arcade menu is not its seven intended games');
     for (const id of ['racer', 'foos', 'pinball'])
       ok(r.registered.includes(id), id + ' is not registered at all');
   });

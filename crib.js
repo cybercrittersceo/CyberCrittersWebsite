@@ -22,46 +22,46 @@
                 svg: `
                     <g>
                         <!-- Outer Holo Ring -->
-                        <circle cx="45" cy="36" r="34" fill="rgba(19, 27, 38, 0.85)" stroke="#5ef2e4" stroke-width="2.5"/>
-                        <!-- Tall Boston Terrier Ears -->
-                        <polygon points="22,28 16,3 36,18" fill="#131720" stroke="#5ef2e4" stroke-width="2"/>
-                        <polygon points="23,25 19,8 33,19" fill="#e598a8"/>
-                        <polygon points="68,28 74,3 54,18" fill="#131720" stroke="#5ef2e4" stroke-width="2"/>
-                        <polygon points="67,25 71,8 57,19" fill="#e598a8"/>
-                        <!-- Cybernetic Motherboard Neck & Chest -->
-                        <path d="M25,46 L29,66 L61,66 L65,46 Z" fill="#131720" stroke="#5ef2e4" stroke-width="2"/>
-                        <!-- Glowing Circuit Traces on Chest -->
-                        <line x1="36" y1="50" x2="36" y2="64" stroke="#00f3ff" stroke-width="2"/>
-                        <line x1="45" y1="50" x2="45" y2="64" stroke="#39ff14" stroke-width="2"/>
-                        <line x1="54" y1="50" x2="54" y2="64" stroke="#ff00a0" stroke-width="2"/>
-                        <rect x="33" y="55" width="5" height="5" fill="#00f3ff"/>
-                        <rect x="42.5" y="56" width="5" height="5" fill="#cbd5e1"/>
-                        <rect x="52" y="55" width="5" height="5" fill="#ff00a0"/>
+                        <circle cx="45" cy="36" r="34" fill="rgba(12, 22, 42, 0.92)" stroke="#38e8ff" stroke-width="2.5"/>
+                        <!-- Tall Pointed Boston Terrier Bat Ears -->
+                        <polygon points="22,28 15,2 37,18" fill="#131720" stroke="#38e8ff" stroke-width="1.8"/>
+                        <polygon points="24,25 19,8 33,19" fill="#e89cb0"/>
+                        <polygon points="68,28 75,2 53,18" fill="#131720" stroke="#38e8ff" stroke-width="1.8"/>
+                        <polygon points="66,25 71,8 57,19" fill="#e89cb0"/>
+                        <!-- White Tuxedo Chest & Sleek Black Shoulders with Pink/Cyan Traces -->
+                        <path d="M25,47 L28,66 L62,66 L65,47 Z" fill="#131720" stroke="#38e8ff" stroke-width="1.6"/>
+                        <path d="M35,48 L38,66 L52,66 L55,48 Z" fill="#f8fafc"/>
+                        <path d="M29,51 L33,56 L33,63" fill="none" stroke="#ff2ec4" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M61,51 L57,56 L57,63" fill="none" stroke="#00f3ff" stroke-width="2" stroke-linecap="round"/>
                         <!-- Boston Terrier Tuxedo Head -->
-                        <ellipse cx="45" cy="30" rx="21" ry="18" fill="#131720" stroke="#5ef2e4" stroke-width="2"/>
-                        <!-- White Blaze & Muzzle -->
-                        <path d="M41,13 C45,12 49,13 49,13 L53,42 C45,47 37,42 37,42 Z" fill="#ffffff"/>
-                        <!-- White Eyebrow Spots -->
-                        <ellipse cx="36" cy="21" rx="2.5" ry="1.8" fill="#ffffff"/>
-                        <ellipse cx="54" cy="21" rx="2.5" ry="1.8" fill="#ffffff"/>
-                        <!-- Expressive Brown/Black Eyes with White Catchlights -->
-                        <circle cx="34" cy="28" r="5.5" fill="#422614" stroke="#ffffff" stroke-width="1.5"/>
-                        <circle cx="34" cy="28" r="3" fill="#090414"/>
-                        <circle cx="32.5" cy="26.5" r="1.3" fill="#ffffff"/>
-                        <circle cx="56" cy="28" r="5.5" fill="#422614" stroke="#ffffff" stroke-width="1.5"/>
-                        <circle cx="56" cy="28" r="3" fill="#090414"/>
-                        <circle cx="54.5" cy="26.5" r="1.3" fill="#ffffff"/>
-                        <!-- Pink Cyber Cheeks -->
-                        <circle cx="26" cy="34" r="3.5" fill="#f472b6"/>
-                        <circle cx="64" cy="34" r="3.5" fill="#f472b6"/>
-                        <!-- Nose & Smile -->
-                        <ellipse cx="45" cy="34" rx="5.5" ry="4" fill="#0f172a"/>
-                        <path d="M39,40 Q45,44 51,40" fill="none" stroke="#131720" stroke-width="2" stroke-linecap="round"/>
-                        <!-- Cyber Collar with X Node -->
-                        <path d="M27,46 Q45,51 63,46" fill="none" stroke="#00f3ff" stroke-width="3.5"/>
-                        <circle cx="45" cy="48" r="4" fill="#131720" stroke="#00f3ff" stroke-width="1.5"/>
-                        <!-- Floating Glowing Cyan Data Orb -->
-                        <circle cx="77" cy="48" r="8" fill="#00f3ff" stroke="#ffffff" stroke-width="1.5"/>
+                        <ellipse cx="45" cy="30" rx="21" ry="18" fill="#131720" stroke="#38e8ff" stroke-width="1.8"/>
+                        <!-- Broad White Forehead Blaze & Rounded Muzzle -->
+                        <path d="M40,13 Q45,11 50,13 L55,39 Q45,48 35,39 Z" fill="#f8fafc"/>
+                        <!-- Sparkling Dark Brown Eyes with Dual Catchlights -->
+                        <circle cx="34" cy="27" r="5.6" fill="#4e2c18" stroke="#ffffff" stroke-width="1.3"/>
+                        <circle cx="34" cy="27" r="3.2" fill="#090414"/>
+                        <circle cx="32.4" cy="25.2" r="1.5" fill="#ffffff"/>
+                        <circle cx="35.6" cy="28.6" r="0.7" fill="#ffffff"/>
+                        <circle cx="56" cy="27" r="5.6" fill="#4e2c18" stroke="#ffffff" stroke-width="1.3"/>
+                        <circle cx="56" cy="27" r="3.2" fill="#090414"/>
+                        <circle cx="54.4" cy="25.2" r="1.5" fill="#ffffff"/>
+                        <circle cx="57.6" cy="28.6" r="0.7" fill="#ffffff"/>
+                        <!-- Cute Rosy Cheek Blush Strokes -->
+                        <line x1="23" y1="34" x2="27" y2="31" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="27" y1="35" x2="30" y2="32" stroke="#f472b6" stroke-width="1.8" stroke-linecap="round"/>
+                        <line x1="63" y1="34" x2="67" y2="31" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="60" y1="35" x2="63" y2="32" stroke="#f472b6" stroke-width="1.8" stroke-linecap="round"/>
+                        <!-- Glossy Nose & Happy Open Smile with Pink Tongue -->
+                        <ellipse cx="45" cy="33" rx="5.2" ry="3.6" fill="#0f172a"/>
+                        <path d="M37,39 Q45,45 53,39 Q50,47 45,47 Q40,47 37,39 Z" fill="#450a0a"/>
+                        <path d="M41,42 Q45,49 49,42 Z" fill="#fb7185"/>
+                        <!-- Segmented Teal Cyber Collar + Glowing Pink Square Reactor Tag -->
+                        <path d="M26,46 Q45,52 64,46" fill="none" stroke="#28d6e8" stroke-width="4.5" stroke-linecap="round"/>
+                        <rect x="40" y="47" width="10" height="8" rx="2" fill="#1e293b" stroke="#28d6e8" stroke-width="1.2"/>
+                        <rect x="42" y="49" width="6" height="4" rx="1" fill="#ff2ec4"/>
+                        <!-- Glowing Cyber Tennis Ball -->
+                        <circle cx="77" cy="48" r="8" fill="#c8ff1a" stroke="#00f3ff" stroke-width="1.6"/>
+                        <path d="M71,44 Q77,48 71,52 M83,44 Q77,48 83,52" fill="none" stroke="#ffffff" stroke-width="1.3"/>
                     </g>
                 `
             },
@@ -90,16 +90,18 @@
                         <path d="M28,30 C28,20 38,20 45,26 C52,20 62,20 62,30 C62,41 55,46 45,46 C35,46 28,41 28,30 Z" fill="#e8eef5"/>
                         <path d="M31,23 L38,25 L41,29 M59,23 L52,25 L49,29" fill="none" stroke="#00f3ff" stroke-width="1.8"/>
                         <!-- Piercing ice-blue cyber eyes -->
-                        <circle cx="35" cy="29" r="5" fill="#00f3ff" stroke="#0f172a" stroke-width="1.5"/>
-                        <circle cx="35" cy="29" r="2.2" fill="#090414"/>
+                        <circle cx="35" cy="29" r="5" fill="#00f3ff" stroke="#000000" stroke-width="1.5"/>
+                        <circle cx="35" cy="29" r="2.2" fill="#000000"/>
                         <circle cx="33.5" cy="27.5" r="1.2" fill="#ffffff"/>
-                        <circle cx="55" cy="29" r="5" fill="#00f3ff" stroke="#0f172a" stroke-width="1.5"/>
-                        <circle cx="55" cy="29" r="2.2" fill="#090414"/>
+                        <circle cx="55" cy="29" r="5" fill="#00f3ff" stroke="#000000" stroke-width="1.5"/>
+                        <circle cx="55" cy="29" r="2.2" fill="#000000"/>
                         <circle cx="53.5" cy="27.5" r="1.2" fill="#ffffff"/>
-                        <!-- Nose and happy grin -->
-                        <polygon points="41,35 49,35 45,40" fill="#0f172a"/>
-                        <path d="M38,41 Q45,46 52,41" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
-                        <path d="M42,43 Q45,49 48,43" fill="#ff00a0"/>
+                        <!-- Prominent Jet-Black Shepsky Nose & Smile -->
+                        <path d="M39.5,35.2 Q45,33.4 50.5,35.2 Q49.6,39.8 45,41.2 Q40.4,39.8 39.5,35.2 Z" fill="#000000" stroke="#000000" stroke-width="0.6"/>
+                        <ellipse cx="43.5" cy="36.1" rx="1.2" ry="0.55" fill="#ffffff" opacity="0.28"/>
+                        <line x1="45" y1="41.0" x2="45" y2="43.2" stroke="#000000" stroke-width="1.5"/>
+                        <path d="M38.5,42.2 Q45,46.2 51.5,42.2" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round"/>
+                        <path d="M42.2,44.0 Q45,49.0 47.8,44.0" fill="#ff00a0"/>
                         <!-- Glowing cyber collar -->
                         <path d="M27,46 Q45,52 63,46" fill="none" stroke="#39ff14" stroke-width="3.5"/>
                         <circle cx="45" cy="49" r="4" fill="#00f3ff" stroke="#ffffff" stroke-width="1.2"/>
@@ -187,7 +189,7 @@
             },
             {
                 id: 'gettyspaghetti',
-                name: 'GETTY-SPAGHETTI',
+                name: 'GEDDY-SPAGHETTI',
                 icon: '🐱',
                 type: 'CYBER ORANGE TABBY CAT',
                 cost: 250,
@@ -217,7 +219,7 @@
             },
             {
                 id: 'hamster',
-                name: 'HAMSTER-EMILY',
+                name: 'HAMSTER-PLUMBER',
                 icon: '🐹',
                 type: 'CYBER HAMSTER',
                 cost: 300,
@@ -226,29 +228,46 @@
                 svg: `
                     <g>
                         <circle cx="45" cy="36" r="34" fill="rgba(35, 25, 18, 0.9)" stroke="#39ff14" stroke-width="2.5"/>
-                        <circle cx="27" cy="22" r="9" fill="#b77949" stroke="#00f3ff" stroke-width="1.8"/>
-                        <circle cx="27" cy="22" r="4.5" fill="#f9a8a8"/>
-                        <circle cx="63" cy="22" r="9" fill="#b77949" stroke="#00f3ff" stroke-width="1.8"/>
-                        <circle cx="63" cy="22" r="4.5" fill="#f9a8a8"/>
-                        <ellipse cx="45" cy="36" rx="21" ry="19" fill="#ead7bd" stroke="#f59e0b" stroke-width="1.8"/>
-                        <ellipse cx="34" cy="38" rx="8" ry="7" fill="#f5c5b5"/>
-                        <ellipse cx="56" cy="38" rx="8" ry="7" fill="#f5c5b5"/>
-                        <circle cx="36" cy="32" r="4" fill="#211711"/>
-                        <circle cx="54" cy="32" r="4" fill="#211711"/>
-                        <circle cx="35" cy="31" r="1.2" fill="#fff"/>
-                        <circle cx="53" cy="31" r="1.2" fill="#fff"/>
-                        <circle cx="45" cy="38" r="3" fill="#854d3d"/>
-                        <path d="M42,42 Q45,45 48,42" fill="none" stroke="#6b3f32" stroke-width="1.4"/>
-                        <circle cx="36" cy="32" r="6.3" fill="none" stroke="#161923" stroke-width="1.6"/>
-                        <circle cx="54" cy="32" r="6.3" fill="none" stroke="#161923" stroke-width="1.6"/>
-                        <path d="M42,32 L48,32 M29.7,30 L25,28 M60.3,30 L65,28" stroke="#161923" stroke-width="1.6"/>
-                        <ellipse cx="45" cy="58" rx="18" ry="10.5" fill="#c89262" stroke="#f59e0b" stroke-width="1.8"/>
-                        <ellipse cx="45" cy="58" rx="9" ry="7" fill="#f1dfc4"/>
-                        <ellipse cx="34" cy="66" rx="4.5" ry="2.5" fill="#b77949"/>
-                        <ellipse cx="56" cy="66" rx="4.5" ry="2.5" fill="#b77949"/>
-                        <path d="M28,57 L24,57 L24,62 M62,57 L66,57 L66,62" fill="none" stroke="#00f3ff" stroke-width="1.5"/>
-                        <circle cx="24" cy="64" r="1.4" fill="#39ff14"/>
-                        <circle cx="66" cy="64" r="1.4" fill="#39ff14"/>
+                        <!-- Compact ears peeking neatly beneath the trucker hat -->
+                        <circle cx="29.5" cy="28" r="5.6" fill="#b77949" stroke="#00f3ff" stroke-width="1.5"/>
+                        <circle cx="29.5" cy="28" r="2.8" fill="#f9a8a8"/>
+                        <circle cx="60.5" cy="28" r="5.6" fill="#b77949" stroke="#00f3ff" stroke-width="1.5"/>
+                        <circle cx="60.5" cy="28" r="2.8" fill="#f9a8a8"/>
+                        <!-- Natural fur body -->
+                        <ellipse cx="45" cy="53.5" rx="12.6" ry="8.8" fill="#c89262" stroke="#f59e0b" stroke-width="1.5"/>
+                        <ellipse cx="45" cy="54" rx="7.2" ry="5.6" fill="#f1dfc4"/>
+                        <!-- Cute paws tucked neatly inside ring -->
+                        <ellipse cx="36.8" cy="60.8" rx="3.2" ry="1.9" fill="#b77949" stroke="#7c4f2b" stroke-width="0.8"/>
+                        <ellipse cx="53.2" cy="60.8" rx="3.2" ry="1.9" fill="#b77949" stroke="#7c4f2b" stroke-width="0.8"/>
+                        <!-- Subtle cyber brackets safely inside the green circle -->
+                        <path d="M31.5,52.5 L29,52.5 L29,55.8 M58.5,52.5 L61,52.5 L61,55.8" fill="none" stroke="#00f3ff" stroke-width="1.3" stroke-linecap="round"/>
+                        <circle cx="29" cy="57" r="1.1" fill="#39ff14"/>
+                        <circle cx="61" cy="57" r="1.1" fill="#39ff14"/>
+                        <!-- Round cheeky head -->
+                        <ellipse cx="45" cy="37.5" rx="15.8" ry="13.5" fill="#ead7bd" stroke="#f59e0b" stroke-width="1.5"/>
+                        <ellipse cx="36.6" cy="39.2" rx="5.7" ry="4.9" fill="#f5c5b5"/>
+                        <ellipse cx="53.4" cy="39.2" rx="5.7" ry="4.9" fill="#f5c5b5"/>
+                        <circle cx="38.2" cy="34.8" r="3" fill="#211711"/>
+                        <circle cx="51.8" cy="34.8" r="3" fill="#211711"/>
+                        <circle cx="37.4" cy="34" r="0.95" fill="#fff"/>
+                        <circle cx="51" cy="34" r="0.95" fill="#fff"/>
+                        <circle cx="45" cy="39.2" r="2.2" fill="#854d3d"/>
+                        <path d="M42.7,42.2 Q45,44.4 47.3,42.2" fill="none" stroke="#6b3f32" stroke-width="1.25" stroke-linecap="round"/>
+                        <!-- Bold, definable cyber glasses -->
+                        <circle cx="38.2" cy="34.8" r="5.3" fill="rgba(120, 235, 255, 0.22)" stroke="#090b10" stroke-width="2.4"/>
+                        <circle cx="51.8" cy="34.8" r="5.3" fill="rgba(120, 235, 255, 0.22)" stroke="#090b10" stroke-width="2.4"/>
+                        <circle cx="38.2" cy="34.8" r="6.1" fill="none" stroke="#00f3ff" stroke-width="0.7" opacity="0.85"/>
+                        <circle cx="51.8" cy="34.8" r="6.1" fill="none" stroke="#00f3ff" stroke-width="0.7" opacity="0.85"/>
+                        <path d="M43.5,34.4 Q45,33.3 46.5,34.4" fill="none" stroke="#090b10" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M32.9,33.6 L29.4,32.0 M57.1,33.6 L60.6,32.0" stroke="#090b10" stroke-width="2.2" stroke-linecap="round"/>
+                        <circle cx="33.4" cy="33.8" r="0.9" fill="#00f3ff"/>
+                        <circle cx="56.6" cy="33.8" r="0.9" fill="#00f3ff"/>
+                        <!-- Black Meat Trucker Hat -->
+                        <ellipse cx="45" cy="10.2" rx="2.1" ry="1.1" fill="#181a20" stroke="#4b5563" stroke-width="0.7"/>
+                        <path d="M31.5,24.2 C31.5,14.2 37.2,10.5 45,10.5 C52.8,10.5 58.5,14.2 58.5,24.2 Z" fill="#121317" stroke="#4b5563" stroke-width="1"/>
+                        <path d="M29.2,24.6 Q45,21.2 60.8,24.6 Q58.5,27.8 45,26.3 Q31.5,27.8 29.2,24.6 Z" fill="#0d0e12" stroke="#4b5563" stroke-width="0.9"/>
+                        <text x="45" y="19.6" text-anchor="middle" fill="#f3f4f6" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="7.4" letter-spacing="0.2">Meat</text>
+                        <path d="M36.5,22.2 L42.8,20.4 L41.5,21.7 L46.2,20.5 L45,21.6 L53.5,20.7 L44.3,22.4 L45.3,21.4 L40.6,22.5 L41.7,21.4 Z" fill="#f3f4f6"/>
                     </g>
                 `
             }
@@ -369,11 +388,25 @@
                 .catch(function () { return []; });
         }
 
-        let currentBlogCategory = 'ALL';
+        let currentBlogTab = 'blog'; // 'blog' | 'tips' | 'adoptions'
+        let IGGY_TIPS = [];
+        let ADOPTION_DOGS = [];
+        let iggyTipsLoaded = false;
+        let iggyTipsLoading = false;
+        let adoptionsLoaded = false;
+        let adoptionsLoading = false;
 
-        /* Shows how many published articles sit under each pillar. The feed is
-           the site's real articles.json; a pillar reads "none yet" when no
-           published article carries that category, rather than looking broken. */
+        const IGGY_TIPS_STORAGE_KEY = 'cybercritters_iggy_tips';
+        const ADOPTIONS_STORAGE_KEY = 'cybercritters_adoption_dogs';
+        const ADOPTIONS_REPO = {
+            owner: 'CyberCrittersCEO',
+            repo: 'CyberCrittersWebsite',
+            branch: 'main',
+            path: 'data/adoptions.json',
+            tipsPath: 'data/iggy-tips.json'
+        };
+
+        /* Shows how many published articles sit under each pillar. */
         function updatePillarCounts() {
             ['01. BLOG & RESEARCH', '02. SECURITY UPDATES',
              '03. PRACTICAL GUIDANCE', '04. AWARENESS & OUTREACH'].forEach(function (cat) {
@@ -385,64 +418,989 @@
             });
         }
 
-        function renderBlogPosts() {
-            revealAdminTools();
-            const listEl = document.getElementById('blogListView');
-            const readerEl = document.getElementById('blogReaderView');
-            if (!listEl || !readerEl) return;
+        function isSafeExternalLink(url) {
+            try {
+                const u = new URL(String(url || '').trim());
+                if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password) return false;
+                const h = String(u.hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+                if (!h || h === 'localhost' || h === '0.0.0.0' || h === '::1' || h === '::'
+                    || h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.localhost')) return false;
+                if (/^127\.|^10\.|^192\.168\.|^169\.254\.|^0\./.test(h)) return false;
+                if (/^172\.(?:1[6-9]|2\d|3[0-1])\./.test(h)) return false;
+                if (/^(?:fc|fd|fe8|fe9|fea|feb)/i.test(h)) return false;
+                return true;
+            } catch (_) { return false; }
+        }
 
-            listEl.classList.remove('hidden');
-            readerEl.classList.add('hidden');
+        function readCachedJsonList(key) {
+            try {
+                const raw = window.localStorage.getItem(key);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) { return []; }
+        }
 
-            if (!BLOG_POSTS.length) {
-                listEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50 font-silk">Loading CyberCritters intel\u2026</div>`;
-                return;
+        function writeCachedJsonList(key, list) {
+            try {
+                window.localStorage.setItem(key, JSON.stringify(list));
+            } catch (_) {}
+        }
+
+        function isValidIggyTip(tip) {
+            return Boolean(tip && typeof tip === 'object' && typeof tip.caption === 'string' && typeof tip.imageSrc === 'string');
+        }
+
+        function isValidAdoptionDog(dog) {
+            return Boolean(dog && typeof dog === 'object' && typeof dog.title === 'string' && typeof dog.description === 'string');
+        }
+
+        function loadIggyTips() {
+            if (iggyTipsLoading) return Promise.resolve(IGGY_TIPS);
+            iggyTipsLoading = true;
+            const cached = readCachedJsonList(IGGY_TIPS_STORAGE_KEY).filter(isValidIggyTip);
+            if (!IGGY_TIPS.length && cached.length) {
+                IGGY_TIPS = cached;
             }
+            if (typeof window.fetch !== 'function') {
+                iggyTipsLoaded = true;
+                iggyTipsLoading = false;
+                return Promise.resolve(IGGY_TIPS);
+            }
+            return window.fetch('data/iggy-tips.json', { cache: 'no-cache' })
+                .then(function (res) {
+                    if (!res.ok) throw new Error('iggy tips unavailable');
+                    return res.json();
+                })
+                .then(function (list) {
+                    const clean = Array.isArray(list) ? list.filter(isValidIggyTip) : [];
+                    IGGY_TIPS = clean;
+                    writeCachedJsonList(IGGY_TIPS_STORAGE_KEY, clean);
+                    iggyTipsLoaded = true;
+                    iggyTipsLoading = false;
+                    return clean;
+                })
+                .catch(function () {
+                    if (!IGGY_TIPS.length && cached.length) IGGY_TIPS = cached;
+                    iggyTipsLoaded = true;
+                    iggyTipsLoading = false;
+                    return IGGY_TIPS;
+                });
+        }
 
-            const query = (document.getElementById('blogSearchInput')?.value || '').toLowerCase();
-            const filtered = BLOG_POSTS.filter(post => {
-                const matchCat = currentBlogCategory === 'ALL' || post.category === currentBlogCategory;
-                const matchQuery = post.title.toLowerCase().includes(query) ||
-                                   post.summary.toLowerCase().includes(query) ||
-                                   post.author.toLowerCase().includes(query) ||
-                                   post.category.toLowerCase().includes(query);
-                return matchCat && matchQuery;
+        function loadAdoptionDogs() {
+            if (adoptionsLoading) return Promise.resolve(ADOPTION_DOGS);
+            adoptionsLoading = true;
+            const cached = readCachedJsonList(ADOPTIONS_STORAGE_KEY).filter(isValidAdoptionDog);
+            if (!ADOPTION_DOGS.length && cached.length) {
+                ADOPTION_DOGS = cached;
+            }
+            if (typeof window.fetch !== 'function') {
+                adoptionsLoaded = true;
+                adoptionsLoading = false;
+                return Promise.resolve(ADOPTION_DOGS);
+            }
+            function fetchUrl(path) {
+                return window.fetch(path, { cache: 'no-cache' }).then(function (res) {
+                    if (!res.ok) throw new Error('not found: ' + path);
+                    return res.json();
+                });
+            }
+            return fetchUrl('data/adoptions.json')
+                .catch(function () { return fetchUrl('adoptions.json'); })
+                .then(function (list) {
+                    const clean = Array.isArray(list) ? list.filter(isValidAdoptionDog) : [];
+                    ADOPTION_DOGS = clean;
+                    writeCachedJsonList(ADOPTIONS_STORAGE_KEY, clean);
+                    adoptionsLoaded = true;
+                    adoptionsLoading = false;
+                    return clean;
+                })
+                .catch(function () {
+                    if (!ADOPTION_DOGS.length && cached.length) ADOPTION_DOGS = cached;
+                    adoptionsLoaded = true;
+                    adoptionsLoading = false;
+                    return ADOPTION_DOGS;
+                });
+        }
+
+        function syncBlogTabButtons() {
+            const map = {
+                blog: { id: 'tabBtnBlog', activeClass: 'text-[#39ff14]', idleClass: 'text-gray-300' },
+                tips: { id: 'tabBtnTips', activeClass: 'text-[#00f3ff]', idleClass: 'text-cyan-300' },
+                adoptions: { id: 'tabBtnAdopt', activeClass: 'text-[#fff01f]', idleClass: 'text-amber-200' }
+            };
+            Object.keys(map).forEach(function (tab) {
+                const btn = document.getElementById(map[tab].id);
+                if (!btn) return;
+                const active = (tab === currentBlogTab);
+                btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                btn.style.borderColor = active ? '#39ff14' : '';
+                btn.style.boxShadow = active ? '0 0 8px rgba(57,255,20,0.45)' : '';
             });
-
-            if (filtered.length === 0) {
-                listEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50">No matching cybersecurity intel posts found. Try clearing your filter!</div>`;
-                return;
+            const search = document.getElementById('blogSearchInput');
+            if (search) {
+                search.placeholder = currentBlogTab === 'tips'
+                    ? 'Search Iggy Tips...'
+                    : (currentBlogTab === 'adoptions' ? 'Search dogs...' : 'Search blog posts...');
             }
+        }
 
-            listEl.innerHTML = filtered.map(post => `
-                <div class="bg-[#120b24] border border-cyan-500/50 hover:border-[#00f3ff] p-3 rounded transition flex flex-col justify-between gap-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span class="bg-cyan-950 border border-cyan-400 text-[#00f3ff] px-2 py-0.5 rounded font-pixel text-[8px]">${escAttr(post.category)}</span>
-                        <span class="text-gray-400 font-silk">${escAttr(post.dateLabel)} // ${escAttr(post.readTime)}</span>
-                    </div>
-                    ${isSafeImageSrc(post.imageSrc) ? `<img src="${escAttr(post.imageSrc)}" alt="${escAttr(post.imageAlt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full h-28 object-cover rounded border border-cyan-500/40"/>` : ''}
-                    <h3 class="font-pixel text-xs text-[#fff01f] leading-snug">${escHtml(post.title)}</h3>
-                    <div class="text-[11px] text-[#39ff14] font-silk">by ${escHtml(post.author)}</div>
-                    <p class="text-sm text-gray-300">${escHtml(post.summary)}</p>
-                    <div class="flex flex-wrap justify-end gap-1.5 pt-1">
-                        ${adminUnlocked() && post.id ? `<button type="button" data-blog-edit-id="${escAttr(post.id)}"
-                            class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">EDIT</button>` : ''}
-                        <button type="button" data-blog-read-id="${escAttr(post.id)}" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#39ff14]">
-                            READ INTEL \u25b6
-                        </button>
-                    </div>
-                </div>
-            `).join('');
-            if (!listEl._blogDelegated) {
-                listEl._blogDelegated = true;
-                listEl.addEventListener('click', function (ev) {
-                    const editBtn = ev.target.closest && ev.target.closest('[data-blog-edit-id]');
-                    if (editBtn) { openArticleEditor(editBtn.getAttribute('data-blog-edit-id')); return; }
-                    const readBtn = ev.target.closest && ev.target.closest('[data-blog-read-id]');
-                    if (readBtn) { openBlogArticle(readBtn.getAttribute('data-blog-read-id')); }
+        function switchBlogTab(tab) {
+            if (typeof playSfx === 'function') playSfx('click');
+            currentBlogTab = (tab === 'tips' || tab === 'adoptions') ? tab : 'blog';
+            const readerEl = document.getElementById('blogReaderView');
+            if (readerEl && !readerEl.classList.contains('hidden')) {
+                closeRoomArticle();
+            }
+            const dogForm = document.getElementById('dogAdminForm');
+            if (dogForm && currentBlogTab !== 'adoptions') {
+                dogForm.style.display = 'none';
+            }
+            const tipForm = document.getElementById('tipAdminForm');
+            if (tipForm && currentBlogTab !== 'tips') {
+                tipForm.style.display = 'none';
+            }
+            syncBlogTabButtons();
+            renderBlogPosts();
+            if (currentBlogTab === 'tips' && !iggyTipsLoaded) {
+                loadIggyTips().then(function () {
+                    if (currentBlogTab === 'tips') renderBlogPosts();
+                });
+            } else if (currentBlogTab === 'adoptions' && !adoptionsLoaded) {
+                loadAdoptionDogs().then(function () {
+                    if (currentBlogTab === 'adoptions') renderBlogPosts();
                 });
             }
         }
+        window.switchBlogTab = switchBlogTab;
+
+        // Keep setBlogCategory as a safe alias so nothing can throw if called
+        function setBlogCategory() {
+            switchBlogTab('blog');
+        }
+        window.setBlogCategory = setBlogCategory;
+
+        let dogFormUploadedDataUrl = '';
+        let dogFormProcessedFile = null;
+        let dogFormPhotoRemoved = false;
+
+        function updateDogPhotoPreview(src, note) {
+            const wrap = document.getElementById('dogPhotoPreviewWrap');
+            const img = document.getElementById('dogPhotoPreviewImg');
+            const noteEl = document.getElementById('dogPhotoPreviewNote');
+            const removeBtn = document.getElementById('dogRemovePhotoBtn');
+            if (!wrap || !img) return;
+            if (src && isSafeImageSrc(src)) {
+                img.src = src;
+                wrap.style.display = 'block';
+                if (noteEl) noteEl.textContent = note || 'Photo ready to show in post.';
+                if (removeBtn) removeBtn.style.display = 'inline-block';
+            } else {
+                img.removeAttribute('src');
+                wrap.style.display = 'none';
+                if (noteEl) noteEl.textContent = '';
+                if (removeBtn) removeBtn.style.display = 'none';
+            }
+        }
+
+        function clearDogFormPhoto() {
+            dogFormUploadedDataUrl = '';
+            dogFormProcessedFile = null;
+            dogFormPhotoRemoved = true;
+            const urlInput = document.getElementById('dogImageInput');
+            const fileInput = document.getElementById('dogImageFileInput');
+            if (urlInput) urlInput.value = '';
+            if (fileInput) fileInput.value = '';
+            updateDogPhotoPreview('', '');
+        }
+        window.clearDogFormPhoto = clearDogFormPhoto;
+
+        async function handleDogPhotoFileChange(ev) {
+            const file = ev && ev.target && ev.target.files && ev.target.files[0] ? ev.target.files[0] : null;
+            const status = document.getElementById('dogAdminStatus');
+            if (!file) return;
+            dogFormUploadedDataUrl = '';
+            dogFormProcessedFile = null;
+            if (status) status.textContent = 'Processing photo\u2026';
+            try {
+                const dataUrl = await readDogPhotoFileAsDataUrl(file);
+                dogFormUploadedDataUrl = dataUrl;
+                dogFormProcessedFile = file;
+                dogFormPhotoRemoved = false;
+                const urlInput = document.getElementById('dogImageInput');
+                if (urlInput) urlInput.value = '';
+                updateDogPhotoPreview(dataUrl, 'Uploaded photo attached — will display in post.');
+                if (status) status.textContent = '';
+            } catch (err) {
+                if (status) status.textContent = (err && err.message) || 'Could not process image.';
+            }
+        }
+        window.handleDogPhotoFileChange = handleDogPhotoFileChange;
+
+        function handleDogPhotoUrlInput() {
+            const url = (document.getElementById('dogImageInput')?.value || '').trim();
+            if (url) {
+                dogFormUploadedDataUrl = '';
+                dogFormProcessedFile = null;
+                dogFormPhotoRemoved = false;
+                const fileInput = document.getElementById('dogImageFileInput');
+                if (fileInput) fileInput.value = '';
+                if (isSafeImageSrc(url)) {
+                    updateDogPhotoPreview(url, 'Photo URL ready — will display in post.');
+                } else {
+                    updateDogPhotoPreview('', '');
+                }
+            } else if (!dogFormUploadedDataUrl) {
+                updateDogPhotoPreview('', '');
+            }
+        }
+        window.handleDogPhotoUrlInput = handleDogPhotoUrlInput;
+
+        function resetDogFormToNew() {
+            const form = document.getElementById('dogAdminForm');
+            if (form) form.reset();
+            const editIdEl = document.getElementById('dogEditIdInput');
+            const heading = document.getElementById('dogFormHeading');
+            const submitBtn = document.getElementById('dogFormSubmitBtn');
+            const status = document.getElementById('dogAdminStatus');
+            if (editIdEl) editIdEl.value = '';
+            if (heading) heading.textContent = 'NEW REAL-LIFE DOG & CAT ADOPTION LISTING';
+            if (submitBtn) submitBtn.textContent = 'PUBLISH DOG';
+            if (status) status.textContent = '';
+            dogFormUploadedDataUrl = '';
+            dogFormProcessedFile = null;
+            dogFormPhotoRemoved = false;
+            updateDogPhotoPreview('', '');
+        }
+
+        function openEditAdoptionDog(dogId) {
+            if (!adminUnlocked()) return;
+            const dog = ADOPTION_DOGS.find(function (d) { return d.id === dogId; });
+            if (!dog) return;
+            if (currentBlogTab !== 'adoptions') {
+                switchBlogTab('adoptions');
+            }
+            const form = document.getElementById('dogAdminForm');
+            if (!form) return;
+
+            const editIdEl = document.getElementById('dogEditIdInput');
+            const titleEl = document.getElementById('dogTitleInput');
+            const descEl = document.getElementById('dogDescInput');
+            const linkEl = document.getElementById('dogLinkInput');
+            const imgUrlEl = document.getElementById('dogImageInput');
+            const fileEl = document.getElementById('dogImageFileInput');
+            const adoptedEl = document.getElementById('dogAdoptedInput');
+            const heading = document.getElementById('dogFormHeading');
+            const submitBtn = document.getElementById('dogFormSubmitBtn');
+            const status = document.getElementById('dogAdminStatus');
+
+            if (editIdEl) editIdEl.value = dog.id || '';
+            if (titleEl) titleEl.value = dog.title || '';
+            if (descEl) descEl.value = dog.description || '';
+            if (linkEl) linkEl.value = dog.linkUrl || '';
+            if (fileEl) fileEl.value = '';
+            if (adoptedEl) adoptedEl.checked = Boolean(dog.adopted);
+            if (heading) heading.textContent = 'EDIT DOG & CAT ADOPTION LISTING';
+            if (submitBtn) submitBtn.textContent = 'SAVE CHANGES';
+            if (status) status.textContent = '';
+
+            dogFormProcessedFile = null;
+            dogFormPhotoRemoved = false;
+            const existingSrc = String(dog.imageSrc || '').trim();
+            if (/^data:image\//i.test(existingSrc)) {
+                dogFormUploadedDataUrl = existingSrc;
+                if (imgUrlEl) imgUrlEl.value = '';
+                updateDogPhotoPreview(existingSrc, 'Current uploaded photo — upload a new file, paste a URL, or click Remove.');
+            } else if (existingSrc) {
+                dogFormUploadedDataUrl = '';
+                if (imgUrlEl) imgUrlEl.value = existingSrc;
+                updateDogPhotoPreview(existingSrc, 'Current photo URL — replace or click Remove.');
+            } else {
+                dogFormUploadedDataUrl = '';
+                if (imgUrlEl) imgUrlEl.value = '';
+                updateDogPhotoPreview('', '');
+            }
+
+            form.classList.remove('hidden');
+            form.style.display = 'block';
+            try { form.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+        }
+        window.openEditAdoptionDog = openEditAdoptionDog;
+
+        function toggleDogForm(force) {
+            const form = document.getElementById('dogAdminForm');
+            if (!form || !adminUnlocked()) return;
+            const currentlyHidden = form.style.display === 'none' || form.classList.contains('hidden');
+            const show = typeof force === 'boolean' ? force : currentlyHidden;
+            if (show) {
+                const tipForm = document.getElementById('tipAdminForm');
+                if (tipForm) tipForm.style.display = 'none';
+                if (currentBlogTab !== 'adoptions') {
+                    switchBlogTab('adoptions');
+                }
+                resetDogFormToNew();
+            } else {
+                resetDogFormToNew();
+            }
+            form.classList.remove('hidden');
+            form.style.display = show ? 'block' : 'none';
+            if (show) {
+                try { form.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+            }
+        }
+        window.toggleDogForm = toggleDogForm;
+
+        let tipFormUploadedDataUrl = '';
+        let tipFormProcessedFile = null;
+        let tipFormPhotoRemoved = false;
+
+        function updateTipPhotoPreview(src, note) {
+            const wrap = document.getElementById('tipPhotoPreviewWrap');
+            const img = document.getElementById('tipPhotoPreviewImg');
+            const noteEl = document.getElementById('tipPhotoPreviewNote');
+            const removeBtn = document.getElementById('tipRemovePhotoBtn');
+            if (!wrap || !img) return;
+            if (src && isSafeImageSrc(src)) {
+                img.src = src;
+                wrap.style.display = 'block';
+                if (noteEl) noteEl.textContent = note || 'Image ready to post.';
+                if (removeBtn) removeBtn.style.display = 'inline-block';
+            } else {
+                img.removeAttribute('src');
+                wrap.style.display = 'none';
+                if (noteEl) noteEl.textContent = '';
+                if (removeBtn) removeBtn.style.display = 'none';
+            }
+        }
+
+        function clearTipFormPhoto() {
+            tipFormUploadedDataUrl = '';
+            tipFormProcessedFile = null;
+            tipFormPhotoRemoved = true;
+            const urlInput = document.getElementById('tipImageInput');
+            const fileInput = document.getElementById('tipImageFileInput');
+            if (urlInput) urlInput.value = '';
+            if (fileInput) fileInput.value = '';
+            updateTipPhotoPreview('', '');
+        }
+        window.clearTipFormPhoto = clearTipFormPhoto;
+
+        async function handleTipPhotoFileChange(ev) {
+            const file = ev && ev.target && ev.target.files && ev.target.files[0] ? ev.target.files[0] : null;
+            const status = document.getElementById('tipAdminStatus');
+            if (!file) return;
+            tipFormUploadedDataUrl = '';
+            tipFormProcessedFile = null;
+            if (status) status.textContent = 'Processing image\u2026';
+            try {
+                const dataUrl = await readDogPhotoFileAsDataUrl(file);
+                tipFormUploadedDataUrl = dataUrl;
+                tipFormProcessedFile = file;
+                tipFormPhotoRemoved = false;
+                const urlInput = document.getElementById('tipImageInput');
+                if (urlInput) urlInput.value = '';
+                updateTipPhotoPreview(dataUrl, 'Uploaded image attached — ready to post.');
+                if (status) status.textContent = '';
+            } catch (err) {
+                if (status) status.textContent = (err && err.message) || 'Could not process image.';
+            }
+        }
+        window.handleTipPhotoFileChange = handleTipPhotoFileChange;
+
+        function handleTipPhotoUrlInput() {
+            const url = (document.getElementById('tipImageInput')?.value || '').trim();
+            if (url) {
+                tipFormUploadedDataUrl = '';
+                tipFormProcessedFile = null;
+                tipFormPhotoRemoved = false;
+                const fileInput = document.getElementById('tipImageFileInput');
+                if (fileInput) fileInput.value = '';
+                if (isSafeImageSrc(url)) {
+                    updateTipPhotoPreview(url, 'Image URL ready — will display in Iggy Tip.');
+                } else {
+                    updateTipPhotoPreview('', '');
+                }
+            } else if (!tipFormUploadedDataUrl) {
+                updateTipPhotoPreview('', '');
+            }
+        }
+        window.handleTipPhotoUrlInput = handleTipPhotoUrlInput;
+
+        function resetTipFormToNew() {
+            const form = document.getElementById('tipAdminForm');
+            if (form) form.reset();
+            const editIdEl = document.getElementById('tipEditIdInput');
+            const heading = document.getElementById('tipFormHeading');
+            const submitBtn = document.getElementById('tipFormSubmitBtn');
+            const status = document.getElementById('tipAdminStatus');
+            if (editIdEl) editIdEl.value = '';
+            if (heading) heading.textContent = 'NEW IGGY TIP';
+            if (submitBtn) submitBtn.textContent = 'PUBLISH TIP';
+            if (status) status.textContent = '';
+            tipFormUploadedDataUrl = '';
+            tipFormProcessedFile = null;
+            tipFormPhotoRemoved = false;
+            updateTipPhotoPreview('', '');
+        }
+
+        function openEditIggyTip(tipId) {
+            if (!adminUnlocked()) return;
+            const tip = IGGY_TIPS.find(function (t) { return t.id === tipId; });
+            if (!tip) return;
+            if (currentBlogTab !== 'tips') {
+                switchBlogTab('tips');
+            }
+            const dogForm = document.getElementById('dogAdminForm');
+            if (dogForm) dogForm.style.display = 'none';
+            const form = document.getElementById('tipAdminForm');
+            if (!form) return;
+
+            const editIdEl = document.getElementById('tipEditIdInput');
+            const captionEl = document.getElementById('tipCaptionInput');
+            const descEl = document.getElementById('tipDescInput');
+            const imgUrlEl = document.getElementById('tipImageInput');
+            const fileEl = document.getElementById('tipImageFileInput');
+            const heading = document.getElementById('tipFormHeading');
+            const submitBtn = document.getElementById('tipFormSubmitBtn');
+            const status = document.getElementById('tipAdminStatus');
+
+            if (editIdEl) editIdEl.value = tip.id || '';
+            if (captionEl) captionEl.value = tip.caption || '';
+            if (descEl) descEl.value = tip.description || '';
+            if (fileEl) fileEl.value = '';
+            if (heading) heading.textContent = 'EDIT IGGY TIP';
+            if (submitBtn) submitBtn.textContent = 'SAVE CHANGES';
+            if (status) status.textContent = '';
+
+            tipFormProcessedFile = null;
+            tipFormPhotoRemoved = false;
+            const existingSrc = String(tip.imageSrc || '').trim();
+            if (/^data:image\//i.test(existingSrc)) {
+                tipFormUploadedDataUrl = existingSrc;
+                if (imgUrlEl) imgUrlEl.value = '';
+                updateTipPhotoPreview(existingSrc, 'Current tip image — upload a new file or paste a URL to replace it.');
+            } else if (existingSrc) {
+                tipFormUploadedDataUrl = '';
+                if (imgUrlEl) imgUrlEl.value = existingSrc;
+                updateTipPhotoPreview(existingSrc, 'Current image URL — replace if needed.');
+            } else {
+                tipFormUploadedDataUrl = '';
+                if (imgUrlEl) imgUrlEl.value = '';
+                updateTipPhotoPreview('', '');
+            }
+
+            form.classList.remove('hidden');
+            form.style.display = 'block';
+            try { form.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+        }
+        window.openEditIggyTip = openEditIggyTip;
+
+        function toggleTipForm(force) {
+            const form = document.getElementById('tipAdminForm');
+            if (!form || !adminUnlocked()) return;
+            const currentlyHidden = form.style.display === 'none' || form.classList.contains('hidden');
+            const show = typeof force === 'boolean' ? force : currentlyHidden;
+            if (show) {
+                const dogForm = document.getElementById('dogAdminForm');
+                if (dogForm) dogForm.style.display = 'none';
+                if (currentBlogTab !== 'tips') {
+                    switchBlogTab('tips');
+                }
+                resetTipFormToNew();
+            } else {
+                resetTipFormToNew();
+            }
+            form.classList.remove('hidden');
+            form.style.display = show ? 'block' : 'none';
+            if (show) {
+                try { form.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+            }
+        }
+        window.toggleTipForm = toggleTipForm;
+
+        function renderBlogPosts() {
+            if (typeof syncBlogAdminStrip === 'function') syncBlogAdminStrip();
+            syncBlogTabButtons();
+
+            const listEl = document.getElementById('blogListView');
+            const tipsEl = document.getElementById('iggyTipsView');
+            const adoptEl = document.getElementById('adoptionsView');
+            const readerEl = document.getElementById('blogReaderView');
+            if (!listEl || !tipsEl || !adoptEl || !readerEl) return;
+
+            readerEl.classList.add('hidden');
+            listEl.classList.remove('hidden');
+            tipsEl.classList.remove('hidden');
+            adoptEl.classList.remove('hidden');
+            listEl.style.display = currentBlogTab === 'blog' ? '' : 'none';
+            tipsEl.style.display = currentBlogTab === 'tips' ? '' : 'none';
+            adoptEl.style.display = currentBlogTab === 'adoptions' ? '' : 'none';
+
+            const query = (document.getElementById('blogSearchInput')?.value || '').toLowerCase().trim();
+
+            if (currentBlogTab === 'blog') {
+                if (!BLOG_POSTS.length) {
+                    listEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50 font-silk">Loading CyberCritters blog posts\u2026</div>`;
+                    return;
+                }
+                const filtered = BLOG_POSTS.filter(function (post) {
+                    return !query ||
+                        post.title.toLowerCase().includes(query) ||
+                        post.summary.toLowerCase().includes(query) ||
+                        post.author.toLowerCase().includes(query);
+                });
+                if (filtered.length === 0) {
+                    listEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50">No matching blog posts found. Try clearing your search!</div>`;
+                    return;
+                }
+                listEl.innerHTML = filtered.map(function (post) {
+                    return `
+                        <div class="bg-[#120b24] border border-cyan-500/50 hover:border-[#00f3ff] p-3 rounded transition flex flex-col justify-between gap-2">
+                            <div class="text-xs text-gray-400 font-silk">${escAttr(post.dateLabel)} // ${escAttr(post.readTime)}</div>
+                            ${isSafeImageSrc(post.imageSrc) ? `<img src="${escAttr(post.imageSrc)}" alt="${escAttr(post.imageAlt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full h-28 object-cover rounded border border-cyan-500/40"/>` : ''}
+                            <h3 class="font-pixel text-xs text-[#fff01f] leading-snug">${escHtml(post.title)}</h3>
+                            <div class="text-[11px] text-[#39ff14] font-silk">by ${escHtml(post.author)}</div>
+                            <p class="text-sm text-gray-300">${escHtml(post.summary)}</p>
+                            <div class="flex flex-wrap justify-end gap-1.5 pt-1">
+                                ${adminUnlocked() && post.id ? `<button type="button" data-blog-edit-id="${escAttr(post.id)}"
+                                    class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">EDIT</button>` : ''}
+                                <button type="button" data-blog-read-id="${escAttr(post.id)}" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#39ff14]">
+                                    READ INTEL \u25b6
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                if (!listEl._blogDelegated) {
+                    listEl._blogDelegated = true;
+                    listEl.addEventListener('click', function (ev) {
+                        const editBtn = ev.target.closest && ev.target.closest('[data-blog-edit-id]');
+                        if (editBtn) { openArticleEditor(editBtn.getAttribute('data-blog-edit-id')); return; }
+                        const readBtn = ev.target.closest && ev.target.closest('[data-blog-read-id]');
+                        if (readBtn) { openBlogArticle(readBtn.getAttribute('data-blog-read-id')); }
+                    });
+                }
+                return;
+            }
+
+            if (currentBlogTab === 'tips') {
+                if (!iggyTipsLoaded && !IGGY_TIPS.length) {
+                    tipsEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50 font-silk">Loading Iggy Tips\u2026</div>`;
+                    return;
+                }
+                const filtered = IGGY_TIPS.filter(function (tip) {
+                    return !query ||
+                        String(tip.caption || '').toLowerCase().includes(query) ||
+                        String(tip.description || '').toLowerCase().includes(query);
+                });
+                if (!filtered.length) {
+                    tipsEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50">No Iggy Tips posted yet.</div>`;
+                    return;
+                }
+                tipsEl.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${filtered.map(function (tip) {
+                            return `
+                                <figure class="bg-[#120b24] border border-cyan-500/50 hover:border-[#00f3ff] rounded overflow-hidden flex flex-col justify-between">
+                                    ${isSafeImageSrc(tip.imageSrc) ? `<img src="${escAttr(tip.imageSrc)}" alt="${escAttr(tip.imageAlt || tip.caption || 'Iggy Tip')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full aspect-[3/4] object-cover"/>` : ''}
+                                    <figcaption class="p-2.5 space-y-1.5">
+                                        <div class="font-pixel text-[10px] text-[#00f3ff] leading-snug">${escHtml(tip.caption || '')}</div>
+                                        ${tip.description ? `<p class="text-xs text-gray-300 leading-relaxed whitespace-pre-line">${escHtml(tip.description)}</p>` : ''}
+                                        ${tip.dateLabel ? `<div class="text-[11px] text-gray-400 font-silk">${escHtml(tip.dateLabel)}</div>` : ''}
+                                        ${adminUnlocked() && tip.id ? `
+                                            <div class="flex flex-wrap justify-end gap-1.5 pt-1">
+                                                <button type="button" data-tip-edit-id="${escAttr(tip.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">EDIT</button>
+                                                <button type="button" data-tip-delete-id="${escAttr(tip.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-red-400">DELETE</button>
+                                            </div>` : ''}
+                                    </figcaption>
+                                </figure>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                if (!tipsEl._tipsDelegated) {
+                    tipsEl._tipsDelegated = true;
+                    tipsEl.addEventListener('click', function (ev) {
+                        const editBtn = ev.target.closest && ev.target.closest('[data-tip-edit-id]');
+                        if (editBtn) { openEditIggyTip(editBtn.getAttribute('data-tip-edit-id')); return; }
+                        const delBtn = ev.target.closest && ev.target.closest('[data-tip-delete-id]');
+                        if (delBtn) { deleteIggyTip(delBtn.getAttribute('data-tip-delete-id')); }
+                    });
+                }
+                return;
+            }
+
+            if (currentBlogTab === 'adoptions') {
+                if (!adoptionsLoaded && !ADOPTION_DOGS.length) {
+                    adoptEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50 font-silk">Loading real-life dog & cat adoptions\u2026</div>`;
+                    return;
+                }
+                const filtered = ADOPTION_DOGS.filter(function (dog) {
+                    return !query ||
+                        String(dog.title || '').toLowerCase().includes(query) ||
+                        String(dog.description || '').toLowerCase().includes(query);
+                });
+                if (!filtered.length) {
+                    adoptEl.innerHTML = `<div class="p-4 text-center text-gray-400 border border-cyan-500/30 rounded bg-black/50">${ADOPTION_DOGS.length ? 'No matching pets found.' : 'No dogs or cats listed for adoption yet.'}</div>`;
+                    return;
+                }
+                adoptEl.innerHTML = filtered.map(function (dog) {
+                    const adopted = Boolean(dog.adopted);
+                    const badge = adopted
+                        ? `<span class="bg-pink-950 border border-[#ff00a0] text-[#ff00a0] px-2 py-0.5 rounded font-pixel text-[8px]">ADOPTED</span>`
+                        : `<span class="bg-lime-950 border border-[#39ff14] text-[#39ff14] px-2 py-0.5 rounded font-pixel text-[8px]">AVAILABLE FOR ADOPTION</span>`;
+                    return `
+                        <div class="bg-[#120b24] border ${adopted ? 'border-pink-500/40 opacity-80' : 'border-cyan-500/50 hover:border-[#00f3ff]'} p-3 rounded flex flex-col gap-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                ${badge}
+                                ${dog.dateLabel ? `<span class="text-xs text-gray-400 font-silk">${escHtml(dog.dateLabel)}</span>` : ''}
+                            </div>
+                            ${isSafeImageSrc(dog.imageSrc) ? `<img src="${escAttr(dog.imageSrc)}" alt="${escAttr(dog.imageAlt || dog.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-full max-h-72 object-contain bg-black/60 rounded border border-cyan-500/40"/>` : ''}
+                            <h3 class="font-pixel text-xs text-[#fff01f] leading-snug">${escHtml(dog.title)}</h3>
+                            <p class="text-sm text-gray-300 leading-relaxed whitespace-pre-line">${escHtml(dog.description)}</p>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                ${isSafeExternalLink(dog.linkUrl) ? `<a href="${escAttr(dog.linkUrl)}" target="_blank" rel="noopener noreferrer" class="y2k-btn px-3 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">VIEW ADOPTION PAGE \u2197</a>` : '<span></span>'}
+                                ${adminUnlocked() ? `
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button type="button" data-dog-edit-id="${escAttr(dog.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-[#00f3ff]">EDIT</button>
+                                        <button type="button" data-dog-toggle-id="${escAttr(dog.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] ${adopted ? 'text-[#39ff14]' : 'text-[#ff00a0]'}">
+                                            ${adopted ? 'MARK AVAILABLE' : 'MARK ADOPTED'}
+                                        </button>
+                                        <button type="button" data-dog-delete-id="${escAttr(dog.id)}" class="y2k-btn px-2.5 py-1 rounded font-pixel text-[8px] text-red-400">DELETE</button>
+                                    </div>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                if (!adoptEl._adoptDelegated) {
+                    adoptEl._adoptDelegated = true;
+                    adoptEl.addEventListener('click', function (ev) {
+                        const editBtn = ev.target.closest && ev.target.closest('[data-dog-edit-id]');
+                        if (editBtn) { openEditAdoptionDog(editBtn.getAttribute('data-dog-edit-id')); return; }
+                        const toggleBtn = ev.target.closest && ev.target.closest('[data-dog-toggle-id]');
+                        if (toggleBtn) { toggleDogAdopted(toggleBtn.getAttribute('data-dog-toggle-id')); return; }
+                        const delBtn = ev.target.closest && ev.target.closest('[data-dog-delete-id]');
+                        if (delBtn) { deleteAdoptionDog(delBtn.getAttribute('data-dog-delete-id')); }
+                    });
+                }
+            }
+        }
+
+        function utf8ToBase64ForCrib(value) {
+            const bytes = new TextEncoder().encode(String(value || ''));
+            let binary = '';
+            const chunk = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunk) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+            }
+            return btoa(binary);
+        }
+
+        function readDogPhotoFileAsDataUrl(file) {
+            return new Promise(function (resolve, reject) {
+                if (!file) { resolve(''); return; }
+                if (file.size > 10 * 1024 * 1024) { reject(new Error('Image file is too large (max 10 MB).')); return; }
+                const reader = new FileReader();
+                reader.onerror = function () { reject(new Error('Could not read the selected photo.')); };
+                reader.onload = function () {
+                    const img = new Image();
+                    img.onerror = function () { reject(new Error('Unsupported image file.')); };
+                    img.onload = function () {
+                        const maxSide = 900;
+                        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+                        const w = Math.max(1, Math.round((img.width || 1) * scale));
+                        const h = Math.max(1, Math.round((img.height || 1) * scale));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', 0.82));
+                    };
+                    img.src = String(reader.result || '');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function saveGitHubJsonFile(repoPath, nextList, commitMessage, cacheKey) {
+            let token = '';
+            try { token = window.sessionStorage.getItem('cybercritters_github_publish_token') || ''; } catch (_) {}
+            if (!token) {
+                token = window.prompt('Paste a GitHub fine-grained token with Contents: Read and write access for CyberCrittersWebsite:') || '';
+                token = token.trim();
+                if (!token) throw new Error('Publish cancelled (no GitHub token entered).');
+                try { window.sessionStorage.setItem('cybercritters_github_publish_token', token); } catch (_) {}
+            }
+            const apiUrl = `https://api.github.com/repos/${ADOPTIONS_REPO.owner}/${ADOPTIONS_REPO.repo}/contents/${repoPath}`;
+            const headers = {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/vnd.github+json',
+                'X-GitHub-Api-Version': '2022-11-28'
+            };
+
+            let sha;
+            const reqSignal = (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+                ? AbortSignal.timeout(15000) : undefined;
+            const getRes = await window.fetch(`${apiUrl}?ref=${encodeURIComponent(ADOPTIONS_REPO.branch)}`, { headers, signal: reqSignal });
+            if (getRes.ok) {
+                const current = await getRes.json();
+                sha = current && current.sha;
+            }
+
+            const jsonText = JSON.stringify(nextList, null, 2) + '\n';
+            const content = utf8ToBase64ForCrib(jsonText);
+            const payload = { message: commitMessage, content, branch: ADOPTIONS_REPO.branch };
+            if (sha) payload.sha = sha;
+
+            const putSignal = (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+                ? AbortSignal.timeout(15000) : undefined;
+            const putRes = await window.fetch(apiUrl, {
+                method: 'PUT',
+                headers: Object.assign({}, headers, { 'Content-Type': 'application/json' }),
+                body: JSON.stringify(payload),
+                signal: putSignal
+            });
+            if (putRes.status === 401 || putRes.status === 403) {
+                try { window.sessionStorage.removeItem('cybercritters_github_publish_token'); } catch (_) {}
+                throw new Error('GitHub rejected the token. Please check Contents: Read and write permission.');
+            }
+            if (!putRes.ok) throw new Error(`GitHub save failed (HTTP ${putRes.status}).`);
+            if (cacheKey) writeCachedJsonList(cacheKey, nextList);
+        }
+
+        async function saveAdoptionsToGitHub(nextList, commitMessage) {
+            return saveGitHubJsonFile(ADOPTIONS_REPO.path, nextList, commitMessage, ADOPTIONS_STORAGE_KEY);
+        }
+
+        async function saveIggyTipsToGitHub(nextList, commitMessage) {
+            return saveGitHubJsonFile(ADOPTIONS_REPO.tipsPath, nextList, commitMessage, IGGY_TIPS_STORAGE_KEY);
+        }
+
+        async function deleteIggyTip(tipId) {
+            if (!adminUnlocked() || !window.confirm('Delete this Iggy Tip?')) return;
+            const target = IGGY_TIPS.find(function (t) { return t.id === tipId; });
+            const next = IGGY_TIPS.filter(function (t) { return t.id !== tipId; });
+            try {
+                await saveIggyTipsToGitHub(next, 'Delete Iggy Tip: ' + (target ? target.caption : tipId));
+                IGGY_TIPS = next;
+                renderBlogPosts();
+            } catch (err) {
+                window.alert(err && err.message ? err.message : 'Could not delete Iggy Tip.');
+            }
+        }
+
+        async function submitIggyTip(ev) {
+            ev.preventDefault();
+            if (!adminUnlocked()) return;
+            const editId = (document.getElementById('tipEditIdInput')?.value || '').trim();
+            const caption = (document.getElementById('tipCaptionInput')?.value || '').trim();
+            const description = (document.getElementById('tipDescInput')?.value || '').trim();
+            const urlFieldVal = (document.getElementById('tipImageInput')?.value || '').trim();
+            const fileInput = document.getElementById('tipImageFileInput');
+            const photoFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+            const status = document.getElementById('tipAdminStatus');
+
+            if (!caption) {
+                if (status) status.textContent = 'Enter a caption / title for the Iggy Tip.';
+                return;
+            }
+
+            let imageSrc = '';
+            if (photoFile && photoFile !== tipFormProcessedFile) {
+                if (status) status.textContent = 'Processing image\u2026';
+                try {
+                    tipFormUploadedDataUrl = await readDogPhotoFileAsDataUrl(photoFile);
+                    tipFormProcessedFile = photoFile;
+                    tipFormPhotoRemoved = false;
+                } catch (err) {
+                    if (status) status.textContent = (err && err.message) || 'Could not process image.';
+                    return;
+                }
+            }
+
+            if (tipFormUploadedDataUrl) {
+                imageSrc = tipFormUploadedDataUrl;
+            } else if (urlFieldVal) {
+                if (!isSafeImageSrc(urlFieldVal)) {
+                    if (status) status.textContent = 'Image URL must be an https:// URL or relative image path.';
+                    return;
+                }
+                imageSrc = urlFieldVal;
+            } else if (!tipFormPhotoRemoved && editId) {
+                const prev = IGGY_TIPS.find(function (t) { return t.id === editId; });
+                imageSrc = prev && prev.imageSrc ? prev.imageSrc : '';
+            }
+
+            if (!imageSrc) {
+                if (status) status.textContent = 'An image is required for Iggy Tips (upload a file or paste a URL).';
+                return;
+            }
+
+            const now = new Date();
+            let next;
+            let commitMsg;
+            if (editId) {
+                const existing = IGGY_TIPS.find(function (t) { return t.id === editId; });
+                if (!existing) {
+                    if (status) status.textContent = 'Could not find that Iggy Tip to update.';
+                    return;
+                }
+                const updatedEntry = Object.assign({}, existing, {
+                    caption: caption,
+                    description: description,
+                    imageSrc: imageSrc,
+                    imageAlt: caption
+                });
+                next = IGGY_TIPS.map(function (t) { return t.id === editId ? updatedEntry : t; });
+                commitMsg = 'Edit Iggy Tip: ' + caption;
+            } else {
+                const entry = {
+                    id: 'tip-' + Date.now(),
+                    caption: caption,
+                    description: description,
+                    imageSrc: imageSrc,
+                    imageAlt: caption,
+                    isoDate: now.toISOString().slice(0, 10),
+                    dateLabel: now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+                };
+                next = [entry].concat(IGGY_TIPS);
+                commitMsg = 'Publish Iggy Tip: ' + caption;
+            }
+
+            if (status) status.textContent = editId ? 'Saving changes to GitHub\u2026' : 'Publishing Iggy Tip to GitHub\u2026';
+            try {
+                await saveIggyTipsToGitHub(next, commitMsg);
+                IGGY_TIPS = next;
+                toggleTipForm(false);
+                renderBlogPosts();
+            } catch (err) {
+                if (status) status.textContent = (err && err.message) || 'Publish failed.';
+            }
+        }
+        window.submitIggyTip = submitIggyTip;
+
+        async function toggleDogAdopted(dogId) {
+            if (!adminUnlocked()) return;
+            const next = ADOPTION_DOGS.map(function (d) {
+                return d.id === dogId ? Object.assign({}, d, { adopted: !d.adopted }) : d;
+            });
+            const target = next.find(function (d) { return d.id === dogId; });
+            if (!target) return;
+            try {
+                await saveAdoptionsToGitHub(next, (target.adopted ? 'Mark adopted: ' : 'Mark available: ') + target.title);
+                ADOPTION_DOGS = next;
+                renderBlogPosts();
+            } catch (err) {
+                window.alert(err && err.message ? err.message : 'Could not update adoption status.');
+            }
+        }
+
+        async function deleteAdoptionDog(dogId) {
+            if (!adminUnlocked() || !window.confirm('Remove this pet adoption listing?')) return;
+            const target = ADOPTION_DOGS.find(function (d) { return d.id === dogId; });
+            const next = ADOPTION_DOGS.filter(function (d) { return d.id !== dogId; });
+            try {
+                await saveAdoptionsToGitHub(next, 'Remove adoption listing: ' + (target ? target.title : dogId));
+                ADOPTION_DOGS = next;
+                renderBlogPosts();
+            } catch (err) {
+                window.alert(err && err.message ? err.message : 'Could not remove listing.');
+            }
+        }
+
+        async function submitAdoptionDog(ev) {
+            ev.preventDefault();
+            if (!adminUnlocked()) return;
+            const editId = (document.getElementById('dogEditIdInput')?.value || '').trim();
+            const title = (document.getElementById('dogTitleInput')?.value || '').trim();
+            const description = (document.getElementById('dogDescInput')?.value || '').trim();
+            const linkUrl = (document.getElementById('dogLinkInput')?.value || '').trim();
+            const urlFieldVal = (document.getElementById('dogImageInput')?.value || '').trim();
+            const fileInput = document.getElementById('dogImageFileInput');
+            const photoFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+            const adopted = Boolean(document.getElementById('dogAdoptedInput')?.checked);
+            const status = document.getElementById('dogAdminStatus');
+
+            if (!isSafeExternalLink(linkUrl)) {
+                if (status) status.textContent = 'Enter a valid https:// adoption page link.';
+                return;
+            }
+
+            let imageSrc = '';
+            if (photoFile && photoFile !== dogFormProcessedFile) {
+                if (status) status.textContent = 'Processing photo\u2026';
+                try {
+                    dogFormUploadedDataUrl = await readDogPhotoFileAsDataUrl(photoFile);
+                    dogFormProcessedFile = photoFile;
+                    dogFormPhotoRemoved = false;
+                } catch (err) {
+                    if (status) status.textContent = (err && err.message) || 'Could not process image.';
+                    return;
+                }
+            }
+
+            if (dogFormUploadedDataUrl) {
+                imageSrc = dogFormUploadedDataUrl;
+            } else if (urlFieldVal) {
+                if (!isSafeImageSrc(urlFieldVal)) {
+                    if (status) status.textContent = 'Photo URL must be an https:// URL or relative image path.';
+                    return;
+                }
+                imageSrc = urlFieldVal;
+            } else if (!dogFormPhotoRemoved && editId) {
+                const prev = ADOPTION_DOGS.find(function (d) { return d.id === editId; });
+                imageSrc = prev && prev.imageSrc ? prev.imageSrc : '';
+            }
+
+            const now = new Date();
+            let next;
+            let commitMsg;
+            if (editId) {
+                const existing = ADOPTION_DOGS.find(function (d) { return d.id === editId; });
+                if (!existing) {
+                    if (status) status.textContent = 'Could not find that listing to update.';
+                    return;
+                }
+                const updatedEntry = Object.assign({}, existing, {
+                    title: title,
+                    description: description,
+                    imageSrc: imageSrc,
+                    imageAlt: title,
+                    linkUrl: linkUrl,
+                    adopted: adopted,
+                    editedAt: now.toISOString()
+                });
+                next = ADOPTION_DOGS.map(function (d) { return d.id === editId ? updatedEntry : d; });
+                commitMsg = 'Edit adoption listing: ' + title;
+            } else {
+                const entry = {
+                    id: 'dog-' + Date.now(),
+                    title: title,
+                    description: description,
+                    imageSrc: imageSrc,
+                    imageAlt: title,
+                    linkUrl: linkUrl,
+                    adopted: adopted,
+                    isoDate: now.toISOString().slice(0, 10),
+                    dateLabel: now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+                };
+                next = [entry].concat(ADOPTION_DOGS);
+                commitMsg = 'Add adoption listing: ' + title;
+            }
+
+            if (status) status.textContent = editId ? 'Saving changes to GitHub\u2026' : 'Publishing to GitHub\u2026';
+            try {
+                await saveAdoptionsToGitHub(next, commitMsg);
+                ADOPTION_DOGS = next;
+                toggleDogForm(false);
+                renderBlogPosts();
+            } catch (err) {
+                if (status) status.textContent = (err && err.message) || 'Save failed.';
+            }
+        }
+        window.submitAdoptionDog = submitAdoptionDog;
 
         function isSafeImageSrc(url) {
             const s = String(url || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
@@ -453,7 +1411,11 @@
                     return u.protocol === 'https:' && !u.username && !u.password;
                 } catch (_) { return false; }
             }
-            return /^(\/(?!\/)|\.\/|\.\.\/|data:image\/(?:png|jpe?g|gif|webp|avif);base64,)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
+            if (/(?:^|\/)\.\.(?:\/|$)/.test(s)) return false;
+            if (/^data:image\/(?:png|jpe?g|gif|webp|avif);base64,/i.test(s)) {
+                return s.length <= 524288;
+            }
+            return /^(\/(?!\/)|\.\/)/i.test(s) || /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
         }
 
         function escHtml(value) {
@@ -466,15 +1428,10 @@
             return escHtml(value).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
-        function setBlogCategory(cat) {
-            playSfx('click');
-            currentBlogCategory = cat;
-            renderBlogPosts();
-        }
-
         function filterBlogPosts() {
             renderBlogPosts();
         }
+        window.filterBlogPosts = filterBlogPosts;
 
         /* Reading an article shows the real article page inside the room,
            so it looks exactly as it does on its own - same typography, same
@@ -499,8 +1456,9 @@
                     <span class="text-xs text-[#39ff14] font-silk">${escAttr(post.category)}</span>
                 </div>
                 <iframe id="cribArticleFrame" title="${escAttr(post.title)}"
-                        class="w-full rounded border border-cyan-500/40 bg-white"
-                        style="height:0;max-height:none;" loading="lazy" referrerpolicy="same-origin"
+                        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+                        class="w-full rounded border border-cyan-500/40 bg-transparent cc-article-frame"
+                        loading="lazy" referrerpolicy="same-origin"
                         src="article.html?id=${encodeURIComponent(post.id)}"></iframe>
             `;
             const backBtn = readerEl.querySelector('[data-close-room-article]');
@@ -754,8 +1712,386 @@
             setHref('linkVolunteerForm', SOCIAL_CONFIG.volunteerForm);
         }
 
+        const MERCH_CATALOG = [
+            {
+                id: 'hoodie', bay: 0, icon: '🧥', name: 'CyberCritters Hoodie', tag: 'FLAGSHIP', cat: 'APPAREL',
+                price: '$60.69', accent: '#00f3ff',
+                url: 'https://cybercritters-shop.fourthwall.com/products/cybercritters-hoodie',
+                spec: 'Official streetwear hoodie featuring our cyber-enhanced Boston Terrier in glowing neon circuitry.',
+                colors: ['#0f172a', '#1e293b', '#311042'],
+                sizes: ['S', 'M', 'L', 'XL', '2X'],
+                images: [
+                    'https://imgproxy.fourthwall.dev/heNXJ99CJRMV8N3Yyjz_M5GcEP8g-KRt8VtXOhP7Uig/w:1920/sm:1/enc/uJjoKwyUSecfchtf/Gzs6z2Fai7IR6q9d/7DBtQ92LVDxUiJoc/azghu3r7mVLwvFvh/Hwdvv7Klk6CMvB0u/fiGTUhHJnz3hIyQH/S7uYYSOcxmE8U2ya/_iZkyp4U8brC82cV/0vVI8wzCB5MGu55t/ZaGHbG2-tviehSSs/m_n9bK7QjcaAL6_S/004PGy5wTyylk1DG/Se4-Myi_VP9h1zpW/ksXIY_E9URIicdZs/ttATV5BTs1g.jpg',
+                    'https://imgproxy.fourthwall.dev/ca7UBk_EVRwh4C87tEDMxYqmFpCGKGR0F3uHl3kAIsk/w:1920/sm:1/enc/SNYb2YLAN9K2a8tu/kacEwl8I8To721Wf/nnEdjhC6ydMPQngA/N5P4YYQ-Nsr8ZqpF/Bgi9Kwg2yYj0ngvH/5LefQmc5srXsC4MD/ClipoRlpOCAYtbaj/QqmRZ9xWeHEn4XAq/gvRUi_HFpWdTO-BA/lqJEpFzswVpryo83/sE3fUMh33rcOuoQl/8k215bhCmx6VP6QC/nM_7l8n_n5nV6PXI/RGiYyVNQxllC031o/WJMgGr5hge0.jpg',
+                    'https://imgproxy.fourthwall.dev/C_4LPuDUgp4pjiVxq225rpUTOf6bCoXOolJ_vHUIPSg/w:1920/sm:1/enc/IivnCuf5jT9DXjV8/RwEbm2NzYMyVy0tE/4rzkR-xcbLYIJ16Q/J9F6Ka4OXzTKIM4t/ry6Q1a-8791Vdb6q/bqPJqr4M1xeH0kyR/2TWdlPoou6JmlTRH/KFPPNpkzwVLGY9eE/VKip3dQEkBmVmzUE/pncBhc1O9U2gh_Wa/FxRKVCGPMaIoPubz/0M45dJN8ukqnPMZx/0OHVyzwePhZ7Df1V/MOO3Mp2ySzq8JXqG/-DSwtiQGqRs.jpg'
+                ]
+            },
+            {
+                id: 'tee', bay: 1, icon: '👕', name: 'CyberCritter Shirt', tag: 'APPAREL', cat: 'APPAREL',
+                price: '$48.45', accent: '#38bdf8',
+                url: 'https://cybercritters-shop.fourthwall.com/products/cybercritter-shirt',
+                spec: 'Deep navy shirt with bold cybernetic pup graphic and vibrant pixel-art sleeve accents.',
+                colors: ['#152540', '#0f172a', '#d8e2ec'],
+                sizes: ['S', 'M', 'L', 'XL', '2X'],
+                images: [
+                    'https://imgproxy.fourthwall.dev/7fFkCtPszulhFuM8QeTdYB_XemHS52QgOEXbQU9doBY/w:1920/sm:1/enc/AcpqiatYRyYhyeCf/bjlwj3mDR-G1bC8j/EimoUAQYfV3iOiCv/-WNY-j01FxJ8kl7P/H2_jDo1I7s6PvAGF/Ky7UJhOiMK90uLYV/Coy_b8hp_9kexF3h/bFBHRGJXMkNHG9kk/rFHre3vqg_IHgsnl/tzrkChLEfHvWklaM/DMWOZpgtHDnBPykH/YUDdUGcyN_1SciN1/zav1lDW0rY1nExkm/JgfQPNVrTN5nIVPf/RWuSCpeaoc4.jpg',
+                    'https://imgproxy.fourthwall.dev/kUmxv6Vaeb1K__QSsWUbVb0QxJA70vGnceLlBa5Gdew/w:1920/sm:1/enc/XtqlhSca_mw0v9mz/drGE_HW9K5pQZUTp/OTaNnIM1du_8mdVy/0aXWQXh8aTkR4vRT/iR34eJjVX3bXB5dw/Ij4IzXeuFGoLwwRH/7mQbfzCK69TuLarr/fN4x3B7YTnJBtbRn/mmngYjVV6ys3XCA7/XStDrnL73PjsV-s2/5_w8HffaTz2N0q69/i4zMIZGWIiAmUHJJ/2xSQ85um3XonCamt/XiMm2P6zqeH8W3VE/S4LxWSDJBWM.jpg',
+                    'https://imgproxy.fourthwall.dev/dXs9MYvjCbCMxYeO3QGuRIq6sJsIcJtWMtD9zlNJSrw/w:1920/sm:1/enc/q4UdWvbJa1hMJra2/P9Ycwl5e9aCJq0X_/ljnhK1FufaCtrJoF/A45J3WP6E9SE1BNf/4Vr2p8nSNPk2sNiO/dCrd0Nhc-EeJoZ1T/OkxNeZ3nje0BdbkL/hW15RGJh5_Wpaxf5/mv7e7zfhUrXSXWrc/ZlNtdN0nON_sSkd7/vKr49s9FChFPj-Ic/2DbFFyrqLYhbldtE/sTES8nGkK9hNx1Ch/Vu_ePV7b7rPPsrb3/Ov8fDoo2GkA.jpg'
+                ]
+            },
+            {
+                id: 'cap', bay: 2, icon: '🧢', name: 'CyberCritters Hat', tag: 'HEADWEAR', cat: 'GEAR',
+                price: '$20.50', accent: '#39ff14',
+                url: 'https://cybercritters-shop.fourthwall.com/products/cybercritters-hat',
+                spec: 'Bold cybernetic pup design front and center — built for gamers, defenders, and tech lovers.',
+                colors: ['#333842', '#0f172a', '#1d1330'],
+                sizes: ['OSFA'],
+                images: [
+                    'https://imgproxy.fourthwall.dev/URTmaN-VXjk8aVDoYmCwnJ2f52aDqk0-kqnUlzrN5Dc/w:1920/sm:1/enc/trnvIALt4GNFQNNl/BCt8hgniQksQS9zZ/8kXNSR5KWpEXS1Xg/lHzuTe5_qoNJc9Tx/p1TZDzMQW_W-R7mq/co98I69o9u9wD1N1/ueBupHmmB9VcxpNx/lIIRa53E6NfC-G8_/6ZrGyBELPVXpdTHK/FOMROsB9zQKG2FB9/ts91a3iGxcxb8-0a/1TQe_cBDAOjganpS/ATwsLeCSPnSzVHW8/Mini2liEBdRkDXYx/3TsEA2YiZVk.jpg',
+                    'https://imgproxy.fourthwall.dev/BgzZQmHqMEoTf0k8wd49a1FjIkc8LvIBolPhxR966cA/w:1920/sm:1/enc/R-K-mYX1orZy2xPG/MX-AuBL4whzCm2m4/ZV-RDcODHvzyvqHy/cBlLgjMw0WL-FKw-/E40jsS6IXlcIDZU-/tKsgY-VONLRx9dNO/pzUhwtKL2Tf9N7ns/w70oIg4iDLecCqSf/SvymvUH6ndK8NrSk/cTDoYv20u9U2cfjf/qcFVga-1FUPxHEmp/MBpf6ecxEx__4IUc/aHF745_Y_vxi247D/Duuj7hFV3Dc0rn6C/h5RTJGlQr14.jpg',
+                    'https://imgproxy.fourthwall.dev/OYBSTTVab8HXySXkQjWys5Nz2lVfXZxvJUwqr63xdUY/w:1920/sm:1/enc/IihZXdHn6ELzF2ZZ/wtfkxWnFdcfze911/OVk_FrlYZQRJuF9C/sXuDcuZWr6sG1sLU/UCSoAUrNShvgmNQB/OUaTMz7z_WhG0CZm/0M3lXbNY0GhtHQik/X6pAfdWoUUAvTWYM/o-v01-LV3GLognJw/kaIDw5RFGhdpW--b/O86e7IwEhUjDaGzX/OL6idtvQbmP6GPm3/VB78_8dFf-IQJgdw/AuuHiz7PohYcZwEW/YnJUfTvJIJ0.jpg'
+                ]
+            },
+            {
+                id: 'bowl', bay: 3, icon: '🥣', name: 'CyberCritters Bowl', tag: 'PET GEAR', cat: 'GEAR',
+                price: '$25.95', accent: '#a855f7',
+                url: 'https://cybercritters-shop.fourthwall.com/products/cybercritters-bowl',
+                spec: 'Upgrade mealtime for your favorite pup with the signature cybernetic pup pet bowl.',
+                colors: ['#f8fafc', '#cbd5e1'],
+                sizes: ['32OZ'],
+                images: [
+                    'https://imgproxy.fourthwall.dev/GFcfm-T4qrhc8Kv-RA4I2XvnCocBQiUY7T3OEvS9gdw/w:1920/sm:1/enc/rcGzqX6SCG_IL_yx/5Y6zK6YP20RGGHze/BgyiLkH40jmlIoGZ/PXerFznjObyghKEM/e660mnM2hrPRT1B1/Otot4rZ8gU53jNLF/IFDiR-BrUr3hYern/wftiARfPLRQBUpFq/x6ONJSa80MAI43qa/EVfZ6FWUNLz8Q6Qd/FwO6mlLvpMeXUt9O/_8TKVNZHA5JADePj/cz3kIkPejKC9ktJU/WZWlX1h-Uh4z012S/63hjx6wbEHs.jpg',
+                    'https://imgproxy.fourthwall.dev/V1tO_FrDQvp-AxN7t84ct30Blewdvt0c1iNYXaCJb18/w:1920/sm:1/enc/iH0cONCCqYndUWv6/548PNuJeoLdlHMRX/mqYjuIQbRldSsDDH/kqM3hSuokNaj1fJE/9vj6wbvCVADpTk_L/5k9BVT_Z3aTEy3HL/CTDbI5AaZomFIkI7/o387OKNM8yXzw6OX/UoydhuNJORrbZp9m/ywDOkDsJeIozoQeY/5E-aXOnv4IDP6OcR/n9F5DWTi18cVLli0/QuK2oJkyhBBV6eIZ/ifpk_7Ob_WVIw-NK/Q0V7XjLFWwo.jpg',
+                    'https://imgproxy.fourthwall.dev/xeKMnydjD5S2tuGE8K9CAfZykSFQ06rDVWFtB7IEvZg/w:1920/sm:1/enc/4Yp4J_npmIiz6Wlq/k-XIf2_7BRgEirA7/i3OA-zr_QyZ78ySh/F8jKYyCFguB83uGT/7Hbzwmrnh6_36QP9/tsejj4W1DCMislWu/g8y6b9p8_GVKPPez/ihNZl9VTmu4UdGo1/5LTX1KfvWVkWa2VW/TxBZPD-Q0mCZm5tq/83rk8fvp6A7yVNBy/IdRNACUXATwju1pr/puyCM07_qHojBkg7/A2vDUtxWvGLFTyz3/Emju4xyMqpc.jpg'
+                ]
+            },
+            {
+                id: 'mug', bay: 4, icon: '☕', name: 'CyberCritters Mug', tag: 'BEST VALUE', cat: 'COLLECTIBLES',
+                price: '$11.95', accent: '#0ea5e9',
+                url: 'https://cybercritters-shop.fourthwall.com/products/cybercritters-mug',
+                spec: 'Power up your morning desk setup with the bold cybernetic pup ceramic mug.',
+                colors: ['#f8fafc', '#0b1120'],
+                sizes: ['11OZ'],
+                images: [
+                    'https://imgproxy.fourthwall.dev/-DdLx0ACTFuWNdqrdE1TbFniIXaCDmU7JYgJ3S0wnb8/w:1920/sm:1/enc/W-3bkW2iRtjU8QBi/zkwGzDuKWDPSpfqS/RQf3dDAUPNMdWpdo/6CScGVqeuLwog585/l0BX4ns3pkZmQzdh/DlML26fPZ4Htmkv2/a5kvIGyCMrOpDa2Z/t1zr0WRy_NpfQNxJ/9wY1A8MzD6v7VbuB/q6JTVhWf7RlrR8Mu/rX9ulQKY3AF8W5ou/Q6iEk7568D0QGC2X/fXH_P02C_dlefMdf/93zkINF3QxM6IIKr/zw-z5Mxae1s.jpg',
+                    'https://imgproxy.fourthwall.dev/e3XQw7-36uKbbhHwwovJcJJ1RvFI93d000L2o0m1Zvo/w:1920/sm:1/enc/BD5A8-fPoeXZjL75/NEl8HcFWvLqx0lLC/NNIIOIUAE_r-a3Pl/IiBTg4LqXVzUt5GQ/X11GUyfyslxbj9GS/kM-AAourvicyxoMB/hEwb_-xshbxE9gCD/bjiEwaSZp2Zw8gPa/KhN-BLrVNRqnSclw/PWPLVEnjELTpcdDo/-z8ve7ymqFBDQrOv/6bGMSCqKbNfKbiDm/8d_2Z4W1-_U1MJrI/TNRUILcfrWK3PGhT/lXW1XRqxeKc.jpg',
+                    'https://imgproxy.fourthwall.dev/tkJffWGaZXcCQmymi66s1RvblHk6BC-1Hgg9vMDceoE/w:1920/sm:1/enc/hCEENrIoz5xBIVSw/cyY8ilk8vciyIE8d/9npVGQkeQ1k7eQVC/I-s4yI73yKWAb1ev/uaQ9RNzC6E-aAgOO/vKM4keG10ippKLKQ/GKwFDSf18t4WNO6w/hAuzFtnoxrAPJwGG/G0pSdcWK2zbfTuKu/sRnJ-lANXM9CBzxV/F3y9Drwwfghog11W/KYkqrqq_OhC8a_SB/uA8fBpmItircMqu9/vXhXWcTpBeoNTdOC/0TSsks9A04Q.jpg'
+                ]
+            },
+            {
+                id: 'puzzle', bay: 1, icon: '🧩', name: 'CyberCritter Puzzle', tag: 'COLLECTOR', cat: 'COLLECTIBLES',
+                price: '$27.45', accent: '#ff00a0',
+                url: 'https://cybercritters-shop.fourthwall.com/products/cybercritter-puzzle',
+                spec: 'Piece together cyberspace with our Boston Terrier leaping across a glowing neon circuit grid.',
+                colors: ['#070b18', '#172554'],
+                sizes: ['100PC'],
+                images: [
+                    'https://imgproxy.fourthwall.dev/enna8chvJP-oy6yLxz-bOkSRppj6oiLhC0FxGwta-MM/w:1920/sm:1/enc/30oZnkBnX8ciR0E7/pShq3P4kRwABNQ3B/UNFL8Da581lmtJjm/IUvEVb5Ph25JxUKC/PhX9kO7FCvzSu5Kv/5ruqtA6we71jAcND/2KXT15Ds18YjwUw7/nuvi9Ez8h0kzwJI8/uUNBMUgSXOqQFpm9/kP4d5WX392BjO4KP/xsYa7Th63Dd0CT0p/vspYue0v1coqGJbD/p65ZJzK6n4p6ajkw/Fec90YHlSySc3bz2/LtbJ8A5h-1w.jpg',
+                    'https://imgproxy.fourthwall.dev/KAlZYuebEUdshgn6rbQGDvfewj9i2-Zcbk6_q7dnJZY/w:1920/sm:1/enc/9bgLXicNRX7b1yWq/oSAxgooYL3Tqf8G_/KwCp93TWrRQR6J9v/wseWoFfHI6y937WN/X7_dSILZ9IL_2bf9/o7ZGSGmdoatL-peI/bYSId5g30xJX52ia/OvS16fGHSx5DrpTJ/2Fy6ZZ-jUXFIDQ5d/etCKpL8KhT5ZEmEr/14q2QH4ONkG4CXH-/eOmNxCxzxNE-R3oJ/XL5Di8ueDDCGgT__/ObMtRHJEkLh_Yywd/QsnTznM4KuU.jpg',
+                    'https://imgproxy.fourthwall.dev/9SDwhlhjoBbBju58Dbti5uPSwzKVHE-QDV50XwGpsMY/w:1920/sm:1/enc/eKeY94y06B8Ga4Fr/CBfexr4nfC9u77_g/plGJr4gIgmBkTxQv/rhuUhHZ29DJIz3XM/i9u12aYOKR8EneuQ/S-aMM0-sVV25bg80/1XIDwYl5RzPEg2iX/tVBwu3YEsuGweJ7b/TkpBKCgvEtxZTkaz/bSiJeeoplDdboPDY/OYqfgrtnoQ-iVBvo/cJkbI_xJVXJNkXgi/_yup3MGquOGjd5mi/I-34c9_ybMFSvf3M/LhFWoGE__ss.jpg'
+                ]
+            }
+        ];
+        const merchState = { idx: 0, colorIdx: 0, sizeIdx: 0, photoIdx: 0, cat: 'ALL', viewMode: 'photo', spin: true, bound: false, rafId: 0, phase: 0 };
+
+        function paintMerchStage(item, angle) {
+            const cv = document.getElementById('merchStageCanvas');
+            if (!cv) return;
+            const c = cv.getContext('2d');
+            if (!c) return;
+            const W = cv.width, H = cv.height;
+            c.clearRect(0, 0, W, H);
+            // Dark boutique backdrop + perspective pedestal grid
+            const bg = c.createRadialGradient(W * 0.5, H * 0.45, 14, W * 0.5, H * 0.5, W * 0.65);
+            bg.addColorStop(0, '#0f1b32');
+            bg.addColorStop(1, '#04070e');
+            c.fillStyle = bg; c.fillRect(0, 0, W, H);
+
+            c.strokeStyle = 'rgba(0, 243, 255, 0.14)';
+            c.lineWidth = 1;
+            for (let gx = 20; gx < W; gx += 28) {
+                c.beginPath(); c.moveTo(gx, H - 44); c.lineTo(W / 2 + (gx - W / 2) * 1.35, H); c.stroke();
+            }
+            c.beginPath(); c.ellipse(W / 2, H - 28, 86, 16, 0, 0, Math.PI * 2); c.stroke();
+            const pedG = c.createLinearGradient(0, H - 40, 0, H - 14);
+            pedG.addColorStop(0, item.accent + '44'); pedG.addColorStop(1, 'rgba(6,12,24,0.9)');
+            c.fillStyle = pedG;
+            c.beginPath(); c.ellipse(W / 2, H - 26, 76, 13, 0, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = item.accent; c.lineWidth = 1.6; c.stroke();
+
+            const sw = item.colors[merchState.colorIdx] || item.colors[0];
+            const bob = Math.sin(angle * 2.1) * 4;
+            const flip = Math.cos(angle) * 0.14;
+            c.save();
+            c.translate(W / 2, H * 0.46 + bob);
+            c.scale(1 - Math.abs(flip), 1);
+
+            const drawMiniBoston = (x, y, r) => {
+                c.strokeStyle = item.accent; c.lineWidth = 2.4;
+                c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
+                c.fillStyle = '#0f172a';
+                for (const s of [-1, 1]) {
+                    c.beginPath(); c.moveTo(x + s * r * 0.2, y - r * 0.25); c.lineTo(x + s * r * 0.56, y - r * 0.85); c.lineTo(x + s * r * 0.62, y - r * 0.10); c.closePath(); c.fill();
+                }
+                c.beginPath(); c.arc(x, y + r * 0.05, r * 0.52, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#f8fafc'; c.fillRect(x - r * 0.1, y - r * 0.35, r * 0.2, r * 0.46);
+                c.beginPath(); c.ellipse(x, y + r * 0.24, r * 0.34, r * 0.20, 0, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#0f172a';
+                c.beginPath(); c.arc(x - r * 0.22, y - r * 0.04, r * 0.09, 0, Math.PI * 2); c.fill();
+                c.beginPath(); c.arc(x + r * 0.22, y - r * 0.04, r * 0.09, 0, Math.PI * 2); c.fill();
+            };
+
+            if (item.id === 'hoodie' || item.id === 'tee') {
+                const isH = item.id === 'hoodie';
+                c.fillStyle = sw; c.strokeStyle = item.accent; c.lineWidth = 2;
+                c.beginPath();
+                c.moveTo(-42, -52); c.lineTo(-74, isH ? 24 : -12); c.lineTo(-54, isH ? 30 : -4); c.lineTo(-42, -16);
+                c.lineTo(-42, 56); c.lineTo(42, 56); c.lineTo(42, -16); c.lineTo(54, isH ? 30 : -4); c.lineTo(74, isH ? 24 : -12);
+                c.lineTo(42, -52); c.closePath(); c.fill(); c.stroke();
+                if (isH) {
+                    c.beginPath(); c.arc(0, -54, 22, Math.PI, 0); c.fill(); c.stroke();
+                    c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(-26, 20, 52, 24);
+                    c.strokeStyle = '#cbd5e1'; c.lineWidth = 2;
+                    c.beginPath(); c.moveTo(-9, -48); c.lineTo(-9, -24); c.moveTo(9, -48); c.lineTo(9, -24); c.stroke();
+                }
+                drawMiniBoston(0, -4, 22);
+            } else if (item.id === 'cap') {
+                c.fillStyle = sw; c.strokeStyle = item.accent; c.lineWidth = 2;
+                c.beginPath(); c.arc(0, 6, 48, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+                c.fillStyle = '#1f2937';
+                c.beginPath(); c.ellipse(16, 12, 52, 13, 0.08, 0, Math.PI * 2); c.fill(); c.stroke();
+                c.fillStyle = item.accent; c.font = 'bold 11px monospace'; c.textAlign = 'center';
+                c.fillText('SECURE YOUR PAW', 0, -14);
+            } else if (item.id === 'bowl') {
+                c.fillStyle = '#dbe4ef'; c.strokeStyle = item.accent; c.lineWidth = 2;
+                c.beginPath(); c.ellipse(0, -16, 56, 15, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+                c.fillStyle = sw;
+                c.beginPath(); c.moveTo(-56, -16); c.lineTo(-64, 34); c.quadraticCurveTo(0, 52, 64, 34); c.lineTo(56, -16); c.closePath(); c.fill(); c.stroke();
+                drawMiniBoston(-24, 12, 14);
+                c.fillStyle = '#0f172a'; c.font = 'bold 9px monospace'; c.textAlign = 'center';
+                c.fillText('SECURE PAW', 22, 15);
+            } else if (item.id === 'mug') {
+                c.strokeStyle = '#0ea5e9'; c.lineWidth = 6;
+                c.beginPath(); c.arc(38, 8, 18, -Math.PI * 0.45, Math.PI * 0.45); c.stroke();
+                c.fillStyle = sw; c.strokeStyle = item.accent; c.lineWidth = 2;
+                c.fillRect(-38, -38, 76, 86); c.strokeRect(-38, -38, 76, 86);
+                c.fillStyle = '#0ea5e9';
+                c.beginPath(); c.ellipse(0, -38, 38, 10, 0, 0, Math.PI * 2); c.fill();
+                drawMiniBoston(0, 6, 20);
+            } else {
+                c.fillStyle = sw; c.strokeStyle = item.accent; c.lineWidth = 2.2;
+                c.fillRect(-62, -42, 124, 84); c.strokeRect(-62, -42, 124, 84);
+                drawMiniBoston(-22, 0, 22);
+                c.fillStyle = '#f8fafc'; c.fillRect(10, -38, 48, 76);
+                c.fillStyle = '#0f172a'; c.font = 'bold 12px monospace'; c.textAlign = 'center';
+                c.fillText('100PC', 34, -4); c.fillText('PUZZLE', 34, 14);
+            }
+            c.restore();
+
+            // Corner HUD telemetry readout
+            c.fillStyle = 'rgba(0, 243, 255, 0.72)';
+            c.font = 'bold 10px monospace'; c.textAlign = 'left';
+            c.fillText('BAY ' + String(item.bay + 1).padStart(2, '0') + ' // ' + item.tag, 10, 18);
+        }
+
+        function renderMerchUI() {
+            const win = document.getElementById('win-merch');
+            if (!win) return;
+            const grid = document.getElementById('merchGrid');
+            const thWrap = document.getElementById('merchThumbs');
+            const item = MERCH_CATALOG[merchState.idx] || MERCH_CATALOG[0];
+
+            const bayEl = document.getElementById('merchStageBay');
+            const nmEl = document.getElementById('merchStageName');
+            const prEl = document.getElementById('merchStagePrice');
+            const spEl = document.getElementById('merchStageSpec');
+            const buyEl = document.getElementById('merchBuyItemBtn');
+            const imgEl = document.getElementById('merchStageImg');
+            const cvEl = document.getElementById('merchStageCanvas');
+            const rotBtn = document.getElementById('merchStageRotate');
+
+            if (bayEl) { bayEl.textContent = `BAY 0${item.bay + 1} · ${item.tag}`; bayEl.style.color = item.accent; }
+            if (nmEl) { nmEl.textContent = item.name; nmEl.style.color = item.accent; }
+            if (prEl) prEl.textContent = item.price;
+            if (spEl) spEl.textContent = item.spec;
+            if (buyEl && item.url) buyEl.href = item.url;
+
+            const showPhoto = merchState.viewMode !== 'canvas' && Array.isArray(item.images) && item.images.length > 0;
+            if (imgEl && cvEl) {
+                imgEl.classList.toggle('hidden', !showPhoto);
+                cvEl.classList.toggle('hidden', showPhoto);
+                if (showPhoto) {
+                    const src = item.images[merchState.photoIdx % item.images.length];
+                    if (imgEl.dataset.src !== src) {
+                        imgEl.dataset.src = src;
+                        imgEl.src = src;
+                    }
+                    imgEl.alt = item.name;
+                }
+            }
+            if (rotBtn) {
+                rotBtn.textContent = showPhoto ? '🧊 3D SKETCH' : '📷 STORE PHOTO';
+                rotBtn.setAttribute('aria-pressed', showPhoto ? 'false' : 'true');
+                rotBtn.classList.toggle('is-off', !showPhoto);
+            }
+
+            if (thWrap) {
+                thWrap.innerHTML = '';
+                const imgs = Array.isArray(item.images) ? item.images : [];
+                thWrap.classList.toggle('hidden', !imgs.length);
+                imgs.forEach((url, pi) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'cc-merch-thumb' + (showPhoto && pi === merchState.photoIdx ? ' is-active' : '');
+                    b.setAttribute('aria-label', `${item.name} view ${pi + 1}`);
+                    const ti = document.createElement('img');
+                    ti.src = url;
+                    ti.alt = `${item.name} angle ${pi + 1}`;
+                    ti.loading = 'lazy';
+                    ti.decoding = 'async';
+                    b.appendChild(ti);
+                    b.addEventListener('click', () => {
+                        merchState.photoIdx = pi;
+                        merchState.viewMode = 'photo';
+                        playSfx('click');
+                        renderMerchUI();
+                    });
+                    thWrap.appendChild(b);
+                });
+            }
+
+            if (grid) {
+                grid.innerHTML = '';
+                MERCH_CATALOG.forEach((it, ii) => {
+                    if (merchState.cat !== 'ALL' && it.cat !== merchState.cat) return;
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'cc-merch-card' + (ii === merchState.idx ? ' is-selected' : '');
+                    card.style.setProperty('--cc-merch-accent', it.accent);
+
+                    const thumbWrap = document.createElement('span');
+                    thumbWrap.className = 'cc-merch-card-thumb';
+                    if (it.images && it.images[0]) {
+                        const im = document.createElement('img');
+                        im.src = it.images[0];
+                        im.alt = it.name;
+                        im.loading = 'lazy';
+                        im.decoding = 'async';
+                        im.addEventListener('error', () => {
+                            thumbWrap.textContent = it.icon;
+                        }, { once: true });
+                        thumbWrap.appendChild(im);
+                    } else {
+                        thumbWrap.textContent = it.icon;
+                    }
+
+                    const tx = document.createElement('span');
+                    tx.className = 'cc-merch-card-copy';
+                    const nm = document.createElement('span');
+                    nm.className = 'cc-merch-card-nm font-pixel';
+                    nm.textContent = it.name;
+                    const tg = document.createElement('span');
+                    tg.className = 'cc-merch-card-tg font-silk';
+                    tg.textContent = `${it.tag} · ${it.price}`;
+                    const sub = document.createElement('span');
+                    sub.className = 'cc-merch-card-sub';
+                    sub.textContent = 'FOURTHWALL ↗';
+                    tx.appendChild(nm);
+                    tx.appendChild(tg);
+                    tx.appendChild(sub);
+
+                    card.appendChild(thumbWrap);
+                    card.appendChild(tx);
+                    card.addEventListener('click', () => {
+                        merchState.idx = ii;
+                        merchState.colorIdx = 0;
+                        merchState.sizeIdx = 0;
+                        merchState.photoIdx = 0;
+                        merchState.viewMode = 'photo';
+                        playSfx('click');
+                        window.triggerMerchRackFX && window.triggerMerchRackFX('select', it.bay, it.accent);
+                        renderMerchUI();
+                    });
+                    grid.appendChild(card);
+                });
+            }
+            if (!showPhoto) paintMerchStage(item, merchState.phase);
+        }
+
+        function ensureMerchController() {
+            if (!merchState.bound) {
+                merchState.bound = true;
+                const imgEl = document.getElementById('merchStageImg');
+                if (imgEl) {
+                    imgEl.addEventListener('error', () => {
+                        merchState.viewMode = 'canvas';
+                        renderMerchUI();
+                    });
+                }
+                document.querySelectorAll('#merchCatBar [data-mcat]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        merchState.cat = btn.dataset.mcat || 'ALL';
+                        document.querySelectorAll('#merchCatBar [data-mcat]').forEach((b) => {
+                            const on = b === btn;
+                            b.classList.toggle('is-active', on);
+                            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                        });
+                        playSfx('click');
+                        renderMerchUI();
+                    });
+                });
+                const rotBtn = document.getElementById('merchStageRotate');
+                if (rotBtn) {
+                    rotBtn.addEventListener('click', () => {
+                        merchState.viewMode = merchState.viewMode === 'canvas' ? 'photo' : 'canvas';
+                        merchState.spin = true;
+                        playSfx('click');
+                        renderMerchUI();
+                    });
+                }
+                const spotBtn = document.getElementById('merchHighlightBtn');
+                if (spotBtn) {
+                    spotBtn.addEventListener('click', () => {
+                        const it = MERCH_CATALOG[merchState.idx] || MERCH_CATALOG[0];
+                        window.triggerMerchRackFX && window.triggerMerchRackFX('shop', it.bay, it.accent);
+                        playSfx('coin');
+                        cribFeedback('Spotlighting ' + it.name + ' on the 3D Merch Stand!');
+                    });
+                }
+                const visitBtn = document.getElementById('linkMerchShopModal');
+                if (visitBtn) {
+                    visitBtn.addEventListener('click', () => {
+                        const it = MERCH_CATALOG[merchState.idx] || MERCH_CATALOG[0];
+                        window.triggerMerchRackFX && window.triggerMerchRackFX('shop', it.bay, '#39ff14');
+                    });
+                }
+            }
+            if (!merchState.rafId) {
+                let lastTs = 0;
+                const step = (ts) => {
+                    const win = document.getElementById('win-merch');
+                    if (!win || win.classList.contains('hidden')) {
+                        merchState.rafId = 0;
+                        return;
+                    }
+                    const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
+                    lastTs = ts;
+                    if (merchState.viewMode === 'canvas') {
+                        if (merchState.spin) merchState.phase += dt * 1.45;
+                        const it = MERCH_CATALOG[merchState.idx] || MERCH_CATALOG[0];
+                        paintMerchStage(it, merchState.phase);
+                    }
+                    merchState.rafId = requestAnimationFrame(step);
+                };
+                merchState.rafId = requestAnimationFrame(step);
+            }
+        }
+
         function openMerchShop() {
             openWindow('win-merch');
+            ensureMerchController();
+            renderMerchUI();
+            window.triggerMerchRackFX && window.triggerMerchRackFX('open', 0, '#00f3ff');
             playSfx('coin');
             cribFeedback('Official CyberCritters Merch Store is LIVE — check out the new drop!');
         }
@@ -821,7 +2157,29 @@
         // -----------------------------------------------------------------
         const MUSIC_CATEGORIES = ['ALL', '2000s TECHNO', 'MY MP3s', 'CHIPTUNE', 'SYNTHWAVE', 'LO-FI', 'ARCADE', 'AMBIENT', 'RETRO HITS'];
 
+        // --- 20 Bundled Real Studio-Produced MP3 Songs (Mixkit Free License, lazy-loaded on play!) ---
         const SYNTH_TRACKS = [
+            { title: 'Dub Techno Groove (Real MP3)', cat: '2000s TECHNO', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/dub-techno-groove.mp3' },
+            { title: 'Goa Trance Mantra (Real MP3)', cat: '2000s TECHNO', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/goa-trance-mantra.mp3' },
+            { title: 'Infected Vibes (Real MP3)', cat: '2000s TECHNO', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/infected-vibes.mp3' },
+            { title: 'Rising Forest (Real MP3)', cat: '2000s TECHNO', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/rising-forest.mp3' },
+            { title: 'Aerobic Fashion (Real MP3)', cat: '2000s TECHNO', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/aerobic-fashion.mp3' },
+            { title: 'Digital Clouds (Real MP3)', cat: 'SYNTHWAVE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/digital-clouds.mp3' },
+            { title: 'Sci-Fi Score (Real MP3)', cat: 'SYNTHWAVE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/sci-fi-score.mp3' },
+            { title: 'Stylz (Real MP3)', cat: 'SYNTHWAVE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/stylz.mp3' },
+            { title: 'Cyberpunk City (Real MP3)', cat: 'AMBIENT', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/cyberpunk-city.mp3' },
+            { title: 'Sweet September (Real MP3)', cat: 'LO-FI', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/sweet-september.mp3' },
+            { title: 'New York Lo-Fi (Real MP3)', cat: 'LO-FI', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/new-york-lofi.mp3' },
+            { title: 'The Hamptons (Real MP3)', cat: 'LO-FI', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/the-hamptons.mp3' },
+            { title: 'Trap Electro Vibes (Real MP3)', cat: 'ARCADE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/trap-electro-vibes.mp3' },
+            { title: 'Need for Speed (Real MP3)', cat: 'ARCADE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/need-for-speed.mp3' },
+            { title: 'One More Dance (Real MP3)', cat: 'RETRO HITS', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/one-more-dance.mp3' },
+            { title: 'Golden Freezer (Real MP3)', cat: 'RETRO HITS', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/golden-freezer.mp3' },
+            { title: 'Gimme that Groove! (Real MP3)', cat: 'RETRO HITS', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/gimme-that-groove.mp3' },
+            { title: 'Dirty Thinkin\' (Real MP3)', cat: 'RETRO HITS', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/dirty-thinkin.mp3' },
+            { title: 'Let\'s Move (Real MP3)', cat: 'CHIPTUNE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/lets-move.mp3' },
+            { title: 'C.B.P.D (Real MP3)', cat: 'CHIPTUNE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/cbpd.mp3' },
+            // --- Built-in Web Audio Synth Loops ---
             { title: 'Basshunter - Boten Anna (2006 Techno Mix)', cat: '2000s TECHNO', bpm: 140, wave: 'sawtooth', techno: true,
               notes: [293.66, 349.23, 440.00, 440.00, 392.00, 349.23, 392.00, 440.00,
                       466.16, 440.00, 392.00, 349.23, 329.63, 349.23, 293.66, 0] },
@@ -1337,11 +2695,7 @@
                       659.26, 0.00, 698.46, 659.26, 698.46, 659.26, 523.25, 440.00,
                       0.00, 440.00, 293.66, 349.23, 392.00, 440.00, 0.00, 0.00,
                       440.00, 293.66, 349.23, 392.00, 329.63, 0.00, 0.00, 0.00] },
-            { title: 'Hirokazu Tanaka - Tetris (Korobeiniki)', cat: 'RETRO HITS', bpm: 140, wave: 'square',
-              notes: [659.26, 0.00, 493.88, 523.25, 587.33, 0.00, 523.25, 493.88,
-                      440.00, 0.00, 440.00, 523.25, 659.26, 0.00, 587.33, 523.25,
-                      493.88, 0.00, 0.00, 523.25, 587.33, 0.00, 659.26, 0.00,
-                      523.25, 0.00, 440.00, 0.00, 440.00, 0.00, 0.00, 0.00] },
+            { title: 'Korobeiniki (1861 Folk Melody · Tetris · Real MP3)', cat: 'RETRO HITS', bpm: 'MP3', isMp3: true, isBundledMp3: true, sourceLabel: 'REAL MP3 · PUBLIC DOMAIN', url: 'audio/music/korobeiniki-folk.mp3' },
             { title: 'Junichi Masuda - Pokemon Red/Blue Trainer Battle', cat: 'RETRO HITS', bpm: 165, wave: 'square',
               notes: [392.00, 415.30, 440.00, 466.16, 493.88, 523.25, 554.37, 587.33,
                       622.25, 587.33, 554.37, 523.25, 493.88, 466.16, 440.00, 415.30,
@@ -1545,7 +2899,7 @@
            the real position in the library. */
         function trackLabel(i) {
             const t = SYNTH_TRACKS[i];
-            return String(i + 1).padStart(2, '0') + '. ' + t.title.toUpperCase() + ' (' + t.bpm + ' BPM)';
+            return String(i + 1).padStart(2, '0') + '. ' + t.title.toUpperCase() + (t.isMp3 ? '' : ' (' + t.bpm + ' BPM)');
         }
 
         function ensureAudio() {
@@ -1573,10 +2927,20 @@
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
                 osc.connect(gain);
-                gain.connect(audioCtx.destination);
+                gain.connect(type === 'guide' ? masterGain : audioCtx.destination);
 
                 const now = audioCtx.currentTime;
-                if (type === 'click') {
+                if (type === 'guide') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(740, now + .08);
+                    osc.frequency.setValueAtTime(880, now + .10);
+                    gain.gain.setValueAtTime(.001, now);
+                    gain.gain.linearRampToValueAtTime(.38, now + .025);
+                    gain.gain.exponentialRampToValueAtTime(.001, now + .24);
+                    osc.start(now);
+                    osc.stop(now + .25);
+                } else if (type === 'click') {
                     osc.type = 'square';
                     osc.frequency.setValueAtTime(620, now);
                     osc.frequency.exponentialRampToValueAtTime(920, now + 0.05);
@@ -1654,16 +3018,287 @@
             } catch (e) {}
         }
 
-        function createVisualizerBars() {
-            const container = document.getElementById('boomboxVisualizer');
-            if (!container) return;
-            container.innerHTML = '';
-            for (let i = 0; i < 16; i++) {
-                const bar = document.createElement('div');
-                bar.className = 'flex-1 bg-gradient-to-t from-[#00f3ff] via-[#39ff14] to-[#ff00a0] rounded-t transition-all duration-100';
-                bar.style.height = '18%';
-                container.appendChild(bar);
+        // ---- WINAMP_CRIB_SYNTH.EXE v2.9 OLED Visualizer & Deck State ----
+        const WA_VIS_MODES = ['SPECTRUM', 'SCOPE', 'RADIAL'];
+        let waVisModeIdx = 0;
+        let waRafId = null;
+        let waPeaks = new Float32Array(28);
+        let waLevels = new Float32Array(28);
+        let waPrevVol = 0.5;
+        let waSynthStartMs = 0;
+        let waDeckBound = false;
+
+        function waIsCommercialTrack(t) {
+            return !!(t && !t.isMp3 && typeof t.title === 'string' && t.title.indexOf(' - ') !== -1);
+        }
+
+        function waOfficialSearchQuery(title) {
+            return String(title || '')
+                .replace(/\s*\((?:200\d[^)]*|199\d[^)]*|17\d\s*BPM[^)]*|Eurodance[^)]*|Hands-Up|Rave Hardcore[^)]*|UK Hardcore[^)]*|DDR Classic|Speed Up|8-Bit Mix|Classic Arcade Theme|Theme|Minecraft Synth)\)/gi, '')
+                .replace(/\s*-\s*/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function waSyncHeaderMeta(index) {
+            const t = SYNTH_TRACKS[index];
+            if (!t) return;
+            const numEl = document.getElementById('waTrackNum');
+            const bpmEl = document.getElementById('waTrackBpm');
+            const catEl = document.getElementById('waTrackCat');
+            const srcEl = document.getElementById('waSourceLabel');
+            if (numEl) numEl.textContent = '#' + String(index + 1).padStart(2, '0');
+            if (bpmEl) bpmEl.textContent = t.isMp3 ? 'MP3' : (t.bpm + ' BPM');
+            if (catEl) catEl.textContent = t.cat;
+            const isComm = waIsCommercialTrack(t);
+            if (srcEl) srcEl.textContent = t.sourceLabel || (t.isBundledMp3 ? 'REAL MP3 · MIXKIT' : (t.isMp3 ? 'LOCAL AUDIO FILE' : (isComm ? 'SYNTH · OFFICIAL STREAM BELOW' : 'ORIGINAL WEB AUDIO SYNTH')));
+            const linksRow = document.getElementById('waOfficialLinks');
+            if (linksRow) {
+                if (isComm) {
+                    const q = encodeURIComponent(waOfficialSearchQuery(t.title));
+                    const sp = document.getElementById('waSpotifyLink');
+                    const yt = document.getElementById('waYtMusicLink');
+                    if (sp) sp.href = 'https://open.spotify.com/search/' + q;
+                    if (yt) yt.href = 'https://music.youtube.com/search?q=' + q;
+                    linksRow.classList.remove('hidden');
+                } else {
+                    linksRow.classList.add('hidden');
+                }
             }
+        }
+
+        function waCycleVisMode() {
+            waVisModeIdx = (waVisModeIdx + 1) % WA_VIS_MODES.length;
+            const btn = document.getElementById('waVisModeBtn');
+            if (btn) btn.textContent = WA_VIS_MODES[waVisModeIdx];
+            playSfx('click');
+        }
+
+        function waDrawCanvasFrame() {
+            const cv = document.getElementById('waVisCanvas');
+            if (!cv) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const rect = cv.getBoundingClientRect();
+            const rw = rect.width > 0 ? rect.width : (cv.clientWidth || 420);
+            const rh = rect.height > 0 ? rect.height : (cv.clientHeight || 64);
+            const tw = Math.max(240, Math.round(rw * dpr));
+            const th = Math.max(48, Math.round(rh * dpr));
+            if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
+            const ctx = cv.getContext('2d');
+            const W = cv.width, H = cv.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const now = Date.now();
+            const playing = !!isMusicPlaying;
+            const track = SYNTH_TRACKS[currentTrackIndex];
+            const bpm = (track && !track.isMp3 && track.bpm) ? track.bpm : 128;
+            const beatPhase = (now / 1000) * (bpm / 60);
+            const noteNorm = Math.min(1, Math.max(0, Math.log2((lastNoteFreq || 220) / 110) / 3.2));
+            const N = waLevels.length;
+
+            let sumL = 0, sumR = 0;
+            for (let i = 0; i < N; i++) {
+                const pos = i / (N - 1);
+                let target;
+                if (playing) {
+                    const wave = Math.abs(Math.sin(beatPhase * Math.PI + i * 0.48)) * 0.42;
+                    const peakBias = Math.max(0, 1 - Math.abs(pos - noteNorm) / 0.34) * 0.56;
+                    const bass = (i < 5 && track && track.techno) ? Math.pow(Math.abs(Math.sin(beatPhase * Math.PI)), 2) * 0.38 : 0;
+                    target = Math.min(0.98, 0.14 + wave + peakBias + bass + Math.random() * 0.10);
+                } else {
+                    target = 0.06 + Math.sin(now * 0.0022 + i * 0.42) * 0.035 + 0.035;
+                }
+                waLevels[i] += (target - waLevels[i]) * (playing ? 0.34 : 0.12);
+                if (waLevels[i] > waPeaks[i]) waPeaks[i] = waLevels[i];
+                else waPeaks[i] = Math.max(waLevels[i], waPeaks[i] - (playing ? 0.011 : 0.02));
+                if (i < N / 2) sumL += waLevels[i]; else sumR += waLevels[i];
+            }
+
+            // Update stereo VU bars
+            const vuL = document.getElementById('waVuL');
+            const vuR = document.getElementById('waVuR');
+            if (vuL) vuL.style.width = Math.round((sumL / (N / 2)) * 100) + '%';
+            if (vuR) vuR.style.width = Math.round((sumR / (N / 2)) * 100) + '%';
+
+            // Update timer + progress bar
+            const timeLbl = document.getElementById('waTimeLabel');
+            const progFill = document.getElementById('waProgressFill');
+            if (playing && track && track.isMp3 && mp3Audio) {
+                const dur = isFinite(mp3Audio.duration) && mp3Audio.duration > 0 ? mp3Audio.duration : 0;
+                const pct = dur ? Math.min(100, (mp3Audio.currentTime / dur) * 100) : 0;
+                if (progFill) progFill.style.width = pct + '%';
+                if (timeLbl) timeLbl.textContent = fmtTimeSec(mp3Audio.currentTime) + ' / ' + fmtTimeSec(dur);
+            } else if (playing) {
+                const elapsed = Math.max(0, (now - waSynthStartMs) / 1000);
+                if (timeLbl) timeLbl.textContent = fmtTimeSec(elapsed) + ' / LOOP';
+                if (progFill) progFill.style.width = ((elapsed * 12) % 100) + '%';
+            } else {
+                if (timeLbl) timeLbl.textContent = '00:00 / ' + (track && track.isMp3 ? 'MP3' : 'SYNTH');
+                if (progFill) progFill.style.width = '0%';
+            }
+
+            const mode = WA_VIS_MODES[waVisModeIdx];
+            if (mode === 'SPECTRUM') {
+                const baseLine = H * 0.78;
+                const gap = Math.max(2, Math.round(W * 0.006));
+                const bw = (W - gap * (N + 1)) / N;
+                // Faint baseline grid
+                ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
+                ctx.fillRect(0, baseLine, W, 1);
+
+                for (let i = 0; i < N; i++) {
+                    const x = gap + i * (bw + gap);
+                    const barH = Math.max(2, waLevels[i] * (baseLine - H * 0.10));
+                    const grad = ctx.createLinearGradient(0, baseLine - barH, 0, baseLine);
+                    grad.addColorStop(0.0, '#ff2da6');
+                    grad.addColorStop(0.32, '#facc15');
+                    grad.addColorStop(0.62, '#39ff14');
+                    grad.addColorStop(1.0, '#00e5ff');
+                    ctx.fillStyle = grad;
+                    // Segmented LED look
+                    const segH = Math.max(3, Math.round(H * 0.055));
+                    const segGap = Math.max(1.5, Math.round(H * 0.018));
+                    for (let y = baseLine - segH; y >= baseLine - barH; y -= (segH + segGap)) {
+                        ctx.fillRect(x, y, bw, segH);
+                    }
+                    // Floating white peak-hold cap
+                    const py = baseLine - Math.max(3, waPeaks[i] * (baseLine - H * 0.10)) - 3;
+                    ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+                    ctx.fillRect(x, py, bw, Math.max(2, segH * 0.5));
+                    // Mirror reflection floor
+                    ctx.fillStyle = 'rgba(0, 229, 255, 0.16)';
+                    ctx.fillRect(x, baseLine + 2, bw, Math.min(H - baseLine - 2, barH * 0.28));
+                }
+            } else if (mode === 'SCOPE') {
+                const mid = H * 0.52;
+                ctx.strokeStyle = 'rgba(0, 229, 255, 0.16)';
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+
+                const traceGrad = ctx.createLinearGradient(0, 0, W, 0);
+                traceGrad.addColorStop(0, '#00e5ff');
+                traceGrad.addColorStop(0.5, '#39ff14');
+                traceGrad.addColorStop(1, '#ff2da6');
+                ctx.strokeStyle = traceGrad;
+                ctx.lineWidth = Math.max(2, dpr * 1.8);
+                ctx.shadowColor = '#00e5ff';
+                ctx.shadowBlur = playing ? 10 : 4;
+                ctx.beginPath();
+                const steps = 64;
+                for (let s = 0; s <= steps; s++) {
+                    const u = s / steps;
+                    const x = u * W;
+                    const amp = playing ? (0.18 + noteNorm * 0.26) : 0.05;
+                    const y = mid + Math.sin(u * Math.PI * (playing ? 7 : 3) + now * (playing ? 0.015 : 0.003))
+                        * H * amp * Math.sin(u * Math.PI);
+                    if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            } else {
+                const cx = W / 2, cy = H / 2;
+                const baseR = Math.min(W, H) * 0.22;
+                const spokes = 32;
+                for (let i = 0; i < spokes; i++) {
+                    const ang = (i / spokes) * Math.PI * 2 + now * (playing ? 0.0014 : 0.0003);
+                    const lv = waLevels[i % N];
+                    const r2 = baseR + lv * Math.min(W, H) * 0.28;
+                    ctx.strokeStyle = (i % 2 === 0) ? '#00e5ff' : '#ff2da6';
+                    ctx.lineWidth = Math.max(2, dpr * 1.4);
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(ang) * baseR, cy + Math.sin(ang) * baseR);
+                    ctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+                    ctx.stroke();
+                }
+                ctx.strokeStyle = playing ? '#39ff14' : 'rgba(125,211,252,0.4)';
+                ctx.lineWidth = Math.max(1.5, dpr);
+                ctx.beginPath();
+                ctx.arc(cx, cy, baseR * 0.85, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            if (playing) {
+                waRafId = requestAnimationFrame(waDrawCanvasFrame);
+            } else {
+                waRafId = null;
+            }
+        }
+
+        function waStartVisLoop() {
+            if (!waRafId) waRafId = requestAnimationFrame(waDrawCanvasFrame);
+        }
+
+        function waBindDeckControls() {
+            if (waDeckBound) return;
+            waDeckBound = true;
+            const cv = document.getElementById('waVisCanvas');
+            if (cv) cv.addEventListener('click', waCycleVisMode);
+            const mb = document.getElementById('waVisModeBtn');
+            if (mb) mb.addEventListener('click', waCycleVisMode);
+
+            const clr = document.getElementById('waSearchClear');
+            const inp = document.getElementById('trackSearch');
+            if (clr && inp) {
+                clr.addEventListener('click', function () {
+                    inp.value = '';
+                    filterTracks('');
+                    inp.focus();
+                });
+            }
+
+            const muteBtn = document.getElementById('waMuteBtn');
+            if (muteBtn) {
+                muteBtn.addEventListener('click', function () {
+                    const volEl = document.getElementById('musicVolume');
+                    if (musicVolume > 0.001) {
+                        waPrevVol = musicVolume;
+                        setMusicVolume(0);
+                        if (volEl) volEl.value = '0';
+                    } else {
+                        const restore = waPrevVol > 0.05 ? waPrevVol : 0.5;
+                        setMusicVolume(restore);
+                        if (volEl) volEl.value = String(restore);
+                    }
+                    playSfx('click');
+                });
+            }
+
+            const progBar = document.getElementById('waProgressBar');
+            if (progBar) {
+                progBar.addEventListener('click', function (ev) {
+                    const track = SYNTH_TRACKS[currentTrackIndex];
+                    if (!track || !track.isMp3 || !mp3Audio || !isFinite(mp3Audio.duration) || mp3Audio.duration <= 0) return;
+                    const r = progBar.getBoundingClientRect();
+                    const pct = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+                    mp3Audio.currentTime = pct * mp3Audio.duration;
+                });
+            }
+
+            const dz = document.getElementById('waDropZone');
+            const win = document.getElementById('win-boombox');
+            [dz, win].forEach(function (el) {
+                if (!el) return;
+                el.addEventListener('dragover', function (e) {
+                    e.preventDefault();
+                    if (dz) dz.classList.add('is-dragover');
+                });
+                el.addEventListener('dragleave', function () {
+                    if (dz) dz.classList.remove('is-dragover');
+                });
+                el.addEventListener('drop', function (e) {
+                    e.preventDefault();
+                    if (dz) dz.classList.remove('is-dragover');
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                        loadMp3Files(e.dataTransfer.files);
+                    }
+                });
+            });
+        }
+
+        function createVisualizerBars() {
+            waBindDeckControls();
+            waSyncHeaderMeta(currentTrackIndex);
+            waDrawCanvasFrame();
         }
 
         /* Which tracks the search box and category filter leave visible. */
@@ -1680,6 +3315,8 @@
 
         function filterTracks(value) {
             musicQuery = String(value || '');
+            const clr = document.getElementById('waSearchClear');
+            if (clr) clr.classList.toggle('hidden', !musicQuery.length);
             renderTrackList();
         }
 
@@ -1689,8 +3326,7 @@
             renderTrackList();
         }
 
-        /* Builds the playlist. Track titles are our own constants, but they go
-           in with textContent anyway so the list is built one way only. */
+        /* Builds the pro-grade structured playlist rows. */
         function renderTrackList() {
             const host = document.getElementById('trackList');
             if (!host) { return; }
@@ -1699,63 +3335,96 @@
 
             const count = document.getElementById('trackCount');
             if (count) {
-                count.textContent = shown.length + ' / ' + SYNTH_TRACKS.length + ' TRACKS';
+                count.textContent = shown.length + ' / ' + SYNTH_TRACKS.length;
             }
 
             if (!shown.length) {
                 const empty = document.createElement('div');
-                empty.className = 'text-xs text-gray-400 px-2 py-3 text-center';
+                empty.className = 'text-xs text-gray-400 px-2 py-4 text-center';
                 empty.textContent = 'No tracks match that search.';
                 host.appendChild(empty);
                 return;
             }
 
+            const frag = document.createDocumentFragment();
             shown.forEach(function (i) {
                 const t = SYNTH_TRACKS[i];
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 const active = i === currentTrackIndex;
-                btn.className = 'w-full text-left px-2.5 py-1.5 rounded text-xs flex justify-between items-center gap-2 border ' +
-                    (active ? 'bg-[#1d1436] border-cyan-400 text-cyan-100' : 'bg-[#120b22] border-purple-800 text-gray-200 hover:bg-[#1d1436]');
-                const left = document.createElement('span');
-                left.className = 'truncate';
-                left.textContent = String(i + 1).padStart(2, '0') + '. ' + t.title;
-                const right = document.createElement('span');
-                right.className = 'shrink-0 font-pixel text-[7px] ' + (active ? 'text-[#fff01f]' : 'text-gray-400');
-                right.textContent = t.cat + ' \u00b7 ' + t.bpm;
-                btn.appendChild(left);
-                btn.appendChild(right);
+                btn.className = 'wa-row' + (active ? ' is-active' : '');
+
+                const idxEl = document.createElement('span');
+                idxEl.className = 'wa-row-idx';
+                if (active && isMusicPlaying) {
+                    const eq = document.createElement('span');
+                    eq.className = 'wa-row-eq';
+                    eq.innerHTML = '<i></i><i></i><i></i>';
+                    idxEl.appendChild(eq);
+                } else {
+                    idxEl.textContent = String(i + 1).padStart(2, '0');
+                }
+
+                const titleEl = document.createElement('span');
+                titleEl.className = 'wa-row-title';
+                titleEl.textContent = t.title;
+
+                const catEl = document.createElement('span');
+                catEl.className = 'wa-row-cat';
+                catEl.textContent = t.cat;
+
+                const bpmEl = document.createElement('span');
+                bpmEl.className = 'wa-row-bpm';
+                if (t.isMp3) {
+                    bpmEl.textContent = 'MP3';
+                } else if (waIsCommercialTrack(t)) {
+                    bpmEl.textContent = String(t.bpm) + ' ';
+                    const extDot = document.createElement('span');
+                    extDot.className = 'wa-row-ext-dot';
+                    extDot.title = 'Official Spotify / YT Music link in deck';
+                    extDot.textContent = '↗';
+                    bpmEl.appendChild(extDot);
+                } else {
+                    bpmEl.textContent = String(t.bpm);
+                }
+
+                btn.appendChild(idxEl);
+                btn.appendChild(titleEl);
+                btn.appendChild(catEl);
+                btn.appendChild(bpmEl);
                 btn.addEventListener('click', function () { selectTrack(i); });
-                host.appendChild(btn);
+                frag.appendChild(btn);
             });
+            host.appendChild(frag);
 
             document.querySelectorAll('[data-music-cat]').forEach(function (b) {
                 const on = b.getAttribute('data-music-cat') === musicCategory;
-                b.classList.toggle('text-[#fff01f]', on);
-                b.classList.toggle('border-[#fff01f]', on);
+                b.classList.toggle('is-active', on);
             });
         }
 
         function selectTrack(index) {
             if (index < 0 || index >= SYNTH_TRACKS.length) { return; }
             playSfx('click');
+            const prevIdx = currentTrackIndex;
             currentTrackIndex = index;
             noteStep = 0;
+            if (mp3Audio && prevIdx !== index) {
+                try { mp3Audio.pause(); mp3Audio.currentTime = 0; mp3Audio.dataset.trackUrl = ''; } catch (_) {}
+            }
             const display = document.getElementById('trackTitleDisplay');
             if (display) { display.textContent = trackLabel(index); }
+            waSyncHeaderMeta(index);
             renderTrackList();
             saveCribProgress();
             if (isMusicPlaying) {
-                // Restart the scheduler on the new tempo without tearing down
-                // the gain graph, so there is no click between tracks.
                 stopMusicPlayback(true);
                 toggleMusicPlayback();
+            } else {
+                waDrawCanvasFrame();
             }
         }
 
-        /* Next/previous walk the filtered list when a filter is active, so the
-           buttons agree with what the visitor can see. Shuffle picks a random
-           other track from the same visible set. */
         function stepTrack(delta) {
             const shown = visibleTrackIndexes();
             if (!shown.length) { return; }
@@ -1780,8 +3449,7 @@
             playSfx('click');
             const btn = document.getElementById('shuffleBtn');
             if (btn) {
-                btn.classList.toggle('text-[#fff01f]', musicShuffle);
-                btn.classList.toggle('border-[#fff01f]', musicShuffle);
+                btn.classList.toggle('is-active', musicShuffle);
                 btn.setAttribute('aria-pressed', musicShuffle ? 'true' : 'false');
             }
             saveCribProgress();
@@ -1793,7 +3461,7 @@
         let mp3VisTimer = null;
         const mp3ObjectUrls = [];
         const MAX_MP3_FILE_BYTES = 50 * 1024 * 1024;
-        const MAX_CUSTOM_MP3_TRACKS = 30;
+        const MAX_CUSTOM_MP3_TRACKS = 200;
         window.addEventListener('pagehide', function () {
             while (mp3ObjectUrls.length) {
                 try { URL.revokeObjectURL(mp3ObjectUrls.pop()); } catch (_) {}
@@ -1816,7 +3484,7 @@
                 if (!file || (typeof file.size === 'number' && file.size > MAX_MP3_FILE_BYTES)) return false;
                 const mime = String(file.type || '').toLowerCase();
                 return mime.indexOf('audio/') === 0 || audioExt.test(String(file.name || ''));
-            }).slice(0, Math.min(25, remaining));
+            }).slice(0, remaining);
             if (!validFiles.length) {
                 cribFeedback('⚠️ Please choose valid audio files under 50 MB (.mp3, .wav, .ogg, .m4a).');
                 return;
@@ -1851,21 +3519,28 @@
                 masterGain.gain.setTargetAtTime(musicVolume * 0.12, audioCtx.currentTime, 0.02);
             }
             if (mp3Audio) { mp3Audio.volume = musicVolume; }
+            const pct = Math.round(musicVolume * 100);
             const label = document.getElementById('volumeLabel');
-            if (label) { label.textContent = Math.round(musicVolume * 100) + '%'; }
+            if (label) { label.textContent = pct + '%'; }
+            const volEl = document.getElementById('musicVolume');
+            if (volEl) { volEl.style.setProperty('--wa-vol-pct', pct + '%'); }
+            const muteBtn = document.getElementById('waMuteBtn');
+            if (muteBtn) { muteBtn.textContent = pct === 0 ? '🔇' : (pct < 45 ? '🔉' : '🔊'); }
             saveCribProgress();
         }
 
         function setBoomboxBadge(text, playing) {
             const badge = document.getElementById('trackStateBadge');
-            if (!badge) { return; }
-            badge.textContent = text;
-            badge.className = playing
-                ? 'text-xs bg-lime-900 text-lime-200 px-1.5 rounded font-silk'
-                : 'text-xs bg-red-900 text-red-200 px-1.5 rounded font-silk';
+            if (badge) {
+                badge.textContent = text;
+                badge.className = 'wa-status ' + (playing ? 'wa-status-playing' : 'wa-status-stopped');
+            }
+            const win = document.getElementById('win-boombox');
+            if (win) win.classList.toggle('is-playing', !!playing);
         }
 
         function toggleMusicPlayback() {
+            waBindDeckControls();
             ensureAudio();
             if (!audioCtx) { return; }
             if (audioCtx.state === 'suspended') { audioCtx.resume(); }
@@ -1875,10 +3550,13 @@
                 return;
             }
             isMusicPlaying = true;
+            waSynthStartMs = Date.now();
+            waSyncHeaderMeta(currentTrackIndex);
 
             const playBtn = document.getElementById('playPauseBtn');
             if (playBtn) { playBtn.textContent = '\u23f8 PAUSE'; }
             setBoomboxBadge('PLAYING', true);
+            renderTrackList();
 
             document.getElementById('svgSpeakerLeft')?.classList.add('speaker-active');
             document.getElementById('svgSpeakerRight')?.classList.add('speaker-active');
@@ -1887,16 +3565,28 @@
             const track = SYNTH_TRACKS[currentTrackIndex];
             const timeRow = document.getElementById('mp3TimeRow');
             const timeLbl = document.getElementById('mp3TimeLabel');
+            waStartVisLoop();
 
-            // Real MP3 file playback branch
             if (track && track.isMp3 && track.url) {
                 if (!mp3Audio) {
                     mp3Audio = new Audio();
+                    mp3Audio.preload = 'metadata';
                     mp3Audio.addEventListener('ended', function () { nextTrack(); });
+                    mp3Audio.addEventListener('error', function () {
+                        if (!isMusicPlaying) return;
+                        cribFeedback('⚠️ Could not load MP3 track — check network connection.');
+                        stopMusicPlayback();
+                    });
                 }
-                mp3Audio.src = track.url;
+                if (mp3Audio.dataset.trackUrl !== track.url) {
+                    mp3Audio.src = track.url;
+                    mp3Audio.dataset.trackUrl = track.url;
+                    try { mp3Audio.currentTime = 0; } catch (_) {}
+                }
                 mp3Audio.volume = musicVolume;
-                mp3Audio.play().catch(function () {});
+                mp3Audio.play().catch(function () {
+                    cribFeedback('⚠️ Could not play MP3 stream — check audio permissions or network.');
+                });
                 if (timeRow) timeRow.classList.remove('hidden');
                 const tickMp3 = function () {
                     if (!isMusicPlaying || !mp3Audio) return;
@@ -1912,12 +3602,9 @@
             }
             if (timeRow) timeRow.classList.add('hidden');
 
-            const step = 60 / track.bpm / 2;          // seconds per eighth note
+            const step = 60 / track.bpm / 2;
             nextNoteTime = audioCtx.currentTime + 0.06;
 
-            /* Notes are scheduled slightly ahead against the audio clock
-               instead of being fired straight from a timer, so the beat does
-               not drift when the main thread is busy rendering the 3D room. */
             const pump = function () {
                 if (!isMusicPlaying || !audioCtx) { return; }
                 while (nextNoteTime < audioCtx.currentTime + 0.25) {
@@ -1928,7 +3615,6 @@
                         scheduleNote(freq, nextNoteTime, step * 0.9, track.wave);
                         lastNoteFreq = freq;
                     }
-                    // Add real 4-on-the-floor kick & bouncy offbeat Eurodance bass on 2000s TECHNO tracks!
                     if (track.techno) {
                         if (idx % 2 === 0) {
                             const ko = audioCtx.createOscillator(), kg = audioCtx.createGain();
@@ -1970,19 +3656,8 @@
             osc.stop(when + Math.max(0.1, dur) + 0.02);
         }
 
-        /* Equalizer bars, weighted around the note actually sounding so the
-           display tracks the music rather than flickering at random. Also
-           pulses the 3D boombox cabinet if the room is up. */
         function paintVisualizer() {
-            const bars = document.querySelectorAll('#boomboxVisualizer > div');
-            if (bars.length) {
-                const centre = Math.min(15, Math.max(0, Math.round((Math.log2((lastNoteFreq || 220) / 110) / 3) * 15)));
-                bars.forEach(function (bar, i) {
-                    const falloff = Math.max(0, 1 - Math.abs(i - centre) / 6);
-                    const h = 14 + falloff * 70 + Math.random() * 16;
-                    bar.style.height = Math.min(100, h) + '%';
-                });
-            }
+            waStartVisLoop();
             if (window.crib3d && window.crib3d.objects) {
                 const box = window.crib3d.objects.get('boombox');
                 const mesh = box && box.object ? box.object : box;
@@ -1997,6 +3672,7 @@
             isMusicPlaying = false;
             if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
             if (mp3VisTimer) { clearTimeout(mp3VisTimer); mp3VisTimer = null; }
+            if (waRafId) { cancelAnimationFrame(waRafId); waRafId = null; }
             if (mp3Audio) { try { mp3Audio.pause(); } catch (e) {} }
             const playBtn = document.getElementById('playPauseBtn');
             if (playBtn) { playBtn.textContent = '\u25b6 PLAY'; }
@@ -2004,8 +3680,8 @@
             document.getElementById('svgSpeakerLeft')?.classList.remove('speaker-active');
             document.getElementById('svgSpeakerRight')?.classList.remove('speaker-active');
             document.getElementById('boomboxNotes')?.classList.add('hidden');
-            const bars = document.querySelectorAll('#boomboxVisualizer > div');
-            bars.forEach(function (bar) { bar.style.height = '18%'; });
+            renderTrackList();
+            waDrawCanvasFrame();
             const box = window.crib3d && window.crib3d.objects && window.crib3d.objects.get('boombox');
             const mesh = box && box.object ? box.object : box;
             if (mesh && mesh.scale) { mesh.scale.y = 1; }
@@ -2014,6 +3690,11 @@
         /* Full stop: also rewinds to the start of the track. */
         function haltMusicPlayback() {
             noteStep = 0;
+            if (mp3Audio) {
+                try { mp3Audio.currentTime = 0; } catch (_) {}
+            }
+            const progFill = document.getElementById('waProgressFill');
+            if (progFill) progFill.style.width = '0%';
             stopMusicPlayback();
             playSfx('click');
         }
@@ -2075,6 +3756,15 @@
         }
 
         function openWindow(winId) {
+            if (winId === 'win-arcade') {
+                toggleMobileDrawer(false);
+                if (typeof window.openCyberArcadeGame === 'function') {
+                    window.openCyberArcadeGame('classic');
+                } else if (typeof window.openCyberArcade === 'function') {
+                    window.openCyberArcade();
+                }
+                return;
+            }
             playSfx('click');
             toggleMobileDrawer(false);
             const win = document.getElementById(winId);
@@ -2093,8 +3783,17 @@
                 syncBlogWindowControls(win);
             }
             if (winId === 'win-adopt') renderAdoptPodList();
+            if (winId === 'win-merch') { ensureMerchController(); renderMerchUI(); }
+            if (winId === 'win-boombox') {
+                waBindDeckControls();
+                waSyncHeaderMeta(currentTrackIndex);
+                waDrawCanvasFrame();
+                requestAnimationFrame(waDrawCanvasFrame);
+                if (isMusicPlaying) waStartVisLoop();
+            }
             if (winId === 'win-blog') renderBlogPosts();
             if (winId === 'win-cert') updateCustomCertPreview();
+            if (winId === 'win-decor') syncDecorStudioUI();
         }
 
         async function closeWindow(winId) {
@@ -2324,8 +4023,510 @@
         // -----------------------------------------------------------------
         // 4. CRITTER HABITAT CARE & TELEPORTER ADOPTION POD
         // -----------------------------------------------------------------
+        const TOY_UI_BY_CRITTER = {
+            hamster: {
+                icon: '🎡',
+                label: 'WHEEL RUN',
+                badge: 'WHEEL READY',
+                mood: '🎡 WHEEL SPRINT!',
+                toast: (name) => `${name} sprinted on the Cyber Hamster Wheel! (+15 XP)`
+            },
+            gettyspaghetti: {
+                icon: '🧶',
+                label: 'SCRATCH POST',
+                badge: 'POST READY',
+                mood: '🧶 SCRATCH & BAT!',
+                toast: (name) => `${name} reared up & batted the Cyber Scratch Post! (+15 XP)`
+            },
+            spikenode: {
+                icon: '🟢',
+                label: 'RUBBER BALL',
+                badge: 'BALL READY',
+                mood: '🟢 NOSE & ROLL!',
+                toast: (name) => `${name} nosed & rolled the Cyber Rubber Ball! (+15 XP)`
+            },
+            bramcore: {
+                icon: '🥊',
+                label: 'PUNCH & LOG',
+                badge: 'BAG & LOG READY',
+                mood: '🥊 BEAR BRAWL!',
+                toast: (name) => `${name} slammed the Punching Bag & rolled the Cedar Log! (+15 XP)`
+            },
+            default: {
+                icon: '🎾',
+                label: 'TENNIS BALL',
+                badge: 'TENNIS READY',
+                mood: '🎾 FETCH MODE!',
+                toast: (name) => `${name} bounced & chased the Cyber Tennis Ball! (+15 XP)`
+            }
+        };
+
+        function syncPetToyUI(idOrSpecies) {
+            const k = String(idOrSpecies || state.activeCritterId || 'iggybyte').toLowerCase();
+            const key = k === 'cat' ? 'gettyspaghetti' : k === 'hedgehog' ? 'spikenode' : k === 'bear' ? 'bramcore' : k;
+            const cfg = TOY_UI_BY_CRITTER[key] || TOY_UI_BY_CRITTER.default;
+            const iconEl = document.getElementById('habPlayIcon');
+            const lblEl = document.getElementById('habPlayLabel');
+            const badgeEl = document.getElementById('habBannerToyBadge');
+            const btnEl = document.getElementById('habPlayBtn');
+            if (iconEl) iconEl.textContent = cfg.icon;
+            if (lblEl) lblEl.textContent = cfg.label;
+            if (badgeEl) badgeEl.textContent = cfg.badge;
+            if (btnEl) btnEl.setAttribute('aria-label', cfg.label);
+            return cfg;
+        }
+        window.syncPetToyUI = syncPetToyUI;
+
+        const VOICE_UI_BY_CRITTER = {
+            iggybyte: {
+                iconSvg: '<svg viewBox="0 0 40 32" width="28" height="22"><polygon points="8,14 5,3 14,10" fill="#131720" stroke="#00f3ff" stroke-width="1.3"/><polygon points="22,14 25,3 16,10" fill="#131720" stroke="#00f3ff" stroke-width="1.3"/><polygon points="9,12 7,6 12,10" fill="#f48fb1"/><polygon points="21,12 23,6 18,10" fill="#f48fb1"/><ellipse cx="15" cy="18" rx="9" ry="8" fill="#131720" stroke="#00f3ff" stroke-width="1.3"/><path d="M13,10 Q15,9 17,10 L19,23 Q15,27 11,23 Z" fill="#f8fafc"/><circle cx="11.5" cy="16.5" r="2" fill="#fff"/><circle cx="11.5" cy="16.5" r="1.2" fill="#111"/><circle cx="18.5" cy="16.5" r="2" fill="#fff"/><circle cx="18.5" cy="16.5" r="1.2" fill="#111"/><ellipse cx="15" cy="20" rx="2.3" ry="1.6" fill="#0f172a"/><path d="M12.5,23 Q15,26 17.5,23 Z" fill="#fb7185"/><path d="M27,13 Q31,18 27,23" fill="none" stroke="#00f3ff" stroke-width="2" stroke-linecap="round"/><path d="M31,9 Q37,18 31,27" fill="none" stroke="#ff2ec4" stroke-width="2" stroke-linecap="round"/></svg>',
+                label: 'BARK',
+                bubble: 'WOOF! WOOF!',
+                color: '#00f3ff',
+                badge: '+30 XP',
+                audioSrc: 'audio/iggy-bark.mp3?v=2410669fa2e4',
+                mood: 'WOOF! WOOF!',
+                toastTitle: 'BOSTON TERRIER BARK',
+                toast: (name) => `${name} let out a snappy Boston Terrier bark! (+30 XP)`
+            },
+            kodavolt: {
+                iconSvg: '<svg viewBox="0 0 40 32" width="28" height="22"><polygon points="7,15 5,2 14,10" fill="#f1f5f9" stroke="#38bdf8" stroke-width="1.3"/><polygon points="23,15 25,2 16,10" fill="#f1f5f9" stroke="#38bdf8" stroke-width="1.3"/><polygon points="9,13 7.5,6 12.5,10" fill="#cbd5e1"/><polygon points="21,13 22.5,6 17.5,10" fill="#cbd5e1"/><ellipse cx="15" cy="18" rx="9.5" ry="8.5" fill="#f8fafc" stroke="#38bdf8" stroke-width="1.3"/><path d="M8,16 Q15,12 22,16 L20,23 Q15,27 10,23 Z" fill="#e2e8f0"/><circle cx="11.5" cy="16.5" r="2.1" fill="#00f3ff" stroke="#0f172a" stroke-width="0.9"/><circle cx="18.5" cy="16.5" r="2.1" fill="#00f3ff" stroke="#0f172a" stroke-width="0.9"/><circle cx="11.5" cy="16.5" r="0.9" fill="#0f172a"/><circle cx="18.5" cy="16.5" r="0.9" fill="#0f172a"/><polygon points="15,19 12.5,21.5 17.5,21.5" fill="#0f172a"/><path d="M12,23.5 Q15,26.5 18,23.5" fill="none" stroke="#38bdf8" stroke-width="1.4"/><path d="M27,12 Q32,18 27,24" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round"/><path d="M31.5,8 Q38,18 31.5,28" fill="none" stroke="#a5f3fc" stroke-width="2" stroke-linecap="round"/></svg>',
+                label: 'BARK',
+                bubble: 'WOOF! BOW-WOW!',
+                color: '#38bdf8',
+                badge: '+30 XP',
+                audioSrc: 'audio/blizzard-bark.mp3',
+                mood: 'WOOF! BOW-WOW!',
+                toastTitle: 'SHEPSKY BARK',
+                toast: (name) => `${name} let out a deep Arctic Shepsky bark! (+30 XP)`
+            },
+            gettyspaghetti: {
+                iconSvg: '<svg viewBox="0 0 40 32" width="28" height="22"><polygon points="7,14 6,3 14,10" fill="#fb923c" stroke="#fde047" stroke-width="1.2"/><polygon points="23,14 24,3 16,10" fill="#fb923c" stroke="#fde047" stroke-width="1.2"/><polygon points="8.5,12 8,6 12,10" fill="#f9a8d4"/><polygon points="21.5,12 22,6 18,10" fill="#f9a8d4"/><ellipse cx="15" cy="18.5" rx="9" ry="7.8" fill="#fb923c" stroke="#fde047" stroke-width="1.2"/><path d="M12,11 L15,15 L18,11" fill="none" stroke="#9a3412" stroke-width="1.4"/><ellipse cx="11.5" cy="17.2" rx="2.1" ry="1.8" fill="#4ade80" stroke="#111" stroke-width="0.9"/><ellipse cx="18.5" cy="17.2" rx="2.1" ry="1.8" fill="#4ade80" stroke="#111" stroke-width="0.9"/><line x1="3" y1="19" x2="9" y2="20" stroke="#fef08a" stroke-width="1"/><line x1="3" y1="22" x2="9" y2="21.5" stroke="#fef08a" stroke-width="1"/><line x1="21" y1="20" x2="26" y2="19" stroke="#fef08a" stroke-width="1"/><polygon points="15,20 13.4,21.6 16.6,21.6" fill="#f43f5e"/><path d="M12.5,23.2 Q15,25.6 17.5,23.2" fill="none" stroke="#7c2d12" stroke-width="1.3"/><path d="M27,14 Q31,18 27,22" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round"/><path d="M31.5,10 Q36.5,18 31.5,26" fill="none" stroke="#f472b6" stroke-width="1.9" stroke-linecap="round"/></svg>',
+                label: 'MEOW',
+                bubble: 'MEOW!',
+                color: '#fb923c',
+                badge: '+30 XP',
+                audioSrc: 'audio/getty-meow.mp3',
+                mood: 'MEOW!',
+                toastTitle: 'CAT MEOW',
+                toast: (name) => `${name} let out a sweet, real meow! (+30 XP)`
+            },
+            bramcore: {
+                iconSvg: '<svg viewBox="0 0 40 32" width="28" height="22"><circle cx="8" cy="10" r="4.2" fill="#78350f" stroke="#f59e0b" stroke-width="1.2"/><circle cx="22" cy="10" r="4.2" fill="#78350f" stroke="#f59e0b" stroke-width="1.2"/><circle cx="8" cy="10" r="2" fill="#b45309"/><circle cx="22" cy="10" r="2" fill="#b45309"/><ellipse cx="15" cy="18.5" rx="9.5" ry="8.2" fill="#78350f" stroke="#f59e0b" stroke-width="1.3"/><ellipse cx="15" cy="22" rx="4.8" ry="3.6" fill="#d97706"/><circle cx="11.3" cy="16" r="1.6" fill="#111"/><circle cx="18.7" cy="16" r="1.6" fill="#111"/><ellipse cx="15" cy="20.4" rx="2" ry="1.3" fill="#1c1917"/><path d="M12.2,23 Q15,25.5 17.8,23 Z" fill="#450a0a"/><path d="M27,12 Q32,18 27,24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/><path d="M31.5,8 Q38.5,18 31.5,28" fill="none" stroke="#ef4444" stroke-width="2.1" stroke-linecap="round"/></svg>',
+                label: 'GROWL',
+                bubble: 'GRRRR!',
+                color: '#f59e0b',
+                badge: '+30 XP',
+                audioSrc: 'audio/bram-growl.mp3',
+                mood: 'GRRRR!',
+                toastTitle: 'BEAR CUB GROWL',
+                toast: (name) => `${name} let out a real rumbling bear growl! (+30 XP)`
+            },
+            hamster: {
+                iconSvg: '<svg viewBox="0 0 40 32" width="28" height="22"><circle cx="8.5" cy="10.5" r="3.4" fill="#d97706" stroke="#a3e635" stroke-width="1.2"/><circle cx="21.5" cy="10.5" r="3.4" fill="#d97706" stroke="#a3e635" stroke-width="1.2"/><ellipse cx="15" cy="19" rx="10" ry="8" fill="#fbbf24" stroke="#a3e635" stroke-width="1.2"/><ellipse cx="9.2" cy="21" rx="3.4" ry="2.8" fill="#fda4af" opacity="0.72"/><ellipse cx="20.8" cy="21" rx="3.4" ry="2.8" fill="#fda4af" opacity="0.72"/><ellipse cx="15" cy="21.5" rx="4.2" ry="3.4" fill="#fef3c7"/><circle cx="11.5" cy="16.5" r="1.6" fill="#111"/><circle cx="18.5" cy="16.5" r="1.6" fill="#111"/><circle cx="15" cy="19.6" r="1.3" fill="#f43f5e"/><rect x="13.8" y="21.4" width="1.1" height="2" fill="#fff"/><rect x="15.1" y="21.4" width="1.1" height="2" fill="#fff"/><path d="M27.5,14 Q31,18 27.5,22" fill="none" stroke="#84cc16" stroke-width="2" stroke-linecap="round"/><path d="M31.5,11 Q36.5,18 31.5,25" fill="none" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round"/></svg>',
+                label: 'SQUEAK',
+                bubble: 'SQUEAK!',
+                color: '#84cc16',
+                badge: '+30 XP',
+                audioSrc: 'audio/hamster-squeak.mp3',
+                mood: 'SQUEAK! SQUEAK!',
+                toastTitle: 'HAMSTER SQUEAK',
+                toast: (name) => `${name} let out a real high-pitched rodent squeak! (+30 XP)`
+            },
+            spikenode: {
+                iconSvg: '<svg viewBox="0 0 40 32" width="28" height="22"><path d="M5,20 L7,10 L11,13 L13,5 L17,11 L21,6 L22,13 L26,12 L24,20 Z" fill="#4c1d95" stroke="#c084fc" stroke-width="1.1" stroke-linejoin="round"/><ellipse cx="15.5" cy="20" rx="8.5" ry="6.6" fill="#fde68a" stroke="#a855f7" stroke-width="1.2"/><circle cx="12" cy="18.5" r="1.5" fill="#111"/><circle cx="18.8" cy="18.5" r="1.5" fill="#111"/><circle cx="15.5" cy="21.8" r="1.8" fill="#1e1b4b"/><path d="M13.5,24 Q15.5,25.5 17.5,24" fill="none" stroke="#78350f" stroke-width="1.2"/><path d="M27,13 Q31,18 27,23" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/><path d="M31.5,10 Q37,18 31.5,26" fill="none" stroke="#00f3ff" stroke-width="1.9" stroke-linecap="round"/></svg>',
+                label: 'CHIRP',
+                bubble: 'CHIRP!',
+                color: '#c084fc',
+                badge: '+30 XP',
+                audioSrc: 'audio/spike-hedgehog.mp3',
+                mood: 'CHIRP! SQUEAK!',
+                toastTitle: 'HEDGEHOG SOUND',
+                toast: (name) => `${name} made a real adorable hedgehog chirp! (+30 XP)`
+            }
+        };
+
+        function syncPetVoiceUI(idOrSpecies) {
+            const k = String(idOrSpecies || state.activeCritterId || 'iggybyte').toLowerCase();
+            const key = k === 'cat' ? 'gettyspaghetti' : k === 'hedgehog' ? 'spikenode' : k === 'bear' ? 'bramcore' : k;
+            const cfg = VOICE_UI_BY_CRITTER[key] || VOICE_UI_BY_CRITTER.iggybyte;
+            const iconEl = document.getElementById('habVoiceIcon');
+            const lblEl = document.getElementById('habVoiceLabel');
+            const badgeEl = document.getElementById('habVoiceBadge');
+            const btnEl = document.getElementById('habVoiceBtn');
+            if (iconEl) iconEl.innerHTML = cfg.iconSvg;
+            if (lblEl) lblEl.textContent = cfg.label;
+            if (badgeEl) badgeEl.textContent = cfg.badge;
+            if (btnEl) btnEl.setAttribute('aria-label', cfg.label);
+            return cfg;
+        }
+        window.syncPetVoiceUI = syncPetVoiceUI;
+
+        const _critterAudioCache = new Map();
+        let _voicePulseTimer = null;
+        function playCritterVoice(idOrSpecies) {
+            const k = String(idOrSpecies || state.activeCritterId || 'iggybyte').toLowerCase();
+            const key = k === 'cat' ? 'gettyspaghetti' : k === 'hedgehog' ? 'spikenode' : k === 'bear' ? 'bramcore' : k;
+            const cfg = VOICE_UI_BY_CRITTER[key] || VOICE_UI_BY_CRITTER.iggybyte;
+
+            // Animate button pulse ring while sound plays
+            const btnEl = document.getElementById('habVoiceBtn');
+            if (btnEl) {
+                btnEl.classList.remove('is-vocalizing');
+                void btnEl.offsetWidth;
+                btnEl.classList.add('is-vocalizing');
+                if (_voicePulseTimer) clearTimeout(_voicePulseTimer);
+                _voicePulseTimer = setTimeout(() => { btnEl.classList.remove('is-vocalizing'); }, 2400);
+            }
+
+            // Trigger 3D vocalization animation (sonic waves + floating speech bubble + head/jaw animation!)
+            if (typeof window.triggerCritterVocalize3D === 'function') {
+                try { window.triggerCritterVocalize3D(key, cfg.bubble, cfg.color, 2.5); } catch (e) {}
+            }
+
+            // Play genuine recorded MP3 audio file for every species!
+            try {
+                let audio = _critterAudioCache.get(key);
+                if (!audio) {
+                    audio = new Audio(cfg.audioSrc);
+                    audio.preload = 'auto';
+                    audio.volume = 0.88;
+                    _critterAudioCache.set(key, audio);
+                }
+                audio.pause();
+                audio.currentTime = 0;
+                const p = audio.play();
+                if (p && typeof p.catch === 'function') p.catch(() => playSynthCritterVoice(key));
+            } catch (e) {
+                playSynthCritterVoice(key);
+            }
+        }
+        function playSynthCritterVoice(k) {
+            try {
+                ensureAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                const dest = masterGain || audioCtx.destination;
+
+                const makeNoiseBuf = (dur) => {
+                    const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+                    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+                    const ch = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+                    return buf;
+                };
+
+                if (k === 'iggybyte') {
+                    // Snappy Boston Terrier double-yap fallback
+                    [0, 0.16].forEach((dt, i) => {
+                        const t = now + dt;
+                        const o = audioCtx.createOscillator(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+                        o.type = 'sawtooth';
+                        f.type = 'bandpass'; f.frequency.setValueAtTime(980 + i * 90, t); f.Q.value = 2.6;
+                        o.frequency.setValueAtTime(490 + i * 40, t);
+                        o.frequency.exponentialRampToValueAtTime(240, t + 0.10);
+                        g.gain.setValueAtTime(0.001, t);
+                        g.gain.linearRampToValueAtTime(0.28, t + 0.014);
+                        g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+                        o.connect(f).connect(g).connect(dest);
+                        o.start(t); o.stop(t + 0.13);
+                    });
+                } else if (k === 'kodavolt') {
+                    // Distinct deeper Arctic Shepsky husky "woof-boof" bark + brief airy howl tail
+                    const o1 = audioCtx.createOscillator(), f1 = audioCtx.createBiquadFilter(), g1 = audioCtx.createGain();
+                    o1.type = 'sawtooth';
+                    f1.type = 'bandpass'; f1.frequency.setValueAtTime(520, now); f1.frequency.exponentialRampToValueAtTime(310, now + 0.19); f1.Q.value = 2.2;
+                    o1.frequency.setValueAtTime(255, now);
+                    o1.frequency.exponentialRampToValueAtTime(145, now + 0.18);
+                    g1.gain.setValueAtTime(0.001, now);
+                    g1.gain.linearRampToValueAtTime(0.34, now + 0.02);
+                    g1.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+                    o1.connect(f1).connect(g1).connect(dest);
+                    o1.start(now); o1.stop(now + 0.23);
+
+                    const o2 = audioCtx.createOscillator(), f2 = audioCtx.createBiquadFilter(), g2 = audioCtx.createGain();
+                    o2.type = 'triangle';
+                    f2.type = 'lowpass'; f2.frequency.value = 900;
+                    o2.frequency.setValueAtTime(290, now + 0.22);
+                    o2.frequency.linearRampToValueAtTime(420, now + 0.36);
+                    o2.frequency.exponentialRampToValueAtTime(230, now + 0.56);
+                    g2.gain.setValueAtTime(0.001, now + 0.22);
+                    g2.gain.linearRampToValueAtTime(0.20, now + 0.29);
+                    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+                    o2.connect(f2).connect(g2).connect(dest);
+                    o2.start(now + 0.22); o2.stop(now + 0.60);
+                } else if (k === 'gettyspaghetti' || k === 'cat') {
+                    // Expressive cat meow with formant glide & subtle vibrato
+                    const o = audioCtx.createOscillator(), v = audioCtx.createOscillator(), vg = audioCtx.createGain();
+                    const f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+                    o.type = 'sawtooth';
+                    o.frequency.setValueAtTime(420, now);
+                    o.frequency.exponentialRampToValueAtTime(790, now + 0.16);
+                    o.frequency.exponentialRampToValueAtTime(640, now + 0.36);
+                    o.frequency.exponentialRampToValueAtTime(410, now + 0.56);
+                    v.type = 'sine'; v.frequency.value = 6.2; vg.gain.value = 14;
+                    v.connect(vg).connect(o.frequency);
+                    f.type = 'bandpass'; f.Q.value = 3.2;
+                    f.frequency.setValueAtTime(860, now);
+                    f.frequency.exponentialRampToValueAtTime(1680, now + 0.18);
+                    f.frequency.exponentialRampToValueAtTime(920, now + 0.56);
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(0.26, now + 0.06);
+                    g.gain.setValueAtTime(0.22, now + 0.30);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+                    o.connect(f).connect(g).connect(dest);
+                    o.start(now); v.start(now);
+                    o.stop(now + 0.60); v.stop(now + 0.60);
+                } else if (k === 'bramcore' || k === 'bear') {
+                    // Deep fuzzy bear cub growl (dual low oscillators + throat flutter + breathy noise)
+                    const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator(), lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
+                    const f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+                    o1.type = 'sawtooth'; o2.type = 'triangle';
+                    o1.frequency.setValueAtTime(98, now); o1.frequency.linearRampToValueAtTime(124, now + 0.22); o1.frequency.exponentialRampToValueAtTime(72, now + 0.72);
+                    o2.frequency.setValueAtTime(52, now); o2.frequency.linearRampToValueAtTime(64, now + 0.22); o2.frequency.exponentialRampToValueAtTime(42, now + 0.72);
+                    lfo.type = 'sine'; lfo.frequency.value = 19; lg.gain.value = 12;
+                    lfo.connect(lg).connect(o1.frequency);
+                    f.type = 'lowpass'; f.frequency.setValueAtTime(420, now); f.frequency.linearRampToValueAtTime(540, now + 0.25); f.frequency.exponentialRampToValueAtTime(260, now + 0.72); f.Q.value = 2.8;
+                    g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.32, now + 0.08); g.gain.setValueAtTime(0.28, now + 0.40); g.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+                    o1.connect(f); o2.connect(f); f.connect(g).connect(dest);
+                    const ns = audioCtx.createBufferSource(); ns.buffer = makeNoiseBuf(0.68);
+                    const nf = audioCtx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 280; nf.Q.value = 1.6;
+                    const ng = audioCtx.createGain(); ng.gain.setValueAtTime(0.001, now); ng.gain.linearRampToValueAtTime(0.10, now + 0.10); ng.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+                    ns.connect(nf).connect(ng).connect(dest);
+                    o1.start(now); o2.start(now); lfo.start(now); ns.start(now);
+                    o1.stop(now + 0.77); o2.stop(now + 0.77); lfo.stop(now + 0.77);
+                } else if (k === 'hamster') {
+                    // Cute triple high-pitched hamster squeak!
+                    [0, 0.10, 0.21].forEach((dt, i) => {
+                        const t = now + dt;
+                        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                        o.type = i === 1 ? 'triangle' : 'sine';
+                        o.frequency.setValueAtTime(2050 + i * 240, t);
+                        o.frequency.exponentialRampToValueAtTime(3150 + i * 180, t + 0.032);
+                        o.frequency.exponentialRampToValueAtTime(2200, t + 0.072);
+                        g.gain.setValueAtTime(0.001, t);
+                        g.gain.linearRampToValueAtTime(0.18, t + 0.010);
+                        g.gain.exponentialRampToValueAtTime(0.001, t + 0.078);
+                        o.connect(g).connect(dest);
+                        o.start(t); o.stop(t + 0.085);
+                    });
+                } else if (k === 'spikenode' || k === 'hedgehog') {
+                    // Cute hedgehog snuffle puffs ("huff-huff-huff") + happy little chirp!
+                    [0, 0.095, 0.19].forEach((dt) => {
+                        const t = now + dt;
+                        const ns = audioCtx.createBufferSource(); ns.buffer = makeNoiseBuf(0.07);
+                        const nf = audioCtx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.setValueAtTime(1450, t); nf.frequency.exponentialRampToValueAtTime(820, t + 0.065); nf.Q.value = 1.9;
+                        const ng = audioCtx.createGain(); ng.gain.setValueAtTime(0.001, t); ng.gain.linearRampToValueAtTime(0.19, t + 0.012); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+                        ns.connect(nf).connect(ng).connect(dest);
+                        ns.start(t);
+                    });
+                    const tc = now + 0.29;
+                    const oc = audioCtx.createOscillator(), gc = audioCtx.createGain();
+                    oc.type = 'sine';
+                    oc.frequency.setValueAtTime(1180, tc);
+                    oc.frequency.exponentialRampToValueAtTime(1640, tc + 0.045);
+                    oc.frequency.exponentialRampToValueAtTime(1290, tc + 0.095);
+                    gc.gain.setValueAtTime(0.001, tc);
+                    gc.gain.linearRampToValueAtTime(0.13, tc + 0.012);
+                    gc.gain.exponentialRampToValueAtTime(0.001, tc + 0.10);
+                    oc.connect(gc).connect(dest);
+                    oc.start(tc); oc.stop(tc + 0.11);
+                }
+            } catch (e) {}
+        }
+        window.playCritterVoice = playCritterVoice;
+
+        const CRITTER_PERSONALITIES = {
+            iggybyte: {
+                role: 'Perimeter Sprinter',
+                tagline: 'Quick, snappy Boston Terrier that loves rapid paw taps & fast fetch.',
+                traits: ['ENERGETIC', 'QUICK PAWS', 'LOYAL'],
+                favToy: 'Cyber Tennis Ball',
+                sleepStyle: 'Sphinx bolster nap'
+            },
+            kodavolt: {
+                role: 'Arctic Scout',
+                tagline: 'Regal Shepsky with sweeping bounds, deep play-bows & calm watchfulness.',
+                traits: ['BOLD STRIDE', 'EXPRESSIVE', 'ALERT'],
+                favToy: 'Cyber Tennis Ball',
+                sleepStyle: 'Curled arctic coil'
+            },
+            bramcore: {
+                role: 'Vault Guardian',
+                tagline: 'Heavyweight grizzly cub guarding the honey-core with paw combos.',
+                traits: ['STRONG', 'STEADY', 'BRAVE'],
+                favToy: 'Heavy Bag & Cedar Log',
+                sleepStyle: 'Sprawled den rest'
+            },
+            spikenode: {
+                role: 'Phishing Sentinel',
+                tagline: 'Curious hedgehog that cautiously sniffs & nose-nudges the rubber ball.',
+                traits: ['CAUTIOUS', 'CURIOUS', 'SHARP'],
+                favToy: 'Cyber Rubber Ball',
+                sleepStyle: 'Tucked snuggle curl'
+            },
+            gettyspaghetti: {
+                role: 'Trace Stalker',
+                tagline: 'Agile tabby who stalks, butt-wiggles, pounces & swats the pom.',
+                traits: ['AGILE', 'PLAYFUL', 'POUNCER'],
+                favToy: 'Cyber Scratch Post',
+                sleepStyle: 'Elevated hammock curl'
+            },
+            hamster: {
+                role: 'Tunnel Runner',
+                tagline: 'Brisk little engineer sprinting laps, peeking out & twitching whiskers.',
+                traits: ['NIMBLE', 'CURIOUS', 'QUICK'],
+                favToy: 'Cyber Hamster Wheel',
+                sleepStyle: 'Igloo doorway snooze'
+            }
+        };
+
+        const STATE_PHASE_LABELS = {
+            idle: 'IDLE · RELAXING',
+            stand: 'ALERT · WATCHING',
+            wander: 'EXPLORING POD',
+            sniff: 'INVESTIGATING',
+            sit: 'SITTING · CURIOUS',
+            stretch: 'STRETCHING PAWS',
+            drink: 'HYDRATING AT BOWL',
+            toy_nudge: 'BATTING TOY',
+            bed_nap: 'COZY NAP IN BED',
+            waking: 'WAKING · STRETCHING',
+            chase: 'CHASING BALL',
+            trap_pin: 'PAW PIN ON BALL',
+            paw_dribble: 'ALTERNATING PAW DRIBBLE',
+            mouth_grab: 'JAW GRAB',
+            mouth_carry: 'CARRYING IN MOUTH',
+            play_bow_tap: 'PLAY BOW & TAP',
+            paw_launch: 'PAW LAUNCH',
+            approach: 'APPROACHING TOY',
+            stalk_pounce: 'STALK & POUNCE',
+            pounce_leap: 'LEAP & SWAT',
+            paw_bat: 'PAW SWATTING POM',
+            sprint: 'WHEEL SPRINT',
+            pause_peek: 'PAUSING · PEEKING',
+            nose_nudge: 'NOSE NUDGE',
+            approach_bag: 'APPROACHING BAG',
+            bag_combo: 'HEAVY BAG COMBO',
+            approach_log: 'APPROACHING LOG',
+            log_roll: 'ROLLING CEDAR LOG',
+            feed: 'ENJOYING TREAT',
+            train: 'VOCALIZING · HAPPY',
+            to_bed: 'WALKING TO BED',
+            bed_approach: 'WALKING TO BED',
+            bed_climb: 'CLIMBING INTO BED',
+            bed_nestle: 'NESTLING IN BED',
+            bed_sleep: 'DEEP RECHARGE',
+            sleeping: 'DEEP RECHARGE',
+            pet: 'HAPPY REACTION'
+        };
+
+        let _ccToastSeq = 0;
+        function showCribToast(title, detail, tone) {
+            const host = document.getElementById('ccToastHost');
+            if (!host) return;
+            const el = document.createElement('div');
+            el.className = 'cc-toast cc-toast--' + (tone || 'cyan');
+            el.setAttribute('role', 'status');
+            const t = document.createElement('div');
+            t.className = 'cc-toast-title';
+            t.textContent = title;
+            const b = document.createElement('div');
+            b.className = 'cc-toast-body';
+            b.textContent = detail;
+            el.appendChild(t);
+            el.appendChild(b);
+            host.appendChild(el);
+            const id = ++_ccToastSeq;
+            el.dataset.tid = String(id);
+            while (host.children.length > 3) host.removeChild(host.firstChild);
+            requestAnimationFrame(() => el.classList.add('is-in'));
+            setTimeout(() => {
+                el.classList.remove('is-in');
+                setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 280);
+            }, 3400);
+        }
+        window.showCribToast = showCribToast;
+
+        const CRITTER_PORTRAIT_SVGS = {
+            iggybyte: '<svg viewBox="0 0 36 32" width="28" height="24"><polygon points="8,14 4,2 15,9" fill="#111827" stroke="#00f3ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="28,14 32,2 21,9" fill="#111827" stroke="#00f3ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="9.5,12 6.8,5.2 13.4,9.6" fill="#f48fb1"/><polygon points="26.5,12 29.2,5.2 22.6,9.6" fill="#f48fb1"/><ellipse cx="18" cy="18.2" rx="10.8" ry="9.2" fill="#111827" stroke="#00f3ff" stroke-width="1.2"/><path d="M15.4,9.4 Q18,8.5 20.6,9.4 L23.2,23.5 Q18,28 12.8,23.5 Z" fill="#f8fafc"/><circle cx="13" cy="16.2" r="2.6" fill="#fff"/><circle cx="13.2" cy="16.2" r="1.7" fill="#0f172a"/><circle cx="13.7" cy="15.5" r="0.6" fill="#fff"/><circle cx="23" cy="16.2" r="2.6" fill="#fff"/><circle cx="22.8" cy="16.2" r="1.7" fill="#0f172a"/><circle cx="23.3" cy="15.5" r="0.6" fill="#fff"/><ellipse cx="18" cy="20.4" rx="2.7" ry="1.8" fill="#0f172a"/><path d="M15.2,23.5 Q18,26 20.8,23.5" fill="none" stroke="#1e293b" stroke-width="1.2" stroke-linecap="round"/><path d="M11.5,26.8 Q18,30.2 24.5,26.8" fill="none" stroke="#00f3ff" stroke-width="2.1" stroke-linecap="round"/><circle cx="18" cy="28.2" r="1.8" fill="#ff2ec4"/></svg>',
+            kodavolt: '<svg viewBox="0 0 36 32" width="28" height="24"><polygon points="7,14 4.5,1.5 15.5,9.5" fill="#e2e8f0" stroke="#38bdf8" stroke-width="1.2" stroke-linejoin="round"/><polygon points="29,14 31.5,1.5 20.5,9.5" fill="#e2e8f0" stroke="#38bdf8" stroke-width="1.2" stroke-linejoin="round"/><polygon points="9,12.2 7,5 13.5,9.6" fill="#94a3b8"/><polygon points="27,12.2 29,5 22.5,9.6" fill="#94a3b8"/><ellipse cx="18" cy="18.4" rx="11.2" ry="9.4" fill="#f8fafc" stroke="#38bdf8" stroke-width="1.2"/><path d="M9.2,14.5 Q18,9.5 26.8,14.5 L24,18 Q18,14 12,18 Z" fill="#cbd5e1"/><circle cx="13" cy="16.4" r="2.6" fill="#00f3ff" stroke="#0f172a" stroke-width="0.9"/><circle cx="13" cy="16.4" r="1.1" fill="#0f172a"/><circle cx="13.6" cy="15.8" r="0.55" fill="#fff"/><circle cx="23" cy="16.4" r="2.6" fill="#00f3ff" stroke="#0f172a" stroke-width="0.9"/><circle cx="23" cy="16.4" r="1.1" fill="#0f172a"/><circle cx="23.6" cy="15.8" r="0.55" fill="#fff"/><polygon points="18,19.4 15.2,22 20.8,22" fill="#0f172a"/><path d="M14.5,24 Q18,26.8 21.5,24" fill="none" stroke="#334155" stroke-width="1.2" stroke-linecap="round"/><path d="M11.5,27 Q18,30.2 24.5,27" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round"/></svg>',
+            bramcore: '<svg viewBox="0 0 36 32" width="28" height="24"><circle cx="8.5" cy="9" r="4.8" fill="#6b3410" stroke="#f59e0b" stroke-width="1.2"/><circle cx="27.5" cy="9" r="4.8" fill="#6b3410" stroke="#f59e0b" stroke-width="1.2"/><circle cx="8.5" cy="9" r="2.3" fill="#b45309"/><circle cx="27.5" cy="9" r="2.3" fill="#b45309"/><ellipse cx="18" cy="18.5" rx="11.2" ry="9.4" fill="#7c3a10" stroke="#f59e0b" stroke-width="1.2"/><ellipse cx="18" cy="22.4" rx="5.8" ry="4.2" fill="#d97706"/><circle cx="13" cy="16" r="1.9" fill="#0f172a"/><circle cx="13.5" cy="15.4" r="0.6" fill="#fff"/><circle cx="23" cy="16" r="3.1" fill="#022c22" stroke="#39ff14" stroke-width="1.3"/><circle cx="23" cy="16" r="1.4" fill="#39ff14"/><ellipse cx="18" cy="20.8" rx="2.4" ry="1.6" fill="#1c1917"/><path d="M14.8,23.8 Q18,26 21.2,23.8" fill="none" stroke="#1c1917" stroke-width="1.3" stroke-linecap="round"/><path d="M11.5,27.2 Q18,30.2 24.5,27.2" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/></svg>',
+            spikenode: '<svg viewBox="0 0 36 32" width="28" height="24"><path d="M5,20 L6.8,9.5 L11.5,12.5 L14.5,3.5 L18,10.5 L21.5,3.5 L24.5,12.5 L29.2,9.5 L31,20 L27,25 L9,25 Z" fill="#4c1d95" stroke="#c084fc" stroke-width="1.2" stroke-linejoin="round"/><path d="M10,12 L13.5,8 L18,12.5 L22.5,8 L26,12" fill="none" stroke="#f472b6" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="18" cy="20.5" rx="9.4" ry="7.2" fill="#fde68a" stroke="#a855f7" stroke-width="1.1"/><circle cx="14" cy="18.8" r="1.8" fill="#0f172a"/><circle cx="14.5" cy="18.2" r="0.6" fill="#fff"/><circle cx="22" cy="18.8" r="1.8" fill="#0f172a"/><circle cx="22.5" cy="18.2" r="0.6" fill="#fff"/><circle cx="18" cy="22.2" r="2.2" fill="#1e1b4b"/><ellipse cx="11.5" cy="21.4" rx="2" ry="1.2" fill="#fda4af" opacity="0.65"/><ellipse cx="24.5" cy="21.4" rx="2" ry="1.2" fill="#fda4af" opacity="0.65"/><path d="M15.4,24.8 Q18,26.6 20.6,24.8" fill="none" stroke="#78350f" stroke-width="1.2" stroke-linecap="round"/></svg>',
+            gettyspaghetti: '<svg viewBox="0 0 36 32" width="28" height="24"><polygon points="7.5,14.5 6.2,2.5 15.5,9.5" fill="#fb923c" stroke="#fde047" stroke-width="1.1" stroke-linejoin="round"/><polygon points="28.5,14.5 29.8,2.5 20.5,9.5" fill="#fb923c" stroke="#fde047" stroke-width="1.1" stroke-linejoin="round"/><polygon points="9.2,12.2 8.6,5.8 13.6,9.8" fill="#f9a8d4"/><polygon points="26.8,12.2 27.4,5.8 22.4,9.8" fill="#f9a8d4"/><ellipse cx="18" cy="18.6" rx="10.8" ry="8.8" fill="#fb923c" stroke="#fde047" stroke-width="1.1"/><path d="M14,10.8 L16.2,14.8 L18,11.6 L19.8,14.8 L22,10.8" fill="none" stroke="#9a3412" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="13" cy="17.2" rx="2.6" ry="2.2" fill="#4ade80" stroke="#0f172a" stroke-width="0.9"/><ellipse cx="13" cy="17.2" rx="0.9" ry="1.6" fill="#0f172a"/><ellipse cx="23" cy="17.2" rx="2.6" ry="2.2" fill="#4ade80" stroke="#0f172a" stroke-width="0.9"/><ellipse cx="23" cy="17.2" rx="0.9" ry="1.6" fill="#0f172a"/><line x1="3.5" y1="18.8" x2="10" y2="19.6" stroke="#fef08a" stroke-width="1.1"/><line x1="3.5" y1="22.2" x2="10" y2="21.4" stroke="#fef08a" stroke-width="1.1"/><line x1="32.5" y1="18.8" x2="26" y2="19.6" stroke="#fef08a" stroke-width="1.1"/><line x1="32.5" y1="22.2" x2="26" y2="21.4" stroke="#fef08a" stroke-width="1.1"/><polygon points="18,20.2 16,22 20,22" fill="#f43f5e"/><path d="M14.8,23.6 Q18,25.8 21.2,23.6" fill="none" stroke="#7c2d12" stroke-width="1.2" stroke-linecap="round"/><path d="M11.5,27 Q18,30.2 24.5,27" fill="none" stroke="#00f3ff" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="28.3" r="1.8" fill="#facc15"/></svg>',
+            hamster: '<svg viewBox="0 0 36 32" width="28" height="24"><circle cx="9" cy="10" r="4" fill="#d97706" stroke="#a3e635" stroke-width="1.1"/><circle cx="27" cy="10" r="4" fill="#d97706" stroke="#a3e635" stroke-width="1.1"/><circle cx="9" cy="10" r="2.2" fill="#fda4af"/><circle cx="27" cy="10" r="2.2" fill="#fda4af"/><ellipse cx="18" cy="19.2" rx="11.6" ry="9" fill="#fbbf24" stroke="#a3e635" stroke-width="1.1"/><ellipse cx="10.5" cy="21.5" rx="4.2" ry="3.4" fill="#fda4af" opacity="0.72"/><ellipse cx="25.5" cy="21.5" rx="4.2" ry="3.4" fill="#fda4af" opacity="0.72"/><ellipse cx="18" cy="21.8" rx="5" ry="4" fill="#fef3c7"/><circle cx="13.2" cy="16.4" r="1.9" fill="#0f172a"/><circle cx="13.8" cy="15.8" r="0.65" fill="#fff"/><circle cx="22.8" cy="16.4" r="1.9" fill="#0f172a"/><circle cx="23.4" cy="15.8" r="0.65" fill="#fff"/><circle cx="18" cy="20" r="1.6" fill="#f43f5e"/><rect x="16.6" y="22.1" width="1.3" height="2.4" rx="0.4" fill="#fff" stroke="#78350f" stroke-width="0.3"/><rect x="18.1" y="22.1" width="1.3" height="2.4" rx="0.4" fill="#fff" stroke="#78350f" stroke-width="0.3"/><path d="M12,27.2 Q18,30 24,27.2" fill="none" stroke="#84cc16" stroke-width="2" stroke-linecap="round"/></svg>'
+        };
+
+        function renderQuickSwitchStrip() {
+            const strip = document.getElementById('habQuickSwitch');
+            if (!strip) return;
+            strip.innerHTML = CRITTER_DB.map(c => {
+                const active = c.id === state.activeCritterId;
+                const portrait = CRITTER_PORTRAIT_SVGS[c.id] || escHtml(c.icon);
+                return `<button type="button" class="cc-qchip ${active ? 'is-active' : ''}" data-quick-critter="${escAttr(c.id)}" aria-pressed="${active ? 'true' : 'false'}" title="${escAttr(c.name)} — ${escAttr(c.type)}">
+                    <span class="cc-qchip-icon" aria-hidden="true">${portrait}</span>
+                    <span class="cc-qchip-name">${escHtml(c.name.split('-')[0])}</span>
+                </button>`;
+            }).join('');
+            if (!strip._quickDelegated) {
+                strip._quickDelegated = true;
+                strip.addEventListener('click', (ev) => {
+                    const btn = ev.target.closest && ev.target.closest('[data-quick-critter]');
+                    if (btn) selectCritter(btn.getAttribute('data-quick-critter'));
+                });
+            }
+        }
+
+        function syncHabStatePill(action, phase, remaining, duration) {
+            const pill = document.getElementById('habStatePill');
+            const pText = document.getElementById('habPhaseText');
+            const wrap = document.getElementById('habProgressWrap');
+            const fill = document.getElementById('habProgressFill');
+            const lbl = document.getElementById('habProgressLabel');
+            if (!pill || !pText) return;
+            const act = String(action || 'idle');
+            const key = String(phase || act);
+            pText.textContent = STATE_PHASE_LABELS[key] || STATE_PHASE_LABELS[act] || act.toUpperCase();
+            pill.dataset.state = (act === 'rest' || act === 'sleep') ? 'recharge' : act;
+            if (wrap && fill && lbl) {
+                if (duration > 0 && act !== 'idle') {
+                    const pct = Math.max(4, Math.min(100, Math.round(((duration - remaining) / duration) * 100)));
+                    wrap.classList.remove('hidden');
+                    wrap.dataset.mode = (act === 'rest' || act === 'sleep') ? 'recharge' : 'action';
+                    fill.style.width = `${pct}%`;
+                    lbl.textContent = (act === 'rest' || act === 'sleep')
+                        ? `RECHARGING CORE · ${pct}%`
+                        : `${(STATE_PHASE_LABELS[key] || act.toUpperCase())} · ${Math.ceil(remaining)}s`;
+                } else {
+                    wrap.classList.add('hidden');
+                }
+            }
+        }
+
+        window.addEventListener('cc:critter-state', (ev) => {
+            const d = ev && ev.detail;
+            if (d) syncHabStatePill(d.action, d.phase, d.remaining || 0, d.duration || 0);
+        });
+        window.addEventListener('cc:recharge-complete', () => {
+            const critter = CRITTER_DB.find(c => c.id === state.activeCritterId) || CRITTER_DB[0];
+            state.energy = 100;
+            updateStatsUI();
+            const wrap = document.getElementById('habProgressWrap');
+            const fill = document.getElementById('habProgressFill');
+            const lbl = document.getElementById('habProgressLabel');
+            if (wrap && fill && lbl) {
+                wrap.classList.remove('hidden');
+                wrap.dataset.mode = 'done';
+                fill.style.width = '100%';
+                lbl.textContent = 'CORE 100% RECHARGED · READY!';
+                setTimeout(() => { if (wrap.dataset.mode === 'done') wrap.classList.add('hidden'); }, 3200);
+            }
+            showCribToast('⚡ RECHARGE COMPLETE', `${critter.name} woke up fully charged at 100%!`, 'lime');
+        });
+
         function renderCritterEverywhere(skip3dSwap) {
             const critter = CRITTER_DB.find(c => c.id === state.activeCritterId) || CRITTER_DB[0];
+            const pers = CRITTER_PERSONALITIES[critter.id] || CRITTER_PERSONALITIES.iggybyte;
 
             // Top Bar
             const topIcon = document.getElementById('topBarCritterIcon');
@@ -2340,9 +4541,6 @@
             if (roomLabel) roomLabel.textContent = `${critter.name} LV.${state.level}`;
 
             // Habitat Window
-            // Swap the 3D character in the habitat dome to match. When the
-            // teleporter is about to run, it does the swap itself as part of
-            // the spawn sequence, so we must not pop the model in first.
             if (!skip3dSwap && window.setCritter3D && window.crib3d && window.crib3d.ready) {
                 window.setCritter3D(critter.id);
             }
@@ -2351,6 +4549,10 @@
             const habName = document.getElementById('habCritterName');
             const habType = document.getElementById('habCritterType');
             const habLv = document.getElementById('habCritterLevel');
+            const habRole = document.getElementById('habPersonalityTag');
+            const habDesc = document.getElementById('habPersonalityDesc');
+            const habTraits = document.getElementById('habTraitChips');
+            const habFav = document.getElementById('habFavToy');
             const toast = document.getElementById('petActionToast');
 
             if (habSvg) {
@@ -2359,7 +4561,17 @@
             if (habName) habName.textContent = critter.name;
             if (habType) habType.textContent = critter.type;
             if (habLv) habLv.textContent = `LV. ${state.level}`;
+            if (habRole) habRole.textContent = pers.role.toUpperCase();
+            if (habDesc) habDesc.textContent = pers.tagline;
+            if (habFav) habFav.textContent = `FAV: ${pers.favToy} · SLEEP: ${pers.sleepStyle}`;
+            if (habTraits) {
+                habTraits.innerHTML = pers.traits.map(tr => `<span class="cc-trait-chip">${escHtml(tr)}</span>`).join('');
+            }
             if (toast) toast.textContent = `"${critter.quote}"`;
+            syncPetToyUI(critter.id);
+            syncPetVoiceUI(critter.id);
+            renderQuickSwitchStrip();
+            syncHabStatePill('idle', 'stand', 0, 0);
 
             updateStatsUI();
             renderAdoptPodList();
@@ -2419,25 +4631,31 @@
                 state.happy = Math.min(100, state.happy + 15);
                 gainXp(15);
                 playSfx('powerup');
-                if (toast) toast.textContent = `${critter.name} bounced & chased the Cyber Tennis Ball! (+15 XP)`;
-                if (moodText) moodText.textContent = '🎾 FETCH MODE!';
-            } else if (action === 'train') {
-                if (state.energy < 20) {
-                    playSfx('hit');
-                    if (toast) toast.textContent = `Low battery! Hit RECHARGE before patrolling!`;
-                    return;
+                const toyCfg = syncPetToyUI(critter.id);
+                if (toast) toast.textContent = toyCfg.toast(critter.name);
+                if (moodText) moodText.textContent = toyCfg.mood;
+                showCribToast(`${toyCfg.icon} ${toyCfg.label}`, `${critter.name} started playing! (+15 XP)`, 'cyan');
+            } else if (action === 'train' || action === 'bark') {
+                const voiceCfg = syncPetVoiceUI(critter.id);
+                playCritterVoice(critter.id);
+                if (state.energy >= 15) {
+                    state.energy = Math.max(0, state.energy - 10);
+                    state.happy = Math.min(100, state.happy + 12);
+                    gainXp(30);
+                    if (toast) toast.textContent = voiceCfg.toast(critter.name);
+                    if (moodText) moodText.textContent = voiceCfg.mood;
+                    showCribToast(voiceCfg.toastTitle, voiceCfg.toast(critter.name), 'cyan');
+                } else {
+                    if (toast) toast.textContent = `${voiceCfg.mood} (Hit RECHARGE for +30 XP!)`;
+                    if (moodText) moodText.textContent = voiceCfg.mood;
+                    showCribToast(voiceCfg.toastTitle, `${critter.name} said ${voiceCfg.bubble} — recharge for XP!`, 'cyan');
                 }
-                state.energy = Math.max(0, state.energy - 20);
-                state.hunger = Math.max(0, state.hunger - 10);
-                gainXp(30);
-                playSfx('powerup');
-                if (toast) toast.textContent = `${critter.name} patrolled the firewall & blocked 3 glitches! (+30 XP)`;
-                if (moodText) moodText.textContent = '🛡️ PATROLLING!';
             } else if (action === 'sleep') {
                 state.energy = 100;
                 playSfx('coin');
-                if (toast) toast.textContent = `${critter.name}'s motherboard core is 100% recharged!`;
-                if (moodText) moodText.textContent = '⚡ MAX CHARGE!';
+                if (toast) toast.textContent = `${critter.name} is settling into bed to recharge core to 100%!`;
+                if (moodText) moodText.textContent = '⚡ RECHARGING...';
+                showCribToast('⚡ RECHARGING', `${critter.name} is heading to bed to restore core charge.`, 'lime');
             }
 
             updateStatsUI();
@@ -2460,21 +4678,35 @@
         function renderAdoptPodList() {
             const container = document.getElementById('adoptListContainer');
             if (!container) return;
+            const sig = state.activeCritterId + '|' + state.bitz + '|' + CRITTER_DB.map(c => c.unlocked ? '1' : '0').join('');
+            if (container._lastSig === sig && container.children.length === CRITTER_DB.length) return;
+            container._lastSig = sig;
             container.innerHTML = CRITTER_DB.map(c => {
                 const isActive = c.id === state.activeCritterId;
+                const pers = CRITTER_PERSONALITIES[c.id] || CRITTER_PERSONALITIES.iggybyte;
+                const portrait = CRITTER_PORTRAIT_SVGS[c.id]
+                    ? CRITTER_PORTRAIT_SVGS[c.id].replace('width="28" height="24"', 'width="68" height="58"')
+                    : `<svg width="76" height="60" viewBox="0 0 92 72">${c.svg}</svg>`;
+                const miniIco = CRITTER_PORTRAIT_SVGS[c.id]
+                    ? `<span class="cc-adopt-mini-ico" aria-hidden="true">${CRITTER_PORTRAIT_SVGS[c.id].replace('width="28" height="24"', 'width="18" height="15"')}</span>`
+                    : escHtml(c.icon);
                 return `
-                    <div class="bg-[#150d2a] border-2 ${isActive ? 'border-[#39ff14]' : 'border-cyan-500/40'} p-3 rounded flex flex-col items-center text-center gap-2">
-                        <svg width="76" height="60" viewBox="0 0 92 72">${c.svg}</svg>
-                        <div>
-                            <div class="font-pixel text-[10px] text-[#fff01f]">${c.icon} ${c.name}</div>
-                            <div class="text-xs text-cyan-300 font-silk">${c.type}</div>
+                    <div class="cc-adopt-card ${isActive ? 'is-active' : ''}">
+                        <div class="cc-adopt-halo">
+                            ${portrait}
+                        </div>
+                        <div class="cc-adopt-meta">
+                            <div class="font-pixel text-[10px] text-[#fff01f] flex items-center gap-1.5">${miniIco}<span>${escHtml(c.name)}</span></div>
+                            <div class="text-[11px] text-cyan-300 font-silk">${escHtml(c.type)}</div>
+                            <div class="cc-adopt-role">${escHtml(pers.role)} · ${escHtml(pers.favToy)}</div>
+                            <div class="cc-trait-row">${pers.traits.slice(0, 2).map(tr => `<span class="cc-trait-chip">${escHtml(tr)}</span>`).join('')}</div>
                         </div>
                         ${c.unlocked
                             ? `<button type="button" data-select-critter="${escAttr(c.id)}" class="y2k-btn w-full py-1.5 rounded font-pixel text-[8px] ${isActive ? 'text-[#39ff14]' : 'text-cyan-300'}">
-                                ${isActive ? '⚡ RE-BEAM TO CENTER ORB' : '🛸 BEAM TO CENTER ORB'}
+                                ${isActive ? '⚡ ACTIVE · RE-BEAM' : '🛸 BEAM TO POD'}
                                </button>`
                             : `<button type="button" data-unlock-critter="${escAttr(c.id)}" class="y2k-btn w-full py-1.5 rounded font-pixel text-[8px] text-yellow-300">
-                                🛸 ADOPT & BEAM (${c.cost} BITZ)
+                                🛸 ADOPT (${Number(c.cost) || 0} BITZ)
                                </button>`
                         }
                     </div>
@@ -2524,17 +4756,20 @@
             const critter = CRITTER_DB.find(c => c.id === id) || CRITTER_DB[0];
             const canSpawn = !!(window.spawnCritter3D && window.crib3d && window.crib3d.ready);
             renderCritterEverywhere(canSpawn);
+            // Close adoption modal cleanly first, then kick off pod beam on the
+            // next frame so the UI responds immediately with zero click hitch.
             closeWindow('win-adopt');
             triggerCenterOrbSpawnAnimation(critter);
-            // Teleporter pod charges, the critter materialises inside it and
-            // rides the beam into the central dome.
-            if (canSpawn) { window.spawnCritter3D(id); }
+            if (canSpawn) {
+                requestAnimationFrame(() => { window.spawnCritter3D(id); });
+            }
         }
 
         function toggleFireplace() {
             state.fireplaceOn = !state.fireplaceOn;
             if (window.setFireplace3D) { window.setFireplace3D(state.fireplaceOn); }
             playSfx(state.fireplaceOn ? 'powerup' : 'click');
+            syncDecorStudioUI();
             saveCribProgress();
         }
         window.toggleFireplace = toggleFireplace;
@@ -2620,6 +4855,7 @@
             if (chosen) { state.activeCritterId = chosen.id; }
 
             if (typeof saved.roomTheme === 'string') { cribSavedTheme = saved.roomTheme; }
+            if (typeof saved.floorGlow === 'string') { cribSavedFloorGlow = saved.floorGlow; }
 
             // Rewards already taken. Restoring these is what stops a reload
             // from handing out every one-off bonus a second time.
@@ -2640,20 +4876,44 @@
 
             // Lighting rig.
             if (saved.rgb && typeof saved.rgb === 'object') {
-                if (['cycle', 'wave', 'static', 'off'].indexOf(saved.rgb.mode) !== -1) {
+                if (['cycle', 'wave', 'breathe', 'static', 'off'].indexOf(saved.rgb.mode) !== -1) {
                     rgbSavedConfig.mode = saved.rgb.mode;
                 }
                 rgbSavedConfig.brightness = num(saved.rgb.brightness, 0, 1.5, rgbSavedConfig.brightness);
                 rgbSavedConfig.hue        = num(saved.rgb.hue,        0, 1,   rgbSavedConfig.hue);
-                rgbSavedConfig.speed      = num(saved.rgb.speed,      0, 1,   rgbSavedConfig.speed);
+                rgbSavedConfig.speed      = num(saved.rgb.speed,      0.02, 0.5, rgbSavedConfig.speed);
             }
 
             // Ceiling train.
             if (saved.train && typeof saved.train === 'object') {
                 if (typeof saved.train.running === 'boolean') { trainSavedConfig.running = saved.train.running; }
-                if (['scenic', 'cruise', 'hyper'].indexOf(saved.train.speed) !== -1) {
+                if (['scenic', 'cruise', 'fast', 'hyper'].indexOf(saved.train.speed) !== -1) {
                     trainSavedConfig.speed = saved.train.speed;
                 }
+                if (typeof saved.train.sound === 'boolean') { trainSavedConfig.sound = saved.train.sound; }
+            }
+            try {
+                if (window.localStorage.getItem('cc_train_sound') === '0') { trainSavedConfig.sound = false; }
+            } catch (_) {}
+
+            // Extra ambience & mover settings.
+            if (saved.decor && typeof saved.decor === 'object') {
+                if (typeof saved.decor.rugColor === 'string') { decorExtras.rugColor = saved.decor.rugColor; }
+                if (['warm', 'trio', 'rgb', 'off'].indexOf(saved.decor.stringMode) !== -1) { decorExtras.stringMode = saved.decor.stringMode; }
+                if (['off', 'soft', 'magic'].indexOf(saved.decor.dustMode) !== -1) { decorExtras.dustMode = saved.decor.dustMode; }
+                decorExtras.exposure = num(saved.decor.exposure, 0.55, 1.45, decorExtras.exposure);
+                if (['night', 'sunset', 'day', 'aurora'].indexOf(saved.decor.skyline) !== -1) { decorExtras.skyline = saved.decor.skyline; }
+                decorExtras.hearthIntensity = num(saved.decor.hearthIntensity, 0.4, 1.6, decorExtras.hearthIntensity);
+                if (typeof saved.decor.tickerText === 'string') {
+                    const tClean = saved.decor.tickerText.trim().slice(0, 32);
+                    const oldDefaults = ['PAW: SECURE!', 'PAW: SECURE!  CRITTERS HQ  Z', 'PAW: SECURE!  CRITTERS HQ  ZERO', 'PAW: SECURE!  CRITTERS HQ  ZERO TRUST!'];
+                    decorExtras.tickerText = (!tClean || oldDefaults.indexOf(tClean) !== -1 || tClean === 'CYBERCRITTERS SECURE YOUR PA')
+                        ? 'CYBERCRITTERS SECURE YOUR PAW!'
+                        : tClean;
+                }
+                if (typeof saved.decor.tickerColor === 'string') { decorExtras.tickerColor = saved.decor.tickerColor; }
+                if (['patrol', 'pause', 'turbo'].indexOf(saved.decor.roverMode) !== -1) { decorExtras.roverMode = saved.decor.roverMode; }
+                if (['patrol', 'hover', 'turbo'].indexOf(saved.decor.droneMode) !== -1) { decorExtras.droneMode = saved.decor.droneMode; }
             }
 
             // Boombox.
@@ -2683,6 +4943,7 @@
                     unlocked: CRITTER_DB.filter(function (c) { return c.unlocked; })
                                         .map(function (c) { return c.id; }),
                     roomTheme: cribSavedTheme,
+                    floorGlow: cribSavedFloorGlow,
                     claimed: Object.keys(claimedRewards),
                     deck: {
                         score: deckScore,
@@ -2696,6 +4957,7 @@
                         hue: rgbSavedConfig.hue,
                         speed: rgbSavedConfig.speed
                     },
+                    decor: Object.assign({}, decorExtras),
                     music: {
                         track: currentTrackIndex,
                         volume: musicVolume,
@@ -2703,7 +4965,8 @@
                     },
                     train: {
                         running: trainSavedConfig.running,
-                        speed: trainSavedConfig.speed
+                        speed: trainSavedConfig.speed,
+                        sound: trainSavedConfig.sound
                     }
                 }));
             } catch (e) {
@@ -2713,222 +4976,17 @@
         }
 
         // -----------------------------------------------------------------
-        // 5. PLAYABLE ARCADE CABINET MINI-GAME (4-WAY ARROW KEYS ORB RUNNER)
+        // 5. ORB RUNNER (now integrated directly inside #cyber-arcade in arcade.js)
+        // Legacy helpers forward to CyberArcade so stale callers still work.
         // -----------------------------------------------------------------
-        let arcadeRunning = false;
-        let arcadeAnimId = null;
-        let arcadePlayerX = 180;
-        let arcadePlayerY = 215;
-        let arcadeKeys = { left: false, right: false, up: false, down: false };
-        let arcadeTouchDir = { x: 0, y: 0 };
-        let arcadeScoreVal = 0;
-        let arcadeHighVal = 120;
-        let arcadeLivesVal = 3;
-        let arcadeItems = [];
-
-        function setArcadeDir(dx, dy) {
-            arcadeTouchDir.x = dx;
-            arcadeTouchDir.y = dy;
-        }
-
-        function setArcadeMove(dir) {
-            arcadeTouchDir.x = dir;
-            arcadeTouchDir.y = 0;
-        }
-
-        // Direct touchscreen finger-follow steering on Orb Runner canvas!
-        (function bindOrbRunnerTouch() {
-            const wire = () => {
-                const cv = document.getElementById('arcadeCanvas');
-                if (!cv || cv._touchBound) return;
-                cv._touchBound = true;
-                cv.style.touchAction = 'none';
-                let active = false;
-                const guide = (clientX, clientY) => {
-                    if (!arcadeRunning) return;
-                    const rc = cv.getBoundingClientRect();
-                    const tx = ((clientX - rc.left) / Math.max(1, rc.width)) * cv.width;
-                    const ty = ((clientY - rc.top)  / Math.max(1, rc.height)) * cv.height;
-                    const dx = tx - (arcadePlayerX + 15);
-                    const dy = ty - (arcadePlayerY + 15);
-                    arcadeTouchDir.x = Math.abs(dx) > 10 ? (dx > 0 ? 1 : -1) : 0;
-                    arcadeTouchDir.y = Math.abs(dy) > 10 ? (dy > 0 ? 1 : -1) : 0;
-                };
-                cv.addEventListener('pointerdown', (e) => {
-                    e.preventDefault(); active = true;
-                    cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
-                    guide(e.clientX, e.clientY);
-                });
-                cv.addEventListener('pointermove', (e) => {
-                    if (!active) return;
-                    e.preventDefault(); guide(e.clientX, e.clientY);
-                });
-                const stop = () => { active = false; arcadeTouchDir.x = 0; arcadeTouchDir.y = 0; };
-                cv.addEventListener('pointerup', stop);
-                cv.addEventListener('pointercancel', stop);
-            };
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
-            else wire();
-        })();
-
-        document.addEventListener('keydown', (e) => {
-            const arcadeWin = document.getElementById('win-arcade');
-            const isArcadeVisible = arcadeWin && !arcadeWin.classList.contains('hidden');
-            if (!isArcadeVisible) return;
-
-            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
-                e.preventDefault(); // Prevent page scroll when using arrow keys
-                if (!arcadeRunning && document.activeElement?.tagName !== 'INPUT') {
-                    startArcadeGame();
-                }
-            }
-
-            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') arcadeKeys.left = true;
-            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') arcadeKeys.right = true;
-            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') arcadeKeys.up = true;
-            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') arcadeKeys.down = true;
-        });
-
-        document.addEventListener('keyup', (e) => {
-            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') arcadeKeys.left = false;
-            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') arcadeKeys.right = false;
-            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') arcadeKeys.up = false;
-            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') arcadeKeys.down = false;
-        });
-
+        function setArcadeDir() {}
+        function setArcadeMove() {}
         function startArcadeGame() {
-            playSfx('powerup');
-            document.getElementById('arcadeOverlay').classList.add('hidden');
-            arcadeRunning = true;
-            arcadeScoreVal = 0;
-            arcadeLivesVal = 3;
-            arcadePlayerX = 185;
-            arcadePlayerY = 215;
-            arcadeKeys = { left: false, right: false, up: false, down: false };
-            arcadeTouchDir = { x: 0, y: 0 };
-            arcadeItems = [];
-            updateArcadeHUD();
-            if (arcadeAnimId) cancelAnimationFrame(arcadeAnimId);
-            arcadeLoop();
+            if (typeof window.openCyberArcadeGame === 'function') window.openCyberArcadeGame('classic');
+            else if (typeof window.openCyberArcade === 'function') window.openCyberArcade();
         }
-
         function closeArcadeWindow() {
-            arcadeRunning = false;
-            if (arcadeAnimId) cancelAnimationFrame(arcadeAnimId);
-            closeWindow('win-arcade');
-        }
-
-        function updateArcadeHUD() {
-            document.getElementById('arcadeScore').textContent = arcadeScoreVal;
-            document.getElementById('arcadeHigh').textContent = arcadeHighVal;
-            document.getElementById('arcadeLives').textContent = '♥'.repeat(Math.max(0, arcadeLivesVal));
-        }
-
-        function arcadeLoop() {
-            if (!arcadeRunning) return;
-            const canvas = document.getElementById('arcadeCanvas');
-            const ctx = canvas.getContext('2d');
-
-            // Warm Cozy Cyber-Wood Arcade Background
-            ctx.fillStyle = '#0e0906';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // Cyber Grid Lines (Vertical & Horizontal)
-            ctx.strokeStyle = 'rgba(245, 158, 11, 0.14)';
-            for (let x = 0; x < canvas.width; x += 40) {
-                ctx.beginPath();
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, canvas.height);
-                ctx.stroke();
-            }
-            for (let y = 0; y < canvas.height; y += 40) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(canvas.width, y);
-                ctx.stroke();
-            }
-
-            // Compute 4-Way Arrow Key + Touch Movement
-            const moveX = (arcadeKeys.right ? 1 : 0) - (arcadeKeys.left ? 1 : 0) + arcadeTouchDir.x;
-            const moveY = (arcadeKeys.down ? 1 : 0) - (arcadeKeys.up ? 1 : 0) + arcadeTouchDir.y;
-
-            arcadePlayerX = Math.max(14, Math.min(canvas.width - 42, arcadePlayerX + moveX * 5.2));
-            arcadePlayerY = Math.max(36, Math.min(canvas.height - 16, arcadePlayerY + moveY * 4.6));
-
-            // Draw Active Critter Player Avatar + Glowing Shield Ring
-            const activeCritter = CRITTER_DB.find(c => c.id === state.activeCritterId) || CRITTER_DB[0];
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(arcadePlayerX + 13, arcadePlayerY - 9, 18, 0, Math.PI * 2);
-            ctx.strokeStyle = '#00f3ff';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.font = '26px serif';
-            ctx.fillText(activeCritter.icon, arcadePlayerX, arcadePlayerY);
-            ctx.restore();
-
-            // Spawn Orbs, Cyber-Bones & Glitches
-            if (Math.random() < 0.05) {
-                const isGlitch = Math.random() < 0.32;
-                arcadeItems.push({
-                    x: 20 + Math.random() * (canvas.width - 45),
-                    y: -15,
-                    speed: 2.2 + Math.random() * 1.9,
-                    type: isGlitch ? 'glitch' : (Math.random() < 0.7 ? 'orb' : 'bone')
-                });
-            }
-
-            for (let i = arcadeItems.length - 1; i >= 0; i--) {
-                const it = arcadeItems[i];
-                it.y += it.speed;
-
-                ctx.font = '20px serif';
-                const symbol = it.type === 'glitch' ? '👾' : (it.type === 'orb' ? '🔵' : '🦴');
-                ctx.fillText(symbol, it.x, it.y);
-
-                // 2D Distance Collision Check against Player (X & Y)
-                const dx = (it.x + 10) - (arcadePlayerX + 13);
-                const dy = (it.y - 8) - (arcadePlayerY - 9);
-                const dist = Math.hypot(dx, dy);
-
-                if (dist < 25) {
-                    if (it.type === 'glitch') {
-                        arcadeLivesVal--;
-                        playSfx('hit');
-                    } else {
-                        arcadeScoreVal += it.type === 'orb' ? 15 : 25;
-                        state.bitz += 5;
-                        playSfx('coin');
-                        if (arcadeScoreVal > arcadeHighVal) arcadeHighVal = arcadeScoreVal;
-                    }
-                    updateArcadeHUD();
-                    updateStatsUI();
-                    arcadeItems.splice(i, 1);
-                    continue;
-                }
-
-                if (it.y > canvas.height + 20) {
-                    arcadeItems.splice(i, 1);
-                }
-            }
-
-            if (arcadeScoreVal >= 100) {
-                const badgeArcade = document.getElementById('badgeArcade');
-                if (badgeArcade) {
-                    badgeArcade.classList.remove('opacity-60');
-                    badgeArcade.classList.add('border-yellow-400');
-                }
-            }
-
-            if (arcadeLivesVal <= 0) {
-                arcadeRunning = false;
-                const overlay = document.getElementById('arcadeOverlay');
-                overlay.classList.remove('hidden');
-                overlay.querySelector('h3').textContent = `GAME OVER // SCORE: ${arcadeScoreVal}`;
-                return;
-            }
-
-            arcadeAnimId = requestAnimationFrame(arcadeLoop);
+            if (window.CyberArcade && typeof window.CyberArcade.close === 'function') window.CyberArcade.close();
         }
 
         // -----------------------------------------------------------------
@@ -2957,12 +5015,226 @@
         }
 
         function setFloorStroke(color) {
-            if (window.setCrib3DFloorGlow) { window.setCrib3DFloorGlow(color); }
+            const val = String(color || 'off').toLowerCase();
+            if (window.setCrib3DFloorGlow) { window.setCrib3DFloorGlow(val); }
             playSfx('click');
-            cribSavedFloorGlow = color;
+            cribSavedFloorGlow = val;
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('Floor ring glow: ' + (val === 'off' ? 'OFF' : val.toUpperCase()));
+        }
+        let cribSavedFloorGlow = '#00f3ff';
+
+        const DECOR_DEFAULTS = {
+            rugColor: '#4a2d55',
+            stringMode: 'trio',
+            dustMode: 'soft',
+            exposure: 1.0,
+            skyline: 'night',
+            hearthIntensity: 1.0,
+            tickerText: 'CYBERCRITTERS SECURE YOUR PAW!',
+            tickerColor: '#39ff14',
+            roverMode: 'patrol',
+            droneMode: 'patrol'
+        };
+        const decorExtras = Object.assign({}, DECOR_DEFAULTS);
+        const THEME_REV_ALIAS = { cozy: 'wood', neon: 'cyber', matrix: 'matrix', sunset: 'sunset', noir: 'ice' };
+
+        function hslToHex(h, s, l) {
+            const a = s * Math.min(l, 1 - l);
+            const f = function (n) {
+                const k = (n + h * 12) % 12;
+                const col = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                return Math.round(255 * col).toString(16).padStart(2, '0');
+            };
+            return '#' + f(0) + f(8) + f(4);
+        }
+
+        function setDecorTab(tab) {
+            ['lights', 'vibe', 'movers'].forEach(function (name) {
+                const panel = document.getElementById('decorTab-' + name);
+                if (panel) panel.classList.toggle('hidden', name !== tab);
+            });
+            document.querySelectorAll('[data-decor-tab]').forEach(function (btn) {
+                btn.classList.toggle('is-active-cyan', btn.getAttribute('data-decor-tab') === tab);
+            });
+            playSfx('click');
+        }
+
+        function applyDecorExtras() {
+            if (window.setCrib3DRugColor) window.setCrib3DRugColor(decorExtras.rugColor);
+            if (window.setCrib3DStringLights) window.setCrib3DStringLights(decorExtras.stringMode);
+            if (window.setCrib3DDustMotes) window.setCrib3DDustMotes(decorExtras.dustMode);
+            if (window.setCrib3DExposure) window.setCrib3DExposure(decorExtras.exposure);
+            if (window.setCrib3DSkyline) window.setCrib3DSkyline(decorExtras.skyline);
+            if (window.setCrib3DHearthIntensity) window.setCrib3DHearthIntensity(decorExtras.hearthIntensity);
+            if (window.setCrib3DTicker) window.setCrib3DTicker({ text: decorExtras.tickerText, color: decorExtras.tickerColor });
+            if (window.setCrib3DRoverMode) window.setCrib3DRoverMode(decorExtras.roverMode);
+            if (window.setCrib3DDroneMode) window.setCrib3DDroneMode(decorExtras.droneMode);
+        }
+
+        function setStringLightsMode(mode) {
+            decorExtras.stringMode = mode;
+            if (window.setCrib3DStringLights) window.setCrib3DStringLights(mode);
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('String lights: ' + mode.toUpperCase());
+        }
+
+        function setRugColor(hex) {
+            decorExtras.rugColor = hex;
+            if (window.setCrib3DRugColor) window.setCrib3DRugColor(hex);
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('Area rug color updated');
+        }
+
+        function setDustMotesMode(mode) {
+            decorExtras.dustMode = mode;
+            if (window.setCrib3DDustMotes) window.setCrib3DDustMotes(mode);
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('Ambient dust motes: ' + mode.toUpperCase());
+        }
+
+        function setRoomExposure(val) {
+            decorExtras.exposure = Math.max(0.55, Math.min(1.45, Number(val) || 1));
+            if (window.setCrib3DExposure) window.setCrib3DExposure(decorExtras.exposure);
+            syncDecorStudioUI();
             saveCribProgress();
         }
-        let cribSavedFloorGlow = '';
+
+        function setSkylineMode(mode) {
+            decorExtras.skyline = mode;
+            if (window.setCrib3DSkyline) window.setCrib3DSkyline(mode);
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('Window view: ' + mode.toUpperCase());
+        }
+
+        function setHearthMode(mode) {
+            if (mode === 'off') {
+                state.fireplaceOn = false;
+                if (window.setFireplace3D) window.setFireplace3D(false);
+                playSfx('click');
+                cribFeedback('Electric hearth: OFF');
+            } else {
+                state.fireplaceOn = true;
+                decorExtras.hearthIntensity = mode === 'roar' ? 1.45 : 0.95;
+                if (window.setFireplace3D) window.setFireplace3D(true);
+                if (window.setCrib3DHearthIntensity) window.setCrib3DHearthIntensity(decorExtras.hearthIntensity);
+                playSfx('powerup');
+                cribFeedback('Electric hearth: ' + (mode === 'roar' ? 'ROARING' : 'COZY'));
+            }
+            syncDecorStudioUI();
+            saveCribProgress();
+        }
+
+        function applyTickerMessage() {
+            const inp = document.getElementById('decorTickerInput');
+            const val = inp ? inp.value.trim().slice(0, 32) : '';
+            decorExtras.tickerText = val || 'CYBERCRITTERS SECURE YOUR PAW!';
+            if (window.setCrib3DTicker) window.setCrib3DTicker({ text: decorExtras.tickerText });
+            playSfx('powerup');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('LED ticker updated: ' + decorExtras.tickerText.toUpperCase());
+        }
+
+        function setTickerColor(col) {
+            decorExtras.tickerColor = col;
+            if (window.setCrib3DTicker) window.setCrib3DTicker({ color: col });
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+        }
+
+        function setRoverMode(mode) {
+            if (mode === 'scan') {
+                if (window.setCrib3DRoverMode) window.setCrib3DRoverMode('scan');
+                playSfx('powerup');
+                cribFeedback('Cyber-Rover LIDAR sweep started');
+                return;
+            }
+            decorExtras.roverMode = mode;
+            if (window.setCrib3DRoverMode) window.setCrib3DRoverMode(mode);
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('Cyber-Rover: ' + mode.toUpperCase());
+        }
+
+        function setDroneMode(mode) {
+            if (mode === 'scan') {
+                if (window.setCrib3DDroneMode) window.setCrib3DDroneMode('scan');
+                playSfx('powerup');
+                cribFeedback('Security Drone scan started');
+                return;
+            }
+            decorExtras.droneMode = mode;
+            if (window.setCrib3DDroneMode) window.setCrib3DDroneMode(mode);
+            playSfx('click');
+            syncDecorStudioUI();
+            saveCribProgress();
+            cribFeedback('Security Drone: ' + mode.toUpperCase());
+        }
+
+        function randomizeDecor() {
+            const themes = ['wood', 'cyber', 'matrix', 'sunset', 'ice'];
+            const modes = ['cycle', 'wave', 'breathe', 'static'];
+            const floors = ['#f59e0b', '#00f3ff', '#39ff14', '#ff2d78', '#b36bff'];
+            const rugs = ['#4a2d55', '#1d2f4d', '#1d4736', '#5c1f33', '#2d3138', '#6b3328'];
+            const skies = ['night', 'sunset', 'day', 'aurora'];
+            const strings = ['warm', 'trio', 'rgb'];
+            const motes = ['soft', 'magic'];
+            const pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+            cribSavedTheme = pick(themes);
+            cribSavedFloorGlow = pick(floors);
+            rgbSavedConfig.mode = pick(modes);
+            rgbSavedConfig.hue = Number(Math.random().toFixed(2));
+            rgbSavedConfig.brightness = Number((0.75 + Math.random() * 0.65).toFixed(2));
+            rgbSavedConfig.speed = Number((0.06 + Math.random() * 0.2).toFixed(2));
+            decorExtras.rugColor = pick(rugs);
+            decorExtras.skyline = pick(skies);
+            decorExtras.stringMode = pick(strings);
+            decorExtras.dustMode = pick(motes);
+            if (window.setCrib3DTheme) window.setCrib3DTheme(cribSavedTheme);
+            if (window.setCrib3DFloorGlow) window.setCrib3DFloorGlow(cribSavedFloorGlow);
+            applyRgbConfig();
+            applyDecorExtras();
+            syncDecorStudioUI();
+            saveCribProgress();
+            playSfx('powerup');
+            cribFeedback('Randomized crib vibe!');
+        }
+
+        function resetDecorDefaults() {
+            cribSavedTheme = 'wood';
+            cribSavedFloorGlow = '#00f3ff';
+            rgbSavedConfig.mode = 'cycle';
+            rgbSavedConfig.brightness = 1.0;
+            rgbSavedConfig.hue = 0.52;
+            rgbSavedConfig.speed = 0.11;
+            Object.assign(decorExtras, DECOR_DEFAULTS);
+            state.fireplaceOn = true;
+            trainSavedConfig.running = true;
+            trainSavedConfig.speed = 'cruise';
+            trainSavedConfig.sound = true;
+            if (window.setCrib3DTheme) window.setCrib3DTheme('wood');
+            if (window.setCrib3DFloorGlow) window.setCrib3DFloorGlow('#00f3ff');
+            if (window.setFireplace3D) window.setFireplace3D(true);
+            applyRgbConfig();
+            applyTrainConfig();
+            applyDecorExtras();
+            syncDecorStudioUI();
+            saveCribProgress();
+            playSfx('click');
+            cribFeedback('Decor studio reset to defaults');
+        }
 
         // -----------------------------------------------------------------
         // 6B. INTERACTIVE GAMER & CYBER ROOM ACCESSORIES
@@ -3003,14 +5275,33 @@
            crib3d.js owns the railway and its animation; these only pass the
            visitor's choices through and remember them in the one crib save.
            --------------------------------------------------------------- */
-        const trainSavedConfig = { running: true, speed: 'cruise' };
+        const trainSavedConfig = { running: true, speed: 'cruise', sound: true };
 
         function applyTrainConfig() {
             if (window.setCrib3DTrain) {
-                window.setCrib3DTrain({ running: trainSavedConfig.running, speed: trainSavedConfig.speed });
+                window.setCrib3DTrain({
+                    running: trainSavedConfig.running,
+                    speed: trainSavedConfig.speed,
+                    sound: trainSavedConfig.sound
+                });
             }
             syncTrainUI();
         }
+
+        function toggleTrainSound() {
+            trainSavedConfig.sound = !trainSavedConfig.sound;
+            playSfx('click');
+            applyTrainConfig();
+            saveCribProgress();
+            cribFeedback('Packet Express audio ' + (trainSavedConfig.sound ? 'ON' : 'MUTED'));
+        }
+
+        function syncTrainSoundFrom3D(enabled) {
+            trainSavedConfig.sound = !!enabled;
+            syncTrainUI();
+            saveCribProgress();
+        }
+        window.syncTrainSoundFrom3D = syncTrainSoundFrom3D;
 
         function toggleTrain() {
             trainSavedConfig.running = !trainSavedConfig.running;
@@ -3021,17 +5312,28 @@
         }
 
         function setTrainSpeed(mode) {
-            if (['scenic', 'cruise', 'hyper'].indexOf(mode) === -1) { return; }
+            if (['scenic', 'cruise', 'fast', 'hyper'].indexOf(mode) === -1) { return; }
             trainSavedConfig.speed = mode;
+            trainSavedConfig.running = true;
             playSfx('click');
             applyTrainConfig();
             saveCribProgress();
             cribFeedback('Train speed: ' + mode.toUpperCase());
         }
 
+        function syncTrainFrom3D(running, speed) {
+            trainSavedConfig.running = !!running;
+            if (['scenic', 'cruise', 'fast', 'hyper'].indexOf(speed) !== -1) {
+                trainSavedConfig.speed = speed;
+            }
+            syncTrainUI();
+            saveCribProgress();
+        }
+        window.syncTrainFrom3D = syncTrainFrom3D;
+
         function soundTrainWhistle() {
             if (window.setCrib3DTrain) { window.setCrib3DTrain({ whistle: true }); }
-            else { playSfx('whistle'); }
+            else if (trainSavedConfig.sound) { playSfx('whistle'); }
         }
 
         /* Paid once, like every other one-off in the crib. Blowing the
@@ -3412,23 +5714,36 @@
             cribFeedback('\u25C9 CYBERBALL 2099 booting' + (paid ? ' (+' + paid + ' BITZ)' : ''));
         };
 
+        window.claimSorryCodyVisit = function () {
+            const paid = claimOnce('sorrycody:firstplay', 20);
+            cribFeedback('\u{1F436} SORRY MR. CODY! booting' + (paid ? ' (+' + paid + ' BITZ)' : ''));
+        };
+
         window.claimTrainWhistle = function () {
             const paid = claimOnce('train:firstwhistle', 15);
             cribFeedback('\u{1F682} PACKET EXPRESS \u2014 whistle sounded' + (paid ? ' (+' + paid + ' BITZ)' : ''));
         };
 
         function syncTrainUI() {
+            const mphMap = { scenic: 22, cruise: 45, fast: 76, hyper: 110 };
             const badge = document.getElementById('trainRunBadge');
             if (badge) {
-                badge.textContent = trainSavedConfig.running ? 'RUN' : 'STOP';
-                badge.className = 'font-pixel text-[7px] px-1 rounded ' +
+                badge.textContent = trainSavedConfig.running
+                    ? ('RUN • ' + (mphMap[trainSavedConfig.speed] || 45) + ' MPH')
+                    : 'HOLD • 0 MPH';
+                badge.className = 'decor-label ' +
                     (trainSavedConfig.running ? 'text-[#39ff14]' : 'text-[#ff5da2]');
             }
             document.querySelectorAll('[data-train-speed]').forEach(function (b) {
-                const on = b.getAttribute('data-train-speed') === trainSavedConfig.speed;
-                b.classList.toggle('text-[#fff01f]', on);
-                b.classList.toggle('border-[#fff01f]', on);
+                const on = b.getAttribute('data-train-speed') === trainSavedConfig.speed && trainSavedConfig.running;
+                b.classList.toggle('is-active-gold', on);
             });
+            const sndBtn = document.getElementById('trainSoundDecorBtn');
+            if (sndBtn) {
+                sndBtn.textContent = trainSavedConfig.sound ? '🔊 SOUND: ON' : '🔇 SOUND: OFF';
+                sndBtn.setAttribute('aria-pressed', String(trainSavedConfig.sound));
+                sndBtn.classList.toggle('is-active-gold', !trainSavedConfig.sound);
+            }
         }
 
         function setRgbMode(mode) {
@@ -3447,29 +5762,152 @@
 
         function setRgbHue(value) {
             rgbSavedConfig.hue = Math.max(0, Math.min(1, Number(value) || 0));
-            if (rgbSavedConfig.mode === 'off') { rgbSavedConfig.mode = 'static'; }
+            if (rgbSavedConfig.mode === 'off' || rgbSavedConfig.mode === 'cycle') {
+                rgbSavedConfig.mode = 'static';
+            }
             applyRgbConfig();
             saveCribProgress();
         }
 
-        /* Keeps the studio's sliders and mode buttons showing what the room is
-           actually doing -- including after a save is restored. */
+        function setRgbSpeed(value) {
+            rgbSavedConfig.speed = Math.max(0.02, Math.min(0.45, Number(value) || 0.11));
+            applyRgbConfig();
+            saveCribProgress();
+        }
+
         function syncDecorStudioUI() {
+            if (window.getCrib3DTheme) {
+                const liveTheme = THEME_REV_ALIAS[window.getCrib3DTheme()];
+                if (liveTheme) cribSavedTheme = liveTheme;
+            }
+            if (window.setCrib3DRGB) {
+                const liveRgb = window.setCrib3DRGB();
+                if (liveRgb && typeof liveRgb.mode === 'string') {
+                    rgbSavedConfig.mode = liveRgb.mode;
+                    if (typeof liveRgb.brightness === 'number') rgbSavedConfig.brightness = liveRgb.brightness;
+                    if (typeof liveRgb.hue === 'number') rgbSavedConfig.hue = liveRgb.hue;
+                    if (typeof liveRgb.speed === 'number') rgbSavedConfig.speed = liveRgb.speed;
+                }
+            }
+            if (window.getCrib3DFloorGlow) {
+                const liveFloor = window.getCrib3DFloorGlow();
+                if (liveFloor) cribSavedFloorGlow = String(liveFloor).toLowerCase();
+            }
+
             const b = document.getElementById('rgbBrightness');
             const h = document.getElementById('rgbHue');
+            const sp = document.getElementById('rgbSpeed');
+            const hDot = document.getElementById('rgbHueSwatch');
+            const bLbl = document.getElementById('rgbBrightLabel');
+            const spLbl = document.getElementById('rgbSpeedLabel');
             if (b && document.activeElement !== b) { b.value = String(rgbSavedConfig.brightness); }
             if (h && document.activeElement !== h) { h.value = String(rgbSavedConfig.hue); }
+            if (sp && document.activeElement !== sp) { sp.value = String(rgbSavedConfig.speed); }
+            if (hDot) { hDot.style.background = hslToHex(rgbSavedConfig.hue, 1.0, 0.55); }
+            if (bLbl) { bLbl.textContent = Math.round(rgbSavedConfig.brightness * 100) + '%'; }
+            if (spLbl) { spLbl.textContent = Math.round((rgbSavedConfig.speed / 0.4) * 100) + '%'; }
+
             document.querySelectorAll('[data-rgb-mode]').forEach(function (btn) {
-                const on = btn.getAttribute('data-rgb-mode') === rgbSavedConfig.mode;
-                btn.classList.toggle('border-[#39ff14]', on);
-                btn.classList.toggle('text-[#39ff14]', on);
+                btn.classList.toggle('is-active-lime', btn.getAttribute('data-rgb-mode') === rgbSavedConfig.mode);
             });
             const label = document.getElementById('rgbModeLabel');
             if (label) { label.textContent = rgbSavedConfig.mode.toUpperCase(); }
+
             document.querySelectorAll('[data-theme-id]').forEach(function (btn) {
-                const on = btn.getAttribute('data-theme-id') === (cribSavedTheme || 'wood');
-                btn.classList.toggle('border-[#fff01f]', on);
+                btn.classList.toggle('is-active-gold', btn.getAttribute('data-theme-id') === (cribSavedTheme || 'wood'));
             });
+            document.querySelectorAll('[data-floor-glow]').forEach(function (btn) {
+                const val = btn.getAttribute('data-floor-glow').toLowerCase();
+                const on = val === (cribSavedFloorGlow || '#00f3ff').toLowerCase();
+                if (val === 'off') btn.classList.toggle('is-active-pink', on);
+                else btn.classList.toggle('is-active-swatch', on);
+            });
+            document.querySelectorAll('[data-string-mode]').forEach(function (btn) {
+                btn.classList.toggle('is-active-amber', btn.getAttribute('data-string-mode') === decorExtras.stringMode);
+            });
+            document.querySelectorAll('[data-rug-color]').forEach(function (btn) {
+                btn.classList.toggle('is-active-swatch', btn.getAttribute('data-rug-color').toLowerCase() === decorExtras.rugColor.toLowerCase());
+            });
+            document.querySelectorAll('[data-dust-mode]').forEach(function (btn) {
+                btn.classList.toggle('is-active-cyan', btn.getAttribute('data-dust-mode') === decorExtras.dustMode);
+            });
+            document.querySelectorAll('[data-skyline-mode]').forEach(function (btn) {
+                btn.classList.toggle('is-active-gold', btn.getAttribute('data-skyline-mode') === decorExtras.skyline);
+            });
+            const hearthCur = !state.fireplaceOn ? 'off' : (decorExtras.hearthIntensity >= 1.25 ? 'roar' : 'cozy');
+            document.querySelectorAll('[data-hearth-mode]').forEach(function (btn) {
+                btn.classList.toggle('is-active-orange', btn.getAttribute('data-hearth-mode') === hearthCur);
+            });
+            const expSlider = document.getElementById('roomExposureSlider');
+            const expLabel = document.getElementById('roomExposureLabel');
+            if (expSlider && document.activeElement !== expSlider) { expSlider.value = String(decorExtras.exposure); }
+            if (expLabel) { expLabel.textContent = Math.round(decorExtras.exposure * 100) + '%'; }
+
+            const tickInp = document.getElementById('decorTickerInput');
+            if (tickInp && document.activeElement !== tickInp) { tickInp.value = decorExtras.tickerText; }
+            document.querySelectorAll('[data-ticker-color]').forEach(function (btn) {
+                btn.classList.toggle('is-active-swatch', btn.getAttribute('data-ticker-color').toLowerCase() === decorExtras.tickerColor.toLowerCase());
+            });
+            document.querySelectorAll('[data-rover-mode]').forEach(function (btn) {
+                btn.classList.toggle('is-active-lime', btn.getAttribute('data-rover-mode') === decorExtras.roverMode);
+            });
+            document.querySelectorAll('[data-drone-mode]').forEach(function (btn) {
+                btn.classList.toggle('is-active-pink', btn.getAttribute('data-drone-mode') === decorExtras.droneMode);
+            });
+            const picker = document.getElementById('accentPicker');
+            const pickerLbl = document.getElementById('accentHexLabel');
+            if (picker && /^#[0-9a-f]{6}$/i.test(cribSavedFloorGlow)) {
+                picker.value = cribSavedFloorGlow;
+                if (pickerLbl) pickerLbl.textContent = cribSavedFloorGlow.toUpperCase();
+            }
+            syncTrainUI();
+        }
+
+        function initDecorStudioBindings() {
+            const win = document.getElementById('win-decor');
+            if (!win || win.dataset.decorBound) return;
+            win.dataset.decorBound = '1';
+            win.addEventListener('click', function (ev) {
+                const t = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+                if (!t || !win.contains(t)) return;
+                if (t.dataset.decorTab) setDecorTab(t.dataset.decorTab);
+                else if (t.dataset.themeId) setRoomTheme(t.dataset.themeId);
+                else if (t.dataset.rgbMode) setRgbMode(t.dataset.rgbMode);
+                else if (t.dataset.floorGlow) setFloorStroke(t.dataset.floorGlow);
+                else if (t.dataset.stringMode) setStringLightsMode(t.dataset.stringMode);
+                else if (t.dataset.skylineMode) setSkylineMode(t.dataset.skylineMode);
+                else if (t.dataset.rugColor) setRugColor(t.dataset.rugColor);
+                else if (t.dataset.hearthMode) setHearthMode(t.dataset.hearthMode);
+                else if (t.dataset.dustMode) setDustMotesMode(t.dataset.dustMode);
+                else if (t.dataset.tickerColor) setTickerColor(t.dataset.tickerColor);
+                else if (t.dataset.trainSpeed) setTrainSpeed(t.dataset.trainSpeed);
+                else if (t.dataset.roverMode) setRoverMode(t.dataset.roverMode);
+                else if (t.dataset.droneMode) setDroneMode(t.dataset.droneMode);
+                else if (t.dataset.decorAction === 'train-toggle') toggleTrain();
+                else if (t.dataset.decorAction === 'train-sound') toggleTrainSound();
+                else if (t.dataset.decorAction === 'train-whistle') soundTrainWhistle();
+                else if (t.dataset.decorAction === 'train-cab') { window.crib3dFocusView && window.crib3dFocusView('train'); }
+                else if (t.dataset.decorAction === 'ticker-set') applyTickerMessage();
+                else if (t.dataset.decorAction === 'rover-scan') setRoverMode('scan');
+                else if (t.dataset.decorAction === 'drone-scan') setDroneMode('scan');
+                else if (t.dataset.decorAction === 'randomize') randomizeDecor();
+                else if (t.dataset.decorAction === 'reset') resetDecorDefaults();
+            });
+            const bindInput = function (id, fn) {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', function () { fn(el.value); });
+            };
+            bindInput('rgbHue', setRgbHue);
+            bindInput('rgbBrightness', setRgbBrightness);
+            bindInput('rgbSpeed', setRgbSpeed);
+            bindInput('roomExposureSlider', setRoomExposure);
+            const tickInp = document.getElementById('decorTickerInput');
+            if (tickInp) tickInp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') applyTickerMessage(); });
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initDecorStudioBindings);
+        } else {
+            initDecorStudioBindings();
         }
 
         /* The hex wall tiles live in the 3D room now, so this drives the real
@@ -3794,9 +6232,10 @@
             if (itemType === 'globe') {
                 playSfx('powerup');
                 if (toast) toast.textContent = 'Holo-globe threat map: a visualisation of published global incident reporting, not a live scan.' + bonus(5);
-            } else if (itemType === 'pctower') {
+            } else if (itemType === 'pctower' || itemType === 'pc') {
                 playSfx('powerup');
-                if (toast) toast.textContent = critter.name + ' tuned the liquid-cooled rig\u2019s fan curve.' + bonus(10);
+                if (toast) toast.textContent = critter.name + ' opened the Custom RGB Rig hardware inspector.' + bonus(10);
+                if (typeof window.openPcSpecsModal === 'function') window.openPcSpecsModal();
             } else if (itemType === 'server') {
                 playSfx('coin');
                 // Simulated only. Nothing here touches the visitor's real
@@ -3839,6 +6278,7 @@
             }
             updateStatsUI();
         }
+        window.inspectGamerGear = inspectGamerGear;
 
         // -----------------------------------------------------------------
         // CRIB TERMINAL
@@ -3951,7 +6391,7 @@
                 run: function () {
                     terminalLine('Powering up the cabinet\u2026');
                     if (window.openCyberArcade) { window.openCyberArcade(); }
-                    else { openWindow('win-arcade'); }
+                    else { terminalLine('Arcade cabinet is still booting\u2026'); }
                 }
             },
             party: {
@@ -4082,6 +6522,7 @@
             renderTrackList();
             const titleEl = document.getElementById('trackTitleDisplay');
             if (titleEl) { titleEl.textContent = trackLabel(currentTrackIndex); }
+            waSyncHeaderMeta(currentTrackIndex);
             const volEl = document.getElementById('musicVolume');
             if (volEl) { volEl.value = String(musicVolume); }
             setMusicVolume(musicVolume);
@@ -4111,16 +6552,18 @@
             // they land so the monitor shows published intel, not placeholders.
             loadRealArticles().then(function (posts) {
                 BLOG_POSTS = posts;
-                // The in-room PC reads the SAME published articles the site
-                // shows. It never writes here, so the site's own data and
-                // article files are untouched by anything done on the desktop.
                 window.cribArticles = BLOG_POSTS;
-                // Only repaint if the reader already has the blog window open;
-                // otherwise openWindow('win-blog') renders it on demand and the
-                // article cover images are never fetched until then.
                 updatePillarCounts();
                 const blogWin = document.getElementById('win-blog');
-                if (blogWin && !blogWin.classList.contains('hidden')) { renderBlogPosts(); }
+                if (blogWin && !blogWin.classList.contains('hidden') && currentBlogTab === 'blog') { renderBlogPosts(); }
+            });
+            loadIggyTips().then(function () {
+                const blogWin = document.getElementById('win-blog');
+                if (blogWin && !blogWin.classList.contains('hidden') && currentBlogTab === 'tips') { renderBlogPosts(); }
+            });
+            loadAdoptionDogs().then(function () {
+                const blogWin = document.getElementById('win-blog');
+                if (blogWin && !blogWin.classList.contains('hidden') && currentBlogTab === 'adoptions') { renderBlogPosts(); }
             });
 
             revealAdminTools();
@@ -4136,6 +6579,7 @@
                 if (window.crib3d && window.crib3d.ready && window.setCrib3DRGB) {
                     applyRgbConfig();
                     applyTrainConfig();
+                    applyDecorExtras();
                     if (cribSavedTheme) { window.setCrib3DTheme(cribSavedTheme); }
                     if (cribSavedFloorGlow && window.setCrib3DFloorGlow) {
                         window.setCrib3DFloorGlow(cribSavedFloorGlow);
@@ -4191,22 +6635,12 @@
             }
         }
 
-        function revealAdminTools() {
+        function syncBlogAdminStrip() {
             const unlocked = adminUnlocked();
-            document.querySelectorAll('[data-admin-only]').forEach(function (el) {
-                el.hidden = !unlocked;
-                if (el.tagName === 'A' && el.getAttribute('href') === 'article-editor.html') {
-                    el.removeAttribute('href');
-                    el.style.cursor = 'pointer';
-                    el.onclick = function (e) { e.preventDefault(); openArticleEditor(null); };
-                }
-            });
-
-            // The blog window's admin strip. Locked, it offers only the way in;
-            // unlocked, it offers writing a new article. Either way the editor
-            // page is what checks the password and the GitHub token.
             const label = document.getElementById('blogAdminLabel');
             const newBtn = document.getElementById('blogAdminNew');
+            const addTipBtn = document.getElementById('blogAdminAddTip');
+            const addDogBtn = document.getElementById('blogAdminAddDog');
             const openBtn = document.getElementById('blogAdminOpen');
             if (label) {
                 label.textContent = unlocked ? 'ADMIN // UNLOCKED' : 'ADMIN';
@@ -4218,6 +6652,12 @@
                 newBtn.style.cursor = 'pointer';
                 newBtn.onclick = function (e) { e.preventDefault(); openArticleEditor(null); };
             }
+            if (addTipBtn) {
+                addTipBtn.hidden = !unlocked;
+            }
+            if (addDogBtn) {
+                addDogBtn.hidden = !unlocked;
+            }
             if (openBtn) {
                 openBtn.hidden = unlocked;
                 openBtn.removeAttribute('href');
@@ -4225,4 +6665,965 @@
                 openBtn.onclick = function (e) { e.preventDefault(); openArticleEditor(null); };
             }
         }
+
+        function revealAdminTools() {
+            const unlocked = adminUnlocked();
+            document.querySelectorAll('[data-admin-only]').forEach(function (el) {
+                el.hidden = !unlocked;
+                if (el.tagName === 'A' && el.getAttribute('href') === 'article-editor.html') {
+                    el.removeAttribute('href');
+                    el.style.cursor = 'pointer';
+                    el.onclick = function (e) { e.preventDefault(); openArticleEditor(null); };
+                }
+            });
+            syncBlogAdminStrip();
+            const blogWin = document.getElementById('win-blog');
+            if (blogWin && !blogWin.classList.contains('hidden')) {
+                const readerEl = document.getElementById('blogReaderView');
+                if (!readerEl || readerEl.classList.contains('hidden')) {
+                    renderBlogPosts();
+                }
+            }
+        }
         window.cribRevealAdminTools = revealAdminTools;
+        // Start fetching tips & adoptions immediately so opening CYBER_BLOG.exe before
+        // heavy 3D assets finish window.onload still shows content right away.
+        loadIggyTips().then(function () {
+            const blogWin = document.getElementById('win-blog');
+            if (blogWin && !blogWin.classList.contains('hidden') && currentBlogTab === 'tips') { renderBlogPosts(); }
+        });
+        loadAdoptionDogs().then(function () {
+            const blogWin = document.getElementById('win-blog');
+            if (blogWin && !blogWin.classList.contains('hidden') && currentBlogTab === 'adoptions') { renderBlogPosts(); }
+        });
+
+/* --- Pixel 9 Pro // CyberCritter AndroidOS Parody Modal --- */
+(function () {
+    let clockTimer = null;
+
+    function updatePixelClock() {
+        const el = document.getElementById('ccPixelClock');
+        if (!el) return;
+        const now = new Date();
+        el.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function openPixelAndroidModal() {
+        const modal = document.getElementById('pixelAndroidModal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        updatePixelClock();
+        if (clockTimer) clearInterval(clockTimer);
+        clockTimer = setInterval(updatePixelClock, 30000);
+        const closeBtn = modal.querySelector('.cc-pixel-close');
+        if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+    }
+
+    function closePixelAndroidModal() {
+        const modal = document.getElementById('pixelAndroidModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        if (clockTimer) {
+            clearInterval(clockTimer);
+            clockTimer = null;
+        }
+    }
+
+    window.openPixelAndroidModal = openPixelAndroidModal;
+    window.closePixelAndroidModal = closePixelAndroidModal;
+
+    document.addEventListener('click', function (ev) {
+        const modal = document.getElementById('pixelAndroidModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (ev.target === modal) closePixelAndroidModal();
+    });
+
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') return;
+        const modal = document.getElementById('pixelAndroidModal');
+        if (modal && !modal.classList.contains('hidden')) closePixelAndroidModal();
+    });
+})();
+
+
+// =========================================================================
+// SMOKEY'S TREAT TIN — Inventory, Modal & Dog/Bear Feeding Rule
+// =========================================================================
+(function () {
+    const STORAGE_KEY = 'ccSmokeyTreats';
+    const ELIGIBLE_IDS = new Set(['iggybyte', 'kodavolt', 'bramcore']);
+    const TREAT_META = {
+        bone: {
+            label: 'Dog Bone',
+            emoji: '🦴',
+            hunger: 28,
+            happy: 14,
+            xp: 12,
+            mood: '🦴 CHOMPING BONE!'
+        },
+        trachea: {
+            label: 'Beef Trachea',
+            emoji: '🥩',
+            hunger: 35,
+            happy: 20,
+            xp: 18,
+            mood: '🥩 CHEWING TRACHEA!'
+        }
+    };
+
+    function loadInv() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return { bone: 0, trachea: 0, equipped: null };
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                return { bone: 0, trachea: 0, equipped: null };
+            }
+            return {
+                bone: Math.max(0, parseInt(parsed.bone, 10) || 0),
+                trachea: Math.max(0, parseInt(parsed.trachea, 10) || 0),
+                equipped: (parsed.equipped === 'bone' || parsed.equipped === 'trachea') ? parsed.equipped : null
+            };
+        } catch (e) {
+            return { bone: 0, trachea: 0, equipped: null };
+        }
+    }
+
+    function saveInv(inv) {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(inv));
+        } catch (e) {
+            // ignore storage quota errors
+        }
+    }
+
+    function setModalStatus(msg, color) {
+        const el = document.getElementById('smokeyStatusText');
+        if (!el) return;
+        el.textContent = msg || '';
+        if (color) el.style.color = color;
+    }
+
+    function updateSmokeyUI() {
+        const inv = loadInv();
+        if (inv.equipped && inv[inv.equipped] <= 0) {
+            inv.equipped = null;
+            saveInv(inv);
+        }
+
+        ['bone', 'trachea'].forEach(function (id) {
+            const count = inv[id];
+            const isEq = inv.equipped === id;
+            const countEl = document.getElementById('smokeyCount-' + id);
+            if (countEl) {
+                countEl.textContent = count > 0 ? ('×' + count) : '×0';
+                countEl.classList.toggle('is-empty', count <= 0);
+            }
+            const cardEl = document.getElementById('smokeyCard-' + id);
+            if (cardEl) cardEl.classList.toggle('is-equipped', isEq);
+            const eqBtn = document.getElementById('smokeyEquipBtn-' + id);
+            if (eqBtn) {
+                eqBtn.disabled = count <= 0;
+                eqBtn.classList.toggle('is-equipped', isEq);
+                eqBtn.textContent = isEq ? 'EQUIPPED' : 'EQUIP';
+            }
+        });
+
+        const eqSummary = document.getElementById('smokeyEquippedText');
+        const unequipModalBtn = document.getElementById('smokeyUnequipModalBtn');
+        if (eqSummary) {
+            if (inv.equipped) {
+                const m = TREAT_META[inv.equipped];
+                eqSummary.textContent = 'Equipped: ' + m.emoji + ' ' + m.label + ' (×' + inv[inv.equipped] + ')';
+            } else {
+                eqSummary.textContent = 'Equipped: None';
+            }
+        }
+        if (unequipModalBtn) {
+            unequipModalBtn.classList.toggle('hidden', !inv.equipped);
+        }
+
+        // Habitat care bar sync
+        const feedInfo = document.getElementById('smokeyHabitatInfo');
+        const giveBtn = document.getElementById('smokeyGiveBtn');
+        const habUnequip = document.getElementById('smokeyHabitatUnequip');
+        if (feedInfo) {
+            if (inv.equipped) {
+                const m = TREAT_META[inv.equipped];
+                feedInfo.textContent = m.emoji + ' In hand: ' + m.label + ' (×' + inv[inv.equipped] + ')';
+            } else if (inv.bone > 0 || inv.trachea > 0) {
+                feedInfo.textContent = "Smokey's treats ready — equip one from the tin.";
+            } else {
+                feedInfo.textContent = "Grab treats from Smokey's Treat Tin on the fireplace first!";
+            }
+        }
+        if (giveBtn) {
+            const hasAny = inv.bone > 0 || inv.trachea > 0;
+            giveBtn.disabled = !inv.equipped && !hasAny;
+            if (inv.equipped) {
+                giveBtn.textContent = 'GIVE ' + TREAT_META[inv.equipped].label.toUpperCase();
+            } else {
+                giveBtn.textContent = hasAny ? 'OPEN TIN' : 'LOCKED';
+            }
+        }
+        if (habUnequip) {
+            habUnequip.classList.toggle('hidden', !inv.equipped);
+        }
+
+        // Floating HUD pill
+        const hud = document.getElementById('smokeyEquippedHud');
+        const hudText = document.getElementById('smokeyEquippedHudText');
+        if (hud && hudText) {
+            if (inv.equipped) {
+                const m = TREAT_META[inv.equipped];
+                hudText.textContent = m.emoji + ' ' + m.label + ' ×' + inv[inv.equipped];
+                hud.classList.remove('hidden');
+            } else {
+                hud.classList.add('hidden');
+            }
+        }
+    }
+
+    function openSmokeyTinModal() {
+        const modal = document.getElementById('smokeyTinModal');
+        if (!modal) return;
+        updateSmokeyUI();
+        setModalStatus('');
+        modal.classList.remove('hidden');
+        const closeBtn = modal.querySelector('.cc-smokey-close');
+        if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+    }
+
+    function closeSmokeyTinModal() {
+        const modal = document.getElementById('smokeyTinModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+    }
+
+    function grabSmokeyTreat(treatId) {
+        if (!TREAT_META[treatId]) return;
+        const inv = loadInv();
+        inv[treatId] = Math.min(99, inv[treatId] + 1);
+        if (!inv.equipped) inv.equipped = treatId;
+        saveInv(inv);
+        if (typeof playSfx === 'function') playSfx('coin');
+        const m = TREAT_META[treatId];
+        setModalStatus('Grabbed ' + m.emoji + ' ' + m.label + '! Total: ×' + inv[treatId] + '.', '#86efac');
+        updateSmokeyUI();
+    }
+
+    function equipSmokeyTreat(treatId) {
+        if (!TREAT_META[treatId]) return;
+        const inv = loadInv();
+        if (inv[treatId] <= 0) {
+            if (typeof playSfx === 'function') playSfx('hit');
+            setModalStatus("Grab a " + TREAT_META[treatId].label + " from the tin first!", '#fde68a');
+            return;
+        }
+        inv.equipped = (inv.equipped === treatId) ? null : treatId;
+        saveInv(inv);
+        if (typeof playSfx === 'function') playSfx('click');
+        if (inv.equipped) {
+            setModalStatus('Equipped ' + TREAT_META[treatId].emoji + ' ' + TREAT_META[treatId].label + '.', '#7dd3fc');
+        } else {
+            setModalStatus('Unequipped treat.', '#cbd5e1');
+        }
+        updateSmokeyUI();
+    }
+
+    function unequipSmokeyTreat() {
+        const inv = loadInv();
+        inv.equipped = null;
+        saveInv(inv);
+        if (typeof playSfx === 'function') playSfx('click');
+        setModalStatus('Unequipped treat.', '#cbd5e1');
+        updateSmokeyUI();
+    }
+
+    function feedSmokeyTreat(optionalTreatId) {
+        const inv = loadInv();
+        const toast = document.getElementById('petActionToast');
+        const moodText = document.getElementById('roomCritterMoodText');
+        const critter = (typeof CRITTER_DB !== 'undefined' && typeof state !== 'undefined')
+            ? (CRITTER_DB.find(function (c) { return c.id === state.activeCritterId; }) || CRITTER_DB[0])
+            : null;
+
+        const chosen = optionalTreatId || inv.equipped;
+        if (!chosen || !TREAT_META[chosen] || inv[chosen] <= 0) {
+            if (inv.bone > 0 || inv.trachea > 0) {
+                openSmokeyTinModal();
+                setModalStatus('Equip a treat first to feed your pod critter!', '#fde68a');
+                return;
+            }
+            if (typeof playSfx === 'function') playSfx('hit');
+            if (toast) toast.textContent = "Grab treats from Smokey's Treat Tin on the fireplace first!";
+            return;
+        }
+
+        if (!critter || !ELIGIBLE_IDS.has(critter.id)) {
+            if (typeof playSfx === 'function') playSfx('hit');
+            const cName = critter ? critter.name : 'This critter';
+            if (toast) toast.textContent = cName + " sniffs it and passes — only dogs and the bear can have Smokey's treats!";
+            if (moodText) moodText.textContent = '👃 NO THANKS!';
+            return;
+        }
+
+        const m = TREAT_META[chosen];
+        inv[chosen] = Math.max(0, inv[chosen] - 1);
+        if (inv[chosen] <= 0 && inv.equipped === chosen) {
+            inv.equipped = null;
+        }
+        saveInv(inv);
+
+        if (typeof state !== 'undefined') {
+            state.hunger = Math.min(100, state.hunger + m.hunger);
+            state.happy = Math.min(100, state.happy + m.happy);
+        }
+        if (typeof window.playCritterAction === 'function') window.playCritterAction('feed');
+        if (typeof gainXp === 'function') gainXp(m.xp);
+        if (typeof playSfx === 'function') playSfx('powerup');
+        if (toast) toast.textContent = critter.name + " loved the " + m.label + " from Smokey's Treat Tin! (+" + m.xp + " XP)";
+        if (moodText) moodText.textContent = m.mood;
+        if (typeof updateStatsUI === 'function') updateStatsUI();
+        updateSmokeyUI();
+    }
+
+    window.openSmokeyTinModal = openSmokeyTinModal;
+    window.closeSmokeyTinModal = closeSmokeyTinModal;
+    window.grabSmokeyTreat = grabSmokeyTreat;
+    window.equipSmokeyTreat = equipSmokeyTreat;
+    window.unequipSmokeyTreat = unequipSmokeyTreat;
+    window.feedSmokeyTreat = feedSmokeyTreat;
+
+    document.addEventListener('click', function (ev) {
+        const modal = document.getElementById('smokeyTinModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (ev.target === modal) closeSmokeyTinModal();
+    });
+
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') return;
+        const modal = document.getElementById('smokeyTinModal');
+        if (modal && !modal.classList.contains('hidden')) closeSmokeyTinModal();
+    });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', updateSmokeyUI);
+    } else {
+        updateSmokeyUI();
+    }
+})();
+
+
+// =========================================================================
+// CYBER-ROVER COMMAND — Unique Telemetry & Interactive Controls
+// =========================================================================
+(function () {
+    let roverTimer = null;
+
+    function refreshRoverTelemetry() {
+        try {
+            const tel = (typeof window.getRoverTelemetry === 'function')
+                ? window.getRoverTelemetry()
+                : { battery: 92, mode: 'READY', heading: 0, patrolling: true };
+            const batEl = document.getElementById('roverTelBattery');
+            const batBar = document.getElementById('roverTelBatteryBar');
+            const modeEl = document.getElementById('roverTelMode');
+            const hdgEl = document.getElementById('roverTelHeading');
+            const patrolBtn = document.getElementById('roverBtnPatrol');
+            if (batEl) batEl.textContent = tel.battery + '%';
+            if (batBar) batBar.style.width = Math.max(4, Math.min(100, tel.battery)) + '%';
+            if (modeEl) modeEl.textContent = tel.mode;
+            if (hdgEl) hdgEl.textContent = tel.heading + '°';
+            if (patrolBtn) patrolBtn.textContent = tel.mode === 'CHARGING' ? 'CHARGING...' : 'RECHARGE AT STATION';
+        } catch (_) {}
+    }
+
+    function setRoverLog(msg) {
+        const el = document.getElementById('roverCommandLog');
+        if (el) el.textContent = msg;
+    }
+
+    function openRoverCommand() {
+        const modal = document.getElementById('roverCommandModal');
+        if (!modal) {
+            if (typeof window.openRoverReport === 'function') window.openRoverReport();
+            return;
+        }
+        refreshRoverTelemetry();
+        setRoverLog('Simulated telemetry linked. Pick a rover command!');
+        modal.classList.remove('hidden');
+        if (roverTimer) clearInterval(roverTimer);
+        roverTimer = setInterval(refreshRoverTelemetry, 350);
+        if (typeof window.claimRoverScan === 'function') window.claimRoverScan();
+        const closeBtn = modal.querySelector('.cc-rover-close');
+        if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+    }
+
+    function closeRoverCommand() {
+        const modal = document.getElementById('roverCommandModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        if (roverTimer) {
+            clearInterval(roverTimer);
+            roverTimer = null;
+        }
+    }
+
+    function writeCritterFile(filename, content, opts) {
+        if (typeof window.critterOSWriteDesktopFile === 'function') {
+            return window.critterOSWriteDesktopFile(filename, content, opts);
+        }
+        return { ok: false, error: 'unavailable' };
+    }
+
+    function fmtStamp() {
+        return new Date().toISOString().replace('T', ' ').slice(0, 19);
+    }
+
+    function sendRoverCommand(cmd) {
+        const tel = (typeof window.roverCommand === 'function') ? window.roverCommand(cmd) : null;
+        const t = tel || (typeof window.getRoverTelemetry === 'function' ? window.getRoverTelemetry() : null) || {
+            battery: 92, mode: 'PATROLLING', heading: 0, x: 0, z: 0, distanceM: 0, obstaclesAvoided: 0, docked: false
+        };
+        if (cmd === 'rechargeStation' || cmd === 'returnDock') {
+            if (typeof playSfx === 'function') playSfx('click');
+            setRoverLog('Heading underneath the desk to recharge at the dock!');
+        } else if (cmd === 'togglePatrol') {
+            if (typeof playSfx === 'function') playSfx('click');
+            setRoverLog((t.paused || t.mode === 'PAUSED') ? 'Patrol paused — rover holding position.' : 'Patrol active — exploring open room zones.');
+        } else if (cmd === 'pingRadar') {
+            if (typeof playSfx === 'function') playSfx('powerup');
+            setRoverLog('Radar pulse emitted! Spinning LiDAR dome...');
+        } else if (cmd === 'flashHeadlights') {
+            if (typeof playSfx === 'function') playSfx('coin');
+            setRoverLog('Front cyan headlights flashing!');
+        } else if (cmd === 'logFloorSweep') {
+            if (typeof playSfx === 'function') playSfx('coin');
+            const entry = '[' + fmtStamp() + '] FLOOR SWEEP\n' +
+                'Coords: (' + Number(t.x || 0).toFixed(2) + 'm, ' + Number(t.z || 0).toFixed(2) + 'm) | Heading: ' + (t.heading || 0) + ' deg\n' +
+                'Distance Traveled: ' + Number(t.distanceM || 0).toFixed(1) + ' m | Obstacles Avoided: ' + (t.obstaclesAvoided || 0) + '\n' +
+                'Drive State: ' + (t.mode || 'READY') + ' | Zone: ' + (t.zone || 'Main Floor');
+            const res = writeCritterFile('Rover-Sweeps.txt', entry, { append: true, separator: '\n---\n' });
+            setRoverLog(res.ok ? ('Appended sweep log to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+        } else if (cmd === 'pingHardwareHealth') {
+            if (typeof playSfx === 'function') playSfx('powerup');
+            const report = 'ROVER HARDWARE DIAGNOSTICS\n' +
+                'Timestamp: ' + fmtStamp() + '\n' +
+                'Battery: ' + t.battery + '% (' + (t.docked ? 'DOCKED / CHARGING' : 'ON BATTERY') + ')\n' +
+                'Drive Mode: ' + (t.mode || 'READY') + '\n' +
+                'Motor / Wheel Temp: ' + (t.docked ? '29.4 C' : '34.8 C') + '\n' +
+                'LiDAR State: NOMINAL (360 deg sweep active)\n' +
+                'Clearance Margin: 0.28 m | Bumper Faults: 0';
+            const res = writeCritterFile('Rover-Diagnostics.txt', report, { append: false });
+            setRoverLog(res.ok ? ('Saved health report to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+        } else if (cmd === 'logPowerBattery') {
+            if (typeof playSfx === 'function') playSfx('powerup');
+            const volts = Number(t.voltageV || (10.8 + (Number(t.battery || 90) / 100) * 1.8)).toFixed(2);
+            const cycles = t.chargeCycles || 1;
+            const estMin = t.estMinutes != null ? t.estMinutes : Math.round(Number(t.battery || 90) * 1.15);
+            const entry = '[' + fmtStamp() + '] POWER & BATTERY LOG\n' +
+                'Battery Level: ' + t.battery + '% | Pack Voltage: ' + volts + ' V\n' +
+                'Charge Cycles: ' + cycles + ' | Dock Status: ' + (t.docked ? 'DOCKED / CHARGING' : 'UNDOCKED') + '\n' +
+                'Power Mode: ' + (t.mode || 'READY') + ' | Est. ' + (t.docked ? 'Minutes to Full: ' : 'Runtime Remaining: ') + estMin + ' min';
+            const res = writeCritterFile('Rover-PowerLog.txt', entry, { append: true, separator: '\n---\n' });
+            setRoverLog(res.ok ? ('Appended power log to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+        }
+        refreshRoverTelemetry();
+    }
+
+    window.openRoverCommand = openRoverCommand;
+    window.closeRoverCommand = closeRoverCommand;
+    window.sendRoverCommand = sendRoverCommand;
+
+    document.addEventListener('click', function (ev) {
+        const modal = document.getElementById('roverCommandModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (ev.target === modal) closeRoverCommand();
+    });
+
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') return;
+        const modal = document.getElementById('roverCommandModal');
+        if (modal && !modal.classList.contains('hidden')) closeRoverCommand();
+    });
+})();
+
+
+// =========================================================================
+// FLYING SECURITY DRONE — Aerial Diagnostics & CritterOS .txt Tools Modal
+// =========================================================================
+(function () {
+    function setDroneLog(msg) {
+        const el = document.getElementById('droneCommandLog');
+        if (el) el.textContent = msg;
+    }
+    function writeCritterFile(filename, content, opts) {
+        if (typeof window.critterOSWriteDesktopFile === 'function') {
+            return window.critterOSWriteDesktopFile(filename, content, opts);
+        }
+        return { ok: false, error: 'unavailable' };
+    }
+    function fmtStamp() {
+        return new Date().toISOString().replace('T', ' ').slice(0, 19);
+    }
+    function openDroneCommand() {
+        const modal = document.getElementById('droneCommandModal');
+        if (!modal) return;
+        setDroneLog('Aerial scout uplink active. Select a diagnostic or .txt report tool!');
+        modal.classList.remove('hidden');
+        const closeBtn = modal.querySelector('.cc-rover-close');
+        if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+    }
+    function closeDroneCommand() {
+        const modal = document.getElementById('droneCommandModal');
+        if (modal) modal.classList.add('hidden');
+    }
+    function sendDroneCommand(cmd) {
+        if (typeof window.droneCommand === 'function') window.droneCommand(cmd);
+        const dt = (typeof window.getDroneTelemetry === 'function') ? window.getDroneTelemetry() : {
+            altitudeM: 2.35, rotorRpm: 4820, stabilityPct: 99, headingDeg: 0, tempC: 23.6, airflowMps: 0.42
+        };
+        if (cmd === 'pingAerialTelemetry') {
+            if (typeof playSfx === 'function') playSfx('powerup');
+            const body = 'FLYING DRONE AERIAL TELEMETRY\n' +
+                'Timestamp: ' + fmtStamp() + '\n' +
+                'Altitude: ' + Number(dt.altitudeM || 2.35).toFixed(2) + ' m\n' +
+                'Rotor RPM: ' + (dt.rotorRpm || 4820) + ' RPM (4x brushless nominal)\n' +
+                'Hover Stability: ' + (dt.stabilityPct || 99) + '%\n' +
+                'Heading: ' + (dt.headingDeg || 0) + ' deg\n' +
+                'Optical Flow Lock: ACTIVE';
+            const res = writeCritterFile('Drone-Telemetry.txt', body, { append: false });
+            setDroneLog(res.ok ? ('Saved telemetry to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+        } else if (cmd === 'logPerimeterScan') {
+            if (typeof playSfx === 'function') playSfx('coin');
+            const entry = '[' + fmtStamp() + '] ELEVATED PERIMETER SWEEP\n' +
+                'Alt: ' + Number(dt.altitudeM || 2.35).toFixed(2) + ' m | Heading: ' + (dt.headingDeg || 0) + ' deg\n' +
+                'Sweep Status: CLEAR — Desk, TV/GameCube corner, Server Rack, Bookshelf, Fireplace verified.';
+            const res = writeCritterFile('Drone-Perimeter.txt', entry, { append: true, separator: '\n---\n' });
+            setDroneLog(res.ok ? ('Appended perimeter scan to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+        } else if (cmd === 'snapshotInventory') {
+            if (typeof playSfx === 'function') playSfx('powerup');
+            const body = 'CRITTER CRIB OVERHEAD INVENTORY\n' +
+                'Timestamp: ' + fmtStamp() + '\n' +
+                '- Gaming Desk + Ultrawide CritterOS Monitor + Panoramic RGB PC\n' +
+                '- Under-Desk Rover Charging Dock + Autonomous Ground Rover\n' +
+                '- CRITTER-NET Server Rack (Rack 01)\n' +
+                '- Wooden Bookshelf + Cybersecurity Library + Lava Lamp + Trophy Case\n' +
+                '- CRT TV (GameCube Boot) + Indigo DOL-001 GameCube + Controller\n' +
+                '- King of Red Lions Model + Smokey\'s Treat Tin\n' +
+                '- Smart Lounge Table + Cyber-Boombox + Habitat Pod\n' +
+                '- Fireplace + Mini-Fridge + Arcade Wall';
+            const res = writeCritterFile('Crib-Inventory.txt', body, { append: false });
+            setDroneLog(res.ok ? ('Saved room inventory to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+        } else if (cmd === 'logAirflowThermal') {
+            if (typeof playSfx === 'function') playSfx('coin');
+            const entry = '[' + fmtStamp() + '] AIRFLOW & THERMAL SNAPSHOT\n' +
+                'Ceiling Ambient Temp: ' + Number(dt.tempC || 23.6).toFixed(1) + ' C\n' +
+                'Airflow Velocity: ' + Number(dt.airflowMps || 0.42).toFixed(2) + ' m/s (PC exhaust rising normally)\n' +
+                'Server Rack Exhaust Zone: +2.8 C delta (NOMINAL)\n' +
+                'Humidity Estimate: 41% RH';
+            const res = writeCritterFile('Drone-Airflow.txt', entry, { append: true, separator: '\n---\n' });
+            setDroneLog(res.ok ? ('Appended airflow snapshot to CritterOS Desktop: ' + res.name + (res.queued ? ' (queued for boot)' : '')) : 'CritterOS file bridge unavailable.');
+        }
+    }
+    window.openDroneCommand = openDroneCommand;
+    window.closeDroneCommand = closeDroneCommand;
+    window.sendDroneCommand = sendDroneCommand;
+    document.addEventListener('click', function (ev) {
+        const modal = document.getElementById('droneCommandModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (ev.target === modal) closeDroneCommand();
+    });
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') return;
+        const modal = document.getElementById('droneCommandModal');
+        if (modal && !modal.classList.contains('hidden')) closeDroneCommand();
+    });
+})();
+
+
+// =========================================================================
+// INTRUDER ALERT SYSTEM (UI + Web Audio API Siren + Client-Side Detection)
+// =========================================================================
+(function () {
+    let alertActive = false;
+    let alertReason = '';
+    let sirenMuted = false;
+    let audioCtx = null;
+    let sirenTimer = null;
+    let sirenHigh = false;
+    const recentFlags = []; // timestamps (ms) for rapid-burst rate-limit tripwire
+
+    function syncButtons() {
+        ['roverBtnAlert', 'droneBtnAlert'].forEach(function (id) {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            btn.classList.toggle('is-active', alertActive);
+            btn.textContent = alertActive ? 'STAND DOWN ALERT' : 'INTRUDER ALERT';
+        });
+        const muteBtn = document.getElementById('intruderAlertMuteBtn');
+        if (muteBtn) muteBtn.textContent = sirenMuted ? 'UNMUTE SIREN' : 'MUTE SIREN';
+    }
+
+    function stopSiren() {
+        if (sirenTimer) { clearInterval(sirenTimer); sirenTimer = null; }
+    }
+
+    function playSirenBeep() {
+        if (!alertActive || sirenMuted) return;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!audioCtx) audioCtx = new Ctx();
+            if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+                audioCtx.resume().catch(function () {});
+            }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            const freq = sirenHigh ? 880 : 620;
+            sirenHigh = !sirenHigh;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.045, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.28);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.onended = function () {
+                try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+            };
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.28);
+        } catch (_) {}
+    }
+
+    function startSiren() {
+        stopSiren();
+        if (sirenMuted) return;
+        playSirenBeep();
+        sirenTimer = setInterval(playSirenBeep, 420);
+    }
+
+    function triggerIntruderAlert(reason, opts) {
+        alertActive = true;
+        alertReason = String(reason || 'Security alert triggered.');
+        const banner = document.getElementById('intruderAlertBanner');
+        const vig = document.getElementById('intruderAlertVignette');
+        const reasonEl = document.getElementById('intruderAlertReason');
+        if (reasonEl) reasonEl.textContent = alertReason;
+        if (banner) banner.classList.remove('hidden');
+        if (vig) vig.classList.remove('hidden');
+        syncButtons();
+        if (typeof window.setIntruderAlert === 'function') {
+            window.setIntruderAlert(true, alertReason);
+        }
+        const rLog = document.getElementById('roverCommandLog');
+        if (rLog) rLog.textContent = 'INTRUDER ALERT ACTIVE: ' + alertReason;
+        const dLog = document.getElementById('droneCommandLog');
+        if (dLog) dLog.textContent = 'INTRUDER ALERT ACTIVE: ' + alertReason;
+        // Start Web Audio siren safely only when allowed (user gesture or explicit opts)
+        if (!sirenMuted && (!opts || opts.audio !== false)) startSiren();
+        return { active: true, reason: alertReason };
+    }
+
+    function standDownIntruderAlert() {
+        alertActive = false;
+        alertReason = '';
+        stopSiren();
+        const banner = document.getElementById('intruderAlertBanner');
+        const vig = document.getElementById('intruderAlertVignette');
+        if (banner) banner.classList.add('hidden');
+        if (vig) vig.classList.add('hidden');
+        syncButtons();
+        if (typeof window.setIntruderAlert === 'function') {
+            window.setIntruderAlert(false, '');
+        }
+        const rLog = document.getElementById('roverCommandLog');
+        if (rLog) rLog.textContent = 'Alert stood down. Returning to normal patrol.';
+        const dLog = document.getElementById('droneCommandLog');
+        if (dLog) dLog.textContent = 'Alert stood down. Air patrol nominal.';
+        return { active: false, reason: '' };
+    }
+
+    function toggleIntruderAlert(source) {
+        if (alertActive) return standDownIntruderAlert();
+        return triggerIntruderAlert('Manual alert activated from ' + (source || 'Security Console') + '.', { audio: true });
+    }
+
+    function toggleIntruderSirenMute() {
+        sirenMuted = !sirenMuted;
+        if (sirenMuted) stopSiren();
+        else if (alertActive) startSiren();
+        syncButtons();
+    }
+
+    // ReDoS-safe linear-time probing/injection signatures (bounded input length, low false-positive rate)
+    const SUSPICIOUS_PATTERNS = [
+        { name: 'Script/XSS injection', re: /<script\b|javascript:|onerror=|onload=|onmouseover=|onfocus=|\beval\(/i },
+        { name: 'Path traversal probe', check: function (s) {
+            const low = s.toLowerCase();
+            return low.indexOf('../../') !== -1 || low.indexOf('..\\..\\') !== -1 ||
+                   low.indexOf('/etc/passwd') !== -1 || low.indexOf('win.ini') !== -1 ||
+                   low.indexOf('\\windows\\system32') !== -1;
+        } },
+        { name: 'SQLi payload pattern', re: /'\s*or\s+1\s*=\s*1|union\s+select\b|;\s*drop\s+table\b/i },
+        { name: 'Prototype pollution key', check: function (s) {
+            return s.indexOf('__proto__') !== -1 || s.indexOf('constructor.prototype') !== -1;
+        } }
+    ];
+
+    function inspectPayloadForIntrusion(rawText, source) {
+        if (!rawText || typeof rawText !== 'string') return null;
+        // Bound input length before decoding/scanning to prevent main-thread stalls or ReDoS
+        let sample = rawText.length > 2048 ? rawText.slice(0, 2048) : rawText;
+        try { sample = decodeURIComponent(sample); } catch (_) {}
+        for (let i = 0; i < SUSPICIOUS_PATTERNS.length; i++) {
+            const rule = SUSPICIOUS_PATTERNS[i];
+            if (rule.check ? rule.check(sample) : rule.re.test(sample)) {
+                const now = Date.now();
+                recentFlags.push(now);
+                while (recentFlags.length && now - recentFlags[0] > 8000) recentFlags.shift();
+                const burst = recentFlags.length >= 4 ? ' (repeated burst x' + recentFlags.length + ')' : '';
+                triggerIntruderAlert(rule.name + ' detected in ' + (source || 'input') + burst + '.', { audio: false });
+                return rule.name;
+            }
+        }
+        return null;
+    }
+
+    // Inspect URL query params & hash fragment safely on load and hash changes
+    function scanLocation() {
+        try {
+            if (window.location) {
+                if (window.location.search) inspectPayloadForIntrusion(window.location.search, 'URL query');
+                if (window.location.hash) inspectPayloadForIntrusion(window.location.hash, 'URL hash');
+            }
+        } catch (_) {}
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', scanLocation);
+    } else {
+        scanLocation();
+    }
+    window.addEventListener('hashchange', scanLocation);
+
+    // Non-blocking inspection of form submissions for injection payloads or bursts
+    document.addEventListener('submit', function (ev) {
+        try {
+            const form = ev.target;
+            if (!form || !form.querySelectorAll) return;
+            const fields = form.querySelectorAll('input[type="text"], input[type="search"], input[type="url"], textarea');
+            for (let i = 0; i < fields.length; i++) {
+                const val = fields[i].value || '';
+                if (val && inspectPayloadForIntrusion(val, 'form input')) break;
+            }
+        } catch (_) {}
+    }, true);
+
+    window.triggerIntruderAlert = triggerIntruderAlert;
+    window.standDownIntruderAlert = standDownIntruderAlert;
+    window.toggleIntruderAlert = toggleIntruderAlert;
+    window.toggleIntruderSirenMute = toggleIntruderSirenMute;
+    window.inspectPayloadForIntrusion = inspectPayloadForIntrusion;
+})();
+
+/* === Interactive PC Specs & Upgradeable Hardware Modal === */
+(function () {
+    const PC_STORE_KEY = 'cybercrittersPcSpecs_v1';
+    const PC_OPTS = {
+        cpu: [
+            { id: '9950x3d', label: 'AMD Ryzen 9 9950X3D', w: 170, fps: 248 },
+            { id: '9950x',   label: 'AMD Ryzen 9 9950X',   w: 170, fps: 222 },
+            { id: '9800x3d', label: 'AMD Ryzen 7 9800X3D', w: 120, fps: 240 },
+            { id: '285k',    label: 'Intel Core Ultra 9 285K', w: 210, fps: 228 },
+            { id: '265k',    label: 'Intel Core Ultra 7 265K', w: 165, fps: 205 },
+            { id: '245k',    label: 'Intel Core Ultra 5 245K', w: 125, fps: 185 }
+        ],
+        gpu: [
+            { id: '5090fe',   label: 'NVIDIA RTX 5090 Founders Ed.', w: 575, fps: 318 },
+            { id: '5090rog',  label: 'ASUS ROG Astral RTX 5090',     w: 600, fps: 332 },
+            { id: '5080msi',  label: 'MSI Suprim RTX 5080',          w: 360, fps: 256 },
+            { id: '5070aero', label: 'Gigabyte Aero RTX 5070 Ti',    w: 300, fps: 214 },
+            { id: '9070sap',  label: 'Sapphire Nitro+ RX 9070 XT',   w: 330, fps: 226 },
+            { id: '9070xfx',  label: 'XFX Mercury RX 9070 XT',       w: 320, fps: 220 }
+        ],
+        ram: [
+            { id: 'gskill64', label: 'G.Skill Trident Z5 RGB 64GB',  w: 26, fps: 26 },
+            { id: 'dom96',    label: 'Corsair Dominator Ti 96GB',    w: 32, fps: 32 },
+            { id: 'fury32',   label: 'Kingston Fury Beast 32GB',     w: 16, fps: 14 },
+            { id: 'tforce64', label: 'TeamGroup T-Force Delta 64GB', w: 24, fps: 24 }
+        ],
+        ssd: [
+            { id: 'sam2tb', label: 'Samsung 990 PRO 2TB NVMe',  w: 8,  fps: 6 },
+            { id: 'wd4tb',  label: 'WD_BLACK SN850X 4TB NVMe',  w: 11, fps: 9 },
+            { id: 'cru4tb', label: 'Crucial T705 Gen5 4TB',     w: 14, fps: 13 }
+        ],
+        cooler: [
+            { id: 'noctua',   label: 'Noctua NH-D15 G2 (Air)',         w: 8,  cool: 80 },
+            { id: 'darkrock', label: 'be quiet! Dark Rock Elite (Air)',w: 9,  cool: 79 },
+            { id: 'icue360',  label: 'Corsair iCUE Link Titan 360',    w: 20, cool: 94 },
+            { id: 'kraken',   label: 'NZXT Kraken Elite 360 (LCD)',    w: 22, cool: 95 },
+            { id: 'arctic',   label: 'ARCTIC Liquid Freezer III 240',  w: 16, cool: 89 },
+            { id: 'ekwb',     label: 'EKWB Quantum Custom Loop',       w: 28, cool: 99 }
+        ],
+        psu: [
+            { id: 'seasonic', label: 'Seasonic Prime TX-1600',      cap: 1600 },
+            { id: 'corsair',  label: 'Corsair AX1600i (1600W)',     cap: 1600 },
+            { id: 'bequiet',  label: 'be quiet! Dark Power 1300W',  cap: 1300 },
+            { id: 'evga',     label: 'EVGA SuperNOVA 1000 G7',      cap: 1000 }
+        ],
+        rgb: [
+            { id: 'rainbow', label: 'Rainbow Cycle', swatch: 'linear-gradient(135deg,#00e8ff,#8b5cf6,#ec4899,#fbbf24)' },
+            { id: 'cyan',    label: 'Electric Cyan', swatch: '#00e8ff' },
+            { id: 'violet',  label: 'Cyber Violet',  swatch: '#8b5cf6' },
+            { id: 'magenta', label: 'Neon Magenta',  swatch: '#ff00a0' },
+            { id: 'emerald', label: 'Matrix Emerald',swatch: '#10b981' },
+            { id: 'crimson', label: 'Crimson Core',  swatch: '#f43f5e' },
+            { id: 'amber',   label: 'Amber Gold',    swatch: '#f59e0b' },
+            { id: 'ice',     label: 'Liquid Ice',    swatch: '#7dd3fc' },
+            { id: 'white',   label: 'Stealth White', swatch: '#e2e8f0' },
+            { id: 'off',     label: 'Stealth Off',   swatch: '#1e293b' }
+        ],
+        effect: [
+            { id: 'wave',    label: 'WAVE' },
+            { id: 'breathe', label: 'BREATHE' },
+            { id: 'pulse',   label: 'PULSE' },
+            { id: 'static',  label: 'STATIC' }
+        ]
+    };
+    const DEF = { cpu: '9800x3d', gpu: '5090fe', ram: 'gskill64', ssd: 'sam2tb', cooler: 'kraken', psu: 'seasonic', rgb: 'rainbow', effect: 'wave' };
+    let cfg = Object.assign({}, DEF);
+
+    function loadCfg() {
+        try {
+            const raw = localStorage.getItem(PC_STORE_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+            Object.keys(DEF).forEach(k => {
+                if (typeof parsed[k] === 'string' && PC_OPTS[k].some(o => o.id === parsed[k])) cfg[k] = parsed[k];
+            });
+        } catch (_) {}
+    }
+    function saveCfg() {
+        try { localStorage.setItem(PC_STORE_KEY, JSON.stringify(cfg)); } catch (_) {}
+    }
+    function renderRgbControls() {
+        const swWrap = document.getElementById('pcRgbSwatches');
+        if (swWrap && swWrap.childElementCount !== PC_OPTS.rgb.length) {
+            swWrap.textContent = '';
+            PC_OPTS.rgb.forEach(o => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'pc-swatch-btn';
+                b.dataset.rgbId = o.id;
+                b.title = o.label;
+                b.setAttribute('aria-label', o.label);
+                b.style.background = o.swatch;
+                b.addEventListener('click', () => {
+                    cfg.rgb = o.id;
+                    const sel = document.getElementById('pcSelRgb');
+                    if (sel) sel.value = o.id;
+                    if (window.playSfx) window.playSfx('click');
+                    saveCfg(); renderMetrics();
+                });
+                swWrap.appendChild(b);
+            });
+        }
+        if (swWrap) {
+            swWrap.querySelectorAll('.pc-swatch-btn').forEach(b => {
+                b.classList.toggle('is-active', b.dataset.rgbId === cfg.rgb);
+            });
+        }
+        const efWrap = document.getElementById('pcRgbEffects');
+        if (efWrap && efWrap.childElementCount !== PC_OPTS.effect.length) {
+            efWrap.textContent = '';
+            PC_OPTS.effect.forEach(o => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'pc-effect-btn';
+                b.dataset.effId = o.id;
+                b.textContent = o.label;
+                b.addEventListener('click', () => {
+                    cfg.effect = o.id;
+                    if (window.playSfx) window.playSfx('click');
+                    saveCfg(); renderMetrics();
+                });
+                efWrap.appendChild(b);
+            });
+        }
+        if (efWrap) {
+            efWrap.querySelectorAll('.pc-effect-btn').forEach(b => {
+                const active = b.dataset.effId === cfg.effect;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+        }
+        const tag = document.getElementById('pcRgbActiveTag');
+        if (tag) {
+            const themeObj = PC_OPTS.rgb.find(o => o.id === cfg.rgb) || PC_OPTS.rgb[0];
+            tag.textContent = cfg.rgb === 'off' ? 'LIGHTS OFF' : (themeObj.id.toUpperCase() + ' · ' + (cfg.effect || 'wave').toUpperCase());
+        }
+    }
+    function populateSelects() {
+        const map = { pcSelCpu: 'cpu', pcSelGpu: 'gpu', pcSelRam: 'ram', pcSelSsd: 'ssd', pcSelCooler: 'cooler', pcSelPsu: 'psu', pcSelRgb: 'rgb' };
+        Object.keys(map).forEach(id => {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            if (sel.options.length !== PC_OPTS[map[id]].length) { while (sel.firstChild) sel.removeChild(sel.firstChild);
+                PC_OPTS[map[id]].forEach(o => {
+                    const opt = document.createElement('option');
+                    opt.value = o.id; opt.textContent = o.label;
+                    sel.appendChild(opt);
+                });
+            }
+            sel.value = cfg[map[id]];
+        });
+        renderRgbControls();
+    }
+    function renderMetrics() {
+        const f = (k) => PC_OPTS[k].find(o => o.id === cfg[k]) || PC_OPTS[k][0];
+        const watts = f('cpu').w + f('gpu').w + f('ram').w + f('ssd').w + f('cooler').w + 80;
+        const psuCap = f('psu').cap;
+        const cool = Math.max(55, Math.min(99, f('cooler').cool - Math.round(watts / 95)));
+        const fps = Math.round((f('cpu').fps * 0.4 + f('gpu').fps * 0.6) + f('ram').fps + f('ssd').fps);
+        const wEl = document.getElementById('pcMetricWatts');
+        const cEl = document.getElementById('pcMetricCool');
+        const fEl = document.getElementById('pcMetricFps');
+        const bw = document.getElementById('pcBarWatts');
+        const bc = document.getElementById('pcBarCool');
+        const bf = document.getElementById('pcBarFps');
+        if (wEl) { wEl.textContent = watts + 'W / ' + psuCap + 'W'; wEl.style.color = watts > psuCap ? '#f43f5e' : '#34d399'; }
+        if (cEl) cEl.textContent = cool + '%';
+        if (fEl) fEl.textContent = fps + ' FPS';
+        if (bw) { bw.style.width = Math.min(100, Math.round((watts / psuCap) * 100)) + '%'; bw.className = 'pc-metric-fill ' + (watts > psuCap ? 'is-crimson' : watts / psuCap > 0.8 ? 'is-amber' : 'is-lime'); }
+        if (bc) bc.style.width = Math.min(100, cool) + '%';
+        if (bf) bf.style.width = Math.min(100, Math.round((fps / 345) * 100)) + '%';
+        renderRgbControls();
+        if (typeof window.applyPcConfig3D === 'function') window.applyPcConfig3D(cfg);
+    }
+    window.openPcSpecsModal = function () {
+        loadCfg(); populateSelects(); renderMetrics();
+        const m = document.getElementById('pcSpecsModal');
+        if (m) m.classList.remove('hidden');
+    };
+    window.closePcSpecsModal = function () {
+        const m = document.getElementById('pcSpecsModal');
+        if (m) m.classList.add('hidden');
+    };
+    window.updatePcSpecs = function () {
+        const map = { pcSelCpu: 'cpu', pcSelGpu: 'gpu', pcSelRam: 'ram', pcSelSsd: 'ssd', pcSelCooler: 'cooler', pcSelPsu: 'psu', pcSelRgb: 'rgb' };
+        Object.keys(map).forEach(id => {
+            const sel = document.getElementById(id);
+            if (sel && PC_OPTS[map[id]].some(o => o.id === sel.value)) cfg[map[id]] = sel.value;
+        });
+        saveCfg(); renderMetrics();
+    };
+    window.resetPcSpecs = function () {
+        cfg = Object.assign({}, DEF);
+        saveCfg(); populateSelects(); renderMetrics();
+    };
+    loadCfg();
+    setTimeout(() => { if (typeof window.applyPcConfig3D === 'function') window.applyPcConfig3D(cfg); }, 1200);
+})();

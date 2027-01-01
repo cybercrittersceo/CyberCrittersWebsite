@@ -117,11 +117,11 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       hidden: Object.keys(window.CyberArcade.games).filter(k => window.CyberArcade.games[k].hidden).sort(),
       menu: window.CyberArcade.menuOrder()
     }));
-    for (const id of ['invaders', 'breaker', 'snake', 'pong', 'maze', 'classic']) {
+    for (const id of ['invaders', 'breaker', 'snake', 'pong', 'maze', 'classic', 'sorrycody']) {
       ok(r.registered.indexOf(id) !== -1, 'missing on the live site: ' + id);
       ok(r.menu.indexOf(id) !== -1, 'dropped out of the menu: ' + id);
     }
-    eq(r.menu.length, 6, 'six cabinets in the menu, got ' + r.menu.join(','));
+    eq(r.menu.length, 7, 'seven games in the menu, got ' + r.menu.join(','));
     for (const id of ['pool', 'hoops', 'darts']) {
       ok(r.registered.indexOf(id) === -1, id + ' is still a registered cabinet game');
       ok(r.menu.indexOf(id) === -1, id + ' is still in the arcade menu');
@@ -251,17 +251,21 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       const rendered = ids.map(id => {
         window.setCritter3D(id);
         const group = scene && scene.getObjectByName('critter');
-        let meshes = 0;
-        if (group) group.traverse(o => { if (o.isMesh) meshes++; });
-        return { id, meshes };
+        let meshes = 0, bones = 0, verts = 0;
+        if (group) group.traverse(o => {
+          if (o.isMesh) meshes++;
+          if (o.isSkinnedMesh) { bones = o.skeleton.bones.length; verts = o.geometry.attributes.position.count; }
+        });
+        return { id, meshes, bones, verts };
       });
       return { roster, rendered };
     });
-    for (const name of ['BLIZZARD-BOLT', 'GETTY-SPAGHETTI', 'HAMSTER-EMILY']) {
+    for (const name of ['BLIZZARD-BOLT', 'GEDDY-SPAGHETTI', 'HAMSTER-PLUMBER']) {
       ok(r.roster.includes(name), 'missing from adoption roster: ' + name);
     }
     for (const pet of r.rendered) {
-      ok(pet.meshes > 20, pet.id + ' did not build a complete 3D critter');
+      // Built from many parts, or one full sculpt on a complete skeleton
+      ok(pet.meshes > 20 || (pet.bones >= 19 && pet.verts > 10000), pet.id + ' did not build a complete 3D critter');
     }
   });
 

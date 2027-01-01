@@ -1,108 +1,68 @@
+import { commentVisitor, getStoredCommentAuth, storeCommentAuth, createCommentId } from "./visitor.js?v=b6601ea259f9";
+document.querySelectorAll('link[data-async-font]').forEach(function (el) { el.rel = 'stylesheet'; });
 document.addEventListener("DOMContentLoaded", function () {
   var menuToggle = document.querySelector(".menu-toggle");
   var siteMenu = document.getElementById("site-menu");
   var menuCloseTargets = document.querySelectorAll("[data-menu-close], [data-menu-link]");
   var body = document.body;
   var prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var BLOG_ADMIN_SALT = "cc-admin-v2::";
-  var BLOG_ADMIN_HASH = "e7852f702ad9fdad97b95b4f66e2d08380e2975e2ed7092353af869d33f744f6";
-  var adminFailedAttempts = 0;
-  var adminLockUntil = 0;
-
-  function constantTimeHexEqual(a, b) {
-    if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) {
-      return false;
-    }
-    var diff = 0;
-    for (var i = 0; i < a.length; i += 1) {
-      diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-    }
-    return diff === 0;
-  }
-
-  function sha256Fallback(ascii) {
-    var rightRotate = function (value, amount) { return (value >>> amount) | (value << (32 - amount)); };
-    var mathPow = Math.pow;
-    var maxWord = mathPow(2, 32);
-    var result = "";
-    var words = [];
-    var asciiBitLength = ascii.length * 8;
-    var hash = [];
-    var k = [];
-    var primeCounter = 0;
-    var isComposite = {};
-    for (var candidate = 2; primeCounter < 64; candidate += 1) {
-      if (!isComposite[candidate]) {
-        for (var c = 0; c < 313; c += candidate) { isComposite[c] = candidate; }
-        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
-        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
-      }
-    }
-    ascii += "\x80";
-    while ((ascii.length % 64) - 56) { ascii += "\x00"; }
-    for (var i = 0; i < ascii.length; i += 1) {
-      var j = ascii.charCodeAt(i);
-      words[i >> 2] |= j << (((3 - i) % 4) * 8);
-    }
-    words[words.length] = (asciiBitLength / maxWord) | 0;
-    words[words.length] = asciiBitLength;
-    for (var j2 = 0; j2 < words.length;) {
-      var w = words.slice(j2, (j2 += 16));
-      var oldHash = hash.slice(0);
-      hash = hash.slice(0, 8);
-      for (var i2 = 0; i2 < 64; i2 += 1) {
-        var w15 = w[i2 - 15], w2 = w[i2 - 2];
-        var a = hash[0], e = hash[4];
-        var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i2] +
-          (w[i2] = i2 < 16 ? w[i2] : (w[i2 - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i2 - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
-        var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-        hash = [(temp1 + temp2) | 0].concat(hash);
-        hash[4] = (hash[4] + temp1) | 0;
-      }
-      for (var i3 = 0; i3 < 8; i3 += 1) { hash[i3] = (hash[i3] + oldHash[i3]) | 0; }
-    }
-    for (var i4 = 0; i4 < 8; i4 += 1) {
-      for (var j4 = 3; j4 + 1; j4 -= 1) {
-        var b = (hash[i4] >> (j4 * 8)) & 255;
-        result += (b < 16 ? "0" : "") + b.toString(16);
-      }
-    }
-    return result;
-  }
+  var ADMIN_AUTH_ENDPOINT = "/api/admin-auth";
 
   function verifyAdminPassword(entered) {
-    var now = Date.now();
-    if (now < adminLockUntil) {
-      var waitSec = Math.ceil((adminLockUntil - now) / 1000);
-      return Promise.resolve({ ok: false, locked: true, waitSec: waitSec });
+    if (typeof window.fetch !== "function") {
+      return Promise.resolve({ ok: false, locked: false, waitSec: 0, error: "Server authentication is unavailable." });
     }
-    var payload = BLOG_ADMIN_SALT + String(entered || "");
-    var checkHash = function (hex) {
-      var ok = constantTimeHexEqual(hex, BLOG_ADMIN_HASH);
-      if (ok) {
-        adminFailedAttempts = 0;
-        adminLockUntil = 0;
-      } else {
-        adminFailedAttempts += 1;
-        if (adminFailedAttempts >= 5) {
-          adminLockUntil = Date.now() + Math.min(60000, 5000 * Math.pow(2, adminFailedAttempts - 5));
-        }
-      }
-      return { ok: ok, locked: false, waitSec: 0 };
-    };
-    if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
-      return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload)).then(function (buf) {
-        var bytes = new Uint8Array(buf);
-        var hex = "";
-        for (var i = 0; i < bytes.length; i += 1) {
-          hex += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16);
-        }
-        return checkHash(hex);
-      }).catch(function () {
-        return checkHash(sha256Fallback(unescape(encodeURIComponent(payload))));
+    return window.fetch(ADMIN_AUTH_ENDPOINT, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "login", password: String(entered || "") })
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        return {
+          ok: Boolean(response.ok && data && data.ok),
+          locked: Boolean(data && data.locked),
+          waitSec: Number(data && data.waitSec) || 0,
+          error: (data && data.error) || ""
+        };
       });
-    }
-    return Promise.resolve(checkHash(sha256Fallback(unescape(encodeURIComponent(payload)))));
+    }).catch(function () {
+      return {
+        ok: false,
+        locked: false,
+        waitSec: 0,
+        error: "Unable to reach the admin authentication service."
+      };
+    });
+  }
+
+  function logoutAdminSession() {
+    if (typeof window.fetch !== "function") { return; }
+    window.fetch(ADMIN_AUTH_ENDPOINT, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "logout" })
+    }).catch(function () {});
+  }
+
+  function reconcileServerAdminSession(onChange) {
+    if (typeof window.fetch !== "function") { return; }
+    window.fetch(ADMIN_AUTH_ENDPOINT, {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store"
+    }).then(function (response) {
+      if (!response.ok) { return null; }
+      return response.json().catch(function () { return null; });
+    }).then(function (data) {
+      if (!data || typeof data.authenticated !== "boolean") { return; }
+      var currentlyUnlocked = getUnlockedState();
+      if (data.authenticated !== currentlyUnlocked) {
+        setUnlockedState(data.authenticated, true);
+        if (typeof onChange === "function") { onChange(); }
+      }
+    }).catch(function () {});
   }
   var BLOG_ARTICLES_STORAGE_KEY = "cybercritters_articles";
   var BLOG_IGGY_STORAGE_KEY = "cybercritters_iggy_tips";
@@ -119,8 +79,6 @@ document.addEventListener("DOMContentLoaded", function () {
   };
   var COMMENTS_COLLECTION = "comments";
   var COMMENTS_STORAGE_KEY = "cybercritters_article_comments";
-  var COMMENT_AUTH_KEY = "cybercritters_comment_auth_v2";
-  var COMMENT_IDENTITY_KEY = "cybercritters_anon_identity";
   var COMMENT_MAX_LENGTH = 1500;
   var COMMENT_MAX_ATTACHMENTS = 2;
   var COMMENT_MAX_UPLOAD_PHOTOS = 1;
@@ -171,16 +129,6 @@ document.addEventListener("DOMContentLoaded", function () {
     { id: "noto-panda", title: "Panda Critter", tags: "panda bear critter cute animal", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f43c/512.gif" },
     { id: "skeleton-dance", title: "Skeleton Dance", tags: "dance skeleton spooky funny lol party", url: "https://upload.wikimedia.org/wikipedia/commons/e/e6/The_Skeleton_Dance_animation.gif" }
   ];
-  var COMMENT_NAME_ADJECTIVES = [
-    "Curious", "Silent", "Brave", "Clever", "Sunny", "Swift", "Cosmic", "Wandering",
-    "Cheerful", "Quantum", "Pixel", "Neon", "Mellow", "Bold", "Lucky", "Rambling",
-    "Stellar", "Witty", "Zesty", "Nimble"
-  ];
-  var COMMENT_NAME_CRITTERS = [
-    "Otter", "Gecko", "Falcon", "Badger", "Panda", "Moth", "Lynx", "Heron",
-    "Beetle", "Raccoon", "Ferret", "Puffin", "Wombat", "Cricket", "Newt", "Tapir",
-    "Marmot", "Axolotl", "Hedgehog", "Sparrow"
-  ];
   var BLOG_REMOTE_CONFIG = {
     owner: "CyberCrittersCEO",
     repo: "CyberCrittersWebsite",
@@ -195,7 +143,6 @@ document.addEventListener("DOMContentLoaded", function () {
   var fallbackUnlocked = false;
   var fallbackDraft = null;
   var fallbackComments = [];
-  var fallbackIdentity = null;
   var dateFormatter =
     typeof Intl !== "undefined" && Intl.DateTimeFormat
       ? new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" })
@@ -633,6 +580,7 @@ document.addEventListener("DOMContentLoaded", function () {
       renderTips(storedTips);
     });
     syncAdminState();
+    reconcileServerAdminSession(syncAdminState);
 
     if (unlockForm) {
       unlockForm.addEventListener("submit", function (event) {
@@ -646,7 +594,7 @@ document.addEventListener("DOMContentLoaded", function () {
               adminFeedback,
               res.locked
                 ? "Too many attempts. Try again in " + res.waitSec + "s."
-                : "Password incorrect. Admin access is still locked.",
+                : (res.error || "Password incorrect. Admin access is still locked."),
               "error"
             );
             return;
@@ -999,6 +947,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     enableEditorStylingMode();
     syncEditorState();
+    reconcileServerAdminSession(syncEditorState);
 
     if (unlockForm) {
       unlockForm.addEventListener("submit", function (event) {
@@ -1012,7 +961,7 @@ document.addEventListener("DOMContentLoaded", function () {
               gateFeedback,
               res.locked
                 ? "Too many attempts. Try again in " + res.waitSec + "s."
-                : "Password incorrect. Admin access is still locked.",
+                : (res.error || "Password incorrect. Admin access is still locked."),
               "error"
             );
             return;
@@ -1268,14 +1217,15 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         setFeedback(feedback, editingArticle ? "Saving article changes to GitHub..." : "Publishing article to GitHub...", "success");
-        offloadPayloadImages(articleData, function (done, total) {
+        var imageOffload = offloadPayloadImages(articleData, function (done, total) {
           setFeedback(feedback, "Uploading image " + done + " of " + total + "\u2026", "success");
-        }).then(function (leanArticle) {
-          articleData = leanArticle;
-          return loadBlogFeedItems(BLOG_ARTICLES_STORAGE_KEY, fallbackArticles, isValidArticle);
-        }).then(function (storedArticles) {
+        });
+        var articleLoad = loadBlogFeedItems(BLOG_ARTICLES_STORAGE_KEY, fallbackArticles, isValidArticle);
+        Promise.all([imageOffload, articleLoad]).then(function (results) {
+          var storedArticles = results[1];
           var articleWasFound = false;
           var nextArticles;
+          articleData = results[0];
 
           if (editingArticle) {
             nextArticles = storedArticles.map(function (articleItem) {
@@ -3871,37 +3821,6 @@ document.addEventListener("DOMContentLoaded", function () {
     );
   }
 
-  function getStoredCommentAuth() {
-    var raw;
-    var parsed;
-
-    if (!canUseLocalStorage) { return null; }
-
-    try {
-      raw = window.localStorage.getItem(COMMENT_AUTH_KEY);
-      parsed = raw ? JSON.parse(raw) : null;
-    } catch (error) {
-      return null;
-    }
-
-    if (!parsed || typeof parsed.refreshToken !== "string" || typeof parsed.uid !== "string") {
-      return null;
-    }
-
-    return parsed;
-  }
-
-  function storeCommentAuth(auth) {
-    if (!canUseLocalStorage) { return; }
-
-    try {
-      window.localStorage.setItem(
-        COMMENT_AUTH_KEY,
-        JSON.stringify({ refreshToken: auth.refreshToken, uid: auth.uid })
-      );
-    } catch (error) {}
-  }
-
   // Cached access token for this page view; Firebase ID tokens last an hour.
   var commentAuthSession = null;
   var commentAuthPending = null;
@@ -4243,82 +4162,8 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function resolveCommentIdentity() {
-    var identity = getCommentIdentity();
-
-    if (!commentsBackendEnabled()) {
-      return Promise.resolve(identity);
-    }
-
-    return getCommentAuth().then(function (auth) {
-      if (identity.key !== auth.uid) {
-        identity.key = auth.uid;
-        writeCommentIdentity(identity);
-      }
-
-      return identity;
-    });
-  }
-
-  function getCommentIdentity() {
-    var stored = readCommentIdentity();
-    var identity;
-
-    if (stored) { return stored; }
-
-    identity = { name: buildAnonymousName(), key: createCommentId() };
-    writeCommentIdentity(identity);
-    return identity;
-  }
-
-  function readCommentIdentity() {
-    var raw;
-    var parsed;
-
-    if (!canUseLocalStorage) {
-      return fallbackIdentity;
-    }
-
-    try {
-      raw = window.localStorage.getItem(COMMENT_IDENTITY_KEY);
-      parsed = raw ? JSON.parse(raw) : null;
-    } catch (error) {
-      return null;
-    }
-
-    if (!parsed || typeof parsed.name !== "string" || typeof parsed.key !== "string") {
-      return null;
-    }
-
-    return parsed;
-  }
-
-  function writeCommentIdentity(identity) {
-    if (!canUseLocalStorage) {
-      fallbackIdentity = identity;
-      return;
-    }
-
-    try {
-      window.localStorage.setItem(COMMENT_IDENTITY_KEY, JSON.stringify(identity));
-    } catch (error) {
-      fallbackIdentity = identity;
-    }
-  }
-
-  function buildAnonymousName() {
-    var adjective = COMMENT_NAME_ADJECTIVES[Math.floor(Math.random() * COMMENT_NAME_ADJECTIVES.length)];
-    var critter = COMMENT_NAME_CRITTERS[Math.floor(Math.random() * COMMENT_NAME_CRITTERS.length)];
-    var suffix = String(Math.floor(Math.random() * 9000) + 1000);
-
-    return adjective + critter + suffix;
-  }
-
-  function createCommentId() {
-    if (window.crypto && typeof window.crypto.randomUUID === "function") {
-      return window.crypto.randomUUID();
-    }
-
-    return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    if (!commentsBackendEnabled()) return commentVisitor();
+    return getCommentAuth().then(auth => commentVisitor(auth.uid));
   }
 
   function supportsStorage(storageName) {
@@ -4440,6 +4285,9 @@ document.addEventListener("DOMContentLoaded", function () {
     var matches = [];
     var seen = {};
     var match;
+    var nextIndex = 0;
+    var completed = 0;
+    var uploadError = null;
 
     DATA_URI_PATTERN.lastIndex = 0;
     while ((match = DATA_URI_PATTERN.exec(serialized)) !== null) {
@@ -4453,19 +4301,37 @@ document.addEventListener("DOMContentLoaded", function () {
       return Promise.resolve(payload);
     }
 
-    return matches.reduce(function (chain, item, index) {
-      return chain.then(function () {
-        if (onProgress) {
-          onProgress(index + 1, matches.length);
-        }
+    function uploadNextImage() {
+      if (uploadError || nextIndex >= matches.length) {
+        return Promise.resolve();
+      }
 
-        return uploadArticleImage(item.mime, item.base64).then(function (path) {
-          // Split/join rather than regex: the base64 body can contain
-          // characters that would otherwise be read as regex syntax.
-          serialized = serialized.split(item.uri).join(path);
-        });
+      var item = matches[nextIndex];
+      nextIndex += 1;
+      return uploadArticleImage(item.mime, item.base64).then(function (path) {
+        serialized = serialized.split(item.uri).join(path);
+        completed += 1;
+        if (onProgress) {
+          onProgress(completed, matches.length);
+        }
+        return uploadNextImage();
+      }).catch(function (error) {
+        uploadError = uploadError || error;
       });
-    }, Promise.resolve()).then(function () {
+    }
+
+    // Keep requests bounded to avoid overwhelming GitHub's API rate limit.
+    var workers = [];
+    var workerCount = Math.min(3, matches.length);
+    var workerIndex;
+    for (workerIndex = 0; workerIndex < workerCount; workerIndex += 1) {
+      workers.push(uploadNextImage());
+    }
+
+    return Promise.all(workers).then(function () {
+      if (uploadError) {
+        throw uploadError;
+      }
       return JSON.parse(serialized);
     });
   }
@@ -4663,7 +4529,10 @@ document.addEventListener("DOMContentLoaded", function () {
       token = window.prompt(
         "Paste a GitHub fine-grained token with Contents: Read and write access for CyberCrittersWebsite. It will only be kept for this browser tab."
       ) || "";
-      token = token.trim();
+      token = token.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+      if (/\s/.test(token)) {
+        token = "";
+      }
 
       if (token && canUseSessionStorage) {
         try {
@@ -4750,9 +4619,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  function setUnlockedState(value) {
+  function setUnlockedState(value, skipServerLogout) {
     if (!value) {
       clearPublishToken();
+      if (!skipServerLogout) {
+        logoutAdminSession();
+      }
     }
 
     if (!canUseSessionStorage) {
@@ -5163,7 +5035,8 @@ document.addEventListener("DOMContentLoaded", function () {
       SPAN: true,
       STRONG: true,
       U: true,
-      UL: true
+      UL: true,
+      VIDEO: true
     };
     var tagName;
 
@@ -5211,8 +5084,31 @@ document.addEventListener("DOMContentLoaded", function () {
       node.setAttribute("rel", "noopener noreferrer");
     }
 
-    if (tagName === "IMG" && !node.getAttribute("src")) {
-      node.parentNode.removeChild(node);
+    if (tagName === "VIDEO") {
+      var vidSrc = node.getAttribute("src");
+      if (!vidSrc || !/^(?:images\/|\/)/i.test(vidSrc)) {
+        node.parentNode.removeChild(node);
+      } else {
+        node.setAttribute("autoplay", "");
+        node.setAttribute("loop", "");
+        node.setAttribute("muted", "");
+        node.setAttribute("playsinline", "");
+        node.setAttribute("preload", "metadata");
+        node.className = "article-inline-image";
+      }
+    }
+
+    if (tagName === "IMG") {
+      var imgSrc = node.getAttribute("src");
+      if (!imgSrc) {
+        node.parentNode.removeChild(node);
+      } else {
+        node.setAttribute("loading", "lazy");
+        node.setAttribute("decoding", "async");
+        if (/^https:\/\//i.test(imgSrc)) {
+          node.setAttribute("referrerpolicy", "no-referrer");
+        }
+      }
     }
   }
 
@@ -5252,6 +5148,18 @@ document.addEventListener("DOMContentLoaded", function () {
         } else {
           node.removeAttribute("style");
         }
+        return;
+      }
+
+      if (tagName === "VIDEO" && (attrName === "autoplay" || attrName === "loop" || attrName === "muted" || attrName === "playsinline" || attrName === "preload" || attrName === "aria-label" || attrName === "controls")) {
+        return;
+      }
+
+      if (tagName === "VIDEO" && attrName === "src") {
+        if (isSafeUrl(attrValue, "src")) {
+          return;
+        }
+        node.removeAttribute("src");
         return;
       }
 
@@ -5367,11 +5275,18 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     }
 
-    if (type === "src") {
-      return /^(data:image\/(?:png|jpe?g|gif|webp|avif);base64,|\/(?!\/)|\.\/|\.\.\/)/i.test(value) || relativePathPattern.test(value);
+    if (/(?:^|\/)\.\.(?:\/|$)/.test(value)) {
+      return false;
     }
 
-    return /^(mailto:|tel:|#|\/(?!\/)|\.\/|\.\.\/)/i.test(value) || relativePathPattern.test(value);
+    if (type === "src") {
+      if (/^data:image\/(?:png|jpe?g|gif|webp|avif);base64,/i.test(value)) {
+        return value.length <= 524288;
+      }
+      return /^(\/(?!\/)|\.\/)/i.test(value) || relativePathPattern.test(value);
+    }
+
+    return /^(mailto:|tel:|#|\/(?!\/)|\.\/)/i.test(value) || relativePathPattern.test(value);
   }
 
   function normalizeLegacyFontNode(fontNode) {

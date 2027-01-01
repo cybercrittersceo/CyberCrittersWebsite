@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 // Vercel Node.js Function: /api/gif-search
 // Priority:
 //   1) KLIPY_API_KEY (Tenor successor, free tier, content_filter=high)
@@ -380,7 +382,52 @@ const UNSAFE_TITLE_PATTERN = /\b(fuck|shit|bitch|cunt|cock|dick|pussy|porn|nsfw|
 // zero untrusted tracking domains can leak visitor IPs).
 const TRUSTED_MEDIA_HOST_PATTERN = /^(?:upload\.wikimedia\.org|fonts\.gstatic\.com|(?:media\d*|i)\.giphy\.com|(?:static\d*|media|cdn)\.klipy\.com|(?:media\d*|c)\.tenor\.com|images\.unsplash\.com|i\.imgur\.com|(?:www\.)?cybercritters\.net)$/i;
 
-const ALLOWED_BROWSER_ORIGIN_PATTERN = /^https:\/\/(?:(?:www\.)?cybercritters\.net|[a-z0-9-]+\.vercel\.app)$|^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i;
+const ALLOWED_BROWSER_ORIGIN_PATTERN = /^https:\/\/(?:www\.)?cybercritters\.net$|^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i;
+const RATE_LIMIT_WINDOW_MS = 60000;
+const RATE_LIMIT_MAX_REQUESTS = 60;
+const gifRateStore = new Map();
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  if (ALLOWED_BROWSER_ORIGIN_PATTERN.test(origin)) return true;
+  const extra = String(process.env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return extra.includes(origin.toLowerCase());
+}
+
+function checkGifRateLimit(request) {
+  const now = Date.now();
+  const vff = request.headers.get("x-vercel-forwarded-for");
+  const realIp = request.headers.get("x-real-ip");
+  const xff = request.headers.get("x-forwarded-for");
+  const rawKey = (vff ? vff.split(",")[0].trim()
+    : realIp ? realIp.trim()
+    : xff ? xff.split(",")[0].trim()
+    : "anon").slice(0, 128) || "anon";
+  const key = createHash("sha256").update(rawKey).digest("hex").slice(0, 24);
+  if (gifRateStore.size >= 2000) {
+    for (const [k, rec] of gifRateStore.entries()) {
+      if (now >= rec.resetAt) gifRateStore.delete(k);
+    }
+    while (gifRateStore.size >= 2000) {
+      const oldestKey = gifRateStore.keys().next().value;
+      if (oldestKey === undefined) break;
+      gifRateStore.delete(oldestKey);
+    }
+  }
+  const entry = gifRateStore.get(key);
+  if (!entry || now >= entry.resetAt) {
+    gifRateStore.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  entry.count += 1;
+  if (entry.count > RATE_LIMIT_MAX_REQUESTS) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
 
 function isSafeHttpsUrl(raw) {
   if (typeof raw !== "string") return false;
@@ -553,15 +600,36 @@ async function searchOpenverse(query, limit) {
 }
 
 export async function GET(request) {
+  const fetchSite = (request.headers.get("sec-fetch-site") || "").trim().toLowerCase();
   const origin = (request.headers.get("origin") || "").trim();
-  if (origin && !ALLOWED_BROWSER_ORIGIN_PATTERN.test(origin)) {
+  if ((fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") || (origin && !isAllowedOrigin(origin))) {
     return new Response(JSON.stringify({ error: "Forbidden origin" }), {
       status: 403,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
         "Content-Security-Policy": "default-src 'none'",
         "Referrer-Policy": "no-referrer",
-        "X-Content-Type-Options": "nosniff"
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Cross-Origin-Resource-Policy": "same-origin"
+      }
+    });
+  }
+
+  const rate = checkGifRateLimit(request);
+  if (!rate.allowed) {
+    return new Response(JSON.stringify({ error: "Rate limit exceeded. Try again shortly." }), {
+      status: 429,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Retry-After": String(rate.retryAfterSec),
+        "Content-Security-Policy": "default-src 'none'",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Cross-Origin-Resource-Policy": "same-origin"
       }
     });
   }
@@ -625,12 +693,36 @@ export async function GET(request) {
       status: 200,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
         "Content-Security-Policy": "default-src 'none'",
         "Referrer-Policy": "no-referrer",
-        "Vary": "Origin",
-        "X-Content-Type-Options": "nosniff"
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Cross-Origin-Resource-Policy": "same-origin"
       }
     }
   );
 }
+
+function methodNotAllowed() {
+  return new Response(JSON.stringify({ error: "Method not allowed" }), {
+    status: 405,
+    headers: {
+      "Allow": "GET",
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Content-Security-Policy": "default-src 'none'",
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Cross-Origin-Resource-Policy": "same-origin"
+    }
+  });
+}
+
+export const HEAD = methodNotAllowed;
+export const POST = methodNotAllowed;
+export const PUT = methodNotAllowed;
+export const PATCH = methodNotAllowed;
+export const DELETE = methodNotAllowed;
+export const OPTIONS = methodNotAllowed;

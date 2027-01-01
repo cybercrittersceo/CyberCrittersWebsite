@@ -21,8 +21,11 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
   for (const app of ['iggy-adventure', 'academy']) {
     check(source.includes("'app-" + app + "'"), 'CritterOS must preserve the ' + app + ' app in its desktop');
     check(source.includes("case '" + app + "'"), 'CritterOS must route the ' + app + ' app');
-    check(index.includes(app === 'academy' ? 'critter-academy.js' : 'iggy-adventure.js'),
+    const bundle = app === 'academy' ? 'critter-academy.min.js' : 'iggy-adventure.min.js';
+    check(index.includes(bundle),
       'the site must load the ' + app + ' application');
+    check(readFileSync(join(ROOT, bundle), 'utf8').length > 0,
+      'the production bundle for ' + app + ' must exist');
   }
   results.push('CritterOS and the home page register both new apps');
   const { browser, close } = await launch({ width: 1280, height: 900 });
