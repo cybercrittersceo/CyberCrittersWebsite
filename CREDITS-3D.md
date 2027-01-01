@@ -167,3 +167,15 @@ with PBR materials:
 | Trap Electro Vibes | audio/music/trap-electro-vibes.mp3 | Mixkit `#126` | Mixkit Free License |
 | One More Dance | audio/music/one-more-dance.mp3 | Mixkit `#288` | Mixkit Free License |
 | Let's Move | audio/music/lets-move.mp3 | Mixkit `#836` | Mixkit Free License |
+| Infected Vibes | audio/music/infected-vibes.mp3 | Mixkit `#157` | Mixkit Free License |
+| Rising Forest | audio/music/rising-forest.mp3 | Mixkit `#471` | Mixkit Free License |
+| Aerobic Fashion | audio/music/aerobic-fashion.mp3 | Mixkit `#327` | Mixkit Free License |
+| Sci-Fi Score | audio/music/sci-fi-score.mp3 | Mixkit `#464` | Mixkit Free License |
+| Stylz | audio/music/stylz.mp3 | Mixkit `#102` | Mixkit Free License |
+| New York Lo-Fi | audio/music/new-york-lofi.mp3 | Mixkit `#427` | Mixkit Free License |
+| The Hamptons | audio/music/the-hamptons.mp3 | Mixkit `#331` | Mixkit Free License |
+| Need for Speed | audio/music/need-for-speed.mp3 | Mixkit `#369` | Mixkit Free License |
+| Golden Freezer | audio/music/golden-freezer.mp3 | Mixkit `#505` | Mixkit Free License |
+| Gimme that Groove! | audio/music/gimme-that-groove.mp3 | Mixkit `#872` | Mixkit Free License |
+| Dirty Thinkin' | audio/music/dirty-thinkin.mp3 | Mixkit `#989` | Mixkit Free License |
+| C.B.P.D | audio/music/cbpd.mp3 | Mixkit `#400` | Mixkit Free License |

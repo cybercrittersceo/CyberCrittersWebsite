@@ -2157,16 +2157,28 @@
         // -----------------------------------------------------------------
         const MUSIC_CATEGORIES = ['ALL', '2000s TECHNO', 'MY MP3s', 'CHIPTUNE', 'SYNTHWAVE', 'LO-FI', 'ARCADE', 'AMBIENT', 'RETRO HITS'];
 
+        // --- 20 Bundled Real Studio-Produced MP3 Songs (Mixkit Free License, lazy-loaded on play!) ---
         const SYNTH_TRACKS = [
-            // --- 8 Bundled Real Studio-Produced MP3 Songs (Mixkit Free License, lazy-loaded on play!) ---
             { title: 'Dub Techno Groove (Real MP3)', cat: '2000s TECHNO', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/dub-techno-groove.mp3' },
             { title: 'Goa Trance Mantra (Real MP3)', cat: '2000s TECHNO', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/goa-trance-mantra.mp3' },
+            { title: 'Infected Vibes (Real MP3)', cat: '2000s TECHNO', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/infected-vibes.mp3' },
+            { title: 'Rising Forest (Real MP3)', cat: '2000s TECHNO', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/rising-forest.mp3' },
+            { title: 'Aerobic Fashion (Real MP3)', cat: '2000s TECHNO', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/aerobic-fashion.mp3' },
             { title: 'Digital Clouds (Real MP3)', cat: 'SYNTHWAVE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/digital-clouds.mp3' },
+            { title: 'Sci-Fi Score (Real MP3)', cat: 'SYNTHWAVE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/sci-fi-score.mp3' },
+            { title: 'Stylz (Real MP3)', cat: 'SYNTHWAVE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/stylz.mp3' },
             { title: 'Cyberpunk City (Real MP3)', cat: 'AMBIENT', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/cyberpunk-city.mp3' },
             { title: 'Sweet September (Real MP3)', cat: 'LO-FI', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/sweet-september.mp3' },
+            { title: 'New York Lo-Fi (Real MP3)', cat: 'LO-FI', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/new-york-lofi.mp3' },
+            { title: 'The Hamptons (Real MP3)', cat: 'LO-FI', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/the-hamptons.mp3' },
             { title: 'Trap Electro Vibes (Real MP3)', cat: 'ARCADE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/trap-electro-vibes.mp3' },
+            { title: 'Need for Speed (Real MP3)', cat: 'ARCADE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/need-for-speed.mp3' },
             { title: 'One More Dance (Real MP3)', cat: 'RETRO HITS', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/one-more-dance.mp3' },
+            { title: 'Golden Freezer (Real MP3)', cat: 'RETRO HITS', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/golden-freezer.mp3' },
+            { title: 'Gimme that Groove! (Real MP3)', cat: 'RETRO HITS', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/gimme-that-groove.mp3' },
+            { title: 'Dirty Thinkin\' (Real MP3)', cat: 'RETRO HITS', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/dirty-thinkin.mp3' },
             { title: 'Let\'s Move (Real MP3)', cat: 'CHIPTUNE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/lets-move.mp3' },
+            { title: 'C.B.P.D (Real MP3)', cat: 'CHIPTUNE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/cbpd.mp3' },
             // --- Built-in Web Audio Synth Loops ---
             { title: 'Basshunter - Boten Anna (2006 Techno Mix)', cat: '2000s TECHNO', bpm: 140, wave: 'sawtooth', techno: true,
               notes: [293.66, 349.23, 440.00, 440.00, 392.00, 349.23, 392.00, 440.00,
@@ -4612,16 +4624,25 @@
         function renderAdoptPodList() {
             const container = document.getElementById('adoptListContainer');
             if (!container) return;
+            const sig = state.activeCritterId + '|' + state.bitz + '|' + CRITTER_DB.map(c => c.unlocked ? '1' : '0').join('');
+            if (container._lastSig === sig && container.children.length === CRITTER_DB.length) return;
+            container._lastSig = sig;
             container.innerHTML = CRITTER_DB.map(c => {
                 const isActive = c.id === state.activeCritterId;
                 const pers = CRITTER_PERSONALITIES[c.id] || CRITTER_PERSONALITIES.iggybyte;
+                const portrait = CRITTER_PORTRAIT_SVGS[c.id]
+                    ? CRITTER_PORTRAIT_SVGS[c.id].replace('width="28" height="24"', 'width="68" height="58"')
+                    : `<svg width="76" height="60" viewBox="0 0 92 72">${c.svg}</svg>`;
+                const miniIco = CRITTER_PORTRAIT_SVGS[c.id]
+                    ? `<span class="cc-adopt-mini-ico" aria-hidden="true">${CRITTER_PORTRAIT_SVGS[c.id].replace('width="28" height="24"', 'width="18" height="15"')}</span>`
+                    : escHtml(c.icon);
                 return `
                     <div class="cc-adopt-card ${isActive ? 'is-active' : ''}">
                         <div class="cc-adopt-halo">
-                            <svg width="76" height="60" viewBox="0 0 92 72">${c.svg}</svg>
+                            ${portrait}
                         </div>
                         <div class="cc-adopt-meta">
-                            <div class="font-pixel text-[10px] text-[#fff01f]">${escHtml(c.icon)} ${escHtml(c.name)}</div>
+                            <div class="font-pixel text-[10px] text-[#fff01f] flex items-center gap-1.5">${miniIco}<span>${escHtml(c.name)}</span></div>
                             <div class="text-[11px] text-cyan-300 font-silk">${escHtml(c.type)}</div>
                             <div class="cc-adopt-role">${escHtml(pers.role)} · ${escHtml(pers.favToy)}</div>
                             <div class="cc-trait-row">${pers.traits.slice(0, 2).map(tr => `<span class="cc-trait-chip">${escHtml(tr)}</span>`).join('')}</div>

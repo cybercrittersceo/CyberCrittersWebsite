@@ -940,7 +940,11 @@ const Stage = {
         if (this.engine) this.teardown();
 
         this.engineId = id;
-        if (id === 'pinball' && this._warmPinball) {
+        if (this._warm && this._warm[id]) {
+            this.engine = this._warm[id];
+            this._warm[id] = null;
+            this._warmedRender = true;
+        } else if (id === 'pinball' && this._warmPinball) {
             this.engine = this._warmPinball;
             this._warmPinball = null;
             this._warmedRender = true;
@@ -991,19 +995,32 @@ const Stage = {
         this._prewarmed = true;
         this.build();
         const rd = this.ensureRenderer();
-        if (!rd || !ATTRACTIONS.pinball) return;
-        try {
-            // Build and compile the real Pinball3D scene once while idle so clicking opens instantly (no rAF loop runs!).
-            const pb = new ATTRACTIONS.pinball.cls();
-            if (this._envTex) pb.scene.environment = this._envTex;
-            rd.setSize(640, 360, false);
-            pb.resize(640, 360);
-            rd.compile(pb.scene, pb.camera);
-            rd.render(pb.scene, pb.camera);
-            this._warmPinball = pb;
-        } catch (e) {
-            this._warmPinball = null;
-        }
+        if (!rd) return;
+        if (!this._warm) this._warm = {};
+        const queue = ['pinball', 'pool', 'darts', 'hoops'].filter((id) => ATTRACTIONS[id] && !this._warm[id]);
+        const step = () => {
+            if (this.open || !queue.length) return;
+            const id = queue.shift();
+            if (!this._warm[id] && ATTRACTIONS[id]) {
+                try {
+                    const inst = new ATTRACTIONS[id].cls();
+                    if (this._envTex) inst.scene.environment = this._envTex;
+                    rd.setSize(640, 360, false);
+                    inst.resize(640, 360);
+                    rd.compile(inst.scene, inst.camera);
+                    rd.render(inst.scene, inst.camera);
+                    this._warm[id] = inst;
+                    if (id === 'pinball') this._warmPinball = inst;
+                } catch (e) {
+                    this._warm[id] = null;
+                }
+            }
+            if (queue.length && !this.open) {
+                if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(step, { timeout: 1800 });
+                else setTimeout(step, 180);
+            }
+        };
+        step();
     },
 
     ensureRenderer() {
@@ -1022,13 +1039,14 @@ const Stage = {
             this.overEl.classList.add('on');
             return null;
         }
-        this._dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const isMob = (window.innerWidth <= 768) || (navigator.maxTouchPoints > 0 && window.innerWidth <= 960);
+        this._dpr = Math.min(window.devicePixelRatio || 1, isMob ? 1.5 : 2);
         rd.setPixelRatio(this._dpr);
         rd.shadowMap.enabled = false;              // crisp contact shadows + PMREM studio env keep mobile silky-fast
         if ('outputColorSpace' in rd) rd.outputColorSpace = THREE.SRGBColorSpace;
         if ('toneMapping' in rd && THREE.ACESFilmicToneMapping !== undefined) {
             rd.toneMapping = THREE.ACESFilmicToneMapping;
-            rd.toneMappingExposure = 1.12;
+            rd.toneMappingExposure = 1.16;
         }
         if (!this._envTex) this._envTex = buildStudioEnv(rd);
         rd.domElement.className = 'a3-canvas';
@@ -1362,7 +1380,7 @@ const Stage = {
 
     close() {
         if (!this.open) return;
-        const wasPinball = this.engineId === 'pinball';
+        const closedId = this.engineId;
         this.open = false;
         if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; }
         this.unbindKeys();
@@ -1378,12 +1396,12 @@ const Stage = {
         this.overEl.textContent = '';
         this.overEl.classList.remove('on');
         sfx('blip');
-        // Gently re-prime Pinball3D after closing so repeat opens stay instantaneous too
-        if (wasPinball && !this._warmPinball) {
+        // Gently re-prime the closed game during idle so repeat opens stay instantaneous too
+        if (closedId && (!this._warm || !this._warm[closedId])) {
             this._prewarmed = false;
-            const rearm = () => { if (!this.open && !this._warmPinball) this.prewarm(); };
-            if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(rearm, { timeout: 2500 });
-            else setTimeout(rearm, 1500);
+            const rearm = () => { if (!this.open) this.prewarm(); };
+            if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(rearm, { timeout: 2200 });
+            else setTimeout(rearm, 1200);
         }
     }
 };

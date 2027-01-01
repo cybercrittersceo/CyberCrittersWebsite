@@ -20,14 +20,13 @@ import { MESHY_MODELS, buildMeshyCritter } from './meshy-critters.js?v=5c8d17350
 // Single balanced render profile — crisp, smooth & interactive
 // across desktop and mobile without a manual quality picker.
 // ---------------------------------------------------------------
-const RENDER_PROFILE = {
-    dpr: 2,
-    antialias: true,
-    shadows: true,
-    shadowMap: 2048,
-    aniso: 8,
-    motes: 64
-};
+// Adaptive balanced render profile — razor-sharp on desktop, cool & silky 60 FPS on mobile.
+const _IS_MOBILE_GPU = typeof window !== 'undefined' && (
+    window.innerWidth <= 768 || ((navigator.maxTouchPoints || 0) > 0 && window.innerWidth <= 960)
+);
+const RENDER_PROFILE = _IS_MOBILE_GPU
+    ? { dpr: 1.5, antialias: true, shadows: true, shadowMap: 1024, aniso: 4, motes: 36 }
+    : { dpr: 2,   antialias: true, shadows: true, shadowMap: 2048, aniso: 8, motes: 64 };
 
 export const crib3d = {
     ready: false,
@@ -25987,6 +25986,7 @@ function animate() {
         if (!clawOverlay || !clawOverlay.isConnected) clawOverlay = document.getElementById('win-claw');
         // Fullscreen / opaque games & apps: pause 3D room rendering completely (0% background GPU!)
         const fullOccluded = document.body.classList.contains('a3d-open') ||
+                             document.body.classList.contains('smc-open') ||
                              (!!pcOverlay && !pcOverlay.classList.contains('hidden')) ||
                              (!!arcadeOverlay && arcadeOverlay.classList.contains('on')) ||
                              (!!clawOverlay && !clawOverlay.classList.contains('hidden'));
