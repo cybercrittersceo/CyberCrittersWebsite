@@ -2695,11 +2695,7 @@
                       659.26, 0.00, 698.46, 659.26, 698.46, 659.26, 523.25, 440.00,
                       0.00, 440.00, 293.66, 349.23, 392.00, 440.00, 0.00, 0.00,
                       440.00, 293.66, 349.23, 392.00, 329.63, 0.00, 0.00, 0.00] },
-            { title: 'Hirokazu Tanaka - Tetris (Korobeiniki)', cat: 'RETRO HITS', bpm: 140, wave: 'square',
-              notes: [659.26, 0.00, 493.88, 523.25, 587.33, 0.00, 523.25, 493.88,
-                      440.00, 0.00, 440.00, 523.25, 659.26, 0.00, 587.33, 523.25,
-                      493.88, 0.00, 0.00, 523.25, 587.33, 0.00, 659.26, 0.00,
-                      523.25, 0.00, 440.00, 0.00, 440.00, 0.00, 0.00, 0.00] },
+            { title: 'Korobeiniki (1861 Folk Melody · Tetris · Real MP3)', cat: 'RETRO HITS', bpm: 'MP3', isMp3: true, isBundledMp3: true, sourceLabel: 'REAL MP3 · PUBLIC DOMAIN', url: 'audio/music/korobeiniki-folk.mp3' },
             { title: 'Junichi Masuda - Pokemon Red/Blue Trainer Battle', cat: 'RETRO HITS', bpm: 165, wave: 'square',
               notes: [392.00, 415.30, 440.00, 466.16, 493.88, 523.25, 554.37, 587.33,
                       622.25, 587.33, 554.37, 523.25, 493.88, 466.16, 440.00, 415.30,
@@ -3042,7 +3038,7 @@
             if (numEl) numEl.textContent = '#' + String(index + 1).padStart(2, '0');
             if (bpmEl) bpmEl.textContent = t.isMp3 ? 'MP3' : (t.bpm + ' BPM');
             if (catEl) catEl.textContent = t.cat;
-            if (srcEl) srcEl.textContent = t.isBundledMp3 ? 'REAL MP3 · MIXKIT' : (t.isMp3 ? 'LOCAL AUDIO FILE' : 'WEB AUDIO SYNTH');
+            if (srcEl) srcEl.textContent = t.sourceLabel || (t.isBundledMp3 ? 'REAL MP3 · MIXKIT' : (t.isMp3 ? 'LOCAL AUDIO FILE' : 'WEB AUDIO SYNTH'));
         }
 
         function waCycleVisMode() {
@@ -3371,8 +3367,12 @@
         function selectTrack(index) {
             if (index < 0 || index >= SYNTH_TRACKS.length) { return; }
             playSfx('click');
+            const prevIdx = currentTrackIndex;
             currentTrackIndex = index;
             noteStep = 0;
+            if (mp3Audio && prevIdx !== index) {
+                try { mp3Audio.pause(); mp3Audio.currentTime = 0; mp3Audio.dataset.trackUrl = ''; } catch (_) {}
+            }
             const display = document.getElementById('trackTitleDisplay');
             if (display) { display.textContent = trackLabel(index); }
             waSyncHeaderMeta(index);
@@ -3531,9 +3531,19 @@
             if (track && track.isMp3 && track.url) {
                 if (!mp3Audio) {
                     mp3Audio = new Audio();
+                    mp3Audio.preload = 'metadata';
                     mp3Audio.addEventListener('ended', function () { nextTrack(); });
+                    mp3Audio.addEventListener('error', function () {
+                        if (!isMusicPlaying) return;
+                        cribFeedback('⚠️ Could not load MP3 track — check network connection.');
+                        stopMusicPlayback();
+                    });
                 }
-                mp3Audio.src = track.url;
+                if (mp3Audio.dataset.trackUrl !== track.url) {
+                    mp3Audio.src = track.url;
+                    mp3Audio.dataset.trackUrl = track.url;
+                    try { mp3Audio.currentTime = 0; } catch (_) {}
+                }
                 mp3Audio.volume = musicVolume;
                 mp3Audio.play().catch(function () {
                     cribFeedback('⚠️ Could not play MP3 stream — check audio permissions or network.');
@@ -3641,6 +3651,11 @@
         /* Full stop: also rewinds to the start of the track. */
         function haltMusicPlayback() {
             noteStep = 0;
+            if (mp3Audio) {
+                try { mp3Audio.currentTime = 0; } catch (_) {}
+            }
+            const progFill = document.getElementById('waProgressFill');
+            if (progFill) progFill.style.width = '0%';
             stopMusicPlayback();
             playSfx('click');
         }

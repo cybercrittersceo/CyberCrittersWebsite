@@ -179,3 +179,4 @@ with PBR materials:
 | Gimme that Groove! | audio/music/gimme-that-groove.mp3 | Mixkit `#872` | Mixkit Free License |
 | Dirty Thinkin' | audio/music/dirty-thinkin.mp3 | Mixkit `#989` | Mixkit Free License |
 | C.B.P.D | audio/music/cbpd.mp3 | Mixkit `#400` | Mixkit Free License |
+| Korobeiniki (1861 folk melody) | audio/music/korobeiniki-folk.mp3 | Wikimedia Commons `File:Nikolaj_Alekseevič_Nekrasov_-_Korobeiniki.ogg` | Public Domain |
