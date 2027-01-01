@@ -3871,6 +3871,226 @@
         }
         window.syncPetToyUI = syncPetToyUI;
 
+        const VOICE_UI_BY_CRITTER = {
+            iggybyte: {
+                icon: '🗣️',
+                label: 'BARK',
+                badge: '+30 XP',
+                mood: '🗣️ WOOF! WOOF!',
+                toastTitle: '🗣️ BOSTON TERRIER BARK',
+                toast: (name) => `${name} let out a snappy Boston Terrier bark! (+30 XP)`
+            },
+            kodavolt: {
+                icon: '🐺',
+                label: 'BARK',
+                badge: '+30 XP',
+                mood: '🐺 AWOOO! WOOF!',
+                toastTitle: '🐺 SHEPSKY BARK',
+                toast: (name) => `${name} let out a deep Arctic Shepsky bark! (+30 XP)`
+            },
+            gettyspaghetti: {
+                icon: '🐱',
+                label: 'MEOW',
+                badge: '+30 XP',
+                mood: '🐱 MEOW!',
+                toastTitle: '🐱 CAT MEOW',
+                toast: (name) => `${name} let out a sweet, bright meow! (+30 XP)`
+            },
+            bramcore: {
+                icon: '🐻',
+                label: 'GROWL',
+                badge: '+30 XP',
+                mood: '🐻 GRRRR!',
+                toastTitle: '🐻 BEAR CUB GROWL',
+                toast: (name) => `${name} let out a rumbling bear cub growl! (+30 XP)`
+            },
+            hamster: {
+                icon: '🐹',
+                label: 'SQUEAK',
+                badge: '+30 XP',
+                mood: '🐹 SQUEAK! SQUEAK!',
+                toastTitle: '🐹 HAMSTER SQUEAK',
+                toast: (name) => `${name} gave a happy squeak-squeak! (+30 XP)`
+            },
+            spikenode: {
+                icon: '🦔',
+                label: 'SNUFFLE',
+                badge: '+30 XP',
+                mood: '🦔 SNUFF-PUFF!',
+                toastTitle: '🦔 HEDGEHOG SNUFFLE',
+                toast: (name) => `${name} let out a cute hedgehog snuffle & chirp! (+30 XP)`
+            }
+        };
+
+        function syncPetVoiceUI(idOrSpecies) {
+            const k = String(idOrSpecies || state.activeCritterId || 'iggybyte').toLowerCase();
+            const key = k === 'cat' ? 'gettyspaghetti' : k === 'hedgehog' ? 'spikenode' : k === 'bear' ? 'bramcore' : k;
+            const cfg = VOICE_UI_BY_CRITTER[key] || VOICE_UI_BY_CRITTER.iggybyte;
+            const iconEl = document.getElementById('habVoiceIcon');
+            const lblEl = document.getElementById('habVoiceLabel');
+            const badgeEl = document.getElementById('habVoiceBadge');
+            const btnEl = document.getElementById('habVoiceBtn');
+            if (iconEl) iconEl.textContent = cfg.icon;
+            if (lblEl) lblEl.textContent = cfg.label;
+            if (badgeEl) badgeEl.textContent = cfg.badge;
+            if (btnEl) btnEl.setAttribute('aria-label', cfg.label);
+            return cfg;
+        }
+        window.syncPetVoiceUI = syncPetVoiceUI;
+
+        let _iggyBarkAudio = null;
+        function playCritterVoice(idOrSpecies) {
+            const k = String(idOrSpecies || state.activeCritterId || 'iggybyte').toLowerCase();
+            if (k === 'iggybyte') {
+                try {
+                    if (!_iggyBarkAudio) {
+                        _iggyBarkAudio = new Audio('audio/iggy-bark.mp3?v=2410669fa2e4');
+                        _iggyBarkAudio.preload = 'auto';
+                        _iggyBarkAudio.volume = 0.85;
+                    }
+                    _iggyBarkAudio.currentTime = 0;
+                    const p = _iggyBarkAudio.play();
+                    if (p && typeof p.catch === 'function') p.catch(() => playSynthCritterVoice('iggybyte'));
+                    return;
+                } catch (e) {}
+            }
+            playSynthCritterVoice(k);
+        }
+        function playSynthCritterVoice(k) {
+            try {
+                ensureAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                const dest = masterGain || audioCtx.destination;
+
+                const makeNoiseBuf = (dur) => {
+                    const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+                    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+                    const ch = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+                    return buf;
+                };
+
+                if (k === 'iggybyte') {
+                    // Snappy Boston Terrier double-yap fallback
+                    [0, 0.16].forEach((dt, i) => {
+                        const t = now + dt;
+                        const o = audioCtx.createOscillator(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+                        o.type = 'sawtooth';
+                        f.type = 'bandpass'; f.frequency.setValueAtTime(980 + i * 90, t); f.Q.value = 2.6;
+                        o.frequency.setValueAtTime(490 + i * 40, t);
+                        o.frequency.exponentialRampToValueAtTime(240, t + 0.10);
+                        g.gain.setValueAtTime(0.001, t);
+                        g.gain.linearRampToValueAtTime(0.28, t + 0.014);
+                        g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+                        o.connect(f).connect(g).connect(dest);
+                        o.start(t); o.stop(t + 0.13);
+                    });
+                } else if (k === 'kodavolt') {
+                    // Distinct deeper Arctic Shepsky husky "woof-boof" bark + brief airy howl tail
+                    const o1 = audioCtx.createOscillator(), f1 = audioCtx.createBiquadFilter(), g1 = audioCtx.createGain();
+                    o1.type = 'sawtooth';
+                    f1.type = 'bandpass'; f1.frequency.setValueAtTime(520, now); f1.frequency.exponentialRampToValueAtTime(310, now + 0.19); f1.Q.value = 2.2;
+                    o1.frequency.setValueAtTime(255, now);
+                    o1.frequency.exponentialRampToValueAtTime(145, now + 0.18);
+                    g1.gain.setValueAtTime(0.001, now);
+                    g1.gain.linearRampToValueAtTime(0.34, now + 0.02);
+                    g1.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+                    o1.connect(f1).connect(g1).connect(dest);
+                    o1.start(now); o1.stop(now + 0.23);
+
+                    const o2 = audioCtx.createOscillator(), f2 = audioCtx.createBiquadFilter(), g2 = audioCtx.createGain();
+                    o2.type = 'triangle';
+                    f2.type = 'lowpass'; f2.frequency.value = 900;
+                    o2.frequency.setValueAtTime(290, now + 0.22);
+                    o2.frequency.linearRampToValueAtTime(420, now + 0.36);
+                    o2.frequency.exponentialRampToValueAtTime(230, now + 0.56);
+                    g2.gain.setValueAtTime(0.001, now + 0.22);
+                    g2.gain.linearRampToValueAtTime(0.20, now + 0.29);
+                    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+                    o2.connect(f2).connect(g2).connect(dest);
+                    o2.start(now + 0.22); o2.stop(now + 0.60);
+                } else if (k === 'gettyspaghetti' || k === 'cat') {
+                    // Expressive cat meow with formant glide & subtle vibrato
+                    const o = audioCtx.createOscillator(), v = audioCtx.createOscillator(), vg = audioCtx.createGain();
+                    const f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+                    o.type = 'sawtooth';
+                    o.frequency.setValueAtTime(420, now);
+                    o.frequency.exponentialRampToValueAtTime(790, now + 0.16);
+                    o.frequency.exponentialRampToValueAtTime(640, now + 0.36);
+                    o.frequency.exponentialRampToValueAtTime(410, now + 0.56);
+                    v.type = 'sine'; v.frequency.value = 6.2; vg.gain.value = 14;
+                    v.connect(vg).connect(o.frequency);
+                    f.type = 'bandpass'; f.Q.value = 3.2;
+                    f.frequency.setValueAtTime(860, now);
+                    f.frequency.exponentialRampToValueAtTime(1680, now + 0.18);
+                    f.frequency.exponentialRampToValueAtTime(920, now + 0.56);
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(0.26, now + 0.06);
+                    g.gain.setValueAtTime(0.22, now + 0.30);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+                    o.connect(f).connect(g).connect(dest);
+                    o.start(now); v.start(now);
+                    o.stop(now + 0.60); v.stop(now + 0.60);
+                } else if (k === 'bramcore' || k === 'bear') {
+                    // Deep fuzzy bear cub growl (dual low oscillators + throat flutter + breathy noise)
+                    const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator(), lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
+                    const f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+                    o1.type = 'sawtooth'; o2.type = 'triangle';
+                    o1.frequency.setValueAtTime(98, now); o1.frequency.linearRampToValueAtTime(124, now + 0.22); o1.frequency.exponentialRampToValueAtTime(72, now + 0.72);
+                    o2.frequency.setValueAtTime(52, now); o2.frequency.linearRampToValueAtTime(64, now + 0.22); o2.frequency.exponentialRampToValueAtTime(42, now + 0.72);
+                    lfo.type = 'sine'; lfo.frequency.value = 19; lg.gain.value = 12;
+                    lfo.connect(lg).connect(o1.frequency);
+                    f.type = 'lowpass'; f.frequency.setValueAtTime(420, now); f.frequency.linearRampToValueAtTime(540, now + 0.25); f.frequency.exponentialRampToValueAtTime(260, now + 0.72); f.Q.value = 2.8;
+                    g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.32, now + 0.08); g.gain.setValueAtTime(0.28, now + 0.40); g.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+                    o1.connect(f); o2.connect(f); f.connect(g).connect(dest);
+                    const ns = audioCtx.createBufferSource(); ns.buffer = makeNoiseBuf(0.68);
+                    const nf = audioCtx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 280; nf.Q.value = 1.6;
+                    const ng = audioCtx.createGain(); ng.gain.setValueAtTime(0.001, now); ng.gain.linearRampToValueAtTime(0.10, now + 0.10); ng.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+                    ns.connect(nf).connect(ng).connect(dest);
+                    o1.start(now); o2.start(now); lfo.start(now); ns.start(now);
+                    o1.stop(now + 0.77); o2.stop(now + 0.77); lfo.stop(now + 0.77);
+                } else if (k === 'hamster') {
+                    // Cute triple high-pitched hamster squeak!
+                    [0, 0.10, 0.21].forEach((dt, i) => {
+                        const t = now + dt;
+                        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                        o.type = i === 1 ? 'triangle' : 'sine';
+                        o.frequency.setValueAtTime(2050 + i * 240, t);
+                        o.frequency.exponentialRampToValueAtTime(3150 + i * 180, t + 0.032);
+                        o.frequency.exponentialRampToValueAtTime(2200, t + 0.072);
+                        g.gain.setValueAtTime(0.001, t);
+                        g.gain.linearRampToValueAtTime(0.18, t + 0.010);
+                        g.gain.exponentialRampToValueAtTime(0.001, t + 0.078);
+                        o.connect(g).connect(dest);
+                        o.start(t); o.stop(t + 0.085);
+                    });
+                } else if (k === 'spikenode' || k === 'hedgehog') {
+                    // Cute hedgehog snuffle puffs ("huff-huff-huff") + happy little chirp!
+                    [0, 0.095, 0.19].forEach((dt) => {
+                        const t = now + dt;
+                        const ns = audioCtx.createBufferSource(); ns.buffer = makeNoiseBuf(0.07);
+                        const nf = audioCtx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.setValueAtTime(1450, t); nf.frequency.exponentialRampToValueAtTime(820, t + 0.065); nf.Q.value = 1.9;
+                        const ng = audioCtx.createGain(); ng.gain.setValueAtTime(0.001, t); ng.gain.linearRampToValueAtTime(0.19, t + 0.012); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+                        ns.connect(nf).connect(ng).connect(dest);
+                        ns.start(t);
+                    });
+                    const tc = now + 0.29;
+                    const oc = audioCtx.createOscillator(), gc = audioCtx.createGain();
+                    oc.type = 'sine';
+                    oc.frequency.setValueAtTime(1180, tc);
+                    oc.frequency.exponentialRampToValueAtTime(1640, tc + 0.045);
+                    oc.frequency.exponentialRampToValueAtTime(1290, tc + 0.095);
+                    gc.gain.setValueAtTime(0.001, tc);
+                    gc.gain.linearRampToValueAtTime(0.13, tc + 0.012);
+                    gc.gain.exponentialRampToValueAtTime(0.001, tc + 0.10);
+                    oc.connect(gc).connect(dest);
+                    oc.start(tc); oc.stop(tc + 0.11);
+                }
+            } catch (e) {}
+        }
+        window.playCritterVoice = playCritterVoice;
+
         const CRITTER_PERSONALITIES = {
             iggybyte: {
                 role: 'Perimeter Sprinter',
@@ -3946,7 +4166,7 @@
             approach_log: 'APPROACHING LOG',
             log_roll: 'ROLLING CEDAR LOG',
             feed: 'ENJOYING TREAT',
-            train: 'PATROLLING PERIMETER',
+            train: 'VOCALIZING · HAPPY',
             to_bed: 'WALKING TO BED',
             bed_approach: 'WALKING TO BED',
             bed_climb: 'CLIMBING INTO BED',
@@ -4094,6 +4314,7 @@
             }
             if (toast) toast.textContent = `"${critter.quote}"`;
             syncPetToyUI(critter.id);
+            syncPetVoiceUI(critter.id);
             renderQuickSwitchStrip();
             syncHabStatePill('idle', 'stand', 0, 0);
 
@@ -4159,19 +4380,20 @@
                 if (toast) toast.textContent = toyCfg.toast(critter.name);
                 if (moodText) moodText.textContent = toyCfg.mood;
                 showCribToast(`${toyCfg.icon} ${toyCfg.label}`, `${critter.name} started playing! (+15 XP)`, 'cyan');
-            } else if (action === 'train') {
-                if (state.energy < 20) {
+            } else if (action === 'train' || action === 'bark') {
+                if (state.energy < 15) {
                     playSfx('hit');
-                    if (toast) toast.textContent = `Low battery! Hit RECHARGE before patrolling!`;
+                    if (toast) toast.textContent = `Low battery! Hit RECHARGE first!`;
                     return;
                 }
-                state.energy = Math.max(0, state.energy - 20);
-                state.hunger = Math.max(0, state.hunger - 10);
+                state.energy = Math.max(0, state.energy - 10);
+                state.happy = Math.min(100, state.happy + 12);
                 gainXp(30);
-                playSfx('powerup');
-                if (toast) toast.textContent = `${critter.name} patrolled the firewall & blocked 3 glitches! (+30 XP)`;
-                if (moodText) moodText.textContent = '🛡️ PATROLLING!';
-                showCribToast('🛡️ PERIMETER PATROL', `${critter.name} is scanning the habitat! (+30 XP)`, 'cyan');
+                const voiceCfg = syncPetVoiceUI(critter.id);
+                playCritterVoice(critter.id);
+                if (toast) toast.textContent = voiceCfg.toast(critter.name);
+                if (moodText) moodText.textContent = voiceCfg.mood;
+                showCribToast(voiceCfg.toastTitle, voiceCfg.toast(critter.name), 'cyan');
             } else if (action === 'sleep') {
                 state.energy = 100;
                 playSfx('coin');

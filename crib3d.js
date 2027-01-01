@@ -21846,8 +21846,8 @@ function animateCritterModel(t, dt, p) {
             // head for the toy first, then play
             if (toyGroup) p.target = { x: HAB.CX + toyGroup.position.x, z: HAB.CZ + toyGroup.position.z };
             setState(p, 'APPROACH', 4.5);
-        } else if (a === 'train') {                 // PATROL
-            p.target = newTarget(p, B); p.patrolLeft = 3; setState(p, 'PATROL', 7.0);
+        } else if (a === 'train' || a === 'bark') {   // VOICE ACTION (BARK / MEOW / GROWL / SQUEAK / SNUFFLE)
+            p.target = null; setState(p, 'REACT', 2.2);
         } else if (a === 'sleep') {                 // RECHARGE
             p.target = null; setState(p, 'REST', 6.0);
         } else if (a === 'pet') {
