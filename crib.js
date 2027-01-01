@@ -2158,6 +2158,16 @@
         const MUSIC_CATEGORIES = ['ALL', '2000s TECHNO', 'MY MP3s', 'CHIPTUNE', 'SYNTHWAVE', 'LO-FI', 'ARCADE', 'AMBIENT', 'RETRO HITS'];
 
         const SYNTH_TRACKS = [
+            // --- 8 Bundled Real Studio-Produced MP3 Songs (Mixkit Free License, lazy-loaded on play!) ---
+            { title: 'Dub Techno Groove (Real MP3)', cat: '2000s TECHNO', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/dub-techno-groove.mp3' },
+            { title: 'Goa Trance Mantra (Real MP3)', cat: '2000s TECHNO', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/goa-trance-mantra.mp3' },
+            { title: 'Digital Clouds (Real MP3)', cat: 'SYNTHWAVE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/digital-clouds.mp3' },
+            { title: 'Cyberpunk City (Real MP3)', cat: 'AMBIENT', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/cyberpunk-city.mp3' },
+            { title: 'Sweet September (Real MP3)', cat: 'LO-FI', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/sweet-september.mp3' },
+            { title: 'Trap Electro Vibes (Real MP3)', cat: 'ARCADE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/trap-electro-vibes.mp3' },
+            { title: 'One More Dance (Real MP3)', cat: 'RETRO HITS', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/one-more-dance.mp3' },
+            { title: 'Let\'s Move (Real MP3)', cat: 'CHIPTUNE', bpm: 'MP3', isMp3: true, isBundledMp3: true, url: 'audio/music/lets-move.mp3' },
+            // --- Built-in Web Audio Synth Loops ---
             { title: 'Basshunter - Boten Anna (2006 Techno Mix)', cat: '2000s TECHNO', bpm: 140, wave: 'sawtooth', techno: true,
               notes: [293.66, 349.23, 440.00, 440.00, 392.00, 349.23, 392.00, 440.00,
                       466.16, 440.00, 392.00, 349.23, 329.63, 349.23, 293.66, 0] },
@@ -2881,7 +2891,7 @@
            the real position in the library. */
         function trackLabel(i) {
             const t = SYNTH_TRACKS[i];
-            return String(i + 1).padStart(2, '0') + '. ' + t.title.toUpperCase() + ' (' + t.bpm + ' BPM)';
+            return String(i + 1).padStart(2, '0') + '. ' + t.title.toUpperCase() + (t.isMp3 ? '' : ' (' + t.bpm + ' BPM)');
         }
 
         function ensureAudio() {
@@ -3020,7 +3030,7 @@
             if (numEl) numEl.textContent = '#' + String(index + 1).padStart(2, '0');
             if (bpmEl) bpmEl.textContent = t.isMp3 ? 'MP3' : (t.bpm + ' BPM');
             if (catEl) catEl.textContent = t.cat;
-            if (srcEl) srcEl.textContent = t.isMp3 ? 'LOCAL AUDIO FILE' : 'WEB AUDIO SYNTH';
+            if (srcEl) srcEl.textContent = t.isBundledMp3 ? 'REAL MP3 · MIXKIT' : (t.isMp3 ? 'LOCAL AUDIO FILE' : 'WEB AUDIO SYNTH');
         }
 
         function waCycleVisMode() {
@@ -3400,7 +3410,7 @@
         let mp3VisTimer = null;
         const mp3ObjectUrls = [];
         const MAX_MP3_FILE_BYTES = 50 * 1024 * 1024;
-        const MAX_CUSTOM_MP3_TRACKS = 30;
+        const MAX_CUSTOM_MP3_TRACKS = 200;
         window.addEventListener('pagehide', function () {
             while (mp3ObjectUrls.length) {
                 try { URL.revokeObjectURL(mp3ObjectUrls.pop()); } catch (_) {}
@@ -3423,7 +3433,7 @@
                 if (!file || (typeof file.size === 'number' && file.size > MAX_MP3_FILE_BYTES)) return false;
                 const mime = String(file.type || '').toLowerCase();
                 return mime.indexOf('audio/') === 0 || audioExt.test(String(file.name || ''));
-            }).slice(0, Math.min(25, remaining));
+            }).slice(0, remaining);
             if (!validFiles.length) {
                 cribFeedback('⚠️ Please choose valid audio files under 50 MB (.mp3, .wav, .ogg, .m4a).');
                 return;
@@ -3513,7 +3523,9 @@
                 }
                 mp3Audio.src = track.url;
                 mp3Audio.volume = musicVolume;
-                mp3Audio.play().catch(function () {});
+                mp3Audio.play().catch(function () {
+                    cribFeedback('⚠️ Could not play MP3 stream — check audio permissions or network.');
+                });
                 if (timeRow) timeRow.classList.remove('hidden');
                 const tickMp3 = function () {
                     if (!isMusicPlaying || !mp3Audio) return;

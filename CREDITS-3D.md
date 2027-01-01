@@ -159,3 +159,11 @@ with PBR materials:
 | Cat meow | audio/getty-meow.mp3 | Mixkit (*Sweet kitty meow*) | Mixkit Free License |
 | Garden dormouse squeak (trimmed) | audio/hamster-squeak.mp3 | BigSoundBank `#1073` | CC0 |
 | Hedgehog cry (trimmed) | audio/spike-hedgehog.mp3 | BigSoundBank `#941` | CC0 |
+| Dub Techno Groove | audio/music/dub-techno-groove.mp3 | Mixkit `#133` | Mixkit Free License |
+| Goa Trance Mantra | audio/music/goa-trance-mantra.mp3 | Mixkit `#137` | Mixkit Free License |
+| Digital Clouds | audio/music/digital-clouds.mp3 | Mixkit `#175` | Mixkit Free License |
+| Cyberpunk City | audio/music/cyberpunk-city.mp3 | Mixkit `#140` | Mixkit Free License |
+| Sweet September | audio/music/sweet-september.mp3 | Mixkit `#282` | Mixkit Free License |
+| Trap Electro Vibes | audio/music/trap-electro-vibes.mp3 | Mixkit `#126` | Mixkit Free License |
+| One More Dance | audio/music/one-more-dance.mp3 | Mixkit `#288` | Mixkit Free License |
+| Let's Move | audio/music/lets-move.mp3 | Mixkit `#836` | Mixkit Free License |
