@@ -567,10 +567,10 @@ function initLights() {
     scene.add(roomAmbientLight);
 
     // Zero-shadow hemisphere sky/floor bounce for richer 3D volume & silhouette shading on mobile & desktop.
-    const hemi = new THREE.HemisphereLight(0xb6d4ff, 0x3b2848, 0.54);
+    const hemi = new THREE.HemisphereLight(0xc9e2ff, 0x4c2f59, 0.62);
     scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xffdcb2, 1.14);
+    const key = new THREE.DirectionalLight(0xffe5c2, 1.26);
     key.position.set(5.5, 8.5, 4.5);
     key.castShadow = q.shadows;
     if (q.shadows) {
@@ -579,8 +579,8 @@ function initLights() {
         key.shadow.camera.far = 24;
         key.shadow.camera.left = -7.5; key.shadow.camera.right = 7.5;
         key.shadow.camera.top = 7.5;   key.shadow.camera.bottom = -7.5;
-        key.shadow.bias = -0.00028;
-        key.shadow.normalBias = 0.028;
+        key.shadow.bias = -0.00022;
+        key.shadow.normalBias = 0.025;
     }
     scene.add(key);
 
@@ -604,7 +604,7 @@ function loadEnvironment() {
             tex.mapping = THREE.EquirectangularReflectionMapping;
             envMap = pmrem.fromEquirectangular(tex).texture;
             scene.environment = envMap;
-            scene.environmentIntensity = 0.52;   // crisp specular sheen while keeping neon readable
+            scene.environmentIntensity = 0.66;   // rich crisp reflections across metals, glass, figurines & furniture
             tex.dispose(); pmrem.dispose();
             resolve();
         }, undefined, function () {
@@ -26611,12 +26611,38 @@ async function init() {
         fitCameraToRoom();
         updatePresetButtons();
         syncAuto360Buttons();
+        // Single O(n) startup finish pass: sharper reflections on metals/glass/figurines/wood, zero per-frame cost!
+        const _seenMats = new Set();
+        scene.traverse(function (obj) {
+            if (!obj.isMesh || !obj.material) return;
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (let mi = 0; mi < mats.length; mi++) {
+                const m = mats[mi];
+                if (!m || _seenMats.has(m) || !('envMapIntensity' in m)) continue;
+                _seenMats.add(m);
+                if (m.transparent && m.opacity < 0.55) {
+                    m.envMapIntensity = Math.max(m.envMapIntensity || 0, 1.55);
+                } else if (m.metalness >= 0.65) {
+                    m.envMapIntensity = Math.max(m.envMapIntensity || 0, 1.32);
+                    if (typeof m.roughness === 'number' && m.roughness > 0.25 && m.roughness < 0.55) m.roughness *= 0.88;
+                } else if (m.metalness >= 0.25) {
+                    m.envMapIntensity = Math.max(m.envMapIntensity || 0, 1.08);
+                } else if (typeof m.roughness === 'number' && m.roughness <= 0.42) {
+                    m.envMapIntensity = Math.max(m.envMapIntensity || 0, 0.96);
+                } else if (typeof m.roughness === 'number' && m.roughness >= 0.78) {
+                    m.envMapIntensity = Math.min(m.envMapIntensity || 0.7, 0.62);
+                }
+            }
+        });
         animate();
         crib3d.ready = true;
         setProgress(100, 'READY');
         setTimeout(hideLoader, 60);
-        // Idle pre-warm 3D attraction renderer & shaders so clicking Pinball feels instant
+        // Idle pre-warm 3D attraction renderer & Pip-Boy 3000 DOM so clicking any gadget feels instant
         const _idleWarm = () => {
+            if (window.CribLounge && window.CribLounge.pipboy && typeof window.CribLounge.pipboy.prewarm === 'function') {
+                window.CribLounge.pipboy.prewarm();
+            }
             if (window.CyberAttract3D && typeof window.CyberAttract3D.prewarm === 'function') {
                 window.CyberAttract3D.prewarm();
             }

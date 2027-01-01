@@ -3346,6 +3346,7 @@
                 return;
             }
 
+            const frag = document.createDocumentFragment();
             shown.forEach(function (i) {
                 const t = SYNTH_TRACKS[i];
                 const btn = document.createElement('button');
@@ -3392,8 +3393,9 @@
                 btn.appendChild(catEl);
                 btn.appendChild(bpmEl);
                 btn.addEventListener('click', function () { selectTrack(i); });
-                host.appendChild(btn);
+                frag.appendChild(btn);
             });
+            host.appendChild(frag);
 
             document.querySelectorAll('[data-music-cat]').forEach(function (b) {
                 const on = b.getAttribute('data-music-cat') === musicCategory;

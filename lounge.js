@@ -11962,8 +11962,16 @@ const PipBoy3000 = {
     vbCanvas: null,
     radioCanvas: null,
     sfx(kind) {
+        if (!this._ac) {
+            setTimeout(() => {
+                try {
+                    if (!this._ac) this._ac = new (window.AudioContext || window.webkitAudioContext)();
+                    this.sfx(kind);
+                } catch (_) {}
+            }, 0);
+            return;
+        }
         try {
-            if (!this._ac) this._ac = new (window.AudioContext || window.webkitAudioContext)();
             const ac = this._ac;
             if (ac.state === 'suspended') ac.resume();
             const now = ac.currentTime;
@@ -12108,135 +12116,166 @@ const PipBoy3000 = {
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         const bob = Math.sin(t * 4.4) * 2.5;
         const wag = Math.sin(t * 10.0) * 4.5;
-        const cx = W / 2, cy = 66 + bob;
+        const cx = W / 2, cy = 62 + bob;
 
-        // Subtle rotating tactical radar reticle behind Vault-Iggy
+        // Tactical CRT radar backdrop (concentric rings + degree ticks + sweep cone)
         ctx.save();
-        ctx.globalAlpha = 0.22;
+        ctx.globalAlpha = 0.24;
         ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(cx, 100, 62, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, 100, 40, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, 98, 66, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, 98, 44, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, 98, 22, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a) * 61, 98 + Math.sin(a) * 61);
+            ctx.lineTo(cx + Math.cos(a) * 67, 98 + Math.sin(a) * 67);
+            ctx.stroke();
+        }
         ctx.setLineDash([3, 4]);
-        ctx.beginPath(); ctx.moveTo(cx - 72, 100); ctx.lineTo(cx + 72, 100); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(cx, 26); ctx.lineTo(cx, 174); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - 76, 98); ctx.lineTo(cx + 76, 98); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, 24); ctx.lineTo(cx, 172); ctx.stroke();
         ctx.setLineDash([]);
-        const sweepAng = (t * 0.85) % (Math.PI * 2);
-        ctx.globalAlpha = 0.14;
+        // Phosphor corner brackets framing Vault-Iggy
+        ctx.globalAlpha = 0.5;
+        ctx.lineWidth = 1.6;
+        const brk = (bx, by, dx, dy) => {
+            ctx.beginPath(); ctx.moveTo(bx + dx * 10, by); ctx.lineTo(bx, by); ctx.lineTo(bx, by + dy * 10); ctx.stroke();
+        };
+        brk(cx - 56, 26, 1, 1); brk(cx + 56, 26, -1, 1); brk(cx - 56, 170, 1, -1); brk(cx + 56, 170, -1, -1);
+        const sweepAng = (t * 0.95) % (Math.PI * 2);
+        ctx.globalAlpha = 0.16;
         ctx.beginPath();
-        ctx.moveTo(cx, 100);
-        ctx.arc(cx, 100, 62, sweepAng - 0.48, sweepAng);
+        ctx.moveTo(cx, 98);
+        ctx.arc(cx, 98, 66, sweepAng - 0.52, sweepAng);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
 
-        ctx.lineWidth = 2.5;
-        // Tall upright pointed Boston Terrier bat ears (with inner triangles!)
-        ctx.beginPath();
-        // Left bat ear
-        ctx.moveTo(cx - 17, cy - 8); ctx.lineTo(cx - 24, cy - 33); ctx.lineTo(cx - 6, cy - 16);
-        // Right bat ear
-        ctx.moveTo(cx + 17, cy - 8); ctx.lineTo(cx + 24, cy - 33); ctx.lineTo(cx + 6, cy - 16);
-        ctx.stroke();
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(cx - 16, cy - 12); ctx.lineTo(cx - 21, cy - 26); ctx.lineTo(cx - 10, cy - 16);
-        ctx.moveTo(cx + 16, cy - 12); ctx.lineTo(cx + 21, cy - 26); ctx.lineTo(cx + 10, cy - 16);
-        ctx.stroke();
+        // Soft phosphor fill tint behind Vault-Iggy silhouette for crisp depth
+        ctx.save();
+        ctx.globalAlpha = 0.14;
+        ctx.beginPath(); ctx.ellipse(cx, cy + 2, 22, 18.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(cx - 19, cy + 22, 38, 42, 11); ctx.fill();
+        ctx.restore();
 
-        // Round expressive Boston Terrier head + forehead blaze stripe
         ctx.lineWidth = 2.6;
+        // Tall sculpted Boston Terrier bat-ears with crisp inner fold
         ctx.beginPath();
-        ctx.ellipse(cx, cy, 20, 17, 0, 0, Math.PI * 2);
+        ctx.moveTo(cx - 18, cy - 8); ctx.quadraticCurveTo(cx - 28, cy - 28, cx - 22, cy - 35); ctx.quadraticCurveTo(cx - 11, cy - 28, cx - 6, cy - 16);
+        ctx.moveTo(cx + 18, cy - 8); ctx.quadraticCurveTo(cx + 28, cy - 28, cx + 22, cy - 35); ctx.quadraticCurveTo(cx + 11, cy - 28, cx + 6, cy - 16);
         ctx.stroke();
-        // Forehead tuxedo blaze outline
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(cx - 4, cy - 16); ctx.lineTo(cx - 6, cy - 2);
-        ctx.moveTo(cx + 4, cy - 16); ctx.lineTo(cx + 6, cy - 2);
+        ctx.moveTo(cx - 16, cy - 12); ctx.lineTo(cx - 20, cy - 27); ctx.lineTo(cx - 10, cy - 16);
+        ctx.moveTo(cx + 16, cy - 12); ctx.lineTo(cx + 20, cy - 27); ctx.lineTo(cx + 10, cy - 16);
         ctx.stroke();
 
-        // Big expressive blinking Boston Terrier eyes
+        // Expressive rounded Boston Terrier head + tuxedo blaze shading
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.ellipse(cx, cy, 22, 18.5, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.beginPath(); ctx.moveTo(cx - 6, cy - 18); ctx.lineTo(cx + 6, cy - 18); ctx.lineTo(cx + 8, cy + 12); ctx.lineTo(cx - 8, cy + 12); ctx.closePath(); ctx.fill();
+        ctx.restore();
+
+        // Bright expressive eyes (blinking + shiny catchlight)
         ctx.lineWidth = 2.2;
         const blink = (Math.floor(t * 2.4) % 9) === 0;
         if (blink) {
             ctx.beginPath();
-            ctx.moveTo(cx - 12, cy - 3); ctx.lineTo(cx - 5, cy - 3);
-            ctx.moveTo(cx + 5, cy - 3);  ctx.lineTo(cx + 12, cy - 3);
+            ctx.moveTo(cx - 13, cy - 3); ctx.lineTo(cx - 5, cy - 3);
+            ctx.moveTo(cx + 5, cy - 3);  ctx.lineTo(cx + 13, cy - 3);
             ctx.stroke();
         } else {
-            ctx.beginPath(); ctx.arc(cx - 9, cy - 3, 4.2, 0, Math.PI * 2); ctx.stroke();
-            ctx.beginPath(); ctx.arc(cx + 9, cy - 3, 4.2, 0, Math.PI * 2); ctx.stroke();
-            ctx.beginPath(); ctx.arc(cx - 8.2, cy - 3.5, 2.0, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath(); ctx.arc(cx + 9.8, cy - 3.5, 2.0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(cx - 9.5, cy - 3, 4.8, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx + 9.5, cy - 3, 4.8, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx - 8.5, cy - 3.2, 2.3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(cx + 10.5, cy - 3.2, 2.3, 0, Math.PI * 2); ctx.fill();
+            // Cute eyebrow flicks
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(cx - 9.5, cy - 7, 5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx + 9.5, cy - 7, 5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
         }
 
-        // Cute button nose, broad muzzle & happy panting Iggy tongue!
-        ctx.beginPath(); ctx.ellipse(cx, cy + 4, 4.5, 3.0, 0, 0, Math.PI * 2); ctx.fill();
+        // Nose, smiling Boston muzzle & bouncing tongue
+        ctx.beginPath(); ctx.ellipse(cx, cy + 4.5, 4.8, 3.2, 0, 0, Math.PI * 2); ctx.fill();
         ctx.lineWidth = 2.0;
         ctx.beginPath();
-        ctx.moveTo(cx - 9, cy + 8); ctx.quadraticCurveTo(cx - 4, cy + 12, cx, cy + 9);
-        ctx.quadraticCurveTo(cx + 4, cy + 12, cx + 9, cy + 8);
+        ctx.moveTo(cx - 10, cy + 8.5); ctx.quadraticCurveTo(cx - 5, cy + 13, cx, cy + 9.5);
+        ctx.quadraticCurveTo(cx + 5, cy + 13, cx + 10, cy + 8.5);
         ctx.stroke();
-        // Happy panting tongue bouncing gently
         ctx.beginPath();
-        ctx.ellipse(cx, cy + 13.5 + Math.abs(Math.sin(t * 5.0)) * 1.4, 3.6, 4.6, 0, 0, Math.PI);
+        ctx.ellipse(cx, cy + 14 + Math.abs(Math.sin(t * 5.0)) * 1.3, 3.6, 4.4, 0, 0, Math.PI);
         ctx.stroke();
 
-        // Cyber-Vault Collar + glowing medallion tag
+        // Vault-Tec Armored Cyber Collar + Paw Medallion
         ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.moveTo(cx - 14, cy + 19); ctx.quadraticCurveTo(cx, cy + 23, cx + 14, cy + 19); ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, cy + 23, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 15, cy + 19.5); ctx.quadraticCurveTo(cx, cy + 24, cx + 15, cy + 19.5); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy + 24, 3.8, 0, Math.PI * 2); ctx.fill();
 
-        // Standing Vault-Iggy body in Vault-Tec Cyber Jumpsuit + wagging stubby tail!
+        // Armored Vault-Tec Jumpsuit torso (shoulder pauldrons + chest circuit stripe + belt)
         ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.roundRect(cx - 17, cy + 23, 34, 40, 8);
-        ctx.stroke();
-        // Vault jumpsuit vertical stripe + circuit traces on chest
+        ctx.beginPath(); ctx.roundRect(cx - 19, cy + 23, 38, 41, 11); ctx.stroke();
+        // Shoulder pauldrons
+        ctx.beginPath(); ctx.arc(cx - 18, cy + 31, 6, Math.PI * 0.5, Math.PI * 1.65); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + 18, cy + 31, 6, Math.PI * 1.35, Math.PI * 0.5); ctx.stroke();
+        // Jumpsuit collar zipper + glowing utility belt + "101" chest tag
         ctx.lineWidth = 1.6;
-        ctx.strokeRect(cx - 4, cy + 27, 8, 32);
-        ctx.beginPath();
-        ctx.moveTo(cx - 11, cy + 34); ctx.lineTo(cx - 11, cy + 52);
-        ctx.moveTo(cx + 11, cy + 34); ctx.lineTo(cx + 11, cy + 52);
-        ctx.stroke();
-        // Cute wagging stubby Boston Terrier tail peeking on left hip!
+        ctx.beginPath(); ctx.moveTo(cx, cy + 27); ctx.lineTo(cx, cy + 52); ctx.stroke();
+        ctx.strokeRect(cx - 18, cy + 51, 36, 6);
+        ctx.fillRect(cx - 4, cy + 50, 8, 8);
+        ctx.font = 'bold 7.5px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('MKV', cx, cy + 44);
+        // Cute wagging nub tail peeking left hip
         ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.moveTo(cx - 17, cy + 54);
-        ctx.quadraticCurveTo(cx - 27, cy + 48 + wag * 0.5, cx - 25, cy + 42 + wag);
+        ctx.moveTo(cx - 19, cy + 55);
+        ctx.quadraticCurveTo(cx - 28, cy + 49 + wag * 0.45, cx - 26, cy + 42 + wag * 0.85);
         ctx.stroke();
 
-        // Animated front paws (left paw resting, right paw happily waving "Secure Your Paw!")
+        // Articulated arms — right paw proudly wears a glowing mini Pip-Boy!
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.moveTo(cx - 17, cy + 31); ctx.lineTo(cx - 34, cy + 46 + Math.sin(t * 3) * 2);
-        ctx.moveTo(cx + 17, cy + 31); ctx.lineTo(cx + 35, cy + 34); ctx.lineTo(cx + 42, cy + 21 - bob * 0.8);
+        ctx.moveTo(cx - 20, cy + 32); ctx.quadraticCurveTo(cx - 31, cy + 40, cx - 35, cy + 49 + Math.sin(t * 3) * 2);
+        ctx.moveTo(cx + 20, cy + 32); ctx.quadraticCurveTo(cx + 32, cy + 33, cx + 41, cy + 22 - bob * 0.7);
         ctx.stroke();
-        // Cute rounded paw pads on hands
-        ctx.beginPath(); ctx.arc(cx - 35, cy + 47 + Math.sin(t * 3) * 2, 3.6, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx + 43, cy + 19 - bob * 0.8, 4.2, 0, Math.PI * 2); ctx.stroke();
+        // Mini Pip-Boy cuff on waving arm
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(cx + 29, cy + 25 - bob * 0.4, 8, 6);
+        ctx.beginPath(); ctx.arc(cx - 36, cy + 50 + Math.sin(t * 3) * 2, 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + 42, cy + 20 - bob * 0.7, 4.4, 0, Math.PI * 2); ctx.stroke();
 
-        // Hind legs & planted Boston Terrier paws
+        // Sculpted legs & rounded Boston boots
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.moveTo(cx - 9, cy + 63); ctx.lineTo(cx - 14, cy + 92); ctx.lineTo(cx - 20, cy + 92);
-        ctx.moveTo(cx + 9, cy + 63); ctx.lineTo(cx + 14, cy + 92); ctx.lineTo(cx + 20, cy + 92);
+        ctx.moveTo(cx - 10, cy + 64); ctx.lineTo(cx - 13, cy + 91); ctx.lineTo(cx - 21, cy + 91);
+        ctx.moveTo(cx + 10, cy + 64); ctx.lineTo(cx + 13, cy + 91); ctx.lineTo(cx + 21, cy + 91);
         ctx.stroke();
 
-        // 6 Iggy Limb Condition Bars (HD, LP, RP, TR, BL, BR)
+        // 6 Segmented Iggy Limb Condition Bars (HD, LP, RP, TR, BL, BR)
         const bars = [
-            { k: 'head',  x: cx - 18, y: 14,  w: 36, lbl: 'HD' },
-            { k: 'larm',  x: 10,      y: 88,  w: 32, lbl: 'LP' },
-            { k: 'rarm',  x: W - 42,  y: 88,  w: 32, lbl: 'RP' },
-            { k: 'torso', x: cx - 18, y: 178, w: 36, lbl: 'TR' },
-            { k: 'lleg',  x: 14,      y: 148, w: 32, lbl: 'BL' },
-            { k: 'rleg',  x: W - 46,  y: 148, w: 32, lbl: 'BR' }
+            { k: 'head',  x: cx - 20, y: 14,  w: 40, lbl: 'HD' },
+            { k: 'larm',  x: 8,       y: 88,  w: 36, lbl: 'LP' },
+            { k: 'rarm',  x: W - 44,  y: 88,  w: 36, lbl: 'RP' },
+            { k: 'torso', x: cx - 20, y: 178, w: 40, lbl: 'TR' },
+            { k: 'lleg',  x: 10,      y: 148, w: 36, lbl: 'BL' },
+            { k: 'rleg',  x: W - 46,  y: 148, w: 36, lbl: 'BR' }
         ];
-        ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+        ctx.font = 'bold 8.5px monospace'; ctx.textAlign = 'center';
         bars.forEach(b => {
             const pct = Math.max(0, Math.min(100, this.limbs[b.k])) / 100;
-            ctx.strokeStyle = th.col; ctx.lineWidth = 1.4;
-            ctx.strokeRect(b.x, b.y, b.w, 7);
-            ctx.fillStyle = th.col;
-            ctx.fillRect(b.x + 1, b.y + 1, Math.round((b.w - 2) * pct), 5);
+            const bCol = pct < 0.65 ? '#ffb000' : th.col;
+            ctx.strokeStyle = bCol; ctx.lineWidth = 1.4;
+            ctx.strokeRect(b.x, b.y, b.w, 8);
+            const segs = 5;
+            const sw = (b.w - 4) / segs;
+            ctx.fillStyle = bCol;
+            for (let s = 0; s < segs; s++) {
+                if ((s + 0.5) / segs <= pct) {
+                    ctx.fillRect(b.x + 2 + s * sw, b.y + 2, sw - 1.5, 4);
+                }
+            }
             ctx.fillText(b.lbl + ' ' + Math.round(pct * 100) + '%', b.x + b.w / 2, b.y - 3);
         });
         ctx.restore();
@@ -12289,51 +12328,83 @@ const PipBoy3000 = {
         // Main horizontal frame: Left Bezel Hardware + Recessed Curved Phosphor CRT Display
         const frame = el('div', 'pb-shell-frame');
 
-        // --- LEFT HARDWARE CONTROL HOUSING (Analog RAD Geiger dial, Status Bulbs, Theme Dial, Flashlight) ---
+        // --- LEFT HARDWARE CONTROL HOUSING (Bolts, Danger-Arc RAD Gauge, LEDs, Knurled Rotary Dial, Speaker Louvers) ---
         const leftHw = el('div', 'pb-left-hw');
 
-        // Analog RAD Geiger Gauge (curved cream face + red sweep needle!)
+        // Engraved manufacturer plate
+        const plate = el('div', 'pb-serial-plate', 'CRITTERCO');
+        leftHw.appendChild(plate);
+
+        // Analog RAD Geiger Gauge (danger arc green->amber->red + glass glare + red sweep needle!)
         const radWrap = el('div', 'flex flex-col items-center');
-        const radDial = el('div', 'w-16 h-10 rounded-t-full border-2 relative overflow-hidden');
-        radDial.style.cssText = 'background:radial-gradient(circle at 50% 95%,#e9ddb0,#bfa96e);border-color:#8c7b51;box-shadow:inset 0 2px 6px rgba(0,0,0,0.55);';
-        const ticks = el('div', 'absolute inset-0 flex items-start justify-around px-1 pt-0.5 text-[7px] font-mono font-bold text-[#3f3116]');
+        const radDial = el('div', 'pb-rad-dial');
+        const radArc = el('div', 'pb-rad-arc');
+        radDial.appendChild(radArc);
+        const ticks = el('div', 'pb-rad-ticks');
         ticks.textContent = '0  50  100';
         radDial.appendChild(ticks);
-        const needle = el('div', '');
+        const needle = el('div', 'pb-rad-needle');
         const deg = -68 + Math.min(100, this.rad) * 1.36;
-        needle.style.cssText = `position:absolute;bottom:0;left:50%;width:2px;height:28px;background:#b91c1c;transform-origin:bottom center;transform:translateX(-50%) rotate(${deg}deg);transition:transform .28s cubic-bezier(.2,.8,.3,1);box-shadow:0 0 4px rgba(185,28,28,0.6);`;
+        needle.style.transform = `translateX(-50%) rotate(${deg}deg)`;
         radDial.appendChild(needle);
+        const pin = el('div', 'pb-rad-pin');
+        radDial.appendChild(pin);
         radWrap.appendChild(radDial);
-        radWrap.appendChild(el('div', 'font-mono text-[9px] text-[#e7d589] font-bold tracking-wider mt-0.5', `RADS ${this.rad}`));
+        radWrap.appendChild(el('div', 'font-mono text-[9px] text-[#f4e2a0] font-bold tracking-wider mt-1', `RADS ${this.rad}`));
         leftHw.appendChild(radWrap);
 
-        // Status Bulbs Row (PWR / RAD / LGT)
-        const bulbs = el('div', 'flex items-center gap-1.5 px-1.5 py-1 rounded border border-[#4a422c] bg-black/50');
+        // Labeled Status Bulbs Strip (PWR / RAD / LGT)
+        const bulbs = el('div', 'pb-led-strip');
         [
             { col: th.col, on: true, tip: 'PWR' },
             { col: '#ff2e2e', on: this.rad > 20, tip: 'RAD' },
             { col: '#ffb000', on: this.lightOn, tip: 'LGT' }
         ].forEach(b => {
-            const d = el('span', 'w-2.5 h-2.5 rounded-full inline-block border border-black/80');
-            d.title = b.tip;
-            d.style.cssText = `background:${b.on ? b.col : '#2a2e2b'};box-shadow:${b.on ? '0 0 9px ' + b.col : 'none'};`;
-            bulbs.appendChild(d);
+            const cell = el('div', 'pb-led-cell');
+            const d = el('span', 'pb-led-dot');
+            d.style.cssText = `background:${b.on ? b.col : '#232824'};box-shadow:${b.on ? '0 0 9px ' + b.col : 'inset 0 1px 2px rgba(0,0,0,.8)'};`;
+            cell.appendChild(d);
+            cell.appendChild(el('span', 'pb-led-lbl', b.tip));
+            bulbs.appendChild(cell);
         });
         leftHw.appendChild(bulbs);
 
-        // Phosphor Color Rotary Switch + Flashlight Toggle
+        // Interactive Knurled Brass Rotary Tuning Dial (click to cycle phosphor theme!)
+        const knobWrap = el('div', 'flex flex-col items-center gap-1');
+        const knobBtn = el('button', 'pb-rotary-knob');
+        knobBtn.type = 'button';
+        knobBtn.title = 'Rotate dial to switch phosphor theme';
+        knobBtn.setAttribute('aria-label', 'Switch phosphor color theme');
+        const knobInd = el('span', 'pb-knob-ind');
+        knobInd.style.cssText = `background:${th.col};box-shadow:0 0 8px ${th.col};transform:translateX(-50%) rotate(${-50 + this.themeIdx * 36}deg);`;
+        knobBtn.appendChild(knobInd);
+        knobBtn.onclick = () => {
+            this.themeIdx = (this.themeIdx + 1) % PIP_THEMES.length;
+            this.sfx('click');
+            this.render();
+        };
+        knobWrap.appendChild(knobBtn);
+        knobWrap.appendChild(el('div', 'pb-knob-lbl', `DIAL · ${th.name}`));
+        leftHw.appendChild(knobWrap);
+
+        // Machined cooling / speaker louver grille
+        const grille = el('div', 'pb-grille');
+        for (let gi = 0; gi < 4; gi++) grille.appendChild(el('span', 'pb-grille-slot'));
+        leftHw.appendChild(grille);
+
+        // Phosphor Color & Flashlight Hardware Switches
         const hwBtns = el('div', 'flex flex-col gap-1.5 w-full');
-        const colBtn = el('button', 'w-full px-1.5 py-1 rounded font-mono text-[9px] font-bold border transition', `◐ ${th.name}`);
+        const colBtn = el('button', 'pb-hw-btn w-full', `◐ ${th.name}`);
         colBtn.type = 'button';
-        colBtn.style.cssText = `background:#111511;border-color:${th.col};color:${th.col};`;
+        colBtn.style.cssText = `border-color:${th.col};color:${th.col};`;
         colBtn.onclick = () => {
             this.themeIdx = (this.themeIdx + 1) % PIP_THEMES.length;
             this.sfx('click');
             this.render();
         };
-        const lgtBtn = el('button', 'w-full px-1.5 py-1 rounded font-mono text-[9px] font-bold border transition', this.lightOn ? '◉ LGT:ON' : '○ LIGHT');
+        const lgtBtn = el('button', 'pb-hw-btn w-full', this.lightOn ? '◉ LGT:ON' : '○ LIGHT');
         lgtBtn.type = 'button';
-        lgtBtn.style.cssText = `background:${this.lightOn ? th.col : '#111511'};border-color:${th.col};color:${this.lightOn ? '#051008' : th.col};`;
+        lgtBtn.style.cssText = `background:${this.lightOn ? th.col : '#101411'};border-color:${th.col};color:${this.lightOn ? '#051008' : th.col};`;
         lgtBtn.onclick = () => {
             this.lightOn = !this.lightOn;
             this.sfx('click');
@@ -12341,6 +12412,7 @@ const PipBoy3000 = {
         };
         hwBtns.appendChild(colBtn); hwBtns.appendChild(lgtBtn);
         leftHw.appendChild(hwBtns);
+        leftHw.appendChild(el('div', 'pb-model-stamp', 'MK V · 3000'));
         frame.appendChild(leftHw);
 
         // --- CENTER RECESSED CURVED FALLOUT PHOSPHOR CRT DISPLAY ---
@@ -12409,9 +12481,51 @@ const PipBoy3000 = {
 
                 const right = el('div', 'space-y-2 text-xs');
                 const petName = (window.state && window.state.activeCritterId) ? String(window.state.activeCritterId).toUpperCase() : 'IGGY-BYTE';
-                right.appendChild(el('div', 'font-bold text-sm', `PIP-IGGY 3000 // ${petName}`));
-                right.appendChild(el('div', 'opacity-90 leading-snug', `HP: ${this.hp}/${this.maxHp}  •  AP: ${this.ap}/${this.maxAp}  •  RAD: ${this.rad} rads`));
-                right.appendChild(el('div', 'opacity-85 leading-snug', 'CRITTERCO STATUS: ALL PAWS NOMINAL — FIREWALL ARMED'));
+                const hdr = el('div', 'flex items-center justify-between gap-2 pb-1 border-b');
+                hdr.style.borderColor = th.dim;
+                hdr.appendChild(el('div', 'font-bold text-sm tracking-wide', `PIP-IGGY 3000 // ${petName}`));
+                const pill = el('span', 'pb-os-pill', 'OS v3.05');
+                pill.style.cssText = `border-color:${th.col};background:${th.dim};color:${th.col};`;
+                hdr.appendChild(pill);
+                right.appendChild(hdr);
+
+                // Segmented HP / AP / RAD visual condition bars
+                const meters = el('div', 'space-y-1.5');
+                [
+                    { lbl: 'HP',  val: this.hp,  max: this.maxHp, col: th.col },
+                    { lbl: 'AP',  val: this.ap,  max: this.maxAp, col: th.col },
+                    { lbl: 'RAD', val: this.rad, max: 100,        col: this.rad > 45 ? '#ffb000' : th.col }
+                ].forEach(m => {
+                    const row = el('div', 'pb-meter-row');
+                    row.appendChild(el('span', 'pb-meter-lbl', m.lbl));
+                    const trk = el('div', 'pb-meter-trk');
+                    trk.style.borderColor = m.col;
+                    const fl = el('div', 'pb-meter-fill');
+                    fl.style.cssText = `width:${Math.round(Math.min(100, (m.val / m.max) * 100))}%;background:repeating-linear-gradient(90deg,${m.col} 0 8px,transparent 8px 10px);box-shadow:0 0 8px ${m.col};`;
+                    trk.appendChild(fl);
+                    row.appendChild(trk);
+                    row.appendChild(el('span', 'pb-meter-val', `${m.val}/${m.max}`));
+                    meters.appendChild(row);
+                });
+                right.appendChild(meters);
+
+                // Resistance & Status Chip Strip (DMG / EN / RAD / KARMA)
+                const resRow = el('div', 'pb-res-row');
+                [
+                    ['🛡 DMG', '42'],
+                    ['⚡ EN', '35'],
+                    ['☢ RES', '68'],
+                    ['★ PAW', 'GOOD']
+                ].forEach(([k, v]) => {
+                    const c = el('div', 'pb-res-chip');
+                    c.style.cssText = `border-color:${th.dim};background:${th.dim};`;
+                    c.appendChild(el('span', 'opacity-75 text-[9px]', k));
+                    c.appendChild(el('span', 'font-bold text-[10px]', v));
+                    resRow.appendChild(c);
+                });
+                right.appendChild(resRow);
+
+                right.appendChild(el('div', 'opacity-85 leading-snug text-[11px]', 'CRITTERCO STATUS: ALL PAWS NOMINAL — FIREWALL ARMED'));
 
                 const stimCount = this.items.AID.find(i => i.kind === 'stimpak').qty;
                 const radCount  = this.items.AID.find(i => i.kind === 'radaway').qty;
@@ -12760,7 +12874,26 @@ const PipBoy3000 = {
         }
         this.render();
     },
-    open() { this.build(); this.render(); host.open(this.id); this.startAnim(); this.sfx('tab'); }
+    prewarm() {
+        if (!document.getElementById(this.id)) {
+            this.build();
+            this._openSig = this.themeIdx + '|' + this.hp + '|' + this.ap + '|' + this.rad + '|' + (window.state?.activeCritterId || '') + '|' + (window.state?.bitz ?? 0);
+        }
+    },
+    open() {
+        const sig = this.themeIdx + '|' + this.hp + '|' + this.ap + '|' + this.rad + '|' + (window.state?.activeCritterId || '') + '|' + (window.state?.bitz ?? 0);
+        const wasMissing = !document.getElementById(this.id);
+        this.build();
+        if (!wasMissing && this._openSig !== sig) {
+            this.render();
+            this._openSig = sig;
+        } else if (wasMissing) {
+            this._openSig = sig;
+        }
+        host.open(this.id);
+        this.startAnim();
+        this.sfx('tab');
+    }
 };
 window.openPipBoy3000 = function () { PipBoy3000.open(); };
 

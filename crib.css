@@ -9439,3 +9439,123 @@ a:focus-visible,
   .loi-spacer{display:none}
   .loi-vol{flex:1 1 80px;width:auto}
 }
+
+/* ============================================================
+   PIP-BOY 3000 MK V — OVERSEER HARDWARE BEZEL & CRT DETAILS
+   ============================================================ */
+.pb-shell{position:relative}
+.pb-shell::before,.pb-shell::after{
+  content:'';position:absolute;top:7px;width:8px;height:8px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#e7d598,#5b4a26);
+  border:1px solid #1f190d;box-shadow:inset 0 0 0 1px rgba(0,0,0,.45),0 1px 1px rgba(255,244,210,.25);
+  pointer-events:none;
+}
+.pb-shell::before{left:7px}
+.pb-shell::after{right:7px}
+.pb-left-hw{
+  position:relative;
+  background:linear-gradient(180deg,#2d3027 0%,#191c17 55%,#121410 100%) !important;
+  border-color:#9e8753 !important;
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,244,200,.14) !important;
+}
+.pb-serial-plate{
+  width:100%;text-align:center;font-family:ui-monospace,Menlo,monospace;font-size:7.5px;
+  font-weight:900;letter-spacing:.14em;color:#f3dfa2;
+  padding:2px 4px;border-radius:3px;
+  background:linear-gradient(180deg,#5b4b28,#362c17);
+  border:1px solid #b59a5e;text-shadow:0 1px 1px rgba(0,0,0,.85);
+}
+.pb-rad-dial{
+  width:68px;height:40px;border-radius:999px 999px 4px 4px;border:2px solid #9b844e;
+  position:relative;overflow:hidden;
+  background:radial-gradient(circle at 50% 96%,#f1e5b8 0%,#cfb97e 72%,#9b844c 100%);
+  box-shadow:inset 0 3px 8px rgba(0,0,0,.62),0 2px 4px rgba(0,0,0,.55);
+}
+.pb-rad-arc{
+  position:absolute;inset:4px 5px 0 5px;border-radius:999px 999px 0 0;
+  border:3px solid transparent;border-top-color:#22c55e;border-right-color:#ef4444;
+  border-left-color:#16a34a;opacity:.72;pointer-events:none;
+}
+.pb-rad-ticks{
+  position:absolute;left:0;right:0;top:6px;text-align:center;
+  font-family:ui-monospace,Menlo,monospace;font-size:6.5px;font-weight:900;color:#3d2f14;
+  letter-spacing:.1em;
+}
+.pb-rad-needle{
+  position:absolute;bottom:2px;left:50%;width:2px;height:28px;background:#dc2626;
+  transform-origin:bottom center;transition:transform .28s cubic-bezier(.2,.8,.3,1);
+  box-shadow:0 0 5px rgba(220,38,38,.7);
+}
+.pb-rad-pin{
+  position:absolute;bottom:-3px;left:50%;width:10px;height:10px;border-radius:50%;
+  transform:translateX(-50%);background:radial-gradient(circle at 35% 35%,#52525b,#18181b);
+  border:1px solid #d4b878;
+}
+.pb-led-strip{
+  display:flex;align-items:center;justify-content:space-around;gap:4px;width:100%;
+  padding:4px 5px;border-radius:5px;border:1px solid #594e32;
+  background:rgba(0,0,0,.58);box-shadow:inset 0 2px 4px rgba(0,0,0,.75);
+}
+.pb-led-cell{display:flex;flex-direction:column;align-items:center;gap:2px}
+.pb-led-dot{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.85)}
+.pb-led-lbl{font-family:ui-monospace,Menlo,monospace;font-size:6.5px;color:#b8aa82;font-weight:700}
+.pb-rotary-knob{
+  position:relative;width:44px;height:44px;border-radius:50%;cursor:pointer;
+  background:
+    repeating-conic-gradient(from 0deg,#6e5e39 0deg 8deg,#3f3620 8deg 16deg);
+  border:2px solid #c6ad72;
+  box-shadow:0 4px 10px rgba(0,0,0,.72),inset 0 2px 4px rgba(255,244,210,.28);
+  transition:transform .14s ease,filter .14s ease;
+}
+.pb-rotary-knob::after{
+  content:'';position:absolute;inset:6px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#444032,#1c1b15);
+  border:1px solid #8d784b;
+}
+.pb-rotary-knob:hover{filter:brightness(1.14);transform:scale(1.04)}
+.pb-knob-ind{
+  position:absolute;top:7px;left:50%;width:3px;height:14px;border-radius:2px;
+  transform-origin:50% 15px;z-index:2;
+}
+.pb-knob-lbl{font-family:ui-monospace,Menlo,monospace;font-size:7px;color:#d6c38d;font-weight:700;letter-spacing:.05em}
+.pb-grille{display:flex;flex-direction:column;gap:3px;width:82%;padding:2px 0}
+.pb-grille-slot{
+  height:3px;border-radius:999px;background:#090b08;
+  border-bottom:1px solid rgba(255,244,210,.12);
+}
+.pb-hw-btn{
+  padding:4px 5px;border-radius:5px;border:1.5px solid;background:#101411;
+  font-family:ui-monospace,Menlo,monospace;font-size:8.5px;font-weight:800;
+  cursor:pointer;transition:transform .12s ease,filter .12s ease;
+}
+.pb-hw-btn:hover{filter:brightness(1.18);transform:translateY(-1px)}
+.pb-model-stamp{
+  font-family:ui-monospace,Menlo,monospace;font-size:7px;letter-spacing:.12em;
+  color:#8f8058;font-weight:700;
+}
+.pb-os-pill{
+  font-family:ui-monospace,Menlo,monospace;font-size:8.5px;font-weight:800;
+  padding:1px 6px;border-radius:999px;border:1px solid;white-space:nowrap;
+}
+.pb-meter-row{display:grid;grid-template-columns:30px minmax(0,1fr) 48px;align-items:center;gap:6px}
+.pb-meter-lbl{font-family:ui-monospace,Menlo,monospace;font-size:10px;font-weight:900}
+.pb-meter-trk{height:9px;border:1px solid;padding:1px;background:rgba(0,0,0,.45)}
+.pb-meter-fill{height:100%;transition:width .24s ease}
+.pb-meter-val{font-family:ui-monospace,Menlo,monospace;font-size:10px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.pb-res-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.pb-res-chip{
+  display:flex;flex-direction:column;align-items:center;padding:3px 4px;
+  border:1px solid;border-radius:4px;line-height:1.2;
+}
+#win-pipboy3000.cc-win-maximized .pb-shell-frame{grid-template-columns:148px minmax(0,1fr)}
+#win-pipboy3000.cc-win-maximized .pb-rad-dial{width:96px;height:54px}
+#win-pipboy3000.cc-win-maximized .pb-rad-needle{height:38px}
+#win-pipboy3000.cc-win-maximized .pb-rotary-knob{width:62px;height:62px}
+#win-pipboy3000.cc-win-maximized .pb-knob-ind{height:20px;transform-origin:50% 24px}
+#win-pipboy3000.cc-win-maximized .pb-res-chip{padding:6px 8px}
+#win-pipboy3000.cc-win-maximized .pb-meter-trk{height:12px}
+@media (max-width:620px){
+  .pb-left-hw{flex-direction:row !important;flex-wrap:wrap;justify-content:center !important}
+  .pb-serial-plate,.pb-grille,.pb-model-stamp{display:none}
+  .pb-res-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
