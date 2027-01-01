@@ -9090,3 +9090,59 @@ a:focus-visible,
     touch-action:manipulation;
   }
 }
+
+/* Official streaming outbound pills for licensed tracks (strict CSP safe) */
+.wa-official-links{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-top:6px;
+  padding-top:6px;
+  border-top:1px dashed rgba(103,243,255,.22);
+  flex-wrap:wrap;
+}
+.wa-official-links.hidden{display:none !important}
+.wa-ext-lbl{
+  font-family:'Silkscreen',ui-monospace,monospace;
+  font-size:7.5px;
+  letter-spacing:.06em;
+  color:#94a3b8;
+  margin-right:auto;
+}
+.wa-ext-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  font-family:'Silkscreen',ui-monospace,monospace;
+  font-size:7.5px;
+  line-height:1;
+  padding:5px 8px;
+  border-radius:999px;
+  text-decoration:none;
+  font-weight:700;
+  letter-spacing:.04em;
+  transition:transform .12s ease,filter .12s ease,box-shadow .12s ease;
+  touch-action:manipulation;
+}
+.wa-ext-pill:hover{transform:translateY(-1px);filter:brightness(1.12)}
+.wa-ext-spotify{
+  background:rgba(29,185,84,.16);
+  color:#4ade80;
+  border:1px solid rgba(74,222,128,.62);
+  box-shadow:0 0 10px rgba(29,185,84,.18);
+}
+.wa-ext-yt{
+  background:rgba(255,0,90,.16);
+  color:#ff85b3;
+  border:1px solid rgba(255,95,162,.62);
+  box-shadow:0 0 10px rgba(255,0,90,.18);
+}
+.wa-row-ext-dot{
+  color:#38bdf8;
+  font-size:8.5px;
+  font-weight:800;
+  opacity:.88;
+}
+@media (max-width:768px){
+  .wa-ext-pill{padding:7px 10px;font-size:8px}
+}

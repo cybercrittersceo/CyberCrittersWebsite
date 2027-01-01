@@ -3028,6 +3028,18 @@
         let waSynthStartMs = 0;
         let waDeckBound = false;
 
+        function waIsCommercialTrack(t) {
+            return !!(t && !t.isMp3 && typeof t.title === 'string' && t.title.indexOf(' - ') !== -1);
+        }
+
+        function waOfficialSearchQuery(title) {
+            return String(title || '')
+                .replace(/\s*\((?:200\d[^)]*|199\d[^)]*|17\d\s*BPM[^)]*|Eurodance[^)]*|Hands-Up|Rave Hardcore[^)]*|UK Hardcore[^)]*|DDR Classic|Speed Up|8-Bit Mix|Classic Arcade Theme|Theme|Minecraft Synth)\)/gi, '')
+                .replace(/\s*-\s*/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
         function waSyncHeaderMeta(index) {
             const t = SYNTH_TRACKS[index];
             if (!t) return;
@@ -3038,7 +3050,21 @@
             if (numEl) numEl.textContent = '#' + String(index + 1).padStart(2, '0');
             if (bpmEl) bpmEl.textContent = t.isMp3 ? 'MP3' : (t.bpm + ' BPM');
             if (catEl) catEl.textContent = t.cat;
-            if (srcEl) srcEl.textContent = t.sourceLabel || (t.isBundledMp3 ? 'REAL MP3 · MIXKIT' : (t.isMp3 ? 'LOCAL AUDIO FILE' : 'WEB AUDIO SYNTH'));
+            const isComm = waIsCommercialTrack(t);
+            if (srcEl) srcEl.textContent = t.sourceLabel || (t.isBundledMp3 ? 'REAL MP3 · MIXKIT' : (t.isMp3 ? 'LOCAL AUDIO FILE' : (isComm ? 'SYNTH · OFFICIAL STREAM BELOW' : 'ORIGINAL WEB AUDIO SYNTH')));
+            const linksRow = document.getElementById('waOfficialLinks');
+            if (linksRow) {
+                if (isComm) {
+                    const q = encodeURIComponent(waOfficialSearchQuery(t.title));
+                    const sp = document.getElementById('waSpotifyLink');
+                    const yt = document.getElementById('waYtMusicLink');
+                    if (sp) sp.href = 'https://open.spotify.com/search/' + q;
+                    if (yt) yt.href = 'https://music.youtube.com/search?q=' + q;
+                    linksRow.classList.remove('hidden');
+                } else {
+                    linksRow.classList.add('hidden');
+                }
+            }
         }
 
         function waCycleVisMode() {
@@ -3348,7 +3374,18 @@
 
                 const bpmEl = document.createElement('span');
                 bpmEl.className = 'wa-row-bpm';
-                bpmEl.textContent = t.isMp3 ? 'MP3' : String(t.bpm);
+                if (t.isMp3) {
+                    bpmEl.textContent = 'MP3';
+                } else if (waIsCommercialTrack(t)) {
+                    bpmEl.textContent = String(t.bpm) + ' ';
+                    const extDot = document.createElement('span');
+                    extDot.className = 'wa-row-ext-dot';
+                    extDot.title = 'Official Spotify / YT Music link in deck';
+                    extDot.textContent = '↗';
+                    bpmEl.appendChild(extDot);
+                } else {
+                    bpmEl.textContent = String(t.bpm);
+                }
 
                 btn.appendChild(idxEl);
                 btn.appendChild(titleEl);
