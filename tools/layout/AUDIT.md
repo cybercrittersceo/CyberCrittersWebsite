@@ -2,6 +2,10 @@
 
 Written for: the CyberCritters.net developer.
 
+> Historical snapshot of the original lounge build. Several prop positions have
+> since changed; use `PLACEMENT.md` and the live `attractions`/`clearance` tests
+> for current coordinates, visibility and collision results.
+
 Every position below was **measured from the live scene**, never estimated.
 `tools/layout/measure-room.mjs` boots the real room and dumps a world box for
 every object plus the live camera matrices. `tools/layout/plan-space.mjs

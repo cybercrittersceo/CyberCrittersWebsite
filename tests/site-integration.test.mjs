@@ -345,7 +345,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
         const mv = window.__mv;
         if (!mv.ready) {
           // first frame: resolve the nodes once, here rather than from outside
-          const names = ['ceilingTrain', 'drone', 'rover'];
+          const names = ['trainLocomotive', 'drone', 'rover'];
           let scene = window.crib3d.objects.values().next().value;
           while (scene && scene.parent) scene = scene.parent;
           if (!scene) return;
@@ -530,7 +530,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       const g = (n) => { const e = o.get(n); return e && e.userData
         ? { tip: e.userData.tooltip || null, act: typeof e.userData.action } : null; };
       return {
-        table: g('CoffeeTable_01'), gamepad: g('gamepad'),
+        table: g('CoffeeTable_01'), gamepad: g('n64Controller'),
         tv: g('Television_01'), fridge: g('fridge'),
         boombox: g('boombox'), habitat: g('habitat'),
         bookshelf: g('wooden_bookshelf_worn'), arcade: g('arcade'),
@@ -541,7 +541,8 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
     ok(/SMART LOUNGE TABLE/.test(r.table.tip), 'coffee table carries the smart surface');
     eq(r.table.act, 'function', 'and is clickable');
     ok(/CYBER GP/.test(r.gamepad.tip), 'gamepad opens the racing cockpit');
-    ok(/CINEMA/.test(r.tv.tip), 'the CRT is the cinema wall');
+    ok(/CRITTER SMASH MELEE/.test(r.tv.tip), 'the CRT keeps its direct Critter Smash launch');
+    eq(r.tv.act, 'function', 'and still opens its game');
     // untouched
     ok(/BOOMBOX/.test(r.boombox.tip), 'the boombox is unchanged');
     eq(r.boombox.act, 'function', 'and still clickable');
@@ -647,7 +648,10 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
   });
 
   await it('the page logged no errors', async () => {
-    const errs = page.errors.filter(e => !/favicon|ERR_/.test(e));
+    const localBase = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\b/.test(BASE);
+    const errs = page.errors.filter(e => !/favicon|ERR_/.test(e) &&
+      !(localBase && /status of 404/.test(e) &&
+        /\/_vercel\/(?:insights|speed-insights)\/script\.js/.test(e)));
     if (errs.length) throw new Error(errs.slice(0, 4).join(' | '));
   });
 

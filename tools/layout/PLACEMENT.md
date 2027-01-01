@@ -1,64 +1,69 @@
-# Luxury Arcade Lounge — final physical placements
+# Luxury Arcade Lounge — current physical placements
 
-Every row below was verified with `tools/layout/plan-space.mjs --probe` against
-`room.json`, which was measured from the **live scene** by
-`tools/layout/measure-room.mjs`. Nothing here is guessed.
+The original layout was planned with `tools/layout/plan-space.mjs --probe`.
+Several attraction positions have since changed in the live scene; the current
+group positions and fixed-camera visibility below were rechecked with
+`tests/attractions.test.mjs`, and physical/motion clearances with
+`tests/clearance.test.mjs`. Older probe results in this file are superseded.
 
-Floor domain (the shell, not the walled box): x -3.90..6.20, z -3.90..6.00 = 100.0 m2.
-Free floor before this work: 38.4 m2 (38%).
+Floor shell (not the walled box): x -3.90..7.05, z -3.90..6.75.
 Camera (fixed, unchanged): pos (7.519, 6.520, 9.051), fov 34, target (-0.15, 1.15, -0.55).
 Larger x or larger z = nearer the camera. Frame edges are NDC +/-1.
 
-## Zone A — GAMING (right flank, x 4.3..6.2)
+## Zone A — GAMING (right flank)
 
-| # | Object | Centre (x,z) | Footprint W x D x H | y span | Verified |
+The sizes below are world-axis-aligned bounding boxes from the live scene
+(x x z x y), and the in-frame percentage is the share of the projected object
+rectangle visible at the fixed 1600x900 reference size.
+
+| # | Object | Group centre (x,z) | World bounds W x D x H | y span | Verified |
 |---|--------|--------------|---------------------|--------|----------|
-| 1 | Pool table | 4.95, 2.15 | 1.42 x 0.86 x 0.80 | 0..0.80 | on screen 16.6% x 31.2%; hides cabinet 22%; hidden by nothing |
-| 2 | Racing cockpit | 5.00, 0.85 | 1.42 x 0.98 x 1.22 | 0..1.22 | on screen 16.4% x 33.8%; no collision; hides calathea 70% |
-| 3 | Foosball table | 5.72, -2.33 | 0.70 x 1.04 x 0.95 (rotY 90) | 0..0.95 | FULLY on screen 8.9% x 21.1%; hides nothing |
-| 4 | Basketball cabinet | 5.56, -3.40 | 0.92 x 0.86 x 1.95 | 0..1.95 | FULLY on screen 10.9% x 30.6%; hides nothing; hidden by nothing |
-| 5 | Dartboard (wall) | 4.68, -3.82 | 0.80 x 0.16 x 0.95 | 0.98..1.93 | FULLY on screen 6.8% x 14.2%; hides nothing; hidden by nothing |
-| 6 | Cinema wall + console shelf | 5.25, -3.80 | 1.75 x 0.20 x 1.10 | 2.05..3.15 | on screen 15.0% x 19.7%; hides nothing; hidden by nothing |
+| 1 | Pool table | 5.10, 2.75 | 1.42 x 0.95 x 0.87 | 0..0.87 | 52% in frame; 18% x 35%; rover route clearance passes |
+| 2 | Racing cockpit | 5.80, 0.95 | 1.46 x 1.18 x 1.20 | 0..1.20 | 90% in frame; 19% x 37% |
+| 3 | Foosball table | 6.35, -1.85 | 0.92 x 1.06 x 1.06 | 0..1.06 | 91% in frame; 11% x 24% |
+| 4 | Basketball cabinet | 6.35, -3.30 | 0.96 x 0.97 x 1.93 | 0..1.93 | 62% in frame; 12% x 32% |
+| 5 | Dartboard (wall) | 4.35, -3.82 | 0.80 x 0.20 x 0.95 | 0.98..1.93 | 100% in frame; 7% x 14% |
+| 6 | Cinema wall + console shelf | 5.75, -3.80 | 1.98 x 0.39 x 1.62 | 1.63..3.25 | 64% in frame; 19% x 28% |
+| 7 | Trophy cabinet | 6.35, -0.55 | 0.54 x 0.48 x 1.58 | 0..1.58 | 100% in frame; 9% x 29% |
+| 8 | Collectible shelf | 5.75, -3.84 | 1.76 x 0.24 x 0.34 | 3.28..3.62 | 57% in frame; 15% x 9% |
 
-Staging note: heights descend toward the camera (cockpit 1.22 behind pool 0.80),
-so the low table does not bury the tall rig. The reverse order buried pool ~80%.
-Darts sits **below** the cinema wall (tops 1.93 vs base 2.05) and **left** of the
-basketball cabinet (top 1.95), so all three share the only free back-wall run
-(x 4.35..6.20) without overlapping.
+Staging note: the cockpit stands behind the pool table; the lower foreground
+table does not bury the taller rig. Darts, cinema and basketball occupy separate
+physical geometry zones along the back wall. Their exact meshes, rather than
+overlapping group bounding boxes, are checked by the clearance suite.
 
 ## Zone B — LOUNGE / BAR (front left)
 
-| # | Object | Centre (x,z) | Footprint W x D x H | y span | Verified |
+| # | Object | Group centre (x,z) | World bounds W x D x H | y span | Verified |
 |---|--------|--------------|---------------------|--------|----------|
-| 7 | Bar counter | -3.00, 5.25 | 1.45 x 0.60 x 1.10 | 0..1.10 | FULLY on screen 11.5% x 24.6%; hides nothing; 20% behind CoffeeTable |
-| 8 | Back-bar gantry (lit shelving) | -3.00, 5.03 | 1.40 x 0.22 x 0.85 | 1.10..1.95 | FULLY on screen 8.3% x 18.5%; hides nothing; hidden by nothing |
-| 8b | Bar stool | -2.05, 5.62 | 0.38 x 0.38 x 0.83 | 0..0.83 | FULLY on screen; hides nothing. Moved from the probed (-2.30, 5.55), where the seat cut 0.07m into the counter body |
+| 9 | Bar counter | -2.95, 5.70 | 1.00 x 1.31 x 1.46 | 0..1.46 | 69% in frame; 17% x 32% |
+| 10 | Back-bar gantry (lit shelving) | -3.159, 5.77 | 0.54 x 1.08 x 0.91 | 1.10..2.01 | 53% in frame; 13% x 21% |
+| 10b | Bar stool | -2.12, 5.57 | 0.46 x 0.46 x 0.83 | 0..0.83 | 100% in frame; 7% x 17% |
+| 10c | Smart lounge display | -0.51, 5.80 | 0.58 x 0.53 x 0.02 | 0.52..0.54 | 100% in frame; 7% x 8% |
 
-The gantry is free-standing on the counter's back edge, not wall-mounted: the
-left wall at this z is at the extreme left of frame (only 56% of a wall shelf
-there is in view), and running the bar along z instead collided with `pinball`
-(x -3.47..-2.01, z 3.48..4.58).
+The counter, gantry and stool retain their measured relative arrangement. Their
+current positions clear `pinball` and remain inside the fixed camera frame;
+the exact mesh-clearance check passes.
 
 ## Zone C — PET AGILITY (open play floor, in front of the dome)
 
-| # | Object | Centre (x,z) | Footprint W x D x H | Verified |
+| # | Object | Group centre (x,z) | World bounds W x D x H | Verified |
 |---|--------|--------------|---------------------|----------|
-| 9  | A-frame ramp | 0.55, 4.10 | 0.62 x 0.70 x 0.46 | FULLY on screen; hides nothing; hidden by nothing |
-| 10 | Weave poles | 1.35, 4.15 | 0.74 x 0.22 x 0.70 | FULLY on screen; hides nothing; hidden by nothing |
-| 11 | Crawl tunnel | 1.02, 4.82 | 0.78 x 0.48 x 0.48 | 73% of height in frame; hides nothing |
-| 12 | Ball launcher post | 1.66, 4.66 | 0.44 x 0.44 x 0.78 | head fully in frame; hides nothing |
-| 13 | Pet mat + bed + toys | 0.92, 4.45 | 1.64 x 1.30 x 0.14 | flat; hides only CoffeeTable_01 19% |
+| 11 | A-frame ramp | 0.90, 4.82 | 0.66 x 0.72 x 0.48 | 100% in frame; 9% x 17% |
+| 12 | Weave poles | 1.78, 4.86 | 0.74 x 0.18 x 0.70 | 85% in frame; 7% x 18% |
+| 13 | Crawl tunnel | 1.48, 5.56 | 0.82 x 0.52 x 0.51 | 52% in frame; 10% x 20% |
+| 14 | Ball launcher post | 2.10, 5.18 | 0.37 x 0.34 x 0.84 | 59% in frame; 6% x 19% |
+| 15 | Pet mat + bed + toys | 1.35, 5.20 | 1.65 x 1.34 x 0.14 | 52% in frame; 20% x 28% |
 
-The tunnel, launcher and mat moved from their first probed spots (0.70/4.70,
-1.62/4.52 and 1.05/4.40) so that the four pieces, the bolster bed and the toys
-all fit on one mat without intersecting each other, and so that the mat clears
-`plushie` (x 1.77..3.23, z 2.48..3.92) entirely — at 1.90 x 1.40 it overlapped
-that corner. Each new position was re-probed before building.
+The tunnel is raised slightly above the mat and the launcher is set forward of
+it, so the bed, tunnel and launcher do not intersect. Their clearances and the
+rover, ceiling-train, drone and room-shell envelopes are verified by
+`tests/clearance.test.mjs`.
 
 Rejected: the pocket immediately in front of the habitat (x -0.8..1.6, z 2.1..2.8).
 It is free floor but the `workshop` and `plushie` sit between it and the lens:
 A-frame there was **86% hidden**, launcher **77% hidden**. The chosen column
-(x 0.2..1.8, z 3.9..4.9) is the nearest clear floor with an unobstructed sightline.
+(mat bounds x 0.52..2.17, z 4.55..5.89) is the current clear floor area.
 
 ## Motion-volume clearance
 
@@ -69,15 +74,13 @@ A-frame there was **86% hidden**, launcher **77% hidden**. The chosen column
   is the basketball cabinet at 1.95 m, and it is at z -3.47 (outside the oval).
 - Ceiling train: y 3.45, z0 -3.15. Cinema wall top is 3.15 m at z -3.80 — clear.
 
-## Existing objects knowingly occluded (nothing removed, nothing resized)
+## Existing objects and framing
 
-- `calathea_orbifolia_01` (floor planter, x 4.23..6.06, y 0..0.31, z -1.20..0.06):
-  70% of its screen rect falls behind the racing cockpit, 24% behind the foosball
-  table. It stays at full size in its original position. The right-mid pocket is
-  the only floor that can host the cockpit at all.
-- `modern_wooden_cabinet`: 22% behind the pool table.
-- `CoffeeTable_01` is in front of the bar counter and covers 20% of it — the
-  counter is still fully on screen and the gantry above it is unobstructed.
+No existing room furniture or saved data was removed or resized by these layout
+adjustments. Earlier occlusion percentages in the original plan were not
+re-measured for the current placements; the attraction suite reports visibility
+and geometry, while the clearance suite confirms that existing meshes remain
+unobstructed by collision.
 
 ## Corrections made after the first build
 
@@ -99,3 +102,16 @@ not an estimate:
   foosball handles and the calathea planter.
 - **Cinema wall**'s backlight plate (1.95 wide) overhung the end of the back
   wall by 0.025 m. Reduced to 1.86.
+
+## Current layout follow-up
+
+- The pool table was moved to group position `(5.10, 2.75)`. It now projects
+  52% inside the fixed frame and clears the rover route by the measured floor
+  bounds.
+- The bar counter, gantry and stool were moved as a group to keep their
+  relationship intact while improving framing; `pinball` clearance passes.
+- The agility tunnel now sits just above the mat surface, and the launcher is
+  forward of the tunnel. All pet-area mesh clearances pass.
+- The live `crib3d.js` reference hash in `index.html` must be refreshed whenever
+  this scene changes; the current cache-busting token is verified alongside
+  the final checks.

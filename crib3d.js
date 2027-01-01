@@ -398,7 +398,11 @@ function uninteractive(obj) {
 
 function interactive(obj, tooltip, action, glow = NEON.cyan) {
     uninteractive(obj);
-    obj.traverse(function (c) { if (c.isMesh) { c.userData.pickRoot = obj; PICKABLE.push(c); } });
+    obj.traverse(function (c) {
+        if (!c.isMesh || (c.userData.pickRoot && c.userData.pickRoot !== obj)) return;
+        c.userData.pickRoot = obj;
+        PICKABLE.push(c);
+    });
     obj.userData.tooltip = tooltip;
     obj.userData.action = action;
     obj.userData.glow = glow;
@@ -2356,6 +2360,7 @@ function buildCeilingTrain() {
 
     // 1. cyber-steam / diesel hybrid locomotive
     const loco = new THREE.Group();
+    loco.name = 'trainLocomotive';
     box(0.22, 0.055, 0.68, mat.plastic(0x1c1c26, 0.45), 0, 0.075, 0, loco).castShadow = false;
     const boiler = cyl(0.100, 0.100, 0.40, 14, mat.metal(0x1a1e2e, 0.35), 0, 0.19, 0.10, loco);
     boiler.rotation.x = Math.PI / 2; boiler.castShadow = false;
@@ -4080,9 +4085,9 @@ function launchCabinet(id) {
 
 const FELT = () => new THREE.MeshStandardMaterial({ color: 0x11713c, roughness: 0.96, metalness: 0.0 });
 
-/* ---- 1. POOL TABLE  (4.95, 2.15)  1.42 x 0.86 x 0.80 -------------------- */
+/* ---- 1. POOL TABLE  (5.10, 2.75)  1.42 x 0.86 x 0.80 -------------------- */
 function buildPoolTable() {
-    const g = group('poolTable', 5.70, 0, 2.95);
+    const g = group('poolTable', 5.10, 0, 2.75);
     const wood = mat.plastic(0x2b1a10, 0.6);
     const trim = mat.metal(0xb98a3c, 0.35);
 
@@ -4369,12 +4374,10 @@ function buildFoosball() {
     return g;
 }
 
-/* ---- 4. BASKETBALL CABINET  (5.56, -3.47)  0.92 x 0.86 x 1.95 ----------
+/* ---- 4. BASKETBALL CABINET  (6.35, -3.30)  0.92 x 0.86 x 1.95 ----------
    Backboards at the -z end, ball-return ramp running out toward +z (the
    camera), which is also the side a player would stand on. */
 function buildHoopsCabinet() {
-    /* z -3.40, not -3.47: the backboard mounting arms reach 0.48m behind the
-       cabinet, and at -3.47 they went 0.05m through the back wall. */
     const g = group('hoopsCab', 6.35, 0, -3.30);
     const shell = mat.plastic(0x1a1226, 0.5);
     const alu = mat.alu(0x9aa4b2);
@@ -4538,9 +4541,7 @@ function makeDartFaceTex() {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
 }
-/* ---- 6. CINEMA WALL  (5.25, -3.80)  1.75 x 0.20, y 2.05..3.15 -----------
-   Sits ABOVE the dartboard (top 1.93) and above the hoops cabinet (top 1.95),
-   which is how all three fit on the only free run of back wall. */
+/* ---- 6. CINEMA WALL  (5.75, -3.80)  y 1.63..3.25 ------------------------ */
 function buildCinemaWall() {
     const g = group('cinemaWall', 5.75, 0, -3.80);
     const bezel = mat.plastic(0x0c0c13, 0.52);
@@ -4667,11 +4668,11 @@ function buildCinemaFeed(screenMesh) {
    look wrong. */
 const BAR_FACING = 1.891;          // 108.4 deg - the arcade corner's heading
 
-/* ---- 7. BAR COUNTER  (-2.95, 5.30)  1.10 x 0.60 x 1.10 ------------------
+/* ---- 7. BAR COUNTER  (-2.95, 5.70)  1.10 x 0.60 x 1.10 ------------------
    A decorative beverage station: the taps pour a fictional mixer. There is no
    purchasing and no alcohol-sales behaviour anywhere in it.
 
-   FACING, 2026-12: the bar used to look down the wall (+z) while the arcade
+   FACING: the bar used to look down the wall (+z) while the arcade
    cabinet and the Cyberball table beside it fronted the room. All three now
    share one heading. The arcade's front is its local -z at rotation.y -1.25,
    which points to world (0.949, -0.315); the pinball's front is its local +z,
@@ -4690,7 +4691,7 @@ const BAR_FACING = 1.891;          // 108.4 deg - the arcade corner's heading
    NOT scaled, which would have turned the tap tower, the glasses and the foot
    rail into ellipses. */
 function buildBarCounter() {
-    const g = group('miniBar', -2.95, 0, 5.95);
+    const g = group('miniBar', -2.95, 0, 5.70);
     g.rotation.y = BAR_FACING;
     const carcass = mat.plastic(0x2a1c12, 0.6);
     const stone = new THREE.MeshStandardMaterial({ color: 0x2b2f3a, roughness: 0.3, metalness: 0.2 });
@@ -4805,7 +4806,7 @@ function buildBarCounter() {
     return g;
 }
 
-/* ---- 8. BACK-BAR GANTRY  (-3.159, 5.370)  1.06 x 0.22, y 1.10..1.95 -----
+/* ---- 8. BACK-BAR GANTRY  (-3.159, 5.770)  y 1.10..2.01 -----------------
    Free-standing rather than wall-mounted: the left wall at this z is at the
    extreme edge of frame, where only about half of a wall shelf is in view.
 
@@ -4814,7 +4815,7 @@ function buildBarCounter() {
    longer the counter's x with a smaller z. Shortened to 1.06m to match the
    1.10m counter it stands behind. */
 function buildBarGantry() {
-    const g = group('barGantry', -3.159, 0, 6.020);
+    const g = group('barGantry', -3.159, 0, 5.770);
     g.rotation.y = BAR_FACING;
     const woodDark = mat.plastic(0x241709, 0.62);
     const SHELF_Y = [1.26, 1.52, 1.78];
@@ -5000,7 +5001,7 @@ function buildAgilityArea() {
                           agilityAction, NEON.cyan));
 
     // --- crawl tunnel: an open tube with ribs
-    const tn = group('agilityTunnel', 1.36, 0, 5.56);
+    const tn = group('agilityTunnel', 1.48, 0.05, 5.56);
     const tubeM = new THREE.MeshStandardMaterial({ color: 0x1b6fb0, roughness: 0.7,
                                                    metalness: 0.0, side: THREE.DoubleSide });
     tube(0.235, 0.78, 20, tubeM, 0, 0.238, 0, tn);
@@ -5018,7 +5019,7 @@ function buildAgilityArea() {
                           agilityAction, NEON.yellow));
 
     // --- ball launcher on a post
-    const bl = group('agilityLauncher', 2.06, 0, 5.44);
+    const bl = group('agilityLauncher', 2.10, 0, 5.18);
     cyl(0.145, 0.165, 0.035, 16, mat.plastic(0x16161e, 0.6), 0, 0.018, 0, bl);
     cyl(0.042, 0.042, 0.52, 12, mat.alu(0x9aa4b2), 0, 0.29, 0, bl);
     const head = box(0.26, 0.17, 0.22, mat.plastic(0x24202e, 0.5), 0, 0.63, 0, bl);
@@ -6011,7 +6012,7 @@ function buildLoungeDisplay() {
     // --- A. Flush Integrated Cyber Smart Lounge Screen (right half of tabletop, local x = +0.18) ---
     const scr = new THREE.Group();
     scr.name = 'loungeDisplay';
-    scr.position.set(0.18, 0.008, 0.0);
+    scr.position.set(0.19, 0.008, 0.0);
     tbl.add(scr);
 
     // Ultra-slim flush obsidian bezel recessed seamlessly into the table surface
@@ -6471,7 +6472,7 @@ function buildTrophyDisplays() {
        BAR_FACING + PI so the low backrest is to the room and the seat looks
        at the taps. It used to stand at world (-2.05, 5.62) facing +z, which
        was alongside the old counter's end and pointing away from it. */
-    const st = group('barStool', -2.12, 0, 5.82);
+    const st = group('barStool', -2.12, 0, 5.57);
     st.rotation.y = BAR_FACING + Math.PI;
     cyl(0.165, 0.185, 0.030, 16, mat.metal(0x55606e, 0.3), 0, 0.015, 0, st);
     cyl(0.038, 0.038, 0.58, 12, mat.metal(0x8e97a6, 0.25), 0, 0.31, 0, st);
@@ -7493,9 +7494,8 @@ const MODEL_ACTIONS = {
         else if (window.openWindow) { window.openWindow('win-blog'); }
     },
     boombox: function () { window.openWindow && window.openWindow('win-boombox'); },
-    /* The CRT is the room's entertainment display, so it opens the Cinema
-       Gaming Wall. The blog it used to open is a channel on that wall and is
-       still on the bookshelf, so nothing became unreachable. */
+    /* The CRT/GameCube starts Critter Smash directly; the separate cinema wall
+       keeps its own lounge and Firewall Tower Defense experience. */
     tv:      function () {
         if (window.openSmashGame) { window.openSmashGame(); }
         else if (window.openCinemaWall) { window.openCinemaWall(); }

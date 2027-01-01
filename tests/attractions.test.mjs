@@ -40,7 +40,7 @@ const PROPS = {
   foosball:        { call: 'openCyberArcadeGame',   arg: 'foos',  big: true },
   hoopsCab:        { call: 'launchRoomAttraction', arg: 'hoops', big: true },
   dartsWall:       { call: 'launchRoomAttraction', arg: 'darts', big: true },
-  cinemaWall:      { call: 'openCinemaWall',      arg: null,    big: true },
+  cinemaWall:      { call: 'openCinemaGame',      arg: null,    big: true },
   miniBar:         { call: 'openMiniBar',         arg: null,    big: true },
   barGantry:       { call: 'openMiniBar',         arg: null,    big: true },
   barStool:        { call: 'openMiniBar',         arg: null },
@@ -61,17 +61,14 @@ const BASELINE = ['arcade', 'pinball', 'fridge', 'habitat', 'pod', 'Television_0
    prop drifts more than 15cm from its measured, probed position, the layout
    verification behind it no longer applies, so this fails. */
 const PLANNED = {
-  poolTable: [4.95, 2.15], cybergpRig: [5.00, 0.85], foosball: [5.72, -2.33],
-  hoopsCab: [5.56, -3.40], dartsWall: [4.68, -3.82], cinemaWall: [5.25, -3.80],
-  /* The bar corner was re-planned in 2026-12 so the counter fronts the room
-     on the same heading as the arcade cabinet and the Cyberball table
-     beside it. The back-bar now sits 0.22m behind the counter measured
-     along that heading, and the stool 0.76m in front of it, which is why
-     these three moved together. */
-  miniBar: [-2.95, 5.30], barGantry: [-3.16, 5.37], barStool: [-2.20, 5.16],
-  petMat: [0.92, 4.45], agilityAFrame: [0.55, 4.10], agilityWeave: [1.35, 4.15],
-  agilityTunnel: [1.02, 4.82], agilityLauncher: [1.66, 4.66],
-  trophyTower: [5.70, -1.52], trophyShelf: [5.20, -3.84]
+  poolTable: [5.10, 2.75], cybergpRig: [5.80, 0.95], foosball: [6.35, -1.85],
+  hoopsCab: [6.35, -3.30], dartsWall: [4.35, -3.82], cinemaWall: [5.75, -3.80],
+  /* The bar counter, back-bar and stool keep their measured offsets while
+     moving together to a less cropped position. */
+  miniBar: [-2.95, 5.70], barGantry: [-3.159, 5.77], barStool: [-2.12, 5.57],
+  petMat: [1.35, 5.20], agilityAFrame: [0.90, 4.82], agilityWeave: [1.78, 4.86],
+  agilityTunnel: [1.48, 5.56], agilityLauncher: [2.10, 5.18],
+  trophyTower: [6.35, -0.55], trophyShelf: [5.75, -3.84]
 };
 const DRIFT = 0.15;
 
@@ -315,7 +312,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
       const names = Object.keys(props);
       const watched = ['launchRoomAttraction', 'openAttraction3D', 'openCyberArcadeGame',
                        'openCyberGP', 'openMiniBar', 'openAgilityCenter',
-                       'openCinemaWall', 'openLoungeTable', 'openCollectibles', 'openWindow'];
+                       'openCinemaWall', 'openCinemaGame', 'openLoungeTable', 'openCollectibles', 'openWindow'];
       const real = {};
       for (const w of watched) real[w] = window[w];
       const out = {};
