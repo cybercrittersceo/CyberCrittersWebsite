@@ -8966,3 +8966,22 @@ a:focus-visible,
   #win-habitat.cc-win-maximized #habitatWindowSvgContainer{transform:scale(0.95) !important;margin:0 !important}
   #win-library.cc-win-maximized .cc-lib-cats{display:flex;flex-wrap:wrap;gap:4px}
 }
+
+.hab-voice-btn{position:relative;transition:transform .15s ease,box-shadow .18s ease,border-color .18s ease}
+.hab-voice-icon{display:inline-flex;align-items:center;justify-content:center;width:30px;height:24px;line-height:0;flex-shrink:0}
+.hab-voice-icon svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 4px rgba(0,243,255,.38))}
+@keyframes ccVoicePulse{
+  0%{transform:scale(1);box-shadow:0 0 0 0 rgba(0,243,255,.72)}
+  35%{transform:scale(1.06);box-shadow:0 0 18px 4px rgba(0,243,255,.55)}
+  100%{transform:scale(1);box-shadow:0 0 0 10px rgba(0,243,255,0)}
+}
+@keyframes ccVoiceWiggle{
+  0%,100%{transform:rotate(0deg) scale(1)}
+  25%{transform:rotate(-8deg) scale(1.14)}
+  75%{transform:rotate(8deg) scale(1.14)}
+}
+.hab-voice-btn.is-vocalizing{animation:ccVoicePulse .65s ease-out 3;border-color:#00f3ff !important}
+.hab-voice-btn.is-vocalizing .hab-voice-icon svg{animation:ccVoiceWiggle .36s ease-in-out 5}
+@media (prefers-reduced-motion:reduce){
+  .hab-voice-btn.is-vocalizing,.hab-voice-btn.is-vocalizing .hab-voice-icon svg{animation:none}
+}

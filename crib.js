@@ -3873,52 +3873,70 @@
 
         const VOICE_UI_BY_CRITTER = {
             iggybyte: {
-                icon: '🗣️',
+                iconSvg: '<svg viewBox="0 0 40 32" width="28" height="22"><polygon points="8,14 5,3 14,10" fill="#131720" stroke="#00f3ff" stroke-width="1.3"/><polygon points="22,14 25,3 16,10" fill="#131720" stroke="#00f3ff" stroke-width="1.3"/><polygon points="9,12 7,6 12,10" fill="#f48fb1"/><polygon points="21,12 23,6 18,10" fill="#f48fb1"/><ellipse cx="15" cy="18" rx="9" ry="8" fill="#131720" stroke="#00f3ff" stroke-width="1.3"/><path d="M13,10 Q15,9 17,10 L19,23 Q15,27 11,23 Z" fill="#f8fafc"/><circle cx="11.5" cy="16.5" r="2" fill="#fff"/><circle cx="11.5" cy="16.5" r="1.2" fill="#111"/><circle cx="18.5" cy="16.5" r="2" fill="#fff"/><circle cx="18.5" cy="16.5" r="1.2" fill="#111"/><ellipse cx="15" cy="20" rx="2.3" ry="1.6" fill="#0f172a"/><path d="M12.5,23 Q15,26 17.5,23 Z" fill="#fb7185"/><path d="M27,13 Q31,18 27,23" fill="none" stroke="#00f3ff" stroke-width="2" stroke-linecap="round"/><path d="M31,9 Q37,18 31,27" fill="none" stroke="#ff2ec4" stroke-width="2" stroke-linecap="round"/></svg>',
                 label: 'BARK',
+                bubble: 'WOOF! WOOF!',
+                color: '#00f3ff',
                 badge: '+30 XP',
-                mood: '🗣️ WOOF! WOOF!',
-                toastTitle: '🗣️ BOSTON TERRIER BARK',
+                audioSrc: 'audio/iggy-bark.mp3?v=2410669fa2e4',
+                mood: 'WOOF! WOOF!',
+                toastTitle: 'BOSTON TERRIER BARK',
                 toast: (name) => `${name} let out a snappy Boston Terrier bark! (+30 XP)`
             },
             kodavolt: {
-                icon: '🐺',
+                iconSvg: '<svg viewBox="0 0 40 32" width="28" height="22"><polygon points="7,15 5,2 14,10" fill="#f1f5f9" stroke="#38bdf8" stroke-width="1.3"/><polygon points="23,15 25,2 16,10" fill="#f1f5f9" stroke="#38bdf8" stroke-width="1.3"/><polygon points="9,13 7.5,6 12.5,10" fill="#cbd5e1"/><polygon points="21,13 22.5,6 17.5,10" fill="#cbd5e1"/><ellipse cx="15" cy="18" rx="9.5" ry="8.5" fill="#f8fafc" stroke="#38bdf8" stroke-width="1.3"/><path d="M8,16 Q15,12 22,16 L20,23 Q15,27 10,23 Z" fill="#e2e8f0"/><circle cx="11.5" cy="16.5" r="2.1" fill="#00f3ff" stroke="#0f172a" stroke-width="0.9"/><circle cx="18.5" cy="16.5" r="2.1" fill="#00f3ff" stroke="#0f172a" stroke-width="0.9"/><circle cx="11.5" cy="16.5" r="0.9" fill="#0f172a"/><circle cx="18.5" cy="16.5" r="0.9" fill="#0f172a"/><polygon points="15,19 12.5,21.5 17.5,21.5" fill="#0f172a"/><path d="M12,23.5 Q15,26.5 18,23.5" fill="none" stroke="#38bdf8" stroke-width="1.4"/><path d="M27,12 Q32,18 27,24" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round"/><path d="M31.5,8 Q38,18 31.5,28" fill="none" stroke="#a5f3fc" stroke-width="2" stroke-linecap="round"/></svg>',
                 label: 'BARK',
+                bubble: 'WOOF! BOW-WOW!',
+                color: '#38bdf8',
                 badge: '+30 XP',
-                mood: '🐺 AWOOO! WOOF!',
-                toastTitle: '🐺 SHEPSKY BARK',
+                audioSrc: 'audio/blizzard-bark.mp3',
+                mood: 'WOOF! BOW-WOW!',
+                toastTitle: 'SHEPSKY BARK',
                 toast: (name) => `${name} let out a deep Arctic Shepsky bark! (+30 XP)`
             },
             gettyspaghetti: {
-                icon: '🐱',
+                iconSvg: '<svg viewBox="0 0 40 32" width="28" height="22"><polygon points="7,14 6,3 14,10" fill="#fb923c" stroke="#fde047" stroke-width="1.2"/><polygon points="23,14 24,3 16,10" fill="#fb923c" stroke="#fde047" stroke-width="1.2"/><polygon points="8.5,12 8,6 12,10" fill="#f9a8d4"/><polygon points="21.5,12 22,6 18,10" fill="#f9a8d4"/><ellipse cx="15" cy="18.5" rx="9" ry="7.8" fill="#fb923c" stroke="#fde047" stroke-width="1.2"/><path d="M12,11 L15,15 L18,11" fill="none" stroke="#9a3412" stroke-width="1.4"/><ellipse cx="11.5" cy="17.2" rx="2.1" ry="1.8" fill="#4ade80" stroke="#111" stroke-width="0.9"/><ellipse cx="18.5" cy="17.2" rx="2.1" ry="1.8" fill="#4ade80" stroke="#111" stroke-width="0.9"/><line x1="3" y1="19" x2="9" y2="20" stroke="#fef08a" stroke-width="1"/><line x1="3" y1="22" x2="9" y2="21.5" stroke="#fef08a" stroke-width="1"/><line x1="21" y1="20" x2="26" y2="19" stroke="#fef08a" stroke-width="1"/><polygon points="15,20 13.4,21.6 16.6,21.6" fill="#f43f5e"/><path d="M12.5,23.2 Q15,25.6 17.5,23.2" fill="none" stroke="#7c2d12" stroke-width="1.3"/><path d="M27,14 Q31,18 27,22" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round"/><path d="M31.5,10 Q36.5,18 31.5,26" fill="none" stroke="#f472b6" stroke-width="1.9" stroke-linecap="round"/></svg>',
                 label: 'MEOW',
+                bubble: 'MEOW!',
+                color: '#fb923c',
                 badge: '+30 XP',
-                mood: '🐱 MEOW!',
-                toastTitle: '🐱 CAT MEOW',
-                toast: (name) => `${name} let out a sweet, bright meow! (+30 XP)`
+                audioSrc: 'audio/getty-meow.mp3',
+                mood: 'MEOW!',
+                toastTitle: 'CAT MEOW',
+                toast: (name) => `${name} let out a sweet, real meow! (+30 XP)`
             },
             bramcore: {
-                icon: '🐻',
+                iconSvg: '<svg viewBox="0 0 40 32" width="28" height="22"><circle cx="8" cy="10" r="4.2" fill="#78350f" stroke="#f59e0b" stroke-width="1.2"/><circle cx="22" cy="10" r="4.2" fill="#78350f" stroke="#f59e0b" stroke-width="1.2"/><circle cx="8" cy="10" r="2" fill="#b45309"/><circle cx="22" cy="10" r="2" fill="#b45309"/><ellipse cx="15" cy="18.5" rx="9.5" ry="8.2" fill="#78350f" stroke="#f59e0b" stroke-width="1.3"/><ellipse cx="15" cy="22" rx="4.8" ry="3.6" fill="#d97706"/><circle cx="11.3" cy="16" r="1.6" fill="#111"/><circle cx="18.7" cy="16" r="1.6" fill="#111"/><ellipse cx="15" cy="20.4" rx="2" ry="1.3" fill="#1c1917"/><path d="M12.2,23 Q15,25.5 17.8,23 Z" fill="#450a0a"/><path d="M27,12 Q32,18 27,24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/><path d="M31.5,8 Q38.5,18 31.5,28" fill="none" stroke="#ef4444" stroke-width="2.1" stroke-linecap="round"/></svg>',
                 label: 'GROWL',
+                bubble: 'GRRRR!',
+                color: '#f59e0b',
                 badge: '+30 XP',
-                mood: '🐻 GRRRR!',
-                toastTitle: '🐻 BEAR CUB GROWL',
-                toast: (name) => `${name} let out a rumbling bear cub growl! (+30 XP)`
+                audioSrc: 'audio/bram-growl.mp3',
+                mood: 'GRRRR!',
+                toastTitle: 'BEAR CUB GROWL',
+                toast: (name) => `${name} let out a real rumbling bear growl! (+30 XP)`
             },
             hamster: {
-                icon: '🐹',
+                iconSvg: '<svg viewBox="0 0 40 32" width="28" height="22"><circle cx="8.5" cy="10.5" r="3.4" fill="#d97706" stroke="#a3e635" stroke-width="1.2"/><circle cx="21.5" cy="10.5" r="3.4" fill="#d97706" stroke="#a3e635" stroke-width="1.2"/><ellipse cx="15" cy="19" rx="10" ry="8" fill="#fbbf24" stroke="#a3e635" stroke-width="1.2"/><ellipse cx="9.2" cy="21" rx="3.4" ry="2.8" fill="#fda4af" opacity="0.72"/><ellipse cx="20.8" cy="21" rx="3.4" ry="2.8" fill="#fda4af" opacity="0.72"/><ellipse cx="15" cy="21.5" rx="4.2" ry="3.4" fill="#fef3c7"/><circle cx="11.5" cy="16.5" r="1.6" fill="#111"/><circle cx="18.5" cy="16.5" r="1.6" fill="#111"/><circle cx="15" cy="19.6" r="1.3" fill="#f43f5e"/><rect x="13.8" y="21.4" width="1.1" height="2" fill="#fff"/><rect x="15.1" y="21.4" width="1.1" height="2" fill="#fff"/><path d="M27.5,14 Q31,18 27.5,22" fill="none" stroke="#84cc16" stroke-width="2" stroke-linecap="round"/><path d="M31.5,11 Q36.5,18 31.5,25" fill="none" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round"/></svg>',
                 label: 'SQUEAK',
+                bubble: 'SQUEAK!',
+                color: '#84cc16',
                 badge: '+30 XP',
-                mood: '🐹 SQUEAK! SQUEAK!',
-                toastTitle: '🐹 HAMSTER SQUEAK',
-                toast: (name) => `${name} gave a happy squeak-squeak! (+30 XP)`
+                audioSrc: 'audio/hamster-squeak.mp3',
+                mood: 'SQUEAK! SQUEAK!',
+                toastTitle: 'HAMSTER SQUEAK',
+                toast: (name) => `${name} let out a real high-pitched rodent squeak! (+30 XP)`
             },
             spikenode: {
-                icon: '🦔',
-                label: 'SNUFFLE',
+                iconSvg: '<svg viewBox="0 0 40 32" width="28" height="22"><path d="M5,20 L7,10 L11,13 L13,5 L17,11 L21,6 L22,13 L26,12 L24,20 Z" fill="#4c1d95" stroke="#c084fc" stroke-width="1.1" stroke-linejoin="round"/><ellipse cx="15.5" cy="20" rx="8.5" ry="6.6" fill="#fde68a" stroke="#a855f7" stroke-width="1.2"/><circle cx="12" cy="18.5" r="1.5" fill="#111"/><circle cx="18.8" cy="18.5" r="1.5" fill="#111"/><circle cx="15.5" cy="21.8" r="1.8" fill="#1e1b4b"/><path d="M13.5,24 Q15.5,25.5 17.5,24" fill="none" stroke="#78350f" stroke-width="1.2"/><path d="M27,13 Q31,18 27,23" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/><path d="M31.5,10 Q37,18 31.5,26" fill="none" stroke="#00f3ff" stroke-width="1.9" stroke-linecap="round"/></svg>',
+                label: 'CHIRP',
+                bubble: 'CHIRP!',
+                color: '#c084fc',
                 badge: '+30 XP',
-                mood: '🦔 SNUFF-PUFF!',
-                toastTitle: '🦔 HEDGEHOG SNUFFLE',
-                toast: (name) => `${name} let out a cute hedgehog snuffle & chirp! (+30 XP)`
+                audioSrc: 'audio/spike-hedgehog.mp3',
+                mood: 'CHIRP! SQUEAK!',
+                toastTitle: 'HEDGEHOG SOUND',
+                toast: (name) => `${name} made a real adorable hedgehog chirp! (+30 XP)`
             }
         };
 
@@ -3930,7 +3948,7 @@
             const lblEl = document.getElementById('habVoiceLabel');
             const badgeEl = document.getElementById('habVoiceBadge');
             const btnEl = document.getElementById('habVoiceBtn');
-            if (iconEl) iconEl.textContent = cfg.icon;
+            if (iconEl) iconEl.innerHTML = cfg.iconSvg;
             if (lblEl) lblEl.textContent = cfg.label;
             if (badgeEl) badgeEl.textContent = cfg.badge;
             if (btnEl) btnEl.setAttribute('aria-label', cfg.label);
@@ -3938,23 +3956,44 @@
         }
         window.syncPetVoiceUI = syncPetVoiceUI;
 
-        let _iggyBarkAudio = null;
+        const _critterAudioCache = new Map();
+        let _voicePulseTimer = null;
         function playCritterVoice(idOrSpecies) {
             const k = String(idOrSpecies || state.activeCritterId || 'iggybyte').toLowerCase();
-            if (k === 'iggybyte') {
-                try {
-                    if (!_iggyBarkAudio) {
-                        _iggyBarkAudio = new Audio('audio/iggy-bark.mp3?v=2410669fa2e4');
-                        _iggyBarkAudio.preload = 'auto';
-                        _iggyBarkAudio.volume = 0.85;
-                    }
-                    _iggyBarkAudio.currentTime = 0;
-                    const p = _iggyBarkAudio.play();
-                    if (p && typeof p.catch === 'function') p.catch(() => playSynthCritterVoice('iggybyte'));
-                    return;
-                } catch (e) {}
+            const key = k === 'cat' ? 'gettyspaghetti' : k === 'hedgehog' ? 'spikenode' : k === 'bear' ? 'bramcore' : k;
+            const cfg = VOICE_UI_BY_CRITTER[key] || VOICE_UI_BY_CRITTER.iggybyte;
+
+            // Animate button pulse ring while sound plays
+            const btnEl = document.getElementById('habVoiceBtn');
+            if (btnEl) {
+                btnEl.classList.remove('is-vocalizing');
+                void btnEl.offsetWidth;
+                btnEl.classList.add('is-vocalizing');
+                if (_voicePulseTimer) clearTimeout(_voicePulseTimer);
+                _voicePulseTimer = setTimeout(() => { btnEl.classList.remove('is-vocalizing'); }, 2400);
             }
-            playSynthCritterVoice(k);
+
+            // Trigger 3D vocalization animation (sonic waves + floating speech bubble + head/jaw animation!)
+            if (typeof window.triggerCritterVocalize3D === 'function') {
+                try { window.triggerCritterVocalize3D(key, cfg.bubble, cfg.color, 2.5); } catch (e) {}
+            }
+
+            // Play genuine recorded MP3 audio file for every species!
+            try {
+                let audio = _critterAudioCache.get(key);
+                if (!audio) {
+                    audio = new Audio(cfg.audioSrc);
+                    audio.preload = 'auto';
+                    audio.volume = 0.88;
+                    _critterAudioCache.set(key, audio);
+                }
+                audio.pause();
+                audio.currentTime = 0;
+                const p = audio.play();
+                if (p && typeof p.catch === 'function') p.catch(() => playSynthCritterVoice(key));
+            } catch (e) {
+                playSynthCritterVoice(key);
+            }
         }
         function playSynthCritterVoice(k) {
             try {
@@ -4381,19 +4420,20 @@
                 if (moodText) moodText.textContent = toyCfg.mood;
                 showCribToast(`${toyCfg.icon} ${toyCfg.label}`, `${critter.name} started playing! (+15 XP)`, 'cyan');
             } else if (action === 'train' || action === 'bark') {
-                if (state.energy < 15) {
-                    playSfx('hit');
-                    if (toast) toast.textContent = `Low battery! Hit RECHARGE first!`;
-                    return;
-                }
-                state.energy = Math.max(0, state.energy - 10);
-                state.happy = Math.min(100, state.happy + 12);
-                gainXp(30);
                 const voiceCfg = syncPetVoiceUI(critter.id);
                 playCritterVoice(critter.id);
-                if (toast) toast.textContent = voiceCfg.toast(critter.name);
-                if (moodText) moodText.textContent = voiceCfg.mood;
-                showCribToast(voiceCfg.toastTitle, voiceCfg.toast(critter.name), 'cyan');
+                if (state.energy >= 15) {
+                    state.energy = Math.max(0, state.energy - 10);
+                    state.happy = Math.min(100, state.happy + 12);
+                    gainXp(30);
+                    if (toast) toast.textContent = voiceCfg.toast(critter.name);
+                    if (moodText) moodText.textContent = voiceCfg.mood;
+                    showCribToast(voiceCfg.toastTitle, voiceCfg.toast(critter.name), 'cyan');
+                } else {
+                    if (toast) toast.textContent = `${voiceCfg.mood} (Hit RECHARGE for +30 XP!)`;
+                    if (moodText) moodText.textContent = voiceCfg.mood;
+                    showCribToast(voiceCfg.toastTitle, `${critter.name} said ${voiceCfg.bubble} — recharge for XP!`, 'cyan');
+                }
             } else if (action === 'sleep') {
                 state.energy = 100;
                 playSfx('coin');

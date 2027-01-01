@@ -21545,7 +21545,86 @@ function burstTreatCrumbs() {
     }
 }
 
-const ACTION_SECONDS = { feed: 5.2, play: 16.0, train: 9.0, sleep: 14.0, rest: 14.0, pet: 3.4 };
+const ACTION_SECONDS = { feed: 5.2, play: 16.0, train: 2.6, bark: 2.6, sleep: 14.0, rest: 14.0, pet: 3.4 };
+
+// ---- 3D Vocalization FX (expanding sonic wave rings + floating comic speech bubble!) ----
+let vocalizeFX = null;
+function makeVocalBubbleTex(txt, colHex) {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192;
+    const x = cv.getContext('2d');
+    const col = colHex || '#00f3ff';
+    x.clearRect(0, 0, 512, 192);
+    // Crisp retro-cyber speech bubble with pointer tail
+    x.fillStyle = 'rgba(7,12,24,0.92)';
+    x.strokeStyle = col;
+    x.lineWidth = 10;
+    x.beginPath();
+    x.roundRect(24, 20, 464, 120, 32);
+    x.fill(); x.stroke();
+    x.beginPath();
+    x.moveTo(226, 136); x.lineTo(256, 178); x.lineTo(286, 136);
+    x.closePath(); x.fill(); x.stroke();
+    x.fillStyle = 'rgba(7,12,24,0.95)';
+    x.fillRect(228, 126, 56, 18);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = 'bold 58px monospace';
+    x.fillStyle = '#ffffff';
+    x.strokeStyle = col;
+    x.lineWidth = 4;
+    x.strokeText(String(txt || 'WOOF!'), 256, 82);
+    x.fillText(String(txt || 'WOOF!'), 256, 82);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+function ensureVocalizeFX() {
+    if (vocalizeFX || !habitatOrbGroup) return;
+    const g = new THREE.Group();
+    g.visible = false;
+    g.userData.noBatch = true;
+    habitatOrbGroup.add(g);
+    const rings = [];
+    for (let i = 0; i < 3; i++) {
+        const rm = new THREE.MeshBasicMaterial({
+            color: 0x00f3ff, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false
+        });
+        const r = new THREE.Mesh(new THREE.RingGeometry(0.08, 0.11, 28), rm);
+        r.userData.noBatch = true;
+        r.renderOrder = 6;
+        g.add(r);
+        rings.push({ m: r, mat: rm });
+    }
+    const sm = new THREE.SpriteMaterial({ transparent: true, opacity: 0.0, depthWrite: false, depthTest: false });
+    const sp = new THREE.Sprite(sm);
+    sp.scale.set(0.68, 0.26, 1);
+    sp.userData.noBatch = true;
+    sp.renderOrder = 10;
+    g.add(sp);
+    vocalizeFX = { group: g, rings, bubble: sp, bubbleMat: sm, startT: -99, untilT: -99, color: 0x00f3ff, label: '' };
+}
+window.triggerCritterVocalize3D = function (idOrSpecies, caption, colorHex, durSec) {
+    ensureCritterFX();
+    ensureVocalizeFX();
+    const now = clock.getElapsedTime();
+    const d = durSec || 2.6;
+    critterState.vocalStartT = now;
+    critterState.vocalUntilT = now + d;
+    if (vocalizeFX) {
+        vocalizeFX.startT = now;
+        vocalizeFX.untilT = now + d;
+        const c = new THREE.Color(colorHex || '#00f3ff');
+        vocalizeFX.color = c;
+        for (let i = 0; i < vocalizeFX.rings.length; i++) vocalizeFX.rings[i].mat.color.copy(c);
+        const cap = String(caption || 'WOOF!');
+        if (vocalizeFX.label !== cap) {
+            if (vocalizeFX.bubbleMat.map) vocalizeFX.bubbleMat.map.dispose();
+            vocalizeFX.bubbleMat.map = makeVocalBubbleTex(cap, colorHex || '#00f3ff');
+            vocalizeFX.bubbleMat.needsUpdate = true;
+            vocalizeFX.label = cap;
+        }
+        vocalizeFX.group.visible = true;
+    }
+};
 
 function burstScratchSparks(sc) {
     if (!sc || !sc.sparks) return;
@@ -21683,12 +21762,11 @@ export function playCritterAction(action, focus) {
             treatFX.body.visible = true;
             treatFX.group.visible = true;
         }
-    } else if (action === 'train' && critterGroup) {
-        // Start circular perimeter patrol smoothly from current angle
-        const cx = critterGroup.position.x - HAB.CX;
-        const cz = critterGroup.position.z - HAB.CZ;
-        critterState.patrolAngle = Math.atan2(cx, cz);
+    } else if ((action === 'train' || action === 'bark') && critterGroup) {
+        // Stay right in place facing the visitor & perform vocalizing sound animation (NO patrolling!)
         critterState.target = null;
+        critterState.vocalStartT = now;
+        critterState.vocalUntilT = now + 2.6;
     }
 }
 
@@ -22816,27 +22894,73 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
             chaseOrbFX.halo.scale.setScalar(hScale);
             chaseOrbFX.halo.material.opacity = Math.max(0.08, (fPhase === 'mouth_carry' ? 0.28 : 0.42) - orbMotion.yOff * 0.72);
         }
-    } else if (a === 'train') {
-        // Obstacle-free oval patrol across the open front floor (never clips through bed, toys, bowl, or pylon!)
-        const rx = sp === 'bear' ? 0.50 : 0.54;
-        const rz = sp === 'bear' ? 0.24 : 0.30;
-        const czOff = sp === 'bear' ? 0.20 : 0.14;
-        const omega = (G.speed * L.pace * 0.74) / 0.46;
-        critterState.patrolAngle = (critterState.patrolAngle || 0) + dts * omega;
-        const rawX = Math.sin(critterState.patrolAngle) * rx;
-        const rawZ = czOff + Math.cos(critterState.patrolAngle) * rz;
-        const safeT = resolveHabitatObstacles(rawX, rawZ, p.rad || 0.24, sp, false);
-        const curLX = critterGroup.position.x - HAB.CX;
-        const curLZ = critterGroup.position.z - HAB.CZ;
-        const nav = steerToward(safeT.x - curLX, safeT.z - curLZ, 0.96, 0.06);
-        const post = resolveHabitatObstacles(critterGroup.position.x - HAB.CX, critterGroup.position.z - HAB.CZ, p.rad || 0.24, sp, false);
-        critterGroup.position.x = HAB.CX + post.x;
-        critterGroup.position.z = HAB.CZ + post.z;
-        headYaw = Math.sin(t * 2.0) * 0.22;
-        wantGait = nav.arrived ? 0.8 : 1.0; gaitMul = 1.15;
-        tailWag = 1.05 * L.wag; tailLift = 0.34;
-        headPitch = -0.05; earFlick = 0.26;
-        jawOpen = 0.12 + Math.sin(t * 6.5) * 0.05;
+    } else if (a === 'train' || a === 'bark') {
+        // Stay right in place facing the visitor & perform an expressive species-matched sound animation!
+        const aimVis = visitorHeading();
+        critterState.heading = wrapAngle(critterState.heading + wrapAngle(aimVis - critterState.heading) * damp(9.0));
+        const vt = Math.max(0, t - (critterState.vocalStartT || t));
+        wantGait = 0;
+        if (sp === 'husky') {
+            // Proud Shepsky double bark + nose-lift howl pose
+            const p1 = Math.sin(Math.min(1, vt / 0.35) * Math.PI);
+            const p2 = vt > 0.45 ? Math.sin(Math.min(1, (vt - 0.45) / 0.45) * Math.PI) : 0;
+            const b = Math.max(p1, p2);
+            bodyPitch = -0.14 * b;
+            headPitch = -0.34 * b;
+            jawOpen = 0.56 * b;
+            earFlick = 0.45 * b;
+            bodyY = b * 0.045;
+            tailWag = 1.6 * L.wag; tailLift = 0.58;
+        } else if (sp === 'cat') {
+            // Graceful seated-chest lift meow with expressive tilt
+            const m = Math.sin(Math.min(1, vt / 1.05) * Math.PI);
+            bodyPitch = -0.09 * m;
+            headPitch = -0.22 * m;
+            headRoll = Math.sin(vt * 2.4) * 0.14 * m;
+            jawOpen = 0.44 * m;
+            earFlick = 0.52 * m;
+            tailWag = 0.9 * L.wag; tailLift = 0.72;
+        } else if (sp === 'bear') {
+            // Playful roaring bear cub stance with wide jaw & ground bounce
+            const r = Math.sin(Math.min(1, vt / 1.6) * Math.PI);
+            const rumble = Math.sin(vt * 26) * 0.04 * r;
+            bodyPitch = -0.22 * r;
+            headPitch = -0.24 * r + rumble;
+            headYaw = Math.sin(vt * 9) * 0.10 * r;
+            jawOpen = 0.68 * r;
+            bodyY = Math.abs(Math.sin(vt * 5.2)) * 0.035 * r;
+            tailWag = 1.2 * L.wag;
+        } else if (sp === 'hamster') {
+            // Three rapid bouncy squeak hops!
+            const sq = Math.abs(Math.sin(vt * 7.8)) * Math.max(0, 1 - vt / 2.2);
+            bodyY = sq * 0.068;
+            headPitch = -0.18 * sq;
+            jawOpen = 0.52 * sq;
+            earFlick = 0.78 * sq;
+            tailWag = 2.2 * L.wag;
+        } else if (sp === 'hedgehog') {
+            // Adorable hedgehog nose-bob chirps + tiny upbeat hop!
+            const ch = Math.max(0, Math.sin(vt * 6.4)) * Math.max(0, 1 - vt / 2.4);
+            headPitch = -0.12 - 0.20 * ch;
+            headYaw = Math.sin(vt * 12) * 0.08 * ch;
+            bodyY = ch * 0.032;
+            jawOpen = 0.34 * ch;
+            earFlick = 0.68 * ch;
+        } else {
+            // Snappy Boston Terrier double-yap head tosses & happy bounce!
+            const y1 = Math.sin(Math.min(1, vt / 0.28) * Math.PI);
+            const y2 = (vt > 0.32 && vt < 0.72) ? Math.sin(((vt - 0.32) / 0.40) * Math.PI) : 0;
+            const y3 = (vt > 0.85 && vt < 1.35) ? Math.sin(((vt - 0.85) / 0.50) * Math.PI) * 0.55 : 0;
+            const b = Math.max(y1, y2, y3);
+            bodyY = b * 0.062;
+            bodyPitch = -0.16 * b;
+            headPitch = -0.26 * b;
+            headRoll = Math.sin(vt * 6) * 0.12 * b;
+            jawOpen = 0.58 * b;
+            earFlick = 0.75 * b;
+            browLift = 0.85 * b;
+            tailWag = 2.1 * L.wag; tailLift = 0.65;
+        }
     } else if (a === 'feed') {
         // Walk cleanly up to the 3D cyber-treat on the floor, lower head & eat it bite-by-bite!
         const tr = critterState.treat;
@@ -23533,11 +23657,33 @@ function animateRig(t, dt, critterParts, critterGroup, critterState, HAB, guidin
         }
     }
     if (patrolRingFX) {
-        const showP = (a === 'train');
-        patrolRingFX.visible = showP;
-        if (showP) {
-            patrolRingFX.position.set(critterGroup.position.x - HAB.CX, HAB.FLOOR + 0.015, critterGroup.position.z - HAB.CZ);
-            patrolRingFX.scale.setScalar(0.92 + Math.sin(t * 6.0) * 0.14);
+        patrolRingFX.visible = false;
+    }
+    if (!guiding && vocalizeFX && critterGroup) {
+        const showV = t < vocalizeFX.untilT;
+        vocalizeFX.group.visible = showV;
+        if (showV) {
+            const elapsed = Math.max(0, t - vocalizeFX.startT);
+            const dur = Math.max(0.2, vocalizeFX.untilT - vocalizeFX.startT);
+            const cx = critterGroup.position.x - HAB.CX;
+            const cz = critterGroup.position.z - HAB.CZ;
+            const headH = HAB.FLOOR + (p.top || 0.36) * 0.72;
+            const fX = Math.sin(critterState.heading || 0);
+            const fZ = Math.cos(critterState.heading || 0);
+            for (let i = 0; i < vocalizeFX.rings.length; i++) {
+                const ph = ((elapsed * 1.45) + i * 0.33) % 1.0;
+                const rr = vocalizeFX.rings[i];
+                rr.m.position.set(cx + fX * (0.24 + ph * 0.55), headH + ph * 0.06, cz + fZ * (0.24 + ph * 0.55));
+                rr.m.rotation.y = critterState.heading || 0;
+                rr.m.scale.setScalar(0.55 + ph * 2.35);
+                rr.mat.opacity = (1 - ph) * Math.min(1, (dur - elapsed) * 1.8) * 0.88;
+            }
+            const popIn = Math.min(1, elapsed / 0.18);
+            const overshoot = popIn < 1 ? (1 + Math.sin(popIn * Math.PI) * 0.22) : 1;
+            const fadeOut = elapsed > dur - 0.5 ? Math.max(0, (dur - elapsed) / 0.5) : 1;
+            vocalizeFX.bubble.position.set(cx, headH + 0.36 + Math.sin(elapsed * 5.0) * 0.032, cz);
+            vocalizeFX.bubble.scale.set(0.76 * overshoot, 0.29 * overshoot, 1);
+            vocalizeFX.bubbleMat.opacity = fadeOut;
         }
     }
 
