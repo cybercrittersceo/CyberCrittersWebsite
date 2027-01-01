@@ -519,6 +519,7 @@ body.pc-open{overflow:hidden;}
   box-shadow:0 2px 4px rgba(33,50,78,.08);touch-action:none;
 }
 #cyber-pc .pc-adventure-controls button:hover{border-color:#69b9c9;background:#f1fcff;}
+#cyber-pc .pc-adventure-controls button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;}
 #cyber-pc .pc-adventure-controls button:focus-visible,
 #cyber-pc .pc-academy button:focus-visible,
 #cyber-pc .pc-academy select:focus-visible,

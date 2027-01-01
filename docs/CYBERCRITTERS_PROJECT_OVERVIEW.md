@@ -37,6 +37,8 @@ arcade.js keeps scores and payout history in `cybercritters_arcade_v1`. Its cabi
 
 pcos.js and pcos.css implement CritterOS, including boot, windows, Explorer, article shortcuts, settings and notes. The guest filesystem uses IndexedDB (cybercritters_pc__guest) with browser fallback and legacy migration. Only visitor notes may be deleted. Preserve built-in files and the deletion guard.
 
+The CritterOS Legend of Iggy game is `iggy-adventure.js` (separate from the 62-second cinematic short). It is a three-stage canvas platform adventure with stage-specific bosses, a saved crystal total and chapter, directional bark attacks, boss telegraphs and exposed-core windows, and a short invulnerable dash. Its original Web Audio score can be toggled in-game; keep the existing `critteros_iggy_adventure_v1` save key and `IggyAdventure.open()` entry point.
+
 ## Content, identity and security
 
 The room and editorial pages use data/articles.json, data/iggy-tips.json and data/adoptions.json. site.js manages reading, editing, browser caches, publication through GitHub and article comments. See BLOG_PUBLISHING.md and FIREBASE_COMMENTS.md alongside the current code. Article IDs are stable. Use a real article URL with its id query parameter.

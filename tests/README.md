@@ -12,6 +12,10 @@ Run the new adventure and learning hub checks on their own with:
 
     node tests/critters-apps.test.mjs
 
+Run the standalone cinematic-short check with:
+
+    node tests/legend-of-iggy-film.test.mjs
+
 Run the CritterOS workspace identity and mobile layout check on its own with:
 
     node tests/pcos-app-suite.test.mjs
@@ -20,7 +24,8 @@ Run the CritterOS workspace identity and mobile layout check on its own with:
 
 | file | what it covers | page |
 |---|---|---|
-| `critters-apps.test.mjs` | Legend of Iggy movement/combat, animated chapter landscapes and victory scene, Critter Academy reading story, water-cycle lab, interactive map and timeline, math rewards, memory cards, typing accuracy, and mobile layout | `critters-apps-fixture.html` |
+| `legend-of-iggy-film.test.mjs` | the real Legend of Iggy short, distinct scene renders, animation, captions, close/reopen, and fullscreen control | `legend-of-iggy-fixture.html` |
+| `critters-apps.test.mjs` | Legend of Iggy movement, dash/invulnerability, three distinct telegraphing bosses, exposed-core combat, synthesized music toggle, animated chapter landscapes and victory; Critter Academy stories, science, maps, timeline, math, memory, typing, and mobile layout | `critters-apps-fixture.html` |
 | `pcos-app-suite.test.mjs` | app identity, safety context, accessible names, window cleanup, and mobile bounds for all 31 built-in workspaces | `pcos-app-suite-fixture.html` |
 | `cabinet-games.test.mjs` | the two cabinet games that belong to furniture: the original pseudo-3D CYBER RACER behind the cockpit's ignition, and the 2D 11-a-side foosball table (formation, all eight rods, the opponent, stuck-ball recovery at four frame rates, first to five both ways) | `fixture.html` |
 | `lounge-games.test.mjs` | the three 3D lounge attractions (8-ball, twin-hoop, 301 darts), their difficulty gates, that each belongs to one piece of equipment and to no menu, and that they add no second economy | `attract3d-fixture.html` |

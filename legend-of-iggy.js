@@ -1,7 +1,7 @@
 /* ============================================================================
    LEGEND OF IGGY | A Dog's Bravery
    62-second real-time 2D cartoon short film & built-in cinematic media player
-   Triggered as a hidden Easter egg from the King of Red Lions collectible.
+   Triggered as a hidden Easter egg from the sailing-ship collectible.
    Zero external video files, strict CSP safe, 60 FPS deterministic timeline.
    ============================================================================ */
 (function () {
@@ -22,19 +22,19 @@
 
     // Synchronized story captions (toggled with CC button)
     const CAPTIONS = [
-        { a: 0.5,  b: 4.2,  text: 'Long ago, in a sunlit cyber-meadow of Hyrule...' },
+        { a: 0.5,  b: 4.2,  text: 'Beyond the lantern fields, where the sky meets the sea...' },
         { a: 4.3,  b: 8.4,  text: 'A brave Boston Terrier answered the call of the wild wind.' },
         { a: 8.5,  b: 11.7, text: 'Iggy-Byte! Hero of the Paw: "BARK! Ready for adventure!"' },
-        { a: 12.2, b: 16.0, text: 'Suddenly, storm clouds rolled over the Ancient Temple Ruins...' },
-        { a: 16.1, b: 19.6, text: 'GANON-BYTE, the Glitch-King: "MWAHAHA! My Wi-Fi realm now!"' },
-        { a: 19.7, b: 22.8, text: 'Iggy gulped... adjusted his little green cap... and stood tall!' },
-        { a: 23.2, b: 27.6, text: 'CLANG! Iggy deflected Ganon-Byte\'s glitch fireballs with his Paw Shield!' },
-        { a: 27.7, b: 32.8, text: 'SWISH! A leaping cyan blade slash sent the Glitch-King tumbling!' },
-        { a: 32.9, b: 37.3, text: 'BOOM! Shockwaves shook the ruins, but Iggy soared right over them!' },
-        { a: 37.4, b: 41.8, text: 'His sword pulsed with Golden Paw Power — pure courage awakened!' },
-        { a: 42.2, b: 47.2, text: 'GOLDEN SPIN ATTACK!! *ZING — BONK!!*' },
-        { a: 47.3, b: 52.6, text: 'Victory! Ganon-Byte burst into harmless confetti and floating hearts!' },
-        { a: 53.2, b: 58.8, text: 'Peace returned to the sunlit kingdom, carried on a warm ocean breeze.' },
+        { a: 12.2, b: 16.0, text: 'Storm clouds gathered above the Cloudbreak Observatory...' },
+        { a: 16.1, b: 19.6, text: 'The Static Warden: "This sky is mine now!"' },
+        { a: 19.7, b: 22.8, text: 'Iggy took a breath, set his paws, and stood tall!' },
+        { a: 23.2, b: 27.6, text: 'CLANG! Iggy turned the Static Warden\'s wild sparks aside!' },
+        { a: 27.7, b: 32.8, text: 'SWISH! A leaping lightglass arc sent the storm spinning!' },
+        { a: 32.9, b: 37.3, text: 'BOOM! The old stones shook, but Iggy soared right over them!' },
+        { a: 37.4, b: 41.8, text: 'A warm glow answered Iggy\'s courage.' },
+        { a: 42.2, b: 47.2, text: 'UP, OVER, AND THROUGH! *ZING — BONK!!*' },
+        { a: 47.3, b: 52.6, text: 'The Static Warden breaks into bright, harmless motes of light!' },
+        { a: 53.2, b: 58.8, text: 'Peace returned to Lanternvale on a warm ocean breeze.' },
         { a: 58.9, b: 62.0, text: 'LEGEND OF IGGY — A Dog\'s Bravery.' }
     ];
 
@@ -214,7 +214,7 @@
             this.lastStep = step;
 
             if (t < 12) {
-                // Scene 1: Bright Wind-Waker / Hyrule Meadow adventure theme (D major)
+                // Scene 1: A bright, original pastoral explorer motif.
                 const mel = [587.33, 0, 659.25, 739.99, 880, 0, 739.99, 659.25, 587.33, 0, 440, 587.33, 659.25, 739.99, 880, 1174.66];
                 const bass = [146.83, 146.83, 185, 185, 196, 196, 220, 220];
                 const m = mel[step % mel.length];
@@ -437,8 +437,8 @@
         ctx.restore();
     }
 
-    // Adorable Boston Terrier Iggy-Byte dressed as Link!
-    function drawIggyLink(ctx, x, y, o) {
+    // Iggy-Byte is an original cyber-fantasy explorer, not a game character.
+    function drawIggyHero(ctx, x, y, o) {
         o = o || {};
         const sc = o.scale || 1;
         const flip = o.flip ? -1 : 1;
@@ -457,6 +457,8 @@
         ctx.save();
         ctx.translate(x, y);
         ctx.scale(flip * sc * squashX, sc * squashY);
+        ctx.translate(0, Math.sin(t * 2.7) * 1.2 - Math.abs(Math.sin(walk)) * 2.2);
+        ctx.rotate((o.lean || 0) + Math.sin(t * 1.7) * 0.012);
 
         // Optional golden courage aura
         if (glow > 0.01) {
@@ -478,7 +480,7 @@
             ctx.fill();
         }
 
-        // Golden Spin Attack vortex ring
+        // Warm lightglass vortex ring
         if (spin > 0.01) {
             ctx.save();
             ctx.translate(0, -48);
@@ -495,10 +497,10 @@
             ctx.restore();
         }
 
-        // Fluttering rear green cape/scarf when gear equipped
+        // Fluttering teal trail-scarf when geared.
         if (hasGear) {
-            ctx.fillStyle = '#15803d';
-            ctx.strokeStyle = '#052e16';
+            ctx.fillStyle = '#0f766e';
+            ctx.strokeStyle = '#164e63';
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.moveTo(-22, -52);
@@ -509,7 +511,20 @@
             ctx.fill(); ctx.stroke();
         }
 
-        // Back legs (sleek cuffed brown Link boots when geared, crisp white Boston paws otherwise!)
+        // Iggy's short tail wags faster when he is happy or victorious.
+        ctx.save();
+        ctx.translate(-27, -25);
+        ctx.rotate(Math.sin(t * (expr === 'win' ? 13 : 8) + walk) * 0.32);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-13, -8, -8, -19); ctx.stroke();
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(-2, -3); ctx.quadraticCurveTo(-10, -9, -7, -15); ctx.stroke();
+        ctx.restore();
+
+        // Back legs (small expedition boots when geared, crisp white paws otherwise).
         const l1 = Math.sin(walk) * 9;
         const l2 = -Math.sin(walk) * 9;
         const drawLeg = (lx, ly, colTop) => {
@@ -517,20 +532,20 @@
             ctx.lineWidth = 2.8;
             ctx.strokeStyle = '#0f172a';
             if (hasGear) {
-                // Upper dark leg + fitted brown Link boot + rolled leather cuff
+                // Upper dark leg, fitted expedition boot, and rolled cuff.
                 ctx.fillStyle = colTop;
                 ctx.beginPath();
                 ctx.roundRect(lx - 7.5, ly - 24, 15, 13, 6);
                 ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#92400e';
+                ctx.fillStyle = '#1e3a8a';
                 ctx.beginPath();
                 ctx.roundRect(lx - 8, ly - 15, 16, 13, 5);
                 ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#b45309';
+                ctx.fillStyle = '#0e7490';
                 ctx.beginPath();
                 ctx.roundRect(lx - 9.5, ly - 16.5, 19, 5, 2.5);
                 ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#78350f';
+                ctx.fillStyle = '#172554';
                 ctx.beginPath();
                 ctx.ellipse(lx + 4, ly - 2.5, 10.5, 5.5, 0, 0, Math.PI * 2);
                 ctx.fill(); ctx.stroke();
@@ -549,7 +564,7 @@
         drawLeg(-16 + l2, 2, '#1e293b');
         drawLeg(14 + l1, 2, '#1e293b');
 
-        // Body — tailored tapered Link tunic hugging Iggy's exact torso (or sleek Boston tuxedo!)
+        // Body — tailored teal field vest over Iggy's familiar black-and-white coat.
         ctx.save();
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 3.2;
@@ -559,8 +574,12 @@
             ctx.beginPath();
             ctx.ellipse(0, -54, 18, 9, 0, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
-            // Tailored green tunic curving smoothly down into a subtle flared hem
-            ctx.fillStyle = '#16a34a';
+            // Teal field vest with a distinctive split hem.
+            const vest = ctx.createLinearGradient(-34, -54, 35, -10);
+            vest.addColorStop(0, '#0f766e');
+            vest.addColorStop(0.55, '#0891b2');
+            vest.addColorStop(1, '#155e75');
+            ctx.fillStyle = vest;
             ctx.beginPath();
             ctx.moveTo(-25, -52);
             ctx.quadraticCurveTo(-31, -35, -31, -24);
@@ -571,13 +590,13 @@
             ctx.quadraticCurveTo(0, -58, -25, -52);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
-            // Subtle sunlit left-shoulder highlight on tunic
-            ctx.fillStyle = 'rgba(134,239,172,0.22)';
+            // Subtle cool highlight on the left shoulder.
+            ctx.fillStyle = 'rgba(165,243,252,0.28)';
             ctx.beginPath();
             ctx.ellipse(-10, -40, 11, 14, -0.2, 0, Math.PI * 2);
             ctx.fill();
-            // Rounded green tunic sleeves wrapping the shoulders
-            ctx.fillStyle = '#15803d';
+            // Rounded reinforced sleeves.
+            ctx.fillStyle = '#0e7490';
             ctx.beginPath(); ctx.ellipse(-25, -45, 9.5, 11, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.beginPath(); ctx.ellipse(25, -45, 9.5, 11, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             // Clean V-neck collar showing Iggy's crisp white Boston chest blaze inside!
@@ -589,27 +608,27 @@
             ctx.quadraticCurveTo(0, -29, -6, -34);
             ctx.closePath();
             ctx.fill();
-            ctx.strokeStyle = '#14532d';
+            ctx.strokeStyle = '#155e75';
             ctx.lineWidth = 2.6;
             ctx.beginPath();
             ctx.moveTo(-11, -54); ctx.lineTo(0, -35); ctx.lineTo(11, -54);
             ctx.stroke();
-            // Diagonal leather sword strap anchored tightly inside tunic silhouette
-            ctx.strokeStyle = '#78350f';
-            ctx.lineWidth = 6;
+            // Cross-body utility strap and amber stitching.
+            ctx.strokeStyle = '#172554';
+            ctx.lineWidth = 7;
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(-19, -52);
             ctx.lineTo(18, -26);
             ctx.stroke();
-            ctx.strokeStyle = '#451a03';
-            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.4;
             ctx.beginPath();
             ctx.moveTo(-19, -52);
             ctx.lineTo(18, -26);
             ctx.stroke();
-            // Fitted curved leather adventurer belt following torso belly arc!
-            ctx.fillStyle = '#78350f';
+            // Fitted navy utility belt with an illuminated buckle.
+            ctx.fillStyle = '#172554';
             ctx.strokeStyle = '#0f172a';
             ctx.lineWidth = 2.8;
             ctx.beginPath();
@@ -620,12 +639,12 @@
             ctx.closePath();
             ctx.fill(); ctx.stroke();
             // Embossed golden buckle right at belly center
-            ctx.fillStyle = '#facc15';
+            ctx.fillStyle = '#fbbf24';
             ctx.beginPath();
             ctx.roundRect(-8, -26.5, 16, 11.5, 2.5);
             ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#a16207';
-            ctx.fillRect(-3.5, -23.5, 7, 5.5);
+            ctx.fillStyle = '#0891b2';
+            ctx.beginPath(); ctx.arc(0, -21, 3.2, 0, Math.PI * 2); ctx.fill();
         } else {
             ctx.fillStyle = '#111827';
             ctx.beginPath();
@@ -647,28 +666,29 @@
         drawLeg(-11 + l1, 4, '#111827');
         drawLeg(18 + l2, 4, '#111827');
 
-        // ---- HEAD: Unmistakable adorable Boston Terrier with properly fitted Link cap! ----
+        // ---- HEAD: expressive Boston Terrier features and a compact signal band ----
         ctx.save();
         ctx.translate(2, -78);
         const headBob = expr === 'shock' ? -4 : (o.headTilt || 0);
         ctx.rotate(headBob * 0.04);
 
-        // Rear floppy drooping tail of Link's green cap (sits gracefully behind head & ears!)
+        // A short neck scarf streams behind the head during action.
         if (hasGear) {
             const hWave = Math.sin(t * 6.5) * 6;
-            ctx.fillStyle = '#15803d';
-            ctx.strokeStyle = '#052e16';
+            ctx.fillStyle = '#0e7490';
+            ctx.strokeStyle = '#164e63';
             ctx.lineWidth = 3.0;
             ctx.beginPath();
-            ctx.moveTo(-8, -26);
-            ctx.quadraticCurveTo(-36, -54 + hWave * 0.5, -70, -22 + hWave);
-            ctx.quadraticCurveTo(-48, -10 + hWave * 0.4, -20, -14);
+            ctx.moveTo(-15, 15);
+            ctx.quadraticCurveTo(-42, 4 + hWave * 0.4, -62, 18 + hWave);
+            ctx.quadraticCurveTo(-43, 32 + hWave * 0.5, -15, 25);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
         }
 
-        // Pointed Boston Terrier bat-ears (peeking adorably past either side of the cap!)
+        // Pointed Boston Terrier bat-ears frame the face.
         const earDroop = expr === 'shock' ? 0.35 : (expr === 'hurt' ? 0.5 : 0);
+        const earSway = Math.sin(t * 7.5 + walk) * 0.035;
         const drawEar = (ex, ang) => {
             ctx.save();
             ctx.translate(ex, -14);
@@ -691,8 +711,8 @@
             ctx.fill();
             ctx.restore();
         };
-        drawEar(-23, -0.46 - earDroop);
-        drawEar(23, 0.46 + earDroop);
+        drawEar(-23, -0.46 - earDroop + earSway);
+        drawEar(23, 0.46 + earDroop - earSway);
 
         // Rounded Boston head
         ctx.fillStyle = '#111827';
@@ -715,7 +735,8 @@
         ctx.fill();
 
         // Cute expressive eyes
-        const blink = (Math.sin(t * 0.9) > 0.985 && expr === 'happy');
+        const blinkPhase = t % 4.8;
+        const blink = blinkPhase > 4.56 && blinkPhase < 4.72;
         const drawEye = (ex, ey) => {
             if (blink || expr === 'win') {
                 ctx.strokeStyle = '#0f172a';
@@ -804,46 +825,34 @@
             }
         }
 
-        // Front fitted green Link adventurer cap sitting snugly ON TOP of Iggy's forehead between ears!
+        // A compact brass signal band with a blue glass lens, not a helmet.
         if (hasGear) {
             ctx.save();
-            // Soft bright cap crown peaking cleanly between ears
-            ctx.fillStyle = '#16a34a';
-            ctx.strokeStyle = '#052e16';
-            ctx.lineWidth = 3.0;
+            ctx.fillStyle = '#fbbf24';
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 2.5;
             ctx.beginPath();
-            ctx.moveTo(-25, -18);
-            ctx.quadraticCurveTo(-20, -40, 2, -41);
-            ctx.quadraticCurveTo(22, -39, 25, -18);
-            ctx.quadraticCurveTo(0, -24, -25, -18);
+            ctx.moveTo(-26, -16);
+            ctx.quadraticCurveTo(0, -25, 26, -16);
+            ctx.lineTo(24, -10);
+            ctx.quadraticCurveTo(0, -18, -24, -10);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
-            // Sunlit top crease highlight
-            ctx.fillStyle = 'rgba(134,239,172,0.34)';
-            ctx.beginPath();
-            ctx.ellipse(-6, -30, 10, 5.5, -0.35, 0, Math.PI * 2);
-            ctx.fill();
-            // Folded rolled brim hugging Iggy's forehead!
-            ctx.fillStyle = '#22c55e';
-            ctx.beginPath();
-            ctx.moveTo(-28, -16);
-            ctx.quadraticCurveTo(0, -26, 28, -16);
-            ctx.lineTo(26, -10);
-            ctx.quadraticCurveTo(0, -19, -26, -10);
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#67e8f9';
+            ctx.strokeStyle = '#164e63';
+            ctx.beginPath(); ctx.arc(0, -19, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.restore();
         }
         ctx.restore();
 
-        // Hylian / Cyber-Paw Shield (front arm when raised or carried on side!)
+        // Rounded lightglass buckler with a paw-shaped center mark.
         if (hasGear) {
             ctx.save();
             ctx.translate(shieldUp ? 36 : -26, shieldUp ? -46 : -34);
             ctx.rotate(shieldUp ? 0.08 : -0.18);
             const sScale = shieldUp ? 1.15 : 0.85;
             ctx.scale(sScale, sScale);
-            ctx.fillStyle = '#1d4ed8';
+            ctx.fillStyle = '#0e7490';
             ctx.strokeStyle = '#cbd5e1';
             ctx.lineWidth = 4;
             ctx.beginPath();
@@ -854,19 +863,15 @@
             ctx.quadraticCurveTo(-22, 4, -20, -24);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
-            // Golden Triforce-inspired trio of glowing triangles!
-            ctx.fillStyle = '#facc15';
-            const tri = (tx, ty) => {
-                ctx.beginPath(); ctx.moveTo(tx, ty - 7); ctx.lineTo(tx + 6.5, ty + 4); ctx.lineTo(tx - 6.5, ty + 4); ctx.closePath(); ctx.fill();
-            };
-            tri(0, -10); tri(-6.8, 2); tri(6.8, 2);
-            // Tiny crimson cyber-wing accent
-            ctx.fillStyle = '#ef4444';
-            ctx.beginPath(); ctx.arc(0, 15, 5.2, 0, Math.PI * 2); ctx.fill();
+            // Simple paw print, the film's original courage emblem.
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath(); ctx.ellipse(0, 4, 8, 6, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(-7, -5, 3.2, 0, Math.PI * 2); ctx.arc(-2.5, -9, 3.1, 0, Math.PI * 2);
+            ctx.arc(2.5, -9, 3.1, 0, Math.PI * 2); ctx.arc(7, -5, 3.2, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
         }
 
-        // Cyber-Master Sword drawn clearly in front to the right of Iggy!
+        // Curved lightglass sabre, with an asymmetrical bronze guard.
         if (hasSword) {
             ctx.save();
             const sx = expr === 'win' ? 46 : 42;
@@ -874,38 +879,43 @@
             const sAng = expr === 'win' ? 0.14 : (swordAng < 0 ? Math.max(0.28, -swordAng * 0.55) : swordAng);
             ctx.translate(sx, sy);
             ctx.rotate(sAng);
-            ctx.shadowColor = glow > 0.3 ? '#fde047' : '#38bdf8';
+            ctx.shadowColor = glow > 0.3 ? '#fde047' : '#67e8f9';
             ctx.shadowBlur = glow > 0.3 ? 18 : 10;
-            ctx.fillStyle = glow > 0.3 ? '#fef08a' : '#bae6fd';
-            ctx.strokeStyle = '#0c4a6e';
+            const blade = ctx.createLinearGradient(-9, -90, 9, -10);
+            blade.addColorStop(0, glow > 0.3 ? '#fff7ae' : '#ecfeff');
+            blade.addColorStop(0.5, glow > 0.3 ? '#fbbf24' : '#67e8f9');
+            blade.addColorStop(1, glow > 0.3 ? '#fef3c7' : '#cffafe');
+            ctx.fillStyle = blade;
+            ctx.strokeStyle = '#155e75';
             ctx.lineWidth = 2.6;
             ctx.beginPath();
-            ctx.moveTo(-5.5, 0);
-            ctx.lineTo(-7.5, -78);
-            ctx.lineTo(0, -96);
-            ctx.lineTo(7.5, -78);
-            ctx.lineTo(5.5, 0);
+            ctx.moveTo(-6, 0);
+            ctx.quadraticCurveTo(-17, -45, -3, -91);
+            ctx.quadraticCurveTo(6, -79, 10, -63);
+            ctx.quadraticCurveTo(13, -31, 5, 0);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
             ctx.shadowBlur = 0;
-            ctx.strokeStyle = glow > 0.3 ? '#f59e0b' : '#0284c7';
+            ctx.strokeStyle = glow > 0.3 ? '#f59e0b' : '#0891b2';
             ctx.lineWidth = 2.4;
-            ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(0, -78); ctx.stroke();
-            // Winged Hylian crossguard
-            ctx.fillStyle = '#4f46e5';
-            ctx.strokeStyle = '#1e1b4b';
+            ctx.beginPath(); ctx.moveTo(-1, -8); ctx.quadraticCurveTo(2, -45, 2, -71); ctx.stroke();
+            // A crescent guard and wrapped grip.
+            ctx.fillStyle = '#fbbf24';
+            ctx.strokeStyle = '#78350f';
             ctx.lineWidth = 2.2;
             ctx.beginPath();
-            ctx.moveTo(-22, -4); ctx.lineTo(-10, 4); ctx.lineTo(10, 4); ctx.lineTo(22, -4);
-            ctx.lineTo(14, -10); ctx.lineTo(-14, -10);
+            ctx.moveTo(-21, -6); ctx.quadraticCurveTo(-6, 4, 2, -2);
+            ctx.quadraticCurveTo(12, -9, 20, -15);
+            ctx.quadraticCurveTo(12, -1, 1, 5);
+            ctx.quadraticCurveTo(-10, 9, -21, -6);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
             // Grip & pommel
-            ctx.fillStyle = '#166534';
+            ctx.fillStyle = '#155e75';
             ctx.fillRect(-4, 4, 8, 16);
             ctx.strokeRect(-4, 4, 8, 16);
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath(); ctx.arc(0, 22, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#67e8f9';
+            ctx.beginPath(); ctx.arc(0, 22, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.restore();
         }
 
@@ -924,8 +934,8 @@
         ctx.restore();
     }
 
-    // Playful, colorful Zelda-inspired Demon Boss: GANON-BYTE, the Glitch-King!
-    function drawGanonByte(ctx, x, y, o) {
+    // The Static Warden is a whimsical, original creature made of storm glass.
+    function drawStaticWarden(ctx, x, y, o) {
         o = o || {};
         const sc = o.scale || 1;
         const t = o.t || 0;
@@ -944,53 +954,63 @@
         ctx.ellipse(0, 10, 92, 20, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Swirling starry dark cape behind boss
-        const cw = Math.sin(t * 5.2) * 18;
-        ctx.fillStyle = '#3b0764';
-        ctx.strokeStyle = '#0f0518';
+        // A floating veil of cloud ribbons trails behind the stormglass body.
+        const cw = Math.sin(t * 3.2) * 14;
+        ctx.fillStyle = '#312e81';
+        ctx.strokeStyle = '#1e1b4b';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(-72, -138);
-        ctx.quadraticCurveTo(-132 + cw, -68, -118 + cw * 1.2, 4);
-        ctx.lineTo(118 - cw * 1.2, 4);
-        ctx.quadraticCurveTo(132 - cw, -68, 72, -138);
+        ctx.moveTo(-58, -133);
+        ctx.quadraticCurveTo(-116 + cw, -71, -106 + cw, 1);
+        ctx.quadraticCurveTo(-47 + cw, -21, -28, -105);
+        ctx.moveTo(58, -133);
+        ctx.quadraticCurveTo(116 - cw, -71, 106 - cw, 1);
+        ctx.quadraticCurveTo(47 - cw, -21, 28, -105);
         ctx.closePath();
         ctx.fill(); ctx.stroke();
 
-        // Orbiting colorful glitch cubes
-        for (let i = 0; i < 4; i++) {
-            const a = t * 2.2 + i * Math.PI * 0.5;
-            const ox = Math.cos(a) * 118;
-            const oy = -104 + Math.sin(a * 1.4) * 32;
-            ctx.fillStyle = i % 2 === 0 ? '#00f3ff' : '#ff2ec4';
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 2.5;
+        // Six stormglass shards orbit at staggered depths.
+        for (let i = 0; i < 6; i++) {
+            const a = t * (1.1 + i * 0.03) + i * Math.PI / 3;
+            const ox = Math.cos(a) * (108 + (i % 2) * 18);
+            const oy = -107 + Math.sin(a * 1.3) * 42;
+            ctx.fillStyle = i % 2 === 0 ? '#67e8f9' : '#c4b5fd';
+            ctx.strokeStyle = '#312e81';
+            ctx.lineWidth = 2;
             ctx.save();
             ctx.translate(ox, oy);
-            ctx.rotate(t * 2.5 + i);
-            ctx.fillRect(-10, -10, 20, 20);
-            ctx.strokeRect(-10, -10, 20, 20);
+            ctx.rotate(a + t * 0.4);
+            ctx.beginPath();
+            ctx.moveTo(0, -13); ctx.lineTo(10, -2); ctx.lineTo(5, 12); ctx.lineTo(-8, 8); ctx.lineTo(-11, -4); ctx.closePath();
+            ctx.fill(); ctx.stroke();
             ctx.restore();
         }
 
-        // Chunky chubby cartoon demon torso (flashes bright cream on hit!)
-        const bodyCol = hit > 0.25 ? '#fef08a' : '#7e22ce';
+        // Soft, buoyant stormglass body; it flashes pale cyan when struck.
+        const bodyCol = hit > 0.25 ? '#ecfeff' : '#818cf8';
         ctx.fillStyle = bodyCol;
-        ctx.strokeStyle = '#1e0a36';
+        ctx.strokeStyle = '#312e81';
         ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.ellipse(0, -86, 86, 82, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -86 + Math.sin(t * 2.8) * 4, 78, 82, 0, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
 
-        // Crimson armored belly plate with glowing cyan glitch rune
-        ctx.fillStyle = '#be123c';
+        // Translucent lens on the chest, crossed by a pulsing signal wave.
+        ctx.fillStyle = 'rgba(224,242,254,0.82)';
         ctx.beginPath();
-        ctx.ellipse(0, -70, 56, 48, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -75, 48, 43, 0, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#22d3ee';
+        ctx.strokeStyle = '#0891b2';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(0, -96); ctx.lineTo(18, -72); ctx.lineTo(0, -48); ctx.lineTo(-18, -72);
-        ctx.closePath(); ctx.fill();
+        ctx.moveTo(-25, -76);
+        ctx.quadraticCurveTo(-14, -94, -4, -76);
+        ctx.quadraticCurveTo(7, -57, 17, -76);
+        ctx.quadraticCurveTo(24, -88, 29, -78);
+        ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath(); ctx.arc(-29, -133, 6, 0, Math.PI * 2); ctx.arc(30, -125, 5, 0, Math.PI * 2); ctx.fill();
 
         // Expressive chunky arms
         const armRaise = expr === 'roar' || expr === 'laugh' ? -32 : (Math.sin(t * 4) * 10);
@@ -1002,108 +1022,249 @@
             ctx.beginPath();
             ctx.roundRect(-22, -16, 44, 72, 22);
             ctx.fill(); ctx.stroke();
-            // Golden cuff
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(-24, 34, 48, 12);
-            ctx.strokeRect(-24, 34, 48, 12);
-            // Big silly fist
-            ctx.fillStyle = '#a855f7';
-            ctx.beginPath(); ctx.arc(0, 56, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // Blue glass cuff and a soft, three-lobed hand.
+            ctx.fillStyle = '#67e8f9';
+            ctx.beginPath(); ctx.roundRect(-22, 32, 44, 13, 6); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#a5b4fc';
+            ctx.beginPath(); ctx.arc(0, 56, 19, 0, Math.PI * 2);
+            ctx.arc(-13, 53, 9, 0, Math.PI * 2); ctx.arc(13, 53, 9, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
             ctx.restore();
         };
         drawArm(-1);
         drawArm(1);
 
-        // Head + curved cartoon boar/demon horns + floating gold crown!
+        // Smooth round head framed by a floating, broken signal halo.
         ctx.save();
-        ctx.translate(0, -168 + (expr === 'laugh' ? Math.sin(t * 22) * 7 : 0));
-        // Horns
-        const drawHorn = (side) => {
-            ctx.fillStyle = '#fde68a';
-            ctx.strokeStyle = '#78350f';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.moveTo(side * 34, -18);
-            ctx.quadraticCurveTo(side * 76, -34, side * 66, -78);
-            ctx.quadraticCurveTo(side * 46, -54, side * 20, -28);
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
-        };
-        drawHorn(-1); drawHorn(1);
+        ctx.translate(0, -167 + (expr === 'laugh' ? Math.sin(t * 15) * 5 : Math.sin(t * 2.8) * 3));
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.arc(0, -4, 69, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+        ctx.strokeStyle = 'rgba(196,181,253,0.9)';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, -4, 82, Math.PI * 1.18, Math.PI * 1.82); ctx.stroke();
 
-        // Face oval
-        ctx.fillStyle = hit > 0.25 ? '#fef08a' : '#9333ea';
-        ctx.strokeStyle = '#1e0a36';
+        // Face glass with a softly glowing inner rim.
+        ctx.fillStyle = hit > 0.25 ? '#f0fdfa' : '#a5b4fc';
+        ctx.strokeStyle = '#312e81';
         ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.ellipse(0, 0, 56, 46, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, 55, 45, 0, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
 
-        // Jagged golden crown
-        ctx.fillStyle = '#facc15';
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(-34, -36); ctx.lineTo(-26, -66); ctx.lineTo(-10, -48); ctx.lineTo(0, -74);
-        ctx.lineTo(10, -48); ctx.lineTo(26, -66); ctx.lineTo(34, -36);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#f43f5e';
-        ctx.beginPath(); ctx.arc(0, -50, 6, 0, Math.PI * 2); ctx.fill();
+        // Three floating signal beads bob above the head.
+        for (let i = 0; i < 3; i++) {
+            const px = (i - 1) * 22;
+            const py = -57 - Math.sin(t * 3.4 + i) * 3;
+            ctx.fillStyle = i === 1 ? '#fef08a' : '#67e8f9';
+            ctx.beginPath(); ctx.arc(px, py, i === 1 ? 5.5 : 4, 0, Math.PI * 2); ctx.fill();
+        }
 
-        // Eyes (glowing amber OR comical X / swirl dizzy eyes!)
+        // Bright observatory eyes, with gentle spirals after a bonk.
         const drawBossEye = (ex) => {
             if (expr === 'dizzy' || expr === 'hurt') {
-                ctx.strokeStyle = '#fef08a';
-                ctx.lineWidth = 4.5;
-                ctx.beginPath(); ctx.moveTo(ex - 9, -15); ctx.lineTo(ex + 9, 1); ctx.stroke();
-                ctx.beginPath(); ctx.moveTo(ex + 9, -15); ctx.lineTo(ex - 9, 1); ctx.stroke();
+                ctx.strokeStyle = '#312e81';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath(); ctx.arc(ex, -7, 8, t * 2, t * 2 + Math.PI * 1.65); ctx.stroke();
             } else {
-                ctx.fillStyle = '#fef08a';
-                ctx.strokeStyle = '#450a0a';
+                ctx.fillStyle = '#ecfeff';
+                ctx.strokeStyle = '#312e81';
                 ctx.lineWidth = 3;
-                ctx.beginPath(); ctx.ellipse(ex, -8, 13, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#dc2626';
-                ctx.beginPath(); ctx.arc(ex - 2, -7, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(ex, -8, 11, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#0e7490';
+                ctx.beginPath(); ctx.arc(ex + (expr === 'roar' ? 2 : 0), -7, 4.5, 0, Math.PI * 2); ctx.fill();
             }
         };
         drawBossEye(-20); drawBossEye(20);
 
-        // Fierce-yet-funny eyebrows
-        ctx.strokeStyle = '#3b0764';
-        ctx.lineWidth = 6;
+        // Rounded brows keep the Warden curious rather than menacing.
+        ctx.strokeStyle = '#4338ca';
+        ctx.lineWidth = 4;
         ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(-36, -24); ctx.lineTo(-8, -15); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(36, -24); ctx.lineTo(8, -15); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-34, -23); ctx.quadraticCurveTo(-22, -30, -10, -23); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(34, -23); ctx.quadraticCurveTo(22, -30, 10, -23); ctx.stroke();
 
-        // Playful snout & goofy little upward tusks!
-        ctx.fillStyle = '#f472b6';
-        ctx.strokeStyle = '#1e0a36';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.ellipse(0, 14, 22, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#4a044e';
-        ctx.beginPath(); ctx.arc(-8, 13, 3.8, 0, Math.PI * 2); ctx.arc(8, 13, 3.8, 0, Math.PI * 2); ctx.fill();
-
-        // Big open grin / roar + tusks
-        ctx.fillStyle = '#1e0a36';
+        // Tiny glass nose and expressive, tooth-free mouth.
+        ctx.fillStyle = '#312e81';
+        ctx.beginPath(); ctx.ellipse(0, 11, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#312e81';
         ctx.beginPath();
-        ctx.ellipse(0, 31, expr === 'laugh' || expr === 'roar' ? 24 : 18, expr === 'laugh' || expr === 'roar' ? 12 : 6, 0, 0, Math.PI);
-        ctx.fill();
-        ctx.fillStyle = '#fef9c3';
-        ctx.beginPath(); ctx.moveTo(-16, 26); ctx.lineTo(-10, 12); ctx.lineTo(-4, 26); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(16, 26); ctx.lineTo(10, 12); ctx.lineTo(4, 26); ctx.closePath(); ctx.fill();
+        if (expr === 'laugh' || expr === 'roar') {
+            ctx.ellipse(0, 23, 12, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f9a8d4';
+            ctx.beginPath(); ctx.ellipse(0, 27, 6, 3, 0, 0, Math.PI); ctx.fill();
+        } else {
+            ctx.strokeStyle = '#312e81'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+            ctx.moveTo(-8, 21); ctx.quadraticCurveTo(0, 28, 8, 21); ctx.stroke();
+        }
 
-        // Circling dizzy stars when bonked!
+        // Circling light motes when bonked.
         if (expr === 'dizzy') {
             for (let i = 0; i < 4; i++) {
                 const a = t * 5 + i * Math.PI * 0.5;
-                drawSparkle(ctx, Math.cos(a) * 58, -76 + Math.sin(a) * 14, 13, '#fde047', t * 4);
+                drawSparkle(ctx, Math.cos(a) * 58, -66 + Math.sin(a) * 14, 11, '#fef08a', t * 4);
             }
         }
         ctx.restore();
         ctx.restore();
     }
 
-    // Parallax sunlit meadow & distant castle (Scenes 1, 4 ending, 5)
+    function drawFirTree(ctx, x, ground, size, color, sway) {
+        ctx.save();
+        ctx.translate(x, ground);
+        ctx.rotate(sway || 0);
+        ctx.fillStyle = '#5b4636';
+        ctx.fillRect(-size * 0.055, -size * 0.34, size * 0.11, size * 0.34);
+        for (let layer = 0; layer < 4; layer++) {
+            const top = -size * (0.36 + layer * 0.16);
+            const width = size * (0.18 + layer * 0.09);
+            ctx.fillStyle = layer % 2 ? color : lerpColor(color, '#0f172a', 0.1);
+            ctx.beginPath();
+            ctx.moveTo(0, top - size * 0.38);
+            ctx.lineTo(width, top + size * 0.08);
+            ctx.lineTo(width * 0.55, top + size * 0.02);
+            ctx.lineTo(width * 0.85, top + size * 0.15);
+            ctx.lineTo(-width * 0.85, top + size * 0.15);
+            ctx.lineTo(-width * 0.55, top + size * 0.02);
+            ctx.lineTo(-width, top + size * 0.08);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawCanopyTree(ctx, x, ground, size, color, t, phase) {
+        const sway = Math.sin(t * 1.15 + phase) * 0.025;
+        ctx.save();
+        ctx.translate(x, ground);
+        ctx.rotate(sway);
+        ctx.fillStyle = '#704b35';
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.09, 0);
+        ctx.lineTo(-size * 0.035, -size * 0.72);
+        ctx.lineTo(size * 0.025, -size * 0.72);
+        ctx.lineTo(size * 0.1, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,230,180,0.28)';
+        ctx.lineWidth = Math.max(1, size * 0.018);
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.015, -size * 0.15);
+        ctx.lineTo(-size * 0.16, -size * 0.58);
+        ctx.moveTo(size * 0.025, -size * 0.32);
+        ctx.lineTo(size * 0.17, -size * 0.63);
+        ctx.stroke();
+        const crown = [
+            [-0.28, -0.75, 0.31], [-0.12, -0.94, 0.34],
+            [0.12, -0.92, 0.37], [0.3, -0.73, 0.3],
+            [0, -0.7, 0.39], [-0.24, -0.58, 0.27], [0.22, -0.57, 0.28]
+        ];
+        crown.forEach((leaf, i) => {
+            const lx = leaf[0] * size;
+            const ly = leaf[1] * size;
+            const r = leaf[2] * size;
+            ctx.fillStyle = i % 2 ? lerpColor(color, '#f0fdf4', 0.12) : color;
+            ctx.beginPath();
+            ctx.ellipse(lx, ly, r, r * 0.82, sway * 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.12)';
+            ctx.beginPath();
+            ctx.ellipse(lx - r * 0.2, ly - r * 0.22, r * 0.5, r * 0.18, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.restore();
+    }
+
+    function drawFern(ctx, x, y, scale, t, phase) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.strokeStyle = '#7ddf83';
+        ctx.lineWidth = Math.max(1.5, scale * 0.055);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(scale * 0.1, -scale * 0.45, Math.sin(t * 2 + phase) * scale * 0.12, -scale);
+        ctx.stroke();
+        for (let i = 1; i <= 5; i++) {
+            const py = -scale * i * 0.15;
+            const side = i % 2 ? -1 : 1;
+            ctx.fillStyle = i % 2 ? '#4ade80' : '#22c55e';
+            ctx.beginPath();
+            ctx.ellipse(side * scale * (0.08 + i * 0.018), py, scale * 0.19, scale * 0.055, side * -0.38, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawBird(ctx, x, y, t, phase) {
+        const flap = Math.sin(t * 11 + phase) * 5;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.strokeStyle = 'rgba(30,41,59,0.8)';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-11, 0);
+        ctx.quadraticCurveTo(-5, -flap, 0, 0);
+        ctx.quadraticCurveTo(6, -flap, 12, 0);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawButterfly(ctx, x, y, t, phase) {
+        const beat = 0.3 + Math.abs(Math.sin(t * 8 + phase)) * 0.7;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.sin(t * 2 + phase) * 0.16);
+        ctx.fillStyle = '#f9a8d4';
+        ctx.beginPath();
+        ctx.ellipse(-5, 0, 5 * beat, 7, -0.4, 0, Math.PI * 2);
+        ctx.ellipse(5, 0, 5 * beat, 7, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, -4); ctx.lineTo(0, 5);
+        ctx.moveTo(0, -3); ctx.lineTo(-3, -7);
+        ctx.moveTo(0, -3); ctx.lineTo(3, -7);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawStormglassCrystal(ctx, x, y, size, t, hue) {
+        const pulse = 0.72 + Math.sin(t * 3.2 + x) * 0.12;
+        const glow = ctx.createRadialGradient(x, y, 4, x, y, size * 2.4);
+        glow.addColorStop(0, hue.replace('1)', (0.32 * pulse) + ')'));
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(x, y, size * 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.sin(t * 1.4 + x) * 0.06);
+        ctx.fillStyle = hue;
+        ctx.strokeStyle = 'rgba(224,242,254,0.82)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -size);
+        ctx.lineTo(size * 0.62, -size * 0.18);
+        ctx.lineTo(size * 0.44, size * 0.72);
+        ctx.lineTo(0, size);
+        ctx.lineTo(-size * 0.46, size * 0.62);
+        ctx.lineTo(-size * 0.66, -size * 0.22);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 0.72);
+        ctx.lineTo(size * 0.22, -size * 0.12);
+        ctx.lineTo(0, size * 0.62);
+        ctx.lineTo(-size * 0.18, -size * 0.08);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // Layered, living Lanternvale meadow with drifting parallax scenery.
     function drawMeadowBackdrop(ctx, t, sunsetMix) {
         const sky = ctx.createLinearGradient(0, 0, 0, VH);
         sky.addColorStop(0, lerpColor('#0284c7', '#312e81', sunsetMix));
@@ -1133,17 +1294,53 @@
         }
         ctx.globalAlpha = 1;
 
-        // Distant fantasy castle silhouette on hill
+        // Distant mountain ridges drift at different parallax speeds.
+        const ridgeShift = (t * 3.5) % 180;
+        const mountains = [
+            { x: -220 - ridgeShift, y: 355, w: 440, h: 205, c: '#64748b' },
+            { x: 120 - ridgeShift, y: 340, w: 500, h: 220, c: '#475569' },
+            { x: 600 - ridgeShift, y: 360, w: 440, h: 195, c: '#64748b' },
+            { x: 950 - ridgeShift, y: 330, w: 500, h: 230, c: '#475569' },
+            { x: 1390 - ridgeShift, y: 350, w: 420, h: 210, c: '#64748b' }
+        ];
+        mountains.forEach((m, i) => {
+            ctx.fillStyle = lerpColor(m.c, '#312e81', sunsetMix * 0.52);
+            ctx.beginPath();
+            ctx.moveTo(m.x, m.y + m.h);
+            ctx.lineTo(m.x + m.w * 0.26, m.y + m.h * 0.25);
+            ctx.lineTo(m.x + m.w * 0.38, m.y + m.h * 0.46);
+            ctx.lineTo(m.x + m.w * 0.58, m.y);
+            ctx.lineTo(m.x + m.w * 0.7, m.y + m.h * 0.33);
+            ctx.lineTo(m.x + m.w, m.y + m.h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = 'rgba(241,245,249,0.52)';
+            ctx.beginPath();
+            ctx.moveTo(m.x + m.w * 0.52, m.y + m.h * 0.24);
+            ctx.lineTo(m.x + m.w * 0.58, m.y);
+            ctx.lineTo(m.x + m.w * 0.64, m.y + m.h * 0.22);
+            ctx.lineTo(m.x + m.w * 0.6, m.y + m.h * 0.18);
+            ctx.lineTo(m.x + m.w * 0.57, m.y + m.h * 0.27);
+            ctx.closePath();
+            ctx.fill();
+        });
+
+        // A tiny original hilltop observatory, with illuminated windows and a bridge.
         ctx.save();
         ctx.translate(930, 392);
         ctx.fillStyle = lerpColor('#64748b', '#4c1d95', sunsetMix);
+        ctx.strokeStyle = 'rgba(15,23,42,0.35)';
+        ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(-90, 90); ctx.lineTo(-90, -10); ctx.lineTo(-60, -10); ctx.lineTo(-60, -78); ctx.lineTo(-42, -112); ctx.lineTo(-24, -78);
         ctx.lineTo(-24, -30); ctx.lineTo(0, -138); ctx.lineTo(24, -30);
         ctx.lineTo(24, -68); ctx.lineTo(44, -98); ctx.lineTo(64, -68); ctx.lineTo(64, -10); ctx.lineTo(92, -10); ctx.lineTo(92, 90);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#fde047';
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = lerpColor('#fde047', '#fb923c', sunsetMix);
         ctx.fillRect(-6, -98, 12, 18); ctx.fillRect(-48, -56, 8, 12); ctx.fillRect(40, -48, 8, 12);
+        ctx.fillRect(-71, 16, 11, 17); ctx.fillRect(58, 20, 11, 17);
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(-160, 88); ctx.quadraticCurveTo(-15, 52, 155, 88); ctx.stroke();
         ctx.restore();
 
         // Layered parallax hills
@@ -1152,6 +1349,13 @@
         ctx.quadraticCurveTo(320, 330, 640, 430);
         ctx.quadraticCurveTo(960, 320, VW, 420);
         ctx.lineTo(VW, VH); ctx.lineTo(0, VH); ctx.closePath(); ctx.fill();
+
+        // Distant fir forest gives the foothills a living silhouette.
+        for (let i = 0; i < 21; i++) {
+            const x = ((i * 89 + t * 7) % (VW + 120)) - 60;
+            const scale = 38 + (i % 5) * 9;
+            drawFirTree(ctx, x, 485 + (i % 3) * 12, scale, i % 2 ? '#166534' : '#14532d', 0);
+        }
 
         ctx.fillStyle = lerpColor('#22c55e', '#15803d', sunsetMix * 0.55);
         ctx.beginPath(); ctx.moveTo(0, 495);
@@ -1166,18 +1370,111 @@
         ctx.fillStyle = fg;
         ctx.fillRect(0, 535, VW, VH - 535);
 
+        // A winding stream and stepping-stone crossing add a foreground story layer.
+        const water = ctx.createLinearGradient(650, 485, 940, 620);
+        water.addColorStop(0, 'rgba(125,211,252,0.88)');
+        water.addColorStop(0.55, 'rgba(14,165,233,0.72)');
+        water.addColorStop(1, 'rgba(8,145,178,0.08)');
+        ctx.fillStyle = water;
+        ctx.beginPath();
+        ctx.moveTo(955, 490); ctx.bezierCurveTo(900, 535, 1015, 556, 1090, 590);
+        ctx.bezierCurveTo(1175, 626, 1235, 640, 1280, 666);
+        ctx.lineTo(1280, 720); ctx.bezierCurveTo(1195, 690, 1128, 674, 1050, 638);
+        ctx.bezierCurveTo(965, 599, 865, 552, 955, 490);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(224,242,254,0.72)';
+        ctx.lineWidth = 5;
+        for (let i = 0; i < 4; i++) {
+            const ripple = (t * 28 + i * 54) % 190;
+            ctx.beginPath();
+            ctx.moveTo(1025 + ripple * 0.35, 560 + i * 24);
+            ctx.quadraticCurveTo(1045 + ripple * 0.35, 552 + i * 24, 1065 + ripple * 0.35, 565 + i * 24);
+            ctx.stroke();
+        }
+        ctx.fillStyle = '#64715c';
+        ctx.beginPath(); ctx.ellipse(1080, 584, 25, 8, 0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(1140, 610, 28, 8, -0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(1208, 633, 22, 7, 0.08, 0, Math.PI * 2); ctx.fill();
+
+        // Old trees frame the story without covering its center.
+        drawCanopyTree(ctx, 22, 630, 235, lerpColor('#166534', '#3f6212', sunsetMix * 0.35), t, 0.4);
+        drawCanopyTree(ctx, 1255, 625, 220, lerpColor('#14532d', '#365314', sunsetMix * 0.35), t, 2.2);
+        drawCanopyTree(ctx, 1160, 580, 150, '#15803d', t, 4.1);
+        drawFirTree(ctx, 1080, 594, 145, '#166534', Math.sin(t * 1.2) * 0.025);
+
+        // Mossy stones, mushrooms, and ferns add tactile detail at the edges.
+        for (let i = 0; i < 8; i++) {
+            const side = i < 4 ? 1 : -1;
+            const n = i % 4;
+            const rx = side > 0 ? 74 + n * 42 : 1000 + n * 56;
+            const ry = 635 + (n % 2) * 28;
+            ctx.fillStyle = n % 2 ? '#64715c' : '#77836b';
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, 28 + n * 4, 12 + n * 2, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(220,252,231,0.34)';
+            ctx.beginPath();
+            ctx.ellipse(rx - 8, ry - 5, 12, 3, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        drawFern(ctx, 78, 676, 60, t, 0.7);
+        drawFern(ctx, 1130, 686, 76, t, 2.4);
+        drawFern(ctx, 1212, 668, 52, t, 4.2);
+        ctx.fillStyle = '#fca5a5';
+        ctx.beginPath(); ctx.ellipse(116, 643, 17, 7, 0, Math.PI, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef3c7'; ctx.fillRect(113, 643, 6, 12);
+
         // Swaying flowers & grass tufts
-        for (let i = 0; i < 28; i++) {
+        for (let i = 0; i < 44; i++) {
             const gx = hash(i * 3.1) * VW;
             const gy = 548 + hash(i * 7.7) * 140;
             const sway = Math.sin(t * 2.8 + i) * 5;
-            ctx.strokeStyle = '#4ade80';
-            ctx.lineWidth = 3;
+            ctx.strokeStyle = i % 2 ? '#4ade80' : '#86efac';
+            ctx.lineWidth = 2 + (i % 2);
             ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + sway, gy - 18); ctx.stroke();
-            if (i % 3 === 0) {
-                ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#f472b6';
-                ctx.beginPath(); ctx.arc(gx + sway, gy - 19, 4.5, 0, Math.PI * 2); ctx.fill();
+            if (i % 2 === 0) {
+                const petal = i % 4 === 0 ? '#fde047' : (i % 4 === 2 ? '#f472b6' : '#f8fafc');
+                for (let p = 0; p < 5; p++) {
+                    const a = p * Math.PI * 0.4;
+                    ctx.fillStyle = petal;
+                    ctx.beginPath();
+                    ctx.arc(gx + sway + Math.cos(a) * 4, gy - 19 + Math.sin(a) * 4, 3.1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath(); ctx.arc(gx + sway, gy - 19, 2.4, 0, Math.PI * 2); ctx.fill();
             }
+        }
+
+        // Birds cross the mountain sky; butterflies wander above the flowers.
+        for (let i = 0; i < 5; i++) {
+            const bx = ((i * 290 + t * (25 + i * 3)) % (VW + 80)) - 40;
+            drawBird(ctx, bx, 145 + (i % 3) * 36 + Math.sin(t * 1.7 + i) * 8, t, i);
+        }
+        for (let i = 0; i < 4; i++) {
+            const bx = ((i * 355 + t * (18 + i * 2)) % (VW + 50)) - 25;
+            const by = 520 + (i % 2) * 58 + Math.sin(t * 2.2 + i * 2) * 16;
+            drawButterfly(ctx, bx, by, t, i * 1.7);
+        }
+
+        // A brief paw-shaped constellation is easy to miss during Iggy's first bark.
+        if (t > 8.2 && t < 11.3) {
+            const eggAlpha = smooth(8.2, 8.8, t) * (1 - smooth(10.7, 11.3, t));
+            ctx.save();
+            ctx.globalAlpha = eggAlpha * 0.72;
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 1.6;
+            const constellation = [[416, 94], [430, 77], [449, 77], [463, 94], [440, 117]];
+            ctx.beginPath();
+            for (let i = 0; i < 4; i++) {
+                ctx.moveTo(constellation[4][0], constellation[4][1]);
+                ctx.lineTo(constellation[i][0], constellation[i][1]);
+            }
+            ctx.stroke();
+            constellation.forEach((p, i) => {
+                drawSparkle(ctx, p[0], p[1], i === 1 ? 7 : 5, '#fff7ae', t * 2);
+            });
+            ctx.restore();
         }
 
         // Drifting golden petals / fireflies
@@ -1189,7 +1486,7 @@
         }
     }
 
-    // Ancient Temple Ruins backdrop (Scenes 2 & 3 battle)
+    // Cloudbreak Observatory encounter backdrop.
     function drawRuinsBackdrop(ctx, t, clearSkyMix) {
         const sky = ctx.createLinearGradient(0, 0, 0, VH);
         sky.addColorStop(0, lerpColor('#0f0524', '#1d4ed8', clearSkyMix));
@@ -1210,16 +1507,48 @@
             drawCloud(ctx, cx, 78 + (i % 3) * 46, 0.95 + (i % 2) * 0.35, lerpColor('#312e81', '#fed7aa', clearSkyMix));
         }
 
-        // Broken mossy columns & glowing rune arches
+        // Jagged cliffs and drifting rock fragments establish the ravine depth.
+        ctx.fillStyle = lerpColor('#1e293b', '#64748b', clearSkyMix * 0.65);
+        ctx.beginPath();
+        ctx.moveTo(0, 360); ctx.lineTo(120, 292); ctx.lineTo(205, 325); ctx.lineTo(285, 250);
+        ctx.lineTo(360, 342); ctx.lineTo(440, 300); ctx.lineTo(510, 386); ctx.lineTo(0, 470);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(VW, 340); ctx.lineTo(1160, 270); ctx.lineTo(1080, 326); ctx.lineTo(1010, 240);
+        ctx.lineTo(920, 335); ctx.lineTo(850, 300); ctx.lineTo(785, 382); ctx.lineTo(VW, 460);
+        ctx.closePath(); ctx.fill();
+        for (let i = 0; i < 9; i++) {
+            const fx = (i * 157 + Math.sin(t * 0.7 + i) * 40) % VW;
+            const fy = 300 + Math.sin(t * 1.15 + i * 2) * 25;
+            ctx.save(); ctx.translate(fx, fy); ctx.rotate(t * 0.18 + i);
+            ctx.fillStyle = 'rgba(148,163,184,0.68)';
+            ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(6, -14); ctx.lineTo(17, 3); ctx.lineTo(0, 14); ctx.lineTo(-16, 5); ctx.closePath(); ctx.fill();
+            ctx.restore();
+        }
+
+        // Broken stone columns and a fragmented high arch.
         const drawPillar = (px, h, broken) => {
-            ctx.fillStyle = '#334155';
+            const stone = ctx.createLinearGradient(px - 28, 0, px + 28, 0);
+            stone.addColorStop(0, '#1e293b');
+            stone.addColorStop(0.42, '#64748b');
+            stone.addColorStop(1, '#334155');
+            ctx.fillStyle = stone;
             ctx.strokeStyle = '#0f172a';
             ctx.lineWidth = 4;
             ctx.fillRect(px - 28, 540 - h, 56, h);
             ctx.strokeRect(px - 28, 540 - h, 56, h);
-            // Glowing cyan runes
+            // Thin inlaid light channels.
             ctx.fillStyle = 'rgba(34,211,238,' + (0.45 + 0.35 * Math.sin(t * 4 + px)) + ')';
             ctx.fillRect(px - 6, 540 - h + 30, 12, Math.max(20, h - 80));
+            ctx.strokeStyle = 'rgba(226,232,240,0.36)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(px - 16, 540 - h + 52);
+            ctx.lineTo(px - 7, 540 - h + 84);
+            ctx.lineTo(px - 18, 540 - h + 116);
+            ctx.moveTo(px + 18, 540 - h + 122);
+            ctx.lineTo(px + 8, 540 - h + 154);
+            ctx.stroke();
             if (!broken) {
                 ctx.fillStyle = '#475569';
                 ctx.fillRect(px - 38, 540 - h - 16, 76, 18);
@@ -1230,8 +1559,50 @@
         drawPillar(310, 185, true);
         drawPillar(970, 210, true);
         drawPillar(1135, 310, false);
+        ctx.strokeStyle = 'rgba(148,163,184,0.78)';
+        ctx.lineWidth = 24;
+        ctx.beginPath(); ctx.moveTo(145, 250); ctx.quadraticCurveTo(348, 92, 520, 208); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(720, 205); ctx.quadraticCurveTo(930, 76, 1135, 225); ctx.stroke();
+        ctx.strokeStyle = 'rgba(226,232,240,0.32)';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(145, 238); ctx.quadraticCurveTo(348, 82, 520, 196); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(720, 193); ctx.quadraticCurveTo(930, 64, 1135, 213); ctx.stroke();
 
-        // Arena stone floor with glowing Triforce-paw circle!
+        // Ivy, hanging roots, and glowing stormglass bring the abandoned place to life.
+        for (let i = 0; i < 6; i++) {
+            const x = 170 + i * 190;
+            const length = 28 + (i % 3) * 23;
+            ctx.strokeStyle = i % 2 ? '#65a30d' : '#4d7c0f';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            const anchorY = 98 + (i % 3) * 18;
+            ctx.moveTo(x, anchorY);
+            ctx.bezierCurveTo(x + 18, anchorY + 50, x - 14, anchorY + 70 + length,
+                x + Math.sin(t * 2 + i) * 8, anchorY + 95 + length);
+            ctx.stroke();
+            for (let j = 0; j < 3; j++) {
+                ctx.fillStyle = '#84cc16';
+                ctx.beginPath();
+                ctx.ellipse(x + (j % 2 ? 10 : -10), anchorY + 35 + j * 24, 8, 4, j % 2 ? 0.5 : -0.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        drawStormglassCrystal(ctx, 245, 448, 26, t, 'rgba(56,189,248,1)');
+        drawStormglassCrystal(ctx, 1030, 430, 34, t, 'rgba(192,132,252,1)');
+
+        // Slow shafts of light appear as the clouds begin to part.
+        ctx.save();
+        ctx.globalAlpha = clearSkyMix * 0.18;
+        ctx.fillStyle = '#fef3c7';
+        for (let i = 0; i < 4; i++) {
+            const x = 290 + i * 240 + Math.sin(t * 0.45 + i) * 18;
+            ctx.beginPath();
+            ctx.moveTo(x, 72); ctx.lineTo(x + 82, 72); ctx.lineTo(x + 210, 520); ctx.lineTo(x + 78, 520);
+            ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+
+        // Arena stone floor with a softly glowing paw-compass motif.
         const fl = ctx.createLinearGradient(0, 520, 0, VH);
         fl.addColorStop(0, '#334155');
         fl.addColorStop(1, '#0f172a');
@@ -1250,6 +1621,56 @@
             const ey = VH - ((t * 48 + hash(i * 9.1) * VH) % VH);
             ctx.fillStyle = i % 2 === 0 ? 'rgba(244,114,182,0.75)' : 'rgba(56,189,248,0.75)';
             ctx.beginPath(); ctx.arc(ex + Math.sin(t * 3 + i) * 14, ey, 3 + (i % 3), 0, Math.PI * 2); ctx.fill();
+        }
+    }
+
+    function drawSanctumBackdrop(ctx, t, clearSkyMix) {
+        drawRuinsBackdrop(ctx, t, clearSkyMix);
+
+        // A towering observatory lens frames the duel, then glows as the storm clears.
+        const lensX = 790;
+        const lensY = 350;
+        const lensGlow = ctx.createRadialGradient(lensX, lensY, 20, lensX, lensY, 310);
+        lensGlow.addColorStop(0, 'rgba(125,211,252,' + (0.2 + clearSkyMix * 0.18) + ')');
+        lensGlow.addColorStop(1, 'rgba(14,165,233,0)');
+        ctx.fillStyle = lensGlow;
+        ctx.beginPath(); ctx.arc(lensX, lensY, 310, 0, Math.PI * 2); ctx.fill();
+
+        ctx.save();
+        ctx.translate(lensX, lensY);
+        ctx.strokeStyle = 'rgba(203,213,225,0.72)';
+        ctx.lineWidth = 18;
+        ctx.beginPath(); ctx.arc(0, 0, 205, Math.PI * 1.08, Math.PI * 1.93); ctx.stroke();
+        ctx.strokeStyle = 'rgba(56,189,248,0.68)';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(0, 0, 181, Math.PI * 1.08, Math.PI * 1.93); ctx.stroke();
+        ctx.strokeStyle = 'rgba(226,232,240,0.46)';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(-190, 130); ctx.lineTo(-128, 185);
+        ctx.moveTo(190, 130); ctx.lineTo(128, 185);
+        ctx.moveTo(-72, -187); ctx.lineTo(-54, -233);
+        ctx.moveTo(74, -186); ctx.lineTo(58, -232);
+        ctx.stroke();
+        ctx.restore();
+
+        drawStormglassCrystal(ctx, 787, 142, 25 + Math.sin(t * 2) * 3, t, 'rgba(125,211,252,1)');
+        drawStormglassCrystal(ctx, 510, 343, 20, t, 'rgba(192,132,252,1)');
+        drawStormglassCrystal(ctx, 1085, 335, 24, t, 'rgba(56,189,248,1)');
+
+        // Broken tiles orbit the lens, moving faster under the Warden's influence.
+        const fieldStrength = 0.6 - clearSkyMix * 0.38;
+        for (let i = 0; i < 12; i++) {
+            const a = t * (0.48 + i * 0.006) + i * Math.PI / 6;
+            const r = 238 + Math.sin(t * 1.7 + i) * 16;
+            const x = lensX + Math.cos(a) * r;
+            const y = lensY + Math.sin(a) * r * 0.52;
+            ctx.save(); ctx.translate(x, y); ctx.rotate(a + t * fieldStrength);
+            ctx.fillStyle = i % 2 ? 'rgba(148,163,184,0.84)' : 'rgba(56,189,248,0.82)';
+            ctx.beginPath();
+            ctx.moveTo(-13, -8); ctx.lineTo(6, -15); ctx.lineTo(15, 2); ctx.lineTo(1, 13); ctx.lineTo(-14, 5); ctx.closePath();
+            ctx.fill();
+            ctx.restore();
         }
     }
 
@@ -1275,7 +1696,7 @@
 
             drawMeadowBackdrop(ctx, t, 0.0);
 
-            // Pedestal with glowing Cyber-Master Sword (positioned cleanly right of Iggy!)
+            // A lightglass sabre rests in a weathered meadow pedestal.
             ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4;
             ctx.fillRect(720, 520, 110, 68); ctx.strokeRect(720, 520, 110, 68);
             ctx.fillStyle = '#cbd5e1';
@@ -1286,17 +1707,19 @@
                 pg.addColorStop(1, 'rgba(56,189,248,0)');
                 ctx.fillStyle = pg;
                 ctx.beginPath(); ctx.arc(775, 470, 88, 0, Math.PI * 2); ctx.fill();
-                // Sword planted in pedestal
+                // The sabre planted in the pedestal.
                 ctx.save(); ctx.translate(775, 514);
-                ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#0c4a6e'; ctx.lineWidth = 3;
-                ctx.fillRect(-6, -86, 12, 86); ctx.strokeRect(-6, -86, 12, 86);
-                ctx.fillStyle = '#4f46e5'; ctx.fillRect(-24, -92, 48, 12); ctx.strokeRect(-24, -92, 48, 12);
-                ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, -110, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#67e8f9'; ctx.strokeStyle = '#155e75'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(-5, 0); ctx.quadraticCurveTo(-15, -45, -4, -88); ctx.quadraticCurveTo(7, -72, 10, -54); ctx.quadraticCurveTo(12, -24, 5, 0); ctx.closePath();
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.moveTo(-20, -8); ctx.quadraticCurveTo(-6, 3, 3, -2); ctx.quadraticCurveTo(12, -8, 20, -16); ctx.quadraticCurveTo(11, 0, 0, 5); ctx.quadraticCurveTo(-10, 9, -20, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#155e75'; ctx.fillRect(-4, 4, 8, 14); ctx.strokeRect(-4, 4, 8, 14);
+                ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(0, -102, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
                 ctx.restore();
                 drawSparkle(ctx, 775 + Math.sin(t * 5) * 32, 440, 14, '#ffffff', t * 3);
             }
 
-            // Iggy trots in, pulls sword, equips Link tunic/hat/shield, strikes pose & barks!
+            // Iggy trots in, equips the explorer vest and lightglass buckler, and barks.
             const ix = t < 4.2 ? lerp(110, 560, easeOut(t / 4.2))
                 : (t < 7.2 ? 560 : lerp(560, 540, smooth(7.2, 8.8, t)));
             const hop = t < 4.2 ? Math.abs(Math.sin(t * 9)) * 18
@@ -1315,7 +1738,7 @@
                 }
             }
 
-            drawIggyLink(ctx, ix, 592 - hop, {
+            drawIggyHero(ctx, ix, 592 - hop, {
                 t, scale: 1.48, walk: t < 4.2 ? t * 14 : 0,
                 hasSword, hasGear, swordAng, expr, glow: t > 6.9 && t < 8.4 ? 0.9 : 0.15
             });
@@ -1338,7 +1761,7 @@
             ctx.translate(shakeX, shakeY);
             drawRuinsBackdrop(ctx, t, 0.0);
 
-            // Swirling portal opens & spawns Ganon-Byte!
+            // A stormglass rift opens and reveals the Static Warden.
             const pOpen = smooth(2.0, 3.6, lt);
             if (pOpen > 0.01 && lt < 5.5) {
                 const pa = lt > 4.2 ? 1 - smooth(4.2, 5.5, lt) : 1;
@@ -1357,20 +1780,20 @@
 
             // Boss emerges with booming laugh!
             if (lt > 2.6) {
-                const emerge = easeBack((lt - 2.6) / 1.1);
-                drawGanonByte(ctx, 900, lerp(640, 560, emerge), {
+                const emerge = clamp(easeBack((lt - 2.6) / 1.1), 0, 1);
+                drawStaticWarden(ctx, 900, lerp(640, 560, emerge), {
                     t, scale: 1.05 * emerge,
                     expr: lt > 4.2 && lt < 6.8 ? 'laugh' : 'grin'
                 });
                 if (lt > 4.2 && lt < 6.8) {
-                    drawComicText(ctx, 'MWAHAHA!!', 880, 215, 52, '#f472b6', '#1e0a36', 0.08);
+                    drawComicText(ctx, 'WHOOSH!!', 880, 215, 52, '#67e8f9', '#1e0a36', 0.08);
                 }
             }
 
             // Iggy reacts with cute shock, then turns fierce & determined!
             const expr = lt < 4.0 ? 'happy' : (lt < 8.4 ? 'shock' : 'brave');
             const iHop = lt > 3.6 && lt < 4.1 ? Math.sin((lt - 3.6) / 0.5 * Math.PI) * 58 : 0;
-            drawIggyLink(ctx, 290, 578 - iHop, {
+            drawIggyHero(ctx, 290, 578 - iHop, {
                 t, scale: 1.38, expr, hasSword: true, hasGear: true,
                 swordAng: lt > 8.4 ? -0.95 : -0.45,
                 shieldUp: lt > 8.4
@@ -1381,6 +1804,10 @@
 
             if (lt < 0.7) {
                 ctx.fillStyle = 'rgba(15,5,36,' + (1 - lt / 0.7) + ')';
+                ctx.fillRect(0, 0, VW, VH);
+            }
+            if (lt > 10.25) {
+                ctx.fillStyle = 'rgba(236,254,255,' + smooth(10.25, 11.0, lt) + ')';
                 ctx.fillRect(0, 0, VW, VH);
             }
 
@@ -1447,7 +1874,7 @@
             }
 
             ctx.translate(shakeX, shakeY);
-            drawRuinsBackdrop(ctx, t, 0.0);
+            drawSanctumBackdrop(ctx, t, 0.0);
 
             // Beat A: Animated fireballs & deflection sparks
             if (bt < 5.0) {
@@ -1494,19 +1921,23 @@
                 drawComicText(ctx, 'CLASH!', 710, 340, 44, '#fef08a', '#0f172a', Math.sin(t * 18) * 0.15);
             }
 
-            drawGanonByte(ctx, bossX, bossY, { t, scale: 1.05, expr: bossExpr, hit: bossHit });
-            drawIggyLink(ctx, iggyX, iggyY, {
+            drawStaticWarden(ctx, bossX, bossY, { t, scale: 1.05, expr: bossExpr, hit: bossHit });
+            drawIggyHero(ctx, iggyX, iggyY, {
                 t, scale: 1.38, expr: iggyExpr, hasSword: true, hasGear: true,
                 swordAng, shieldUp, glow: iggyGlow, flip: iggyFlip, squashX, squashY, noShadow: iggyY < 540
             });
 
-            // Golden courage swirling charge runes at 39.5–42.0s!
+            // Courage motes swirl around Iggy as the lightglass gathers energy.
             if (bt > 16.5) {
                 const cp = (bt - 16.5) / 2.5;
                 for (let i = 0; i < 10; i++) {
                     const a = t * 6 + i * Math.PI * 0.2;
                     drawSparkle(ctx, iggyX + Math.cos(a) * (110 - cp * 45), iggyY - 65 + Math.sin(a) * 48, 16, i % 2 === 0 ? '#fde047' : '#38bdf8', t * 5);
                 }
+            }
+            if (bt < 0.68) {
+                ctx.fillStyle = 'rgba(236,254,255,' + (1 - smooth(0, 0.68, bt)) + ')';
+                ctx.fillRect(0, 0, VW, VH);
             }
 
         } else if (t < 53.0) {
@@ -1515,7 +1946,7 @@
             const clearMix = smooth(5.2, 9.0, vt);
             if (vt > 3.2 && vt < 4.2) addShake(18 * (1 - (vt - 3.2)));
             ctx.translate(shakeX, shakeY);
-            drawRuinsBackdrop(ctx, t, clearMix);
+            drawSanctumBackdrop(ctx, t, clearMix);
 
             // Radiant starburst impact flash at 45.4s!
             if (vt > 3.2 && vt < 4.6) {
@@ -1524,14 +1955,14 @@
                 ctx.fillRect(0, 0, VW, VH);
             }
 
-            // Iggy Golden Spin Attack rockets straight through Ganon-Byte!
+            // Iggy vaults through the Warden's storm ring in a burst of warm light.
             const ix = vt < 3.5 ? lerp(290, 910, easeInOut(vt / 3.5)) : (vt < 5.0 ? lerp(910, 640, easeOut((vt - 3.5) / 1.5)) : 640);
             const iy = vt < 3.5 ? 578 - Math.sin((vt / 3.5) * Math.PI) * 190 : (vt > 6.5 ? 578 - Math.abs(Math.sin((vt - 6.5) * 7)) * 34 : 578);
             const spinAmt = vt < 3.7 ? 1 : Math.max(0, 1 - (vt - 3.7) / 0.8);
 
-            // Ganon-Byte gets BONKED into harmless colorful confetti!
+            // The Warden breaks into harmless, colorful motes.
             if (vt < 5.6) {
-                drawGanonByte(ctx, 905, vt < 3.4 ? 560 : lerp(560, 420, (vt - 3.4) / 2.2), {
+                drawStaticWarden(ctx, 905, vt < 3.4 ? 560 : lerp(560, 420, (vt - 3.4) / 2.2), {
                     t, scale: vt < 3.4 ? 1.05 : Math.max(0.05, 1.05 * (1 - (vt - 3.4) / 2.2)),
                     expr: vt < 3.3 ? 'grin' : 'dizzy',
                     hit: vt > 3.2 && vt < 3.9 ? 1 : 0,
@@ -1540,7 +1971,7 @@
             }
             if (vt > 3.2 && vt < 4.4) drawComicText(ctx, 'BONK!!', 905, 285, 68, '#fde047', '#0f172a', 0.12);
 
-            // Confetti, rupees & floating hearts explosion!
+            // Confetti, flowers, and floating hearts fill the observatory.
             if (vt > 5.0) {
                 for (let i = 0; i < 48; i++) {
                     const ang = hash(i * 2.1) * Math.PI * 2;
@@ -1559,8 +1990,8 @@
                 }
             }
 
-            // Iggy holds Cyber-Master Sword triumphantly overhead!
-            drawIggyLink(ctx, ix, iy, {
+            // Iggy raises the lightglass sabre in a triumphant salute.
+            drawIggyHero(ctx, ix, iy, {
                 t, scale: 1.48,
                 expr: vt > 5.6 ? 'win' : 'brave',
                 hasSword: true, hasGear: true,
@@ -1585,7 +2016,7 @@
             const et = t - 53.0;
             drawMeadowBackdrop(ctx, t, 0.82);
 
-            // Wind Waker King of Red Lions pennant waving proudly on the cliff!
+            // The Lanternvale pennant waves above the cliff.
             ctx.save(); ctx.translate(290, 560);
             ctx.fillStyle = '#78350f'; ctx.fillRect(-4, -150, 8, 150);
             ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 3;
@@ -1598,7 +2029,7 @@
             ctx.restore();
 
             // Iggy sitting proudly at golden sunset
-            drawIggyLink(ctx, 215, 588, {
+            drawIggyHero(ctx, 215, 588, {
                 t, scale: 1.42, expr: 'win', hasSword: true, hasGear: true,
                 swordAng: -0.45, glow: 0.45
             });
@@ -1619,13 +2050,15 @@
                 ctx.scale(0.88 + tIn * 0.12, 0.88 + tIn * 0.12);
                 ctx.globalAlpha = clamp((et - 1.0) / 0.8, 0, 1);
 
-                // Glowing golden Triforce-paw emblem above title!
+                // Glowing paw emblem above the title.
                 ctx.save(); ctx.translate(0, -112);
                 ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 4;
-                const gTri = (tx, ty) => {
-                    ctx.beginPath(); ctx.moveTo(tx, ty - 24); ctx.lineTo(tx + 24, ty + 16); ctx.lineTo(tx - 24, ty + 16); ctx.closePath(); ctx.fill(); ctx.stroke();
-                };
-                gTri(0, -34); gTri(-25, 10); gTri(25, 10);
+                ctx.beginPath(); ctx.ellipse(0, 7, 18, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                for (let i = 0; i < 4; i++) {
+                    const px = -20 + i * 13.3;
+                    const py = -16 - (i === 1 || i === 2 ? 3 : 0);
+                    ctx.beginPath(); ctx.arc(px, py, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                }
                 drawSparkle(ctx, Math.sin(t * 2.5) * 44, -22, 16, '#ffffff', t * 3);
                 ctx.restore();
 
@@ -1671,15 +2104,16 @@
                     ctx.globalAlpha = smooth(5.8, 7.0, et) * 0.9;
                     ctx.font = '700 18px ui-monospace, Menlo, monospace';
                     ctx.fillStyle = '#7dd3fc';
-                    ctx.fillText('— FIN · SECRET RELIC EASTER EGG UNLOCKED —', 0, 160);
+                    ctx.fillText('— FIN · HIDDEN FILM UNLOCKED —', 0, 160);
                 }
                 ctx.restore();
             }
 
-            if (et < 0.8) {
-                ctx.fillStyle = 'rgba(254,243,199,' + (1 - et / 0.8) + ')';
+            if (et < 0.72) {
+                ctx.fillStyle = 'rgba(254,243,199,' + (1 - smooth(0, 0.72, et)) + ')';
                 ctx.fillRect(0, 0, VW, VH);
             }
+
         }
 
         ctx.restore();
@@ -1715,7 +2149,7 @@
                 '<div class="loi-shell" id="loiShell">',
                 '  <div class="loi-header">',
                 '    <div class="loi-brand">',
-                '      <span class="loi-badge">⛵ SECRET RELIC</span>',
+                '      <span class="loi-badge">⛵ SECRET CINEMA</span>',
                 '      <span class="loi-title">LEGEND OF IGGY <span class="loi-pipe">|</span> A Dog\'s Bravery</span>',
                 '    </div>',
                 '    <button type="button" class="loi-close" id="loiCloseBtn" aria-label="Close movie">✕</button>',
