@@ -886,18 +886,18 @@ function buildRoom() {
                                          side: THREE.DoubleSide, roughness: 0.4,
                                          polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
     inlay.rotation.x = -Math.PI / 2;
-    inlay.position.set(0.55, 0.018, 0.75);
+    inlay.position.set(0.55, 0.020, 0.75);
     inlay.name = 'floorGlowRing';
     floorGlowRingMesh = inlay;
     scene.add(inlay);
 
     const rugMat = mat.fabric(0x4a2d55).clone();
     rugMat.polygonOffset = true;
-    rugMat.polygonOffsetFactor = -2;
-    rugMat.polygonOffsetUnits = -2;
+    rugMat.polygonOffsetFactor = -1;
+    rugMat.polygonOffsetUnits = -1;
     const rug = new THREE.Mesh(new THREE.CircleGeometry(2.25, 64), rugMat);
     rug.rotation.x = -Math.PI / 2;
-    rug.position.set(0.55, 0.014, 0.75);
+    rug.position.set(0.55, 0.012, 0.75);
     rug.receiveShadow = true;
     rug.name = 'floorRug';
     floorRugMesh = rug;
@@ -16664,9 +16664,9 @@ function buildPodAndOrb() {
     cyl(1.06, 1.10, 0.056, 48, habObsidian, 0, 0.178, 0, orb);
     const baseTrim = ring(1.21, 0.013, 64, habChrome, 0, 0.080, 0, orb);
     baseTrim.rotation.x = Math.PI / 2; baseTrim.castShadow = false;
-    const midTrim = ring(1.115, 0.010, 64, habCyan, 0, 0.154, 0, orb);
+    const midTrim = ring(1.122, 0.010, 64, habCyan, 0, 0.156, 0, orb);
     midTrim.rotation.x = Math.PI / 2; midTrim.castShadow = false;
-    const subGlow = ring(1.245, 0.012, 64, rgbMat(1.25), 0, 0.016, 0, orb);
+    const subGlow = ring(1.262, 0.012, 64, rgbMat(1.25), 0, 0.028, 0, orb);
     subGlow.rotation.x = Math.PI / 2; subGlow.castShadow = false;
 
     // 24 recessed coolant heat-sink fins + glowing recessed intake pips
@@ -16676,20 +16676,26 @@ function buildPodAndOrb() {
         const v = box(0.065, 0.040, 0.028, habVentMat, fx, 0.044, fz, orb);
         v.rotation.y = -a + Math.PI / 2; v.castShadow = false;
         const slot = box(0.052, 0.008, 0.010, i % 2 ? habCyan : habPink,
-                         Math.cos(a) * 1.152, 0.116, Math.sin(a) * 1.152, orb);
+                         Math.cos(a) * 1.162, 0.116, Math.sin(a) * 1.162, orb);
         slot.rotation.y = -a + Math.PI / 2; slot.castShadow = false;
     }
-    // 6 heavy bolted titanium anchor clamps evenly spaced around the plinth
+    // 6 heavy bolted titanium anchor clamps evenly spaced (0/60/120/180/240/300 deg — front center 90 deg stays clear for nameplate!)
     for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
-        const cx = Math.cos(a) * 1.125, cz = Math.sin(a) * 1.125;
-        const clamp = box(0.092, 0.106, 0.072, habTitanium, cx, 0.215, cz, orb);
+        const a = (i / 6) * Math.PI * 2;
+        const cx = Math.cos(a) * 1.128, cz = Math.sin(a) * 1.128;
+        const clamp = box(0.096, 0.106, 0.074, habTitanium, cx, 0.214, cz, orb);
         clamp.rotation.y = -a + Math.PI / 2;
-        const bolt = cyl(0.014, 0.014, 0.018, 8, habChrome,
-                         Math.cos(a) * 1.080, 0.276, Math.sin(a) * 1.080, orb);
-        bolt.castShadow = false;
-        const led = box(0.042, 0.012, 0.012, i % 2 ? habLime : habCyan,
-                        Math.cos(a) * 1.168, 0.215, Math.sin(a) * 1.168, orb);
+        // Chamfered anchor base foot gusset + dual machined hex bolts
+        const foot = box(0.114, 0.028, 0.092, habObsidian, Math.cos(a) * 1.148, 0.156, Math.sin(a) * 1.148, orb);
+        foot.rotation.y = -a + Math.PI / 2; foot.castShadow = false;
+        for (const bs of [-0.028, 0.028]) {
+            const ba = a + bs;
+            const bolt = cyl(0.011, 0.011, 0.018, 6, habChrome,
+                             Math.cos(ba) * 1.095, 0.276, Math.sin(ba) * 1.095, orb);
+            bolt.castShadow = false;
+        }
+        const led = box(0.044, 0.012, 0.012, i % 2 ? habLime : habCyan,
+                        Math.cos(a) * 1.174, 0.214, Math.sin(a) * 1.174, orb);
         led.rotation.y = -a + Math.PI / 2; led.castShadow = false;
     }
 
@@ -16762,13 +16768,14 @@ function buildPodAndOrb() {
     habDeckTex.colorSpace = THREE.SRGBColorSpace;
     try { habDeckTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 4); } catch (_) {}
     const habDeckMat = new THREE.MeshStandardMaterial({
-        map: habDeckTex, roughness: 0.62, metalness: 0.18
+        map: habDeckTex, roughness: 0.62, metalness: 0.18,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
     });
     // Top face sits at HAB.FLOOR (0.260), bottom at 0.212 (> habObsidian top 0.206) -> zero coplanar overlap
     cyl(1.02, 1.06, 0.048, 48, habDeckMat, 0, 0.236, 0, orb);
-    // Hollow torus RGB rim + recessed dark titanium gasket ring
-    const habRim = new THREE.Mesh(new THREE.TorusGeometry(1.032, 0.019, 12, 64), rgbMat(1.55));
-    habRim.rotation.x = Math.PI / 2; habRim.position.y = 0.268; habRim.castShadow = false; orb.add(habRim);
+    // Distinct non-overlapping outer RGB halo rim & upper titanium glass gasket ring!
+    const habRim = new THREE.Mesh(new THREE.TorusGeometry(1.062, 0.015, 12, 64), rgbMat(1.55));
+    habRim.rotation.x = Math.PI / 2; habRim.position.y = 0.252; habRim.castShadow = false; orb.add(habRim);
 
     // Crystal-clear glass hemisphere (FrontSide + renderOrder 4 eliminates transparent sorting flicker!)
     const dome = new THREE.Mesh(
@@ -16784,8 +16791,8 @@ function buildPodAndOrb() {
     dome.renderOrder = 4;
     dome.position.y = HAB.FLOOR + 0.002; dome.castShadow = false; dome.name = 'habitatDome'; orb.add(dome);
 
-    const springRing = new THREE.Mesh(new THREE.TorusGeometry(HAB.R + 0.006, 0.022, 10, 64), habTitanium);
-    springRing.position.y = HAB.FLOOR + 0.008; springRing.rotation.x = Math.PI / 2;
+    const springRing = new THREE.Mesh(new THREE.TorusGeometry(HAB.R + 0.004, 0.018, 10, 64), habTitanium);
+    springRing.position.y = HAB.FLOOR + 0.022; springRing.rotation.x = Math.PI / 2;
     springRing.castShadow = false; orb.add(springRing);
     for (let i = 0; i < 6; i++) {
         const ry = (i / 6) * Math.PI + Math.PI / 12;
@@ -16847,12 +16854,24 @@ function buildPodAndOrb() {
     cyl(0.014, 0.018, 0.24, 10, habChrome, 0, 0.135, 0, pylonG);
     box(0.13, 0.09, 0.016, habObsidian, 0, 0.26, 0, pylonG);
     const bioScr = new THREE.Mesh(new THREE.PlaneGeometry(0.112, 0.072),
-        new THREE.MeshBasicMaterial({ color: 0x072638 }));
-    bioScr.position.set(0, 0.26, 0.012); pylonG.add(bioScr);
-    box(0.082, 0.009, 0.006, habLime, -0.008, 0.278, 0.016, pylonG).castShadow = false;
-    box(0.062, 0.009, 0.006, habCyan, -0.018, 0.260, 0.016, pylonG).castShadow = false;
-    box(0.048, 0.009, 0.006, habPink, -0.025, 0.242, 0.016, pylonG).castShadow = false;
+        new THREE.MeshBasicMaterial({ color: 0x072638, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    bioScr.position.set(0, 0.26, 0.015); pylonG.add(bioScr);
+    box(0.082, 0.009, 0.006, habLime, -0.008, 0.278, 0.021, pylonG).castShadow = false;
+    box(0.062, 0.009, 0.006, habCyan, -0.018, 0.260, 0.021, pylonG).castShadow = false;
+    box(0.048, 0.009, 0.006, habPink, -0.025, 0.242, 0.021, pylonG).castShadow = false;
+    box(0.138, 0.096, 0.006, habChrome, 0, 0.26, -0.009, pylonG).castShadow = false;
     orb.add(pylonG);
+
+    // 3) Dual Air-Purifier Intake Louvers (back-left, balancing the smart bowl & pylon cleanly!)
+    const purG = new THREE.Group();
+    purG.position.set(-0.62, HAB.FLOOR, -0.52); purG.rotation.y = 0.65;
+    box(0.18, 0.024, 0.11, habObsidian, 0, 0.012, 0, purG);
+    for (const px of [-0.045, 0.045]) {
+        cyl(0.036, 0.040, 0.14, 14, habTitanium, px, 0.090, 0, purG);
+        ring(0.038, 0.005, 16, habChrome, px, 0.158, 0, purG).rotation.x = Math.PI / 2;
+        cyl(0.024, 0.024, 0.010, 12, habCyan, px, 0.162, 0, purG).castShadow = false;
+    }
+    orb.add(purG);
 
     // Ambient floating firefly / bio-data motes drifting gently inside the upper dome
     const habMotes = [];
@@ -16886,16 +16905,25 @@ function buildPodAndOrb() {
     habitatLight.position.set(0.02, HAB.FLOOR + 0.78, 0.26);
     orb.add(habitatLight);
 
-    // Upgraded chamfered titanium nameplate frame angled cleanly toward the hero camera
+    // Upgraded chamfered titanium nameplate frame mounted cleanly CLEAR of plinth tiers & clamps (zero z-fighting!)
     const npGroup = new THREE.Group();
-    npGroup.position.set(0, 0.165, 1.155);
+    npGroup.position.set(0, 0.168, 1.258);
     npGroup.rotation.x = -0.18;
     orb.add(npGroup);
+    // Twin brushed-chrome standoff brackets anchoring nameplate smoothly into the plinth
+    for (const sx of [-0.26, 0.26]) {
+        box(0.036, 0.036, 0.115, habTitanium, sx, -0.010, -0.072, npGroup);
+        box(0.048, 0.048, 0.018, habChrome, sx, -0.010, -0.125, npGroup).castShadow = false;
+    }
     box(0.76, 0.155, 0.036, habObsidian, 0, 0, -0.008, npGroup);
     box(0.78, 0.014, 0.040, habChrome, 0, 0.078, -0.006, npGroup).castShadow = false;
     box(0.78, 0.014, 0.040, habChrome, 0, -0.078, -0.006, npGroup).castShadow = false;
     box(0.016, 0.145, 0.024, habCyan, -0.372, 0, 0.004, npGroup).castShadow = false;
     box(0.016, 0.145, 0.024, habCyan, 0.372, 0, 0.004, npGroup).castShadow = false;
+    // 4 machined chrome corner rivets
+    for (const [rx, ry] of [[-0.352, 0.056], [0.352, 0.056], [-0.352, -0.056], [0.352, -0.056]]) {
+        cyl(0.008, 0.008, 0.010, 6, habChrome, rx, ry, 0.016, npGroup).rotation.x = Math.PI / 2;
+    }
     const npCv = document.createElement('canvas');
     npCv.width = 768; npCv.height = 144;
     const npCtx = npCv.getContext('2d');
@@ -16903,10 +16931,11 @@ function buildPodAndOrb() {
     npTex.colorSpace = THREE.SRGBColorSpace;
     const npMat = new THREE.MeshStandardMaterial({
         map: npTex, emissiveMap: npTex, emissive: new THREE.Color(0xffffff),
-        emissiveIntensity: 0.96, roughness: 0.22, metalness: 0.08
+        emissiveIntensity: 0.96, roughness: 0.22, metalness: 0.08,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
     });
-    const npPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.122), npMat);
-    npPlate.position.set(0, 0, 0.013);
+    const npPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.120), npMat);
+    npPlate.position.set(0, 0, 0.018);
     npPlate.castShadow = false;
     npGroup.add(npPlate);
 
