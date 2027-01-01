@@ -6,6 +6,39 @@ const check = (v, message) => { if (!v) throw new Error(message || 'expected tru
 const equal = (actual, expected, message) => {
   if (actual !== expected) throw new Error(`${message || 'value'}: expected ${expected}, got ${actual}`);
 };
+const APP_SPECS = [
+  ['openExplorer', ['desktop', 'My Computer'], 'explorer', 'My Computer'],
+  ['openExplorer', ['documents', 'File Explorer'], 'explorer', 'File Explorer'],
+  ['openArticles', [null, 'CyberCritters Articles', 'articles'], 'articles', 'CyberCritters Articles'],
+  ['openArticles', ['01. BLOG & RESEARCH', 'Research & Blog', 'pil-research'], 'articles', 'Research & Blog'],
+  ['openArticles', ['02. SECURITY UPDATES', 'Security Updates', 'pil-security'], 'articles', 'Security Updates'],
+  ['openArticles', ['03. PRACTICAL GUIDANCE', 'Practical Guidance', 'pil-guidance'], 'articles', 'Practical Guidance'],
+  ['openArticles', ['04. AWARENESS & OUTREACH', 'Awareness & Outreach', 'pil-awareness'], 'articles', 'Awareness & Outreach'],
+  ['openArticle', ['suite-article'], 'reader', 'Suite article'],
+  ['openNotepad', [], 'notepad', 'Notepad'],
+  ['openRecycleBin', [], 'recycle', 'Recycle Bin'],
+  ['openPixelPaint', [], 'paint', 'Pixel Paint Studio'],
+  ['openPassForge', [], 'passforge', 'PassForge Lab'],
+  ['openCipherLab', [], 'cipher', 'Cipher Lab'],
+  ['openBeatLab', [], 'synth', 'Beat Lab Sequencer'],
+  ['openPacketSniffer', [], 'sniffer', 'Packet Sniffer Sandbox'],
+  ['openTerminal', [], 'terminal', 'Critter Terminal'],
+  ['openLogicLab', [], 'logic', 'Logic Gate Lab'],
+  ['openNetCalc', [], 'netcalc', 'Subnet & Binary Lab'],
+  ['openSnake', [], 'snake', 'Cyber Snake'],
+  ['openPhishLab', [], 'phish', 'Phish Detector Trainer'],
+  ['openPortGuide', [], 'ports', 'Port & Protocol Guide'],
+  ['openChmodLab', [], 'chmod', 'Chmod Permissions Lab'],
+  ['openUrlLab', [], 'urlcheck', 'URL & Spoof Inspector'],
+  ['openDnsLab', [], 'dns', 'DNS & WHOIS Lab'],
+  ['openHttpLab', [], 'httpref', 'HTTP & Security Headers'],
+  ['openRegexLab', [], 'regex', 'IT Regex Tester'],
+  ['openJsonLab', [], 'jsonlab', 'JSON Formatter & Validator'],
+  ['openRaidLab', [], 'raid', 'RAID & Storage Calc'],
+  ['openSysMon', [], 'sysmon', 'System Monitor'],
+  ['openAbout', [], 'about', 'About CyberCritters'],
+  ['openSettings', [], 'settings', 'Settings']
+];
 
 let closeBrowser = null;
 const teardown = async () => {
@@ -25,40 +58,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
     await page.waitFor(() => window.__pcosAppsReady, { label: 'CritterOS app suite loaded' });
     await page.eval(() => window.CyberPC.VFS.open());
 
-    const apps = await page.eval(() => {
-      const specs = [
-        ['openExplorer', ['desktop', 'My Computer'], 'explorer', 'My Computer'],
-        ['openExplorer', ['documents', 'File Explorer'], 'explorer', 'File Explorer'],
-        ['openArticles', [null, 'CyberCritters Articles', 'articles'], 'articles', 'CyberCritters Articles'],
-        ['openArticles', [window.CyberPC.PILLARS.research, 'Research & Blog', 'pil-research'], 'articles', 'Research & Blog'],
-        ['openArticles', [window.CyberPC.PILLARS.security, 'Security Updates', 'pil-security'], 'articles', 'Security Updates'],
-        ['openArticles', [window.CyberPC.PILLARS.guidance, 'Practical Guidance', 'pil-guidance'], 'articles', 'Practical Guidance'],
-        ['openArticles', [window.CyberPC.PILLARS.awareness, 'Awareness & Outreach', 'pil-awareness'], 'articles', 'Awareness & Outreach'],
-        ['openArticle', ['suite-article'], 'reader', 'Suite article'],
-        ['openNotepad', [], 'notepad', 'Notepad'],
-        ['openRecycleBin', [], 'recycle', 'Recycle Bin'],
-        ['openPixelPaint', [], 'paint', 'Pixel Paint Studio'],
-        ['openPassForge', [], 'passforge', 'PassForge Lab'],
-        ['openCipherLab', [], 'cipher', 'Cipher Lab'],
-        ['openBeatLab', [], 'synth', 'Beat Lab Sequencer'],
-        ['openPacketSniffer', [], 'sniffer', 'Packet Sniffer Sandbox'],
-        ['openTerminal', [], 'terminal', 'Critter Terminal'],
-        ['openLogicLab', [], 'logic', 'Logic Gate Lab'],
-        ['openNetCalc', [], 'netcalc', 'Subnet & Binary Lab'],
-        ['openSnake', [], 'snake', 'Cyber Snake'],
-        ['openPhishLab', [], 'phish', 'Phish Detector Trainer'],
-        ['openPortGuide', [], 'ports', 'Port & Protocol Guide'],
-        ['openChmodLab', [], 'chmod', 'Chmod Permissions Lab'],
-        ['openUrlLab', [], 'urlcheck', 'URL & Spoof Inspector'],
-        ['openDnsLab', [], 'dns', 'DNS & WHOIS Lab'],
-        ['openHttpLab', [], 'httpref', 'HTTP & Security Headers'],
-        ['openRegexLab', [], 'regex', 'IT Regex Tester'],
-        ['openJsonLab', [], 'jsonlab', 'JSON Formatter & Validator'],
-        ['openRaidLab', [], 'raid', 'RAID & Storage Calc'],
-        ['openSysMon', [], 'sysmon', 'System Monitor'],
-        ['openAbout', [], 'about', 'About CyberCritters'],
-        ['openSettings', [], 'settings', 'Settings']
-      ];
+    const apps = await page.eval((specs) => {
       window.cribArticles = [{
         id: 'suite-article', title: 'Suite article', author: 'Test', date: '2025-01-01',
         category: 'Research', summary: 'Article reader test content.', contentHtml: '<p>Safe sample.</p>'
@@ -81,7 +81,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
         result.tasksAfterClose = document.querySelectorAll('.pc-task').length;
         return result;
       });
-    });
+    }, APP_SPECS);
 
     equal(apps.length, 31, 'covered built-in and article reader workspaces');
     const accents = new Set();
@@ -115,26 +115,30 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
     results.push('keyboard focus is visible across classic and cyber workspaces');
 
     await page.setViewport({ width: 390, height: 844 });
-    const mobile = await page.eval(() => {
-      const rec = window.CyberPC.apps.openSysMon();
+    const mobileApps = await page.eval((specs) => specs.map(([method, args, identity, title]) => {
+      const rec = window.CyberPC.apps[method](...args);
       const panel = rec.body.firstElementChild;
       const intro = panel.querySelector('.pc-app-intro');
       const win = rec.el.getBoundingClientRect();
       const head = intro.getBoundingClientRect();
       const result = {
-        windowFits: win.width <= window.innerWidth && win.left >= 0,
-        bannerFits: head.width <= panel.clientWidth,
+        title, identity: panel.dataset.app, expectedIdentity: identity,
+        windowFits: win.width <= window.innerWidth + 1 && win.left >= -1,
+        bannerFits: head.width <= panel.clientWidth + 1,
         categoryVisible: intro.querySelector('.pc-app-intro-category').getBoundingClientRect().width > 0,
         horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth
       };
       window.CyberPC.WM.close(rec.id);
       return result;
-    });
-    check(mobile.windowFits, 'workspace fits a narrow mobile viewport');
-    check(mobile.bannerFits, 'identity banner fits inside its mobile app');
-    check(mobile.categoryVisible, 'category remains available on mobile');
-    check(!mobile.horizontalOverflow, 'CritterOS has no horizontal page overflow');
-    results.push('app identity remains legible and bounded on mobile');
+    }), APP_SPECS);
+    for (const app of mobileApps) {
+      equal(app.identity, app.expectedIdentity, app.title + ' mobile identity');
+      check(app.windowFits, app.title + ' window fits a narrow mobile viewport');
+      check(app.bannerFits, app.title + ' banner fits inside its mobile app');
+      check(app.categoryVisible, app.title + ' category remains visible on mobile');
+      check(!app.horizontalOverflow, app.title + ' does not create horizontal page overflow');
+    }
+    results.push('all 31 workspaces remain bounded and labeled at mobile width');
 
     check(page.errors.length === 0, 'browser errors: ' + page.errors.join(' | '));
   } finally {

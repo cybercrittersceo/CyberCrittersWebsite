@@ -290,11 +290,13 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
       const cards = document.querySelectorAll('.pc-academy-memory-card');
       cards[0].click(); cards[1].click();
       return { cards: cards.length, moves: document.querySelector('.pc-academy-memory-status').textContent,
-        revealed: cards[0].textContent !== '?' && cards[1].textContent !== '?' };
+        revealed: cards[0].textContent !== '?' && cards[1].textContent !== '?',
+        announced: cards[0].getAttribute('aria-label') === cards[0].textContent + ' memory card' };
     });
     equal(brain.cards, 8, 'memory activity creates four pairs');
     check(brain.moves.includes('Moves: 1'), 'memory activity counts moves');
     check(brain.revealed, 'memory cards reveal their critter pictures');
+    check(brain.announced, 'memory card labels announce the revealed critter');
     results.push('academy tracks, math rewards, and memory activity work');
 
     const typing = await page.eval(() => {

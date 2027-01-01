@@ -564,7 +564,8 @@ function open(PC) {
         board.forEach((emoji, index) => {
             const card = button('?', () => {
                 if (!memory || memory.lock || memory.matched.has(index) || memory.open.includes(index)) return;
-                card.textContent = emoji; card.classList.add('flipped'); memory.open.push(index);
+                card.textContent = emoji; card.setAttribute('aria-label', emoji + ' memory card');
+                card.classList.add('flipped'); memory.open.push(index);
                 if (memory.open.length !== 2) return;
                 memory.moves++; status.textContent = 'Moves: ' + memory.moves + ' · Pairs: ' + (memory.matched.size / 2) + ' / 4';
                 const [a, b] = memory.open;
@@ -576,7 +577,11 @@ function open(PC) {
                 } else {
                     memory.lock = true;
                     memory.timer = setTimeout(() => {
-                        [a,b].forEach((n) => { grid.children[n].textContent = '?'; grid.children[n].classList.remove('flipped'); });
+                        [a,b].forEach((n) => {
+                            grid.children[n].textContent = '?';
+                            grid.children[n].setAttribute('aria-label', 'Hidden memory card ' + (n + 1));
+                            grid.children[n].classList.remove('flipped');
+                        });
                         memory.open = []; memory.lock = false;
                     }, 720);
                 }
