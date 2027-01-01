@@ -16905,24 +16905,30 @@ function buildPodAndOrb() {
     habitatLight.position.set(0.02, HAB.FLOOR + 0.78, 0.26);
     orb.add(habitatLight);
 
-    // Upgraded chamfered titanium nameplate frame mounted cleanly CLEAR of plinth tiers & clamps (zero z-fighting!)
+    // Watertight machined nameplate housing mounted cleanly ABOVE & CLEAR of subGlow and plinth clamps
     const npGroup = new THREE.Group();
-    npGroup.position.set(0, 0.168, 1.258);
-    npGroup.rotation.x = -0.18;
+    npGroup.position.set(0, 0.194, 1.278);
+    npGroup.rotation.x = -0.14;
     orb.add(npGroup);
-    // Twin brushed-chrome standoff brackets anchoring nameplate smoothly into the plinth
-    for (const sx of [-0.26, 0.26]) {
-        box(0.036, 0.036, 0.115, habTitanium, sx, -0.010, -0.072, npGroup);
-        box(0.048, 0.048, 0.018, habChrome, sx, -0.010, -0.125, npGroup).castShadow = false;
+    // Twin solid mounting arms + collar flanges anchoring cleanly back into the titanium plinth
+    for (const sx of [-0.24, 0.24]) {
+        box(0.042, 0.042, 0.165, habTitanium, sx, -0.008, -0.095, npGroup);
+        box(0.056, 0.056, 0.018, habChrome, sx, -0.008, -0.022, npGroup).castShadow = false;
+        box(0.056, 0.056, 0.020, habChrome, sx, -0.008, -0.168, npGroup).castShadow = false;
     }
-    box(0.76, 0.155, 0.036, habObsidian, 0, 0, -0.008, npGroup);
-    box(0.78, 0.014, 0.040, habChrome, 0, 0.078, -0.006, npGroup).castShadow = false;
-    box(0.78, 0.014, 0.040, habChrome, 0, -0.078, -0.006, npGroup).castShadow = false;
-    box(0.016, 0.145, 0.024, habCyan, -0.372, 0, 0.004, npGroup).castShadow = false;
-    box(0.016, 0.145, 0.024, habCyan, 0.372, 0, 0.004, npGroup).castShadow = false;
-    // 4 machined chrome corner rivets
-    for (const [rx, ry] of [[-0.352, 0.056], [0.352, 0.056], [-0.352, -0.056], [0.352, -0.056]]) {
-        cyl(0.008, 0.008, 0.010, 6, habChrome, rx, ry, 0.016, npGroup).rotation.x = Math.PI / 2;
+    // Solid obsidian housing box (front face at z = +0.016, back at z = -0.020)
+    box(0.76, 0.162, 0.036, habObsidian, 0, 0, -0.002, npGroup);
+    // Watertight continuous chrome bezel frame (zero corner gaps, zero overhang)
+    box(0.788, 0.016, 0.042, habChrome, 0,  0.078, 0.001, npGroup).castShadow = false;
+    box(0.788, 0.016, 0.042, habChrome, 0, -0.078, 0.001, npGroup).castShadow = false;
+    box(0.018, 0.172, 0.042, habChrome, -0.385, 0, 0.001, npGroup).castShadow = false;
+    box(0.018, 0.172, 0.042, habChrome,  0.385, 0, 0.001, npGroup).castShadow = false;
+    // Recessed vertical cyan accent strips flush inside the chrome side rails
+    box(0.010, 0.132, 0.008, habCyan, -0.362, 0, 0.017, npGroup).castShadow = false;
+    box(0.010, 0.132, 0.008, habCyan,  0.362, 0, 0.017, npGroup).castShadow = false;
+    // 4 machined chrome dome rivets seated flush inside the plaque border
+    for (const [rx, ry] of [[-0.312, 0.044], [0.312, 0.044], [-0.312, -0.044], [0.312, -0.044]]) {
+        cyl(0.007, 0.007, 0.008, 10, habChrome, rx, ry, 0.021, npGroup).rotation.x = Math.PI / 2;
     }
     const npCv = document.createElement('canvas');
     npCv.width = 768; npCv.height = 144;
@@ -16934,8 +16940,8 @@ function buildPodAndOrb() {
         emissiveIntensity: 0.96, roughness: 0.22, metalness: 0.08,
         polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
     });
-    const npPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.120), npMat);
-    npPlate.position.set(0, 0, 0.018);
+    const npPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.688, 0.124), npMat);
+    npPlate.position.set(0, 0, 0.019);
     npPlate.castShadow = false;
     npGroup.add(npPlate);
 

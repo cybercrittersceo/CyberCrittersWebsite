@@ -1898,8 +1898,6 @@
             const win = document.getElementById('win-merch');
             if (!win) return;
             const grid = document.getElementById('merchGrid');
-            const swWrap = document.getElementById('merchSwatches');
-            const szWrap = document.getElementById('merchSizes');
             const thWrap = document.getElementById('merchThumbs');
             const item = MERCH_CATALOG[merchState.idx] || MERCH_CATALOG[0];
 
@@ -1959,39 +1957,6 @@
                         renderMerchUI();
                     });
                     thWrap.appendChild(b);
-                });
-            }
-
-            if (swWrap) {
-                swWrap.innerHTML = '';
-                item.colors.forEach((col, ci) => {
-                    const b = document.createElement('button');
-                    b.type = 'button';
-                    b.className = 'cc-merch-swatch' + (ci === merchState.colorIdx ? ' is-active' : '');
-                    b.style.background = col;
-                    b.setAttribute('aria-label', 'Color ' + col);
-                    b.addEventListener('click', () => {
-                        merchState.colorIdx = ci;
-                        playSfx('click');
-                        window.triggerMerchRackFX && window.triggerMerchRackFX('select', item.bay, item.accent);
-                        renderMerchUI();
-                    });
-                    swWrap.appendChild(b);
-                });
-            }
-            if (szWrap) {
-                szWrap.innerHTML = '';
-                item.sizes.forEach((sz, si) => {
-                    const b = document.createElement('button');
-                    b.type = 'button';
-                    b.className = 'cc-merch-size' + (si === merchState.sizeIdx ? ' is-active' : '');
-                    b.textContent = sz;
-                    b.addEventListener('click', () => {
-                        merchState.sizeIdx = si;
-                        playSfx('click');
-                        renderMerchUI();
-                    });
-                    szWrap.appendChild(b);
                 });
             }
 
