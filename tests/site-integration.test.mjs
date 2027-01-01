@@ -62,6 +62,49 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
                      { timeout: 120000, label: 'CyberArcade on the real site' });
 
   describe('live site');
+  await it('CritterOS keeps its existing desktop data and launches the new apps', async () => {
+    await page.eval(() => window.openCyberPC());
+    await page.waitFor(() => window.CyberPC && window.CyberPC.Desktop.booted,
+                       { timeout: 15000, label: 'CritterOS desktop boot' });
+    const r = await page.eval(() => {
+      const ids = Array.from(document.querySelectorAll('.pc-ico')).map((icon) => icon.dataset.id);
+      window.CyberPC.apps.launch('academy');
+      window.CyberPC.apps.launch('iggy-adventure');
+      const titles = Array.from(document.querySelectorAll('.pc-ti')).map((node) => node.textContent);
+      const academy = window.CyberPC._wins.get('academy');
+      const desk = window.CyberPC._shellRefs().deskEl;
+      const maxButton = academy.el.querySelector('[data-a="max"]');
+      maxButton.click();
+      const maximized = academy.max && academy.el.offsetWidth === desk.clientWidth &&
+        academy.el.offsetHeight === desk.clientHeight;
+      maxButton.click();
+      const restored = !academy.max && academy.el.offsetWidth <= desk.clientWidth &&
+        academy.el.offsetHeight <= desk.clientHeight;
+      academy.el.querySelector('[data-a="min"]').click();
+      const minimized = academy.min && academy.el.style.display === 'none';
+      window.CyberPC.WM.focus(academy);
+      const restoredFromMinimize = !academy.min && academy.el.style.display !== 'none';
+      const result = {
+        appsPresent: ids.includes('app-iggy-adventure') && ids.includes('app-academy'),
+        existingAppsPresent: ids.includes('app-paint') && ids.includes('app-passforge') && ids.includes('app-articles'),
+        windows: titles,
+        windowControls: { maximized, restored, minimized, restoredFromMinimize }
+      };
+      window.CyberPC.WM.close('academy');
+      window.CyberPC.WM.close('iggy-adventure');
+      window.closeCyberPC();
+      return result;
+    });
+    eq(r.appsPresent, true, 'both new apps are in the desktop launcher');
+    eq(r.existingAppsPresent, true, 'pre-existing applications stay available');
+    ok(r.windows.includes('Critter Academy'), 'the academy launches in CritterOS');
+    ok(r.windows.includes('Legend of Iggy'), 'the adventure launches in CritterOS');
+    for (const [control, worked] of Object.entries(r.windowControls))
+      eq(worked, true, 'CritterOS ' + control + ' window control works');
+    await page.waitFor(() => !document.getElementById('cyber-pc'),
+                       { timeout: 5000, label: 'CritterOS shutdown' });
+  });
+
   /* The arcade menu carries only the six games that belong in its own
      cabinets. Every other activity is launched by the piece of furniture it
      belongs to and must not appear in the menu: pinball from the Cyberball

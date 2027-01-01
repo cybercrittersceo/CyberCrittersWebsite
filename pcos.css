@@ -475,6 +475,162 @@ body.pc-open{overflow:hidden;}
   #cyber-pc .pc-pad-list{width:auto;flex:0 0 112px;border-right:0;border-bottom:1px solid var(--pc-chrome-d);}
 }
 
+/* ---------- adventure and learning studio ---------- */
+#cyber-pc .pc-win{
+  border-radius:8px;
+  box-shadow:0 18px 48px rgba(0,0,0,.42),0 2px 8px rgba(12,28,44,.18);
+}
+#cyber-pc .pc-tb{
+  min-height:30px;
+  background:linear-gradient(110deg,#223657,#42658a);
+}
+#cyber-pc .pc-win.on .pc-tb{background:linear-gradient(110deg,#17617d,var(--pc-accent));}
+#cyber-pc .pc-btns button{border-radius:3px;}
+#cyber-pc .pc-btns button:focus-visible,
+#cyber-pc .pc-b:focus-visible,
+#cyber-pc .pc-start-list button:focus-visible{
+  outline:3px solid #ffcf63;outline-offset:2px;position:relative;z-index:2;
+}
+#cyber-pc .pc-adventure,#cyber-pc .pc-academy{
+  height:100%;min-height:0;box-sizing:border-box;overflow:auto;
+  color:#25314a;background:linear-gradient(150deg,#f8fbff 0%,#edf4ff 54%,#fff7e8 100%);
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+#cyber-pc .pc-adventure{
+  display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;
+}
+#cyber-pc .pc-adventure-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  color:#263859;
+}
+#cyber-pc .pc-adventure-head>div{display:grid;gap:2px;}
+#cyber-pc .pc-adventure-head strong{font-size:16px;letter-spacing:.02em;}
+#cyber-pc .pc-adventure-head span{font-size:12px;color:#66738e;}
+#cyber-pc .pc-adventure-status{font-size:12px!important;font-weight:700;color:#44628d!important;}
+#cyber-pc .pc-adventure canvas{
+  display:block;width:100%;height:auto;max-height:calc(100% - 135px);min-height:220px;
+  flex:1 1 auto;object-fit:contain;aspect-ratio:16/9;border-radius:12px;
+  background:#9edfdc;box-shadow:0 8px 26px rgba(39,70,111,.18);
+}
+#cyber-pc .pc-adventure-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;}
+#cyber-pc .pc-adventure-controls button{
+  min-width:48px;min-height:38px;padding:6px 13px;border:1px solid #cad6e9;border-radius:11px;
+  color:#283c5e;background:#fff;font:700 14px system-ui;cursor:pointer;
+  box-shadow:0 2px 4px rgba(33,50,78,.08);touch-action:none;
+}
+#cyber-pc .pc-adventure-controls button:hover{border-color:#69b9c9;background:#f1fcff;}
+#cyber-pc .pc-adventure-controls button:focus-visible,
+#cyber-pc .pc-academy button:focus-visible,
+#cyber-pc .pc-academy select:focus-visible,
+#cyber-pc .pc-academy input:focus-visible,
+#cyber-pc .pc-academy textarea:focus-visible{
+  outline:3px solid #287cad;outline-offset:2px;
+}
+#cyber-pc .pc-adventure-help{
+  margin:0;text-align:center;color:#69758c;font-size:12px;line-height:1.45;
+}
+#cyber-pc .pc-academy{padding:18px 20px 24px;}
+#cyber-pc .pc-academy-header{display:flex;align-items:center;justify-content:space-between;gap:16px;}
+#cyber-pc .pc-academy-brand{display:flex;align-items:center;gap:12px;}
+#cyber-pc .pc-academy-brand>div:last-child{display:grid;gap:3px;}
+#cyber-pc .pc-academy-brand strong{font-size:20px;letter-spacing:-.02em;color:#233456;}
+#cyber-pc .pc-academy-brand>div:last-child span{font-size:12px;color:#74819b;}
+#cyber-pc .pc-academy-mascot{
+  display:grid;place-items:center;width:44px;height:44px;border-radius:15px;
+  background:#e4f6ed;font-size:25px;box-shadow:inset 0 0 0 1px #cae9d8;
+}
+#cyber-pc .pc-academy-level-wrap{display:flex;align-items:center;gap:8px;color:#66738e;font-size:12px;font-weight:700;}
+#cyber-pc .pc-academy-level{min-height:34px!important;border-radius:9px!important;background:#fff!important;}
+#cyber-pc .pc-academy-stats{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0;}
+#cyber-pc .pc-academy-stat{padding:6px 10px;border:1px solid #e1e9f4;border-radius:999px;background:rgba(255,255,255,.82);font-size:12px;color:#596884;}
+#cyber-pc .pc-academy-content{min-height:0;}
+#cyber-pc .pc-academy-welcome{padding:6px 0 0;}
+#cyber-pc .pc-academy-eyebrow{display:block;color:#52867c;font-size:10px;font-weight:800;letter-spacing:.13em;}
+#cyber-pc .pc-academy-welcome h2,#cyber-pc .pc-academy-activity h2{
+  margin:5px 0 6px;color:#263859;font-size:23px;line-height:1.2;letter-spacing:-.02em;
+}
+#cyber-pc .pc-academy-welcome>p,#cyber-pc .pc-academy-activity>p{
+  margin:0 0 15px;color:#71809a;font-size:13px;line-height:1.5;
+}
+#cyber-pc .pc-academy-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+#cyber-pc .pc-academy-card{
+  display:flex;min-width:0;min-height:166px;flex-direction:column;align-items:flex-start;
+  padding:13px;border:1px solid #e2e8f1;border-radius:15px;
+  background:rgba(255,255,255,.92);box-shadow:0 5px 18px rgba(44,63,97,.06);
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+}
+#cyber-pc .pc-academy-card:hover{transform:translateY(-2px);border-color:var(--track-color);box-shadow:0 10px 24px rgba(44,63,97,.12);}
+#cyber-pc .pc-academy-card-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#edf3fa;font-size:21px;}
+#cyber-pc .pc-academy-card h3{margin:8px 0 4px;color:#30405f;font-size:14px;line-height:1.25;}
+#cyber-pc .pc-academy-card p{margin:0;color:#77839b;font-size:11px;line-height:1.4;}
+#cyber-pc .pc-academy-card-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;margin-top:auto;padding-top:10px;color:#8993a7;font-size:10px;}
+#cyber-pc .pc-academy-btn,#cyber-pc .pc-academy-back{
+  min-height:38px;padding:8px 15px;border:0;border-radius:10px;
+  color:#fff;background:#287b80;font:700 13px system-ui;cursor:pointer;
+  box-shadow:0 3px 8px rgba(36,109,114,.18);
+}
+#cyber-pc .pc-academy-btn:hover{background:#216a70;}
+#cyber-pc .pc-academy-btn:disabled{opacity:.55;cursor:default;}
+#cyber-pc .pc-academy-btn-small{min-height:30px;padding:5px 9px;font-size:11px;white-space:nowrap;}
+#cyber-pc .pc-academy-mode-head{display:flex;align-items:center;gap:12px;margin:0 0 16px;color:#314466;font-size:15px;font-weight:750;}
+#cyber-pc .pc-academy-back{min-height:32px;padding:5px 10px;color:#53617c;background:#e8eef7;box-shadow:none;font-size:12px;}
+#cyber-pc .pc-academy-activity{
+  max-width:690px;margin:0 auto;padding:22px;border:1px solid #e3eaf3;border-radius:17px;
+  background:rgba(255,255,255,.94);box-shadow:0 8px 26px rgba(44,63,97,.08);
+}
+#cyber-pc .pc-academy-question{margin:9px 0 18px!important;text-align:center;}
+#cyber-pc .pc-academy-clue{padding:14px;border-radius:12px;background:#f4f0ff;color:#504272!important;font-size:16px!important;text-align:center;}
+#cyber-pc .pc-academy-scramble{margin:12px auto 16px;color:#5a7091;font-size:19px;font-weight:800;letter-spacing:.12em;text-align:center;}
+#cyber-pc .pc-academy-answer{display:block;width:min(100%,360px);min-height:42px;margin:0 auto 12px;border:1px solid #d5deeb!important;border-radius:10px!important;background:#fff!important;font-size:18px!important;text-align:center;}
+#cyber-pc .pc-academy-activity>.pc-academy-btn{display:block;margin:0 auto;}
+#cyber-pc .pc-academy-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+#cyber-pc .pc-academy-choice{
+  min-height:48px;padding:9px;border:1px solid #dce5ef;border-radius:11px;color:#3e4d68;background:#f7faff;
+  font:650 14px system-ui;cursor:pointer;transition:background .12s,border-color .12s;
+}
+#cyber-pc .pc-academy-choice:hover{border-color:#7bbbc0;background:#effbfa;}
+#cyber-pc .pc-academy-choice:disabled{cursor:default;opacity:.65;}
+#cyber-pc .pc-academy-feedback{min-height:22px;margin-top:12px;color:#69758c;font-size:13px;line-height:1.5;text-align:center;}
+#cyber-pc .pc-academy-feedback.is-correct{color:#207252;font-weight:700;}
+#cyber-pc .pc-academy-feedback.is-try{color:#946534;}
+#cyber-pc .pc-academy-action-row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px;}
+#cyber-pc .pc-academy-next[hidden],#cyber-pc .pc-academy-memory-next[hidden]{display:none;}
+#cyber-pc .pc-academy-small{color:#77839b!important;font-size:12px!important;line-height:1.45;}
+#cyber-pc .pc-academy-memory{text-align:center;}
+#cyber-pc .pc-academy-memory-grid{display:grid;grid-template-columns:repeat(4,minmax(0,92px));justify-content:center;gap:10px;margin:16px 0;}
+#cyber-pc .pc-academy-memory-card{
+  aspect-ratio:1;border:1px solid #c9d6eb;border-radius:14px;color:#fff;background:linear-gradient(145deg,#6789c9,#8069bb);
+  font:700 30px system-ui;cursor:pointer;box-shadow:0 4px 10px rgba(55,74,114,.15);transition:transform .15s,background .15s;
+}
+#cyber-pc .pc-academy-memory-card:hover{transform:translateY(-2px);}
+#cyber-pc .pc-academy-memory-card.flipped{color:#394967;background:#f4f7fc;}
+#cyber-pc .pc-academy-memory-card.matched{color:#316c55;background:#e1f4e9;border-color:#9bd1b4;}
+#cyber-pc .pc-academy-art-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0;}
+#cyber-pc .pc-academy-swatch{width:28px;height:28px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #cbd4df;cursor:pointer;}
+#cyber-pc .pc-academy-swatch[aria-pressed=true]{box-shadow:0 0 0 2px #314e78;}
+#cyber-pc .pc-academy-brush{margin-left:auto;border-radius:8px!important;background:#fff!important;}
+#cyber-pc .pc-academy-canvas{display:block;width:100%;height:auto;border:1px solid #dce3ed;border-radius:10px;background:#fffdf8;touch-action:none;}
+#cyber-pc .pc-academy-typing-target{padding:18px;border:1px solid #d6e9e3;border-radius:12px;color:#244b46!important;background:#f1faf6;text-align:center;font-size:18px!important;font-weight:700;line-height:1.55!important;}
+#cyber-pc .pc-academy-typing-target.pc-academy-typing-done{border-color:#6ab48e;background:#e8f7ed;}
+#cyber-pc .pc-academy-typing-input{display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:12px!important;border:1px solid #d5deeb!important;border-radius:10px!important;background:#fff!important;font:16px/1.5 ui-monospace,monospace!important;resize:vertical;}
+@media (max-width:760px){
+  #cyber-pc .pc-academy{padding:14px 12px 20px;}
+  #cyber-pc .pc-academy-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+  #cyber-pc .pc-academy-card{min-height:160px;padding:10px;}
+  #cyber-pc .pc-academy-card-foot{align-items:flex-start;flex-direction:column;}
+  #cyber-pc .pc-academy-card-foot .pc-academy-btn{width:100%;}
+  #cyber-pc .pc-adventure{padding:8px;}
+  #cyber-pc .pc-adventure canvas{min-height:180px;}
+}
+@media (max-width:390px){
+  #cyber-pc .pc-academy-header{align-items:flex-start;flex-direction:column;}
+  #cyber-pc .pc-academy-memory-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+  #cyber-pc .pc-academy-memory-card{font-size:24px;}
+}
+@media (prefers-reduced-motion:reduce){
+  #cyber-pc .pc-academy-card,#cyber-pc .pc-academy-memory-card{transition:none;}
+}
+
 /* ------------------------------------------------------------------
    DARK CYBER LAB APPS (Pixel Paint, PassForge, Cipher Lab, Beat Lab,
    Packet Sniffer) — crisp dark backdrop & high-contrast neon controls

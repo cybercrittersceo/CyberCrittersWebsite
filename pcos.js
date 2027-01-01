@@ -47,6 +47,8 @@ const BUILTIN = {
     'app-computer': { name: 'My Computer',         kind: 'app',    pid: 'desktop', fixed: true, app: 'computer' },
     'app-notepad':  { name: 'Notepad',             kind: 'app',    pid: 'desktop', fixed: true, app: 'notepad' },
     'app-articles': { name: 'Articles',            kind: 'app',    pid: 'desktop', fixed: true, app: 'articles' },
+    'app-iggy-adventure': { name: 'Legend of Iggy', kind: 'app',    pid: 'desktop', fixed: true, app: 'iggy-adventure' },
+    'app-academy':  { name: 'Critter Academy',      kind: 'app',    pid: 'desktop', fixed: true, app: 'academy' },
     'app-paint':    { name: 'Pixel Paint',         kind: 'app',    pid: 'desktop', fixed: true, app: 'paint' },
     'app-passforge':{ name: 'PassForge Lab',       kind: 'app',    pid: 'desktop', fixed: true, app: 'passforge' },
     'app-cipher':   { name: 'Cipher Lab',          kind: 'app',    pid: 'desktop', fixed: true, app: 'cipher' },
@@ -644,16 +646,20 @@ const WM = {
         const id = opts.key || uid();
         const w = document.createElement('div');
         w.className = 'pc-win';
-        w.style.width = (opts.w || 560) + 'px';
-        w.style.height = (opts.h || 380) + 'px';
+        const deskW = deskEl.clientWidth, deskH = deskEl.clientHeight;
+        const width = Math.min(opts.w || 560, Math.max(260, deskW - 16));
+        const height = Math.min(opts.h || 380, Math.max(160, deskH - 16));
+        w.style.width = width + 'px';
+        w.style.height = height + 'px';
         const n = wins.size;
-        w.style.left = Math.max(8, Math.min((opts.x !== undefined ? opts.x : 40 + n * 26), deskEl.clientWidth - 200)) + 'px';
-        w.style.top  = Math.max(8, Math.min((opts.y !== undefined ? opts.y : 30 + n * 22), deskEl.clientHeight - 140)) + 'px';
+        w.style.left = Math.max(0, Math.min((opts.x !== undefined ? opts.x : 40 + n * 26), deskW - width)) + 'px';
+        w.style.top  = Math.max(0, Math.min((opts.y !== undefined ? opts.y : 30 + n * 22), deskH - height)) + 'px';
         w.innerHTML =
             '<div class="pc-tb"><span class="pc-ic">' + esc(opts.icon || '▣') + '</span>' +
             '<span class="pc-ti"></span>' +
-            '<span class="pc-btns"><button data-a="min">–</button>' +
-            '<button data-a="max">□</button><button data-a="close">✕</button></span></div>' +
+            '<span class="pc-btns"><button data-a="min" aria-label="Minimize window" title="Minimize">–</button>' +
+            '<button data-a="max" aria-label="Maximize window" title="Maximize">□</button>' +
+            '<button data-a="close" aria-label="Close window" title="Close">✕</button></span></div>' +
             '<div class="pc-body"></div><div class="pc-grip"></div>';
         w.querySelector('.pc-ti').textContent = opts.title || 'Window';
         const body = w.querySelector('.pc-body');
@@ -721,9 +727,31 @@ const WM = {
             w.style.width = deskEl.clientWidth + 'px'; w.style.height = deskEl.clientHeight + 'px';
             rec.max = true;
         } else {
-            Object.assign(w.style, { left: rec.prev.l, top: rec.prev.t, width: rec.prev.w, height: rec.prev.h });
+            const maxW = Math.min(Math.max(260, deskEl.clientWidth - 16), Math.max(260, parseFloat(rec.prev.w) || 560));
+            const maxH = Math.min(Math.max(160, deskEl.clientHeight - 16), Math.max(160, parseFloat(rec.prev.h) || 380));
+            Object.assign(w.style, {
+                left: Math.min(parseFloat(rec.prev.l) || 0, Math.max(0, deskEl.clientWidth - maxW)) + 'px',
+                top: Math.min(parseFloat(rec.prev.t) || 0, Math.max(0, deskEl.clientHeight - maxH)) + 'px',
+                width: maxW + 'px',
+                height: maxH + 'px'
+            });
             rec.max = false;
         }
+    },
+    resizeAll() {
+        const width = Math.max(260, deskEl.clientWidth), height = Math.max(160, deskEl.clientHeight);
+        wins.forEach((rec) => {
+            if (rec.max) {
+                rec.el.style.width = deskEl.clientWidth + 'px';
+                rec.el.style.height = deskEl.clientHeight + 'px';
+                return;
+            }
+            const w = Math.min(parseFloat(rec.el.style.width) || 560, width);
+            const h = Math.min(parseFloat(rec.el.style.height) || 380, height);
+            rec.el.style.width = w + 'px'; rec.el.style.height = h + 'px';
+            rec.el.style.left = Math.min(parseFloat(rec.el.style.left) || 0, Math.max(0, deskEl.clientWidth - w)) + 'px';
+            rec.el.style.top = Math.min(parseFloat(rec.el.style.top) || 0, Math.max(0, deskEl.clientHeight - h)) + 'px';
+        });
     },
     close(id) {
         const rec = wins.get(id); if (!rec) return;
@@ -838,6 +866,7 @@ const PILLARS = {
 };
 const ICON = { folder: '\u{1F4C1}', link: '\u{1F517}', note: '\u{1F4DD}',
                computer: '\u{1F5A5}', articles: '\u{1F4F0}', notepad: '\u{1F4DD}',
+               'iggy-adventure': '\u{1F9ED}', academy: '\u{1F393}',
                paint: '\u{1F3A8}', passforge: '\u{1F510}', cipher: '\u{1F9E9}',
                synth: '\u{1F3B9}', sniffer: '\u{1F4E1}',
                terminal: '\u{1F4BB}', logic: '\u{1F50C}', netcalc: '\u{1F9EE}', snake: '\u{1F40D}',
@@ -2995,6 +3024,14 @@ function launch(app) {
         case 'trash':     return openRecycleBin();
         case 'explorer':  return openExplorer('desktop', 'File Explorer');
         case 'articles':  return openArticles(null, 'CyberCritters Articles', 'articles');
+        case 'iggy-adventure':
+            return window.IggyAdventure
+                ? window.IggyAdventure.open(PC)
+                : PC.toast('Legend of Iggy is still loading. Please try again.', 'warn');
+        case 'academy':
+            return window.CritterAcademy
+                ? window.CritterAcademy.open(PC)
+                : PC.toast('Critter Academy is still loading. Please try again.', 'warn');
         case 'research':  return openArticles(PILLARS.research, 'Research & Blog', 'pil-research');
         case 'security':  return openArticles(PILLARS.security, 'Security Updates', 'pil-security');
         case 'guidance':  return openArticles(PILLARS.guidance, 'Practical Guidance', 'pil-guidance');
@@ -3384,6 +3421,7 @@ function tryTrash(n, quiet) {
 const MENU = [
     ['My Computer', 'computer'], ['File Explorer', 'explorer'],
     ['Notepad', 'notepad'], ['Pixel Paint', 'paint'],
+    ['Legend of Iggy', 'iggy-adventure'], ['Critter Academy', 'academy'],
     ['PassForge Lab', 'passforge'], ['Cipher Lab', 'cipher'],
     ['Beat Lab', 'synth'], ['Packet Sniffer', 'sniffer'],
     ['Critter Terminal', 'terminal'], ['Logic Gate Lab', 'logic'],
@@ -3598,7 +3636,7 @@ async function boot() {
     setTimeout(() => bootEl.remove(), 420);
     tickClock();
     clockTimer = setInterval(tickClock, 15000);
-    resizeHandler = () => { if (booted) refresh(); };
+    resizeHandler = () => { if (booted) { WM.resizeAll(); refresh(); } };
     window.addEventListener('resize', resizeHandler);
     refresh();
 }
