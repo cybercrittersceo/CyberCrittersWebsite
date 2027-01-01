@@ -13732,9 +13732,10 @@ function buildKingOfRedLions() {
         flag.rotation.y = Math.sin(t * 4.5) * 0.18;
     });
 
-    interactive(g, '⛵ KING OF RED LIONS // THE WIND WAKER COLLECTIBLE', function () {
+    interactive(g, '⛵ KING OF RED LIONS // SECRET CINEMA: LEGEND OF IGGY', function () {
         window.playSfx && window.playSfx('click');
         window.cribFeedback && window.cribFeedback('⛵ King of Red Lions: "The wind is blowing in our favor — Secure Your Paw!"');
+        if (typeof window.openLegendOfIggy === 'function') window.openLegendOfIggy();
     }, 0xc81e1e);
     return g;
 }
@@ -25987,6 +25988,7 @@ function animate() {
         // Fullscreen / opaque games & apps: pause 3D room rendering completely (0% background GPU!)
         const fullOccluded = document.body.classList.contains('a3d-open') ||
                              document.body.classList.contains('smc-open') ||
+                             document.body.classList.contains('loi-open') ||
                              (!!pcOverlay && !pcOverlay.classList.contains('hidden')) ||
                              (!!arcadeOverlay && arcadeOverlay.classList.contains('on')) ||
                              (!!clawOverlay && !clawOverlay.classList.contains('hidden'));
