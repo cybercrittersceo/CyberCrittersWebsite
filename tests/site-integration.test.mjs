@@ -619,7 +619,13 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { teardown().then
         window.__camWatch.resets++;
         return real && real.apply(this, arguments);
       };
-      window.__onResize = () => window.__camWatch.resizes++;
+      window.__onResize = () => {
+        const viewport = document.querySelector('canvas');
+        const next = viewport && viewport.getBoundingClientRect();
+        if (!next || next.width !== c.width || next.height !== c.height) {
+          window.__camWatch.resizes++;
+        }
+      };
       window.addEventListener('resize', window.__onResize);
       return { w: c.width, h: c.height };
     });

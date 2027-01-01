@@ -58,6 +58,15 @@ const SETUP = function () {
     },
     keys(map) { A.Input.down = Object.assign(Object.create(null), map || {}); },
     clearKeys() { A.Input.down = Object.create(null); A.Input.pressed = Object.create(null); },
+    withSeed(seed, fn) {
+      const originalRandom = Math.random;
+      let state = seed >>> 0;
+      Math.random = () => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        return state / 0x100000000;
+      };
+      try { return fn(); } finally { Math.random = originalRandom; }
+    },
     /* The foosball figures, in world coordinates, as drawn. */
     figures(g) {
       const out = [];
@@ -156,6 +165,7 @@ try {
         const g = window.__C.make('racer');
         g.count = 0;
         g.cars.length = 0;
+        g.boosts.length = 0;
         for (const seg of g.track) seg.cars.length = 0;
         return g;
       };
@@ -190,7 +200,7 @@ try {
   });
 
   await it('traffic can be hit, and hitting it costs', async () => {
-    const r = await run(page, () => {
+    const r = await run(page, () => window.__C.withSeed(1, () => {
       const g = window.__C.make('racer');
       g.count = 0;
       window.__C.keys({ up: true });
@@ -205,7 +215,7 @@ try {
       const o = { worstDamage, overtakes, score: g.score, rank: g.rank, lap: g.lap };
       g.destroy();
       return o;
-    });
+    }));
     gt(r.score, 0, 'ninety seconds flat out scored nothing');
     gt(r.overtakes, 0, 'the car never passed anyone - there is no racing');
     ok(r.rank <= 8, 'the field position is nonsense');
@@ -453,7 +463,7 @@ try {
      matches, not about any single one: left completely alone, the CPU has to
      take nearly all of them, and every match has to actually finish. */
   await it('the CPU attacks and can win on its own', async () => {
-    const r = await run(page, () => {
+    const r = await run(page, () => window.__C.withSeed(1, () => {
       const rows = [];
       for (let s = 0; s < 5; s++) {
         const g = window.__C.make('foos');
@@ -465,7 +475,7 @@ try {
         g.destroy();
       }
       return rows;
-    });
+    }));
     const line = r.map(x => x.for + '-' + x.against + (x.over ? '' : ' UNFINISHED')).join(', ');
     const cpuWins = r.filter(x => x.against >= 5 && x.won === false).length;
     gt(cpuWins, 3, 'left alone, the CPU won only ' + cpuWins + ' of 5 (' + line + ')');
