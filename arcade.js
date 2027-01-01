@@ -5037,32 +5037,59 @@ const SECRETS = [
 const listeners = new Set();
 let state = { collectibles: {}, models: { mr_cody: 1 }, easterEggs: {}, stats: { sorryEscapes: 0, sorryBest: 0, pbVaults: 0, pbCodes: 0 } };
 
+const VALID_COLLECTIBLE_IDS = COLLECTIBLES.map((c) => c.id);
+const VALID_MODEL_IDS = MODELS.map((m) => m.id);
+const VALID_EGG_IDS = SECRETS.map((s) => s.id);
+const VALID_STAT_KEYS = ['sorryEscapes', 'sorryBest', 'pbVaults', 'pbCodes'];
+
+function sanitizeUnlockMap(src, allowedIds, seed) {
+    const out = seed ? Object.assign({}, seed) : {};
+    if (!src || typeof src !== 'object') return out;
+    for (let i = 0; i < allowedIds.length; i++) {
+        const id = allowedIds[i];
+        const v = Number(src[id]);
+        if (Number.isFinite(v) && v > 0) out[id] = v;
+    }
+    return out;
+}
+
 function load() {
     try {
         const raw = localStorage.getItem(UNLOCK_STORE_KEY);
         if (raw) {
             const p = JSON.parse(raw);
             if (p && typeof p === 'object') {
-                if (p.collectibles && typeof p.collectibles === 'object') state.collectibles = p.collectibles;
-                if (p.models && typeof p.models === 'object') state.models = Object.assign({ mr_cody: 1 }, p.models);
-                const eggs = (p.easterEggs && typeof p.easterEggs === 'object') ? p.easterEggs
-                    : (p['sec' + 'rets'] && typeof p['sec' + 'rets'] === 'object') ? p['sec' + 'rets'] : null;
-                if (eggs) state.easterEggs = eggs;
-                if (p.stats && typeof p.stats === 'object') state.stats = Object.assign(state.stats, p.stats);
+                state.collectibles = sanitizeUnlockMap(p.collectibles, VALID_COLLECTIBLE_IDS);
+                state.models = sanitizeUnlockMap(p.models, VALID_MODEL_IDS, { mr_cody: 1 });
+                const rawEggs = (p.easterEggs && typeof p.easterEggs === 'object') ? p.easterEggs
+                    : (p.secrets && typeof p.secrets === 'object') ? p.secrets : null;
+                state.easterEggs = sanitizeUnlockMap(rawEggs, VALID_EGG_IDS);
+                if (p.stats && typeof p.stats === 'object') {
+                    for (let i = 0; i < VALID_STAT_KEYS.length; i++) {
+                        const k = VALID_STAT_KEYS[i];
+                        const n = Number(p.stats[k]);
+                        if (Number.isFinite(n) && n >= 0) state.stats[k] = n;
+                    }
+                }
             }
         }
     } catch (e) {}
 }
 function save() {
     try {
-        // Store strictly non-sensitive arcade unlock progress under explicit field names
-        const record = {
-            collectibles: state.collectibles,
-            models: state.models,
-            easterEggs: state.easterEggs,
-            stats: state.stats
+        // Persist strictly allow-listed numeric game progress (zero user credentials/PII)
+        const payload = {
+            collectibles: sanitizeUnlockMap(state.collectibles, VALID_COLLECTIBLE_IDS),
+            models: sanitizeUnlockMap(state.models, VALID_MODEL_IDS, { mr_cody: 1 }),
+            easterEggs: sanitizeUnlockMap(state.easterEggs, VALID_EGG_IDS),
+            stats: {
+                sorryEscapes: Math.max(0, Number(state.stats.sorryEscapes) || 0),
+                sorryBest: Math.max(0, Number(state.stats.sorryBest) || 0),
+                pbVaults: Math.max(0, Number(state.stats.pbVaults) || 0),
+                pbCodes: Math.max(0, Number(state.stats.pbCodes) || 0)
+            }
         };
-        localStorage.setItem(UNLOCK_STORE_KEY, JSON.stringify(record));
+        localStorage.setItem(UNLOCK_STORE_KEY, JSON.stringify(payload));
     } catch (e) {}
 }
 function emit(evt) {
