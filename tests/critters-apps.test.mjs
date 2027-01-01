@@ -114,6 +114,175 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
     equal(math.score, 5, 'correct answer awards points once');
     equal(math.completed, 1, 'correct answer advances track progress');
 
+    await page.eval(() => {
+      document.querySelector('.pc-academy-back').click();
+      const card = Array.from(document.querySelectorAll('.pc-academy-card')).find((n) => n.querySelector('h3').textContent === 'World Explorer');
+      card.querySelector('button').click();
+    });
+    const mapSetup = await page.eval(() => {
+      const stage = document.querySelector('.pc-academy-map-activity');
+      const regions = Array.from(stage.querySelectorAll('.pc-academy-map-region'));
+      const wrong = regions.find((region) => region.dataset.continent !== stage.dataset.target);
+      wrong.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      return { regions: regions.length, target: stage.dataset.target,
+        feedback: stage.querySelector('.pc-academy-feedback').textContent,
+        points: window.__academy.academy.progress.points,
+        nextVisible: !stage.querySelector('.pc-academy-next').hidden };
+    });
+    equal(mapSetup.regions, 7, 'interactive map presents all seven continents');
+    check(mapSetup.feedback.startsWith('Good try!'), 'map gives a useful explanation for an incorrect selection');
+    equal(mapSetup.points, 5, 'incorrect map selection does not award points');
+    check(mapSetup.nextVisible, 'map allows another round after feedback');
+    const mapAnswer = await page.eval(() => {
+      document.querySelector('.pc-academy-map-activity .pc-academy-next').click();
+      const stage = document.querySelector('.pc-academy-map-activity');
+      const target = stage.dataset.target;
+      const region = stage.querySelector('[data-continent="' + target + '"]');
+      region.focus();
+      region.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      return { feedback: stage.querySelector('.pc-academy-feedback').textContent,
+        score: window.__academy.academy.progress.points,
+        wins: window.__academy.academy.progress.tracks.geography,
+        disabled: region.getAttribute('aria-disabled') };
+    });
+    check(mapAnswer.feedback.startsWith('That’s right!'), 'keyboard map selection is accepted with a learning fact');
+    equal(mapAnswer.score, 10, 'correct map selection awards one set of points');
+    equal(mapAnswer.wins, 1, 'map progress is saved to the geography track');
+    equal(mapAnswer.disabled, 'true', 'answered map regions cannot claim repeat rewards');
+    results.push('World Explorer teaches continent locations through an accessible interactive map');
+
+    await page.eval(() => {
+      document.querySelector('.pc-academy-back').click();
+      const card = Array.from(document.querySelectorAll('.pc-academy-card')).find((n) => n.querySelector('h3').textContent === 'History Time Machine');
+      card.querySelector('button').click();
+    });
+    const timelineSetup = await page.eval(() => {
+      const list = document.querySelector('.pc-academy-timeline');
+      const rows = Array.from(list.children);
+      const order = rows.map((row) => row.dataset.event);
+      const chronological = rows.slice().sort((a, b) => Number(a.dataset.year) - Number(b.dataset.year)).map((row) => row.dataset.event);
+      if (order.join(',') === chronological.join(',')) rows[0].querySelector('[data-direction="down"]').click();
+      document.querySelector('.pc-academy-timeline-check').click();
+      return { eventCount: rows.length, feedback: document.querySelector('.pc-academy-feedback').textContent,
+        points: window.__academy.academy.progress.points,
+        controlsLabeled: rows.every((row) => Array.from(row.querySelectorAll('button')).every((button) => button.getAttribute('aria-label'))) };
+    });
+    equal(timelineSetup.eventCount, 5, 'history timeline contains five dated events');
+    check(timelineSetup.feedback.startsWith('Almost!'), 'incorrect timeline order provides corrective guidance');
+    equal(timelineSetup.points, 10, 'incorrect timeline does not award points');
+    check(timelineSetup.controlsLabeled, 'timeline move controls have accessible names');
+    const timelineAnswer = await page.eval(() => {
+      const list = document.querySelector('.pc-academy-timeline');
+      const chronological = Array.from(list.children).sort((a, b) => Number(a.dataset.year) - Number(b.dataset.year)).map((row) => row.dataset.event);
+      chronological.forEach((id, destination) => {
+        let current = Array.from(list.children).findIndex((row) => row.dataset.event === id);
+        while (current > destination) {
+          list.querySelector('[data-event="' + id + '"] [data-direction="up"]').click();
+          current--;
+        }
+      });
+      document.querySelector('.pc-academy-timeline-check').click();
+      return { feedback: document.querySelector('.pc-academy-feedback').textContent,
+        points: window.__academy.academy.progress.points,
+        wins: window.__academy.academy.progress.tracks.history,
+        disabled: document.querySelector('.pc-academy-timeline-check').disabled };
+    });
+    check(timelineAnswer.feedback.startsWith('Timeline complete!'), 'chronological timeline receives completion feedback');
+    equal(timelineAnswer.points, 15, 'solved timeline awards one set of points');
+    equal(timelineAnswer.wins, 1, 'timeline completion advances history progress once');
+    check(timelineAnswer.disabled, 'completed timeline cannot repeatedly claim rewards');
+    results.push('History Time Machine supports accessible timeline ordering and one-time rewards');
+
+    await page.eval(() => {
+      document.querySelector('.pc-academy-back').click();
+      const card = Array.from(document.querySelectorAll('.pc-academy-card')).find((n) => n.querySelector('h3').textContent === 'Reading & Spelling');
+      card.querySelector('button').click();
+      Array.from(document.querySelectorAll('.pc-academy-reading-options button')).find((b) => b.textContent.includes('Read the Moonpetal story')).click();
+    });
+    const readingStart = await page.eval(() => ({
+      story: document.querySelector('.pc-academy-story-text').textContent,
+      choices: document.querySelectorAll('.pc-academy-reading-story .pc-academy-choice').length
+    }));
+    check(readingStart.story.includes('Moonpetal Forest'), 'reading adventure opens with a story passage');
+    equal(readingStart.choices, 3, 'story presents three comprehension choices');
+    const readingMiss = await page.eval(() => {
+      const choice = Array.from(document.querySelectorAll('.pc-academy-reading-story .pc-academy-choice')).find((b) => b.textContent !== 'Beside the reeds');
+      choice.click();
+      return { feedback: document.querySelector('.pc-academy-feedback').textContent,
+        points: window.__academy.academy.progress.points,
+        disabled: Array.from(document.querySelectorAll('.pc-academy-reading-story .pc-academy-choice')).every((b) => b.disabled) };
+    });
+    check(readingMiss.feedback.includes('last sentence'), 'reading feedback points to a story clue');
+    equal(readingMiss.points, 15, 'incorrect reading answer awards no points');
+    check(readingMiss.disabled, 'answer choices lock after the feedback is shown');
+    const readingStory = await page.eval(() => {
+      const answer = (text) => Array.from(document.querySelectorAll('.pc-academy-reading-story .pc-academy-choice')).find((b) => b.textContent === text).click();
+      document.querySelector('.pc-academy-reading-next').click();
+      answer('They stepped across steady stones together');
+      document.querySelector('.pc-academy-reading-next').click();
+      answer('Iggy helping a friend and finding a safe way home');
+      const finalFeedback = document.querySelector('.pc-academy-feedback').textContent;
+      document.querySelector('.pc-academy-reading-next').click();
+      return { finalFeedback, points: window.__academy.academy.progress.points,
+        wins: window.__academy.academy.progress.tracks.reading,
+        spellingAvailable: Array.from(document.querySelectorAll('.pc-academy-reading-options button')).some((b) => b.textContent.includes('Practice spelling')) };
+    });
+    check(readingStory.finalFeedback.startsWith('That’s right!'), 'story comprehension receives explanatory feedback');
+    equal(readingStory.points, 25, 'correct story choices award points once');
+    equal(readingStory.wins, 2, 'reading story progress is saved per correct scene');
+    check(readingStory.spellingAvailable, 'spelling practice remains available after the story');
+    const spelling = await page.eval(() => {
+      Array.from(document.querySelectorAll('.pc-academy-reading-options button')).find((b) => b.textContent.includes('Practice spelling')).click();
+      return !!document.querySelector('.pc-academy-scramble');
+    });
+    check(spelling, 'existing word-and-spelling practice remains intact');
+    results.push('Reading trail adds a comprehension story while preserving spelling practice');
+
+    await page.eval(() => {
+      document.querySelector('.pc-academy-back').click();
+      const card = Array.from(document.querySelectorAll('.pc-academy-card')).find((n) => n.querySelector('h3').textContent === 'Science Safari');
+      card.querySelector('button').click();
+      Array.from(document.querySelectorAll('.pc-academy-reading-options button')).find((b) => b.textContent.includes('water-cycle lab')).click();
+    });
+    const waterCycle = await page.eval(() => {
+      const button = (text) => Array.from(document.querySelectorAll('.pc-academy-water-lab button')).find((b) => b.textContent.includes(text));
+      const readState = () => ({ status: document.querySelector('.pc-academy-water-status').textContent,
+        feedback: document.querySelector('.pc-academy-water-lab .pc-academy-feedback').textContent,
+        points: window.__academy.academy.progress.points });
+      const initial = readState();
+      button('Cool the cloud').click();
+      const needsWater = readState();
+      button('Add sunlight').click();
+      const warming = readState();
+      button('Add sunlight').click();
+      const evaporation = readState();
+      button('Cool the cloud').click();
+      const rainfall = readState();
+      button('Cool the cloud').click();
+      const noRepeatReward = readState();
+      return { initial, needsWater, warming, evaporation, rainfall, noRepeatReward,
+        scienceWins: window.__academy.academy.progress.tracks.science };
+    });
+    check(waterCycle.initial.status.includes('Creek: 4 drops'), 'water cycle begins with a visible creek supply');
+    check(waterCycle.needsWater.feedback.includes('Warm some creek water first'), 'cloud cannot rain before water vapor forms');
+    check(waterCycle.warming.feedback.includes('warming'), 'first sunlight step warms the water');
+    check(waterCycle.evaporation.feedback.includes('evaporates'), 'additional sunlight models evaporation');
+    check(waterCycle.rainfall.feedback.includes('condensed'), 'cooling models condensation and rainfall');
+    check(waterCycle.rainfall.status.includes('Creek: 4 drops'), 'rain returns water to the creek');
+    equal(waterCycle.rainfall.points, 30, 'completed water cycle awards one set of points');
+    equal(waterCycle.noRepeatReward.points, 30, 'repeating an empty-cloud action cannot claim another reward');
+    equal(waterCycle.scienceWins, 1, 'water cycle completion advances science progress');
+    results.push('Science Safari models warming, evaporation, condensation, and rainfall');
+
+    const scienceQuiz = await page.eval(() => {
+      document.querySelector('.pc-academy-back').click();
+      const card = Array.from(document.querySelectorAll('.pc-academy-card')).find((n) => n.querySelector('h3').textContent === 'Science Safari');
+      card.querySelector('button').click();
+      Array.from(document.querySelectorAll('.pc-academy-reading-options button')).find((b) => b.textContent.includes('science quiz')).click();
+      return document.querySelectorAll('.pc-academy-choices .pc-academy-choice').length;
+    });
+    equal(scienceQuiz, 4, 'science quiz activity remains available alongside the simulation');
+
     const brain = await page.eval(() => {
       document.querySelector('.pc-academy-back').click();
       const card = Array.from(document.querySelectorAll('.pc-academy-card')).find((n) => n.querySelector('h3').textContent === 'Memory Meadow');
