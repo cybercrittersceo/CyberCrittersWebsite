@@ -315,6 +315,103 @@ class Adventure {
             }
         }
     }
+    drawSceneDetails(chapter) {
+        const c = this.ctx;
+        if (chapter.kind === 'forest') {
+            for (let i = -1; i < 8; i++) {
+                const x = i * 172 - (this.camera * 0.82 % 172);
+                c.fillStyle = '#294f3b';
+                c.beginPath(); c.ellipse(x + 24, 431, 54, 25, 0, Math.PI, Math.PI * 2); c.fill();
+                c.fillStyle = '#3e7650';
+                c.beginPath(); c.ellipse(x + 54, 432, 40, 20, 0, Math.PI, Math.PI * 2); c.fill();
+                if (i % 2 === 0) {
+                    c.fillStyle = '#d7e58a'; c.beginPath(); c.arc(x + 22, 415, 5, 0, Math.PI * 2); c.fill();
+                    c.fillStyle = '#fff2bb'; c.beginPath(); c.arc(x + 22, 415, 2, 0, Math.PI * 2); c.fill();
+                    c.fillStyle = '#b77568'; c.beginPath(); c.ellipse(x + 89, 428, 9, 6, 0, Math.PI, Math.PI * 2); c.fill();
+                    c.fillStyle = '#f1d6a5'; c.fillRect(x + 87, 428, 4, 7);
+                }
+            }
+            const light = c.createLinearGradient(650, 140, 470, 430);
+            light.addColorStop(0, 'rgba(255,244,176,0)');
+            light.addColorStop(0.55, 'rgba(255,244,176,0.12)');
+            light.addColorStop(1, 'rgba(255,244,176,0)');
+            c.fillStyle = light; c.beginPath(); c.moveTo(590, 150); c.lineTo(720, 150);
+            c.lineTo(570, 432); c.lineTo(445, 432); c.closePath(); c.fill();
+        } else if (chapter.kind === 'ruins') {
+            for (let i = -1; i < 10; i++) {
+                const x = i * 124 - (this.camera * 0.9 % 124);
+                c.fillStyle = i % 2 ? '#9a7958' : '#b08b61';
+                c.beginPath(); c.ellipse(x + 20, 435, 29 + (i % 3) * 5, 7 + (i % 2) * 3, -0.08, 0, Math.PI * 2); c.fill();
+                c.strokeStyle = 'rgba(78,61,57,0.35)'; c.lineWidth = 2;
+                c.beginPath(); c.moveTo(x + 13, 429); c.lineTo(x + 19, 433); c.lineTo(x + 17, 438); c.stroke();
+            }
+            c.fillStyle = 'rgba(109,184,184,0.22)';
+            for (let i = 0; i < 5; i++) {
+                const x = i * 214 - (this.camera * 0.7 % 214) + 52;
+                c.beginPath(); c.ellipse(x, 434, 34, 4 + Math.sin(this.time * 2 + i) * 1.5, 0, 0, Math.PI * 2); c.fill();
+                c.strokeStyle = 'rgba(226,248,231,0.45)'; c.lineWidth = 1;
+                c.beginPath(); c.moveTo(x - 18, 433); c.quadraticCurveTo(x, 430 + Math.sin(this.time * 2 + i) * 2, x + 17, 433); c.stroke();
+            }
+        } else {
+            for (let i = -1; i < 9; i++) {
+                const x = i * 154 - (this.camera * 0.88 % 154);
+                const pulse = 0.55 + Math.sin(this.time * 2 + i) * 0.18;
+                c.globalAlpha = pulse;
+                c.fillStyle = '#7394c5';
+                c.beginPath(); c.moveTo(x + 20, 433); c.lineTo(x + 31, 397 + (i % 3) * 5);
+                c.lineTo(x + 43, 433); c.closePath(); c.fill();
+                c.fillStyle = '#d4efff'; c.beginPath(); c.moveTo(x + 31, 402 + (i % 3) * 5);
+                c.lineTo(x + 35, 430); c.lineTo(x + 27, 430); c.closePath(); c.fill();
+                c.globalAlpha = 1;
+                if (i % 2 === 0) {
+                    const flame = 5 + Math.sin(this.time * 9 + i) * 1.5;
+                    c.fillStyle = 'rgba(255,170,103,0.22)'; c.beginPath(); c.arc(x + 82, 405, 13 + flame, 0, Math.PI * 2); c.fill();
+                    c.fillStyle = '#ffc875'; c.beginPath(); c.ellipse(x + 82, 405, 4, flame, 0, 0, Math.PI * 2); c.fill();
+                }
+            }
+        }
+    }
+    drawAtmosphere(chapter) {
+        const c = this.ctx;
+        if (chapter.kind === 'forest') {
+            for (let i = 0; i < 18; i++) {
+                const x = ((i * 71 + this.time * (12 + i % 5) - this.camera * 0.48) % (W + 32) + W + 32) % (W + 32) - 16;
+                const y = 90 + ((i * 43 + this.time * (9 + i % 4)) % 300);
+                c.save(); c.translate(x, y); c.rotate(Math.sin(this.time * 1.7 + i) * 0.7);
+                c.globalAlpha = 0.42 + Math.sin(this.time * 2 + i) * 0.2;
+                c.fillStyle = i % 3 ? '#f0d889' : '#d87870';
+                c.beginPath(); c.ellipse(0, 0, 4, 2.2, 0, 0, Math.PI * 2); c.fill(); c.restore();
+            }
+            for (let i = 0; i < 11; i++) {
+                const x = ((i * 103 + this.time * (4 + i % 3) - this.camera * 0.72) % (W + 20) + W + 20) % (W + 20);
+                const y = 278 + (i * 37 % 125) + Math.sin(this.time * 2.8 + i) * 10;
+                const glow = 3 + (Math.sin(this.time * 4 + i) + 1) * 2;
+                c.globalAlpha = 0.4 + (Math.sin(this.time * 4 + i) + 1) * 0.24;
+                c.shadowColor = '#e9ff9d'; c.shadowBlur = 12;
+                c.fillStyle = '#f8ffbd'; c.beginPath(); c.arc(x, y, glow / 2, 0, Math.PI * 2); c.fill();
+                c.shadowBlur = 0; c.globalAlpha = 1;
+            }
+        } else if (chapter.kind === 'ruins') {
+            for (let i = 0; i < 24; i++) {
+                const x = ((i * 53 + this.time * (3 + i % 4) - this.camera * 0.2) % (W + 12) + W + 12) % (W + 12);
+                const y = 92 + ((i * 67 + this.time * (5 + i % 5)) % 328);
+                const radius = 1 + (i % 3) * 0.45;
+                c.globalAlpha = 0.18 + (Math.sin(this.time * 2 + i) + 1) * 0.16;
+                c.fillStyle = i % 4 ? '#fff1cb' : '#c8eff0';
+                c.beginPath(); c.arc(x, y, radius, 0, Math.PI * 2); c.fill();
+            }
+            c.globalAlpha = 1;
+        } else {
+            for (let i = 0; i < 28; i++) {
+                const x = ((i * 47 + this.time * (9 + i % 4) - this.camera * 0.16) % (W + 12) + W + 12) % (W + 12);
+                const y = 70 + ((i * 61 + this.time * (15 + i % 5)) % 360);
+                c.globalAlpha = 0.28 + (i % 4) * 0.08;
+                c.strokeStyle = i % 5 === 0 ? '#ffd59b' : '#d9edff'; c.lineWidth = i % 5 === 0 ? 2 : 1;
+                c.beginPath(); c.moveTo(x, y); c.lineTo(x - 2, y + 6 + i % 4); c.stroke();
+            }
+            c.globalAlpha = 1;
+        }
+    }
     drawPickup(item) {
         if (item.got) return;
         const c = this.ctx, x = item.x - this.camera, y = item.y + Math.sin(this.time * 3 + item.bob) * 8;
@@ -333,22 +430,34 @@ class Adventure {
         const y = enemy.type === 'bat' ? 362 + hover : 414;
         c.save(); c.translate(x, y); if (enemy.hit > 0) c.globalAlpha = 0.48;
         if (enemy.type === 'bat') {
-            c.fillStyle = '#514b75'; c.beginPath(); c.ellipse(-22, -4, 24, 11, -0.5, 0, Math.PI * 2); c.fill();
-            c.beginPath(); c.ellipse(22, -4, 24, 11, 0.5, 0, Math.PI * 2); c.fill();
+            const flap = Math.sin(enemy.t * 12) * 0.34;
+            c.fillStyle = '#514b75'; c.beginPath(); c.ellipse(-22, -4, 24, 11, -0.5 - flap, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.ellipse(22, -4, 24, 11, 0.5 + flap, 0, Math.PI * 2); c.fill();
             c.fillStyle = '#805c87'; c.beginPath(); c.ellipse(0, 0, 19, 21, 0, 0, Math.PI * 2); c.fill();
             c.fillStyle = '#ffd9a8'; c.beginPath(); c.arc(-6, -2, 3.2, 0, Math.PI*2); c.arc(6, -2, 3.2, 0, Math.PI*2); c.fill();
             c.fillStyle = '#352b4d'; c.beginPath(); c.arc(-6, -2, 1.2, 0, Math.PI*2); c.arc(6, -2, 1.2, 0, Math.PI*2); c.fill();
+            c.fillStyle = '#f6d5bd'; c.beginPath(); c.arc(0, 7, 2.4, 0, Math.PI * 2); c.fill();
         } else {
             c.fillStyle = enemy.type === 'demon' ? '#66548e' : '#69a887';
-            c.beginPath(); c.ellipse(0, 0, enemy.type === 'demon' ? 36 : 24, enemy.type === 'demon' ? 39 : 27, 0, 0, Math.PI * 2); c.fill();
+            const bounce = Math.abs(Math.sin(enemy.t * 3.4)) * (enemy.type === 'demon' ? 2.8 : 1.8);
+            c.beginPath(); c.ellipse(0, bounce, enemy.type === 'demon' ? 36 : 24, (enemy.type === 'demon' ? 39 : 27) - bounce * 0.35, 0, 0, Math.PI * 2); c.fill();
             c.fillStyle = enemy.type === 'demon' ? '#de9c64' : '#8fc39b';
             c.beginPath(); c.ellipse(0, -13, enemy.type === 'demon' ? 26 : 20, 18, 0, 0, Math.PI * 2); c.fill();
-            c.fillStyle = '#ffe8a3'; c.beginPath(); c.arc(-7, -14, 4, 0, Math.PI * 2); c.arc(7, -14, 4, 0, Math.PI * 2); c.fill();
-            c.fillStyle = '#4d3448'; c.beginPath(); c.arc(-7, -14, 1.6, 0, Math.PI * 2); c.arc(7, -14, 1.6, 0, Math.PI * 2); c.fill();
+            const blink = Math.sin(enemy.t * 1.7 + 1.2) > 0.985;
+            c.fillStyle = '#ffe8a3'; c.beginPath();
+            if (blink) { c.ellipse(-7, -14, 4, 1.2, 0, 0, Math.PI * 2); c.ellipse(7, -14, 4, 1.2, 0, 0, Math.PI * 2); }
+            else { c.arc(-7, -14, 4, 0, Math.PI * 2); c.arc(7, -14, 4, 0, Math.PI * 2); }
+            c.fill();
+            if (!blink) {
+                c.fillStyle = '#4d3448'; c.beginPath(); c.arc(-7, -14, 1.6, 0, Math.PI * 2); c.arc(7, -14, 1.6, 0, Math.PI * 2); c.fill();
+            }
+            c.strokeStyle = '#503e50'; c.lineWidth = 1.7; c.beginPath(); c.arc(0, -2, enemy.type === 'demon' ? 5 : 3.5, 0.15, Math.PI - 0.15); c.stroke();
             if (enemy.type === 'demon') {
-                this.polygon([[-23,-24],[-31,-43],[-12,-31]], '#d57a6e');
-                this.polygon([[23,-24],[31,-43],[12,-31]], '#d57a6e');
-                c.fillStyle = '#ffda7e'; c.fillRect(-18, -52, 36, 4);
+                const horn = Math.sin(enemy.t * 3) * 2;
+                this.polygon([[-23,-24],[-31,-43-horn],[-12,-31]], '#d57a6e');
+                this.polygon([[23,-24],[31,-43-horn],[12,-31]], '#d57a6e');
+                c.fillStyle = '#ffda7e'; c.fillRect(-18, -52 - horn, 36, 4);
+                c.fillStyle = 'rgba(255,126,150,0.35)'; c.beginPath(); c.ellipse(-27, -2, 5, 3, 0, 0, Math.PI * 2); c.ellipse(27, -2, 5, 3, 0, 0, Math.PI * 2); c.fill();
             }
         }
         for (let i = 0; i < enemy.max; i++) {
@@ -362,12 +471,17 @@ class Adventure {
         if (p.invuln > 0 && Math.floor(this.time * 16) % 2 === 0) return;
         const moving = !!(this.keys.arrowleft || this.keys.arrowright || this.keys.a || this.keys.d);
         const stride = moving && p.grounded ? Math.sin(this.time * 18) : 0;
-        const bob = p.grounded ? Math.abs(stride) * 3 : -7;
-        c.save(); c.translate(x, y + bob); c.scale(p.facing, 1);
+        const bob = p.grounded ? Math.abs(stride) * 3 : -7 + Math.sin(this.time * 7) * 1.5;
+        const lean = p.attack > 0 ? 0.16 : (moving ? 0.035 * Math.sin(this.time * 18) : 0);
+        c.save(); c.translate(x, y + bob); c.scale(p.facing, 1); c.rotate(lean);
         c.fillStyle = 'rgba(27,41,42,0.24)'; c.beginPath(); c.ellipse(0, 6, 41, 8, 0, 0, Math.PI * 2); c.fill();
         c.fillStyle = '#272e3d';
         c.beginPath(); c.ellipse(-13 + stride * 7, -2, 7, 17, stride * 0.3, 0, Math.PI * 2); c.fill();
         c.beginPath(); c.ellipse(12 - stride * 7, -2, 7, 17, -stride * 0.3, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#b9c3cf'; c.beginPath(); c.ellipse(-13 + stride * 7, 10, 7, 4, 0, 0, Math.PI * 2); c.ellipse(12 - stride * 7, 10, 7, 4, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#d7dce0'; c.lineWidth = 8; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-20, -44); c.quadraticCurveTo(-31 - stride * 5, -34, -28 - stride * 5, -20); c.stroke();
+        c.beginPath(); c.moveTo(8, -45); c.quadraticCurveTo(20 + (p.attack > 0 ? 12 : stride * 4), -38, 23 + (p.attack > 0 ? 12 : stride * 4), -27); c.stroke();
         c.fillStyle = '#f2eee7'; c.beginPath(); c.ellipse(-3, -34, 34, 27, 0, 0, Math.PI * 2); c.fill();
         c.fillStyle = '#d7dce0'; c.beginPath(); c.ellipse(-11, -28, 17, 15, -0.2, 0, Math.PI * 2); c.fill();
         c.fillStyle = '#fffaf1'; c.beginPath(); c.ellipse(27, -49, 25, 23, 0, 0, Math.PI * 2); c.fill();
@@ -376,17 +490,30 @@ class Adventure {
         c.ellipse(39, -65, 8, 19, 0.34 - Math.sin(this.time * 5) * 0.08, 0, Math.PI * 2); c.fill();
         c.fillStyle = '#f290aa'; c.beginPath(); c.ellipse(14, -67, 3, 11, -0.36, 0, Math.PI*2); c.ellipse(39, -65, 3, 10, 0.34, 0, Math.PI*2); c.fill();
         c.fillStyle = '#302b32'; c.beginPath(); c.ellipse(51, -43, 7, 5, 0, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#2c3446'; c.beginPath(); c.ellipse(36, -52, 3.2, 5, 0, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#fff'; c.beginPath(); c.arc(37, -54, 1.1, 0, Math.PI * 2); c.fill();
+        const blink = Math.sin(this.time * 1.6) > 0.992 && p.invuln <= 0;
+        c.fillStyle = '#2c3446'; c.beginPath();
+        if (blink) c.ellipse(36, -51, 3.2, 1.1, 0, 0, Math.PI * 2);
+        else c.ellipse(36, -52, 3.2, 5, 0, 0, Math.PI * 2);
+        c.fill();
+        if (!blink) { c.fillStyle = '#fff'; c.beginPath(); c.arc(37, -54, 1.1, 0, Math.PI * 2); c.fill(); }
+        c.fillStyle = 'rgba(242,144,170,0.48)'; c.beginPath(); c.ellipse(43, -37, 5, 2.5, 0, 0, Math.PI * 2); c.fill();
         c.strokeStyle = '#78505a'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(45, -32); c.quadraticCurveTo(51, -26, 57, -32); c.stroke();
         c.strokeStyle = '#00aebd'; c.lineWidth = 5; c.beginPath(); c.moveTo(7, -16); c.lineTo(32, -25); c.stroke();
         c.fillStyle = '#ffdf76'; c.beginPath(); c.arc(20, -20, 5, 0, Math.PI * 2); c.fill();
         c.strokeStyle = '#555361'; c.lineWidth = 4; c.beginPath();
-        c.moveTo(-33, -42); c.quadraticCurveTo(-52 - Math.sin(this.time * 10) * 10, -63, -49, -42); c.stroke();
+        const tailWag = Math.sin(this.time * (moving ? 14 : 5)) * (moving ? 15 : 9);
+        c.moveTo(-33, -42); c.quadraticCurveTo(-52 + tailWag, -63, -49 + tailWag * 0.45, -42); c.stroke();
         if (p.attack > 0) {
             c.save(); c.globalAlpha = p.attack / 0.34; c.strokeStyle = '#9cfaff'; c.lineWidth = 8; c.shadowColor = '#d9ffff'; c.shadowBlur = 20;
             c.beginPath(); c.arc(43, -40, 53, -1.2, 1.2); c.stroke(); c.restore();
             c.fillStyle = '#fff4bd'; c.beginPath(); c.arc(94, -43, 8 + Math.sin(this.time * 30) * 2, 0, Math.PI * 2); c.fill();
+        }
+        if (this.won) {
+            const cheer = Math.sin(this.time * 5) * 3;
+            c.strokeStyle = '#f2eee7'; c.lineWidth = 8; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(-17, -45); c.quadraticCurveTo(-35, -64 - cheer, -28, -78 - cheer); c.stroke();
+            c.beginPath(); c.moveTo(10, -45); c.quadraticCurveTo(30, -67 + cheer, 26, -79 + cheer); c.stroke();
+            c.fillStyle = '#fff2b1'; c.beginPath(); c.arc(28, -79 + cheer, 4, 0, Math.PI * 2); c.arc(-28, -78 - cheer, 4, 0, Math.PI * 2); c.fill();
         }
         c.restore();
     }
@@ -401,9 +528,10 @@ class Adventure {
     draw() {
         const c = this.ctx, chapter = CHAPTERS[Math.min(this.chapter, 2)];
         this.drawSky(chapter); this.drawForest(chapter); this.drawGround(chapter);
+        this.drawSceneDetails(chapter);
         this.pickups.forEach((item) => this.drawPickup(item));
         this.enemies.forEach((enemy) => this.drawEnemy(enemy));
-        this.drawIggy(); this.drawParticles();
+        this.drawIggy(); this.drawParticles(); this.drawAtmosphere(chapter);
         c.fillStyle = 'rgba(23,31,53,0.72)'; c.fillRect(18, 16, 318, 64);
         c.fillStyle = '#fff'; c.font = 'bold 18px system-ui'; c.fillText('LEGEND OF IGGY', 32, 41);
         c.fillStyle = '#d8f6e5'; c.font = '14px system-ui'; c.fillText(chapter.name, 32, 64);
@@ -430,10 +558,18 @@ class Adventure {
         if (this.won) {
             c.fillStyle = 'rgba(22,30,49,0.72)'; c.fillRect(0, 0, W, H);
             c.textAlign = 'center'; c.shadowColor = '#ffe28b'; c.shadowBlur = 25;
-            c.fillStyle = '#fff2b1'; c.font = 'bold 42px system-ui'; c.fillText('THE KEEP IS SAFE!', W / 2, H / 2 - 28);
+            c.fillStyle = '#fff2b1'; c.font = 'bold 42px system-ui'; c.fillText('THE KEEP IS SAFE!', W / 2, H / 2 - 46);
             c.shadowBlur = 0; c.fillStyle = '#fff'; c.font = '20px system-ui';
-            c.fillText('Iggy found ' + this.crystals + ' moon crystals. What a brave pup!', W / 2, H / 2 + 12);
-            c.fillText('Your adventure is saved on this device.', W / 2, H / 2 + 47); c.textAlign = 'left';
+            c.fillText('Iggy found ' + this.crystals + ' moon crystals. What a brave pup!', W / 2, H / 2 - 4);
+            c.fillText('Your adventure is saved on this device.', W / 2, H / 2 + 30);
+            for (let i = 0; i < 9; i++) {
+                const angle = i * Math.PI * 2 / 9 + this.time * 0.32;
+                const radius = 85 + Math.sin(this.time * 2 + i) * 8;
+                const sx = W / 2 + Math.cos(angle) * radius, sy = H / 2 - 42 + Math.sin(angle) * radius * 0.55;
+                c.globalAlpha = 0.55 + (Math.sin(this.time * 3 + i) + 1) * 0.2;
+                c.fillStyle = i % 2 ? '#a5ffff' : '#ffe28b'; c.beginPath(); c.arc(sx, sy, 2.5 + (i % 3), 0, Math.PI * 2); c.fill();
+            }
+            c.globalAlpha = 1; c.textAlign = 'left';
         }
         this.status.textContent = this.won ? 'Adventure complete' : chapter.name + ' · ' + alive + ' foes remaining';
     }

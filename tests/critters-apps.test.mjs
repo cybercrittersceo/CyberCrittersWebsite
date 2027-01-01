@@ -43,11 +43,27 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
       const engine = rec.adventure;
       const x = engine.player.x;
       engine.keys.arrowright = true; engine.update(0.1); engine.keys.arrowright = false;
+      const moved = engine.player.x > x;
       engine.player.x = 400; engine.player.facing = 1;
       const hp = engine.enemies[0].hp; engine.startAttack(); engine.update(0.13);
+      const enemyTookDamage = engine.enemies[0].hp === hp - 1;
+      engine.chapter = 0; engine.resetChapter(); engine.time = 1.1; engine.draw();
+      const forest = engine.canvas.toDataURL();
+      engine.time = 1.8; engine.draw();
+      const movingForest = engine.canvas.toDataURL();
+      engine.chapter = 1; engine.resetChapter(); engine.draw();
+      const ruins = engine.canvas.toDataURL();
+      engine.chapter = 2; engine.resetChapter(); engine.draw();
+      const keep = engine.canvas.toDataURL();
+      engine.won = true; engine.time = 3.1; engine.draw();
+      const victory = engine.canvas.toDataURL();
+      engine.time = 3.8; engine.draw();
+      const movingVictory = engine.canvas.toDataURL();
       return { title: rec.title, chapters: window.IggyAdventure.chapters.length,
-        canvas: [engine.canvas.width, engine.canvas.height], duplicateFocused, moved: engine.player.x > x,
-        enemyTookDamage: engine.enemies[0].hp === hp - 1 };
+        canvas: [engine.canvas.width, engine.canvas.height], duplicateFocused, moved,
+        enemyTookDamage,
+        animatedForest: forest !== movingForest, distinctLandscapes: new Set([forest, ruins, keep]).size,
+        animatedVictory: victory !== movingVictory };
     });
     equal(adventure.title, 'Legend of Iggy', 'adventure window title');
     equal(adventure.chapters, 3, 'distinct adventure chapters');
@@ -55,7 +71,10 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
     check(adventure.duplicateFocused, 'opening the adventure twice reuses its window and loop');
     check(adventure.moved, 'player movement responds to input');
     check(adventure.enemyTookDamage, 'bark attack damages a nearby enemy');
-    results.push('Legend of Iggy opens, moves, and attacks');
+    check(adventure.animatedForest, 'forest details animate between frames');
+    equal(adventure.distinctLandscapes, 3, 'each chapter renders a distinct landscape');
+    check(adventure.animatedVictory, 'victory scene has animated details');
+    results.push('Legend of Iggy opens, moves, attacks, and animates chapter and victory scenes');
 
     const academy = await page.eval(() => {
       window.CyberPC.WM.close('iggy-adventure');
