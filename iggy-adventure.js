@@ -7,6 +7,12 @@ const CHAPTERS = [
     { name: 'Sunken Ruins', boss: 'Echo Sentinel', bossType: 'echo-sentinel', bossHp: 7, scale: [2, 5, 7, 9, 12, 14], sky: ['#e7a477', '#ffe1a0'], ground: '#75604c', hill: '#b48061', far: '#796987', kind: 'ruins' },
     { name: 'Stormglass Keep', boss: 'Static Warden', bossType: 'static-warden', bossHp: 9, scale: [0, 3, 5, 8, 10, 12], sky: ['#342c67', '#a16ba4'], ground: '#34364f', hill: '#565276', far: '#44476e', kind: 'castle' }
 ];
+const ATTACKS = {
+    bark: { duration: 0.34, cooldown: 0.3, range: 136, vertical: 76, damage: 1, color: '#87f7ff' },
+    claw: { duration: 0.3, cooldown: 0.24, range: 84, vertical: 72, damage: 1, color: '#fa8fff' },
+    pounce: { duration: 0.4, cooldown: 0.62, range: 132, vertical: 116, damage: 2, color: '#ffe28b' },
+    howl: { duration: 0.68, cooldown: 0.8, range: 254, vertical: 150, damage: 3, color: '#c4a4ff' }
+};
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 let currentWindow = null;
 const midiHz = (note) => 440 * Math.pow(2, (note - 69) / 12);
@@ -19,6 +25,7 @@ class AdventureMusic {
         this.nextTime = 0;
         this.step = 0;
         this.enabled = true;
+        this.style = 'original fantasy choir synth';
     }
     start() {
         if (!this.enabled) return;
@@ -53,19 +60,49 @@ class AdventureMusic {
         oscillator.start(start);
         oscillator.stop(start + duration + 0.015);
     }
+    choirPad(frequencies, start, duration) {
+        frequencies.forEach((frequency, index) => {
+            [-6, 6].forEach((detune) => {
+                const oscillator = this.context.createOscillator();
+                const gain = this.context.createGain();
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(frequency, start);
+                oscillator.detune.setValueAtTime(detune, start);
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.linearRampToValueAtTime(index === 0 ? 0.006 : 0.0045, start + 0.72);
+                gain.gain.setValueAtTime(index === 0 ? 0.006 : 0.0045, start + duration * 0.78);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+                oscillator.connect(gain);
+                gain.connect(this.context.destination);
+                oscillator.start(start);
+                oscillator.stop(start + duration + 0.02);
+            });
+        });
+    }
     schedule() {
         if (!this.enabled || !this.context || this.context.state !== 'running') return;
         if (document.hidden || this.engine.paused || this.engine.won) return;
         const chapter = CHAPTERS[this.engine.chapter];
-        const motif = [0, 2, 4, 5, 3, 2, 5, 4, 0, 2, 5, 7, 5, 4, 2, 3];
-        const beat = 0.25;
+        const motif = [0, 2, 4, 2, 5, 4, 2, 0, 0, 2, 5, 7, 5, 4, 2, 3];
+        const beat = 0.34;
         while (this.nextTime < this.context.currentTime + 0.16) {
             const note = chapter.scale[motif[this.step % motif.length] % chapter.scale.length];
             const octave = this.step % 8 === 6 ? 12 : 0;
-            this.tone(midiHz(60 + note + octave), this.nextTime, beat * 0.82, 0.034, 'triangle');
+            this.tone(midiHz(72 + note + octave), this.nextTime, beat * 1.65, 0.018, 'triangle');
+            if (this.step % 4 === 2) {
+                this.tone(midiHz(84 + note), this.nextTime, beat * 2.2, 0.009, 'sine');
+            }
+            if (this.step % 16 === 0) {
+                const progression = [0, 3, 4, 2];
+                const root = progression[Math.floor(this.step / 16) % progression.length];
+                const chordNote = (degree) => chapter.scale[degree % chapter.scale.length]
+                    + Math.floor(degree / chapter.scale.length) * 12;
+                this.choirPad([0, 2, 4].map((degree) => midiHz(48 + chordNote(root + degree))),
+                    this.nextTime, beat * 15.6);
+            }
             if (this.step % 4 === 0) {
                 const bass = chapter.scale[(this.step / 4) % chapter.scale.length];
-                this.tone(midiHz(36 + bass), this.nextTime, beat * 1.8, 0.045, 'sine');
+                this.tone(midiHz(36 + bass), this.nextTime, beat * 3.2, 0.032, 'sine');
             }
             this.step++;
             this.nextTime += beat;
@@ -108,6 +145,8 @@ class Adventure {
         this.saved = safeLoad();
         this.chapter = this.saved.chapter;
         this.crystals = this.saved.crystals;
+        this.reducedMotion = !!(window.matchMedia
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         this.keys = Object.create(null);
         this.time = 0;
         this.camera = 0;
@@ -119,7 +158,12 @@ class Adventure {
         this.particles = [];
         this.projectiles = [];
         this.music = new AdventureMusic(this);
-        this.player = { x: 110, y: 430, vy: 0, facing: 1, hp: 3, invuln: 0, attack: 0, attackReady: true, grounded: true };
+        this.player = {
+            x: 110, y: 430, vy: 0, facing: 1, hp: 3, invuln: 0, attack: 0,
+            attackReady: true, attackCooldown: 0, attackKind: 'bark', attackDuration: 0.34,
+            hitThisAttack: false, comboStep: 0, comboTimer: 0, pounce: 0,
+            overdrive: 0, overdriveTime: 0, grounded: true
+        };
         this.resetChapter();
         this.bind();
         this.music.start();
@@ -144,7 +188,9 @@ class Adventure {
         }));
         this.player.x = 110; this.player.y = 430; this.player.vy = 0;
         this.player.hp = 4; this.player.maxHp = 4; this.player.invuln = 0; this.player.grounded = true;
-        this.player.dash = 0; this.player.dashCooldown = 0;
+        this.player.dash = 0; this.player.dashCooldown = 0; this.player.pounce = 0;
+        this.player.attack = 0; this.player.attackReady = true; this.player.attackCooldown = 0;
+        this.player.comboStep = 0; this.player.comboTimer = 0; this.player.overdriveTime = 0;
         this.camera = 0;
         this.worldWidth = this.chapter === 2 ? 2140 : 1920;
         this.gateOpen = false;
@@ -156,7 +202,7 @@ class Adventure {
             const key = e.key.toLowerCase();
             const win = this.canvas.closest('.pc-win');
             if (!win || !win.classList.contains('on')) return;
-            if (['arrowleft','arrowright','arrowup',' ','a','d','w','x','j','escape','shift','c'].includes(key)) e.preventDefault();
+            if (['arrowleft','arrowright','arrowup',' ','a','d','w','x','j','z','v','b','escape','shift','c'].includes(key)) e.preventDefault();
             if (key === 'escape') {
                 this.paused = !this.paused;
                 if (this.paused) this.music.pause();
@@ -168,7 +214,10 @@ class Adventure {
             if ((key === ' ' || key === 'arrowup' || key === 'w') && this.player.grounded && !this.paused) {
                 this.player.vy = -480; this.player.grounded = false;
             }
-            if ((key === 'x' || key === 'j') && !this.paused) this.startAttack();
+            if ((key === 'x' || key === 'j') && !this.paused) this.startAttack('bark');
+            if (key === 'z' && !this.paused) this.startAttack('claw');
+            if (key === 'v' && !this.paused) this.startAttack('pounce');
+            if (key === 'b' && !this.paused) this.startAttack('howl');
             if ((key === 'shift' || key === 'c') && !this.paused) this.startDash();
         };
         this.keyup = (e) => { this.keys[e.key.toLowerCase()] = false; };
@@ -189,9 +238,10 @@ class Adventure {
             e.preventDefault();
             if (this.player.grounded && !this.paused) { this.player.vy = -480; this.player.grounded = false; }
         });
-        this.controls.querySelector('[data-action="attack"]').addEventListener('pointerdown', (e) => {
-            e.preventDefault(); this.startAttack();
-        });
+        this.controls.querySelectorAll('[data-action="attack"], [data-action="claw"], [data-action="pounce"], [data-action="howl"]')
+            .forEach((button) => button.addEventListener('pointerdown', (e) => {
+                e.preventDefault(); this.startAttack(button.dataset.action === 'attack' ? 'bark' : button.dataset.action);
+            }));
         this.controls.querySelector('[data-action="dash"]').addEventListener('pointerdown', (e) => {
             e.preventDefault(); this.startDash();
         });
@@ -204,7 +254,7 @@ class Adventure {
         this.musicButton.addEventListener('click', () => {
             const enabled = this.music.toggle();
             this.musicButton.setAttribute('aria-pressed', String(enabled));
-            this.musicButton.textContent = enabled ? '♪ Music on' : '♪ Music off';
+            this.musicButton.textContent = enabled ? '♫ Score on' : '♫ Score off';
         });
     }
     startDash() {
@@ -216,12 +266,32 @@ class Adventure {
         p.dashFacing = p.facing;
         this.burst(p.x - this.camera, p.y - 20, 12, '#64f4ff');
     }
-    startAttack() {
-        if (this.player.attackReady && !this.won && !this.paused) {
-            this.player.attack = 0.34;
-            this.player.attackReady = false;
-            this.player.hitThisAttack = false;
+    startAttack(kind) {
+        kind = kind || 'bark';
+        const p = this.player, attack = ATTACKS[kind];
+        if (!attack || !p.attackReady || p.attackCooldown > 0 || this.won || this.paused || this.transition !== 0) return false;
+        if (kind === 'howl' && p.overdrive < 100) return false;
+        if (kind === 'claw') {
+            p.comboStep = p.comboTimer > 0 ? p.comboStep % 3 + 1 : 1;
+            p.comboTimer = 0.82;
         }
+        p.attackKind = kind;
+        p.attack = attack.duration;
+        p.attackDuration = attack.duration;
+        p.attackCooldown = attack.cooldown;
+        p.attackReady = false;
+        p.hitThisAttack = false;
+        if (kind === 'pounce') {
+            p.pounce = 0.28;
+            p.vy = Math.min(p.vy, -300);
+            p.grounded = false;
+            p.invuln = Math.max(p.invuln, 0.2);
+        } else if (kind === 'howl') {
+            p.overdrive = 0;
+            p.overdriveTime = 2.8;
+            this.burst(p.x - this.camera, p.y - 36, 36, attack.color);
+        }
+        return true;
     }
     bossAttack(enemy, player) {
         enemy.attackDone = true;
@@ -295,36 +365,50 @@ class Adventure {
 
         const p = this.player, left = this.keys.arrowleft || this.keys.a;
         const right = this.keys.arrowright || this.keys.d;
-        const speed = 260;
+        const speed = p.overdriveTime > 0 ? 310 : 260;
         if (p.dash > 0) {
             p.dash = Math.max(0, p.dash - dt);
             p.x += p.dashFacing * 700 * dt;
+        } else if (p.pounce > 0) {
+            p.pounce = Math.max(0, p.pounce - dt);
+            p.x += p.facing * 365 * dt;
         } else if (left !== right) {
             p.x += (right ? 1 : -1) * speed * dt; p.facing = right ? 1 : -1;
         }
         p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+        p.attackCooldown = Math.max(0, p.attackCooldown - dt);
+        p.comboTimer = Math.max(0, p.comboTimer - dt);
+        p.overdriveTime = Math.max(0, p.overdriveTime - dt);
         p.x = clamp(p.x, 34, this.worldWidth - 36);
         p.vy += 1120 * dt;
         p.y += p.vy * dt;
         if (p.y >= 430) { p.y = 430; p.vy = 0; p.grounded = true; }
         if (p.attack > 0) {
             p.attack = Math.max(0, p.attack - dt);
-            if (!p.hitThisAttack && p.attack < 0.22) {
+            const attack = ATTACKS[p.attackKind] || ATTACKS.bark;
+            if (!p.hitThisAttack && p.attack < p.attackDuration * 0.64) {
                 p.hitThisAttack = true;
                 this.projectiles = this.projectiles.filter((orb) => {
-                    if (Math.abs(orb.x - p.x) > 104 || Math.abs(orb.y - (p.y - 30)) > 68
-                        || (orb.x - p.x) * p.facing < -10) return true;
+                    if (Math.abs(orb.x - p.x) > attack.range || Math.abs(orb.y - (p.y - 30)) > attack.vertical
+                        || (p.attackKind !== 'howl' && (orb.x - p.x) * p.facing < -10)) return true;
                     this.burst(orb.x - this.camera, orb.y, 13, '#d6ffff');
                     return false;
                 });
                 this.enemies.forEach((enemy) => {
-                    if (!enemy.alive || Math.abs(enemy.x - p.x) > 112 || (enemy.x - p.x) * p.facing < -8) return;
+                    if (!enemy.alive || Math.abs(enemy.x - p.x) > attack.range
+                        || Math.abs((enemy.boss ? 350 : 400) - p.y) > Math.max(attack.vertical, enemy.boss ? 100 : 0)
+                        || (p.attackKind !== 'howl' && (enemy.x - p.x) * p.facing < -8)) return;
                     if (enemy.boss && !enemy.vulnerable) {
                         this.burst(enemy.x - this.camera, 350, 5, '#a9bdcb');
                         return;
                     }
-                    enemy.hp--; enemy.hit = 0.28;
-                    this.burst(enemy.x - this.camera, 350, 10, '#fff3a6');
+                    const comboDamage = p.attackKind === 'claw' && p.comboStep === 3 ? 1 : 0;
+                    const overdriveDamage = p.overdriveTime > 0 && p.attackKind !== 'howl' ? 1 : 0;
+                    enemy.hp -= attack.damage + comboDamage + overdriveDamage;
+                    enemy.hit = 0.32;
+                    enemy.knockback = Math.sign(enemy.x - p.x || p.facing) * (p.attackKind === 'pounce' ? 155 : 82);
+                    p.overdrive = clamp(p.overdrive + (enemy.boss ? 22 : 14), 0, 100);
+                    this.burst(enemy.x - this.camera, 350, p.attackKind === 'howl' ? 22 : 12, attack.color);
                     if (enemy.hp <= 0) {
                         enemy.alive = false; this.burst(enemy.x - this.camera, 354, 24, '#8cf5ff');
                     }
@@ -335,6 +419,11 @@ class Adventure {
         this.enemies.forEach((enemy) => {
             enemy.t += dt; if (enemy.hit > 0) enemy.hit -= dt;
             if (!enemy.alive) return;
+            if (enemy.knockback) {
+                enemy.x += enemy.knockback * dt;
+                enemy.knockback *= Math.max(0, 1 - dt * 7);
+                if (Math.abs(enemy.knockback) < 8) enemy.knockback = 0;
+            }
             if (enemy.boss) {
                 this.updateBoss(enemy, dt, p);
                 if (enemy.type === 'bramblebyte' && enemy.phase === 'attack') enemy.x += (enemy.chargeDir || 1) * 330 * dt;
@@ -366,7 +455,8 @@ class Adventure {
         this.projectiles = this.projectiles.filter((orb) => orb.life > 0 && orb.x > -80 && orb.x < this.worldWidth + 80);
         this.pickups.forEach((item) => {
             if (!item.got && Math.abs(item.x - p.x) < 34 && Math.abs(item.y - p.y) < 65) {
-                item.got = true; this.crystals++; this.burst(item.x - this.camera, item.y, 18, '#ffe88b'); this.save();
+                item.got = true; this.crystals++; p.overdrive = clamp(p.overdrive + 20, 0, 100);
+                this.burst(item.x - this.camera, item.y, 18, '#ffe88b'); this.save();
             }
         });
         this.gateOpen = this.enemies.every((enemy) => !enemy.alive);
@@ -380,10 +470,12 @@ class Adventure {
         this.particles = this.particles.filter((particle) => particle.life > 0);
     }
     burst(x, y, count, color) {
-        for (let i = 0; i < count; i++) {
-            const angle = Math.random() * Math.PI * 2, speed = 40 + Math.random() * 180;
+        const particleCount = this.reducedMotion ? Math.ceil(count * 0.35) : count;
+        const motionScale = this.reducedMotion ? 0.42 : 1;
+        for (let i = 0; i < particleCount; i++) {
+            const angle = Math.random() * Math.PI * 2, speed = (40 + Math.random() * 180) * motionScale;
             this.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 35,
-                life: 0.35 + Math.random() * 0.55, max: 0.9, color, size: 2 + Math.random() * 4 });
+                life: (0.35 + Math.random() * 0.55) * motionScale, max: 0.9, color, size: 2 + Math.random() * 4 });
         }
         if (this.particles.length > 240) this.particles.splice(0, this.particles.length - 240);
     }
@@ -573,6 +665,7 @@ class Adventure {
     }
     drawAtmosphere(chapter) {
         const c = this.ctx;
+        if (this.reducedMotion) return;
         if (chapter.kind === 'forest') {
             for (let i = 0; i < 18; i++) {
                 const x = ((i * 71 + this.time * (12 + i % 5) - this.camera * 0.48) % (W + 32) + W + 32) % (W + 32) - 16;
@@ -760,60 +853,108 @@ class Adventure {
         const c = this.ctx, p = this.player, x = p.x - this.camera, y = p.y;
         if (p.invuln > 0 && Math.floor(this.time * 16) % 2 === 0) return;
         const moving = !!(this.keys.arrowleft || this.keys.arrowright || this.keys.a || this.keys.d);
-        const stride = moving && p.grounded ? Math.sin(this.time * 18) : 0;
-        const bob = p.grounded ? Math.abs(stride) * 3 : -7 + Math.sin(this.time * 7) * 1.5;
-        const lean = p.attack > 0 ? 0.16 : (moving ? 0.035 * Math.sin(this.time * 18) : 0);
+        const motionScale = this.reducedMotion ? 0.35 : 1;
+        const stride = moving && p.grounded ? Math.sin(this.time * 20) * motionScale : 0;
+        const leap = !p.grounded ? Math.sin(clamp(Math.abs(p.vy) / 480, 0, 1) * Math.PI) * 9 * motionScale : 0;
+        const bob = p.grounded ? Math.abs(stride) * 2 : -7 - leap;
+        const powered = p.overdriveTime > 0;
+        const lean = p.attackKind === 'pounce' && p.pounce > 0 ? -0.2
+            : p.attack > 0 ? 0.11 : moving ? 0.035 * Math.sin(this.time * 20) : 0;
         c.save(); c.translate(x, y + bob); c.scale(p.facing, 1); c.rotate(lean);
-        c.fillStyle = 'rgba(27,41,42,0.24)'; c.beginPath(); c.ellipse(0, 6, 41, 8, 0, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#272e3d';
-        c.beginPath(); c.ellipse(-13 + stride * 7, -2, 7, 17, stride * 0.3, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.ellipse(12 - stride * 7, -2, 7, 17, -stride * 0.3, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#b9c3cf'; c.beginPath(); c.ellipse(-13 + stride * 7, 10, 7, 4, 0, 0, Math.PI * 2); c.ellipse(12 - stride * 7, 10, 7, 4, 0, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#d7dce0'; c.lineWidth = 8; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(-20, -44); c.quadraticCurveTo(-31 - stride * 5, -34, -28 - stride * 5, -20); c.stroke();
-        c.beginPath(); c.moveTo(8, -45); c.quadraticCurveTo(20 + (p.attack > 0 ? 12 : stride * 4), -38, 23 + (p.attack > 0 ? 12 : stride * 4), -27); c.stroke();
-        c.fillStyle = '#f2eee7'; c.beginPath(); c.ellipse(-3, -34, 34, 27, 0, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#d7dce0'; c.beginPath(); c.ellipse(-11, -28, 17, 15, -0.2, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#fffaf1'; c.beginPath(); c.ellipse(27, -49, 25, 23, 0, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#2c3446'; c.beginPath(); c.ellipse(37, -52, 9.5, 11.5, 0.1, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#a8fbff'; c.beginPath(); c.ellipse(37, -52, 6.5, 8, 0.1, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#343b4e'; c.beginPath();
-        c.ellipse(14, -67, 8, 20, -0.36 + Math.sin(this.time * 5) * 0.08, 0, Math.PI * 2);
-        c.ellipse(39, -65, 8, 19, 0.34 - Math.sin(this.time * 5) * 0.08, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#f290aa'; c.beginPath(); c.ellipse(14, -67, 3, 11, -0.36, 0, Math.PI*2); c.ellipse(39, -65, 3, 10, 0.34, 0, Math.PI*2); c.fill();
-        c.fillStyle = '#302b32'; c.beginPath(); c.ellipse(51, -43, 7, 5, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(27,41,42,0.27)'; c.beginPath();
+        c.ellipse(0, 7, p.pounce > 0 ? 28 : 42, 8, 0, 0, Math.PI * 2); c.fill();
+        if (powered) {
+            c.save(); c.globalAlpha = 0.34 + Math.sin(this.time * 18) * 0.08;
+            c.strokeStyle = '#ff7cff'; c.lineWidth = 8; c.shadowColor = '#7cefff'; c.shadowBlur = 25;
+            c.beginPath(); c.ellipse(2, -43, 55, 55, 0, 0, Math.PI * 2); c.stroke(); c.restore();
+        }
+        if (moving || p.dash > 0 || p.pounce > 0) {
+            c.save(); c.globalAlpha = p.dash > 0 ? 0.72 : 0.3; c.strokeStyle = '#67edff'; c.lineWidth = 3;
+            for (let i = 0; i < (p.dash > 0 ? 5 : 3); i++) {
+                const trail = i * 13 + (this.time * 10 % 8);
+                c.beginPath(); c.moveTo(-35 - trail, -25 - (i % 2) * 9); c.lineTo(-56 - trail, -25 - (i % 2) * 9); c.stroke();
+            }
+            c.restore();
+        }
+        const legs = [-28, -8, 16, 34];
+        legs.forEach((legX, index) => {
+            const step = Math.sin(this.time * 20 + index * Math.PI) * (moving && p.grounded ? 8 : 1.5);
+            const footY = p.pounce > 0 ? -18 + (index % 2) * 4 : -5 + step;
+            c.strokeStyle = index > 1 ? '#f5f4f0' : '#171d29'; c.lineWidth = index > 1 ? 9 : 10; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(legX, -27); c.quadraticCurveTo(legX + step * 0.4, -15, legX + step, footY); c.stroke();
+            c.fillStyle = '#f7f5ef'; c.beginPath(); c.ellipse(legX + step + 3, footY + 2, 7, 4.5, 0, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#72efff'; c.beginPath(); c.arc(legX + step + 5, footY + 2, 1.4, 0, Math.PI * 2); c.fill();
+        });
+        c.fillStyle = '#151a24'; c.strokeStyle = '#090d16'; c.lineWidth = 2.5;
+        c.beginPath(); c.ellipse(-3, -36, 41, 22, -0.04, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#f5f4ef'; c.beginPath(); c.ellipse(23, -35, 18, 19, 0.18, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.ellipse(-12, -48, 18, 5, -0.18, 0, Math.PI * 2); c.fill();
+        const tailWag = Math.sin(this.time * (moving ? 15 : 5)) * (moving ? 15 : 9) * motionScale;
+        c.strokeStyle = '#151a24'; c.lineWidth = 7; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-38, -41); c.quadraticCurveTo(-57 + tailWag, -62, -53 + tailWag * 0.45, -42); c.stroke();
+        c.strokeStyle = '#ff5bd7'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(-34, -39); c.lineTo(-50 + tailWag * 0.3, -43); c.stroke();
+        c.strokeStyle = '#ff47d2'; c.lineWidth = 3.5; c.shadowColor = '#ff47d2'; c.shadowBlur = powered ? 19 : 9;
+        c.beginPath(); c.moveTo(-28, -47); c.lineTo(-14, -54); c.lineTo(-3, -49); c.lineTo(4, -58); c.lineTo(19, -52); c.stroke();
+        c.strokeStyle = '#56eafa'; c.lineWidth = 2.5; c.shadowColor = '#56eafa';
+        c.beginPath(); c.moveTo(-30, -30); c.lineTo(-16, -25); c.lineTo(-5, -33); c.lineTo(4, -28); c.stroke();
+        c.shadowBlur = 0;
+        c.fillStyle = '#181e2a'; c.strokeStyle = '#080d18'; c.lineWidth = 3;
+        c.beginPath(); c.ellipse(26, -57, 28, 25, 0.06, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#f5f4ef'; c.beginPath();
+        c.moveTo(22, -81); c.quadraticCurveTo(28, -84, 34, -79); c.lineTo(41, -52);
+        c.quadraticCurveTo(36, -37, 28, -38); c.lineTo(22, -51); c.closePath(); c.fill();
+        c.fillStyle = '#f8f6f1'; c.beginPath(); c.ellipse(45, -43, 18, 11, 0.08, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#151a24'; c.strokeStyle = '#080d18'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(7, -73); c.lineTo(5, -111); c.quadraticCurveTo(25, -105, 29, -79); c.closePath(); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(39, -78); c.lineTo(53, -112); c.quadraticCurveTo(69, -93, 62, -66); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#b84b72';
+        c.beginPath(); c.moveTo(12, -80); c.lineTo(10, -102); c.quadraticCurveTo(20, -95, 23, -79); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(47, -80); c.lineTo(54, -102); c.quadraticCurveTo(61, -88, 57, -73); c.closePath(); c.fill();
         const blink = Math.sin(this.time * 1.6) > 0.992 && p.invuln <= 0;
-        c.fillStyle = '#14263b'; c.beginPath();
-        if (blink) c.ellipse(36, -51, 3.2, 1.1, 0, 0, Math.PI * 2);
-        else c.ellipse(36, -52, 3.2, 5, 0, 0, Math.PI * 2);
-        c.fill();
-        if (!blink) { c.fillStyle = '#fff'; c.beginPath(); c.arc(37, -54, 1.3, 0, Math.PI * 2); c.fill(); }
-        c.strokeStyle = '#22e6f4'; c.lineWidth = 2;
-        c.beginPath(); c.arc(37, -52, 10.5, -1.05, 1.05); c.stroke();
-        c.fillStyle = '#bfffff'; c.beginPath(); c.arc(50, -60, 2.2 + Math.sin(this.time * 8) * 0.7, 0, Math.PI * 2); c.fill();
-        c.fillStyle = 'rgba(242,144,170,0.48)'; c.beginPath(); c.ellipse(43, -37, 5, 2.5, 0, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#78505a'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(45, -32); c.quadraticCurveTo(51, -26, 57, -32); c.stroke();
-        c.strokeStyle = '#0a7385'; c.lineWidth = 9; c.beginPath(); c.moveTo(-2, -14); c.lineTo(34, -26); c.stroke();
-        c.strokeStyle = '#45f2fa'; c.lineWidth = 4; c.beginPath(); c.moveTo(-2, -14); c.lineTo(34, -26); c.stroke();
-        c.fillStyle = '#ffdf76'; c.beginPath(); c.arc(20, -20, 6, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#eaffff'; c.beginPath(); c.arc(20, -20, 2, 0, Math.PI * 2); c.fill();
-        // Compact shoulder harness, circuit seams, and a softly blinking pack light.
-        c.strokeStyle = '#243a55'; c.lineWidth = 5; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(-25, -50); c.quadraticCurveTo(-9, -64, 5, -48); c.lineTo(18, -38); c.stroke();
-        c.strokeStyle = '#65e6f2'; c.lineWidth = 2;
-        c.beginPath(); c.moveTo(-22, -50); c.quadraticCurveTo(-8, -60, 3, -46); c.stroke();
-        c.fillStyle = '#21415a'; c.strokeStyle = '#72f5ff'; c.lineWidth = 2.2;
-        c.beginPath(); c.roundRect(-31, -54, 15, 16, 5); c.fill(); c.stroke();
-        c.fillStyle = '#a8fbff'; c.beginPath(); c.arc(-23.5, -46, 2.5 + Math.sin(this.time * 6) * 0.6, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#555361'; c.lineWidth = 4; c.beginPath();
-        const tailWag = Math.sin(this.time * (moving ? 14 : 5)) * (moving ? 15 : 9);
-        c.moveTo(-33, -42); c.quadraticCurveTo(-52 + tailWag, -63, -49 + tailWag * 0.45, -42); c.stroke();
+        [[25, -59, 7], [47, -57, 6]].forEach((eye, index) => {
+            c.fillStyle = '#f7f4ed'; c.beginPath(); c.arc(eye[0], eye[1], eye[2] + 1.5, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#151a24'; c.beginPath();
+            if (blink) c.ellipse(eye[0], eye[1], eye[2] * 0.72, 1.5, 0, 0, Math.PI * 2);
+            else c.arc(eye[0], eye[1], eye[2] * 0.76, 0, Math.PI * 2);
+            c.fill();
+            if (!blink) { c.fillStyle = '#fff'; c.beginPath(); c.arc(eye[0] - 1, eye[1] - 2, index ? 1.7 : 2.1, 0, Math.PI * 2); c.fill(); }
+        });
+        c.fillStyle = '#10141b'; c.beginPath(); c.ellipse(58, -45, 7, 5.2, -0.08, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(60, -47, 1.5, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#75434c'; c.lineWidth = 1.8; c.beginPath();
+        c.moveTo(48, -36); c.quadraticCurveTo(55, -29, 62, -35); c.stroke();
+        if (p.attackKind === 'howl' && p.attack > 0) {
+            c.fillStyle = '#f377a5'; c.beginPath(); c.ellipse(55, -32, 3.5, 6 + Math.sin(this.time * 30) * 1.5, 0, 0, Math.PI * 2); c.fill();
+        }
+        c.strokeStyle = '#087b91'; c.lineWidth = 10; c.beginPath(); c.arc(25, -38, 20, 0.12, 2.85); c.stroke();
+        c.strokeStyle = '#47efff'; c.lineWidth = 4; c.beginPath(); c.arc(25, -38, 20, 0.12, 2.85); c.stroke();
+        c.fillStyle = '#ff58d5'; c.shadowColor = '#ff58d5'; c.shadowBlur = 14;
+        c.beginPath(); c.roundRect(35, -29, 10, 12, 4); c.fill();
+        c.fillStyle = '#fff0ff'; c.beginPath(); c.arc(40, -24, 2, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
         if (p.attack > 0) {
-            c.save(); c.globalAlpha = p.attack / 0.34; c.strokeStyle = '#9cfaff'; c.lineWidth = 8; c.shadowColor = '#d9ffff'; c.shadowBlur = 20;
-            c.beginPath(); c.arc(43, -40, 53, -1.2, 1.2); c.stroke(); c.restore();
-            c.save(); c.globalAlpha = p.attack / 0.34; c.strokeStyle = 'rgba(144,255,255,0.65)'; c.lineWidth = 4;
-            c.beginPath(); c.arc(48, -39, 68 + (0.34 - p.attack) * 70, -0.9, 0.9); c.stroke(); c.restore();
-            c.fillStyle = '#fff4bd'; c.beginPath(); c.arc(94, -43, 8 + Math.sin(this.time * 30) * 2, 0, Math.PI * 2); c.fill();
+            const progress = 1 - p.attack / p.attackDuration;
+            c.save(); c.globalAlpha = 0.88 - progress * 0.38; c.shadowColor = ATTACKS[p.attackKind].color;
+            c.shadowBlur = 17; c.strokeStyle = ATTACKS[p.attackKind].color;
+            if (p.attackKind === 'claw') {
+                c.lineWidth = 6;
+                for (let i = 0; i < 3; i++) {
+                    c.beginPath(); c.moveTo(43 + i * 6, -62 + i * 3); c.lineTo(65 + progress * 30 + i * 8, -42 + i * 11); c.stroke();
+                }
+            } else if (p.attackKind === 'howl') {
+                c.lineWidth = 7;
+                [0, 1].forEach((ring) => {
+                    c.beginPath(); c.ellipse(18, -42, 38 + progress * 114 + ring * 22, 38 + progress * 65 + ring * 15, 0, -0.95, 0.95); c.stroke();
+                });
+            } else {
+                c.lineWidth = p.attackKind === 'pounce' ? 8 : 6;
+                c.beginPath(); c.arc(57, -47, 22 + progress * (p.attackKind === 'pounce' ? 32 : 46), -0.78, 0.78); c.stroke();
+                if (p.attackKind === 'bark') {
+                    c.beginPath(); c.arc(61, -47, 37 + progress * 57, -0.65, 0.65); c.stroke();
+                    c.fillStyle = '#fff8d5'; c.beginPath(); c.arc(71 + progress * 27, -45, 3.5, 0, Math.PI * 2); c.fill();
+                }
+            }
+            c.restore();
         }
         if (p.dash > 0) {
             c.strokeStyle = 'rgba(104,246,255,0.75)'; c.lineWidth = 3;
@@ -854,12 +995,18 @@ class Adventure {
         c.fillStyle = '#fff3a6'; c.font = 'bold 15px system-ui'; c.fillText('✦ ' + this.crystals, 276, 64);
         c.font = 'bold 16px system-ui'; c.fillStyle = '#ff8e9b';
         c.fillText('♥'.repeat(this.player.hp) + '♡'.repeat(this.player.maxHp - this.player.hp), 265, 41);
+        c.fillStyle = 'rgba(5,12,25,0.72)'; c.fillRect(32, 77, 220, 8);
+        c.fillStyle = this.player.overdrive >= 100 ? '#f27fff' : '#6af0ff';
+        c.fillRect(32, 77, 220 * this.player.overdrive / 100, 8);
+        c.strokeStyle = 'rgba(210,247,255,0.72)'; c.lineWidth = 1; c.strokeRect(32, 77, 220, 8);
+        c.fillStyle = this.player.overdrive >= 100 ? '#ffd5ff' : '#c8f3fc';
+        c.font = 'bold 9px system-ui'; c.fillText(this.player.overdrive >= 100 ? 'CYBER HOWL READY · B' : 'OVERDRIVE · ' + Math.floor(this.player.overdrive) + '%', 32, 73);
         const alive = this.enemies.filter((enemy) => enemy.alive).length;
         const boss = this.enemies.find((enemy) => enemy.boss && enemy.alive);
         c.fillStyle = 'rgba(16,26,43,0.84)'; c.fillRect(W - 274, 18, 256, 66);
         c.fillStyle = '#e6f4ff'; c.font = 'bold 13px system-ui'; c.textAlign = 'right';
         c.fillText(boss ? (boss.vulnerable ? boss.name + ' · CORE EXPOSED!' : boss.name + ' · ' + boss.phase.toUpperCase()) : alive ? 'Clear the trail of shadow sprites' : 'The sky gate is open →', W - 30, 39);
-        c.fillStyle = '#a4d0df'; c.font = '12px system-ui'; c.fillText('Move · Jump · Bark · Dash', W - 30, 60); c.textAlign = 'left';
+        c.fillStyle = '#a4d0df'; c.font = '12px system-ui'; c.fillText('Bark · Claws · Pounce · Howl', W - 30, 60); c.textAlign = 'left';
         const progress = clamp(this.player.x / (this.worldWidth - 40), 0, 1);
         c.fillStyle = 'rgba(21,27,42,0.66)'; c.fillRect(18, H - 25, W - 36, 8);
         c.fillStyle = '#a7f5e5'; c.fillRect(18, H - 25, (W - 36) * progress, 8);
@@ -901,6 +1048,9 @@ class Adventure {
         dashButton.textContent = this.player.dashCooldown > 0
             ? 'Dash · ' + this.player.dashCooldown.toFixed(1) + 's'
             : 'Dash';
+        const howlButton = this.controls.querySelector('[data-action="howl"]');
+        howlButton.disabled = this.player.overdrive < 100;
+        howlButton.textContent = this.player.overdrive >= 100 ? 'Cyber Howl!' : 'Howl · ' + Math.floor(this.player.overdrive) + '%';
     }
     destroy() {
         cancelAnimationFrame(this.raf);
@@ -924,11 +1074,11 @@ function open(PC) {
     const status = document.createElement('span'); status.className = 'pc-adventure-status'; status.setAttribute('aria-live', 'polite');
     header.append(title, status);
     const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; canvas.tabIndex = 0;
-    canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'Side-scrolling cyber-fantasy adventure. Move with A and D, jump with space, bark with X, and dash with C or Shift.');
+    canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'Side-scrolling cyber-fantasy beat-em-up. Move with A and D, jump with space, bark with X, claw with Z, pounce with V, charge a Cyber Howl with B, and dash with C or Shift.');
     const controls = document.createElement('div'); controls.className = 'pc-adventure-controls';
-    controls.innerHTML = '<button type="button" data-move="-1" aria-label="Move left">←</button><button type="button" data-action="jump">Jump</button><button type="button" data-action="attack">Bark!</button><button type="button" data-action="dash">Dash</button><button type="button" data-move="1" aria-label="Move right">→</button><button type="button" data-action="music" aria-label="Toggle original background music" aria-pressed="true">♪ Music on</button>';
+    controls.innerHTML = '<button type="button" data-move="-1" aria-label="Move left">←</button><button type="button" data-action="jump">Jump</button><button type="button" data-action="attack">Bark · X</button><button type="button" data-action="claw">Claws · Z</button><button type="button" data-action="pounce">Pounce · V</button><button type="button" data-action="howl" disabled>Howl · 0%</button><button type="button" data-action="dash">Dash</button><button type="button" data-move="1" aria-label="Move right">→</button><button type="button" data-action="music" aria-label="Toggle original fantasy choir score" aria-pressed="true">♫ Score on</button>';
     const help = document.createElement('p'); help.className = 'pc-adventure-help';
-    help.textContent = 'Move A/D or ←/→ · Jump Space · Bark X · Dash C/Shift (briefly invulnerable). Watch each boss telegraph, then bark when its core is exposed. Collect moon crystals; progress saves on this device.';
+    help.textContent = 'Fight through each side-scrolling stage: Bark X, Claw combo Z, Pounce V, Dash C/Shift. Hits and moon crystals charge Cyber Howl B; watch boss tells and strike exposed cores. Progress saves on this device.';
     panel.append(header, canvas, controls, help);
     const engine = new Adventure(canvas, status, controls);
     const rec = PC.WM.open({
@@ -944,6 +1094,8 @@ window.IggyAdventure = {
     open,
     chapters: CHAPTERS.map((chapter) => chapter.name),
     stages: CHAPTERS.map((chapter) => ({ name: chapter.name, boss: chapter.boss, bossType: chapter.bossType })),
+    attacks: Object.keys(ATTACKS),
+    musicStyle: 'original-fantasy-choir-synth',
     saveKey: SAVE_KEY
 };
 })();
