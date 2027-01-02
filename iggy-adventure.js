@@ -8,8 +8,8 @@ const CHAPTERS = [
     {
         id: 'forest',
         name: 'Moonpetal Forest',
-        subtitle: 'AWAKEN THE VERDANT BEAST!',
-        storyBeat: 'Bramblebyte has locked the Moonpetal Shrine. Gather Spirit Orbs to unleash the Verdant Beast!',
+        subtitle: 'AWAKEN THE VERDANT WEREBEAR!',
+        storyBeat: 'Bramblebyte has locked the Moonpetal Shrine. Gather Spirit Orbs to unleash the Verdant Werebear!',
         boss: 'Bramblebyte Guardian',
         bossType: 'bramblebyte',
         bossHp: 6,
@@ -51,8 +51,8 @@ const CHAPTERS = [
     {
         id: 'ruins',
         name: 'Sunken Ruins',
-        subtitle: 'FORGE THE SOLAR HOUND!',
-        storyBeat: 'Your form resets in the desert temple. Gather Solar Orbs to ignite the Phoenix-Hound!',
+        subtitle: 'UNLEASH THE SOLAR DRAGON!',
+        storyBeat: 'Your form resets in the desert temple. Gather Solar Orbs to awaken the Solar Thunder-Dragon!',
         boss: 'Echo Sentinel',
         bossType: 'echo-sentinel',
         bossHp: 7,
@@ -95,8 +95,8 @@ const CHAPTERS = [
     {
         id: 'castle',
         name: 'Stormglass Keep',
-        subtitle: 'UNLEASH THE STORM TITAN!',
-        storyBeat: 'A final surge awaits above the clouds. Reset your spirit and master lightning to free the Keep!',
+        subtitle: 'AWAKEN THE STORM WERETIGER!',
+        storyBeat: 'A final surge awaits above the clouds. Reset your spirit and awaken the Storm Weretiger-Volt!',
         boss: 'Static Warden',
         bossType: 'static-warden',
         bossHp: 9,
@@ -152,24 +152,31 @@ const FORMS = [
     { name: 'WERE-TERRIER', badge: 'BEAST', scale: 1.32, glow: '#ffea70', accent: '#ff2ec4' }
 ];
 
-// Unique Stage-Specific Transformations (each stage resets to Tier 0: CYBER PUP!)
+// Unique Stage-Specific Transformations — each stage resets to CYBER PUP and evolves into a COMPLETELY distinct Altered Beast-inspired silhouette!
 const STAGE_FORMS = [
     [
         { id: 'pup', name: 'CYBER PUP', badge: 'PUP', archetype: 'NORMAL', scale: 1.0, glow: '#38f6ff', accent: '#ff4dd2', fur: '#141a26', trim: '#f8f6f0', speedBonus: 0, perk: 'Agile baseline · Collect Spirit Orbs!', howlName: 'CYBER HOWL!' },
-        { id: 'alpha', name: 'ALPHA STRIDER', badge: 'ALPHA', archetype: 'NATURE', scale: 1.12, glow: '#4bffb5', accent: '#ffe873', fur: '#122224', trim: '#f4fff6', speedBonus: 22, perk: 'Faster stride · Stronger bark shots', howlName: 'MOONLIGHT HOWL!' },
-        { id: 'verdant', name: 'VERDANT BEAST', badge: 'VERDANT', archetype: 'BEAST', scale: 1.32, glow: '#66ff9e', accent: '#ffd859', fur: '#14261c', trim: '#f3f7eb', speedBonus: 34, perk: 'Seismic Pounce breaks Bramblebyte’s bark shield!', howlName: 'PRIMAL ROAR!' }
+        { id: 'moss', name: 'MOSS STRIDER', badge: 'STRIDER', archetype: 'NATURE', scale: 1.12, glow: '#4bffb5', accent: '#ffe873', fur: '#152a22', trim: '#f4fff6', speedBonus: 22, perk: 'Leaf-rune mantle · Stronger bark shots', howlName: 'GROVE HOWL!' },
+        { id: 'werebear', name: 'VERDANT WEREBEAR', badge: 'WEREBEAR', archetype: 'BEAR', scale: 1.24, glow: '#66ff9e', accent: '#ffd859', fur: '#1d3623', trim: '#d4f2c9', speedBonus: 28, perk: 'Colossal moss-bark crusher · Breaks Bramblebyte’s shield!', howlName: 'EARTHSHAKER ROAR!' }
     ],
     [
         { id: 'pup', name: 'CYBER PUP', badge: 'PUP', archetype: 'NORMAL', scale: 1.0, glow: '#38f6ff', accent: '#ff4dd2', fur: '#141a26', trim: '#f8f6f0', speedBonus: 0, perk: 'Reset to normal! Gather Solar Orbs.', howlName: 'CYBER HOWL!' },
-        { id: 'sunfire', name: 'SUNFIRE ADEPT', badge: 'SUNFIRE', archetype: 'FIRE', scale: 1.13, glow: '#ffb048', accent: '#ff5263', fur: '#2b1819', trim: '#fff6e6', speedBonus: 28, perk: 'Blazing ember bark · Warm aura', howlName: 'FLAME HOWL!' },
-        { id: 'phoenix', name: 'SOLAR PHOENIX-HOUND', badge: 'SOLAR', archetype: 'FIRE', scale: 1.30, glow: '#ff8a36', accent: '#ffe966', fur: '#38161a', trim: '#fff3d6', speedBonus: 44, perk: 'Triple Ember Bark · Meteor Dash · Melts Echo shields!', howlName: 'SUPERNOVA FLARE!' }
+        { id: 'sunfire', name: 'SUNFIRE ADEPT', badge: 'SUNFIRE', archetype: 'FIRE', scale: 1.13, glow: '#ffb048', accent: '#ff5263', fur: '#2b1819', trim: '#fff6e6', speedBonus: 28, perk: 'Flaming crest & sun halo · Ember bark', howlName: 'FLAME HOWL!' },
+        { id: 'dragon', name: 'SOLAR THUNDER-DRAGON', badge: 'DRAGON', archetype: 'DRAGON', scale: 1.22, glow: '#ff9036', accent: '#ffe966', fur: '#8f1d2c', trim: '#ffd166', speedBonus: 44, perk: 'Winged dragon · Triple Ember Breath · Melts Echo shields!', howlName: 'SUPERNOVA BREATH!' }
     ],
     [
         { id: 'pup', name: 'CYBER PUP', badge: 'PUP', archetype: 'NORMAL', scale: 1.0, glow: '#38f6ff', accent: '#ff4dd2', fur: '#141a26', trim: '#f8f6f0', speedBonus: 0, perk: 'Reset to normal! Gather Storm Orbs.', howlName: 'CYBER HOWL!' },
-        { id: 'volt', name: 'VOLT RUNNER', badge: 'VOLT', archetype: 'LIGHTNING', scale: 1.14, glow: '#6cf0ff', accent: '#b77aff', fur: '#151936', trim: '#eef9ff', speedBonus: 42, perk: 'High speed · Shorter dash cooldown', howlName: 'SURGE HOWL!' },
-        { id: 'storm', name: 'STORM-LIGHTNING TITAN', badge: 'STORM', archetype: 'LIGHTNING', scale: 1.32, glow: '#78f3ff', accent: '#d878ff', fur: '#121338', trim: '#f0f8ff', speedBonus: 62, perk: 'Blink Dash · Chain Claws · Overloads Static Warden!', howlName: 'ASTRAL TEMPEST!' }
+        { id: 'volt', name: 'VOLT RUNNER', badge: 'VOLT', archetype: 'LIGHTNING', scale: 1.14, glow: '#6cf0ff', accent: '#b77aff', fur: '#151936', trim: '#eef9ff', speedBonus: 42, perk: 'Plasma visor & boosters · Faster dash', howlName: 'SURGE HOWL!' },
+        { id: 'weretiger', name: 'STORM WERETIGER-VOLT', badge: 'WERETIGER', archetype: 'TIGER', scale: 1.24, glow: '#78f3ff', accent: '#d878ff', fur: '#151b4d', trim: '#e6f7ff', speedBonus: 68, perk: 'Lightning-striped predator · Blink Dash · Overloads Warden!', howlName: 'ASTRAL TEMPEST!' }
     ]
 ];
+
+const DIFFICULTIES = {
+    easy: { id: 'easy', label: 'Easy', maxHp: 6, speedMul: 0.78, projMul: 0.78, orbsNeeded: 2, heartRate: 0.36, crystalMul: 1, bossMul: 0.85, extraHard: false },
+    normal: { id: 'normal', label: 'Normal', maxHp: 5, speedMul: 1.0, projMul: 1.0, orbsNeeded: 3, heartRate: 0.22, crystalMul: 1, bossMul: 1.0, extraHard: false },
+    hard: { id: 'hard', label: 'Hard', maxHp: 4, speedMul: 1.24, projMul: 1.22, orbsNeeded: 3, heartRate: 0.14, crystalMul: 2, bossMul: 1.28, extraHard: true }
+};
+const DIFF_ORDER = ['easy', 'normal', 'hard'];
 
 // Academy-linked Cosmetics (unlocked via CyberCritter Academy progress — purely cosmetic, never gates gameplay!)
 const COSMETICS = [
@@ -485,9 +492,10 @@ const safeLoad = () => {
             crystals: Number.isInteger(saved.crystals) ? Math.max(0, saved.crystals) : 0,
             best: Number.isInteger(saved.best) ? Math.max(0, saved.best) : 0,
             cosmetic: typeof saved.cosmetic === 'string' ? saved.cosmetic : 'classic',
+            difficulty: DIFFICULTIES[saved.difficulty] ? saved.difficulty : 'normal',
             relics: Array.isArray(saved.relics) ? saved.relics.filter((x) => typeof x === 'string') : []
         };
-    } catch (e) { return { chapter: 0, crystals: 0, best: 0, cosmetic: 'classic', relics: [] }; }
+    } catch (e) { return { chapter: 0, crystals: 0, best: 0, cosmetic: 'classic', difficulty: 'normal', relics: [] }; }
 };
 
 class Adventure {
@@ -501,6 +509,7 @@ class Adventure {
         this.crystals = this.saved.crystals;
         this.relicsFound = this.saved.relics.slice();
         this.cosmetic = this.saved.cosmetic || 'classic';
+        this.difficulty = DIFFICULTIES[this.saved.difficulty] ? this.saved.difficulty : 'normal';
         this.reducedMotion = !!(window.matchMedia
             && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         this.keys = Object.create(null);
@@ -607,8 +616,20 @@ class Adventure {
         this.draw();
         return true;
     }
+    getDifficulty() {
+        return DIFFICULTIES[this.difficulty] || DIFFICULTIES.normal;
+    }
+    setDifficulty(id) {
+        if (!DIFFICULTIES[id]) return false;
+        this.difficulty = id;
+        this.save();
+        this.resetChapter(false);
+        this.draw();
+        return true;
+    }
     resetChapter(fromCheckpoint) {
         const stage = CHAPTERS[this.chapter];
+        const diff = this.getDifficulty();
         // CRITICAL TRANSFORMATION RULE: Always reset Iggy to normal CYBER PUP form at every new stage!
         if (!fromCheckpoint) {
             this.form = 0;
@@ -626,7 +647,7 @@ class Adventure {
             name: i === 3 ? stage.boss : '',
             boss: i === 3,
             phase: 'guard',
-            phaseTimer: 1.05 + this.chapter * 0.22,
+            phaseTimer: (1.05 + this.chapter * 0.22) / diff.bossMul,
             vulnerable: false,
             attackDone: false,
             shieldBroken: false,
@@ -640,14 +661,41 @@ class Adventure {
             roared: false
         }));
         const extras = this.chapter === 0
-            ? [{ x: 600, type: 'wolf', hp: 2 }, { x: 990, type: 'boar', hp: 3 }]
+            ? [
+                { x: 560, type: 'wolf', hp: 2 },
+                { x: 700, type: 'skeleton', hp: 2 },
+                { x: 890, type: 'slime', hp: 2 },
+                { x: 990, type: 'boar', hp: 3 },
+                { x: 1120, type: 'wraith', hp: 2 },
+                { x: 1320, type: 'golem', hp: 4 }
+            ]
             : this.chapter === 1
-                ? [{ x: 540, type: 'wolf', hp: 2 }, { x: 940, type: 'boar', hp: 3 }, { x: 1320, type: 'bat', hp: 2 }]
-                : [{ x: 580, type: 'wolf', hp: 3 }, { x: 1010, type: 'boar', hp: 3 }, { x: 1390, type: 'wolf', hp: 3 }];
+                ? [
+                    { x: 520, type: 'scorpion', hp: 2 },
+                    { x: 640, type: 'wolf', hp: 2 },
+                    { x: 820, type: 'skeleton', hp: 3 },
+                    { x: 940, type: 'boar', hp: 3 },
+                    { x: 1050, type: 'wraith', hp: 2 },
+                    { x: 1240, type: 'golem', hp: 4 },
+                    { x: 1370, type: 'bat', hp: 2 }
+                ]
+                : [
+                    { x: 520, type: 'slime', hp: 2 },
+                    { x: 650, type: 'knight', hp: 4 },
+                    { x: 820, type: 'wraith', hp: 3 },
+                    { x: 980, type: 'boar', hp: 3 },
+                    { x: 1110, type: 'skeleton', hp: 3 },
+                    { x: 1280, type: 'golem', hp: 4 },
+                    { x: 1410, type: 'knight', hp: 4 },
+                    { x: 1500, type: 'wolf', hp: 3 }
+                ];
+        if (diff.extraHard) {
+            extras.push({ x: 470, type: 'skeleton', hp: 3 }, { x: 1160, type: 'scorpion', hp: 3 });
+        }
         extras.forEach((ex, idx) => {
             this.enemies.push({
                 x: ex.x, home: ex.x, hp: ex.hp, max: ex.hp, type: ex.type, name: '',
-                boss: false, phase: 'patrol', phaseTimer: 0.8, vulnerable: true, attackDone: false,
+                boss: false, phase: 'patrol', phaseTimer: 0.8 + idx * 0.25, vulnerable: true, attackDone: false,
                 t: 1.3 + idx * 0.7, hit: 0, flashRed: 0, knockback: 0, dir: -1, alive: true, dying: 0
             });
         });
@@ -657,7 +705,6 @@ class Adventure {
         (stage.bonusPickups || []).forEach((bp, idx) => {
             this.pickups.push({ x: bp.x, y: bp.y, got: false, bob: idx * 2.1 + 0.8, secret: true });
         });
-        // Data-driven stage geometry: moving platforms, destructible spirit shrines, timed hazards, hidden Cyber Relic
         this.platforms = (stage.platforms || []).map((pl) => Object.assign({ curX: pl.x, curY: pl.y }, pl));
         this.shrines = (stage.shrines || []).map((sh, i) => Object.assign({ id: i, broken: false, hitFlash: 0 }, sh));
         this.hazards = (stage.hazards || []).map((hz, i) => Object.assign({ phase: i * 1.1, isOn: false }, hz));
@@ -676,7 +723,7 @@ class Adventure {
         this.gameOver = false;
         this.player.x = fromCheckpoint ? stage.checkpointX : 110;
         this.player.y = 430; this.player.vy = 0;
-        this.player.hp = 5; this.player.maxHp = 5; this.player.invuln = fromCheckpoint ? 1.2 : 0;
+        this.player.hp = diff.maxHp; this.player.maxHp = diff.maxHp; this.player.invuln = fromCheckpoint ? 1.2 : 0;
         this.player.grounded = true;
         this.player.jumpsUsed = 0; this.player.doubleJumpSpin = 0; this.player.crouch = false;
         this.player.dropThrough = 0;
@@ -975,8 +1022,9 @@ class Adventure {
     }
     collectSpiritOrb(orb) {
         this.orbCount++;
+        const diff = this.getDifficulty();
         this.player.overdrive = clamp(this.player.overdrive + 24, 0, 100);
-        const newForm = this.orbCount >= 3 ? 2 : this.orbCount >= 1 ? 1 : 0;
+        const newForm = this.orbCount >= diff.orbsNeeded ? 2 : this.orbCount >= 1 ? 1 : 0;
         if (newForm > this.form) {
             const oldForm = this.form;
             this.form = newForm;
@@ -1009,7 +1057,7 @@ class Adventure {
             this.music.sfx('transform');
             if (this.onMetaChange) this.onMetaChange();
         } else {
-            this.addPopup(orb.x, orb.y - 18, '+SPIRIT ORB (' + Math.min(3, this.orbCount) + '/3)', this.getFormDef(2).glow, 1.05);
+            this.addPopup(orb.x, orb.y - 18, '+SPIRIT ORB (' + Math.min(diff.orbsNeeded, this.orbCount) + '/' + diff.orbsNeeded + ')', this.getFormDef(2).glow, 1.05);
             this.burst(orb.x - this.camera, orb.y, 18, '#ff7bf0');
             this.music.sfx('orb');
         }
@@ -1096,7 +1144,7 @@ class Adventure {
                 if (this.form < 2 && (enemy.type === 'boar' || enemy.type === 'wolf' || Math.random() < 0.5)) {
                     this.spawnSpiritOrb(enemy.x, enemy.type === 'bat' ? 355 : 398);
                 }
-                if (Math.random() < 0.2) {
+                if (Math.random() < this.getDifficulty().heartRate) {
                     this.spawnHeartDrop(enemy.x + (Math.random() - 0.5) * 28, enemy.type === 'bat' ? 350 : 392);
                 }
             }
@@ -1185,6 +1233,7 @@ class Adventure {
             crystals: this.crystals,
             best: Math.max(this.saved.best, this.crystals),
             cosmetic: this.cosmetic,
+            difficulty: this.difficulty,
             relics: this.relicsFound.slice()
         };
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.saved)); } catch (e) {}
@@ -1402,7 +1451,7 @@ class Adventure {
         });
         this.playerShots = this.playerShots.filter((s) => s.life > 0 && s.x > -40 && s.x < this.worldWidth + 40);
 
-        // Solar Phoenix-Hound flame trail damages enemies
+        // Solar Thunder-Dragon flame trail damages enemies
         this.flameTrail.forEach((ft) => {
             ft.life -= dt;
             this.enemies.forEach((e) => {
@@ -1453,31 +1502,63 @@ class Adventure {
                 enemy.knockback *= Math.max(0, 1 - dt * 7.2);
                 if (Math.abs(enemy.knockback) < 8) enemy.knockback = 0;
             }
+            const sm = this.getDifficulty().speedMul;
+            const dist = p.x - enemy.x;
             if (enemy.boss) {
                 this.updateBoss(enemy, dt, p);
-                if (enemy.type === 'bramblebyte' && enemy.phase === 'attack') enemy.x += (enemy.chargeDir || 1) * 330 * dt;
+                if (enemy.type === 'bramblebyte' && enemy.phase === 'attack') enemy.x += (enemy.chargeDir || 1) * 330 * sm * dt;
                 enemy.x = clamp(enemy.x, enemy.home - 125, enemy.home + 125);
             } else if (enemy.type === 'wolf') {
-                const dist = p.x - enemy.x;
                 if (Math.abs(dist) < 260 && Math.abs(enemy.x - enemy.home) < 200) {
-                    enemy.x += Math.sign(dist) * 118 * dt;
+                    enemy.x += Math.sign(dist) * 118 * sm * dt;
                     enemy.dir = Math.sign(dist) || -1;
                 } else {
-                    enemy.x += Math.sin(enemy.t * 1.9) * 32 * dt;
+                    enemy.x += Math.sin(enemy.t * 1.9) * 32 * sm * dt;
                     enemy.dir = Math.cos(enemy.t * 1.9) >= 0 ? 1 : -1;
                 }
-            } else if (enemy.type === 'boar') {
-                const dist = p.x - enemy.x;
+            } else if (enemy.type === 'boar' || enemy.type === 'golem') {
                 if (Math.abs(dist) < 230 && Math.abs(enemy.x - enemy.home) < 170) {
-                    enemy.x += Math.sign(dist) * 76 * dt;
+                    enemy.x += Math.sign(dist) * (enemy.type === 'golem' ? 58 : 76) * sm * dt;
                     enemy.dir = Math.sign(dist) || -1;
+                }
+            } else if (enemy.type === 'skeleton' || enemy.type === 'knight') {
+                const spd = enemy.type === 'skeleton' ? 92 : 70;
+                if (Math.abs(dist) < 250 && Math.abs(enemy.x - enemy.home) < 190) {
+                    enemy.x += Math.sign(dist) * spd * sm * dt;
+                    enemy.dir = Math.sign(dist) || -1;
+                } else {
+                    enemy.x += Math.sin(enemy.t * 1.5) * 28 * sm * dt;
+                    enemy.dir = Math.cos(enemy.t * 1.5) >= 0 ? 1 : -1;
+                }
+            } else if (enemy.type === 'scorpion') {
+                if (Math.abs(dist) < 260 && Math.abs(enemy.x - enemy.home) < 200) {
+                    enemy.x += Math.sign(dist) * 132 * sm * dt;
+                    enemy.dir = Math.sign(dist) || -1;
+                } else {
+                    enemy.x += Math.sin(enemy.t * 2.6) * 44 * sm * dt;
+                    enemy.dir = Math.cos(enemy.t * 2.6) >= 0 ? 1 : -1;
+                }
+            } else if (enemy.type === 'slime') {
+                enemy.x += Math.sin(enemy.t * 2.2) * 58 * sm * dt;
+                enemy.dir = Math.cos(enemy.t * 2.2) >= 0 ? 1 : -1;
+            } else if (enemy.type === 'wraith') {
+                enemy.x += Math.sin(enemy.t * 1.4) * 34 * sm * dt;
+                enemy.dir = Math.sign(dist) || -1;
+                enemy.phaseTimer -= dt * sm;
+                if (enemy.phaseTimer <= 0 && Math.abs(dist) < 380 && Math.abs(dist) > 70) {
+                    enemy.phaseTimer = 2.8 / sm;
+                    this.projectiles.push({
+                        x: enemy.x, y: 356 + Math.sin(enemy.t * 3.5) * 16,
+                        vx: (Math.sign(dist) || -1) * 175 * this.getDifficulty().projMul,
+                        vy: 0, life: 2.6, color: '#d58cff', radius: 9, type: 'orb'
+                    });
                 }
             } else {
                 const range = enemy.type === 'bat' ? 110 : 72;
                 if (Math.abs(enemy.x - p.x) < range && Math.abs(enemy.x - enemy.home) < 150) {
-                    enemy.x += Math.sign(p.x - enemy.x) * 46 * dt;
+                    enemy.x += Math.sign(p.x - enemy.x) * 46 * sm * dt;
                 } else {
-                    enemy.x += Math.sin(enemy.t * 1.3) * 10 * dt;
+                    enemy.x += Math.sin(enemy.t * 1.3) * 10 * sm * dt;
                 }
             }
             if (Math.abs(enemy.x - p.x) < (enemy.boss ? 57 : 44) && Math.abs(p.y - (enemy.type === 'bat' ? 378 : 430)) < 56 && p.invuln <= 0) {
@@ -1536,9 +1617,10 @@ class Adventure {
 
         this.pickups.forEach((item) => {
             if (!item.got && Math.abs(item.x - p.x) < 34 && Math.abs(item.y - (p.y - 20)) < 68) {
-                item.got = true; this.crystals++; p.overdrive = clamp(p.overdrive + 20, 0, 100);
+                const cm = this.getDifficulty().crystalMul || 1;
+                item.got = true; this.crystals += cm; p.overdrive = clamp(p.overdrive + 20, 0, 100);
                 this.burst(item.x - this.camera, item.y, 18, '#ffe88b');
-                this.addPopup(item.x, item.y - 18, item.secret ? 'SECRET ✦ +1!' : '+1 ✦', '#ffe88b', item.secret ? 1.2 : 1.0);
+                this.addPopup(item.x, item.y - 18, item.secret ? 'SECRET ✦ +' + cm + '!' : '+' + cm + ' ✦', '#ffe88b', item.secret ? 1.2 : 1.0);
                 this.music.sfx('crystal');
                 this.save();
             }
@@ -2172,6 +2254,90 @@ class Adventure {
             this.polygon([[-34, -12], [-28, -42 - stomp], [12, -46 - stomp], [34, -24], [30, -8], [-20, -6]], hitTint ? '#ff4d6d' : '#3a324d', '#0e0b18', 2.6);
             this.polygon([[26, -16], [50, -32], [42, -8], [26, -10]], '#ffe8a8', '#14101a', 2);
             c.fillStyle = '#ff4d6d'; this.polygon([[18, -30], [28, -26], [20, -22]], '#ff4d6d');
+        } else if (enemy.type === 'skeleton') {
+            // Classic Altered Beast Bone-Blade Skeleton!
+            c.scale(-(enemy.dir || -1), 1);
+            const step = Math.sin(enemy.t * 11) * 5;
+            const bone = hitTint ? '#ff8fa3' : '#e8e4d8';
+            // Legs
+            c.strokeStyle = bone; c.lineWidth = 4.5; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(-7, -20); c.lineTo(-9 - step, 11); c.moveTo(7, -20); c.lineTo(9 + step, 11); c.stroke();
+            // Ribcage
+            this.polygon([[-12, -42], [12, -42], [9, -18], [-9, -18]], '#2d2438', bone, 2);
+            [-36, -30, -24].forEach((ry) => { c.strokeStyle = bone; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-11, ry); c.lineTo(11, ry); c.stroke(); });
+            // Skull with glowing crimson eye sockets
+            c.fillStyle = bone; c.strokeStyle = '#18141e'; c.lineWidth = 2;
+            c.beginPath(); c.arc(2, -52, 11, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = '#1a0a18'; c.fillRect(0, -56, 4.5, 4); c.fillRect(6.5, -56, 4, 4);
+            c.fillStyle = '#ff4d6d'; c.fillRect(1, -55, 2.5, 2.5); c.fillRect(7.5, -55, 2, 2.5);
+            // Curved swinging bone-scimitar
+            const sw = Math.sin(enemy.t * 8) * 0.35;
+            c.save(); c.translate(10, -34); c.rotate(-0.4 + sw);
+            this.polygon([[0, -3], [28, -8], [34, -1], [24, 2], [0, 3]], '#cbd5e1', '#1e293b', 1.8);
+            c.restore();
+        } else if (enemy.type === 'golem') {
+            // Hulking Elemental Rune Golem!
+            const stomp = Math.abs(Math.sin(enemy.t * 4.5)) * 4;
+            const rock = hitTint ? '#ff6b6b' : (this.chapter === 1 ? '#8f623d' : this.chapter === 2 ? '#3b4a7a' : '#3a5746');
+            const rune = this.chapter === 1 ? '#ffe07d' : this.chapter === 2 ? '#6cf6ff' : '#72ffa8';
+            this.polygon([[-26, -12], [-28, 12], [-10, 12], [-8, -12]], '#262b38', '#0a0e18', 2.4);
+            this.polygon([[8, -12], [10, 12], [28, 12], [26, -12]], '#262b38', '#0a0e18', 2.4);
+            this.polygon([[-36, -14 - stomp], [-44, -54 - stomp], [-20, -74 - stomp], [20, -74 - stomp], [44, -54 - stomp], [36, -14 - stomp]], rock, '#0a0e18', 3);
+            this.polygon([[-50, -56 - stomp], [-42, -16 - stomp], [-30, -14 - stomp], [-32, -52 - stomp]], rock, '#0a0e18', 2.2);
+            this.polygon([[30, -52 - stomp], [50, -56 - stomp], [42, -16 - stomp], [30, -14 - stomp]], rock, '#0a0e18', 2.2);
+            c.fillStyle = rune; c.shadowColor = rune; c.shadowBlur = 12;
+            this.polygon([[0, -52 - stomp], [10, -40 - stomp], [0, -28 - stomp], [-10, -40 - stomp]], rune);
+            c.fillRect(-10, -64 - stomp, 7, 4); c.fillRect(3, -64 - stomp, 7, 4);
+            c.shadowBlur = 0;
+        } else if (enemy.type === 'wraith') {
+            // Hovering Hooded Lantern Wraith!
+            const floatY = -36 + Math.sin(enemy.t * 3.5) * 14;
+            c.translate(0, floatY);
+            const cloak = hitTint ? '#ff6b8b' : '#2c1747';
+            this.polygon([[0, -34], [-22, -12], [-26, 22], [-10, 12], [0, 24], [10, 12], [26, 22], [22, -12]], cloak, '#0c051a', 2.2);
+            c.fillStyle = '#090312'; c.beginPath(); c.ellipse(0, -12, 10, 11, 0, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#d58cff'; c.shadowColor = '#d58cff'; c.shadowBlur = 10;
+            c.beginPath(); c.arc(-4, -13, 2.5, 0, Math.PI * 2); c.arc(4, -13, 2.5, 0, Math.PI * 2); c.fill();
+            // Floating glowing lantern orb
+            c.fillStyle = '#ffe873'; c.beginPath(); c.arc(22, -4 + Math.sin(enemy.t * 7) * 4, 5.5, 0, Math.PI * 2); c.fill();
+            c.shadowBlur = 0;
+        } else if (enemy.type === 'scorpion') {
+            // Desert Solar Stinger Scorpion!
+            c.scale(-(enemy.dir || -1), 1);
+            const snap = Math.sin(enemy.t * 10) * 4;
+            const shell = hitTint ? '#ff6b6b' : '#a64d26';
+            this.polygon([[-30, -2], [-22, -18], [16, -20], [28, -4], [14, 4], [-18, 4]], shell, '#261006', 2.4);
+            // Segmented curling venom tail
+            c.strokeStyle = shell; c.lineWidth = 7; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(-26, -12); c.quadraticCurveTo(-48, -32, -30, -52); c.lineTo(-14, -46); c.stroke();
+            c.fillStyle = '#ffe873'; c.beginPath(); c.arc(-13, -46, 5, 0, Math.PI * 2); c.fill();
+            // Snapping front pincers
+            this.polygon([[24, -10], [44, -18 - snap], [48, -6 - snap], [32, -2]], '#d97736', '#261006', 2);
+            c.fillStyle = '#38f6ff'; c.beginPath(); c.arc(20, -13, 2.6, 0, Math.PI * 2); c.fill();
+        } else if (enemy.type === 'knight') {
+            // Armored Storm-Shield Knight!
+            c.scale(-(enemy.dir || -1), 1);
+            const bob = Math.sin(enemy.t * 5) * 2;
+            const steel = hitTint ? '#ff6b8b' : '#3a4569';
+            this.polygon([[-14, -10], [-14, 12], [-4, 12], [-4, -10]], '#1f2538', '#0a0d17', 2);
+            this.polygon([[4, -10], [4, 12], [14, 12], [14, -10]], '#1f2538', '#0a0d17', 2);
+            this.polygon([[-20, -48 - bob], [20, -48 - bob], [16, -8 - bob], [-16, -8 - bob]], steel, '#0a0d17', 2.4);
+            this.polygon([[-13, -68 - bob], [13, -68 - bob], [14, -46 - bob], [-14, -46 - bob]], '#4b5a8a', '#0a0d17', 2.2);
+            // Glowing visor slit
+            c.fillStyle = '#6cf6ff'; c.fillRect(-4, -60 - bob, 14, 4);
+            // Kite tower shield on front flank
+            this.polygon([[12, -52 - bob], [30, -46 - bob], [26, -12 - bob], [16, -2 - bob], [10, -14 - bob]], '#1e293b', '#78f3ff', 2.2);
+        } else if (enemy.type === 'slime') {
+            // Bouncing Plasma Gel Slime!
+            const bounce = Math.abs(Math.sin(enemy.t * 5.2)) * 22;
+            const squish = bounce < 4 ? 1.24 : 0.92;
+            const col = hitTint ? '#ff6b8b' : (this.chapter === 2 ? '#6cf6ff' : '#4dff9b');
+            c.save(); c.translate(0, -bounce); c.scale(squish, 2 - squish);
+            c.fillStyle = col; c.globalAlpha = 0.85; c.strokeStyle = '#0c1f1a'; c.lineWidth = 2.2;
+            c.beginPath(); c.moveTo(-22, 10); c.quadraticCurveTo(-24, -22, 0, -24); c.quadraticCurveTo(24, -22, 22, 10); c.closePath(); c.fill(); c.stroke();
+            c.globalAlpha = 1; c.fillStyle = '#0f172a';
+            c.beginPath(); c.arc(-7, -6, 3, 0, Math.PI * 2); c.arc(7, -6, 3, 0, Math.PI * 2); c.fill();
+            c.restore();
         } else {
             const bob = Math.abs(Math.sin(enemy.t * 4.5)) * 4;
             this.polygon([[-14, -4 - bob], [-16, 12], [-6, 12], [-6, -4 - bob]], '#1c3b2c', '#0d2218', 2);
@@ -2215,75 +2381,13 @@ class Adventure {
         }
 
         if (isApex) {
-            const punch = attacking ? 14 : 0;
-            const breathe = Math.sin(t * 8) * 2;
-            const sway = Math.sin(t * 10) * 6;
-            // Unique Apex Silhouette Wings / Mane / Storm Halo per stage!
-            c.save();
-            if (ch === 1) {
-                // SOLAR PHOENIX-HOUND fiery glowing wings!
-                c.fillStyle = '#ff6a2b'; c.globalAlpha = 0.85;
-                this.polygon([[-18, -76 + breathe], [-66, -118 + sway], [-48, -74 + sway * 0.4], [-74, -68 + sway], [-26, -54]], '#ff6a2b', '#ffe873', 2);
-                c.fillStyle = '#ffe966'; c.globalAlpha = 0.7;
-                this.polygon([[-18, -74 + breathe], [-52, -104 + sway], [-34, -64]], '#ffe966');
-            } else if (ch === 2) {
-                // STORM-LIGHTNING TITAN floating crystalline Tesla arcs & energy cape!
-                c.strokeStyle = '#78f3ff'; c.lineWidth = 2.6; c.shadowColor = '#78f3ff'; c.shadowBlur = 14;
-                c.beginPath(); c.ellipse(0, -78 + breathe, 46, 56, t * 0.9, 0, Math.PI * 2); c.stroke();
-                c.shadowBlur = 0;
-                this.polygon([[-22, -78 + breathe], [-64, -52 + sway], [-50, -34 + sway * 0.5], [-20, -48]], '#5d34a8', '#78f3ff', 1.8);
-            } else {
-                // VERDANT BEAST jagged emerald-gold flowing mane flames!
-                c.fillStyle = '#3ef59e'; c.globalAlpha = 0.6;
-                this.polygon([[-22, -82 + breathe], [-58, -94 + sway], [-42, -68 + sway * 0.3], [-60, -48 - sway * 0.4], [-20, -56]], '#3ef59e', '#ffe873', 1.6);
-            }
-            c.restore();
-
-            const drawBeastLeg = (ox, swing, far) => {
-                const kx = ox + swing * 6, fx = ox + swing * 12;
-                c.fillStyle = far ? '#0d111a' : fDef.fur; c.strokeStyle = '#070a12'; c.lineWidth = 2.2;
-                c.beginPath(); c.moveTo(ox - 10, -38); c.quadraticCurveTo(ox - 14 + swing * 3, -24, kx - 7, -14);
-                c.lineTo(fx - 6, -4); c.lineTo(fx + 10, -4); c.quadraticCurveTo(kx + 9, -18, ox + 11, -38);
-                c.closePath(); c.fill(); c.stroke();
-                c.fillStyle = far ? '#c7d0dc' : fDef.trim;
-                c.beginPath(); c.ellipse(fx + 4, -3.5, 11, 5.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-            };
-            drawBeastLeg(-14, -stride, true);
-            drawBeastLeg(10, stride, false);
-
-            // Muscular V-taper torso colored to stage transformation!
-            c.fillStyle = fDef.fur; c.strokeStyle = '#070a12'; c.lineWidth = 2.4;
-            c.beginPath(); c.moveTo(-20, -34); c.quadraticCurveTo(-24, -56, -34, -76 + breathe);
-            c.quadraticCurveTo(-26, -90 + breathe, 0, -90 + breathe); c.quadraticCurveTo(28, -90 + breathe, 32, -74 + breathe);
-            c.quadraticCurveTo(24, -54, 16, -34); c.closePath(); c.fill(); c.stroke();
-            c.fillStyle = fDef.trim;
-            c.beginPath(); c.moveTo(0, -82 + breathe); c.quadraticCurveTo(22, -82 + breathe, 24, -64 + breathe);
-            c.quadraticCurveTo(18, -42, 8, -36); c.quadraticCurveTo(-2, -46, 0, -82 + breathe); c.closePath(); c.fill();
-            // Stage-colored glowing rim & PCB veins
-            c.strokeStyle = rimGlow; c.lineWidth = 2.4; c.shadowColor = rimGlow; c.shadowBlur = 12;
-            c.beginPath(); c.moveTo(-26, -72 + breathe); c.lineTo(-10, -68 + breathe); c.lineTo(-10, -56 + breathe); c.lineTo(0, -52 + breathe); c.stroke();
-            c.strokeStyle = circuitAccent; c.lineWidth = 2.2; c.shadowColor = circuitAccent;
-            c.beginPath(); c.moveTo(-20, -56 + breathe); c.lineTo(-12, -56 + breathe); c.lineTo(-12, -42); c.lineTo(2, -42); c.stroke();
-            c.shadowBlur = 0;
-
-            // Muscular front arm + glowing elemental claws!
-            c.fillStyle = fDef.trim; c.strokeStyle = '#070a12'; c.lineWidth = 2.2;
-            c.beginPath(); c.moveTo(8, -76 + breathe); c.quadraticCurveTo(22, -78 + breathe, 30, -64 + breathe);
-            c.lineTo(44 + punch, -68 + breathe); c.quadraticCurveTo(47 + punch, -58 + breathe, 38 + punch, -54 + breathe);
-            c.quadraticCurveTo(26, -50 + breathe, 18, -58 + breathe); c.closePath(); c.fill(); c.stroke();
-            for (let k = -1; k <= 1; k++) {
-                this.polygon([[42 + punch, -64 + breathe + k * 4.5], [60 + punch, -68 + breathe + k * 7.5], [46 + punch, -60 + breathe + k * 4.5]], rimGlow, circuitAccent, 1.2);
-            }
-            // Collar & elemental core orb
-            c.strokeStyle = rimGlow; c.lineWidth = 5; c.lineCap = 'round';
-            c.beginPath(); c.arc(4, -79 + breathe, 18, 0.15, 2.75); c.stroke();
-            c.fillStyle = circuitAccent; c.shadowColor = circuitAccent; c.shadowBlur = 14;
-            c.beginPath(); c.arc(17, -69 + breathe, 5.5, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
-            this.drawBostonHead(c, 8, -101 + breathe, 1.06, t, state, true, fDef, ch);
+            if (ch === 1) { this.drawSolarDragon(c, t, state, fDef); return; }
+            if (ch === 2) { this.drawStormWeretiger(c, t, state, fDef); return; }
+            this.drawVerdantWerebear(c, t, state, fDef);
             return;
         }
 
-        // Forms 0 & 1: Sleek athletic Boston Terrier
+        // Forms 0 & 1: Athletic Boston Terrier + UNIQUE Stage Tier-1 Awakening overlays!
         const stretch = airborne ? 1.0 : moving ? stride : 0;
         const backSwing = airborne ? 0.88 : stretch * 0.56;
         const frontSwing = airborne ? -0.94 : -stretch * 0.56;
@@ -2332,7 +2436,211 @@ class Adventure {
             c.beginPath(); c.moveTo(14, -52); c.quadraticCurveTo(23, -38, 30, -28); c.stroke(); c.shadowBlur = 0;
         }
         c.fillStyle = circuitAccent; c.beginPath(); c.arc(30, -29, 5, 0, Math.PI * 2); c.fill();
+        // UNIQUE Tier-1 Awakening overlays per stage (no copy-paste!)
+        if (form === 1) {
+            if (ch === 0) {
+                // MOSS STRIDER: sprouting leaf-rune shoulder mantle
+                this.polygon([[-10, -56], [4, -68], [16, -54], [6, -42], [-18, -46]], '#22c55e', '#d9f99d', 1.8);
+                this.polygon([[-26, -48], [-38, -60], [-20, -54]], '#4ade80', '#14532d', 1.4);
+            } else if (ch === 1) {
+                // SUNFIRE ADEPT: floating golden sun-disc halo + blazing crest!
+                c.strokeStyle = '#ffd166'; c.lineWidth = 2.6; c.shadowColor = '#ff8a36'; c.shadowBlur = 12;
+                c.beginPath(); c.arc(28, -58, 29, 0, Math.PI * 2); c.stroke();
+                c.shadowBlur = 0;
+                this.polygon([[6, -54], [-8, -68], [14, -64]], '#ff6a2b', '#ffe873', 1.5);
+            } else {
+                // VOLT RUNNER: plasma spine fins + crackling cyan boosters!
+                c.strokeStyle = '#6cf6ff'; c.lineWidth = 2.2; c.shadowColor = '#6cf6ff'; c.shadowBlur = 10;
+                this.polygon([[-32, -42], [-48, -52], [-34, -36]], '#78f3ff', '#1e1b4b', 1.4);
+                this.polygon([[-8, -55], [-2, -72], [8, -54]], '#a855f7', '#78f3ff', 1.4);
+                c.shadowBlur = 0;
+            }
+        }
         this.drawBostonHead(c, 33, -58, 0.96, t, state, false, fDef, ch);
+    }
+
+    drawVerdantWerebear(c, t, state, fDef) {
+        // Stage 1 Apex: COLOSSAL HUNCHED FOREST WEREBEAR (Altered Beast Werebear inspiration!)
+        const breathe = Math.sin(t * 6) * 2.5;
+        const swing = state.moving && !state.airborne ? Math.sin(t * 14) * 10 : 0;
+        const slam = state.attacking ? 18 : 0;
+        const bark = '#2e472d', moss = '#4cc469', dark = '#121f14', rune = '#ffe473';
+        // Massive thick pillar hind legs
+        c.fillStyle = dark; c.strokeStyle = '#070f09'; c.lineWidth = 2.6;
+        c.beginPath(); c.roundRect(-36, -34, 24, 34, 8); c.fill(); c.stroke();
+        c.fillStyle = bark;
+        c.beginPath(); c.roundRect(6 + swing * 0.4, -34, 26, 34, 8); c.fill(); c.stroke();
+        // Thick mossy bear claws on feet
+        [-34, -26, -18, 12, 20, 28].forEach((fx) => {
+            this.polygon([[fx, -2], [fx + 4, 4], [fx + 7, -2]], '#d9f99d', dark, 1);
+        });
+        // Far boulder-arm behind body
+        this.polygon([[-26, -68 + breathe], [-52, -46 + breathe - swing * 0.5], [-46, -12], [-26, -14], [-18, -46]], '#1e3320', '#070f09', 2.6);
+        // HUGE hunched broad-shouldered Grizzly Torso!
+        c.fillStyle = bark; c.strokeStyle = '#070f09'; c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(-36, -26);
+        c.quadraticCurveTo(-50, -68 + breathe, -28, -96 + breathe);
+        c.quadraticCurveTo(4, -112 + breathe, 38, -88 + breathe);
+        c.quadraticCurveTo(46, -54 + breathe, 24, -24);
+        c.closePath(); c.fill(); c.stroke();
+        // Mossy boulder hump & sprouting emerald crystal spines on back!
+        this.polygon([[-30, -90 + breathe], [-42, -118 + breathe], [-20, -98 + breathe], [-10, -122 + breathe], [2, -100 + breathe], [-8, -84 + breathe]], '#66ff9e', '#0c2916', 2);
+        // Armored belly plate with glowing amber Forest Rune sigil
+        c.fillStyle = '#c8e6be';
+        c.beginPath(); c.ellipse(10, -56 + breathe, 20, 24, 0.1, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = rune; c.lineWidth = 2.6; c.shadowColor = '#66ff9e'; c.shadowBlur = 14;
+        this.polygon([[10, -69 + breathe], [20, -56 + breathe], [10, -43 + breathe], [0, -56 + breathe]], 'rgba(102,255,158,0.28)', rune, 2.2);
+        c.shadowBlur = 0;
+        // Massive front crushing stone-bark gauntlet arm & giant jade claws!
+        this.polygon([[-6, -72 + breathe], [22, -76 + breathe], [48 + slam, -58 + breathe], [56 + slam, -32 + breathe], [34 + slam, -24 + breathe], [14, -46 + breathe]], moss, '#0a1f10', 2.8);
+        for (let k = -1; k <= 1; k++) {
+            this.polygon([[50 + slam, -44 + breathe + k * 7], [70 + slam, -48 + breathe + k * 9], [54 + slam, -36 + breathe + k * 7]], '#e8ffd1', '#14532d', 1.4);
+        }
+        // Heavy Werebear Head with rounded bear ears, broad snarling snout & boar tusks!
+        c.save(); c.translate(28, -90 + breathe);
+        // Rounded grizzly ears
+        c.fillStyle = bark; c.strokeStyle = '#070f09'; c.lineWidth = 2.4;
+        c.beginPath(); c.arc(-10, -18, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.arc(8, -19, 8.5, 0, Math.PI * 2); c.fill(); c.stroke();
+        // Wide heavy bear skull & snout
+        c.beginPath(); c.ellipse(0, 0, 22, 19, 0.05, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#d4f2c9';
+        c.beginPath(); c.ellipse(17, 5, 13, 10, 0.08, 0, Math.PI * 2); c.fill(); c.stroke();
+        // Snarling dark jaw & gleaming tusks!
+        c.fillStyle = '#3b0a18'; c.fillRect(10, 7, 17, 7);
+        this.polygon([[14, 14], [17, 5], [20, 14]], '#fff'); this.polygon([[22, 14], [25, 4], [28, 14]], '#fff');
+        // Nose & fierce amber-emerald eyes
+        c.fillStyle = '#070a09'; c.beginPath(); c.ellipse(26, 1, 5.5, 4, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffe473'; c.shadowColor = '#66ff9e'; c.shadowBlur = 10;
+        this.polygon([[2, -8], [14, -4], [3, -2]], '#ffe473'); c.shadowBlur = 0;
+        c.restore();
+    }
+
+    drawSolarDragon(c, t, state, fDef) {
+        // Stage 2 Apex: HOVERING WINGED SOLAR THUNDER-DRAGON (Altered Beast Golden Dragon inspiration!)
+        const hover = -18 + Math.sin(t * 7.5) * 8;
+        const flap = Math.sin(t * 13) * 26;
+        const breath = state.attacking ? 12 : 0;
+        c.save(); c.translate(0, hover);
+        // Far colossal bat-dragon wing behind torso
+        this.polygon([[-10, -54], [-58, -116 + flap * 0.8], [-38, -72 + flap * 0.3], [-76, -86 + flap], [-20, -42]], '#5c0e1c', '#f59e0b', 2);
+        // Long undulating spiked flame whip-tail!
+        const tw = Math.sin(t * 9) * 14;
+        c.strokeStyle = '#991b1b'; c.lineWidth = 10; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-18, -22); c.quadraticCurveTo(-56, -12 + tw, -82, -38 - tw * 0.6); c.stroke();
+        c.strokeStyle = '#ffd166'; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(-18, -22); c.quadraticCurveTo(-56, -12 + tw, -82, -38 - tw * 0.6); c.stroke();
+        this.polygon([[-78, -36 - tw * 0.6], [-98, -52 - tw * 0.6], [-86, -24 - tw * 0.6]], '#ff7b2b', '#fff5b0', 1.4);
+        // Compact tucked hovering talons
+        this.polygon([[-14, -18], [-22, 6], [-10, 4], [-6, -16]], '#7f1d1d', '#1c0a0a', 2);
+        this.polygon([[8, -18], [14, 8], [24, 4], [18, -16]], '#7f1d1d', '#1c0a0a', 2);
+        // Serpentine arched dragon torso with overlapping golden belly scales!
+        c.fillStyle = '#991b2e'; c.strokeStyle = '#24070c'; c.lineWidth = 2.6;
+        c.beginPath();
+        c.moveTo(-26, -18);
+        c.quadraticCurveTo(-30, -56, -4, -68);
+        c.quadraticCurveTo(22, -74, 24, -44);
+        c.quadraticCurveTo(22, -16, -26, -18);
+        c.closePath(); c.fill(); c.stroke();
+        // Golden segmented chest plates
+        c.fillStyle = '#ffd166';
+        for (let i = 0; i < 4; i++) {
+            c.beginPath(); c.ellipse(10 - i * 4, -56 + i * 10, 12, 4.5, -0.2, 0, Math.PI * 2); c.fill();
+        }
+        // Sweeping curved dragon neck leading to horned drake head!
+        c.strokeStyle = '#991b2e'; c.lineWidth = 22; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(8, -58); c.quadraticCurveTo(28, -76, 26, -98); c.stroke();
+        c.strokeStyle = '#ffd166'; c.lineWidth = 6;
+        c.beginPath(); c.moveTo(14, -58); c.quadraticCurveTo(32, -76, 30, -96); c.stroke();
+        // Near MASSIVE articulated golden-crimson wing actively flapping!
+        this.polygon([[-4, -56], [-48, -128 - flap], [-24, -74 - flap * 0.4], [-68, -94 - flap * 0.9], [-50, -54 - flap * 0.5], [-16, -38]], '#dc2626', '#ffe473', 2.4);
+        this.polygon([[-4, -56], [-34, -104 - flap * 0.85], [-18, -68 - flap * 0.3]], 'rgba(255,232,115,0.65)');
+        // Horned Dragon Skull with blazing fire crest & roaring jaw!
+        c.save(); c.translate(30 + breath * 0.4, -102);
+        // Swept golden horns!
+        this.polygon([[-8, -8], [-32, -28], [-12, -2]], '#ffe873', '#78350f', 1.8);
+        this.polygon([[-4, -12], [-22, -34], [-2, -6]], '#ffb048', '#78350f', 1.6);
+        // Long angular snout & roaring jaw
+        this.polygon([[-14, -10], [24, -8], [34 + breath * 0.3, -1], [24, 6], [-10, 8]], '#b91c1c', '#24070c', 2.2);
+        this.polygon([[-6, 6], [26 + breath * 0.3, 14], [18, 19], [-10, 12]], '#991b2e', '#24070c', 2);
+        // Fiery teeth & blazing ember breath glow!
+        this.polygon([[6, 5], [10, 12], [14, 5]], '#fff'); this.polygon([[16, 4], [20, 11], [24, 4]], '#fff');
+        if (state.attacking) {
+            c.fillStyle = '#ffe966'; c.shadowColor = '#ff7b2b'; c.shadowBlur = 22;
+            this.polygon([[26, 4], [64, -8], [58, 14]], '#ff9036'); c.shadowBlur = 0;
+        }
+        // Fierce golden dragon eye
+        c.fillStyle = '#fff5a0'; c.shadowColor = '#ffe873'; c.shadowBlur = 12;
+        this.polygon([[0, -6], [12, -3], [2, -1]], '#fff5a0'); c.shadowBlur = 0;
+        c.restore();
+        c.restore();
+    }
+
+    drawStormWeretiger(c, t, state, fDef) {
+        // Stage 3 Apex: SLEEK PREDATOR STORM WERETIGER-VOLT (Altered Beast Weretiger inspiration!)
+        const pounceLean = state.attacking ? 0.24 : 0.08;
+        const stride = state.moving && !state.airborne ? Math.sin(t * 24) * 14 : 0;
+        const breathe = Math.sin(t * 10) * 2;
+        c.save(); c.rotate(pounceLean);
+        // Long whipping forked plasma lightning tail!
+        const tw = Math.sin(t * 14) * 12;
+        c.strokeStyle = '#78f3ff'; c.lineWidth = 4; c.shadowColor = '#78f3ff'; c.shadowBlur = 12;
+        c.beginPath(); c.moveTo(-26, -34); c.quadraticCurveTo(-56, -48 + tw, -76, -24 - tw * 0.5); c.stroke();
+        this.polygon([[-74, -24 - tw * 0.5], [-92, -34 - tw * 0.5], [-84, -18 - tw * 0.5], [-96, -12 - tw * 0.5]], '#d878ff', '#fff', 1.2);
+        c.shadowBlur = 0;
+        // Elongated agile feline running legs
+        const drawCatLeg = (hx, swing, col) => {
+            c.fillStyle = col; c.strokeStyle = '#090b24'; c.lineWidth = 2.2;
+            c.beginPath();
+            c.moveTo(hx - 7, -34); c.lineTo(hx + 7, -34);
+            c.lineTo(hx + swing * 0.6 + 6, -16); c.lineTo(hx + swing + 8, -2);
+            c.lineTo(hx + swing - 6, -2); c.lineTo(hx + swing * 0.4 - 7, -18);
+            c.closePath(); c.fill(); c.stroke();
+        };
+        drawCatLeg(-20, -stride, '#0d1030');
+        drawCatLeg(16, stride, '#0d1030');
+        // Lean arched muscular panther/tiger body!
+        c.fillStyle = '#182061'; c.strokeStyle = '#090b24'; c.lineWidth = 2.4;
+        c.beginPath();
+        c.moveTo(-34, -30);
+        c.quadraticCurveTo(-20, -64 + breathe, 14, -64 + breathe);
+        c.quadraticCurveTo(36, -62 + breathe, 36, -38 + breathe);
+        c.quadraticCurveTo(22, -24, -10, -28);
+        c.closePath(); c.fill(); c.stroke();
+        // Jagged glowing cyan & magenta TIGER LIGHTNING STRIPES!
+        c.strokeStyle = '#78f3ff'; c.lineWidth = 3; c.shadowColor = '#78f3ff'; c.shadowBlur = 10;
+        [[-22, -46, -14, -34], [-10, -56, -4, -36], [2, -58, 10, -34], [14, -56, 20, -38]].forEach(([x1, y1, x2, y2]) => {
+            c.beginPath(); c.moveTo(x1, y1 + breathe); c.lineTo(x1 + 5, (y1 + y2) / 2 + breathe); c.lineTo(x2, y2 + breathe); c.stroke();
+        });
+        c.shadowBlur = 0;
+        // Twin crackling Tesla coil shoulder fins!
+        this.polygon([[2, -62 + breathe], [-8, -90 + breathe], [10, -66 + breathe]], '#d878ff', '#fff', 1.4);
+        this.polygon([[14, -62 + breathe], [10, -96 + breathe], [24, -64 + breathe]], '#78f3ff', '#fff', 1.4);
+        // Live snapping electric arcs between shoulder fins & claws!
+        if (!this.reducedMotion) {
+            c.strokeStyle = '#e0faff'; c.lineWidth = 1.6;
+            c.beginPath();
+            c.moveTo(-4, -84 + breathe); c.lineTo(4 + Math.sin(t * 42) * 5, -78 + breathe); c.lineTo(12, -90 + breathe);
+            c.stroke();
+        }
+        // Front agile slashing tiger claws!
+        drawCatLeg(-12, stride * 0.8, '#232e85');
+        this.polygon([[20, -48 + breathe], [48 + (state.attacking ? 14 : 0), -54 + breathe], [46 + (state.attacking ? 14 : 0), -40 + breathe], [18, -36 + breathe]], '#e6f7ff', '#090b24', 2);
+        for (let k = -1; k <= 1; k++) {
+            this.polygon([[46 + (state.attacking ? 14 : 0), -46 + breathe + k * 4.5], [64 + (state.attacking ? 14 : 0), -49 + breathe + k * 6.5], [48 + (state.attacking ? 14 : 0), -42 + breathe + k * 4.5]], '#78f3ff', '#d878ff', 1.2);
+        }
+        // Sharp swept-back Weretiger Head with ear-blades & glowing slit visor eyes!
+        c.save(); c.translate(38, -62 + breathe);
+        this.polygon([[-10, -10], [-22, -32], [0, -14]], '#151b4d', '#78f3ff', 1.8);
+        this.polygon([[0, -12], [-6, -34], [12, -12]], '#232e85', '#d878ff', 1.8);
+        this.polygon([[-14, -12], [14, -12], [24, 2], [14, 12], [-10, 10]], '#182061', '#090b24', 2.4);
+        // Razor jaw & glowing cyan fangs
+        this.polygon([[12, 4], [24, 4], [18, 12]], '#fff');
+        c.fillStyle = '#78f3ff'; c.shadowColor = '#78f3ff'; c.shadowBlur = 12;
+        this.polygon([[0, -6], [16, -2], [2, 0]], '#78f3ff'); c.shadowBlur = 0;
+        c.restore();
+        c.restore();
     }
 
     drawBostonHead(c, hx, hy, s, t, state, angry, fDef, ch) {
@@ -2568,10 +2876,11 @@ class Adventure {
         c.fillStyle = '#ffe873'; c.font = 'bold 13.5px system-ui';
         c.fillText('✦ ' + this.crystals, 306, 55);
 
-        // 3 Spirit Orb slots for this stage's transformation!
-        for (let i = 0; i < 3; i++) {
+        // Spirit Orb slots for this stage's transformation (scaled by difficulty)!
+        const orbGoal = this.getDifficulty().orbsNeeded;
+        for (let i = 0; i < orbGoal; i++) {
             const ox = 316 + i * 20, oy = 76;
-            const lit = i < Math.min(3, this.orbCount);
+            const lit = i < Math.min(orbGoal, this.orbCount);
             c.fillStyle = lit ? fDef.accent : 'rgba(255,255,255,0.16)';
             c.beginPath(); c.arc(ox, oy, 6.5, 0, Math.PI * 2); c.fill();
             c.strokeStyle = lit ? '#fff' : 'rgba(180,220,255,0.4)'; c.lineWidth = 1.5; c.stroke();
@@ -2705,7 +3014,7 @@ class Adventure {
             c.shadowBlur = 0; c.fillStyle = '#fff'; c.font = '19px system-ui';
             c.fillText('Iggy found ' + this.crystals + ' crystals · ' + this.relicsFound.length + '/' + CHAPTERS.length + ' Cyber Relics · Max Combo: ' + this.maxCombo, W / 2, H / 2 - 12);
             c.fillStyle = '#8ef7ff'; c.font = '15px system-ui';
-            c.fillText('Apex Forms: Verdant Beast · Solar Phoenix-Hound · Storm-Lightning Titan', W / 2, H / 2 + 22);
+            c.fillText('Apex Forms: Verdant Werebear · Solar Thunder-Dragon · Storm Weretiger-Volt', W / 2, H / 2 + 22);
             for (let i = 0; i < 12; i++) {
                 const angle = i * Math.PI * 2 / 12 + this.time * 0.4;
                 const radius = 128 + Math.sin(this.time * 2.6 + i) * 14;
@@ -2776,7 +3085,7 @@ function open(PC) {
     const retryWrap = document.createElement('div'); retryWrap.className = 'pc-adventure-retry'; retryWrap.hidden = true;
     retryWrap.innerHTML = '<button type="button" data-action="retry">↻ Retry Stage (5 Hearts)</button> <button type="button" data-action="checkpoint" hidden>⚑ Retry Checkpoint</button>';
     const help = document.createElement('p'); help.className = 'pc-adventure-help';
-    help.textContent = 'Every stage resets Iggy to Cyber Pup — hit Shrines & defeat foes for 3 Spirit Orbs to unleash that stage’s Apex Transformation! Move: A/D · Jump/2×: W/↑/Space · Drop/Fast-fall: S/↓ · Bark X · Claw Z · Pounce V · Dash C/Shift · Howl B.';
+    help.textContent = 'Every stage resets Iggy to Cyber Pup — hit Shrines & defeat foes for Spirit Orbs (2 Easy · 3 Normal/Hard) to unleash that stage’s Apex Transformation! Move: A/D · Jump/2×: W/↑/Space · Drop/Fast-fall: S/↓ · Bark X · Claw Z · Pounce V · Dash C/Shift · Howl B.';
     panel.append(header, metaBar, canvas, controls, retryWrap, help);
 
     const engine = new Adventure(canvas, status, controls);
@@ -2797,6 +3106,19 @@ function open(PC) {
             b.addEventListener('click', () => engine.selectChapter(idx));
             stgWrap.appendChild(b);
         });
+        const diffWrap = document.createElement('div'); diffWrap.className = 'pc-adventure-diffs';
+        diffWrap.setAttribute('role', 'group'); diffWrap.setAttribute('aria-label', 'Difficulty setting');
+        DIFF_ORDER.forEach((id) => {
+            const d = DIFFICULTIES[id];
+            const b = document.createElement('button'); b.type = 'button';
+            b.className = 'pc-adventure-chip pc-adventure-diff' + (engine.difficulty === id ? ' on' : '');
+            b.dataset.diff = id;
+            b.textContent = d.label;
+            b.setAttribute('aria-pressed', String(engine.difficulty === id));
+            b.title = d.label + ': ' + d.maxHp + ' hearts · ' + d.orbsNeeded + ' orbs to transform';
+            b.addEventListener('click', () => engine.setDifficulty(id));
+            diffWrap.appendChild(b);
+        });
         const aStats = readAcademyStats();
         const cosSel = document.createElement('select');
         cosSel.className = 'pc-adventure-cosmetic';
@@ -2814,13 +3136,13 @@ function open(PC) {
         const formBadge = document.createElement('span');
         formBadge.className = 'pc-adventure-form-pill';
         formBadge.textContent = 'Apex: ' + engine.getFormDef(2).name;
-        metaBar.append(stgWrap, formBadge, cosSel);
+        metaBar.append(stgWrap, diffWrap, formBadge, cosSel);
     };
     engine.onMetaChange = renderMetaBar;
     renderMetaBar();
 
     const rec = PC.WM.open({
-        key: 'iggy-adventure', title: 'Legend of Iggy', icon: '🧭', el: panel, w: 940, h: 680,
+        key: 'iggy-adventure', title: 'Legend of Iggy', icon: '🧭', el: panel, w: 940, h: 685,
         onClose: () => { engine.destroy(); currentWindow = null; }
     });
     rec.adventure = engine;
@@ -2841,6 +3163,7 @@ window.IggyAdventure = {
     attacks: Object.keys(ATTACKS),
     forms: FORMS.map((f) => f.name),
     stageForms: STAGE_FORMS.map((list) => list.map((f) => f.name)),
+    difficulties: DIFF_ORDER.map((id) => ({ id, label: DIFFICULTIES[id].label, maxHp: DIFFICULTIES[id].maxHp })),
     cosmetics: COSMETICS.map((c) => ({ id: c.id, label: c.label, desc: c.desc })),
     musicStyle: 'original-fantasy-choir-synth',
     saveKey: SAVE_KEY

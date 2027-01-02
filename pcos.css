@@ -1536,3 +1536,91 @@ body.pc-open{overflow:hidden;}
   #cyber-pc .pc-adventure-cosmetic{max-width:100%;width:100%;}
 }
 
+/* Override any global dark header rule from crib.css so Academy header stays crisp & high-contrast */
+#cyber-pc .pc-academy-header{
+  background:linear-gradient(135deg,#f8fbff 0%,#edf7f8 100%) !important;
+  border-bottom:1.5px solid #cfe0ea !important;
+  box-shadow:none !important;
+  padding:10px 12px !important;
+  border-radius:12px !important;
+  margin-bottom:8px;
+}
+#cyber-pc .pc-academy-rank-chip{
+  padding:5px 11px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;
+  background:#0f2942;color:#fde68a;border:1px solid #1e4b6d;
+}
+
+/* Legend of Iggy Difficulty Pill Group */
+#cyber-pc .pc-adventure-diffs{display:flex;gap:4px;align-items:center;}
+#cyber-pc .pc-adventure-diff.on[data-diff="easy"]{background:#059669;border-color:#6ee7b7;}
+#cyber-pc .pc-adventure-diff.on[data-diff="normal"]{background:#0284c7;border-color:#7dd3fc;}
+#cyber-pc .pc-adventure-diff.on[data-diff="hard"]{background:#be123c;border-color:#fda4af;}
+
+/* World Atlas Continent Dossier & Map Highlight */
+#cyber-pc .pc-academy-map{max-height:420px;background:#cbeaf6;}
+#cyber-pc .pc-academy-map-region path{fill:#5a9c9f;stroke:#f8fafc;stroke-width:1.8;}
+#cyber-pc .pc-academy-map-region:nth-of-type(even) path{fill:#6ead9a;}
+#cyber-pc .pc-academy-map-region:hover path,#cyber-pc .pc-academy-map-region.is-selected path{fill:#0e7490;stroke:#fef08a;stroke-width:2.8;}
+#cyber-pc .pc-academy-atlas-slot{width:100%;margin:8px 0;}
+#cyber-pc .pc-academy-dossier{
+  padding:11px 13px;border-radius:12px;background:#f8fbff;border:1px solid #cbd5e1;
+  border-left:4px solid #0891b2;text-align:left;display:grid;gap:6px;
+}
+#cyber-pc .pc-academy-dossier-title{font-size:13.5px;color:#0c4a6e;}
+#cyber-pc .pc-academy-dossier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+#cyber-pc .pc-academy-dossier-cell{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:5px 8px;display:grid;gap:1px;}
+#cyber-pc .pc-academy-dossier-cell small{font-size:9px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.04em;}
+#cyber-pc .pc-academy-dossier-cell span{font-size:11.5px;font-weight:750;color:#0f172a;}
+#cyber-pc .pc-academy-dossier-line{margin:0;font-size:11px;color:#334155;line-height:1.4;}
+
+/* Reference Data Tables (Solar System, Roots) & Visual Fraction Bar */
+#cyber-pc .pc-academy-table-wrap{margin-top:12px;overflow-x:auto;}
+#cyber-pc .pc-academy-table{width:100%;border-collapse:collapse;font-size:11px;background:#fff;border:1px solid #dbe4ef;border-radius:8px;overflow:hidden;}
+#cyber-pc .pc-academy-table th{background:#0f2942;color:#e0f2fe;padding:6px 8px;text-align:left;font-weight:750;}
+#cyber-pc .pc-academy-table td{padding:5px 8px;border-top:1px solid #e2e8f0;color:#1e293b;vertical-align:top;}
+#cyber-pc .pc-academy-table tr:nth-child(even) td{background:#f8fafc;}
+#cyber-pc .pc-academy-frac-box{margin-top:12px;background:#fff;border:1px solid #dbe4ef;border-radius:10px;padding:10px 12px;}
+#cyber-pc .pc-academy-frac-svg{display:block;width:100%;height:auto;}
+
+/* 8-Bit Binary Lab */
+#cyber-pc .pc-academy-bit-row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:10px 0;}
+#cyber-pc .pc-academy-bit-cell{display:flex;flex-direction:column;align-items:center;gap:3px;}
+#cyber-pc .pc-academy-bit-cell small{font-family:var(--pc-mono);font-size:10px;font-weight:700;color:#475569;}
+#cyber-pc .pc-academy-bit-btn{
+  width:100%;min-height:42px;border-radius:9px;border:2px solid #cbd5e1;background:#fff;color:#334155;
+  font-family:var(--pc-mono);font-size:18px;font-weight:900;cursor:pointer;
+}
+#cyber-pc .pc-academy-bit-btn.on{background:#1d4ed8;border-color:#93c5fd;color:#fff;box-shadow:0 3px 10px rgba(29,78,216,.3);}
+#cyber-pc .pc-academy-bit-out{
+  text-align:center;font-family:var(--pc-mono);font-size:12.5px;font-weight:800;padding:8px 10px;
+  background:#0f172a;color:#7dd3fc;border-radius:9px;margin-bottom:8px;
+}
+
+/* Era Explorer, Water Cycle & Circuit SVGs */
+#cyber-pc .pc-academy-era-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;}
+#cyber-pc .pc-academy-era-card{padding:10px 11px;border-radius:10px;background:#fff;border:1px solid #dbe4ef;border-left:3.5px solid #d97706;display:grid;gap:3px;}
+#cyber-pc .pc-academy-era-card strong{font-size:12.5px;color:#0f172a;}
+#cyber-pc .pc-academy-era-card p{margin:0;font-size:11px;color:#334155;line-height:1.4;}
+#cyber-pc .pc-academy-wc-svg,#cyber-pc .pc-academy-circuit-svg{display:block;width:100%;height:auto;margin:6px 0 10px;border-radius:12px;}
+
+/* Creative Studio Rule-of-Thirds Overlay */
+#cyber-pc .pc-academy-canvas-wrap{position:relative;display:inline-block;width:100%;}
+#cyber-pc .pc-academy-thirds-grid{
+  position:absolute;inset:0;pointer-events:none;border-radius:10px;
+  background-image:
+    linear-gradient(to right,transparent 33.1%,rgba(14,116,144,.45) 33.3%,transparent 33.6%,transparent 66.4%,rgba(14,116,144,.45) 66.6%,transparent 66.9%),
+    linear-gradient(to bottom,transparent 33.1%,rgba(14,116,144,.45) 33.3%,transparent 33.6%,transparent 66.4%,rgba(14,116,144,.45) 66.6%,transparent 66.9%);
+}
+
+/* Color-Coded Typing Finger Zones */
+#cyber-pc .pc-academy-key.fp,#cyber-pc .pc-academy-key.fp2{background:#fce7f3;border-color:#ec4899;color:#831843;}
+#cyber-pc .pc-academy-key.fr,#cyber-pc .pc-academy-key.fr2{background:#ffedd5;border-color:#f97316;color:#7c2d12;}
+#cyber-pc .pc-academy-key.fm,#cyber-pc .pc-academy-key.fm2{background:#fef9c3;border-color:#eab308;color:#713f12;}
+#cyber-pc .pc-academy-key.fi,#cyber-pc .pc-academy-key.fi2{background:#dcfce7;border-color:#22c55e;color:#14532d;}
+
+@media (max-width:640px){
+  #cyber-pc .pc-academy-dossier-grid,#cyber-pc .pc-academy-era-list{grid-template-columns:1fr;}
+  #cyber-pc .pc-academy-bit-row{grid-template-columns:repeat(4,minmax(0,1fr));}
+}
+
+
