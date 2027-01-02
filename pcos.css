@@ -1265,17 +1265,97 @@ body.pc-open{overflow:hidden;}
 #cyber-pc .sm-pbar{flex:1;max-width:110px;height:6px;background:#1e293b;border-radius:999px;overflow:hidden;margin:0 8px;}
 #cyber-pc .sm-pbar i{display:block;height:100%;background:linear-gradient(90deg,#00f3ff,#39ff14);}
 
-/* Critter Academy v2 polish (keeps all layout & test contracts intact) */
-#cyber-pc .pc-academy-header{padding-bottom:12px;border-bottom:1px solid #dbe4ef;}
+/* Critter Academy v3 — Ultra-compact STEM + Cyber Academy & Field Guide */
+#cyber-pc .pc-academy-compact{padding:12px 15px 18px;}
+#cyber-pc .pc-academy-header{padding-bottom:8px;border-bottom:1px solid #dbe4ef;gap:10px;}
 #cyber-pc .pc-academy-mascot{
-  width:48px;height:48px;border-radius:16px;background:linear-gradient(140deg,#d8f7ea,#e0f2fe);
-  box-shadow:0 4px 12px rgba(40,123,128,.16),inset 0 0 0 1px #bae6d8;
+  width:40px;height:40px;border-radius:12px;font-size:21px;
+  background:linear-gradient(140deg,#d8f7ea,#e0f2fe);
+  box-shadow:0 3px 10px rgba(40,123,128,.16),inset 0 0 0 1px #bae6d8;
 }
-#cyber-pc .pc-academy-card{border-top:3px solid var(--track-color);border-radius:16px;}
-#cyber-pc .pc-academy-card-prog{width:100%;height:5px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-top:10px;}
-#cyber-pc .pc-academy-card-prog i{display:block;height:100%;background:var(--track-color);border-radius:999px;transition:width .25s ease;}
-#cyber-pc .pc-academy-xp{width:100%;height:7px;border-radius:999px;background:#dce7f3;overflow:hidden;margin-top:8px;}
+#cyber-pc .pc-academy-brand strong{font-size:17px;}
+#cyber-pc .pc-academy-brand>div:last-child span{font-size:11px;}
+#cyber-pc .pc-academy-stats{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 6px;}
+#cyber-pc .pc-academy-stat{padding:3px 8px;font-size:10.5px;font-weight:650;}
+#cyber-pc .pc-academy-xp{width:100%;height:6px;border-radius:999px;background:#dce7f3;overflow:hidden;margin-top:4px;}
 #cyber-pc .pc-academy-xp i{display:block;height:100%;background:linear-gradient(90deg,#287b80,#39b8cf,#4aa7ff);transition:width .3s ease;}
+
+#cyber-pc .pc-academy-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 10px;}
+#cyber-pc .pc-academy-tab{
+  font-family:var(--pc-ui);font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;
+  border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;transition:all .14s ease;
+}
+#cyber-pc .pc-academy-tab:hover{border-color:#287b80;color:#0f172a;}
+#cyber-pc .pc-academy-tab.on{background:#12334a;border-color:#12334a;color:#e0f2fe;}
+
+#cyber-pc .pc-academy-sec-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin:10px 0 6px;
+}
+#cyber-pc .pc-academy-sec-cyber .pc-academy-eyebrow{color:#0f766e;}
+#cyber-pc .pc-academy-grid{gap:8px;}
+#cyber-pc .pc-academy-cyber-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+#cyber-pc .pc-academy-card,#cyber-pc .pc-academy-cyber-card{
+  display:flex;flex-direction:column;min-height:0;padding:8px 10px;border-radius:11px;gap:3px;
+  border:1px solid #dbe4ef;border-top:3px solid var(--track-color);background:#fff;
+  box-shadow:0 2px 8px rgba(15,23,42,.05);transition:transform .14s,box-shadow .14s,border-color .14s;
+}
+#cyber-pc .pc-academy-cyber-card{
+  background:linear-gradient(155deg,#0f172a 0%,#16263f 100%);border-color:rgba(148,163,184,.28);color:#e2e8f0;
+}
+#cyber-pc .pc-academy-cyber-card:hover{transform:translateY(-2px);border-color:var(--track-color);box-shadow:0 8px 20px rgba(2,6,23,.28);}
+#cyber-pc .pc-academy-card-top{display:flex;align-items:center;gap:7px;}
+#cyber-pc .pc-academy-card-icon{width:28px;height:28px;border-radius:8px;font-size:16px;flex:0 0 28px;display:grid;place-items:center;background:#edf3fa;}
+#cyber-pc .pc-academy-cyber-card .pc-academy-card-icon{background:rgba(255,255,255,.1);}
+#cyber-pc .pc-academy-card h3,#cyber-pc .pc-academy-cyber-card h3{margin:0;font-size:12.5px;line-height:1.2;}
+#cyber-pc .pc-academy-cyber-card h3{color:#f8fafc;}
+#cyber-pc .pc-academy-card p,#cyber-pc .pc-academy-cyber-card p{margin:0;font-size:10.5px;line-height:1.35;color:#64748b;}
+#cyber-pc .pc-academy-cyber-card p{color:#cbd5e1;}
+#cyber-pc .pc-academy-card-prog{width:100%;height:4px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-top:4px;}
+#cyber-pc .pc-academy-cyber-card .pc-academy-card-prog{background:rgba(255,255,255,.14);}
+#cyber-pc .pc-academy-card-prog i{display:block;height:100%;background:var(--track-color);border-radius:999px;transition:width .25s ease;}
+#cyber-pc .pc-academy-card-foot{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:auto;padding-top:6px;font-size:10px;color:#64748b;}
+#cyber-pc .pc-academy-cyber-card .pc-academy-card-foot{color:#94a3b8;}
+#cyber-pc .pc-academy-btn-small{min-height:24px;padding:3px 8px;font-size:10.5px;}
+#cyber-pc .pc-academy-cyber-card .pc-academy-btn-small{background:var(--track-color);color:#0f172a;font-weight:800;}
+
+/* Compact Field Guide Micro-Lessons & Flashcards */
+#cyber-pc .pc-academy-guide{display:flex;flex-direction:column;gap:8px;margin-top:6px;width:100%;}
+#cyber-pc .pc-academy-guide-bar{display:flex;gap:6px;}
+#cyber-pc .pc-academy-guide-search{flex:1;min-height:30px;padding:4px 10px;font-size:12px;border-radius:9px;background:#fff;border:1px solid #cbd5e1;}
+#cyber-pc .pc-academy-guide-pills{display:flex;gap:4px;flex-wrap:wrap;}
+#cyber-pc .pc-academy-guide-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+#cyber-pc .pc-academy-gcard{
+  display:flex;flex-direction:column;gap:5px;padding:9px 10px;border-radius:10px;
+  background:#fff;border:1px solid #dbe4ef;border-left:3px solid #0ea5e9;
+  box-shadow:0 2px 6px rgba(15,23,42,.04);
+}
+#cyber-pc .pc-academy-gcard.is-done{border-left-color:#16a34a;background:#f0fdf4;}
+#cyber-pc .pc-academy-gcard-top{display:flex;justify-content:space-between;align-items:flex-start;gap:4px;}
+#cyber-pc .pc-academy-gcard-top strong{font-size:11.5px;color:#0f172a;line-height:1.25;}
+#cyber-pc .pc-academy-gtag{font-size:9px;font-weight:800;padding:2px 6px;border-radius:999px;background:#e0f2fe;color:#0369a1;white-space:nowrap;}
+#cyber-pc .pc-academy-gcard p{margin:0;font-size:10.5px;line-height:1.4;color:#475569;flex:1;}
+#cyber-pc .pc-academy-gcard-foot{display:flex;justify-content:flex-end;}
+#cyber-pc .pc-academy-gbtn{
+  font-size:9.5px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #cbd5e1;
+  background:#f8fafc;color:#334155;cursor:pointer;
+}
+#cyber-pc .pc-academy-gbtn:hover:not(:disabled){background:#dcfce7;border-color:#16a34a;color:#14532d;}
+#cyber-pc .pc-academy-gbtn:disabled{background:#dcfce7;border-color:#86efac;color:#15803d;cursor:default;}
+
+/* Phish Drill inside Academy */
+#cyber-pc .pc-academy-mail{
+  width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;
+  border:1px solid #cbd5e1;background:#fff;margin-bottom:10px;text-align:left;
+}
+#cyber-pc .pc-academy-mail-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:#475569;margin-bottom:6px;font-family:var(--pc-mono);}
+#cyber-pc .pc-academy-mail-subj{display:block;font-size:14px;color:#0f172a;margin-bottom:4px;}
+#cyber-pc .pc-academy-mail p{margin:0;font-size:12.5px;color:#334155;line-height:1.45;}
+#cyber-pc .pc-academy-spf{font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;}
+#cyber-pc .pc-academy-spf.ok{background:#dcfce7;color:#15803d;}
+#cyber-pc .pc-academy-spf.bad{background:#ffe4e6;color:#be123c;}
+#cyber-pc .pc-academy-spf.warn{background:#fef3c7;color:#b45309;}
+
 #cyber-pc .pc-academy-typing-live{
   font-family:var(--pc-mono);font-size:15px;padding:10px 14px;border-radius:10px;
   border:1px solid #d5e5ee;background:#fff;line-height:1.6;min-height:26px;word-break:break-word;
@@ -1284,8 +1364,12 @@ body.pc-open{overflow:hidden;}
 #cyber-pc .pc-academy-typing-live .bad{color:#b91c1c;background:#fee2e2;border-radius:3px;}
 #cyber-pc .pc-academy-typing-live .cur{border-bottom:2px solid #0284c7;color:#0f172a;}
 
+@media (max-width:720px){
+  #cyber-pc .pc-academy-cyber-grid,#cyber-pc .pc-academy-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
 @media (max-width:560px){
   #cyber-pc .pc-pillar-grid,#cyber-pc .pf-grid{grid-template-columns:1fr;}
+  #cyber-pc .pc-academy-cyber-grid,#cyber-pc .pc-academy-guide-grid{grid-template-columns:1fr;}
   #cyber-pc .pc-cyber{padding:10px 10px 14px;}
   #cyber-pc .pc-cyber .pc-app-intro{margin:-10px -10px 4px;}
   #cyber-pc .nc-bits{gap:0;}

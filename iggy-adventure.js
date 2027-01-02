@@ -494,36 +494,64 @@ class Adventure {
         this.music && this.music.start();
     }
     bind() {
+        const mapCode = (code) => {
+            if (code === 'ArrowLeft' || code === 'KeyA') return 'arrowleft';
+            if (code === 'ArrowRight' || code === 'KeyD') return 'arrowright';
+            if (code === 'ArrowUp' || code === 'KeyW') return 'arrowup';
+            if (code === 'ArrowDown' || code === 'KeyS') return 'arrowdown';
+            if (code === 'Space') return ' ';
+            if (code === 'KeyX' || code === 'KeyJ') return 'x';
+            if (code === 'KeyZ') return 'z';
+            if (code === 'KeyV') return 'v';
+            if (code === 'KeyB') return 'b';
+            if (code === 'KeyC') return 'c';
+            if (code === 'ShiftLeft' || code === 'ShiftRight') return 'shift';
+            if (code === 'KeyP') return 'p';
+            return '';
+        };
+        const resolveKey = (e) => (e.key ? e.key.toLowerCase() : '') || mapCode(e.code) || '';
         this.keydown = (e) => {
-            const key = e.key.toLowerCase();
+            if (e && e === this._lastKeyEvent) return;
+            this._lastKeyEvent = e;
             const win = this.canvas.closest('.pc-win');
             if (!win || !win.classList.contains('on')) return;
-            if (['arrowleft','arrowright','arrowup','arrowdown',' ','a','d','w','s','x','j','z','v','b','escape','shift','c'].includes(key)) e.preventDefault();
-            if (key === 'escape') {
+            const key = resolveKey(e);
+            const codeKey = mapCode(e.code);
+            if (['arrowleft','arrowright','arrowup','arrowdown',' ','a','d','w','s','x','j','z','v','b','p','escape','shift','c'].includes(key) || codeKey) {
+                e.preventDefault();
+            }
+            if (key === 'escape' || key === 'p') {
                 this.paused = !this.paused;
                 if (this.paused) this.music.pause();
                 else this.music.start();
                 this.draw();
                 return;
             }
-            this.keys[key] = true;
-            if ((key === ' ' || key === 'arrowup' || key === 'w') && !e.repeat && !this.paused) {
+            if (key) this.keys[key] = true;
+            if (codeKey) this.keys[codeKey] = true;
+            const isJump = key === ' ' || key === 'arrowup' || key === 'w' || codeKey === ' ' || codeKey === 'arrowup';
+            if (isJump && !e.repeat && !this.paused) {
                 this.jumpBuffer = 0.12;
                 this.tryJump();
             }
-            if ((key === 'x' || key === 'j') && !this.paused) this.startAttack('bark');
-            if (key === 'z' && !this.paused) this.startAttack('claw');
-            if (key === 'v' && !this.paused) this.startAttack('pounce');
-            if (key === 'b' && !this.paused) this.startAttack('howl');
-            if ((key === 'shift' || key === 'c') && !this.paused) this.startDash();
+            if ((key === 'x' || key === 'j' || codeKey === 'x') && !this.paused) this.startAttack('bark');
+            if ((key === 'z' || codeKey === 'z') && !this.paused) this.startAttack('claw');
+            if ((key === 'v' || codeKey === 'v') && !this.paused) this.startAttack('pounce');
+            if ((key === 'b' || codeKey === 'b') && !this.paused) this.startAttack('howl');
+            if ((key === 'shift' || key === 'c' || codeKey === 'c' || codeKey === 'shift') && !this.paused) this.startDash();
         };
         this.keyup = (e) => {
-            const key = e.key.toLowerCase();
-            this.keys[key] = false;
-            if ((key === ' ' || key === 'arrowup' || key === 'w') && this.player.vy < -210) {
+            const key = resolveKey(e);
+            const codeKey = mapCode(e.code);
+            if (key) this.keys[key] = false;
+            if (codeKey) this.keys[codeKey] = false;
+            if ((key === ' ' || key === 'arrowup' || key === 'w' || codeKey === ' ' || codeKey === 'arrowup') && this.player.vy < -210) {
                 this.player.vy *= 0.62;
             }
         };
+        this.canvas.addEventListener('pointerdown', () => {
+            try { this.canvas.focus({ preventScroll: true }); } catch (err) {}
+        });
         this.blur = () => { this.keys = Object.create(null); };
         window.addEventListener('keydown', this.keydown);
         window.addEventListener('keyup', this.keyup);
@@ -2127,6 +2155,10 @@ class Adventure {
             c.restore();
         }
 
+        if (p.crouch) {
+            // Subtle alert guard posture while crouching
+            c.strokeStyle = 'rgba(56,246,255,0.4)'; c.lineWidth = 2;
+        }
         this.drawBannerBostonTerrier(c, this.form, this.time, {
             moving,
             airborne: !p.grounded,
@@ -2327,7 +2359,7 @@ class Adventure {
         if (this.paused) {
             c.fillStyle = 'rgba(8,14,28,0.78)'; c.fillRect(0, 0, W, H);
             c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'bold 40px system-ui'; c.fillText('PAUSED', W / 2, H / 2);
-            c.font = '18px system-ui'; c.fillStyle = '#a4e8ff'; c.fillText('Press Escape to continue', W / 2, H / 2 + 34); c.textAlign = 'left';
+            c.font = '18px system-ui'; c.fillStyle = '#a4e8ff'; c.fillText('Press P to continue', W / 2, H / 2 + 34); c.textAlign = 'left';
         }
         if (this.won) {
             c.fillStyle = 'rgba(8,12,26,0.78)'; c.fillRect(0, 0, W, H);
@@ -2395,7 +2427,7 @@ function open(PC) {
     const controls = document.createElement('div'); controls.className = 'pc-adventure-controls';
     controls.innerHTML = '<button type="button" data-move="-1" aria-label="Move left">←</button><button type="button" data-action="jump" aria-label="Jump or double jump">Jump</button><button type="button" data-action="attack">Bark · X</button><button type="button" data-action="claw">Claws · Z</button><button type="button" data-action="pounce">Pounce · V</button><button type="button" data-action="howl" disabled>Howl · 0%</button><button type="button" data-action="dash">Dash</button><button type="button" data-move="1" aria-label="Move right">→</button><button type="button" data-action="music" aria-label="Toggle original fantasy choir score" aria-pressed="true">♫ Score on</button>';
     const help = document.createElement('p'); help.className = 'pc-adventure-help';
-    help.textContent = 'Move: A/D or ←/→ · Jump & Double Jump: W/↑/Space · Crouch / Fast-fall: S/↓ · Bark X · Claw combo Z · Pounce V · Dash C/Shift · Cyber Howl B when charged. Saves locally.';
+    help.textContent = 'Move: A/D or ←/→ · Jump & Double Jump: W/↑/Space · Crouch / Fast-fall: S/↓ · Bark X · Claw Z · Pounce V · Dash C/Shift · Howl B · Pause P.';
     panel.append(header, canvas, controls, help);
     const engine = new Adventure(canvas, status, controls);
     const rec = PC.WM.open({

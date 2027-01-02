@@ -2437,6 +2437,10 @@ function openSnake() {
     const startLoop = () => { if (timer) clearInterval(timer); timer = setInterval(step, ms); };
     const onKey = (e) => {
         if (!wrap.isConnected) return;
+        if (e === lastKeyEvt) return;
+        lastKeyEvt = e;
+        const win = wrap.closest('.pc-win');
+        if (win && !win.classList.contains('on')) return;
         const k = e.key.toLowerCase();
         if (k === 'p') { paused = !paused; draw(); return; }
         if (e.key === 'ArrowUp' || k === 'w') { setDir(0, -1); e.preventDefault(); }
@@ -2444,6 +2448,8 @@ function openSnake() {
         else if (e.key === 'ArrowLeft' || k === 'a') { setDir(-1, 0); e.preventDefault(); }
         else if (e.key === 'ArrowRight' || k === 'd') { setDir(1, 0); e.preventDefault(); }
     };
+    let lastKeyEvt = null;
+    wrap.__pcKey = onKey;
     window.addEventListener('keydown', onKey);
     wrap.querySelector('.sn-rst').onclick = () => { reset(); Snd.ui('click'); };
     wrap.querySelector('.sn-pause').onclick = (e) => { paused = !paused; e.currentTarget.textContent = paused ? '▶ Play' : '⏸ Pause'; draw(); };
@@ -3773,8 +3779,18 @@ function bindKeys() {
             syncSelectionUI();
             e.preventDefault();
         }
-        /* the PC owns the keyboard while it is open - nothing leaks to the site or the arcade */
-        if (!e.metaKey && !e.ctrlKey) e.stopPropagation();
+        /* Forward keys to focused CritterOS game windows before blocking leaks to the site behind. */
+        if (!e.metaKey && !e.ctrlKey) {
+            const top = WM.topWindow();
+            if (top) {
+                if (top.adventure && typeof top.adventure.keydown === 'function') {
+                    top.adventure.keydown(e);
+                } else if (top.body && top.body.firstElementChild && typeof top.body.firstElementChild.__pcKey === 'function') {
+                    top.body.firstElementChild.__pcKey(e);
+                }
+            }
+            e.stopPropagation();
+        }
     };
     window.addEventListener('keydown', keyHandler, true);
 }

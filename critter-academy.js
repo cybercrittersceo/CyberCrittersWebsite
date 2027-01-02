@@ -2,16 +2,31 @@
 'use strict';
 
 const SAVE_KEY = 'critteros_academy_v1';
+
+// Core 8 trails (titles and DOM card count preserved for full backwards compatibility)
 const TRACKS = [
-    { id: 'math', title: 'Maths Mountain', icon: '🔢', color: '#4aa7ff', desc: 'Solve number quests from quick sums to tricky times tables.' },
-    { id: 'reading', title: 'Reading & Spelling', icon: '📚', color: '#bb86fc', desc: 'Grow your vocabulary and spell the word that fits each clue.' },
-    { id: 'science', title: 'Science Safari', icon: '🔬', color: '#36bd91', desc: 'Discover animals, plants, space, and how our world works.' },
-    { id: 'geography', title: 'World Explorer', icon: '🌍', color: '#39b8cf', desc: 'Travel through continents, landmarks, oceans, and maps.' },
-    { id: 'history', title: 'History Time Machine', icon: '⌛', color: '#e5a84c', desc: 'Meet ancient civilizations and learn about big inventions.' },
-    { id: 'brain', title: 'Memory Meadow', icon: '🧠', color: '#ed7fa5', desc: 'Match the critter cards and train your focus.' },
-    { id: 'creative', title: 'Creative Studio', icon: '🎨', color: '#ee8359', desc: 'Draw a picture, pick your colors, and save your art.' },
-    { id: 'typing', title: 'Typing Trail', icon: '⌨️', color: '#55b6a4', desc: 'Practice accurate typing and check your words per minute.' }
+    { id: 'math', title: 'Maths Mountain', icon: '🔢', color: '#4aa7ff', desc: 'Quick sums, fractions, and times-table quests.' },
+    { id: 'reading', title: 'Reading & Spelling', icon: '📚', color: '#bb86fc', desc: 'Moonpetal story clues and 24-word spelling lab.' },
+    { id: 'science', title: 'Science Safari', icon: '🔬', color: '#36bd91', desc: 'Water-cycle lab, space, physics & 18-item quiz.' },
+    { id: 'geography', title: 'World Explorer', icon: '🌍', color: '#39b8cf', desc: 'Interactive 7-continent map & 16-item atlas quiz.' },
+    { id: 'history', title: 'History Time Machine', icon: '⌛', color: '#e5a84c', desc: 'Timeline ordering & computing/world history.' },
+    { id: 'brain', title: 'Memory Meadow', icon: '🧠', color: '#ed7fa5', desc: 'Match critter cards and sharpen visual focus.' },
+    { id: 'creative', title: 'Creative Studio', icon: '🎨', color: '#ee8359', desc: 'Freehand drawing studio with PNG export.' },
+    { id: 'typing', title: 'Typing Trail', icon: '⌨️', color: '#55b6a4', desc: '12 live-diff sentences with WPM & accuracy.' }
 ];
+
+// 6 Dedicated Cybersecurity Learning Tracks (rendered as .pc-academy-cyber-card)
+const CYBER_TRACKS = [
+    { id: 'cyber_basics', title: 'Cyber Basics & CIA', icon: '🛡️', color: '#38bdf8', desc: 'CIA Triad, malware, Zero Trust, patching & backups.' },
+    { id: 'phishing', title: 'Phish & Scam Lab', icon: '🎣', color: '#f43f5e', desc: '8 live scam drills + smishing, QR & BEC quiz.' },
+    { id: 'passwords', title: 'Passwords & Auth', icon: '🔑', color: '#10b981', desc: 'Passkeys, MFA, entropy, hashing & vaults.' },
+    { id: 'network', title: 'Networks & Ports', icon: '🌐', color: '#f59e0b', desc: 'OSI, TCP/UDP, DNS, TLS, firewalls & key ports.' },
+    { id: 'privacy', title: 'Privacy & Safety', icon: '🕵️', color: '#a855f7', desc: 'Social engineering, Wi-Fi safety & trackers.' },
+    { id: 'linux', title: 'Linux & SOC CLI', icon: '💻', color: '#22d3ee', desc: 'Essential commands, chmod, logs & PICERL IR.' }
+];
+
+const ALL_TRACK_IDS = TRACKS.concat(CYBER_TRACKS).map((t) => t.id);
+
 const CONTINENTS = [
     { id: 'north-america', name: 'North America', fact: 'North America includes Canada, the United States, Mexico, and many other countries.', path: 'M82 54 C108 36 151 39 177 63 L166 82 146 86 141 109 123 126 115 147 99 133 91 111 72 99 59 81 Z' },
     { id: 'south-america', name: 'South America', fact: 'South America stretches from the tropical north to the cold waters near Antarctica.', path: 'M159 157 C181 157 201 171 207 190 L198 215 192 241 184 266 175 290 168 316 157 303 154 280 145 255 149 229 140 204 148 179 Z' },
@@ -21,6 +36,7 @@ const CONTINENTS = [
     { id: 'oceania', name: 'Oceania', fact: 'Oceania includes Australia and many Pacific islands.', path: 'M518 202 L540 193 560 199 571 215 560 232 541 236 526 226 Z M584 184 L591 181 595 186 590 191 Z M606 214 L612 211 616 216 611 220 Z' },
     { id: 'antarctica', name: 'Antarctica', fact: 'Antarctica surrounds the South Pole and is covered mostly by ice.', path: 'M166 329 L202 323 241 328 277 324 313 330 351 325 389 331 426 326 465 331 503 326 544 333 565 344 531 352 489 347 447 353 405 347 364 353 322 347 281 353 239 347 198 352 165 343 Z' }
 ];
+
 const HISTORY_EVENTS = [
     { id: 'pyramids', year: -2560, date: 'Around 2560 BCE', name: 'The Great Pyramid is built at Giza', detail: 'Ancient Egyptian builders created a monumental stone pyramid.' },
     { id: 'pompeii', year: 79, date: '79 CE', name: 'Mount Vesuvius erupts near Pompeii', detail: 'Volcanic ash buried Pompeii, preserving evidence of Roman life.' },
@@ -28,6 +44,7 @@ const HISTORY_EVENTS = [
     { id: 'flight', year: 1903, date: '1903 CE', name: 'The Wright brothers make a powered flight', detail: 'Their airplane flew under its own power at Kitty Hawk, North Carolina.' },
     { id: 'moon', year: 1969, date: '1969 CE', name: 'Apollo 11 lands people on the Moon', detail: 'Neil Armstrong and Buzz Aldrin walked on the Moon during the mission.' }
 ];
+
 const QUIZZES = {
     science: [
         { q: 'Which part of a plant takes in most of its water?', a: ['Roots', 'Flowers', 'Leaves', 'Seeds'], correct: 0, why: 'Roots absorb water and minerals from the soil.' },
@@ -37,7 +54,17 @@ const QUIZZES = {
         { q: 'Which animal is a mammal?', a: ['Dolphin', 'Trout', 'Frog', 'Ant'], correct: 0, why: 'Dolphins are mammals: they breathe air and feed milk to their young.' },
         { q: 'What force pulls things toward Earth?', a: ['Gravity', 'Magnetism', 'Friction', 'Sound'], correct: 0, why: 'Gravity attracts objects with mass and keeps us on the ground.' },
         { q: 'Which material is attracted to an ordinary magnet?', a: ['Iron', 'Paper', 'Glass', 'Wood'], correct: 0, why: 'Iron is magnetic; paper, glass, and wood are not attracted to a typical magnet.' },
-        { q: 'What gas do plants take in from the air during photosynthesis?', a: ['Carbon dioxide', 'Oxygen', 'Helium', 'Hydrogen'], correct: 0, why: 'Plants use carbon dioxide, water, and light to make sugars.' }
+        { q: 'What gas do plants take in from the air during photosynthesis?', a: ['Carbon dioxide', 'Oxygen', 'Helium', 'Hydrogen'], correct: 0, why: 'Plants use carbon dioxide, water, and light to make sugars.' },
+        { q: 'What is the center of an atom called?', a: ['Nucleus', 'Orbit', 'Cell wall', 'Photon'], correct: 0, why: 'Protons and neutrons sit inside the nucleus at the center of an atom.' },
+        { q: 'Which planet is known as the Red Planet?', a: ['Mars', 'Venus', 'Jupiter', 'Neptune'], correct: 0, why: 'Iron oxide (rust) in Martian dust gives Mars its reddish look.' },
+        { q: 'What travels faster: light or sound?', a: ['Light', 'Sound', 'They are equal', 'Wind'], correct: 0, why: 'Light moves ~300,000 km/s, which is why you see lightning before hearing thunder.' },
+        { q: 'Which part of a computer acts as its short-term working memory?', a: ['RAM', 'Hard drive', 'Power supply', 'Monitor'], correct: 0, why: 'RAM holds active apps and data temporarily; it clears when power is turned off.' },
+        { q: 'How many states of matter are commonly taught in everyday science?', a: ['Three (solid, liquid, gas)', 'Only one', 'Two', 'Twelve'], correct: 0, why: 'Solids, liquids, and gases are the three everyday states (plus plasma in stars!).' },
+        { q: 'What number system do computers use at the hardware level?', a: ['Binary (0 and 1)', 'Roman numerals', 'Base 60', 'Tally marks'], correct: 0, why: 'Transistors switch between off (0) and on (1) to represent all digital data.' },
+        { q: 'Which simple machine is a ramp?', a: ['Inclined plane', 'Pulley', 'Lever', 'Wedge'], correct: 0, why: 'An inclined plane reduces the effort needed to lift objects vertically.' },
+        { q: 'What do red blood cells carry throughout the body?', a: ['Oxygen', 'Calcium', 'Cholesterol', 'Electricity'], correct: 0, why: 'Hemoglobin in red blood cells binds and delivers oxygen to tissues.' },
+        { q: 'What layer of Earth’s atmosphere blocks most harmful UV light?', a: ['Ozone layer', 'Crust', 'Mantle', 'Hydrosphere'], correct: 0, why: 'Stratospheric ozone absorbs the bulk of ultraviolet radiation from the Sun.' },
+        { q: 'What happens when light bounces off a mirror?', a: ['Reflection', 'Refraction', 'Evaporation', 'Conduction'], correct: 0, why: 'Reflection redirects light waves away from a shiny surface.' }
     ],
     geography: [
         { q: 'Which is the largest ocean on Earth?', a: ['Pacific', 'Atlantic', 'Indian', 'Arctic'], correct: 0, why: 'The Pacific Ocean is the largest and deepest ocean.' },
@@ -47,7 +74,15 @@ const QUIZZES = {
         { q: 'Which is the smallest continent by land area?', a: ['Australia', 'Europe', 'Antarctica', 'South America'], correct: 0, why: 'Australia is the smallest continent by land area.' },
         { q: 'The Andes Mountains are mainly in which continent?', a: ['South America', 'Africa', 'Asia', 'Europe'], correct: 0, why: 'The Andes run along the western edge of South America.' },
         { q: 'Which country is shaped like a long boot?', a: ['Italy', 'Portugal', 'Greece', 'Norway'], correct: 0, why: 'Italy’s peninsula is often described as boot-shaped.' },
-        { q: 'What do map symbols explain in a map key?', a: ['What the symbols mean', 'The map maker’s name', 'The weather', 'The map’s age'], correct: 0, why: 'A map key or legend explains the symbols used on a map.' }
+        { q: 'What do map symbols explain in a map key?', a: ['What the symbols mean', 'The map maker’s name', 'The weather', 'The map’s age'], correct: 0, why: 'A map key or legend explains the symbols used on a map.' },
+        { q: 'Which river flows northward through Egypt into the Mediterranean Sea?', a: ['Nile', 'Amazon', 'Danube', 'Thames'], correct: 0, why: 'The Nile is one of the world’s longest rivers and feeds Egypt’s fertile valley.' },
+        { q: 'Which ocean lies between North America and Europe?', a: ['Atlantic', 'Pacific', 'Indian', 'Southern'], correct: 0, why: 'Undersea fiber-optic cables across the Atlantic carry huge amounts of internet traffic.' },
+        { q: 'What is a piece of land surrounded by water on three sides called?', a: ['Peninsula', 'Island', 'Isthmus', 'Plateau'], correct: 0, why: 'Florida and Italy are well-known peninsulas.' },
+        { q: 'Which mountain range separates Europe and Asia in Russia?', a: ['Ural Mountains', 'Alps', 'Rockies', 'Appalachians'], correct: 0, why: 'The Ural Mountains traditionally mark the boundary between Europe and Asia.' },
+        { q: 'What imaginary line marks 0° longitude?', a: ['Prime Meridian', 'Equator', 'Tropic of Capricorn', 'Arctic Circle'], correct: 0, why: 'The Prime Meridian runs through Greenwich, England and anchors UTC time zones.' },
+        { q: 'Which desert is the largest hot desert on Earth?', a: ['Sahara', 'Gobi', 'Atacama', 'Sonoran'], correct: 0, why: 'The Sahara covers much of North Africa (Antarctica is the largest polar desert).' },
+        { q: 'Which country contains the Amazon Rainforest’s largest share?', a: ['Brazil', 'Chile', 'Mexico', 'Argentina'], correct: 0, why: 'Roughly 60% of the Amazon lies within Brazil.' },
+        { q: 'What do lines of latitude measure?', a: ['Distance north or south of the Equator', 'Distance east or west', 'Elevation', 'Ocean depth'], correct: 0, why: 'Latitude lines run east-west and measure degrees north or south of 0°.' }
     ],
     history: [
         { q: 'Which ancient civilization built the pyramids at Giza?', a: ['Ancient Egyptians', 'Ancient Romans', 'Vikings', 'Aztecs'], correct: 0, why: 'Ancient Egyptians built the Giza pyramids as royal tombs.' },
@@ -57,51 +92,256 @@ const QUIZZES = {
         { q: 'The first powered airplane flight in 1903 was made by whom?', a: ['The Wright brothers', 'The Montgolfier brothers', 'The Lumière brothers', 'The Grimm brothers'], correct: 0, why: 'Orville and Wilbur Wright made the first controlled powered airplane flight.' },
         { q: 'Which ancient city was buried by the eruption of Mount Vesuvius?', a: ['Pompeii', 'Athens', 'Carthage', 'Troy'], correct: 0, why: 'The eruption of Vesuvius in 79 CE buried Pompeii in ash.' },
         { q: 'What does an archaeologist study?', a: ['Evidence from past human life', 'Weather forecasts', 'Distant planets', 'Ocean currents'], correct: 0, why: 'Archaeologists study objects and places left by people in the past.' },
-        { q: 'Which ancient civilization built Machu Picchu?', a: ['Inca', 'Roman', 'Egyptian', 'Minoan'], correct: 0, why: 'The Inca built Machu Picchu high in the Andes.' }
+        { q: 'Which ancient civilization built Machu Picchu?', a: ['Inca', 'Roman', 'Egyptian', 'Minoan'], correct: 0, why: 'The Inca built Machu Picchu high in the Andes.' },
+        { q: 'Who wrote the first published computer algorithm in the 1840s?', a: ['Ada Lovelace', 'Isaac Newton', 'Galileo', 'Thomas Edison'], correct: 0, why: 'Ada Lovelace wrote notes for Babbage’s Analytical Engine, imagining computing beyond math.' },
+        { q: 'Which pioneer helped break the Enigma cipher during WWII?', a: ['Alan Turing', 'Johannes Gutenberg', 'Alexander Bell', 'Leonardo da Vinci'], correct: 0, why: 'Alan Turing and the Bletchley Park team built electromechanical machines to decrypt Enigma.' },
+        { q: 'What 1969 network was the early ancestor of today’s internet?', a: ['ARPANET', 'Bluetooth', 'Wi-Fi 6', 'Ethernet 2'], correct: 0, why: 'ARPANET connected research universities using packet switching.' },
+        { q: 'Who invented the World Wide Web in 1989?', a: ['Tim Berners-Lee', 'Grace Hopper', 'Linus Torvalds', 'Steve Wozniak'], correct: 0, why: 'Tim Berners-Lee created HTTP, HTML, and the first web browser at CERN.' },
+        { q: 'Which ancient cipher shifts every letter by a fixed number of spots?', a: ['Caesar cipher', 'AES-256', 'RSA', 'SHA-256'], correct: 0, why: 'Julius Caesar used a simple substitution shift — easy to break today with brute force.' },
+        { q: 'Who coined the term “debugging” after finding a moth in a relay computer?', a: ['Grace Hopper', 'Marie Curie', 'Katherine Johnson', 'Nikola Tesla'], correct: 0, why: 'Rear Admiral Grace Hopper also pioneered early compiler languages like COBOL.' },
+        { q: 'What trade network linked East Asia, India, Persia, and Europe?', a: ['Silk Road', 'Panama Canal', 'Pony Express', 'Oregon Trail'], correct: 0, why: 'Merchants moved silk, spices, paper, and ideas across the Silk Road for centuries.' },
+        { q: 'What happened in 1969 during the Apollo 11 mission?', a: ['First humans walked on the Moon', 'First satellite launched', 'First email sent', 'Mars rover landed'], correct: 0, why: 'Apollo 11 landed Neil Armstrong and Buzz Aldrin on the lunar surface.' }
+    ],
+    cyber_basics: [
+        { q: 'What do the three letters of the CIA Triad stand for?', a: ['Confidentiality, Integrity, Availability', 'Control, Internet, Access', 'Cyber, Identity, Audit', 'Code, Input, Auth'], correct: 0, why: 'Security protects secrecy (C), accuracy (I), and uptime (A).' },
+        { q: 'Which malware locks files and demands money to unlock them?', a: ['Ransomware', 'Adware', 'Cookie', 'Cache'], correct: 0, why: 'Ransomware encrypts data; offline 3-2-1 backups are the best recovery defense.' },
+        { q: 'What is the 3-2-1 backup rule?', a: ['3 copies, 2 media types, 1 offsite/offline', '3 passwords, 2 emails, 1 device', '3 firewalls, 2 routers, 1 switch', '3 updates, 2 scans, 1 reboot'], correct: 0, why: 'Offline/offsite copies prevent ransomware from wiping your backups too.' },
+        { q: 'What does “Least Privilege” mean?', a: ['Give only the minimum access needed', 'Give everyone admin rights', 'Share one team password', 'Disable all permissions'], correct: 0, why: 'Limiting permissions contains the blast radius if an account is compromised.' },
+        { q: 'Why are software security updates (patches) urgent?', a: ['They fix known vulnerabilities attackers exploit', 'They only change button colors', 'They delete all saved files', 'They turn off Wi-Fi'], correct: 0, why: 'Unpatched flaws are one of the fastest ways attackers break in.' },
+        { q: 'What is the difference between encryption and hashing?', a: ['Encryption is reversible with a key; hashing is one-way', 'Hashing is always weaker', 'Encryption cannot protect files', 'They are identical'], correct: 0, why: 'Use encryption to protect data you need back; use salted hashing (Argon2) for passwords.' },
+        { q: 'What does “Defense in Depth” mean?', a: ['Layering multiple security controls', 'Relying only on antivirus', 'Hiding the router in a closet', 'Blocking all websites'], correct: 0, why: 'If one layer fails (e.g., phishing slips past email), MFA and endpoint tools still stop the breach.' },
+        { q: 'What is a “Zero-Day” vulnerability?', a: ['A flaw exploited before a patch exists', 'A virus that deletes zero files', 'A firewall rule set to zero', 'An expired certificate'], correct: 0, why: 'Defenders have “zero days” to patch, so detection and isolation matter most.' },
+        { q: 'What core idea drives “Zero Trust” architecture?', a: ['Never trust implicitly — always verify every request', 'Trust every device on office Wi-Fi', 'Remove passwords inside the building', 'Disable encryption internally'], correct: 0, why: 'Zero Trust checks identity, device health, and least privilege on every connection.' },
+        { q: 'Which SQL vulnerability happens when raw user input alters a database query?', a: ['SQL Injection', 'DDoS', 'ARP Spoofing', 'Bluejacking'], correct: 0, why: 'Prepared statements / parameterized queries completely stop SQL Injection.' },
+        { q: 'What is Cross-Site Scripting (XSS)?', a: ['Injecting malicious scripts into web pages viewed by users', 'Overheating a CPU', 'Stealing a physical laptop', 'Resetting a router'], correct: 0, why: 'Output encoding, safe DOM APIs (textContent), and CSP headers prevent XSS.' },
+        { q: 'What is the goal of a DDoS attack?', a: ['Overwhelm a service to break Availability', 'Guess a user’s PIN', 'Decrypt an email', 'Print secret files'], correct: 0, why: 'Distributed Denial of Service floods servers with traffic to knock them offline.' }
+    ],
+    phishing: [
+        { q: 'Which email address is most likely spoofing PayPal?', a: ['security@paypal-verify-now.xyz', 'service@paypal.com', 'help@paypal.com', 'noreply@paypal.com'], correct: 0, why: 'Always read the TRUE domain right before the first slash — not the brand word in a subdomain or prefix.' },
+        { q: 'What is “smishing”?', a: ['Phishing sent through SMS text messages', 'Password hashing', 'Bluetooth pairing', 'Server patching'], correct: 0, why: 'Fake parcel delivery or bank alert texts are common smishing lures.' },
+        { q: 'What is “vishing”?', a: ['Scams carried out over voice phone calls', 'Visual coding', 'VPN tunneling', 'Video compression'], correct: 0, why: 'Scammers spoof caller ID and pretend to be tech support or banks — hang up and call back officially.' },
+        { q: 'What does “SPF: FAIL” on an email alert mean?', a: ['The sender server was not authorized by the domain', 'Your Wi-Fi is fast', 'The email contains a gift card', 'The password is strong'], correct: 0, why: 'SPF, DKIM, and DMARC verify whether an email truly comes from the claimed domain.' },
+        { q: 'What is Business Email Compromise (BEC)?', a: ['Impersonating a boss/vendor to divert payments', 'Free newsletter marketing', 'Automatic backup sync', 'TLS certificate renewal'], correct: 0, why: 'Always verify urgent wire/gift-card requests via a separate trusted phone call.' },
+        { q: 'Why are random QR codes stuck over parking meters risky (“quishing”)?', a: ['They can silently redirect to fake payment/login pages', 'They drain battery instantly', 'They break your camera lens', 'They reset passwords locally'], correct: 0, why: 'Inspect the decoded URL carefully before tapping or entering payment info.' },
+        { q: 'What psychological trigger do most phishing messages abuse?', a: ['Urgency, fear, or curiosity', 'Patience and calm', 'Offline reading', 'Double checking'], correct: 0, why: '“Account suspended in 2 hours!” tries to rush you past rational checks.' },
+        { q: 'What is the safest way to check a suspicious bank email?', a: ['Open your browser/app directly instead of clicking its link', 'Click the link to look around', 'Reply with your password', 'Forward it to friends'], correct: 0, why: 'Typing the official address yourself avoids deceptive lookalike links.' },
+        { q: 'What does a lookalike Punycode domain (xn--...) try to exploit?', a: ['Visually identical Unicode characters from other alphabets', 'Slow hard drives', 'Router firmware', 'Broken keyboards'], correct: 0, why: 'A Cyrillic “а” looks like Latin “a” — modern URL inspectors flag `xn--` domains.' },
+        { q: 'What does HTTPS padlock guarantee on a webpage?', a: ['Traffic is encrypted — NOT that the site is honest!', 'The site cannot be a scam', 'Zero malware exists there', 'The company is verified safe'], correct: 0, why: 'Attackers get free TLS certificates too, so always check the domain name itself.' }
+    ],
+    passwords: [
+        { q: 'Which factor combination offers the strongest everyday sign-in protection?', a: ['Passkey / Hardware FIDO2 key', 'Only a 6-digit PIN', 'SMS code alone', 'Same password everywhere'], correct: 0, why: 'Passkeys bind cryptographically to the real domain — phishing sites cannot replay them.' },
+        { q: 'What attack tries leaked username/password pairs across many other websites?', a: ['Credential stuffing', 'Port scanning', 'DNS poisoning', 'Buffer overflow'], correct: 0, why: 'Unique passwords generated in a password manager completely neutralize credential stuffing.' },
+        { q: 'What makes a passphrase like “moss-planet-lantern-otter-42!” strong?', a: ['High length & randomness (entropy)', 'It has a dictionary word inside', 'It uses zero symbols', 'It is easy to guess'], correct: 0, why: 'Length multiplies crack time exponentially — 4–5 random words beat a short complex word.' },
+        { q: 'Why is a “salt” added before hashing each user’s password?', a: ['Stops attackers from cracking identical passwords together with rainbow tables', 'Makes passwords shorter', 'Sends passwords over HTTP', 'Displays passwords in plain text'], correct: 0, why: 'A unique random salt ensures identical passwords produce totally different hashes.' },
+        { q: 'Which algorithm is specifically designed for secure password hashing?', a: ['Argon2 / bcrypt', 'MD5', 'SHA-1', 'Base64'], correct: 0, why: 'MD5 and SHA-1 are far too fast for passwords; Base64 is just encoding, not security!' },
+        { q: 'Is Base64 encryption?', a: ['No — it is easily reversible encoding with no key', 'Yes, military-grade', 'Yes, with 256-bit keys', 'Only on Linux'], correct: 0, why: 'Anyone can decode Base64 in one second; never hide secrets with encoding.' },
+        { q: 'Why is app-based TOTP (or passkey) safer than SMS 2FA?', a: ['SMS can be intercepted or hijacked via SIM-swapping', 'SMS is too slow to read', 'Apps never use phones', 'SMS requires hardware keys'], correct: 0, why: 'Authenticator apps generate offline codes without relying on phone carriers.' },
+        { q: 'What are MFA “recovery codes” for?', a: ['Getting back in if you lose your phone or key', 'Sharing your account publicly', 'Speeding up gaming FPS', 'Disabling antivirus'], correct: 0, why: 'Print or store recovery codes safely offline so you never get locked out.' },
+        { q: 'What is “MFA Fatigue” (push bombing)?', a: ['Spamming sign-in prompts until a user accidentally taps Approve', 'Forgetting your username', 'Draining phone battery', 'Locking out a USB drive'], correct: 0, why: 'Never approve unexpected prompts — report them and change your password immediately.' },
+        { q: 'What is the #1 rule for using a password manager safely?', a: ['Protect the vault with a long unique master passphrase + strong MFA', 'Write the master password on your monitor', 'Email the vault CSV to yourself', 'Turn off screen lock'], correct: 0, why: 'One strong vault lets every single website have its own unique random secret.' }
+    ],
+    network: [
+        { q: 'Which port is standard for HTTPS (encrypted web traffic)?', a: ['443', '80', '21', '23'], correct: 0, why: 'Port 443 carries HTTP over TLS; port 80 is plaintext HTTP.' },
+        { q: 'What job does DNS perform?', a: ['Translates domain names like cybercritters.net into IP addresses', 'Encrypts hard drives', 'Blocks spam popups', 'Manages RAM'], correct: 0, why: 'DNS is the phonebook of the internet.' },
+        { q: 'Why should Telnet (port 23) never be used on real networks?', a: ['It sends usernames and passwords in cleartext', 'It only supports IPv6', 'It uses too much RAM', 'It requires passkeys'], correct: 0, why: 'Use encrypted SSH (port 22) instead of Telnet.' },
+        { q: 'Which port is Windows SMB file sharing — dangerous to expose online?', a: ['445', '53', '587', '993'], correct: 0, why: 'Exposed SMB (445) has fueled major ransomware worms like WannaCry.' },
+        { q: 'What is the main difference between TCP and UDP?', a: ['TCP confirms reliable delivery; UDP is fast & connectionless', 'UDP encrypts everything', 'TCP only carries video', 'They are identical'], correct: 0, why: 'Web/SSH/email use TCP; live voice, DNS queries, and fast games often use UDP.' },
+        { q: 'How many usable host addresses are in a /24 IPv4 subnet?', a: ['254', '256', '128', '512'], correct: 0, why: '256 total addresses minus the Network ID (.0) and Broadcast (.255) = 254 usable hosts.' },
+        { q: 'What does a Firewall do?', a: ['Filters incoming/outgoing network traffic by policy rules', 'Increases monitor brightness', 'Compresses ZIP files', 'Speeds up batteries'], correct: 0, why: 'Firewalls block unwanted ports and allow only authorized traffic.' },
+        { q: 'Which DNS record handles incoming email routing?', a: ['MX', 'A', 'AAAA', 'PTR'], correct: 0, why: 'A = IPv4, AAAA = IPv6, MX = Mail Exchanger, TXT = SPF/DMARC verification.' },
+        { q: 'What is a VPN primarily useful for on untrusted public Wi-Fi?', a: ['Creating an encrypted tunnel between your device and the VPN server', 'Making you completely anonymous forever', 'Replacing antivirus software', 'Making passwords unnecessary'], correct: 0, why: 'A VPN shields traffic from local café snoops, though it does not stop phishing.' },
+        { q: 'How many layers are in the OSI Networking Model?', a: ['7', '3', '5', '12'], correct: 0, why: 'Physical, Data Link, Network, Transport, Session, Presentation, Application.' },
+        { q: 'Which HTTP status code means “Rate limited — too many requests”?', a: ['429', '200', '301', '404'], correct: 0, why: '429 protects login forms and APIs from automated brute-force bursts.' },
+        { q: 'Which database/cache port is risky if left unauthenticated on the public internet?', a: ['6379 (Redis)', '443 (HTTPS)', '587 (SMTP/TLS)', '993 (IMAPS)'], correct: 0, why: 'Unauthenticated Redis (6379) is scanned relentlessly by botnets.' }
+    ],
+    privacy: [
+        { q: 'What is “social engineering”?', a: ['Manipulating people into handing over access or info', 'Building social media sites', 'Designing network cables', 'Sorting spreadsheets'], correct: 0, why: 'Humans are targeted with trust, urgency, or impersonation tricks.' },
+        { q: 'What is “tailgating” in physical security?', a: ['Following an authorized person through a locked door', 'Sending junk email', 'Cracking Wi-Fi keys', 'Installing cookies'], correct: 0, why: 'Politely ask visitors to badge in themselves or check in at reception.' },
+        { q: 'Why should you avoid plugging unknown found USB drives into your PC?', a: ['They can carry malware or emulate a keyboard to type commands', 'They erase monitor colors', 'They break Wi-Fi antennas', 'Nothing bad can happen'], correct: 0, why: 'USB drop attacks (“baiting”) prey on curiosity — turn found drives in to IT safely.' },
+        { q: 'What does an app requesting “Contacts + Mic + Location” when it is just a flashlight signal?', a: ['Excessive permissions / potential data harvesting', 'High battery health', 'Better LED brightness', 'Official certification'], correct: 0, why: 'Grant only the permissions a feature genuinely needs — “While Using” beats “Always”.' },
+        { q: 'What do third-party tracking cookies and browser fingerprinting do?', a: ['Track activity across websites to build ad/behavior profiles', 'Encrypt your hard drive', 'Patch your browser', 'Stop phishing links'], correct: 0, why: 'Keep browser tracking protection on and install only trusted extensions.' },
+        { q: 'Why is sharing a photo of your boarding pass or school/home badge risky?', a: ['Barcodes and badges leak private IDs, addresses, and travel details', 'It lowers photo quality', 'Phones ban barcodes', 'Wi-Fi stops working'], correct: 0, why: 'Check the background for keys, addresses, screen passwords, and QR codes before posting.' },
+        { q: 'What should you do when connecting on airport/café Wi-Fi?', a: ['Verify the real SSID, prefer HTTPS/VPN, avoid sensitive tasks without encryption', 'Connect to any open “FREE_WIFI” hotspot', 'Disable firewall temporarily', 'Share folders publicly'], correct: 0, why: 'Attackers run “Evil Twin” hotspots with similar names to intercept unencrypted traffic.' },
+        { q: 'What does “Private / Incognito” browsing mode actually hide?', a: ['Local history/cookies on your device — NOT from your ISP or websites', 'Everything from everyone worldwide', 'Malware downloads', 'Your IP address'], correct: 0, why: 'Incognito only keeps the session out of your local browser history.' },
+        { q: 'What is “pretexting”?', a: ['Inventing a believable story (fake IT tech, landlord) to steal data', 'Pre-warming a laptop', 'Writing HTML tags', 'Deleting cache'], correct: 0, why: 'Always verify identity through an independent official contact channel.' },
+        { q: 'What simple habit protects your laptop every time you walk away?', a: ['Lock the screen (Win+L / Ctrl+Cmd+Q)', 'Turn down brightness', 'Close one browser tab', 'Unplug the mouse'], correct: 0, why: 'Physical access lets someone grab files or install persistence in seconds.' }
+    ],
+    linux: [
+        { q: 'Which command lists ALL files including hidden dotfiles with permissions?', a: ['ls -la', 'cd ..', 'mkdir', 'echo hi'], correct: 0, why: '-a reveals dotfiles (like .ssh) and -l prints owner, group, size, and mode bits.' },
+        { q: 'What does `chmod 600 id_ed25519` enforce on an SSH private key?', a: ['Only owner can read & write; zero access for group/others', 'Everyone can run it', 'Public write access', 'Deletes the file'], correct: 0, why: 'SSH refuses private keys that are readable by anyone else!' },
+        { q: 'What is the numeric permission for `rwxr-xr-x`?', a: ['755', '644', '777', '600'], correct: 0, why: 'r=4, w=2, x=1 → Owner 4+2+1=7, Group 4+1=5, Public 4+1=5.' },
+        { q: 'Why is `chmod 777` dangerous on shared servers?', a: ['Any user or process can read, modify, or execute the file', 'It encrypts the disk', 'It turns off SSH', 'It uses zero disk space'], correct: 0, why: 'Always use the strictest mode that still lets the app work (644 web files, 755 scripts).' },
+        { q: 'Which command searches inside files for a text pattern?', a: ['grep -rn', 'rm -rf', 'ping', 'uptime'], correct: 0, why: 'grep is indispensable for hunting failed logins, IPs, or errors in huge logs.' },
+        { q: 'Which modern Linux command displays listening TCP/UDP sockets & ports?', a: ['ss -tulnp', 'cat /tmp', 'touch port', 'cp -r'], correct: 0, why: 'Checking listening ports quickly reveals unexpected services or backdoors.' },
+        { q: 'Which command computes a file’s SHA-256 fingerprint to verify integrity?', a: ['sha256sum file', 'ls file', 'mv file', 'nano file'], correct: 0, why: 'Comparing checksums proves a downloaded installer wasn’t tampered with.' },
+        { q: 'What are the 6 steps of the PICERL Incident Response lifecycle?', a: ['Preparation, Identification, Containment, Eradication, Recovery, Lessons Learned', 'Ping, Install, Copy, Erase, Reboot, Leave', 'Patch, Ignore, Close, Email, Run, Log', 'Plan, Input, Code, Edit, Read, Link'], correct: 0, why: 'Preparation before an attack and Lessons Learned afterward keep teams improving.' },
+        { q: 'Which file holds local user account entries on Linux?', a: ['/etc/passwd', '/etc/hostname', '/boot/efi', '/tmp/users'], correct: 0, why: 'Account metadata lives in /etc/passwd; hashed passwords live in restricted /etc/shadow.' },
+        { q: 'What does `curl -I https://example.com` fetch?', a: ['Only the HTTP response headers (great for checking CSP/HSTS)', 'The full video file', 'Your BIOS firmware', 'The server’s SSH key'], correct: 0, why: 'Quickly auditing security headers confirms HTTPS redirects, CSP, and HSTS.' }
     ]
 };
+
 const WORDS = [
-    { word: 'curious', clue: 'Wanting to learn or know more about something.', options: ['curious', 'careful', 'quietly', 'colorful'] },
-    { word: 'journey', clue: 'A trip from one place to another.', options: ['journey', 'jungle', 'juggle', 'junior'] },
-    { word: 'whisper', clue: 'To speak very softly.', options: ['whisper', 'whether', 'weather', 'winner'] },
-    { word: 'brave', clue: 'Ready to face something difficult or scary.', options: ['brave', 'bright', 'breeze', 'bridge'] },
-    { word: 'ancient', clue: 'Very old; from a long time ago.', options: ['ancient', 'artist', 'anchor', 'answer'] },
-    { word: 'gentle', clue: 'Kind, careful, and not rough.', options: ['gentle', 'giggle', 'garden', 'golden'] },
-    { word: 'protect', clue: 'To keep someone or something safe.', options: ['protect', 'project', 'promise', 'present'] },
-    { word: 'discover', clue: 'To find or learn something for the first time.', options: ['discover', 'describe', 'decorate', 'distance'] }
+    { word: 'curious', clue: 'Wanting to learn or know more about something.' },
+    { word: 'journey', clue: 'A trip from one place to another.' },
+    { word: 'whisper', clue: 'To speak very softly.' },
+    { word: 'brave', clue: 'Ready to face something difficult or scary.' },
+    { word: 'ancient', clue: 'Very old; from a long time ago.' },
+    { word: 'gentle', clue: 'Kind, careful, and not rough.' },
+    { word: 'protect', clue: 'To keep someone or something safe.' },
+    { word: 'discover', clue: 'To find or learn something for the first time.' },
+    { word: 'encrypt', clue: 'Turn readable data into secret code using a key.' },
+    { word: 'privacy', clue: 'Keeping personal information under your control.' },
+    { word: 'circuit', clue: 'A closed path that electric current travels around.' },
+    { word: 'compass', clue: 'A tool whose needle points toward magnetic north.' },
+    { word: 'verify', clue: 'Check carefully to prove something is true or real.' },
+    { word: 'network', clue: 'Computers and devices connected to share data.' },
+    { word: 'cipher', clue: 'A secret system for encoding and decoding messages.' },
+    { word: 'fossil', clue: 'Preserved trace or remains of ancient life in rock.' },
+    { word: 'galaxy', clue: 'A massive system of stars, gas, and dust in space.' },
+    { word: 'backup', clue: 'An extra safe copy of important files.' },
+    { word: 'signal', clue: 'A pulse, wave, or sign that carries information.' },
+    { word: 'horizon', clue: 'The line where Earth’s surface meets the sky.' },
+    { word: 'patch', clue: 'A software update that fixes a bug or security flaw.' },
+    { word: 'journal', clue: 'A daily notebook for ideas, notes, or observations.' },
+    { word: 'planet', clue: 'A large world orbiting a star like our Sun.' },
+    { word: 'shield', clue: 'Defense or armor that guards against harm.' }
 ];
+
 const PHRASES = [
     'Kind critters help each other explore.',
     'Iggy follows the moonlit forest trail.',
     'Curiosity turns little questions into big discoveries.',
-    'Pack a map and a snack for the next adventure.'
+    'Pack a map and a snack for the next adventure.',
+    'Long unique passphrases protect every digital paw.',
+    'Check the real domain before clicking any link.',
+    'Backups save the day when ransomware strikes.',
+    'Updates close the doors attackers love to test.',
+    'Layer your defenses with MFA and least privilege.',
+    'Encryption protects secrets; hashing checks passwords.',
+    'Lock your screen every time you step away.',
+    'Verify urgent payment messages by phone first.'
 ];
+
 const READING_STORY = [
     { title: 'The Bell by the Creek', text: 'At the edge of Moonpetal Forest, Iggy hears a soft ringing near the creek. A young otter is looking for a small brass bell that fell from her blue backpack. Iggy spots it beside a patch of reeds.', question: 'Where did Iggy spot the bell?', choices: ['Beside the reeds', 'Inside a tall pine', 'On the mountain trail'], answer: 'Beside the reeds', why: 'The last sentence says Iggy spotted the bell beside the reeds.' },
     { title: 'A Careful Crossing', text: 'The otter thanks Iggy, but the path back is muddy. Iggy sees broad, steady stones crossing the shallow part of the creek. They decide to take their time and step across together.', question: 'Which detail shows they chose a careful plan?', choices: ['They ran through the mud', 'They stepped across steady stones together', 'They left the bell behind'], answer: 'They stepped across steady stones together', why: 'The story says they chose steady stones and crossed together.' },
     { title: 'Back to the Trail', text: 'The bell is safe in the backpack. At the forest library, the otter ties a little note to a branch: “Thanks for helping me find my way.” Iggy smiles and follows the moonlit trail home.', question: 'What is the story mostly about?', choices: ['Iggy helping a friend and finding a safe way home', 'Iggy building a new library', 'The otter learning to swim'], answer: 'Iggy helping a friend and finding a safe way home', why: 'Iggy helps the otter recover the bell and they travel safely together.' }
 ];
+
+const PHISH_DRILLS = [
+    { from: 'security@paypa1-alerts.xyz', spf: 'FAIL', subj: 'URGENT: Account locked in 1 hour!', body: 'Click http://paypa1-alerts.xyz/verify and enter your password + SSN.', phish: true, why: 'Lookalike digit “1” in domain, .xyz TLD, SPF FAIL, urgency threat, and asks for SSN.' },
+    { from: 'newsletter@cybercritters.net', spf: 'PASS', subj: 'Weekly Tip: Turn on Passkeys', body: 'Read our latest guide directly at cybercritters.net/articles — no login needed.', phish: false, why: 'SPF PASS, real matching domain, calm educational tone, zero sensitive requests.' },
+    { from: 'ceo-personal99@gmail.com', spf: 'NONE', subj: 'In a meeting — quick favor?', body: 'Buy 5 Apple gift cards ASAP and email me the codes. Don’t call me.', phish: true, why: 'Classic BEC impersonation: free email address, secrecy (“don’t call”), gift cards!' },
+    { from: 'USPS-Track@parcel-fee.top', spf: 'FAIL', subj: 'Redelivery fee $1.99 due now', body: 'Tap bit.ly/3xParcelFee within 2 hours or parcel returns to sender.', phish: true, why: 'Classic smishing lure: fake domain, shortened link, tiny payment trick to steal card info.' },
+    { from: 'billing@fourthwall.com', spf: 'PASS', subj: 'Order Receipt #4821', body: 'Thanks for supporting CyberCritters! View status in your account anytime.', phish: false, why: 'SPF PASS, authentic domain, receipt info without urgent credential harvesting.' },
+    { from: 'it-desk@xn--pple-43d.com', spf: 'FAIL', subj: 'Mailbox full — keep messages', body: 'Sign in right now using your corporate password to unlock 50 GB.', phish: true, why: 'Punycode homograph spoof (`xn--`), SPF FAIL, and mailbox-full scare tactic.' },
+    { from: 'library@school.edu', spf: 'PASS', subj: 'Reminder: Book due Friday', body: 'Please bring back “Intro to Astronomy” at the front desk by Friday 4 PM.', phish: false, why: 'Expected reminder from valid .edu sender with no sketchy links or secret requests.' },
+    { from: 'helpdesk@secure-login-mfa.click', spf: 'FAIL', subj: 'Approve pending login push', body: 'We sent 8 prompts to your phone — tap APPROVE so we can fix your Wi-Fi.', phish: true, why: 'MFA fatigue attack! Never approve login prompts you did not start yourself.' }
+];
+
+// Compact 64-card searchable Field Guide covering Cyber + Networking + Math + Science + History + Reading
+const FIELD_GUIDE = [
+    // Cybersecurity (18)
+    { id: 'c1', cat: 'Cybersecurity', title: 'CIA Triad', summary: 'Confidentiality (keep secret), Integrity (keep unaltered), Availability (keep reachable). Every control maps to at least one pillar.' },
+    { id: 'c2', cat: 'Cybersecurity', title: 'Zero Trust', summary: 'Never trust implicitly by network location. Verify identity, device health, and least-privilege access on every request.' },
+    { id: 'c3', cat: 'Cybersecurity', title: 'Least Privilege', summary: 'Grant users and programs only the minimum permissions needed to finish a job — dramatically shrinks breach impact.' },
+    { id: 'c4', cat: 'Cybersecurity', title: 'Defense in Depth', summary: 'Stack independent layers (email filter → awareness → MFA → EDR → firewall → offline backups) so one failure isn’t fatal.' },
+    { id: 'c5', cat: 'Cybersecurity', title: '3-2-1 Backup Rule', summary: 'Keep 3 copies of important data on 2 different media types, with 1 copy offline or offsite against ransomware.' },
+    { id: 'c6', cat: 'Cybersecurity', title: 'Encryption vs Hashing', summary: 'Encryption (AES-256) locks data to unlock later with a key. Hashing (SHA-256, Argon2) creates a one-way fingerprint.' },
+    { id: 'c7', cat: 'Cybersecurity', title: 'Encoding ≠ Encryption', summary: 'Base64 and Hex only change representation with NO key. Anyone can decode them instantly — never hide secrets in Base64.' },
+    { id: 'c8', cat: 'Cybersecurity', title: 'Symmetric vs Asymmetric', summary: 'Symmetric uses 1 shared key (fast, bulk data). Asymmetric uses a public/private keypair (key exchange, signatures).' },
+    { id: 'c9', cat: 'Cybersecurity', title: 'Salted Password Hashing', summary: 'Adding a unique random salt per account before Argon2/bcrypt stops attackers from cracking matching passwords at once.' },
+    { id: 'c10', cat: 'Cybersecurity', title: 'Passkeys & FIDO2', summary: 'Origin-bound cryptographic logins that cannot be phished or replayed on lookalike websites.' },
+    { id: 'c11', cat: 'Cybersecurity', title: 'Ransomware', summary: 'Malware that encrypts files and demands payment. Defend with patching, phishing resistance, segmentation, and offline backups.' },
+    { id: 'c12', cat: 'Cybersecurity', title: 'SQL Injection (SQLi)', summary: 'Untrusted input alters a database query. Fix permanently with parameterized queries / prepared statements.' },
+    { id: 'c13', cat: 'Cybersecurity', title: 'Cross-Site Scripting (XSS)', summary: 'Attackers inject script into pages viewed by users. Defend with textContent, escaping, and strict Content-Security-Policy.' },
+    { id: 'c14', cat: 'Cybersecurity', title: 'CSRF', summary: 'Tricks a logged-in browser into sending an unwanted action. Stop with SameSite cookies and anti-CSRF tokens.' },
+    { id: 'c15', cat: 'Cybersecurity', title: 'Zero-Day Flaw', summary: 'A vulnerability discovered or exploited before a vendor patch is released. Mitigate via monitoring and isolation.' },
+    { id: 'c16', cat: 'Cybersecurity', title: 'SPF / DKIM / DMARC', summary: 'Email DNS standards that prove which servers may send mail (SPF), sign integrity (DKIM), and tell receivers what to block (DMARC).' },
+    { id: 'c17', cat: 'Cybersecurity', title: 'PICERL Incident Response', summary: 'Preparation → Identification → Containment → Eradication → Recovery → Lessons Learned.' },
+    { id: 'c18', cat: 'Cybersecurity', title: 'chmod Cheat Sheet', summary: 'r=4 w=2 x=1. 600 = SSH keys (owner RW). 644 = web files. 755 = scripts/dirs. Avoid 777!' },
+    // Networking (12)
+    { id: 'n1', cat: 'Networking', title: 'OSI 7 Layers', summary: 'Please Do Not Throw Sausage Pizza Away: Physical, Data Link, Network, Transport, Session, Presentation, Application.' },
+    { id: 'n2', cat: 'Networking', title: 'TCP vs UDP', summary: 'TCP uses handshakes/ACKs for reliability (HTTP, SSH). UDP skips handshakes for speed (DNS, VoIP, gaming).' },
+    { id: 'n3', cat: 'Networking', title: 'Ports 21 / 22 / 23', summary: '21 FTP (cleartext!), 22 SSH/SFTP (encrypted!), 23 Telnet (cleartext — retire immediately!).' },
+    { id: 'n4', cat: 'Networking', title: 'Ports 80 / 443', summary: '80 plaintext HTTP (redirect!). 443 HTTPS encrypted with TLS.' },
+    { id: 'n5', cat: 'Networking', title: 'Ports 445 / 3389 / 6379', summary: 'SMB (445), RDP (3389), Redis (6379) — top internet scanner targets. Never expose raw without VPN/MFA!' },
+    { id: 'n6', cat: 'Networking', title: 'Mail Ports 587 / 993', summary: '587 = authenticated encrypted SMTP submission. 993 = IMAPS encrypted inbox retrieval.' },
+    { id: 'n7', cat: 'Networking', title: 'DNS Records', summary: 'A (IPv4), AAAA (IPv6), CNAME (alias), MX (mail server), NS (nameserver), TXT (SPF/DMARC proof).' },
+    { id: 'n8', cat: 'Networking', title: 'Subnetting /24 vs /26', summary: '/24 = 254 usable hosts (255.255.255.0). /26 = 62 usable hosts. /30 = 2 usable hosts (point-to-point link).' },
+    { id: 'n9', cat: 'Networking', title: 'HTTP Status Codes', summary: '2xx OK · 3xx Redirect · 401 Auth needed · 403 Forbidden · 404 Not Found · 429 Rate limited · 5xx Server error.' },
+    { id: 'n10', cat: 'Networking', title: 'Security Headers', summary: 'HSTS enforces HTTPS; CSP stops injected scripts; X-Content-Type-Options blocks MIME sniffing; X-Frame-Options stops clickjacking.' },
+    { id: 'n11', cat: 'Networking', title: 'NAT & Firewalls', summary: 'NAT lets private LAN IPs share one public IP; firewalls permit only explicitly needed ports and protocols.' },
+    { id: 'n12', cat: 'Networking', title: 'TLS Handshake', summary: 'Verifies server certificate, agrees on cipher suite, exchanges ephemeral keys, then encrypts HTTP traffic with AES/ChaCha20.' },
+    // Math & Logic (10)
+    { id: 'm1', cat: 'Math & Logic', title: 'Order of Ops (PEMDAS)', summary: 'Parentheses → Exponents → Multiply/Divide (left to right) → Add/Subtract (left to right).' },
+    { id: 'm2', cat: 'Math & Logic', title: 'Fractions ↔ Percents', summary: '1/2 = 0.5 = 50% · 1/4 = 0.25 = 25% · 1/5 = 0.2 = 20% · 3/4 = 0.75 = 75%.' },
+    { id: 'm3', cat: 'Math & Logic', title: 'Prime Numbers', summary: 'Integers >1 divisible only by 1 and themselves: 2, 3, 5, 7, 11, 13, 17, 19… Huge primes power RSA cryptography!' },
+    { id: 'm4', cat: 'Math & Logic', title: 'Area & Perimeter', summary: 'Rectangle area = w × h; perimeter = 2(w + h). Triangle area = ½ × base × height.' },
+    { id: 'm5', cat: 'Math & Logic', title: 'Binary Place Values', summary: '8 bits = 1 byte: 128 · 64 · 32 · 16 · 8 · 4 · 2 · 1. Max value 11111111 = 255.' },
+    { id: 'm6', cat: 'Math & Logic', title: 'Hexadecimal (Base 16)', summary: 'Uses 0–9 and A–F (10–15). One hex digit = 4 bits; two hex digits (FF) = 255 = 1 byte.' },
+    { id: 'm7', cat: 'Math & Logic', title: 'AND / OR / NOT Gates', summary: 'AND = 1 only if both are 1. OR = 1 if either is 1. NOT flips 0 ↔ 1.' },
+    { id: 'm8', cat: 'Math & Logic', title: 'XOR Gate', summary: 'Outputs 1 only when inputs differ. Used heavily in stream ciphers, OTPs, and RAID parity!' },
+    { id: 'm9', cat: 'Math & Logic', title: 'Entropy Formula', summary: 'Password bits ≈ length × log₂(poolSize). Every +1 bit doubles the guesses needed to brute-force!' },
+    { id: 'm10', cat: 'Math & Logic', title: 'Logarithm Intuition', summary: 'log₂(N) answers “how many times do you double 1 to reach N?” log₂(256) = 8 bits.' },
+    // Science & Space (10)
+    { id: 's1', cat: 'Science', title: 'Water Cycle', summary: 'Evaporation (liquid→vapor) → Condensation (vapor→clouds) → Precipitation (rain/snow) → Collection.' },
+    { id: 's2', cat: 'Science', title: 'Photosynthesis', summary: '6CO₂ + 6H₂O + Sunlight → Glucose + 6O₂. Plants feed themselves and release oxygen we breathe.' },
+    { id: 's3', cat: 'Science', title: 'Solar System Order', summary: 'Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune (4 rocky inner + 4 giant outer).' },
+    { id: 's4', cat: 'Science', title: 'Newton’s 3 Laws', summary: '1) Inertia · 2) F = m × a · 3) Every action has an equal and opposite reaction.' },
+    { id: 's5', cat: 'Science', title: 'Speed of Light', summary: 'c ≈ 300,000 km/s in vacuum. Fiber-optic cables guide laser pulses around Earth in milliseconds.' },
+    { id: 's6', cat: 'Science', title: 'Atom Basics', summary: 'Protons (+), Neutrons (0) in nucleus; Electrons (−) orbiting outside. Atomic number = proton count.' },
+    { id: 's7', cat: 'Science', title: 'States of Matter', summary: 'Solid (fixed shape), Liquid (fixed volume), Gas (fills container), Plasma (ionized gas in stars).' },
+    { id: 's8', cat: 'Science', title: 'Electricity: V = I × R', summary: 'Ohm’s Law: Voltage (push) = Current (flow in amps) × Resistance (opposition in ohms).' },
+    { id: 's9', cat: 'Science', title: 'Simple Machines', summary: 'Lever, inclined plane, wedge, screw, wheel & axle, pulley — trade distance for reduced force.' },
+    { id: 's10', cat: 'Science', title: 'CPU vs RAM vs SSD', summary: 'CPU executes instructions, RAM holds fast active workspace (volatile), SSD stores files long-term.' },
+    // History & Tech (8)
+    { id: 'h1', cat: 'History & Tech', title: 'Giza Pyramids (~2560 BCE)', summary: 'Monumental stone tombs built by ancient Egyptians without modern cranes.' },
+    { id: 'h2', cat: 'History & Tech', title: 'Printing Press (~1440)', summary: 'Movable type multiplied book production and sparked rapid spread of science and literacy.' },
+    { id: 'h3', cat: 'History & Tech', title: 'Ada Lovelace (1843)', summary: 'Published the first computer algorithm and envisioned computers creating music and symbols.' },
+    { id: 'h4', cat: 'History & Tech', title: 'Alan Turing (1936–1945)', summary: 'Laid theoretical computer science foundations and helped crack the WWII Enigma cipher.' },
+    { id: 'h5', cat: 'History & Tech', title: 'Grace Hopper (1947+)', summary: 'Popularized “debugging” and built early compilers that made programming human-readable.' },
+    { id: 'h6', cat: 'History & Tech', title: 'ARPANET (1969)', summary: 'First packet-switched network linking universities — direct ancestor of the internet.' },
+    { id: 'h7', cat: 'History & Tech', title: 'Apollo 11 (1969)', summary: 'Neil Armstrong and Buzz Aldrin walked on the Moon using a 72 KB guidance computer!' },
+    { id: 'h8', cat: 'History & Tech', title: 'World Wide Web (1989)', summary: 'Tim Berners-Lee invented HTTP, HTML, and URLs to share research documents globally.' },
+    // Reading & Media Literacy (6)
+    { id: 'r1', cat: 'Reading', title: 'SIFT Fact-Check Method', summary: 'Stop · Investigate the source · Find better coverage · Trace claims to the original quote.' },
+    { id: 'r2', cat: 'Reading', title: 'Fact vs Opinion', summary: 'A fact can be verified with evidence; an opinion expresses a personal belief, taste, or judgment.' },
+    { id: 'r3', cat: 'Reading', title: 'Main Idea + Details', summary: 'Ask: “What is the one sentence the author most wants me to remember?” Details back it up.' },
+    { id: 'r4', cat: 'Reading', title: 'Common Cyber Prefixes', summary: 'cyb- (control/digital), crypt- (hidden), anti- (against), multi- (many), proto- (first), pseudo- (fake).' },
+    { id: 'r5', cat: 'Reading', title: 'Parts of Speech', summary: 'Noun (thing), Verb (action), Adjective (describes noun), Adverb (describes verb/how).' },
+    { id: 'r6', cat: 'Reading', title: 'Context Clues', summary: 'Check the sentence before and after an unknown word for definitions, contrasts, or examples.' }
+];
+
+const GUIDE_CATS = ['All', 'Cybersecurity', 'Networking', 'Math & Logic', 'Science', 'History & Tech', 'Reading'];
 const LEVELS = ['Sprout', 'Explorer', 'Trailblazer'];
-const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+
 const readProgress = () => {
     try {
         const p = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
         const tracks = {};
-        TRACKS.forEach((t) => tracks[t.id] = Number.isFinite(p.tracks && p.tracks[t.id]) ? Math.max(0, p.tracks[t.id]) : 0);
-        return { points: Number.isFinite(p.points) ? Math.max(0, p.points) : 0,
-            level: LEVELS.includes(p.level) ? p.level : LEVELS[0], tracks };
+        ALL_TRACK_IDS.forEach((id) => {
+            tracks[id] = Number.isFinite(p.tracks && p.tracks[id]) ? Math.max(0, p.tracks[id]) : 0;
+        });
+        const mastered = Array.isArray(p.mastered) ? p.mastered.filter((x) => typeof x === 'string') : [];
+        return {
+            points: Number.isFinite(p.points) ? Math.max(0, p.points) : 0,
+            level: LEVELS.includes(p.level) ? p.level : LEVELS[0],
+            tracks,
+            mastered
+        };
     } catch (e) {
-        const tracks = {}; TRACKS.forEach((t) => tracks[t.id] = 0);
-        return { points: 0, level: LEVELS[0], tracks };
+        const tracks = {}; ALL_TRACK_IDS.forEach((id) => { tracks[id] = 0; });
+        return { points: 0, level: LEVELS[0], tracks, mastered: [] };
     }
 };
+
 const make = (tag, cls, text) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
     if (text !== undefined) node.textContent = text;
     return node;
 };
-let currentWindow = null;
 const shuffle = (items) => {
     const out = items.slice();
     for (let i = out.length - 1; i > 0; i--) {
@@ -110,85 +350,242 @@ const shuffle = (items) => {
     }
     return out;
 };
+let currentWindow = null;
 
 function open(PC) {
     if (currentWindow && currentWindow.el.isConnected) {
         if (PC.WM.focus) PC.WM.focus(currentWindow);
         return currentWindow;
     }
-    const root = make('section', 'pc-academy');
+    const root = make('section', 'pc-academy pc-academy-compact');
     const head = make('header', 'pc-academy-header');
     const brand = make('div', 'pc-academy-brand');
     brand.append(make('span', 'pc-academy-mascot', '🐾'));
     const name = make('div');
-    name.append(make('strong', '', 'Critter Academy'), make('span', '', 'Curious minds, happy paws.'));
+    name.append(make('strong', '', 'Critter Academy'), make('span', '', 'STEM + Cyber learning hub · 64 study cards · 130+ questions'));
     brand.append(name);
     const levelWrap = make('label', 'pc-academy-level-wrap', 'Challenge');
     const level = document.createElement('select'); level.className = 'pc-in pc-academy-level';
-    LEVELS.forEach((label) => { const option = document.createElement('option'); option.value = label; option.textContent = label; level.appendChild(option); });
+    LEVELS.forEach((label) => {
+        const option = document.createElement('option');
+        option.value = label; option.textContent = label; level.appendChild(option);
+    });
     const state = readProgress(); level.value = state.level;
     levelWrap.appendChild(level);
     head.append(brand, levelWrap);
+
     const stats = make('div', 'pc-academy-stats');
     const content = make('div', 'pc-academy-content');
     root.append(head, stats, content);
-    let active = null, round = 0, quizQuestion = null, answered = false, timerStart = 0, typingPhrase = '';
-    let memory = null, drawEngine = null;
+
+    let active = null, homeTab = 'all', round = 0, quizQuestion = null, answered = false;
+    let timerStart = 0, typingPhrase = '', memory = null, drawEngine = null;
     const clearMemoryTimer = () => {
         if (memory && memory.timer) clearTimeout(memory.timer);
         memory = null;
     };
-    const sync = () => {
-        stats.innerHTML = '';
-        const done = TRACKS.reduce((n, track) => n + (state.tracks[track.id] > 0 ? 1 : 0), 0);
-        [['⭐', state.points + ' points'], ['🏅', done + ' of 8 tracks started'], ['🌱', state.tracks[active || 'math'] + ' wins this track']].forEach((item) => {
-            const chip = make('span', 'pc-academy-stat', item[0] + ' ' + item[1]); stats.appendChild(chip);
-        });
-        const xpWrap = make('div', 'pc-academy-xp');
-        const xpFill = document.createElement('i');
-        xpFill.style.width = Math.min(100, Math.round((done / TRACKS.length) * 100)) + '%';
-        xpWrap.appendChild(xpFill);
-        stats.appendChild(xpWrap);
+
+    const getTrack = (id) => TRACKS.find((t) => t.id === id) || CYBER_TRACKS.find((t) => t.id === id) || TRACKS[0];
+
+    const saveState = () => {
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
     };
+
+    const sync = () => {
+        stats.innerHTML = '';
+        const coreDone = TRACKS.reduce((n, t) => n + (state.tracks[t.id] > 0 ? 1 : 0), 0);
+        const cyberDone = CYBER_TRACKS.reduce((n, t) => n + (state.tracks[t.id] > 0 ? 1 : 0), 0);
+        const masteredCnt = state.mastered.length;
+        [
+            ['⭐', state.points + ' pts'],
+            ['🏅', coreDone + '/8 core'],
+            ['🛡️', cyberDone + '/6 cyber'],
+            ['📘', masteredCnt + '/' + FIELD_GUIDE.length + ' cards'],
+            ['🌱', (state.tracks[active || 'math'] || 0) + ' wins']
+        ].forEach((item) => stats.appendChild(make('span', 'pc-academy-stat', item[0] + ' ' + item[1])));
+
+        const xpWrap = make('div', 'pc-academy-xp');
+        const xpFill = document.createElement('i');
+        const totalDone = coreDone + cyberDone + Math.min(6, Math.floor(masteredCnt / 4));
+        xpFill.style.width = Math.min(100, Math.round((totalDone / 20) * 100)) + '%';
+        xpWrap.appendChild(xpFill);
+        stats.appendChild(xpWrap);
+        saveState();
+    };
+
     const addReward = (track) => {
         state.tracks[track] = (state.tracks[track] || 0) + 1;
         state.points += 5;
         sync();
     };
+
     const button = (label, fn, cls) => {
         const b = make('button', cls || 'pc-academy-btn', label);
         b.type = 'button'; b.addEventListener('click', fn); return b;
     };
-    const showHome = () => {
+
+    const renderFieldGuideInline = (host, presetCat, compactMode) => {
+        let selCat = presetCat || 'All', query = '';
+        const wrap = make('div', 'pc-academy-guide');
+        const bar = make('div', 'pc-academy-guide-bar');
+        const search = document.createElement('input');
+        search.className = 'pc-in pc-academy-guide-search';
+        search.placeholder = 'Search ' + FIELD_GUIDE.length + ' cyber, net, math, science & history cards…';
+        bar.appendChild(search);
+        const pills = make('div', 'pc-academy-guide-pills');
+        const list = make('div', 'pc-academy-guide-grid');
+        wrap.append(bar, pills, list);
+
+        const paint = () => {
+            const q = query.trim().toLowerCase();
+            const items = FIELD_GUIDE.filter((g) =>
+                (selCat === 'All' || g.cat === selCat) &&
+                (!q || (g.title + ' ' + g.summary + ' ' + g.cat).toLowerCase().includes(q))
+            );
+            pills.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.cat === selCat));
+            list.replaceChildren();
+            if (!items.length) { list.appendChild(make('p', 'pc-academy-small', 'No matching study cards.')); return; }
+            (compactMode ? items.slice(0, 6) : items).forEach((item) => {
+                const isDone = state.mastered.includes(item.id);
+                const card = make('article', 'pc-academy-gcard' + (isDone ? ' is-done' : ''));
+                const top = make('div', 'pc-academy-gcard-top');
+                top.append(make('strong', '', item.title), make('span', 'pc-academy-gtag', item.cat));
+                const body = make('p', '', item.summary);
+                const foot = make('div', 'pc-academy-gcard-foot');
+                const mark = button(isDone ? '✓ Mastered' : 'Mark studied', () => {
+                    if (!state.mastered.includes(item.id)) {
+                        state.mastered.push(item.id);
+                        if (state.mastered.length % 4 === 0) state.points += 5;
+                        sync(); paint();
+                    }
+                }, 'pc-academy-gbtn');
+                mark.disabled = isDone;
+                foot.appendChild(mark);
+                card.append(top, body, foot);
+                list.appendChild(card);
+            });
+        };
+        GUIDE_CATS.forEach((c) => {
+            const b = button(c, () => { selCat = c; paint(); }, 'pc-academy-tab');
+            b.dataset.cat = c; pills.appendChild(b);
+        });
+        search.addEventListener('input', () => { query = search.value; paint(); });
+        paint();
+        host.appendChild(wrap);
+    };
+
+    const showHome = (tab) => {
         clearMemoryTimer();
+        if (tab) homeTab = tab;
         active = null; round = 0; content.replaceChildren();
         const welcome = make('div', 'pc-academy-welcome');
-        welcome.append(make('span', 'pc-academy-eyebrow', 'YOUR LEARNING ADVENTURE'), make('h2', '', 'Pick a trail to explore'), make('p', '', 'Every activity works right here. Practice, make things, and collect stars as you go.'));
-        const cards = make('div', 'pc-academy-grid');
-        TRACKS.forEach((track) => {
-            const card = make('article', 'pc-academy-card');
-            card.style.setProperty('--track-color', track.color);
-            card.append(make('span', 'pc-academy-card-icon', track.icon), make('h3', '', track.title), make('p', '', track.desc));
-            const prog = make('div', 'pc-academy-card-prog');
-            const pf = document.createElement('i');
-            pf.style.width = Math.min(100, state.tracks[track.id] * 20) + '%';
-            prog.appendChild(pf);
-            const footer = make('div', 'pc-academy-card-foot');
-            footer.append(make('span', '', state.tracks[track.id] + ' stars earned'), button('Start trail →', () => startTrack(track.id), 'pc-academy-btn pc-academy-btn-small'));
-            card.append(prog, footer); cards.appendChild(card);
+
+        // Compact navigation tabs right above grids!
+        const tabs = make('div', 'pc-academy-tabs');
+        [
+            ['all', '🏠 All Trails'],
+            ['core', '🎓 Core (8)'],
+            ['cyber', '🛡️ Cyber Academy (6)'],
+            ['guide', '📘 Field Guide (' + FIELD_GUIDE.length + ')']
+        ].forEach(([id, lbl]) => {
+            const b = button(lbl, () => showHome(id), 'pc-academy-tab' + (homeTab === id ? ' on' : ''));
+            tabs.appendChild(b);
         });
-        welcome.appendChild(cards); content.appendChild(welcome); sync();
+        welcome.appendChild(tabs);
+
+        if (homeTab === 'guide') {
+            welcome.append(make('span', 'pc-academy-eyebrow', 'SEARCHABLE MICRO-LESSONS'),
+                make('h2', '', 'Cyber & STEM Field Guide'));
+            renderFieldGuideInline(welcome, 'All', false);
+            content.appendChild(welcome); sync(); return;
+        }
+
+        if (homeTab === 'all' || homeTab === 'core') {
+            const coreHead = make('div', 'pc-academy-sec-head');
+            coreHead.append(make('span', 'pc-academy-eyebrow', 'CORE TRAILS · 8 INTERACTIVE MISSIONS'));
+            welcome.appendChild(coreHead);
+            const cards = make('div', 'pc-academy-grid');
+            TRACKS.forEach((track) => {
+                const card = make('article', 'pc-academy-card');
+                card.style.setProperty('--track-color', track.color);
+                const top = make('div', 'pc-academy-card-top');
+                top.append(make('span', 'pc-academy-card-icon', track.icon), make('h3', '', track.title));
+                const prog = make('div', 'pc-academy-card-prog');
+                const pf = document.createElement('i');
+                pf.style.width = Math.min(100, (state.tracks[track.id] || 0) * 20) + '%';
+                prog.appendChild(pf);
+                const footer = make('div', 'pc-academy-card-foot');
+                footer.append(make('span', '', (state.tracks[track.id] || 0) + ' ★'),
+                    button('Start →', () => startTrack(track.id), 'pc-academy-btn pc-academy-btn-small'));
+                card.append(top, make('p', '', track.desc), prog, footer);
+                cards.appendChild(card);
+            });
+            welcome.appendChild(cards);
+        }
+
+        if (homeTab === 'all' || homeTab === 'cyber') {
+            const cyHead = make('div', 'pc-academy-sec-head pc-academy-sec-cyber');
+            cyHead.append(
+                make('span', 'pc-academy-eyebrow', '🛡️ CYBER ACADEMY · 6 HANDS-ON SECURITY TRACKS'),
+                button('Open ' + FIELD_GUIDE.length + ' Study Cards →', () => showHome('guide'), 'pc-academy-btn pc-academy-btn-small')
+            );
+            welcome.appendChild(cyHead);
+            const cyGrid = make('div', 'pc-academy-cyber-grid');
+            CYBER_TRACKS.forEach((track) => {
+                const card = make('article', 'pc-academy-cyber-card');
+                card.style.setProperty('--track-color', track.color);
+                const top = make('div', 'pc-academy-card-top');
+                top.append(make('span', 'pc-academy-card-icon', track.icon), make('h3', '', track.title));
+                const prog = make('div', 'pc-academy-card-prog');
+                const pf = document.createElement('i');
+                pf.style.width = Math.min(100, (state.tracks[track.id] || 0) * 20) + '%';
+                prog.appendChild(pf);
+                const footer = make('div', 'pc-academy-card-foot');
+                const qLen = (QUIZZES[track.id] || []).length;
+                footer.append(make('span', '', (state.tracks[track.id] || 0) + ' ★ · ' + qLen + ' Qs'),
+                    button('Train →', () => startTrack(track.id), 'pc-academy-btn pc-academy-btn-small'));
+                card.append(top, make('p', '', track.desc), prog, footer);
+                cyGrid.appendChild(card);
+            });
+            welcome.appendChild(cyGrid);
+        }
+
+        if (homeTab === 'all') {
+            const fgHead = make('div', 'pc-academy-sec-head');
+            fgHead.append(
+                make('span', 'pc-academy-eyebrow', '📘 QUICK STUDY DECK PREVIEW (CYBER · NET · STEM)'),
+                button('See all ' + FIELD_GUIDE.length + ' →', () => showHome('guide'), 'pc-academy-btn pc-academy-btn-small')
+            );
+            welcome.appendChild(fgHead);
+            renderFieldGuideInline(welcome, 'Cybersecurity', true);
+        }
+
+        content.appendChild(welcome); sync();
     };
+
     const backBar = (track) => {
         const bar = make('div', 'pc-academy-mode-head');
-        bar.append(button('← All trails', showHome, 'pc-academy-back'), make('div', '', track.icon + '  ' + track.title));
+        bar.append(button('← All trails', () => showHome(), 'pc-academy-back'), make('div', '', track.icon + '  ' + track.title));
         content.appendChild(bar);
     };
+
     const showFeedback = (box, correct, text) => {
         box.className = 'pc-academy-feedback ' + (correct ? 'is-correct' : 'is-try');
         box.textContent = text;
     };
+
+    const makeMathQuestion = (difficulty, n) => {
+        const ceiling = difficulty === 'Sprout' ? 10 : difficulty === 'Explorer' ? 30 : 100;
+        const ops = difficulty === 'Sprout' ? ['+', '-'] : ['+', '-', '×', '÷'];
+        const op = ops[Math.floor(Math.random() * ops.length)];
+        let a = Math.floor(Math.random() * ceiling) + 1, b = Math.floor(Math.random() * ceiling) + 1, answer;
+        if (op === '-') { if (b > a) [a, b] = [b, a]; answer = a - b; }
+        else if (op === '×') { a = Math.min(a, difficulty === 'Trailblazer' ? 12 : 10); b = Math.min(b, 12); answer = a * b; }
+        else if (op === '÷') { b = Math.max(1, b); answer = Math.floor(Math.random() * (difficulty === 'Sprout' ? 8 : 12)) + 1; a = answer * b; }
+        else answer = a + b;
+        return { q: 'What is ' + a + ' ' + op + ' ' + b + '?', correctAnswer: String(answer), why: 'Nice work! ' + a + ' ' + op + ' ' + b + ' = ' + answer + '.', round: n };
+    };
+
     const nextQuiz = () => {
         answered = false; round++;
         if (active === 'math') quizQuestion = makeMathQuestion(level.value, round);
@@ -201,42 +598,33 @@ function open(PC) {
         }
         renderQuiz();
     };
-    const makeMathQuestion = (difficulty, n) => {
-        const ceiling = difficulty === 'Sprout' ? 10 : difficulty === 'Explorer' ? 30 : 100;
-        const ops = difficulty === 'Sprout' ? ['+', '-'] : ['+', '-', '×', '÷'];
-        const op = ops[Math.floor(Math.random() * ops.length)];
-        let a = Math.floor(Math.random() * ceiling) + 1, b = Math.floor(Math.random() * ceiling) + 1, answer;
-        if (op === '-') { if (b > a) [a, b] = [b, a]; answer = a - b; }
-        else if (op === '×') { a = Math.min(a, difficulty === 'Trailblazer' ? 12 : 10); b = Math.min(b, 12); answer = a * b; }
-        else if (op === '÷') { b = Math.max(1, b); answer = Math.floor(Math.random() * (difficulty === 'Sprout' ? 8 : 12)) + 1; a = answer * b; }
-        else answer = a + b;
-        return { q: 'What is ' + a + ' ' + op + ' ' + b + '?', correctAnswer: String(answer), why: 'Nice work! ' + a + ' ' + op + ' ' + b + ' = ' + answer + '.', round: n };
-    };
+
     const renderQuiz = () => {
-        const track = TRACKS.find((t) => t.id === active);
+        const track = getTrack(active);
         content.replaceChildren(); backBar(track);
         const stage = make('section', 'pc-academy-activity');
-        stage.append(make('span', 'pc-academy-eyebrow', 'ROUND ' + round + ' · ' + level.value.toUpperCase()));
+        const bankSize = QUIZZES[active] ? ' · ' + QUIZZES[active].length + '-Q BANK' : '';
+        stage.append(make('span', 'pc-academy-eyebrow', 'ROUND ' + round + ' · ' + level.value.toUpperCase() + bankSize));
         stage.append(make('h2', 'pc-academy-question', quizQuestion.q || 'Spell the word that matches this clue.'));
         const feedback = make('div', 'pc-academy-feedback'); feedback.setAttribute('aria-live', 'polite');
         if (active === 'reading') {
-            const clue = make('p', 'pc-academy-clue', quizQuestion.clue);
-            const scramble = shuffle(quizQuestion.word.split('')).join(' · ');
-            stage.append(clue, make('div', 'pc-academy-scramble', scramble));
-            const answer = document.createElement('input'); answer.className = 'pc-in pc-academy-answer'; answer.setAttribute('aria-label', 'Type the spelling of the word'); answer.autocomplete = 'off'; answer.maxLength = 24;
+            stage.append(make('p', 'pc-academy-clue', quizQuestion.clue));
+            stage.append(make('div', 'pc-academy-scramble', shuffle(quizQuestion.word.split('')).join(' · ')));
+            const answer = document.createElement('input'); answer.className = 'pc-in pc-academy-answer';
+            answer.setAttribute('aria-label', 'Type the spelling of the word'); answer.autocomplete = 'off'; answer.maxLength = 24;
             const submit = button('Check spelling', () => checkAnswer(answer.value, feedback), 'pc-academy-btn');
             answer.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(answer.value, feedback); });
             stage.append(answer, submit);
         } else if (active === 'math') {
-            const answer = document.createElement('input'); answer.className = 'pc-in pc-academy-answer'; answer.type = 'number'; answer.inputMode = 'numeric'; answer.setAttribute('aria-label', 'Your answer');
+            const answer = document.createElement('input'); answer.className = 'pc-in pc-academy-answer';
+            answer.type = 'number'; answer.inputMode = 'numeric'; answer.setAttribute('aria-label', 'Your answer');
             const submit = button('Check answer', () => checkAnswer(answer.value, feedback), 'pc-academy-btn');
             answer.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(answer.value, feedback); });
             stage.append(answer, submit);
         } else {
             const choices = make('div', 'pc-academy-choices');
             quizQuestion.a.forEach((choice, index) => {
-                const b = button(choice, () => checkChoice(index, feedback), 'pc-academy-choice');
-                choices.appendChild(b);
+                choices.appendChild(button(choice, () => checkChoice(index, feedback), 'pc-academy-choice'));
             });
             stage.appendChild(choices);
         }
@@ -247,6 +635,7 @@ function open(PC) {
         const first = stage.querySelector('input,button');
         if (first) first.focus();
     };
+
     const finishAnswer = (correct, feedback) => {
         if (answered) return;
         answered = true;
@@ -263,10 +652,72 @@ function open(PC) {
         finishAnswer(String(value).trim().toLowerCase() === String(target).toLowerCase(), feedback);
     };
     const checkChoice = (index, feedback) => finishAnswer(index === quizQuestion.correct, feedback);
+
+    const startCyberHub = (id) => {
+        const track = getTrack(id);
+        const guideCat = id === 'network' ? 'Networking' : 'Cybersecurity';
+        const stage = make('section', 'pc-academy-activity pc-academy-cyber-hub');
+        stage.append(
+            make('span', 'pc-academy-eyebrow', 'CYBER TRAINING MODULE · ' + (QUIZZES[id] || []).length + ' QUESTIONS'),
+            make('h2', 'pc-academy-question', track.icon + ' ' + track.title),
+            make('p', 'pc-academy-reading-intro', track.desc)
+        );
+        const opts = make('div', 'pc-academy-reading-options');
+        if (id === 'phishing') {
+            opts.appendChild(button('🚨  Launch 8-Case Phish Drill', startPhishDrill, 'pc-academy-btn'));
+        }
+        opts.append(
+            button('📝  Start ' + (QUIZZES[id] || []).length + '-Question Quiz', () => { round = 0; nextQuiz(); }, 'pc-academy-btn'),
+            button('📘  Open Study Cards', () => showHome('guide'), 'pc-academy-btn')
+        );
+        stage.appendChild(opts);
+        renderFieldGuideInline(stage, guideCat, true);
+        content.replaceChildren(); backBar(track); content.appendChild(stage);
+    };
+
+    const startPhishDrill = () => {
+        const track = getTrack('phishing');
+        let idx = 0, streak = 0, locked = false;
+        const stage = make('section', 'pc-academy-activity pc-academy-phish-drill');
+        const render = () => {
+            locked = false;
+            const item = PHISH_DRILLS[idx % PHISH_DRILLS.length];
+            const spfCls = item.spf === 'PASS' ? 'ok' : (item.spf === 'FAIL' ? 'bad' : 'warn');
+            stage.replaceChildren(
+                make('span', 'pc-academy-eyebrow', 'PHISH & SCAM DRILL · CASE ' + (idx + 1) + ' OF ' + PHISH_DRILLS.length + ' · STREAK: ' + streak),
+                make('h2', 'pc-academy-question', 'Is this message legitimate or a scam?')
+            );
+            const mail = make('div', 'pc-academy-mail');
+            const mHead = make('div', 'pc-academy-mail-head');
+            mHead.append(make('span', '', 'From: ' + item.from), make('span', 'pc-academy-spf ' + spfCls, 'SPF: ' + item.spf));
+            mail.append(mHead, make('strong', 'pc-academy-mail-subj', item.subj), make('p', '', item.body));
+            const fb = make('div', 'pc-academy-feedback'); fb.setAttribute('aria-live', 'polite');
+            const next = button(idx + 1 < PHISH_DRILLS.length ? 'Next case →' : 'Play again →', () => { idx = (idx + 1) % PHISH_DRILLS.length; render(); }, 'pc-academy-btn pc-academy-next');
+            next.hidden = true;
+            const judge = (guessPhish) => {
+                if (locked) return;
+                locked = true;
+                const ok = guessPhish === item.phish;
+                if (ok) { streak++; addReward('phishing'); } else { streak = 0; }
+                showFeedback(fb, ok, (ok ? 'Spot on! ' : 'Watch out! ') + item.why);
+                btns.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+                next.hidden = false;
+            };
+            const btns = make('div', 'pc-academy-reading-options');
+            btns.append(
+                button('✓ Legitimate', () => judge(false), 'pc-academy-btn'),
+                button('🚨 Phishing / Scam', () => judge(true), 'pc-academy-btn')
+            );
+            stage.append(mail, btns, fb, next);
+            content.replaceChildren(); backBar(track); content.appendChild(stage);
+        };
+        render();
+    };
+
     const startTrack = (id) => {
         clearMemoryTimer();
         active = id; round = 0; content.replaceChildren();
-        const track = TRACKS.find((t) => t.id === id);
+        const track = getTrack(id);
         backBar(track);
         if (id === 'brain') { startMemory(); return; }
         if (id === 'creative') { startCreative(); return; }
@@ -275,10 +726,14 @@ function open(PC) {
         if (id === 'reading') { startReading(); return; }
         if (id === 'geography') { startMap(); return; }
         if (id === 'history') { startTimeline(); return; }
+        if (id.startsWith('cyber_') || ['phishing', 'passwords', 'network', 'privacy', 'linux'].includes(id)) {
+            startCyberHub(id); return;
+        }
         nextQuiz();
     };
+
     const startMap = () => {
-        const track = TRACKS.find((t) => t.id === 'geography');
+        const track = getTrack('geography');
         const stage = make('section', 'pc-academy-activity pc-academy-map-activity');
         let answered = false;
         const render = () => {
@@ -300,7 +755,6 @@ function open(PC) {
             ocean.setAttribute('x', '0'); ocean.setAttribute('y', '0');
             ocean.setAttribute('width', '680'); ocean.setAttribute('height', '370');
             ocean.setAttribute('rx', '18'); svg.appendChild(ocean);
-            // Subtle latitude / longitude grid & compass rose for a polished atlas feel!
             [92, 185, 278].forEach((gy) => {
                 const gl = document.createElementNS('http://www.w3.org/2000/svg', 'line');
                 gl.setAttribute('x1', '0'); gl.setAttribute('x2', '680'); gl.setAttribute('y1', String(gy)); gl.setAttribute('y2', String(gy));
@@ -350,21 +804,21 @@ function open(PC) {
             const next = button('Next map challenge →', render, 'pc-academy-btn pc-academy-next');
             next.hidden = true;
             stage.append(svg, feedback, make('p', 'pc-academy-small', 'Tip: use Tab to explore each map region and Enter or Space to choose.'), next);
-            content.replaceChildren();
-            backBar(track);
-            content.appendChild(stage);
+            stage.appendChild(button('Take 16-Q Atlas Quiz →', () => { round = 0; nextQuiz(); }, 'pc-academy-back'));
+            content.replaceChildren(); backBar(track); content.appendChild(stage);
             const firstRegion = svg.querySelector('.pc-academy-map-region');
             if (firstRegion) firstRegion.focus();
         };
         render();
     };
+
     const startTimeline = () => {
-        const track = TRACKS.find((t) => t.id === 'history');
+        const track = getTrack('history');
         const stage = make('section', 'pc-academy-activity pc-academy-timeline-activity');
         const list = make('ol', 'pc-academy-timeline');
         const feedback = make('div', 'pc-academy-feedback');
         const eyebrow = make('span', 'pc-academy-eyebrow');
-        let next, order = [];
+        let next, solved = false, order = [];
         feedback.setAttribute('aria-live', 'polite');
         const check = button('Check timeline order', () => {
             if (solved) return;
@@ -375,14 +829,11 @@ function open(PC) {
                 feedback.textContent = 'Almost! Use the dates to move the earliest event to the top and the latest to the bottom.';
                 return;
             }
-            solved = true;
-            addReward('history');
+            solved = true; addReward('history');
             feedback.textContent = 'Timeline complete! You put all five events in chronological order.';
             list.querySelectorAll('button').forEach((control) => { control.disabled = true; });
-            check.disabled = true;
-            next.hidden = false;
+            check.disabled = true; next.hidden = false;
         }, 'pc-academy-btn pc-academy-timeline-check');
-        let solved = false;
         const moveEvent = (id, direction) => {
             if (solved) return;
             const index = order.findIndex((event) => event.id === id);
@@ -415,8 +866,7 @@ function open(PC) {
             round++; solved = false; order = shuffle(HISTORY_EVENTS);
             eyebrow.textContent = 'TIME MACHINE · ROUND ' + round;
             feedback.className = 'pc-academy-feedback'; feedback.textContent = '';
-            check.disabled = false; next.hidden = true;
-            renderRows();
+            check.disabled = false; next.hidden = true; renderRows();
         };
         next = button('New timeline →', render, 'pc-academy-btn pc-academy-timeline-next');
         next.hidden = true;
@@ -424,53 +874,48 @@ function open(PC) {
             eyebrow,
             make('h2', 'pc-academy-question', 'Arrange the events from earliest to latest'),
             make('p', 'pc-academy-timeline-hint', 'Use the up and down buttons to put the dates in order, then check your timeline.'),
-            list, check, feedback, next
+            list, check, feedback, next,
+            button('Take 16-Q World & Cyber History Quiz →', () => { round = 0; nextQuiz(); }, 'pc-academy-back')
         );
         content.replaceChildren(); backBar(track); content.appendChild(stage);
         render();
     };
+
     const startScience = () => {
-        const track = TRACKS.find((t) => t.id === 'science');
+        const track = getTrack('science');
         const stage = make('section', 'pc-academy-activity pc-academy-science-hub');
         stage.append(make('span', 'pc-academy-eyebrow', 'OBSERVE · EXPERIMENT · DISCOVER'),
             make('h2', 'pc-academy-question', 'Choose a science activity'),
-            make('p', 'pc-academy-reading-intro', 'Explore how sunlight, evaporation, clouds, and rain move water through a simple model.'));
+            make('p', 'pc-academy-reading-intro', 'Explore how sunlight, evaporation, clouds, and rain move water — or test all 18 science & computing questions.'));
         const choices = make('div', 'pc-academy-reading-options');
         choices.append(
             button('💧  Try the water-cycle lab', startWaterCycleLab, 'pc-academy-btn'),
-            button('🔬  Take a science quiz', () => { round = 0; nextQuiz(); }, 'pc-academy-btn')
+            button('🔬  Take a science quiz (18 Qs)', () => { round = 0; nextQuiz(); }, 'pc-academy-btn')
         );
         stage.appendChild(choices);
+        renderFieldGuideInline(stage, 'Science', true);
         content.replaceChildren(); backBar(track); content.appendChild(stage);
     };
+
     const startWaterCycleLab = () => {
-        const track = TRACKS.find((t) => t.id === 'science');
+        const track = getTrack('science');
         let pool = 4, cloud = 0, heat = 0, evaporated = false, earned = false;
         const stage = make('section', 'pc-academy-activity pc-academy-water-lab');
         stage.append(make('span', 'pc-academy-eyebrow', 'WATER CYCLE LAB'),
             make('h2', 'pc-academy-question', 'Can you help the creek’s water travel through a cycle?'),
             make('p', 'pc-academy-water-intro', 'Use sunlight to warm the water, then cool the cloud and watch the water return as rain.'));
         const scene = make('div', 'pc-academy-water-scene');
-        const sun = make('div', 'pc-academy-water-sun');
-        sun.append(make('span', '', '☀️'), make('strong', '', 'Sunlight'));
-        const heatValue = make('span', 'pc-academy-water-value');
-        sun.appendChild(heatValue);
-        const cloudCard = make('div', 'pc-academy-water-cloud');
-        cloudCard.append(make('span', '', '☁️'), make('strong', '', 'Cloud'));
-        const cloudValue = make('span', 'pc-academy-water-value');
-        cloudCard.appendChild(cloudValue);
-        const poolCard = make('div', 'pc-academy-water-pool');
-        poolCard.append(make('strong', '', 'Creek water'));
-        const drops = make('div', 'pc-academy-water-drops');
-        poolCard.appendChild(drops);
+        const sun = make('div', 'pc-academy-water-sun'); sun.append(make('span', '', '☀️'), make('strong', '', 'Sunlight'));
+        const heatValue = make('span', 'pc-academy-water-value'); sun.appendChild(heatValue);
+        const cloudCard = make('div', 'pc-academy-water-cloud'); cloudCard.append(make('span', '', '☁️'), make('strong', '', 'Cloud'));
+        const cloudValue = make('span', 'pc-academy-water-value'); cloudCard.appendChild(cloudValue);
+        const poolCard = make('div', 'pc-academy-water-pool'); poolCard.append(make('strong', '', 'Creek water'));
+        const drops = make('div', 'pc-academy-water-drops'); poolCard.appendChild(drops);
         scene.append(sun, cloudCard, poolCard);
-        const status = make('p', 'pc-academy-water-status');
-        status.setAttribute('aria-live', 'polite');
-        const feedback = make('div', 'pc-academy-feedback');
-        feedback.setAttribute('aria-live', 'polite');
+        const status = make('p', 'pc-academy-water-status'); status.setAttribute('aria-live', 'polite');
+        const feedback = make('div', 'pc-academy-feedback'); feedback.setAttribute('aria-live', 'polite');
         const render = () => {
-            scene.dataset.heat = heat;
-            heatValue.textContent = heat + ' / 3';
+            scene.dataset.heat = heat; heatValue.textContent = heat + ' / 3';
             cloudValue.textContent = cloud + ' water ' + (cloud === 1 ? 'drop' : 'drops');
             drops.replaceChildren();
             for (let i = 0; i < pool; i++) drops.appendChild(make('span', '', '💧'));
@@ -511,29 +956,31 @@ function open(PC) {
             feedback.textContent = 'Reset complete. Try warming the water and then cooling the cloud.';
             render();
         }, 'pc-academy-btn pc-academy-water-reset');
-        const actions = make('div', 'pc-academy-action-row');
-        actions.append(warm, cool, reset);
+        const actions = make('div', 'pc-academy-action-row'); actions.append(warm, cool, reset);
         stage.append(scene, status, feedback, actions,
             make('p', 'pc-academy-small', 'This simplified model shows evaporation, condensation, and precipitation. Real weather involves many interacting conditions.'));
         content.replaceChildren(); backBar(track); content.appendChild(stage);
         render();
     };
+
     const startReading = () => {
-        const track = TRACKS.find((t) => t.id === 'reading');
+        const track = getTrack('reading');
         const stage = make('section', 'pc-academy-activity pc-academy-reading-hub');
         stage.append(make('span', 'pc-academy-eyebrow', 'READ, THINK, EXPLORE'),
             make('h2', 'pc-academy-question', 'Choose a reading trail'),
-            make('p', 'pc-academy-reading-intro', 'Follow a short story and answer clues, or practice spelling words from their meanings.'));
+            make('p', 'pc-academy-reading-intro', 'Follow a short story and answer clues, or practice spelling 24 STEM & cyber vocabulary words.'));
         const choices = make('div', 'pc-academy-reading-options');
         choices.append(
             button('📖  Read the Moonpetal story', startReadingAdventure, 'pc-academy-btn'),
-            button('🔤  Practice spelling', () => { round = 0; nextQuiz(); }, 'pc-academy-btn')
+            button('🔤  Practice spelling (24 words)', () => { round = 0; nextQuiz(); }, 'pc-academy-btn')
         );
         stage.appendChild(choices);
+        renderFieldGuideInline(stage, 'Reading', true);
         content.replaceChildren(); backBar(track); content.appendChild(stage);
     };
+
     const startReadingAdventure = () => {
-        const track = TRACKS.find((t) => t.id === 'reading');
+        const track = getTrack('reading');
         let sceneIndex = 0, answered = false;
         const stage = make('section', 'pc-academy-activity pc-academy-reading-story');
         const renderScene = () => {
@@ -546,40 +993,33 @@ function open(PC) {
                 make('h3', 'pc-academy-story-question', scene.question)
             );
             const choices = make('div', 'pc-academy-choices');
-            const feedback = make('div', 'pc-academy-feedback');
-            feedback.setAttribute('aria-live', 'polite');
+            const feedback = make('div', 'pc-academy-feedback'); feedback.setAttribute('aria-live', 'polite');
             const next = button(sceneIndex === READING_STORY.length - 1 ? 'Finish story →' : 'Next part →', () => {
-                if (sceneIndex === READING_STORY.length - 1) {
-                    startReading();
-                    return;
-                }
+                if (sceneIndex === READING_STORY.length - 1) { startReading(); return; }
                 sceneIndex++; renderScene();
             }, 'pc-academy-btn pc-academy-reading-next');
             next.hidden = true;
             shuffle(scene.choices).forEach((choice) => {
-                const option = button(choice, () => {
+                choices.appendChild(button(choice, () => {
                     if (answered) return;
                     answered = true;
                     const correct = choice === scene.answer;
                     if (correct) addReward('reading');
-                    showFeedback(feedback, correct, correct
-                        ? 'That’s right! ' + scene.why
-                        : 'Good try! ' + scene.why);
+                    showFeedback(feedback, correct, (correct ? 'That’s right! ' : 'Good try! ') + scene.why);
                     choices.querySelectorAll('button').forEach((item) => { item.disabled = true; });
                     next.hidden = false;
-                }, 'pc-academy-choice');
-                choices.appendChild(option);
+                }, 'pc-academy-choice'));
             });
             stage.append(choices, feedback, next);
             content.replaceChildren(); backBar(track); content.appendChild(stage);
-            const first = choices.querySelector('button');
-            if (first) first.focus();
+            const first = choices.querySelector('button'); if (first) first.focus();
         };
         renderScene();
     };
+
     const startMemory = () => {
         clearMemoryTimer();
-        const track = TRACKS.find((t) => t.id === 'brain');
+        const track = getTrack('brain');
         content.replaceChildren(); backBar(track);
         const stage = make('section', 'pc-academy-activity pc-academy-memory');
         stage.append(make('span', 'pc-academy-eyebrow', 'MEMORY CHALLENGE'), make('h2', '', 'Find all four matching pairs'), make('p', '', 'Turn over two cards at a time. Look closely and remember where each critter is hiding.'));
@@ -603,7 +1043,7 @@ function open(PC) {
                 } else {
                     memory.lock = true;
                     memory.timer = setTimeout(() => {
-                        [a,b].forEach((n) => {
+                        [a, b].forEach((n) => {
                             grid.children[n].textContent = '?';
                             grid.children[n].setAttribute('aria-label', 'Hidden memory card ' + (n + 1));
                             grid.children[n].classList.remove('flipped');
@@ -620,8 +1060,9 @@ function open(PC) {
         const next = button('Play again →', startMemory, 'pc-academy-btn pc-academy-memory-next'); next.hidden = true;
         footer.append(restart, next); stage.append(status, grid, footer); content.appendChild(stage);
     };
+
     const startCreative = () => {
-        const track = TRACKS.find((t) => t.id === 'creative');
+        const track = getTrack('creative');
         content.replaceChildren(); backBar(track);
         const stage = make('section', 'pc-academy-activity pc-academy-art');
         stage.append(make('span', 'pc-academy-eyebrow', 'MAKE SOMETHING YOURS'), make('h2', '', 'Draw a little wonder'));
@@ -633,17 +1074,17 @@ function open(PC) {
             b.style.backgroundColor = hex; b.dataset.color = hex; b.setAttribute('aria-label', 'Choose color ' + (i + 1)); b.setAttribute('aria-pressed', String(i === 0)); tools.appendChild(b);
         });
         const sizeSelect = document.createElement('select'); sizeSelect.className = 'pc-in pc-academy-brush'; sizeSelect.setAttribute('aria-label', 'Brush size');
-        [['Small',4],['Medium',8],['Large',16]].forEach(([label,n]) => { const o = document.createElement('option'); o.value = n; o.textContent = label + ' brush'; sizeSelect.appendChild(o); });
+        [['Small', 4], ['Medium', 8], ['Large', 16]].forEach(([label, n]) => { const o = document.createElement('option'); o.value = n; o.textContent = label + ' brush'; sizeSelect.appendChild(o); });
         sizeSelect.addEventListener('change', () => { size = Number(sizeSelect.value); });
         tools.appendChild(sizeSelect);
         const canvas = document.createElement('canvas'); canvas.width = 720; canvas.height = 390; canvas.className = 'pc-academy-canvas'; canvas.setAttribute('aria-label', 'Drawing area');
-        const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fffdf8'; ctx.fillRect(0,0,canvas.width,canvas.height);
-        const point = (e) => { const r = canvas.getBoundingClientRect(); return { x:(e.clientX-r.left)*canvas.width/r.width, y:(e.clientY-r.top)*canvas.height/r.height }; };
-        canvas.addEventListener('pointerdown', (e) => { drawing = true; canvas.setPointerCapture(e.pointerId); const p = point(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.strokeStyle = color; ctx.lineWidth = size; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; marks++; });
-        canvas.addEventListener('pointermove', (e) => { if (!drawing) return; const p = point(e); ctx.lineTo(p.x,p.y); ctx.stroke(); });
+        const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const point = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height }; };
+        canvas.addEventListener('pointerdown', (e) => { drawing = true; canvas.setPointerCapture(e.pointerId); const p = point(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.strokeStyle = color; ctx.lineWidth = size; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; marks++; });
+        canvas.addEventListener('pointermove', (e) => { if (!drawing) return; const p = point(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
         const stop = () => { drawing = false; }; canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
         const actions = make('div', 'pc-academy-action-row');
-        actions.append(button('Clear canvas', () => { ctx.fillStyle='#fffdf8'; ctx.fillRect(0,0,canvas.width,canvas.height); marks=0; }, 'pc-academy-btn'));
+        actions.append(button('Clear canvas', () => { ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, canvas.width, canvas.height); marks = 0; }, 'pc-academy-btn'));
         actions.append(button('Save drawing', () => {
             if (!marks) { PC.toast('Draw something first, then save your picture.', 'warn'); return; }
             const link = document.createElement('a'); link.download = 'critter-academy-art.png'; link.href = canvas.toDataURL('image/png'); link.click(); addReward('creative');
@@ -652,11 +1093,12 @@ function open(PC) {
         content.appendChild(stage);
         drawEngine = { clear: () => { drawing = false; } };
     };
+
     const startTyping = () => {
-        const track = TRACKS.find((t) => t.id === 'typing');
+        const track = getTrack('typing');
         content.replaceChildren(); backBar(track);
         const stage = make('section', 'pc-academy-activity pc-academy-typing');
-        stage.append(make('span', 'pc-academy-eyebrow', 'TYPE WITH CARE'), make('h2', '', 'Follow the glowing trail'));
+        stage.append(make('span', 'pc-academy-eyebrow', 'TYPE WITH CARE · ' + PHRASES.length + ' SENTENCES'), make('h2', '', 'Follow the glowing trail'));
         typingPhrase = PHRASES[Math.floor(Math.random() * PHRASES.length)];
         const target = make('p', 'pc-academy-typing-target', typingPhrase);
         const liveDiff = make('div', 'pc-academy-typing-live');
@@ -671,23 +1113,23 @@ function open(PC) {
             }
         };
         paintDiff('');
-        const input = document.createElement('textarea'); input.className = 'pc-in pc-academy-typing-input'; input.rows = 3; input.setAttribute('aria-label', 'Type the sentence shown above'); input.autocomplete = 'off'; input.spellcheck = false;
+        const input = document.createElement('textarea'); input.className = 'pc-in pc-academy-typing-input'; input.rows = 3;
+        input.setAttribute('aria-label', 'Type the sentence shown above'); input.autocomplete = 'off'; input.spellcheck = false;
         const live = make('p', 'pc-academy-small', 'Start typing to see your accuracy and speed.');
-        timerStart = 0;
-        let submitted = false;
+        timerStart = 0; let submitted = false;
         input.addEventListener('input', () => {
             if (submitted) return;
             if (!timerStart && input.value.length) timerStart = performance.now();
-            const typed = input.value, correct = typed.split('').filter((ch,i) => ch === typingPhrase[i]).length;
+            const typed = input.value, correct = typed.split('').filter((ch, i) => ch === typingPhrase[i]).length;
             const elapsed = timerStart ? Math.max(1, (performance.now() - timerStart) / 60000) : 1;
             paintDiff(typed);
             live.textContent = 'Accuracy: ' + (typed.length ? Math.round(correct / typed.length * 100) : 100) + '% · Speed: ' + (typed.length ? Math.round(correct / 5 / elapsed) : 0) + ' WPM';
             target.classList.toggle('pc-academy-typing-done', typed === typingPhrase);
         });
-        const feedback = make('div', 'pc-academy-feedback'); feedback.setAttribute('aria-live','polite');
+        const feedback = make('div', 'pc-academy-feedback'); feedback.setAttribute('aria-live', 'polite');
         const submit = button('Check typing', () => {
             if (submitted) return;
-            const correct = input.value.split('').filter((ch,i) => ch === typingPhrase[i]).length;
+            const correct = input.value.split('').filter((ch, i) => ch === typingPhrase[i]).length;
             const accuracy = input.value.length ? correct / input.value.length : 0;
             if (input.value.trim() && accuracy >= 0.75) {
                 submitted = true; input.disabled = true; submit.disabled = true;
@@ -696,20 +1138,24 @@ function open(PC) {
                 showFeedback(feedback, true, 'Great practice! ' + Math.round(accuracy * 100) + '% accuracy · ' + Math.round(correct / 5 / elapsed) + ' WPM.');
             } else showFeedback(feedback, false, 'Keep going: aim for at least 75% accuracy. Compare your text to the trail above.');
         }, 'pc-academy-btn');
-        const next = button('New sentence →', startTyping, 'pc-academy-btn'); stage.append(target,liveDiff,input,live,submit,feedback,next); content.appendChild(stage);
+        const next = button('New sentence →', startTyping, 'pc-academy-btn');
+        stage.append(target, liveDiff, input, live, submit, feedback, next); content.appendChild(stage);
     };
+
     level.addEventListener('change', () => { state.level = level.value; sync(); if (active === 'math') nextQuiz(); });
-    const cleanup = () => {
-        clearMemoryTimer();
-        if (drawEngine) drawEngine.clear();
-        currentWindow = null;
-    };
-    const rec = PC.WM.open({ key: 'academy', title: 'Critter Academy', icon: '🎓', el: root, w: 900, h: 700, onClose: cleanup });
+    const cleanup = () => { clearMemoryTimer(); if (drawEngine) drawEngine.clear(); currentWindow = null; };
+    const rec = PC.WM.open({ key: 'academy', title: 'Critter Academy', icon: '🎓', el: root, w: 920, h: 710, onClose: cleanup });
     currentWindow = rec;
     rec.academy = { showHome, startTrack, get progress() { return state; } };
-    showHome();
+    showHome('all');
     return rec;
 }
 
-window.CritterAcademy = { open, tracks: TRACKS.map((track) => ({ id: track.id, title: track.title })), saveKey: SAVE_KEY };
+window.CritterAcademy = {
+    open,
+    tracks: TRACKS.map((track) => ({ id: track.id, title: track.title })),
+    cyberTracks: CYBER_TRACKS.map((track) => ({ id: track.id, title: track.title })),
+    fieldGuideCount: FIELD_GUIDE.length,
+    saveKey: SAVE_KEY
+};
 })();
