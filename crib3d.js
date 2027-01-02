@@ -17803,28 +17803,164 @@ function buildWallFixtures() {
         else if (typeof runDroneScan === 'function') runDroneScan();
     }, NEON.pink);
 
-    // --- Cyber Lava Lamp resting cleanly flush on Shelf 5 of wooden_bookshelf_worn (y = 1.66, clear headroom under roof at 2.02!)
+    // --- Iconic Mid-Century Cyber Lava Lamp resting cleanly flush on Shelf 5 of wooden_bookshelf_worn (y = 1.66, headroom up to 1.984!)
     const lava = group('lavalamp', 3.79, 1.66, -3.22);
-    // Flared chrome retro-cyber base sitting flush at local y = 0.00
-    cyl(0.044, 0.070, 0.052, 20, mat.metal(0xb8c2d0, 0.24), 0, 0.026, 0, lava);
-    const lavaRing = ring(0.050, 0.005, 18, mat.emissive(NEON.pink, 2.0), 0, 0.053, 0, lava);
-    lavaRing.rotation.x = Math.PI / 2;
-    // Tapered translucent magenta-tinted glass cone (spans y = 0.052..0.262)
-    const glassBody = cyl(0.036, 0.058, 0.210, 24, mat.glass(0xff8ee0, 0.18), 0, 0.157, 0, lava);
-    glassBody.castShadow = false;
-    // Matching brushed chrome top cap (spans y = 0.262..0.306 — leaves 5cm clean air below bookshelf ceiling!)
-    cyl(0.022, 0.038, 0.044, 20, mat.metal(0xb8c2d0, 0.24), 0, 0.284, 0, lava);
-    // Glowing neon wax blobs strictly contained inside the glass cone (y = 0.082..0.228)
-    for (let i = 0; i < 4; i++) {
-        const rBlob = 0.017 + (i % 2) * 0.006;
-        const blob = new THREE.Mesh(getSphGeo(rBlob, 14),
-                                    mat.emissive(i % 2 === 0 ? NEON.pink : 0xff4fd8, 1.8));
-        blob.scale.set(1.0, 1.25, 1.0);
-        blob.position.set((i % 2 ? 1 : -1) * 0.008, 0.10 + i * 0.035, 0);
+    const lavaChrome = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.21, metalness: 0.89 });
+    const lavaDarkMetal = new THREE.MeshStandardMaterial({ color: 0x1a2030, roughness: 0.34, metalness: 0.72 });
+    const smoothLathe = (pts, segs = 48, samples = 24) => {
+        const sc = new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+        return new THREE.LatheGeometry(sc.getPoints(samples), segs);
+    };
+    const rBaseAt = (yy) => {
+        if (yy <= 0.014) return 0.070 + (0.066 - 0.070) * ((yy - 0.005) / 0.009);
+        if (yy <= 0.036) return 0.066 + (0.056 - 0.066) * ((yy - 0.014) / 0.022);
+        return 0.056 + (0.048 - 0.056) * ((yy - 0.036) / 0.018);
+    };
+    // Sculpted stepped weighted chrome base with dark anti-slip felt ring flush at y = 0.00
+    cyl(0.068, 0.071, 0.005, 48, mat.plastic(0x0b0f18, 0.92), 0, 0.0025, 0, lava);
+    const baseProf = [
+        new THREE.Vector2(0.000, 0.005),
+        new THREE.Vector2(0.070, 0.005),
+        new THREE.Vector2(0.067, 0.012),
+        new THREE.Vector2(0.061, 0.025),
+        new THREE.Vector2(0.054, 0.040),
+        new THREE.Vector2(0.047, 0.053),
+        new THREE.Vector2(0.043, 0.060),
+        new THREE.Vector2(0.000, 0.060)
+    ];
+    const lavaBase = new THREE.Mesh(new THREE.LatheGeometry(baseProf, 48), lavaChrome);
+    lavaBase.castShadow = true; lavaBase.receiveShadow = true; lava.add(lavaBase);
+    // Clean recessed dark collar rings (proud of base wall so zero z-fighting!)
+    const ventCollar = ring(0.0488, 0.0017, 48, lavaDarkMetal, 0, 0.051, 0, lava);
+    ventCollar.rotation.x = Math.PI / 2; ventCollar.castShadow = false;
+    const neckCollar = ring(0.0434, 0.0015, 48, lavaDarkMetal, 0, 0.0592, 0, lava);
+    neckCollar.rotation.x = Math.PI / 2; neckCollar.castShadow = false;
+    // Flush chamfered power rocker switch + glowing pink indicator seated radially on cone slope
+    const swAng = 0.36;
+    const swY = 0.024;
+    const swR = rBaseAt(swY) - 0.0006;
+    const swGroup = new THREE.Group();
+    swGroup.position.set(Math.sin(swAng) * swR, swY, Math.cos(swAng) * swR);
+    swGroup.rotation.set(-0.41, swAng, 0, 'YXZ');
+    box(0.016, 0.013, 0.005, lavaDarkMetal, 0, 0, 0, swGroup).castShadow = false;
+    box(0.010, 0.0065, 0.0032, mat.emissive(0xff2aa6, 1.45), 0, 0, 0.0019, swGroup).castShadow = false;
+    lava.add(swGroup);
+    // Recessed glowing bulb emitter well illuminating rich magenta wax upward
+    const lavaRing = ring(0.0398, 0.0032, 48, mat.emissive(0xff3eb5, 1.45), 0, 0.0604, 0, lava);
+    lavaRing.rotation.x = Math.PI / 2; lavaRing.castShadow = false;
+    const bulbWell = cyl(0.037, 0.037, 0.003, 40, mat.emissive(0xff6fd1, 1.2), 0, 0.0598, 0, lava);
+    bulbWell.castShadow = false;
+
+    // Silky spline-sampled twilight-violet liquid core (rich jewel tone behind pink wax!)
+    const liquidPts = [
+        [0.000, 0.062], [0.039, 0.062], [0.047, 0.088], [0.051, 0.120],
+        [0.050, 0.152], [0.045, 0.190], [0.036, 0.232], [0.032, 0.256], [0.000, 0.256]
+    ];
+    const liquidMat = new THREE.MeshPhysicalMaterial({
+        color: 0x2a0948, emissive: 0x4c1068, emissiveIntensity: 0.34,
+        transparent: true, opacity: 0.48, roughness: 0.20, metalness: 0.0,
+        depthWrite: false, side: THREE.FrontSide
+    });
+    const liquidCore = new THREE.Mesh(smoothLathe(liquidPts, 48, 28), liquidMat);
+    liquidCore.castShadow = false; liquidCore.renderOrder = 1; liquidCore.userData.noBatch = true;
+    lava.add(liquidCore);
+
+    // Richly saturated melted bottom wax pool dome & hanging top meniscus cap (avoiding pastel washout!)
+    const waxHotMat = new THREE.MeshStandardMaterial({
+        color: 0xff1f9a, emissive: 0xe61487, emissiveIntensity: 0.88,
+        roughness: 0.22, metalness: 0.0
+    });
+    const waxWarmMat = new THREE.MeshStandardMaterial({
+        color: 0xff52bc, emissive: 0xf024a0, emissiveIntensity: 0.98,
+        roughness: 0.18, metalness: 0.0
+    });
+    const poolBottom = new THREE.Mesh(new THREE.SphereGeometry(0.037, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), waxWarmMat);
+    poolBottom.scale.set(1.04, 0.46, 1.04); poolBottom.position.set(0, 0.062, 0);
+    poolBottom.castShadow = false; poolBottom.userData.noBatch = true; lava.add(poolBottom);
+    const poolTop = new THREE.Mesh(new THREE.SphereGeometry(0.029, 28, 12, 0, Math.PI * 2, Math.PI * 0.48, Math.PI * 0.52), waxHotMat);
+    poolTop.scale.set(1.0, 0.38, 1.0); poolTop.position.set(0, 0.256, 0);
+    poolTop.castShadow = false; poolTop.userData.noBatch = true; lava.add(poolTop);
+
+    // 5 smooth organic teardrop wax blobs with orbital X/Z drift strictly inside glass waist!
+    const makeLavaBlobGeo = (r) => smoothLathe([
+        [0.000, -r * 0.94],
+        [r * 0.56, -r * 0.84],
+        [r * 0.96, -r * 0.38],
+        [r * 1.00,  r * 0.08],
+        [r * 0.80,  r * 0.54],
+        [r * 0.42,  r * 0.90],
+        [0.000,  r * 1.04]
+    ], 32, 22);
+    const blobDefs = [
+        { r: 0.0155, ox: -0.009, oz:  0.007, baseY: 0.088, amp: 0.132, spd: 0.52, off: 0.2, sx: 1.04, sy: 1.24, m: waxWarmMat },
+        { r: 0.0175, ox:  0.008, oz: -0.006, baseY: 0.090, amp: 0.124, spd: 0.44, off: 1.7, sx: 1.02, sy: 1.28, m: waxHotMat },
+        { r: 0.0130, ox: -0.007, oz: -0.008, baseY: 0.086, amp: 0.138, spd: 0.61, off: 3.1, sx: 0.96, sy: 1.20, m: waxWarmMat },
+        { r: 0.0145, ox:  0.010, oz:  0.007, baseY: 0.088, amp: 0.128, spd: 0.48, off: 4.5, sx: 1.00, sy: 1.22, m: waxHotMat },
+        { r: 0.0105, ox:  0.000, oz:  0.009, baseY: 0.092, amp: 0.136, spd: 0.68, off: 5.7, sx: 0.94, sy: 1.15, m: waxWarmMat }
+    ];
+    blobDefs.forEach((d) => {
+        const blob = new THREE.Mesh(makeLavaBlobGeo(d.r), d.m);
+        blob.scale.set(d.sx, d.sy, d.sx);
+        blob.position.set(d.ox, d.baseY + d.amp * 0.4, d.oz);
         blob.castShadow = false;
         lava.add(blob);
-        lavaBlobs.push({ m: blob, off: i * 1.55, baseY: 0.088, amp: 0.135 });
-    }
+        lavaBlobs.push({ m: blob, off: d.off, baseY: d.baseY, amp: d.amp, spd: d.spd, ox: d.ox, oz: d.oz, sx: d.sx, sy: d.sy, pool: poolBottom });
+    });
+
+    // Silky curved hourglass glass bottle exterior + exact-radius studio specular ribbons!
+    const glassSpline = new THREE.SplineCurve([
+        new THREE.Vector2(0.041, 0.060),
+        new THREE.Vector2(0.049, 0.088),
+        new THREE.Vector2(0.054, 0.122),
+        new THREE.Vector2(0.053, 0.156),
+        new THREE.Vector2(0.047, 0.194),
+        new THREE.Vector2(0.038, 0.232),
+        new THREE.Vector2(0.034, 0.258)
+    ]);
+    const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffd6f3, transparent: true, opacity: 0.20,
+        roughness: 0.07, metalness: 0.06, clearcoat: 1.0, clearcoatRoughness: 0.05,
+        depthWrite: false, side: THREE.FrontSide
+    });
+    const glassBody = new THREE.Mesh(new THREE.LatheGeometry(glassSpline.getPoints(32), 48), glassMat);
+    glassBody.castShadow = false; glassBody.renderOrder = 3; glassBody.userData.noBatch = true;
+    lava.add(glassBody);
+
+    // Exterior curved studio reflection strips strictly outside glass surface!
+    const glassReflPts = glassSpline.getPoints(16);
+    const makeReflStrip = (theta, uStart, uEnd, rad, opacity) => {
+        const pts = [];
+        for (let k = uStart; k <= uEnd; k++) {
+            const p = glassReflPts[k];
+            const rr = p.x + 0.0014;
+            pts.push(new THREE.Vector3(Math.sin(theta) * rr, p.y, Math.cos(theta) * rr));
+        }
+        const m = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, rad, 8, false),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity, depthWrite: false })
+        );
+        m.castShadow = false; m.renderOrder = 4; m.userData.noBatch = true;
+        lava.add(m);
+    };
+    makeReflStrip(-0.56, 2, 14, 0.0020, 0.44);
+    makeReflStrip(-0.42, 4, 12, 0.0009, 0.22);
+    makeReflStrip( 0.72, 3, 13, 0.0011, 0.28);
+
+    // Matching smooth stepped brushed-chrome top cap + collar groove + rounded finial bead (max y = 0.312 < 0.324 LED strip!)
+    const capProf = [
+        new THREE.Vector2(0.036, 0.256),
+        new THREE.Vector2(0.037, 0.264),
+        new THREE.Vector2(0.032, 0.280),
+        new THREE.Vector2(0.022, 0.296),
+        new THREE.Vector2(0.008, 0.303),
+        new THREE.Vector2(0.000, 0.304)
+    ];
+    const lavaCap = new THREE.Mesh(new THREE.LatheGeometry(capProf, 48), lavaChrome);
+    lavaCap.castShadow = true; lava.add(lavaCap);
+    const capFinial = sph(0.0062, 16, lavaChrome, 0, 0.306, 0, lava);
+    capFinial.scale.set(1.0, 0.85, 1.0); capFinial.castShadow = false;
+    const capRing = ring(0.0368, 0.0018, 48, lavaDarkMetal, 0, 0.263, 0, lava);
+    capRing.rotation.x = Math.PI / 2; capRing.castShadow = false;
 }
 
 // ---------------------------------------------------------------
@@ -18373,60 +18509,373 @@ function dressBookshelf(root) {
         strip.castShadow = false;
         anim.strips.push({ m: stripMat, base: 0.85, baseCol: ACCENT[s % 4], idx: s });
 
-        if (s === 5) { // top shelf: trophy cup, animated holo-tesseract, planter & brass loupe (clear of Lava Lamp at +0.44!)
+        if (s === 5) { // top shelf: detailed Champion Trophy, Holographic Tesseract Projector, Flowering Succulent Rosette (Lava Lamp at +0.44!)
             const tw = new THREE.Vector3(-0.42, 0, 0.02).add(root.position);
             const trophyCase = group('trophyCase', tw.x, 0, tw.z);
-            const goldM = mat.metal(0xeab84a, 0.22);
-            box(0.125, 0.038, 0.125, mat.plastic(0x2a1a12, 0.48), 0, y + 0.019, 0, trophyCase);
-            box(0.088, 0.020, 0.006, goldM, 0, y + 0.019, 0.068, trophyCase).castShadow = false;
-            cyl(0.042, 0.056, 0.024, 18, goldM, 0, y + 0.050, 0, trophyCase);
-            cyl(0.016, 0.022, 0.078, 14, goldM, 0, y + 0.100, 0, trophyCase);
-            const cup = new THREE.Mesh(
-                new THREE.SphereGeometry(0.056, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-                goldM
+            const goldM = new THREE.MeshStandardMaterial({ color: 0xf4c44e, roughness: 0.18, metalness: 0.94 });
+            const goldInnerM = new THREE.MeshStandardMaterial({ color: 0xb47b1e, roughness: 0.34, metalness: 0.88 });
+            const walnutM = new THREE.MeshStandardMaterial({ color: 0x2e1911, roughness: 0.44, metalness: 0.06 });
+            const feltM = mat.plastic(0x0b2218, 0.94);
+
+            // 1. Stepped 2-tier walnut trophy plinth + flush felt pad + engraved brass plaque!
+            box(0.136, 0.005, 0.136, feltM, 0, y + 0.0025, 0, trophyCase);
+            box(0.134, 0.016, 0.134, walnutM, 0, y + 0.013, 0, trophyCase);
+            box(0.122, 0.005, 0.122, goldM, 0, y + 0.0235, 0, trophyCase).castShadow = false;
+            box(0.114, 0.026, 0.114, walnutM, 0, y + 0.039, 0, trophyCase);
+            box(0.104, 0.005, 0.104, goldM, 0, y + 0.054, 0, trophyCase).castShadow = false;
+
+            // Crisp engraved brushed-brass front nameplate with corner studs!
+            const cupPlaqueTex = makeGamingCanvasTex(256, 96, (c, w, h) => {
+                const bg = c.createLinearGradient(0, 0, 0, h);
+                bg.addColorStop(0, '#fae084'); bg.addColorStop(0.5, '#d49a2e'); bg.addColorStop(1, '#9a6814');
+                c.fillStyle = bg; c.fillRect(0, 0, w, h);
+                c.strokeStyle = '#3b2406'; c.lineWidth = 5; c.strokeRect(5, 5, w - 10, h - 10);
+                c.fillStyle = '#241404'; c.font = 'bold 31px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText('IGGY CUP', w / 2, 34);
+                c.font = 'bold 17px monospace';
+                c.fillText('SECURE YOUR PAW', w / 2, 66);
+                // Corner brass rivet dots
+                [[14, 14], [w - 14, 14], [14, h - 14], [w - 14, h - 14]].forEach(([rx, ry]) => {
+                    c.fillStyle = '#3b2406'; c.beginPath(); c.arc(rx, ry, 4, 0, Math.PI * 2); c.fill();
+                });
+            });
+            box(0.088, 0.024, 0.005, goldM, 0, y + 0.038, 0.058, trophyCase).castShadow = false;
+            const plaqueFace = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.084, 0.021),
+                new THREE.MeshStandardMaterial({ map: cupPlaqueTex, roughness: 0.28, metalness: 0.65, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
             );
-            cup.position.set(0, y + 0.168, 0); cup.rotation.x = Math.PI; trophyCase.add(cup);
-            const rim = ring(0.056, 0.006, 18, goldM, 0, y + 0.170, 0, trophyCase);
-            rim.rotation.x = Math.PI / 2; rim.castShadow = false;
+            plaqueFace.position.set(0, y + 0.038, 0.0612); plaqueFace.castShadow = false;
+            trophyCase.add(plaqueFace);
+
+            // 2. Sculpted solid-wall LatheGeometry Champion Chalice (thick rolled rim & deep chalice!)
+            const cupProf = [
+                new THREE.Vector2(0.000, 0.056),
+                new THREE.Vector2(0.044, 0.056),
+                new THREE.Vector2(0.042, 0.064),
+                new THREE.Vector2(0.028, 0.074),
+                new THREE.Vector2(0.015, 0.086),
+                new THREE.Vector2(0.020, 0.098), // decorative knop collar
+                new THREE.Vector2(0.013, 0.110),
+                new THREE.Vector2(0.018, 0.126),
+                new THREE.Vector2(0.042, 0.146),
+                new THREE.Vector2(0.056, 0.178),
+                new THREE.Vector2(0.063, 0.204),
+                new THREE.Vector2(0.068, 0.212), // flared rolled lip outer
+                new THREE.Vector2(0.066, 0.218),
+                new THREE.Vector2(0.059, 0.218), // thick solid top rim
+                new THREE.Vector2(0.055, 0.206), // inner hollow wall
+                new THREE.Vector2(0.046, 0.172),
+                new THREE.Vector2(0.018, 0.142),
+                new THREE.Vector2(0.000, 0.136)
+            ];
+            const chalice = new THREE.Mesh(new THREE.LatheGeometry(cupProf, 36), goldM);
+            chalice.position.y = y; chalice.castShadow = true; chalice.receiveShadow = true;
+            trophyCase.add(chalice);
+            // Warm satin gold concave floor & glowing rim bead
+            const rimBead = ring(0.058, 0.004, 32, goldInnerM, 0, y + 0.194, 0, trophyCase);
+            rimBead.rotation.x = Math.PI / 2; rimBead.castShadow = false;
+            // Decorative mid-chalice collar ring
+            const collar = ring(0.049, 0.0032, 28, goldM, 0, y + 0.160, 0, trophyCase);
+            collar.rotation.x = Math.PI / 2; collar.castShadow = false;
+
+            // 3. Sweeping classic scroll handles with cast gold ferrule bosses anchored cleanly into chalice!
             for (const hs of [-1, 1]) {
-                const hnd = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0045, 6, 12, Math.PI), goldM);
-                hnd.position.set(hs * 0.052, y + 0.145, 0);
-                hnd.rotation.z = hs * -Math.PI / 2;
-                trophyCase.add(hnd);
+                const hCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(hs * 0.056, y + 0.202, 0),
+                    new THREE.Vector3(hs * 0.088, y + 0.206, 0),
+                    new THREE.Vector3(hs * 0.095, y + 0.175, 0),
+                    new THREE.Vector3(hs * 0.072, y + 0.145, 0),
+                    new THREE.Vector3(hs * 0.038, y + 0.141, 0)
+                ]);
+                const hMesh = new THREE.Mesh(new THREE.TubeGeometry(hCurve, 28, 0.0052, 10, false), goldM);
+                hMesh.castShadow = true; trophyCase.add(hMesh);
+                // Turned decorative bead at curve apex & mounting bosses flush with bowl wall
+                sph(0.0076, 12, goldM, hs * 0.094, y + 0.175, 0, trophyCase).castShadow = false;
+                const bossTop = cyl(0.0095, 0.0082, 0.006, 14, goldM, hs * 0.0615, y + 0.202, 0, trophyCase);
+                bossTop.rotation.z = Math.PI / 2; bossTop.castShadow = false;
+                const bossBot = cyl(0.0092, 0.0080, 0.006, 14, goldM, hs * 0.0435, y + 0.143, 0, trophyCase);
+                bossBot.rotation.z = Math.PI / 2; bossBot.castShadow = false;
             }
+
+            // 4. Raised front circular championship crest medallion with beveled bezel & glowing cyan diamond!
+            const crestG = new THREE.Group();
+            crestG.position.set(0, y + 0.176, 0.0568);
+            crestG.rotation.x = 0.26; // match outward-flaring chalice wall (+Z tilt upward)!
+            const crestBase = cyl(0.017, 0.0185, 0.0055, 24, goldInnerM, 0, 0, 0, crestG);
+            crestBase.rotation.x = Math.PI / 2; crestBase.castShadow = false;
+            const crestBezel = ring(0.0165, 0.0024, 24, goldM, 0, 0, 0.0026, crestG);
+            crestBezel.castShadow = false;
+            const crestGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.0095, 0), mat.emissive(0x22e3ff, 1.45));
+            crestGem.position.set(0, 0, 0.0052); crestGem.scale.set(0.92, 1.22, 0.48);
+            crestGem.castShadow = false; crestG.add(crestGem);
+            trophyCase.add(crestG);
+
+            // Beveled 5-point champion star finial mounted cleanly on slender inner pedestal stem!
+            cyl(0.0030, 0.0042, 0.092, 12, goldInnerM, 0, y + 0.184, 0, trophyCase).castShadow = false;
+            const starShape = new THREE.Shape();
+            for (let si = 0; si < 10; si++) {
+                const a = (si / 10) * Math.PI * 2 + Math.PI / 2;
+                const sr = si % 2 === 0 ? 0.018 : 0.008;
+                const sx = Math.cos(a) * sr, sy = Math.sin(a) * sr;
+                if (si === 0) starShape.moveTo(sx, sy); else starShape.lineTo(sx, sy);
+            }
+            starShape.closePath();
+            const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.0045, bevelEnabled: true, bevelThickness: 0.0022, bevelSize: 0.0014, bevelSegments: 2 });
+            starGeo.center();
+            const cupStar = new THREE.Mesh(starGeo, new THREE.MeshStandardMaterial({
+                color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.35, roughness: 0.18, metalness: 0.90
+            }));
+            cupStar.position.set(0, y + 0.236, 0); cupStar.castShadow = true; trophyCase.add(cupStar);
+
             trophyCase.name = 'trophyCase';
             interactive(trophyCase, '🏆 TROPHY CASE // CRIB BADGES & DEX',
                         function () { window.openWindow && window.openWindow('win-posters'); },
                         NEON.yellow);
 
-            // Animated levitating holo-tesseract cube on tiered obsidian & brass pedestal cradle
-            cyl(0.052, 0.058, 0.012, 16, mat.plastic(0x0b101b, 0.45), -0.10, y + 0.006, 0.02, root).castShadow = false;
-            cyl(0.042, 0.048, 0.014, 16, brassM, -0.10, y + 0.018, 0.02, root).castShadow = false;
-            const emitterRing = ring(0.036, 0.0035, 18, mat.emissive(NEON.cyan, 1.4), -0.10, y + 0.026, 0.02, root);
+            // 5. Cyber Holo-Tesseract Projector (3-tier cradle + 4 prongs + projection cone + ZERO-CLIPPING caged crystal!)
+            const hx = -0.10, hz = 0.02;
+            const obsM = new THREE.MeshStandardMaterial({ color: 0x0b101b, roughness: 0.32, metalness: 0.58 });
+            cyl(0.056, 0.064, 0.011, 8, obsM, hx, y + 0.0055, hz, root).castShadow = true;
+            cyl(0.048, 0.054, 0.013, 8, brassM, hx, y + 0.017, hz, root).castShadow = false;
+            cyl(0.039, 0.043, 0.010, 16, obsM, hx, y + 0.028, hz, root).castShadow = false;
+            const emitterRing = ring(0.034, 0.0032, 32, mat.emissive(NEON.cyan, 1.55), hx, y + 0.034, hz, root);
             emitterRing.rotation.x = Math.PI / 2; emitterRing.castShadow = false;
-            const cube = box(0.078, 0.078, 0.078, mat.tintGlass(0x00f3ff), -0.10, y + 0.086, 0.02, root);
-            cube.rotation.set(0.55, 0.78, 0.25); cube.castShadow = false;
-            cube.material.depthWrite = false; cube.renderOrder = 2; cube.userData.noBatch = true;
-            const innerCube = box(0.042, 0.042, 0.042, mat.emissive(NEON.cyan, 1.45), -0.10, y + 0.086, 0.02, root);
-            innerCube.rotation.set(-0.4, 0.5, 0.2); innerCube.castShadow = false;
-            innerCube.renderOrder = 1; innerCube.userData.noBatch = true;
+            const emitterLens = cyl(0.027, 0.027, 0.003, 24, mat.emissive(0x0ea5e9, 1.15), hx, y + 0.0335, hz, root);
+            emitterLens.castShadow = false;
+            // 4 delicate angled brass emitter prongs cradling the floating field cleanly below gyro!
+            for (let pi = 0; pi < 4; pi++) {
+                const pa = (pi / 4) * Math.PI * 2 + Math.PI / 4;
+                const pCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(hx + Math.cos(pa) * 0.044, y + 0.022, hz + Math.sin(pa) * 0.044),
+                    new THREE.Vector3(hx + Math.cos(pa) * 0.052, y + 0.041, hz + Math.sin(pa) * 0.052),
+                    new THREE.Vector3(hx + Math.cos(pa) * 0.039, y + 0.053, hz + Math.sin(pa) * 0.039)
+                ]);
+                const prong = new THREE.Mesh(new THREE.TubeGeometry(pCurve, 10, 0.0027, 8, false), brassM);
+                prong.castShadow = false; root.add(prong);
+                sph(0.0034, 10, mat.emissive(NEON.cyan, 1.65), hx + Math.cos(pa) * 0.039, y + 0.053, hz + Math.sin(pa) * 0.039, root).castShadow = false;
+            }
+            // Soft translucent upward holographic projection cone connecting lens strictly to levitating cube!
+            const beamTex = makeGamingCanvasTex(64, 128, (c, w, h) => {
+                const bg = c.createLinearGradient(0, h, 0, 0);
+                bg.addColorStop(0.0, 'rgba(56,238,255,0.60)');
+                bg.addColorStop(0.45, 'rgba(56,238,255,0.20)');
+                bg.addColorStop(1.0, 'rgba(56,238,255,0.0)');
+                c.fillStyle = bg; c.fillRect(0, 0, w, h);
+            });
+            const holoBeam = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.044, 0.025, 0.106, 28, 1, true),
+                new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+            );
+            holoBeam.position.set(hx, y + 0.087, hz); holoBeam.castShadow = false; holoBeam.renderOrder = 2; holoBeam.userData.noBatch = true;
+            root.add(holoBeam);
+
+            // Outer glass containment cube (half-diag + corner node = 0.0592, strictly inside gyro r=0.065!)
+            const holoBaseY = y + 0.130;
+            const cubeGeo = new THREE.BoxGeometry(0.064, 0.064, 0.064);
+            const cube = new THREE.Mesh(cubeGeo, new THREE.MeshPhysicalMaterial({
+                color: 0x38e8ff, transparent: true, opacity: 0.15, roughness: 0.08, metalness: 0.08, depthWrite: false
+            }));
+            cube.position.set(hx, holoBaseY, hz); cube.rotation.set(0.55, 0.78, 0.25);
+            cube.castShadow = false; cube.renderOrder = 3; cube.userData.noBatch = true;
+            const cubeWire = new THREE.LineSegments(
+                new THREE.EdgesGeometry(cubeGeo),
+                new THREE.LineBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.94 })
+            );
+            cube.add(cubeWire);
+            for (const cx of [-0.032, 0.032]) for (const cy of [-0.032, 0.032]) for (const cz of [-0.032, 0.032]) {
+                sph(0.0036, 10, brassM, cx, cy, cz, cube).castShadow = false;
+            }
+            root.add(cube);
+
+            // Nested jewel-faceted cyan octahedron crystal + crisp edges + inner white spark core!
+            const innerCube = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.020, 0),
+                new THREE.MeshStandardMaterial({ color: 0x00d8ff, emissive: 0x00a6d6, emissiveIntensity: 1.05, roughness: 0.18, metalness: 0.15, flatShading: true })
+            );
+            innerCube.position.set(hx, holoBaseY, hz);
+            innerCube.castShadow = false; innerCube.renderOrder = 2; innerCube.userData.noBatch = true;
+            innerCube.add(new THREE.LineSegments(
+                new THREE.EdgesGeometry(new THREE.OctahedronGeometry(0.0208, 0)),
+                new THREE.LineBasicMaterial({ color: 0xe0fbff, transparent: true, opacity: 0.92 })
+            ));
+            // Inner counter-orbiting slim cyan ring safely between crystal (0.020) and glass wall (0.032)!
+            const innerGyro = new THREE.Mesh(new THREE.TorusGeometry(0.0272, 0.0010, 8, 32), mat.emissive(0x7dd3fc, 1.3));
+            innerGyro.rotation.x = Math.PI / 2.4; innerGyro.castShadow = false; innerCube.add(innerGyro);
+            root.add(innerCube);
+
+            // Outer rotating brass gyro ring clearing ALL cube corner nodes (r = 0.065 > 0.0592) & emitter prongs!
+            const holoGyro = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.0021, 10, 48), brassM);
+            holoGyro.position.set(hx, holoBaseY, hz);
+            holoGyro.castShadow = false; holoGyro.userData.noBatch = true;
+            root.add(holoGyro);
+
             anim.holoOuter = cube;
             anim.holoInner = innerCube;
-            anim.holoBaseY = y + 0.086;
+            anim.holoGyro = holoGyro;
+            anim.holoBaseY = holoBaseY;
 
-            // Ceramic terracotta planter with fluted rim & multi-leaf sculpted succulent
-            cyl(0.060, 0.044, 0.074, 18, mat.plastic(0xa35634, 0.68), 0.16, y + 0.037, 0.02, root);
-            const potLip = ring(0.056, 0.007, 18, mat.plastic(0xb5623d, 0.64), 0.16, y + 0.074, 0.02, root);
-            potLip.rotation.x = Math.PI / 2; potLip.castShadow = false;
-            cyl(0.052, 0.052, 0.010, 14, mat.plastic(0x2a1d14, 0.92), 0.16, y + 0.075, 0.02, root).castShadow = false;
-            for (let li = 0; li < 7; li++) {
-                const ang = (li / 7) * Math.PI * 2;
-                const leaf = new THREE.Mesh(getSphGeo(0.044, 10), mat.plastic(li % 2 ? 0x226836 : 0x3b8c45, 0.68));
-                leaf.scale.set(0.60, 1.45, 0.28);
-                leaf.position.set(0.16 + Math.cos(ang) * 0.026, y + 0.118 + (li % 2) * 0.018, 0.02 + Math.sin(ang) * 0.026);
-                leaf.rotation.set(Math.sin(ang) * 0.45, -ang, -Math.cos(ang) * 0.45);
-                root.add(leaf);
+            // 6. Botanical Terracotta Planter + Drip Saucer + Pebbles + Sculpted Echeveria Rosette!
+            const px = 0.16, pz = 0.02;
+            const terraMat = new THREE.MeshStandardMaterial({ color: 0xb6603b, roughness: 0.72, metalness: 0.02 });
+            const terraBandM = new THREE.MeshStandardMaterial({ color: 0xf4ead8, roughness: 0.46, metalness: 0.0 });
+            const terraPinM = new THREE.MeshStandardMaterial({ color: 0x6b3520, roughness: 0.65, metalness: 0.0 });
+            const soilM = mat.plastic(0x2a1c13, 0.96);
+
+            // Matching terracotta drip saucer flush at y = 1.66
+            const saucerProf = [
+                new THREE.Vector2(0.000, 0.000),
+                new THREE.Vector2(0.054, 0.000),
+                new THREE.Vector2(0.064, 0.014),
+                new THREE.Vector2(0.060, 0.016),
+                new THREE.Vector2(0.050, 0.006),
+                new THREE.Vector2(0.000, 0.006)
+            ];
+            const saucer = new THREE.Mesh(new THREE.LatheGeometry(saucerProf, 40), terraMat);
+            saucer.position.set(px, y, pz); saucer.castShadow = true; saucer.receiveShadow = true; root.add(saucer);
+
+            // Sculpted LatheGeometry terracotta pot with thick rolled rim & flush wheel-thrown glaze band!
+            const potProf = [
+                new THREE.Vector2(0.000, 0.006),
+                new THREE.Vector2(0.042, 0.006),
+                new THREE.Vector2(0.054, 0.064),
+                new THREE.Vector2(0.062, 0.068),
+                new THREE.Vector2(0.063, 0.084),
+                new THREE.Vector2(0.056, 0.086),
+                new THREE.Vector2(0.052, 0.072),
+                new THREE.Vector2(0.000, 0.072)
+            ];
+            const pot = new THREE.Mesh(new THREE.LatheGeometry(potProf, 40), terraMat);
+            pot.position.set(px, y, pz); pot.castShadow = true; pot.receiveShadow = true; root.add(pot);
+            const potWallR = (hh) => 0.042 + (0.054 - 0.042) * ((hh - 0.006) / 0.058);
+            const glazeBand = cyl(potWallR(0.045) + 0.0005, potWallR(0.025) + 0.0005, 0.020, 40, terraBandM, px, y + 0.035, pz, root);
+            glazeBand.castShadow = false;
+            // Thin hand-thrown dark terracotta pinstripe borders framing the cream glaze band
+            for (const py of [0.025, 0.045]) {
+                const pin = ring(potWallR(py) + 0.0006, 0.0008, 40, terraPinM, px, y + py, pz, root);
+                pin.rotation.x = Math.PI / 2; pin.castShadow = false;
             }
+
+            // Mounded potting soil dome + varied river pebbles strictly inside inner wall (pr <= 0.036)!
+            const soilDome = sph(0.051, 22, soilM, px, y + 0.065, pz, root);
+            soilDome.scale.set(1.0, 0.31, 1.0); soilDome.castShadow = false;
+            const pebCols = [0x94a3b8, 0x64748b, 0xd6d3d1, 0x78716c, 0xcbd5e1];
+            for (let pb = 0; pb < 11; pb++) {
+                const pa = pb * 2.39996;
+                const pr = 0.020 + (pb % 3) * 0.0075;
+                const peb = sph(0.0044 + (pb % 2) * 0.0018, 8, mat.plastic(pebCols[pb % pebCols.length], 0.65),
+                                px + Math.cos(pa) * pr, y + 0.080 - pr * 0.14, pz + Math.sin(pa) * pr, root);
+                peb.scale.set(1.25, 0.52, 0.9); peb.castShadow = false;
+            }
+
+            // Custom sculpted cupped Echeveria rosette leaf BufferGeometry with natural rose-tinted apex!
+            const makeSucculentLeafGeo = () => {
+                const uSeg = 8, vSeg = 10;
+                const pos = [], col = [], idx = [];
+                const cBase = new THREE.Color(0x134a36);
+                const cMid  = new THREE.Color(0x2e8c5f);
+                const cHigh = new THREE.Color(0x5eb87e);
+                const cTip  = new THREE.Color(0xd96688);
+                const tmp = new THREE.Color();
+                const pushLayer = (isTop) => {
+                    const start = pos.length / 3;
+                    for (let iv = 0; iv <= vSeg; iv++) {
+                        const v = iv / vSeg; // 0 base -> 1 pointed tip
+                        const len = v * 0.044;
+                        // Classic fleshy obovate-acuminate Echeveria leaf contour tapering smoothly to crisp point!
+                        const halfW = 0.0145 * Math.pow(Math.sin(Math.pow(v, 0.72) * Math.PI * 0.96), 0.75) * (1 - 0.14 * v) * (1 - Math.pow(v, 5.2));
+                        const archZ = 0.0032 * Math.sin(v * Math.PI * 0.85) - 0.006 * v * v;
+                        const thick = 0.0054 * (1 - v * 0.84) * (0.45 + 0.55 * Math.sin(v * Math.PI));
+                        for (let iu = 0; iu <= uSeg; iu++) {
+                            const u = (iu / uSeg) * 2 - 1; // -1..+1 across width
+                            const xx = u * halfW;
+                            const cup = (u * u) * 0.0030 * Math.sin(v * Math.PI);
+                            const edgeFactor = Math.sqrt(Math.max(0.0, 1 - u * u));
+                            // With rotation.x=+tilt, -Z faces up/inward (bright cupped face) & +Z faces down/outward (plump underside).
+                            const zz = archZ - cup + (isTop ? (thick * 0.92 * edgeFactor) : (-thick * 0.16 * edgeFactor));
+                            pos.push(xx, len, zz);
+                            if (v < 0.44) tmp.copy(cBase).lerp(cMid, v / 0.44);
+                            else if (v < 0.76) tmp.copy(cMid).lerp(cHigh, (v - 0.44) / 0.32);
+                            else tmp.copy(cHigh).lerp(cTip, Math.pow((v - 0.76) / 0.24, 1.25));
+                            if (isTop) tmp.multiplyScalar(0.84);
+                            col.push(tmp.r, tmp.g, tmp.b);
+                        }
+                    }
+                    const row = uSeg + 1;
+                    for (let iv = 0; iv < vSeg; iv++) {
+                        for (let iu = 0; iu < uSeg; iu++) {
+                            const a = start + iv * row + iu;
+                            const b = a + 1;
+                            const c = a + row;
+                            const d = c + 1;
+                            if (isTop) { idx.push(a, b, d, a, d, c); }
+                            else { idx.push(a, d, b, a, c, d); }
+                        }
+                    }
+                };
+                pushLayer(true);
+                pushLayer(false);
+                const g = new THREE.BufferGeometry();
+                g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+                g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+                g.setIndex(idx);
+                g.computeVertexNormals();
+                return g;
+            };
+            const echLeafGeo = makeSucculentLeafGeo();
+            const echLeafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.46, metalness: 0.02 });
+            const buildRosette = (cx, cy, cz, scaleR, count) => {
+                for (let li = 0; li < count; li++) {
+                    const u = li / (count - 1); // 0 inner vertical bud -> 1 outer open rosette leaf
+                    const ang = li * 2.3999632; // golden angle 137.5° phyllotaxis
+                    const rad = (0.002 + u * 0.013) * scaleR;
+                    const tilt = 0.20 + Math.pow(u, 0.78) * 1.02;
+                    const holder = new THREE.Group();
+                    holder.position.set(cx + Math.cos(ang) * rad, cy + (1 - u) * 0.012 * scaleR, cz + Math.sin(ang) * rad);
+                    holder.rotation.order = 'YXZ'; // yaw radially outward FIRST, then pitch outward!
+                    holder.rotation.y = -ang + Math.PI / 2;
+                    holder.rotation.x = tilt;
+                    const s = (0.56 + u * 0.56) * scaleR;
+                    const petal = new THREE.Mesh(echLeafGeo, echLeafMat);
+                    petal.scale.set(s * 1.12, s * (0.88 + u * 0.18), s);
+                    petal.castShadow = true; petal.receiveShadow = true;
+                    holder.add(petal);
+                    root.add(holder);
+                }
+            };
+            buildRosette(px - 0.004, y + 0.079, pz - 0.002, 1.0, 29);
+            // Companion baby pup rosette nestled gently on the front-right soil bed
+            buildRosette(px + 0.028, y + 0.077, pz + 0.026, 0.45, 15);
+
+            // Delicate blooming coral-gold desert flower stem + secondary bud emerging cleanly from crown!
+            const fStem = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(px - 0.003, y + 0.095, pz - 0.002),
+                new THREE.Vector3(px - 0.015, y + 0.132, pz + 0.005),
+                new THREE.Vector3(px - 0.023, y + 0.158, pz + 0.009)
+            ]);
+            root.add(new THREE.Mesh(new THREE.TubeGeometry(fStem, 12, 0.0021, 7, false), mat.plastic(0x6d9c4b, 0.6)));
+            const budStem = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(px - 0.010, y + 0.120, pz + 0.003),
+                new THREE.Vector3(px + 0.003, y + 0.140, pz + 0.010),
+                new THREE.Vector3(px + 0.008, y + 0.148, pz + 0.012)
+            ]);
+            root.add(new THREE.Mesh(new THREE.TubeGeometry(budStem, 8, 0.0014, 6, false), mat.plastic(0x6d9c4b, 0.6)));
+            const bud = sph(0.0044, 8, mat.plastic(0xf43f5e, 0.44), px + 0.008, y + 0.150, pz + 0.012, root);
+            bud.scale.set(0.85, 1.35, 0.85); bud.castShadow = false;
+            const flowerG = new THREE.Group();
+            flowerG.position.set(px - 0.023, y + 0.159, pz + 0.009);
+            flowerG.rotation.set(0.38, 0.24, 0.22);
+            cyl(0.0038, 0.0020, 0.0045, 8, mat.plastic(0x527a3a, 0.65), 0, -0.0025, 0, flowerG).castShadow = false;
+            const flPetMat = mat.plastic(0xfb7185, 0.40);
+            for (let fp = 0; fp < 6; fp++) {
+                const fa = (fp / 6) * Math.PI * 2;
+                const pg = new THREE.Group();
+                pg.rotation.y = -fa;
+                const pet = sph(0.0066, 10, flPetMat, 0.0092, 0.0018, 0, pg);
+                pet.scale.set(1.38, 0.34, 0.72); pet.rotation.z = 0.24; pet.castShadow = false;
+                flowerG.add(pg);
+            }
+            sph(0.0052, 10, mat.emissive(0xfde047, 0.9), 0, 0.0025, 0, flowerG).castShadow = false;
+            root.add(flowerG);
             continue;
         }
 
@@ -18580,17 +19029,22 @@ function loadModels(onStep) {
                           const fx = Math.max(isHovered ? 0.85 : 0, sa.pulseT);
                           hoverBlend += ((isHovered || sa.pulseT > 0.08 ? 1 : 0) - hoverBlend) * smooth;
 
-                          // 1. Holo-tesseract levitation & dual-axis crystal spin
+                          // 1. Holo-tesseract levitation, dual-axis crystal spin & gyroscopic brass ring
                           if (sa.holoOuter && sa.holoInner) {
                               const spin = 1 + fx * 1.4;
                               sa.holoOuter.rotation.y = t * 0.65 * spin;
                               sa.holoOuter.rotation.x = 0.55 + Math.sin(t * 0.9) * 0.16;
-                              sa.holoOuter.position.y = sa.holoBaseY + Math.sin(t * 1.65) * 0.013 + fx * 0.014;
+                              sa.holoOuter.position.y = sa.holoBaseY + Math.sin(t * 1.65) * 0.011 + fx * 0.012;
                               sa.holoInner.rotation.y = -t * 1.15 * spin;
                               sa.holoInner.rotation.z = t * 0.72 * spin;
                               sa.holoInner.position.y = sa.holoOuter.position.y;
+                              if (sa.holoGyro) {
+                                  sa.holoGyro.position.y = sa.holoOuter.position.y;
+                                  sa.holoGyro.rotation.x = Math.PI * 0.35 + Math.sin(t * 0.7) * 0.35;
+                                  sa.holoGyro.rotation.y = t * 0.95 * spin;
+                              }
                               if (sa.holoInner.material) {
-                                  sa.holoInner.material.emissiveIntensity = 1.35 + Math.sin(t * 3.1) * 0.28 + fx * 0.75;
+                                  sa.holoInner.material.emissiveIntensity = 0.98 + Math.sin(t * 3.1) * 0.24 + fx * 0.65;
                               }
                           }
 
@@ -26157,9 +26611,20 @@ function animate() {
         updateRover(t, dt);
         for (let i = 0; i < lavaBlobs.length; i++) {
             const b = lavaBlobs[i];
-            const base = b.baseY != null ? b.baseY : 0.09;
-            const amp  = b.amp  != null ? b.amp  : 0.14;
-            b.m.position.y = base + ((Math.sin(t * 0.65 + b.off) + 1) / 2) * amp;
+            const base = b.baseY != null ? b.baseY : 0.085;
+            const amp  = b.amp  != null ? b.amp  : 0.138;
+            const spd  = b.spd  != null ? b.spd  : 0.52;
+            const u = (Math.sin(t * spd + b.off) + 1) * 0.5;
+            b.m.position.y = base + u * amp;
+            // Subtle organic orbital drift + vertical stretch mid-rise / squash near pools!
+            if (b.ox != null) {
+                const drift = Math.sin(t * spd * 0.8 + b.off * 1.7);
+                b.m.position.x = b.ox * (0.45 + 0.55 * drift) * (1 - u * 0.35);
+                b.m.position.z = b.oz * (0.45 + 0.55 * Math.cos(t * spd * 0.65 + b.off)) * (1 - u * 0.35);
+                const mid = Math.sin(u * Math.PI); // 0 at ends, 1 mid-bottle
+                b.m.scale.set(b.sx * (1.14 - mid * 0.22), b.sy * (0.76 + mid * 0.38), b.sx * (1.14 - mid * 0.22));
+                if (i === 0 && b.pool) b.pool.scale.y = 0.44 + 0.08 * Math.sin(t * 1.2);
+            }
         }
 
         for (let i = 0; i < crib3d.ticks.length; i++) crib3d.ticks[i](t, dt);
