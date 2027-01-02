@@ -245,6 +245,11 @@ class AdventureMusic {
         } else if (kind === 'crystal') {
             this.tone(midiHz(79), now, 0.11, 0.045, 'triangle');
             this.tone(midiHz(86), now + 0.055, 0.18, 0.045, 'sine');
+        } else if (kind === 'heart') {
+            [64, 67, 72, 76].forEach((n, i) => this.tone(midiHz(n), now + i * 0.04, 0.16, 0.048, 'triangle'));
+        } else if (kind === 'gameOver') {
+            [60, 56, 53, 48].forEach((n, i) => this.fmTone(midiHz(n), now + i * 0.16, 0.34, 0.06, 1.5, 2.2, 'sawtooth'));
+            this.drum('kick', now + 0.48, 0.18);
         } else if (kind === 'orb') {
             [60, 64, 67, 72].forEach((n, i) => this.fmTone(midiHz(n), now + i * 0.045, 0.14, 0.042, 2, 1.2, 'square'));
         } else if (kind === 'transform') {
@@ -367,6 +372,7 @@ class Adventure {
         this.camera = 0;
         this.transition = 0;
         this.won = false;
+        this.gameOver = false;
         this.paused = false;
         this.frame = 0;
         this.hiddenTimer = null;
@@ -377,6 +383,7 @@ class Adventure {
         this.afterimages = [];
         this.jumpRings = [];
         this.spiritOrbs = [];
+        this.heartDrops = [];
         this.lightningFlash = 0;
         this.lightningBolt = null;
         this.hitstop = 0;
@@ -396,7 +403,7 @@ class Adventure {
         this.squash = { x: 1, y: 1 };
         this.music = new AdventureMusic(this);
         this.player = {
-            x: 110, y: 430, vy: 0, facing: 1, hp: 4, maxHp: 4, invuln: 0, attack: 0,
+            x: 110, y: 430, vy: 0, facing: 1, hp: 5, maxHp: 5, invuln: 0, attack: 0,
             attackReady: true, attackCooldown: 0, attackKind: 'bark', attackDuration: 0.34,
             hitThisAttack: false, comboStep: 0, comboTimer: 0, pounce: 0, dash: 0,
             dashCooldown: 0, dashFacing: 1, overdrive: 0, overdriveTime: 0, grounded: true,
@@ -472,12 +479,14 @@ class Adventure {
             x, y: i % 2 ? 364 : 386, got: false, bob: i * 1.7
         }));
         this.spiritOrbs = [];
+        this.heartDrops = [];
         this.playerShots = [];
         this.popups = [];
         this.afterimages = [];
         this.jumpRings = [];
+        this.gameOver = false;
         this.player.x = 110; this.player.y = 430; this.player.vy = 0;
-        this.player.hp = 4; this.player.maxHp = 4; this.player.invuln = 0; this.player.grounded = true;
+        this.player.hp = 5; this.player.maxHp = 5; this.player.invuln = 0; this.player.grounded = true;
         this.player.jumpsUsed = 0; this.player.doubleJumpSpin = 0; this.player.crouch = false;
         this.player.dash = 0; this.player.dashCooldown = 0; this.player.pounce = 0;
         this.player.attack = 0; this.player.attackReady = true; this.player.attackCooldown = 0;
@@ -520,6 +529,13 @@ class Adventure {
             if (['arrowleft','arrowright','arrowup','arrowdown',' ','a','d','w','s','x','j','z','v','b','p','escape','shift','c'].includes(key) || codeKey) {
                 e.preventDefault();
             }
+            if (this.gameOver) {
+                if (key === 'enter' || key === 'r' || key === ' ') {
+                    e.preventDefault();
+                    this.retryStage();
+                }
+                return;
+            }
             if (key === 'escape' || key === 'p') {
                 this.paused = !this.paused;
                 if (this.paused) this.music.pause();
@@ -550,19 +566,33 @@ class Adventure {
             }
         };
         this.canvas.addEventListener('pointerdown', () => {
+            if (this.gameOver) { this.retryStage(); return; }
             try { this.canvas.focus({ preventScroll: true }); } catch (err) {}
         });
         this.blur = () => { this.keys = Object.create(null); };
         this.visChange = () => { if (document.hidden) this.keys = Object.create(null); };
+        this.winPointerUp = () => {
+            if (this._moveBtnDown) {
+                this._moveBtnDown = false;
+                this.keys.arrowleft = false;
+                this.keys.arrowright = false;
+            }
+        };
         window.addEventListener('keydown', this.keydown);
         window.addEventListener('keyup', this.keyup);
         window.addEventListener('blur', this.blur);
+        window.addEventListener('pointerup', this.winPointerUp);
+        window.addEventListener('pointercancel', this.winPointerUp);
         document.addEventListener('visibilitychange', this.visChange);
         this.controls.querySelectorAll('[data-move]').forEach((button) => {
             const dir = Number(button.dataset.move);
-            const release = () => { this.keys[dir < 0 ? 'arrowleft' : 'arrowright'] = false; };
+            const release = () => {
+                this._moveBtnDown = false;
+                this.keys[dir < 0 ? 'arrowleft' : 'arrowright'] = false;
+            };
             button.addEventListener('pointerdown', (e) => {
                 e.preventDefault(); button.setPointerCapture && button.setPointerCapture(e.pointerId);
+                this._moveBtnDown = true;
                 this.keys[dir < 0 ? 'arrowleft' : 'arrowright'] = true;
             });
             ['pointerup','pointercancel','lostpointercapture'].forEach((name) => button.addEventListener(name, release));
@@ -592,7 +622,7 @@ class Adventure {
     }
     tryJump() {
         const p = this.player;
-        if (this.won || this.paused || this.transition !== 0) return false;
+        if (this.won || this.gameOver || this.paused || this.transition !== 0) return false;
         if (p.grounded || this.coyote > 0) {
             p.vy = -515;
             p.grounded = false;
@@ -687,10 +717,29 @@ class Adventure {
         }
         return true;
     }
+    retryStage() {
+        this.gameOver = false;
+        this.paused = false;
+        this.keys = Object.create(null);
+        this.resetChapter();
+        this.draw();
+    }
+    triggerGameOver() {
+        this.player.hp = 0;
+        this.gameOver = true;
+        this.bossEngaged = false;
+        this.keys = Object.create(null);
+        this.shake = 16;
+        this.music.pause();
+        this.music.sfx('gameOver');
+    }
+    spawnHeartDrop(x, y) {
+        if (this.heartDrops.length >= 2) return;
+        this.heartDrops.push({ x, y: Math.min(y, 388), vy: -220, life: 11, bob: Math.random() * 6.28 });
+    }
     collectSpiritOrb(orb) {
         this.orbCount++;
         this.player.overdrive = clamp(this.player.overdrive + 22, 0, 100);
-        this.player.hp = Math.min(this.player.maxHp, this.player.hp + 1);
         const newForm = this.orbCount >= 3 ? 2 : this.orbCount >= 1 ? 1 : 0;
         if (newForm > this.form) {
             this.form = newForm;
@@ -748,6 +797,9 @@ class Adventure {
                 this.music.sfx('ko');
                 if (this.form < 2 && (enemy.type === 'boar' || enemy.type === 'wolf' || Math.random() < 0.45)) {
                     this.spawnSpiritOrb(enemy.x, enemy.type === 'bat' ? 355 : 398);
+                }
+                if (Math.random() < 0.18) {
+                    this.spawnHeartDrop(enemy.x + (Math.random() - 0.5) * 28, enemy.type === 'bat' ? 350 : 392);
                 }
             }
         } else {
@@ -840,7 +892,7 @@ class Adventure {
         }
         this.squash.x = lerp(this.squash.x, 1, Math.min(1, dt * 12));
         this.squash.y = lerp(this.squash.y, 1, Math.min(1, dt * 12));
-        if (this.paused || this.won) return;
+        if (this.paused || this.won || this.gameOver) return;
         if (!this.reducedMotion && this.hitstop > 0) {
             if (dt <= this.hitstop) {
                 this.hitstop -= dt;
@@ -1016,13 +1068,14 @@ class Adventure {
                 }
             }
             if (Math.abs(enemy.x - p.x) < (enemy.boss ? 57 : 44) && Math.abs(p.y - (enemy.type === 'bat' ? 378 : 430)) < 56 && p.invuln <= 0) {
+                const knockDir = Math.sign(p.x - enemy.x) || -p.facing;
                 p.hp--; p.invuln = 1.1;
-                p.x = clamp(p.x - p.facing * 78, 34, this.worldWidth - 36);
+                p.x = clamp(p.x + knockDir * 72, 34, this.worldWidth - 36);
                 this.shake = 11; this.hitstop = 0.045;
                 this.burst(p.x - this.camera, p.y - 36, 18, '#ff4d6d');
                 this.addPopup(p.x, p.y - 90, 'OUCH!', '#ff5c8a', 1.1);
                 this.music.sfx('hurt');
-                if (p.hp <= 0) { p.hp = p.maxHp; p.x = Math.max(100, p.x - 180); }
+                if (p.hp <= 0) this.triggerGameOver();
             }
         });
 
@@ -1030,12 +1083,13 @@ class Adventure {
             orb.x += orb.vx * dt; orb.y += orb.vy * dt; orb.life -= dt;
             if (orb.life > 0 && Math.abs(orb.x - p.x) < orb.radius + 22
                 && Math.abs(orb.y - (p.y - 27)) < orb.radius + 18 && p.invuln <= 0) {
+                const knockDir = Math.sign(p.x - orb.x) || -p.facing;
                 orb.life = 0; p.hp--; p.invuln = 1.1;
-                p.x = clamp(p.x - p.facing * 54, 34, this.worldWidth - 36);
+                p.x = clamp(p.x + knockDir * 48, 34, this.worldWidth - 36);
                 this.shake = 10;
                 this.burst(p.x - this.camera, p.y - 30, 14, '#ff4d6d');
                 this.music.sfx('hurt');
-                if (p.hp <= 0) { p.hp = p.maxHp; p.x = Math.max(100, p.x - 180); }
+                if (p.hp <= 0) this.triggerGameOver();
             }
         });
         this.projectiles = this.projectiles.filter((orb) => orb.life > 0 && orb.x > -80 && orb.x < this.worldWidth + 80);
@@ -1061,6 +1115,26 @@ class Adventure {
             }
         });
         this.spiritOrbs = this.spiritOrbs.filter((orb) => orb.life > 0);
+
+        this.heartDrops.forEach((hd) => {
+            hd.life -= dt;
+            hd.vy += 640 * dt;
+            hd.y += hd.vy * dt;
+            if (hd.y > 394) { hd.y = 394; hd.vy = -Math.abs(hd.vy) * 0.42; }
+            if (hd.life > 0 && Math.abs(hd.x - p.x) < 40 && Math.abs(hd.y - (p.y - 30)) < 68) {
+                hd.life = 0;
+                if (p.hp < p.maxHp) {
+                    p.hp = Math.min(p.maxHp, p.hp + 1);
+                    this.addPopup(hd.x, hd.y - 18, '+1 ♥', '#ff5c8a', 1.2);
+                } else {
+                    p.overdrive = clamp(p.overdrive + 15, 0, 100);
+                    this.addPopup(hd.x, hd.y - 18, 'FULL ♥', '#ff9ec2', 1.0);
+                }
+                this.burst(hd.x - this.camera, hd.y, 20, '#ff5c8a');
+                this.music.sfx('heart');
+            }
+        });
+        this.heartDrops = this.heartDrops.filter((hd) => hd.life > 0);
 
         // Random dramatic lightning in Stormglass Keep!
         if (this.chapter === 2 && !this.reducedMotion && Math.random() < dt * 0.16) {
@@ -1468,6 +1542,27 @@ class Adventure {
         this.polygon([[0,-16],[12,-4],[9,12],[0,17],[-9,12],[-12,-4]], '#ffe873', '#fffbe0', 2);
         c.shadowBlur = 0;
         this.polygon([[-3,-9],[4,-5],[0,8],[-5,0]], 'rgba(255,255,255,0.72)');
+        c.restore();
+    }
+    drawHeartDrop(hd) {
+        const c = this.ctx, x = hd.x - this.camera, y = hd.y + Math.sin(this.time * 5.2 + hd.bob) * 5;
+        if (x < -40 || x > W + 40) return;
+        c.save(); c.translate(x, y);
+        const pulse = 1 + Math.sin(this.time * 9) * 0.14;
+        const g = c.createRadialGradient(0, 0, 2, 0, 0, 22 * pulse);
+        g.addColorStop(0, 'rgba(255,130,175,0.95)'); g.addColorStop(0.55, 'rgba(255,77,130,0.45)'); g.addColorStop(1, 'rgba(255,77,130,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(0, 0, 22 * pulse, 0, Math.PI * 2); c.fill();
+        c.scale(pulse, pulse);
+        c.fillStyle = '#ff4d7d'; c.strokeStyle = '#fff'; c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(0, 9);
+        c.bezierCurveTo(-13, 1, -13, -11, -5, -11);
+        c.bezierCurveTo(-1, -11, 0, -7, 0, -6);
+        c.bezierCurveTo(0, -7, 1, -11, 5, -11);
+        c.bezierCurveTo(13, -11, 13, 1, 0, 9);
+        c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = 'rgba(255,255,255,0.75)';
+        c.beginPath(); c.arc(-4.5, -5.5, 2.1, 0, Math.PI * 2); c.fill();
         c.restore();
     }
     drawSpiritOrb(orb) {
@@ -2240,9 +2335,10 @@ class Adventure {
         c.fillStyle = this.form === 2 ? '#ffe873' : '#38f6ff';
         c.font = 'bold 10px system-ui';
         c.fillText(FORMS[this.form].badge, 168, 35);
-        // HP hearts
-        c.font = 'bold 16px system-ui'; c.fillStyle = '#ff5c8a';
-        c.fillText('♥'.repeat(this.player.hp) + '♡'.repeat(this.player.maxHp - this.player.hp), 266, 36);
+        // HP hearts (5 hearts max)
+        c.font = 'bold 15px system-ui'; c.fillStyle = '#ff5c8a';
+        const curHp = Math.max(0, Math.min(this.player.maxHp, this.player.hp));
+        c.fillText('♥'.repeat(curHp) + '♡'.repeat(Math.max(0, this.player.maxHp - curHp)), 248, 36);
 
         c.fillStyle = '#b9f6e8'; c.font = '13px system-ui';
         c.fillText((this.chapter + 1) + ' / ' + CHAPTERS.length + ' · ' + chapter.name, 28, 56);
@@ -2285,7 +2381,7 @@ class Adventure {
         c.textAlign = 'left';
 
         // Classic wide Genesis Boss Vitality Bar when engaged (hidden on Victory screen!)
-        if (boss && !this.won && Math.abs(boss.x - this.player.x) < 520) {
+        if (boss && !this.won && !this.gameOver && Math.abs(boss.x - this.player.x) < 520) {
             const bw = 420, bx = (W - bw) / 2, by = H - 54;
             c.fillStyle = 'rgba(7,10,24,0.86)';
             c.beginPath(); c.roundRect(bx - 10, by - 22, bw + 20, 40, 8); c.fill();
@@ -2309,7 +2405,7 @@ class Adventure {
         c.fillStyle = '#ff4d6d'; c.fillRect(W - 22, H - 20, 8, 12);
 
         // Altered Beast arcade stage / power-up banner callout!
-        if (this.bannerTimer > 0 && !this.won && !this.paused) {
+        if (this.bannerTimer > 0 && !this.won && !this.gameOver && !this.paused) {
             const alpha = clamp(this.bannerTimer < 0.45 ? this.bannerTimer / 0.45 : 1, 0, 1);
             c.save(); c.globalAlpha = alpha;
             c.fillStyle = 'rgba(6,10,24,0.74)'; c.fillRect(0, 134, W, 76);
@@ -2336,6 +2432,7 @@ class Adventure {
         this.drawSceneDetails(chapter);
         this.pickups.forEach((item) => this.drawPickup(item));
         this.spiritOrbs.forEach((orb) => this.drawSpiritOrb(orb));
+        this.heartDrops.forEach((hd) => this.drawHeartDrop(hd));
         this.projectiles.forEach((orb) => this.drawProjectile(orb));
         this.playerShots.forEach((s) => this.drawWireframeSphere(s.x - this.camera, s.y, s.radius, s.color));
         this.enemies.forEach((enemy) => this.drawEnemy(enemy));
@@ -2363,6 +2460,19 @@ class Adventure {
             c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'bold 40px system-ui'; c.fillText('PAUSED', W / 2, H / 2);
             c.font = '18px system-ui'; c.fillStyle = '#a4e8ff'; c.fillText('Press P to continue', W / 2, H / 2 + 34); c.textAlign = 'left';
         }
+        if (this.gameOver) {
+            c.fillStyle = 'rgba(22,4,14,0.84)'; c.fillRect(0, 0, W, H);
+            c.textAlign = 'center';
+            c.shadowColor = '#ff3864'; c.shadowBlur = 32;
+            c.fillStyle = '#ff5c8a'; c.font = 'bold 58px system-ui';
+            c.fillText('GAME OVER', W / 2, H / 2 - 42);
+            c.shadowBlur = 0;
+            c.fillStyle = '#fff'; c.font = '19px system-ui';
+            c.fillText('Stage ' + (this.chapter + 1) + ' · ' + chapter.name + ' · ✦ ' + this.crystals + ' crystal' + (this.crystals === 1 ? '' : 's') + ' · Max Combo: ' + this.maxCombo, W / 2, H / 2 + 8);
+            c.fillStyle = '#ffe873'; c.font = 'bold 17px system-ui';
+            c.fillText('Press Enter / R or click to Retry with 5 fresh hearts', W / 2, H / 2 + 46);
+            c.textAlign = 'left';
+        }
         if (this.won) {
             c.fillStyle = 'rgba(8,12,26,0.78)'; c.fillRect(0, 0, W, H);
             c.textAlign = 'center'; c.shadowColor = '#ffe28b'; c.shadowBlur = 28;
@@ -2384,8 +2494,11 @@ class Adventure {
         const alive = this.enemies.filter((e) => e.alive).length;
         const boss = this.enemies.find((e) => e.boss && e.alive);
         this.status.textContent = this.won ? 'Adventure complete'
+            : this.gameOver ? 'Game Over · Press Enter or Retry'
             : boss ? chapter.name + ' · ' + boss.name + ' · ' + boss.hp + ' / ' + boss.max + ' core'
                 : chapter.name + ' · ' + alive + ' foes remaining';
+        if (this.retryWrap) this.retryWrap.hidden = !this.gameOver;
+        if (this.retryButton) this.retryButton.hidden = !this.gameOver;
         const dashButton = this.controls.querySelector('[data-action="dash"]');
         dashButton.disabled = this.player.dashCooldown > 0;
         dashButton.textContent = this.player.dashCooldown > 0
@@ -2408,6 +2521,10 @@ class Adventure {
         window.removeEventListener('keydown', this.keydown);
         window.removeEventListener('keyup', this.keyup);
         window.removeEventListener('blur', this.blur);
+        if (this.winPointerUp) {
+            window.removeEventListener('pointerup', this.winPointerUp);
+            window.removeEventListener('pointercancel', this.winPointerUp);
+        }
         if (this.visChange) document.removeEventListener('visibilitychange', this.visChange);
     }
 }
@@ -2429,10 +2546,15 @@ function open(PC) {
     canvas.setAttribute('aria-label', 'Side-scrolling cyber-fantasy beat-em-up. Move with A and D or Left and Right arrows, jump and double jump with W, Up arrow, or Space, crouch or fast-fall with S or Down arrow, bark with X, claw with Z, pounce with V, charge a Cyber Howl with B, and dash with C or Shift.');
     const controls = document.createElement('div'); controls.className = 'pc-adventure-controls';
     controls.innerHTML = '<button type="button" data-move="-1" aria-label="Move left">←</button><button type="button" data-action="jump" aria-label="Jump or double jump">Jump</button><button type="button" data-action="attack">Bark · X</button><button type="button" data-action="claw">Claws · Z</button><button type="button" data-action="pounce">Pounce · V</button><button type="button" data-action="howl" disabled>Howl · 0%</button><button type="button" data-action="dash">Dash</button><button type="button" data-move="1" aria-label="Move right">→</button><button type="button" data-action="music" aria-label="Toggle original fantasy choir score" aria-pressed="true">♫ Score on</button>';
+    const retryWrap = document.createElement('div'); retryWrap.className = 'pc-adventure-retry'; retryWrap.hidden = true;
+    retryWrap.innerHTML = '<button type="button" data-action="retry">↻ Retry Stage (5 Hearts)</button>';
     const help = document.createElement('p'); help.className = 'pc-adventure-help';
     help.textContent = 'Move: A/D or ←/→ · Jump & Double Jump: W/↑/Space · Crouch / Fast-fall: S/↓ · Bark X · Claw Z · Pounce V · Dash C/Shift · Howl B · Pause P.';
-    panel.append(header, canvas, controls, help);
+    panel.append(header, canvas, controls, retryWrap, help);
     const engine = new Adventure(canvas, status, controls);
+    engine.retryWrap = retryWrap;
+    engine.retryButton = retryWrap.querySelector('[data-action="retry"]');
+    engine.retryButton.addEventListener('click', () => engine.retryStage());
     const rec = PC.WM.open({
         key: 'iggy-adventure', title: 'Legend of Iggy', icon: '🧭', el: panel, w: 940, h: 650,
         onClose: () => { engine.destroy(); currentWindow = null; }

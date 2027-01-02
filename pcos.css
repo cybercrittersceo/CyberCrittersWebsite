@@ -513,6 +513,14 @@ body.pc-open{overflow:hidden;}
   background:#9edfdc;box-shadow:0 8px 26px rgba(39,70,111,.18);
 }
 #cyber-pc .pc-adventure-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;}
+#cyber-pc .pc-adventure-retry{display:flex;justify-content:center;margin-top:6px;}
+#cyber-pc .pc-adventure-retry[hidden]{display:none;}
+#cyber-pc .pc-adventure-retry button{
+  font-family:var(--pc-ui);font-size:13px;font-weight:800;padding:7px 18px;border-radius:999px;cursor:pointer;
+  border:2px solid #ff5c8a;background:linear-gradient(135deg,#881337,#be123c);color:#fff;
+  box-shadow:0 4px 16px rgba(244,63,94,.4);
+}
+#cyber-pc .pc-adventure-retry button:hover{filter:brightness(1.12);}
 #cyber-pc .pc-adventure-controls button{
   min-width:48px;min-height:38px;padding:6px 13px;border:1px solid #cad6e9;border-radius:11px;
   color:#283c5e;background:#fff;font:700 14px system-ui;cursor:pointer;
