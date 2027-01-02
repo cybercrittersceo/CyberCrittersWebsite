@@ -226,6 +226,13 @@ class AdventureMusic {
         } else if (kind === 'dash') {
             this.drum('hat', now, 0.065);
             this.tone(520, now, 0.09, 0.032, 'triangle');
+        } else if (kind === 'jump') {
+            this.fmTone(320, now, 0.09, 0.036, 1.5, 1.1, 'triangle');
+            this.tone(480, now + 0.025, 0.09, 0.024, 'sine');
+        } else if (kind === 'doubleJump') {
+            this.fmTone(460, now, 0.11, 0.044, 2.0, 1.6, 'sawtooth');
+            this.tone(740, now + 0.03, 0.14, 0.036, 'triangle');
+            this.drum('hat', now, 0.04);
         } else if (kind === 'hit') {
             this.drum('kick', now, 0.11);
             this.fmTone(135, now, 0.075, 0.07, 3.1, 3.2, 'square');
@@ -368,6 +375,7 @@ class Adventure {
         this.playerShots = [];
         this.popups = [];
         this.afterimages = [];
+        this.jumpRings = [];
         this.spiritOrbs = [];
         this.lightningFlash = 0;
         this.lightningBolt = null;
@@ -391,7 +399,8 @@ class Adventure {
             x: 110, y: 430, vy: 0, facing: 1, hp: 4, maxHp: 4, invuln: 0, attack: 0,
             attackReady: true, attackCooldown: 0, attackKind: 'bark', attackDuration: 0.34,
             hitThisAttack: false, comboStep: 0, comboTimer: 0, pounce: 0, dash: 0,
-            dashCooldown: 0, dashFacing: 1, overdrive: 0, overdriveTime: 0, grounded: true
+            dashCooldown: 0, dashFacing: 1, overdrive: 0, overdriveTime: 0, grounded: true,
+            jumpsUsed: 0, maxJumps: 2, doubleJumpSpin: 0, crouch: false
         };
         this.resetChapter();
         this.bind();
@@ -466,8 +475,10 @@ class Adventure {
         this.playerShots = [];
         this.popups = [];
         this.afterimages = [];
+        this.jumpRings = [];
         this.player.x = 110; this.player.y = 430; this.player.vy = 0;
         this.player.hp = 4; this.player.maxHp = 4; this.player.invuln = 0; this.player.grounded = true;
+        this.player.jumpsUsed = 0; this.player.doubleJumpSpin = 0; this.player.crouch = false;
         this.player.dash = 0; this.player.dashCooldown = 0; this.player.pounce = 0;
         this.player.attack = 0; this.player.attackReady = true; this.player.attackCooldown = 0;
         this.player.comboStep = 0; this.player.comboTimer = 0; this.player.overdriveTime = 0;
@@ -487,7 +498,7 @@ class Adventure {
             const key = e.key.toLowerCase();
             const win = this.canvas.closest('.pc-win');
             if (!win || !win.classList.contains('on')) return;
-            if (['arrowleft','arrowright','arrowup',' ','a','d','w','x','j','z','v','b','escape','shift','c'].includes(key)) e.preventDefault();
+            if (['arrowleft','arrowright','arrowup','arrowdown',' ','a','d','w','s','x','j','z','v','b','escape','shift','c'].includes(key)) e.preventDefault();
             if (key === 'escape') {
                 this.paused = !this.paused;
                 if (this.paused) this.music.pause();
@@ -496,7 +507,7 @@ class Adventure {
                 return;
             }
             this.keys[key] = true;
-            if ((key === ' ' || key === 'arrowup' || key === 'w') && !this.paused) {
+            if ((key === ' ' || key === 'arrowup' || key === 'w') && !e.repeat && !this.paused) {
                 this.jumpBuffer = 0.12;
                 this.tryJump();
             }
@@ -506,7 +517,13 @@ class Adventure {
             if (key === 'b' && !this.paused) this.startAttack('howl');
             if ((key === 'shift' || key === 'c') && !this.paused) this.startDash();
         };
-        this.keyup = (e) => { this.keys[e.key.toLowerCase()] = false; };
+        this.keyup = (e) => {
+            const key = e.key.toLowerCase();
+            this.keys[key] = false;
+            if ((key === ' ' || key === 'arrowup' || key === 'w') && this.player.vy < -210) {
+                this.player.vy *= 0.62;
+            }
+        };
         this.blur = () => { this.keys = Object.create(null); };
         window.addEventListener('keydown', this.keydown);
         window.addEventListener('keyup', this.keyup);
@@ -545,15 +562,37 @@ class Adventure {
     }
     tryJump() {
         const p = this.player;
-        if ((p.grounded || this.coyote > 0) && !this.won && !this.paused && this.transition === 0) {
+        if (this.won || this.paused || this.transition !== 0) return false;
+        if (p.grounded || this.coyote > 0) {
             p.vy = -515;
             p.grounded = false;
+            p.crouch = false;
+            p.jumpsUsed = 1;
+            p.doubleJumpSpin = 0;
             this.coyote = 0;
             this.jumpBuffer = 0;
             this.squash.x = 0.86; this.squash.y = 1.18;
             this.burst(p.x - this.camera, GROUND_Y - 2, 7, 'rgba(180,255,235,0.85)');
-            this.music.sfx('dash');
+            this.music.sfx('jump');
+            return true;
         }
+        if (p.jumpsUsed < (p.maxJumps || 2)) {
+            p.vy = -485;
+            p.grounded = false;
+            p.crouch = false;
+            p.jumpsUsed = Math.max(p.jumpsUsed + 1, 2);
+            p.doubleJumpSpin = this.reducedMotion ? 0 : 0.36;
+            this.jumpBuffer = 0;
+            this.squash.x = 0.82; this.squash.y = 1.24;
+            if (!this.reducedMotion) {
+                this.jumpRings.push({ x: p.x, y: p.y - 8, life: 0.32, max: 0.32 });
+                this.afterimages.push({ x: p.x, y: p.y, facing: p.facing, form: this.form, life: 0.22, max: 0.22 });
+            }
+            this.burst(p.x - this.camera, p.y - 6, 14, '#38f6ff');
+            this.music.sfx('doubleJump');
+            return true;
+        }
+        return false;
     }
     startDash() {
         const p = this.player;
@@ -799,7 +838,9 @@ class Adventure {
 
         const p = this.player, left = this.keys.arrowleft || this.keys.a;
         const right = this.keys.arrowright || this.keys.d;
+        const down = !!(this.keys.arrowdown || this.keys.s);
         const speed = (p.overdriveTime > 0 ? 320 : 275) + this.form * 16;
+        p.crouch = p.grounded && down && p.dash <= 0 && p.pounce <= 0;
         if (p.dash > 0) {
             p.dash = Math.max(0, p.dash - dt);
             p.x += p.dashFacing * 700 * dt;
@@ -813,9 +854,10 @@ class Adventure {
                 this.afterimages.push({ x: p.x, y: p.y, facing: p.facing, form: this.form, life: 0.18, max: 0.18 });
             }
         } else if (left !== right) {
-            p.x += (right ? 1 : -1) * speed * dt;
+            p.x += (right ? 1 : -1) * (p.crouch ? speed * 0.45 : speed) * dt;
             p.facing = right ? 1 : -1;
         }
+        if (p.doubleJumpSpin > 0) p.doubleJumpSpin = Math.max(0, p.doubleJumpSpin - dt);
         p.dashCooldown = Math.max(0, p.dashCooldown - dt);
         p.attackCooldown = Math.max(0, p.attackCooldown - dt);
         p.comboTimer = Math.max(0, p.comboTimer - dt);
@@ -823,14 +865,16 @@ class Adventure {
         p.x = clamp(p.x, 34, this.worldWidth - 36);
 
         const wasGrounded = p.grounded;
-        p.vy += 1180 * dt;
+        p.vy += (1180 + (down && !p.grounded ? 980 : 0)) * dt;
+        if (down && !p.grounded && p.vy > 860) p.vy = 860;
         p.y += p.vy * dt;
         if (p.y >= 430) {
             p.y = 430; p.vy = 0; p.grounded = true;
+            p.jumpsUsed = 0; p.doubleJumpSpin = 0;
             this.coyote = 0.1;
             if (!wasGrounded) {
                 this.squash.x = 1.2; this.squash.y = 0.84;
-                this.burst(p.x - this.camera, GROUND_Y - 2, 7, 'rgba(210,255,245,0.75)');
+                this.burst(p.x - this.camera, GROUND_Y - 2, down ? 12 : 7, down ? '#38f6ff' : 'rgba(210,255,245,0.75)');
             }
         } else {
             p.grounded = false;
@@ -1003,6 +1047,8 @@ class Adventure {
 
         this.afterimages.forEach((a) => { a.life -= dt; });
         this.afterimages = this.afterimages.filter((a) => a.life > 0);
+        this.jumpRings.forEach((r) => { r.life -= dt; });
+        this.jumpRings = this.jumpRings.filter((r) => r.life > 0);
         this.popups.forEach((pop) => { pop.y += pop.vy * dt; pop.vy *= 0.94; pop.life -= dt; });
         this.popups = this.popups.filter((pop) => pop.life > 0);
         this.particles.forEach((particle) => { particle.x += particle.vx * dt; particle.y += particle.vy * dt; particle.life -= dt; });
@@ -2023,7 +2069,18 @@ class Adventure {
 
     drawIggy() {
         const c = this.ctx, p = this.player, x = p.x - this.camera, y = p.y;
-        // Ghost afterimages from Dash / Pounce!
+        // Expanding cyber shockwave rings from double-jump!
+        this.jumpRings.forEach((r) => {
+            const prog = 1 - r.life / r.max;
+            c.save();
+            c.globalAlpha = clamp((1 - prog) * 0.9, 0, 1);
+            c.strokeStyle = prog < 0.45 ? '#38f6ff' : '#ff4dd2';
+            c.lineWidth = 4 - prog * 2.5;
+            c.shadowColor = c.strokeStyle; c.shadowBlur = 14;
+            c.beginPath(); c.ellipse(r.x - this.camera, r.y, 18 + prog * 46, 6 + prog * 14, 0, 0, Math.PI * 2); c.stroke();
+            c.restore();
+        });
+        // Ghost afterimages from Dash / Pounce / Double Jump!
         this.afterimages.forEach((a) => {
             c.save();
             c.globalAlpha = (a.life / a.max) * 0.36;
@@ -2041,14 +2098,22 @@ class Adventure {
         const lean = p.attackKind === 'pounce' && p.pounce > 0 ? 0.14
             : !p.grounded ? clamp(p.vy / 2600, -0.22, 0.22)
                 : moving ? 0.05 : 0;
+        const sx = p.crouch ? 1.12 : 1, sy = p.crouch ? 0.78 : 1;
 
         c.save();
         c.translate(x, y);
         c.fillStyle = 'rgba(0,0,0,0.34)';
-        c.beginPath(); c.ellipse(0, 6, 44 * FORMS[this.form].scale, 8, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(0, 6, 44 * FORMS[this.form].scale * (p.grounded ? 1 : clamp(1 - (430 - y) / 480, 0.45, 1)), 8, 0, 0, Math.PI * 2); c.fill();
         c.translate(0, bob);
-        c.scale(p.facing * this.squash.x, this.squash.y);
-        c.rotate(lean);
+        c.scale(p.facing * this.squash.x * sx, this.squash.y * sy);
+        if (p.doubleJumpSpin > 0 && !this.reducedMotion) {
+            const spinProg = 1 - p.doubleJumpSpin / 0.36;
+            c.translate(0, -34);
+            c.rotate(spinProg * Math.PI * 2);
+            c.translate(0, 34);
+        } else {
+            c.rotate(lean);
+        }
 
         // Speed lines behind bounding Boston Terrier matching banner energy!
         if ((moving || p.dash > 0 || p.pounce > 0) && !this.reducedMotion) {
@@ -2292,6 +2357,12 @@ class Adventure {
         dashButton.textContent = this.player.dashCooldown > 0
             ? 'Dash · ' + this.player.dashCooldown.toFixed(1) + 's'
             : 'Dash';
+        const jumpButton = this.controls.querySelector('[data-action="jump"]');
+        if (jumpButton) {
+            const left = Math.max(0, (this.player.maxJumps || 2) - this.player.jumpsUsed);
+            jumpButton.textContent = !this.player.grounded && left === 1 ? '2× Jump!' : 'Jump';
+            jumpButton.disabled = !this.player.grounded && left === 0;
+        }
         const howlButton = this.controls.querySelector('[data-action="howl"]');
         howlButton.disabled = this.player.overdrive < 100;
         howlButton.textContent = this.player.overdrive >= 100 ? 'Cyber Howl!' : 'Howl · ' + Math.floor(this.player.overdrive) + '%';
@@ -2320,11 +2391,11 @@ function open(PC) {
     header.append(title, status);
     const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; canvas.tabIndex = 0;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Side-scrolling cyber-fantasy beat-em-up. Move with A and D, jump with space, bark with X, claw with Z, pounce with V, charge a Cyber Howl with B, and dash with C or Shift.');
+    canvas.setAttribute('aria-label', 'Side-scrolling cyber-fantasy beat-em-up. Move with A and D or Left and Right arrows, jump and double jump with W, Up arrow, or Space, crouch or fast-fall with S or Down arrow, bark with X, claw with Z, pounce with V, charge a Cyber Howl with B, and dash with C or Shift.');
     const controls = document.createElement('div'); controls.className = 'pc-adventure-controls';
-    controls.innerHTML = '<button type="button" data-move="-1" aria-label="Move left">←</button><button type="button" data-action="jump">Jump</button><button type="button" data-action="attack">Bark · X</button><button type="button" data-action="claw">Claws · Z</button><button type="button" data-action="pounce">Pounce · V</button><button type="button" data-action="howl" disabled>Howl · 0%</button><button type="button" data-action="dash">Dash</button><button type="button" data-move="1" aria-label="Move right">→</button><button type="button" data-action="music" aria-label="Toggle original fantasy choir score" aria-pressed="true">♫ Score on</button>';
+    controls.innerHTML = '<button type="button" data-move="-1" aria-label="Move left">←</button><button type="button" data-action="jump" aria-label="Jump or double jump">Jump</button><button type="button" data-action="attack">Bark · X</button><button type="button" data-action="claw">Claws · Z</button><button type="button" data-action="pounce">Pounce · V</button><button type="button" data-action="howl" disabled>Howl · 0%</button><button type="button" data-action="dash">Dash</button><button type="button" data-move="1" aria-label="Move right">→</button><button type="button" data-action="music" aria-label="Toggle original fantasy choir score" aria-pressed="true">♫ Score on</button>';
     const help = document.createElement('p'); help.className = 'pc-adventure-help';
-    help.textContent = 'Bark X fires cyan energy orbs · Claw combo Z (3-hit finisher) · Pounce V · Dash C/Shift · Defeat beasts for Spirit Orbs to transform (Pup → Alpha → Were-Terrier)! Cyber Howl B when charged. Saves locally.';
+    help.textContent = 'Move: A/D or ←/→ · Jump & Double Jump: W/↑/Space · Crouch / Fast-fall: S/↓ · Bark X · Claw combo Z · Pounce V · Dash C/Shift · Cyber Howl B when charged. Saves locally.';
     panel.append(header, canvas, controls, help);
     const engine = new Adventure(canvas, status, controls);
     const rec = PC.WM.open({
