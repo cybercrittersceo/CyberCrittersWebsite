@@ -40,22 +40,34 @@
 
     // One-shot Foley SFX cues fired strictly on forward playback crossing
     const SFX_CUES = [
+        { t: 0.55, id: 'stepGrass' },
+        { t: 1.05, id: 'stepGrass' },
+        { t: 1.55, id: 'stepGrass' },
+        { t: 2.05, id: 'stepGrass' },
+        { t: 2.55, id: 'stepGrass' },
+        { t: 3.05, id: 'stepStone' },
+        { t: 3.55, id: 'stepStone' },
         { t: 4.5,  id: 'swordDraw' },
         { t: 7.4,  id: 'equip' },
         { t: 9.8,  id: 'bark' },
         { t: 12.3, id: 'rumble' },
         { t: 14.8, id: 'portal' },
         { t: 16.6, id: 'bossLaugh' },
+        { t: 19.75, id: 'gulp' },
+        { t: 20.25, id: 'capTug' },
         { t: 20.8, id: 'resolve' },
         { t: 23.5, id: 'orbCast' },
+        { t: 25.0, id: 'orbCast' },
         { t: 25.4, id: 'clang' },
         { t: 26.8, id: 'clang' },
         { t: 28.4, id: 'slash' },
         { t: 30.2, id: 'bonk' },
         { t: 33.4, id: 'slam' },
         { t: 35.1, id: 'jump' },
+        { t: 36.85, id: 'landStone' },
         { t: 38.0, id: 'clash' },
         { t: 39.2, id: 'clash' },
+        { t: 39.8, id: 'skid' },
         { t: 40.3, id: 'charge' },
         { t: 43.2, id: 'spin' },
         { t: 45.4, id: 'finisher' },
@@ -86,6 +98,14 @@
         const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
         return x - Math.floor(x);
     };
+
+    function chapterFor(t) {
+        let cur = CHAPTERS[0];
+        for (let i = 0; i < CHAPTERS.length; i++) {
+            if (t >= CHAPTERS[i].t) cur = CHAPTERS[i];
+        }
+        return cur;
+    }
 
     function fmtTime(sec) {
         const s = Math.max(0, Math.floor(sec));
@@ -118,16 +138,23 @@
     }
 
     /* ========================================================================
-       PROCEDURAL ORCHESTRAL SOUNDTRACK + SYNCHRONIZED FOLEY (Web Audio API)
+       PROCEDURAL ORCHESTRAL SOUNDTRACK + CONVOLUTION REVERB + FOLEY (Web Audio)
        ======================================================================== */
     const Sound = {
         ctx: null,
         master: null,
         musicBus: null,
         sfxBus: null,
+        ambBus: null,
+        reverbNode: null,
+        reverbSend: null,
+        windSrc: null,
+        windFilter: null,
+        windGain: null,
         volume: 0.78,
         muted: false,
         lastStep: -1,
+        lastBirdT: -10,
         barkBuf: null,
         barkLoading: false,
         noiseBuf: null,
@@ -136,24 +163,72 @@
             if (!this.ctx) {
                 const AC = window.AudioContext || window.webkitAudioContext;
                 if (!AC) return null;
-                this.ctx = new AC();
-                this.master = this.ctx.createGain();
-                this.master.gain.value = this.muted ? 0 : this.volume * 0.55;
-                this.master.connect(this.ctx.destination);
+                const ctx = new AC();
+                this.ctx = ctx;
 
-                this.musicBus = this.ctx.createGain();
-                this.musicBus.gain.value = 0.68;
+                // Soft-knee bus compressor for warm film-score cohesion
+                const comp = ctx.createDynamicsCompressor();
+                comp.threshold.value = -16;
+                comp.knee.value = 18;
+                comp.ratio.value = 3.2;
+                comp.attack.value = 0.015;
+                comp.release.value = 0.22;
+
+                this.master = ctx.createGain();
+                this.master.gain.value = this.muted ? 0 : this.volume * 0.62;
+                this.master.connect(comp);
+                comp.connect(ctx.destination);
+
+                // Synthesized stereo concert-hall convolution reverb (zero external IR)
+                const irLen = Math.floor(ctx.sampleRate * 2.0);
+                const ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
+                for (let ch = 0; ch < 2; ch++) {
+                    const d = ir.getChannelData(ch);
+                    let lp = 0;
+                    for (let i = 0; i < irLen; i++) {
+                        const env = Math.pow(1 - i / irLen, 2.7);
+                        const w = (Math.random() * 2 - 1) * env;
+                        lp = lp * 0.62 + w * 0.38;
+                        d[i] = lp * (ch === 0 ? 0.92 : 0.96);
+                    }
+                }
+                this.reverbNode = ctx.createConvolver();
+                this.reverbNode.buffer = ir;
+                const revGain = ctx.createGain();
+                revGain.gain.value = 0.28;
+                this.reverbNode.connect(revGain);
+                revGain.connect(this.master);
+
+                this.reverbSend = ctx.createGain();
+                this.reverbSend.gain.value = 0.7;
+                this.reverbSend.connect(this.reverbNode);
+
+                this.musicBus = ctx.createGain();
+                this.musicBus.gain.value = 0.72;
                 this.musicBus.connect(this.master);
+                this.musicBus.connect(this.reverbSend);
 
-                this.sfxBus = this.ctx.createGain();
-                this.sfxBus.gain.value = 0.92;
+                this.sfxBus = ctx.createGain();
+                this.sfxBus.gain.value = 0.88;
+                const sfxRev = ctx.createGain();
+                sfxRev.gain.value = 0.20;
                 this.sfxBus.connect(this.master);
+                this.sfxBus.connect(sfxRev);
+                sfxRev.connect(this.reverbNode);
 
-                // Shared white noise buffer for sword swishes, wind & explosions
-                const len = Math.floor(this.ctx.sampleRate * 1.2);
-                const nb = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                this.ambBus = ctx.createGain();
+                this.ambBus.gain.value = 0.38;
+                this.ambBus.connect(this.master);
+
+                const len = Math.floor(ctx.sampleRate * 2.2);
+                const nb = ctx.createBuffer(1, len, ctx.sampleRate);
                 const data = nb.getChannelData(0);
-                for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                let prev = 0;
+                for (let i = 0; i < len; i++) {
+                    const white = Math.random() * 2 - 1;
+                    prev = (prev + 0.04 * white) / 1.04;
+                    data[i] = white * 0.65 + prev * 1.4;
+                }
                 this.noiseBuf = nb;
             }
             if (this.ctx.state === 'suspended') {
@@ -170,113 +245,240 @@
             return this.ctx;
         },
 
+        startAmbience() {
+            const ctx = this.ensure();
+            if (!ctx || !this.noiseBuf || this.windSrc) return;
+            const src = ctx.createBufferSource();
+            src.buffer = this.noiseBuf;
+            src.loop = true;
+            const flt = ctx.createBiquadFilter();
+            flt.type = 'bandpass';
+            flt.frequency.value = 520;
+            flt.Q.value = 1.1;
+            const g = ctx.createGain();
+            g.gain.value = 0.0001;
+            src.connect(flt); flt.connect(g); g.connect(this.ambBus);
+            src.start();
+            this.windSrc = src; this.windFilter = flt; this.windGain = g;
+        },
+
+        stopAmbience() {
+            if (this.windGain && this.ctx) {
+                this.windGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08);
+            }
+        },
+
         setVolume(v, muted) {
             this.volume = clamp(v, 0, 1);
             if (typeof muted === 'boolean') this.muted = muted;
             if (this.master && this.ctx) {
-                this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume * 0.55, this.ctx.currentTime, 0.02);
+                this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume * 0.62, this.ctx.currentTime, 0.025);
             }
         },
 
-        note(freq, dur, vol, type, bus, slideTo) {
+        voice(freq, dur, vol, opts) {
             const ctx = this.ctx;
             if (!ctx || !freq) return;
-            const now = ctx.currentTime;
+            opts = opts || {};
+            const now = ctx.currentTime + (opts.delay || 0);
             const osc = ctx.createOscillator();
-            const g = ctx.createGain();
-            osc.type = type || 'triangle';
+            osc.type = opts.type || 'triangle';
             osc.frequency.setValueAtTime(freq, now);
-            if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), now + dur);
+            if (opts.detune) osc.detune.value = opts.detune;
+            if (opts.slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(28, opts.slideTo), now + dur);
+
+            const g = ctx.createGain();
+            const att = Math.min(opts.att || 0.025, dur * 0.35);
             g.gain.setValueAtTime(0.0001, now);
-            g.gain.linearRampToValueAtTime(vol, now + Math.min(0.025, dur * 0.25));
+            g.gain.linearRampToValueAtTime(vol, now + att);
             g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-            osc.connect(g);
-            g.connect(bus || this.musicBus);
+
+            let node = osc;
+            if (opts.lp) {
+                const flt = ctx.createBiquadFilter();
+                flt.type = 'lowpass';
+                flt.frequency.setValueAtTime(opts.lpStart || opts.lp, now);
+                if (opts.lpPeak) {
+                    flt.frequency.linearRampToValueAtTime(opts.lpPeak, now + att * 1.4);
+                    flt.frequency.exponentialRampToValueAtTime(opts.lp, now + dur);
+                }
+                flt.Q.value = opts.q || 0.8;
+                osc.connect(flt);
+                node = flt;
+            }
+            node.connect(g);
+            g.connect(opts.bus || this.musicBus);
             osc.start(now);
-            osc.stop(now + dur + 0.03);
+            osc.stop(now + dur + 0.05);
         },
 
-        noise(dur, vol, filterFreq, type, endFreq) {
+        strings(freq, dur, vol, delay) {
+            this.voice(freq, dur, vol * 0.55, { type: 'sawtooth', detune: -7, att: Math.min(0.18, dur * 0.35), lp: 920, lpPeak: 1450, delay });
+            this.voice(freq, dur, vol * 0.55, { type: 'sawtooth', detune: 7, att: Math.min(0.18, dur * 0.35), lp: 920, lpPeak: 1450, delay });
+        },
+
+        horn(freq, dur, vol, delay) {
+            this.voice(freq, dur, vol * 0.72, { type: 'sawtooth', att: 0.045, lp: 680, lpStart: 420, lpPeak: 2200, q: 1.2, delay });
+            this.voice(freq * 0.5, dur, vol * 0.36, { type: 'triangle', att: 0.055, lp: 720, delay });
+        },
+
+        flute(freq, dur, vol, delay) {
+            this.voice(freq, dur, vol * 0.82, { type: 'sine', att: 0.032, delay });
+            this.voice(freq * 2, dur * 0.9, vol * 0.14, { type: 'triangle', att: 0.04, delay });
+        },
+
+        harp(freq, dur, vol, delay) {
+            this.voice(freq, dur, vol * 0.75, { type: 'triangle', att: 0.008, lp: 2800, delay });
+            this.voice(freq * 2, dur * 0.55, vol * 0.25, { type: 'sine', att: 0.006, delay });
+        },
+
+        timpani(freq, dur, vol, delay) {
+            this.voice(freq, dur, vol, { type: 'sine', att: 0.008, slideTo: freq * 0.48, delay });
+            this.noise(Math.min(0.16, dur * 0.5), vol * 0.28, freq * 2.2, 'lowpass', freq * 0.7, delay, this.musicBus);
+        },
+
+        noise(dur, vol, filterFreq, type, endFreq, delay, bus) {
             const ctx = this.ctx;
             if (!ctx || !this.noiseBuf) return;
-            const now = ctx.currentTime;
+            const now = ctx.currentTime + (delay || 0);
             const src = ctx.createBufferSource();
             src.buffer = this.noiseBuf;
             const f = ctx.createBiquadFilter();
             f.type = type || 'bandpass';
             f.frequency.setValueAtTime(filterFreq || 1200, now);
-            if (endFreq) f.frequency.exponentialRampToValueAtTime(Math.max(80, endFreq), now + dur);
-            f.Q.value = 2.0;
+            if (endFreq) f.frequency.exponentialRampToValueAtTime(Math.max(60, endFreq), now + dur);
+            f.Q.value = type === 'highpass' ? 0.9 : 1.7;
             const g = ctx.createGain();
             g.gain.setValueAtTime(0.0001, now);
-            g.gain.linearRampToValueAtTime(vol, now + 0.015);
+            g.gain.linearRampToValueAtTime(vol, now + Math.min(0.02, dur * 0.25));
             g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-            src.connect(f);
-            f.connect(g);
-            g.connect(this.sfxBus);
-            src.start(now);
-            src.stop(now + dur + 0.02);
+            src.connect(f); f.connect(g); g.connect(bus || this.sfxBus);
+            src.start(now); src.stop(now + dur + 0.04);
         },
 
-        // Timeline-synced musical score (plays exact scene music even after seeking!)
+        tickAmbience(t) {
+            if (!this.windGain || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            if (t < 12) {
+                this.windFilter.frequency.setTargetAtTime(640 + Math.sin(t * 0.8) * 140, now, 0.25);
+                this.windGain.gain.setTargetAtTime(0.09, now, 0.25);
+                if (t - this.lastBirdT > 3.6 && t < 10.6) {
+                    this.lastBirdT = t;
+                    const bf = 1780 + Math.random() * 520;
+                    this.voice(bf, 0.09, 0.04, { type: 'sine', slideTo: bf * 1.24, bus: this.ambBus });
+                    this.voice(bf * 1.15, 0.11, 0.035, { type: 'sine', slideTo: bf * 0.94, delay: 0.11, bus: this.ambBus });
+                }
+            } else if (t < 47.5) {
+                this.windFilter.frequency.setTargetAtTime(290 + Math.sin(t * 1.3) * 110, now, 0.25);
+                this.windGain.gain.setTargetAtTime(t < 23 ? 0.18 : 0.22, now, 0.25);
+            } else if (t < 53) {
+                this.windFilter.frequency.setTargetAtTime(780, now, 0.4);
+                this.windGain.gain.setTargetAtTime(0.08, now, 0.4);
+            } else {
+                const surf = 0.08 + 0.07 * (0.5 + 0.5 * Math.sin(t * 1.05));
+                this.windFilter.frequency.setTargetAtTime(380 + 180 * Math.sin(t * 1.05), now, 0.3);
+                this.windGain.gain.setTargetAtTime(surf, now, 0.3);
+            }
+        },
+
+        // Timeline-synced cinematic orchestral score (works identically even after scrubbing!)
         tickMusic(t) {
             const ctx = this.ensure();
             if (!ctx) return;
+            this.startAmbience();
+            this.tickAmbience(t);
 
-            // Beat grid varies per scene for authentic cinematic pacing
-            const stepLen = t < 12 ? 0.26 : (t < 23 ? 0.34 : (t < 42 ? 0.16 : (t < 53 ? 0.22 : 0.42)));
+            const stepLen = t < 12 ? 0.25 : (t < 23 ? 0.32 : (t < 42 ? 0.155 : (t < 53 ? 0.21 : 0.40)));
             const step = Math.floor(t / stepLen);
             if (step === this.lastStep) return;
             this.lastStep = step;
 
             if (t < 12) {
-                // Scene 1: A bright, original pastoral explorer motif.
-                const mel = [587.33, 0, 659.25, 739.99, 880, 0, 739.99, 659.25, 587.33, 0, 440, 587.33, 659.25, 739.99, 880, 1174.66];
-                const bass = [146.83, 146.83, 185, 185, 196, 196, 220, 220];
+                // Scene 1: Bright pastoral D-major explorer overture
+                const arp = [293.66, 369.99, 440, 587.33, 440, 369.99, 329.63, 440, 493.88, 587.33, 739.99, 587.33, 440, 369.99, 392, 440];
+                const mel = [587.33, 0, 659.25, 739.99, 880, 0, 0, 739.99, 659.25, 0, 440, 587.33, 739.99, 0, 880, 1174.66];
+                const pad = [[146.83, 220], [196, 293.66], [164.81, 246.94], [220, 329.63]];
+                this.harp(arp[step % arp.length], 0.55, 0.085);
                 const m = mel[step % mel.length];
-                const b = bass[Math.floor(step / 2) % bass.length];
-                if (m) this.note(m, 0.28, 0.18, 'triangle', this.musicBus);
-                if (step % 2 === 0) this.note(b, 0.42, 0.16, 'sine', this.musicBus);
-                if (step % 4 === 0) this.note(m ? m * 0.5 : 293.66, 0.38, 0.09, 'sine', this.musicBus);
+                if (m && t >= 0.8) {
+                    if (t >= 4.7 && t < 11.4) this.horn(m * 0.5, 0.42, 0.12);
+                    this.flute(m, 0.36, 0.16);
+                }
+                if (step % 8 === 0) {
+                    const ch = pad[Math.floor(step / 8) % pad.length];
+                    this.strings(ch[0], 2.15, 0.14);
+                    this.strings(ch[1], 2.15, 0.09);
+                }
+                if (step % 8 === 0 && t > 4.2) this.timpani(73.42, 0.42, 0.15);
             } else if (t < 23) {
-                // Scene 2: Dramatic playful villain motif (D minor)
-                const bass = [73.42, 73.42, 77.78, 73.42, 87.31, 82.41, 69.3, 73.42];
-                const stab = [293.66, 311.13, 349.23, 329.63];
-                this.note(bass[step % bass.length], 0.36, 0.22, 'sawtooth', this.musicBus);
-                if (step % 4 === 0) {
-                    const s = stab[Math.floor(step / 4) % stab.length];
-                    this.note(s, 0.52, 0.11, 'square', this.musicBus);
-                    this.note(s * 1.498, 0.52, 0.09, 'triangle', this.musicBus);
+                // Scene 2: Ominous D-minor storm motif -> heroic rising brass pickup!
+                const bass = [73.42, 0, 77.78, 73.42, 87.31, 0, 82.41, 69.3];
+                const chord = [[146.83, 174.61], [155.56, 185], [130.81, 164.81], [110, 164.81]];
+                if (t < 20.6) {
+                    const b = bass[step % bass.length];
+                    if (b) this.horn(b, 0.38, 0.16);
+                    if (step % 4 === 0) {
+                        const c = chord[Math.floor(step / 4) % chord.length];
+                        this.strings(c[0], 1.35, 0.15);
+                        this.strings(c[1], 1.35, 0.11);
+                        this.timpani(73.42, 0.5, 0.18);
+                    }
+                    if (step % 8 === 2) this.voice(311.13, 0.45, 0.08, { type: 'sawtooth', lp: 1200 });
+                } else {
+                    const pick = [293.66, 369.99, 440, 587.33];
+                    const idx = clamp(Math.floor((t - 20.6) / 0.55), 0, 3);
+                    this.horn(pick[idx], 0.55, 0.16);
+                    this.strings(146.83, 0.6, 0.11);
+                    this.timpani(110, 0.3, 0.18);
                 }
             } else if (t < 42) {
-                // Scene 3: Energetic boss battle theme (16th-note pulse, A minor / D minor)
-                const arp = [293.66, 349.23, 440, 587.33, 523.25, 440, 349.23, 329.63, 293.66, 440, 523.25, 659.26, 698.46, 587.33, 440, 392];
-                const lead = [0, 0, 587.33, 0, 698.46, 659.25, 587.33, 0, 523.25, 0, 587.33, 659.26, 880, 0, 783.99, 698.46];
-                this.note(arp[step % arp.length] * 0.5, 0.17, 0.14, 'sawtooth', this.musicBus);
+                // Scene 3: Epic battle ostinato + war drums + soaring brass counter-melody
+                const ost = [293.66, 349.23, 440, 587.33, 523.25, 440, 349.23, 329.63, 293.66, 440, 523.25, 659.25, 698.46, 587.33, 440, 392];
+                const lead = [0, 0, 587.33, 0, 698.46, 659.25, 587.33, 0, 523.25, 0, 587.33, 659.25, 880, 0, 783.99, 698.46];
+                const chargeBoost = clamp((t - 39.8) / 2.2, 0, 1);
+                const transpose = chargeBoost > 0 ? Math.pow(2, Math.floor(chargeBoost * 2) / 12) : 1;
+
+                this.voice(ost[step % ost.length] * 0.5 * transpose, 0.18, 0.12, { type: 'sawtooth', att: 0.01, lp: 1180 + chargeBoost * 900 });
                 const l = lead[step % lead.length];
-                if (l) this.note(l, 0.22, 0.17, 'square', this.musicBus);
-                if (step % 2 === 0) this.note(125, 0.11, 0.24, 'sine', this.musicBus, 42);
-                else this.noise(0.06, 0.06, 4200, 'highpass');
+                if (l) this.horn(l * 0.5 * transpose, 0.25, 0.15 + chargeBoost * 0.04);
+                if (step % 4 === 0) this.timpani(82.41, 0.26, 0.24);
+                else if (step % 4 === 2) this.timpani(110, 0.18, 0.16);
+                if (step % 2 === 1) this.noise(0.055, 0.055, 4400, 'highpass', 6200, 0, this.musicBus);
+                if (chargeBoost > 0.1 && step % 2 === 0) this.harp(ost[step % ost.length] * 2 * transpose, 0.42, 0.08 + chargeBoost * 0.05);
             } else if (t < 53) {
-                // Scene 4: Golden Spin victory & celebration (D major triumphant!)
+                // Scene 4: Prismatic climax rush -> radiant D-major celebration!
                 const fan = [587.33, 739.99, 880, 1174.66, 880, 1174.66, 1479.98, 1174.66];
-                const chd = [293.66, 369.99, 440, 587.33];
-                const f = fan[step % fan.length];
-                this.note(f, 0.26, 0.18, 'triangle', this.musicBus);
-                if (step % 4 === 0) {
-                    const c = chd[Math.floor(step / 4) % chd.length];
-                    this.note(c, 0.55, 0.12, 'sawtooth', this.musicBus);
+                const bass = [146.83, 185, 220, 293.66];
+                if (t < 45.4) {
+                    const r = clamp((t - 42.0) / 3.4, 0, 1);
+                    this.harp(fan[step % fan.length] * (0.5 + r * 0.5), 0.35, 0.11);
+                    this.strings(293.66 * (1 + r * 0.25), 0.35, 0.13);
+                    if (step % 2 === 0) this.timpani(110 + r * 55, 0.2, 0.18);
+                } else {
+                    const f = fan[step % fan.length];
+                    this.flute(f, 0.28, 0.14);
+                    this.harp(f * 0.5, 0.45, 0.09);
+                    if (step % 4 === 0) {
+                        const b = bass[Math.floor(step / 4) % bass.length];
+                        this.horn(b * 2, 0.72, 0.12);
+                        this.strings(b, 0.9, 0.14);
+                    }
                 }
             } else {
-                // Scene 5: Warm sunset Kingdom reprise & ending chord
+                // Scene 5: Warm Lanternvale sunset reprise & lush Dmaj9 finale chord
                 if (t < 58.6) {
-                    const notes = [587.33, 739.99, 880, 1108.73, 1174.66, 880, 739.99, 659.25];
-                    const n = notes[step % notes.length];
-                    this.note(n, 0.65, 0.14, 'sine', this.musicBus);
-                    this.note(n * 0.5, 0.72, 0.10, 'triangle', this.musicBus);
-                } else if (step === Math.floor(58.6 / 0.42)) {
-                    [293.66, 369.99, 440, 587.33, 659.25].forEach((hz) => {
-                        this.note(hz, 2.8, 0.12, 'triangle', this.musicBus);
+                    const mel = [587.33, 739.99, 880, 1108.73, 1174.66, 880, 739.99, 659.25];
+                    const n = mel[step % mel.length];
+                    this.harp(n, 0.95, 0.095);
+                    if (step % 2 === 0) this.flute(n * 0.5, 0.95, 0.13);
+                    if (step % 4 === 0) {
+                        this.strings(146.83, 1.85, 0.11);
+                        this.strings(220, 1.85, 0.08);
+                    }
+                } else if (step === Math.floor(58.6 / 0.40)) {
+                    [146.83, 220, 293.66, 369.99, 440, 554.37, 659.25].forEach((hz, i) => {
+                        this.strings(hz, 3.3, 0.095, i * 0.04);
+                        if (i >= 2) this.harp(hz * 2, 2.8, 0.06, i * 0.08);
                     });
                 }
             }
@@ -286,122 +488,165 @@
             const ctx = this.ensure();
             if (!ctx) return;
             switch (id) {
+                case 'stepGrass':
+                    this.noise(0.065, 0.08, 1300 + Math.random() * 450, 'bandpass', 620);
+                    break;
+                case 'stepStone':
+                    this.noise(0.055, 0.09, 2100 + Math.random() * 350, 'bandpass', 900);
+                    this.voice(190, 0.04, 0.05, { type: 'sine', slideTo: 85, bus: this.sfxBus });
+                    break;
+                case 'landStone':
+                    this.noise(0.14, 0.18, 950, 'lowpass', 240);
+                    this.voice(140, 0.12, 0.16, { type: 'sine', slideTo: 48, bus: this.sfxBus });
+                    break;
                 case 'swordDraw':
-                    this.noise(0.45, 0.18, 2200, 'highpass', 6200);
-                    this.note(587.33, 0.35, 0.16, 'triangle', this.sfxBus, 1174.66);
+                    this.noise(0.55, 0.22, 2400, 'highpass', 6800);
+                    this.voice(587.33, 0.42, 0.16, { type: 'triangle', slideTo: 1174.66, bus: this.sfxBus });
+                    this.harp(1479.98, 0.8, 0.12, 0.14);
+                    this.harp(1760, 0.9, 0.10, 0.24);
                     break;
                 case 'equip':
-                    this.note(440, 0.12, 0.16, 'square', this.sfxBus);
-                    setTimeout(() => this.note(659.25, 0.14, 0.16, 'square', this.sfxBus), 70);
-                    setTimeout(() => this.note(880, 0.25, 0.18, 'triangle', this.sfxBus), 145);
+                    [587.33, 739.99, 880, 1174.66].forEach((hz, i) => this.harp(hz, 0.55, 0.15, i * 0.065));
+                    this.noise(0.32, 0.12, 3200, 'highpass', 6800);
                     break;
                 case 'bark':
                     if (this.barkBuf) {
                         const s = ctx.createBufferSource();
                         s.buffer = this.barkBuf;
                         const g = ctx.createGain();
-                        g.gain.value = 0.75;
+                        g.gain.value = 0.82;
                         s.connect(g); g.connect(this.sfxBus);
                         s.start();
                     } else {
-                        this.note(420, 0.12, 0.24, 'sawtooth', this.sfxBus, 240);
-                        setTimeout(() => this.note(460, 0.10, 0.2, 'sawtooth', this.sfxBus, 280), 150);
+                        this.voice(420, 0.11, 0.22, { type: 'sawtooth', lp: 1500, slideTo: 240, bus: this.sfxBus });
+                        this.voice(470, 0.10, 0.19, { type: 'sawtooth', lp: 1600, slideTo: 280, delay: 0.15, bus: this.sfxBus });
                     }
                     break;
                 case 'rumble':
-                    this.noise(1.1, 0.24, 180, 'lowpass', 90);
+                    this.noise(1.5, 0.28, 360, 'lowpass', 75);
+                    this.voice(92, 0.65, 0.18, { type: 'sine', slideTo: 36, bus: this.sfxBus });
                     break;
                 case 'portal':
-                    this.note(120, 0.9, 0.22, 'sawtooth', this.sfxBus, 420);
-                    this.noise(0.7, 0.16, 800, 'bandpass', 2400);
+                    this.voice(110, 1.05, 0.22, { type: 'sawtooth', lp: 900, slideTo: 460, bus: this.sfxBus });
+                    this.noise(0.95, 0.18, 650, 'bandpass', 2600);
                     break;
                 case 'bossLaugh':
-                    [260, 220, 195, 165].forEach((f, i) => {
-                        setTimeout(() => this.note(f, 0.18, 0.22, 'sawtooth', this.sfxBus, f * 0.78), i * 165);
+                    [262, 224, 196, 165, 146].forEach((f, i) => {
+                        this.voice(f, 0.17, 0.22, { type: 'sawtooth', lp: 1100, slideTo: f * 0.78, delay: i * 0.15, bus: this.sfxBus });
                     });
+                    break;
+                case 'gulp':
+                    this.voice(280, 0.08, 0.14, { type: 'sine', slideTo: 120, bus: this.sfxBus });
+                    this.voice(180, 0.09, 0.11, { type: 'sine', slideTo: 320, delay: 0.09, bus: this.sfxBus });
+                    break;
+                case 'capTug':
+                    this.noise(0.14, 0.13, 1800, 'bandpass', 900);
                     break;
                 case 'resolve':
-                    this.note(523.25, 0.18, 0.16, 'triangle', this.sfxBus);
-                    setTimeout(() => this.note(783.99, 0.28, 0.18, 'triangle', this.sfxBus), 110);
+                    this.horn(293.66, 0.28, 0.18);
+                    this.horn(440, 0.45, 0.20, 0.11);
+                    this.harp(1174.66, 0.6, 0.11, 0.14);
                     break;
                 case 'orbCast':
-                    this.note(780, 0.3, 0.16, 'sine', this.sfxBus, 220);
+                    this.voice(760, 0.34, 0.16, { type: 'sine', slideTo: 210, bus: this.sfxBus });
+                    this.noise(0.22, 0.11, 1800, 'bandpass', 600);
                     break;
                 case 'clang':
-                    this.note(1520, 0.28, 0.22, 'triangle', this.sfxBus, 1280);
-                    this.note(2280, 0.22, 0.15, 'square', this.sfxBus);
-                    this.noise(0.08, 0.15, 5000, 'highpass');
+                    this.voice(1560, 0.34, 0.22, { type: 'triangle', slideTo: 1310, bus: this.sfxBus });
+                    this.voice(2340, 0.25, 0.14, { type: 'square', lp: 3800, bus: this.sfxBus });
+                    this.noise(0.09, 0.16, 4800, 'highpass');
                     break;
                 case 'slash':
-                    this.noise(0.22, 0.25, 3200, 'bandpass', 750);
-                    this.note(680, 0.16, 0.12, 'sawtooth', this.sfxBus, 240);
+                    this.noise(0.28, 0.26, 3600, 'bandpass', 680);
+                    this.voice(720, 0.18, 0.12, { type: 'sawtooth', lp: 1800, slideTo: 220, bus: this.sfxBus });
                     break;
                 case 'bonk':
-                    this.note(340, 0.16, 0.26, 'square', this.sfxBus, 110);
-                    setTimeout(() => this.note(880, 0.12, 0.12, 'sine', this.sfxBus, 1320), 60);
+                    this.voice(340, 0.18, 0.28, { type: 'square', lp: 1400, slideTo: 98, bus: this.sfxBus });
+                    this.voice(920, 0.16, 0.14, { type: 'sine', slideTo: 1380, delay: 0.06, bus: this.sfxBus });
                     break;
                 case 'slam':
-                    this.note(130, 0.55, 0.34, 'sine', this.sfxBus, 32);
-                    this.noise(0.45, 0.24, 320, 'lowpass', 70);
+                    this.voice(135, 0.62, 0.36, { type: 'sine', slideTo: 30, bus: this.sfxBus });
+                    this.noise(0.55, 0.28, 340, 'lowpass', 65);
                     break;
                 case 'jump':
-                    this.note(280, 0.24, 0.18, 'sine', this.sfxBus, 740);
+                    this.voice(280, 0.26, 0.16, { type: 'sine', slideTo: 780, bus: this.sfxBus });
+                    this.noise(0.20, 0.12, 1600, 'bandpass', 3200);
                     break;
                 case 'clash':
-                    this.note(1960, 0.18, 0.18, 'triangle', this.sfxBus, 1380);
-                    this.noise(0.09, 0.18, 4400, 'highpass');
+                    this.voice(2020, 0.22, 0.19, { type: 'triangle', slideTo: 1360, bus: this.sfxBus });
+                    this.voice(3040, 0.15, 0.11, { type: 'square', lp: 4200, bus: this.sfxBus });
+                    this.noise(0.11, 0.18, 4600, 'highpass');
+                    break;
+                case 'skid':
+                    this.noise(0.45, 0.18, 2200, 'bandpass', 850);
                     break;
                 case 'charge':
-                    this.note(220, 1.4, 0.20, 'sawtooth', this.sfxBus, 1080);
+                    this.voice(220, 1.65, 0.20, { type: 'sawtooth', lp: 1600, slideTo: 1174.66, bus: this.sfxBus });
+                    this.voice(329.63, 1.65, 0.14, { type: 'triangle', slideTo: 1760, bus: this.sfxBus });
+                    this.noise(1.5, 0.14, 900, 'bandpass', 4200);
                     break;
                 case 'spin':
-                    this.noise(0.85, 0.24, 900, 'bandpass', 4800);
-                    this.note(440, 0.85, 0.20, 'triangle', this.sfxBus, 1320);
+                    this.noise(1.85, 0.22, 900, 'bandpass', 5200);
+                    this.voice(440, 1.65, 0.16, { type: 'triangle', slideTo: 1320, bus: this.sfxBus });
                     break;
                 case 'finisher':
-                    this.note(140, 0.65, 0.36, 'sine', this.sfxBus, 38);
-                    this.noise(0.6, 0.28, 1200, 'bandpass', 240);
-                    setTimeout(() => this.note(1174.66, 0.55, 0.22, 'triangle', this.sfxBus), 110);
+                    this.voice(150, 0.85, 0.38, { type: 'sine', slideTo: 34, bus: this.sfxBus });
+                    this.noise(0.75, 0.30, 1400, 'bandpass', 180);
+                    [293.66, 440, 587.33, 880, 1174.66].forEach((hz, i) => this.horn(hz, 0.85, 0.12, 0.08 + i * 0.02));
                     break;
                 case 'confetti':
-                    [784, 988, 1175, 1568, 1976].forEach((f, i) => {
-                        setTimeout(() => this.note(f, 0.24, 0.15, 'sine', this.sfxBus), i * 65);
-                    });
+                    this.noise(0.16, 0.20, 2600, 'bandpass', 900);
+                    [784, 988, 1175, 1480, 1760, 1976].forEach((f, i) => this.harp(f, 0.45, 0.14, i * 0.055));
                     break;
                 case 'fanfare':
-                    [587.33, 587.33, 587.33, 739.99, 880, 1174.66].forEach((f, i) => {
-                        const dt = [0, 140, 280, 420, 580, 820][i];
-                        setTimeout(() => this.note(f, i === 5 ? 0.9 : 0.18, 0.22, 'triangle', this.sfxBus), dt);
+                    [
+                        [587.33, 0.0, 0.18], [587.33, 0.13, 0.18], [587.33, 0.26, 0.18],
+                        [739.99, 0.40, 0.22], [880.0, 0.58, 0.24], [1174.66, 0.82, 1.45]
+                    ].forEach(([f, dt, d]) => {
+                        this.horn(f * 0.5, d, 0.16, dt);
+                        this.flute(f, d, 0.18, dt);
                     });
+                    this.harp(1479.98, 1.2, 0.11, 0.84);
+                    this.harp(1760.0, 1.3, 0.10, 0.94);
+                    this.timpani(146.83, 0.65, 0.22, 0.82);
                     break;
                 case 'breeze':
-                    this.noise(1.1, 0.08, 950, 'bandpass', 1800);
+                    this.noise(1.5, 0.10, 820, 'bandpass', 1650);
                     break;
                 case 'titleChime':
-                    [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => {
-                        setTimeout(() => this.note(f, 1.4, 0.15, 'sine', this.sfxBus), i * 110);
-                    });
+                    [587.33, 739.99, 880, 1108.73, 1174.66, 1479.98, 1760].forEach((f, i) => this.harp(f, 1.8, 0.12, i * 0.095));
                     break;
             }
         }
     };
 
     /* ========================================================================
-       CARTOON ART & CHARACTER RENDERERS
+       CARTOON ART & CHARACTER RENDERERS (overscan-safe volumetric clouds!)
        ======================================================================== */
 
-    function drawCloud(ctx, x, y, s, color) {
+    function drawCloud(ctx, x, y, s, color, botColor) {
         ctx.save();
         ctx.translate(x, y);
         ctx.scale(s, s);
-        ctx.fillStyle = color;
+        ctx.save();
         ctx.beginPath();
-        ctx.arc(0, 0, 34, 0, Math.PI * 2);
-        ctx.arc(34, -14, 42, 0, Math.PI * 2);
+        ctx.arc(-34, 8, 26, 0, Math.PI * 2);
+        ctx.arc(-2, -2, 35, 0, Math.PI * 2);
+        ctx.arc(36, -15, 43, 0, Math.PI * 2);
         ctx.arc(76, -4, 34, 0, Math.PI * 2);
-        ctx.arc(-30, 8, 26, 0, Math.PI * 2);
         ctx.closePath();
+        ctx.fillStyle = color;
         ctx.fill();
+        ctx.clip();
+        if (botColor) {
+            const bg = ctx.createLinearGradient(0, -32, 0, 32);
+            bg.addColorStop(0, 'rgba(255,255,255,0)');
+            bg.addColorStop(0.62, 'rgba(255,255,255,0)');
+            bg.addColorStop(1, botColor);
+            ctx.fillStyle = bg;
+            ctx.fillRect(-70, -68, 200, 110);
+        }
+        ctx.restore();
         ctx.restore();
     }
 
@@ -453,7 +698,7 @@
         ctx.restore();
     }
 
-    // Iconic Master Sword helper (double-edged bevel blade, ricasso shoulders, etched golden Triforce,
+    // Iconic Lightglass Blade helper (double-edged bevel blade, ricasso shoulders, etched golden Star-Crest,
     // winged royal-blue/indigo crossguard with gold diamond gem, emerald diamond-wrapped grip, blue crystal pommel)
     function drawMasterSword(ctx, sc, glow, t) {
         ctx.save();
@@ -505,7 +750,7 @@
         ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, -108); ctx.stroke();
 
-        // Delicate etched golden Triforce emblem near blade base
+        // Delicate etched golden Star-Crest emblem near blade base
         ctx.fillStyle = '#facc15';
         const et = (tx, ty) => {
             ctx.beginPath(); ctx.moveTo(tx, ty - 2.6); ctx.lineTo(tx + 2.5, ty + 1.8); ctx.lineTo(tx - 2.5, ty + 1.8); ctx.closePath(); ctx.fill();
@@ -728,6 +973,15 @@
             ctx.restore();
         }
 
+        // Cute waggy Boston Terrier stub tail!
+        const tailWag = Math.sin(t * (expr === 'win' || expr === 'happy' ? 14 : 6)) * 0.42;
+        ctx.save();
+        ctx.translate(-26, -24);
+        ctx.rotate(-0.55 + tailWag);
+        ctx.fillStyle = '#182235'; ctx.strokeStyle = '#070b14'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.ellipse(-7, -3, 8.5, 5.2, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+
         // Fluttering rear green cape/scarf when gear equipped
         if (hasGear) {
             ctx.fillStyle = '#15803d';
@@ -742,7 +996,7 @@
             ctx.fill(); ctx.stroke();
         }
 
-        // Bipedal hind legs (2 paws on ground with crisp alternating Zelda-hero stride!)
+        // Bipedal hind legs (2 paws on ground with crisp alternating heroic stride!)
         const isWalking = Math.abs(walk) > 0.01;
         const l1 = isWalking ? Math.sin(walk) * 5.8 : 0;
         const l2 = isWalking ? -Math.sin(walk) * 5.8 : 0;
@@ -945,38 +1199,45 @@
         ctx.closePath();
         ctx.fill();
 
-        // Cute expressive eyes
+        // Cute expressive eyes (luminous cream happy arcs pop crisply on dark fur!)
         const blink = (Math.sin(t * 0.9) > 0.985 && expr === 'happy');
         const drawEye = (ex, ey) => {
             if (blink || expr === 'win') {
-                ctx.strokeStyle = '#0f172a';
-                ctx.lineWidth = 3.5;
                 ctx.lineCap = 'round';
+                ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+                ctx.lineWidth = 8.2;
                 ctx.beginPath();
-                ctx.arc(ex, ey + 2, 7.5, Math.PI * 1.1, Math.PI * 1.9);
+                ctx.arc(ex, ey + 3, 8.0, Math.PI * 1.12, Math.PI * 1.88);
+                ctx.stroke();
+                ctx.strokeStyle = '#fef9c3';
+                ctx.lineWidth = 4.4;
+                ctx.beginPath();
+                ctx.arc(ex, ey + 3, 8.0, Math.PI * 1.12, Math.PI * 1.88);
                 ctx.stroke();
                 return;
             }
             ctx.fillStyle = '#ffffff';
             ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 2.6;
-            const er = expr === 'shock' ? 11 : 9.5;
+            ctx.lineWidth = 2.5;
+            const er = expr === 'shock' ? 11 : 9.6;
             ctx.beginPath();
             ctx.arc(ex, ey, er, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
-            const pr = expr === 'shock' ? 4.2 : 5.8;
-            ctx.fillStyle = '#0f172a';
-            ctx.beginPath();
-            ctx.arc(ex + (expr === 'brave' ? 1.8 : 0.8), ey + 0.5, pr, 0, Math.PI * 2);
-            ctx.fill();
-            // Twin glossy highlights
+            const px = ex + (expr === 'brave' ? 1.8 : 0.8);
+            const py = ey + 0.5;
+            const ir = expr === 'shock' ? 4.4 : 6.2;
+            const ig = ctx.createRadialGradient(px - 1, py - 1, 1, px, py, ir);
+            ig.addColorStop(0, '#92400e');
+            ig.addColorStop(0.55, '#451a03');
+            ig.addColorStop(1, '#0f172a');
+            ctx.fillStyle = ig;
+            ctx.beginPath(); ctx.arc(px, py, ir, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#05080f';
+            ctx.beginPath(); ctx.arc(px, py, ir * 0.5, 0, Math.PI * 2); ctx.fill();
+            // Twin glossy catchlights
             ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(ex - 2.2, ey - 2.8, 2.8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(ex + 2.5, ey + 2.6, 1.4, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(ex - 2.2, ey - 2.8, 2.8, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(ex + 2.5, ey + 2.6, 1.4, 0, Math.PI * 2); ctx.fill();
         };
         drawEye(-14, -4);
         drawEye(14, -4);
@@ -1094,7 +1355,7 @@
             ctx.restore();
         };
 
-        // Left arm / paw: swings naturally before gear, holds Hylian/CyberCritters Shield once geared!
+        // Left arm / paw: swings naturally before gear, holds CyberCritters Shield once geared!
         if (!hasGear) {
             drawArmPaw(-25, -44, 0.28 + armSwing, 22);
         } else {
@@ -1118,7 +1379,7 @@
             ctx.quadraticCurveTo(-22, 4, -20, -24);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
-            // Golden Triforce emblem
+            // Golden Star-Crest emblem
             ctx.fillStyle = '#facc15';
             const tri = (tx, ty) => {
                 ctx.beginPath(); ctx.moveTo(tx, ty - 7); ctx.lineTo(tx + 6.5, ty + 4); ctx.lineTo(tx - 6.5, ty + 4); ctx.closePath(); ctx.fill();
@@ -1614,7 +1875,7 @@
         }
     }
 
-    // Reusable Epic Gothic/Zelda Fortress & Citadel silhouette with buttresses, spires, stained-glass & banners
+    // Reusable Epic Gothic Fortress & Citadel silhouette with buttresses, spires, stained-glass & banners
     function drawEpicCastle(ctx, x, y, sc, t, mode) {
         // mode: 'meadow' | 'sunset' | 'dark'
         ctx.save();
@@ -1713,32 +1974,32 @@
         ctx.restore();
     }
 
-    // Parallax sunlit meadow, silky amber sun, waterfall, forest & grand Gothic castle (Scenes 1 & 5)
-    function drawMeadowBackdrop(ctx, t, sunsetMix) {
-        const sky = ctx.createLinearGradient(0, 0, 0, VH);
+    // Parallax sunlit meadow, silky amber sun, natural waterfall, forest & grand Citadel (Scenes 1 & 5)
+    function drawMeadowBackdrop(ctx, t, sunsetMix, isEnding) {
+        const sky = ctx.createLinearGradient(0, -120, 0, VH + 100);
         sky.addColorStop(0, lerpColor('#0369a1', '#1e1b4b', sunsetMix));
         sky.addColorStop(0.42, lerpColor('#38bdf8', '#c2410c', sunsetMix));
         sky.addColorStop(0.74, lerpColor('#bae6fd', '#f59e0b', sunsetMix));
         sky.addColorStop(1, lerpColor('#dcfce7', '#fde68a', sunsetMix));
         ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, VW, VH);
+        ctx.fillRect(-160, -120, VW + 320, VH + 240);
 
-        // Soft feathered golden-amber sun corona (NO stark B&W disk!)
-        const sx = lerp(1025, 640, sunsetMix);
-        const sy = lerp(136, 326, sunsetMix);
-        const sg = ctx.createRadialGradient(sx, sy, 8, sx, sy, 320);
+        // Soft feathered golden-amber sun corona
+        const sx = lerp(1025, 630, sunsetMix);
+        const sy = lerp(136, 336, sunsetMix);
+        const sg = ctx.createRadialGradient(sx, sy, 8, sx, sy, 340);
         sg.addColorStop(0, lerpColor('rgba(255,247,194,0.92)', 'rgba(254,215,170,0.92)', sunsetMix));
         sg.addColorStop(0.18, lerpColor('rgba(253,224,71,0.62)', 'rgba(251,146,60,0.66)', sunsetMix));
         sg.addColorStop(0.45, lerpColor('rgba(251,191,36,0.24)', 'rgba(234,88,12,0.26)', sunsetMix));
         sg.addColorStop(1, 'rgba(251,191,36,0)');
         ctx.fillStyle = sg;
-        ctx.beginPath(); ctx.arc(sx, sy, 320, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(sx, sy, 340, 0, Math.PI * 2); ctx.fill();
 
         // Warm diagonal volumetric sunbeams
         ctx.save();
         for (let r = 0; r < 6; r++) {
             const ang = lerp(1.08, 0.72, sunsetMix) + r * 0.16 + Math.sin(t * 0.4 + r) * 0.02;
-            const rayLen = 880;
+            const rayLen = 960;
             const rg = ctx.createLinearGradient(sx, sy, sx - Math.cos(ang) * rayLen, sy + Math.sin(ang) * rayLen);
             rg.addColorStop(0, lerpColor('rgba(254,240,138,0.18)', 'rgba(253,186,116,0.20)', sunsetMix));
             rg.addColorStop(1, 'rgba(254,240,138,0)');
@@ -1751,14 +2012,18 @@
         }
         ctx.restore();
 
-        // Soft drifting clouds
-        const cloudCol = lerpColor('#f8fafc', '#fed7aa', sunsetMix);
-        for (let i = 0; i < 7; i++) {
+        // Volumetric drifting clouds (kept low/wide on ending so Title stays razor clean!)
+        const cloudTop = lerpColor('#f8fafc', '#fed7aa', sunsetMix);
+        const cloudBot = lerpColor('rgba(148,197,235,0.45)', 'rgba(157,23,77,0.38)', sunsetMix);
+        const count = isEnding ? 4 : 7;
+        for (let i = 0; i < count; i++) {
             const depth = 0.6 + (i % 3) * 0.25;
-            const cx = ((i * 235 + t * (9 + i * 2.6) * depth) % (VW + 380)) - 190;
-            const cy = 62 + (i % 3) * 52;
-            ctx.globalAlpha = 0.46 + (i % 3) * 0.14;
-            drawCloud(ctx, cx, cy, 0.68 + (i % 3) * 0.26, cloudCol);
+            const cx = isEnding
+                ? [140, 1140, 290, 1080][i] + Math.sin(t * 0.12 + i) * 14
+                : ((i * 235 + t * (9 + i * 2.6) * depth) % (VW + 440)) - 220;
+            const cy = isEnding ? [124, 118, 304, 308][i] : 62 + (i % 3) * 52;
+            ctx.globalAlpha = isEnding ? 0.56 : 0.72 + (i % 3) * 0.08;
+            drawCloud(ctx, cx, cy, 0.72 + (i % 3) * 0.22, cloudTop, cloudBot);
         }
         ctx.globalAlpha = 1;
 
@@ -1772,82 +2037,143 @@
             ctx.beginPath(); ctx.moveTo(bx - 9, by + flap); ctx.quadraticCurveTo(bx - 4, by - 4, bx, by); ctx.quadraticCurveTo(bx + 4, by - 4, bx + 9, by + flap); ctx.stroke();
         }
 
-        // Far misty mountain range
+        // Far misty mountain range with sunlit snow caps (overscan!)
         ctx.fillStyle = lerpColor('#6497b1', '#5b21b6', sunsetMix);
-        ctx.beginPath(); ctx.moveTo(0, 440);
+        ctx.beginPath(); ctx.moveTo(-160, 445);
         ctx.lineTo(110, 295); ctx.lineTo(240, 385); ctx.lineTo(395, 252);
         ctx.lineTo(540, 378); ctx.lineTo(710, 275); ctx.lineTo(860, 365);
-        ctx.lineTo(1060, 260); ctx.lineTo(1200, 355); ctx.lineTo(VW, 325);
-        ctx.lineTo(VW, VH); ctx.lineTo(0, VH); ctx.closePath(); ctx.fill();
+        ctx.lineTo(1060, 260); ctx.lineTo(1200, 355); ctx.lineTo(VW + 160, 325);
+        ctx.lineTo(VW + 160, VH + 100); ctx.lineTo(-160, VH + 100); ctx.closePath(); ctx.fill();
+        if (sunsetMix < 0.5) {
+            ctx.fillStyle = 'rgba(248,250,252,0.58)';
+            [[110, 295], [395, 252], [710, 275], [1060, 260]].forEach(([mx, my]) => {
+                ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx - 38, my + 44);
+                ctx.lineTo(mx - 10, my + 34); ctx.lineTo(mx + 8, my + 48); ctx.lineTo(mx + 38, my + 40);
+                ctx.closePath(); ctx.fill();
+            });
+        }
 
         // Atmospheric valley haze
         const haze = ctx.createLinearGradient(0, 310, 0, 470);
         haze.addColorStop(0, lerpColor('rgba(224,242,254,0)', 'rgba(254,215,170,0)', sunsetMix));
         haze.addColorStop(0.65, lerpColor('rgba(224,242,254,0.38)', 'rgba(254,215,170,0.32)', sunsetMix));
         haze.addColorStop(1, lerpColor('rgba(224,242,254,0)', 'rgba(254,215,170,0)', sunsetMix));
-        ctx.fillStyle = haze; ctx.fillRect(0, 310, VW, 160);
+        ctx.fillStyle = haze; ctx.fillRect(-160, 310, VW + 320, 160);
 
-        // Epic Hyrule Fortress/Castle on hill!
-        drawEpicCastle(ctx, 932, 412, 0.96, t, sunsetMix > 0.4 ? 'sunset' : 'meadow');
-
-        // Distant animated waterfall on left mountain cliff
-        const wfX = 148, wfTop = 342, wfH = 145;
-        ctx.fillStyle = lerpColor('#334155', '#312e81', sunsetMix);
-        ctx.beginPath(); ctx.moveTo(60, 480); ctx.lineTo(105, wfTop); ctx.lineTo(220, wfTop + 10); ctx.lineTo(255, 485); ctx.closePath(); ctx.fill();
-        const wfGrad = ctx.createLinearGradient(wfX, wfTop, wfX, wfTop + wfH);
-        wfGrad.addColorStop(0, lerpColor('#bae6fd', '#fef3c7', sunsetMix * 0.5));
-        wfGrad.addColorStop(1, lerpColor('#38bdf8', '#fb923c', sunsetMix * 0.4));
-        ctx.fillStyle = wfGrad; ctx.fillRect(wfX, wfTop + 4, 28, wfH);
-        ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 3;
-        for (let s = 0; s < 5; s++) {
-            const sy2 = wfTop + 6 + ((t * 145 + s * 32) % (wfH - 18));
-            ctx.beginPath(); ctx.moveTo(wfX + 5 + s * 4.6, sy2); ctx.lineTo(wfX + 5 + s * 4.6, sy2 + 16); ctx.stroke();
+        // Grand Gothic Citadel perched cleanly on hill (lower-right during Ending for ZERO title overlap!)
+        if (isEnding) {
+            drawEpicCastle(ctx, 1085, 424, 0.64, t, 'sunset');
+        } else {
+            drawEpicCastle(ctx, 932, 412, 0.96, t, sunsetMix > 0.4 ? 'sunset' : 'meadow');
         }
 
-        // Layered parallax hills & swaying forest trees
-        ctx.fillStyle = lerpColor('#4ade80', '#166534', sunsetMix * 0.65);
-        ctx.beginPath(); ctx.moveTo(0, 442); ctx.quadraticCurveTo(320, 336, 640, 434); ctx.quadraticCurveTo(960, 326, VW, 424); ctx.lineTo(VW, VH); ctx.lineTo(0, VH); ctx.closePath(); ctx.fill();
+        // Distant natural waterfall tucked into rounded rocky outcrop + foaming mist pool!
+        const wfX = 148, wfTop = 348, wfH = 132;
+        ctx.fillStyle = lerpColor('#475569', '#312e81', sunsetMix);
+        ctx.beginPath();
+        ctx.moveTo(74, 482);
+        ctx.quadraticCurveTo(96, wfTop + 26, 134, wfTop);
+        ctx.quadraticCurveTo(175, wfTop - 10, 214, wfTop + 12);
+        ctx.quadraticCurveTo(246, wfTop + 34, 258, 484);
+        ctx.closePath(); ctx.fill();
+        const wfGrad = ctx.createLinearGradient(wfX, wfTop, wfX, wfTop + wfH);
+        wfGrad.addColorStop(0, lerpColor('#e0f2fe', '#fef3c7', sunsetMix * 0.5));
+        wfGrad.addColorStop(1, lerpColor('#38bdf8', '#fb923c', sunsetMix * 0.4));
+        ctx.fillStyle = wfGrad;
+        ctx.beginPath();
+        ctx.moveTo(wfX + 2, wfTop + 8); ctx.lineTo(wfX + 28, wfTop + 8);
+        ctx.quadraticCurveTo(wfX + 34, wfTop + wfH * 0.6, wfX + 32, wfTop + wfH);
+        ctx.lineTo(wfX - 2, wfTop + wfH);
+        ctx.quadraticCurveTo(wfX - 4, wfTop + wfH * 0.6, wfX + 2, wfTop + 8);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2.6;
+        for (let s = 0; s < 5; s++) {
+            const sy2 = wfTop + 10 + ((t * 145 + s * 28) % (wfH - 20));
+            ctx.beginPath(); ctx.moveTo(wfX + 4 + s * 5, sy2); ctx.lineTo(wfX + 4 + s * 5, sy2 + 15); ctx.stroke();
+        }
+        const splash = ctx.createRadialGradient(wfX + 15, wfTop + wfH - 2, 2, wfX + 15, wfTop + wfH - 2, 34);
+        splash.addColorStop(0, 'rgba(255,255,255,0.72)'); splash.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = splash;
+        ctx.beginPath(); ctx.ellipse(wfX + 15, wfTop + wfH - 2, 34 + Math.sin(t * 5) * 4, 14, 0, 0, Math.PI * 2); ctx.fill();
 
-        const drawTree = (tx, ty, sc, shade) => {
+        // Layered parallax hills & sculpted oak trees
+        ctx.fillStyle = lerpColor('#4ade80', '#166534', sunsetMix * 0.65);
+        ctx.beginPath(); ctx.moveTo(-160, 442); ctx.quadraticCurveTo(320, 336, 640, 434); ctx.quadraticCurveTo(960, 326, VW + 160, 424); ctx.lineTo(VW + 160, VH + 100); ctx.lineTo(-160, VH + 100); ctx.closePath(); ctx.fill();
+
+        const drawTree = (tx, ty, sc, shade, hi) => {
             const sway = Math.sin(t * 1.8 + tx * 0.03) * 3.5 * sc;
-            ctx.fillStyle = lerpColor('#78350f', '#451a03', sunsetMix * 0.5);
-            ctx.fillRect(tx - 6 * sc, ty - 42 * sc, 12 * sc, 46 * sc);
+            ctx.fillStyle = lerpColor('#5c3a21', '#3b1d0d', sunsetMix * 0.5);
+            ctx.beginPath();
+            ctx.moveTo(tx - 11 * sc, ty + 4);
+            ctx.quadraticCurveTo(tx - 6 * sc, ty - 24 * sc, tx - 5 * sc, ty - 48 * sc);
+            ctx.lineTo(tx + 5 * sc, ty - 48 * sc);
+            ctx.quadraticCurveTo(tx + 6 * sc, ty - 24 * sc, tx + 11 * sc, ty + 4);
+            ctx.closePath(); ctx.fill();
             ctx.fillStyle = shade;
-            ctx.beginPath(); ctx.arc(tx + sway - 18 * sc, ty - 48 * sc, 24 * sc, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath(); ctx.arc(tx + sway + 18 * sc, ty - 46 * sc, 22 * sc, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath(); ctx.arc(tx + sway, ty - 68 * sc, 28 * sc, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath();
+            ctx.arc(tx + sway - 20 * sc, ty - 48 * sc, 24 * sc, 0, Math.PI * 2);
+            ctx.arc(tx + sway + 20 * sc, ty - 46 * sc, 22 * sc, 0, Math.PI * 2);
+            ctx.arc(tx + sway, ty - 70 * sc, 29 * sc, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = hi;
+            ctx.beginPath();
+            ctx.arc(tx + sway - 10 * sc, ty - 74 * sc, 16 * sc, 0, Math.PI * 2);
+            ctx.arc(tx + sway + 12 * sc, ty - 62 * sc, 13 * sc, 0, Math.PI * 2);
+            ctx.fill();
         };
-        const tBack = lerpColor('#15803d', '#14532d', sunsetMix * 0.6);
-        const tMid  = lerpColor('#16a34a', '#166534', sunsetMix * 0.55);
-        [[58, 468, 1.05, tBack], [122, 474, 0.85, tMid], [268, 456, 0.92, tBack], [352, 470, 0.78, tMid], [1082, 462, 1.08, tBack], [1172, 474, 0.92, tMid], [1240, 468, 1.15, tBack]].forEach(([tx, ty, sc, col]) => drawTree(tx, ty, sc, col));
+        const tBack = lerpColor('#14532d', '#0f3923', sunsetMix * 0.6);
+        const tMid  = lerpColor('#16a34a', '#15803d', sunsetMix * 0.55);
+        const tLit  = lerpColor('#4ade80', '#eab308', sunsetMix * 0.45);
+        [[58, 468, 1.05, tBack, tMid], [122, 474, 0.85, tMid, tLit], [268, 456, 0.92, tBack, tMid], [352, 470, 0.78, tMid, tLit], [1082, 462, 1.08, tBack, tMid], [1172, 474, 0.92, tMid, tLit], [1240, 468, 1.15, tBack, tMid]].forEach(([tx, ty, sc, col, hi]) => {
+            if (isEnding && tx > 980 && tx < 1190) return;
+            drawTree(tx, ty, sc, col, hi);
+        });
 
         ctx.fillStyle = lerpColor('#22c55e', '#15803d', sunsetMix * 0.55);
-        ctx.beginPath(); ctx.moveTo(0, 496); ctx.quadraticCurveTo(420, 428, 860, 506); ctx.quadraticCurveTo(1090, 456, VW, 490); ctx.lineTo(VW, VH); ctx.lineTo(0, VH); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-160, 496); ctx.quadraticCurveTo(420, 428, 860, 506); ctx.quadraticCurveTo(1090, 456, VW + 160, 490); ctx.lineTo(VW + 160, VH + 100); ctx.lineTo(-160, VH + 100); ctx.closePath(); ctx.fill();
 
-        const fg = ctx.createLinearGradient(0, 520, 0, VH);
+        const fg = ctx.createLinearGradient(0, 520, 0, VH + 100);
         fg.addColorStop(0, lerpColor('#16a34a', '#14532d', sunsetMix * 0.4));
         fg.addColorStop(1, '#052e16');
-        ctx.fillStyle = fg; ctx.fillRect(0, 535, VW, VH - 535);
+        ctx.fillStyle = fg; ctx.fillRect(-160, 535, VW + 320, VH - 435);
 
-        // Winding stepping-stone path, mossy boulders & glowing emerald rupee
-        ctx.fillStyle = lerpColor('rgba(203,213,225,0.40)', 'rgba(254,243,199,0.28)', sunsetMix);
-        for (let s = 0; s < 10; s++) {
-            ctx.beginPath(); ctx.ellipse(140 + s * 98, 594 + Math.sin(s * 0.8) * 14, 28 + (s % 2) * 8, 8, 0, 0, Math.PI * 2); ctx.fill();
+        // Smooth winding flagstone path & glowing emerald crystal gem
+        ctx.fillStyle = lerpColor('rgba(226,232,240,0.44)', 'rgba(254,243,199,0.22)', sunsetMix);
+        ctx.beginPath();
+        ctx.moveTo(-140, 588);
+        ctx.quadraticCurveTo(420, 616, 775, 594);
+        ctx.quadraticCurveTo(1040, 578, VW + 140, 608);
+        ctx.lineTo(VW + 140, 632);
+        ctx.quadraticCurveTo(1040, 604, 775, 618);
+        ctx.quadraticCurveTo(420, 642, -140, 614);
+        ctx.closePath(); ctx.fill();
+        for (let s = 0; s < 11; s++) {
+            const stx = 60 + s * 108;
+            const sty = 602 + Math.sin(s * 0.72) * 10;
+            ctx.fillStyle = lerpColor('rgba(248,250,252,0.52)', 'rgba(254,243,199,0.28)', sunsetMix);
+            ctx.beginPath(); ctx.ellipse(stx, sty, 24 + (s % 2) * 7, 7.5, (hash(s) - 0.5) * 0.14, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.save();
-        ctx.translate(1112, 588 + Math.sin(t * 3.5) * 4);
-        ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#dcfce7'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, -3); ctx.lineTo(7, 5); ctx.lineTo(0, 11); ctx.lineTo(-7, 5); ctx.lineTo(-7, -3); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.restore();
+        if (!isEnding) {
+            ctx.save();
+            ctx.translate(1112, 588 + Math.sin(t * 3.5) * 4);
+            ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#dcfce7'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, -3); ctx.lineTo(7, 5); ctx.lineTo(0, 11); ctx.lineTo(-7, 5); ctx.lineTo(-7, -3); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.restore();
+        }
 
-        // Swaying flowers & drifting golden petals
-        for (let i = 0; i < 32; i++) {
-            const gx = hash(i * 3.1) * VW, gy = 548 + hash(i * 7.7) * 145, sw = Math.sin(t * 2.8 + i) * 5.5;
-            ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + sw, gy - 19); ctx.stroke();
+        // Lush swaying multi-blade meadow tufts, wildflowers & drifting golden pollen
+        for (let i = 0; i < 40; i++) {
+            const gx = hash(i * 3.1) * (VW + 120) - 60, gy = 544 + hash(i * 7.7) * 150, sw = Math.sin(t * 2.8 + i) * 5.5;
+            ctx.strokeStyle = i % 2 === 0 ? '#4ade80' : '#86efac'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(gx, gy); ctx.lineTo(gx + sw, gy - 18);
+            ctx.moveTo(gx + 5, gy); ctx.lineTo(gx + 5 + sw * 0.75, gy - 13);
+            ctx.stroke();
             if (i % 3 === 0) {
                 ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#f472b6';
-                ctx.beginPath(); ctx.arc(gx + sw, gy - 20, 4.8, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(gx + sw, gy - 19, 4.6, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(gx + sw, gy - 19, 1.8, 0, Math.PI * 2); ctx.fill();
             }
         }
         for (let i = 0; i < 24; i++) {
@@ -1858,44 +2184,43 @@
         }
     }
 
-    // Ancient Temple Ruins & Looming Dark Citadel Arena (Scenes 2, 3 & 4 battle)
+    // Ancient Cloudbreak Observatory Ruins & Looming Dark Citadel Arena (Scenes 2, 3 & 4 battle)
     function drawRuinsBackdrop(ctx, t, clearSkyMix) {
-        const sky = ctx.createLinearGradient(0, 0, 0, VH);
+        const sky = ctx.createLinearGradient(0, -120, 0, VH + 100);
         sky.addColorStop(0, lerpColor('#0a0219', '#0369a1', clearSkyMix));
         sky.addColorStop(0.46, lerpColor('#3b0764', '#ea580c', clearSkyMix));
         sky.addColorStop(0.78, lerpColor('#701a42', '#f59e0b', clearSkyMix));
         sky.addColorStop(1, lerpColor('#0f172a', '#fde68a', clearSkyMix));
         ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, VW, VH);
+        ctx.fillRect(-160, -120, VW + 320, VH + 240);
 
-        // Final Fantasy-style atmospheric twilight horizon band & distant ridges (zero dark sun/orb!)
+        // Atmospheric twilight horizon band & distant ridges (overscan!)
         const hBand = ctx.createLinearGradient(0, 210, 0, 520);
         hBand.addColorStop(0, 'rgba(15,23,42,0)');
         hBand.addColorStop(0.55, lerpColor('rgba(136,19,55,0.34)', 'rgba(251,146,60,0.42)', clearSkyMix));
         hBand.addColorStop(0.85, lerpColor('rgba(88,28,135,0.38)', 'rgba(253,224,71,0.34)', clearSkyMix));
         hBand.addColorStop(1, 'rgba(15,23,42,0)');
         ctx.fillStyle = hBand;
-        ctx.fillRect(0, 210, VW, 310);
+        ctx.fillRect(-160, 210, VW + 320, 310);
 
         // Far layered jagged mountain ridges silhouetted in twilight haze
         ctx.fillStyle = lerpColor('#1b1033', '#4c1d95', clearSkyMix);
-        ctx.beginPath(); ctx.moveTo(0, 520);
+        ctx.beginPath(); ctx.moveTo(-160, 525);
         ctx.lineTo(95, 345); ctx.lineTo(220, 415); ctx.lineTo(360, 310);
         ctx.lineTo(510, 400); ctx.lineTo(640, 360); ctx.lineTo(790, 405);
-        ctx.lineTo(945, 295); ctx.lineTo(1110, 385); ctx.lineTo(VW, 330);
-        ctx.lineTo(VW, 520); ctx.closePath(); ctx.fill();
+        ctx.lineTo(945, 295); ctx.lineTo(1110, 385); ctx.lineTo(VW + 160, 330);
+        ctx.lineTo(VW + 160, 560); ctx.lineTo(-160, 560); ctx.closePath(); ctx.fill();
 
-        // Subtle high-altitude volumetric storm cloud bands sweeping across the sky
+        // Soft feathered elliptical volumetric storm wisps (ZERO rectangular hard edges!)
         ctx.save();
         for (let b = 0; b < 4; b++) {
-            const bx = ((b * 380 - t * (12 + b * 4)) % (VW + 520)) - 260;
-            const by = 115 + b * 52;
-            const bg = ctx.createLinearGradient(bx, by - 28, bx, by + 32);
-            bg.addColorStop(0, lerpColor('rgba(76,29,149,0.0)', 'rgba(254,215,170,0.0)', clearSkyMix));
-            bg.addColorStop(0.5, lerpColor('rgba(107,33,168,0.22)', 'rgba(254,215,170,0.22)', clearSkyMix));
-            bg.addColorStop(1, lerpColor('rgba(30,27,75,0.0)', 'rgba(254,215,170,0.0)', clearSkyMix));
+            const bx = ((b * 390 - t * (12 + b * 4)) % (VW + 620)) - 220;
+            const by = 118 + b * 48;
+            const bg = ctx.createRadialGradient(bx, by, 10, bx, by, 230);
+            bg.addColorStop(0, lerpColor('rgba(139,92,246,0.22)', 'rgba(254,215,170,0.22)', clearSkyMix));
+            bg.addColorStop(1, 'rgba(30,27,75,0)');
             ctx.fillStyle = bg;
-            ctx.fillRect(bx, by - 28, 460, 60);
+            ctx.beginPath(); ctx.ellipse(bx, by, 230, 34, 0, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
 
@@ -1905,11 +2230,11 @@
             ctx.globalAlpha = clearSkyMix * 0.48;
             for (let r = 0; r < 6; r++) {
                 const bx = 260 + r * 155;
-                const rg = ctx.createLinearGradient(640, -40, bx, 620);
+                const rg = ctx.createLinearGradient(640, -60, bx, 620);
                 rg.addColorStop(0, 'rgba(254,240,138,0.72)');
                 rg.addColorStop(1, 'rgba(254,240,138,0)');
                 ctx.fillStyle = rg;
-                ctx.beginPath(); ctx.moveTo(640, -40); ctx.lineTo(bx - 56, 640); ctx.lineTo(bx + 56, 640); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(640, -60); ctx.lineTo(bx - 56, 640); ctx.lineTo(bx + 56, 640); ctx.closePath(); ctx.fill();
             }
             ctx.restore();
         }
@@ -1917,22 +2242,22 @@
         // Dramatic forked crimson-cyan lightning bolt in storm
         if (clearSkyMix < 0.3 && Math.sin(t * 5.7) > 0.96) {
             ctx.fillStyle = 'rgba(244,114,182,0.16)';
-            ctx.fillRect(0, 0, VW, VH);
+            ctx.fillRect(-160, -120, VW + 320, VH + 240);
             ctx.save();
             ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4;
             ctx.shadowColor = '#ff2ec4'; ctx.shadowBlur = 18;
             ctx.beginPath();
-            ctx.moveTo(615, 0); ctx.lineTo(590, 95); ctx.lineTo(632, 165); ctx.lineTo(582, 260); ctx.lineTo(605, 345);
+            ctx.moveTo(615, -20); ctx.lineTo(590, 95); ctx.lineTo(632, 165); ctx.lineTo(582, 260); ctx.lineTo(605, 345);
             ctx.moveTo(632, 165); ctx.lineTo(676, 228); ctx.lineTo(660, 290);
             ctx.stroke();
             ctx.restore();
         }
 
-        // Swirling parallax crimson-violet storm clouds
+        // Swirling parallax volumetric storm clouds
         for (let i = 0; i < 8; i++) {
-            const cx = ((i * 210 + t * (20 + i * 3.2)) % (VW + 380)) - 190;
-            ctx.globalAlpha = 0.68;
-            drawCloud(ctx, cx, 72 + (i % 3) * 44, 0.95 + (i % 2) * 0.38, lerpColor('#2e1065', '#fed7aa', clearSkyMix));
+            const cx = ((i * 210 + t * (20 + i * 3.2)) % (VW + 440)) - 220;
+            ctx.globalAlpha = 0.72;
+            drawCloud(ctx, cx, 72 + (i % 3) * 44, 0.95 + (i % 2) * 0.35, lerpColor('#311e68', '#fed7aa', clearSkyMix), lerpColor('rgba(15,5,36,0.58)', 'rgba(234,88,12,0.42)', clearSkyMix));
         }
         ctx.globalAlpha = 1;
 
@@ -1944,7 +2269,7 @@
         mist.addColorStop(0, 'rgba(15,23,42,0)');
         mist.addColorStop(0.7, lerpColor('rgba(15,5,36,0.55)', 'rgba(254,243,199,0.22)', clearSkyMix));
         mist.addColorStop(1, 'rgba(15,23,42,0)');
-        ctx.fillStyle = mist; ctx.fillRect(0, 380, VW, 155);
+        ctx.fillStyle = mist; ctx.fillRect(-160, 380, VW + 320, 155);
 
         // Broken mossy columns with swaying vines & twin flickering iron braziers
         const drawPillar = (px, h, broken) => {
@@ -1976,19 +2301,30 @@
             ctx.beginPath(); ctx.moveTo(tx - 9, 434); ctx.quadraticCurveTo(tx, 402 - flk * 0.6, tx + 9, 434); ctx.closePath(); ctx.fill();
         });
 
-        // Arena stone floor with perspective flagstones & glowing rotating sanctum circle
-        const fl = ctx.createLinearGradient(0, 520, 0, VH);
+        // Arena stone floor with overscan flagstones, reflective rain puddle & sanctum ring!
+        const fl = ctx.createLinearGradient(0, 520, 0, VH + 100);
         fl.addColorStop(0, '#334155');
         fl.addColorStop(1, '#070a12');
-        ctx.fillStyle = fl; ctx.fillRect(0, 526, VW, VH - 526);
+        ctx.fillStyle = fl; ctx.fillRect(-160, 526, VW + 320, VH - 420);
         ctx.strokeStyle = 'rgba(15,23,42,0.58)'; ctx.lineWidth = 2;
-        for (let fx = 0; fx <= VW; fx += 128) {
-            ctx.beginPath(); ctx.moveTo(fx, 526); ctx.lineTo((fx - 640) * 1.45 + 640, VH); ctx.stroke();
+        for (let fx = -128; fx <= VW + 128; fx += 128) {
+            ctx.beginPath(); ctx.moveTo(fx, 526); ctx.lineTo((fx - 640) * 1.45 + 640, VH + 100); ctx.stroke();
         }
         ctx.strokeStyle = 'rgba(56,189,248,0.52)'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.ellipse(640, 598, 430, 44, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = 'rgba(244,63,94,0.34)'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.ellipse(640, 598, 250, 26, 0, 0, Math.PI * 2); ctx.stroke();
+
+        // Rain-slick shallow puddle reflecting twilight/dawn glow!
+        const pudG = ctx.createRadialGradient(640, 646, 10, 640, 650, 220);
+        pudG.addColorStop(0, lerpColor('rgba(103,232,249,0.26)', 'rgba(254,240,138,0.36)', clearSkyMix));
+        pudG.addColorStop(0.7, lerpColor('rgba(56,189,248,0.12)', 'rgba(251,146,60,0.16)', clearSkyMix));
+        pudG.addColorStop(1, 'rgba(15,23,42,0)');
+        ctx.fillStyle = pudG;
+        ctx.beginPath(); ctx.ellipse(640, 650, 220, 20, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = lerpColor('rgba(125,211,252,0.24)', 'rgba(254,249,195,0.40)', clearSkyMix);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(640, 650, 148 + Math.sin(t * 2.8) * 10, 11, 0, 0, Math.PI * 2); ctx.stroke();
 
         // Floating glowing embers / energy motes
         for (let i = 0; i < 32; i++) {
@@ -2032,7 +2368,7 @@
         ctx.setLineDash([18, 12]);
         ctx.beginPath(); ctx.arc(0, 0, ringR * 0.78, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
-        // Orbiting Triforce/diamond rune motifs
+        // Orbiting Star-Crest/diamond rune motifs
         for (let i = 0; i < 6; i++) {
             const a = (i / 6) * Math.PI * 2;
             const rx = Math.cos(a) * ringR * 0.89;
@@ -2167,7 +2503,7 @@
         // Blazing hot-white core
         drawTaperedArc(radius - 6, 10 * (1 - p * 0.3), -1.65, 1.02, '#ffffff', fade);
 
-        // Angled cross-slash burst & sharp star-flare glint right on Ganon-Byte's chest
+        // Angled cross-slash burst & sharp star-flare glint right on the Static Warden's chest
         ctx.save();
         ctx.translate(hitX, hitY);
         ctx.globalAlpha = fade;
@@ -2261,7 +2597,7 @@
             }
         });
 
-        // Glowing Triforce / starburst flare & prismatic spark fountain on X-slash finale
+        // Glowing Star-Crest / starburst flare & prismatic spark fountain on X-slash finale
         if (vt > 3.12 && vt < 4.55) {
             const fp = clamp((vt - 3.12) / 1.43, 0, 1);
             const fade = Math.pow(1 - fp, 1.3);
@@ -2278,7 +2614,7 @@
             ctx.beginPath(); ctx.arc(cx, cy, 52 + fp * 310, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
 
-            // Glowing rotating Triforce-star flare at center
+            // Glowing rotating Star-Crest flare at center
             ctx.save();
             ctx.translate(cx, cy);
             ctx.rotate(fp * 0.8);
@@ -2402,7 +2738,7 @@
             ctx.lineTo(850, 528); ctx.lineTo(700, 528); ctx.closePath();
             ctx.fill(); ctx.stroke();
 
-            // Subtle carved glowing Triforce emblem on front granite face
+            // Subtle carved glowing Star-Crest emblem on front granite face
             ctx.save();
             ctx.translate(775, 550);
             ctx.fillStyle = 'rgba(250,204,21,' + (0.28 + prox * 0.55).toFixed(3) + ')';
@@ -2475,13 +2811,13 @@
             });
 
             if (t > 9.6 && t < 11.2) {
-                drawComicText(ctx, 'BARK!!', ix + 135, 398, 44, '#fef08a', '#0f172a', -0.14);
+                drawComicText(ctx, 'BARK!!', ix + 135, 318, 48, '#fef08a', '#0f172a', -0.11);
             }
 
-            // Smooth dark-purple fade at end of Scene 1
+            // Smooth dark-purple fade at end of Scene 1 (overscan!)
             if (t > 11.2) {
                 ctx.fillStyle = 'rgba(15,5,36,' + smooth(11.2, 12.0, t) + ')';
-                ctx.fillRect(0, 0, VW, VH);
+                ctx.fillRect(-160, -120, VW + 320, VH + 240);
             }
 
         } else if (t < 23.0) {
@@ -2492,7 +2828,7 @@
             ctx.translate(shakeX, shakeY);
             drawRuinsBackdrop(ctx, t, 0.0);
 
-            // Swirling portal opens & spawns Ganon-Byte!
+            // Swirling portal opens & spawns the Static Warden!
             const pOpen = smooth(2.0, 3.6, lt);
             if (pOpen > 0.01 && lt < 5.5) {
                 const pa = lt > 4.2 ? 1 - smooth(4.2, 5.5, lt) : 1;
@@ -2517,7 +2853,7 @@
                     expr: lt > 4.2 && lt < 6.8 ? 'laugh' : 'grin'
                 });
                 if (lt > 4.2 && lt < 6.8) {
-                    drawComicText(ctx, 'MWAHAHA!!', 880, 215, 52, '#f472b6', '#1e0a36', 0.08);
+                    drawComicText(ctx, 'MWAHAHA!!', 895, 168, 52, '#f472b6', '#1e0a36', 0.07);
                 }
             }
 
@@ -2530,12 +2866,12 @@
                 shieldUp: lt > 8.4
             });
             if (lt > 4.2 && lt < 7.6) {
-                drawComicText(ctx, 'WHOA!!', 290, 345, 48, '#7dd3fc', '#0f172a', -0.1);
+                drawComicText(ctx, 'WHOA!!', 310, 290, 48, '#7dd3fc', '#0f172a', -0.09);
             }
 
             if (lt < 0.7) {
                 ctx.fillStyle = 'rgba(15,5,36,' + (1 - lt / 0.7) + ')';
-                ctx.fillRect(0, 0, VW, VH);
+                ctx.fillRect(-160, -120, VW + 320, VH + 240);
             }
 
         } else if (t < 42.0) {
@@ -2555,9 +2891,9 @@
                 bossExpr = bt < 2.0 ? 'roar' : (bt > 4.0 ? 'hurt' : 'grin');
                 if (bt > 3.95 && bt < 4.45) bossHit = Math.sin(clamp((bt - 3.95) / 0.5, 0, 1) * Math.PI);
             } else if (bt < 10.0) {
-                // BEAT B: Leaping cyan sword slash!
+                // Beat B: Leaping cyan sword slash!
                 const ct = bt - 5.0;
-                iggyX = ct < 1.3 ? lerp(292, 745, easeOut(ct / 1.3)) : lerp(745, 360, easeInOut(clamp((ct - 2.3) / 1.8, 0, 1)));
+                iggyX = ct < 1.3 ? lerp(292, 690, easeOut(ct / 1.3)) : lerp(690, 360, easeInOut(clamp((ct - 2.3) / 1.8, 0, 1)));
                 iggyY = ct < 1.5 ? 578 - Math.sin((ct / 1.5) * Math.PI) * 145 : 578;
                 swordAng = ct > 0.7 && ct < 1.6 ? lerp(-2.1, 1.3, (ct - 0.7) / 0.9) : -0.65;
                 if (ct > 1.1 && ct < 1.65) {
@@ -2632,20 +2968,22 @@
                         ctx.stroke();
                     }
                 };
-                // Telegraph charging gauntlet orb on Ganon-Byte
+                // Telegraph charging gauntlet orb on the Static Warden
                 if (bt > 0.15 && bt < 0.72) {
                     const cp = (bt - 0.15) / 0.57;
                     const og = ctx.createRadialGradient(822, 486, 3, 822, 486, 18 + cp * 42);
                     og.addColorStop(0, '#ffffff'); og.addColorStop(0.45, '#ff2ec4'); og.addColorStop(1, 'rgba(136,19,55,0)');
                     ctx.fillStyle = og; ctx.beginPath(); ctx.arc(822, 486, 18 + cp * 42, 0, Math.PI * 2); ctx.fill();
                 }
-                if (bt > 0.6 && bt < 2.3) drawDarkComet(lerp(820, 345, (bt - 0.6) / 1.7), 495, -1, '#ff2ec4', 'rgba(159,18,57,0.85)');
-                if (bt >= 2.3 && bt < 4.1) drawDarkComet(lerp(345, 860, (bt - 2.3) / 1.8), 490, 1, '#38bdf8', 'rgba(37,99,235,0.85)');
-                if (bt > 2.2 && bt < 2.75) {
-                    drawComicText(ctx, 'CLANG!', 390, 415, 48, '#fde047', '#0f172a', -0.14);
+                if (bt > 0.6 && bt < 2.4) drawDarkComet(lerp(820, 350, (bt - 0.6) / 1.8), 495, -1, '#ff2ec4', 'rgba(159,18,57,0.85)');
+                if (bt >= 2.4 && bt < 3.65) drawDarkComet(lerp(350, 860, (bt - 2.4) / 1.25), 490, 1, '#38bdf8', 'rgba(37,99,235,0.85)');
+                if (bt > 2.0 && bt < 3.8) drawDarkComet(lerp(820, 350, (bt - 2.0) / 1.8), 498, -1, '#ff2ec4', 'rgba(159,18,57,0.85)');
+                if (bt >= 3.8 && bt < 4.25) drawDarkComet(lerp(350, 860, (bt - 3.8) / 0.45), 490, 1, '#38bdf8', 'rgba(37,99,235,0.85)');
+                if ((bt > 2.35 && bt < 2.75) || (bt > 3.75 && bt < 4.12)) {
+                    drawComicText(ctx, 'CLANG!', 392, 316, 48, '#fde047', '#0f172a', -0.11);
                     drawSparkle(ctx, 355, 495, 36, '#ffffff', t * 8);
                 }
-                if (bt > 3.9 && bt < 4.7) drawComicText(ctx, 'OOF!', 900, 300, 46, '#fb7185', '#1e0a36', 0.14);
+                if (bt > 3.95 && bt < 4.75) drawComicText(ctx, 'OOF!', 905, 224, 48, '#fb7185', '#1e0a36', 0.12);
             }
 
             // Beat A extra: Glowing Paw Shield barrier dome on deflect!
@@ -2669,7 +3007,7 @@
                     ctx.restore();
                 });
                 drawRazorSlash(ctx, 772, 452, sp, bossX - 18, bossY - 96, 144);
-                drawComicText(ctx, 'SLASH!!', 780, 286, 56, '#38bdf8', '#0f172a', -0.1);
+                drawComicText(ctx, 'SLASH!!', 760, 206, 56, '#38bdf8', '#0f172a', -0.09);
             }
 
             // Beat C: Pulsing crimson telegraph rune circle, ground fissures, erupting magma-violet pillars, lightning & shards!
@@ -2731,7 +3069,7 @@
                     ctx.fillRect(-7, -5, 14, 10);
                     ctx.restore();
                 }
-                if (bt > 10.4 && bt < 11.5) drawComicText(ctx, 'BOOM!!', 905, 294, 58, '#f472b6', '#1e0a36', 0.08);
+                if (bt > 10.4 && bt < 11.5) drawComicText(ctx, 'BOOM!!', 905, 212, 58, '#f472b6', '#1e0a36', 0.08);
             }
 
             // Beat D: Rapid alternating razor clash sparks & cross-flares
@@ -2745,7 +3083,7 @@
                 ctx.beginPath(); ctx.moveTo(-48, 0); ctx.lineTo(0, -6); ctx.lineTo(48, 0); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
                 ctx.restore();
                 drawSparkle(ctx, 712, 476, 30 + Math.sin(t * 42) * 12, '#fde047', t * 9);
-                drawComicText(ctx, 'CLASH!', 710, 336, 44, '#fef08a', '#0f172a', Math.sin(t * 18) * 0.15);
+                drawComicText(ctx, 'CLASH!', 710, 268, 46, '#fef08a', '#0f172a', Math.sin(t * 18) * 0.12);
             }
 
             drawStaticWarden(ctx, bossX, bossY, { t, scale: 1.05, expr: bossExpr, hit: bossHit });
@@ -2768,31 +3106,31 @@
             ctx.translate(shakeX, shakeY);
             drawRuinsBackdrop(ctx, t, clearMix);
 
-            // Clean Final Fantasy-style expanding radial impact burst at 45.2s (no harsh whiteout!)
+            // Expanding radial impact burst (overscan & balanced so both hero and crimson boss read!)
             if (vt > 3.2 && vt < 4.4) {
                 const fp = (vt - 3.2) / 1.2;
-                const rg = ctx.createRadialGradient(905, 420, 10, 905, 420, 120 + fp * 480);
-                rg.addColorStop(0, 'rgba(254,249,195,' + (0.48 * (1 - fp)) + ')');
-                rg.addColorStop(0.45, 'rgba(56,189,248,' + (0.30 * (1 - fp)) + ')');
+                const rg = ctx.createRadialGradient(935, 420, 10, 935, 420, 120 + fp * 480);
+                rg.addColorStop(0, 'rgba(254,249,195,' + (0.42 * (1 - fp)) + ')');
+                rg.addColorStop(0.45, 'rgba(56,189,248,' + (0.24 * (1 - fp)) + ')');
                 rg.addColorStop(1, 'rgba(15,23,42,0)');
                 ctx.fillStyle = rg;
-                ctx.fillRect(0, 0, VW, VH);
+                ctx.fillRect(-160, -120, VW + 320, VH + 240);
                 ctx.strokeStyle = 'rgba(254,240,138,' + (0.85 * (1 - fp)) + ')';
                 ctx.lineWidth = 10 * (1 - fp) + 1.5;
-                ctx.beginPath(); ctx.arc(905, 420, 48 + fp * 360, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.arc(935, 420, 48 + fp * 360, 0, Math.PI * 2); ctx.stroke();
             }
 
-            // Iggy Golden Spin Attack rockets straight through Ganon-Byte!
-            const ix = vt < 3.5 ? lerp(290, 910, easeInOut(vt / 3.5)) : (vt < 5.0 ? lerp(910, 640, easeOut((vt - 3.5) / 1.5)) : 640);
-            const iy = vt < 3.5 ? 578 - Math.sin((vt / 3.5) * Math.PI) * 190 : (vt > 6.5 ? 578 - Math.abs(Math.sin((vt - 6.5) * 7)) * 34 : 578);
+            // Iggy stops clearly left of the towering Static Warden during the prismatic climax!
+            const ix = vt < 3.4 ? lerp(290, 735, easeInOut(vt / 3.4)) : (vt < 5.0 ? lerp(735, 640, easeOut((vt - 3.4) / 1.6)) : 640);
+            const iy = vt < 3.4 ? 578 - Math.sin((vt / 3.4) * Math.PI) * 165 : (vt > 6.5 ? 578 - Math.abs(Math.sin((vt - 6.5) * 7)) * 34 : 578);
             const spinAmt = vt < 3.7 ? 1 : Math.max(0, 1 - (vt - 3.7) / 0.8);
 
-            // Dramatic 3-Stage Zelda / Final Fantasy Boss Defeat Sequence!
+            // Dramatic 3-Stage Boss Defeat Sequence!
             if (vt < 5.9) {
                 const st1 = clamp((vt - 3.2) / 0.9, 0, 1);  // Stage 1: stagger & armor fracture
                 const st2 = clamp((vt - 4.1) / 1.1, 0, 1);  // Stage 2: weapon shatter & explosions
                 const st3 = clamp((vt - 5.2) / 0.7, 0, 1);  // Stage 3: radiant burst & dissolve
-                const bxDeath = 905 + (vt > 3.2 ? Math.sin(t * 48) * 10 * (1 - st3) + st1 * 22 : 0);
+                const bxDeath = 955 + (vt > 3.2 ? Math.sin(t * 48) * 10 * (1 - st3) + st1 * 22 : 0);
                 const byDeath = 560 - st2 * 28;
                 const dAlpha = vt < 5.1 ? 1 : Math.max(0, 1 - st3);
 
@@ -2864,7 +3202,7 @@
                     ctx.fillRect(bxDeath - 72, 0, 144, byDeath + 20);
                 }
             }
-            if (vt > 3.2 && vt < 4.4) drawComicText(ctx, 'BONK!!', 905, 285, 68, '#fde047', '#0f172a', 0.12);
+            if (vt > 3.2 && vt < 4.4) drawComicText(ctx, 'BONK!!', 875, 162, 68, '#fde047', '#0f172a', 0.11);
 
             // Confetti, rupees & floating hearts explosion!
             if (vt > 5.0) {
@@ -2916,11 +3254,11 @@
                     ctx.beginPath(); ctx.arc(tx, ty, 44 - tr * 3.1, 0, Math.PI * 2); ctx.fill();
                 }
             }
-            // Heroic colorful multi-slash flurry climax on Ganon-Byte!
+            // Heroic colorful multi-slash flurry climax on the Static Warden!
             if (vt > 2.0 && vt < 4.6) {
                 drawHeroicMultiSlash(ctx, 905, 425, vt);
             }
-            // Dramatic disintegration energy beams shooting from Ganon-Byte as he explodes!
+            // Dramatic disintegration energy beams shooting from the Static Warden as he explodes!
             if (vt > 3.2 && vt < 5.0) {
                 const dp = (vt - 3.2) / 1.8;
                 ctx.save();
@@ -2944,63 +3282,62 @@
                 noShadow: iy < 540
             });
             if (vt > 6.2 && vt < 10.6) {
-                drawHeart(ctx, ix - 95, 365 + Math.sin(t * 5) * 12, 0.95, '#fb7185');
-                drawHeart(ctx, ix + 98, 345 + Math.cos(t * 5) * 12, 0.85, '#f472b6');
-                drawComicText(ctx, 'VICTORY!', 640, 175, 68, '#fef08a', '#0f172a', -0.04);
+                drawHeart(ctx, ix - 135, 368 + Math.sin(t * 5) * 12, 0.95, '#fb7185');
+                drawHeart(ctx, ix + 150, 355 + Math.cos(t * 5) * 12, 0.85, '#f472b6');
+                drawComicText(ctx, 'VICTORY!', 640, 138, 70, '#fef08a', '#0f172a', -0.04);
             }
 
-            // Warm golden crossfade to Ending Title Scene
+            // Warm golden crossfade to Ending Title Scene (overscan!)
             if (vt > 10.0) {
                 ctx.fillStyle = 'rgba(254,243,199,' + smooth(10.0, 11.0, vt) + ')';
-                ctx.fillRect(0, 0, VW, VH);
+                ctx.fillRect(-160, -120, VW + 320, VH + 240);
             }
 
         } else {
             // ================= SCENE 5: THE ENDING TITLE SCREEN =================
             const et = t - 53.0;
-            drawMeadowBackdrop(ctx, t, 0.82);
+            drawMeadowBackdrop(ctx, t, 0.82, true);
 
-            // Iggy sitting proudly at golden sunset
-            drawIggyHero(ctx, 215, 588, {
-                t, scale: 1.42, expr: 'win', hasSword: true, hasGear: true,
+            // Iggy standing proudly on left overlook with luminous smiling eyes (ZERO overlap with title!)
+            drawIggyHero(ctx, 218, 588, {
+                t, scale: 1.44, expr: 'win', hasSword: true, hasGear: true,
                 swordAng: -0.45, glow: 0.45
             });
 
             // Soft vignette backdrop so gold title pops like a real movie finale!
-            const vg = ctx.createRadialGradient(VW / 2 + 60, 260, 120, VW / 2, VH / 2, 760);
-            vg.addColorStop(0, 'rgba(15,23,42,0.18)');
-            vg.addColorStop(1, 'rgba(15,23,42,0.72)');
+            const vg = ctx.createRadialGradient(630, 212, 120, VW / 2, VH / 2, 780);
+            vg.addColorStop(0, 'rgba(15,23,42,0.10)');
+            vg.addColorStop(1, 'rgba(15,23,42,0.68)');
             ctx.fillStyle = vg;
-            ctx.fillRect(0, 0, VW, VH);
+            ctx.fillRect(-160, -120, VW + 320, VH + 240);
 
-            // Animated embossed title reveal: LEGEND OF IGGY / A Dog's Bravery
+            // Animated embossed title reveal in wide open twilight sky (x=630, ZERO castle overlap!)
             const tIn = easeBack(clamp((et - 1.2) / 1.1, 0, 1));
             const sIn = smooth(2.6, 4.0, et);
             if (et > 1.0) {
                 ctx.save();
-                ctx.translate(680, 248);
+                ctx.translate(630, 210);
                 ctx.scale(0.88 + tIn * 0.12, 0.88 + tIn * 0.12);
                 ctx.globalAlpha = clamp((et - 1.0) / 0.8, 0, 1);
 
-                // Glowing golden Triforce-paw emblem above title!
-                ctx.save(); ctx.translate(0, -112);
+                // Glowing golden Star-Crest emblem above title!
+                ctx.save(); ctx.translate(0, -104);
                 ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 4;
                 const gTri = (tx, ty) => {
-                    ctx.beginPath(); ctx.moveTo(tx, ty - 24); ctx.lineTo(tx + 24, ty + 16); ctx.lineTo(tx - 24, ty + 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(tx, ty - 22); ctx.lineTo(tx + 22, ty + 15); ctx.lineTo(tx - 22, ty + 15); ctx.closePath(); ctx.fill(); ctx.stroke();
                 };
-                gTri(0, -34); gTri(-25, 10); gTri(25, 10);
-                drawSparkle(ctx, Math.sin(t * 2.5) * 44, -22, 16, '#ffffff', t * 3);
+                gTri(0, -31); gTri(-23, 10); gTri(23, 10);
+                drawSparkle(ctx, Math.sin(t * 2.5) * 42, -20, 15, '#ffffff', t * 3);
                 ctx.restore();
 
-                // Main embossed fantasy serif title
-                ctx.font = '900 84px Georgia, "Times New Roman", serif';
+                // Main embossed fantasy serif title (74px leaves wide twilight sky before castle!)
+                ctx.font = '900 74px Georgia, "Times New Roman", serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.lineJoin = 'round';
-                ctx.lineWidth = 14;
-                ctx.strokeStyle = '#1e1b4b';
-                ctx.strokeText('LEGEND OF IGGY', 0, 0);
-                const tg = ctx.createLinearGradient(0, -45, 0, 45);
+                ctx.lineWidth = 17; ctx.strokeStyle = 'rgba(15,23,42,0.72)'; ctx.strokeText('LEGEND OF IGGY', 2, 5);
+                ctx.lineWidth = 13; ctx.strokeStyle = '#1e1b4b'; ctx.strokeText('LEGEND OF IGGY', 0, 0);
+                const tg = ctx.createLinearGradient(0, -40, 0, 40);
                 tg.addColorStop(0, '#fef9c3');
                 tg.addColorStop(0.45, '#facc15');
                 tg.addColorStop(1, '#d97706');
@@ -3009,41 +3346,49 @@
 
                 // Subtle shimmering diagonal glint across title
                 if (et > 3.2) {
-                    const gx = lerp(-340, 340, ((et - 3.2) % 3.6) / 3.6);
-                    drawSparkle(ctx, gx, -12, 22, 'rgba(255,255,255,0.9)', t * 4);
+                    const gx = lerp(-300, 300, ((et - 3.2) % 3.6) / 3.6);
+                    drawSparkle(ctx, gx, -12, 21, 'rgba(255,255,255,0.9)', t * 4);
                 }
 
-                // Ornate gold divider rule
+                // Ornate gold divider rule with central cyan diamond jewel
                 ctx.strokeStyle = '#fde047';
-                ctx.lineWidth = 3.5;
+                ctx.lineWidth = 3.2;
                 ctx.beginPath();
-                ctx.moveTo(-240 * sIn, 56);
-                ctx.lineTo(240 * sIn, 56);
+                ctx.moveTo(-225 * sIn, 52); ctx.lineTo(-18 * sIn, 52);
+                ctx.moveTo(18 * sIn, 52); ctx.lineTo(225 * sIn, 52);
                 ctx.stroke();
+                ctx.globalAlpha = sIn;
+                ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.moveTo(0, 42); ctx.lineTo(10, 52); ctx.lineTo(0, 62); ctx.lineTo(-10, 52); ctx.closePath(); ctx.fill(); ctx.stroke();
 
                 // Subtitle: A Dog's Bravery
-                ctx.globalAlpha = sIn;
-                ctx.font = 'italic 700 42px Georgia, "Times New Roman", serif';
-                ctx.lineWidth = 8;
-                ctx.strokeStyle = '#0f172a';
-                ctx.strokeText("A Dog's Bravery", 0, 98);
-                ctx.fillStyle = '#fef3c7';
-                ctx.fillText("A Dog's Bravery", 0, 98);
+                ctx.font = 'italic 700 39px Georgia, "Times New Roman", serif';
+                ctx.lineWidth = 8; ctx.strokeStyle = '#0f172a'; ctx.strokeText("A Dog's Bravery", 0, 92);
+                ctx.fillStyle = '#fef3c7'; ctx.fillText("A Dog's Bravery", 0, 92);
 
                 if (et > 5.8) {
-                    ctx.globalAlpha = smooth(5.8, 7.0, et) * 0.88;
+                    ctx.globalAlpha = smooth(5.8, 7.0, et) * 0.9;
                     ctx.font = 'italic 600 22px Georgia, "Times New Roman", serif';
-                    ctx.fillStyle = '#fde68a';
-                    ctx.fillText('— FIN —', 0, 158);
+                    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(2,6,23,0.78)';
+                    ctx.strokeText('— FIN —', 0, 146);
+                    ctx.fillStyle = '#fde68a'; ctx.fillText('— FIN —', 0, 146);
                 }
                 ctx.restore();
             }
 
             if (et < 0.8) {
                 ctx.fillStyle = 'rgba(254,243,199,' + (1 - et / 0.8) + ')';
-                ctx.fillRect(0, 0, VW, VH);
+                ctx.fillRect(-160, -120, VW + 320, VH + 240);
             }
         }
+
+        // Subtle global cinema vignette frame in screen space
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        const fVig = ctx.createRadialGradient(VW / 2, VH / 2, VW * 0.35, VW / 2, VH / 2, VW * 0.72);
+        fVig.addColorStop(0, 'rgba(0,0,0,0)');
+        fVig.addColorStop(1, 'rgba(4,8,20,0.32)');
+        ctx.fillStyle = fVig;
+        ctx.fillRect(0, 0, VW, VH);
 
         ctx.restore();
     }
@@ -3186,8 +3531,9 @@
             this.trackEl.addEventListener('pointermove', (ev) => {
                 const r = this.trackEl.getBoundingClientRect();
                 const pct = clamp((ev.clientX - r.left) / Math.max(1, r.width), 0, 1);
-                this.hoverEl.style.left = (pct * 100).toFixed(2) + '%';
-                this.hoverEl.textContent = fmtTime(pct * DURATION);
+                const hoverT = pct * DURATION;
+                this.hoverEl.style.left = (clamp(pct, 0.08, 0.92) * 100).toFixed(2) + '%';
+                this.hoverEl.textContent = fmtTime(hoverT) + ' · ' + chapterFor(hoverT).label;
                 if (this.dragging) scrubFromEvent(ev);
             });
             const endDrag = () => { this.dragging = false; };
@@ -3238,6 +3584,7 @@
             this.ended = false;
             this.firedCues.clear();
             Sound.lastStep = -1;
+            Sound.lastBirdT = -10;
             this.playing = true;
             this.lastTs = performance.now();
             this.bigPlayEl.classList.remove('is-visible');
@@ -3249,6 +3596,7 @@
         close() {
             if (!this.root) return;
             this.playing = false;
+            Sound.stopAmbience();
             if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
             if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
             this.shell.classList.remove('is-css-fs');
@@ -3260,6 +3608,7 @@
             if (this.ended) { this.replay(); return; }
             Sound.ensure();
             this.playing = !this.playing;
+            if (!this.playing) Sound.stopAmbience();
             this.lastTs = performance.now();
             this.updateUI();
         },
@@ -3329,6 +3678,7 @@
                 if (this.time >= DURATION) {
                     this.playing = false;
                     this.ended = true;
+                    Sound.stopAmbience();
                     this.bigPlayEl.classList.add('is-visible');
                 }
                 renderFrame(this.ctx, this.time);
