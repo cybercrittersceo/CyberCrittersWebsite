@@ -453,6 +453,221 @@
         ctx.restore();
     }
 
+    // Iconic Master Sword helper (double-edged bevel blade, ricasso shoulders, etched golden Triforce,
+    // winged royal-blue/indigo crossguard with gold diamond gem, emerald diamond-wrapped grip, blue crystal pommel)
+    function drawMasterSword(ctx, sc, glow, t) {
+        ctx.save();
+        ctx.scale(sc, sc);
+        const pulse = 0.5 + 0.5 * Math.sin((t || 0) * 6.5);
+
+        if (glow > 0.15) {
+            ctx.shadowColor = glow > 0.55 ? '#fde047' : '#38bdf8';
+            ctx.shadowBlur = 10 + glow * 14 + pulse * 4;
+        }
+
+        // Blade left facet (bright polished silver-white) & right facet (cool steel-blue)
+        ctx.beginPath();
+        ctx.moveTo(-6, -15);
+        ctx.lineTo(-9.5, -24); // flared ricasso shoulder
+        ctx.lineTo(-7.2, -30);
+        ctx.lineTo(-7.2, -92);
+        ctx.lineTo(0, -112);   // razor tip
+        ctx.lineTo(7.2, -92);
+        ctx.lineTo(7.2, -30);
+        ctx.lineTo(9.5, -24);  // flared ricasso shoulder
+        ctx.lineTo(6, -15);
+        ctx.closePath();
+        ctx.fillStyle = glow > 0.55 ? '#fef9c3' : '#e2e8f0';
+        ctx.fill();
+
+        // Right bevel cool steel-blue half
+        ctx.beginPath();
+        ctx.moveTo(0, -112);
+        ctx.lineTo(7.2, -92);
+        ctx.lineTo(7.2, -30);
+        ctx.lineTo(9.5, -24);
+        ctx.lineTo(6, -15);
+        ctx.lineTo(0, -15);
+        ctx.closePath();
+        ctx.fillStyle = glow > 0.55 ? '#fcd34d' : '#94a3b8';
+        ctx.fill();
+
+        // Crisp dark outline & central ridge highlight
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-6, -15); ctx.lineTo(-9.5, -24); ctx.lineTo(-7.2, -30); ctx.lineTo(-7.2, -92);
+        ctx.lineTo(0, -112); ctx.lineTo(7.2, -92); ctx.lineTo(7.2, -30); ctx.lineTo(9.5, -24); ctx.lineTo(6, -15);
+        ctx.closePath(); ctx.stroke();
+
+        ctx.strokeStyle = glow > 0.45 ? 'rgba(255,255,255,0.95)' : 'rgba(224,242,254,0.88)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, -108); ctx.stroke();
+
+        // Delicate etched golden Triforce emblem near blade base
+        ctx.fillStyle = '#facc15';
+        const et = (tx, ty) => {
+            ctx.beginPath(); ctx.moveTo(tx, ty - 2.6); ctx.lineTo(tx + 2.5, ty + 1.8); ctx.lineTo(tx - 2.5, ty + 1.8); ctx.closePath(); ctx.fill();
+        };
+        et(0, -34.5); et(-2.6, -29.8); et(2.6, -29.8);
+
+        // Winged royal-blue / indigo crossguard sweeping gracefully upward
+        ctx.fillStyle = '#3730a3';
+        ctx.strokeStyle = '#1e1b4b';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(0, -8);
+        ctx.lineTo(-12, -11);
+        ctx.lineTo(-27, -25); // left sweeping wing tip
+        ctx.lineTo(-18, -22);
+        ctx.lineTo(-9, -15);
+        ctx.lineTo(0, -17);
+        ctx.lineTo(9, -15);
+        ctx.lineTo(18, -22);
+        ctx.lineTo(27, -25);  // right sweeping wing tip
+        ctx.lineTo(12, -11);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Faceted royal-blue upper wing bevel
+        ctx.fillStyle = '#4f46e5';
+        ctx.beginPath();
+        ctx.moveTo(-25, -24); ctx.lineTo(-12, -14); ctx.lineTo(0, -16); ctx.lineTo(12, -14); ctx.lineTo(25, -24);
+        ctx.lineTo(11, -17); ctx.lineTo(0, -19); ctx.lineTo(-11, -17); ctx.closePath(); ctx.fill();
+
+        // Centered golden diamond hub gem
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(0, -18.5); ctx.lineTo(4.2, -12.5); ctx.lineTo(0, -6.5); ctx.lineTo(-4.2, -12.5); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Dark emerald-green / teal diamond-wrapped grip + gold band rings
+        ctx.fillStyle = '#0f766e';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(-3.8, -7, 7.6, 17);
+        ctx.strokeRect(-3.8, -7, 7.6, 17);
+        ctx.strokeStyle = '#2dd4bf';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-3.5, -3); ctx.lineTo(3.5, 1);
+        ctx.moveTo(3.5, -3); ctx.lineTo(-3.5, 1);
+        ctx.moveTo(-3.5, 3); ctx.lineTo(3.5, 7);
+        ctx.moveTo(3.5, 3); ctx.lineTo(-3.5, 7);
+        ctx.stroke();
+        // Gold band rings
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-4.6, -7.8, 9.2, 2.5);
+        ctx.fillRect(-4.6, 8.2, 9.2, 2.5);
+
+        // Flared royal-blue crystal/diamond pommel
+        ctx.fillStyle = '#4338ca';
+        ctx.strokeStyle = '#1e1b4b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 19); ctx.lineTo(-6, 12.5); ctx.lineTo(-3.5, 10.5); ctx.lineTo(3.5, 10.5); ctx.lineTo(6, 12.5);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+    }
+
+    // CyberCritter Logo.jpg signature neck collar (X emblem) & PCB circuit-board chest with 3 IC chips!
+    function drawCyberChest(ctx, t, compact) {
+        const pulse = 0.78 + 0.22 * Math.sin((t || 0) * 3.8);
+        const cyan = '#5eead4';
+        const teal = '#2dd4bf';
+
+        ctx.save();
+        if (!compact) {
+            // Full CyberCritter PCB chest on dark charcoal torso base
+            ctx.strokeStyle = cyan;
+            ctx.lineWidth = 1.35;
+            ctx.globalAlpha = pulse;
+            ctx.lineCap = 'round';
+
+            // Symmetrical branching circuit traces fanning down across chest
+            ctx.beginPath();
+            ctx.moveTo(-18, -46); ctx.lineTo(-22, -38); ctx.lineTo(-22, -26);
+            ctx.moveTo(-12, -45); ctx.lineTo(-14, -36); ctx.lineTo(-18, -32);
+            ctx.moveTo(18, -46); ctx.lineTo(22, -38); ctx.lineTo(22, -26);
+            ctx.moveTo(12, -45); ctx.lineTo(14, -36); ctx.lineTo(18, -32);
+            ctx.moveTo(0, -45); ctx.lineTo(0, -16);
+            ctx.moveTo(-6, -24); ctx.lineTo(-10, -17);
+            ctx.moveTo(6, -24); ctx.lineTo(10, -17);
+            ctx.stroke();
+
+            // Three microchip IC modules with tiny silver side pins!
+            const drawChip = (cx, cy, sz, fillCol, borderCol) => {
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#cbd5e1';
+                for (let p = -1; p <= 1; p++) {
+                    ctx.fillRect(cx + p * 2.7 - 0.6, cy - sz / 2 - 2.0, 1.2, 2.0);
+                    ctx.fillRect(cx + p * 2.7 - 0.6, cy + sz / 2, 1.2, 2.0);
+                    ctx.fillRect(cx - sz / 2 - 2.0, cy + p * 2.7 - 0.6, 2.0, 1.2);
+                    ctx.fillRect(cx + sz / 2, cy + p * 2.7 - 0.6, 2.0, 1.2);
+                }
+                ctx.fillStyle = fillCol;
+                ctx.strokeStyle = borderCol;
+                ctx.lineWidth = 1.0;
+                ctx.fillRect(cx - sz / 2, cy - sz / 2, sz, sz);
+                ctx.strokeRect(cx - sz / 2, cy - sz / 2, sz, sz);
+            };
+            drawChip(-13, -33, 7.6, '#2dd4bf', '#99f6e4'); // Left teal/cyan IC
+            drawChip(0, -32, 7.2, '#cbd5e1', '#f8fafc');   // Center metallic silver IC
+            drawChip(13, -33, 7.6, '#1e293b', '#64748b');  // Right dark charcoal IC
+
+            // Tiny lower chest SMD pads matching logo (pink left, teal right)
+            ctx.fillStyle = '#f472b6'; ctx.fillRect(-16, -20, 5.5, 2.8);
+            ctx.fillStyle = teal;      ctx.fillRect(10.5, -20, 5.5, 2.8);
+
+            // Via dots & tiny pink/cream accent dots
+            [[-22, -26, cyan], [22, -26, cyan], [-18, -42, '#f472b6'], [18, -42, '#fde68a'],
+             [-7, -41, '#fde68a'], [7, -41, '#f472b6'], [-10, -17, cyan], [10, -17, '#fde68a']].forEach(([dx, dy, dc]) => {
+                ctx.fillStyle = dc;
+                ctx.beginPath(); ctx.arc(dx, dy, 1.45, 0, Math.PI * 2); ctx.fill();
+            });
+        } else {
+            // Compact PCB accent traces inside the green tunic V-neck window
+            ctx.strokeStyle = cyan;
+            ctx.lineWidth = 1.2;
+            ctx.globalAlpha = pulse;
+            ctx.beginPath();
+            ctx.moveTo(0, -49); ctx.lineTo(0, -35);
+            ctx.moveTo(-5, -46); ctx.lineTo(-3, -40);
+            ctx.moveTo(5, -46); ctx.lineTo(3, -40);
+            ctx.stroke();
+            ctx.fillStyle = '#2dd4bf';
+            ctx.fillRect(-3.2, -43.5, 6.4, 5.6);
+        }
+
+        // Iconic curved dark collar with bright mint-cyan outline & centered glowing 'X' emblem tag!
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#111827';
+        ctx.strokeStyle = cyan;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-17, -56);
+        ctx.quadraticCurveTo(0, -47, 17, -56);
+        ctx.lineTo(18, -50);
+        ctx.quadraticCurveTo(0, -41, -18, -50);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Centered glowing X tag
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = cyan;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(0, -49.2, 5.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#99f6e4';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-2.6, -51.8); ctx.lineTo(2.6, -46.6);
+        ctx.moveTo(2.6, -51.8); ctx.lineTo(-2.6, -46.6);
+        ctx.stroke();
+        ctx.restore();
+    }
+
     // Iggy-Byte is an original cyber-fantasy bipedal hero.
     function drawIggyHero(ctx, x, y, o) {
         o = o || {};
@@ -602,8 +817,8 @@
             ctx.fillStyle = '#15803d';
             ctx.beginPath(); ctx.ellipse(-25, -45, 9.5, 11, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.beginPath(); ctx.ellipse(25, -45, 9.5, 11, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            // Clean V-neck collar showing Iggy's crisp white Boston chest blaze inside!
-            ctx.fillStyle = '#f8fafc';
+            // Dark CyberCritter circuit fur peeking cleanly inside tunic V-neck + glowing X collar!
+            ctx.fillStyle = '#111827';
             ctx.beginPath();
             ctx.moveTo(-10, -54);
             ctx.quadraticCurveTo(0, -42, 10, -54);
@@ -616,6 +831,7 @@
             ctx.beginPath();
             ctx.moveTo(-11, -54); ctx.lineTo(0, -35); ctx.lineTo(11, -54);
             ctx.stroke();
+            drawCyberChest(ctx, t, true);
             // Diagonal leather sword strap anchored tightly inside tunic silhouette
             ctx.strokeStyle = '#78350f';
             ctx.lineWidth = 6;
@@ -649,19 +865,14 @@
             ctx.fillStyle = '#a16207';
             ctx.fillRect(-3.5, -23.5, 7, 5.5);
         } else {
+            // Signature CyberCritter Logo.jpg charcoal fur base + mint-cyan PCB circuit board chest & X collar!
             ctx.fillStyle = '#111827';
+            ctx.strokeStyle = '#5eead4';
+            ctx.lineWidth = 2.2;
             ctx.beginPath();
             ctx.ellipse(0, -34, 30, 26, 0, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
-            // Crisp white Boston chest blaze
-            ctx.fillStyle = '#f8fafc';
-            ctx.beginPath();
-            ctx.moveTo(-10, -56);
-            ctx.quadraticCurveTo(0, -40, 10, -56);
-            ctx.quadraticCurveTo(15, -34, 0, -22);
-            ctx.quadraticCurveTo(-15, -34, -10, -56);
-            ctx.closePath();
-            ctx.fill();
+            drawCyberChest(ctx, t, false);
         }
         ctx.restore();
 
@@ -933,38 +1144,7 @@
             ctx.translate(handX, handY);
             const sAng = expr === 'win' ? 0.12 : (swordAng < 0 ? Math.max(0.24, -swordAng * 0.58) : swordAng);
             ctx.rotate(sAng);
-            ctx.shadowColor = glow > 0.3 ? '#fde047' : '#38bdf8';
-            ctx.shadowBlur = glow > 0.3 ? 18 : 10;
-            ctx.fillStyle = glow > 0.3 ? '#fef08a' : '#bae6fd';
-            ctx.strokeStyle = '#0c4a6e';
-            ctx.lineWidth = 2.6;
-            ctx.beginPath();
-            ctx.moveTo(-5.5, -14);
-            ctx.lineTo(-7.5, -90);
-            ctx.lineTo(0, -108);
-            ctx.lineTo(7.5, -90);
-            ctx.lineTo(5.5, -14);
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
-            ctx.shadowBlur = 0;
-            ctx.strokeStyle = glow > 0.3 ? '#f59e0b' : '#0284c7';
-            ctx.lineWidth = 2.4;
-            ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, -90); ctx.stroke();
-            // Winged Hylian crossguard
-            ctx.fillStyle = '#4f46e5';
-            ctx.strokeStyle = '#1e1b4b';
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.moveTo(-22, -16); ctx.lineTo(-10, -8); ctx.lineTo(10, -8); ctx.lineTo(22, -16);
-            ctx.lineTo(14, -22); ctx.lineTo(-14, -22);
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
-            // Grip & pommel seated inside Iggy's gripping paw
-            ctx.fillStyle = '#166534';
-            ctx.fillRect(-4, -8, 8, 16);
-            ctx.strokeRect(-4, -8, 8, 16);
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath(); ctx.arc(0, 10, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            drawMasterSword(ctx, 1.0, glow, t);
             // Paw thumb/knuckle wrapping cleanly over the hilt
             ctx.fillStyle = '#f8fafc';
             ctx.strokeStyle = '#0f172a';
@@ -985,6 +1165,89 @@
             ctx.closePath();
             ctx.fill(); ctx.stroke();
         }
+        ctx.restore();
+    }
+
+    // Dark-fantasy Boss Greatsword (notched obsidian-steel blade, glowing crimson-magenta fuller,
+    // spiked bronze-gold crossguard, dark wrapped grip & horned pommel)
+    function drawBossGreatsword(ctx, t, shatter) {
+        ctx.save();
+        const pulse = 0.6 + 0.4 * Math.sin(t * 7.5);
+        // Notched dark obsidian-steel wide blade
+        const bg = ctx.createLinearGradient(-16, -18, 16, -148);
+        bg.addColorStop(0, '#0f172a');
+        bg.addColorStop(0.5, '#334155');
+        bg.addColorStop(1, '#1e1b4b');
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = '#090310';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-13, -18);
+        ctx.lineTo(-16, -54);
+        ctx.lineTo(-10, -64); // battle notch
+        ctx.lineTo(-15, -76);
+        ctx.lineTo(-12, -126);
+        ctx.lineTo(0, -158);   // menacing point
+        ctx.lineTo(13, -124);
+        ctx.lineTo(16, -90);
+        ctx.lineTo(11, -80);  // battle notch
+        ctx.lineTo(15, -66);
+        ctx.lineTo(13, -18);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Glowing crimson-magenta fuller channel & runes
+        ctx.strokeStyle = shatter > 0.2 ? '#fef08a' : ('rgba(255,46,196,' + (0.68 + 0.32 * pulse).toFixed(3) + ')');
+        ctx.lineWidth = 4.2;
+        ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(0, -132); ctx.stroke();
+        ctx.strokeStyle = 'rgba(244,63,94,0.85)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-6, -42); ctx.lineTo(6, -50);
+        ctx.moveTo(-6, -74); ctx.lineTo(6, -82);
+        ctx.moveTo(-5, -104); ctx.lineTo(5, -112);
+        ctx.stroke();
+
+        // Energy fracture cracks when boss is dying
+        if (shatter > 0.05) {
+            ctx.strokeStyle = 'rgba(255,255,255,' + Math.min(1, shatter * 1.4).toFixed(3) + ')';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(-14, -64); ctx.lineTo(0, -72); ctx.lineTo(14, -68);
+            ctx.moveTo(-12, -102); ctx.lineTo(2, -96); ctx.lineTo(13, -106);
+            ctx.stroke();
+        }
+
+        // Spiked bronze-gold crossguard
+        ctx.fillStyle = '#b45309';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(-38, -22);
+        ctx.lineTo(-18, -10);
+        ctx.lineTo(0, -6);
+        ctx.lineTo(18, -10);
+        ctx.lineTo(38, -22);
+        ctx.lineTo(24, -18);
+        ctx.lineTo(12, -22);
+        ctx.lineTo(0, -20);
+        ctx.lineTo(-12, -22);
+        ctx.lineTo(-24, -18);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Dark crimson core gem on guard
+        ctx.fillStyle = '#ff2ec4';
+        ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(6, -14); ctx.lineTo(0, -6); ctx.lineTo(-6, -14); ctx.closePath(); ctx.fill();
+
+        // Dark wrapped grip & horned obsidian pommel
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(-5.5, -6, 11, 28);
+        ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(-5, 2); ctx.lineTo(5, 8); ctx.moveTo(-5, 10); ctx.lineTo(5, 16); ctx.stroke();
+        ctx.fillStyle = '#27272a'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-12, 22); ctx.lineTo(0, 34); ctx.lineTo(12, 22); ctx.lineTo(0, 26); ctx.closePath();
+        ctx.fill(); ctx.stroke();
         ctx.restore();
     }
 
@@ -1188,6 +1451,20 @@
                 ctx.beginPath();
                 ctx.moveTo(cl * 10 - 3, 72); ctx.lineTo(cl * 12, 92); ctx.lineTo(cl * 10 + 3, 72);
                 ctx.closePath(); ctx.fill();
+            }
+            // Imposing dark-fantasy Greatsword gripped firmly in boss's left clawed gauntlet (facing Iggy!)
+            if (side === -1 && !(o.hideSword)) {
+                ctx.save();
+                ctx.translate(-2, 58);
+                const swTilt = expr === 'roar' ? -0.92 : (expr === 'laugh' ? -0.58 + Math.sin(t * 14) * 0.12 : (expr === 'dizzy' ? -1.45 : -0.78 + Math.sin(t * 3.2) * 0.08));
+                ctx.rotate(swTilt + (o.swordTilt || 0));
+                drawBossGreatsword(ctx, t, o.shatter || 0);
+                // Clawed fingers gripping tightly over hilt
+                ctx.fillStyle = '#18181b';
+                ctx.strokeStyle = '#090310';
+                ctx.lineWidth = 2.4;
+                ctx.beginPath(); ctx.arc(0, 6, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.restore();
             }
             // Crackling dark lightning around fists when roaring/grinning
             if (expr === 'roar' || expr === 'laugh') {
@@ -2080,25 +2357,77 @@
                     ctx.restore();
                 }
             }
-            ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4;
-            ctx.fillRect(720, 520, 110, 68); ctx.strokeRect(720, 520, 110, 68);
-            ctx.fillStyle = '#cbd5e1';
-            ctx.fillRect(706, 510, 138, 18); ctx.strokeRect(706, 510, 138, 18);
+            // Dramatic warm diagonal spotlight / god ray illuminating the Master Sword in the stone!
             if (t < pullTime) {
-                // Sword planted in pedestal with subtle awakening shimmer & rising runes
-                ctx.save(); ctx.translate(775, 514);
-                ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#0c4a6e'; ctx.lineWidth = 3;
-                ctx.fillRect(-6, -86, 12, 86); ctx.strokeRect(-6, -86, 12, 86);
-                ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + prox * 0.55 * (0.5 + 0.5 * Math.sin(t * 10))).toFixed(3) + ')';
-                ctx.fillRect(-2, -84, 4, 82);
-                ctx.fillStyle = '#4f46e5'; ctx.fillRect(-24, -92, 48, 12); ctx.strokeRect(-24, -92, 48, 12);
-                ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, -110, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.save();
+                const rayG = ctx.createLinearGradient(835, 190, 775, 530);
+                rayG.addColorStop(0, 'rgba(254,249,195,0)');
+                rayG.addColorStop(0.55, 'rgba(254,249,195,' + (0.14 + prox * 0.14).toFixed(3) + ')');
+                rayG.addColorStop(1, 'rgba(56,189,248,' + (0.18 + prox * 0.18).toFixed(3) + ')');
+                ctx.fillStyle = rayG;
+                ctx.beginPath();
+                ctx.moveTo(815, 175); ctx.lineTo(905, 175); ctx.lineTo(845, 540); ctx.lineTo(705, 540);
+                ctx.closePath(); ctx.fill();
                 ctx.restore();
-                for (let m = 0; m < 4; m++) {
-                    const mp = (t * 0.9 + m * 0.25) % 1;
-                    const mx = 775 + Math.sin(t * 3.5 + m * 1.8) * (24 + prox * 22);
-                    const my = 508 - mp * (115 + prox * 48);
-                    drawSparkle(ctx, mx, my, (8 + prox * 7) * (1 - mp * 0.35), m % 2 === 0 ? '#fef9c3' : '#7dd3fc', t * 4 + m);
+            }
+
+            // Multi-tiered carved mossy granite pedestal (BACK layer)
+            ctx.fillStyle = '#475569'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3.5;
+            // Lower wide stepped plinth
+            ctx.fillRect(692, 574, 166, 18); ctx.strokeRect(692, 574, 166, 18);
+            // Main beveled granite block
+            const pGrad = ctx.createLinearGradient(714, 522, 836, 574);
+            pGrad.addColorStop(0, '#cbd5e1'); pGrad.addColorStop(0.55, '#94a3b8'); pGrad.addColorStop(1, '#64748b');
+            ctx.fillStyle = pGrad;
+            ctx.fillRect(714, 522, 122, 54); ctx.strokeRect(714, 522, 122, 54);
+            // Back half of top stone cap
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(700, 508, 150, 14); ctx.strokeRect(700, 508, 150, 14);
+
+            // Master Sword drawn BETWEEN back cap and recessed front lip so it truly embeds DEEP in the stone!
+            if (t < pullTime) {
+                ctx.save();
+                ctx.translate(775, 424);
+                ctx.scale(1, -1); // blade plunges deeply downward into the granite slot!
+                drawMasterSword(ctx, 1.08, 0.28 + prox * 0.65, t);
+                ctx.restore();
+            }
+
+            // Recessed dark blade slot & OVERLAPPING stone front lip (drawn IN FRONT of lower blade!)
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(760, 514, 30, 8);
+            ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(700, 519); ctx.lineTo(760, 519); ctx.lineTo(760, 521); ctx.lineTo(790, 521); ctx.lineTo(790, 519); ctx.lineTo(850, 519);
+            ctx.lineTo(850, 528); ctx.lineTo(700, 528); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Subtle carved glowing Triforce emblem on front granite face
+            ctx.save();
+            ctx.translate(775, 550);
+            ctx.fillStyle = 'rgba(250,204,21,' + (0.28 + prox * 0.55).toFixed(3) + ')';
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.6;
+            const pt = (tx, ty) => {
+                ctx.beginPath(); ctx.moveTo(tx, ty - 7); ctx.lineTo(tx + 6.5, ty + 4.5); ctx.lineTo(tx - 6.5, ty + 4.5); ctx.closePath();
+                ctx.fill(); ctx.stroke();
+            };
+            pt(0, -6.5); pt(-7, 5); pt(7, 5);
+            ctx.restore();
+
+            // Lush mossy tufts & ivy tendrils clinging to pedestal corners
+            ctx.fillStyle = '#15803d';
+            ctx.beginPath(); ctx.arc(708, 519, 8, 0, Math.PI * 2); ctx.arc(720, 524, 6, 0, Math.PI * 2);
+            ctx.arc(840, 522, 8, 0, Math.PI * 2); ctx.arc(829, 526, 5.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath(); ctx.arc(707, 517, 4.5, 0, Math.PI * 2); ctx.arc(839, 520, 4.5, 0, Math.PI * 2); ctx.fill();
+
+            if (t < pullTime) {
+                // Rising golden & cyan motes emerging straight from the recessed stone slot!
+                for (let m = 0; m < 6; m++) {
+                    const mp = (t * 0.85 + m * 0.17) % 1;
+                    const mx = 775 + Math.sin(t * 3.8 + m * 1.6) * (14 + prox * 22);
+                    const my = 516 - mp * (120 + prox * 45);
+                    drawSparkle(ctx, mx, my, (7 + prox * 6) * (1 - mp * 0.35), m % 2 === 0 ? '#fef9c3' : '#7dd3fc', t * 4 + m);
                 }
             }
 
@@ -2458,14 +2787,82 @@
             const iy = vt < 3.5 ? 578 - Math.sin((vt / 3.5) * Math.PI) * 190 : (vt > 6.5 ? 578 - Math.abs(Math.sin((vt - 6.5) * 7)) * 34 : 578);
             const spinAmt = vt < 3.7 ? 1 : Math.max(0, 1 - (vt - 3.7) / 0.8);
 
-            // Ganon-Byte gets BONKED into harmless colorful confetti!
-            if (vt < 5.6) {
-                drawStaticWarden(ctx, 905, vt < 3.4 ? 560 : lerp(560, 420, (vt - 3.4) / 2.2), {
-                    t, scale: vt < 3.4 ? 1.05 : Math.max(0.05, 1.05 * (1 - (vt - 3.4) / 2.2)),
-                    expr: vt < 3.3 ? 'grin' : 'dizzy',
-                    hit: (vt > 2.05 && vt < 3.15 ? 0.55 + 0.35 * Math.sin((vt - 2.05) * 18) : (vt >= 3.15 && vt < 3.9 ? Math.max(0, 1 - (vt - 3.15) / 0.75) : 0)),
-                    alpha: vt < 4.6 ? 1 : Math.max(0, 1 - (vt - 4.6))
+            // Dramatic 3-Stage Zelda / Final Fantasy Boss Defeat Sequence!
+            if (vt < 5.9) {
+                const st1 = clamp((vt - 3.2) / 0.9, 0, 1);  // Stage 1: stagger & armor fracture
+                const st2 = clamp((vt - 4.1) / 1.1, 0, 1);  // Stage 2: weapon shatter & explosions
+                const st3 = clamp((vt - 5.2) / 0.7, 0, 1);  // Stage 3: radiant burst & dissolve
+                const bxDeath = 905 + (vt > 3.2 ? Math.sin(t * 48) * 10 * (1 - st3) + st1 * 22 : 0);
+                const byDeath = 560 - st2 * 28;
+                const dAlpha = vt < 5.1 ? 1 : Math.max(0, 1 - st3);
+
+                drawStaticWarden(ctx, bxDeath, byDeath, {
+                    t,
+                    scale: 1.05 * (1 - st3 * 0.18),
+                    expr: vt < 3.15 ? 'grin' : (vt < 4.5 ? 'roar' : 'dizzy'),
+                    hit: (vt > 2.05 && vt < 3.15 ? 0.55 + 0.35 * Math.sin((vt - 2.05) * 18) : (vt >= 3.15 && vt < 4.3 ? 0.55 + 0.35 * Math.sin(t * 28) : 0)),
+                    shatter: st1,
+                    swordTilt: -st1 * 0.65,
+                    hideSword: vt > 4.25, // shattered into flying shards!
+                    alpha: dAlpha
                 });
+
+                // Stage 1: Glowing energy fracture cracks erupting across armor
+                if (vt > 3.25 && vt < 5.4) {
+                    ctx.save();
+                    ctx.translate(bxDeath, byDeath - 108);
+                    ctx.strokeStyle = 'rgba(255,46,196,' + (1 - st3).toFixed(3) + ')';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(-42, -30); ctx.lineTo(-10, -8); ctx.lineTo(18, -36);
+                    ctx.moveTo(-10, -8); ctx.lineTo(28, 22); ctx.lineTo(48, 8);
+                    ctx.moveTo(-24, 34); ctx.lineTo(0, 10); ctx.lineTo(-8, -42);
+                    ctx.stroke();
+                    ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * (1 - st3)).toFixed(3) + ')';
+                    ctx.lineWidth = 1.8;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Stage 2: Flying shattered greatsword shards + staggered localized explosion pops!
+                if (vt > 4.2 && vt < 5.7) {
+                    const sp = (vt - 4.2) / 1.5;
+                    for (let sh = 0; sh < 7; sh++) {
+                        const sa = -1.9 + sh * 0.52;
+                        const sx = bxDeath - 78 + Math.cos(sa) * sp * (190 + (sh % 3) * 55);
+                        const sy = byDeath - 140 + Math.sin(sa) * sp * 140 + sp * sp * 110;
+                        ctx.save(); ctx.translate(sx, sy); ctx.rotate(sp * 11 + sh);
+                        ctx.globalAlpha = 1 - sp;
+                        ctx.fillStyle = sh % 2 === 0 ? '#1e293b' : '#ff2ec4';
+                        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5;
+                        ctx.beginPath(); ctx.moveTo(-10, -6); ctx.lineTo(12, 0); ctx.lineTo(-6, 8); ctx.closePath();
+                        ctx.fill(); ctx.stroke();
+                        ctx.restore();
+                    }
+                    // Staggered localized dark-magenta/gold explosions popping across boss
+                    [[bxDeath - 42, byDeath - 135, 0.0], [bxDeath + 48, byDeath - 110, 0.18], [bxDeath - 12, byDeath - 68, 0.36], [bxDeath + 24, byDeath - 165, 0.52]].forEach(([ex, ey, delay]) => {
+                        const lp = clamp((sp - delay) / 0.45, 0, 1);
+                        if (lp > 0 && lp < 1) {
+                            const eg = ctx.createRadialGradient(ex, ey, 2, ex, ey, 14 + lp * 58);
+                            eg.addColorStop(0, 'rgba(255,255,255,' + (1 - lp).toFixed(3) + ')');
+                            eg.addColorStop(0.45, 'rgba(244,63,94,' + (0.85 * (1 - lp)).toFixed(3) + ')');
+                            eg.addColorStop(1, 'rgba(139,92,246,0)');
+                            ctx.fillStyle = eg;
+                            ctx.beginPath(); ctx.arc(ex, ey, 14 + lp * 58, 0, Math.PI * 2); ctx.fill();
+                        }
+                    });
+                }
+
+                // Stage 3: Soaring golden-cyan dissolution pillar & drifting ash/ember swarm!
+                if (vt > 5.05 && vt < 6.3) {
+                    const dp = clamp((vt - 5.05) / 1.25, 0, 1);
+                    const pg = ctx.createLinearGradient(bxDeath - 72, byDeath, bxDeath + 72, byDeath);
+                    pg.addColorStop(0, 'rgba(56,189,248,0)');
+                    pg.addColorStop(0.5, 'rgba(254,249,195,' + (0.65 * (1 - dp)).toFixed(3) + ')');
+                    pg.addColorStop(1, 'rgba(56,189,248,0)');
+                    ctx.fillStyle = pg;
+                    ctx.fillRect(bxDeath - 72, 0, 144, byDeath + 20);
+                }
             }
             if (vt > 3.2 && vt < 4.4) drawComicText(ctx, 'BONK!!', 905, 285, 68, '#fde047', '#0f172a', 0.12);
 
