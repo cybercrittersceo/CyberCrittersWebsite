@@ -9309,17 +9309,19 @@ a:focus-visible,
 .loi-timeline-wrap{position:relative;padding:12px 0 6px}
 .loi-hover-time{
   position:absolute;
-  top:-8px;
+  top:-12px;
   transform:translateX(-50%);
-  padding:2px 6px;
-  border-radius:4px;
+  padding:2px 8px;
+  border-radius:5px;
   background:#0f172a;
-  border:1px solid rgba(56,189,248,.6);
-  color:#7dd3fc;
+  border:1px solid rgba(250,204,21,.62);
+  color:#fef08a;
   font-family:ui-monospace,Menlo,monospace;
   font-size:10px;
+  white-space:nowrap;
   opacity:0;
   pointer-events:none;
+  box-shadow:0 4px 12px rgba(0,0,0,.55);
   transition:opacity .12s ease;
 }
 .loi-timeline-wrap:hover .loi-hover-time{opacity:1}
