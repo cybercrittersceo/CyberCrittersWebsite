@@ -144,6 +144,11 @@ function open(PC) {
         [['⭐', state.points + ' points'], ['🏅', done + ' of 8 tracks started'], ['🌱', state.tracks[active || 'math'] + ' wins this track']].forEach((item) => {
             const chip = make('span', 'pc-academy-stat', item[0] + ' ' + item[1]); stats.appendChild(chip);
         });
+        const xpWrap = make('div', 'pc-academy-xp');
+        const xpFill = document.createElement('i');
+        xpFill.style.width = Math.min(100, Math.round((done / TRACKS.length) * 100)) + '%';
+        xpWrap.appendChild(xpFill);
+        stats.appendChild(xpWrap);
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
     };
     const addReward = (track) => {
@@ -165,9 +170,13 @@ function open(PC) {
             const card = make('article', 'pc-academy-card');
             card.style.setProperty('--track-color', track.color);
             card.append(make('span', 'pc-academy-card-icon', track.icon), make('h3', '', track.title), make('p', '', track.desc));
+            const prog = make('div', 'pc-academy-card-prog');
+            const pf = document.createElement('i');
+            pf.style.width = Math.min(100, state.tracks[track.id] * 20) + '%';
+            prog.appendChild(pf);
             const footer = make('div', 'pc-academy-card-foot');
             footer.append(make('span', '', state.tracks[track.id] + ' stars earned'), button('Start trail →', () => startTrack(track.id), 'pc-academy-btn pc-academy-btn-small'));
-            card.appendChild(footer); cards.appendChild(card);
+            card.append(prog, footer); cards.appendChild(card);
         });
         welcome.appendChild(cards); content.appendChild(welcome); sync();
     };
@@ -291,6 +300,23 @@ function open(PC) {
             ocean.setAttribute('x', '0'); ocean.setAttribute('y', '0');
             ocean.setAttribute('width', '680'); ocean.setAttribute('height', '370');
             ocean.setAttribute('rx', '18'); svg.appendChild(ocean);
+            // Subtle latitude / longitude grid & compass rose for a polished atlas feel!
+            [92, 185, 278].forEach((gy) => {
+                const gl = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                gl.setAttribute('x1', '0'); gl.setAttribute('x2', '680'); gl.setAttribute('y1', String(gy)); gl.setAttribute('y2', String(gy));
+                gl.setAttribute('stroke', 'rgba(40,123,128,0.14)'); gl.setAttribute('stroke-dasharray', gy === 185 ? '6 4' : '2 6');
+                svg.appendChild(gl);
+            });
+            [170, 340, 510].forEach((gx) => {
+                const gl = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                gl.setAttribute('y1', '0'); gl.setAttribute('y2', '370'); gl.setAttribute('x1', String(gx)); gl.setAttribute('x2', String(gx));
+                gl.setAttribute('stroke', 'rgba(40,123,128,0.14)'); gl.setAttribute('stroke-dasharray', '2 6');
+                svg.appendChild(gl);
+            });
+            const compass = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            compass.setAttribute('x', '640'); compass.setAttribute('y', '34'); compass.setAttribute('text-anchor', 'middle');
+            compass.setAttribute('fill', '#287b80'); compass.setAttribute('font-size', '13'); compass.setAttribute('font-weight', 'bold');
+            compass.textContent = 'N ↑'; svg.appendChild(compass);
             CONTINENTS.forEach((continent) => {
                 const region = document.createElementNS('http://www.w3.org/2000/svg', 'g');
                 region.setAttribute('class', 'pc-academy-map-region');
@@ -633,6 +659,18 @@ function open(PC) {
         stage.append(make('span', 'pc-academy-eyebrow', 'TYPE WITH CARE'), make('h2', '', 'Follow the glowing trail'));
         typingPhrase = PHRASES[Math.floor(Math.random() * PHRASES.length)];
         const target = make('p', 'pc-academy-typing-target', typingPhrase);
+        const liveDiff = make('div', 'pc-academy-typing-live');
+        const paintDiff = (typed) => {
+            liveDiff.textContent = '';
+            for (let i = 0; i < typingPhrase.length; i++) {
+                const s = document.createElement('span');
+                s.textContent = typingPhrase[i];
+                if (i < typed.length) s.className = typed[i] === typingPhrase[i] ? 'ok' : 'bad';
+                else if (i === typed.length) s.className = 'cur';
+                liveDiff.appendChild(s);
+            }
+        };
+        paintDiff('');
         const input = document.createElement('textarea'); input.className = 'pc-in pc-academy-typing-input'; input.rows = 3; input.setAttribute('aria-label', 'Type the sentence shown above'); input.autocomplete = 'off'; input.spellcheck = false;
         const live = make('p', 'pc-academy-small', 'Start typing to see your accuracy and speed.');
         timerStart = 0;
@@ -642,6 +680,7 @@ function open(PC) {
             if (!timerStart && input.value.length) timerStart = performance.now();
             const typed = input.value, correct = typed.split('').filter((ch,i) => ch === typingPhrase[i]).length;
             const elapsed = timerStart ? Math.max(1, (performance.now() - timerStart) / 60000) : 1;
+            paintDiff(typed);
             live.textContent = 'Accuracy: ' + (typed.length ? Math.round(correct / typed.length * 100) : 100) + '% · Speed: ' + (typed.length ? Math.round(correct / 5 / elapsed) : 0) + ' WPM';
             target.classList.toggle('pc-academy-typing-done', typed === typingPhrase);
         });
@@ -657,7 +696,7 @@ function open(PC) {
                 showFeedback(feedback, true, 'Great practice! ' + Math.round(accuracy * 100) + '% accuracy · ' + Math.round(correct / 5 / elapsed) + ' WPM.');
             } else showFeedback(feedback, false, 'Keep going: aim for at least 75% accuracy. Compare your text to the trail above.');
         }, 'pc-academy-btn');
-        const next = button('New sentence →', startTyping, 'pc-academy-btn'); stage.append(target,input,live,submit,feedback,next); content.appendChild(stage);
+        const next = button('New sentence →', startTyping, 'pc-academy-btn'); stage.append(target,liveDiff,input,live,submit,feedback,next); content.appendChild(stage);
     };
     level.addEventListener('change', () => { state.level = level.value; sync(); if (active === 'math') nextQuiz(); });
     const cleanup = () => {

@@ -974,30 +974,36 @@ function el(html) { const d = document.createElement('div'); d.innerHTML = html.
 function openExplorer(startId, title) {
     const box = el('<div class="pc-exp">' +
         '<div class="pc-exp-bar">' +
-          '<button class="pc-b" data-a="back">←</button>' +
-          '<button class="pc-b" data-a="fwd">→</button>' +
-          '<button class="pc-b" data-a="up">↑</button>' +
+          '<button class="pc-b" data-a="back" title="Back">←</button>' +
+          '<button class="pc-b" data-a="fwd" title="Forward">→</button>' +
+          '<button class="pc-b" data-a="up" title="Up one folder">↑</button>' +
           '<span class="pc-path"></span>' +
-          '<input class="pc-in pc-search" placeholder="Search">' +
-          '<button class="pc-b" data-a="view">☷</button>' +
-          '<select class="pc-in pc-sort"><option value="name">Name</option>' +
+          '<input class="pc-in pc-search" placeholder="Filter files…">' +
+          '<button class="pc-b" data-a="view" title="Toggle grid/list">☷ View</button>' +
+          '<select class="pc-in pc-sort" aria-label="Sort items"><option value="name">Name</option>' +
             '<option value="kind">Type</option><option value="date">Date</option></select>' +
         '</div>' +
+        '<div class="pc-exp-quick" aria-label="Quick locations">' +
+          '<button class="pc-chip" data-loc="desktop">🖥️ Desktop</button>' +
+          '<button class="pc-chip" data-loc="documents">📂 Documents</button>' +
+          '<button class="pc-chip" data-loc="articles">📰 Articles</button>' +
+          '<button class="pc-chip" data-loc="trash">🗑️ Recycle Bin</button>' +
+        '</div>' +
         '<div class="pc-exp-main"><div class="pc-items"></div></div>' +
-        '<div class="pc-exp-foot"><span class="pc-count"></span></div></div>');
+        '<div class="pc-exp-foot"><span class="pc-exp-loc"></span><span class="pc-count"></span></div></div>');
     const items = box.querySelector('.pc-items');
     const pathEl = box.querySelector('.pc-path');
     const searchEl = box.querySelector('.pc-search');
     const sortEl = box.querySelector('.pc-sort');
+    const locEl = box.querySelector('.pc-exp-loc');
     let cur = startId || 'desktop', hist = [cur], hi = 0, grid = true, sel = null;
 
     function render() {
         const node = VFS.get(cur) || VFS.get('desktop');
         cur = node.id;
         pathEl.textContent = VFS.pathOf(cur).map(n => n.name).join(' › ');
+        box.querySelectorAll('.pc-chip[data-loc]').forEach(c => c.classList.toggle('on', c.dataset.loc === cur));
         const q = searchEl.value.trim().toLowerCase();
-        // Inside the Recycle Bin the trashed records are the point, so ask
-        // for them explicitly; everywhere else they stay hidden.
         let list = VFS.children(cur, cur === 'trash');
         if (q) list = list.filter(n => n.name.toLowerCase().includes(q));
         const s = sortEl.value;
@@ -1007,8 +1013,9 @@ function openExplorer(startId, title) {
         items.className = 'pc-items' + (grid ? '' : ' list');
         items.innerHTML = '';
         list.forEach(n => items.appendChild(itemEl(n)));
-        box.querySelector('.pc-count').textContent = list.length + ' item' + (list.length === 1 ? '' : 's');
-        if (!list.length) items.appendChild(el('<div class="pc-empty">This folder is empty.</div>'));
+        box.querySelector('.pc-count').textContent = list.length + ' item' + (list.length === 1 ? '' : 's') + ' · ' + VFS.nodes.size + ' total in VFS';
+        locEl.textContent = cur === 'trash' ? '🗑️ Recovery view' : '📁 ' + (node.name || cur);
+        if (!list.length) items.appendChild(el('<div class="pc-empty">📂 No items match here yet.</div>'));
     }
     function itemEl(n) {
         const d = el('<div class="pc-item" tabindex="0"><span class="pc-item-ic"></span><span class="pc-item-nm"></span></div>');
@@ -1058,6 +1065,14 @@ function openExplorer(startId, title) {
     box.querySelector('[data-a="fwd"]').onclick = () => { if (hi < hist.length - 1) { hi++; cur = hist[hi]; render(); } };
     box.querySelector('[data-a="up"]').onclick = () => { const n = VFS.get(cur); if (n && n.pid) nav(n.pid); };
     box.querySelector('[data-a="view"]').onclick = () => { grid = !grid; render(); };
+    box.querySelectorAll('.pc-chip[data-loc]').forEach(c => {
+        c.onclick = () => {
+            const loc = c.dataset.loc;
+            if (loc === 'articles') { openArticles(null, 'CyberCritters Articles', 'articles'); return; }
+            if (VFS.get(loc)) nav(loc);
+            Snd.ui('click');
+        };
+    });
     searchEl.oninput = render; sortEl.onchange = render;
     box.querySelector('.pc-exp-main').addEventListener('dragover', e => e.preventDefault());
     box.querySelector('.pc-exp-main').addEventListener('drop', e => { e.preventDefault(); handleDrop(e, cur); render(); });
@@ -1080,37 +1095,47 @@ function openExplorer(startId, title) {
     });
     render();
     const rec = WM.open({ key: 'exp-' + (startId || 'desktop'), title: title || 'File Explorer',
-                          icon: ICON.folder, el: box, w: 620, h: 420 });
+                          icon: ICON.folder, el: box, w: 690, h: 480 });
     rec.refresh = render;
     return rec;
 }
 
 /* ---------------- ARTICLES ---------------- */
 function openArticles(filter, title, key) {
+    let activeCat = filter || '';
     const box = el('<div class="pc-arts">' +
-        '<div class="pc-exp-bar"><input class="pc-in pc-search" placeholder="Search articles">' +
-        '<select class="pc-in pc-sort"><option value="date">Newest</option>' +
+        '<div class="pc-exp-bar"><input class="pc-in pc-search" placeholder="Search articles, authors, summaries…">' +
+        '<select class="pc-in pc-sort" aria-label="Sort articles"><option value="date">Newest</option>' +
         '<option value="title">Title</option><option value="author">Author</option></select>' +
-        '<span class="pc-hint">Drag an article onto a folder to save a shortcut</span></div>' +
+        '<span class="pc-art-count cc-pill"></span></div>' +
+        '<div class="pc-exp-quick" aria-label="Filter categories">' +
+          '<button class="pc-chip" data-cat="">All</button>' +
+          '<button class="pc-chip" data-cat="' + esc(PILLARS.research) + '">Research</button>' +
+          '<button class="pc-chip" data-cat="' + esc(PILLARS.security) + '">Security</button>' +
+          '<button class="pc-chip" data-cat="' + esc(PILLARS.guidance) + '">Guidance</button>' +
+          '<button class="pc-chip" data-cat="' + esc(PILLARS.awareness) + '">Awareness</button>' +
+        '</div>' +
         '<div class="pc-art-list"></div></div>');
     const list = box.querySelector('.pc-art-list');
-    const s = box.querySelector('.pc-search'), so = box.querySelector('.pc-sort');
+    const s = box.querySelector('.pc-search'), so = box.querySelector('.pc-sort'), cntEl = box.querySelector('.pc-art-count');
     function render() {
         let a = articles();
-        if (filter) a = a.filter(x => x.category === filter);
+        if (activeCat) a = a.filter(x => x.category === activeCat);
         const q = s.value.trim().toLowerCase();
         if (q) a = a.filter(x => (x.title + ' ' + x.author + ' ' + (x.summary || '')).toLowerCase().includes(q));
         a = a.slice().sort((x, y) => so.value === 'title' ? x.title.localeCompare(y.title)
                                    : so.value === 'author' ? String(x.author).localeCompare(String(y.author))
                                    : String(y.date || '').localeCompare(String(x.date || '')));
+        box.querySelectorAll('.pc-chip[data-cat]').forEach(c => c.classList.toggle('on', c.dataset.cat === activeCat));
+        cntEl.textContent = a.length + ' article' + (a.length === 1 ? '' : 's');
         list.innerHTML = '';
-        if (!a.length) { list.appendChild(el('<div class="pc-empty">No articles published in this category yet.</div>')); return; }
+        if (!a.length) { list.appendChild(el('<div class="pc-empty">📰 No matching articles published yet.</div>')); return; }
         a.forEach(x => {
             const d = el('<div class="pc-art" draggable="true"><div class="pc-art-t"></div>' +
                          '<div class="pc-art-m"></div><div class="pc-art-s"></div></div>');
             d.querySelector('.pc-art-t').textContent = x.title;
             d.querySelector('.pc-art-m').textContent = (x.author || '') + '  ·  ' + (x.dateLabel || x.date || '') +
-                '  ·  ' + (x.readTime || '') + '  ·  ' + (x.category || '');
+                (x.readTime ? '  ·  ' + x.readTime : '') + '  ·  ' + (x.category || '');
             d.querySelector('.pc-art-s').textContent = x.summary || '';
             d.ondblclick = () => openArticle(x.id);
             d.addEventListener('dragstart', e =>
@@ -1118,9 +1143,12 @@ function openArticles(filter, title, key) {
             list.appendChild(d);
         });
     }
+    box.querySelectorAll('.pc-chip[data-cat]').forEach(c => {
+        c.onclick = () => { activeCat = c.dataset.cat; Snd.ui('click'); render(); };
+    });
     s.oninput = render; so.onchange = render; render();
     return WM.open({ key: key || 'articles', title: title || 'CyberCritters Articles',
-                     icon: ICON.articles, el: box, w: 640, h: 430 });
+                     icon: ICON.articles, el: box, w: 710, h: 490 });
 }
 function sanitizeArticleHtml(markup) {
     const tpl = document.createElement('template');
@@ -1197,7 +1225,26 @@ function openArticle(id) {
             [{ label: 'OK' }]);
         Snd.ui('error'); return;
     }
-    const box = el('<div class="pc-reader"></div>');
+    const wrap = el('<div class="pc-reader-wrap">' +
+        '<div class="pc-reader-prog"><i></i></div>' +
+        '<div class="pc-reader-bar"><span>Text size:</span>' +
+          '<button class="pc-b" data-fz="-1" aria-label="Smaller text">A−</button>' +
+          '<button class="pc-b" data-fz="1" aria-label="Larger text">A+</button>' +
+          '<span class="pc-reader-pct" style="margin-left:auto">0% read</span>' +
+        '</div>' +
+        '<div class="pc-reader"></div></div>');
+    const box = wrap.querySelector('.pc-reader');
+    const barFill = wrap.querySelector('.pc-reader-prog i');
+    const pctEl = wrap.querySelector('.pc-reader-pct');
+    let fz = 15;
+    wrap.querySelectorAll('[data-fz]').forEach(b => {
+        b.onclick = () => { fz = Math.max(12, Math.min(22, fz + Number(b.dataset.fz) * 2)); box.style.fontSize = fz + 'px'; };
+    });
+    box.addEventListener('scroll', () => {
+        const max = Math.max(1, box.scrollHeight - box.clientHeight);
+        const pct = Math.min(100, Math.round((box.scrollTop / max) * 100));
+        barFill.style.width = pct + '%'; pctEl.textContent = pct + '% read';
+    });
     box.appendChild(el('<h2 class="pc-r-t"></h2>')).textContent = a.title;
     const meta = el('<div class="pc-r-m"></div>');
     meta.textContent = (a.author || '') + '  ·  ' + (a.dateLabel || a.date || '') + '  ·  ' + (a.category || '');
@@ -1207,44 +1254,56 @@ function openArticle(id) {
     bodyWrap.innerHTML = a.contentHtml ? sanitizeArticleHtml(a.contentHtml) : ('<p>' + esc(a.summary || '') + '</p>');
     box.appendChild(bodyWrap);
     return WM.open({ key: 'art-' + a.id, title: a.title.slice(0, 42), icon: ICON.articles,
-                     el: box, w: 600, h: 440 });
+                     el: wrap, w: 690, h: 520 });
 }
 
 /* ---------------- ABOUT ---------------- */
 function openAbout() {
+    const allArts = articles();
     const box = el('<div class="pc-about"></div>');
-    box.appendChild(el('<h2>CyberCritters</h2>'));
-    const m = el('<p class="pc-mission"></p>');
-    m.textContent = 'Mission of the project: delivering news, security updates, and practical guidance ' +
-                    'to help keep all critters — and their devices — safe and connected.';
-    box.appendChild(m);
-    box.appendChild(el('<h3>The four pillars</h3>'));
+    const hero = el('<div class="pc-about-hero">' +
+        '<img src="/images/cyber-paw-logo.png" alt="CyberCritters">' +
+        '<div><h2>CyberCritters · CritterOS</h2><p class="pc-mission"></p></div></div>');
+    hero.querySelector('.pc-mission').textContent = 'Delivering news, security updates, and practical guidance to help keep all critters — and their devices — safe and connected.';
+    box.appendChild(hero);
+    box.appendChild(el('<h3>The Four Pillars</h3>'));
+    const grid = el('<div class="pc-pillar-grid"></div>');
     const defs = [
-        ['01. Blog and Research', 'Newsletters and readable research that turn digital developments into useful takeaways.', 'research'],
-        ['02. Security Updates', 'Timely notices on threats, patches and incidents worth acting on.', 'security'],
-        ['03. Practical Guidance', 'Step-by-step help you can apply the same day.', 'guidance'],
-        ['04. Awareness & Outreach', 'Making security understandable for people outside the field.', 'awareness']
+        ['01. Blog & Research', 'Newsletters and readable research that turn digital developments into useful takeaways.', 'research', '#38bdf8'],
+        ['02. Security Updates', 'Timely notices on threats, patches and incidents worth acting on.', 'security', '#f43f5e'],
+        ['03. Practical Guidance', 'Step-by-step help you can apply the same day.', 'guidance', '#10b981'],
+        ['04. Awareness & Outreach', 'Making security understandable for people outside the field.', 'awareness', '#f59e0b']
     ];
-    defs.forEach(([t, d, kkey]) => {
+    defs.forEach(([t, d, kkey, col]) => {
+        const cnt = allArts.filter(x => x.category === PILLARS[kkey]).length;
         const row = el('<div class="pc-pillar"><div class="pc-pillar-t"></div><div class="pc-pillar-d"></div>' +
-                       '<button class="pc-b">Open articles</button></div>');
+                       '<button class="pc-b"></button></div>');
+        row.style.borderTopColor = col;
         row.querySelector('.pc-pillar-t').textContent = t;
         row.querySelector('.pc-pillar-d').textContent = d;
+        row.querySelector('button').textContent = 'Browse articles (' + cnt + ') →';
         row.querySelector('button').onclick = () => openArticles(PILLARS[kkey], t, 'pil-' + kkey);
-        box.appendChild(row);
+        grid.appendChild(row);
     });
+    box.appendChild(grid);
     const note = el('<p class="pc-note-small"></p>');
-    note.textContent = 'This desktop is saved locally in this browser only. It is not synced between devices, ' +
-                       'and clearing site data will reset it.';
+    note.textContent = 'CritterOS stores your desktop layout, folders, notes, and settings locally in this browser only. Clearing site data resets them.';
     box.appendChild(note);
-    return WM.open({ key: 'about', title: 'About CyberCritters', icon: ICON.about, el: box, w: 560, h: 420 });
+    return WM.open({ key: 'about', title: 'About CyberCritters', icon: ICON.about, el: box, w: 660, h: 555 });
 }
 
 /* ---------------- SETTINGS ---------------- */
 function openSettings() {
     const box = el('<div class="pc-set"></div>');
-    const row = (label, ctrl) => { const r = el('<div class="pc-set-row"><span></span></div>');
-        r.querySelector('span').textContent = label; r.appendChild(ctrl); box.appendChild(r); return r; };
+    const mkCard = (title) => {
+        const c = el('<div class="pc-set-card"><div class="pc-set-title"></div></div>');
+        c.querySelector('.pc-set-title').textContent = title;
+        box.appendChild(c); return c;
+    };
+    const row = (card, label, ctrl) => {
+        const r = el('<div class="pc-set-row"><span></span></div>');
+        r.querySelector('span').textContent = label; r.appendChild(ctrl); card.appendChild(r); return r;
+    };
     const sel = (opts, val, fn) => { const s = document.createElement('select'); s.className = 'pc-in';
         opts.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l;
             if (v === val) o.selected = true; s.appendChild(o); });
@@ -1255,22 +1314,45 @@ function openSettings() {
     const chk = (val, fn) => { const i = document.createElement('input'); i.type = 'checkbox';
         i.checked = !!val; i.onchange = () => fn(i.checked); return i; };
 
-    row('Wallpaper', sel([['grid', 'Neon grid'], ['sunset', 'Sunset'], ['deep', 'Deep space'], ['plain', 'Plain']],
-        Prefs.d.wallpaper, v => { Prefs.d.wallpaper = v; Prefs.save(); Desktop.applyTheme(); }));
-    row('Accent colour', sel([['#5ad8ff', 'Cyan'], ['#b4ff5a', 'Lime'], ['#ff5fa2', 'Pink'], ['#ffd36b', 'Amber']],
-        Prefs.d.accent, v => { Prefs.d.accent = v; Prefs.save(); Desktop.applyTheme(); }));
-    row('Icon size', sel([['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']],
+    const appear = mkCard('Appearance');
+    const wallSw = el('<div class="pc-wall-swatches"></div>');
+    [['grid', 'Neon grid'], ['sunset', 'Sunset'], ['deep', 'Deep space'], ['plain', 'Plain']].forEach(([v, l]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-wall-sw' + (Prefs.d.wallpaper === v ? ' on' : '');
+        b.dataset.w = v; b.title = l; b.setAttribute('aria-label', 'Wallpaper: ' + l);
+        b.onclick = () => { Prefs.d.wallpaper = v; Prefs.save(); Desktop.applyTheme(); wallSw.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); Snd.ui('click'); };
+        wallSw.appendChild(b);
+    });
+    row(appear, 'Wallpaper', wallSw);
+    const accSw = el('<div class="pc-acc-swatches"></div>');
+    [['#5ad8ff', 'Cyan'], ['#b4ff5a', 'Lime'], ['#ff5fa2', 'Pink'], ['#ffd36b', 'Amber']].forEach(([v, l]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-acc-sw' + (Prefs.d.accent === v ? ' on' : '');
+        b.style.background = v; b.title = l; b.setAttribute('aria-label', 'Accent color: ' + l);
+        b.onclick = () => { Prefs.d.accent = v; Prefs.save(); Desktop.applyTheme(); accSw.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); Snd.ui('click'); };
+        accSw.appendChild(b);
+    });
+    row(appear, 'Accent colour', accSw);
+    row(appear, 'Icon size', sel([['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']],
         Prefs.d.iconSize, v => { Prefs.d.iconSize = v; Prefs.save(); Desktop.applyTheme(); }));
-    row('CRT effect', chk(Prefs.d.crt, v => { Prefs.d.crt = v; Prefs.save(); Desktop.applyTheme(); }));
-    row('Volume', rng(Prefs.d.volume, v => { Prefs.d.volume = v; Prefs.save(); Snd.apply(); }));
-    row('Muted', chk(Prefs.d.muted, v => { Prefs.d.muted = v; Prefs.save(); Snd.apply(); }));
-    row('Startup sound', chk(Prefs.d.startupSound, v => { Prefs.d.startupSound = v; Prefs.save(); }));
+    row(appear, 'CRT scanlines', chk(Prefs.d.crt, v => { Prefs.d.crt = v; Prefs.save(); Desktop.applyTheme(); }));
+
+    const sound = mkCard('Sound & Startup');
+    row(sound, 'Volume', rng(Prefs.d.volume, v => { Prefs.d.volume = v; Prefs.save(); Snd.apply(); }));
+    row(sound, 'Muted', chk(Prefs.d.muted, v => { Prefs.d.muted = v; Prefs.save(); Snd.apply(); }));
+    row(sound, 'Startup sound', chk(Prefs.d.startupSound, v => { Prefs.d.startupSound = v; Prefs.save(); }));
+
+    const sys = mkCard('Storage & Layout');
+    const rstBtn = document.createElement('button'); rstBtn.className = 'pc-b'; rstBtn.textContent = 'Reset icon positions';
+    rstBtn.onclick = () => {
+        VFS.children('desktop').forEach(n => { delete n.x; delete n.y; VFS.update(n.id, {}); });
+        Desktop.refresh(); Snd.ui('save'); PC.toast('Desktop icon grid reset!');
+    };
+    row(sys, 'Saved VFS records: ' + VFS.nodes.size, rstBtn);
     const info = el('<p class="pc-note-small"></p>');
     info.textContent = VFS.degraded
         ? 'Storage is limited in this browser (' + VFS.reason + '). The desktop works, but may not be remembered.'
-        : 'Your desktop, folders and notes are saved in this browser only.';
-    box.appendChild(info);
-    return WM.open({ key: 'settings', title: 'Settings', icon: ICON.settings, el: box, w: 460, h: 400 });
+        : 'Your desktop, folders and notes are saved locally in this browser only.';
+    sys.appendChild(info);
+    return WM.open({ key: 'settings', title: 'Settings', icon: ICON.settings, el: box, w: 560, h: 490 });
 }
 
 
@@ -1289,27 +1371,44 @@ function openNotepad(noteId) {
     }
     const box = el('<div class="pc-pad">' +
         '<div class="pc-exp-bar">' +
-          '<button class="pc-b" data-a="new">➕ New note</button>' +
+          '<button class="pc-b" data-a="new">➕ New</button>' +
           '<button class="pc-b" data-a="save">💾 Save</button>' +
+          '<button class="pc-b" data-a="export">⬇ .txt</button>' +
           '<button class="pc-b" data-a="del">🗑 Delete</button>' +
           '<span class="pc-path pc-pad-name"></span>' +
         '</div>' +
+        '<div class="pc-pad-tools">' +
+          '<button class="pc-chip" data-ins="stamp">🕒 Timestamp</button>' +
+          '<button class="pc-chip" data-ins="todo">☐ Checklist</button>' +
+          '<button class="pc-chip" data-ins="hr">― Divider</button>' +
+          '<span class="pc-pad-metrics">0 words · 0 chars</span>' +
+        '</div>' +
         '<div class="pc-pad-main">' +
-          '<div class="pc-pad-list"></div>' +
-          '<textarea class="pc-pad-text" spellcheck="true" placeholder="Write a note…"></textarea>' +
+          '<div class="pc-pad-list"><input class="pc-in pc-pad-search" placeholder="Filter notes…"><div class="pc-pad-items"></div></div>' +
+          '<textarea class="pc-pad-text" spellcheck="true" placeholder="Write a note, checklist, or log…"></textarea>' +
         '</div>' +
         '<div class="pc-exp-foot"><span class="pc-pad-status"></span></div></div>');
 
-    const listEl = box.querySelector('.pc-pad-list');
+    const listEl = box.querySelector('.pc-pad-items');
+    const searchEl = box.querySelector('.pc-pad-search');
     const textEl = box.querySelector('.pc-pad-text');
     const nameEl = box.querySelector('.pc-pad-name');
     const statusEl = box.querySelector('.pc-pad-status');
+    const metEl = box.querySelector('.pc-pad-metrics');
     let curId = null;
     let dirty = false;
 
-    const myNotes = () => [...VFS.nodes.values()]
-        .filter(n => VFS.canDelete(n) && !n.trashed)
-        .sort((a, b) => b.updatedAt - a.updatedAt);
+    const myNotes = () => {
+        const q = (searchEl.value || '').trim().toLowerCase();
+        return [...VFS.nodes.values()]
+            .filter(n => VFS.canDelete(n) && !n.trashed && (!q || n.name.toLowerCase().includes(q) || String(n.body || '').toLowerCase().includes(q)))
+            .sort((a, b) => b.updatedAt - a.updatedAt);
+    };
+    const updateMetrics = () => {
+        const v = textEl.value || '';
+        const words = v.trim() ? v.trim().split(/\s+/).length : 0;
+        metEl.textContent = words + ' words · ' + v.length + ' chars';
+    };
 
     function status(msg) { statusEl.textContent = msg; }
 
@@ -1344,6 +1443,7 @@ function openNotepad(noteId) {
         nameEl.textContent = n.name;
         dirty = false;
         status('Opened ' + n.name);
+        updateMetrics();
         renderList();
     }
 
@@ -1392,7 +1492,25 @@ function openNotepad(noteId) {
              } }], { h: 240 });
     }
 
-    textEl.addEventListener('input', () => { dirty = true; status('Unsaved changes'); });
+    textEl.addEventListener('input', () => { dirty = true; status('Unsaved changes'); updateMetrics(); });
+    searchEl.addEventListener('input', renderList);
+    box.querySelectorAll('[data-ins]').forEach(b => {
+        b.onclick = () => {
+            const k = b.dataset.ins;
+            const add = k === 'stamp' ? ('[' + new Date().toLocaleString() + ']\n')
+                : k === 'todo' ? ('\n[ ] Item 1\n[ ] Item 2\n')
+                : ('\n────────────────────\n');
+            textEl.value += add; dirty = true; updateMetrics(); textEl.focus(); Snd.ui('click');
+        };
+    });
+    box.querySelector('[data-a="export"]').onclick = () => {
+        const blob = new Blob([textEl.value || ''], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = (nameEl.textContent || 'critteros-note').replace(/[^a-z0-9._-]/gi, '-') + '.txt';
+        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        PC.toast('Exported note as .txt'); Snd.ui('save');
+    };
     box.querySelector('[data-a="new"]').onclick = newNote;
     box.querySelector('[data-a="save"]').onclick = save;
     box.querySelector('[data-a="del"]').onclick = del;
@@ -1400,10 +1518,10 @@ function openNotepad(noteId) {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
     });
 
-    if (noteId && VFS.get(noteId)) { load(noteId); } else { renderList(); status('Ready'); }
+    if (noteId && VFS.get(noteId)) { load(noteId); } else { renderList(); updateMetrics(); status('Ready'); }
 
     const rec = WM.open({ key: 'notepad', title: 'Notepad', icon: ICON.notepad,
-                          el: box, w: 620, h: 430 });
+                          el: box, w: 690, h: 490 });
     rec.refresh = renderList;
     rec.loadNote = load;
     return rec;
@@ -1431,9 +1549,11 @@ function openRecycleBin() {
         items.innerHTML = '';
         list.forEach(n => {
             const d = el('<div class="pc-item" tabindex="0"><span class="pc-item-ic"></span>' +
-                         '<span class="pc-item-nm"></span></div>');
+                         '<span class="pc-item-nm"></span><span class="pc-item-meta" style="margin-left:auto;font-size:11px;color:#64748b"></span></div>');
             d.querySelector('.pc-item-ic').textContent = ICON.note;
             d.querySelector('.pc-item-nm').textContent = n.name;
+            const bytes = typeof n.body === 'string' ? n.body.length : 0;
+            d.querySelector('.pc-item-meta').textContent = bytes + ' B · ' + new Date(n.updatedAt || Date.now()).toLocaleDateString();
             d.dataset.id = n.id;
             d.classList.toggle('sel', n.id === sel);
             d.onclick = () => { sel = n.id; render(); };
@@ -1497,7 +1617,7 @@ function openRecycleBin() {
 
     render();
     const rec = WM.open({ key: 'recycle', title: 'Recycle Bin', icon: ICON.trash,
-                          el: box, w: 520, h: 380 });
+                          el: box, w: 600, h: 430 });
     rec.refresh = render;
     return rec;
 }
@@ -1518,87 +1638,114 @@ function openPixelPaint() {
     ];
     let grid = new Array(N * N).fill('');
     const history = [];
-    let color = PALETTE[0], tool = 'draw', mirror = true, painting = false;
+    let color = PALETTE[0], tool = 'draw', mirrorX = true, mirrorY = false, showGrid = true, painting = false;
 
-    const wrap = el('<div class="pc-cyber cs-4aba11a7">' +
-        '<div class="cs-2966326b">' +
-          '<button class="pc-b cs-c1871eb3" data-t="draw">✏️ Draw</button>' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-row">' +
+          '<button class="pc-b is-active" data-t="draw">✏️ Draw</button>' +
           '<button class="pc-b" data-t="fill">🪣 Fill</button>' +
+          '<button class="pc-b" data-t="pick">🧪 Pick</button>' +
           '<button class="pc-b" data-t="erase">🧽 Erase</button>' +
-          '<button class="pc-b cs-3d9a6306" data-a="mirror">🪞 Mirror: ON</button>' +
+          '<button class="pc-b is-active" data-a="mx">⇄ Mirror X</button>' +
+          '<button class="pc-b" data-a="my">⇅ Mirror Y</button>' +
+          '<button class="pc-b is-active" data-a="grid">▦ Grid</button>' +
           '<button class="pc-b" data-a="undo">↩ Undo</button>' +
-          '<button class="pc-b" data-a="tpl">🐾 Paw Stamp</button>' +
           '<button class="pc-b" data-a="clear">Clear</button>' +
-          '<button class="pc-b cs-cbba6f92" data-a="png">⬇ Save PNG</button>' +
+          '<button class="pc-b" data-a="png">⬇ PNG</button>' +
         '</div>' +
-        '<div class="cs-d32f4398">' +
-          '<canvas width="288" height="288" class="cs-eebf48fa"></canvas>' +
-          '<div class="cs-f2d82c7d">' +
-            '<div class="cs-7fc826b0">NEON PALETTE</div>' +
-            '<div class="pp-pal cs-f608c97d"></div>' +
-            '<label class="cs-1c7f1d41">Custom: <input type="color" value="#00f3ff" class="cs-09430f1e"></label>' +
-            '<div class="cs-e8c9bb55">Click or drag to paint pixel icons &amp; sprites. Toggle Mirror for symmetrical CyberCritter art, then export as PNG!</div>' +
+        '<div class="pp-stage">' +
+          '<canvas class="pp-cv" width="320" height="320"></canvas>' +
+          '<div class="cc-card" style="display:flex;flex-direction:column;gap:10px;min-width:170px;flex:1">' +
+            '<div class="pp-prev-box"><canvas class="pp-prev" width="48" height="48"></canvas><div><b style="font-size:12px;color:#fff;display:block">LIVE PREVIEW</b><span style="font-size:11px;color:#94a3b8">16×16 sprite</span></div></div>' +
+            '<div style="font-size:10px;font-weight:800;color:#7dd3fc;letter-spacing:.08em">NEON PALETTE</div>' +
+            '<div class="pp-pal" style="display:grid;grid-template-columns:repeat(7,24px);gap:5px"></div>' +
+            '<label class="cc-row" style="font-size:11px">Custom <input type="color" value="#00f3ff" style="width:32px;height:24px;border:1px solid #334155;background:#0b1220;border-radius:4px"></label>' +
+            '<div style="font-size:10px;font-weight:800;color:#f472b6;letter-spacing:.08em">STAMPS</div>' +
+            '<div class="cc-row">' +
+              '<button class="pc-b" data-stamp="paw">🐾 Paw</button>' +
+              '<button class="pc-b" data-stamp="heart">💖 Heart</button>' +
+              '<button class="pc-b" data-stamp="shield">🛡️ Shield</button>' +
+            '</div>' +
           '</div>' +
         '</div>' +
     '</div>');
 
-    const cv = wrap.querySelector('canvas');
+    const cv = wrap.querySelector('.pp-cv');
     const ctx = cv.getContext('2d');
+    const prevCv = wrap.querySelector('.pp-prev');
+    const pCtx = prevCv.getContext('2d');
     const CELL = cv.width / N;
 
-    function pushHist() { history.push(grid.slice()); if (history.length > 25) history.shift(); }
+    function pushHist() { history.push(grid.slice()); if (history.length > 30) history.shift(); }
     function drawGrid() {
-        ctx.fillStyle = '#080c16'; ctx.fillRect(0, 0, cv.width, cv.height);
+        pCtx.clearRect(0, 0, 48, 48);
         for (let y = 0; y < N; y++) {
             for (let x = 0; x < N; x++) {
+                ctx.fillStyle = ((x + y) % 2 === 0) ? '#0a101f' : '#0f172a';
+                ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
                 const c = grid[y * N + x];
-                if (c) { ctx.fillStyle = c; ctx.fillRect(x * CELL, y * CELL, CELL, CELL); }
+                if (c) {
+                    ctx.fillStyle = c; ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+                    pCtx.fillStyle = c; pCtx.fillRect(x * 3, y * 3, 3, 3);
+                }
             }
         }
-        ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 1;
-        for (let i = 0; i <= N; i++) {
-            ctx.beginPath(); ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, cv.height); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(0, i * CELL); ctx.lineTo(cv.width, i * CELL); ctx.stroke();
+        if (showGrid) {
+            ctx.strokeStyle = 'rgba(148,163,184,0.16)'; ctx.lineWidth = 1;
+            for (let i = 0; i <= N; i++) {
+                ctx.beginPath(); ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, cv.height); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, i * CELL); ctx.lineTo(cv.width, i * CELL); ctx.stroke();
+            }
         }
-        if (mirror) {
-            ctx.strokeStyle = 'rgba(57,255,20,0.45)'; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.moveTo(cv.width / 2, 0); ctx.lineTo(cv.width / 2, cv.height); ctx.stroke();
-        }
+        if (mirrorX) { ctx.strokeStyle = 'rgba(57,255,20,0.45)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cv.width / 2, 0); ctx.lineTo(cv.width / 2, cv.height); ctx.stroke(); }
+        if (mirrorY) { ctx.strokeStyle = 'rgba(56,189,248,0.45)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, cv.height / 2); ctx.lineTo(cv.width, cv.height / 2); ctx.stroke(); }
     }
     function flood(sx, sy, target, rep) {
         if (target === rep) return;
         const q = [[sx, sy]];
         while (q.length) {
             const [x, y] = q.pop();
-            if (x < 0 || y < 0 || x >= N || y >= N) continue;
-            if (grid[y * N + x] !== target) continue;
+            if (x < 0 || y < 0 || x >= N || y >= N || grid[y * N + x] !== target) continue;
             grid[y * N + x] = rep;
             q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
         }
     }
-    function stampPaw() {
-        pushHist();
-        grid.fill('');
+    function applyStamp(kind) {
+        pushHist(); grid.fill('');
         const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < N && y < N) grid[y * N + x] = c; };
-        // Cute glowing CyberCritters paw template
-        [[4,4],[5,4],[4,5],[5,5],[7,3],[8,3],[7,4],[8,4],[10,4],[11,4],[10,5],[11,5],[3,7],[12,7]].forEach(([x,y]) => put(x,y,'#ff00a0'));
-        for (let y = 7; y <= 11; y++) for (let x = 5; x <= 10; x++) put(x, y, '#00f3ff');
-        put(5,7,''); put(10,7,''); put(5,11,''); put(10,11,'');
-        put(7,9,'#39ff14'); put(8,9,'#39ff14');
+        if (kind === 'paw') {
+            [[4,4],[5,4],[4,5],[5,5],[7,3],[8,3],[7,4],[8,4],[10,4],[11,4],[10,5],[11,5],[3,7],[12,7]].forEach(([x,y]) => put(x,y,'#ff00a0'));
+            for (let y = 7; y <= 11; y++) for (let x = 5; x <= 10; x++) put(x, y, '#00f3ff');
+            put(5,7,''); put(10,7,''); put(5,11,''); put(10,11,''); put(7,9,'#39ff14'); put(8,9,'#39ff14');
+        } else if (kind === 'heart') {
+            const rows = ['..##.##..','.#######.','.#######.','..#####..','...###...','....#....'];
+            rows.forEach((r, ry) => [...r].forEach((ch, rx) => { if (ch === '#') put(rx + 3, ry + 5, ry < 2 ? '#ff5ca8' : '#f43f5e'); }));
+        } else {
+            for (let x = 4; x <= 11; x++) { put(x, 3, '#00f3ff'); put(x, 4, '#00f3ff'); }
+            for (let y = 5; y <= 9; y++) for (let x = 4; x <= 11; x++) put(x, y, (x === 4 || x === 11) ? '#00f3ff' : '#1e3a5f');
+            [[5,10],[6,10],[7,10],[8,10],[9,10],[10,10],[6,11],[7,11],[8,11],[9,11],[7,12],[8,12]].forEach(([x,y]) => put(x, y, '#00f3ff'));
+            [[7,6],[8,6],[7,7],[8,7],[7,8],[8,8]].forEach(([x,y]) => put(x, y, '#39ff14'));
+        }
         drawGrid();
+    }
+    function setSym(x, y, val) {
+        grid[y * N + x] = val;
+        if (mirrorX) grid[y * N + (N - 1 - x)] = val;
+        if (mirrorY) grid[(N - 1 - y) * N + x] = val;
+        if (mirrorX && mirrorY) grid[(N - 1 - y) * N + (N - 1 - x)] = val;
     }
     function paintAt(ev) {
         const r = cv.getBoundingClientRect();
         const x = Math.floor(((ev.clientX - r.left) / r.width) * N);
         const y = Math.floor(((ev.clientY - r.top) / r.height) * N);
         if (x < 0 || y < 0 || x >= N || y >= N) return;
-        if (tool === 'fill') {
-            flood(x, y, grid[y * N + x], color);
-        } else {
-            const val = tool === 'erase' ? '' : color;
-            grid[y * N + x] = val;
-            if (mirror) grid[y * N + (N - 1 - x)] = val;
+        if (tool === 'pick') {
+            if (grid[y * N + x]) { color = grid[y * N + x]; wrap.querySelector('input[type="color"]').value = color; }
+            tool = 'draw'; wrap.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('is-active', b.dataset.t === 'draw'));
+            return;
         }
+        if (tool === 'fill') flood(x, y, grid[y * N + x], color);
+        else setSym(x, y, tool === 'erase' ? '' : color);
         drawGrid();
     }
     cv.addEventListener('pointerdown', (e) => { pushHist(); painting = true; paintAt(e); });
@@ -1607,92 +1754,75 @@ function openPixelPaint() {
 
     const palEl = wrap.querySelector('.pp-pal');
     PALETTE.forEach((c) => {
-        const sw = document.createElement('button');
-        sw.style.cssText = 'width:22px;height:22px;border-radius:3px;border:2px solid ' + (c === color ? '#fff' : '#334155') + ';background:' + c + ';cursor:pointer;';
-        sw.onclick = () => {
-            color = c; tool = 'draw';
-            [...palEl.children].forEach(b => b.style.borderColor = '#334155');
-            sw.style.borderColor = '#fff';
-        };
+        const sw = document.createElement('button'); sw.type = 'button';
+        sw.className = 'pp-sw' + (c === color ? ' on' : ''); sw.style.background = c;
+        sw.onclick = () => { color = c; tool = 'draw'; palEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === sw)); wrap.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('is-active', b.dataset.t === 'draw')); };
         palEl.appendChild(sw);
     });
     wrap.querySelector('input[type="color"]').oninput = (e) => { color = e.target.value; tool = 'draw'; };
-    wrap.querySelectorAll('[data-t]').forEach((b) => {
-        b.onclick = () => {
-            tool = b.dataset.t; Snd.ui('click');
-            wrap.querySelectorAll('[data-t]').forEach(x => x.style.borderColor = '');
-            b.style.borderColor = '#00f3ff';
-        };
-    });
-    wrap.querySelector('[data-a="mirror"]').onclick = (e) => {
-        mirror = !mirror;
-        e.target.textContent = '🪞 Mirror: ' + (mirror ? 'ON' : 'OFF');
-        e.target.style.color = mirror ? '#39ff14' : '#94a3b8';
-        drawGrid(); Snd.ui('click');
-    };
+    wrap.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { tool = b.dataset.t; wrap.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('is-active', x === b)); Snd.ui('click'); }; });
+    wrap.querySelector('[data-a="mx"]').onclick = (e) => { mirrorX = !mirrorX; e.currentTarget.classList.toggle('is-active', mirrorX); drawGrid(); Snd.ui('click'); };
+    wrap.querySelector('[data-a="my"]').onclick = (e) => { mirrorY = !mirrorY; e.currentTarget.classList.toggle('is-active', mirrorY); drawGrid(); Snd.ui('click'); };
+    wrap.querySelector('[data-a="grid"]').onclick = (e) => { showGrid = !showGrid; e.currentTarget.classList.toggle('is-active', showGrid); drawGrid(); Snd.ui('click'); };
     wrap.querySelector('[data-a="undo"]').onclick = () => { if (history.length) { grid = history.pop(); drawGrid(); Snd.ui('click'); } };
-    wrap.querySelector('[data-a="tpl"]').onclick = () => { stampPaw(); Snd.ui('click'); };
+    wrap.querySelectorAll('[data-stamp]').forEach(b => { b.onclick = () => { applyStamp(b.dataset.stamp); Snd.ui('click'); }; });
     wrap.querySelector('[data-a="clear"]').onclick = () => { pushHist(); grid.fill(''); drawGrid(); Snd.ui('click'); };
     wrap.querySelector('[data-a="png"]').onclick = () => {
         const out = document.createElement('canvas'); out.width = 256; out.height = 256;
         const oc = out.getContext('2d');
-        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (grid[y * N + x]) {
-            oc.fillStyle = grid[y * N + x]; oc.fillRect(x * 16, y * 16, 16, 16);
-        }
-        const a = document.createElement('a');
-        a.download = 'cybercritter-pixel-art.png'; a.href = out.toDataURL('image/png'); a.click();
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (grid[y * N + x]) { oc.fillStyle = grid[y * N + x]; oc.fillRect(x * 16, y * 16, 16, 16); }
+        const a = document.createElement('a'); a.download = 'cybercritter-pixel-art.png'; a.href = out.toDataURL('image/png'); a.click();
         PC.toast('Pixel art exported as PNG!'); Snd.ui('save');
     };
-
-    stampPaw();
-    return WM.open({ key: 'paint', title: 'Pixel Paint Studio', icon: ICON.paint, el: wrap, w: 510, h: 400 });
+    applyStamp('paw');
+    return WM.open({ key: 'paint', title: 'Pixel Paint Studio', icon: ICON.paint, el: wrap, w: 640, h: 515 });
 }
 
 /* ---------------- 2. PASSFORGE LAB (Password Strength & Diceware Generator) ---------------- */
 function openPassForge() {
     const WORDS = ['cobalt','terrier','husky','cipher','orbit','prism','velvet','beacon','quartz','nebula','shield','circuit','matrix','harbor','falcon','zenith','vector','ember','spark','glacier','pixel','quantum','summit','radar'];
-    const wrap = el('<div class="pc-cyber cs-f0aa05de">' +
-        '<div class="cs-a809161e">🔐 PASSFORGE // LOCAL PASSWORD STRENGTH &amp; GENERATOR</div>' +
-        '<div class="cs-69374f35">' +
-          '<input class="pc-in pf-in cs-55a7c52d" type="text" placeholder="Type any sample password to test entropy locally…">' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-row">' +
+          '<input class="pc-in pf-in" style="flex:1;min-width:160px" type="text" placeholder="Type sample password (never use a real one)…">' +
           '<button class="pc-b pf-copy">📋 Copy</button>' +
         '</div>' +
-        '<div class="cs-a9505899">' +
-          '<div class="cs-f1e72a0d">' +
-            '<span class="pf-grade cs-b429059f">ENTER A PASSWORD</span>' +
-            '<span class="pf-bits cs-8c1d934b">0 bits</span>' +
+        '<div class="cc-card">' +
+          '<div class="cc-between" style="font-size:12px;margin-bottom:6px">' +
+            '<b class="pf-grade" style="color:#94a3b8">ENTER A SAMPLE PASSWORD</b>' +
+            '<span class="pf-bits cc-pill cc-pill-cyan">0 bits</span>' +
           '</div>' +
-          '<div class="cs-2673f214">' +
-            '<div class="pf-bar cs-afb8e0b1"></div>' +
+          '<div class="cs-2673f214"><div class="pf-bar cs-afb8e0b1"></div></div>' +
+          '<div class="pf-grid">' +
+            '<div class="pf-cell"><small>Standard PC</small><b class="pf-t1">--</b></div>' +
+            '<div class="pf-cell"><small>GPU Rig (10B/s)</small><b class="pf-t2">--</b></div>' +
+            '<div class="pf-cell"><small>Botnet (1T/s)</small><b class="pf-t3">--</b></div>' +
           '</div>' +
-          '<div class="pf-time cs-de7d3510">Estimated offline crack time: --</div>' +
           '<div class="pf-checks cs-7a6db102"></div>' +
         '</div>' +
-        '<div class="cs-2966326b">' +
-          '<button class="pc-b pf-phrase cs-3d9a6306">🎲 Generate Passphrase</button>' +
-          '<button class="pc-b pf-rand cs-d3b5d5b6">⚡ Strong 18-Char Key</button>' +
+        '<div class="cc-card cc-row">' +
+          '<label style="font-size:11px;display:flex;align-items:center;gap:6px">Length: <b class="pf-lenv">18</b><input class="pf-len" type="range" min="10" max="32" value="18" style="width:95px"></label>' +
+          '<label style="font-size:11px;display:flex;align-items:center;gap:4px"><input class="pf-sym" type="checkbox" checked> Symbols</label>' +
+          '<button class="pc-b pf-phrase is-active">🎲 4-Word Passphrase</button>' +
+          '<button class="pc-b pf-rand">⚡ Random Key</button>' +
         '</div>' +
-        '<div class="cs-21535db3">100% offline in your browser — nothing typed here is ever sent or saved anywhere.</div>' +
+        '<div style="font-size:11px;color:#94a3b8">100% offline in your browser — nothing typed here is ever sent or saved anywhere.</div>' +
     '</div>');
 
-    const inp = wrap.querySelector('.pf-in');
-    const gradeEl = wrap.querySelector('.pf-grade');
-    const bitsEl = wrap.querySelector('.pf-bits');
-    const barEl = wrap.querySelector('.pf-bar');
-    const timeEl = wrap.querySelector('.pf-time');
-    const chkEl = wrap.querySelector('.pf-checks');
+    const inp = wrap.querySelector('.pf-in'), gradeEl = wrap.querySelector('.pf-grade'), bitsEl = wrap.querySelector('.pf-bits');
+    const barEl = wrap.querySelector('.pf-bar'), chkEl = wrap.querySelector('.pf-checks');
+    const lenSl = wrap.querySelector('.pf-len'), lenV = wrap.querySelector('.pf-lenv'), symCk = wrap.querySelector('.pf-sym');
 
     function fmtTime(sec) {
-        if (sec < 1) return 'Instant (< 1 second)';
-        if (sec < 60) return Math.round(sec) + ' seconds';
-        if (sec < 3600) return Math.round(sec / 60) + ' minutes';
-        if (sec < 86400) return Math.round(sec / 3600) + ' hours';
+        if (sec < 1) return '< 1 sec';
+        if (sec < 60) return Math.round(sec) + ' sec';
+        if (sec < 3600) return Math.round(sec / 60) + ' min';
+        if (sec < 86400) return Math.round(sec / 3600) + ' hrs';
         if (sec < 31536000) return Math.round(sec / 86400) + ' days';
         const yrs = sec / 31536000;
-        if (yrs < 1000) return Math.round(yrs) + ' years';
-        if (yrs < 1e6) return (yrs / 1e3).toFixed(1) + ' thousand years';
-        if (yrs < 1e9) return (yrs / 1e6).toFixed(1) + ' million years';
-        return 'Billions+ years';
+        if (yrs < 1000) return Math.round(yrs) + ' yrs';
+        if (yrs < 1e6) return (yrs / 1e3).toFixed(1) + 'k yrs';
+        if (yrs < 1e9) return (yrs / 1e6).toFixed(1) + 'M yrs';
+        return 'Billions+ yrs';
     }
     function analyze() {
         const v = inp.value || '';
@@ -1700,10 +1830,8 @@ function openPassForge() {
         const pool = (hasLow ? 26 : 0) + (hasUp ? 26 : 0) + (hasNum ? 10 : 0) + (hasSym ? 32 : 0);
         const common = /^(password|123456|qwerty|admin|letmein|welcome)/i.test(v);
         const bits = (!v || !pool) ? 0 : Math.max(0, Math.round(v.length * Math.log2(pool) - (common ? 35 : 0)));
-        const guessesPerSec = 1e10; // fast GPU cracking benchmark
-        const secs = bits > 0 ? Math.pow(2, Math.min(bits, 100)) / (2 * guessesPerSec) : 0;
-        const pct = Math.min(100, Math.round((bits / 90) * 100));
-        let label = 'ENTER A PASSWORD', col = '#64748b';
+        const est = (gps) => bits > 0 ? fmtTime(Math.pow(2, Math.min(bits, 100)) / (2 * gps)) : '--';
+        let label = 'ENTER A SAMPLE PASSWORD', col = '#64748b';
         if (v) {
             if (bits < 36) { label = 'WEAK — EASY TO CRACK'; col = '#ef4444'; }
             else if (bits < 56) { label = 'FAIR — ADD LENGTH'; col = '#f59e0b'; }
@@ -1711,19 +1839,16 @@ function openPassForge() {
             else { label = 'FORTRESS — PAW SECURED!'; col = '#39ff14'; }
         }
         gradeEl.textContent = label; gradeEl.style.color = col;
-        bitsEl.textContent = bits + ' bits entropy';
-        barEl.style.width = pct + '%'; barEl.style.background = col;
-        timeEl.textContent = v ? ('Est. fast-GPU crack time: ' + fmtTime(secs)) : 'Estimated offline crack time: --';
-        const checks = [
-            [v.length >= 12, '12+ characters'],
-            [hasLow && hasUp, 'Upper & lowercase'],
-            [hasNum, 'Contains numbers'],
-            [hasSym, 'Contains symbols'],
-            [!common, 'No common word']
-        ];
-        chkEl.innerHTML = checks.map(([ok, t]) =>
-            '<span class="' + (ok ? 'cc-ok' : 'cc-muted') + '">' + (ok ? '✓ ' : '○ ') + esc(t) + '</span>'
-        ).join('');
+        bitsEl.textContent = bits + ' bits';
+        barEl.style.width = Math.min(100, Math.round((bits / 96) * 100)) + '%'; barEl.style.background = col;
+        wrap.querySelector('.pf-t1').textContent = est(1e7);
+        wrap.querySelector('.pf-t2').textContent = est(1e10);
+        wrap.querySelector('.pf-t3').textContent = est(1e12);
+        chkEl.innerHTML = [
+            [v.length >= 12, '12+ chars'], [v.length >= 16, '16+ chars'],
+            [hasLow && hasUp, 'Upper & lower'], [hasNum, 'Numbers'],
+            [hasSym, 'Symbols'], [!common, 'Not a common word']
+        ].map(([ok, t]) => '<span class="' + (ok ? 'cc-ok' : 'cc-muted') + '">' + (ok ? '✓ ' : '○ ') + esc(t) + '</span>').join('');
     }
     const randInt = (max) => {
         const a = new Uint32Array(1);
@@ -1731,63 +1856,62 @@ function openPassForge() {
         else a[0] = Math.floor(Math.random() * 1e9);
         return a[0] % max;
     };
+    lenSl.oninput = () => { lenV.textContent = lenSl.value; };
     wrap.querySelector('.pf-phrase').onclick = () => {
-        const picked = [];
-        for (let i = 0; i < 4; i++) picked.push(WORDS[randInt(WORDS.length)]);
-        inp.value = picked.join('-') + '-' + (10 + randInt(89)) + '!';
+        const picked = []; for (let i = 0; i < 4; i++) picked.push(WORDS[randInt(WORDS.length)]);
+        inp.value = picked.join('-') + '-' + (10 + randInt(89)) + (symCk.checked ? '!' : '');
         analyze(); Snd.ui('click');
     };
     wrap.querySelector('.pf-rand').onclick = () => {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*_-+=';
-        let out = '';
-        for (let i = 0; i < 18; i++) out += chars[randInt(chars.length)];
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789' + (symCk.checked ? '!@#$%^&*_-+=' : '');
+        let out = ''; for (let i = 0; i < Number(lenSl.value); i++) out += chars[randInt(chars.length)];
         inp.value = out; analyze(); Snd.ui('click');
     };
     wrap.querySelector('.pf-copy').onclick = () => {
         if (!inp.value) return;
         navigator.clipboard && navigator.clipboard.writeText(inp.value).catch(() => {});
-        PC.toast('Copied generated password!'); Snd.ui('save');
+        PC.toast('Copied sample password!'); Snd.ui('save');
     };
-    inp.oninput = analyze;
-    analyze();
-    return WM.open({ key: 'passforge', title: 'PassForge Lab', icon: ICON.passforge, el: wrap, w: 470, h: 350 });
+    inp.oninput = analyze; analyze();
+    return WM.open({ key: 'passforge', title: 'PassForge Lab', icon: ICON.passforge, el: wrap, w: 600, h: 450 });
 }
 
-/* ---------------- 3. CIPHER LAB (Caesar / Base64 / Morse + Audio / SHA-256) ---------------- */
+/* ---------------- 3. CIPHER LAB (Caesar / ROT13 / Base64 / Hex / Morse / SHA-256) ---------------- */
 function openCipherLab() {
     const MORSE = { A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.' };
     let mode = 'caesar', shift = 7;
 
-    const wrap = el('<div class="pc-cyber cs-b2af3890">' +
-        '<div class="cs-1722a0c5">' +
-          '<button class="pc-b cs-c1871eb3" data-m="caesar">Caesar</button>' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-row">' +
+          '<button class="pc-b is-active" data-m="caesar">Caesar</button>' +
           '<button class="pc-b" data-m="b64">Base64</button>' +
           '<button class="pc-b" data-m="hex">Hex</button>' +
           '<button class="pc-b" data-m="morse">Morse + Audio</button>' +
-          '<button class="pc-b" data-m="sha256">SHA-256 Hash</button>' +
+          '<button class="pc-b" data-m="sha256">SHA-256</button>' +
         '</div>' +
-        '<div class="cl-shift-row cs-46592757">' +
+        '<div class="cl-shift-row cc-row" style="font-size:12px">' +
           '<span>Shift: <b class="cl-sv">7</b></span>' +
-          '<input class="cl-sl cs-83725d2c" type="range" min="1" max="25" value="7">' +
-          '<button class="pc-b cl-brute cs-c28fa1ae">🔓 Brute-Force</button>' +
+          '<input class="cl-sl" style="flex:1" type="range" min="1" max="25" value="7">' +
+          '<button class="pc-b cl-rot13">ROT13</button>' +
+          '<button class="pc-b cl-brute">🔓 Brute-Force</button>' +
         '</div>' +
-        '<textarea class="pc-in cl-in cs-00d910a2" rows="3">Secure Your Paw!</textarea>' +
-        '<div class="cs-99ebfe3d">' +
-          '<span class="cs-4ac59442">OUTPUT:</span>' +
-          '<div class="cs-3374cc71">' +
-            '<button class="pc-b cl-play cs-1b664844">🔊 Play Morse</button>' +
-            '<button class="pc-b cl-swap">⇅ Decode / Swap</button>' +
+        '<textarea class="pc-in cl-in" rows="3" style="width:100%;box-sizing:border-box;resize:vertical">Secure Your Paw!</textarea>' +
+        '<div class="cc-between">' +
+          '<span class="cc-pill cc-pill-ok cl-meta">OUTPUT</span>' +
+          '<div class="cc-row">' +
+            '<span class="cl-led" style="display:none;width:12px;height:12px;border-radius:50%;background:#1e293b;border:1px solid #475569"></span>' +
+            '<button class="pc-b cl-play" style="display:none">🔊 Play Morse</button>' +
+            '<button class="pc-b cl-copy">📋 Copy</button>' +
+            '<button class="pc-b cl-swap">⇅ Swap</button>' +
           '</div>' +
         '</div>' +
-        '<pre class="cl-out cs-3b5edc55"></pre>' +
+        '<pre class="cl-out" style="margin:0;padding:10px;min-height:86px;white-space:pre-wrap;word-break:break-all;font-size:12px;color:#c4b5fd;flex:1;overflow-y:auto"></pre>' +
     '</div>');
 
-    const inEl = wrap.querySelector('.cl-in');
-    const outEl = wrap.querySelector('.cl-out');
-    const slEl = wrap.querySelector('.cl-sl');
-    const svEl = wrap.querySelector('.cl-sv');
-    const shiftRow = wrap.querySelector('.cl-shift-row');
-    const playBtn = wrap.querySelector('.cl-play');
+    const inEl = wrap.querySelector('.cl-in'), outEl = wrap.querySelector('.cl-out');
+    const slEl = wrap.querySelector('.cl-sl'), svEl = wrap.querySelector('.cl-sv');
+    const shiftRow = wrap.querySelector('.cl-shift-row'), playBtn = wrap.querySelector('.cl-play');
+    const ledEl = wrap.querySelector('.cl-led'), metaEl = wrap.querySelector('.cl-meta');
 
     function caesar(str, k) {
         return str.replace(/[a-z]/gi, (ch) => {
@@ -1799,194 +1923,163 @@ function openCipherLab() {
         const txt = inEl.value || '';
         shiftRow.style.display = mode === 'caesar' ? 'flex' : 'none';
         playBtn.style.display = mode === 'morse' ? '' : 'none';
-        if (mode === 'caesar') {
-            outEl.textContent = caesar(txt, shift);
-        } else if (mode === 'b64') {
-            try { outEl.textContent = btoa(unescape(encodeURIComponent(txt))); } catch (e) { outEl.textContent = '(encoding error)'; }
-        } else if (mode === 'hex') {
-            outEl.textContent = [...txt].map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ').toUpperCase();
-        } else if (mode === 'morse') {
-            outEl.textContent = txt.toUpperCase().split('').map(c => c === ' ' ? '/' : (MORSE[c] || '')).filter(Boolean).join(' ');
-        } else if (mode === 'sha256') {
+        ledEl.style.display = mode === 'morse' ? 'inline-block' : 'none';
+        if (mode === 'caesar') outEl.textContent = caesar(txt, shift);
+        else if (mode === 'b64') { try { outEl.textContent = btoa(unescape(encodeURIComponent(txt))); } catch (e) { outEl.textContent = '(encoding error)'; } }
+        else if (mode === 'hex') outEl.textContent = [...txt].map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ').toUpperCase();
+        else if (mode === 'morse') outEl.textContent = txt.toUpperCase().split('').map(c => c === ' ' ? '/' : (MORSE[c] || '')).filter(Boolean).join(' ');
+        else if (mode === 'sha256') {
             if (window.crypto && crypto.subtle) {
                 const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
                 outEl.textContent = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-            } else {
-                outEl.textContent = 'WebCrypto SHA-256 requires a secure context.';
-            }
+            } else outEl.textContent = 'WebCrypto SHA-256 requires a secure context.';
         }
+        metaEl.textContent = mode.toUpperCase() + ' · ' + outEl.textContent.length + ' chars';
     }
-    wrap.querySelectorAll('[data-m]').forEach((b) => {
-        b.onclick = () => {
-            mode = b.dataset.m; Snd.ui('click');
-            wrap.querySelectorAll('[data-m]').forEach(x => x.style.borderColor = '');
-            b.style.borderColor = '#00f3ff';
-            compute();
-        };
+    wrap.querySelectorAll('[data-m]').forEach(b => {
+        b.onclick = () => { mode = b.dataset.m; wrap.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('is-active', x === b)); Snd.ui('click'); compute(); };
     });
     slEl.oninput = () => { shift = Number(slEl.value); svEl.textContent = shift; compute(); };
+    wrap.querySelector('.cl-rot13').onclick = () => { shift = 13; slEl.value = 13; svEl.textContent = 13; Snd.ui('click'); compute(); };
     inEl.oninput = compute;
     wrap.querySelector('.cl-brute').onclick = () => {
-        const txt = inEl.value || '';
-        const rows = [];
-        for (let s = 1; s <= 13; s++) rows.push('ROT-' + String(s).padStart(2, '0') + ': ' + caesar(txt, 26 - s));
-        outEl.textContent = rows.join('\n');
-        Snd.ui('click');
+        const txt = inEl.value || '', rows = [];
+        for (let s = 1; s <= 25; s++) rows.push('ROT-' + String(s).padStart(2, '0') + ': ' + caesar(txt, 26 - s));
+        outEl.textContent = rows.join('\n'); Snd.ui('click');
     };
+    wrap.querySelector('.cl-copy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(outEl.textContent).catch(() => {}); PC.toast('Copied cipher output!'); Snd.ui('save'); };
     wrap.querySelector('.cl-swap').onclick = () => {
-        if (mode === 'caesar') { inEl.value = caesar(outEl.textContent, 26 - shift); }
+        if (mode === 'caesar') inEl.value = caesar(outEl.textContent, 26 - shift);
         else if (mode === 'b64') { try { inEl.value = decodeURIComponent(escape(atob(outEl.textContent.trim()))); } catch (e) {} }
+        else if (mode === 'hex') { try { inEl.value = outEl.textContent.trim().split(/\s+/).map(h => String.fromCharCode(parseInt(h, 16))).join(''); } catch (e) {} }
         compute(); Snd.ui('click');
     };
     playBtn.onclick = () => {
-        const code = outEl.textContent.trim();
-        const AC = window.AudioContext || window.webkitAudioContext;
+        const code = outEl.textContent.trim(), AC = window.AudioContext || window.webkitAudioContext;
         if (!AC || !code) return;
-        const ac = new AC();
-        let t0 = ac.currentTime + 0.04;
+        const ac = new AC(); let t0 = ac.currentTime + 0.04, relMs = 40;
         for (const ch of code.slice(0, 60)) {
             if (ch === '.' || ch === '-') {
                 const dur = ch === '.' ? 0.07 : 0.20;
                 const osc = ac.createOscillator(), g = ac.createGain();
                 osc.frequency.value = 680; osc.type = 'sine';
                 g.gain.setValueAtTime(0.12, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-                osc.connect(g); g.connect(ac.destination);
-                osc.start(t0); osc.stop(t0 + dur);
-                t0 += dur + 0.06;
-            } else if (ch === ' ') t0 += 0.14;
-            else if (ch === '/') t0 += 0.26;
+                osc.connect(g); g.connect(ac.destination); osc.start(t0); osc.stop(t0 + dur);
+                const onAt = relMs, offAt = relMs + dur * 1000;
+                setTimeout(() => { ledEl.style.background = '#facc15'; ledEl.style.boxShadow = '0 0 10px #facc15'; }, onAt);
+                setTimeout(() => { ledEl.style.background = '#1e293b'; ledEl.style.boxShadow = 'none'; }, offAt);
+                t0 += dur + 0.06; relMs += (dur + 0.06) * 1000;
+            } else if (ch === ' ') { t0 += 0.14; relMs += 140; }
+            else if (ch === '/') { t0 += 0.26; relMs += 260; }
         }
         setTimeout(() => { try { ac.close(); } catch (e) {} }, Math.min(8000, (t0 - ac.currentTime + 0.3) * 1000));
     };
     compute();
-    return WM.open({ key: 'cipher', title: 'Cipher Lab', icon: ICON.cipher, el: wrap, w: 500, h: 390 });
+    return WM.open({ key: 'cipher', title: 'Cipher Lab', icon: ICON.cipher, el: wrap, w: 620, h: 480 });
 }
 
-/* ---------------- 4. BEAT LAB (8-Step WebAudio Chiptune Sequencer) ---------------- */
+/* ---------------- 4. BEAT LAB (5-Track WebAudio Sequencer + Scope) ---------------- */
 function openBeatLab() {
     const STEPS = 8;
+    const SCALES = {
+        cyber: [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880.00, 659.25],
+        synth: [440.00, 523.25, 659.25, 587.33, 493.88, 587.33, 659.25, 783.99],
+        minor: [392.00, 466.16, 523.25, 466.16, 587.33, 523.25, 466.16, 392.00]
+    };
     const TRACKS = [
-        { name: 'SYNTH', col: '#00f3ff', pat: [1,0,1,0,0,1,0,1] },
-        { name: 'HI-HAT',col: '#fff01f', pat: [1,1,1,1,1,1,1,1] },
-        { name: 'SNARE', col: '#ff00a0', pat: [0,0,1,0,0,0,1,0] },
-        { name: 'KICK',  col: '#39ff14', pat: [1,0,0,1,1,0,0,0] }
+        { name: 'LEAD',   col: '#38bdf8', pat: [1,0,1,0,0,1,0,1] },
+        { name: 'BASS',   col: '#ffad62', pat: [1,0,0,1,0,1,0,0] },
+        { name: 'HI-HAT', col: '#fde047', pat: [1,1,1,1,1,1,1,1] },
+        { name: 'SNARE',  col: '#ff5ca8', pat: [0,0,1,0,0,0,1,0] },
+        { name: 'KICK',   col: '#4ade80', pat: [1,0,0,1,1,0,0,0] }
     ];
-    const MELODY = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880.00, 659.25];
-    let playing = false, step = 0, bpm = 122, timer = null, ac = null;
+    let playing = false, step = 0, bpm = 128, scale = 'cyber', vol = 0.75, timer = null, ac = null;
 
-    const wrap = el('<div class="pc-cyber cs-e8d006fe">' +
-        '<div class="cs-08c00fd6">' +
-          '<div class="cs-69374f35">' +
-            '<button class="pc-b bl-play cs-3d9a6306">▶ PLAY</button>' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-between">' +
+          '<div class="cc-row">' +
+            '<button class="pc-b bl-play is-active">▶ PLAY</button>' +
             '<button class="pc-b bl-p1">Cyber Funk</button>' +
             '<button class="pc-b bl-p2">8-Bit Patrol</button>' +
+            '<button class="pc-b bl-p3">Beast Bass</button>' +
             '<button class="pc-b bl-clr">Clear</button>' +
           '</div>' +
-          '<label class="cs-4a0dd1f5">BPM <b class="bl-bpm">122</b> <input class="bl-sl cs-6175250a" type="range" min="80" max="165" value="122"></label>' +
+          '<div class="cc-row" style="font-size:11px">' +
+            '<select class="pc-in bl-scale" style="min-height:28px;padding:3px 6px"><option value="cyber">Cyber</option><option value="synth">Synthwave</option><option value="minor">Dark Minor</option></select>' +
+            '<label>BPM <b class="bl-bpm">128</b> <input class="bl-sl" type="range" min="80" max="172" value="128" style="width:74px"></label>' +
+          '</div>' +
         '</div>' +
-        '<div class="bl-grid cs-66bccf0e"></div>' +
-        '<div class="cs-ae3affcf">Click pads to compose live chiptune beats right inside CritterOS!</div>' +
+        '<canvas class="bl-scope" width="560" height="44" style="width:100%;height:44px;border-radius:9px;border:1px solid rgba(148,163,184,.2);background:#050a14"></canvas>' +
+        '<div class="bl-grid cc-card" style="display:flex;flex-direction:column;gap:7px;justify-content:center"></div>' +
+        '<div class="cc-between" style="font-size:11px;color:#94a3b8">' +
+          '<span>Click pads to compose live WebAudio grooves!</span>' +
+          '<label>Vol <input class="bl-vol" type="range" min="0" max="100" value="75" style="width:70px"></label>' +
+        '</div>' +
     '</div>');
 
-    const gridEl = wrap.querySelector('.bl-grid');
+    const gridEl = wrap.querySelector('.bl-grid'), scope = wrap.querySelector('.bl-scope'), sx = scope.getContext('2d');
     const padRefs = [];
     TRACKS.forEach((tr, ti) => {
         const row = document.createElement('div');
-        row.style.cssText = 'display:grid;grid-template-columns:58px repeat(8,1fr);gap:5px;align-items:center;';
+        row.style.cssText = 'display:grid;grid-template-columns:62px repeat(8,1fr);gap:6px;align-items:center;';
         const lbl = document.createElement('span');
-        lbl.textContent = tr.name; lbl.style.cssText = 'font-size:10px;font-weight:bold;color:' + tr.col + ';';
-        row.appendChild(lbl);
-        padRefs[ti] = [];
+        lbl.textContent = tr.name; lbl.style.cssText = 'font-size:10.5px;font-weight:800;color:' + tr.col + ';';
+        row.appendChild(lbl); padRefs[ti] = [];
         for (let s = 0; s < STEPS; s++) {
-            const p = document.createElement('button');
-            p.style.cssText = 'height:32px;border-radius:4px;border:1px solid #1e3a5f;cursor:pointer;transition:transform .06s;';
-            p.onclick = () => { tr.pat[s] = tr.pat[s] ? 0 : 1; paintPads(); };
-            row.appendChild(p);
-            padRefs[ti].push(p);
+            const p = document.createElement('button'); p.type = 'button';
+            p.style.cssText = 'height:32px;border-radius:6px;border:1px solid rgba(148,163,184,.25);cursor:pointer;transition:transform .08s,box-shadow .08s;';
+            p.onclick = () => { tr.pat[s] = tr.pat[s] ? 0 : 1; paintPads(playing ? step : -1); };
+            row.appendChild(p); padRefs[ti].push(p);
         }
         gridEl.appendChild(row);
     });
-
+    function drawScope(energy) {
+        sx.fillStyle = '#050a14'; sx.fillRect(0, 0, scope.width, scope.height);
+        sx.strokeStyle = '#ffad62'; sx.lineWidth = 2; sx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+            const px = (i / 60) * scope.width;
+            const py = scope.height / 2 + Math.sin(i * 0.45 + step * 1.3) * (energy * 16) * Math.sin((i / 60) * Math.PI);
+            i === 0 ? sx.moveTo(px, py) : sx.lineTo(px, py);
+        }
+        sx.stroke();
+    }
     function paintPads(activeCol) {
+        let hits = 0;
         TRACKS.forEach((tr, ti) => {
             for (let s = 0; s < STEPS; s++) {
-                const on = !!tr.pat[s], cur = (activeCol === s);
-                const p = padRefs[ti][s];
-                p.style.background = on ? tr.col : (cur ? '#172554' : '#0f172a');
-                p.style.boxShadow = (on && cur) ? ('0 0 12px ' + tr.col) : (cur ? '0 0 6px #38bdf8' : 'none');
-                p.style.opacity = on ? '1' : '0.65';
+                const on = !!tr.pat[s], cur = (activeCol === s), p = padRefs[ti][s];
+                if (on && cur) hits++;
+                p.style.background = on ? tr.col : (cur ? '#1e3a5f' : '#0f172a');
+                p.style.boxShadow = (on && cur) ? ('0 0 14px ' + tr.col) : (cur ? '0 0 8px #38bdf8' : 'none');
+                p.style.opacity = on ? '1' : '0.6';
+                p.style.transform = (on && cur) ? 'scale(1.06)' : 'scale(1)';
             }
         });
+        drawScope(activeCol < 0 ? 0.1 : Math.min(1, 0.25 + hits * 0.22));
     }
     function trigStep(s) {
         if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
         if (!ac) return;
-        const now = ac.currentTime;
-        // Kick
-        if (TRACKS[3].pat[s]) {
-            const o = ac.createOscillator(), g = ac.createGain();
-            o.frequency.setValueAtTime(140, now); o.frequency.exponentialRampToValueAtTime(38, now + 0.13);
-            g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-            o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.16);
-        }
-        // Snare
-        if (TRACKS[2].pat[s]) {
-            const o = ac.createOscillator(), g = ac.createGain();
-            o.type = 'triangle'; o.frequency.setValueAtTime(220, now); o.frequency.exponentialRampToValueAtTime(90, now + 0.08);
-            g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
-            o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.11);
-        }
-        // Hi-Hat
-        if (TRACKS[1].pat[s]) {
-            const o = ac.createOscillator(), g = ac.createGain();
-            o.type = 'square'; o.frequency.setValueAtTime(4200, now);
-            g.gain.setValueAtTime(0.04, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
-            o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.04);
-        }
-        // Cyber Synth Lead
-        if (TRACKS[0].pat[s]) {
-            const o = ac.createOscillator(), g = ac.createGain();
-            o.type = 'sawtooth'; o.frequency.setValueAtTime(MELODY[s % MELODY.length], now);
-            g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-            o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.19);
-        }
+        const now = ac.currentTime, notes = SCALES[scale];
+        if (TRACKS[4].pat[s]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(145, now); o.frequency.exponentialRampToValueAtTime(38, now + 0.13); g.gain.setValueAtTime(0.32 * vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15); o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.16); }
+        if (TRACKS[3].pat[s]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(220, now); o.frequency.exponentialRampToValueAtTime(90, now + 0.08); g.gain.setValueAtTime(0.2 * vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.1); o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.11); }
+        if (TRACKS[2].pat[s]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.setValueAtTime(4200, now); g.gain.setValueAtTime(0.045 * vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.035); o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.04); }
+        if (TRACKS[1].pat[s]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.setValueAtTime(notes[s % notes.length] / 4, now); g.gain.setValueAtTime(0.11 * vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.19); o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.2); }
+        if (TRACKS[0].pat[s]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(notes[s % notes.length], now); g.gain.setValueAtTime(0.095 * vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.18); o.connect(g); g.connect(ac.destination); o.start(now); o.stop(now + 0.19); }
     }
-    function stop() {
-        playing = false;
-        if (timer) { clearInterval(timer); timer = null; }
-        wrap.querySelector('.bl-play').textContent = '▶ PLAY';
-        paintPads(-1);
-    }
-    function start() {
-        stop(); playing = true; step = 0;
-        wrap.querySelector('.bl-play').textContent = '■ STOP';
-        const ms = Math.round((60 / bpm / 2) * 1000);
-        const tick = () => { paintPads(step); trigStep(step); step = (step + 1) % STEPS; };
-        tick();
-        timer = setInterval(tick, ms);
-    }
-    wrap.querySelector('.bl-play').onclick = () => { if (playing) stop(); else start(); };
-    wrap.querySelector('.bl-sl').oninput = (e) => {
-        bpm = Number(e.target.value); wrap.querySelector('.bl-bpm').textContent = bpm;
-        if (playing) start();
-    };
-    wrap.querySelector('.bl-p1').onclick = () => {
-        TRACKS[0].pat = [1,0,1,0,0,1,0,1]; TRACKS[1].pat = [1,1,1,1,1,1,1,1];
-        TRACKS[2].pat = [0,0,1,0,0,0,1,0]; TRACKS[3].pat = [1,0,0,1,1,0,0,0];
-        paintPads(playing ? step : -1);
-    };
-    wrap.querySelector('.bl-p2').onclick = () => {
-        TRACKS[0].pat = [1,1,0,1,1,0,1,0]; TRACKS[1].pat = [1,0,1,0,1,0,1,1];
-        TRACKS[2].pat = [0,0,1,0,0,1,0,1]; TRACKS[3].pat = [1,0,1,0,1,0,0,0];
-        paintPads(playing ? step : -1);
-    };
+    function stop() { playing = false; if (timer) { clearInterval(timer); timer = null; } wrap.querySelector('.bl-play').textContent = '▶ PLAY'; paintPads(-1); }
+    function start() { stop(); playing = true; step = 0; wrap.querySelector('.bl-play').textContent = '■ STOP'; const ms = Math.round((60 / bpm / 2) * 1000); const tick = () => { paintPads(step); trigStep(step); step = (step + 1) % STEPS; }; tick(); timer = setInterval(tick, ms); }
+    wrap.querySelector('.bl-play').onclick = () => playing ? stop() : start();
+    wrap.querySelector('.bl-sl').oninput = (e) => { bpm = Number(e.target.value); wrap.querySelector('.bl-bpm').textContent = bpm; if (playing) start(); };
+    wrap.querySelector('.bl-vol').oninput = (e) => { vol = Number(e.target.value) / 100; };
+    wrap.querySelector('.bl-scale').onchange = (e) => { scale = e.target.value; };
+    const setP = (a,b,c,d,e) => { [a,b,c,d,e].forEach((pat,i) => TRACKS[i].pat = pat); paintPads(playing ? step : -1); };
+    wrap.querySelector('.bl-p1').onclick = () => setP([1,0,1,0,0,1,0,1],[1,0,0,1,0,1,0,0],[1,1,1,1,1,1,1,1],[0,0,1,0,0,0,1,0],[1,0,0,1,1,0,0,0]);
+    wrap.querySelector('.bl-p2').onclick = () => setP([1,1,0,1,1,0,1,0],[1,0,1,0,1,0,1,0],[1,0,1,0,1,0,1,1],[0,0,1,0,0,1,0,1],[1,0,1,0,1,0,0,0]);
+    wrap.querySelector('.bl-p3').onclick = () => setP([1,0,0,1,0,0,1,1],[1,1,0,1,1,0,1,1],[0,1,0,1,0,1,1,1],[0,0,1,0,0,0,1,0],[1,0,0,1,0,1,0,0]);
     wrap.querySelector('.bl-clr').onclick = () => { TRACKS.forEach(t => t.pat.fill(0)); paintPads(-1); };
     paintPads(-1);
-
-    return WM.open({
-        key: 'synth', title: 'Beat Lab Sequencer', icon: ICON.synth, el: wrap, w: 500, h: 320,
-        onClose: () => { stop(); if (ac) { try { ac.close(); } catch (e) {} ac = null; } }
-    });
+    return WM.open({ key: 'synth', title: 'Beat Lab Sequencer', icon: ICON.synth, el: wrap, w: 630, h: 465, onClose: () => { stop(); if (ac) { try { ac.close(); } catch (e) {} ac = null; } } });
 }
 
 /* ---------------- 5. PACKET SNIFFER (Simulated Firewall & Packet Inspector) ---------------- */
@@ -2005,36 +2098,49 @@ function openPacketSniffer() {
         { proto: 'DNS',     src: '10.0.4.22', dst: 'paypa1-verify.xyz:53',  rule: 'phish', info: 'Suspicious lookalike phishing beacon lookup', threat: true },
         { proto: 'TCP SYN', src: '192.0.2.91', dst: '10.0.4.1:1-65535',     rule: 'scan', info: 'Sequential SYN stealth port scan detected', threat: true }
     ];
-    let log = [], seq = 1, paused = false, blockedCount = 0, allowedCount = 0;
+    let log = [], seq = 1, paused = false, blockedCount = 0, allowedCount = 0, filter = 'all';
 
-    const wrap = el('<div class="pc-cyber cs-6fc0e112">' +
-        '<div class="cs-08c00fd6">' +
-          '<span class="cs-a02c0477">📡 SIMULATED FIREWALL SANDBOX</span>' +
-          '<div class="cs-d1a8f8bc">' +
-            '<span class="ps-stat cs-e440a62b">ALLOW: 0 | DROP: 0</span>' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-between">' +
+          '<div class="cc-stat-pills">' +
+            '<span class="cc-pill cc-pill-ok ps-allow">ALLOW: 0</span>' +
+            '<span class="cc-pill cc-pill-bad ps-drop">DROP: 0</span>' +
+          '</div>' +
+          '<div class="cc-row">' +
+            '<button class="pc-b is-active" data-f="all">All</button>' +
+            '<button class="pc-b" data-f="threat">Threats</button>' +
+            '<button class="pc-b" data-f="drop">Dropped</button>' +
             '<button class="pc-b ps-pause">⏸ Pause</button>' +
           '</div>' +
         '</div>' +
-        '<div class="ps-rules cs-1722a0c5"></div>' +
-        '<div class="ps-list cs-0d7239df"></div>' +
-        '<div class="ps-detail cs-5cc29cbc">Click any packet above to inspect headers &amp; toggle firewall rules to drop threats. (100% simulated educational data.)</div>' +
+        '<div class="ps-rules cc-row"></div>' +
+        '<div class="ps-list" style="flex:1;overflow-y:auto;padding:6px;font-size:11px"></div>' +
+        '<div class="ps-detail cc-card" style="font-size:11px;color:#bae6fd;min-height:46px;line-height:1.45">Click any packet above to inspect its simulated headers and payload.</div>' +
     '</div>');
 
-    const rulesEl = wrap.querySelector('.ps-rules');
-    const listEl = wrap.querySelector('.ps-list');
-    const detEl = wrap.querySelector('.ps-detail');
-    const statEl = wrap.querySelector('.ps-stat');
-
+    const rulesEl = wrap.querySelector('.ps-rules'), listEl = wrap.querySelector('.ps-list'), detEl = wrap.querySelector('.ps-detail');
     function renderRules() {
         rulesEl.textContent = '';
-        Object.keys(RULES).forEach((k) => {
-            const r = RULES[k];
-            const b = document.createElement('button');
-            b.className = 'pc-b';
-            b.style.cssText = 'font-size:10px;border-color:' + (r.on ? '#39ff14' : '#475569') + ';color:' + (r.on ? '#39ff14' : '#94a3b8') + ';';
-            b.textContent = (r.on ? '🛡️ ' : '○ ') + r.label;
+        Object.keys(RULES).forEach(k => {
+            const r = RULES[k], b = document.createElement('button');
+            b.className = 'pc-b' + (r.on ? ' is-active' : ''); b.textContent = (r.on ? '🛡️ ' : '○ ') + r.label;
             b.onclick = () => { r.on = !r.on; Snd.ui('click'); renderRules(); };
             rulesEl.appendChild(b);
+        });
+    }
+    function renderList() {
+        listEl.textContent = '';
+        log.filter(p => filter === 'all' || (filter === 'threat' && p.threat) || (filter === 'drop' && p.dropped)).forEach(p => {
+            const row = document.createElement('div');
+            const col = p.dropped ? '#fb7185' : (p.threat ? '#fbbf24' : '#4ade80');
+            row.style.cssText = 'padding:5px 7px;border-bottom:1px solid rgba(148,163,184,.12);cursor:pointer;display:flex;gap:8px;color:' + col + ';align-items:center;';
+            row.textContent = '#' + String(p.id).padStart(3, '0') + ' [' + (p.dropped ? 'DROP ' : 'ALLOW') + '] ' + p.proto.padEnd(7) + ' ' + p.src + ' → ' + p.dst;
+            row.onclick = () => {
+                detEl.textContent = 'PKT #' + p.id + ' (' + p.ts + ')  •  PROTO: ' + p.proto + '  •  ' + p.src + ' → ' + p.dst +
+                    '\nACTION: ' + (p.dropped ? 'DROPPED BY FIREWALL' : (p.threat ? 'ALLOWED (Enable matching rule to block!)' : 'SAFE TRAFFIC')) + '  |  PAYLOAD: ' + p.info;
+                Snd.ui('click');
+            };
+            listEl.appendChild(row);
         });
     }
     function pushPacket() {
@@ -2042,318 +2148,254 @@ function openPacketSniffer() {
         const tpl = TEMPLATES[Math.floor(Math.random() * TEMPLATES.length)];
         const dropped = !!(tpl.rule && RULES[tpl.rule] && RULES[tpl.rule].on);
         if (dropped) blockedCount++; else allowedCount++;
-        const pkt = { id: seq++, ...tpl, dropped, ts: new Date().toLocaleTimeString([], { hour12: false }) };
-        log.unshift(pkt);
-        if (log.length > 26) log.pop();
-        statEl.textContent = 'ALLOW: ' + allowedCount + ' | DROP: ' + blockedCount;
-        listEl.textContent = '';
-        log.forEach((p) => {
-            const row = document.createElement('div');
-            const col = p.dropped ? '#ff5da2' : (p.threat ? '#fbbf24' : '#39ff14');
-            row.style.cssText = 'padding:3px 5px;border-bottom:1px solid #0f172a;cursor:pointer;display:flex;gap:8px;color:' + col + ';';
-            row.textContent = '#' + String(p.id).padStart(3, '0') + ' [' + (p.dropped ? 'DROP ' : 'ALLOW') + '] ' + p.proto.padEnd(7) + ' ' + p.src + ' → ' + p.dst;
-            row.onclick = () => {
-                detEl.textContent = 'PKT #' + p.id + ' (' + p.ts + ') • ' + p.proto + ' • ' + p.src + ' → ' + p.dst +
-                    '  |  ACTION: ' + (p.dropped ? 'DROPPED BY FIREWALL' : (p.threat ? 'ALLOWED (ENABLE RULE TO BLOCK!)' : 'SAFE TRAFFIC')) +
-                    '  |  PAYLOAD: ' + p.info;
-                Snd.ui('click');
-            };
-            listEl.appendChild(row);
-        });
+        log.unshift({ id: seq++, ...tpl, dropped, ts: new Date().toLocaleTimeString([], { hour12: false }) });
+        if (log.length > 36) log.pop();
+        wrap.querySelector('.ps-allow').textContent = 'ALLOW: ' + allowedCount;
+        wrap.querySelector('.ps-drop').textContent = 'DROP: ' + blockedCount;
+        renderList();
     }
-    wrap.querySelector('.ps-pause').onclick = (e) => {
-        paused = !paused;
-        e.target.textContent = paused ? '▶ Resume' : '⏸ Pause';
-        Snd.ui('click');
-    };
-    renderRules();
-    for (let i = 0; i < 6; i++) pushPacket();
+    wrap.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { filter = b.dataset.f; wrap.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('is-active', x === b)); renderList(); }; });
+    wrap.querySelector('.ps-pause').onclick = (e) => { paused = !paused; e.currentTarget.textContent = paused ? '▶ Resume' : '⏸ Pause'; Snd.ui('click'); };
+    renderRules(); for (let i = 0; i < 8; i++) pushPacket();
     const timer = setInterval(pushPacket, 1100);
-    return WM.open({
-        key: 'sniffer', title: 'Packet Sniffer Sandbox', icon: ICON.sniffer, el: wrap, w: 540, h: 380,
-        onClose: () => clearInterval(timer)
-    });
+    return WM.open({ key: 'sniffer', title: 'Packet Sniffer Sandbox', icon: ICON.sniffer, el: wrap, w: 650, h: 470, onClose: () => clearInterval(timer) });
 }
 
 /* ---------------- 6. CRITTER TERMINAL (Interactive Cyber Shell) ---------------- */
 function openTerminal() {
-    const wrap = el('<div class="pc-cyber cs-14fe7ed9">' +
-        '<div class="tm-out cs-49f17b8d"></div>' +
-        '<div class="cs-d1a8f8bc">' +
-          '<span class="cs-c4598a55">critter@os:~$</span>' +
-          '<input class="pc-in tm-in cs-f282774b" type="text" placeholder="Type help, neofetch, ping, scan, ls, pet...">' +
-          '<button class="pc-b tm-run">RUN</button>' +
+    const CMDS = ['help', 'neofetch', 'ls', 'ping', 'scan', 'pet', 'whoami', 'date', 'uptime', 'fortune', 'echo', 'clear'];
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-row tm-chips">' +
+          '<button class="pc-b" data-c="neofetch">neofetch</button>' +
+          '<button class="pc-b" data-c="scan">scan</button>' +
+          '<button class="pc-b" data-c="ls">ls</button>' +
+          '<button class="pc-b" data-c="fortune">fortune</button>' +
+          '<button class="pc-b" data-c="pet">pet</button>' +
+          '<button class="pc-b" data-c="clear">clear</button>' +
+        '</div>' +
+        '<div class="tm-out" style="flex:1;overflow-y:auto;padding:10px 12px;font-size:12.5px;line-height:1.52;color:#4ade80;white-space:pre-wrap"></div>' +
+        '<div class="cc-row">' +
+          '<span style="color:#38bdf8;font-family:var(--pc-mono);font-size:12.5px;font-weight:700">critter@os:~$</span>' +
+          '<input class="pc-in tm-in" style="flex:1" type="text" placeholder="Type help, neofetch, ping, scan, ls, uptime, pet… (Tab autocompletes)">' +
+          '<button class="pc-b tm-run is-active">RUN</button>' +
         '</div>' +
     '</div>');
 
-    const out = wrap.querySelector('.tm-out');
-    const inp = wrap.querySelector('.tm-in');
-    const hist = []; let hi = -1;
-
+    const out = wrap.querySelector('.tm-out'), inp = wrap.querySelector('.tm-in');
+    const hist = [], startTs = Date.now(); let hi = -1;
     function print(txt, col) {
-        const d = document.createElement('div');
-        if (col) d.style.color = col;
-        d.textContent = txt;
-        out.appendChild(d);
-        out.scrollTop = out.scrollHeight;
+        const d = document.createElement('div'); if (col) d.style.color = col;
+        d.textContent = txt; out.appendChild(d); out.scrollTop = out.scrollHeight;
     }
-
-    print('CritterOS CyberShell v3.0 — Type "help" for available commands.', '#00f3ff');
-
+    print('CritterOS CyberShell v4.0 — Simulated Sandbox (Tab autocomplete enabled). Type "help".', '#38bdf8');
     function exec(raw) {
-        const line = raw.trim();
-        if (!line) return;
-        hist.unshift(line); hi = -1;
-        print('critter@os:~$ ' + line, '#7dd3fc');
-        const parts = line.split(/\s+/);
-        const cmd = parts[0].toLowerCase();
-        const arg = parts.slice(1).join(' ');
-
-        if (cmd === 'help') {
-            print('Commands:\n  neofetch  — CyberCritters system info + ASCII paw\n  ls        — list virtual desktop files\n  ping <h>  — simulated latency ping\n  scan      — simulated local port check\n  pet       — send a high-five to your 3D critter\n  whoami    — show current operator\n  date      — current system clock\n  fortune   — cyber safety tip of the day\n  clear     — clear terminal screen', '#e2e8f0');
-        } else if (cmd === 'neofetch') {
-            print(
-                '   /\\   /\\      operator@CritterOS\n' +
-                '  (  o.o  )     -------------------\n' +
-                '   >  ^  <      OS: CritterOS 3.0 Cyber Edition\n' +
-                '  /| PAW |\\     Kernel: SecurePaw-64\n' +
-                '   |_   _|      Apps: 14 Built-in Cyber Labs\n' +
-                '                Shop: cybercritters-shop.fourthwall.com', '#00f3ff');
-        } else if (cmd === 'ls') {
-            const names = VFS.children('desktop').map(n => (n.kind === 'folder' ? '[DIR] ' : '      ') + n.name);
-            print(names.join('\n') || '(empty)', '#a5f3fc');
-        } else if (cmd === 'ping') {
-            const host = arg || 'cybercritters.net';
-            const ms = () => (8 + Math.random() * 11).toFixed(1);
-            print('PING ' + host + ' (10.0.4.42): 56 data bytes\n64 bytes: icmp_seq=1 ttl=64 time=' + ms() + ' ms\n64 bytes: icmp_seq=2 ttl=64 time=' + ms() + ' ms\n64 bytes: icmp_seq=3 ttl=64 time=' + ms() + ' ms\n--- 0% packet loss (simulated) ---', '#39ff14');
-        } else if (cmd === 'scan') {
-            print('Simulated Self-Check on 127.0.0.1:\n  443/tcp  OPEN   HTTPS (TLS 1.3)\n   22/tcp  FILTERED  SSH Rate-Limited\n   23/tcp  CLOSED Telnet Blocked by PawGuard\nStatus: ALL PAWS SECURE!', '#facc15');
-        } else if (cmd === 'pet') {
-            if (window.interactCritter) window.interactCritter('pet');
-            print('🐾 Sent a glowing cyber high-five to your critter in the dome!', '#ff4fd8');
-        } else if (cmd === 'whoami') {
-            print('Cyber Defender (Locally Owned & Operated Crew)', '#39ff14');
-        } else if (cmd === 'date') {
-            print(new Date().toString(), '#e2e8f0');
-        } else if (cmd === 'fortune') {
-            const tips = [
-                'Use a unique passphrase + MFA on every account that matters.',
-                'Updates patch real vulnerabilities — rebooting beats getting breached!',
-                'Never plug unknown USB drives into your daily machine.',
-                'Backups follow 3-2-1: 3 copies, 2 media types, 1 offline!'
-            ];
-            print('💡 TIP: ' + tips[Math.floor(Math.random() * tips.length)], '#facc15');
-        } else if (cmd === 'clear') {
-            out.textContent = '';
-        } else {
-            print('Command not found: ' + cmd + ' (type "help")', '#ff5da2');
-        }
+        const line = raw.trim(); if (!line) return;
+        hist.unshift(line); hi = -1; print('critter@os:~$ ' + line, '#7dd3fc');
+        const parts = line.split(/\s+/), cmd = parts[0].toLowerCase(), arg = parts.slice(1).join(' ');
+        if (cmd === 'help') print('Commands: ' + CMDS.join(', '), '#e2e8f0');
+        else if (cmd === 'neofetch') print('   /\\   /\\      operator@CritterOS\n  (  o.o  )     -------------------\n   >  ^  <      OS: CritterOS 4.0 Modern Cyber Edition\n  /| PAW |\\     Kernel: SecurePaw-64 (Simulated)\n   |_   _|      Suite: 27 Interactive Apps\n                Shop: cybercritters-shop.fourthwall.com', '#38bdf8');
+        else if (cmd === 'ls') print(VFS.children('desktop').map(n => (n.kind === 'folder' ? '[DIR] ' : '      ') + n.name).join('\n') || '(empty)', '#a5f3fc');
+        else if (cmd === 'ping') {
+            const host = arg || 'cybercritters.net', ms = () => (8 + Math.random() * 11).toFixed(1);
+            print('PING ' + host + ' (10.0.4.42): 56 bytes\n64 bytes: icmp_seq=1 ttl=64 time=' + ms() + ' ms\n64 bytes: icmp_seq=2 ttl=64 time=' + ms() + ' ms\n--- 0% loss (simulated) ---', '#4ade80');
+        } else if (cmd === 'scan') print('Simulated Check on 127.0.0.1:\n  443/tcp  OPEN      HTTPS (TLS 1.3)\n   22/tcp  FILTERED  SSH Rate-Limited\n   23/tcp  CLOSED    Telnet Blocked\nStatus: ALL PAWS SECURE!', '#fde047');
+        else if (cmd === 'pet') { if (window.interactCritter) window.interactCritter('pet'); print('🐾 Sent a glowing cyber high-five to your 3D critter!', '#ff5ca8'); }
+        else if (cmd === 'whoami') print('Cyber Defender (Locally Owned & Operated Crew)', '#4ade80');
+        else if (cmd === 'uptime') print('Session uptime: ' + Math.max(1, Math.floor((Date.now() - startTs) / 1000)) + 's · load avg: 0.24, 0.19, 0.12 (simulated)', '#a5f3fc');
+        else if (cmd === 'date') print(new Date().toString(), '#e2e8f0');
+        else if (cmd === 'echo') print(arg, '#f8fafc');
+        else if (cmd === 'fortune') {
+            const tips = ['Use a unique passphrase + MFA everywhere.', 'Patch promptly — updates fix real bugs.', 'Never trust unknown USB drives.', 'Backups: 3 copies, 2 media types, 1 offline!'];
+            print('💡 TIP: ' + tips[Math.floor(Math.random() * tips.length)], '#fde047');
+        } else if (cmd === 'clear') out.textContent = '';
+        else print('Command not found: ' + cmd + ' (type "help")', '#fb7185');
         Snd.ui('click');
     }
-
+    wrap.querySelectorAll('.tm-chips [data-c]').forEach(b => { b.onclick = () => exec(b.dataset.c); });
     wrap.querySelector('.tm-run').onclick = () => { exec(inp.value); inp.value = ''; inp.focus(); };
     inp.addEventListener('keydown', (e) => {
         e.stopPropagation();
         if (e.key === 'Enter') { exec(inp.value); inp.value = ''; }
+        else if (e.key === 'Tab') { e.preventDefault(); const m = CMDS.find(c => c.startsWith(inp.value.trim().toLowerCase())); if (m) inp.value = m; }
         else if (e.key === 'ArrowUp' && hist.length) { hi = Math.min(hist.length - 1, hi + 1); inp.value = hist[hi]; e.preventDefault(); }
         else if (e.key === 'ArrowDown') { hi = Math.max(-1, hi - 1); inp.value = hi >= 0 ? hist[hi] : ''; e.preventDefault(); }
     });
     setTimeout(() => inp.focus(), 40);
-    return WM.open({ key: 'terminal', title: 'Critter Terminal', icon: ICON.terminal, el: wrap, w: 520, h: 360 });
+    return WM.open({ key: 'terminal', title: 'Critter Terminal', icon: ICON.terminal, el: wrap, w: 630, h: 465 });
 }
 
-/* ---------------- 7. LOGIC GATE LAB (Interactive Digital Circuit Sandbox) ---------------- */
+/* ---------------- 7. LOGIC GATE LAB (IEEE Symbols + Live Truth Table) ---------------- */
 function openLogicLab() {
     const CHALLENGES = [
-        { desc: 'Make OUT = 1 only when BOTH A and B are 1 (Hint: AND gate)', check: (a, b, g, y) => g === 'AND' && a === 1 && b === 1 && y === 1 },
-        { desc: 'Make OUT = 1 when A and B are DIFFERENT (Hint: XOR gate)', check: (a, b, g, y) => g === 'XOR' && a !== b && y === 1 },
-        { desc: 'Make OUT = 0 using a NAND gate (Set both inputs ON)', check: (a, b, g, y) => g === 'NAND' && a === 1 && b === 1 && y === 0 },
-        { desc: 'Make OUT = 1 using a NOR gate (Set both inputs OFF)', check: (a, b, g, y) => g === 'NOR' && a === 0 && b === 0 && y === 1 }
+        { desc: 'Output 1 only when BOTH A and B are 1 (AND gate)', check: (a,b,g,y) => g === 'AND' && a === 1 && b === 1 && y === 1 },
+        { desc: 'Output 1 when A and B DIFFER (XOR gate)', check: (a,b,g,y) => g === 'XOR' && a !== b && y === 1 },
+        { desc: 'Output 0 using NAND (Both inputs ON)', check: (a,b,g,y) => g === 'NAND' && a === 1 && b === 1 && y === 0 },
+        { desc: 'Output 1 using NOR (Both inputs OFF)', check: (a,b,g,y) => g === 'NOR' && a === 0 && b === 0 && y === 1 },
+        { desc: 'Output 1 using OR with only ONE input ON', check: (a,b,g,y) => g === 'OR' && a !== b && y === 1 }
     ];
     let A = 1, B = 0, gate = 'XOR', chIdx = 0, solved = 0;
 
-    const wrap = el('<div class="pc-cyber cs-0ffae9e3">' +
-        '<div class="cs-31b31906">' +
-          '<span class="cs-a02c0477">🔌 DIGITAL LOGIC GATE SANDBOX</span>' +
-          '<span class="lg-score cs-4ac59442">SOLVED: 0/4</span>' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-between">' +
+          '<div class="cc-row">' +
+            '<button class="pc-b lg-a is-active">A: 1</button>' +
+            '<button class="pc-b lg-b">B: 0</button>' +
+          '</div>' +
+          '<div class="cc-row">' +
+            '<button class="pc-b" data-g="AND">AND</button><button class="pc-b" data-g="OR">OR</button>' +
+            '<button class="pc-b is-active" data-g="XOR">XOR</button><button class="pc-b" data-g="NAND">NAND</button>' +
+            '<button class="pc-b" data-g="NOR">NOR</button>' +
+            '<span class="cc-pill cc-pill-ok lg-score">0/5</span>' +
+          '</div>' +
         '</div>' +
-        '<div class="cs-bf603c04">' +
-          '<button class="pc-b lg-a cs-3d9a6306">INPUT A: 1</button>' +
-          '<button class="pc-b lg-b">INPUT B: 0</button>' +
-          '<span class="cs-04459059"></span>' +
-          '<button class="pc-b" data-g="AND">AND</button>' +
-          '<button class="pc-b" data-g="OR">OR</button>' +
-          '<button class="pc-b cs-c1871eb3" data-g="XOR">XOR</button>' +
-          '<button class="pc-b" data-g="NAND">NAND</button>' +
-          '<button class="pc-b" data-g="NOR">NOR</button>' +
+        '<div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;align-items:stretch">' +
+          '<canvas width="380" height="170" style="width:100%;height:auto;background:#050a14;border:1px solid rgba(245,211,101,.4);border-radius:10px"></canvas>' +
+          '<div class="cc-card" style="display:flex;flex-direction:column;justify-content:center;gap:6px"><div style="font-size:10px;font-weight:800;color:#f5d365;letter-spacing:.08em">TRUTH TABLE</div><div class="lg-tt"></div></div>' +
         '</div>' +
-        '<canvas width="450" height="170" class="cs-4e35be2f"></canvas>' +
-        '<div class="lg-ch cs-6601233a"></div>' +
+        '<div class="lg-ch cc-card" style="font-size:12px;color:#fde68a;border-color:rgba(250,204,21,.45)"></div>' +
     '</div>');
 
     const cv = wrap.querySelector('canvas'), x = cv.getContext('2d');
-    const aBtn = wrap.querySelector('.lg-a'), bBtn = wrap.querySelector('.lg-b');
+    const aBtn = wrap.querySelector('.lg-a'), bBtn = wrap.querySelector('.lg-b'), ttEl = wrap.querySelector('.lg-tt');
     const chEl = wrap.querySelector('.lg-ch'), scEl = wrap.querySelector('.lg-score');
+    const evalGate = (g, a, b) => g === 'AND' ? (a & b) : g === 'OR' ? (a | b) : g === 'XOR' ? (a ^ b) : g === 'NAND' ? ((a & b) ? 0 : 1) : ((a | b) ? 0 : 1);
 
-    function evalGate(g, a, b) {
-        if (g === 'AND')  return (a & b);
-        if (g === 'OR')   return (a | b);
-        if (g === 'XOR')  return (a ^ b);
-        if (g === 'NAND') return (a & b) ? 0 : 1;
-        return (a | b) ? 0 : 1;
+    function drawGateSymbol(g) {
+        x.fillStyle = '#0f1c36'; x.strokeStyle = '#38bdf8'; x.lineWidth = 3;
+        x.beginPath();
+        if (g === 'AND' || g === 'NAND') {
+            x.moveTo(145, 48); x.lineTo(192, 48); x.arc(192, 85, 37, -Math.PI / 2, Math.PI / 2); x.lineTo(145, 122); x.closePath();
+        } else {
+            x.moveTo(142, 48); x.quadraticCurveTo(205, 48, 232, 85); x.quadraticCurveTo(205, 122, 142, 122); x.quadraticCurveTo(164, 85, 142, 48);
+        }
+        x.fill(); x.stroke();
+        if (g === 'XOR') { x.beginPath(); x.moveTo(132, 48); x.quadraticCurveTo(154, 85, 132, 122); x.stroke(); }
+        if (g === 'NAND' || g === 'NOR') { x.fillStyle = '#050a14'; x.beginPath(); x.arc(237, 85, 8, 0, Math.PI * 2); x.fill(); x.stroke(); }
+        x.fillStyle = '#f8fafc'; x.font = 'bold 13px monospace'; x.textAlign = 'center'; x.fillText(g, 184, 90);
     }
     function render() {
         const Y = evalGate(gate, A, B);
-        aBtn.textContent = 'INPUT A: ' + A;
-        aBtn.style.borderColor = A ? '#39ff14' : '#334155'; aBtn.style.color = A ? '#39ff14' : '#94a3b8';
-        bBtn.textContent = 'INPUT B: ' + B;
-        bBtn.style.borderColor = B ? '#39ff14' : '#334155'; bBtn.style.color = B ? '#39ff14' : '#94a3b8';
-
+        aBtn.textContent = 'INPUT A: ' + A; aBtn.classList.toggle('is-active', !!A);
+        bBtn.textContent = 'INPUT B: ' + B; bBtn.classList.toggle('is-active', !!B);
         x.fillStyle = '#050a14'; x.fillRect(0, 0, cv.width, cv.height);
-        // Wires
-        const wire = (x1, y1, x2, y2, hi) => {
-            x.strokeStyle = hi ? '#39ff14' : '#334155';
-            x.lineWidth = hi ? 4 : 2.5;
-            x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
-        };
-        wire(64, 52, 175, 68, A);
-        wire(64, 118, 175, 102, B);
-        wire(275, 85, 376, 85, Y);
-
-        // Input nodes
-        [[50, 52, 'A', A], [50, 118, 'B', B]].forEach(([nx, ny, lbl, val]) => {
-            x.fillStyle = val ? '#14532d' : '#1e293b';
-            x.beginPath(); x.arc(nx, ny, 20, 0, Math.PI * 2); x.fill();
-            x.strokeStyle = val ? '#39ff14' : '#64748b'; x.lineWidth = 2.5; x.stroke();
-            x.fillStyle = '#fff'; x.font = 'bold 13px monospace'; x.textAlign = 'center';
-            x.fillText(lbl + '=' + val, nx, ny + 5);
+        const wire = (x1,y1,x2,y2,hi) => { x.strokeStyle = hi ? '#4ade80' : '#334155'; x.lineWidth = hi ? 4.5 : 2.5; x.beginPath(); x.moveTo(x1,y1); x.lineTo(x2,y2); x.stroke(); };
+        wire(54, 62, 152, 62, A); wire(54, 108, 152, 108, B); wire(242, 85, 326, 85, Y);
+        drawGateSymbol(gate);
+        [[40, 62, 'A', A], [40, 108, 'B', B]].forEach(([nx,ny,lbl,val]) => {
+            x.fillStyle = val ? '#14532d' : '#1e293b'; x.beginPath(); x.arc(nx, ny, 19, 0, Math.PI * 2); x.fill();
+            x.strokeStyle = val ? '#4ade80' : '#64748b'; x.lineWidth = 2.5; x.stroke();
+            x.fillStyle = '#fff'; x.font = 'bold 12px monospace'; x.textAlign = 'center'; x.fillText(lbl + '=' + val, nx, ny + 4);
         });
-        // Gate Chip Box
-        x.fillStyle = '#0f1c36'; x.fillRect(175, 48, 100, 74);
-        x.strokeStyle = '#00f3ff'; x.lineWidth = 2.5; x.strokeRect(175, 48, 100, 74);
-        x.fillStyle = '#00f3ff'; x.font = 'bold 18px monospace'; x.textAlign = 'center';
-        x.fillText(gate, 225, 91);
-        // Output LED
-        x.fillStyle = Y ? '#39ff14' : '#1e293b';
-        x.beginPath(); x.arc(396, 85, 22, 0, Math.PI * 2); x.fill();
+        x.fillStyle = Y ? '#4ade80' : '#1e293b'; x.beginPath(); x.arc(338, 85, 22, 0, Math.PI * 2); x.fill();
         x.strokeStyle = Y ? '#bbf7d0' : '#475569'; x.lineWidth = 3; x.stroke();
-        x.fillStyle = Y ? '#052e16' : '#94a3b8'; x.font = 'bold 14px monospace';
-        x.fillText(Y ? 'ON 1' : 'OFF 0', 396, 90);
-
-        // Check active puzzle
+        x.fillStyle = Y ? '#052e16' : '#94a3b8'; x.font = 'bold 13px monospace'; x.fillText(Y ? '1' : '0', 338, 90);
+        // Live Truth Table
+        ttEl.innerHTML = '<span class="hd">A</span><span class="hd">B</span><span class="hd">GATE</span><span class="hd">OUT</span>' +
+            [[0,0],[0,1],[1,0],[1,1]].map(([ra,rb]) => {
+                const cls = (ra === A && rb === B) ? ' class="cur"' : '';
+                return '<span' + cls + '>' + ra + '</span><span' + cls + '>' + rb + '</span><span' + cls + '>' + gate + '</span><span' + cls + '>' + evalGate(gate, ra, rb) + '</span>';
+            }).join('');
         const cur = CHALLENGES[chIdx];
-        if (cur && cur.check(A, B, gate, Y)) {
-            solved = Math.min(CHALLENGES.length, solved + 1);
-            chIdx = (chIdx + 1) % CHALLENGES.length;
-            Snd.ui('save');
-            PC.toast('⚡ Logic challenge solved!');
-        }
-        scEl.textContent = 'SOLVED: ' + solved + '/' + CHALLENGES.length;
+        if (cur && cur.check(A, B, gate, Y)) { solved = Math.min(CHALLENGES.length, solved + 1); chIdx = (chIdx + 1) % CHALLENGES.length; Snd.ui('save'); PC.toast('⚡ Logic challenge solved!'); }
+        scEl.textContent = 'SOLVED ' + solved + '/' + CHALLENGES.length;
         chEl.textContent = 'CHALLENGE ' + (chIdx + 1) + ': ' + CHALLENGES[chIdx].desc;
     }
-
     aBtn.onclick = () => { A = A ? 0 : 1; Snd.ui('click'); render(); };
     bBtn.onclick = () => { B = B ? 0 : 1; Snd.ui('click'); render(); };
-    wrap.querySelectorAll('[data-g]').forEach((b) => {
-        b.onclick = () => {
-            gate = b.dataset.g; Snd.ui('click');
-            wrap.querySelectorAll('[data-g]').forEach(el2 => el2.style.borderColor = '');
-            b.style.borderColor = '#00f3ff';
-            render();
-        };
-    });
+    wrap.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => { gate = b.dataset.g; wrap.querySelectorAll('[data-g]').forEach(e2 => e2.classList.toggle('is-active', e2 === b)); Snd.ui('click'); render(); }; });
     render();
-    return WM.open({ key: 'logic', title: 'Logic Gate Lab', icon: ICON.logic, el: wrap, w: 495, h: 350 });
+    return WM.open({ key: 'logic', title: 'Logic Gate Lab', icon: ICON.logic, el: wrap, w: 630, h: 430 });
 }
 
-/* ---------------- 8. SUBNET & BINARY LAB (IPv4 CIDR + Base Converter) ---------------- */
+/* ---------------- 8. SUBNET & BINARY LAB (Visual 32-Bit CIDR Bar) ---------------- */
 function openNetCalc() {
-    const wrap = el('<div class="pc-cyber cs-32a92196">' +
-        '<div class="cs-a02c0477">🧮 IPv4 SUBNET &amp; CIDR CALCULATOR</div>' +
-        '<div class="cs-d1a8f8bc">' +
-          '<input class="pc-in nc-ip cs-55a7c52d" value="192.168.42.15">' +
-          '<span class="cs-8c1d934b">/</span>' +
-          '<input class="pc-in nc-cidr cs-e6cb8a37" type="number" min="8" max="30" value="24">' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-row">' +
+          '<input class="pc-in nc-ip" style="flex:1;min-width:140px" value="192.168.42.15">' +
+          '<span style="font-size:15px;font-weight:800;color:#38bdf8">/</span>' +
+          '<input class="pc-in nc-cidr" style="width:62px" type="number" min="8" max="30" value="24">' +
+          '<button class="pc-b" data-c="16">/16</button><button class="pc-b is-active" data-c="24">/24</button>' +
+          '<button class="pc-b" data-c="26">/26</button><button class="pc-b" data-c="30">/30</button>' +
         '</div>' +
-        '<pre class="nc-out cs-6ff0259d"></pre>' +
-        '<div class="cs-c2f58864">⚡ LIVE NUMBER &amp; BINARY CONVERTER</div>' +
-        '<div class="cs-d1a8f8bc">' +
-          '<span class="cs-33ee2981">DEC:</span><input class="pc-in nc-dec cs-99b69a88" type="number" min="0" max="65535" value="255">' +
-          '<span class="nc-conv cs-362d2fdb"></span>' +
+        '<div class="nc-bits" aria-label="32-bit network vs host allocation"></div>' +
+        '<div class="cc-stat-pills" style="font-size:10px"><span class="cc-pill cc-pill-cyan nc-netb">24 Network Bits</span><span class="cc-pill cc-pill-ok nc-hostb">8 Host Bits</span></div>' +
+        '<pre class="nc-out" style="margin:0;padding:10px 12px;font-size:12px;color:#4ade80;line-height:1.55"></pre>' +
+        '<div class="cc-card cc-row">' +
+          '<span style="font-size:11px;font-weight:700;color:#f472b6">DEC:</span>' +
+          '<input class="pc-in nc-dec" style="width:94px" type="number" min="0" max="65535" value="255">' +
+          '<span class="nc-conv" style="font-family:var(--pc-mono);font-size:11.5px;color:#bae6fd;flex:1"></span>' +
         '</div>' +
     '</div>');
 
     const ipIn = wrap.querySelector('.nc-ip'), cidrIn = wrap.querySelector('.nc-cidr'), out = wrap.querySelector('.nc-out');
-    const decIn = wrap.querySelector('.nc-dec'), convEl = wrap.querySelector('.nc-conv');
-
+    const bitsEl = wrap.querySelector('.nc-bits'), decIn = wrap.querySelector('.nc-dec'), convEl = wrap.querySelector('.nc-conv');
     const toIp = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
     function calcNet() {
         const octs = (ipIn.value || '').trim().split('.').map(Number);
         const cidr = Math.max(8, Math.min(30, Number(cidrIn.value) || 24));
-        if (octs.length !== 4 || octs.some(o => isNaN(o) || o < 0 || o > 255)) {
-            out.textContent = 'Enter a valid IPv4 address (e.g., 10.0.4.12 / 24)';
-            return;
-        }
+        wrap.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('is-active', Number(b.dataset.c) === cidr));
+        bitsEl.innerHTML = Array.from({ length: 32 }, (_, i) => '<span class="nc-bit ' + (i < cidr ? 'nc-bit-net' : 'nc-bit-host') + '"></span>').join('');
+        wrap.querySelector('.nc-netb').textContent = cidr + ' Network Bits';
+        wrap.querySelector('.nc-hostb').textContent = (32 - cidr) + ' Host Bits';
+        if (octs.length !== 4 || octs.some(o => isNaN(o) || o < 0 || o > 255)) { out.textContent = 'Enter a valid IPv4 address (e.g., 10.0.4.12 / 24)'; return; }
         const ip = ((octs[0] << 24) | (octs[1] << 16) | (octs[2] << 8) | octs[3]) >>> 0;
         const mask = cidr === 0 ? 0 : (0xffffffff << (32 - cidr)) >>> 0;
-        const net = (ip & mask) >>> 0;
-        const bcast = (net | (~mask >>> 0)) >>> 0;
-        const hosts = Math.max(0, (bcast - net) - 1);
+        const net = (ip & mask) >>> 0, bcast = (net | (~mask >>> 0)) >>> 0;
         out.textContent =
-            'Subnet Mask : ' + toIp(mask) + '\n' +
-            'Network ID  : ' + toIp(net) + '/' + cidr + '\n' +
-            'First Host  : ' + toIp(net + 1) + '\n' +
-            'Last Host   : ' + toIp(bcast - 1) + '\n' +
-            'Broadcast   : ' + toIp(bcast) + '\n' +
-            'Usable Hosts: ' + hosts.toLocaleString() + '\n' +
-            'Binary IP   : ' + octs.map(o => o.toString(2).padStart(8, '0')).join('.');
+            'Subnet Mask : ' + toIp(mask) + '\nNetwork ID  : ' + toIp(net) + '/' + cidr +
+            '\nHost Range  : ' + toIp(net + 1) + '  —  ' + toIp(bcast - 1) +
+            '\nBroadcast   : ' + toIp(bcast) + '\nUsable Hosts: ' + Math.max(0, (bcast - net) - 1).toLocaleString() +
+            '\nBinary IP   : ' + octs.map(o => o.toString(2).padStart(8, '0')).join('.');
     }
     function calcConv() {
         const v = Math.max(0, Math.min(65535, Math.floor(Number(decIn.value) || 0)));
         const ch = (v >= 32 && v <= 126) ? ('  ASCII: "' + String.fromCharCode(v) + '"') : '';
-        convEl.textContent = 'HEX: 0x' + v.toString(16).toUpperCase().padStart(2, '0') + '  BIN: ' + v.toString(2).padStart(8, '0') + ch;
+        convEl.textContent = 'HEX: 0x' + v.toString(16).toUpperCase().padStart(2, '0') + '  OCT: ' + v.toString(8) + '  BIN: ' + v.toString(2).padStart(8, '0') + ch;
     }
+    wrap.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { cidrIn.value = b.dataset.c; calcNet(); Snd.ui('click'); }; });
     ipIn.oninput = calcNet; cidrIn.oninput = calcNet; decIn.oninput = calcConv;
     calcNet(); calcConv();
-    return WM.open({ key: 'netcalc', title: 'Subnet & Binary Lab', icon: ICON.netcalc, el: wrap, w: 470, h: 330 });
+    return WM.open({ key: 'netcalc', title: 'Subnet & Binary Lab', icon: ICON.netcalc, el: wrap, w: 600, h: 455 });
 }
 
-/* ---------------- 9. CYBER SNAKE (Neon Arcade Mini-Game Inside CritterOS) ---------------- */
+/* ---------------- 9. CYBER SNAKE (Neon Arcade Edition) ---------------- */
 function openSnake() {
     const COLS = 20, ROWS = 14, CELL = 18;
     const BEST_KEY = 'critteros_snake_best';
     let best = Number(localStorage.getItem(BEST_KEY) || 0);
     let snake = [{ x: 10, y: 7 }, { x: 9, y: 7 }, { x: 8, y: 7 }];
     let dir = { x: 1, y: 0 }, nextDir = { x: 1, y: 0 };
-    let food = { x: 15, y: 7 }, score = 0, alive = true, timer = null;
+    let food = { x: 15, y: 7 }, score = 0, alive = true, paused = false, ms = 125, timer = null, sparks = [];
 
-    const wrap = el('<div class="pc-cyber cs-d8512bd3">' +
-        '<div class="cs-7cc6d7e4">' +
-          '<span class="sn-sc cs-9db98f93">SCORE: 0  |  BEST: ' + best + '</span>' +
-          '<button class="pc-b sn-rst">↻ Restart</button>' +
+    const wrap = el('<div class="pc-cyber" style="align-items:center">' +
+        '<div class="cc-between" style="width:100%">' +
+          '<span class="cc-pill cc-pill-ok sn-sc">SCORE: 0  |  BEST: ' + best + '</span>' +
+          '<div class="cc-row">' +
+            '<select class="pc-in sn-spd" style="min-height:28px;padding:3px 6px"><option value="165">Chill</option><option value="125" selected>Arcade</option><option value="85">Turbo</option></select>' +
+            '<button class="pc-b sn-pause">⏸ Pause</button>' +
+            '<button class="pc-b sn-rst is-active">↻ Restart</button>' +
+          '</div>' +
         '</div>' +
-        '<canvas width="360" height="252" class="cs-bd4656b1"></canvas>' +
+        '<canvas width="360" height="252" class="cs-bd4656b1" style="border-radius:10px;box-shadow:0 0 22px rgba(157,227,109,.18)"></canvas>' +
         '<div class="pc-snake-pad cs-d7bcc6f4">' +
           '<div></div><button class="pc-b cs-f95b9721" data-d="U">▲</button><div></div>' +
           '<button class="pc-b cs-f95b9721" data-d="L">◀</button>' +
           '<button class="pc-b cs-f95b9721" data-d="D">▼</button>' +
           '<button class="pc-b cs-f95b9721" data-d="R">▶</button>' +
         '</div>' +
-        '<div class="cs-f7994d9f">Swipe canvas, tap D-Pad, or use Arrows / WASD</div>' +
+        '<div style="font-size:11px;color:#94a3b8">Swipe, tap D-Pad, or Arrows/WASD · P to pause</div>' +
     '</div>');
 
     const cv = wrap.querySelector('canvas'), x = cv.getContext('2d'), scEl = wrap.querySelector('.sn-sc');
-
     function placeFood() {
-        for (let tries = 0; tries < 50; tries++) {
+        for (let t = 0; t < 60; t++) {
             const fx = Math.floor(Math.random() * COLS), fy = Math.floor(Math.random() * ROWS);
             if (!snake.some(s => s.x === fx && s.y === fy)) { food = { x: fx, y: fy }; return; }
         }
     }
     function reset() {
-        snake = [{ x: 10, y: 7 }, { x: 9, y: 7 }, { x: 8, y: 7 }];
-        dir = { x: 1, y: 0 }; nextDir = { x: 1, y: 0 };
-        score = 0; alive = true; placeFood(); draw();
+        snake = [{ x: 10, y: 7 }, { x: 9, y: 7 }, { x: 8, y: 7 }]; dir = { x: 1, y: 0 }; nextDir = { x: 1, y: 0 };
+        score = 0; alive = true; paused = false; sparks = []; placeFood(); draw();
         scEl.textContent = 'SCORE: 0  |  BEST: ' + best;
     }
     function draw() {
@@ -2361,218 +2403,171 @@ function openSnake() {
         x.strokeStyle = 'rgba(0,243,255,0.08)'; x.lineWidth = 1;
         for (let c = 0; c <= COLS; c++) { x.beginPath(); x.moveTo(c * CELL, 0); x.lineTo(c * CELL, cv.height); x.stroke(); }
         for (let r = 0; r <= ROWS; r++) { x.beginPath(); x.moveTo(0, r * CELL); x.lineTo(cv.width, r * CELL); x.stroke(); }
-        // Neon Cyber-Apple
-        x.fillStyle = '#ff00a0';
-        x.beginPath(); x.arc(food.x * CELL + CELL / 2, food.y * CELL + CELL / 2, CELL * 0.38, 0, Math.PI * 2); x.fill();
-        // Snake body
+        x.save(); x.shadowColor = '#ff00a0'; x.shadowBlur = 12; x.fillStyle = '#ff2ea6';
+        x.beginPath(); x.arc(food.x * CELL + CELL / 2, food.y * CELL + CELL / 2, CELL * 0.36, 0, Math.PI * 2); x.fill(); x.restore();
         snake.forEach((s, i) => {
-            x.fillStyle = i === 0 ? '#00f3ff' : '#39ff14';
-            x.fillRect(s.x * CELL + 2, s.y * CELL + 2, CELL - 4, CELL - 4);
+            x.fillStyle = i === 0 ? '#00f3ff' : (i % 2 ? '#4ade80' : '#22c55e');
+            x.beginPath(); x.roundRect ? x.roundRect(s.x * CELL + 1.5, s.y * CELL + 1.5, CELL - 3, CELL - 3, 5) : x.rect(s.x * CELL + 1.5, s.y * CELL + 1.5, CELL - 3, CELL - 3); x.fill();
+            if (i === 0) { x.fillStyle = '#050a14'; x.fillRect(s.x * CELL + 5, s.y * CELL + 5, 2.5, 2.5); x.fillRect(s.x * CELL + 10, s.y * CELL + 5, 2.5, 2.5); }
         });
-        if (!alive) {
+        sparks.forEach(p => { x.globalAlpha = Math.max(0, p.life); x.fillStyle = p.c; x.fillRect(p.x, p.y, 3, 3); });
+        x.globalAlpha = 1;
+        if (!alive || paused) {
             x.fillStyle = 'rgba(5,10,20,0.78)'; x.fillRect(0, 0, cv.width, cv.height);
-            x.fillStyle = '#ff4fd8'; x.font = 'bold 20px monospace'; x.textAlign = 'center';
-            x.fillText('GAME OVER — SCORE ' + score, cv.width / 2, cv.height / 2);
-            x.fillStyle = '#a5f3fc'; x.font = '12px monospace';
-            x.fillText('Click Restart to play again!', cv.width / 2, cv.height / 2 + 24);
+            x.fillStyle = alive ? '#38bdf8' : '#ff4fd8'; x.font = 'bold 20px monospace'; x.textAlign = 'center';
+            x.fillText(alive ? 'PAUSED' : ('GAME OVER — ' + score), cv.width / 2, cv.height / 2);
         }
     }
     function step() {
-        if (!alive) return;
+        sparks.forEach(p => { p.x += p.vx; p.y += p.vy; p.life -= 0.14; }); sparks = sparks.filter(p => p.life > 0);
+        if (!alive || paused) return;
         dir = nextDir;
         const head = { x: (snake[0].x + dir.x + COLS) % COLS, y: (snake[0].y + dir.y + ROWS) % ROWS };
-        if (snake.some(s => s.x === head.x && s.y === head.y)) {
-            alive = false; Snd.ui('error'); draw(); return;
-        }
+        if (snake.some(s => s.x === head.x && s.y === head.y)) { alive = false; Snd.ui('error'); draw(); return; }
         snake.unshift(head);
         if (head.x === food.x && head.y === food.y) {
-            score += 10;
-            if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} }
+            score += 10; if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} }
             scEl.textContent = 'SCORE: ' + score + '  |  BEST: ' + best;
+            for (let i = 0; i < 8; i++) sparks.push({ x: head.x * CELL + 9, y: head.y * CELL + 9, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.5) * 9, life: 1, c: i % 2 ? '#00f3ff' : '#fde047' });
             Snd.ui('save'); placeFood();
-        } else {
-            snake.pop();
-        }
+        } else snake.pop();
         draw();
     }
     function setDir(nx, ny) { if (nx !== -dir.x || ny !== -dir.y) nextDir = { x: nx, y: ny }; }
+    const startLoop = () => { if (timer) clearInterval(timer); timer = setInterval(step, ms); };
     const onKey = (e) => {
         if (!wrap.isConnected) return;
-        if (e.key === 'ArrowUp' || e.key === 'w') { setDir(0, -1); e.preventDefault(); }
-        else if (e.key === 'ArrowDown' || e.key === 's') { setDir(0, 1); e.preventDefault(); }
-        else if (e.key === 'ArrowLeft' || e.key === 'a') { setDir(-1, 0); e.preventDefault(); }
-        else if (e.key === 'ArrowRight' || e.key === 'd') { setDir(1, 0); e.preventDefault(); }
+        const k = e.key.toLowerCase();
+        if (k === 'p') { paused = !paused; draw(); return; }
+        if (e.key === 'ArrowUp' || k === 'w') { setDir(0, -1); e.preventDefault(); }
+        else if (e.key === 'ArrowDown' || k === 's') { setDir(0, 1); e.preventDefault(); }
+        else if (e.key === 'ArrowLeft' || k === 'a') { setDir(-1, 0); e.preventDefault(); }
+        else if (e.key === 'ArrowRight' || k === 'd') { setDir(1, 0); e.preventDefault(); }
     };
     window.addEventListener('keydown', onKey);
     wrap.querySelector('.sn-rst').onclick = () => { reset(); Snd.ui('click'); };
-    const bindDir = (sel, dx, dy) => {
-        const b = wrap.querySelector(sel);
-        b.addEventListener('pointerdown', (e) => { e.preventDefault(); setDir(dx, dy); });
-    };
-    bindDir('[data-d="U"]', 0, -1);
-    bindDir('[data-d="D"]', 0, 1);
-    bindDir('[data-d="L"]', -1, 0);
-    bindDir('[data-d="R"]', 1, 0);
-    // Mobile touch swipe directly on the Snake canvas!
+    wrap.querySelector('.sn-pause').onclick = (e) => { paused = !paused; e.currentTarget.textContent = paused ? '▶ Play' : '⏸ Pause'; draw(); };
+    wrap.querySelector('.sn-spd').onchange = (e) => { ms = Number(e.target.value); startLoop(); };
+    [['[data-d="U"]',0,-1],['[data-d="D"]',0,1],['[data-d="L"]',-1,0],['[data-d="R"]',1,0]].forEach(([s,dx,dy]) => {
+        wrap.querySelector(s).addEventListener('pointerdown', (e) => { e.preventDefault(); setDir(dx, dy); });
+    });
     let swX = 0, swY = 0;
-    cv.addEventListener('touchstart', (e) => {
-        if (!e.touches.length) return;
-        swX = e.touches[0].clientX; swY = e.touches[0].clientY;
-    }, { passive: true });
+    cv.addEventListener('touchstart', (e) => { if (e.touches.length) { swX = e.touches[0].clientX; swY = e.touches[0].clientY; } }, { passive: true });
     cv.addEventListener('touchend', (e) => {
         if (!e.changedTouches.length) return;
-        const dx = e.changedTouches[0].clientX - swX;
-        const dy = e.changedTouches[0].clientY - swY;
+        const dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY;
         if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
-        if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 1 : -1, 0);
-        else setDir(0, dy > 0 ? 1 : -1);
+        Math.abs(dx) > Math.abs(dy) ? setDir(dx > 0 ? 1 : -1, 0) : setDir(0, dy > 0 ? 1 : -1);
     }, { passive: true });
-
-    draw();
-    timer = setInterval(step, 130);
-    return WM.open({
-        key: 'snake', title: 'Cyber Snake', icon: ICON.snake, el: wrap, w: 404, h: 365,
-        onClose: () => { clearInterval(timer); window.removeEventListener('keydown', onKey); }
-    });
+    draw(); startLoop();
+    return WM.open({ key: 'snake', title: 'Cyber Snake', icon: ICON.snake, el: wrap, w: 460, h: 495, onClose: () => { clearInterval(timer); window.removeEventListener('keydown', onKey); } });
 }
 
-/* ---------------- 10. PHISH DETECTOR (Interactive Phishing Email Trainer) ---------------- */
+/* ---------------- 10. PHISH DETECTOR (Realistic Inbox Trainer) ---------------- */
 function openPhishLab() {
     const CASES = [
-        {
-            from: 'security@paypa1-account-verify.xyz',
-            subj: 'URGENT: Your account will be SUSPENDED in 2 hours!',
-            body: 'Dear Valued Customer, unusual sign-in detected. Click below immediately to verify your SSN and password or lose access permanently.',
-            link: 'http://paypa1-account-verify.xyz/login?reset=1',
-            phish: true,
-            why: 'PHISHING! Lookalike domain ("paypa1" with a 1 + ".xyz"), unencrypted HTTP link, artificial 2-hour panic, and asks for SSN + password.'
-        },
-        {
-            from: 'updates@cybercritters.net',
-            subj: 'Monthly Community Patch Digest — No Action Needed',
-            body: 'Hi neighbors! Here is our plain-text summary of this month’s browser and router updates. You can always read the full guide by typing cybercritters.net directly in your browser.',
-            link: 'https://cybercritters.net',
-            phish: false,
-            why: 'LEGITIMATE! Matches the real domain over HTTPS, creates zero panic, requests no credentials, and encourages navigating directly.'
-        },
-        {
-            from: 'ceo-urgent-desk@gmail.com',
-            subj: 'Quick favor — need 5 gift cards right now',
-            body: 'I am stuck in a client meeting and cannot call. Please buy five $100 gift cards and email me the redemption codes ASAP. Keep this confidential!',
-            link: '(no link — reply with gift card codes)',
-            phish: true,
-            why: 'PHISHING (Business Email Compromise)! Free @gmail.com address impersonating leadership, insists on secrecy, and demands untraceable gift cards.'
-        },
-        {
-            from: 'no-reply@github.com',
-            subj: '[GitHub] A new SSH key was added to your account',
-            body: 'A new public SSH key was added to your account from Chrome on Windows. If you did not add this key, review your SSH settings in GitHub directly.',
-            link: 'https://github.com/settings/keys',
-            phish: false,
-            why: 'LEGITIMATE! Genuine HTTPS github.com domain, standard security notification, and points to the real /settings/keys page.'
-        },
-        {
-            from: 'delivery@usps-parcel-fee-track.info',
-            subj: 'Package #9400 held — $2.95 redelivery fee required',
-            body: 'Your address was incomplete. Pay $2.95 by midnight with your debit card to release your parcel.',
-            link: 'https://usps.com.parcel-fee-track.info/pay',
-            phish: true,
-            why: 'PHISHING! Classic subdomain spoof — "usps.com" is only a subdomain of the real host "parcel-fee-track.info"!'
-        },
-        {
-            from: 'it-helpdesk@company-portal-sso.net',
-            subj: 'Mandatory Password Sync Required Today',
-            body: 'Our mail server upgraded. Open the attached HTML file LoginForm.html to keep your inbox active.',
-            link: 'Attachment: LoginForm.html (14 KB)',
-            phish: true,
-            why: 'PHISHING! Legitimate IT never asks you to type your password into a downloaded .html attachment.'
-        }
+        { from: 'security@paypa1-account-verify.xyz', subj: 'URGENT: Your account will be SUSPENDED in 2 hours!', body: 'Dear Valued Customer, unusual sign-in detected. Click below immediately to verify your SSN and password or lose access permanently.', link: 'http://paypa1-account-verify.xyz/login?reset=1', spf: 'FAIL', phish: true, why: 'PHISHING! Lookalike domain ("paypa1" with a 1 + ".xyz"), unencrypted HTTP link, artificial 2-hour panic, and asks for SSN + password.' },
+        { from: 'updates@cybercritters.net', subj: 'Monthly Community Patch Digest — No Action Needed', body: 'Hi neighbors! Here is our plain-text summary of this month’s browser and router updates. You can always read the full guide by typing cybercritters.net directly in your browser.', link: 'https://cybercritters.net', spf: 'PASS', phish: false, why: 'LEGITIMATE! Matches the real domain over HTTPS, creates zero panic, requests no credentials, and encourages navigating directly.' },
+        { from: 'ceo-urgent-desk@gmail.com', subj: 'Quick favor — need 5 gift cards right now', body: 'I am stuck in a client meeting and cannot call. Please buy five $100 gift cards and email me the redemption codes ASAP. Keep this confidential!', link: '(no link — reply with gift card codes)', spf: 'NONE', phish: true, why: 'PHISHING (BEC)! Free @gmail.com address impersonating leadership, insists on secrecy, and demands untraceable gift cards.' },
+        { from: 'no-reply@github.com', subj: '[GitHub] A new SSH key was added to your account', body: 'A new public SSH key was added to your account from Chrome on Windows. If you did not add this key, review your SSH settings in GitHub directly.', link: 'https://github.com/settings/keys', spf: 'PASS', phish: false, why: 'LEGITIMATE! Genuine HTTPS github.com domain, standard security notification, and points to the real /settings/keys page.' },
+        { from: 'delivery@usps-parcel-fee-track.info', subj: 'Package #9400 held — $2.95 redelivery fee required', body: 'Your address was incomplete. Pay $2.95 by midnight with your debit card to release your parcel.', link: 'https://usps.com.parcel-fee-track.info/pay', spf: 'FAIL', phish: true, why: 'PHISHING! Classic subdomain spoof — "usps.com" is only a subdomain of the real host "parcel-fee-track.info"!' },
+        { from: 'it-helpdesk@company-portal-sso.net', subj: 'Mandatory Password Sync Required Today', body: 'Our mail server upgraded. Open the attached HTML file LoginForm.html to keep your inbox active.', link: 'Attachment: LoginForm.html (14 KB)', spf: 'FAIL', phish: true, why: 'PHISHING! Legitimate IT never asks you to type your password into a downloaded .html attachment.' },
+        { from: 'alerts@bank-secure-login.top', subj: 'Wire transfer $4,200 pending confirmation', body: 'If you did not authorize this wire, download CancelWire.zip immediately and enter your banking PIN.', link: 'http://bank-secure-login.top/CancelWire.zip', spf: 'FAIL', phish: true, why: 'PHISHING! Unencrypted .top domain, urgent dollar amount scare tactic, and suspicious .zip malware download!' },
+        { from: 'support@mozilla.org', subj: 'Firefox security update available', body: 'A routine browser update is ready. Open Firefox → Help → About Firefox inside your own browser to install.', link: 'https://www.mozilla.org/firefox/', spf: 'PASS', phish: false, why: 'LEGITIMATE! Authentic mozilla.org HTTPS domain and tells you to update directly through the browser menu.' }
     ];
-    let idx = 0, score = 0, answered = false;
+    let idx = 0, score = 0, answered = false, streak = 0;
 
-    const wrap = el('<div class="pc-cyber cs-a23c7d94">' +
-        '<div class="cs-99ebfe3d">' +
-          '<span class="cs-a02c0477">🎣 PHISH DETECTOR // SPOT THE SCAM</span>' +
-          '<span class="ph-sc cs-4ac59442">CASE 1/6  |  SCORE: 0</span>' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-between">' +
+          '<div class="cc-stat-pills">' +
+            '<span class="cc-pill cc-pill-cyan ph-idx">CASE 1/' + CASES.length + '</span>' +
+            '<span class="cc-pill cc-pill-ok ph-sc">SCORE: 0</span>' +
+            '<span class="cc-pill cc-pill-warn ph-str">STREAK: 0</span>' +
+          '</div>' +
         '</div>' +
-        '<div class="cs-f1a2736b">' +
-          '<div><span class="cs-b0a4a26a">FROM:</span> <b class="ph-from cs-a1d83185"></b></div>' +
-          '<div><span class="cs-b0a4a26a">SUBJ:</span> <b class="ph-subj cs-6da172ad"></b></div>' +
-          '<div class="ph-body cs-0c8bd611"></div>' +
-          '<div class="cs-91c516c3">LINK PREVIEW: <span class="ph-link"></span></div>' +
+        '<div class="cc-card" style="display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.5">' +
+          '<div class="cc-between"><span style="color:#fde047;font-family:var(--pc-mono);font-size:11.5px">FROM: <b class="ph-from"></b></span><span class="cc-pill ph-spf">SPF</span></div>' +
+          '<div style="color:#fff;font-weight:700;font-size:13.5px" class="ph-subj"></div>' +
+          '<div class="ph-body" style="color:#cbd5e1;border-top:1px solid rgba(148,163,184,.18);padding-top:8px"></div>' +
+          '<div style="background:rgba(2,6,23,.82);border:1px dashed #475569;padding:6px 9px;border-radius:7px;font-size:11px;font-family:var(--pc-mono);color:#7dd3fc">🔗 <span class="ph-link"></span></div>' +
         '</div>' +
-        '<div class="cs-fb307f5e">' +
-          '<button class="pc-b ph-ok cs-a140da6c">✅ LEGITIMATE</button>' +
-          '<button class="pc-b ph-bad cs-5c172e79">🚨 PHISHING</button>' +
-          '<button class="pc-b ph-next cs-4a10d2bb">NEXT CASE ▶</button>' +
+        '<div class="cc-row">' +
+          '<button class="pc-b ph-ok" style="flex:1;border-color:#4ade80;color:#86efac">✅ LEGITIMATE</button>' +
+          '<button class="pc-b ph-bad" style="flex:1;border-color:#fb7185;color:#fda4af">🚨 PHISHING</button>' +
+          '<button class="pc-b ph-next is-active" style="display:none">NEXT CASE ▶</button>' +
         '</div>' +
-        '<div class="ph-fb cs-462d84a0">Inspect sender, urgency, and link preview, then make your call!</div>' +
+        '<div class="ph-fb cc-card" style="font-size:12px;color:#bae6fd;min-height:48px;line-height:1.45">Inspect sender, SPF status, urgency, and link target, then decide!</div>' +
     '</div>');
 
-    const scEl = wrap.querySelector('.ph-sc'), fromEl = wrap.querySelector('.ph-from');
-    const subjEl = wrap.querySelector('.ph-subj'), bodyEl = wrap.querySelector('.ph-body');
-    const linkEl = wrap.querySelector('.ph-link'), fbEl = wrap.querySelector('.ph-fb');
-    const nextBtn = wrap.querySelector('.ph-next');
+    const idxEl = wrap.querySelector('.ph-idx'), scEl = wrap.querySelector('.ph-sc'), strEl = wrap.querySelector('.ph-str');
+    const fromEl = wrap.querySelector('.ph-from'), spfEl = wrap.querySelector('.ph-spf');
+    const subjEl = wrap.querySelector('.ph-subj'), bodyEl = wrap.querySelector('.ph-body'), linkEl = wrap.querySelector('.ph-link');
+    const fbEl = wrap.querySelector('.ph-fb'), nextBtn = wrap.querySelector('.ph-next');
 
     function show() {
         const c = CASES[idx]; answered = false;
-        scEl.textContent = 'CASE ' + (idx + 1) + '/' + CASES.length + '  |  SCORE: ' + score;
-        fromEl.textContent = c.from; subjEl.textContent = c.subj;
-        bodyEl.textContent = c.body; linkEl.textContent = c.link;
-        fbEl.textContent = 'Inspect sender, urgency, and link preview, then make your call!';
-        fbEl.style.borderColor = '#334155'; fbEl.style.color = '#a5f3fc';
-        nextBtn.style.display = 'none';
+        idxEl.textContent = 'CASE ' + (idx + 1) + '/' + CASES.length;
+        scEl.textContent = 'SCORE: ' + score; strEl.textContent = 'STREAK: ' + streak;
+        fromEl.textContent = c.from; subjEl.textContent = c.subj; bodyEl.textContent = c.body; linkEl.textContent = c.link;
+        spfEl.textContent = 'SPF: ' + c.spf;
+        spfEl.className = 'cc-pill ph-spf ' + (c.spf === 'PASS' ? 'cc-pill-ok' : (c.spf === 'FAIL' ? 'cc-pill-bad' : 'cc-pill-warn'));
+        fbEl.textContent = 'Inspect sender, SPF status, urgency, and link target, then decide!';
+        fbEl.style.borderColor = 'rgba(148,163,184,.22)'; fbEl.style.color = '#bae6fd'; nextBtn.style.display = 'none';
     }
     function judge(guessPhish) {
-        if (answered) return;
-        answered = true;
+        if (answered) return; answered = true;
         const c = CASES[idx], right = (guessPhish === c.phish);
-        if (right) { score++; Snd.ui('save'); } else { Snd.ui('error'); }
-        scEl.textContent = 'CASE ' + (idx + 1) + '/' + CASES.length + '  |  SCORE: ' + score;
+        if (right) { score++; streak++; Snd.ui('save'); } else { streak = 0; Snd.ui('error'); }
+        scEl.textContent = 'SCORE: ' + score; strEl.textContent = 'STREAK: ' + streak;
         fbEl.textContent = (right ? '✓ CORRECT! ' : '✗ MISSED! ') + c.why;
-        fbEl.style.borderColor = right ? '#39ff14' : '#ef4444';
-        fbEl.style.color = right ? '#bbf7d0' : '#fecaca';
-        nextBtn.style.display = '';
-        nextBtn.textContent = idx + 1 < CASES.length ? 'NEXT CASE ▶' : '↻ PLAY AGAIN';
+        fbEl.style.borderColor = right ? '#4ade80' : '#fb7185';
+        fbEl.style.color = right ? '#bbf7d0' : '#fecdd3';
+        nextBtn.style.display = ''; nextBtn.textContent = idx + 1 < CASES.length ? 'NEXT CASE ▶' : '↻ PLAY AGAIN';
     }
     wrap.querySelector('.ph-ok').onclick = () => judge(false);
     wrap.querySelector('.ph-bad').onclick = () => judge(true);
-    nextBtn.onclick = () => {
-        if (idx + 1 < CASES.length) { idx++; } else { idx = 0; score = 0; }
-        Snd.ui('click'); show();
-    };
+    nextBtn.onclick = () => { if (idx + 1 < CASES.length) idx++; else { idx = 0; score = 0; streak = 0; } Snd.ui('click'); show(); };
     show();
-    return WM.open({ key: 'phish', title: 'Phish Detector Trainer', icon: ICON.phish, el: wrap, w: 520, h: 375 });
+    return WM.open({ key: 'phish', title: 'Phish Detector Trainer', icon: ICON.phish, el: wrap, w: 630, h: 465 });
 }
 
 /* ---------------- 11. PORT & PROTOCOL GUIDE + QUIZ ---------------- */
 function openPortGuide() {
     const PORTS = [
-        { p: '21',   proto: 'FTP',        risk: 'HIGH',   desc: 'File Transfer Protocol — cleartext logins! Prefer SFTP (22).' },
-        { p: '22',   proto: 'SSH / SFTP', risk: 'SAFE',   desc: 'Encrypted remote shell & secure file transfer. Use key auth!' },
-        { p: '23',   proto: 'Telnet',     risk: 'HIGH',   desc: 'Unencrypted remote terminal — sends passwords in plaintext. Disable!' },
-        { p: '25',   proto: 'SMTP',       risk: 'MED',    desc: 'Mail server relay. Use TLS / port 587 for authenticated sending.' },
-        { p: '53',   proto: 'DNS',        risk: 'MED',    desc: 'Translates domains to IPs. Watch for DNS spoofing; consider DoH/DoT.' },
-        { p: '80',   proto: 'HTTP',       risk: 'HIGH',   desc: 'Unencrypted web traffic. Always redirect to HTTPS (443).' },
-        { p: '443',  proto: 'HTTPS',      risk: 'SAFE',   desc: 'TLS-encrypted web traffic (padlock). Standard for modern sites.' },
-        { p: '445',  proto: 'SMB',        risk: 'HIGH',   desc: 'Windows file sharing — never expose directly to the public internet!' },
-        { p: '3306', proto: 'MySQL',      risk: 'MED',    desc: 'Database port — bind to localhost/private VLAN, never public WAN.' },
-        { p: '3389', proto: 'RDP',        risk: 'HIGH',   desc: 'Remote Desktop — top brute-force target. Put behind a VPN + MFA.' },
-        { p: '5432', proto: 'PostgreSQL', risk: 'MED',    desc: 'PostgreSQL DB — keep restricted to internal app servers.' },
-        { p: '8080', proto: 'HTTP-Alt',   risk: 'MED',    desc: 'Common local dev server & proxy port.' }
+        { p: '21',   proto: 'FTP',        risk: 'HIGH', desc: 'Cleartext file transfer logins! Prefer SFTP (22).' },
+        { p: '22',   proto: 'SSH / SFTP', risk: 'SAFE', desc: 'Encrypted remote shell & secure file transfer. Use key auth!' },
+        { p: '23',   proto: 'Telnet',     risk: 'HIGH', desc: 'Unencrypted remote terminal — sends passwords in plaintext.' },
+        { p: '25',   proto: 'SMTP',       risk: 'MED',  desc: 'Mail relay. Use TLS / port 587 for authenticated sending.' },
+        { p: '53',   proto: 'DNS',        risk: 'MED',  desc: 'Translates domains to IPs. Consider DoH/DoT encryption.' },
+        { p: '80',   proto: 'HTTP',       risk: 'HIGH', desc: 'Unencrypted web traffic. Always redirect to HTTPS (443).' },
+        { p: '443',  proto: 'HTTPS',      risk: 'SAFE', desc: 'TLS-encrypted web traffic (padlock). Standard for modern sites.' },
+        { p: '445',  proto: 'SMB',        risk: 'HIGH', desc: 'Windows file sharing — never expose to the public internet!' },
+        { p: '587',  proto: 'SMTP/TLS',   risk: 'SAFE', desc: 'Authenticated encrypted outgoing email submission.' },
+        { p: '993',  proto: 'IMAPS',      risk: 'SAFE', desc: 'Encrypted incoming email retrieval over TLS.' },
+        { p: '1433', proto: 'MSSQL',      risk: 'MED',  desc: 'Microsoft SQL Server — restrict to private subnets.' },
+        { p: '3306', proto: 'MySQL',      risk: 'MED',  desc: 'Database port — bind to localhost/private VLAN.' },
+        { p: '3389', proto: 'RDP',        risk: 'HIGH', desc: 'Remote Desktop — top brute-force target. Put behind VPN + MFA.' },
+        { p: '5432', proto: 'PostgreSQL', risk: 'MED',  desc: 'PostgreSQL DB — keep restricted to internal app servers.' },
+        { p: '5900', proto: 'VNC',        risk: 'HIGH', desc: 'Screen sharing — often weakly secured; tunnel over SSH/VPN.' },
+        { p: '6379', proto: 'Redis',      risk: 'HIGH', desc: 'In-memory cache — default installs can leak data if exposed!' },
+        { p: '8080', proto: 'HTTP-Alt',   risk: 'MED',  desc: 'Common local dev server & reverse proxy port.' }
     ];
-    let quizMode = false, qItem = null, qScore = 0;
+    let quizMode = false, riskFilter = 'ALL', qItem = null, qScore = 0, bestStreak = 0;
 
-    const wrap = el('<div class="pc-cyber cs-0ffae9e3">' +
-        '<div class="cs-d1a8f8bc">' +
-          '<input class="pc-in pg-q cs-9eadd84b" placeholder="Filter port or protocol (e.g. 443, SSH, RDP)...">' +
-          '<button class="pc-b pg-mode cs-d3b5d5b6">🎯 Quiz Mode</button>' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-row">' +
+          '<input class="pc-in pg-q" style="flex:1;min-width:160px" placeholder="Filter port or protocol (e.g. 443, SSH, Redis)…">' +
+          '<button class="pc-b is-active" data-rf="ALL">All</button>' +
+          '<button class="pc-b" data-rf="SAFE">Safe</button>' +
+          '<button class="pc-b" data-rf="MED">Med</button>' +
+          '<button class="pc-b" data-rf="HIGH">High</button>' +
+          '<button class="pc-b pg-mode">🎯 Quiz Mode</button>' +
         '</div>' +
-        '<div class="pg-list cs-11bc2e06"></div>' +
-        '<div class="pg-quiz cs-c12289cf">' +
-          '<div class="pg-qhead cs-6cbc80b2"></div>' +
-          '<div class="pg-opts cs-624877b8"></div>' +
-          '<div class="pg-qfb cs-81c6908b"></div>' +
+        '<div class="pg-list" style="flex:1;overflow-y:auto;padding:6px"></div>' +
+        '<div class="pg-quiz cc-card" style="display:none;flex:1;flex-direction:column;gap:12px;justify-content:center">' +
+          '<div class="pg-qhead" style="color:#fde047;font-size:15px;font-weight:700;text-align:center"></div>' +
+          '<div class="pg-opts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>' +
+          '<div class="pg-qfb" style="font-size:12px;color:#bae6fd;text-align:center"></div>' +
         '</div>' +
     '</div>');
 
@@ -2583,329 +2578,239 @@ function openPortGuide() {
     function renderList() {
         const needle = (qIn.value || '').trim().toLowerCase();
         listEl.textContent = '';
-        PORTS.filter(x => !needle || x.p.includes(needle) || x.proto.toLowerCase().includes(needle) || x.desc.toLowerCase().includes(needle))
+        PORTS.filter(x => (riskFilter === 'ALL' || x.risk === riskFilter) && (!needle || x.p.includes(needle) || x.proto.toLowerCase().includes(needle) || x.desc.toLowerCase().includes(needle)))
             .forEach(x => {
-                const riskCls = x.risk === 'SAFE' ? 'cc-ok' : (x.risk === 'MED' ? 'cc-warn' : 'cc-pink');
-                const row = el('<div class="cs-8c238861">' +
-                    '<div class="cs-26e45015">' +
-                      '<span><b class="cs-8c1d934b">:' + x.p + '</b> — <b class="cs-eedb2619">' + x.proto + '</b></span>' +
-                      '<span class="cc-fs10 ' + riskCls + '">[' + x.risk + ']</span>' +
-                    '</div>' +
-                    '<div class="cs-f7994d9f">' + x.desc + '</div>' +
-                '</div>');
+                const pCls = x.risk === 'SAFE' ? 'cc-pill-ok' : (x.risk === 'MED' ? 'cc-pill-warn' : 'cc-pill-bad');
+                const row = el('<div style="padding:7px 9px;border-bottom:1px solid rgba(148,163,184,.12);display:flex;flex-direction:column;gap:3px">' +
+                    '<div class="cc-between"><span style="font-size:12.5px"><b style="color:#38bdf8;font-family:var(--pc-mono)">:' + x.p + '</b> — <b style="color:#f8fafc">' + x.proto + '</b></span><span class="cc-pill ' + pCls + '">' + x.risk + '</span></div>' +
+                    '<div style="font-size:11.5px;color:#94a3b8">' + x.desc + '</div></div>');
                 listEl.appendChild(row);
             });
     }
     function nextQuiz() {
         qItem = PORTS[Math.floor(Math.random() * PORTS.length)];
         const pool = [qItem];
-        while (pool.length < 4) {
-            const pick = PORTS[Math.floor(Math.random() * PORTS.length)];
-            if (!pool.includes(pick)) pool.push(pick);
-        }
+        while (pool.length < 4) { const pick = PORTS[Math.floor(Math.random() * PORTS.length)]; if (!pool.includes(pick)) pool.push(pick); }
         pool.sort(() => Math.random() - 0.5);
-        qHead.textContent = 'Which port is used by ' + qItem.proto + '?  (Streak: ' + qScore + ')';
+        qHead.textContent = 'Which port serves ' + qItem.proto + '?  (Streak: ' + qScore + ' · Best: ' + bestStreak + ')';
         qOpts.textContent = '';
         pool.forEach(o => {
-            const b = document.createElement('button');
-            b.className = 'pc-b'; b.textContent = 'Port ' + o.p;
+            const b = document.createElement('button'); b.className = 'pc-b'; b.style.minHeight = '40px'; b.textContent = 'Port ' + o.p;
             b.onclick = () => {
-                if (o.p === qItem.p) { qScore++; Snd.ui('save'); qFb.textContent = '✓ Correct! Port ' + qItem.p + ' = ' + qItem.proto + '. ' + qItem.desc; qFb.style.color = '#39ff14'; }
-                else { qScore = 0; Snd.ui('error'); qFb.textContent = '✗ Nope — ' + qItem.proto + ' uses Port ' + qItem.p + '.'; qFb.style.color = '#ff5da2'; }
-                setTimeout(nextQuiz, 950);
+                if (o.p === qItem.p) { qScore++; bestStreak = Math.max(bestStreak, qScore); Snd.ui('save'); qFb.textContent = '✓ Correct! :' + qItem.p + ' = ' + qItem.proto + '. ' + qItem.desc; qFb.style.color = '#4ade80'; }
+                else { qScore = 0; Snd.ui('error'); qFb.textContent = '✗ ' + qItem.proto + ' uses Port ' + qItem.p + '.'; qFb.style.color = '#fb7185'; }
+                setTimeout(nextQuiz, 900);
             };
             qOpts.appendChild(b);
         });
     }
+    wrap.querySelectorAll('[data-rf]').forEach(b => { b.onclick = () => { riskFilter = b.dataset.rf; wrap.querySelectorAll('[data-rf]').forEach(x => x.classList.toggle('is-active', x === b)); renderList(); }; });
     qIn.oninput = renderList;
     modeBtn.onclick = () => {
         quizMode = !quizMode; Snd.ui('click');
-        listEl.style.display = quizMode ? 'none' : '';
-        quizEl.style.display = quizMode ? 'flex' : 'none';
+        listEl.style.display = quizMode ? 'none' : ''; quizEl.style.display = quizMode ? 'flex' : 'none';
         modeBtn.textContent = quizMode ? '📖 Reference' : '🎯 Quiz Mode';
         if (quizMode) { qFb.textContent = 'Pick the matching port number!'; nextQuiz(); }
     };
     renderList();
-    return WM.open({ key: 'ports', title: 'Port & Protocol Guide', icon: ICON.ports, el: wrap, w: 500, h: 370 });
+    return WM.open({ key: 'ports', title: 'Port & Protocol Guide', icon: ICON.ports, el: wrap, w: 630, h: 475 });
 }
 
-/* ---------------- 12. CHMOD PERMISSIONS LAB (Linux Security Builder) ---------------- */
+/* ---------------- 12. CHMOD PERMISSIONS LAB (Tactile Switch Matrix) ---------------- */
 function openChmodLab() {
-    const perms = { o: [1, 1, 1], g: [1, 0, 1], p: [1, 0, 1] }; // default 755
-    const wrap = el('<div class="pc-cyber cs-32a92196">' +
-        '<div class="cs-a02c0477">🛡️ LINUX FILE PERMISSIONS (CHMOD) BUILDER</div>' +
-        '<div class="cm-grid cs-1350967a">' +
-          '<span></span><b class="cs-61f29f2d">READ (4)</b><b class="cs-ed1b4864">WRITE (2)</b><b class="cs-088ea295">EXEC (1)</b>' +
+    const perms = { o: [1, 1, 1], g: [1, 0, 1], p: [1, 0, 1] };
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cm-grid cc-card" style="display:grid;grid-template-columns:92px repeat(3,1fr);gap:8px;align-items:center;font-size:11.5px">' +
+          '<span></span><b style="color:#4ade80;text-align:center">READ (4)</b><b style="color:#facc15;text-align:center">WRITE (2)</b><b style="color:#e879f9;text-align:center">EXEC (1)</b>' +
         '</div>' +
-        '<div class="cs-1b400967">' +
-          '<div><div class="cs-f7994d9f">OCTAL</div><b class="cm-oct cs-d65a551a">755</b></div>' +
-          '<div><div class="cs-f7994d9f">SYMBOLIC</div><b class="cm-sym cs-e368133b">-rwxr-xr-x</b></div>' +
-          '<div><div class="cs-f7994d9f">COMMAND</div><code class="cm-cmd cs-bd85ac8b">chmod 755 file</code></div>' +
+        '<div class="cc-card cc-between" style="border-color:rgba(193,154,255,.4)">' +
+          '<div><div style="font-size:10px;color:#94a3b8">OCTAL</div><b class="cm-oct" style="font-size:24px;color:#4ade80;font-family:var(--pc-mono)">755</b></div>' +
+          '<div><div style="font-size:10px;color:#94a3b8">SYMBOLIC</div><b class="cm-sym" style="font-size:16px;color:#38bdf8;font-family:var(--pc-mono)">-rwxr-xr-x</b></div>' +
+          '<div><div style="font-size:10px;color:#94a3b8">COMMAND</div><code class="cm-cmd" style="font-size:13px;color:#fde047">chmod 755 file</code></div>' +
         '</div>' +
-        '<div class="cs-bf603c04">' +
+        '<div class="cc-row">' +
           '<button class="pc-b" data-pre="600">🔐 SSH Key (600)</button>' +
           '<button class="pc-b" data-pre="644">📄 Web File (644)</button>' +
-          '<button class="pc-b" data-pre="755">⚡ Script (755)</button>' +
-          '<button class="pc-b cs-8362e74d" data-pre="777">⚠️ Risky (777)</button>' +
+          '<button class="pc-b is-active" data-pre="755">⚡ Script (755)</button>' +
+          '<button class="pc-b" data-pre="777" style="border-color:#ef4444;color:#fca5a5">⚠️ Risky (777)</button>' +
         '</div>' +
-        '<div class="cm-adv cs-8a220dd8"></div>' +
+        '<div class="cm-adv cc-card" style="font-size:12px;line-height:1.5"></div>' +
     '</div>');
 
-    const grid = wrap.querySelector('.cm-grid');
-    const cbs = {};
+    const grid = wrap.querySelector('.cm-grid'), btns = {};
+    const names = ['READ', 'WRITE', 'EXEC'], cls = ['on-r', 'on-w', 'on-x'];
     [['o', 'OWNER'], ['g', 'GROUP'], ['p', 'PUBLIC']].forEach(([k, lbl]) => {
-        const l = document.createElement('b'); l.textContent = lbl; l.style.color = '#e2e8f0';
-        grid.appendChild(l);
-        cbs[k] = [];
+        const l = document.createElement('b'); l.textContent = lbl; l.style.color = '#f8fafc'; grid.appendChild(l);
+        btns[k] = [];
         for (let i = 0; i < 3; i++) {
-            const cell = document.createElement('label');
-            cell.style.cssText = 'display:flex;justify-content:center;cursor:pointer;';
-            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!perms[k][i];
-            cb.onchange = () => { perms[k][i] = cb.checked ? 1 : 0; Snd.ui('click'); update(); };
-            cell.appendChild(cb); grid.appendChild(cell);
-            cbs[k].push(cb);
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'cm-tog';
+            b.onclick = () => { perms[k][i] = perms[k][i] ? 0 : 1; Snd.ui('click'); update(); };
+            grid.appendChild(b); btns[k].push(b);
         }
     });
-
     function update() {
-        const d = (a) => a[0] * 4 + a[1] * 2 + a[2];
-        const s = (a) => (a[0] ? 'r' : '-') + (a[1] ? 'w' : '-') + (a[2] ? 'x' : '-');
-        const oct = '' + d(perms.o) + d(perms.g) + d(perms.p);
-        const sym = '-' + s(perms.o) + s(perms.g) + s(perms.p);
+        ['o', 'g', 'p'].forEach(k => perms[k].forEach((v, i) => {
+            const b = btns[k][i]; b.className = 'cm-tog' + (v ? (' ' + cls[i]) : ''); b.textContent = v ? ('✓ ' + names[i]) : 'OFF';
+        }));
+        const d = (a) => a[0] * 4 + a[1] * 2 + a[2], s = (a) => (a[0] ? 'r' : '-') + (a[1] ? 'w' : '-') + (a[2] ? 'x' : '-');
+        const oct = '' + d(perms.o) + d(perms.g) + d(perms.p), sym = '-' + s(perms.o) + s(perms.g) + s(perms.p);
         wrap.querySelector('.cm-oct').textContent = oct;
         wrap.querySelector('.cm-sym').textContent = sym;
         wrap.querySelector('.cm-cmd').textContent = 'chmod ' + oct + ' file';
+        wrap.querySelectorAll('[data-pre]').forEach(b => b.classList.toggle('is-active', b.dataset.pre === oct));
         const adv = wrap.querySelector('.cm-adv');
-        if (perms.p[1]) {
-            adv.textContent = '🚨 SECURITY WARNING: Public WRITE is enabled! Any user on the system could overwrite or tamper with this file. Never use 777 on production servers.';
-            adv.style.borderColor = '#ef4444'; adv.style.color = '#fecaca';
-        } else if (oct === '600') {
-            adv.textContent = '🔐 LOCKED DOWN (600): Only the owner can read or write — ideal for private SSH keys, API secrets, and config files!';
-            adv.style.borderColor = '#39ff14'; adv.style.color = '#bbf7d0';
-        } else if (oct === '644') {
-            adv.textContent = '✅ STANDARD FILE (644): Owner can edit; everyone else is read-only. Safe default for HTML/CSS/documents.';
-            adv.style.borderColor = '#00f3ff'; adv.style.color = '#a5f3fc';
-        } else if (oct === '755') {
-            adv.textContent = '✅ STANDARD EXECUTABLE (755): Owner can edit & run; group/public can run & read without modifying.';
-            adv.style.borderColor = '#00f3ff'; adv.style.color = '#a5f3fc';
-        } else {
-            adv.textContent = 'Principle of Least Privilege: Grant only the minimum Read/Write/Execute bits required.';
-            adv.style.borderColor = '#334155'; adv.style.color = '#cbd5e1';
-        }
+        if (perms.p[1]) { adv.textContent = '🚨 SECURITY WARNING: Public WRITE enabled! Any user can overwrite this file. Avoid 777 on real servers.'; adv.style.borderColor = '#ef4444'; adv.style.color = '#fecaca'; }
+        else if (oct === '600') { adv.textContent = '🔐 LOCKED DOWN (600): Owner only — ideal for private SSH keys, tokens, and secrets!'; adv.style.borderColor = '#4ade80'; adv.style.color = '#bbf7d0'; }
+        else if (oct === '644') { adv.textContent = '✅ STANDARD FILE (644): Owner edits; group & public are read-only.'; adv.style.borderColor = '#38bdf8'; adv.style.color = '#bae6fd'; }
+        else if (oct === '755') { adv.textContent = '✅ STANDARD EXECUTABLE (755): Owner edits & runs; everyone else can read/execute.'; adv.style.borderColor = '#38bdf8'; adv.style.color = '#bae6fd'; }
+        else { adv.textContent = 'Principle of Least Privilege: Grant only the minimum Read/Write/Execute bits required.'; adv.style.borderColor = 'rgba(148,163,184,.22)'; adv.style.color = '#cbd5e1'; }
     }
     wrap.querySelectorAll('[data-pre]').forEach(b => {
-        b.onclick = () => {
-            const p = b.dataset.pre;
-            ['o', 'g', 'p'].forEach((k, ki) => {
-                const n = Number(p[ki]);
-                perms[k] = [(n & 4) ? 1 : 0, (n & 2) ? 1 : 0, (n & 1) ? 1 : 0];
-                perms[k].forEach((v, i) => { cbs[k][i].checked = !!v; });
-            });
-            Snd.ui('click'); update();
-        };
+        b.onclick = () => { const p = b.dataset.pre; ['o','g','p'].forEach((k,ki) => { const n = Number(p[ki]); perms[k] = [(n&4)?1:0,(n&2)?1:0,(n&1)?1:0]; }); Snd.ui('click'); update(); };
     });
     update();
-    return WM.open({ key: 'chmod', title: 'Chmod Permissions Lab', icon: ICON.chmod, el: wrap, w: 480, h: 345 });
+    return WM.open({ key: 'chmod', title: 'Chmod Permissions Lab', icon: ICON.chmod, el: wrap, w: 590, h: 435 });
 }
 
-/* ---------------- 13. URL & TRICK-LINK INSPECTOR ---------------- */
+/* ---------------- 13. URL & SPOOF INSPECTOR (Color-Coded Tokenizer Ribbon) ---------------- */
 function openUrlLab() {
     const SAMPLES = [
-        ['Safe HTTPS',    'https://cybercritters.net/articles?topic=security'],
-        ['Subdomain Trap','https://paypal.com.verify-login.xyz/account/reset'],
-        ['@ User Trick',  'https://google.com@198.51.100.44/signin'],
-        ['Encoded XSS',   'http://shop-demo.example/search?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E']
+        ['Safe HTTPS', 'https://cybercritters.net/articles?topic=security'],
+        ['Subdomain Trap', 'https://paypal.com.verify-login.xyz/account/reset'],
+        ['@ User Trick', 'https://google.com@198.51.100.44/signin'],
+        ['Encoded XSS', 'http://shop-demo.example/search?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E']
     ];
-    const wrap = el('<div class="pc-cyber cs-a23c7d94">' +
-        '<div class="cs-a02c0477">🔎 URL ANATOMY &amp; SPOOF INSPECTOR</div>' +
-        '<input class="pc-in ul-in cs-ea112456" value="https://paypal.com.verify-login.xyz/account/reset">' +
-        '<div class="cs-bf603c04"></div>' +
-        '<pre class="ul-out cs-f2068859"></pre>' +
-        '<div class="ul-verdict cs-080f502b"></div>' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<input class="pc-in ul-in" style="width:100%;box-sizing:border-box" value="https://paypal.com.verify-login.xyz/account/reset">' +
+        '<div class="cc-row ul-samples"></div>' +
+        '<div class="ul-ribbon" aria-label="Color-coded URL parts"></div>' +
+        '<pre class="ul-out" style="margin:0;padding:10px 12px;font-size:11.5px;color:#bae6fd;white-space:pre-wrap;word-break:break-all;flex:1;overflow-y:auto"></pre>' +
+        '<div class="ul-verdict cc-card" style="font-size:12px;line-height:1.45"></div>' +
     '</div>');
-
-    const inp = wrap.querySelector('.ul-in'), out = wrap.querySelector('.ul-out'), verd = wrap.querySelector('.ul-verdict');
-    const bar = wrap.children[2];
+    const inp = wrap.querySelector('.ul-in'), rib = wrap.querySelector('.ul-ribbon'), out = wrap.querySelector('.ul-out'), verd = wrap.querySelector('.ul-verdict');
+    const bar = wrap.querySelector('.ul-samples');
     SAMPLES.forEach(([lbl, url]) => {
         const b = document.createElement('button'); b.className = 'pc-b'; b.textContent = lbl;
-        b.onclick = () => { inp.value = url; Snd.ui('click'); inspect(); };
-        bar.appendChild(b);
+        b.onclick = () => { inp.value = url; Snd.ui('click'); inspect(); }; bar.appendChild(b);
     });
-
+    const addTok = (txt, cls, title) => { const s = document.createElement('span'); s.className = 'ul-tok ' + cls; s.textContent = txt; s.title = title; rib.appendChild(s); };
     function inspect() {
-        const raw = (inp.value || '').trim();
-        let u;
-        try { u = new URL(raw); } catch (e) {
-            out.textContent = 'Enter a full URL starting with http:// or https://';
-            verd.textContent = 'Invalid URL syntax.'; verd.style.borderColor = '#64748b'; return;
-        }
-        const parts = u.hostname.split('.');
-        const regDom = parts.length >= 2 ? parts.slice(-2).join('.') : u.hostname;
-        const sub = parts.length > 2 ? parts.slice(0, -2).join('.') : '(none)';
-        let decodedQ = u.search || '(none)';
-        try { decodedQ = decodeURIComponent(decodedQ); } catch (e) {}
-
+        const raw = (inp.value || '').trim(); rib.textContent = '';
+        let u; try { u = new URL(raw); } catch (e) { out.textContent = 'Enter a full URL starting with http:// or https://'; verd.textContent = 'Invalid URL syntax.'; return; }
+        const parts = u.hostname.split('.'), regDom = parts.length >= 2 ? parts.slice(-2).join('.') : u.hostname;
+        const sub = parts.length > 2 ? parts.slice(0, -2).join('.') : '';
+        let decodedQ = u.search || '(none)'; try { decodedQ = decodeURIComponent(decodedQ); } catch (e) {}
+        addTok(u.protocol + '//', 'ul-tok-s', 'Protocol');
+        if (u.username) addTok(u.username + '@', 'ul-tok-u', 'DECOY userinfo!');
+        if (sub) addTok(sub + '.', 'ul-tok-sub', 'Subdomain');
+        addTok(regDom, 'ul-tok-dom', 'TRUE REGISTERED DOMAIN');
+        if (u.pathname && u.pathname !== '/') addTok(u.pathname, 'ul-tok-p', 'Path');
+        if (u.search) addTok(u.search, 'ul-tok-p', 'Query');
         const flags = [];
-        if (u.protocol !== 'https:') flags.push('Unencrypted HTTP protocol');
-        if (u.username || u.password) flags.push('Contains "@" userinfo trick — browser actually connects to ' + u.hostname + '!');
-        if (/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)) flags.push('Raw IP address instead of a real domain name');
-        if (sub.includes('.com') || sub.includes('paypal') || sub.includes('bank')) flags.push('Suspicious brand name hidden inside subdomain ("' + sub + '")!');
-        if (/<script|javascript:/i.test(decodedQ)) flags.push('Encoded script/XSS payload detected in query string!');
-
-        out.textContent =
-            'Protocol    : ' + u.protocol + '\n' +
-            'UserInfo (@): ' + (u.username ? u.username + '  <-- DECOY!' : '(none)') + '\n' +
-            'Subdomain   : ' + sub + '\n' +
-            'TRUE DOMAIN : ' + regDom + '  <-- WHO ACTUALLY OWNS THIS SITE\n' +
-            'Path        : ' + u.pathname + '\n' +
-            'Decoded Qry : ' + decodedQ;
-
-        if (flags.length) {
-            verd.textContent = '🚨 RED FLAGS (' + flags.length + '): ' + flags.join(' • ');
-            verd.style.borderColor = '#ff4fd8'; verd.style.color = '#fbcfe8';
-        } else {
-            verd.textContent = '✅ CLEAN ANATOMY: Encrypted HTTPS with no obvious spoofing tricks. Always double-check the TRUE DOMAIN ("' + regDom + '")!';
-            verd.style.borderColor = '#39ff14'; verd.style.color = '#bbf7d0';
-        }
+        if (u.protocol !== 'https:') flags.push('Unencrypted HTTP');
+        if (u.username || u.password) flags.push('"@" userinfo decoy — actually connects to ' + u.hostname);
+        if (/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)) flags.push('Raw IP address host');
+        if (/xn--/.test(u.hostname)) flags.push('Punycode IDN homograph check needed');
+        if (sub && /(com|paypal|bank|apple|google)/.test(sub)) flags.push('Brand name spoof inside subdomain ("' + sub + '")');
+        if (/<script|javascript:/i.test(decodedQ)) flags.push('Encoded script/XSS payload in query string');
+        out.textContent = 'Protocol    : ' + u.protocol + '\nUserInfo (@): ' + (u.username ? u.username + '  <-- DECOY!' : '(none)') +
+            '\nSubdomain   : ' + (sub || '(none)') + '\nTRUE DOMAIN : ' + regDom + '  <-- REAL OWNER\nPath        : ' + u.pathname + '\nDecoded Qry : ' + decodedQ;
+        verd.textContent = flags.length ? ('🚨 RED FLAGS (' + flags.length + '): ' + flags.join(' • ')) : ('✅ CLEAN ANATOMY — verify TRUE DOMAIN "' + regDom + '".');
+        verd.style.borderColor = flags.length ? '#ff5ca8' : '#4ade80'; verd.style.color = flags.length ? '#fbcfe8' : '#bbf7d0';
     }
-    inp.oninput = inspect;
-    inspect();
-    return WM.open({ key: 'urlcheck', title: 'URL & Spoof Inspector', icon: ICON.urlcheck, el: wrap, w: 510, h: 365 });
+    inp.oninput = inspect; inspect();
+    return WM.open({ key: 'urlcheck', title: 'URL & Spoof Inspector', icon: ICON.urlcheck, el: wrap, w: 620, h: 460 });
 }
 
-/* ---------------- 14. DNS & WHOIS LAB ---------------- */
+/* ---------------- 14. DNS & WHOIS LAB (Structured Record Table) ---------------- */
 function openDnsLab() {
     const ZONES = {
-        'cybercritters.net': {
-            reg: 'Locally Owned Independent Registry', age: '3+ years (Established)',
-            a: '185.199.108.153', aaaa: '2606:50c0:8000::153',
-            mx: '10 mail.cybercritters.net',
-            txt: ['v=spf1 include:_spf.google.com ~all', 'v=DMARC1; p=quarantine; rua=mailto:dmarc@cybercritters.net'],
-            ns: 'ns1.cybercritters.net, ns2.cybercritters.net', safe: true
-        },
-        'fourthwall.com': {
-            reg: 'Cloudflare Registrar', age: '6+ years (Established)',
-            a: '104.18.22.41', aaaa: '2606:4700::6812:1629',
-            mx: '1 aspmx.l.google.com',
-            txt: ['v=spf1 include:_spf.google.com -all', 'v=DMARC1; p=reject; pct=100'],
-            ns: 'ada.ns.cloudflare.com, bob.ns.cloudflare.com', safe: true
-        },
-        'paypa1-login-alert.xyz': {
-            reg: 'Offshore Privacy Proxy', age: '2 days old (BRAND NEW!)',
-            a: '198.51.100.77', aaaa: '(none)',
-            mx: '(none)',
-            txt: ['(NO SPF RECORD!)', '(NO DMARC POLICY!)'],
-            ns: 'ns1.suspicious-host.xyz', safe: false
-        }
+        'cybercritters.net': { reg: 'Locally Owned Independent Registry', age: '3+ yrs', a: '185.199.108.153', aaaa: '2606:50c0:8000::153', mx: '10 mail.cybercritters.net', txt: ['v=spf1 include:_spf.google.com ~all', 'v=DMARC1; p=quarantine; rua=mailto:dmarc@cybercritters.net'], ns: 'ns1.cybercritters.net, ns2.cybercritters.net', safe: true },
+        'fourthwall.com': { reg: 'Cloudflare Registrar', age: '6+ yrs', a: '104.18.22.41', aaaa: '2606:4700::6812:1629', mx: '1 aspmx.l.google.com', txt: ['v=spf1 include:_spf.google.com -all', 'v=DMARC1; p=reject; pct=100'], ns: 'ada.ns.cloudflare.com, bob.ns.cloudflare.com', safe: true },
+        'paypa1-login-alert.xyz': { reg: 'Offshore Privacy Proxy', age: '2 days old!', a: '198.51.100.77', aaaa: '(none)', mx: '(none)', txt: ['(NO SPF RECORD!)', '(NO DMARC POLICY!)'], ns: 'ns1.suspicious-host.xyz', safe: false }
     };
-    const wrap = el('<div class="pc-cyber cs-a23c7d94">' +
-        '<div class="cs-a02c0477">🌐 DNS RECORD &amp; WHOIS SIMULATOR</div>' +
-        '<div class="cs-bf603c04">' +
-          '<input class="pc-in dn-in cs-9eadd84b" value="cybercritters.net">' +
-          '<button class="pc-b dn-go cs-d3b5d5b6">LOOKUP</button>' +
-        '</div>' +
-        '<div class="dn-pre cs-bf603c04"></div>' +
-        '<pre class="dn-out cs-a1bc696d"></pre>' +
-        '<div class="dn-note cs-9682e2eb"></div>' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-row"><input class="pc-in dn-in" style="flex:1" value="cybercritters.net"><button class="pc-b dn-go is-active">LOOKUP</button></div>' +
+        '<div class="dn-pre cc-row"></div>' +
+        '<div class="dn-meta cc-stat-pills"></div>' +
+        '<pre class="dn-out" style="margin:0;padding:10px 12px;font-size:11.5px;color:#a7f3d0;white-space:pre-wrap;flex:1;overflow-y:auto"></pre>' +
+        '<div class="dn-note cc-card" style="font-size:11.5px;line-height:1.45"></div>' +
     '</div>');
-    const inp = wrap.querySelector('.dn-in'), out = wrap.querySelector('.dn-out'), note = wrap.querySelector('.dn-note'), pre = wrap.querySelector('.dn-pre');
-    Object.keys(ZONES).forEach(dom => {
-        const b = document.createElement('button'); b.className = 'pc-b'; b.textContent = dom;
-        b.onclick = () => { inp.value = dom; lookup(); };
-        pre.appendChild(b);
-    });
+    const inp = wrap.querySelector('.dn-in'), out = wrap.querySelector('.dn-out'), note = wrap.querySelector('.dn-note'), pre = wrap.querySelector('.dn-pre'), meta = wrap.querySelector('.dn-meta');
+    Object.keys(ZONES).forEach(dom => { const b = document.createElement('button'); b.className = 'pc-b'; b.textContent = dom; b.onclick = () => { inp.value = dom; lookup(); }; pre.appendChild(b); });
     function lookup() {
-        const d = (inp.value || '').trim().toLowerCase();
-        const z = ZONES[d] || {
-            reg: 'Standard Public Registrar (Simulated)', age: '4 years',
-            a: '93.184.216.34', aaaa: '2606:2800:220:1::248', mx: '10 mail.' + (d || 'example.com'),
-            txt: ['v=spf1 mx -all', 'v=DMARC1; p=quarantine'], ns: 'ns1.' + (d || 'example.com'), safe: !/(xyz|login|verify|free-)/.test(d)
-        };
-        out.textContent =
-            'DOMAIN    : ' + (d || 'cybercritters.net') + '\n' +
-            'REGISTRAR : ' + z.reg + '\n' +
-            'AGE       : ' + z.age + '\n' +
-            'A Record  : ' + z.a + '\n' +
-            'AAAA      : ' + z.aaaa + '\n' +
-            'MX Record : ' + z.mx + '\n' +
-            'NS        : ' + z.ns + '\n' +
-            'TXT / SPF : ' + z.txt.join('\n            ');
-        note.textContent = z.safe
-            ? '✅ HEALTHY DNS: Established domain age + SPF & DMARC email authentication records protect against spoofing.'
-            : '🚨 HIGH RISK DNS: Brand-new domain registration + missing SPF/DMARC records — classic phishing infrastructure!';
-        note.style.borderColor = z.safe ? '#39ff14' : '#ff4fd8';
-        note.style.color = z.safe ? '#bbf7d0' : '#fbcfe8';
+        const d = (inp.value || '').trim().toLowerCase() || 'cybercritters.net';
+        const z = ZONES[d] || { reg: 'Standard Registrar (Simulated)', age: '4 yrs', a: '93.184.216.34', aaaa: '2606:2800:220:1::248', mx: '10 mail.' + d, txt: ['v=spf1 mx -all', 'v=DMARC1; p=quarantine'], ns: 'ns1.' + d, safe: !/(xyz|login|verify|free-)/.test(d) };
+        meta.innerHTML = '<span class="cc-pill ' + (z.safe ? 'cc-pill-ok' : 'cc-pill-bad') + '">TRUST: ' + (z.safe ? 'ESTABLISHED' : 'HIGH RISK') + '</span>' +
+            '<span class="cc-pill cc-pill-cyan">AGE: ' + esc(z.age) + '</span>' +
+            '<span class="cc-pill">REG: ' + esc(z.reg) + '</span>';
+        out.textContent = 'A     ' + z.a + '\nAAAA  ' + z.aaaa + '\nMX    ' + z.mx + '\nNS    ' + z.ns + '\nTXT   ' + z.txt.join('\nTXT   ');
+        note.textContent = z.safe ? '✅ HEALTHY DNS: Established age plus SPF/DMARC email auth records.' : '🚨 HIGH RISK DNS: Brand-new registration + missing SPF/DMARC — classic phishing setup!';
+        note.style.borderColor = z.safe ? '#4ade80' : '#ff5ca8'; note.style.color = z.safe ? '#bbf7d0' : '#fbcfe8';
         Snd.ui('click');
     }
-    wrap.querySelector('.dn-go').onclick = lookup;
-    lookup();
-    return WM.open({ key: 'dns', title: 'DNS & WHOIS Lab', icon: ICON.dns, el: wrap, w: 515, h: 375 });
+    wrap.querySelector('.dn-go').onclick = lookup; lookup();
+    return WM.open({ key: 'dns', title: 'DNS & WHOIS Lab', icon: ICON.dns, el: wrap, w: 620, h: 465 });
 }
 
 /* ---------------- 15. HTTP STATUS & SECURITY HEADERS GRADER ---------------- */
 function openHttpLab() {
     const CODES = [
-        ['200', 'OK', 'Request succeeded cleanly.', '#39ff14'],
-        ['301', 'Moved Permanently', 'Redirect to new canonical URL (e.g. HTTP -> HTTPS).', '#00f3ff'],
-        ['400', 'Bad Request', 'Malformed syntax or invalid client payload.', '#facc15'],
+        ['200', 'OK', 'Request succeeded cleanly.', '#4ade80'],
+        ['301', 'Moved Permanently', 'Redirect to canonical URL (HTTP → HTTPS).', '#38bdf8'],
+        ['400', 'Bad Request', 'Malformed syntax or invalid payload.', '#facc15'],
         ['401', 'Unauthorized', 'Authentication required (missing/expired token).', '#facc15'],
-        ['403', 'Forbidden', 'Authenticated, but access is denied by policy.', '#fb923c'],
-        ['404', 'Not Found', 'Requested resource does not exist on this server.', '#fb923c'],
-        ['418', 'I\'m a Teapot', 'Classic RFC 2324 Easter egg status code!', '#a855f7'],
-        ['429', 'Too Many Requests', 'Rate limiter engaged — blocks brute-force & scraping.', '#ff4fd8'],
-        ['500', 'Internal Server Error', 'Unhandled backend exception — check server logs.', '#ef4444'],
-        ['502', 'Bad Gateway', 'Reverse proxy/load balancer got an invalid upstream reply.', '#ef4444'],
-        ['503', 'Service Unavailable', 'Server overloaded or in maintenance mode.', '#ef4444']
+        ['403', 'Forbidden', 'Authenticated, but access denied by policy.', '#fb923c'],
+        ['404', 'Not Found', 'Resource does not exist on this server.', '#fb923c'],
+        ['418', "I'm a Teapot", 'Classic RFC 2324 Easter egg status code!', '#c084fc'],
+        ['429', 'Too Many Requests', 'Rate limiter engaged against brute force.', '#f472b6'],
+        ['500', 'Internal Server Error', 'Unhandled backend exception.', '#fb7185'],
+        ['502', 'Bad Gateway', 'Invalid upstream reply to reverse proxy.', '#fb7185'],
+        ['503', 'Service Unavailable', 'Server overloaded or in maintenance.', '#fb7185']
     ];
     const HDRS = [
-        { k: 'Strict-Transport-Security', on: true,  desc: 'Forces HTTPS (HSTS)' },
-        { k: 'Content-Security-Policy',   on: true,  desc: 'Blocks injected XSS scripts' },
-        { k: 'X-Frame-Options',           on: true,  desc: 'Prevents clickjacking iframes' },
-        { k: 'X-Content-Type-Options',    on: false, desc: 'Stops MIME-sniffing attacks' },
-        { k: 'Referrer-Policy',           on: false, desc: 'Limits leaked URL paths' }
+        { k: 'Strict-Transport-Security', on: true,  desc: 'Forces HTTPS (HSTS)', sample: 'max-age=31536000; includeSubDomains' },
+        { k: 'Content-Security-Policy',   on: true,  desc: 'Blocks injected XSS scripts', sample: "default-src 'self'" },
+        { k: 'X-Frame-Options',           on: true,  desc: 'Prevents clickjacking iframes', sample: 'DENY' },
+        { k: 'X-Content-Type-Options',    on: false, desc: 'Stops MIME-sniffing', sample: 'nosniff' },
+        { k: 'Referrer-Policy',           on: false, desc: 'Limits leaked URL paths', sample: 'strict-origin-when-cross-origin' }
     ];
-    const wrap = el('<div class="pc-cyber cs-332b06e5">' +
-        '<div class="cs-99ebfe3d">' +
-          '<span class="cs-a02c0477">🚦 HTTP STATUS &amp; SECURITY HEADERS</span>' +
-          '<span class="ht-grade cs-78c96c46">GRADE: B</span>' +
+    let catFilter = '';
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-between">' +
+          '<span class="ht-grade cc-pill cc-pill-ok" style="font-size:12px">HEADER GRADE: B</span>' +
+          '<div class="cc-row"><button class="pc-b is-active" data-c="">All</button><button class="pc-b" data-c="2">2xx</button><button class="pc-b" data-c="3">3xx</button><button class="pc-b" data-c="4">4xx</button><button class="pc-b" data-c="5">5xx</button></div>' +
         '</div>' +
-        '<div class="ht-hdrs cs-1722a0c5"></div>' +
-        '<input class="pc-in ht-q cs-252936a6" placeholder="Search status code (e.g. 403, 429, 502, teapot)...">' +
-        '<div class="ht-list cs-11bc2e06"></div>' +
+        '<div class="ht-hdrs cc-row"></div>' +
+        '<input class="pc-in ht-q" placeholder="Search status code (e.g. 403, 429, 502, teapot)…">' +
+        '<div class="ht-list" style="flex:1;overflow-y:auto;padding:6px"></div>' +
     '</div>');
-    const hdrEl = wrap.querySelector('.ht-hdrs'), gEl = wrap.querySelector('.ht-grade');
-    const qIn = wrap.querySelector('.ht-q'), listEl = wrap.querySelector('.ht-list');
+    const hdrEl = wrap.querySelector('.ht-hdrs'), gEl = wrap.querySelector('.ht-grade'), qIn = wrap.querySelector('.ht-q'), listEl = wrap.querySelector('.ht-list');
     function paintHdrs() {
-        hdrEl.textContent = '';
-        let cnt = 0;
+        hdrEl.textContent = ''; let cnt = 0;
         HDRS.forEach(h => {
             if (h.on) cnt++;
-            const b = document.createElement('button'); b.className = 'pc-b';
-            b.style.cssText = 'font-size:10px;border-color:' + (h.on ? '#39ff14' : '#475569') + ';color:' + (h.on ? '#39ff14' : '#94a3b8') + ';';
-            b.title = h.desc; b.textContent = (h.on ? '✓ ' : '○ ') + h.k;
-            b.onclick = () => { h.on = !h.on; Snd.ui('click'); paintHdrs(); };
-            hdrEl.appendChild(b);
+            const b = document.createElement('button'); b.className = 'pc-b' + (h.on ? ' is-active' : '');
+            b.title = h.desc + ' — ' + h.sample; b.textContent = (h.on ? '✓ ' : '○ ') + h.k;
+            b.onclick = () => { h.on = !h.on; Snd.ui('click'); paintHdrs(); }; hdrEl.appendChild(b);
         });
-        const grades = ['F', 'D', 'C', 'B', 'A', 'A+'];
-        gEl.textContent = 'HEADER GRADE: ' + grades[cnt];
-        gEl.style.color = cnt >= 4 ? '#39ff14' : (cnt >= 2 ? '#facc15' : '#ef4444');
+        gEl.textContent = 'HEADER GRADE: ' + ['F', 'D', 'C', 'B', 'A', 'A+'][cnt];
+        gEl.className = 'ht-grade cc-pill ' + (cnt >= 4 ? 'cc-pill-ok' : (cnt >= 2 ? 'cc-pill-warn' : 'cc-pill-bad'));
     }
     function paintList() {
-        const s = (qIn.value || '').trim().toLowerCase();
-        listEl.textContent = '';
-        CODES.filter(c => !s || c[0].includes(s) || c[1].toLowerCase().includes(s) || c[2].toLowerCase().includes(s))
-            .forEach(c => {
-                const hRow = el('<div class="cs-7c9323c8"><b>' + c[0] + ' ' + c[1] + '</b> — <span class="cs-610e58bf">' + c[2] + '</span></div>');
-                const hB = hRow.querySelector('b'); if (hB) hB.style.color = c[3];
-                listEl.appendChild(hRow);
-            });
+        const s = (qIn.value || '').trim().toLowerCase(); listEl.textContent = '';
+        CODES.filter(c => (!catFilter || c[0].startsWith(catFilter)) && (!s || c[0].includes(s) || c[1].toLowerCase().includes(s) || c[2].toLowerCase().includes(s))).forEach(c => {
+            const row = el('<div style="padding:6px 8px;border-bottom:1px solid rgba(148,163,184,.12);font-size:12px"><b></b> — <span style="color:#cbd5e1"></span></div>');
+            row.querySelector('b').textContent = c[0] + ' ' + c[1]; row.querySelector('b').style.color = c[3];
+            row.querySelector('span').textContent = c[2]; listEl.appendChild(row);
+        });
     }
-    qIn.oninput = paintList;
-    paintHdrs(); paintList();
-    return WM.open({ key: 'httpref', title: 'HTTP & Security Headers', icon: ICON.httpref, el: wrap, w: 515, h: 375 });
+    wrap.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { catFilter = b.dataset.c; wrap.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('is-active', x === b)); paintList(); }; });
+    qIn.oninput = paintList; paintHdrs(); paintList();
+    return WM.open({ key: 'httpref', title: 'HTTP & Security Headers', icon: ICON.httpref, el: wrap, w: 635, h: 485 });
 }
 
-/* ---------------- 16. REGEX TESTER LAB ---------------- */
+/* ---------------- 16. IT REGEX TESTER (Safe Inline Match Highlighter) ---------------- */
 function openRegexLab() {
     const PRESETS = [
         ['IPv4',  '\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b', 'Login from 192.168.1.42 and blocked 203.0.113.99 on port 22.'],
@@ -2913,141 +2818,132 @@ function openRegexLab() {
         ['CVE',   'CVE-\\d{4}-\\d{4,7}', 'Patched CVE-2026-1042 and CVE-2025-48120 in today\'s security update.'],
         ['MAC',   '(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}', 'Switch port 4 learned MAC 00:1A:2B:3C:4D:5E and AA:BB:CC:11:22:33.']
     ];
-    const wrap = el('<div class="pc-cyber cs-3665ee9d">' +
-        '<div class="cs-a02c0477">🔍 LIVE IT REGEX TESTER</div>' +
-        '<div class="rx-pre cs-bf603c04"></div>' +
-        '<div class="cs-10e312b3">' +
-          '<span class="cs-426a470c">/</span><input class="pc-in rx-pat cs-9eadd84b"><span class="cs-426a470c">/</span>' +
-          '<input class="pc-in rx-flg cs-e9a0bd99" value="gi">' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="rx-pre cc-row"></div>' +
+        '<div class="cc-row">' +
+          '<span style="color:#f28cc2;font-family:var(--pc-mono);font-size:15px">/</span><input class="pc-in rx-pat" style="flex:1"><span style="color:#f28cc2;font-family:var(--pc-mono);font-size:15px">/</span>' +
+          '<input class="pc-in rx-flg" style="width:52px" value="gi">' +
+          '<span class="cc-pill cc-pill-ok rx-cnt">0 matches</span>' +
         '</div>' +
-        '<textarea class="pc-in rx-txt cs-a172a570" rows="3"></textarea>' +
-        '<div class="rx-out cs-83127dab"></div>' +
+        '<textarea class="pc-in rx-txt" rows="3" style="width:100%;box-sizing:border-box;resize:vertical"></textarea>' +
+        '<div style="font-size:10px;font-weight:800;color:#f28cc2;letter-spacing:.08em">LIVE HIGHLIGHT PREVIEW</div>' +
+        '<div class="rx-hi"></div>' +
+        '<div class="rx-out" style="flex:1;overflow-y:auto;padding:8px 10px;font-size:11.5px;color:#4ade80;white-space:pre-wrap"></div>' +
     '</div>');
-    const patEl = wrap.querySelector('.rx-pat'), flgEl = wrap.querySelector('.rx-flg');
-    const txtEl = wrap.querySelector('.rx-txt'), outEl = wrap.querySelector('.rx-out'), pre = wrap.querySelector('.rx-pre');
+    const patEl = wrap.querySelector('.rx-pat'), flgEl = wrap.querySelector('.rx-flg'), txtEl = wrap.querySelector('.rx-txt');
+    const hiEl = wrap.querySelector('.rx-hi'), outEl = wrap.querySelector('.rx-out'), pre = wrap.querySelector('.rx-pre'), cntEl = wrap.querySelector('.rx-cnt');
     function run() {
+        hiEl.textContent = '';
         try {
-            const pat = String(patEl.value || '');
-            const flg = String(flgEl.value || 'g').replace(/[^dgimsuvy]/g, '');
-            const txt = String(txtEl.value || '');
-            if (pat.length > 200 || txt.length > 4000) {
-                outEl.style.color = '#ff5da2';
-                outEl.textContent = 'Limit: max 200-char regex and 4,000-char test text (prevents ReDoS freeze).';
-                return;
+            const pat = String(patEl.value || ''), flg = String(flgEl.value || 'g').replace(/[^dgimsuvy]/g, ''), txt = String(txtEl.value || '');
+            if (pat.length > 200 || txt.length > 4000) { outEl.style.color = '#fb7185'; outEl.textContent = 'Limit: max 200-char regex and 4,000-char text.'; return; }
+            const re = new RegExp(pat, flg.includes('g') ? flg : flg + 'g');
+            const matches = [];
+            let last = 0, m, guard = 0;
+            while ((m = re.exec(txt)) !== null && guard++ < 120) {
+                if (m.index > last) hiEl.appendChild(document.createTextNode(txt.slice(last, m.index)));
+                const mk = document.createElement('mark'); mk.textContent = m[0]; hiEl.appendChild(mk);
+                matches.push(m[0]); last = m.index + m[0].length;
+                if (m[0].length === 0) re.lastIndex++;
             }
-            const re = new RegExp(pat, flg || 'g');
-            const m = txt.match(re) || [];
-            outEl.style.color = '#39ff14';
-            outEl.textContent = 'MATCHES (' + m.length + '):\n' + (m.length ? m.slice(0, 100).map((v, i) => '  [' + (i + 1) + '] ' + v).join('\n') : '  (no matches)');
-        } catch (e) {
-            outEl.style.color = '#ff5da2';
-            outEl.textContent = 'Regex Syntax Error: ' + e.message;
-        }
+            if (last < txt.length) hiEl.appendChild(document.createTextNode(txt.slice(last)));
+            cntEl.textContent = matches.length + ' match' + (matches.length === 1 ? '' : 'es');
+            outEl.style.color = '#4ade80';
+            outEl.textContent = matches.length ? matches.slice(0, 60).map((v, i) => '[' + (i + 1) + '] ' + v).join('\n') : '(no matches)';
+        } catch (e) { cntEl.textContent = 'Error'; outEl.style.color = '#fb7185'; outEl.textContent = 'Regex Syntax Error: ' + e.message; }
     }
-    PRESETS.forEach(([lbl, p, t]) => {
-        const b = document.createElement('button'); b.className = 'pc-b'; b.textContent = lbl;
-        b.onclick = () => { patEl.value = p; txtEl.value = t; Snd.ui('click'); run(); };
-        pre.appendChild(b);
-    });
+    PRESETS.forEach(([lbl, p, t]) => { const b = document.createElement('button'); b.className = 'pc-b'; b.textContent = lbl; b.onclick = () => { patEl.value = p; txtEl.value = t; Snd.ui('click'); run(); }; pre.appendChild(b); });
     patEl.value = PRESETS[0][1]; txtEl.value = PRESETS[0][2];
-    patEl.oninput = run; flgEl.oninput = run; txtEl.oninput = run;
-    run();
-    return WM.open({ key: 'regex', title: 'IT Regex Tester', icon: ICON.regex, el: wrap, w: 500, h: 360 });
+    patEl.oninput = run; flgEl.oninput = run; txtEl.oninput = run; run();
+    return WM.open({ key: 'regex', title: 'IT Regex Tester', icon: ICON.regex, el: wrap, w: 620, h: 485 });
 }
 
 /* ---------------- 17. JSON VALIDATOR & FORMATTER ---------------- */
 function openJsonLab() {
     const SAMPLE = '{"service":"pawguard-firewall","mode":"zero-trust","ports":[443,22],"blockTelnet":true,"owner":"CyberCritters"}';
-    const wrap = el('<div class="pc-cyber cs-3665ee9d">' +
-        '<div class="cs-04d15464">' +
-          '<button class="pc-b js-fmt cs-3d9a6306">✨ Pretty Format</button>' +
-          '<button class="pc-b js-min">📦 Minify</button>' +
-          '<button class="pc-b js-smp">📋 Sample Config</button>' +
-          '<span class="js-st cs-c76eed4f">READY</span>' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-between">' +
+          '<div class="cc-row">' +
+            '<button class="pc-b js-fmt is-active">✨ 2-Space</button>' +
+            '<button class="pc-b js-fmt4">4-Space</button>' +
+            '<button class="pc-b js-min">📦 Minify</button>' +
+            '<button class="pc-b js-sort">↕ Sort Keys</button>' +
+            '<button class="pc-b js-copy">📋 Copy</button>' +
+            '<button class="pc-b js-smp">Sample</button>' +
+          '</div>' +
+          '<span class="cc-pill cc-pill-ok js-st">READY</span>' +
         '</div>' +
-        '<textarea class="pc-in js-in cs-4512e158"></textarea>' +
+        '<textarea class="pc-in js-in" style="flex:1;width:100%;box-sizing:border-box;resize:none;line-height:1.5"></textarea>' +
     '</div>');
     const ta = wrap.querySelector('.js-in'), st = wrap.querySelector('.js-st');
-    function parse(indent) {
+    const sortObj = (v) => Array.isArray(v) ? v.map(sortObj) : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((a, k) => { a[k] = sortObj(v[k]); return a; }, {}) : v;
+    function parse(indent, sort) {
         try {
-            const obj = JSON.parse(ta.value);
+            let obj = JSON.parse(ta.value);
+            if (sort) obj = sortObj(obj);
             ta.value = JSON.stringify(obj, null, indent);
             const keys = typeof obj === 'object' && obj ? Object.keys(obj).length : 0;
-            st.textContent = '✓ VALID JSON (' + keys + ' top keys, ' + ta.value.length + ' chars)';
-            st.style.color = '#39ff14'; Snd.ui('save');
-        } catch (e) {
-            st.textContent = '✗ INVALID: ' + e.message;
-            st.style.color = '#ff5da2'; Snd.ui('error');
-        }
+            st.textContent = '✓ VALID · ' + keys + ' keys · ' + ta.value.length + ' B';
+            st.className = 'cc-pill cc-pill-ok js-st'; Snd.ui('save');
+        } catch (e) { st.textContent = '✗ ' + e.message.slice(0, 40); st.className = 'cc-pill cc-pill-bad js-st'; Snd.ui('error'); }
     }
     ta.value = JSON.stringify(JSON.parse(SAMPLE), null, 2);
-    wrap.querySelector('.js-fmt').onclick = () => parse(2);
-    wrap.querySelector('.js-min').onclick = () => parse(0);
-    wrap.querySelector('.js-smp').onclick = () => { ta.value = SAMPLE; parse(2); };
-    return WM.open({ key: 'jsonlab', title: 'JSON Formatter & Validator', icon: ICON.jsonlab, el: wrap, w: 500, h: 350 });
+    wrap.querySelector('.js-fmt').onclick = () => parse(2, false);
+    wrap.querySelector('.js-fmt4').onclick = () => parse(4, false);
+    wrap.querySelector('.js-min').onclick = () => parse(0, false);
+    wrap.querySelector('.js-sort').onclick = () => parse(2, true);
+    wrap.querySelector('.js-copy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(ta.value).catch(() => {}); PC.toast('Copied JSON!'); Snd.ui('save'); };
+    wrap.querySelector('.js-smp').onclick = () => { ta.value = SAMPLE; parse(2, false); };
+    return WM.open({ key: 'jsonlab', title: 'JSON Formatter & Validator', icon: ICON.jsonlab, el: wrap, w: 620, h: 465 });
 }
 
 /* ---------------- 18. SYSADMIN RAID & STORAGE CALCULATOR ---------------- */
 function openRaidLab() {
     let level = '5', drives = 4, sizeTb = 4;
-    const wrap = el('<div class="pc-cyber cs-32a92196">' +
-        '<div class="cs-a02c0477">💾 SYSADMIN RAID &amp; STORAGE CALCULATOR</div>' +
-        '<div class="cs-bf603c04">' +
-          '<button class="pc-b" data-r="0">RAID 0</button>' +
-          '<button class="pc-b" data-r="1">RAID 1</button>' +
-          '<button class="pc-b cs-c1871eb3" data-r="5">RAID 5</button>' +
-          '<button class="pc-b" data-r="6">RAID 6</button>' +
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-row">' +
+          '<button class="pc-b" data-r="0">RAID 0</button><button class="pc-b" data-r="1">RAID 1</button>' +
+          '<button class="pc-b is-active" data-r="5">RAID 5</button><button class="pc-b" data-r="6">RAID 6</button>' +
           '<button class="pc-b" data-r="10">RAID 10</button>' +
         '</div>' +
-        '<div class="cs-6cda3e32">' +
+        '<div class="cc-card cc-row" style="justify-content:space-around;font-size:12px">' +
           '<label>Drives: <b class="rd-dc">4</b> <input class="rd-d" type="range" min="2" max="12" value="4"></label>' +
           '<label>Drive Size: <b class="rd-sc">4 TB</b> <input class="rd-s" type="range" min="1" max="20" value="4"></label>' +
         '</div>' +
-        '<div class="rd-disks cs-cb6af19a"></div>' +
-        '<pre class="rd-out cs-677b12f8"></pre>' +
+        '<div class="cc-card" style="display:flex;flex-direction:column;gap:8px">' +
+          '<div class="cc-between" style="font-size:11px"><span style="color:#4ade80">Usable Capacity</span><span class="rd-eff" style="color:#38bdf8;font-weight:700">75%</span></div>' +
+          '<div class="rd-bar"><div class="rd-bar-u" style="width:75%"></div><div class="rd-bar-p" style="width:25%"></div></div>' +
+          '<div class="rd-disks" style="display:flex;gap:6px;flex-wrap:wrap"></div>' +
+        '</div>' +
+        '<pre class="rd-out" style="margin:0;padding:10px 12px;font-size:12px;color:#4ade80;line-height:1.55;flex:1"></pre>' +
     '</div>');
     const dIn = wrap.querySelector('.rd-d'), sIn = wrap.querySelector('.rd-s');
-    const dc = wrap.querySelector('.rd-dc'), sc = wrap.querySelector('.rd-sc');
-    const disksEl = wrap.querySelector('.rd-disks'), outEl = wrap.querySelector('.rd-out');
+    const dc = wrap.querySelector('.rd-dc'), sc = wrap.querySelector('.rd-sc'), disksEl = wrap.querySelector('.rd-disks'), outEl = wrap.querySelector('.rd-out');
     function calc() {
         let n = drives;
-        if (level === '5' && n < 3) n = 3;
-        if (level === '6' && n < 4) n = 4;
-        if (level === '10') { n = Math.max(4, n - (n % 2)); }
+        if (level === '5' && n < 3) n = 3; if (level === '6' && n < 4) n = 4; if (level === '10') n = Math.max(4, n - (n % 2));
         dc.textContent = n; sc.textContent = sizeTb + ' TB';
-        const raw = n * sizeTb;
-        let usable = raw, fault = '0 drives (NO REDUNDANCY!)', note = 'Pure striping — fastest, but 1 failed drive loses all data.';
-        if (level === '1')  { usable = sizeTb; fault = (n - 1) + ' drive(s)'; note = 'Full mirroring across all drives — high read speed & redundancy.'; }
-        if (level === '5')  { usable = (n - 1) * sizeTb; fault = '1 drive'; note = 'Striping + distributed parity — great balance of capacity & safety.'; }
-        if (level === '6')  { usable = (n - 2) * sizeTb; fault = '2 drives'; note = 'Dual distributed parity — survives two simultaneous drive failures!'; }
-        if (level === '10') { usable = (n / 2) * sizeTb; fault = '1 per mirror pair'; note = 'Striped mirrors — top IOPS & fast rebuilds for databases/VMs.'; }
+        const raw = n * sizeTb; let usable = raw, fault = '0 drives (NO REDUNDANCY!)', note = 'Pure striping — fastest, 1 failed drive loses all data.';
+        if (level === '1') { usable = sizeTb; fault = (n - 1) + ' drive(s)'; note = 'Full mirroring across all drives — maximum redundancy.'; }
+        if (level === '5') { usable = (n - 1) * sizeTb; fault = '1 drive'; note = 'Striping + distributed parity — balanced capacity & safety.'; }
+        if (level === '6') { usable = (n - 2) * sizeTb; fault = '2 drives'; note = 'Dual parity — survives two simultaneous failures!'; }
+        if (level === '10') { usable = (n / 2) * sizeTb; fault = '1 per mirror pair'; note = 'Striped mirrors — top IOPS & fast rebuilds.'; }
         const eff = Math.round((usable / raw) * 100);
+        wrap.querySelector('.rd-eff').textContent = eff + '% usable (' + usable + ' / ' + raw + ' TB)';
+        wrap.querySelector('.rd-bar-u').style.width = eff + '%'; wrap.querySelector('.rd-bar-p').style.width = (100 - eff) + '%';
         disksEl.textContent = '';
         for (let i = 0; i < n; i++) {
             const isPar = (level === '5' && i === n - 1) || (level === '6' && i >= n - 2) || (level === '1' && i > 0) || (level === '10' && i % 2 === 1);
             disksEl.appendChild(el('<div class="' + (isPar ? 'cc-raid-par' : 'cc-raid-data') + '">HDD' + i + '<br>' + (isPar ? 'PAR/MIR' : 'DATA') + '</div>'));
         }
-        outEl.textContent =
-            'RAID Level      : RAID ' + level + '\n' +
-            'Raw Capacity    : ' + raw + ' TB\n' +
-            'Usable Capacity : ' + usable + ' TB (' + eff + '% efficiency)\n' +
-            'Fault Tolerance : ' + fault + '\n' +
-            'Summary         : ' + note;
+        outEl.textContent = 'RAID Level      : RAID ' + level + '\nRaw Capacity    : ' + raw + ' TB\nUsable Capacity : ' + usable + ' TB (' + (usable * 0.909).toFixed(1) + ' TiB)\nFault Tolerance : ' + fault + '\nSummary         : ' + note;
     }
-    wrap.querySelectorAll('[data-r]').forEach(b => {
-        b.onclick = () => {
-            level = b.dataset.r; Snd.ui('click');
-            wrap.querySelectorAll('[data-r]').forEach(x => x.style.borderColor = '');
-            b.style.borderColor = '#00f3ff'; calc();
-        };
-    });
-    dIn.oninput = () => { drives = Number(dIn.value); calc(); };
-    sIn.oninput = () => { sizeTb = Number(sIn.value); calc(); };
-    calc();
-    return WM.open({ key: 'raid', title: 'RAID & Storage Calc', icon: ICON.raid, el: wrap, w: 500, h: 365 });
+    wrap.querySelectorAll('[data-r]').forEach(b => { b.onclick = () => { level = b.dataset.r; wrap.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('is-active', x === b)); Snd.ui('click'); calc(); }; });
+    dIn.oninput = () => { drives = Number(dIn.value); calc(); }; sIn.oninput = () => { sizeTb = Number(sIn.value); calc(); }; calc();
+    return WM.open({ key: 'raid', title: 'RAID & Storage Calc', icon: ICON.raid, el: wrap, w: 620, h: 465 });
 }
 
-/* ---------------- 19. CRITTEROS SYSTEM MONITOR ---------------- */
+/* ---------------- 19. CRITTEROS SYSTEM MONITOR (Dual Sparklines + Bars) ---------------- */
 function openSysMon() {
     const PROCS = [
         { name: 'pawguard-fw',  cpu: 6.2,  mem: 48,  st: 'ACTIVE' },
@@ -3056,51 +2952,51 @@ function openSysMon() {
         { name: 'techno-dsp',   cpu: 4.5,  mem: 28,  st: 'READY' },
         { name: 'solder-ctrl',  cpu: 1.2,  mem: 16,  st: 'IDLE' }
     ];
-    const hist = new Array(36).fill(28);
-    const wrap = el('<div class="pc-cyber cs-0ffae9e3">' +
-        '<div class="cs-795d1d2d">' +
-          '<span class="cs-42434c91">📊 CRITTEROS SYSTEM MONITOR</span>' +
-          '<span class="sm-stat cs-426a470c">CPU: 32% | RAM: 318 MB</span>' +
+    const cpuHist = new Array(36).fill(28), memHist = new Array(36).fill(31);
+    const wrap = el('<div class="pc-cyber">' +
+        '<div class="cc-stat-pills">' +
+          '<span class="cc-pill cc-pill-ok sm-cpu">CPU: 32%</span>' +
+          '<span class="cc-pill cc-pill-cyan sm-mem">RAM: 318 / 1024 MB</span>' +
+          '<span class="cc-pill sm-up">UPTIME: 12m</span>' +
         '</div>' +
-        '<canvas width="460" height="105" class="cs-4e35be2f"></canvas>' +
-        '<div class="sm-list cs-114e7526"></div>' +
+        '<canvas width="560" height="120" style="width:100%;height:auto;background:#050a14;border:1px solid rgba(112,215,161,.35);border-radius:10px"></canvas>' +
+        '<div class="sm-list" style="flex:1;overflow-y:auto;padding:6px;font-size:11.5px"></div>' +
     '</div>');
-    const cv = wrap.querySelector('canvas'), x = cv.getContext('2d');
-    const stEl = wrap.querySelector('.sm-stat'), listEl = wrap.querySelector('.sm-list');
+    const cv = wrap.querySelector('canvas'), x = cv.getContext('2d'), listEl = wrap.querySelector('.sm-list');
+    let secs = 720;
+    function drawLine(arr, col, fill) {
+        x.beginPath();
+        arr.forEach((v, i) => { const px = (i / (arr.length - 1)) * cv.width, py = cv.height - (v / 100) * (cv.height - 14) - 4; i === 0 ? x.moveTo(px, py) : x.lineTo(px, py); });
+        x.strokeStyle = col; x.lineWidth = 2.4; x.stroke();
+        x.lineTo(cv.width, cv.height); x.lineTo(0, cv.height); x.closePath(); x.fillStyle = fill; x.fill();
+    }
     function tick() {
-        let totCpu = 0, totMem = 0;
-        PROCS.forEach(p => {
-            p.cpu = Math.max(0.5, Math.min(35, p.cpu + (Math.random() - 0.5) * 2.8));
-            totCpu += p.cpu; totMem += p.mem;
-        });
-        hist.push(Math.min(98, totCpu)); hist.shift();
-        stEl.textContent = 'CPU: ' + Math.round(totCpu) + '%  |  RAM: ' + totMem + ' / 1024 MB';
+        secs++; let totCpu = 0, totMem = 0;
+        PROCS.forEach(p => { p.cpu = Math.max(0.5, Math.min(35, p.cpu + (Math.random() - 0.5) * 2.8)); totCpu += p.cpu; totMem += p.mem; });
+        cpuHist.push(Math.min(98, totCpu)); cpuHist.shift(); memHist.push(Math.min(98, (totMem / 1024) * 100)); memHist.shift();
+        wrap.querySelector('.sm-cpu').textContent = 'CPU: ' + Math.round(totCpu) + '%';
+        wrap.querySelector('.sm-mem').textContent = 'RAM: ' + totMem + ' / 1024 MB';
+        wrap.querySelector('.sm-up').textContent = 'UPTIME: ' + Math.floor(secs / 60) + 'm ' + (secs % 60) + 's';
         x.fillStyle = '#050a14'; x.fillRect(0, 0, cv.width, cv.height);
-        x.strokeStyle = 'rgba(0,243,255,0.14)'; x.lineWidth = 1;
-        for (let gy = 25; gy < cv.height; gy += 25) { x.beginPath(); x.moveTo(0, gy); x.lineTo(cv.width, gy); x.stroke(); }
-        x.strokeStyle = '#39ff14'; x.lineWidth = 2.2; x.beginPath();
-        hist.forEach((v, i) => {
-            const px = (i / (hist.length - 1)) * cv.width;
-            const py = cv.height - (v / 100) * (cv.height - 12) - 4;
-            i === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
-        });
-        x.stroke();
+        x.strokeStyle = 'rgba(148,163,184,0.14)'; x.lineWidth = 1;
+        for (let gy = 30; gy < cv.height; gy += 30) { x.beginPath(); x.moveTo(0, gy); x.lineTo(cv.width, gy); x.stroke(); }
+        drawLine(memHist, '#38bdf8', 'rgba(56,189,248,0.12)');
+        drawLine(cpuHist, '#4ade80', 'rgba(74,222,128,0.16)');
         listEl.textContent = '';
         PROCS.forEach(p => {
-            const row = el('<div class="cs-41b018ff">' +
-                '<span><b class="cs-8c1d934b">' + p.name + '</b> <span class="cs-acc22d4d">[' + p.st + ']</span></span>' +
-                '<span class="cs-426a470c">' + p.cpu.toFixed(1) + '% CPU · ' + p.mem + 'MB</span>' +
-            '</div>');
+            const row = el('<div style="display:flex;align-items:center;padding:6px 8px;border-bottom:1px solid rgba(148,163,184,.12)">' +
+                '<b style="color:#38bdf8;min-width:112px">' + p.name + '</b>' +
+                '<span class="cc-pill" style="font-size:9px;margin-right:6px">' + p.st + '</span>' +
+                '<div class="sm-pbar"><i style="width:' + Math.min(100, Math.round(p.cpu * 3)) + '%"></i></div>' +
+                '<span style="color:#4ade80;font-size:11px;min-width:96px;text-align:right">' + p.cpu.toFixed(1) + '% · ' + p.mem + 'MB</span></div>');
             const rst = document.createElement('button'); rst.className = 'pc-b';
-            rst.style.cssText = 'font-size:9px;padding:2px 6px;margin-left:8px;'; rst.textContent = '↻ Restart';
+            rst.style.cssText = 'font-size:10px;min-height:24px;padding:2px 8px;margin-left:8px;'; rst.textContent = '↻'; rst.title = 'Restart simulated service';
             rst.onclick = () => { p.st = 'RESTARTED'; p.cpu = 1.5; Snd.ui('click'); PC.toast('Service ' + p.name + ' restarted!'); };
-            row.appendChild(rst);
-            listEl.appendChild(row);
+            row.appendChild(rst); listEl.appendChild(row);
         });
     }
-    tick();
-    const timer = setInterval(tick, 950);
-    return WM.open({ key: 'sysmon', title: 'System Monitor', icon: ICON.sysmon, el: wrap, w: 500, h: 350, onClose: () => clearInterval(timer) });
+    tick(); const timer = setInterval(tick, 950);
+    return WM.open({ key: 'sysmon', title: 'System Monitor', icon: ICON.sysmon, el: wrap, w: 630, h: 465, onClose: () => clearInterval(timer) });
 }
 
 /* ---------------- launcher + context menu ---------------- */
