@@ -553,9 +553,11 @@ class Adventure {
             try { this.canvas.focus({ preventScroll: true }); } catch (err) {}
         });
         this.blur = () => { this.keys = Object.create(null); };
+        this.visChange = () => { if (document.hidden) this.keys = Object.create(null); };
         window.addEventListener('keydown', this.keydown);
         window.addEventListener('keyup', this.keyup);
         window.addEventListener('blur', this.blur);
+        document.addEventListener('visibilitychange', this.visChange);
         this.controls.querySelectorAll('[data-move]').forEach((button) => {
             const dir = Number(button.dataset.move);
             const release = () => { this.keys[dir < 0 ? 'arrowleft' : 'arrowright'] = false; };
@@ -864,8 +866,8 @@ class Adventure {
         }
         if (this.transition < 0) { this.transition = Math.min(0, this.transition + dt); return; }
 
-        const p = this.player, left = this.keys.arrowleft || this.keys.a;
-        const right = this.keys.arrowright || this.keys.d;
+        const p = this.player, left = !!(this.keys.arrowleft || this.keys.a);
+        const right = !!(this.keys.arrowright || this.keys.d);
         const down = !!(this.keys.arrowdown || this.keys.s);
         const speed = (p.overdriveTime > 0 ? 320 : 275) + this.form * 16;
         p.crouch = p.grounded && down && p.dash <= 0 && p.pounce <= 0;
@@ -2406,6 +2408,7 @@ class Adventure {
         window.removeEventListener('keydown', this.keydown);
         window.removeEventListener('keyup', this.keyup);
         window.removeEventListener('blur', this.blur);
+        if (this.visChange) document.removeEventListener('visibilitychange', this.visChange);
     }
 }
 

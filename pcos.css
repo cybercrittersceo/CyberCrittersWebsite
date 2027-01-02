@@ -45,15 +45,15 @@ body.pc-open{overflow:hidden;}
 }
 #cyber-pc[data-wall="plain"] .pc-desk{background:#1b2230;}
 
-/* CRT overlay - purely decorative, never blocks clicks */
+/* CRT overlay - purely decorative, toned gently so light editorial apps stay crisp & readable */
 #cyber-pc.crt .pc-screen::after{
   content:'';position:absolute;inset:0;pointer-events:none;z-index:200;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 3px);
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.04) 0 1px,transparent 1px 3px);
   mix-blend-mode:multiply;
 }
 #cyber-pc.crt .pc-screen::before{
   content:'';position:absolute;inset:0;pointer-events:none;z-index:201;
-  background:radial-gradient(ellipse at center,transparent 62%,rgba(0,0,0,.30) 100%);
+  background:radial-gradient(ellipse at center,transparent 72%,rgba(0,0,0,.16) 100%);
 }
 
 /* ---------- desktop icons ---------- */
@@ -1296,28 +1296,71 @@ body.pc-open{overflow:hidden;}
 #cyber-pc .pc-academy-grid{gap:8px;}
 #cyber-pc .pc-academy-cyber-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
 #cyber-pc .pc-academy-card,#cyber-pc .pc-academy-cyber-card{
-  display:flex;flex-direction:column;min-height:0;padding:8px 10px;border-radius:11px;gap:3px;
-  border:1px solid #dbe4ef;border-top:3px solid var(--track-color);background:#fff;
-  box-shadow:0 2px 8px rgba(15,23,42,.05);transition:transform .14s,box-shadow .14s,border-color .14s;
+  display:flex;flex-direction:column;min-height:0;padding:10px 11px;border-radius:12px;gap:5px;
+  border:1px solid #d5e1ee;border-top:3.5px solid var(--track-color);background:#fff;
+  box-shadow:0 3px 10px rgba(15,23,42,.06);transition:transform .14s,box-shadow .14s,border-color .14s;
+}
+#cyber-pc .pc-academy-card:hover{
+  transform:translateY(-2px);border-color:var(--track-color);
+  box-shadow:0 10px 22px color-mix(in srgb,var(--track-color) 18%,rgba(15,23,42,.08));
 }
 #cyber-pc .pc-academy-cyber-card{
   background:linear-gradient(155deg,#0f172a 0%,#16263f 100%);border-color:rgba(148,163,184,.28);color:#e2e8f0;
 }
 #cyber-pc .pc-academy-cyber-card:hover{transform:translateY(-2px);border-color:var(--track-color);box-shadow:0 8px 20px rgba(2,6,23,.28);}
 #cyber-pc .pc-academy-card-top{display:flex;align-items:center;gap:7px;}
-#cyber-pc .pc-academy-card-icon{width:28px;height:28px;border-radius:8px;font-size:16px;flex:0 0 28px;display:grid;place-items:center;background:#edf3fa;}
-#cyber-pc .pc-academy-cyber-card .pc-academy-card-icon{background:rgba(255,255,255,.1);}
-#cyber-pc .pc-academy-card h3,#cyber-pc .pc-academy-cyber-card h3{margin:0;font-size:12.5px;line-height:1.2;}
+#cyber-pc .pc-academy-card-icon{
+  width:30px;height:30px;border-radius:9px;font-size:16px;flex:0 0 30px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--track-color) 14%,#fff);
+  border:1px solid color-mix(in srgb,var(--track-color) 28%,transparent);
+}
+#cyber-pc .pc-academy-cyber-card .pc-academy-card-icon{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14);}
+#cyber-pc .pc-academy-card-badge{
+  margin-left:auto;font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:999px;white-space:nowrap;
+  background:color-mix(in srgb,var(--track-color) 12%,#f8fafc);color:var(--track-color);
+  border:1px solid color-mix(in srgb,var(--track-color) 26%,transparent);
+}
+#cyber-pc .pc-academy-tags{display:flex;flex-wrap:wrap;gap:3px;margin:1px 0;}
+#cyber-pc .pc-academy-tag{
+  font-size:9px;font-weight:700;padding:1.5px 5.5px;border-radius:5px;
+  background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;
+}
+#cyber-pc .pc-academy-card h3,#cyber-pc .pc-academy-cyber-card h3{margin:0;font-size:12px;line-height:1.2;color:#0f172a;}
 #cyber-pc .pc-academy-cyber-card h3{color:#f8fafc;}
-#cyber-pc .pc-academy-card p,#cyber-pc .pc-academy-cyber-card p{margin:0;font-size:10.5px;line-height:1.35;color:#64748b;}
+#cyber-pc .pc-academy-card p,#cyber-pc .pc-academy-cyber-card p{margin:0;font-size:10.5px;line-height:1.35;color:#475569;}
 #cyber-pc .pc-academy-cyber-card p{color:#cbd5e1;}
-#cyber-pc .pc-academy-card-prog{width:100%;height:4px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-top:4px;}
+#cyber-pc .pc-academy-card-prog{width:100%;height:5px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-top:2px;}
 #cyber-pc .pc-academy-cyber-card .pc-academy-card-prog{background:rgba(255,255,255,.14);}
 #cyber-pc .pc-academy-card-prog i{display:block;height:100%;background:var(--track-color);border-radius:999px;transition:width .25s ease;}
-#cyber-pc .pc-academy-card-foot{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:auto;padding-top:6px;font-size:10px;color:#64748b;}
+#cyber-pc .pc-academy-card-foot{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:auto;padding-top:5px;font-size:10px;font-weight:700;color:#64748b;}
 #cyber-pc .pc-academy-cyber-card .pc-academy-card-foot{color:#94a3b8;}
-#cyber-pc .pc-academy-btn-small{min-height:24px;padding:3px 8px;font-size:10.5px;}
+#cyber-pc .pc-academy-btn-small{min-height:24px;padding:3px 9px;font-size:10.5px;font-weight:750;}
+#cyber-pc .pc-academy-card .pc-academy-btn-small{background:var(--track-color);color:#fff;box-shadow:0 2px 6px color-mix(in srgb,var(--track-color) 32%,transparent);}
+#cyber-pc .pc-academy-card .pc-academy-btn-small:hover{filter:brightness(1.08);}
 #cyber-pc .pc-academy-cyber-card .pc-academy-btn-small{background:var(--track-color);color:#0f172a;font-weight:800;}
+
+/* Structured Core Mini-Lesson Cards */
+#cyber-pc .pc-academy-lessons{width:100%;margin-top:12px;text-align:left;border-top:1px solid #dbe4ef;padding-top:10px;}
+#cyber-pc .pc-academy-lessons-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;font-size:11px;font-weight:800;letter-spacing:.06em;color:#0f172a;}
+#cyber-pc .pc-academy-lesson-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+#cyber-pc .pc-academy-lesson{
+  background:#f8fafc;border:1px solid #dbe4ef;border-left:3.5px solid var(--track-color,#2563eb);
+  border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:4px;
+}
+#cyber-pc .pc-academy-lesson.is-done{background:#f0fdf4;border-left-color:#16a34a;}
+#cyber-pc .pc-academy-lesson strong{font-size:12px;color:#0f172a;}
+#cyber-pc .pc-academy-lesson p{margin:0;font-size:11px;line-height:1.4;color:#334155;}
+#cyber-pc .pc-academy-lesson-ex{font-family:var(--pc-mono);font-size:10.5px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:4px 7px;color:#0f172a;}
+#cyber-pc .pc-academy-lesson-tip{font-size:10.5px;color:#0369a1;font-weight:650;}
+#cyber-pc .pc-academy-circuit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;padding:10px 12px;background:#f8fafc;border:1px solid #dbe4ef;border-radius:10px;box-sizing:border-box;margin:8px 0;align-items:center;}
+#cyber-pc .pc-academy-bulb{text-align:center;padding:8px;border-radius:10px;background:#0f172a;color:#fef08a;font-family:var(--pc-mono);font-size:11.5px;font-weight:700;}
+#cyber-pc .pc-academy-homerow{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0;}
+#cyber-pc .pc-academy-key{font-family:var(--pc-mono);font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;background:#fff;border:1px solid #cbd5e1;border-bottom:2px solid #94a3b8;color:#1e293b;}
+#cyber-pc .pc-academy-key.home{background:#e0f2fe;border-color:#0284c7;color:#0c4a6e;}
+#cyber-pc .pc-academy-key.sp{padding:4px 28px;background:#f1f5f9;}
+@media (max-width:620px){
+  #cyber-pc .pc-academy-lesson-grid,#cyber-pc .pc-academy-circuit{grid-template-columns:1fr;}
+}
 
 /* Compact Field Guide Micro-Lessons & Flashcards */
 #cyber-pc .pc-academy-guide{display:flex;flex-direction:column;gap:8px;margin-top:6px;width:100%;}

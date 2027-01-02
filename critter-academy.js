@@ -5,15 +5,85 @@ const SAVE_KEY = 'critteros_academy_v1';
 
 // Core 8 trails (titles and DOM card count preserved for full backwards compatibility)
 const TRACKS = [
-    { id: 'math', title: 'Maths Mountain', icon: '🔢', color: '#4aa7ff', desc: 'Quick sums, fractions, and times-table quests.' },
-    { id: 'reading', title: 'Reading & Spelling', icon: '📚', color: '#bb86fc', desc: 'Moonpetal story clues and 24-word spelling lab.' },
-    { id: 'science', title: 'Science Safari', icon: '🔬', color: '#36bd91', desc: 'Water-cycle lab, space, physics & 18-item quiz.' },
-    { id: 'geography', title: 'World Explorer', icon: '🌍', color: '#39b8cf', desc: 'Interactive 7-continent map & 16-item atlas quiz.' },
-    { id: 'history', title: 'History Time Machine', icon: '⌛', color: '#e5a84c', desc: 'Timeline ordering & computing/world history.' },
-    { id: 'brain', title: 'Memory Meadow', icon: '🧠', color: '#ed7fa5', desc: 'Match critter cards and sharpen visual focus.' },
-    { id: 'creative', title: 'Creative Studio', icon: '🎨', color: '#ee8359', desc: 'Freehand drawing studio with PNG export.' },
-    { id: 'typing', title: 'Typing Trail', icon: '⌨️', color: '#55b6a4', desc: '12 live-diff sentences with WPM & accuracy.' }
+    { id: 'math', title: 'Maths Mountain', icon: '🔢', color: '#2563eb', badge: '4 lessons', tags: ['Sums & ×÷', 'Fractions', 'PEMDAS', 'Binary'], desc: 'Adaptive arithmetic, fractions drill & math shortcuts.' },
+    { id: 'reading', title: 'Reading & Spelling', icon: '📚', color: '#7c3aed', badge: '3 modes', tags: ['Story', '24 Words', 'Grammar', 'SIFT'], desc: 'Moonpetal story, spelling lab & media literacy.' },
+    { id: 'science', title: 'Science Safari', icon: '🔬', color: '#059669', badge: '2 labs', tags: ['Water Cycle', 'Circuits', '18 Qs', 'Space'], desc: 'Water-cycle & Ohm’s Law labs, physics & computing.' },
+    { id: 'geography', title: 'World Explorer', icon: '🌍', color: '#0891b2', badge: 'Map + 16 Qs', tags: ['7 Continents', 'Oceans', 'Biomes', 'Grid'], desc: 'Interactive world atlas, map reading & world quiz.' },
+    { id: 'history', title: 'History Time Machine', icon: '⌛', color: '#d97706', badge: '4 lessons', tags: ['Timeline', 'Ancient', 'Pioneers', '16 Qs'], desc: 'Chronology puzzles, world wonders & cyber history.' },
+    { id: 'brain', title: 'Memory Meadow', icon: '🧠', color: '#db2777', badge: '4–8 pairs', tags: ['Matching', 'Chunking', 'Recall'], desc: 'Multi-level pair matching & focus techniques.' },
+    { id: 'creative', title: 'Creative Studio', icon: '🎨', color: '#ea580c', badge: '5 stamps', tags: ['Draw', 'Stamps', 'Color', 'PNG'], desc: 'Freehand canvas, shape stamps & design lessons.' },
+    { id: 'typing', title: 'Typing Trail', icon: '⌨️', color: '#0d9488', badge: '12 drills', tags: ['Live Diff', 'WPM', 'Home Row'], desc: 'Guided touch-typing drills with live error highlight.' }
 ];
+
+// 29 Structured Mini-Lessons across ALL 8 Core Trails
+const CORE_LESSONS = {
+    math: [
+        { id: 'lm1', title: 'Order of Operations (PEMDAS)', concept: 'Solve Parentheses → Exponents → Multiply/Divide (left→right) → Add/Subtract (left→right).', example: '2 + 3 × 4 = 2 + 12 = 14 (NOT 20!)', tip: 'Parentheses override order: (2 + 3) × 4 = 20.' },
+        { id: 'lm2', title: 'Fractions ↔ Decimals ↔ Percents', concept: 'Percent means “out of 100”. Divide top ÷ bottom to convert any fraction.', example: '3/4 = 0.75 = 75% · 1/5 = 0.2 = 20% · 1/8 = 12.5%', tip: 'For 10% of any number, slide the decimal point one place left.' },
+        { id: 'lm3', title: 'Times-Table Shortcuts', concept: 'Break hard products into easy doubles and tens.', example: '7 × 9 = (7 × 10) − 7 = 63 · 13 × 4 = 26 × 2 = 52', tip: 'Digits of ×9 products (up to 90) always sum to 9!' },
+        { id: 'lm4', title: 'Binary & Hex Cyber Math', concept: 'Computers count in Base 2 (0/1); 4 bits map to 1 Hex digit (0–9, A–F).', example: '1010 = 8 + 2 = 10 = 0xA · 11111111 = 255 = 0xFF', tip: 'Every added bit doubles the guess count needed to brute-force.' }
+    ],
+    reading: [
+        { id: 'lr1', title: 'Context Clues Strategy', concept: 'Check right before and after an unknown word for synonyms, contrasts, or examples.', example: '“The fragile glass shattered easily” → fragile = breakable.', tip: 'Swap your guess back into the sentence to test it.' },
+        { id: 'lr2', title: 'SIFT Fact-Checking Online', concept: '4 quick checks before trusting or sharing news, posts, or alerts.', example: 'Stop · Investigate source · Find better coverage · Trace quote', tip: 'If only one unknown site makes a shocking claim, verify first.' },
+        { id: 'lr3', title: 'STEM & Cyber Prefixes', concept: 'Latin/Greek roots decode big tech words immediately.', example: 'crypt- (hidden) · multi- (many) · pseudo- (fake) · anti- (against)', tip: 'Split into pieces: un- + encrypt + -ed.' },
+        { id: 'lr4', title: 'Parts of Speech Blueprint', concept: 'Nouns name, Verbs act, Adjectives describe nouns, Adverbs modify verbs.', example: '“Iggy (n.) swiftly (adv.) solves (v.) the tricky (adj.) maze (n.).”', tip: 'One strong verb beats a weak verb + “very”.' }
+    ],
+    science: [
+        { id: 'ls1', title: 'States of Matter & Phases', concept: 'Adding heat speeds particles: Solid → Liquid → Gas (and ionized Plasma in stars).', example: 'Water freezes at 0 °C and boils at 100 °C at sea level.', tip: 'Cooling reverses it: vapor condenses into clouds and falls as rain.' },
+        { id: 'ls2', title: 'Solar System & Scale', concept: '4 rocky inner planets + 4 giant outer worlds orbiting our Sun.', example: 'Sunlight travels ~300,000 km/s, reaching Earth in ~8 min 20 sec.', tip: 'Jupiter fits over 1,300 Earths inside its volume!' },
+        { id: 'ls3', title: 'Newton’s 3 Laws of Motion', concept: '1) Inertia · 2) F = m × a · 3) Equal & opposite action-reaction pairs.', example: 'A rocket pushes exhaust down; exhaust pushes the rocket up.', tip: 'Double mass → you need double force for the same acceleration.' },
+        { id: 'ls4', title: 'How Computers Think', concept: 'CPUs execute logic steps, RAM stores active workspace, SSDs save long-term.', example: 'Text, photos & audio all reduce to binary bits (0 and 1).', tip: 'RAM clears on power-off — always save files to storage!' }
+    ],
+    geography: [
+        { id: 'lg1', title: 'Latitude, Longitude & UTC', concept: 'Latitude measures N/S from Equator (0°); Longitude E/W from Prime Meridian (0°).', example: 'Every 15° of longitude shifts solar time by ~1 hour.', tip: 'Flat maps stretch poles — verify continent size on a globe.' },
+        { id: 'lg2', title: 'Earth’s 5 Oceans', concept: 'Pacific (largest/deepest), Atlantic, Indian, Southern, and Arctic.', example: 'Mariana Trench plunges almost 11 km deep in the Pacific.', tip: 'Undersea fiber-optic cables carry ~99% of global internet traffic.' },
+        { id: 'lg3', title: 'Climate Zones & Biomes', concept: 'Sunlight angle drives Tropical (0°), Temperate, and Polar (±90°) bands.', example: 'Rainforests, deserts, grasslands & tundra adapt to heat + rain.', tip: 'High mountains stay cold even near the Equator!' },
+        { id: 'lg4', title: 'Map Scales & Legends', concept: 'Legends translate symbols; scales convert centimeters into real kilometers.', example: 'If 1 cm = 100 km, 3.5 cm on the map = ~350 km in real life.', tip: 'Spot the compass rose (N ↑) first before reading routes.' }
+    ],
+    history: [
+        { id: 'lh1', title: 'Ancient Wonders & Trade', concept: 'Rivers supported farming, cities, stone monuments, and trade networks.', example: 'The Silk Road carried silk, paper, spices, math & astronomy.', tip: 'Trade moved ideas and science just as much as physical goods.' },
+        { id: 'lh2', title: 'Printing Press (~1440)', concept: 'Movable type multiplied book output and sparked widespread literacy.', example: 'Copying times plunged from years by hand to weeks in print.', tip: 'Every info boom (press → radio → web) speeds both learning & scams.' },
+        { id: 'lh3', title: 'Computing Pioneers', concept: 'Ada Lovelace (1843 algorithm), Alan Turing (Enigma), Grace Hopper (compilers).', example: 'Katherine Johnson hand-checked orbital math for Apollo 11.', tip: '“Debugging” became famous after a moth jammed a relay switch!' },
+        { id: 'lh4', title: 'ARPANET → Modern Web', concept: 'ARPANET (1969) introduced packet switching; Tim Berners-Lee built HTTP/HTML (1989).', example: 'Early networks lacked encryption — HTTPS & Zero Trust close that gap.', tip: 'Security evolved after growth, making modern cyber hygiene essential.' }
+    ],
+    brain: [
+        { id: 'lb1', title: 'Chunking & Visual Hooks', concept: 'Group items into meaningful clusters — working memory holds ~4–7 chunks.', example: '196914400079 → 1969 · 1440 · 79 (3 dates vs 12 digits!)', tip: 'The exact trick behind memorable multi-word Diceware passphrases.' },
+        { id: 'lb2', title: 'Active Recall Beats Re-reading', concept: 'Quizzing yourself from memory wires stronger recall than highlighting.', example: 'Close the notes, summarize aloud in 1 line, then verify gaps.', tip: 'Safe practice mistakes lock in the right answer even faster.' },
+        { id: 'lb3', title: 'Spaced Repetition', concept: 'Review right before you forget to flatten the forgetting curve.', example: 'Day 1 → Day 3 → Day 7 → Day 21 for ports, vocab & formulas.', tip: '10 minutes daily outperforms marathon cramming every time.' }
+    ],
+    creative: [
+        { id: 'lc1', title: 'Color Theory & Contrast', concept: 'Opposites (blue/orange, cyan/pink) energize each other; balance 60/30/10.', example: '60% calm backdrop · 30% main shape · 10% bright accent.', tip: 'Squint test: if subject fades into background, increase light/dark contrast.' },
+        { id: 'lc2', title: 'Rule of Thirds', concept: 'Split the canvas into a 3×3 grid; place focal subjects along intersections.', example: 'Off-center horizons and characters feel dynamic and balanced.', tip: 'Leave extra open space in the direction a character faces.' },
+        { id: 'lc3', title: 'Pixel Art vs Vector SVG', concept: 'PNGs store fixed pixel grids; SVGs store math shapes that scale sharply forever.', example: 'Use SVG for logos/maps; pixel grids (16×16) for retro game art.', tip: 'Pick 4–8 cohesive colors first so your sprite reads clearly.' }
+    ],
+    typing: [
+        { id: 'lt1', title: 'Home Row (ASDF · JKL;)', concept: 'Left fingers rest on A-S-D-F, right fingers on J-K-L-;, thumbs on Space.', example: 'Feel the raised tactile bars on F and J without looking down.', tip: 'Glide back to home row after each top/bottom reach.' },
+        { id: 'lt2', title: 'Eyes on Screen, Not Keys', concept: 'Muscle memory maps each finger to its column automatically.', example: 'Use the live green/red diff bar right below the prompt sentence.', tip: 'Avoid peeking — speed dips briefly, then jumps way higher!' },
+        { id: 'lt3', title: 'Accuracy Before Speed', concept: 'Fixing errors eats 3× more time than typing cleanly at steady pace.', example: 'Aim 95%+ accuracy at 20 WPM → 35 WPM → 55 WPM.', tip: 'Keep wrists relaxed, shoulders dropped, elbows near 90°.' }
+    ]
+};
+
+const EXTRA_QUIZ_BANKS = {
+    fractions: [
+        { q: 'What is 1/2 as a percentage?', a: ['50%', '25%', '20%', '75%'], correct: 0, why: '1 ÷ 2 = 0.50 = 50%.' },
+        { q: 'What is 3/4 as a decimal?', a: ['0.75', '0.34', '0.25', '0.80'], correct: 0, why: '3 ÷ 4 = 0.75.' },
+        { q: 'What is 10% of 140?', a: ['14', '1.4', '28', '70'], correct: 0, why: 'Slide the decimal one place left: 140 → 14.' },
+        { q: 'Solve using PEMDAS: 3 + 4 × 5', a: ['23', '35', '27', '19'], correct: 0, why: 'Multiply first (4 × 5 = 20), then add 3 = 23.' },
+        { q: 'What is binary 1010 in decimal?', a: ['10', '8', '12', '5'], correct: 0, why: '8 + 0 + 2 + 0 = 10.' },
+        { q: 'Which fraction equals 20%?', a: ['1/5', '1/4', '1/2', '2/5'], correct: 0, why: '20/100 simplifies to 1/5.' },
+        { q: 'What is 25% of 80?', a: ['20', '16', '25', '40'], correct: 0, why: '25% = 1/4, and 80 ÷ 4 = 20.' },
+        { q: 'What is hex 0xFF in decimal?', a: ['255', '128', '16', '100'], correct: 0, why: '15×16 + 15 = 255 (one full byte).' }
+    ],
+    grammar: [
+        { q: 'Which word is a VERB in “Iggy quickly solved the cipher”?', a: ['solved', 'Iggy', 'quickly', 'cipher'], correct: 0, why: '“solved” names the action.' },
+        { q: 'What does the prefix “crypt-” mean in encrypt?', a: ['hidden / secret', 'fast', 'broken', 'loud'], correct: 0, why: 'Cryptography means “hidden writing”.' },
+        { q: 'Which statement is a FACT (not an opinion)?', a: ['Water boils at 100 °C at sea level', 'Blue is the best color', 'Puzzles are boring', 'Winter is better than summer'], correct: 0, why: 'A fact can be measured and verified consistently.' },
+        { q: 'In SIFT fact-checking, what does “S” stand for?', a: ['Stop', 'Share', 'Scroll', 'Send'], correct: 0, why: 'Stop before reacting or forwarding a startling claim.' },
+        { q: 'Which word is an ADJECTIVE in “the steady stones crossed the creek”?', a: ['steady', 'stones', 'crossed', 'creek'], correct: 0, why: '“steady” describes the noun “stones”.' },
+        { q: 'From context, what does “verify” mean in “verify the sender before replying”?', a: ['check carefully if it is real', 'delete instantly', 'ignore completely', 'shout loudly'], correct: 0, why: 'Verification confirms authenticity.' }
+    ]
+};
 
 // 6 Dedicated Cybersecurity Learning Tracks (rendered as .pc-academy-cyber-card)
 const CYBER_TRACKS = [
@@ -474,13 +544,114 @@ function open(PC) {
         host.appendChild(wrap);
     };
 
+    const renderCoreLessons = (host, trackId) => {
+        const list = CORE_LESSONS[trackId] || [];
+        if (!list.length) return;
+        const tr = getTrack(trackId);
+        const sec = make('div', 'pc-academy-lessons');
+        sec.style.setProperty('--track-color', tr.color);
+        const doneCount = list.filter((l) => state.mastered.includes(l.id)).length;
+        const hd = make('div', 'pc-academy-lessons-head');
+        hd.append(make('span', '', '📘 MINI-LESSONS & STUDY NOTES (' + doneCount + '/' + list.length + ')'));
+        const grid = make('div', 'pc-academy-lesson-grid');
+        list.forEach((l) => {
+            const done = state.mastered.includes(l.id);
+            const card = make('article', 'pc-academy-lesson' + (done ? ' is-done' : ''));
+            card.append(
+                make('strong', '', l.title),
+                make('p', '', l.concept),
+                make('div', 'pc-academy-lesson-ex', l.example),
+                make('div', 'pc-academy-lesson-tip', '💡 ' + l.tip)
+            );
+            const foot = make('div', 'pc-academy-gcard-foot');
+            const b = button(done ? '✓ Learned' : 'Mark learned (+XP)', () => {
+                if (!state.mastered.includes(l.id)) {
+                    state.mastered.push(l.id);
+                    if (state.mastered.filter((x) => x.startsWith('l')).length % 2 === 0) state.points += 5;
+                    sync();
+                    sec.replaceWith((() => { const h = document.createElement('div'); renderCoreLessons(h, trackId); return h.firstElementChild; })());
+                }
+            }, 'pc-academy-gbtn');
+            b.disabled = done;
+            foot.appendChild(b); card.appendChild(foot); grid.appendChild(card);
+        });
+        sec.append(hd, grid); host.appendChild(sec);
+    };
+
+    const runMiniQuiz = (trackId, bankKey, heading) => {
+        const track = getTrack(trackId), bank = EXTRA_QUIZ_BANKS[bankKey] || [];
+        let qi = 0, locked = false;
+        const stage = make('section', 'pc-academy-activity');
+        const render = () => {
+            locked = false;
+            const orig = bank[qi % bank.length];
+            const ans = shuffle(orig.a), correctIdx = ans.indexOf(orig.a[orig.correct]);
+            stage.replaceChildren(
+                make('span', 'pc-academy-eyebrow', heading + ' · ' + ((qi % bank.length) + 1) + '/' + bank.length),
+                make('h2', 'pc-academy-question', orig.q)
+            );
+            const ch = make('div', 'pc-academy-choices');
+            const fb = make('div', 'pc-academy-feedback'); fb.setAttribute('aria-live', 'polite');
+            const nxt = button('Next question →', () => { qi++; render(); }, 'pc-academy-btn pc-academy-next'); nxt.hidden = true;
+            ans.forEach((opt, i) => {
+                ch.appendChild(button(opt, () => {
+                    if (locked) return; locked = true;
+                    const ok = i === correctIdx;
+                    if (ok) addReward(trackId);
+                    showFeedback(fb, ok, (ok ? 'That’s right! ' : 'Good try! ') + orig.why);
+                    ch.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+                    nxt.hidden = false;
+                }, 'pc-academy-choice'));
+            });
+            stage.append(ch, fb, nxt);
+            content.replaceChildren(); backBar(track); content.appendChild(stage);
+        };
+        render();
+    };
+
+    const startCircuitLab = () => {
+        const track = getTrack('science');
+        let volts = 9, ohms = 3, earned = false;
+        const stage = make('section', 'pc-academy-activity');
+        stage.append(
+            make('span', 'pc-academy-eyebrow', 'OHM’S LAW INTERACTIVE LAB'),
+            make('h2', 'pc-academy-question', 'Experiment with Voltage, Resistance & Current (I = V ÷ R)'),
+            make('p', 'pc-academy-reading-intro', 'Adjust battery voltage and resistor ohms to power the LED safely without burning it out!')
+        );
+        const box = make('div', 'pc-academy-circuit');
+        const vLbl = make('label', '', 'Voltage: 9 V'), rLbl = make('label', '', 'Resistance: 3 Ω');
+        const vIn = document.createElement('input'); vIn.type = 'range'; vIn.min = 1; vIn.max = 12; vIn.value = 9;
+        const rIn = document.createElement('input'); rIn.type = 'range'; rIn.min = 1; rIn.max = 12; rIn.value = 3;
+        vLbl.appendChild(document.createElement('br')); vLbl.appendChild(vIn);
+        rLbl.appendChild(document.createElement('br')); rLbl.appendChild(rIn);
+        const bulb = make('div', 'pc-academy-bulb', '');
+        box.append(vLbl, rLbl, bulb);
+        const fb = make('div', 'pc-academy-feedback'); fb.setAttribute('aria-live', 'polite');
+        const upd = () => {
+            volts = Number(vIn.value); ohms = Number(rIn.value);
+            const amps = volts / ohms;
+            vLbl.firstChild.textContent = 'Voltage: ' + volts + ' V';
+            rLbl.firstChild.textContent = 'Resistance: ' + ohms + ' Ω';
+            const glow = Math.min(1, amps / 3);
+            bulb.style.boxShadow = '0 0 ' + Math.round(glow * 24) + 'px rgba(254,240,138,' + glow.toFixed(2) + ')';
+            bulb.textContent = (amps > 4 ? '⚠️ HOT!' : amps >= 1 ? '💡 BRIGHT' : '🕯️ DIM') + '\nI = ' + amps.toFixed(2) + ' A';
+            if (amps >= 1.5 && amps <= 3.5) {
+                if (!earned) { earned = true; addReward('science'); }
+                showFeedback(fb, true, 'Sweet spot! ' + volts + 'V ÷ ' + ohms + 'Ω = ' + amps.toFixed(2) + 'A lights the LED brightly and safely.');
+            } else if (amps > 4) showFeedback(fb, false, 'Too much current (' + amps.toFixed(2) + 'A)! Raise resistance or lower voltage.');
+            else showFeedback(fb, false, 'Low current (' + amps.toFixed(2) + 'A). Try increasing voltage or lowering resistance.');
+        };
+        vIn.oninput = upd; rIn.oninput = upd; upd();
+        stage.append(box, fb); renderCoreLessons(stage, 'science');
+        content.replaceChildren(); backBar(track); content.appendChild(stage);
+    };
+
     const showHome = (tab) => {
         clearMemoryTimer();
         if (tab) homeTab = tab;
         active = null; round = 0; content.replaceChildren();
         const welcome = make('div', 'pc-academy-welcome');
 
-        // Compact navigation tabs right above grids!
         const tabs = make('div', 'pc-academy-tabs');
         [
             ['all', '🏠 All Trails'],
@@ -488,8 +659,7 @@ function open(PC) {
             ['cyber', '🛡️ Cyber Academy (6)'],
             ['guide', '📘 Field Guide (' + FIELD_GUIDE.length + ')']
         ].forEach(([id, lbl]) => {
-            const b = button(lbl, () => showHome(id), 'pc-academy-tab' + (homeTab === id ? ' on' : ''));
-            tabs.appendChild(b);
+            tabs.appendChild(button(lbl, () => showHome(id), 'pc-academy-tab' + (homeTab === id ? ' on' : '')));
         });
         welcome.appendChild(tabs);
 
@@ -502,22 +672,28 @@ function open(PC) {
 
         if (homeTab === 'all' || homeTab === 'core') {
             const coreHead = make('div', 'pc-academy-sec-head');
-            coreHead.append(make('span', 'pc-academy-eyebrow', 'CORE TRAILS · 8 INTERACTIVE MISSIONS'));
+            coreHead.append(make('span', 'pc-academy-eyebrow', 'CORE TRAILS · 8 TRACKS · 29 MINI-LESSONS · LABS & QUIZZES'));
             welcome.appendChild(coreHead);
             const cards = make('div', 'pc-academy-grid');
             TRACKS.forEach((track) => {
                 const card = make('article', 'pc-academy-card');
                 card.style.setProperty('--track-color', track.color);
                 const top = make('div', 'pc-academy-card-top');
-                top.append(make('span', 'pc-academy-card-icon', track.icon), make('h3', '', track.title));
+                top.append(
+                    make('span', 'pc-academy-card-icon', track.icon),
+                    make('h3', '', track.title),
+                    make('span', 'pc-academy-card-badge', track.badge || '')
+                );
+                const tags = make('div', 'pc-academy-tags');
+                (track.tags || []).forEach((tg) => tags.appendChild(make('span', 'pc-academy-tag', tg)));
                 const prog = make('div', 'pc-academy-card-prog');
                 const pf = document.createElement('i');
                 pf.style.width = Math.min(100, (state.tracks[track.id] || 0) * 20) + '%';
                 prog.appendChild(pf);
                 const footer = make('div', 'pc-academy-card-foot');
-                footer.append(make('span', '', (state.tracks[track.id] || 0) + ' ★'),
-                    button('Start →', () => startTrack(track.id), 'pc-academy-btn pc-academy-btn-small'));
-                card.append(top, make('p', '', track.desc), prog, footer);
+                footer.append(make('span', '', (state.tracks[track.id] || 0) + ' / 5 ★'),
+                    button('Open →', () => startTrack(track.id), 'pc-academy-btn pc-academy-btn-small'));
+                card.append(top, make('p', '', track.desc), tags, prog, footer);
                 cards.appendChild(card);
             });
             welcome.appendChild(cards);
@@ -630,7 +806,14 @@ function open(PC) {
         }
         const actionRow = make('div', 'pc-academy-action-row');
         actionRow.appendChild(button('Next question →', nextQuiz, 'pc-academy-btn pc-academy-next'));
-        stage.append(feedback, actionRow); content.appendChild(stage);
+        stage.append(feedback, actionRow);
+        if (active === 'math') {
+            const extra = make('div', 'pc-academy-reading-options');
+            extra.appendChild(button('📊 Fractions, PEMDAS & Binary Drill (8 Qs)', () => runMiniQuiz('math', 'fractions', 'FRACTIONS & CYBER MATH'), 'pc-academy-back'));
+            stage.appendChild(extra);
+            renderCoreLessons(stage, 'math');
+        }
+        content.appendChild(stage);
         stage.querySelector('.pc-academy-next').hidden = true;
         const first = stage.querySelector('input,button');
         if (first) first.focus();
@@ -805,6 +988,7 @@ function open(PC) {
             next.hidden = true;
             stage.append(svg, feedback, make('p', 'pc-academy-small', 'Tip: use Tab to explore each map region and Enter or Space to choose.'), next);
             stage.appendChild(button('Take 16-Q Atlas Quiz →', () => { round = 0; nextQuiz(); }, 'pc-academy-back'));
+            renderCoreLessons(stage, 'geography');
             content.replaceChildren(); backBar(track); content.appendChild(stage);
             const firstRegion = svg.querySelector('.pc-academy-map-region');
             if (firstRegion) firstRegion.focus();
@@ -877,6 +1061,7 @@ function open(PC) {
             list, check, feedback, next,
             button('Take 16-Q World & Cyber History Quiz →', () => { round = 0; nextQuiz(); }, 'pc-academy-back')
         );
+        renderCoreLessons(stage, 'history');
         content.replaceChildren(); backBar(track); content.appendChild(stage);
         render();
     };
@@ -890,10 +1075,11 @@ function open(PC) {
         const choices = make('div', 'pc-academy-reading-options');
         choices.append(
             button('💧  Try the water-cycle lab', startWaterCycleLab, 'pc-academy-btn'),
+            button('⚡  Ohm’s Law Circuit Lab', startCircuitLab, 'pc-academy-btn'),
             button('🔬  Take a science quiz (18 Qs)', () => { round = 0; nextQuiz(); }, 'pc-academy-btn')
         );
         stage.appendChild(choices);
-        renderFieldGuideInline(stage, 'Science', true);
+        renderCoreLessons(stage, 'science');
         content.replaceChildren(); backBar(track); content.appendChild(stage);
     };
 
@@ -972,10 +1158,11 @@ function open(PC) {
         const choices = make('div', 'pc-academy-reading-options');
         choices.append(
             button('📖  Read the Moonpetal story', startReadingAdventure, 'pc-academy-btn'),
-            button('🔤  Practice spelling (24 words)', () => { round = 0; nextQuiz(); }, 'pc-academy-btn')
+            button('🔤  Practice spelling (24 words)', () => { round = 0; nextQuiz(); }, 'pc-academy-btn'),
+            button('🧠  Grammar & SIFT Booster (6 Qs)', () => runMiniQuiz('reading', 'grammar', 'GRAMMAR & MEDIA LITERACY'), 'pc-academy-btn')
         );
         stage.appendChild(choices);
-        renderFieldGuideInline(stage, 'Reading', true);
+        renderCoreLessons(stage, 'reading');
         content.replaceChildren(); backBar(track); content.appendChild(stage);
     };
 
@@ -1017,15 +1204,21 @@ function open(PC) {
         renderScene();
     };
 
-    const startMemory = () => {
+    const startMemory = (pairCount) => {
         clearMemoryTimer();
+        const pairs = Number(pairCount) || 4;
+        const pool = ['🐕','🐈','🐹','🦉','🦊','🐸','🐝','🐢'].slice(0, pairs);
         const track = getTrack('brain');
         content.replaceChildren(); backBar(track);
         const stage = make('section', 'pc-academy-activity pc-academy-memory');
-        stage.append(make('span', 'pc-academy-eyebrow', 'MEMORY CHALLENGE'), make('h2', '', 'Find all four matching pairs'), make('p', '', 'Turn over two cards at a time. Look closely and remember where each critter is hiding.'));
-        const status = make('p', 'pc-academy-memory-status', 'Moves: 0 · Pairs: 0 / 4');
+        stage.append(make('span', 'pc-academy-eyebrow', 'MEMORY CHALLENGE · ' + pairs + ' PAIRS'),
+            make('h2', '', 'Find all ' + pairs + ' matching pairs'),
+            make('p', '', 'Turn over two cards at a time. Group pairs mentally (chunking!) to finish in fewer moves.'));
+        const diffBar = make('div', 'pc-academy-tabs');
+        [4, 6, 8].forEach((n) => diffBar.appendChild(button(n + ' pairs', () => startMemory(n), 'pc-academy-tab' + (n === pairs ? ' on' : ''))));
+        const status = make('p', 'pc-academy-memory-status', 'Moves: 0 · Pairs: 0 / ' + pairs);
         const grid = make('div', 'pc-academy-memory-grid');
-        const board = shuffle(['🐕','🐕','🐈','🐈','🐹','🐹','🦉','🦉']);
+        const board = shuffle(pool.concat(pool));
         memory = { board, open: [], matched: new Set(), moves: 0, lock: false, timer: null };
         board.forEach((emoji, index) => {
             const card = button('?', () => {
@@ -1033,13 +1226,13 @@ function open(PC) {
                 card.textContent = emoji; card.setAttribute('aria-label', emoji + ' memory card');
                 card.classList.add('flipped'); memory.open.push(index);
                 if (memory.open.length !== 2) return;
-                memory.moves++; status.textContent = 'Moves: ' + memory.moves + ' · Pairs: ' + (memory.matched.size / 2) + ' / 4';
+                memory.moves++; status.textContent = 'Moves: ' + memory.moves + ' · Pairs: ' + (memory.matched.size / 2) + ' / ' + pairs;
                 const [a, b] = memory.open;
                 if (board[a] === board[b]) {
                     memory.matched.add(a); memory.matched.add(b); memory.open = [];
                     grid.children[a].classList.add('matched'); grid.children[b].classList.add('matched');
-                    status.textContent = 'Moves: ' + memory.moves + ' · Pairs: ' + (memory.matched.size / 2) + ' / 4';
-                    if (memory.matched.size === 8) { addReward('brain'); status.textContent = 'All pairs found! Great observation!'; stage.querySelector('.pc-academy-memory-next').hidden = false; }
+                    status.textContent = 'Moves: ' + memory.moves + ' · Pairs: ' + (memory.matched.size / 2) + ' / ' + pairs;
+                    if (memory.matched.size === board.length) { addReward('brain'); status.textContent = 'All ' + pairs + ' pairs found in ' + memory.moves + ' moves!'; stage.querySelector('.pc-academy-memory-next').hidden = false; }
                 } else {
                     memory.lock = true;
                     memory.timer = setTimeout(() => {
@@ -1056,9 +1249,11 @@ function open(PC) {
             grid.appendChild(card);
         });
         const footer = make('div', 'pc-academy-action-row');
-        const restart = button('Shuffle cards', startMemory, 'pc-academy-btn');
-        const next = button('Play again →', startMemory, 'pc-academy-btn pc-academy-memory-next'); next.hidden = true;
-        footer.append(restart, next); stage.append(status, grid, footer); content.appendChild(stage);
+        const restart = button('Shuffle cards', () => startMemory(pairs), 'pc-academy-btn');
+        const next = button('Play again →', () => startMemory(pairs), 'pc-academy-btn pc-academy-memory-next'); next.hidden = true;
+        footer.append(restart, next); stage.append(diffBar, status, grid, footer);
+        renderCoreLessons(stage, 'brain');
+        content.appendChild(stage);
     };
 
     const startCreative = () => {
@@ -1084,12 +1279,21 @@ function open(PC) {
         canvas.addEventListener('pointermove', (e) => { if (!drawing) return; const p = point(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
         const stop = () => { drawing = false; }; canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
         const actions = make('div', 'pc-academy-action-row');
+        [['🐾', 'Paw'], ['⭐', 'Star'], ['❤️', 'Heart'], ['🌲', 'Tree'], ['🌙', 'Moon']].forEach(([glyph, lbl]) => {
+            actions.appendChild(button(glyph, () => {
+                ctx.font = '56px system-ui'; ctx.textAlign = 'center';
+                ctx.fillText(glyph, 100 + Math.random() * 520, 80 + Math.random() * 250);
+                marks++;
+            }, 'pc-academy-tab'));
+            actions.lastChild.title = 'Stamp ' + lbl;
+        });
         actions.append(button('Clear canvas', () => { ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, canvas.width, canvas.height); marks = 0; }, 'pc-academy-btn'));
         actions.append(button('Save drawing', () => {
             if (!marks) { PC.toast('Draw something first, then save your picture.', 'warn'); return; }
             const link = document.createElement('a'); link.download = 'critter-academy-art.png'; link.href = canvas.toDataURL('image/png'); link.click(); addReward('creative');
         }, 'pc-academy-btn'));
-        stage.append(tools, canvas, actions, make('p', 'pc-academy-small', 'Choose a color, draw with a mouse or touch, then save your picture as a PNG.'));
+        stage.append(tools, canvas, actions, make('p', 'pc-academy-small', 'Choose a color, draw or add stamps, then export as PNG.'));
+        renderCoreLessons(stage, 'creative');
         content.appendChild(stage);
         drawEngine = { clear: () => { drawing = false; } };
     };
@@ -1139,7 +1343,13 @@ function open(PC) {
             } else showFeedback(feedback, false, 'Keep going: aim for at least 75% accuracy. Compare your text to the trail above.');
         }, 'pc-academy-btn');
         const next = button('New sentence →', startTyping, 'pc-academy-btn');
-        stage.append(target, liveDiff, input, live, submit, feedback, next); content.appendChild(stage);
+        const hr = make('div', 'pc-academy-homerow');
+        ['A','S','D','F','G','H','J','K','L',';'].forEach((k) => hr.appendChild(make('span', 'pc-academy-key' + ('ASDFJKL;'.includes(k) ? ' home' : ''), k)));
+        hr.appendChild(make('span', 'pc-academy-key sp', 'SPACE'));
+        const goal = make('p', 'pc-academy-small', 'Goal: Sprout 20 WPM · Explorer 35 WPM · Trailblazer 55 WPM (95%+ accuracy!)');
+        stage.append(target, liveDiff, input, live, submit, feedback, next, hr, goal);
+        renderCoreLessons(stage, 'typing');
+        content.appendChild(stage);
     };
 
     level.addEventListener('change', () => { state.level = level.value; sync(); if (active === 'math') nextQuiz(); });
