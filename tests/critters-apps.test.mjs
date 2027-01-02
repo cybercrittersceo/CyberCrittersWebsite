@@ -170,7 +170,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
         animatedVictory: victory !== movingVictory };
     });
     equal(adventure.title, 'Legend of Iggy', 'adventure window title');
-    equal(adventure.chapters, 3, 'distinct adventure chapters');
+    equal(adventure.chapters, 6, 'distinct adventure chapters');
     equal(adventure.canvas.join('x'), '960x540', 'cinematic canvas dimensions');
     check(adventure.duplicateFocused, 'opening the adventure twice reuses its window and loop');
     check(adventure.moved, 'player movement responds to input');
@@ -186,7 +186,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
       'charged Cyber Howl spends overdrive and damages nearby foes');
     check(adventure.fantasyHarmony, 'the original fantasy score schedules melody and a three-note choir pad');
     check(adventure.crystalSaved, 'crystal and chapter progress persist in the existing save slot');
-    equal(adventure.bosses.join(', '), 'Bramblebyte Guardian, Echo Sentinel, Static Warden',
+    equal(adventure.bosses.join(', '), 'Bramblebyte Guardian, Echo Sentinel, Static Warden, Glacial Leviathan, Cinder Colossus, Chrono Archon',
       'each stage has its own boss identity');
     check(adventure.dashKeyWorks, 'C keyboard input triggers the dash action');
     check(adventure.dashed && adventure.dashCooldown, 'dash moves quickly, grants brief invulnerability, and enters cooldown');
