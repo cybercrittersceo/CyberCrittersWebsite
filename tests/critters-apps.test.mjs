@@ -39,6 +39,8 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
   closeBrowser = close;
   const page = await newPage(browser, { width: 1280, height: 900 });
   try {
+    await browser.send('Emulation.setEmulatedMedia',
+      { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, page.sessionId);
     await page.goto(BASE + '/tests/critters-apps-fixture.html');
     await page.waitFor(() => window.__appsReady, { label: 'Critter apps loaded' });
     await page.eval(() => {
@@ -51,6 +53,10 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
       window.__adventure = rec;
       const duplicateFocused = window.IggyAdventure.open(window.CyberPC) === rec;
       const engine = rec.adventure;
+      const reducedMotion = engine.reducedMotion;
+      engine.burst(200, 120, 20, '#aaffff');
+      const reducedMotionParticleCount = engine.particles.length;
+      engine.particles = [];
       const x = engine.player.x;
       engine.keys.arrowright = true; engine.update(0.1); engine.keys.arrowright = false;
       const moved = engine.player.x > x;
@@ -67,6 +73,37 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
       const hp = engine.enemies[0].hp; engine.startAttack(); engine.update(0.13);
       const enemyTookDamage = engine.enemies[0].hp === hp - 1;
       engine.chapter = 0; engine.resetChapter();
+      const attackNames = window.IggyAdventure.attacks.join(',');
+      const attackControls = ['attack', 'claw', 'pounce', 'howl'].every((name) =>
+        engine.controls.querySelector('[data-action="' + name + '"]'));
+      const clawTarget = engine.enemies[0];
+      engine.player.x = clawTarget.x - 55; engine.player.y = 430; engine.player.facing = 1;
+      engine.player.attackCooldown = 0; engine.player.attackReady = true; engine.player.invuln = 10;
+      const clawHp = clawTarget.hp;
+      engine.controls.querySelector('[data-action="claw"]').dispatchEvent(
+        new Event('pointerdown', { bubbles: true, cancelable: true }));
+      const clawTouchWorks = engine.player.attackKind === 'claw';
+      engine.update(0.2);
+      const clawsDamage = clawTarget.hp < clawHp;
+      engine.player.x = clawTarget.x - 150; engine.player.y = 430; engine.player.vy = 0;
+      engine.player.attack = 0; engine.player.attackCooldown = 0; engine.player.attackReady = true;
+      engine.player.pounce = 0; clawTarget.knockback = 0;
+      const pounceStart = engine.player.x, pounceHp = clawTarget.hp;
+      engine.startAttack('pounce'); engine.update(0.18);
+      const pounceMovesAndHits = engine.player.x > pounceStart + 50 && clawTarget.hp < pounceHp;
+      engine.chapter = 0; engine.resetChapter();
+      const howlTarget = engine.enemies[0];
+      engine.player.x = howlTarget.x - 90; engine.player.y = 430; engine.player.facing = 1;
+      engine.player.overdrive = 100; engine.player.attack = 0; engine.player.attackCooldown = 0;
+      engine.player.attackReady = true; engine.player.invuln = 10;
+      engine.draw();
+      const howlHp = howlTarget.hp;
+      engine.controls.querySelector('[data-action="howl"]').dispatchEvent(
+        new Event('pointerdown', { bubbles: true, cancelable: true }));
+      const howlStarted = engine.player.attackKind === 'howl';
+      const howlConsumesCharge = howlStarted && engine.player.overdrive === 0 && engine.player.overdriveTime > 0;
+      engine.update(0.3);
+      const howlHitsNearbyFoe = howlTarget.hp < howlHp;
       const crystalCount = engine.crystals;
       engine.player.x = 260; engine.player.y = 430; engine.update(0.01);
       const saved = JSON.parse(localStorage.getItem(window.IggyAdventure.saveKey));
@@ -74,10 +111,13 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
         && saved.crystals === engine.crystals && saved.chapter === engine.chapter;
       const groveBoss = engine.enemies.find((enemy) => enemy.boss);
       engine.player.x = groveBoss.x - 80; engine.player.facing = 1;
+      engine.player.overdriveTime = 0;
+      engine.player.attack = 0; engine.player.attackCooldown = 0; engine.player.attackReady = true;
       const guardedHp = groveBoss.hp;
       engine.startAttack(); engine.update(0.13);
       const guardBlocksBark = groveBoss.hp === guardedHp;
-      engine.player.attack = 0; engine.player.attackReady = true; engine.player.hitThisAttack = false;
+      engine.player.attack = 0; engine.player.attackCooldown = 0;
+      engine.player.attackReady = true; engine.player.hitThisAttack = false;
       groveBoss.vulnerable = true; engine.startAttack(); engine.update(0.13);
       const exposedCoreTakesDamage = groveBoss.hp === guardedHp - 1;
       engine.chapter = 1; engine.resetChapter();
@@ -93,6 +133,20 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
       const musicButton = engine.controls.querySelector('[data-action="music"]');
       musicButton.click(); const musicOff = !engine.music.enabled && musicButton.getAttribute('aria-pressed') === 'false';
       musicButton.click(); const musicOn = engine.music.enabled && musicButton.getAttribute('aria-pressed') === 'true';
+      engine.music.pause();
+      const oldContext = engine.music.context, oldTone = engine.music.tone, oldPad = engine.music.choirPad;
+      const oldNextTime = engine.music.nextTime, oldStep = engine.music.step;
+      let melodyNotes = 0, choirNotes = 0;
+      engine.music.context = { state: 'running', currentTime: 0, destination: {} };
+      engine.music.nextTime = 0.04; engine.music.step = 0;
+      engine.music.tone = () => { melodyNotes++; };
+      engine.music.choirPad = (notes) => { choirNotes = notes.length; };
+      engine.music.schedule();
+      engine.music.context = oldContext; engine.music.tone = oldTone; engine.music.choirPad = oldPad;
+      engine.music.nextTime = oldNextTime; engine.music.step = oldStep;
+      engine.music.start();
+      const fantasyHarmony = choirNotes === 3 && melodyNotes > 0
+        && window.IggyAdventure.musicStyle === 'original-fantasy-choir-synth';
       engine.chapter = 0; engine.resetChapter(); engine.time = 1.1; engine.draw();
       const forest = engine.canvas.toDataURL();
       engine.time = 1.8; engine.draw();
@@ -107,6 +161,9 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
       const movingVictory = engine.canvas.toDataURL();
       return { title: rec.title, chapters: window.IggyAdventure.chapters.length,
         canvas: [engine.canvas.width, engine.canvas.height], duplicateFocused, moved,
+        reducedMotion, reducedMotionParticleCount,
+        attackNames, attackControls, clawTouchWorks, clawsDamage, pounceMovesAndHits,
+        howlConsumesCharge, howlHitsNearbyFoe, fantasyHarmony,
         enemyTookDamage, crystalSaved, bosses, dashKeyWorks, dashed, dashCooldown, guardBlocksBark,
         exposedCoreTakesDamage, echoVolley, wardenWave, musicOff, musicOn,
         animatedForest: forest !== movingForest, distinctLandscapes: new Set([forest, ruins, keep]).size,
@@ -117,14 +174,24 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
     equal(adventure.canvas.join('x'), '960x540', 'cinematic canvas dimensions');
     check(adventure.duplicateFocused, 'opening the adventure twice reuses its window and loop');
     check(adventure.moved, 'player movement responds to input');
+    check(adventure.reducedMotion && adventure.reducedMotionParticleCount < 20,
+      'reduced-motion preference limits decorative effects without disabling gameplay');
     check(adventure.enemyTookDamage, 'bark attack damages a nearby enemy');
+    equal(adventure.attackNames, 'bark,claw,pounce,howl', 'the game offers a four-move combat kit');
+    check(adventure.attackControls, 'all combat moves have touch-accessible controls');
+    check(adventure.clawTouchWorks, 'the claw button triggers its move through pointer input');
+    check(adventure.clawsDamage, 'the close-range paw strike damages an enemy');
+    check(adventure.pounceMovesAndHits, 'pounce propels Iggy forward and hits enemies');
+    check(adventure.howlConsumesCharge && adventure.howlHitsNearbyFoe,
+      'charged Cyber Howl spends overdrive and damages nearby foes');
+    check(adventure.fantasyHarmony, 'the original fantasy score schedules melody and a three-note choir pad');
     check(adventure.crystalSaved, 'crystal and chapter progress persist in the existing save slot');
     equal(adventure.bosses.join(', '), 'Bramblebyte Guardian, Echo Sentinel, Static Warden',
       'each stage has its own boss identity');
     check(adventure.dashKeyWorks, 'C keyboard input triggers the dash action');
     check(adventure.dashed && adventure.dashCooldown, 'dash moves quickly, grants brief invulnerability, and enters cooldown');
-    check(adventure.guardBlocksBark && adventure.exposedCoreTakesDamage,
-      'boss defenses block bark until the core is exposed');
+    check(adventure.guardBlocksBark, 'boss defenses block bark until the core is exposed');
+    check(adventure.exposedCoreTakesDamage, 'bark damages the boss core during its exposed window');
     equal(adventure.echoVolley, 3, 'Echo Sentinel attacks with a three-orb spread');
     equal(adventure.wardenWave, 2, 'Static Warden attacks with a two-sided ground wave');
     check(adventure.musicOff && adventure.musicOn, 'original background music can be muted and resumed');
@@ -132,6 +199,18 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { teardown(
     equal(adventure.distinctLandscapes, 3, 'each chapter renders a distinct landscape');
     check(adventure.animatedVictory, 'victory scene has animated details');
     results.push('Legend of Iggy opens, moves, attacks, and animates chapter and victory scenes');
+
+    await page.setViewport({ width: 390, height: 844 });
+    const combatControlsFit = await page.eval(() => {
+      const controls = document.querySelector('.pc-adventure-controls');
+      const bounds = controls.getBoundingClientRect();
+      return Array.from(controls.querySelectorAll('button')).every((button) => {
+        const rect = button.getBoundingClientRect();
+        return rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1;
+      });
+    });
+    check(combatControlsFit, 'combat buttons wrap inside the mobile game window');
+    await page.setViewport({ width: 1280, height: 900 });
 
     const academy = await page.eval(() => {
       window.CyberPC.WM.close('iggy-adventure');
