@@ -2720,23 +2720,24 @@
             ctx.fillStyle = '#cbd5e1';
             ctx.fillRect(700, 508, 150, 14); ctx.strokeRect(700, 508, 150, 14);
 
-            // Master Sword drawn BETWEEN back cap and recessed front lip so it truly embeds DEEP in the stone!
+            // Lightglass Blade clipped strictly above the top slot so the tip stays hidden inside solid stone!
             if (t < pullTime) {
                 ctx.save();
+                ctx.beginPath();
+                ctx.rect(680, 340, 190, 179); // clips cleanly at y=519 top stone surface
+                ctx.clip();
                 ctx.translate(775, 424);
-                ctx.scale(1, -1); // blade plunges deeply downward into the granite slot!
+                ctx.scale(1, -1); // blade plunges cleanly down into the granite slot
                 drawMasterSword(ctx, 1.08, 0.28 + prox * 0.65, t);
                 ctx.restore();
             }
 
-            // Recessed dark blade slot & OVERLAPPING stone front lip (drawn IN FRONT of lower blade!)
+            // Clean dark recessed blade slot & beveled stone front lip over entry seam
             ctx.fillStyle = '#0f172a';
-            ctx.fillRect(760, 514, 30, 8);
+            ctx.fillRect(760, 514, 30, 6);
             ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3.5;
-            ctx.beginPath();
-            ctx.moveTo(700, 519); ctx.lineTo(760, 519); ctx.lineTo(760, 521); ctx.lineTo(790, 521); ctx.lineTo(790, 519); ctx.lineTo(850, 519);
-            ctx.lineTo(850, 528); ctx.lineTo(700, 528); ctx.closePath();
-            ctx.fill(); ctx.stroke();
+            ctx.fillRect(700, 519, 150, 9);
+            ctx.strokeRect(700, 519, 150, 9);
 
             // Subtle carved glowing Star-Crest emblem on front granite face
             ctx.save();
